@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LiveDecisionCommand } from "@/components/command/live-decision-command";
+import { PersonalDecisionCommand } from "@/components/command/personal-decision-command";
 
 export const Route = createFileRoute("/command")({
   head: () => ({
@@ -7,9 +7,9 @@ export const Route = createFileRoute("/command")({
       { title: "Moneyset — Decision Command" },
       {
         name: "description",
-        content: "Live market intelligence, structured decisions, portfolio risk and behavioral risk in one trading command center.",
+        content: "Live market intelligence, real account context, personalized behavioral risk and structured decisions in one trading command center.",
       },
     ],
   }),
-  component: LiveDecisionCommand,
+  component: PersonalDecisionCommand,
 });
