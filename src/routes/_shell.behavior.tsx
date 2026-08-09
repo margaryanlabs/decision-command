@@ -1,105 +1,79 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { DemoBadge, Meter, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
-import { TradingStateCard } from "@/components/behavior/trading-state";
-import { behaviorEngine } from "@/lib/providers";
-import { fmtUsd } from "@/lib/format";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { EmptyState, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
+import { buildJournalAnalytics } from "@/domain/journal";
 
 export const Route = createFileRoute("/_shell/behavior")({
   head: () => ({
     meta: [
       { title: "Behavior Engine — Moneyset.pro" },
-      { name: "description", content: "Discipline, impulse and loss-chasing analytics with detected behavioral patterns." },
+      { name: "description", content: "Behavioral intelligence derived from real read-only execution history." },
       { property: "og:title", content: "Behavior Engine — Moneyset.pro" },
-      { property: "og:description", content: "Discipline, impulse and loss-chasing analytics with detected behavioral patterns." },
+      { property: "og:description", content: "Execution-sequence analytics for loss streaks, fast re-entry and post-loss performance." },
     ],
   }),
   component: BehaviorPage,
 });
 
+function usd(value: number) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value);
+}
+
 function BehaviorPage() {
-  const b = behaviorEngine.state();
+  const account = useHyperliquidAccount();
+  const analytics = buildJournalAnalytics(account.snapshot?.fills ?? []);
+
+  if (!account.valid || !account.snapshot) {
+    return <EmptyState title="Connect your read-only account" hint="Behavior Engine uses actual execution sequence. Open Account and connect a public Hyperliquid address first." />;
+  }
+
+  const degradation = analytics.postLossTrades > 0 ? analytics.postLossNetPnl / analytics.postLossTrades : 0;
+  const cautionScore = Math.min(100, analytics.fastReentries * 12 + Math.max(0, analytics.maxLossStreak - 1) * 14 + (degradation < 0 ? Math.min(35, Math.abs(degradation) / 10) : 0));
+  const disciplineScore = Math.max(0, Math.round(100 - cautionScore));
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Your behavior is part of your edge.</h1>
-          <p className="text-xs text-muted-foreground">Derived from 90 days of simulated execution history</p>
+          <h1 className="text-xl font-semibold tracking-tight">Behavior Engine</h1>
+          <p className="text-xs text-muted-foreground">Observed execution behavior from real Hyperliquid fills — no inferred emotions.</p>
         </div>
-        <DemoBadge />
+        <div className="flex gap-2"><Tag tone="pos">READ ONLY</Tag><Tag tone="info">{analytics.total} fills</Tag></div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Panel title="Discipline score" className="lg:col-span-2">
-          <div className="flex flex-wrap items-end gap-6">
-            <div>
-              <div className="num text-5xl leading-none font-semibold text-pos">
-                {b.disciplineScore}
-                <span className="text-2xl text-muted-foreground">/100</span>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">+9 vs 30 days ago</p>
-            </div>
-            <div className="min-w-[200px] flex-1">
-              <span className="label-xs">30-day trajectory</span>
-              <Sparkline data={b.trajectory.map((t) => t.v)} tone="pos" height={72} className="mt-1" />
-            </div>
-          </div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <Panel bodyClassName="p-4"><Stat label="Discipline score" value={`${disciplineScore}/100`} tone={disciplineScore >= 75 ? "text-pos" : disciplineScore >= 55 ? "text-warn" : "text-neg"} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Max loss streak" value={analytics.maxLossStreak} tone={analytics.maxLossStreak >= 3 ? "text-warn" : undefined} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Fast post-loss re-entry" value={analytics.fastReentries} sub="≤15 minutes" tone={analytics.fastReentries >= 3 ? "text-warn" : undefined} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Post-loss P&L" value={usd(analytics.postLossNetPnl)} tone={analytics.postLossNetPnl < 0 ? "text-neg" : "text-pos"} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Post-loss expectancy" value={usd(degradation)} tone={degradation < 0 ? "text-neg" : "text-pos"} /></Panel>
+      </div>
 
-          <div className="mt-5 grid gap-x-6 gap-y-3 border-t border-hairline pt-4 sm:grid-cols-2">
-            {b.scores.map((s) => (
-              <div key={s.label}>
-                <div className="flex items-baseline justify-between text-sm">
-                  <span>{s.label}</span>
-                  <span className="num text-muted-foreground">{s.value}</span>
+      <div className="grid gap-3 lg:grid-cols-[1fr_1fr]">
+        <Panel title="Detected patterns" subtitle="High-confidence observations from execution timestamps and realized outcomes">
+          <div className="space-y-2">
+            {analytics.behavioralFlags.length ? analytics.behavioralFlags.map((flag) => (
+              <div key={flag.key} className="rounded-md border border-hairline bg-background/40 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <AlertTriangle size={14} className={flag.severity === "DANGER" ? "text-neg" : flag.severity === "WARNING" ? "text-warn" : "text-info"} />
+                  <span className="text-sm font-medium">{flag.title}</span>
+                  <Tag tone={flag.severity === "DANGER" ? "neg" : flag.severity === "WARNING" ? "warn" : "info"}>{flag.severity}</Tag>
                 </div>
-                <Meter
-                  value={s.value}
-                  tone={s.inverse ? (s.value > 50 ? "neg" : s.value > 30 ? "warn" : "pos") : s.value > 70 ? "pos" : "warn"}
-                  className="mt-1.5"
-                />
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">{flag.detail}</p>
               </div>
-            ))}
+            )) : <div className="rounded-md border border-pos/20 bg-pos/[0.05] p-4 text-sm"><div className="flex items-center gap-2 text-pos"><CheckCircle2 size={14} />No strong negative sequence detected</div><p className="mt-2 text-xs text-muted-foreground">This does not mean behavior is optimal; it means current fill history is insufficient to support a stronger claim.</p></div>}
           </div>
         </Panel>
 
-        <TradingStateCard />
+        <Panel title="What Moneyset can and cannot infer">
+          <div className="space-y-3 text-xs leading-5 text-muted-foreground">
+            <div className="rounded-md border border-pos/20 bg-pos/[0.04] p-3"><strong className="text-foreground">Observable:</strong> loss streaks, timing between fills, realized outcomes, fee drag, post-loss performance and repeat-entry frequency.</div>
+            <div className="rounded-md border border-warn/20 bg-warn/[0.04] p-3"><strong className="text-foreground">Not directly observable:</strong> revenge, fear, FOMO or intent. Moneyset should only label those once additional user context or repeated statistical evidence supports the inference.</div>
+            <div className="rounded-md border border-info/20 bg-info/[0.04] p-3"><strong className="text-foreground">Next layer:</strong> reconstruct round-trip positions and combine fills with market state at entry so behavior can be separated from execution mechanics.</div>
+          </div>
+        </Panel>
       </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {b.patterns.map((p) => (
-          <Panel key={p.id} title={p.name} className="h-full">
-            <p className="text-sm text-muted-foreground">{p.description}</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-hairline pt-3">
-              <Stat label="Confidence" value={`${p.confidence}%`} />
-              <Stat label="Est. 90d impact" value={fmtUsd(p.impact90d)} tone="text-neg" />
-            </div>
-            <div className="mt-3 rounded-md border border-hairline bg-surface-2 p-3">
-              <span className="label-xs">Recommended rule</span>
-              <p className="mt-1 text-sm">{p.suggestedRule}</p>
-            </div>
-            <button
-              onClick={() => toast.success("Rule created", { description: p.suggestedRule })}
-              className="mt-3 w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-            >
-              Create rule
-            </button>
-          </Panel>
-        ))}
-      </div>
-
-      <Panel title="Contextual performance">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat label="Post-loss performance" value="-0.22R" tone="text-neg" sub="vs +0.31R baseline" />
-          <Stat label="Post-win performance" value="+0.28R" tone="text-pos" sub="stable" />
-          <Stat label="Best hours" value="13:00–17:00" sub="+0.51R expectancy" />
-          <Stat label="Worst hours" value="01:00–03:00" sub="-0.34R expectancy" />
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Tag tone="info">Trade frequency vs performance: optimal 4–8 / day</Tag>
-          <Tag tone="info">Holding time vs performance: peak 45–120 min</Tag>
-        </div>
-      </Panel>
     </div>
   );
 }
