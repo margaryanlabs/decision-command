@@ -1,86 +1,40 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import { EmptyState, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { AlertTriangle, Brain, CheckCircle2, Clock3, ShieldCheck, TrendingDown } from "lucide-react";
+import { EmptyState, Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
 import { reconstructTrades, summarizeReconstructedTrades } from "@/domain/trade-reconstruction";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/behavior")({
-  head: () => ({ meta: [{ title: "Behavior Engine — Moneyset.pro" }, { name: "description", content: "Behavioral intelligence derived from reconstructed real trades." }] }),
+  head: () => ({ meta: [{ title: "Behavior — VETO" }, { name: "description", content: "Behavioral intelligence derived from reconstructed real trades inside VETO." }] }),
   component: BehaviorPage,
 });
 
-function usd(value: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value);
-}
+function usd(value:number){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(value)}
 
-function BehaviorPage() {
-  const account = useHyperliquidAccount();
-  const trades = reconstructTrades(account.snapshot?.fills ?? []);
-  const summary = summarizeReconstructedTrades(trades);
+function BehaviorPage(){
+  const { locale }=useI18n(); const ru=locale==="ru";
+  const account=useHyperliquidAccount();
+  const trades=reconstructTrades(account.snapshot?.fills??[]);
+  const summary=summarizeReconstructedTrades(trades);
+  if(!account.valid||!account.snapshot)return <EmptyState title={ru?"Подключите read-only аккаунт":"Connect your read-only account"} hint={ru?"Behavior Engine использует реконструированные реальные сделки. Откройте Account и подключите публичный Hyperliquid address.":"Behavior Engine uses reconstructed real trades. Open Account and connect a public Hyperliquid address first."}/>;
 
-  if (!account.valid || !account.snapshot) {
-    return <EmptyState title="Connect your read-only account" hint="Behavior Engine uses reconstructed real trades. Open Account and connect a public Hyperliquid address first." />;
-  }
+  const chronological=[...trades].sort((a,b)=>a.closedAt-b.closedAt);
+  let fastReentries=0,postLossTrades=0,postLossNetPnl=0;
+  for(let index=1;index<chronological.length;index+=1){const prior=chronological[index-1];const current=chronological[index];if(!prior||!current||prior.netPnl>=0)continue;postLossTrades+=1;postLossNetPnl+=current.netPnl;const gapMin=(current.openedAt-prior.closedAt)/60_000;if(gapMin>=0&&gapMin<=15)fastReentries+=1;}
+  const postLossExpectancy=postLossTrades?postLossNetPnl/postLossTrades:0;
+  const scaleHeavyTrades=trades.filter(trade=>trade.scaleIns+trade.scaleOuts>=3).length;
+  const cautionScore=Math.min(100,fastReentries*13+Math.max(0,summary.maxLossStreak-1)*15+(postLossExpectancy<0?Math.min(35,Math.abs(postLossExpectancy)/10):0));
+  const disciplineScore=Math.max(0,Math.round(100-cautionScore));
+  const flags=[fastReentries>=2?{title:ru?"Быстрый повторный вход после убытка":"Fast re-entry after a losing trade",detail:ru?`${fastReentries} сделок открыты в течение 15 минут после закрытого убытка.`:`${fastReentries} reconstructed trades opened within 15 minutes after a completed losing trade.`,severity:"WARNING" as const}:null,summary.maxLossStreak>=3?{title:ru?"Продолжительная серия убытков":"Extended losing sequence",detail:ru?`Максимальная серия — ${summary.maxLossStreak} закрытых убыточных сделок подряд.`:`Maximum reconstructed losing streak is ${summary.maxLossStreak} closed trades.`,severity:"WARNING" as const}:null,postLossTrades>=3&&postLossExpectancy<0?{title:ru?"Ухудшение после убытка":"Post-loss performance degradation",detail:ru?`Следующая сделка после убытка в среднем даёт ${usd(postLossExpectancy)} net P&L.`:`The next completed trade after a loss averages ${usd(postLossExpectancy)} net P&L.`,severity:"DANGER" as const}:null].filter(Boolean) as Array<{title:string;detail:string;severity:"WARNING"|"DANGER"}>;
 
-  const chronological = [...trades].sort((a, b) => a.closedAt - b.closedAt);
-  let fastReentries = 0;
-  let postLossTrades = 0;
-  let postLossNetPnl = 0;
-  for (let index = 1; index < chronological.length; index += 1) {
-    const prior = chronological[index - 1];
-    const current = chronological[index];
-    if (!prior || !current || prior.netPnl >= 0) continue;
-    postLossTrades += 1;
-    postLossNetPnl += current.netPnl;
-    const gapMin = (current.openedAt - prior.closedAt) / 60_000;
-    if (gapMin >= 0 && gapMin <= 15) fastReentries += 1;
-  }
-  const postLossExpectancy = postLossTrades ? postLossNetPnl / postLossTrades : 0;
-  const scaleHeavyTrades = trades.filter((trade) => trade.scaleIns + trade.scaleOuts >= 3).length;
-  const cautionScore = Math.min(100, fastReentries * 13 + Math.max(0, summary.maxLossStreak - 1) * 15 + (postLossExpectancy < 0 ? Math.min(35, Math.abs(postLossExpectancy) / 10) : 0));
-  const disciplineScore = Math.max(0, Math.round(100 - cautionScore));
-  const flags = [
-    fastReentries >= 2 ? { title: "Fast re-entry after a losing trade", detail: `${fastReentries} reconstructed trades opened within 15 minutes after a completed losing trade.`, severity: "WARNING" as const } : null,
-    summary.maxLossStreak >= 3 ? { title: "Extended losing sequence", detail: `Maximum reconstructed losing streak is ${summary.maxLossStreak} closed trades.`, severity: "WARNING" as const } : null,
-    postLossTrades >= 3 && postLossExpectancy < 0 ? { title: "Post-loss performance degradation", detail: `The next completed trade after a loss averages ${usd(postLossExpectancy)} net P&L.`, severity: "DANGER" as const } : null,
-  ].filter(Boolean) as Array<{ title: string; detail: string; severity: "WARNING" | "DANGER" }>;
+  return <div className="space-y-3">
+    <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5"><div className="absolute right-[-5rem] top-[-9rem] size-72 rounded-full border border-info/10"/><div className="relative flex flex-wrap items-end justify-between gap-4"><div><div className="veto-kicker">VETO / BEHAVIOR ENGINE</div><h1 className="mt-2 text-2xl font-semibold">{ru?"Ваше поведение — часть вашего риска":"Your behavior is part of your risk"}</h1><p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">{ru?"VETO анализирует завершённые round-trip сделки и ищет последовательности, которые ухудшают качество следующего решения.":"VETO analyzes completed round-trip trades and looks for sequences that degrade the quality of the next decision."}</p></div><div className="flex gap-2"><Tag tone="pos">READ ONLY</Tag><Tag tone="info">{summary.total} {ru?"сделок":"trades"}</Tag></div></div></section>
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-xl font-semibold tracking-tight">Behavior Engine</h1><p className="text-xs text-muted-foreground">Observed behavior from completed round-trip trades — not isolated fills.</p></div>
-        <div className="flex gap-2"><Tag tone="pos">READ ONLY</Tag><Tag tone="info">{summary.total} trades</Tag></div>
-      </div>
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6"><Panel bodyClassName="p-4"><Stat label={ru?"Дисциплина":"Discipline score"} value={`${disciplineScore}/100`} tone={disciplineScore>=75?"text-pos":disciplineScore>=55?"text-warn":"text-neg"}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Макс. серия убытков":"Max loss streak"} value={summary.maxLossStreak} tone={summary.maxLossStreak>=3?"text-warn":undefined}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Быстрый re-entry":"Fast post-loss re-entry"} value={fastReentries} sub="≤15m after closed loss" tone={fastReentries>=2?"text-warn":undefined}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Сделки после убытка":"Post-loss trades"} value={postLossTrades}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Expectancy после убытка":"Post-loss expectancy"} value={usd(postLossExpectancy)} tone={postLossExpectancy<0?"text-neg":"text-pos"}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Scale-heavy сделки":"Scale-heavy trades"} value={scaleHeavyTrades} sub="3+ adds/reductions"/></Panel></section>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
-        <Panel bodyClassName="p-4"><Stat label="Discipline score" value={`${disciplineScore}/100`} tone={disciplineScore >= 75 ? "text-pos" : disciplineScore >= 55 ? "text-warn" : "text-neg"} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Max loss streak" value={summary.maxLossStreak} tone={summary.maxLossStreak >= 3 ? "text-warn" : undefined} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Fast post-loss re-entry" value={fastReentries} sub="≤15m after closed loss" tone={fastReentries >= 2 ? "text-warn" : undefined} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Post-loss trades" value={postLossTrades} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Post-loss expectancy" value={usd(postLossExpectancy)} tone={postLossExpectancy < 0 ? "text-neg" : "text-pos"} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Scale-heavy trades" value={scaleHeavyTrades} sub="3+ adds/reductions" /></Panel>
-      </div>
+    <div className="grid gap-3 lg:grid-cols-[1.1fr_.9fr]"><Panel title={ru?"Состояние дисциплины":"Discipline state"} subtitle={ru?"Композитный behavioral boundary на основе закрытых сделок":"Composite behavioral boundary from closed trades"}><div className="flex items-center gap-5"><div className={`grid size-24 place-items-center rounded-full border ${disciplineScore>=75?"border-pos/25 bg-pos/[.05]":disciplineScore>=55?"border-warn/25 bg-warn/[.05]":"border-neg/25 bg-neg/[.05]"}`}><div className="num text-3xl font-semibold">{disciplineScore}</div></div><div className="flex-1"><div className="text-lg font-semibold">{disciplineScore>=75?(ru?"СТАБИЛЬНО":"STABLE"):disciplineScore>=55?(ru?"ОСТОРОЖНО":"CAUTION"):(ru?"ПОВЫШЕННЫЙ РИСК":"ELEVATED")}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">{ru?"Score снижается при быстрых повторных входах, длинных сериях убытков и отрицательной expectancy после потерь.":"Score falls with fast re-entry, extended losing sequences and negative post-loss expectancy."}</p><Meter value={disciplineScore} tone={disciplineScore>=75?"pos":disciplineScore>=55?"warn":"neg"} className="mt-4"/></div></div></Panel><Panel title={ru?"Наблюдаемая последовательность":"Observed sequence"} subtitle={ru?"Мы отделяем факты от психологических ярлыков":"We separate observable facts from psychological labels"}><div className="grid grid-cols-3 gap-2 text-center"><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><TrendingDown className="mx-auto size-4 text-neg"/><div className="num mt-2 text-xl">{summary.maxLossStreak}</div><div className="mt-1 text-[9px] text-muted-foreground">LOSS STREAK</div></div><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><Clock3 className="mx-auto size-4 text-warn"/><div className="num mt-2 text-xl">{fastReentries}</div><div className="mt-1 text-[9px] text-muted-foreground">FAST RE-ENTRY</div></div><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><Brain className="mx-auto size-4 text-info"/><div className="num mt-2 text-xl">{postLossTrades}</div><div className="mt-1 text-[9px] text-muted-foreground">POST-LOSS</div></div></div></Panel></div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Panel title="Detected patterns" subtitle="Only claims supported by reconstructed trade sequence">
-          <div className="space-y-2">
-            {flags.length ? flags.map((flag) => (
-              <div key={flag.title} className="rounded-md border border-hairline bg-background/40 p-3">
-                <div className="flex flex-wrap items-center gap-2"><AlertTriangle size={14} className={flag.severity === "DANGER" ? "text-neg" : "text-warn"} /><span className="text-sm font-medium">{flag.title}</span><Tag tone={flag.severity === "DANGER" ? "neg" : "warn"}>{flag.severity}</Tag></div>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">{flag.detail}</p>
-              </div>
-            )) : <div className="rounded-md border border-pos/20 bg-pos/[0.05] p-4 text-sm"><div className="flex items-center gap-2 text-pos"><CheckCircle2 size={14} />No strong negative round-trip sequence detected</div><p className="mt-2 text-xs text-muted-foreground">More completed trades improve statistical confidence.</p></div>}
-          </div>
-        </Panel>
-
-        <Panel title="Inference boundary">
-          <div className="space-y-3 text-xs leading-5 text-muted-foreground">
-            <div className="rounded-md border border-pos/20 bg-pos/[0.04] p-3"><strong className="text-foreground">Observable:</strong> completed trade sequences, scale-in/out behavior, duration, realized net outcome, loss streaks and time until the next trade.</div>
-            <div className="rounded-md border border-warn/20 bg-warn/[0.04] p-3"><strong className="text-foreground">Still not directly observable:</strong> revenge, fear, FOMO or intent. Those labels require repeated evidence or explicit trader context.</div>
-            <div className="rounded-md border border-info/20 bg-info/[0.04] p-3"><strong className="text-foreground">Next layer:</strong> attach market state, Decision Score and playbook compliance at entry so outcome quality can be separated from decision quality.</div>
-          </div>
-        </Panel>
-      </div>
-    </div>
-  );
+    <div className="grid gap-3 lg:grid-cols-2"><Panel title={ru?"Обнаруженные паттерны":"Detected patterns"} subtitle={ru?"Только выводы, которые поддерживаются последовательностью сделок":"Only claims supported by reconstructed trade sequence"}><div className="space-y-2">{flags.length?flags.map(flag=><div key={flag.title} className="rounded-xl border border-hairline bg-background/40 p-3"><div className="flex flex-wrap items-center gap-2"><AlertTriangle size={14} className={flag.severity==="DANGER"?"text-neg":"text-warn"}/><span className="text-sm font-medium">{flag.title}</span><Tag tone={flag.severity==="DANGER"?"neg":"warn"}>{flag.severity}</Tag></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{flag.detail}</p></div>):<div className="rounded-xl border border-pos/20 bg-pos/[.05] p-4 text-sm"><div className="flex items-center gap-2 text-pos"><CheckCircle2 size={14}/>{ru?"Сильных негативных последовательностей не найдено":"No strong negative round-trip sequence detected"}</div><p className="mt-2 text-xs text-muted-foreground">{ru?"Больше завершённых сделок повышают статистическую уверенность.":"More completed trades improve statistical confidence."}</p></div>}</div></Panel><Panel title={ru?"Граница интерпретации":"Inference boundary"} subtitle={ru?"VETO не должен придумывать эмоции":"VETO should not invent emotions"}><div className="space-y-3 text-xs leading-5 text-muted-foreground"><div className="rounded-xl border border-pos/20 bg-pos/[.04] p-3"><strong className="text-foreground">{ru?"Наблюдаемо:":"Observable:"}</strong> {ru?"последовательности закрытых сделок, scale-in/out, duration, net outcome, loss streak и время до следующей сделки.":"completed trade sequences, scale-in/out behavior, duration, realized net outcome, loss streaks and time until the next trade."}</div><div className="rounded-xl border border-warn/20 bg-warn/[.04] p-3"><strong className="text-foreground">{ru?"Не наблюдаемо напрямую:":"Not directly observable:"}</strong> {ru?"revenge, страх, FOMO или намерение. Такие ярлыки требуют повторяющихся доказательств или явного контекста трейдера.":"revenge, fear, FOMO or intent. Those labels require repeated evidence or explicit trader context."}</div><div className="rounded-xl border border-info/20 bg-info/[.04] p-3"><strong className="text-foreground">{ru?"Принцип VETO:":"VETO principle:"}</strong> {ru?"создавать трение на основе измеримых фактов, а не психологической драматизации.":"create friction from measurable evidence, not psychological dramatization."}</div></div></Panel></div>
+  </div>;
 }
