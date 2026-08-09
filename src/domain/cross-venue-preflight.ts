@@ -8,6 +8,8 @@ import type { VenueId } from "@/domain/execution-infra";
 export type CrossVenuePreflight = {
   before: ConsolidatedRiskSnapshot;
   after: ConsolidatedRiskSnapshot;
+  beforeScore: number;
+  afterScore: number;
   riskDelta: number;
   proposedVenue?: VenueId;
   backupVenue?: VenueId;
@@ -22,13 +24,13 @@ export type CrossVenuePreflight = {
 
 function riskScalar(risk: ConsolidatedRiskSnapshot) {
   const flags = risk.flags.length * 8;
-  return Math.max(0, Math.min(100,
+  return Math.round(Math.max(0, Math.min(100,
     risk.marginUtilizationPct * 0.35 +
     Math.min(100, risk.grossLeverage * 14) * 0.2 +
     risk.venueConcentrationPct * 0.18 +
     risk.largestPositionPct * 0.17 +
     flags,
-  ));
+  )));
 }
 
 function withProposedPosition(accounts: UnifiedAccountSnapshot[], decision: DecisionDraft, venue: VenueId | undefined) {
@@ -99,7 +101,9 @@ export function simulateCrossVenuePreflight(
   return {
     before,
     after,
-    riskDelta: Math.round(afterScore - beforeScore),
+    beforeScore,
+    afterScore,
+    riskDelta: afterScore - beforeScore,
     proposedVenue: primary,
     backupVenue: routing.backup,
     routingScore: routeScore,
