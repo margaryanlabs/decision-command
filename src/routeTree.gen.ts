@@ -23,6 +23,7 @@ import { Route as ShellDiscoverRouteImport } from './routes/_shell.discover'
 import { Route as ShellMarketsRouteImport } from './routes/_shell.markets'
 import { Route as ShellPortfolioRouteImport } from './routes/_shell.portfolio'
 import { Route as ShellRiskRouteImport } from './routes/_shell.risk'
+import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
 import { Route as ShellJournalIndexRouteImport } from './routes/_shell.journal.index'
 import { Route as ShellJournalTradeRouteImport } from './routes/_shell.journal.$trade'
 import { Route as ShellTerminalIndexRouteImport } from './routes/_shell.terminal.index'
@@ -97,6 +98,11 @@ const ShellRiskRoute = ShellRiskRouteImport.update({
   path: '/risk',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellSettingsRoute = ShellSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellJournalIndexRoute = ShellJournalIndexRouteImport.update({
   id: '/journal/',
   path: '/journal/',
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/markets': typeof ShellMarketsRoute
   '/portfolio': typeof ShellPortfolioRoute
   '/risk': typeof ShellRiskRoute
+  '/settings': typeof ShellSettingsRoute
   '/journal/$trade': typeof ShellJournalTradeRoute
   '/terminal/$symbol': typeof ShellTerminalSymbolRoute
   '/journal/': typeof ShellJournalIndexRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/markets': typeof ShellMarketsRoute
   '/portfolio': typeof ShellPortfolioRoute
   '/risk': typeof ShellRiskRoute
+  '/settings': typeof ShellSettingsRoute
   '/journal/$trade': typeof ShellJournalTradeRoute
   '/terminal/$symbol': typeof ShellTerminalSymbolRoute
   '/journal': typeof ShellJournalIndexRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/_shell/markets': typeof ShellMarketsRoute
   '/_shell/portfolio': typeof ShellPortfolioRoute
   '/_shell/risk': typeof ShellRiskRoute
+  '/_shell/settings': typeof ShellSettingsRoute
   '/_shell/journal/$trade': typeof ShellJournalTradeRoute
   '/_shell/terminal/$symbol': typeof ShellTerminalSymbolRoute
   '/_shell/journal/': typeof ShellJournalIndexRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/markets'
     | '/portfolio'
     | '/risk'
+    | '/settings'
     | '/journal/$trade'
     | '/terminal/$symbol'
     | '/journal/'
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
     | '/markets'
     | '/portfolio'
     | '/risk'
+    | '/settings'
     | '/journal/$trade'
     | '/terminal/$symbol'
     | '/journal'
@@ -232,6 +243,7 @@ export interface FileRouteTypes {
     | '/_shell/markets'
     | '/_shell/portfolio'
     | '/_shell/risk'
+    | '/_shell/settings'
     | '/_shell/journal/$trade'
     | '/_shell/terminal/$symbol'
     | '/_shell/journal/'
@@ -344,6 +356,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellRiskRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/settings': {
+      id: '/_shell/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof ShellSettingsRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/journal/': {
       id: '/_shell/journal/'
       path: '/journal'
@@ -387,6 +406,7 @@ interface ShellRouteChildren {
   ShellMarketsRoute: typeof ShellMarketsRoute
   ShellPortfolioRoute: typeof ShellPortfolioRoute
   ShellRiskRoute: typeof ShellRiskRoute
+  ShellSettingsRoute: typeof ShellSettingsRoute
   ShellJournalTradeRoute: typeof ShellJournalTradeRoute
   ShellTerminalSymbolRoute: typeof ShellTerminalSymbolRoute
   ShellJournalIndexRoute: typeof ShellJournalIndexRoute
@@ -405,6 +425,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellMarketsRoute: ShellMarketsRoute,
   ShellPortfolioRoute: ShellPortfolioRoute,
   ShellRiskRoute: ShellRiskRoute,
+  ShellSettingsRoute: ShellSettingsRoute,
   ShellJournalTradeRoute: ShellJournalTradeRoute,
   ShellTerminalSymbolRoute: ShellTerminalSymbolRoute,
   ShellJournalIndexRoute: ShellJournalIndexRoute,
@@ -421,3 +442,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
