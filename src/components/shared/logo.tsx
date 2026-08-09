@@ -1,26 +1,22 @@
 import { cn } from "@/lib/utils";
 
-/** Moneyset mark: a bounded aperture — capital held inside a defined risk boundary. */
-export function MoneysetMark({ className }: { className?: string }) {
+/** VETO mark: two opposing decision vectors held inside a risk aperture. */
+export function VetoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn("size-7", className)} aria-hidden="true">
-      <rect x="2" y="2" width="28" height="28" rx="8" fill="var(--surface-2)" stroke="var(--hairline)" />
-      <path
-        d="M8 22V10l8 7 8-7v12"
-        fill="none"
-        stroke="var(--primary)"
-        strokeWidth="2.2"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-      <rect x="8" y="24.4" width="16" height="1.8" rx="0.9" fill="var(--pos)" />
+    <svg viewBox="0 0 40 40" className={cn("size-8", className)} aria-hidden="true">
+      <rect x="1" y="1" width="38" height="38" rx="11" fill="var(--surface)" stroke="var(--hairline)" />
+      <path d="M8.5 11.5 19.7 29 15 29 6.8 16.1Z" fill="var(--foreground)" />
+      <path d="M31.5 11.5 20.3 29H25l8.2-12.9Z" fill="var(--primary)" />
+      <path d="M18.25 22.3h3.5" stroke="var(--background)" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }
 
+export const MoneysetMark = VetoMark;
+
 export function Wordmark({
   className,
-  pro = true,
+  pro = false,
   size = "md",
 }: {
   className?: string;
@@ -29,11 +25,10 @@ export function Wordmark({
 }) {
   const sizes = { sm: "text-sm", md: "text-base", lg: "text-2xl" }[size];
   return (
-    <span className={cn("flex items-center gap-2", className)}>
-      <MoneysetMark className={size === "lg" ? "size-9" : "size-7"} />
-      <span className={cn("font-semibold tracking-[0.16em] uppercase", sizes)}>
-        Moneyset
-        {pro ? <span className="ml-1 text-primary">.pro</span> : null}
+    <span className={cn("flex items-center gap-2.5", className)}>
+      <VetoMark className={size === "lg" ? "size-10" : "size-8"} />
+      <span className={cn("font-semibold tracking-[0.24em] uppercase", sizes)}>
+        VETO{pro ? <span className="ml-1 text-primary">TRADE</span> : null}
       </span>
     </span>
   );
