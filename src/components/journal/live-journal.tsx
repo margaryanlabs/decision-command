@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { EmptyState, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
+import { DecisionAttributionPanel } from "@/components/journal/decision-attribution-panel";
 import { reconstructTrades, summarizeReconstructedTrades } from "@/domain/trade-reconstruction";
 
 function usd(value: number, digits = 2) {
@@ -49,6 +50,8 @@ export function LiveJournal() {
         <Panel bodyClassName="p-3"><Stat label="Avg duration" value={duration(summary.averageDurationMin)} /></Panel>
         <Panel bodyClassName="p-3"><Stat label="Max loss streak" value={summary.maxLossStreak} tone={summary.maxLossStreak >= 3 ? "text-warn" : undefined} /></Panel>
       </div>
+
+      <DecisionAttributionPanel trades={trades} />
 
       {trades.length === 0 ? (
         <EmptyState title="No complete round trips reconstructed yet" hint="Open positions and isolated partial fills are intentionally excluded until a full position cycle is closed." />
