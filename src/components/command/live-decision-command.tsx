@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, BrainCircuit, Radio, RefreshCw, ShieldAlert } from "lucide-react";
 
 import { DemoBadge, Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { saveDecisionSnapshot } from "@/data/decisions/decision-store";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { deriveMarketRegime } from "@/domain/market-regime";
 import { assessDecision, type DecisionDraft, type MarketSnapshot, type TradeSide } from "@/domain/trading";
@@ -31,6 +32,7 @@ export function LiveDecisionCommand() {
   const live = useLiveMarkets();
   const markets = live.markets;
   const [symbol, setSymbol] = useState("SOL");
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const selected = markets.find((market) => market.symbol === symbol) ?? markets[0];
   const [draft, setDraft] = useState<DecisionDraft>({
     symbol: "SOL",
@@ -54,9 +56,48 @@ export function LiveDecisionCommand() {
   const chooseMarket = (next: MarketSnapshot) => {
     setSymbol(next.symbol);
     setDraft((current) => ({ ...current, symbol: next.symbol, entry: next.price }));
+    setSavedAt(null);
   };
 
-  const setSide = (side: TradeSide) => setDraft((current) => ({ ...current, side }));
+  const setSide = (side: TradeSide) => {
+    setDraft((current) => ({ ...current, side }));
+    setSavedAt(null);
+  };
+
+  const saveCurrentDecision = () => {
+    const now = Date.now();
+    saveDecisionSnapshot({
+      id: `${market.symbol}-${draft.side}-${now}`,
+      createdAt: now,
+      symbol: market.symbol,
+      side: draft.side,
+      entry: market.price,
+      stop: draft.stop,
+      target: draft.target,
+      sizeUsd: draft.sizeUsd,
+      leverage: draft.leverage,
+      strategy: draft.strategy,
+      thesis: draft.thesis,
+      invalidation: draft.invalidation,
+      decisionScore: assessment.decisionScore,
+      riskLevel: assessment.riskLevel,
+      riskReward: assessment.riskReward,
+      market: {
+        price: market.price,
+        change24h: market.change24h,
+        volume24h: market.volume24h,
+        openInterest: market.openInterest,
+        fundingRate: market.fundingRate,
+        volatilityScore: market.volatilityScore,
+        liquidityScore: market.liquidityScore,
+        momentumScore: market.momentumScore,
+        opportunityScore: market.opportunityScore,
+      },
+      regime: { label: regime.label, score: regime.score },
+    });
+    setSavedAt(now);
+  };
+
   const connectionTone = live.connection === "LIVE" ? "pos" : live.connection === "CONNECTING" ? "info" : live.connection === "DEGRADED" ? "warn" : "neg";
 
   return (
@@ -113,16 +154,18 @@ export function LiveDecisionCommand() {
           <div className="min-w-0 space-y-3">
             <Panel title="Build Decision" subtitle={`${market.symbol} · structured trade object`}>
               <div className="grid grid-cols-2 gap-2"><button onClick={() => setSide("LONG")} className={`h-9 rounded-md border text-xs font-semibold ${draft.side === "LONG" ? "border-pos/40 bg-pos/10 text-pos" : "border-hairline text-muted-foreground"}`}>LONG</button><button onClick={() => setSide("SHORT")} className={`h-9 rounded-md border text-xs font-semibold ${draft.side === "SHORT" ? "border-neg/40 bg-neg/10 text-neg" : "border-hairline text-muted-foreground"}`}>SHORT</button></div>
-              <div className="mt-3 grid grid-cols-2 gap-2"><NumericField label="Live entry" value={market.price} onChange={() => undefined} suffix="USD" /><NumericField label="Size" value={draft.sizeUsd} onChange={(sizeUsd) => setDraft((d) => ({ ...d, sizeUsd }))} suffix="USD" /><NumericField label="Stop" value={draft.stop} onChange={(stop) => setDraft((d) => ({ ...d, stop }))} suffix="USD" /><NumericField label="Target" value={draft.target} onChange={(target) => setDraft((d) => ({ ...d, target }))} suffix="USD" /><NumericField label="Leverage" value={draft.leverage} onChange={(leverage) => setDraft((d) => ({ ...d, leverage }))} suffix="X" /></div>
-              <label className="mt-3 block"><span className="label-xs">Thesis</span><textarea value={draft.thesis} onChange={(event) => setDraft((d) => ({ ...d, thesis: event.target.value }))} className="mt-1 min-h-16 w-full resize-none rounded-md border border-hairline bg-background/60 p-2.5 text-xs outline-none focus:border-info/50" /></label>
-              <label className="mt-3 block"><span className="label-xs">Invalidation</span><textarea value={draft.invalidation} onChange={(event) => setDraft((d) => ({ ...d, invalidation: event.target.value }))} className="mt-1 min-h-14 w-full resize-none rounded-md border border-hairline bg-background/60 p-2.5 text-xs outline-none focus:border-info/50" /></label>
+              <div className="mt-3 grid grid-cols-2 gap-2"><NumericField label="Live entry" value={market.price} onChange={() => undefined} suffix="USD" /><NumericField label="Size" value={draft.sizeUsd} onChange={(sizeUsd) => { setDraft((d) => ({ ...d, sizeUsd })); setSavedAt(null); }} suffix="USD" /><NumericField label="Stop" value={draft.stop} onChange={(stop) => { setDraft((d) => ({ ...d, stop })); setSavedAt(null); }} suffix="USD" /><NumericField label="Target" value={draft.target} onChange={(target) => { setDraft((d) => ({ ...d, target })); setSavedAt(null); }} suffix="USD" /><NumericField label="Leverage" value={draft.leverage} onChange={(leverage) => { setDraft((d) => ({ ...d, leverage })); setSavedAt(null); }} suffix="X" /></div>
+              <label className="mt-3 block"><span className="label-xs">Thesis</span><textarea value={draft.thesis} onChange={(event) => { setDraft((d) => ({ ...d, thesis: event.target.value })); setSavedAt(null); }} className="mt-1 min-h-16 w-full resize-none rounded-md border border-hairline bg-background/60 p-2.5 text-xs outline-none focus:border-info/50" /></label>
+              <label className="mt-3 block"><span className="label-xs">Invalidation</span><textarea value={draft.invalidation} onChange={(event) => { setDraft((d) => ({ ...d, invalidation: event.target.value })); setSavedAt(null); }} className="mt-1 min-h-14 w-full resize-none rounded-md border border-hairline bg-background/60 p-2.5 text-xs outline-none focus:border-info/50" /></label>
             </Panel>
 
             <Panel title="Moneyset Decision Check" subtitle="Live market context + personal behavioral baseline" action={<Tag tone={assessment.riskLevel === "LOW" ? "pos" : assessment.riskLevel === "MODERATE" ? "warn" : "neg"}>{assessment.riskLevel}</Tag>}>
               <div className="flex items-end justify-between border-b border-hairline pb-4"><div><div className="label-xs">Decision quality</div><div className={`num mt-1 text-5xl font-semibold ${assessment.decisionScore >= 70 ? "text-pos" : assessment.decisionScore >= 50 ? "text-warn" : "text-neg"}`}>{assessment.decisionScore}</div></div><div className="text-right"><div className="label-xs">R:R</div><div className="num mt-1 text-xl">1:{assessment.riskReward.toFixed(2)}</div><div className="mt-1 text-[10px] text-muted-foreground">Risk {usd(assessment.riskUsd)} · {assessment.riskPct.toFixed(2)}%</div></div></div>
               <div className="mt-4 space-y-3">{assessment.factors.map((factor) => <div key={factor.key}><div className="mb-1 flex justify-between text-xs"><span>{factor.label}</span><span className="num">{factor.score}</span></div><Meter value={factor.score} tone={factor.score >= 66 ? "neg" : factor.score >= 42 ? "warn" : "pos"} /><p className="mt-1 text-[10px] text-muted-foreground">{factor.summary}</p></div>)}</div>
               <div className="mt-4 space-y-2">{assessment.findings.map((finding) => <div key={finding.id} className={`rounded-md border p-2.5 ${finding.severity === "DANGER" ? "border-neg/25 bg-neg/[0.06]" : finding.severity === "WARNING" ? "border-warn/25 bg-warn/[0.06]" : "border-info/20 bg-info/[0.05]"}`}><div className="flex items-center gap-2 text-xs font-medium">{finding.severity === "INFO" ? <Activity size={12} className="text-info" /> : <AlertTriangle size={12} className={finding.severity === "DANGER" ? "text-neg" : "text-warn"} />}{finding.title}</div><p className="mt-1 text-[10px] leading-4 text-muted-foreground">{finding.detail}</p></div>)}</div>
-              <button onClick={() => setDraft((d) => ({ ...d, sizeUsd: Math.round(assessment.recommendedSizeUsd), leverage: Number(assessment.recommendedLeverage.toFixed(1)) }))} className="mt-4 h-9 w-full rounded-md bg-ai text-xs font-semibold text-white hover:opacity-90">APPLY SAFER PLAN</button>
+              <button onClick={() => { setDraft((d) => ({ ...d, sizeUsd: Math.round(assessment.recommendedSizeUsd), leverage: Number(assessment.recommendedLeverage.toFixed(1)) })); setSavedAt(null); }} className="mt-4 h-9 w-full rounded-md bg-ai text-xs font-semibold text-white hover:opacity-90">APPLY SAFER PLAN</button>
+              <button onClick={saveCurrentDecision} className="mt-2 h-9 w-full rounded-md border border-pos/35 bg-pos/[0.08] text-xs font-semibold text-pos hover:bg-pos/[0.13]">{savedAt ? `DECISION SAVED · ${new Date(savedAt).toLocaleTimeString()}` : "SAVE DECISION SNAPSHOT"}</button>
+              <p className="mt-2 text-[10px] leading-4 text-muted-foreground">Snapshot freezes market, regime and risk context before execution so Journal can later evaluate decision quality independently from P&L.</p>
             </Panel>
 
             <Panel title="Behavior Status" subtitle="Baseline still simulated until account history connector"><div className="grid grid-cols-2 gap-3"><Stat label="Loss streak" value={demoBehavior.consecutiveLosses} tone="text-warn" /><Stat label="Daily DD" value={`${demoBehavior.dailyDrawdownPct}%`} tone="text-neg" /><Stat label="Median size" value={usd(demoBehavior.medianPositionUsd)} /><Stat label="Median leverage" value={`${demoBehavior.medianLeverage}x`} /></div><div className="mt-4 flex items-center gap-2 rounded-md border border-warn/20 bg-warn/[0.05] p-3 text-xs"><ShieldAlert size={15} className="text-warn" />Behavioral risk remains active while market inputs are now live.</div></Panel>
