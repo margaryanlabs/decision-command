@@ -34,8 +34,8 @@ function Landing() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <Wordmark />
         <nav className="flex items-center gap-3">
-          <Link to="/app" className="text-sm text-muted-foreground hover:text-foreground">
-            Live demo
+          <Link to="/command" className="text-sm text-muted-foreground hover:text-foreground">
+            Decision Command
           </Link>
           <Link
             to="/onboarding"
@@ -59,10 +59,10 @@ function Landing() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              to="/app"
+              to="/command"
               className="rounded-md bg-primary px-5 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
-              Open the terminal
+              Open Decision Command
             </Link>
             <Link to="/onboarding" className="rounded-md border border-hairline px-5 py-3 text-sm hover:bg-surface-2">
               Set up your profile
