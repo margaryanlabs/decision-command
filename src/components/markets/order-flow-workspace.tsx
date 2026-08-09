@@ -1,79 +1,36 @@
 import { useMemo, useState } from "react";
-import { Activity, ArrowDownRight, ArrowUpRight, Radio } from "lucide-react";
-import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { Activity, ArrowDownRight, ArrowUpRight, Crosshair, Radio, Scale, Waves } from "lucide-react";
+import { EmptyState, Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useOrderFlow } from "@/data/market/use-order-flow";
-import { assessDecision, type DecisionDraft, type TradeSide } from "@/domain/trading";
+import { assessDecision, type DecisionDraft, type MarketSnapshot, type TradeSide } from "@/domain/trading";
 import { applyOrderFlowToDecision } from "@/domain/decision-flow";
 import { demoBehavior } from "@/lib/mock-moneyset";
+import { useI18n } from "@/lib/i18n";
 
-function usd(value: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(value);
-}
+const FALLBACK: MarketSnapshot={symbol:"BTC",price:0,change24h:0,volume24h:0,openInterest:0,fundingRate:0,volatilityScore:50,liquidityScore:50,momentumScore:50,smartMoneyScore:50,opportunityScore:50};
+function usd(value:number){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:1}).format(value||0)}
 
-export function OrderFlowWorkspace() {
-  const live = useLiveMarkets();
-  const [symbol, setSymbol] = useState("SOL");
-  const [side, setSide] = useState<TradeSide>("LONG");
-  const market = live.markets.find((item) => item.symbol === symbol) ?? live.markets[0];
-  const flow = useOrderFlow(market.symbol);
+export function OrderFlowWorkspace(){
+  const { locale }=useI18n(); const ru=locale==="ru";
+  const live=useLiveMarkets(); const [symbol,setSymbol]=useState("SOL"); const [side,setSide]=useState<TradeSide>("LONG");
+  const market=live.markets.find(item=>item.symbol===symbol)??live.markets[0]??FALLBACK;
+  const flow=useOrderFlow(market.symbol);
+  const draft:DecisionDraft=useMemo(()=>({symbol:market.symbol,side,entry:market.price,stop:side==="LONG"?market.price*.96:market.price*1.04,target:side==="LONG"?market.price*1.08:market.price*.92,sizeUsd:8_000,leverage:3,portfolioEquity:64_800,strategy:"Order-flow confirmation",thesis:"Directional setup requires alignment between structure and aggressive execution flow.",invalidation:"Flow turns persistently adverse while price loses the defined invalidation level."}),[market,side]);
+  const base=useMemo(()=>assessDecision(draft,market,demoBehavior),[draft,market]); const impact=useMemo(()=>applyOrderFlowToDecision(base,side,flow),[base,side,flow]);
+  const flowTone=flow.flowLabel==="BUY-DOMINANT"?"pos":flow.flowLabel==="SELL-DOMINANT"?"neg":"info"; const impactTone=impact.alignment==="SUPPORTIVE"?"pos":impact.alignment==="ADVERSE"?"neg":"info";
 
-  const draft: DecisionDraft = useMemo(() => ({
-    symbol: market.symbol,
-    side,
-    entry: market.price,
-    stop: side === "LONG" ? market.price * 0.96 : market.price * 1.04,
-    target: side === "LONG" ? market.price * 1.08 : market.price * 0.92,
-    sizeUsd: 8_000,
-    leverage: 3,
-    portfolioEquity: 64_800,
-    strategy: "Order-flow confirmation",
-    thesis: "Directional setup requires alignment between structure and aggressive execution flow.",
-    invalidation: "Flow turns persistently adverse while price loses the defined invalidation level.",
-  }), [market, side]);
+  return <div className="space-y-3">
+    <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5"><div className="absolute right-[-5rem] top-[-9rem] size-72 rounded-full border border-pos/10"/><div className="relative flex flex-wrap items-end justify-between gap-4"><div><div className="veto-kicker">VETO / ORDER FLOW</div><h1 className="mt-2 text-2xl font-semibold">{ru?"Смотрите, кто реально давит на рынок":"See who is actually pressing the market"}</h1><p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">{ru?"Aggressive trades превращаются в CVD и pressure score, затем влияют на Decision Quality как контекст исполнения — не как сигнал направления.":"Aggressive trades become CVD and pressure score, then affect Decision Quality as execution context — not as a directional signal."}</p></div><div className="flex items-center gap-2"><Radio size={13} className={live.isLive?"text-pos":"text-warn"}/><Tag tone={live.isLive?"pos":"warn"}>{live.isLive?"LIVE TRADES":"SAFE MODE"}</Tag></div></div></section>
 
-  const base = useMemo(() => assessDecision(draft, market, demoBehavior), [draft, market]);
-  const impact = useMemo(() => applyOrderFlowToDecision(base, side, flow), [base, side, flow]);
-  const flowTone = flow.flowLabel === "BUY-DOMINANT" ? "pos" : flow.flowLabel === "SELL-DOMINANT" ? "neg" : "info";
-  const impactTone = impact.alignment === "SUPPORTIVE" ? "pos" : impact.alignment === "ADVERSE" ? "neg" : "info";
+    <div className="flex gap-2 overflow-x-auto pb-1"><div className="flex gap-1 rounded-xl border border-hairline bg-surface p-1">{live.markets.map(item=><button key={item.symbol} onClick={()=>setSymbol(item.symbol)} className={`rounded-lg px-3 py-2 text-xs ${item.symbol===market.symbol?"bg-surface-3 text-foreground":"text-muted-foreground"}`}>{item.symbol}</button>)}</div><div className="ml-auto flex gap-1 rounded-xl border border-hairline bg-surface p-1"><button onClick={()=>setSide("LONG")} className={`rounded-lg border px-3 py-1.5 text-xs ${side==="LONG"?"border-pos/30 bg-pos/[.08] text-pos":"border-transparent"}`}>LONG</button><button onClick={()=>setSide("SHORT")} className={`rounded-lg border px-3 py-1.5 text-xs ${side==="SHORT"?"border-neg/30 bg-neg/[.08] text-neg":"border-transparent"}`}>SHORT</button></div></div>
+    {!live.markets.length?<EmptyState title={ru?"Поток исполнения ждёт market feed":"Order flow is waiting for market data"} hint={ru?"VETO сохраняет безопасный режим до первого market snapshot.":"VETO remains in safe mode until the first market snapshot."}/>:null}
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="label-xs">Moneyset Order Flow V1</div>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight">Live Trade Pressure</h1>
-          <p className="mt-1 text-xs text-muted-foreground">Aggressive trades → CVD → directional pressure → Decision Score adjustment.</p>
-        </div>
-        <div className="flex items-center gap-2"><Radio size={13} className="text-pos" /><Tag tone="pos">LIVE TRADES</Tag></div>
-      </div>
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Panel bodyClassName="p-3.5"><Stat label={ru?"Покупки":"Buy notional"} value={usd(flow.buyNotional)} tone="text-pos"/></Panel><Panel bodyClassName="p-3.5"><Stat label={ru?"Продажи":"Sell notional"} value={usd(flow.sellNotional)} tone="text-neg"/></Panel><Panel bodyClassName="p-3.5"><Stat label="1s Delta" value={`${flow.deltaUsd>=0?"+":""}${usd(flow.deltaUsd)}`} tone={flow.deltaUsd>=0?"text-pos":"text-neg"}/></Panel><Panel bodyClassName="p-3.5"><Stat label="Session CVD" value={`${flow.cvdUsd>=0?"+":""}${usd(flow.cvdUsd)}`} tone={flow.cvdUsd>=0?"text-pos":"text-neg"}/></Panel><Panel bodyClassName="p-3.5"><Stat label={ru?"Крупные prints":"Large trade share"} value={`${Math.round(flow.largeTradeShare*100)}%`} sub="$25k+ prints"/></Panel></section>
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {live.markets.map((item) => <button key={item.symbol} onClick={() => setSymbol(item.symbol)} className={`rounded-md border px-3 py-1.5 text-xs ${item.symbol === market.symbol ? "border-info/40 bg-info/10 text-info" : "border-hairline text-muted-foreground"}`}>{item.symbol}</button>)}
-        <div className="ml-auto flex gap-1"><button onClick={() => setSide("LONG")} className={`rounded-md border px-3 py-1.5 text-xs ${side === "LONG" ? "border-pos/40 bg-pos/10 text-pos" : "border-hairline"}`}>LONG</button><button onClick={() => setSide("SHORT")} className={`rounded-md border px-3 py-1.5 text-xs ${side === "SHORT" ? "border-neg/40 bg-neg/10 text-neg" : "border-hairline"}`}>SHORT</button></div>
-      </div>
+    <div className="grid gap-3 lg:grid-cols-[1.05fr_.95fr]"><Panel title={ru?"Агрессивный поток":"Aggressive flow"} subtitle={`${market.symbol} · taker execution pressure`}><div className="flex items-end justify-between"><div><Tag tone={flowTone}>{flow.flowLabel}</Tag><div className="num mt-2 text-6xl font-semibold">{flow.pressureScore}</div><p className="mt-1 text-xs text-muted-foreground">50 = balanced · 100 = buy dominant · 0 = sell dominant</p></div>{flow.pressureScore>=50?<ArrowUpRight className="text-pos" size={30}/>:<ArrowDownRight className="text-neg" size={30}/>}</div><div className="mt-5"><div className="mb-1 flex justify-between text-xs"><span>{ru?"Sell pressure":"Sell pressure"}</span><span>{ru?"Buy pressure":"Buy pressure"}</span></div><Meter value={flow.pressureScore} tone={flow.pressureScore>=58?"pos":flow.pressureScore<=42?"neg":"info"} className="h-2"/></div><div className="mt-4 grid grid-cols-2 gap-3"><Stat label={ru?"Доля buy":"Buy share"} value={`${(flow.buyShare*100).toFixed(1)}%`}/><Stat label={ru?"Prints / batch":"Prints / batch"} value={flow.tradeCount}/></div></Panel>
+      <Panel title={ru?"Влияние на решение":"Decision impact"} subtitle={ru?"Order flow применяется после базовой оценки риска":"Order flow applied after base risk assessment"} action={<Tag tone={impactTone}>{impact.alignment}</Tag>}><div className="grid grid-cols-2 gap-4"><div><div className="label-xs">Base score</div><div className="num mt-1 text-4xl font-semibold">{base.decisionScore}</div></div><div><div className="label-xs">Flow-adjusted</div><div className={`num mt-1 text-4xl font-semibold ${impact.adjustment>0?"text-pos":impact.adjustment<0?"text-neg":""}`}>{impact.adjustedDecisionScore}</div></div></div><div className="mt-4 rounded-xl border border-hairline bg-[#09090b] p-3"><div className="flex items-center gap-2 text-xs font-medium"><Activity size={13}/>Score impact {impact.adjustment>0?"+":""}{impact.adjustment}</div><p className="mt-2 text-xs leading-5 text-muted-foreground">{impact.explanation}</p></div><p className="mt-3 text-[10px] leading-4 text-muted-foreground">{ru?"Коррекция намеренно ограничена ±15 пунктами: поток — фактор исполнения, а не магический сигнал.":"The adjustment is deliberately capped at ±15 points: flow is execution context, not a magic signal."}</p></Panel></div>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Panel bodyClassName="p-3"><Stat label="Buy notional" value={usd(flow.buyNotional)} tone="text-pos" /></Panel>
-        <Panel bodyClassName="p-3"><Stat label="Sell notional" value={usd(flow.sellNotional)} tone="text-neg" /></Panel>
-        <Panel bodyClassName="p-3"><Stat label="1s Delta" value={`${flow.deltaUsd >= 0 ? "+" : ""}${usd(flow.deltaUsd)}`} tone={flow.deltaUsd >= 0 ? "text-pos" : "text-neg"} /></Panel>
-        <Panel bodyClassName="p-3"><Stat label="Session CVD" value={`${flow.cvdUsd >= 0 ? "+" : ""}${usd(flow.cvdUsd)}`} tone={flow.cvdUsd >= 0 ? "text-pos" : "text-neg"} /></Panel>
-        <Panel bodyClassName="p-3"><Stat label="Large trade share" value={`${Math.round(flow.largeTradeShare * 100)}%`} sub="$25k+ prints" /></Panel>
-      </section>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Panel title="Aggressive Flow" subtitle={`${market.symbol} · taker execution pressure`}>
-          <div className="flex items-end justify-between"><div><Tag tone={flowTone}>{flow.flowLabel}</Tag><div className="num mt-2 text-5xl font-semibold">{flow.pressureScore}</div><p className="mt-1 text-xs text-muted-foreground">50 = balanced · 100 = buy dominant · 0 = sell dominant</p></div>{flow.pressureScore >= 50 ? <ArrowUpRight className="text-pos" size={28} /> : <ArrowDownRight className="text-neg" size={28} />}</div>
-          <div className="mt-5"><div className="mb-1 flex justify-between text-xs"><span>Sell pressure</span><span>Buy pressure</span></div><Meter value={flow.pressureScore} tone={flow.pressureScore >= 58 ? "pos" : flow.pressureScore <= 42 ? "neg" : "info"} className="h-2" /></div>
-          <div className="mt-4 grid grid-cols-2 gap-3"><Stat label="Buy share" value={`${(flow.buyShare * 100).toFixed(1)}%`} /><Stat label="Prints / batch" value={flow.tradeCount} /></div>
-        </Panel>
-
-        <Panel title="Decision Impact" subtitle="Order flow applied after base risk assessment" action={<Tag tone={impactTone}>{impact.alignment}</Tag>}>
-          <div className="grid grid-cols-2 gap-4"><div><div className="label-xs">Base score</div><div className="num mt-1 text-4xl font-semibold">{base.decisionScore}</div></div><div><div className="label-xs">Flow-adjusted</div><div className={`num mt-1 text-4xl font-semibold ${impact.adjustment > 0 ? "text-pos" : impact.adjustment < 0 ? "text-neg" : ""}`}>{impact.adjustedDecisionScore}</div></div></div>
-          <div className="mt-4 rounded-md border border-hairline bg-background/50 p-3"><div className="flex items-center gap-2 text-xs font-medium"><Activity size={13} />Score impact {impact.adjustment > 0 ? "+" : ""}{impact.adjustment}</div><p className="mt-2 text-xs leading-5 text-muted-foreground">{impact.explanation}</p></div>
-          <p className="mt-3 text-[10px] leading-4 text-muted-foreground">Order flow is used as execution context, not as a standalone prediction signal. The adjustment is deliberately capped at ±15 points.</p>
-        </Panel>
-      </div>
-    </div>
-  );
+    <section className="grid gap-3 lg:grid-cols-3"><Panel title="Flow pressure" action={<Waves className="size-4 text-primary"/>}><div className="num text-4xl font-semibold">{flow.pressureScore}</div><Meter value={flow.pressureScore} tone={flow.pressureScore>=58?"pos":flow.pressureScore<=42?"neg":"info"} className="mt-3"/><p className="mt-3 text-xs leading-5 text-muted-foreground">{ru?"Кто агрессивно забирает ликвидность прямо сейчас.":"Who is aggressively taking liquidity right now."}</p></Panel><Panel title="Execution alignment" action={<Scale className="size-4 text-info"/>}><div className="text-2xl font-semibold">{impact.alignment}</div><p className="mt-3 text-xs leading-5 text-muted-foreground">{ru?"Совпадает ли текущий aggressive flow с направлением вашей сделки.":"Whether current aggressive flow aligns with the proposed trade direction."}</p></Panel><Panel title="VETO principle" action={<Crosshair className="size-4 text-primary"/>}><div className="text-lg font-semibold">{ru?"Контекст, не предсказание":"Context, not prediction"}</div><p className="mt-3 text-xs leading-5 text-muted-foreground">{ru?"Сильный CVD не отменяет плохую структуру сделки, слабый — не запрещает качественный setup автоматически.":"Strong CVD cannot rescue a bad trade structure; weak CVD does not automatically veto a high-quality setup."}</p></Panel></section>
+  </div>;
 }
