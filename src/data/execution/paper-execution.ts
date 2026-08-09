@@ -1,3 +1,5 @@
+import type { VenueId } from "@/domain/execution-infra";
+
 export type PaperOrder = {
   id: string;
   createdAt: number;
@@ -12,6 +14,10 @@ export type PaperOrder = {
   portfolioRiskBefore: number;
   portfolioRiskAfter: number;
   ruleVerdict: "PASS" | "REVIEW" | "BLOCK";
+  recommendedVenue?: VenueId;
+  backupVenue?: VenueId;
+  routeScore?: number;
+  projectedVenueExposurePct?: number;
 };
 
 const KEY = "veto:paper-orders:v1";
