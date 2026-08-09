@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ShellAiRouteImport } from './routes/_shell.ai'
+import { Route as ShellAlertsRouteImport } from './routes/_shell.alerts'
 import { Route as ShellAnalyticsRouteImport } from './routes/_shell.analytics'
 import { Route as ShellAppRouteImport } from './routes/_shell.app'
 import { Route as ShellAutomationsRouteImport } from './routes/_shell.automations'
@@ -44,6 +45,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const ShellAiRoute = ShellAiRouteImport.update({
   id: '/ai',
   path: '/ai',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellAlertsRoute = ShellAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellAnalyticsRoute = ShellAnalyticsRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
   '/ai': typeof ShellAiRoute
+  '/alerts': typeof ShellAlertsRoute
   '/analytics': typeof ShellAnalyticsRoute
   '/app': typeof ShellAppRoute
   '/automations': typeof ShellAutomationsRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
   '/ai': typeof ShellAiRoute
+  '/alerts': typeof ShellAlertsRoute
   '/analytics': typeof ShellAnalyticsRoute
   '/app': typeof ShellAppRoute
   '/automations': typeof ShellAutomationsRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/_shell': typeof ShellRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/_shell/ai': typeof ShellAiRoute
+  '/_shell/alerts': typeof ShellAlertsRoute
   '/_shell/analytics': typeof ShellAnalyticsRoute
   '/_shell/app': typeof ShellAppRoute
   '/_shell/automations': typeof ShellAutomationsRoute
@@ -174,6 +183,7 @@ export interface FileRouteTypes {
     | '/'
     | '/onboarding'
     | '/ai'
+    | '/alerts'
     | '/analytics'
     | '/app'
     | '/automations'
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | '/'
     | '/onboarding'
     | '/ai'
+    | '/alerts'
     | '/analytics'
     | '/app'
     | '/automations'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/_shell'
     | '/onboarding'
     | '/_shell/ai'
+    | '/_shell/alerts'
     | '/_shell/analytics'
     | '/_shell/app'
     | '/_shell/automations'
@@ -260,6 +272,13 @@ declare module '@tanstack/react-router' {
       path: '/ai'
       fullPath: '/ai'
       preLoaderRoute: typeof ShellAiRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/alerts': {
+      id: '/_shell/alerts'
+      path: '/alerts'
+      fullPath: '/alerts'
+      preLoaderRoute: typeof ShellAlertsRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/analytics': {
@@ -358,6 +377,7 @@ declare module '@tanstack/react-router' {
 
 interface ShellRouteChildren {
   ShellAiRoute: typeof ShellAiRoute
+  ShellAlertsRoute: typeof ShellAlertsRoute
   ShellAnalyticsRoute: typeof ShellAnalyticsRoute
   ShellAppRoute: typeof ShellAppRoute
   ShellAutomationsRoute: typeof ShellAutomationsRoute
@@ -375,6 +395,7 @@ interface ShellRouteChildren {
 
 const ShellRouteChildren: ShellRouteChildren = {
   ShellAiRoute: ShellAiRoute,
+  ShellAlertsRoute: ShellAlertsRoute,
   ShellAnalyticsRoute: ShellAnalyticsRoute,
   ShellAppRoute: ShellAppRoute,
   ShellAutomationsRoute: ShellAutomationsRoute,
@@ -400,13 +421,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
