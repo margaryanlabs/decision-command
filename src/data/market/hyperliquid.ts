@@ -5,8 +5,23 @@ import type { MarketDataListener, MarketDataProvider, NormalizedMarketState } fr
 const INFO_URL = "https://api.hyperliquid.xyz/info";
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
 
+type PerpMeta = { universe: Array<{ name: string }> };
+type PerpCtx = {
+  dayNtlVlm: string;
+  funding: string;
+  markPx: string;
+  midPx?: string | null;
+  openInterest: string;
+  prevDayPx: string;
+};
+
 function demoBySymbol() {
   return Object.fromEntries(marketSnapshots.map((market) => [market.symbol, market]));
+}
+
+function finite(value: unknown, fallback: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
 }
 
 function mergeMid(base: MarketSnapshot, price: number): MarketSnapshot {
@@ -22,14 +37,32 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
       const response = await fetch(INFO_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "allMids" }),
+        body: JSON.stringify({ type: "metaAndAssetCtxs" }),
       });
       if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
-      const mids = (await response.json()) as Record<string, string>;
+      const payload = (await response.json()) as [PerpMeta, PerpCtx[]];
+      const [meta, contexts] = payload;
+      const indexBySymbol = new Map(meta.universe.map((asset, index) => [asset.name, index]));
+
       return symbols.map((symbol) => {
         const base = fallback[symbol];
-        const parsed = Number(mids[symbol]);
-        return base && Number.isFinite(parsed) ? mergeMid(base, parsed) : base;
+        const index = indexBySymbol.get(symbol);
+        const ctx = index === undefined ? undefined : contexts[index];
+        if (!base || !ctx) return base;
+
+        const price = finite(ctx.midPx ?? ctx.markPx, base.price);
+        const previous = finite(ctx.prevDayPx, price);
+        const change24h = previous > 0 ? ((price - previous) / previous) * 100 : base.change24h;
+        const openInterestUnits = finite(ctx.openInterest, 0);
+
+        return {
+          ...base,
+          price,
+          change24h,
+          volume24h: finite(ctx.dayNtlVlm, base.volume24h),
+          openInterest: openInterestUnits * price,
+          fundingRate: finite(ctx.funding, base.fundingRate),
+        };
       }).filter(Boolean) as MarketSnapshot[];
     } catch {
       return symbols.map((symbol) => fallback[symbol]).filter(Boolean);
@@ -45,6 +78,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     let stopped = false;
     let socket: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let contextTimer: ReturnType<typeof setInterval> | null = null;
     let attempts = 0;
     let state: NormalizedMarketState = {
       provider: this.id,
@@ -56,6 +90,17 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     const emit = (next: Partial<NormalizedMarketState>) => {
       state = { ...state, ...next, updatedAt: Date.now() };
       listener(state);
+    };
+
+    const refreshContext = async () => {
+      const markets = await this.getSnapshot(symbols);
+      if (stopped) return;
+      const nextMarkets = { ...state.markets };
+      for (const market of markets) {
+        const current = nextMarkets[market.symbol];
+        nextMarkets[market.symbol] = current ? { ...market, price: current.price } : market;
+      }
+      emit({ markets: nextMarkets });
     };
 
     const open = () => {
@@ -75,8 +120,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
           if (message.channel !== "allMids" || !message.data?.mids) return;
           const nextMarkets = { ...state.markets };
           for (const symbol of symbols) {
-            const raw = message.data.mids[symbol];
-            const price = Number(raw);
+            const price = Number(message.data.mids[symbol]);
             const base = nextMarkets[symbol] ?? fallback[symbol];
             if (base && Number.isFinite(price)) nextMarkets[symbol] = mergeMid(base, price);
           }
@@ -97,15 +141,14 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     };
 
     listener(state);
-    void this.getSnapshot(symbols).then((markets) => {
-      if (stopped) return;
-      emit({ markets: Object.fromEntries(markets.map((market) => [market.symbol, market])) });
-    });
+    void refreshContext();
+    contextTimer = setInterval(() => void refreshContext(), 30_000);
     open();
 
     return () => {
       stopped = true;
       if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (contextTimer) clearInterval(contextTimer);
       socket?.close();
     };
   }
