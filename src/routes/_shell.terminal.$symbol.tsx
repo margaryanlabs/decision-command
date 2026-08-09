@@ -1,282 +1,49 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { DemoBadge, EmptyState, Meter, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
-import { executionProvider, marketData, riskEngine } from "@/lib/providers";
-import { cn } from "@/lib/utils";
-import { fmtCompact, fmtPct, fmtPrice, fmtUsd, toneFor } from "@/lib/format";
+import { ArrowRight, Radio, ShieldCheck, ShieldX } from "lucide-react";
+import { EmptyState, Meter, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
+import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
+import { listPaperOrders, savePaperOrder } from "@/data/execution/paper-execution";
+import { useLiveMarkets } from "@/data/market/use-live-markets";
+import { useMarketIntelligence } from "@/data/market/use-market-intelligence";
+import { usePortfolioCorrelations } from "@/data/market/use-portfolio-correlations";
+import { derivePersonalBehaviorBaseline } from "@/domain/personal-behavior";
+import { analyzeLivePortfolioRisk, simulatePortfolioImpact } from "@/domain/portfolio-risk-v2";
+import { evaluateRiskRules, loadRiskRules } from "@/domain/risk-rules";
+import { assessDecision, type DecisionDraft, type MarketSnapshot, type TradeSide } from "@/domain/trading";
+import { useI18n } from "@/lib/i18n";
 
-export const Route = createFileRoute("/_shell/terminal/$symbol")({
-  head: () => ({
-    meta: [
-      { title: "Terminal — Moneyset.pro" },
-      { name: "description", content: "Execution terminal with a mandatory pre-trade risk check before every order." },
-      { property: "og:title", content: "Terminal — Moneyset.pro" },
-      { property: "og:description", content: "Execution terminal with a mandatory pre-trade risk check before every order." },
-    ],
-  }),
-  component: Terminal,
-  notFoundComponent: () => <EmptyState title="Market unavailable" hint="This symbol is not part of the demo universe." />,
-});
+export const Route=createFileRoute("/_shell/terminal/$symbol")({head:()=>({meta:[{title:"VETO — Review-First Execution"},{name:"description",content:"Review-first paper execution with live market context, portfolio impact and personal risk rules."}]}),component:Terminal});
+const FALLBACK:MarketSnapshot={symbol:"BTC",price:0,change24h:0,volume24h:0,openInterest:0,fundingRate:0,volatilityScore:50,liquidityScore:50,momentumScore:50,smartMoneyScore:50,opportunityScore:50};
+const usd=(v:number,d=0)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:Math.abs(v)>=1_000_000?"compact":"standard",maximumFractionDigits:d}).format(v||0);
 
-const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1D"];
-
-function Terminal() {
-  const { symbol } = Route.useParams();
-  const market = marketData.getMarket(symbol);
-  if (!market) throw notFound();
-
-  const markets = marketData.listMarkets();
-  const orders = executionProvider.openOrders();
-
-  const [side, setSide] = useState<"long" | "short">("long");
-  const [notional, setNotional] = useState(12000);
-  const [stopPct, setStopPct] = useState(2.5);
-  const [targetR, setTargetR] = useState(2);
-  const [tf, setTf] = useState("15m");
-
-  const check = useMemo(
-    () => riskEngine.preTradeCheck({ symbol: market.symbol, side, notional, stopPct, targetR }),
-    [market.symbol, side, notional, stopPct, targetR],
-  );
-
-  const statusTone =
-    check.status === "APPROVED" ? "pos" : check.status === "REVIEW" ? "warn" : "neg";
-
-  return (
-    <div className="grid gap-3 xl:grid-cols-[220px_minmax(0,1fr)_340px]">
-      <Panel title="Watchlist" bodyClassName="p-0" className="order-2 xl:order-1">
-        <ul className="divide-y divide-hairline">
-          {markets.map((m) => (
-            <li key={m.symbol}>
-              <Link
-                to="/terminal/$symbol"
-                params={{ symbol: m.symbol }}
-                className={cn(
-                  "flex items-center justify-between px-4 py-2.5 text-sm hover:bg-surface-2",
-                  m.symbol === market.symbol && "bg-surface-2",
-                )}
-              >
-                <span className="num font-medium">{m.symbol}</span>
-                <span className={cn("num text-xs", toneFor(m.change24h))}>{fmtPct(m.change24h)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-
-      <div className="order-1 space-y-3 xl:order-2">
-        <Panel bodyClassName="p-4">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="num text-lg font-semibold">{market.symbol}/USDT</h1>
-                <Tag tone="neutral">Perp</Tag>
-                <DemoBadge />
-              </div>
-              <div className="mt-1 flex items-baseline gap-3">
-                <span className="num text-3xl font-semibold">${fmtPrice(market.price)}</span>
-                <span className={cn("num text-sm", toneFor(market.change24h))}>{fmtPct(market.change24h)}</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
-              <Stat label="24h volume" value={fmtCompact(market.volume24h)} />
-              <Stat label="Open interest" value={fmtCompact(market.openInterest)} />
-              <Stat label="Funding 8h" value={`${market.funding.toFixed(4)}%`} tone={toneFor(-market.funding)} />
-              <Stat label="Long/short" value={market.longShort.toFixed(2)} />
-            </div>
-          </div>
-        </Panel>
-
-        <Panel
-          title="Chart"
-          action={
-            <div className="flex gap-1">
-              {TIMEFRAMES.map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTf(t)}
-                  aria-pressed={tf === t}
-                  className={cn(
-                    "num rounded px-2 py-1 text-[11px]",
-                    tf === t ? "bg-surface-3 text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          }
-        >
-          <div className="relative h-[320px] overflow-hidden rounded-md border border-hairline bg-surface-2 grid-noise">
-            <Sparkline data={market.sparkline} tone="pos" height={320} className="opacity-90" />
-            <span className="label-xs absolute bottom-3 left-3">
-              {tf} · candlestick engine placeholder · simulated series
-            </span>
-          </div>
-        </Panel>
-
-        <Panel title="Open orders" bodyClassName="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-sm">
-              <thead>
-                <tr className="border-b border-hairline text-left">
-                  {["Market", "Side", "Type", "Price", "Size", "Placed", "Status"].map((h) => (
-                    <th key={h} className="label-xs px-4 py-2 font-normal">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((o) => (
-                  <tr key={o.id} className="border-b border-hairline last:border-0">
-                    <td className="num px-4 py-2.5">{o.symbol}</td>
-                    <td className="px-4 py-2.5"><Tag tone={o.side === "long" ? "pos" : "neg"}>{o.side}</Tag></td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{o.type}</td>
-                    <td className="num px-4 py-2.5">${fmtPrice(o.price)}</td>
-                    <td className="num px-4 py-2.5">{fmtUsd(o.size, 0)}</td>
-                    <td className="num px-4 py-2.5 text-muted-foreground">{o.placedAt}</td>
-                    <td className="px-4 py-2.5"><Tag tone="info">{o.status}</Tag></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-      </div>
-
-      <div className="order-3 space-y-3">
-        <Panel title="Order ticket">
-          <div className="grid grid-cols-2 gap-2">
-            {(["long", "short"] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => setSide(s)}
-                aria-pressed={side === s}
-                className={cn(
-                  "rounded-md border px-3 py-2 text-sm font-medium capitalize",
-                  side === s
-                    ? s === "long"
-                      ? "border-pos/40 bg-pos/15 text-pos"
-                      : "border-neg/40 bg-neg/15 text-neg"
-                    : "border-hairline text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-
-          <label className="mt-4 block">
-            <span className="label-xs">Notional (USD)</span>
-            <input
-              type="number"
-              value={notional}
-              min={100}
-              step={500}
-              onChange={(e) => setNotional(Number(e.target.value) || 0)}
-              className="num mt-1 w-full rounded-md border border-hairline bg-surface-2 px-3 py-2 text-sm outline-none focus:border-primary/60"
-            />
-          </label>
-
-          <label className="mt-3 block">
-            <span className="flex items-baseline justify-between">
-              <span className="label-xs">Stop distance</span>
-              <span className="num text-xs">{stopPct.toFixed(1)}%</span>
-            </span>
-            <input
-              type="range"
-              min={0.5}
-              max={10}
-              step={0.1}
-              value={stopPct}
-              onChange={(e) => setStopPct(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--primary)]"
-            />
-          </label>
-
-          <label className="mt-3 block">
-            <span className="flex items-baseline justify-between">
-              <span className="label-xs">Target (R)</span>
-              <span className="num text-xs">{targetR.toFixed(1)}R</span>
-            </span>
-            <input
-              type="range"
-              min={0.5}
-              max={6}
-              step={0.5}
-              value={targetR}
-              onChange={(e) => setTargetR(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--primary)]"
-            />
-          </label>
-        </Panel>
-
-        <Panel
-          title="Pre-trade risk check"
-          subtitle="Mandatory before execution"
-          action={<Tag tone={statusTone}>{check.status}</Tag>}
-        >
-          <div className="grid grid-cols-2 gap-3">
-            <Stat label="Capital at risk" value={fmtUsd(check.capitalAtRisk, 0)} />
-            <Stat
-              label="Account risk"
-              value={`${check.accountRiskPct.toFixed(2)}%`}
-              tone={check.accountRiskPct > 1 ? "text-neg" : "text-pos"}
-            />
-            <Stat label="Est. liquidation" value={`$${fmtPrice(check.estLiquidation)}`} tone="text-warn" />
-            <Stat label="Exposure after" value={`${check.exposureAfter}%`} />
-            <Stat label="Correlation impact" value={check.correlationImpact.toFixed(2)} />
-            <Stat label="Risk / reward" value={`1 : ${check.rr.toFixed(1)}`} />
-          </div>
-
-          <div className="mt-4">
-            <div className="flex items-baseline justify-between text-xs">
-              <span className="label-xs">Daily risk after this trade</span>
-              <span className="num">{check.dailyRiskAfter}%</span>
-            </div>
-            <Meter value={Math.min(check.dailyRiskAfter, 100)} tone={check.dailyRiskAfter > 80 ? "neg" : "warn"} className="mt-2" />
-          </div>
-
-          {check.breaches.length > 0 ? (
-            <ul className="mt-4 space-y-1.5 rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-              {check.breaches.map((b) => (
-                <li key={b}>• {b}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 rounded-md border border-pos/30 bg-pos/10 p-3 text-xs text-pos">
-              Within every configured risk limit.
-            </p>
-          )}
-
-          <button
-            disabled={check.status === "BLOCKED"}
-            onClick={() =>
-              toast[check.status === "APPROVED" ? "success" : "warning"](
-                check.status === "APPROVED" ? "Simulated order submitted" : "Order submitted with override",
-                { description: `${side.toUpperCase()} ${market.symbol} · ${fmtUsd(notional, 0)} · demo environment` },
-              )
-            }
-            className={cn(
-              "mt-4 w-full rounded-md px-3 py-2.5 text-sm font-medium",
-              check.status === "BLOCKED"
-                ? "cursor-not-allowed bg-surface-3 text-muted-foreground"
-                : side === "long"
-                  ? "bg-pos text-background hover:opacity-90"
-                  : "bg-neg text-background hover:opacity-90",
-            )}
-          >
-            {check.status === "BLOCKED"
-              ? "Blocked by risk limits"
-              : check.status === "REVIEW"
-                ? `Confirm override · ${side}`
-                : `Execute ${side}`}
-          </button>
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Simulated execution. No orders are routed to any venue.
-          </p>
-        </Panel>
-      </div>
-    </div>
-  );
+function Terminal(){
+ const {symbol}=Route.useParams();const {locale}=useI18n();const ru=locale==="ru";const live=useLiveMarkets();const account=useHyperliquidAccount();
+ const market=live.markets.find(m=>m.symbol===symbol)??live.markets[0]??{...FALLBACK,symbol};
+ const intel=useMarketIntelligence(market.symbol,market.fundingRate);const closes=intel.candles.map(c=>c.close);
+ const baseline=useMemo(()=>derivePersonalBehaviorBaseline(account.snapshot),[account.snapshot]);
+ const [side,setSide]=useState<TradeSide>("LONG");const [notional,setNotional]=useState(3000);const [stopPct,setStopPct]=useState(2.5);const [targetR,setTargetR]=useState(2);const [leverage,setLeverage]=useState(3);const [paper,setPaper]=useState(()=>listPaperOrders());
+ const equity=account.snapshot?.accountValue||64_800;const entry=market.price;const stop=side==="LONG"?entry*(1-stopPct/100):entry*(1+stopPct/100);const target=side==="LONG"?entry*(1+stopPct/100*targetR):entry*(1-stopPct/100*targetR);
+ const draft:DecisionDraft={symbol:market.symbol,side,entry,stop,target,sizeUsd:notional,leverage,portfolioEquity:equity,strategy:"VETO review-first execution",thesis:"Paper execution candidate",invalidation:"Defined by stop before simulated execution."};
+ const assessment=assessDecision(draft,market,baseline.profile);
+ const corrSymbols=[...new Set([...(account.snapshot?.positions.map(p=>p.symbol)??[]),market.symbol])];const corr=usePortfolioCorrelations(corrSymbols);const marks=Object.fromEntries(live.markets.map(m=>[m.symbol,m.price]));
+ const baseRisk=analyzeLivePortfolioRisk({positions:account.snapshot?.positions??[],equity,marginUsed:account.snapshot?.marginUsed??0,marks,correlations:corr.correlations});
+ const projected=analyzeLivePortfolioRisk({positions:account.snapshot?.positions??[],equity,marginUsed:account.snapshot?.marginUsed??0,marks,correlations:corr.correlations,proposed:draft});const impact=simulatePortfolioImpact(baseRisk,projected);
+ const violations=evaluateRiskRules({decision:draft,behavior:baseline.profile,riskPct:assessment.riskPct,riskReward:assessment.riskReward,projectedHeatPct:projected.portfolioHeatPct},loadRiskRules());const blocked=violations.some(v=>v.mode==="BLOCK");const review=violations.some(v=>v.mode==="CONFIRM");const verdict=blocked?"BLOCK":review?"REVIEW":"PASS";
+ const submit=()=>{if(blocked)return;const order={id:`paper-${Date.now()}`,createdAt:Date.now(),symbol:market.symbol,side,notionalUsd:notional,entry,stop,target,leverage,decisionScore:assessment.decisionScore,portfolioRiskBefore:baseRisk.riskScore,portfolioRiskAfter:projected.riskScore,ruleVerdict:verdict as "PASS"|"REVIEW"};savePaperOrder(order);setPaper(listPaperOrders());toast.success(ru?"Paper-сделка сохранена":"Paper trade saved",{description:`${side} ${market.symbol} · ${usd(notional)}`})};
+ if(!live.markets.length&&live.connection==="OFFLINE")return <EmptyState title={ru?"Market feed недоступен":"Market feed unavailable"} hint={ru?"VETO не разрешает simulated execution без цены входа.":"VETO will not simulate execution without a valid entry price."}/>;
+ return <div className="space-y-3">
+  <section className="rounded-2xl border border-hairline bg-[#0a0a0c] p-5"><div className="flex flex-wrap items-center justify-between gap-4"><div><div className="veto-kicker">VETO / REVIEW-FIRST EXECUTION</div><h1 className="mt-1 text-2xl font-semibold">{ru?"Никакого Buy. Сначала Review.":"No Buy button. Review the decision first."}</h1><p className="mt-1 text-xs text-muted-foreground">{ru?"Live market → Decision Score → Portfolio Impact → Risk Rules → paper execution.":"Live market → Decision Score → Portfolio Impact → Risk Rules → paper execution."}</p></div><div className="flex gap-2"><Tag tone={live.connection==="LIVE"?"pos":"warn"}>{live.connection}</Tag><Tag tone="info">PAPER ONLY</Tag></div></div></section>
+  <div className="grid gap-3 xl:grid-cols-[190px_minmax(0,1fr)_390px]">
+   <Panel title={ru?"Рынки":"Markets"} bodyClassName="p-0"><div className="divide-y divide-hairline">{live.markets.slice(0,12).map(m=><Link key={m.symbol} to="/terminal/$symbol" params={{symbol:m.symbol}} className={`flex items-center justify-between px-3 py-3 text-xs hover:bg-surface-2 ${m.symbol===market.symbol?"bg-primary/[.05]":""}`}><span className="font-semibold">{m.symbol}</span><span className={m.change24h>=0?"num text-pos":"num text-neg"}>{m.change24h>=0?"+":""}{m.change24h.toFixed(2)}%</span></Link>)}</div></Panel>
+   <div className="space-y-3"><Panel><div className="flex flex-wrap items-end justify-between gap-4"><div><div className="flex items-center gap-2"><h2 className="num text-xl font-semibold">{market.symbol}/USD</h2><Tag tone="neutral">PERP</Tag><Radio size={13} className="text-pos"/></div><div className="num mt-2 text-4xl font-semibold">{entry?usd(entry,entry<1000?2:0):"—"}</div></div><div className="grid grid-cols-2 gap-4 sm:grid-cols-4"><Stat label="24h" value={`${market.change24h>=0?"+":""}${market.change24h.toFixed(2)}%`} tone={market.change24h>=0?"text-pos":"text-neg"}/><Stat label="Funding" value={`${(market.fundingRate*100).toFixed(4)}%`}/><Stat label="OI" value={usd(market.openInterest)}/><Stat label="Opportunity" value={`${market.opportunityScore}/100`}/></div></div></Panel>
+    <Panel title={ru?"Структура цены":"Price structure"} subtitle="15m / live candle snapshot"><div className="relative h-[330px] rounded-xl border border-hairline bg-[#09090b] p-4">{closes.length>1?<Sparkline data={closes} tone={(closes.at(-1)??0)>=(closes[0]??0)?"pos":"neg"} height={300} className="h-full"/>:<div className="grid h-full place-items-center text-xs text-muted-foreground">{ru?"Загрузка свечей…":"Loading candles…"}</div>}</div></Panel>
+    <Panel title={ru?"Последние paper decisions":"Recent paper decisions"} bodyClassName="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-xs"><thead className="border-b border-hairline text-left text-muted-foreground"><tr><th className="px-3 py-2">Time</th><th>Asset</th><th>Side</th><th>Size</th><th>Decision</th><th>Risk before</th><th>Risk after</th><th>Verdict</th></tr></thead><tbody>{paper.slice(0,8).map(o=><tr key={o.id} className="border-b border-hairline/70"><td className="px-3 py-3 text-muted-foreground">{new Date(o.createdAt).toLocaleTimeString()}</td><td className="font-semibold">{o.symbol}</td><td><Tag tone={o.side==="LONG"?"pos":"neg"}>{o.side}</Tag></td><td className="num">{usd(o.notionalUsd)}</td><td className="num">{o.decisionScore}</td><td className="num">{o.portfolioRiskBefore}</td><td className="num">{o.portfolioRiskAfter}</td><td><Tag tone={o.ruleVerdict==="PASS"?"pos":"warn"}>{o.ruleVerdict}</Tag></td></tr>)}</tbody></table></div>{!paper.length?<div className="p-5 text-xs text-muted-foreground">{ru?"Paper decisions пока нет.":"No paper decisions yet."}</div>:null}</Panel>
+   </div>
+   <div className="space-y-3"><Panel title={ru?"Собрать решение":"Build decision"}><div className="grid grid-cols-2 gap-2"><button onClick={()=>setSide("LONG")} className={`rounded-xl border py-2.5 text-xs font-semibold ${side==="LONG"?"border-pos/30 bg-pos/[.06] text-pos":"border-hairline"}`}>LONG</button><button onClick={()=>setSide("SHORT")} className={`rounded-xl border py-2.5 text-xs font-semibold ${side==="SHORT"?"border-neg/30 bg-neg/[.06] text-neg":"border-hairline"}`}>SHORT</button></div>{[[ru?"Размер, USD":"Notional, USD",notional,setNotional],[ru?"Стоп, %":"Stop, %",stopPct,setStopPct],["Target R",targetR,setTargetR],[ru?"Плечо":"Leverage",leverage,setLeverage]].map(([label,value,setter])=><label key={String(label)} className="mt-3 block"><span className="label-xs">{String(label)}</span><input type="number" value={Number(value)} onChange={e=>(setter as (n:number)=>void)(Number(e.target.value))} className="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-[#09090b] px-3 text-sm outline-none focus:border-primary/35"/></label>)}</Panel>
+    <Panel title="VETO CHECK" action={<Tag tone={blocked?"neg":review?"warn":"pos"}>{verdict}</Tag>}><div className="grid grid-cols-2 gap-3"><Stat label="Decision quality" value={`${assessment.decisionScore}/100`} tone={assessment.decisionScore>=70?"text-pos":assessment.decisionScore>=50?"text-warn":"text-neg"}/><Stat label="Risk / Reward" value={`1:${assessment.riskReward.toFixed(2)}`}/><Stat label="Risk at stop" value={`${assessment.riskPct.toFixed(2)}%`}/><Stat label="Portfolio risk" value={`${baseRisk.riskScore} → ${projected.riskScore}`} tone={impact.riskDelta>8?"text-neg":impact.riskDelta>0?"text-warn":"text-pos"}/></div><div className="mt-4"><div className="mb-1 flex justify-between text-xs"><span>Projected portfolio heat</span><span className="num">{projected.portfolioHeatPct.toFixed(2)}%</span></div><Meter value={Math.min(100,projected.portfolioHeatPct*15)} tone={projected.portfolioHeatPct>5?"neg":projected.portfolioHeatPct>3?"warn":"pos"}/></div><div className="mt-4 space-y-2">{violations.map(v=><div key={v.key} className={`rounded-xl border p-3 ${v.mode==="BLOCK"?"border-neg/25 bg-neg/[.05]":v.mode==="CONFIRM"?"border-warn/25 bg-warn/[.04]":"border-hairline"}`}><div className="flex items-center gap-2 text-xs font-semibold">{v.mode==="BLOCK"?<ShieldX size={13} className="text-neg"/>:<ShieldCheck size={13} className="text-warn"/>}{v.title}</div><p className="mt-1 text-[10px] leading-4 text-muted-foreground">{v.detail}</p></div>)}</div><button disabled={blocked||!entry} onClick={submit} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${blocked?"cursor-not-allowed bg-surface-3 text-muted-foreground":"bg-primary text-primary-foreground"}`}>{blocked?(ru?"ЗАБЛОКИРОВАНО ПРАВИЛОМ":"BLOCKED BY RULE"):(ru?"REVIEW → PAPER EXECUTE":"REVIEW → PAPER EXECUTE")}<ArrowRight size={14}/></button><p className="mt-2 text-center text-[10px] text-muted-foreground">{ru?"Никаких реальных ордеров. Никаких private keys. Только симуляция и журнал.":"No live orders. No private keys. Simulation and audit trail only."}</p></Panel>
+   </div>
+  </div>
+ </div>
 }
