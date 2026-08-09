@@ -1,0 +1,18 @@
+import type { MarketSnapshot } from "@/domain/trading";
+
+export type MarketConnectionState = "CONNECTING" | "LIVE" | "DEGRADED" | "OFFLINE";
+
+export type NormalizedMarketState = {
+  provider: string;
+  connection: MarketConnectionState;
+  updatedAt: number;
+  markets: Record<string, MarketSnapshot>;
+};
+
+export type MarketDataListener = (state: NormalizedMarketState) => void;
+
+export interface MarketDataProvider {
+  readonly id: string;
+  connect(symbols: string[], listener: MarketDataListener): () => void;
+  getSnapshot(symbols: string[]): Promise<MarketSnapshot[]>;
+}
