@@ -1,66 +1,25 @@
 import { useMemo, useState } from "react";
-import { Link2, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
+import { KeyRound, Link2, RefreshCw, ShieldCheck, Unplug, WalletCards } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
+import { useI18n } from "@/lib/i18n";
 
-function usd(value: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: Math.abs(value) >= 1_000_000 ? "compact" : "standard", maximumFractionDigits: 2 }).format(value);
-}
+function usd(value:number){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:Math.abs(value)>=1_000_000?"compact":"standard",maximumFractionDigits:2}).format(value)}
 
-export function AccountConnector() {
-  const account = useHyperliquidAccount();
-  const [input, setInput] = useState(account.address);
-  const snap = account.snapshot;
-  const realized = useMemo(() => snap?.fills.reduce((sum, fill) => sum + fill.closedPnl - fill.fee, 0) ?? 0, [snap]);
+export function AccountConnector(){
+  const { locale }=useI18n(); const ru=locale==="ru";
+  const account=useHyperliquidAccount(); const [input,setInput]=useState(account.address); const snap=account.snapshot;
+  const realized=useMemo(()=>snap?.fills.reduce((sum,fill)=>sum+fill.closedPnl-fill.fee,0)??0,[snap]);
+  const connect=()=>{account.setAddress(input);if(input.trim())void account.refresh(input.trim())};
+  return <div className="space-y-3">
+    <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5"><div className="absolute right-[-5rem] top-[-9rem] size-72 rounded-full border border-primary/10"/><div className="relative flex flex-wrap items-center justify-between gap-4"><div><div className="veto-kicker">VETO / READ-ONLY ACCOUNT</div><h1 className="mt-2 text-2xl font-semibold">{ru?"Подключите данные. Никогда не передавайте контроль.":"Connect the data. Never hand over control."}</h1><p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">{ru?"VETO читает публичное состояние Hyperliquid: позиции, ордера и fills. Ни seed phrase, ни private key, ни wallet signing не нужны.":"VETO reads public Hyperliquid account state: positions, orders and fills. No seed phrase, private key or wallet signing is required."}</p></div><div className="flex gap-2"><Tag tone={account.status==="LIVE"?"pos":account.status==="ERROR"?"neg":"info"}>{account.status}</Tag><Tag tone="info">READ ONLY</Tag></div></div></section>
 
-  const connect = () => {
-    account.setAddress(input);
-    if (input.trim()) void account.refresh(input.trim());
-  };
+    <div className="grid gap-3 lg:grid-cols-[1.25fr_.75fr]"><Panel title={ru?"Подключить публичный адрес":"Connect public address"} subtitle={ru?"Используйте master/subaccount address. Никогда не agent wallet или private key.":"Use your master/subaccount address. Never an agent wallet or private key."}><div className="flex flex-col gap-2 sm:flex-row"><input value={input} onChange={e=>setInput(e.target.value)} placeholder="0x... public Hyperliquid address" className="h-11 min-w-0 flex-1 rounded-xl border border-hairline bg-[#09090b] px-3 text-sm outline-none focus:border-primary/40"/><button onClick={connect} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/[.08] px-4 text-xs font-semibold text-primary hover:bg-primary/[.12]"><Link2 size={14}/>{ru?"Подключить":"Connect"}</button>{account.address?<button onClick={account.disconnect} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-hairline px-3 text-xs text-muted-foreground hover:text-foreground"><Unplug size={14}/>{ru?"Отключить":"Disconnect"}</button>:null}</div>{account.error?<p className="mt-2 text-xs text-neg">{account.error}</p>:null}<div className="mt-4 flex items-start gap-2 rounded-xl border border-pos/20 bg-pos/[.045] p-3 text-xs leading-5"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-pos"/><p>{ru?"VETO запрашивает только публичную информацию аккаунта. Подписание кошельком не запрашивается.":"VETO requests public account information only. No wallet signing is requested."}</p></div></Panel><Panel title={ru?"Модель безопасности":"Security model"} subtitle={ru?"Что VETO может и не может делать":"What VETO can and cannot do"}><div className="space-y-2"><div className="flex gap-3 rounded-xl border border-pos/20 bg-pos/[.04] p-3"><WalletCards className="size-4 text-pos"/><div><div className="text-xs font-semibold">{ru?"МОЖЕТ ЧИТАТЬ":"CAN READ"}</div><p className="mt-1 text-[10px] leading-4 text-muted-foreground">Positions · Orders · Fills · Public balances</p></div></div><div className="flex gap-3 rounded-xl border border-neg/20 bg-neg/[.04] p-3"><KeyRound className="size-4 text-neg"/><div><div className="text-xs font-semibold">{ru?"НЕ МОЖЕТ ПОДПИСЫВАТЬ":"CANNOT SIGN"}</div><p className="mt-1 text-[10px] leading-4 text-muted-foreground">No private key · No seed · No execution permission</p></div></div></div></Panel></div>
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Account Connector</h1>
-          <p className="text-xs text-muted-foreground">Hyperliquid read-only account state. No signing, no private key, no execution permission.</p>
-        </div>
-        <div className="flex items-center gap-2"><Tag tone={account.status === "LIVE" ? "pos" : account.status === "ERROR" ? "neg" : "info"}>{account.status}</Tag><Tag tone="info">READ ONLY</Tag></div>
-      </div>
+    {snap?<><section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Panel bodyClassName="p-3.5"><Stat label={ru?"Стоимость аккаунта":"Account value"} value={usd(snap.accountValue)}/></Panel><Panel bodyClassName="p-3.5"><Stat label={ru?"Доступно к выводу":"Withdrawable"} value={usd(snap.withdrawable)}/></Panel><Panel bodyClassName="p-3.5"><Stat label="Notional" value={usd(snap.totalNotional)}/></Panel><Panel bodyClassName="p-3.5"><Stat label={ru?"Использовано маржи":"Margin used"} value={usd(snap.marginUsed)}/></Panel><Panel bodyClassName="p-3.5"><Stat label={ru?"Недавний realized":"Recent realized"} value={usd(realized)} tone={realized>=0?"text-pos":"text-neg"}/></Panel></section>
 
-      <Panel title="Connect public address" subtitle="Use your master or subaccount address, never an agent wallet or private key.">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="0x... public Hyperliquid address" className="h-10 min-w-0 flex-1 rounded-md border border-hairline bg-background px-3 text-sm outline-none focus:border-info/50" />
-          <button onClick={connect} className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-info/30 bg-info/10 px-4 text-xs font-semibold text-info hover:bg-info/15"><Link2 size={14} />Connect</button>
-          {account.address ? <button onClick={account.disconnect} className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-hairline px-3 text-xs text-muted-foreground hover:text-foreground"><Unplug size={14} />Disconnect</button> : null}
-        </div>
-        {account.error ? <p className="mt-2 text-xs text-neg">{account.error}</p> : null}
-        <div className="mt-3 flex items-start gap-2 rounded-md border border-pos/20 bg-pos/[0.05] p-3 text-xs"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-pos" /><p>No wallet signing is requested. Moneyset reads public Hyperliquid account information only.</p></div>
-      </Panel>
+    <div className="grid gap-3 xl:grid-cols-2"><Panel title={ru?"Открытые позиции":"Live positions"} subtitle={`${snap.positions.length} ${ru?"открытых позиций":"open positions"}`} bodyClassName="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-xs"><thead><tr className="border-b border-hairline text-left text-muted-foreground">{(ru?["Актив","Сторона","Размер","Вход","Стоимость","uPnL","Плечо"]:["Asset","Side","Size","Entry","Value","uPnL","Lev"]).map(h=><th key={h} className="px-3 py-2.5">{h}</th>)}</tr></thead><tbody>{snap.positions.map(p=><tr key={p.symbol} className="border-b border-hairline/70 transition hover:bg-surface-2/40"><td className="px-3 py-3 font-semibold">{p.symbol}</td><td className={`px-3 py-3 ${p.side==="LONG"?"text-pos":"text-neg"}`}>{p.side}</td><td className="num px-3 py-3">{p.size}</td><td className="num px-3 py-3">{usd(p.entryPrice)}</td><td className="num px-3 py-3">{usd(p.positionValue)}</td><td className={`num px-3 py-3 ${p.unrealizedPnl>=0?"text-pos":"text-neg"}`}>{usd(p.unrealizedPnl)}</td><td className="num px-3 py-3">{p.leverage.toFixed(1)}x</td></tr>)}</tbody></table></div></Panel><Panel title={ru?"Открытые ордера":"Open orders"} subtitle={`${snap.openOrders.length} ${ru?"текущих ордеров":"current orders"}`} bodyClassName="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[560px] text-xs"><thead><tr className="border-b border-hairline text-left text-muted-foreground">{(ru?["Актив","Сторона","Цена","Размер","Тип","Reduce"]:["Asset","Side","Price","Size","Type","Reduce"]).map(h=><th key={h} className="px-3 py-2.5">{h}</th>)}</tr></thead><tbody>{snap.openOrders.map((o,i)=><tr key={`${o.coin}-${o.timestamp}-${i}`} className="border-b border-hairline/70 transition hover:bg-surface-2/40"><td className="px-3 py-3 font-semibold">{o.coin}</td><td className={o.side==="BUY"?"px-3 py-3 text-pos":"px-3 py-3 text-neg"}>{o.side}</td><td className="num px-3 py-3">{usd(o.price)}</td><td className="num px-3 py-3">{o.size}</td><td className="px-3 py-3">{o.orderType}</td><td className="px-3 py-3">{o.reduceOnly?(ru?"Да":"Yes"):(ru?"Нет":"No")}</td></tr>)}</tbody></table></div></Panel></div>
 
-      {snap ? <>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <Panel bodyClassName="p-3"><Stat label="Account value" value={usd(snap.accountValue)} /></Panel>
-          <Panel bodyClassName="p-3"><Stat label="Withdrawable" value={usd(snap.withdrawable)} /></Panel>
-          <Panel bodyClassName="p-3"><Stat label="Notional" value={usd(snap.totalNotional)} /></Panel>
-          <Panel bodyClassName="p-3"><Stat label="Margin used" value={usd(snap.marginUsed)} /></Panel>
-          <Panel bodyClassName="p-3"><Stat label="Recent realized" value={usd(realized)} tone={realized >= 0 ? "text-pos" : "text-neg"} /></Panel>
-        </div>
-
-        <div className="grid gap-3 xl:grid-cols-2">
-          <Panel title="Live positions" subtitle={`${snap.positions.length} open positions`} bodyClassName="p-0">
-            <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-xs"><thead><tr className="border-b border-hairline text-left text-muted-foreground"><th className="px-3 py-2">Asset</th><th className="px-3 py-2">Side</th><th className="px-3 py-2">Size</th><th className="px-3 py-2">Entry</th><th className="px-3 py-2">Value</th><th className="px-3 py-2">uPnL</th><th className="px-3 py-2">Lev</th></tr></thead><tbody>{snap.positions.map((p) => <tr key={p.symbol} className="border-b border-hairline/70"><td className="px-3 py-3 font-semibold">{p.symbol}</td><td className={`px-3 py-3 ${p.side === "LONG" ? "text-pos" : "text-neg"}`}>{p.side}</td><td className="num px-3 py-3">{p.size}</td><td className="num px-3 py-3">{usd(p.entryPrice)}</td><td className="num px-3 py-3">{usd(p.positionValue)}</td><td className={`num px-3 py-3 ${p.unrealizedPnl >= 0 ? "text-pos" : "text-neg"}`}>{usd(p.unrealizedPnl)}</td><td className="num px-3 py-3">{p.leverage.toFixed(1)}x</td></tr>)}</tbody></table></div>
-          </Panel>
-
-          <Panel title="Open orders" subtitle={`${snap.openOrders.length} current orders`} bodyClassName="p-0">
-            <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-xs"><thead><tr className="border-b border-hairline text-left text-muted-foreground"><th className="px-3 py-2">Asset</th><th className="px-3 py-2">Side</th><th className="px-3 py-2">Price</th><th className="px-3 py-2">Size</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Reduce</th></tr></thead><tbody>{snap.openOrders.map((o, i) => <tr key={`${o.coin}-${o.timestamp}-${i}`} className="border-b border-hairline/70"><td className="px-3 py-3 font-semibold">{o.coin}</td><td className={o.side === "BUY" ? "px-3 py-3 text-pos" : "px-3 py-3 text-neg"}>{o.side}</td><td className="num px-3 py-3">{usd(o.price)}</td><td className="num px-3 py-3">{o.size}</td><td className="px-3 py-3">{o.orderType}</td><td className="px-3 py-3">{o.reduceOnly ? "Yes" : "No"}</td></tr>)}</tbody></table></div>
-          </Panel>
-        </div>
-
-        <Panel title="Recent fills" subtitle={`Latest ${Math.min(50, snap.fills.length)} of up to 2,000 returned by venue`} action={<button onClick={() => void account.refresh()} className="inline-flex items-center gap-1 text-[10px] text-info"><RefreshCw size={12} />Refresh</button>} bodyClassName="p-0">
-          <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-xs"><thead><tr className="border-b border-hairline text-left text-muted-foreground"><th className="px-3 py-2">Time</th><th className="px-3 py-2">Asset</th><th className="px-3 py-2">Direction</th><th className="px-3 py-2">Price</th><th className="px-3 py-2">Size</th><th className="px-3 py-2">Closed P&L</th><th className="px-3 py-2">Fee</th></tr></thead><tbody>{snap.fills.slice(0, 50).map((f, i) => <tr key={`${f.time}-${f.coin}-${i}`} className="border-b border-hairline/70"><td className="num px-3 py-3 text-muted-foreground">{new Date(f.time).toLocaleString()}</td><td className="px-3 py-3 font-semibold">{f.coin}</td><td className="px-3 py-3">{f.direction || f.side}</td><td className="num px-3 py-3">{usd(f.price)}</td><td className="num px-3 py-3">{f.size}</td><td className={`num px-3 py-3 ${f.closedPnl >= 0 ? "text-pos" : "text-neg"}`}>{usd(f.closedPnl)}</td><td className="num px-3 py-3 text-muted-foreground">{usd(f.fee)}</td></tr>)}</tbody></table></div>
-        </Panel>
-      </> : null}
-    </div>
-  );
+    <Panel title={ru?"Последние исполнения":"Recent fills"} subtitle={`${ru?"Последние":"Latest"} ${Math.min(50,snap.fills.length)} / 2,000`} action={<button onClick={()=>void account.refresh()} className="inline-flex items-center gap-1 text-[10px] text-primary"><RefreshCw size={12}/>{ru?"Обновить":"Refresh"}</button>} bodyClassName="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[820px] text-xs"><thead><tr className="border-b border-hairline text-left text-muted-foreground">{(ru?["Время","Актив","Направление","Цена","Размер","Closed P&L","Комиссия"]:["Time","Asset","Direction","Price","Size","Closed P&L","Fee"]).map(h=><th key={h} className="px-3 py-2.5">{h}</th>)}</tr></thead><tbody>{snap.fills.slice(0,50).map((f,i)=><tr key={`${f.time}-${f.coin}-${i}`} className="border-b border-hairline/70 transition hover:bg-surface-2/40"><td className="num px-3 py-3 text-muted-foreground">{new Date(f.time).toLocaleString()}</td><td className="px-3 py-3 font-semibold">{f.coin}</td><td className="px-3 py-3">{f.direction||f.side}</td><td className="num px-3 py-3">{usd(f.price)}</td><td className="num px-3 py-3">{f.size}</td><td className={`num px-3 py-3 ${f.closedPnl>=0?"text-pos":"text-neg"}`}>{usd(f.closedPnl)}</td><td className="num px-3 py-3 text-muted-foreground">{usd(f.fee)}</td></tr>)}</tbody></table></div></Panel></>:null}
+  </div>;
 }

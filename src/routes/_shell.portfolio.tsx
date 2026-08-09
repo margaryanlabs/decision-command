@@ -1,109 +1,43 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Activity, Gauge, Layers3, ShieldAlert, WalletCards } from "lucide-react";
 import { DemoBadge, Meter, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
 import { portfolioProvider, riskEngine } from "@/lib/providers";
 import { fmtPct, fmtPrice, fmtSigned, fmtUsd, toneFor } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/portfolio")({
-  head: () => ({
-    meta: [
-      { title: "Portfolio — Moneyset.pro" },
-      { name: "description", content: "Aggregated equity, exposure, leverage and positions across venues and wallets." },
-      { property: "og:title", content: "Portfolio — Moneyset.pro" },
-      { property: "og:description", content: "Aggregated equity, exposure, leverage and positions across venues and wallets." },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "Portfolio — VETO" },
+    { name: "description", content: "Portfolio exposure, leverage, concentration and liquidation context inside VETO." },
+    { property: "og:title", content: "Portfolio — VETO" },
+  ]}),
   component: PortfolioPage,
 });
 
 const ALLOC_TONES = ["bg-primary", "bg-pos", "bg-info", "bg-ai", "bg-warn", "bg-surface-3"];
 
 function PortfolioPage() {
+  const { locale }=useI18n();
   const p = portfolioProvider.getPortfolio();
   const risk = riskEngine.state();
+  const gross = p.positions.reduce((s,pos)=>s+Math.abs(pos.size),0);
+  const largest = p.positions.reduce((m,pos)=>Math.max(m,Math.abs(pos.size)),0);
+  const concentration = p.equity>0?largest/p.equity*100:0;
+  const heat = Math.min(100,Math.round((gross/Math.max(p.equity,1))*100));
+  const ru=locale==="ru";
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Portfolio</h1>
-          <p className="text-xs text-muted-foreground">Aggregated from Binance, Bybit, OKX and 2 wallets (demo adapters)</p>
-        </div>
-        <DemoBadge />
-      </div>
+  return <div className="space-y-3">
+    <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5"><div className="absolute right-[-6rem] top-[-9rem] size-72 rounded-full border border-primary/10"/><div className="relative flex flex-wrap items-end justify-between gap-4"><div><div className="veto-kicker">VETO / PORTFOLIO PRESSURE</div><h1 className="mt-2 text-2xl font-semibold tracking-tight">{ru?"Портфель как единый риск-объект":"The portfolio as one risk object"}</h1><p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">{ru?"VETO смотрит не на список позиций, а на то, как они вместе создают экспозицию, концентрацию, плечо и дистанцию до ликвидаций.":"VETO does not see a list of positions. It sees how they combine into exposure, concentration, leverage and liquidation pressure."}</p></div><DemoBadge label={ru?"Демо-адаптеры":"Demo adapters"}/></div></section>
 
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Panel title="Equity" className="lg:col-span-2">
-          <div className="num text-3xl font-semibold">{fmtUsd(p.equity)}</div>
-          <div className={`num text-sm ${toneFor(p.todayPnl)}`}>
-            Today {fmtSigned(p.todayPnl)} · {fmtPct(p.todayPnlPct)}
-          </div>
-          <Sparkline data={p.equityCurve.map((e) => e.v)} tone="pos" height={120} className="mt-4" />
-          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4 sm:grid-cols-4">
-            <Stat label="Cash / stables" value={fmtUsd(p.cash)} />
-            <Stat label="Spot" value={fmtUsd(p.spot)} />
-            <Stat label="Futures" value={fmtUsd(p.futures)} />
-            <Stat label="DeFi" value={fmtUsd(p.defi)} />
-          </div>
-        </Panel>
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Panel bodyClassName="p-4"><Stat label={ru?"Капитал":"Equity"} value={fmtUsd(p.equity)} sub={`${ru?"Сегодня":"Today"} ${fmtSigned(p.todayPnl)} · ${fmtPct(p.todayPnlPct)}`} tone={p.todayPnl>=0?"text-pos":"text-neg"}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Portfolio heat":"Portfolio heat"} value={`${heat}%`} sub={ru?"Номинальная экспозиция":"Nominal exposure"} tone={heat>70?"text-neg":heat>45?"text-warn":"text-pos"}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Концентрация":"Concentration"} value={`${concentration.toFixed(1)}%`} sub={ru?"Крупнейшая позиция / equity":"Largest position / equity"}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Использование маржи":"Margin utilization"} value={`${risk.marginUtilization}%`} sub={`${ru?"Плечо аккаунта":"Account leverage"} ${p.leverage.toFixed(2)}×`}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Открытые позиции":"Open positions"} value={p.positions.length} sub={ru?"Across connected venues":"Across connected venues"}/></Panel></section>
 
-        <Panel title="Allocation">
-          <div className="flex h-3 w-full overflow-hidden rounded-full">
-            {p.allocation.map((a, i) => (
-              <span key={a.label} className={ALLOC_TONES[i % ALLOC_TONES.length]} style={{ width: `${a.value}%` }} />
-            ))}
-          </div>
-          <ul className="mt-4 space-y-2 text-sm">
-            {p.allocation.map((a, i) => (
-              <li key={a.label} className="flex items-center gap-2">
-                <span className={`size-2.5 rounded-sm ${ALLOC_TONES[i % ALLOC_TONES.length]}`} aria-hidden="true" />
-                <span className="flex-1">{a.label}</span>
-                <span className="num text-muted-foreground">{a.value}%</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 border-t border-hairline pt-3">
-            <div className="flex items-baseline justify-between text-xs">
-              <span className="label-xs">Margin utilisation</span>
-              <span className="num">{risk.marginUtilization}%</span>
-            </div>
-            <Meter value={risk.marginUtilization} tone="info" className="mt-2" />
-            <p className="mt-2 text-xs text-muted-foreground">Account leverage {p.leverage.toFixed(2)}×</p>
-          </div>
-        </Panel>
-      </div>
-
-      <Panel title="Positions" bodyClassName="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-sm">
-            <thead>
-              <tr className="border-b border-hairline text-left">
-                {["Market", "Side", "Size", "Entry", "Mark", "Lev", "Liquidation", "Unrealized", "Venue"].map((h) => (
-                  <th key={h} className="label-xs px-4 py-2.5 font-normal">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {p.positions.map((pos) => (
-                <tr key={pos.id} className="border-b border-hairline last:border-0">
-                  <td className="num px-4 py-3 font-medium">{pos.symbol}</td>
-                  <td className="px-4 py-3">
-                    <Tag tone={pos.side === "long" ? "pos" : "neg"}>{pos.side}</Tag>
-                  </td>
-                  <td className="num px-4 py-3">{fmtUsd(pos.size, 0)}</td>
-                  <td className="num px-4 py-3 text-muted-foreground">${fmtPrice(pos.entry)}</td>
-                  <td className="num px-4 py-3">${fmtPrice(pos.mark)}</td>
-                  <td className="num px-4 py-3">{pos.leverage}×</td>
-                  <td className="num px-4 py-3 text-warn">${fmtPrice(pos.liquidation)}</td>
-                  <td className={`num px-4 py-3 ${toneFor(pos.unrealized)}`}>{fmtSigned(pos.unrealized)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{pos.venue}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
+    <div className="grid gap-3 lg:grid-cols-[1.35fr_.65fr]">
+      <Panel title={ru?"Кривая капитала":"Equity trajectory"} subtitle={ru?"P&L — результат. VETO отдельно оценивает риск, который был принят для его получения.":"P&L is an outcome. VETO separately measures the risk taken to produce it."}><div className="flex flex-wrap items-end justify-between gap-4"><div><div className="num text-4xl font-semibold">{fmtUsd(p.equity)}</div><div className={`num mt-1 text-sm ${toneFor(p.todayPnl)}`}>{ru?"Сегодня":"Today"} {fmtSigned(p.todayPnl)} · {fmtPct(p.todayPnlPct)}</div></div><div className="flex gap-2"><Tag tone={heat<45?"pos":heat<70?"warn":"neg"}>HEAT {heat}%</Tag><Tag tone={risk.marginUtilization<40?"pos":risk.marginUtilization<70?"warn":"neg"}>MARGIN {risk.marginUtilization}%</Tag></div></div><Sparkline data={p.equityCurve.map(e=>e.v)} tone="pos" height={150} className="mt-5"/><div className="mt-5 grid grid-cols-2 gap-4 border-t border-hairline pt-4 sm:grid-cols-4"><Stat label={ru?"Cash / стейблы":"Cash / stables"} value={fmtUsd(p.cash)}/><Stat label="Spot" value={fmtUsd(p.spot)}/><Stat label="Futures" value={fmtUsd(p.futures)}/><Stat label="DeFi" value={fmtUsd(p.defi)}/></div></Panel>
+      <Panel title={ru?"Распределение":"Allocation"} subtitle={ru?"Где капитал фактически сосредоточен":"Where capital is actually concentrated"}><div className="flex h-3 w-full overflow-hidden rounded-full">{p.allocation.map((a,i)=><span key={a.label} className={ALLOC_TONES[i%ALLOC_TONES.length]} style={{width:`${a.value}%`}}/>)}</div><ul className="mt-5 space-y-2.5 text-sm">{p.allocation.map((a,i)=><li key={a.label} className="flex items-center gap-2"><span className={`size-2.5 rounded-sm ${ALLOC_TONES[i%ALLOC_TONES.length]}`}/><span className="flex-1">{a.label}</span><span className="num text-muted-foreground">{a.value}%</span></li>)}</ul><div className="mt-5 border-t border-hairline pt-4"><div className="mb-2 flex items-center justify-between text-xs"><span>{ru?"Давление маржи":"Margin pressure"}</span><span className="num">{risk.marginUtilization}%</span></div><Meter value={risk.marginUtilization} tone={risk.marginUtilization<40?"pos":risk.marginUtilization<70?"warn":"neg"}/></div></Panel>
     </div>
-  );
+
+    <section className="grid gap-3 lg:grid-cols-3"><Panel title={ru?"Directional pressure":"Directional pressure"} subtitle={ru?"Насколько портфель зависит от одного направления рынка":"How much the portfolio depends on one market direction"}><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl border border-primary/20 bg-primary/[.05] text-primary"><Activity className="size-5"/></div><div><div className="num text-3xl font-semibold">{Math.min(100,Math.round(heat*.78))}</div><div className="text-xs text-muted-foreground">{ru?"композитный pressure score":"composite pressure score"}</div></div></div></Panel><Panel title={ru?"Liquidation awareness":"Liquidation awareness"} subtitle={ru?"Контекст ликвидаций всегда должен быть виден рядом с экспозицией":"Liquidation context must remain visible beside exposure"}><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl border border-warn/20 bg-warn/[.05] text-warn"><ShieldAlert className="size-5"/></div><div><div className="text-sm font-semibold">{ru?"Проверка по каждой позиции":"Checked per position"}</div><div className="mt-1 text-xs text-muted-foreground">{ru?"Distance-to-liq будет подключён к live Risk V2":"Distance-to-liq will feed live Risk V2"}</div></div></div></Panel><Panel title={ru?"VETO objective":"VETO objective"} subtitle={ru?"Не максимизировать число позиций — контролировать структуру риска":"Not maximize positions — control the risk structure"}><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl border border-info/20 bg-info/[.05] text-info"><Layers3 className="size-5"/></div><div><div className="text-sm font-semibold">{ru?"Снижать скрытую корреляцию":"Reduce hidden correlation"}</div><div className="mt-1 text-xs text-muted-foreground">{ru?"Следующий слой: live correlation clusters":"Next layer: live correlation clusters"}</div></div></div></Panel></section>
+
+    <Panel title={ru?"Открытые позиции":"Open positions"} subtitle={ru?"Позиции показаны как элементы общей структуры риска":"Positions shown as elements of total portfolio risk"} bodyClassName="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm"><thead><tr className="border-b border-hairline text-left">{(ru?["Рынок","Сторона","Размер","Вход","Mark","Плечо","Ликвидация","Нереализ. P&L","Площадка"]:["Market","Side","Size","Entry","Mark","Lev","Liquidation","Unrealized","Venue"]).map(h=><th key={h} className="label-xs px-4 py-3 font-normal">{h}</th>)}</tr></thead><tbody>{p.positions.map(pos=><tr key={pos.id} className="border-b border-hairline transition hover:bg-surface-2/40 last:border-0"><td className="num px-4 py-3.5 font-medium">{pos.symbol}</td><td className="px-4 py-3.5"><Tag tone={pos.side==="long"?"pos":"neg"}>{pos.side}</Tag></td><td className="num px-4 py-3.5">{fmtUsd(pos.size,0)}</td><td className="num px-4 py-3.5 text-muted-foreground">${fmtPrice(pos.entry)}</td><td className="num px-4 py-3.5">${fmtPrice(pos.mark)}</td><td className="num px-4 py-3.5">{pos.leverage}×</td><td className="num px-4 py-3.5 text-warn">${fmtPrice(pos.liquidation)}</td><td className={`num px-4 py-3.5 ${toneFor(pos.unrealized)}`}>{fmtSigned(pos.unrealized)}</td><td className="px-4 py-3.5 text-muted-foreground">{pos.venue}</td></tr>)}</tbody></table></div></Panel>
+  </div>;
 }
