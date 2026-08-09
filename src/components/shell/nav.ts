@@ -7,6 +7,7 @@ import {
   Gauge,
   LayoutDashboard,
   LineChart,
+  Link2,
   Plug,
   RadioTower,
   Settings,
@@ -38,6 +39,7 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
+  { label: "Account", to: "/account", icon: Link2 },
   { label: "Alerts", to: "/alerts", icon: Bell },
   { label: "Automations", to: "/automations", icon: Workflow },
   { label: "Connections", to: "/connections", icon: Plug },
