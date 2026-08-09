@@ -5,7 +5,7 @@ import { DemoBadge, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { listRules } from "@/lib/providers";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/_shell/rules")({
+export const Route = createFileRoute("/_shell/automations")({
   head: () => ({
     meta: [
       { title: "Rules & Automations — Moneyset.pro" },
