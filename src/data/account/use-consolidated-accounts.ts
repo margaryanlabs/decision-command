@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
 import { normalizeHyperliquidAccount, type UnifiedAccountSnapshot } from "@/domain/unified-account";
 import { calculateConsolidatedRisk } from "@/domain/consolidated-risk";
-import { getConfiguredReadOnlyAccounts, type ConfiguredAccountResult } from "@/server/read-only-accounts";
+import { getConfiguredReadOnlyAccounts, type ConfiguredAccountResult } from "@/data/account/read-only-accounts.rpc";
 
 export function useConsolidatedAccounts() {
   const hyper = useHyperliquidAccount();
