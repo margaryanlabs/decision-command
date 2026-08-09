@@ -1,107 +1,22 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { DemoBadge, Panel, Stat, Tag } from "@/components/shared/primitives";
-import { listRules } from "@/lib/providers";
-import { cn } from "@/lib/utils";
+import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { DEFAULT_RISK_RULES, loadRiskRules, saveRiskRules, type RiskRule, type RuleMode } from "@/domain/risk-rules";
+import { useI18n } from "@/lib/i18n";
 
-export const Route = createFileRoute("/_shell/automations")({
-  head: () => ({
-    meta: [
-      { title: "Rules & Automations — Moneyset.pro" },
-      { name: "description", content: "Personal trading rules and automated guardrails enforced before execution." },
-      { property: "og:title", content: "Rules & Automations — Moneyset.pro" },
-      { property: "og:description", content: "Personal trading rules and automated guardrails enforced before execution." },
-    ],
-  }),
-  component: RulesPage,
-});
+export const Route=createFileRoute("/_shell/automations")({head:()=>({meta:[{title:"VETO Risk Rules"},{name:"description",content:"Persistent personal risk guardrails evaluated before a trade is approved."}]}),component:RulesPage});
+const labels:Record<RiskRule["key"],{en:string;ru:string;unit:string}>={maxDailyDrawdown:{en:"Maximum daily drawdown",ru:"Максимальная дневная просадка",unit:"%"},maxPositionRisk:{en:"Maximum position risk",ru:"Максимальный риск позиции",unit:"%"},maxLeverage:{en:"Maximum leverage",ru:"Максимальное плечо",unit:"x"},maxPortfolioHeat:{en:"Maximum portfolio heat",ru:"Максимальный portfolio heat",unit:"%"},maxTradesPerDay:{en:"Maximum trades per day",ru:"Максимум сделок в день",unit:""},minRiskReward:{en:"Minimum risk / reward",ru:"Минимальный risk / reward",unit:"R"}};
 
-function RulesPage() {
-  const [rules, setRules] = useState(() => listRules().map((r) => ({ ...r })));
-
-  function toggle(id: string) {
-    setRules((rs) => rs.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
-    const rule = rules.find((r) => r.id === id);
-    toast(rule?.enabled ? "Rule disabled" : "Rule enabled", { description: rule?.condition });
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Rules & Automations</h1>
-          <p className="text-xs text-muted-foreground">If this happens → do this. Enforced at the pre-trade check.</p>
-        </div>
-        <DemoBadge />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Panel bodyClassName="p-4"><Stat label="Total rules" value={rules.length} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Active" value={rules.filter((r) => r.enabled).length} tone="text-pos" /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Suggested by Moneyset" value={rules.filter((r) => r.origin === "moneyset").length} tone="text-ai" /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Violations (30d)" value="6" tone="text-warn" /></Panel>
-      </div>
-
-      <Panel title="Rule set" bodyClassName="p-0">
-        <ul className="divide-y divide-hairline">
-          {rules.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5">
-              <div className="min-w-[240px] flex-1">
-                <p className="text-sm">
-                  <span className="label-xs mr-2">IF</span>
-                  {r.condition}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  <span className="label-xs mr-2">THEN</span>
-                  {r.action}
-                </p>
-              </div>
-              <Tag tone={r.origin === "moneyset" ? "info" : "neutral"}>
-                {r.origin === "moneyset" ? "Suggested" : "Custom"}
-              </Tag>
-              <button
-                role="switch"
-                aria-checked={r.enabled}
-                aria-label={`Toggle rule: ${r.condition}`}
-                onClick={() => toggle(r.id)}
-                className={cn(
-                  "relative h-6 w-11 shrink-0 rounded-full border transition-colors",
-                  r.enabled ? "border-pos/40 bg-pos/30" : "border-hairline bg-surface-3",
-                )}
-              >
-                <span
-                  className={cn(
-                    "absolute top-0.5 size-4.5 rounded-full bg-foreground transition-all",
-                    r.enabled ? "left-[1.375rem]" : "left-0.5",
-                  )}
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-
-      <Panel title="Create a rule" subtitle="Natural-language rule builder (demo)">
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-          <input
-            placeholder="IF two consecutive losses"
-            aria-label="Condition"
-            className="rounded-md border border-hairline bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-primary/60"
-          />
-          <input
-            placeholder="THEN enforce a 20-minute cooldown"
-            aria-label="Action"
-            className="rounded-md border border-hairline bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-primary/60"
-          />
-          <button
-            onClick={() => toast.success("Rule drafted", { description: "Rules are simulated in this demo environment." })}
-            className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            Add rule
-          </button>
-        </div>
-      </Panel>
-    </div>
-  );
+function RulesPage(){
+ const {locale}=useI18n();const ru=locale==="ru";const [rules,setRules]=useState<RiskRule[]>(()=>loadRiskRules());
+ const commit=(next:RiskRule[])=>{setRules(next);saveRiskRules(next)};
+ const patch=(key:RiskRule["key"],data:Partial<RiskRule>)=>commit(rules.map(r=>r.key===key?{...r,...data}:r));
+ const reset=()=>{commit(DEFAULT_RISK_RULES);toast.success(ru?"Правила сброшены":"Rules reset")};
+ return <div className="space-y-3">
+   <section className="rounded-2xl border border-hairline bg-[#0a0a0c] p-5"><div className="veto-kicker">VETO / PERSONAL RISK POLICY</div><div className="mt-2 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-2xl font-semibold">{ru?"Твои правила становятся частью Decision Gate":"Your rules become part of the Decision Gate"}</h1><p className="mt-1 text-xs text-muted-foreground">{ru?"WARN показывает предупреждение, CONFIRM требует осознанного подтверждения, BLOCK запрещает одобрение внутри VETO.":"WARN informs, CONFIRM requires explicit acknowledgement, BLOCK prevents approval inside VETO."}</p></div><button onClick={reset} className="rounded-xl border border-hairline px-3 py-2 text-xs text-muted-foreground">{ru?"Сбросить":"Reset defaults"}</button></div></section>
+   <section className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Panel bodyClassName="p-4"><Stat label={ru?"Всего правил":"Rules"} value={rules.length}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Активно":"Active"} value={rules.filter(r=>r.enabled).length} tone="text-pos"/></Panel><Panel bodyClassName="p-4"><Stat label="BLOCK" value={rules.filter(r=>r.enabled&&r.mode==="BLOCK").length} tone="text-neg"/></Panel><Panel bodyClassName="p-4"><Stat label="CONFIRM" value={rules.filter(r=>r.enabled&&r.mode==="CONFIRM").length} tone="text-warn"/></Panel></section>
+   <Panel title={ru?"Risk policy":"Risk policy"} subtitle={ru?"Хранится локально в браузере и применяется Risk Gate":"Stored locally in the browser and evaluated by Risk Gate"} bodyClassName="p-0"><div className="divide-y divide-hairline">{rules.map(r=>{const meta=labels[r.key];return <div key={r.key} className="grid gap-3 p-4 lg:grid-cols-[minmax(240px,1fr)_120px_160px_90px] lg:items-center"><div><div className="text-sm font-medium">{ru?meta.ru:meta.en}</div><div className="mt-1 text-[10px] text-muted-foreground">{r.key}</div></div><div className="flex items-center rounded-xl border border-hairline bg-[#09090b] px-3"><input type="number" value={r.value} step="0.25" onChange={e=>patch(r.key,{value:Number(e.target.value)})} className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none"/><span className="text-[10px] text-muted-foreground">{meta.unit}</span></div><div className="grid grid-cols-3 gap-1">{(["WARN","CONFIRM","BLOCK"] as RuleMode[]).map(mode=><button key={mode} onClick={()=>patch(r.key,{mode})} className={`rounded-lg border px-2 py-2 text-[9px] ${r.mode===mode?(mode==="BLOCK"?"border-neg/30 bg-neg/[.06] text-neg":mode==="CONFIRM"?"border-warn/30 bg-warn/[.06] text-warn":"border-info/30 bg-info/[.06] text-info"):"border-hairline text-muted-foreground"}`}>{mode}</button>)}</div><button onClick={()=>patch(r.key,{enabled:!r.enabled})} className={`rounded-xl border px-3 py-2 text-xs font-semibold ${r.enabled?"border-pos/25 bg-pos/[.05] text-pos":"border-hairline text-muted-foreground"}`}>{r.enabled?(ru?"ВКЛ":"ON"):(ru?"ВЫКЛ":"OFF")}</button></div>})}</div></Panel>
+   <Panel title={ru?"Как VETO применяет правила":"How VETO enforces rules"}><div className="grid gap-3 md:grid-cols-3"><div className="rounded-xl border border-info/20 bg-info/[.04] p-4"><Tag tone="info">WARN</Tag><p className="mt-3 text-xs leading-5 text-muted-foreground">{ru?"Решение остаётся доступным, но причина риска должна быть видна.":"Decision remains available, but the risk reason stays visible."}</p></div><div className="rounded-xl border border-warn/20 bg-warn/[.04] p-4"><Tag tone="warn">CONFIRM</Tag><p className="mt-3 text-xs leading-5 text-muted-foreground">{ru?"Перед одобрением нужен отдельный conscious confirmation.":"A separate conscious confirmation is required before approval."}</p></div><div className="rounded-xl border border-neg/20 bg-neg/[.04] p-4"><Tag tone="neg">BLOCK</Tag><p className="mt-3 text-xs leading-5 text-muted-foreground">{ru?"VETO не разрешает approve, пока правило нарушено.":"VETO does not permit approval while the rule is breached."}</p></div></div></Panel>
+ </div>
 }
