@@ -1,0 +1,149 @@
+const INFO_URL = "https://api.hyperliquid.xyz/info";
+
+export type Candle = {
+  openTime: number;
+  closeTime: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  trades: number;
+};
+
+export type OrderBookLevel = {
+  price: number;
+  size: number;
+  orders: number;
+};
+
+export type OrderBookSnapshot = {
+  symbol: string;
+  time: number;
+  bids: OrderBookLevel[];
+  asks: OrderBookLevel[];
+};
+
+export type MarketMicrostructure = {
+  symbol: string;
+  momentumScore: number;
+  volatilityScore: number;
+  liquidityScore: number;
+  crowdingScore: number;
+  orderBookImbalance: number;
+  spreadBps: number;
+  realizedVolPct: number;
+  trendPct: number;
+  opportunityScore: number;
+};
+
+type RawCandle = { t: number; T: number; o: string; h: string; l: string; c: string; v: string; n: number };
+type RawBook = { coin: string; time: number; levels: Array<Array<{ px: string; sz: string; n: number }>> };
+
+async function postInfo<T>(body: unknown): Promise<T> {
+  const response = await fetch(INFO_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
+  return response.json() as Promise<T>;
+}
+
+export async function fetchCandles(symbol: string, interval = "15m", limit = 96): Promise<Candle[]> {
+  const intervalMs = interval === "1m" ? 60_000 : interval === "5m" ? 300_000 : interval === "15m" ? 900_000 : interval === "1h" ? 3_600_000 : 900_000;
+  const endTime = Date.now();
+  const startTime = endTime - intervalMs * limit;
+  const rows = await postInfo<RawCandle[]>({
+    type: "candleSnapshot",
+    req: { coin: symbol, interval, startTime, endTime },
+  });
+  return rows.map((row) => ({
+    openTime: row.t,
+    closeTime: row.T,
+    open: Number(row.o),
+    high: Number(row.h),
+    low: Number(row.l),
+    close: Number(row.c),
+    volume: Number(row.v),
+    trades: row.n,
+  }));
+}
+
+export async function fetchOrderBook(symbol: string): Promise<OrderBookSnapshot> {
+  const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol });
+  const parse = (levels: RawBook["levels"][number]) => levels.map((level) => ({
+    price: Number(level.px),
+    size: Number(level.sz),
+    orders: level.n,
+  }));
+  return {
+    symbol: book.coin,
+    time: book.time,
+    bids: parse(book.levels[0] ?? []),
+    asks: parse(book.levels[1] ?? []),
+  };
+}
+
+function clamp(value: number, min = 0, max = 100) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function pctChange(from: number, to: number) {
+  return from > 0 ? ((to - from) / from) * 100 : 0;
+}
+
+export function computeMicrostructure(symbol: string, candles: Candle[], book: OrderBookSnapshot, fundingRate: number): MarketMicrostructure {
+  const closes = candles.map((c) => c.close).filter(Number.isFinite);
+  const last = closes.at(-1) ?? 0;
+  const anchor = closes[Math.max(0, closes.length - 16)] ?? last;
+  const trendPct = pctChange(anchor, last);
+
+  const returns = closes.slice(1).map((close, index) => pctChange(closes[index] ?? close, close));
+  const mean = returns.length ? returns.reduce((sum, r) => sum + r, 0) / returns.length : 0;
+  const variance = returns.length ? returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / returns.length : 0;
+  const realizedVolPct = Math.sqrt(variance) * Math.sqrt(Math.max(1, returns.length));
+
+  const bestBid = book.bids[0]?.price ?? last;
+  const bestAsk = book.asks[0]?.price ?? last;
+  const mid = bestBid > 0 && bestAsk > 0 ? (bestBid + bestAsk) / 2 : last;
+  const spreadBps = mid > 0 ? ((bestAsk - bestBid) / mid) * 10_000 : 0;
+
+  const bidDepth = book.bids.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
+  const askDepth = book.asks.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
+  const totalDepth = bidDepth + askDepth;
+  const orderBookImbalance = totalDepth > 0 ? (bidDepth - askDepth) / totalDepth : 0;
+
+  const momentumScore = Math.round(clamp(50 + trendPct * 7 + orderBookImbalance * 18));
+  const volatilityScore = Math.round(clamp(realizedVolPct * 14));
+  const liquidityScore = Math.round(clamp(100 - spreadBps * 6 + Math.log10(Math.max(1, totalDepth)) * 5));
+  const crowdingScore = Math.round(clamp(Math.abs(fundingRate) * 100_000 + Math.max(0, Math.abs(trendPct) - 2) * 4));
+  const opportunityScore = Math.round(clamp(
+    momentumScore * 0.33 +
+      liquidityScore * 0.25 +
+      (100 - volatilityScore) * 0.17 +
+      (100 - crowdingScore) * 0.15 +
+      (50 + orderBookImbalance * 50) * 0.1,
+  ));
+
+  return {
+    symbol,
+    momentumScore,
+    volatilityScore,
+    liquidityScore,
+    crowdingScore,
+    orderBookImbalance,
+    spreadBps,
+    realizedVolPct,
+    trendPct,
+    opportunityScore,
+  };
+}
+
+export async function loadMarketIntelligence(symbol: string, fundingRate: number) {
+  const [candles, orderBook] = await Promise.all([
+    fetchCandles(symbol, "15m", 96),
+    fetchOrderBook(symbol),
+  ]);
+  return { candles, orderBook, metrics: computeMicrostructure(symbol, candles, orderBook, fundingRate) };
+}
