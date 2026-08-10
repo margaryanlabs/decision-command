@@ -56,10 +56,10 @@ class VetoStore:
         now = datetime.now(timezone.utc)
         async with self.pool.acquire() as conn:
             await conn.execute(
-                """insert into veto.feature_snapshots(symbol,horizon,event_ts,source_venues,mid_price,return_bps,spread_bps,depth_imbalance,order_flow_imbalance,cvd_usd,microprice_edge_bps,liquidity_vacuum_z,liquidation_pressure_z,oi_change_pct,oi_shock_z,funding_z,crowding_score,venue_dislocation_bps,volatility_shock_z,market_integrity_score,features)
-                values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21::jsonb)
+                """insert into veto.feature_snapshots(symbol,horizon,event_ts,source_venues,mid_price,return_bps,spread_bps,depth_imbalance,order_flow_imbalance,cvd_usd,microprice_edge_bps,quote_churn_z,liquidity_vacuum_z,liquidation_pressure_z,oi_change_pct,oi_shock_z,funding_z,crowding_score,venue_dislocation_bps,volatility_shock_z,market_integrity_score,features)
+                values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22::jsonb)
                 on conflict(symbol,horizon,event_ts) do nothing""",
-                symbol,horizon,now,source_venues,features.get('mid'),features.get('return_bps'),features.get('spread_bps'),features.get('depth_imbalance'),features.get('order_flow_imbalance'),features.get('cvd_usd'),features.get('microprice_edge_bps'),features.get('liquidity_vacuum_z'),features.get('liquidation_pressure_z'),features.get('oi_change_pct'),features.get('oi_shock_z'),features.get('funding_z'),features.get('crowding_score'),features.get('venue_dislocation_bps'),features.get('volatility_shock_z'),features.get('market_integrity_score'),json.dumps(features),
+                symbol,horizon,now,source_venues,features.get('mid'),features.get('return_bps'),features.get('spread_bps'),features.get('depth_imbalance'),features.get('order_flow_imbalance'),features.get('cvd_usd'),features.get('microprice_edge_bps'),features.get('quote_churn_z'),features.get('liquidity_vacuum_z'),features.get('liquidation_pressure_z'),features.get('oi_change_pct'),features.get('oi_shock_z'),features.get('funding_z'),features.get('crowding_score'),features.get('venue_dislocation_bps'),features.get('volatility_shock_z'),features.get('market_integrity_score'),json.dumps(features),
             )
 
     async def write_safety(self, symbol: str, score: SafetyScore, model_version: str='safety-v0.1'):
