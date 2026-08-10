@@ -11,7 +11,8 @@ from .venue_context import fetch_all
 
 async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
     while True:
-        await asyncio.gather(*(engine.update_venue_context(symbol, await fetch_all(symbol)) for symbol in symbols))
+        snapshots = await asyncio.gather(*(fetch_all(symbol) for symbol in symbols))
+        await asyncio.gather(*(engine.update_venue_context(symbol, rows) for symbol, rows in zip(symbols, snapshots)))
         await asyncio.sleep(5)
 
 
