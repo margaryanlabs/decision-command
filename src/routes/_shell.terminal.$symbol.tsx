@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowRight, DatabaseZap, Radio, Route as RouteIcon, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
+import { ArrowRight, DatabaseZap, Route as RouteIcon, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
 import { EmptyState, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { listPaperOrders, savePaperOrder } from "@/data/execution/paper-execution";
