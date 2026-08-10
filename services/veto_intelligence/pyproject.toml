@@ -1,0 +1,18 @@
+[project]
+name = "veto-intelligence"
+version = "0.1.0"
+description = "VETO market microstructure ingestion, feature engineering and safety scoring"
+requires-python = ">=3.12"
+dependencies = [
+  "asyncpg==0.30.0",
+  "numpy==2.2.4",
+  "pydantic==2.11.3",
+  "websockets==15.0.1",
+  "httpx==0.28.1",
+]
+
+[project.scripts]
+veto-intelligence = "veto_intelligence.main:main"
+
+[tool.ruff]
+line-length = 110

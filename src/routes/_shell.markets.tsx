@@ -1,12 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LiveMarkets } from "@/components/markets/live-markets";
+import { MarketSafetyPanel } from "@/components/markets/market-safety-panel";
 
 export const Route = createFileRoute("/_shell/markets")({
   head: () => ({ meta: [
-    { title: "Live Markets — VETO" },
-    { name: "description", content: "Live Hyperliquid market state normalized for VETO: price, volume, open interest, funding and decision context." },
-    { property: "og:title", content: "Live Markets — VETO" },
-    { property: "og:description", content: "Live read-only market context powering the VETO decision system." },
+    { title: "Market Safety & Live Markets — VETO" },
+    { name: "description", content: "VETO live market fabric plus Python microstructure Market Safety, integrity, liquidity, crowding and liquidation risk." },
+    { property: "og:title", content: "Market Safety & Live Markets — VETO" },
   ]}),
-  component: LiveMarkets,
+  component: MarketsPage,
 });
+
+function MarketsPage(){
+  return <div className="space-y-5"><MarketSafetyPanel/><LiveMarkets/></div>;
+}
