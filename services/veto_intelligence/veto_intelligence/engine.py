@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
@@ -7,6 +8,7 @@ from .db import VetoStore
 from .features import RollingFeatureState, book_metrics, build_features
 from .models import BookTop, LiquidationEvent, TradeEvent
 from .safety import score_market, tactical_action
+from .tactical import build_tactical_signal
 from .venue_context import VenueContext, consensus_metrics
 
 
@@ -72,8 +74,10 @@ class MarketSafetyEngine:
         features["consensus_mid"] = consensus["consensus_mid"]
         features["oi_total_usd"] = oi_total
         safety = score_market(features)
-        action, confidence = tactical_action(safety, directional_alignment=features.get("order_flow_imbalance", 0.0))
+        safety_action, safety_confidence = tactical_action(safety, directional_alignment=features.get("order_flow_imbalance", 0.0))
+        tactical = build_tactical_signal(features, safety)
         source_venues = [row.venue for row in context_rows] or ["bybit"]
+
         await self.store.write_feature_snapshot(symbol, features, source_venues, "1s")
         await self.store.write_safety(symbol, safety, model_version="safety-v0.2")
         if self.store.pool:
@@ -81,8 +85,30 @@ class MarketSafetyEngine:
                 await conn.execute(
                     """insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version)
                     values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",
-                    symbol, safety.safety_score, action, confidence,
-                    __import__('json').dumps({"verdict": safety.verdict, "reasons": safety.reasons, "venues": source_venues}),
+                    symbol, safety.safety_score, safety_action, safety_confidence,
+                    json.dumps({"verdict": safety.verdict, "reasons": safety.reasons, "venues": source_venues}),
+                )
+                direction = "long" if tactical.bias == "LONG_LEAN" else "short" if tactical.bias == "SHORT_LEAN" else "neutral"
+                await conn.execute(
+                    """insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version)
+                    values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes','tactical-v0.1')""",
+                    symbol, direction, tactical.setup_quality, tactical.action, tactical.confidence,
+                    json.dumps({
+                        "environment": tactical.environment,
+                        "bias": tactical.bias,
+                        "evidence": tactical.evidence,
+                        "invalidation": tactical.invalidation,
+                        "features": {
+                            "order_flow_imbalance": features.get("order_flow_imbalance"),
+                            "microprice_edge_bps": features.get("microprice_edge_bps"),
+                            "depth_imbalance": features.get("depth_imbalance"),
+                            "cvd_price_divergence": features.get("cvd_price_divergence"),
+                            "venue_dislocation_bps": features.get("venue_dislocation_bps"),
+                            "funding_z": features.get("funding_z"),
+                            "oi_shock_z": features.get("oi_shock_z"),
+                        },
+                        "venues": source_venues,
+                    }),
                 )
         self.last_mid[symbol] = book.mid
         if oi_total > 0:
