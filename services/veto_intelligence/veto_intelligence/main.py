@@ -6,6 +6,14 @@ import os
 from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
+from .venue_context import fetch_all
+
+
+async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
+    while True:
+        snapshots = await asyncio.gather(*(fetch_all(symbol) for symbol in symbols))
+        await asyncio.gather(*(engine.update_venue_context(symbol, rows) for symbol, rows in zip(symbols, snapshots)))
+        await asyncio.sleep(5)
 
 
 async def run():
@@ -14,9 +22,11 @@ async def run():
     await store.connect()
     engine = MarketSafetyEngine(store)
     collector = PublicMarketCollector(symbols, engine.handle)
+    context_task = asyncio.create_task(context_loop(engine, symbols))
     try:
         await collector.run_bybit()
     finally:
+        context_task.cancel()
         await store.close()
 
 
