@@ -6,6 +6,7 @@ import os
 from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
+from .shadow import evaluate_due_signals
 from .venue_context import fetch_all
 
 
@@ -16,6 +17,17 @@ async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
         await asyncio.sleep(5)
 
 
+async def shadow_loop(store: VetoStore):
+    while True:
+        try:
+            await evaluate_due_signals(store.dsn, model_version="tactical-v0.1")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"shadow-evaluator error: {exc}")
+        await asyncio.sleep(5)
+
+
 async def run():
     symbols = [s.strip().upper() for s in os.getenv("VETO_SYMBOLS", "BTC,ETH,SOL").split(",") if s.strip()]
     store = VetoStore()
@@ -23,10 +35,13 @@ async def run():
     engine = MarketSafetyEngine(store)
     collector = PublicMarketCollector(symbols, engine.handle)
     context_task = asyncio.create_task(context_loop(engine, symbols))
+    shadow_task = asyncio.create_task(shadow_loop(store))
     try:
         await collector.run_bybit()
     finally:
         context_task.cancel()
+        shadow_task.cancel()
+        await asyncio.gather(context_task, shadow_task, return_exceptions=True)
         await store.close()
 
 
