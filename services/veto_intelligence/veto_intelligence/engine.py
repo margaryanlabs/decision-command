@@ -20,6 +20,8 @@ class MarketSafetyEngine:
         self.states: dict[str, RollingFeatureState] = defaultdict(RollingFeatureState.create)
         self.last_mid: dict[str, float] = {}
         self.last_oi: dict[str, float] = {}
+        self.last_book_depth: dict[str, float] = {}
+        self.quote_churn: dict[str, float] = {}
         self.last_emit: dict[str, datetime] = {}
 
     async def update_venue_context(self, symbol: str, rows: list[VenueContext]):
@@ -34,8 +36,12 @@ class MarketSafetyEngine:
             self.liquidations[payload.symbol].append(payload)
             await self.store.write_liquidation(payload)
         elif kind == "book" and isinstance(payload, BookTop):
-            self.books[payload.symbol] = payload
             metrics = book_metrics(payload)
+            depth = metrics["bid_depth_usd_10bps"] + metrics["ask_depth_usd_10bps"]
+            prior_depth = self.last_book_depth.get(payload.symbol, depth)
+            self.quote_churn[payload.symbol] = 0.0 if prior_depth <= 0 else abs(depth - prior_depth) / prior_depth
+            self.last_book_depth[payload.symbol] = depth
+            self.books[payload.symbol] = payload
             await self.store.write_book(payload, metrics)
             await self._maybe_score(payload.symbol)
 
@@ -57,14 +63,10 @@ class MarketSafetyEngine:
         prior = self.last_mid.get(symbol, book.mid)
         return_bps = 0.0 if prior <= 0 else (book.mid - prior) / prior * 10_000
         features = build_features(
-            book,
-            recent_trades,
-            recent_liq,
-            state=self.states[symbol],
-            return_bps=return_bps,
-            oi_change_pct=oi_change_pct,
-            funding_rate=consensus["funding_mean"],
-            venue_dislocation_bps=consensus["venue_dislocation_bps"],
+            book, recent_trades, recent_liq,
+            state=self.states[symbol], return_bps=return_bps,
+            oi_change_pct=oi_change_pct, funding_rate=consensus["funding_mean"],
+            venue_dislocation_bps=consensus["venue_dislocation_bps"], quote_churn=self.quote_churn.get(symbol, 0.0),
         )
         features["venue_count"] = consensus["venue_count"]
         features["consensus_mid"] = consensus["consensus_mid"]
@@ -79,10 +81,7 @@ class MarketSafetyEngine:
                 await conn.execute(
                     """insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version)
                     values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",
-                    symbol,
-                    safety.safety_score,
-                    action,
-                    confidence,
+                    symbol, safety.safety_score, action, confidence,
                     __import__('json').dumps({"verdict": safety.verdict, "reasons": safety.reasons, "venues": source_venues}),
                 )
         self.last_mid[symbol] = book.mid
