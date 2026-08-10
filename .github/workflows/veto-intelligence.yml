@@ -1,0 +1,27 @@
+name: VETO Intelligence
+
+on:
+  pull_request:
+    paths:
+      - 'services/veto_intelligence/**'
+      - '.github/workflows/veto-intelligence.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/veto_intelligence/**'
+      - '.github/workflows/veto-intelligence.yml'
+
+jobs:
+  python-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python
+        run: python -m compileall services/veto_intelligence/veto_intelligence
+      - name: Run core math tests
+        env:
+          PYTHONPATH: services/veto_intelligence
+        run: python -m unittest discover -s services/veto_intelligence/tests -v
