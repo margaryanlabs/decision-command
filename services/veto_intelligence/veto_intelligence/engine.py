@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
@@ -8,6 +7,7 @@ from .db import VetoStore
 from .features import RollingFeatureState, book_metrics, build_features
 from .models import BookTop, LiquidationEvent, TradeEvent
 from .safety import score_market, tactical_action
+from .venue_context import VenueContext, consensus_metrics
 
 
 class MarketSafetyEngine:
@@ -16,9 +16,15 @@ class MarketSafetyEngine:
         self.trades: dict[str, deque[TradeEvent]] = defaultdict(lambda: deque(maxlen=5000))
         self.liquidations: dict[str, deque[LiquidationEvent]] = defaultdict(lambda: deque(maxlen=2000))
         self.books: dict[str, BookTop] = {}
+        self.venue_context: dict[str, list[VenueContext]] = {}
         self.states: dict[str, RollingFeatureState] = defaultdict(RollingFeatureState.create)
         self.last_mid: dict[str, float] = {}
+        self.last_oi: dict[str, float] = {}
         self.last_emit: dict[str, datetime] = {}
+
+    async def update_venue_context(self, symbol: str, rows: list[VenueContext]):
+        if rows:
+            self.venue_context[symbol] = rows
 
     async def handle(self, kind: str, payload: object):
         if kind == "trade" and isinstance(payload, TradeEvent):
@@ -43,6 +49,11 @@ class MarketSafetyEngine:
         cutoff = now - timedelta(seconds=30)
         recent_trades = [x for x in self.trades[symbol] if x.ts >= cutoff]
         recent_liq = [x for x in self.liquidations[symbol] if x.ts >= cutoff]
+        context_rows = self.venue_context.get(symbol, [])
+        consensus = consensus_metrics(context_rows)
+        oi_total = consensus["oi_total_usd"]
+        prior_oi = self.last_oi.get(symbol, oi_total)
+        oi_change_pct = 0.0 if prior_oi <= 0 else (oi_total - prior_oi) / prior_oi * 100
         prior = self.last_mid.get(symbol, book.mid)
         return_bps = 0.0 if prior <= 0 else (book.mid - prior) / prior * 10_000
         features = build_features(
@@ -51,21 +62,30 @@ class MarketSafetyEngine:
             recent_liq,
             state=self.states[symbol],
             return_bps=return_bps,
+            oi_change_pct=oi_change_pct,
+            funding_rate=consensus["funding_mean"],
+            venue_dislocation_bps=consensus["venue_dislocation_bps"],
         )
+        features["venue_count"] = consensus["venue_count"]
+        features["consensus_mid"] = consensus["consensus_mid"]
+        features["oi_total_usd"] = oi_total
         safety = score_market(features)
         action, confidence = tactical_action(safety, directional_alignment=features.get("order_flow_imbalance", 0.0))
-        await self.store.write_feature_snapshot(symbol, features, ["bybit"], "1s")
-        await self.store.write_safety(symbol, safety)
+        source_venues = [row.venue for row in context_rows] or ["bybit"]
+        await self.store.write_feature_snapshot(symbol, features, source_venues, "1s")
+        await self.store.write_safety(symbol, safety, model_version="safety-v0.2")
         if self.store.pool:
             async with self.store.pool.acquire() as conn:
                 await conn.execute(
                     """insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version)
-                    values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.1')""",
+                    values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",
                     symbol,
                     safety.safety_score,
                     action,
                     confidence,
-                    __import__('json').dumps({"verdict": safety.verdict, "reasons": safety.reasons}),
+                    __import__('json').dumps({"verdict": safety.verdict, "reasons": safety.reasons, "venues": source_venues}),
                 )
         self.last_mid[symbol] = book.mid
+        if oi_total > 0:
+            self.last_oi[symbol] = oi_total
         self.last_emit[symbol] = now
