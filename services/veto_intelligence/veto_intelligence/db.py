@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict
 from datetime import datetime, timezone
 
 import asyncpg
@@ -66,9 +65,18 @@ class VetoStore:
     async def write_safety(self, symbol: str, score: SafetyScore, model_version: str='safety-v0.1'):
         assert self.pool
         now = datetime.now(timezone.utc)
+        reasons = json.dumps(score.reasons)
+        reevaluate = json.dumps(score.reevaluate_when)
         async with self.pool.acquire() as conn:
-            await conn.execute(
-                """insert into veto.market_safety_scores(symbol,event_ts,safety_score,integrity_risk,liquidity_risk,crowding_risk,liquidation_risk,volatility_risk,flow_risk,venue_risk,verdict,reasons,reevaluate_when,model_version)
-                values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13::jsonb,$14)""",
-                symbol,now,score.safety_score,score.integrity_risk,score.liquidity_risk,score.crowding_risk,score.liquidation_risk,score.volatility_risk,score.flow_risk,score.venue_risk,score.verdict,json.dumps(score.reasons),json.dumps(score.reevaluate_when),model_version,
-            )
+            async with conn.transaction():
+                await conn.execute(
+                    """insert into veto.market_safety_scores(symbol,event_ts,safety_score,integrity_risk,liquidity_risk,crowding_risk,liquidation_risk,volatility_risk,flow_risk,venue_risk,verdict,reasons,reevaluate_when,model_version)
+                    values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13::jsonb,$14)""",
+                    symbol,now,score.safety_score,score.integrity_risk,score.liquidity_risk,score.crowding_risk,score.liquidation_risk,score.volatility_risk,score.flow_risk,score.venue_risk,score.verdict,reasons,reevaluate,model_version,
+                )
+                await conn.execute(
+                    """insert into public.veto_market_safety_latest(symbol,event_ts,safety_score,verdict,integrity_risk,liquidity_risk,crowding_risk,liquidation_risk,volatility_risk,flow_risk,venue_risk,reasons,reevaluate_when,model_version)
+                    values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13::jsonb,$14)
+                    on conflict(symbol) do update set event_ts=excluded.event_ts,safety_score=excluded.safety_score,verdict=excluded.verdict,integrity_risk=excluded.integrity_risk,liquidity_risk=excluded.liquidity_risk,crowding_risk=excluded.crowding_risk,liquidation_risk=excluded.liquidation_risk,volatility_risk=excluded.volatility_risk,flow_risk=excluded.flow_risk,venue_risk=excluded.venue_risk,reasons=excluded.reasons,reevaluate_when=excluded.reevaluate_when,model_version=excluded.model_version""",
+                    symbol,now,score.safety_score,score.verdict,score.integrity_risk,score.liquidity_risk,score.crowding_risk,score.liquidation_risk,score.volatility_risk,score.flow_risk,score.venue_risk,reasons,reevaluate,model_version,
+                )
