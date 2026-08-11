@@ -7,6 +7,8 @@ import asyncpg
 
 from .model_specs import TacticalSpec
 
+MAX_ACTIVE_DYNAMIC_SHADOWS = 5
+
 
 @dataclass(frozen=True, slots=True)
 class EnrolledShadow:
@@ -15,6 +17,9 @@ class EnrolledShadow:
     parent_version: str
     approved_by: str
     approved_at: str
+    observation_budget: int
+    observations_used: int
+    expires_at: str
     spec: TacticalSpec
 
 
@@ -42,17 +47,61 @@ def _spec_from_row(row) -> TacticalSpec:
     )
 
 
+async def enforce_shadow_limits(dsn: str) -> dict[str, list[str]]:
+    """Pause dynamic shadows that exhaust TTL or observation budget.
+
+    This is a safety pause only. It never retires, promotes or switches a model.
+    """
+    conn = await asyncpg.connect(dsn)
+    paused: list[str] = []
+    try:
+        rows = await conn.fetch(
+            """
+            select e.shadow_version,e.expires_at,e.observation_budget,
+                   count(s.id)::bigint as observations_used
+            from veto.shadow_enrollments e
+            left join veto.signal_observations s on s.model_version=e.shadow_version
+            where e.status='ENROLLED_SHADOW'
+            group by e.shadow_version,e.expires_at,e.observation_budget
+            order by e.approved_at asc
+            """
+        )
+        for row in rows:
+            reason = None
+            if row["expires_at"] is not None:
+                expired = await conn.fetchval("select $1::timestamptz <= now()", row["expires_at"])
+                if expired:
+                    reason = "TTL_EXPIRED"
+            if reason is None and int(row["observations_used"] or 0) >= int(row["observation_budget"]):
+                reason = "OBSERVATION_BUDGET_EXHAUSTED"
+            if reason:
+                await conn.execute(
+                    "select veto.set_shadow_status($1,'PAUSED','SYSTEM',$2)",
+                    row["shadow_version"], reason,
+                )
+                paused.append(row["shadow_version"])
+        return {"paused": paused}
+    finally:
+        await conn.close()
+
+
 async def list_enrolled_shadows(dsn: str) -> list[EnrolledShadow]:
     conn = await asyncpg.connect(dsn)
     try:
         rows = await conn.fetch(
             """
-            select shadow_version,research_version,parent_version,params_snapshot,
-                   approved_by,approved_at
-            from veto.shadow_enrollments
-            where status='ENROLLED_SHADOW'
-            order by approved_at asc
-            """
+            select e.shadow_version,e.research_version,e.parent_version,e.params_snapshot,
+                   e.approved_by,e.approved_at,e.observation_budget,e.expires_at,
+                   count(s.id)::bigint as observations_used
+            from veto.shadow_enrollments e
+            left join veto.signal_observations s on s.model_version=e.shadow_version
+            where e.status='ENROLLED_SHADOW' and e.expires_at>now()
+            group by e.shadow_version,e.research_version,e.parent_version,e.params_snapshot,
+                     e.approved_by,e.approved_at,e.observation_budget,e.expires_at
+            having count(s.id) < e.observation_budget
+            order by e.approved_at asc
+            limit $1
+            """, MAX_ACTIVE_DYNAMIC_SHADOWS,
         )
         return [
             EnrolledShadow(
@@ -61,6 +110,9 @@ async def list_enrolled_shadows(dsn: str) -> list[EnrolledShadow]:
                 parent_version=row["parent_version"],
                 approved_by=row["approved_by"],
                 approved_at=row["approved_at"].isoformat(),
+                observation_budget=int(row["observation_budget"]),
+                observations_used=int(row["observations_used"] or 0),
+                expires_at=row["expires_at"].isoformat(),
                 spec=_spec_from_row(row),
             )
             for row in rows
@@ -73,7 +125,8 @@ async def enroll_candidate(dsn: str, research_version: str, actor: str) -> str:
     """Manual server-side enrollment only.
 
     This function can create a shadow version, never champion/active state.
-    The database function enforces RESEARCH_ELIGIBLE and immutable snapshotting.
+    The database function enforces RESEARCH_ELIGIBLE, active-pool cap and
+    immutable snapshotting.
     """
     if not research_version.startswith("research-"):
         raise ValueError("Only research candidates may be enrolled into shadow.")
