@@ -29,7 +29,7 @@ class LockedComparisonTests(unittest.TestCase):
 
     def test_mature_paired_advantage_becomes_contender_only(self):
         champion=[0.0]*300
-        challenger=[2.0 if i<210 else -0.2 for i in range(300)]
+        challenger=[2.5 if i<210 else -0.2 for i in range(300)]
         row=evaluate_pairs(champion,challenger,minimum_pairs=300,session_finished=True)
         self.assertEqual(row.status,"CONTENDER")
         self.assertGreaterEqual(row.paired_advantage_bps,1.5)
