@@ -35,6 +35,7 @@ class LiquidationEvent:
     price: float
     size: float
     liquidated_side: Literal["long", "short"]
+    received_ts: datetime = field(default_factory=utc_now)
 
     @property
     def notional_usd(self) -> float:
@@ -48,6 +49,7 @@ class BookTop:
     ts: datetime
     bids: list[tuple[float, float]]
     asks: list[tuple[float, float]]
+    received_ts: datetime = field(default_factory=utc_now)
 
     @property
     def best_bid(self) -> float:
