@@ -66,12 +66,13 @@ class MarketSafetyEngine:
         context_rows=self.venue_context.get(symbol,[]); healthy_rows,rejected_rows=integrity_filter(context_rows); consensus=consensus_metrics(context_rows); oi_total=consensus["oi_total_usd"]; prior_oi=self.last_oi.get(symbol,oi_total)
         oi_change_pct=0.0 if prior_oi<=0 else (oi_total-prior_oi)/prior_oi*100; prior=self.last_mid.get(symbol,book.mid); return_bps=0.0 if prior<=0 else (book.mid-prior)/prior*10_000
         features=build_features(book,recent_trades,recent_liq,state=self.states[symbol],return_bps=return_bps,oi_change_pct=oi_change_pct,funding_rate=consensus["funding_mean"],venue_dislocation_bps=consensus["venue_dislocation_bps"],quote_churn=self.quote_churn.get(symbol,0.0))
-        features["venue_count"]=consensus["venue_count"]; features["raw_venue_count"]=consensus["raw_venue_count"]; features["excluded_venue_count"]=consensus["excluded_venue_count"]; features["feed_integrity_score"]=consensus["feed_integrity_score"]; features["consensus_mid"]=consensus["consensus_mid"]; features["oi_total_usd"]=oi_total
+        features["venue_count"]=consensus["venue_count"]; features["raw_venue_count"]=consensus["raw_venue_count"]; features["excluded_venue_count"]=consensus["excluded_venue_count"]; features["feed_integrity_score"]=consensus["feed_integrity_score"]; features["venue_health_score"]=consensus.get("venue_health_score",100.0); features["consensus_mid"]=consensus["consensus_mid"]; features["oi_total_usd"]=oi_total
 
         data_quality=assess_data_quality(book,recent_trades,context_rows,now=now)
         features["data_quality_score"]=data_quality.score
         features["data_quality_status"]=data_quality.status
         features["data_quality_freshness"]=data_quality.freshness_score
+        features["time_integrity_score"]=data_quality.time_integrity_score
         features["data_quality_book_sanity"]=data_quality.book_sanity_score
         features["data_quality_depth"]=data_quality.depth_score
         features["data_quality_venue_coverage"]=data_quality.venue_coverage_score
@@ -82,6 +83,12 @@ class MarketSafetyEngine:
         if rejected_rows:
             safety.reasons.insert(0,"One or more venue feeds were excluded from robust consensus due to integrity checks.")
             safety.reevaluate_when.insert(0,"Wait for excluded venues to rejoin price/spread consensus before restoring full infrastructure confidence.")
+        if data_quality.time_integrity_score < 75:
+            safety.reasons.insert(0,f"Time integrity is degraded ({data_quality.time_integrity_score:.0f}/100); exchange clock or transport latency reduces trust.")
+            safety.reevaluate_when.insert(0,"Wait for exchange timestamps and transport latency to return to the trusted operating range.")
+        if consensus.get("venue_health_score",100.0) < 75:
+            safety.reasons.insert(0,f"Venue health memory is degraded ({consensus.get('venue_health_score',0.0):.0f}/100); one or more feeds remain in recovery or quarantine.")
+            safety.reevaluate_when.insert(0,"Wait for quarantined or recovering venues to complete their healthy-observation recovery streak.")
         if data_quality.status == "INVALID":
             safety.safety_score=min(safety.safety_score,20.0); safety.verdict="VETO"
             safety.reasons.insert(0,"Market-data quality is INVALID; VETO refuses to treat the microstructure signal as reliable.")
@@ -105,11 +112,12 @@ class MarketSafetyEngine:
         rejected_venues=[row.venue for row in rejected_rows]
         await self.store.write_feature_snapshot(symbol,features,source_venues,"1s"); await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
         if self.store.pool:
+            trust={"data_quality_score":data_quality.score,"data_quality_status":data_quality.status,"time_integrity_score":data_quality.time_integrity_score,"feed_integrity_score":consensus["feed_integrity_score"],"venue_health_score":consensus.get("venue_health_score",100.0),"excluded_venues":rejected_venues}
             async with self.store.pool.acquire() as conn:
-                await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"market_state":market_state,"reasons":safety.reasons,"venues":source_venues,"excluded_venues":rejected_venues,"feed_integrity_score":consensus["feed_integrity_score"],"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate}}))
+                await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"market_state":market_state,"reasons":safety.reasons,"venues":source_venues,"trust":trust,"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate}}))
                 for tactical in tactical_signals:
                     direction="long" if tactical.bias=="LONG_LEAN" else "short" if tactical.bias=="SHORT_LEAN" else "neutral"
-                    await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes',$7)""",symbol,direction,tactical.setup_quality,tactical.action,tactical.confidence,json.dumps({"environment":tactical.environment,"market_state":market_state,"regime":regime,"bias":tactical.bias,"evidence":tactical.evidence,"invalidation":tactical.invalidation,"features":{"order_flow_imbalance":features.get("order_flow_imbalance"),"microprice_edge_bps":features.get("microprice_edge_bps"),"depth_imbalance":features.get("depth_imbalance"),"cvd_price_divergence":features.get("cvd_price_divergence"),"venue_dislocation_bps":features.get("venue_dislocation_bps"),"funding_z":features.get("funding_z"),"oi_shock_z":features.get("oi_shock_z"),"liquidity_vacuum_z":features.get("liquidity_vacuum_z"),"quote_churn_z":features.get("quote_churn_z"),"volatility_shock_z":features.get("volatility_shock_z"),"data_quality_score":features.get("data_quality_score"),"feed_integrity_score":features.get("feed_integrity_score")},"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons},"venues":source_venues,"excluded_venues":rejected_venues,"research_champion":tactical.model_version==self.research_champion_spec.version}),tactical.model_version)
+                    await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes',$7)""",symbol,direction,tactical.setup_quality,tactical.action,tactical.confidence,json.dumps({"environment":tactical.environment,"market_state":market_state,"regime":regime,"bias":tactical.bias,"evidence":tactical.evidence,"invalidation":tactical.invalidation,"features":{"order_flow_imbalance":features.get("order_flow_imbalance"),"microprice_edge_bps":features.get("microprice_edge_bps"),"depth_imbalance":features.get("depth_imbalance"),"cvd_price_divergence":features.get("cvd_price_divergence"),"venue_dislocation_bps":features.get("venue_dislocation_bps"),"funding_z":features.get("funding_z"),"oi_shock_z":features.get("oi_shock_z"),"liquidity_vacuum_z":features.get("liquidity_vacuum_z"),"quote_churn_z":features.get("quote_churn_z"),"volatility_shock_z":features.get("volatility_shock_z"),"data_quality_score":features.get("data_quality_score"),"time_integrity_score":features.get("time_integrity_score"),"feed_integrity_score":features.get("feed_integrity_score"),"venue_health_score":features.get("venue_health_score")},"trust":trust,"venues":source_venues,"research_champion":tactical.model_version==self.research_champion_spec.version}),tactical.model_version)
         self.last_mid[symbol]=book.mid
         if oi_total>0: self.last_oi[symbol]=oi_total
         self.last_emit[symbol]=now
