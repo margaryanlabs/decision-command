@@ -64,16 +64,26 @@ async def enrolled_research_loop(store:VetoStore):
         except Exception as exc: print(f"enrolled-shadow-research error: {exc}")
         await asyncio.sleep(180)
 
+async def wait_for_primary_lease(dsn:str,wid:str,state:HealthState,wait_seconds:int)->bool:
+    deadline=asyncio.get_running_loop().time()+wait_seconds
+    while True:
+        if await acquire_worker_lease(dsn,wid):
+            return True
+        state.mark_not_ready("waiting for primary-worker lease handoff")
+        if asyncio.get_running_loop().time()>=deadline:
+            return False
+        await asyncio.sleep(2)
+
 async def run():
     config=load_config(); symbols=list(config.symbols); wid=worker_id(); state=HealthState()
     health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
     store=VetoStore(); tasks=[]; lease_acquired=False
     try:
         await store.connect()
-        lease_acquired=await acquire_worker_lease(store.dsn,wid)
+        lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired:
-            state.mark_not_ready("another worker owns primary lease")
-            raise RuntimeError("Another VETO intelligence worker owns the primary lease.")
+            state.mark_not_ready("primary lease wait timeout")
+            raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
 
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[
