@@ -13,7 +13,7 @@ from .model_specs import CHALLENGERS, CHAMPION
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
 from .review_pack import review_pack_loop
-from .runtime_health import runtime_health_loop
+from .runtime_health import acquire_worker_lease, mark_stopping, release_worker_lease, runtime_health_loop, worker_id
 from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
 from .validation_runner import validation_loop, recompute_validation
@@ -31,18 +31,14 @@ async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
     while True:
         try:
             await enforce_shadow_limits(store.dsn)
-            enrolled=await list_enrolled_shadows(store.dsn)
-            champion=await load_research_champion(store.dsn)
-            engine.set_enrolled_shadow_specs([row.spec for row in enrolled])
-            engine.set_research_champion_spec(champion)
+            enrolled=await list_enrolled_shadows(store.dsn); champion=await load_research_champion(store.dsn)
+            engine.set_enrolled_shadow_specs([row.spec for row in enrolled]); engine.set_research_champion_spec(champion)
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"shadow-registry error: {exc}")
         await asyncio.sleep(30)
 
 async def _research_versions(store:VetoStore)->tuple[str,...]:
-    enrolled=await list_enrolled_shadows(store.dsn)
-    champion=await load_research_champion(store.dsn)
-    seen=set(); out=[]
+    enrolled=await list_enrolled_shadows(store.dsn); champion=await load_research_champion(store.dsn); seen=set(); out=[]
     for version in (*STATIC_MODELS,champion.version,*(row.shadow_version for row in enrolled)):
         if version not in seen: out.append(version); seen.add(version)
     return tuple(out)
@@ -59,8 +55,7 @@ async def shadow_loop(store:VetoStore):
 async def enrolled_research_loop(store:VetoStore):
     while True:
         try:
-            versions=await _research_versions(store)
-            dynamic=[v for v in versions if v not in STATIC_MODELS]
+            versions=await _research_versions(store); dynamic=[v for v in versions if v not in STATIC_MODELS]
             if dynamic:
                 await asyncio.gather(*(recompute_calibration(store.dsn,model_version=v) for v in dynamic))
                 await asyncio.gather(*(recompute_validation(store.dsn,model_version=v) for v in dynamic))
@@ -70,24 +65,23 @@ async def enrolled_research_loop(store:VetoStore):
 
 async def run():
     symbols=[s.strip().upper() for s in os.getenv("VETO_SYMBOLS","BTC,ETH,SOL").split(",") if s.strip()]
-    store=VetoStore(); await store.connect(); engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
-    tasks=[
-        asyncio.create_task(context_loop(engine,symbols)),
-        asyncio.create_task(enrollment_registry_loop(store,engine)),
-        asyncio.create_task(shadow_loop(store)),
-        asyncio.create_task(enrolled_research_loop(store)),
-        asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),
-        asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),
-        asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),
-        asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),
-        asyncio.create_task(runtime_health_loop(store.dsn,symbols,interval_seconds=15)),
-    ]
+    wid=worker_id(); store=VetoStore(); await store.connect()
+    if not await acquire_worker_lease(store.dsn,wid):
+        await store.close(); raise RuntimeError("Another VETO intelligence worker owns the primary lease.")
+    engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
+    tasks=[asyncio.create_task(context_loop(engine,symbols)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15))]
     for version in STATIC_MODELS:
         tasks.extend([asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180))])
-    try: await collector.run_bybit()
+    try:
+        await collector.run_bybit()
     finally:
         for task in tasks: task.cancel()
-        await asyncio.gather(*tasks,return_exceptions=True); await store.close()
+        await asyncio.gather(*tasks,return_exceptions=True)
+        try: await mark_stopping(store.dsn,wid)
+        except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
+        try: await release_worker_lease(store.dsn,wid)
+        except Exception as exc: print(f"lease-release error: {exc}")
+        await store.close()
 
 def main(): asyncio.run(run())
 if __name__=="__main__": main()
