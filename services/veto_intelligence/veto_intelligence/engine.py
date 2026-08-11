@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from .data_quality import assess_data_quality
 from .db import VetoStore
 from .features import RollingFeatureState, book_metrics, build_features
+from .market_state import MarketDecisionState
 from .model_specs import CHALLENGERS, CHAMPION, TacticalSpec
 from .models import BookTop, LiquidationEvent, TradeEvent
 from .regime import classify_regime
@@ -23,6 +24,7 @@ class MarketSafetyEngine:
         self.books: dict[str, BookTop] = {}
         self.venue_context: dict[str, list[VenueContext]] = {}
         self.states: dict[str, RollingFeatureState] = defaultdict(RollingFeatureState.create)
+        self.market_states: dict[str, MarketDecisionState] = defaultdict(MarketDecisionState)
         self.last_mid: dict[str, float] = {}
         self.last_oi: dict[str, float] = {}
         self.last_book_depth: dict[str, float] = {}
@@ -96,15 +98,18 @@ class MarketSafetyEngine:
         for spec in (self.research_champion_spec,*CHALLENGERS,*self.enrolled_shadow_specs):
             if spec.version not in seen: specs.append(spec); seen.add(spec.version)
         tactical_signals=[build_tactical_signal(features,safety,spec) for spec in specs]
+        champion_signal=next((x for x in tactical_signals if x.model_version==self.research_champion_spec.version),tactical_signals[0] if tactical_signals else None)
+        market_state=self.market_states[symbol].update(data_status=data_quality.status,safety_verdict=safety.verdict,confidence=champion_signal.confidence if champion_signal else safety_confidence,tactical_action=champion_signal.action if champion_signal else safety_action)
+        features["market_decision_state"]=market_state
         source_venues=[row.venue for row in healthy_rows] or [row.venue for row in context_rows] or ["bybit"]
         rejected_venues=[row.venue for row in rejected_rows]
         await self.store.write_feature_snapshot(symbol,features,source_venues,"1s"); await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
         if self.store.pool:
             async with self.store.pool.acquire() as conn:
-                await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"reasons":safety.reasons,"venues":source_venues,"excluded_venues":rejected_venues,"feed_integrity_score":consensus["feed_integrity_score"],"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate}}))
+                await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"market_state":market_state,"reasons":safety.reasons,"venues":source_venues,"excluded_venues":rejected_venues,"feed_integrity_score":consensus["feed_integrity_score"],"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate}}))
                 for tactical in tactical_signals:
                     direction="long" if tactical.bias=="LONG_LEAN" else "short" if tactical.bias=="SHORT_LEAN" else "neutral"
-                    await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes',$7)""",symbol,direction,tactical.setup_quality,tactical.action,tactical.confidence,json.dumps({"environment":tactical.environment,"regime":regime,"bias":tactical.bias,"evidence":tactical.evidence,"invalidation":tactical.invalidation,"features":{"order_flow_imbalance":features.get("order_flow_imbalance"),"microprice_edge_bps":features.get("microprice_edge_bps"),"depth_imbalance":features.get("depth_imbalance"),"cvd_price_divergence":features.get("cvd_price_divergence"),"venue_dislocation_bps":features.get("venue_dislocation_bps"),"funding_z":features.get("funding_z"),"oi_shock_z":features.get("oi_shock_z"),"liquidity_vacuum_z":features.get("liquidity_vacuum_z"),"quote_churn_z":features.get("quote_churn_z"),"volatility_shock_z":features.get("volatility_shock_z"),"data_quality_score":features.get("data_quality_score"),"feed_integrity_score":features.get("feed_integrity_score")},"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons},"venues":source_venues,"excluded_venues":rejected_venues,"research_champion":tactical.model_version==self.research_champion_spec.version}),tactical.model_version)
+                    await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes',$7)""",symbol,direction,tactical.setup_quality,tactical.action,tactical.confidence,json.dumps({"environment":tactical.environment,"market_state":market_state,"regime":regime,"bias":tactical.bias,"evidence":tactical.evidence,"invalidation":tactical.invalidation,"features":{"order_flow_imbalance":features.get("order_flow_imbalance"),"microprice_edge_bps":features.get("microprice_edge_bps"),"depth_imbalance":features.get("depth_imbalance"),"cvd_price_divergence":features.get("cvd_price_divergence"),"venue_dislocation_bps":features.get("venue_dislocation_bps"),"funding_z":features.get("funding_z"),"oi_shock_z":features.get("oi_shock_z"),"liquidity_vacuum_z":features.get("liquidity_vacuum_z"),"quote_churn_z":features.get("quote_churn_z"),"volatility_shock_z":features.get("volatility_shock_z"),"data_quality_score":features.get("data_quality_score"),"feed_integrity_score":features.get("feed_integrity_score")},"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons},"venues":source_venues,"excluded_venues":rejected_venues,"research_champion":tactical.model_version==self.research_champion_spec.version}),tactical.model_version)
         self.last_mid[symbol]=book.mid
         if oi_total>0: self.last_oi[symbol]=oi_total
         self.last_emit[symbol]=now
