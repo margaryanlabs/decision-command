@@ -13,6 +13,7 @@ from .model_specs import CHALLENGERS, CHAMPION
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
 from .review_pack import review_pack_loop
+from .runtime_health import runtime_health_loop
 from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
 from .validation_runner import validation_loop, recompute_validation
@@ -70,7 +71,17 @@ async def enrolled_research_loop(store:VetoStore):
 async def run():
     symbols=[s.strip().upper() for s in os.getenv("VETO_SYMBOLS","BTC,ETH,SOL").split(",") if s.strip()]
     store=VetoStore(); await store.connect(); engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
-    tasks=[asyncio.create_task(context_loop(engine,symbols)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900))]
+    tasks=[
+        asyncio.create_task(context_loop(engine,symbols)),
+        asyncio.create_task(enrollment_registry_loop(store,engine)),
+        asyncio.create_task(shadow_loop(store)),
+        asyncio.create_task(enrolled_research_loop(store)),
+        asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),
+        asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),
+        asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),
+        asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),
+        asyncio.create_task(runtime_health_loop(store.dsn,symbols,interval_seconds=15)),
+    ]
     for version in STATIC_MODELS:
         tasks.extend([asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180))])
     try: await collector.run_bybit()
