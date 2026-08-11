@@ -1,0 +1,26 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from veto_intelligence.config import load_config
+
+
+class WorkerConfigTests(unittest.TestCase):
+    def test_db_url_is_required(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":""},clear=False):
+            with self.assertRaises(RuntimeError): load_config()
+
+    def test_rejects_non_postgres_dsn(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"https://example.com"},clear=False):
+            with self.assertRaises(RuntimeError): load_config()
+
+    def test_normalizes_and_deduplicates_symbols(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_SYMBOLS":"btc, ETH,btc"},clear=False):
+            cfg=load_config()
+            self.assertEqual(cfg.symbols,("BTC","ETH"))
+
+    def test_health_port_is_bounded(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_HEALTH_PORT":"80"},clear=False):
+            with self.assertRaises(RuntimeError): load_config()
+
+if __name__=="__main__": unittest.main()
