@@ -9,6 +9,7 @@ from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
 from .model_specs import CHALLENGERS, CHAMPION
+from .research_runner import research_factory_loop
 from .shadow import evaluate_due_signals
 from .validation_runner import validation_loop
 from .venue_context import fetch_all
@@ -43,6 +44,7 @@ async def run():
         asyncio.create_task(context_loop(engine, symbols)),
         asyncio.create_task(shadow_loop(store)),
         asyncio.create_task(champion_loop(store.dsn, interval_seconds=180)),
+        asyncio.create_task(research_factory_loop(store.dsn, interval_seconds=900)),
     ]
     for version in MODELS:
         tasks.extend([
