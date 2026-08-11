@@ -8,6 +8,47 @@ import httpx
 
 
 @dataclass(slots=True)
+class VenueHealth:
+    status: str = "HEALTHY"
+    score: float = 100.0
+    bad_streak: int = 0
+    good_streak: int = 0
+    failures: int = 0
+    quarantines: int = 0
+    reason: str = ""
+
+
+class VenueHealthRegistry:
+    def __init__(self, *, quarantine_after: int = 2, recover_after: int = 3):
+        self.quarantine_after=max(1,quarantine_after)
+        self.recover_after=max(1,recover_after)
+        self._rows: dict[tuple[str,str],VenueHealth] = {}
+
+    def state(self, venue: str, symbol: str) -> VenueHealth:
+        return self._rows.setdefault((venue,symbol),VenueHealth())
+
+    def observe(self, venue: str, symbol: str, *, healthy: bool, reason: str = "") -> VenueHealth:
+        state=self.state(venue,symbol)
+        if healthy:
+            state.good_streak+=1; state.bad_streak=0
+            if state.status=="QUARANTINED" and state.good_streak>=self.recover_after:
+                state.status="HEALTHY"; state.reason=""; state.score=100.0
+            elif state.status=="QUARANTINED":
+                state.score=min(70.0,35.0+state.good_streak*10.0)
+            else:
+                state.score=min(100.0,state.score+10.0); state.reason=""
+        else:
+            state.failures+=1; state.bad_streak+=1; state.good_streak=0; state.reason=reason or "venue integrity failure"
+            state.score=max(0.0,state.score-35.0)
+            if state.bad_streak>=self.quarantine_after and state.status!="QUARANTINED":
+                state.status="QUARANTINED"; state.quarantines+=1; state.score=min(state.score,30.0)
+        return state
+
+
+VENUE_HEALTH=VenueHealthRegistry()
+
+
+@dataclass(slots=True)
 class VenueContext:
     venue: str
     symbol: str
@@ -16,6 +57,9 @@ class VenueContext:
     mark: float
     funding: float
     open_interest_usd: float
+    health_status: str = "HEALTHY"
+    health_score: float = 100.0
+    health_reason: str = ""
 
     @property
     def mid(self) -> float:
@@ -88,15 +132,38 @@ async def fetch_hyperliquid(client: httpx.AsyncClient, symbol: str) -> VenueCont
 FETCHERS = (fetch_bybit, fetch_binance, fetch_okx, fetch_hyperliquid)
 
 
+def _raw_outliers(rows: list[VenueContext], *, max_deviation_bps: float = 30.0) -> set[str]:
+    sane=[row for row in rows if row.sane]
+    if len(sane)<3:return set()
+    reference=median(row.mid for row in sane)
+    return {row.venue for row in sane if reference and abs(row.mid-reference)/reference*10_000>max_deviation_bps}
+
+
 async def fetch_all(symbol: str) -> list[VenueContext]:
     async with httpx.AsyncClient(headers={"User-Agent": "VETO-Intelligence/0.2"}) as client:
         results = await asyncio.gather(*(fetcher(client, symbol) for fetcher in FETCHERS), return_exceptions=True)
-    return [x for x in results if isinstance(x, VenueContext) and x.mid > 0]
+    rows=[x for x in results if isinstance(x,VenueContext) and x.mid>0]
+    outliers=_raw_outliers(rows)
+    for fetcher,result in zip(FETCHERS,results):
+        venue=fetcher.__name__.removeprefix("fetch_")
+        if isinstance(result,Exception):
+            VENUE_HEALTH.observe(venue,symbol,healthy=False,reason=f"fetch failure: {type(result).__name__}")
+            continue
+        if not isinstance(result,VenueContext):
+            VENUE_HEALTH.observe(venue,symbol,healthy=False,reason="invalid venue payload")
+            continue
+        reason=""
+        healthy=result.sane and result.venue not in outliers
+        if not result.sane: reason="crossed, invalid or excessively wide quote"
+        elif result.venue in outliers: reason="repeated price-consensus outlier"
+        state=VENUE_HEALTH.observe(result.venue,symbol,healthy=healthy,reason=reason)
+        result.health_status=state.status; result.health_score=state.score; result.health_reason=state.reason
+    return rows
 
 
 def integrity_filter(rows: list[VenueContext], *, max_deviation_bps: float = 30.0) -> tuple[list[VenueContext], list[VenueContext]]:
-    sane = [x for x in rows if x.sane]
-    rejected = [x for x in rows if not x.sane]
+    sane = [x for x in rows if x.sane and x.health_status!="QUARANTINED"]
+    rejected = [x for x in rows if not x.sane or x.health_status=="QUARANTINED"]
     if len(sane) < 3:
         return sane, rejected
     reference = median(x.mid for x in sane)
@@ -113,11 +180,12 @@ def integrity_filter(rows: list[VenueContext], *, max_deviation_bps: float = 30.
 def consensus_metrics(rows: list[VenueContext]) -> dict[str, float]:
     healthy, rejected = integrity_filter(rows)
     if not healthy:
-        return {"consensus_mid": 0.0, "venue_dislocation_bps": 0.0, "funding_mean": 0.0, "oi_total_usd": 0.0, "venue_count": 0.0, "raw_venue_count": float(len(rows)), "excluded_venue_count": float(len(rejected)), "feed_integrity_score": 0.0}
+        return {"consensus_mid": 0.0, "venue_dislocation_bps": 0.0, "funding_mean": 0.0, "oi_total_usd": 0.0, "venue_count": 0.0, "raw_venue_count": float(len(rows)), "excluded_venue_count": float(len(rejected)), "feed_integrity_score": 0.0, "venue_health_score": 0.0}
     mids = [x.mid for x in healthy]
     reference = median(mids)
     dislocation = max(abs(x.mid - reference) / reference * 10_000 for x in healthy) if reference else 0.0
     raw_count=max(1,len(rows)); integrity_score=max(0.0,100.0-len(rejected)/raw_count*100.0)
+    venue_health_score=sum(row.health_score for row in rows)/len(rows) if rows else 0.0
     return {
         "consensus_mid": reference,
         "venue_dislocation_bps": dislocation,
@@ -127,4 +195,5 @@ def consensus_metrics(rows: list[VenueContext]) -> dict[str, float]:
         "raw_venue_count": float(len(rows)),
         "excluded_venue_count": float(len(rejected)),
         "feed_integrity_score": integrity_score,
+        "venue_health_score": venue_health_score,
     }
