@@ -10,6 +10,7 @@ from .db import VetoStore
 from .engine import MarketSafetyEngine
 from .locked_comparison import comparison_loop
 from .model_specs import CHALLENGERS, CHAMPION
+from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
 from .review_pack import review_pack_loop
 from .shadow import evaluate_due_signals
@@ -21,65 +22,58 @@ STATIC_MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
 
 async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
     while True:
-        snapshots = await asyncio.gather(*(fetch_all(symbol) for symbol in symbols))
-        await asyncio.gather(*(engine.update_venue_context(symbol, rows) for symbol, rows in zip(symbols, snapshots)))
+        snapshots=await asyncio.gather(*(fetch_all(symbol) for symbol in symbols))
+        await asyncio.gather(*(engine.update_venue_context(symbol,rows) for symbol,rows in zip(symbols,snapshots)))
         await asyncio.sleep(5)
 
-async def enrollment_registry_loop(store: VetoStore, engine: MarketSafetyEngine):
+async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
     while True:
         try:
             await enforce_shadow_limits(store.dsn)
             enrolled=await list_enrolled_shadows(store.dsn)
+            champion=await load_research_champion(store.dsn)
             engine.set_enrolled_shadow_specs([row.spec for row in enrolled])
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            print(f"shadow-registry error: {exc}")
+            engine.set_research_champion_spec(champion)
+        except asyncio.CancelledError: raise
+        except Exception as exc: print(f"shadow-registry error: {exc}")
         await asyncio.sleep(30)
 
-async def shadow_loop(store: VetoStore):
+async def _research_versions(store:VetoStore)->tuple[str,...]:
+    enrolled=await list_enrolled_shadows(store.dsn)
+    champion=await load_research_champion(store.dsn)
+    seen=set(); out=[]
+    for version in (*STATIC_MODELS,champion.version,*(row.shadow_version for row in enrolled)):
+        if version not in seen: out.append(version); seen.add(version)
+    return tuple(out)
+
+async def shadow_loop(store:VetoStore):
     while True:
         try:
-            enrolled=await list_enrolled_shadows(store.dsn)
-            versions=(*STATIC_MODELS,*(row.shadow_version for row in enrolled))
-            await asyncio.gather(*(evaluate_due_signals(store.dsn, model_version=version) for version in versions))
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            print(f"shadow-evaluator error: {exc}")
+            versions=await _research_versions(store)
+            await asyncio.gather(*(evaluate_due_signals(store.dsn,model_version=version) for version in versions))
+        except asyncio.CancelledError: raise
+        except Exception as exc: print(f"shadow-evaluator error: {exc}")
         await asyncio.sleep(5)
 
-async def enrolled_research_loop(store: VetoStore):
+async def enrolled_research_loop(store:VetoStore):
     while True:
         try:
-            enrolled=await list_enrolled_shadows(store.dsn)
-            versions=[row.shadow_version for row in enrolled]
-            if versions:
-                await asyncio.gather(*(recompute_calibration(store.dsn,model_version=v) for v in versions))
-                await asyncio.gather(*(recompute_validation(store.dsn,model_version=v) for v in versions))
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            print(f"enrolled-shadow-research error: {exc}")
+            versions=await _research_versions(store)
+            dynamic=[v for v in versions if v not in STATIC_MODELS]
+            if dynamic:
+                await asyncio.gather(*(recompute_calibration(store.dsn,model_version=v) for v in dynamic))
+                await asyncio.gather(*(recompute_validation(store.dsn,model_version=v) for v in dynamic))
+        except asyncio.CancelledError: raise
+        except Exception as exc: print(f"enrolled-shadow-research error: {exc}")
         await asyncio.sleep(180)
 
 async def run():
     symbols=[s.strip().upper() for s in os.getenv("VETO_SYMBOLS","BTC,ETH,SOL").split(",") if s.strip()]
     store=VetoStore(); await store.connect(); engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
-    tasks=[
-        asyncio.create_task(context_loop(engine,symbols)),
-        asyncio.create_task(enrollment_registry_loop(store,engine)),
-        asyncio.create_task(shadow_loop(store)),
-        asyncio.create_task(enrolled_research_loop(store)),
-        asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),
-        asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),
-        asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),
-        asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),
-    ]
+    tasks=[asyncio.create_task(context_loop(engine,symbols)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900))]
     for version in STATIC_MODELS:
         tasks.extend([asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180))])
-    try:
-        await collector.run_bybit()
+    try: await collector.run_bybit()
     finally:
         for task in tasks: task.cancel()
         await asyncio.gather(*tasks,return_exceptions=True); await store.close()
