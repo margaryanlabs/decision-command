@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 
+from .calibration_runner import calibration_loop
 from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
@@ -36,12 +37,13 @@ async def run():
     collector = PublicMarketCollector(symbols, engine.handle)
     context_task = asyncio.create_task(context_loop(engine, symbols))
     shadow_task = asyncio.create_task(shadow_loop(store))
+    calibration_task = asyncio.create_task(calibration_loop(store.dsn, model_version="tactical-v0.1", interval_seconds=60))
     try:
         await collector.run_bybit()
     finally:
-        context_task.cancel()
-        shadow_task.cancel()
-        await asyncio.gather(context_task, shadow_task, return_exceptions=True)
+        for task in (context_task, shadow_task, calibration_task):
+            task.cancel()
+        await asyncio.gather(context_task, shadow_task, calibration_task, return_exceptions=True)
         await store.close()
 
 
