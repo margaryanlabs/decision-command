@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 
 from .calibration_runner import calibration_loop, recompute_calibration
 from .champion_runner import champion_loop
@@ -22,7 +23,7 @@ from .venue_context import fetch_all
 
 STATIC_MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
 
-async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
+async def context_loop(engine:MarketSafetyEngine,symbols:list[str]):
     while True:
         snapshots=await asyncio.gather(*(fetch_all(symbol) for symbol in symbols))
         await asyncio.gather(*(engine.update_venue_context(symbol,rows) for symbol,rows in zip(symbols,snapshots)))
@@ -67,12 +68,26 @@ async def enrolled_research_loop(store:VetoStore):
 async def wait_for_primary_lease(dsn:str,wid:str,state:HealthState,wait_seconds:int)->bool:
     deadline=asyncio.get_running_loop().time()+wait_seconds
     while True:
-        if await acquire_worker_lease(dsn,wid):
-            return True
+        if await acquire_worker_lease(dsn,wid): return True
         state.mark_not_ready("waiting for primary-worker lease handoff")
-        if asyncio.get_running_loop().time()>=deadline:
-            return False
+        if asyncio.get_running_loop().time()>=deadline: return False
         await asyncio.sleep(2)
+
+async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:datetime,interval_seconds:int=2):
+    assert store.pool
+    while True:
+        try:
+            async with store.pool.acquire() as conn:
+                last_market=await conn.fetchval("select max(received_at) from veto.market_events where received_at >= $1",lease_acquired_at)
+            if last_market is None:
+                state.mark_not_ready("waiting for first post-lease market event")
+            else:
+                age=max(0.0,(datetime.now(timezone.utc)-last_market).total_seconds())
+                if age<=10: state.mark_ready(f"fresh market feed · {age:.1f}s")
+                else: state.mark_not_ready(f"market feed stale · {age:.1f}s")
+        except asyncio.CancelledError: raise
+        except Exception as exc: state.mark_not_ready(f"readiness check failed: {exc}")
+        await asyncio.sleep(interval_seconds)
 
 async def run():
     config=load_config(); symbols=list(config.symbols); wid=worker_id(); state=HealthState()
@@ -84,7 +99,7 @@ async def run():
         if not lease_acquired:
             state.mark_not_ready("primary lease wait timeout")
             raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
-
+        lease_acquired_at=datetime.now(timezone.utc)
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[
             asyncio.create_task(context_loop(engine,symbols)),
@@ -96,13 +111,11 @@ async def run():
             asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),
             asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),
             asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15)),
+            asyncio.create_task(readiness_loop(store,state,lease_acquired_at,interval_seconds=2)),
         ]
         for version in STATIC_MODELS:
-            tasks.extend([
-                asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),
-                asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180)),
-            ])
-        state.mark_ready(f"primary worker {wid} initialized")
+            tasks.extend([asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180))])
+        state.mark_not_ready("waiting for first post-lease market event")
         await collector.run_bybit()
     finally:
         state.mark_not_ready("worker stopping")
@@ -115,8 +128,7 @@ async def run():
             except Exception as exc: print(f"lease-release error: {exc}")
         try: await store.close()
         except Exception: pass
-        health_task.cancel()
-        await asyncio.gather(health_task,return_exceptions=True)
+        health_task.cancel(); await asyncio.gather(health_task,return_exceptions=True)
 
 def main(): asyncio.run(run())
 if __name__=="__main__": main()
