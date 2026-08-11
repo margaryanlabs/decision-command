@@ -23,6 +23,16 @@ class VenueContext:
             return (self.bid + self.ask) / 2
         return self.mark
 
+    @property
+    def spread_bps(self) -> float:
+        if self.bid <= 0 or self.ask <= 0 or self.mid <= 0:
+            return 10_000.0
+        return (self.ask - self.bid) / self.mid * 10_000
+
+    @property
+    def sane(self) -> bool:
+        return self.mid > 0 and self.bid >= 0 and self.ask >= 0 and (self.bid == 0 or self.ask == 0 or self.bid < self.ask) and self.spread_bps <= 50
+
 
 async def _json(client: httpx.AsyncClient, method: str, url: str, **kwargs):
     response = await client.request(method, url, timeout=5.0, **kwargs)
@@ -84,16 +94,37 @@ async def fetch_all(symbol: str) -> list[VenueContext]:
     return [x for x in results if isinstance(x, VenueContext) and x.mid > 0]
 
 
+def integrity_filter(rows: list[VenueContext], *, max_deviation_bps: float = 30.0) -> tuple[list[VenueContext], list[VenueContext]]:
+    sane = [x for x in rows if x.sane]
+    rejected = [x for x in rows if not x.sane]
+    if len(sane) < 3:
+        return sane, rejected
+    reference = median(x.mid for x in sane)
+    healthy=[]
+    for row in sane:
+        deviation = abs(row.mid-reference)/reference*10_000 if reference else 10_000
+        if deviation <= max_deviation_bps:
+            healthy.append(row)
+        else:
+            rejected.append(row)
+    return healthy, rejected
+
+
 def consensus_metrics(rows: list[VenueContext]) -> dict[str, float]:
-    if not rows:
-        return {"consensus_mid": 0.0, "venue_dislocation_bps": 0.0, "funding_mean": 0.0, "oi_total_usd": 0.0, "venue_count": 0.0}
-    mids = [x.mid for x in rows]
+    healthy, rejected = integrity_filter(rows)
+    if not healthy:
+        return {"consensus_mid": 0.0, "venue_dislocation_bps": 0.0, "funding_mean": 0.0, "oi_total_usd": 0.0, "venue_count": 0.0, "raw_venue_count": float(len(rows)), "excluded_venue_count": float(len(rejected)), "feed_integrity_score": 0.0}
+    mids = [x.mid for x in healthy]
     reference = median(mids)
-    dislocation = max(abs(x.mid - reference) / reference * 10_000 for x in rows) if reference else 0.0
+    dislocation = max(abs(x.mid - reference) / reference * 10_000 for x in healthy) if reference else 0.0
+    raw_count=max(1,len(rows)); integrity_score=max(0.0,100.0-len(rejected)/raw_count*100.0)
     return {
         "consensus_mid": reference,
         "venue_dislocation_bps": dislocation,
-        "funding_mean": sum(x.funding for x in rows) / len(rows),
-        "oi_total_usd": sum(x.open_interest_usd for x in rows),
-        "venue_count": float(len(rows)),
+        "funding_mean": sum(x.funding for x in healthy) / len(healthy),
+        "oi_total_usd": sum(x.open_interest_usd for x in healthy),
+        "venue_count": float(len(healthy)),
+        "raw_venue_count": float(len(rows)),
+        "excluded_venue_count": float(len(rejected)),
+        "feed_integrity_score": integrity_score,
     }
