@@ -17,6 +17,7 @@ class DataQualityScore:
     score: float
     status: str
     freshness_score: float
+    time_integrity_score: float
     book_sanity_score: float
     depth_score: float
     venue_coverage_score: float
@@ -34,7 +35,9 @@ class DataQualityScore:
 
 
 def _freshness(book: BookTop, now: datetime) -> float:
-    age = max(0.0, (now - book.ts).total_seconds())
+    age = (now - book.ts).total_seconds()
+    if age < -1.0:
+        return 0.0
     if age <= 1.5:
         return 100.0
     if age <= 5:
@@ -42,6 +45,43 @@ def _freshness(book: BookTop, now: datetime) -> float:
     if age <= 10:
         return 40.0
     return 0.0
+
+
+def _time_integrity(book: BookTop, trades: list[TradeEvent], now: datetime) -> tuple[float, list[str]]:
+    reasons: list[str] = []
+    future_skew = (book.ts - now).total_seconds()
+    if future_skew > 1.0:
+        return 0.0, [f"Primary order-book timestamp is {future_skew:.2f}s in the future; exchange clock integrity is invalid."]
+
+    book_lag = (book.received_ts - book.ts).total_seconds()
+    if book_lag < -1.0:
+        return 0.0, [f"Order-book receive time precedes exchange timestamp by {abs(book_lag):.2f}s."]
+    if book_lag > 10:
+        return 0.0, [f"Order-book transport latency is extreme ({book_lag:.1f}s)."]
+
+    score = 100.0
+    if book_lag > 5:
+        score = min(score, 35.0)
+        reasons.append(f"Order-book transport latency is high ({book_lag:.1f}s).")
+    elif book_lag > 2:
+        score = min(score, 70.0)
+        reasons.append(f"Order-book transport latency is elevated ({book_lag:.1f}s).")
+
+    if trades:
+        future = [t for t in trades if (t.ts - now).total_seconds() > 1.5]
+        if future:
+            return 0.0, ["One or more trade timestamps are materially in the future."]
+        lags = [max(0.0, (t.received_ts - t.ts).total_seconds()) for t in trades]
+        worst = max(lags, default=0.0)
+        if worst > 10:
+            return 0.0, [f"Trade transport latency is extreme ({worst:.1f}s max)."]
+        if worst > 5:
+            score = min(score, 35.0)
+            reasons.append(f"Trade transport latency is high ({worst:.1f}s max).")
+        elif worst > 2:
+            score = min(score, 70.0)
+            reasons.append(f"Trade transport latency is elevated ({worst:.1f}s max).")
+    return score, reasons
 
 
 def _book_sanity(book: BookTop) -> tuple[float, list[str]]:
@@ -125,6 +165,7 @@ def _trade_order(trades: list[TradeEvent]) -> tuple[float, list[str]]:
 def assess_data_quality(book: BookTop, trades: list[TradeEvent], rows: list[VenueContext], *, now: datetime | None = None) -> DataQualityScore:
     now = now or datetime.now(timezone.utc)
     freshness = _freshness(book, now)
+    time_integrity, time_reasons = _time_integrity(book, trades, now)
     book_sanity, book_reasons = _book_sanity(book)
     depth, depth_reasons = _depth(book)
     coverage, coverage_reasons = _venue_coverage(rows)
@@ -132,20 +173,21 @@ def assess_data_quality(book: BookTop, trades: list[TradeEvent], rows: list[Venu
     trade_order, order_reasons = _trade_order(trades)
 
     score = (
-        freshness * 0.24
-        + book_sanity * 0.22
-        + depth * 0.14
-        + coverage * 0.14
-        + consensus * 0.16
+        freshness * 0.18
+        + time_integrity * 0.12
+        + book_sanity * 0.20
+        + depth * 0.12
+        + coverage * 0.13
+        + consensus * 0.15
         + trade_order * 0.10
     )
-    fatal = freshness <= 0 or book_sanity <= 0
-    hard_degraded = consensus < 50 or coverage <= 35 or trade_order < 45 or depth <= 35 or freshness < 75
+    fatal = freshness <= 0 or time_integrity <= 0 or book_sanity <= 0
+    hard_degraded = consensus < 50 or coverage <= 35 or trade_order < 45 or depth <= 35 or freshness < 75 or time_integrity < 75
     status = "INVALID" if fatal or score < 45 else "DEGRADED" if hard_degraded or score < 72 else "GOOD"
-    reasons = [*book_reasons, *depth_reasons, *coverage_reasons, *consensus_reasons, *order_reasons]
-    if freshness < 100:
-        age = max(0.0, (now - book.ts).total_seconds())
-        reasons.insert(0, f"Primary order-book snapshot age is {age:.1f}s.")
+    reasons = [*time_reasons, *book_reasons, *depth_reasons, *coverage_reasons, *consensus_reasons, *order_reasons]
+    raw_age = (now - book.ts).total_seconds()
+    if freshness < 100 and raw_age >= 0:
+        reasons.insert(0, f"Primary order-book snapshot age is {raw_age:.1f}s.")
     if not reasons:
-        reasons.append("Observed feeds pass freshness, book, depth, ordering and venue-consensus checks.")
-    return DataQualityScore(round(score, 2), status, freshness, book_sanity, depth, coverage, consensus, trade_order, reasons)
+        reasons.append("Observed feeds pass freshness, clock/latency, book, depth, ordering and venue-consensus checks.")
+    return DataQualityScore(round(score, 2), status, freshness, time_integrity, book_sanity, depth, coverage, consensus, trade_order, reasons)
