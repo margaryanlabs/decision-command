@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from .db import VetoStore
 from .features import RollingFeatureState, book_metrics, build_features
+from .model_specs import CHALLENGER, CHAMPION
 from .models import BookTop, LiquidationEvent, TradeEvent
 from .regime import classify_regime
 from .safety import score_market, tactical_action
@@ -77,7 +78,10 @@ class MarketSafetyEngine:
         regime = classify_regime(features)
         safety = score_market(features)
         safety_action, safety_confidence = tactical_action(safety, directional_alignment=features.get("order_flow_imbalance", 0.0))
-        tactical = build_tactical_signal(features, safety)
+        tactical_signals = [
+            build_tactical_signal(features, safety, CHAMPION),
+            build_tactical_signal(features, safety, CHALLENGER),
+        ]
         source_venues = [row.venue for row in context_rows] or ["bybit"]
 
         await self.store.write_feature_snapshot(symbol, features, source_venues, "1s")
@@ -90,32 +94,34 @@ class MarketSafetyEngine:
                     symbol, safety.safety_score, safety_action, safety_confidence,
                     json.dumps({"verdict": safety.verdict, "reasons": safety.reasons, "venues": source_venues, "regime": regime}),
                 )
-                direction = "long" if tactical.bias == "LONG_LEAN" else "short" if tactical.bias == "SHORT_LEAN" else "neutral"
-                await conn.execute(
-                    """insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version)
-                    values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes','tactical-v0.1')""",
-                    symbol, direction, tactical.setup_quality, tactical.action, tactical.confidence,
-                    json.dumps({
-                        "environment": tactical.environment,
-                        "regime": regime,
-                        "bias": tactical.bias,
-                        "evidence": tactical.evidence,
-                        "invalidation": tactical.invalidation,
-                        "features": {
-                            "order_flow_imbalance": features.get("order_flow_imbalance"),
-                            "microprice_edge_bps": features.get("microprice_edge_bps"),
-                            "depth_imbalance": features.get("depth_imbalance"),
-                            "cvd_price_divergence": features.get("cvd_price_divergence"),
-                            "venue_dislocation_bps": features.get("venue_dislocation_bps"),
-                            "funding_z": features.get("funding_z"),
-                            "oi_shock_z": features.get("oi_shock_z"),
-                            "liquidity_vacuum_z": features.get("liquidity_vacuum_z"),
-                            "quote_churn_z": features.get("quote_churn_z"),
-                            "volatility_shock_z": features.get("volatility_shock_z"),
-                        },
-                        "venues": source_venues,
-                    }),
-                )
+                for tactical in tactical_signals:
+                    direction = "long" if tactical.bias == "LONG_LEAN" else "short" if tactical.bias == "SHORT_LEAN" else "neutral"
+                    await conn.execute(
+                        """insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version)
+                        values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes',$7)""",
+                        symbol, direction, tactical.setup_quality, tactical.action, tactical.confidence,
+                        json.dumps({
+                            "environment": tactical.environment,
+                            "regime": regime,
+                            "bias": tactical.bias,
+                            "evidence": tactical.evidence,
+                            "invalidation": tactical.invalidation,
+                            "features": {
+                                "order_flow_imbalance": features.get("order_flow_imbalance"),
+                                "microprice_edge_bps": features.get("microprice_edge_bps"),
+                                "depth_imbalance": features.get("depth_imbalance"),
+                                "cvd_price_divergence": features.get("cvd_price_divergence"),
+                                "venue_dislocation_bps": features.get("venue_dislocation_bps"),
+                                "funding_z": features.get("funding_z"),
+                                "oi_shock_z": features.get("oi_shock_z"),
+                                "liquidity_vacuum_z": features.get("liquidity_vacuum_z"),
+                                "quote_churn_z": features.get("quote_churn_z"),
+                                "volatility_shock_z": features.get("volatility_shock_z"),
+                            },
+                            "venues": source_venues,
+                        }),
+                        tactical.model_version,
+                    )
         self.last_mid[symbol] = book.mid
         if oi_total > 0:
             self.last_oi[symbol] = oi_total
