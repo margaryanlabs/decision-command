@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerConfig:
+    db_url: str
+    symbols: tuple[str, ...]
+    health_host: str
+    health_port: int
+
+
+def load_config() -> WorkerConfig:
+    db_url=(os.getenv("VETO_DB_URL") or "").strip()
+    if not db_url:
+        raise RuntimeError("VETO_DB_URL is required.")
+    if not db_url.startswith(("postgresql://","postgres://")):
+        raise RuntimeError("VETO_DB_URL must be a PostgreSQL DSN.")
+
+    raw_symbols=os.getenv("VETO_SYMBOLS","BTC,ETH,SOL")
+    symbols=tuple(dict.fromkeys(s.strip().upper() for s in raw_symbols.split(",") if s.strip()))
+    if not symbols:
+        raise RuntimeError("VETO_SYMBOLS must contain at least one symbol.")
+    if len(symbols)>20:
+        raise RuntimeError("VETO_SYMBOLS is capped at 20 symbols per worker.")
+    if any(not s.replace("-","").isalnum() for s in symbols):
+        raise RuntimeError("VETO_SYMBOLS contains an invalid symbol.")
+
+    health_host=(os.getenv("VETO_HEALTH_HOST") or "0.0.0.0").strip()
+    try:
+        health_port=int(os.getenv("VETO_HEALTH_PORT","8080"))
+    except ValueError as exc:
+        raise RuntimeError("VETO_HEALTH_PORT must be an integer.") from exc
+    if not 1024 <= health_port <= 65535:
+        raise RuntimeError("VETO_HEALTH_PORT must be between 1024 and 65535.")
+
+    return WorkerConfig(db_url=db_url,symbols=symbols,health_host=health_host,health_port=health_port)
