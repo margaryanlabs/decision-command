@@ -8,12 +8,12 @@ from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
-from .model_specs import CHALLENGER, CHAMPION
+from .model_specs import CHALLENGERS, CHAMPION
 from .shadow import evaluate_due_signals
 from .validation_runner import validation_loop
 from .venue_context import fetch_all
 
-MODELS=(CHAMPION.version,CHALLENGER.version)
+MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
 
 async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
     while True:

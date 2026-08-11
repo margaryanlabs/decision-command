@@ -28,7 +28,7 @@ CHAMPION = TacticalSpec(
     regime_adjustments={},
 )
 
-CHALLENGER = TacticalSpec(
+FLOW_CHALLENGER = TacticalSpec(
     version="tactical-v0.2-challenger",
     safety_weight=.50,
     flow_weight=.30,
@@ -45,4 +45,24 @@ CHALLENGER = TacticalSpec(
     },
 )
 
-MODEL_SPECS = {CHAMPION.version: CHAMPION, CHALLENGER.version: CHALLENGER}
+LIQUIDITY_CHALLENGER = TacticalSpec(
+    version="tactical-v0.3-liquidity",
+    safety_weight=.60,
+    flow_weight=.18,
+    continuation_weight=.22,
+    bias_ofi=.42,
+    bias_micro=.18,
+    bias_depth=.28,
+    bias_liquidation=.12,
+    regime_adjustments={
+        "FLOW_TREND": {"flow_multiplier": 1.02, "quality_bonus": 1.0},
+        "CROWDED": {"flow_multiplier": .86, "quality_bonus": -5.0},
+        "LIQUIDITY_STRESS": {"flow_multiplier": .70, "quality_bonus": -14.0},
+        "VOLATILITY_SHOCK": {"flow_multiplier": .72, "quality_bonus": -12.0},
+    },
+)
+
+# Backwards-compatible alias used by the V5 pair comparison.
+CHALLENGER = FLOW_CHALLENGER
+CHALLENGERS = (FLOW_CHALLENGER, LIQUIDITY_CHALLENGER)
+MODEL_SPECS = {spec.version: spec for spec in (CHAMPION, *CHALLENGERS)}
