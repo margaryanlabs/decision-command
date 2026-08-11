@@ -4,6 +4,7 @@ import asyncio
 import os
 
 from .calibration_runner import calibration_loop
+from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
@@ -41,6 +42,7 @@ async def run():
     tasks = [
         asyncio.create_task(context_loop(engine, symbols)),
         asyncio.create_task(shadow_loop(store)),
+        asyncio.create_task(champion_loop(store.dsn, interval_seconds=180)),
     ]
     for version in MODELS:
         tasks.extend([
