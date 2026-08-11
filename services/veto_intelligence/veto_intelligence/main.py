@@ -8,6 +8,7 @@ from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
 from .shadow import evaluate_due_signals
+from .validation_runner import validation_loop
 from .venue_context import fetch_all
 
 
@@ -35,15 +36,18 @@ async def run():
     await store.connect()
     engine = MarketSafetyEngine(store)
     collector = PublicMarketCollector(symbols, engine.handle)
-    context_task = asyncio.create_task(context_loop(engine, symbols))
-    shadow_task = asyncio.create_task(shadow_loop(store))
-    calibration_task = asyncio.create_task(calibration_loop(store.dsn, model_version="tactical-v0.1", interval_seconds=60))
+    tasks = [
+        asyncio.create_task(context_loop(engine, symbols)),
+        asyncio.create_task(shadow_loop(store)),
+        asyncio.create_task(calibration_loop(store.dsn, model_version="tactical-v0.1", interval_seconds=60)),
+        asyncio.create_task(validation_loop(store.dsn, model_version="tactical-v0.1", interval_seconds=180)),
+    ]
     try:
         await collector.run_bybit()
     finally:
-        for task in (context_task, shadow_task, calibration_task):
+        for task in tasks:
             task.cancel()
-        await asyncio.gather(context_task, shadow_task, calibration_task, return_exceptions=True)
+        await asyncio.gather(*tasks, return_exceptions=True)
         await store.close()
 
 
