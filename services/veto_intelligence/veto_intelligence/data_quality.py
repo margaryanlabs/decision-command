@@ -79,7 +79,7 @@ def _depth(book: BookTop) -> tuple[float, list[str]]:
 
 
 def _venue_coverage(rows: list[VenueContext]) -> tuple[float, list[str]]:
-    healthy = [r for r in rows if r.price > 0]
+    healthy = [r for r in rows if r.mid > 0]
     n = len({r.venue for r in healthy})
     if n >= 4:
         return 100.0, []
@@ -93,7 +93,7 @@ def _venue_coverage(rows: list[VenueContext]) -> tuple[float, list[str]]:
 
 
 def _consensus(rows: list[VenueContext]) -> tuple[float, list[str]]:
-    prices = [r.price for r in rows if r.price > 0]
+    prices = [r.mid for r in rows if r.mid > 0]
     if len(prices) < 2:
         return (40.0 if prices else 0.0), ["Insufficient venues for price-consensus validation."]
     m = median(prices)
