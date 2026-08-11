@@ -11,6 +11,10 @@ export type ShadowEnrollment = {
   evidence_n: number | null;
   net_edge_bps: number | null;
   q_value: number | null;
+  observation_budget: number;
+  observations_used: number;
+  expires_at: string;
+  paused_reason: string | null;
 };
 
 const SUPABASE_URL=import.meta.env.VITE_SUPABASE_URL||"https://xvtmgzzaomolnvkcgosk.supabase.co";
