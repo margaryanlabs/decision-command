@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 
-from .calibration_runner import calibration_loop
+from .calibration_runner import calibration_loop, recompute_calibration
 from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .db import VetoStore
@@ -11,10 +11,11 @@ from .engine import MarketSafetyEngine
 from .model_specs import CHALLENGERS, CHAMPION
 from .research_runner import research_factory_loop
 from .shadow import evaluate_due_signals
-from .validation_runner import validation_loop
+from .shadow_enrollment import list_enrolled_shadows
+from .validation_runner import validation_loop, recompute_validation
 from .venue_context import fetch_all
 
-MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
+STATIC_MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
 
 async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
     while True:
@@ -23,15 +24,46 @@ async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
         await asyncio.sleep(5)
 
 
+async def enrollment_registry_loop(store: VetoStore, engine: MarketSafetyEngine):
+    """Refresh immutable server-approved shadow specs without restarting worker."""
+    while True:
+        try:
+            enrolled=await list_enrolled_shadows(store.dsn)
+            engine.set_enrolled_shadow_specs([row.spec for row in enrolled])
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"shadow-registry error: {exc}")
+        await asyncio.sleep(30)
+
+
 async def shadow_loop(store: VetoStore):
     while True:
         try:
-            await asyncio.gather(*(evaluate_due_signals(store.dsn, model_version=version) for version in MODELS))
+            enrolled=await list_enrolled_shadows(store.dsn)
+            versions=(*STATIC_MODELS,*(row.shadow_version for row in enrolled))
+            await asyncio.gather(*(evaluate_due_signals(store.dsn, model_version=version) for version in versions))
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             print(f"shadow-evaluator error: {exc}")
         await asyncio.sleep(5)
+
+
+async def enrolled_research_loop(store: VetoStore):
+    """Calibrate and validate only server-enrolled dynamic shadow versions."""
+    while True:
+        try:
+            enrolled=await list_enrolled_shadows(store.dsn)
+            versions=[row.shadow_version for row in enrolled]
+            if versions:
+                await asyncio.gather(*(recompute_calibration(store.dsn,model_version=v) for v in versions))
+                await asyncio.gather(*(recompute_validation(store.dsn,model_version=v) for v in versions))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"enrolled-shadow-research error: {exc}")
+        await asyncio.sleep(180)
 
 
 async def run():
@@ -42,11 +74,13 @@ async def run():
     collector = PublicMarketCollector(symbols, engine.handle)
     tasks = [
         asyncio.create_task(context_loop(engine, symbols)),
+        asyncio.create_task(enrollment_registry_loop(store, engine)),
         asyncio.create_task(shadow_loop(store)),
+        asyncio.create_task(enrolled_research_loop(store)),
         asyncio.create_task(champion_loop(store.dsn, interval_seconds=180)),
         asyncio.create_task(research_factory_loop(store.dsn, interval_seconds=900)),
     ]
-    for version in MODELS:
+    for version in STATIC_MODELS:
         tasks.extend([
             asyncio.create_task(calibration_loop(store.dsn, model_version=version, interval_seconds=60)),
             asyncio.create_task(validation_loop(store.dsn, model_version=version, interval_seconds=180)),
