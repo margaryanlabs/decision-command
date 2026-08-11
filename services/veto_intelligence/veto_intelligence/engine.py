@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from .db import VetoStore
 from .features import RollingFeatureState, book_metrics, build_features
 from .models import BookTop, LiquidationEvent, TradeEvent
+from .regime import classify_regime
 from .safety import score_market, tactical_action
 from .tactical import build_tactical_signal
 from .venue_context import VenueContext, consensus_metrics
@@ -73,6 +74,7 @@ class MarketSafetyEngine:
         features["venue_count"] = consensus["venue_count"]
         features["consensus_mid"] = consensus["consensus_mid"]
         features["oi_total_usd"] = oi_total
+        regime = classify_regime(features)
         safety = score_market(features)
         safety_action, safety_confidence = tactical_action(safety, directional_alignment=features.get("order_flow_imbalance", 0.0))
         tactical = build_tactical_signal(features, safety)
@@ -86,7 +88,7 @@ class MarketSafetyEngine:
                     """insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version)
                     values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",
                     symbol, safety.safety_score, safety_action, safety_confidence,
-                    json.dumps({"verdict": safety.verdict, "reasons": safety.reasons, "venues": source_venues}),
+                    json.dumps({"verdict": safety.verdict, "reasons": safety.reasons, "venues": source_venues, "regime": regime}),
                 )
                 direction = "long" if tactical.bias == "LONG_LEAN" else "short" if tactical.bias == "SHORT_LEAN" else "neutral"
                 await conn.execute(
@@ -95,6 +97,7 @@ class MarketSafetyEngine:
                     symbol, direction, tactical.setup_quality, tactical.action, tactical.confidence,
                     json.dumps({
                         "environment": tactical.environment,
+                        "regime": regime,
                         "bias": tactical.bias,
                         "evidence": tactical.evidence,
                         "invalidation": tactical.invalidation,
@@ -106,6 +109,9 @@ class MarketSafetyEngine:
                             "venue_dislocation_bps": features.get("venue_dislocation_bps"),
                             "funding_z": features.get("funding_z"),
                             "oi_shock_z": features.get("oi_shock_z"),
+                            "liquidity_vacuum_z": features.get("liquidity_vacuum_z"),
+                            "quote_churn_z": features.get("quote_churn_z"),
+                            "volatility_shock_z": features.get("volatility_shock_z"),
                         },
                         "venues": source_venues,
                     }),
