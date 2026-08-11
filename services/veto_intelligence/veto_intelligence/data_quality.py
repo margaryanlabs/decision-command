@@ -140,7 +140,8 @@ def assess_data_quality(book: BookTop, trades: list[TradeEvent], rows: list[Venu
         + trade_order * 0.10
     )
     fatal = freshness <= 0 or book_sanity <= 0
-    status = "INVALID" if fatal or score < 45 else "DEGRADED" if score < 72 else "GOOD"
+    hard_degraded = consensus < 50 or coverage <= 35 or trade_order < 45 or depth <= 35 or freshness < 75
+    status = "INVALID" if fatal or score < 45 else "DEGRADED" if hard_degraded or score < 72 else "GOOD"
     reasons = [*book_reasons, *depth_reasons, *coverage_reasons, *consensus_reasons, *order_reasons]
     if freshness < 100:
         age = max(0.0, (now - book.ts).total_seconds())
