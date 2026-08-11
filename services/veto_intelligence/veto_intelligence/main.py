@@ -4,13 +4,16 @@ import asyncio
 import os
 
 from .calibration_runner import calibration_loop
+from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
+from .model_specs import CHALLENGER, CHAMPION
 from .shadow import evaluate_due_signals
 from .validation_runner import validation_loop
 from .venue_context import fetch_all
 
+MODELS=(CHAMPION.version,CHALLENGER.version)
 
 async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
     while True:
@@ -22,7 +25,7 @@ async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
 async def shadow_loop(store: VetoStore):
     while True:
         try:
-            await evaluate_due_signals(store.dsn, model_version="tactical-v0.1")
+            await asyncio.gather(*(evaluate_due_signals(store.dsn, model_version=version) for version in MODELS))
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -39,9 +42,13 @@ async def run():
     tasks = [
         asyncio.create_task(context_loop(engine, symbols)),
         asyncio.create_task(shadow_loop(store)),
-        asyncio.create_task(calibration_loop(store.dsn, model_version="tactical-v0.1", interval_seconds=60)),
-        asyncio.create_task(validation_loop(store.dsn, model_version="tactical-v0.1", interval_seconds=180)),
+        asyncio.create_task(champion_loop(store.dsn, interval_seconds=180)),
     ]
+    for version in MODELS:
+        tasks.extend([
+            asyncio.create_task(calibration_loop(store.dsn, model_version=version, interval_seconds=60)),
+            asyncio.create_task(validation_loop(store.dsn, model_version=version, interval_seconds=180)),
+        ])
     try:
         await collector.run_bybit()
     finally:
