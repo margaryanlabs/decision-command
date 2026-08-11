@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from collections import defaultdict
 
 import asyncpg
 
 from .calibration import as_payload, summarize_group
+from .promotion import evaluate_promotion
 
 
 async def recompute_calibration(dsn: str, *, model_version: str = "tactical-v0.1") -> dict:
@@ -54,7 +56,39 @@ async def recompute_calibration(dsn: str, *, model_version: str = "tactical-v0.1
                     row.wilson_low,row.wilson_high,row.mean_edge_bps,row.median_edge_bps,
                     row.p10_edge_bps,row.mean_abs_move_bps,row.status,row.eligible_for_review,
                 )
-        return {"model_version":model_version,"groups":payload}
+
+            promotion=evaluate_promotion(payload)
+            model_status=await conn.fetchval("select status from veto.model_versions where version=$1",model_version) or "shadow"
+            eligible=[g for g in payload if g["eligible_for_review"]]
+            best=max(
+                eligible or payload,
+                key=lambda g: ((g.get("wilson_low") or 0),(g.get("mean_edge_bps") or -1e9),g.get("n") or 0),
+                default=None,
+            )
+            total_observations=sum(int(g.get("n") or 0) for g in payload)
+            await conn.execute(
+                """
+                insert into public.veto_model_governance_latest(
+                  model_version,computed_at,model_status,review_status,total_groups,eligible_groups,
+                  total_observations,best_horizon,best_direction,best_action,best_hit_rate,
+                  best_wilson_low,best_mean_edge_bps,reasons
+                ) values($1,now(),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
+                on conflict(model_version) do update set
+                  computed_at=excluded.computed_at,model_status=excluded.model_status,
+                  review_status=excluded.review_status,total_groups=excluded.total_groups,
+                  eligible_groups=excluded.eligible_groups,total_observations=excluded.total_observations,
+                  best_horizon=excluded.best_horizon,best_direction=excluded.best_direction,
+                  best_action=excluded.best_action,best_hit_rate=excluded.best_hit_rate,
+                  best_wilson_low=excluded.best_wilson_low,best_mean_edge_bps=excluded.best_mean_edge_bps,
+                  reasons=excluded.reasons
+                """,
+                model_version,model_status,promotion.status,len(payload),len(eligible),total_observations,
+                best.get("horizon") if best else None,best.get("direction") if best else None,
+                best.get("action") if best else None,best.get("hit_rate") if best else None,
+                best.get("wilson_low") if best else None,best.get("mean_edge_bps") if best else None,
+                json.dumps(promotion.reasons),
+            )
+        return {"model_version":model_version,"groups":payload,"promotion":{"status":promotion.status,"review_required":promotion.review_required,"reasons":promotion.reasons}}
     finally:
         await conn.close()
 
@@ -74,8 +108,7 @@ async def calibration_loop(dsn: str, *, model_version: str = "tactical-v0.1", in
 async def _main():
     dsn=os.environ["VETO_DB_URL"]
     result=await recompute_calibration(dsn)
-    eligible=[g for g in result["groups"] if g["eligible_for_review"]]
-    print({"groups":len(result["groups"]),"eligible_for_review":eligible})
+    print({"groups":len(result["groups"]),"promotion":result["promotion"]})
 
 
 if __name__ == "__main__":
