@@ -10,6 +10,7 @@ class WorkerConfig:
     symbols: tuple[str, ...]
     health_host: str
     health_port: int
+    lease_wait_seconds: int
 
 
 def load_config() -> WorkerConfig:
@@ -31,9 +32,12 @@ def load_config() -> WorkerConfig:
     health_host=(os.getenv("VETO_HEALTH_HOST") or "0.0.0.0").strip()
     try:
         health_port=int(os.getenv("VETO_HEALTH_PORT","8080"))
+        lease_wait_seconds=int(os.getenv("VETO_LEASE_WAIT_SECONDS","120"))
     except ValueError as exc:
-        raise RuntimeError("VETO_HEALTH_PORT must be an integer.") from exc
+        raise RuntimeError("VETO health/lease timing values must be integers.") from exc
     if not 1024 <= health_port <= 65535:
         raise RuntimeError("VETO_HEALTH_PORT must be between 1024 and 65535.")
+    if not 0 <= lease_wait_seconds <= 600:
+        raise RuntimeError("VETO_LEASE_WAIT_SECONDS must be between 0 and 600.")
 
-    return WorkerConfig(db_url=db_url,symbols=symbols,health_host=health_host,health_port=health_port)
+    return WorkerConfig(db_url=db_url,symbols=symbols,health_host=health_host,health_port=health_port,lease_wait_seconds=lease_wait_seconds)
