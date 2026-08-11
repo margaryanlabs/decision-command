@@ -10,6 +10,7 @@ from .db import VetoStore
 from .engine import MarketSafetyEngine
 from .model_specs import CHALLENGERS, CHAMPION
 from .research_runner import research_factory_loop
+from .review_pack import review_pack_loop
 from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
 from .validation_runner import validation_loop, recompute_validation
@@ -78,6 +79,7 @@ async def run():
         asyncio.create_task(enrollment_registry_loop(store, engine)),
         asyncio.create_task(shadow_loop(store)),
         asyncio.create_task(enrolled_research_loop(store)),
+        asyncio.create_task(review_pack_loop(store.dsn, interval_seconds=180)),
         asyncio.create_task(champion_loop(store.dsn, interval_seconds=180)),
         asyncio.create_task(research_factory_loop(store.dsn, interval_seconds=900)),
     ]
