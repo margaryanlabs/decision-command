@@ -29,13 +29,21 @@ async def recompute_research_candidates(dsn: str, *, max_candidates: int = 3) ->
         candidates=generate_candidates(CHAMPION,evidence,max_candidates=max_candidates)
         async with conn.transaction():
             for c in candidates:
+                reasons=json.dumps(list(c.reasons))
                 await conn.execute(
                     """insert into veto.research_candidates(version,parent_version,thesis,params,source_features,evidence_n,gross_edge_bps,net_edge_bps,q_value,status,reasons,updated_at)
                     values($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11::jsonb,now())
                     on conflict(version) do update set thesis=excluded.thesis,params=excluded.params,source_features=excluded.source_features,
                     evidence_n=excluded.evidence_n,gross_edge_bps=excluded.gross_edge_bps,net_edge_bps=excluded.net_edge_bps,q_value=excluded.q_value,
                     status=excluded.status,reasons=excluded.reasons,updated_at=now()""",
-                    c.version,c.parent_version,c.thesis,json.dumps(c.params),list(c.source_features),c.evidence_n,c.gross_edge_bps,c.net_edge_bps,c.q_value,c.status,json.dumps(list(c.reasons)),
+                    c.version,c.parent_version,c.thesis,json.dumps(c.params),list(c.source_features),c.evidence_n,c.gross_edge_bps,c.net_edge_bps,c.q_value,c.status,reasons,
+                )
+                await conn.execute(
+                    """insert into public.veto_research_candidate_projection(version,parent_version,thesis,source_features,evidence_n,gross_edge_bps,net_edge_bps,q_value,status,reasons,updated_at)
+                    values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,now())
+                    on conflict(version) do update set parent_version=excluded.parent_version,thesis=excluded.thesis,source_features=excluded.source_features,
+                    evidence_n=excluded.evidence_n,gross_edge_bps=excluded.gross_edge_bps,net_edge_bps=excluded.net_edge_bps,q_value=excluded.q_value,status=excluded.status,reasons=excluded.reasons,updated_at=now()""",
+                    c.version,c.parent_version,c.thesis,list(c.source_features),c.evidence_n,c.gross_edge_bps,c.net_edge_bps,c.q_value,c.status,reasons,
                 )
         return {"parent_version":CHAMPION.version,"candidates":[{"version":c.version,"status":c.status,"net_edge_bps":c.net_edge_bps,"q_value":c.q_value} for c in candidates]}
     finally:
