@@ -8,6 +8,7 @@ from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .db import VetoStore
 from .engine import MarketSafetyEngine
+from .locked_comparison import comparison_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .research_runner import research_factory_loop
 from .review_pack import review_pack_loop
@@ -24,9 +25,7 @@ async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
         await asyncio.gather(*(engine.update_venue_context(symbol, rows) for symbol, rows in zip(symbols, snapshots)))
         await asyncio.sleep(5)
 
-
 async def enrollment_registry_loop(store: VetoStore, engine: MarketSafetyEngine):
-    """Refresh approved shadow specs and enforce experiment safety limits."""
     while True:
         try:
             await enforce_shadow_limits(store.dsn)
@@ -37,7 +36,6 @@ async def enrollment_registry_loop(store: VetoStore, engine: MarketSafetyEngine)
         except Exception as exc:
             print(f"shadow-registry error: {exc}")
         await asyncio.sleep(30)
-
 
 async def shadow_loop(store: VetoStore):
     while True:
@@ -51,9 +49,7 @@ async def shadow_loop(store: VetoStore):
             print(f"shadow-evaluator error: {exc}")
         await asyncio.sleep(5)
 
-
 async def enrolled_research_loop(store: VetoStore):
-    """Calibrate and validate only budget-valid server-enrolled shadow versions."""
     while True:
         try:
             enrolled=await list_enrolled_shadows(store.dsn)
@@ -67,39 +63,26 @@ async def enrolled_research_loop(store: VetoStore):
             print(f"enrolled-shadow-research error: {exc}")
         await asyncio.sleep(180)
 
-
 async def run():
-    symbols = [s.strip().upper() for s in os.getenv("VETO_SYMBOLS", "BTC,ETH,SOL").split(",") if s.strip()]
-    store = VetoStore()
-    await store.connect()
-    engine = MarketSafetyEngine(store)
-    collector = PublicMarketCollector(symbols, engine.handle)
-    tasks = [
-        asyncio.create_task(context_loop(engine, symbols)),
-        asyncio.create_task(enrollment_registry_loop(store, engine)),
+    symbols=[s.strip().upper() for s in os.getenv("VETO_SYMBOLS","BTC,ETH,SOL").split(",") if s.strip()]
+    store=VetoStore(); await store.connect(); engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
+    tasks=[
+        asyncio.create_task(context_loop(engine,symbols)),
+        asyncio.create_task(enrollment_registry_loop(store,engine)),
         asyncio.create_task(shadow_loop(store)),
         asyncio.create_task(enrolled_research_loop(store)),
-        asyncio.create_task(review_pack_loop(store.dsn, interval_seconds=180)),
-        asyncio.create_task(champion_loop(store.dsn, interval_seconds=180)),
-        asyncio.create_task(research_factory_loop(store.dsn, interval_seconds=900)),
+        asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),
+        asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),
+        asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),
+        asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),
     ]
     for version in STATIC_MODELS:
-        tasks.extend([
-            asyncio.create_task(calibration_loop(store.dsn, model_version=version, interval_seconds=60)),
-            asyncio.create_task(validation_loop(store.dsn, model_version=version, interval_seconds=180)),
-        ])
+        tasks.extend([asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180))])
     try:
         await collector.run_bybit()
     finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        await store.close()
+        for task in tasks: task.cancel()
+        await asyncio.gather(*tasks,return_exceptions=True); await store.close()
 
-
-def main():
-    asyncio.run(run())
-
-
-if __name__ == "__main__":
-    main()
+def main(): asyncio.run(run())
+if __name__=="__main__": main()
