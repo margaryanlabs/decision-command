@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from .db import VetoStore
 from .features import RollingFeatureState, book_metrics, build_features
-from .model_specs import CHALLENGERS, CHAMPION
+from .model_specs import CHALLENGERS, CHAMPION, TacticalSpec
 from .models import BookTop, LiquidationEvent, TradeEvent
 from .regime import classify_regime
 from .safety import score_market, tactical_action
@@ -27,6 +27,20 @@ class MarketSafetyEngine:
         self.last_book_depth: dict[str, float] = {}
         self.quote_churn: dict[str, float] = {}
         self.last_emit: dict[str, datetime] = {}
+        self.enrolled_shadow_specs: tuple[TacticalSpec, ...] = ()
+
+    def set_enrolled_shadow_specs(self, specs: list[TacticalSpec] | tuple[TacticalSpec, ...]):
+        """Replace the dynamic research→shadow pool atomically.
+
+        Only versions materialized by the server-side enrollment registry should
+        be passed here. Research candidates themselves are never executable.
+        """
+        clean=[]
+        for spec in specs:
+            if not spec.version.startswith("shadow-"):
+                raise ValueError(f"Dynamic model {spec.version} is not an enrolled shadow version.")
+            clean.append(spec)
+        self.enrolled_shadow_specs=tuple(clean)
 
     async def update_venue_context(self, symbol: str, rows: list[VenueContext]):
         if rows:
@@ -78,7 +92,8 @@ class MarketSafetyEngine:
         regime = classify_regime(features)
         safety = score_market(features)
         safety_action, safety_confidence = tactical_action(safety, directional_alignment=features.get("order_flow_imbalance", 0.0))
-        tactical_signals = [build_tactical_signal(features, safety, spec) for spec in (CHAMPION, *CHALLENGERS)]
+        specs=(CHAMPION, *CHALLENGERS, *self.enrolled_shadow_specs)
+        tactical_signals = [build_tactical_signal(features, safety, spec) for spec in specs]
         source_venues = [row.venue for row in context_rows] or ["bybit"]
 
         await self.store.write_feature_snapshot(symbol, features, source_venues, "1s")
