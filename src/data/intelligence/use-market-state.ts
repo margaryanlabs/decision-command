@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 
 export type MarketDecisionState="NO_DATA"|"VETO"|"WAIT"|"OBSERVE"|"READY";
-export type MarketStateSnapshot={symbol:string;event_ts:string;market_state:MarketDecisionState;safety_score:number;safety_verdict:"CLEAN"|"CAUTION"|"HIGH_RISK"|"VETO";confidence:number;data_quality_score:number;data_quality_status:"GOOD"|"DEGRADED"|"INVALID";feed_integrity_score:number;reasons:string[];reevaluate_when:string[]};
+export type MarketStateSnapshot={symbol:string;event_ts:string;market_state:MarketDecisionState;safety_score:number;safety_verdict:"CLEAN"|"CAUTION"|"HIGH_RISK"|"VETO";confidence:number;data_quality_score:number;data_quality_status:"GOOD"|"DEGRADED"|"INVALID";feed_integrity_score:number;time_integrity_score:number;venue_health_score:number;reasons:string[];reevaluate_when:string[]};
 
 const SUPABASE_URL=import.meta.env.VITE_SUPABASE_URL||"https://xvtmgzzaomolnvkcgosk.supabase.co";
 const SUPABASE_KEY=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||"sb_publishable_PJggkmH7ZUWWST20c514cg_YoDFrllv";
