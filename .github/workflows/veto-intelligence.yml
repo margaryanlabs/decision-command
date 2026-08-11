@@ -27,3 +27,10 @@ jobs:
         env:
           PYTHONPATH: services/veto_intelligence
         run: python -m unittest discover -s services/veto_intelligence/tests -v
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production worker image
+        run: docker build -t veto-intelligence:ci services/veto_intelligence
