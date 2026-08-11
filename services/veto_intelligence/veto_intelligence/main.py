@@ -11,7 +11,7 @@ from .engine import MarketSafetyEngine
 from .model_specs import CHALLENGERS, CHAMPION
 from .research_runner import research_factory_loop
 from .shadow import evaluate_due_signals
-from .shadow_enrollment import list_enrolled_shadows
+from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
 from .validation_runner import validation_loop, recompute_validation
 from .venue_context import fetch_all
 
@@ -25,9 +25,10 @@ async def context_loop(engine: MarketSafetyEngine, symbols: list[str]):
 
 
 async def enrollment_registry_loop(store: VetoStore, engine: MarketSafetyEngine):
-    """Refresh immutable server-approved shadow specs without restarting worker."""
+    """Refresh approved shadow specs and enforce experiment safety limits."""
     while True:
         try:
+            await enforce_shadow_limits(store.dsn)
             enrolled=await list_enrolled_shadows(store.dsn)
             engine.set_enrolled_shadow_specs([row.spec for row in enrolled])
         except asyncio.CancelledError:
@@ -51,7 +52,7 @@ async def shadow_loop(store: VetoStore):
 
 
 async def enrolled_research_loop(store: VetoStore):
-    """Calibrate and validate only server-enrolled dynamic shadow versions."""
+    """Calibrate and validate only budget-valid server-enrolled shadow versions."""
     while True:
         try:
             enrolled=await list_enrolled_shadows(store.dsn)
