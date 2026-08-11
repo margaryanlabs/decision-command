@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import asyncio
-import os
 
 from .calibration_runner import calibration_loop, recompute_calibration
 from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
+from .config import load_config
 from .db import VetoStore
 from .engine import MarketSafetyEngine
+from .health_server import HealthState, serve_health
 from .locked_comparison import comparison_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .research_champion import load_research_champion
@@ -64,24 +65,48 @@ async def enrolled_research_loop(store:VetoStore):
         await asyncio.sleep(180)
 
 async def run():
-    symbols=[s.strip().upper() for s in os.getenv("VETO_SYMBOLS","BTC,ETH,SOL").split(",") if s.strip()]
-    wid=worker_id(); store=VetoStore(); await store.connect()
-    if not await acquire_worker_lease(store.dsn,wid):
-        await store.close(); raise RuntimeError("Another VETO intelligence worker owns the primary lease.")
-    engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
-    tasks=[asyncio.create_task(context_loop(engine,symbols)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15))]
-    for version in STATIC_MODELS:
-        tasks.extend([asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180))])
+    config=load_config(); symbols=list(config.symbols); wid=worker_id(); state=HealthState()
+    health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
+    store=VetoStore(); tasks=[]; lease_acquired=False
     try:
+        await store.connect()
+        lease_acquired=await acquire_worker_lease(store.dsn,wid)
+        if not lease_acquired:
+            state.mark_not_ready("another worker owns primary lease")
+            raise RuntimeError("Another VETO intelligence worker owns the primary lease.")
+
+        engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
+        tasks=[
+            asyncio.create_task(context_loop(engine,symbols)),
+            asyncio.create_task(enrollment_registry_loop(store,engine)),
+            asyncio.create_task(shadow_loop(store)),
+            asyncio.create_task(enrolled_research_loop(store)),
+            asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),
+            asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),
+            asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),
+            asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),
+            asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15)),
+        ]
+        for version in STATIC_MODELS:
+            tasks.extend([
+                asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),
+                asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180)),
+            ])
+        state.mark_ready(f"primary worker {wid} initialized")
         await collector.run_bybit()
     finally:
+        state.mark_not_ready("worker stopping")
         for task in tasks: task.cancel()
-        await asyncio.gather(*tasks,return_exceptions=True)
-        try: await mark_stopping(store.dsn,wid)
-        except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
-        try: await release_worker_lease(store.dsn,wid)
-        except Exception as exc: print(f"lease-release error: {exc}")
-        await store.close()
+        if tasks: await asyncio.gather(*tasks,return_exceptions=True)
+        if lease_acquired:
+            try: await mark_stopping(store.dsn,wid)
+            except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
+            try: await release_worker_lease(store.dsn,wid)
+            except Exception as exc: print(f"lease-release error: {exc}")
+        try: await store.close()
+        except Exception: pass
+        health_task.cancel()
+        await asyncio.gather(health_task,return_exceptions=True)
 
 def main(): asyncio.run(run())
 if __name__=="__main__": main()
