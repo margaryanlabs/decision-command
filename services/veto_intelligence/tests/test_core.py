@@ -29,7 +29,10 @@ class CoreMathTests(unittest.TestCase):
     def test_multi_venue_consensus(self):
         rows=[VenueContext("bybit","BTC",9999,10001,10000,.0001,1_000_000),VenueContext("binance","BTC",10000,10002,10001,.0002,2_000_000),VenueContext("okx","BTC",10049,10051,10050,.0001,1_500_000)]
         m=consensus_metrics(rows)
-        self.assertEqual(m["venue_count"],3);self.assertGreater(m["venue_dislocation_bps"],40);self.assertEqual(m["oi_total_usd"],4_500_000)
+        self.assertEqual(m["venue_count"],2)
+        self.assertEqual(m["excluded_venue_count"],1)
+        self.assertLess(m["venue_dislocation_bps"],5)
+        self.assertEqual(m["oi_total_usd"],3_000_000)
 
 
 if __name__=="__main__":unittest.main()
