@@ -29,10 +29,10 @@ export interface NavItem {
   icon: typeof Gauge;
 }
 
-// Primary navigation follows the trader's operating loop:
-// observe -> understand flow -> review risk -> paper execute -> monitor portfolio -> ask intelligence.
+// Primary navigation follows the trader's operating loop and keeps the personal workspace visible.
 export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "command", fallback: "Command", to: "/app", icon: LayoutDashboard },
+  { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
   { labelKey: "orderFlow", fallback: "Order Flow", to: "/flow", icon: RadioTower },
   { labelKey: "riskGate", fallback: "Risk Gate", to: "/risk", icon: ShieldAlert },
@@ -41,7 +41,6 @@ export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "vetoAi", fallback: "VETO Intelligence", to: "/ai", icon: Sparkles },
 ];
 
-// Research, memory and configuration stay available without competing with the live decision path.
 export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "strategyPlaybooks", fallback: "Strategy Playbooks", to: "/playbooks", icon: BookOpenCheck },
   { labelKey: "opportunity", fallback: "Opportunity", to: "/discover", icon: Compass },
@@ -58,6 +57,5 @@ export const SECONDARY_NAV: NavItem[] = [
 ];
 
 export const FOOTER_NAV: NavItem[] = [
-  { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
   { labelKey: "settings", fallback: "Settings", to: "/settings", icon: Settings },
 ];
