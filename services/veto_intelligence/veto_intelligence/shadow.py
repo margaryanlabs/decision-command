@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-import asyncpg
+from .connection import open_connection
 
 HORIZONS: dict[str, int] = {"5s": 5, "30s": 30, "5m": 300, "30m": 1800}
 
@@ -46,7 +46,7 @@ async def evaluate_due_signals(dsn: str, *, model_version: str = "tactical-v0.1"
     scanning every snapshot inside the interval and are a later research layer.
     """
     now = now or datetime.now(timezone.utc)
-    conn = await asyncpg.connect(dsn)
+    conn = await open_connection(dsn)
     written = 0
     try:
         rows = await conn.fetch(
@@ -114,7 +114,7 @@ async def evaluate_due_signals(dsn: str, *, model_version: str = "tactical-v0.1"
 
 
 async def summarize_shadow(dsn: str, *, model_version: str = "tactical-v0.1") -> dict:
-    conn = await asyncpg.connect(dsn)
+    conn = await open_connection(dsn)
     try:
         rows = await conn.fetch(
             """

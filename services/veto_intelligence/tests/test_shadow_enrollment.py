@@ -52,7 +52,7 @@ class ShadowEnrollmentQueryTests(unittest.IsolatedAsyncioTestCase):
 
         conn = RecordingConnection()
         with patch(
-            "veto_intelligence.shadow_enrollment.asyncpg.connect",
+            "veto_intelligence.shadow_enrollment.open_connection",
             AsyncMock(return_value=conn),
         ):
             result = await enforce_shadow_limits("postgres://unused")

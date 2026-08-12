@@ -5,8 +5,7 @@ import json
 from dataclasses import dataclass
 from statistics import mean
 
-import asyncpg
-
+from .connection import open_connection
 from .model_specs import CHAMPION
 
 
@@ -49,7 +48,7 @@ def evaluate_pairs(champion_edges:list[float], challenger_edges:list[float], *, 
 
 
 async def recompute_comparison_session(dsn:str, session_id:str) -> dict:
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         session=await conn.fetchrow("select * from veto.comparison_sessions where id=$1::uuid",session_id)
         if not session:
@@ -100,7 +99,7 @@ async def recompute_comparison_session(dsn:str, session_id:str) -> dict:
 async def comparison_loop(dsn:str, interval_seconds:int=60):
     while True:
         try:
-            conn=await asyncpg.connect(dsn)
+            conn=await open_connection(dsn)
             try:
                 ids=[str(r["id"]) for r in await conn.fetch("select id from veto.comparison_sessions where status='RUNNING'")]
             finally:
@@ -119,7 +118,7 @@ async def open_session(dsn:str, review_id:str, actor:str, duration_hours:int=168
         raise ValueError("Actor required.")
     if duration_hours<24 or duration_hours>720:
         raise ValueError("Duration must be 24..720 hours.")
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         value=await conn.fetchval("select veto.open_locked_comparison($1::uuid,$2,$3,$4)",review_id,CHAMPION.version,actor.strip(),duration_hours)
         return str(value)

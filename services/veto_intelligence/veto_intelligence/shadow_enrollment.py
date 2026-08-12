@@ -3,8 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 
-import asyncpg
-
+from .connection import open_connection
 from .model_specs import TacticalSpec
 
 MAX_ACTIVE_DYNAMIC_SHADOWS = 5
@@ -52,7 +51,7 @@ async def enforce_shadow_limits(dsn: str) -> dict[str, list[str]]:
 
     This is a safety pause only. It never retires, promotes or switches a model.
     """
-    conn = await asyncpg.connect(dsn)
+    conn = await open_connection(dsn)
     paused: list[str] = []
     try:
         rows = await conn.fetch(
@@ -86,7 +85,7 @@ async def enforce_shadow_limits(dsn: str) -> dict[str, list[str]]:
 
 
 async def list_enrolled_shadows(dsn: str) -> list[EnrolledShadow]:
-    conn = await asyncpg.connect(dsn)
+    conn = await open_connection(dsn)
     try:
         rows = await conn.fetch(
             """
@@ -132,7 +131,7 @@ async def enroll_candidate(dsn: str, research_version: str, actor: str) -> str:
         raise ValueError("Only research candidates may be enrolled into shadow.")
     if not actor.strip():
         raise ValueError("Explicit actor is required for governance audit.")
-    conn = await asyncpg.connect(dsn)
+    conn = await open_connection(dsn)
     try:
         version = await conn.fetchval(
             "select veto.enroll_research_candidate($1,$2)", research_version, actor.strip()
