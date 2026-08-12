@@ -24,9 +24,12 @@ export function useMarketStateHistory(){
   for(const list of bySymbol.values()){
    const asc=[...list].sort((a,b)=>new Date(a.entered_at).getTime()-new Date(b.entered_at).getTime());
    for(let i=0;i<asc.length;i++){
-    const from=Math.max(start,new Date(asc[i].entered_at).getTime());
-    const to=i+1<asc.length?Math.min(now,new Date(asc[i+1].entered_at).getTime()):now;
-    if(to>from)totals[asc[i].market_state]+=to-from;
+    const current=asc[i];
+    if(!current)continue;
+    const next=asc[i+1];
+    const from=Math.max(start,new Date(current.entered_at).getTime());
+    const to=next?Math.min(now,new Date(next.entered_at).getTime()):now;
+    if(to>from)totals[current.market_state]+=to-from;
    }
   }
   const total=Object.values(totals).reduce((a,b)=>a+b,0);

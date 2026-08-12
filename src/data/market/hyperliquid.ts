@@ -65,7 +65,9 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
         };
       }).filter(Boolean) as MarketSnapshot[];
     } catch {
-      return symbols.map((symbol) => fallback[symbol]).filter(Boolean);
+      return symbols
+        .map((symbol) => fallback[symbol])
+        .filter((market): market is MarketSnapshot => Boolean(market));
     }
   }
 

@@ -16,29 +16,29 @@ export type UnifiedPosition = {
   sizeBase: number;
   notionalUsd: number;
   entryPrice: number;
-  markPrice?: number;
+  markPrice?: number | undefined;
   unrealizedPnlUsd: number;
   leverage: number;
-  liquidationPrice?: number;
+  liquidationPrice?: number | undefined;
 };
 
 export type UnifiedOpenOrder = {
   venue: VenueId;
-  venueOrderId?: string;
-  clientOrderId?: string;
+  venueOrderId?: string | undefined;
+  clientOrderId?: string | undefined;
   symbol: string;
   side: "BUY" | "SELL";
   type: string;
-  price?: number;
-  sizeBase?: number;
-  notionalUsd?: number;
+  price?: number | undefined;
+  sizeBase?: number | undefined;
+  notionalUsd?: number | undefined;
   reduceOnly: boolean;
   createdAt: number;
 };
 
 export type UnifiedFill = {
   venue: VenueId;
-  venueTradeId?: string;
+  venueTradeId?: string | undefined;
   symbol: string;
   side: "BUY" | "SELL";
   price: number;

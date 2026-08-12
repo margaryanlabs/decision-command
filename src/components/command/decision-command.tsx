@@ -78,7 +78,7 @@ function InputField({
 }
 
 export function DecisionCommand() {
-  const [selected, setSelected] = useState<MarketSnapshot>(marketSnapshots[2]);
+  const [selected, setSelected] = useState<MarketSnapshot>(marketSnapshots[2]!);
   const [activeNav, setActiveNav] = useState("Command");
   const [draft, setDraft] = useState<DecisionDraft>({
     symbol: "SOL",

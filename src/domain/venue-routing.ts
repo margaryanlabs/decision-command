@@ -14,8 +14,8 @@ export type VenueQuoteRank = {
 export type VenueRoutingDecision = {
   symbol: string;
   referencePrice: number;
-  primary?: VenueId;
-  backup?: VenueId;
+  primary?: VenueId | undefined;
+  backup?: VenueId | undefined;
   ranked: VenueQuoteRank[];
   degraded: boolean;
 };
@@ -24,7 +24,7 @@ function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
   if (!sorted.length) return 0;
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
 export function rankVenues(
