@@ -2,6 +2,7 @@ import {
   Activity,
   Bell,
   BookOpen,
+  BookOpenCheck,
   Brain,
   Compass,
   FlaskConical,
@@ -16,9 +17,9 @@ import {
   ShieldAlert,
   Sparkles,
   Terminal,
+  UserRound,
   Wallet,
   Workflow,
-  BookOpenCheck,
 } from "lucide-react";
 
 export interface NavItem {
@@ -49,7 +50,7 @@ export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "behavior", fallback: "Behavior", to: "/behavior", icon: Brain },
   { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
   { labelKey: "alerts", fallback: "Alerts", to: "/alerts", icon: Bell },
-  { labelKey: "account", fallback: "Account", to: "/account", icon: Link2 },
+  { labelKey: "account", fallback: "Exchange Account", to: "/account", icon: Link2 },
   { labelKey: "runtime", fallback: "Runtime", to: "/runtime", icon: RadioTower },
   { labelKey: "rules", fallback: "Rules", to: "/automations", icon: Workflow },
   { labelKey: "modelGovernance", fallback: "Model Governance", to: "/models", icon: FlaskConical },
@@ -57,5 +58,6 @@ export const SECONDARY_NAV: NavItem[] = [
 ];
 
 export const FOOTER_NAV: NavItem[] = [
+  { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
   { labelKey: "settings", fallback: "Settings", to: "/settings", icon: Settings },
 ];
