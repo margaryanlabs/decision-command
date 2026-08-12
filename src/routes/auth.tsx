@@ -22,6 +22,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -29,12 +30,39 @@ function AuthPage() {
       if (event === "PASSWORD_RECOVERY") {
         setMode("reset");
         setPassword("");
+        setConfirmationPending(false);
         setMessage("Recovery session verified. Choose a new password.");
         setError(null);
       }
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  function authRedirectUrl() {
+    return typeof window !== "undefined" ? `${window.location.origin}/auth` : undefined;
+  }
+
+  async function resendConfirmation() {
+    setMessage(null); setError(null);
+    if (!supabase || !email) {
+      setError("Enter the email address you used for registration first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const redirect = authRedirectUrl();
+      const { error: authError } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        ...(redirect ? { options: { emailRedirectTo: redirect } } : {}),
+      });
+      if (authError) throw authError;
+      setConfirmationPending(true);
+      setMessage("A fresh confirmation email was sent. Use the newest link in your inbox.");
+    } catch (value) {
+      setError(value instanceof Error ? value.message : "Could not resend the confirmation email.");
+    } finally { setBusy(false); }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -43,24 +71,46 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "recover") {
-        const options = typeof window !== "undefined" ? { redirectTo: `${window.location.origin}/auth` } : {};
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, options);
+        const redirect = authRedirectUrl();
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(
+          email,
+          redirect ? { redirectTo: redirect } : {},
+        );
         if (authError) throw authError;
         setMessage("Password recovery link sent. Open it from your email to choose a new password.");
       } else if (mode === "reset") {
         const { error: authError } = await supabase.auth.updateUser({ password });
         if (authError) throw authError;
+        setConfirmationPending(false);
         setMessage("Password updated. Your VETO workspace is ready.");
         setPassword("");
         await navigate({ to: "/profile" });
       } else if (mode === "signup") {
-        const { data, error: authError } = await supabase.auth.signUp({ email, password });
+        const redirect = authRedirectUrl();
+        const { data, error: authError } = await supabase.auth.signUp({
+          email,
+          password,
+          ...(redirect ? { options: { emailRedirectTo: redirect } } : {}),
+        });
         if (authError) throw authError;
-        if (data.session) await navigate({ to: "/onboarding" });
-        else setMessage("Check your email to confirm the account, then sign in.");
+        if (data.session) {
+          setConfirmationPending(false);
+          await navigate({ to: "/onboarding" });
+        } else {
+          setConfirmationPending(true);
+          setMessage("Check your email to confirm the account. If the link fails, resend a fresh one below.");
+        }
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-        if (authError) throw authError;
+        if (authError) {
+          if (authError.code === "email_not_confirmed") {
+            setConfirmationPending(true);
+            setError("Email is not confirmed yet. Send a fresh confirmation link below.");
+            return;
+          }
+          throw authError;
+        }
+        setConfirmationPending(false);
         await navigate({ to: "/app" });
       }
     } catch (value) {
@@ -87,16 +137,17 @@ function AuthPage() {
       </section>
       <section className="border-t border-white/[.07] bg-white/[.018] p-6 sm:p-9 lg:border-l lg:border-t-0 lg:p-10">
         {mode !== "reset" ? <div className="flex rounded-xl border border-white/[.07] bg-black/20 p-1">
-          <button type="button" onClick={()=>{setMode("signup");setMessage(null);setError(null)}} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${mode==="signup"?"bg-white/[.07] text-foreground":"text-muted-foreground"}`}>Create account</button>
+          <button type="button" onClick={()=>{setMode("signup");setConfirmationPending(false);setMessage(null);setError(null)}} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${mode==="signup"?"bg-white/[.07] text-foreground":"text-muted-foreground"}`}>Create account</button>
           <button type="button" onClick={()=>{setMode("signin");setMessage(null);setError(null)}} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${mode==="signin"?"bg-white/[.07] text-foreground":"text-muted-foreground"}`}>Sign in</button>
         </div> : <div className="rounded-xl border border-primary/20 bg-primary/[.04] p-4"><div className="veto-kicker">PASSWORD RECOVERY</div><div className="mt-2 text-sm font-semibold">Set a new password for your VETO account.</div></div>}
         <form onSubmit={submit} className="mt-7 space-y-4">
           {showEmail ? <label className="block"><span className="label-xs">EMAIL</span><input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/[.08] bg-black/25 px-3 text-sm outline-none focus:border-primary/40" placeholder="you@example.com"/></label> : null}
           {showPassword ? <label className="block"><span className="label-xs">{mode === "reset" ? "NEW PASSWORD" : "PASSWORD"}</span><input type="password" required minLength={8} autoComplete={mode==="signup"||mode==="reset"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/[.08] bg-black/25 px-3 text-sm outline-none focus:border-primary/40" placeholder="8+ characters"/></label> : null}
-          {mode==="signin"?<button type="button" onClick={()=>{setMode("recover");setMessage(null);setError(null)}} className="text-xs text-muted-foreground hover:text-foreground">Forgot password?</button>:null}
+          {mode==="signin"?<button type="button" onClick={()=>{setMode("recover");setConfirmationPending(false);setMessage(null);setError(null)}} className="text-xs text-muted-foreground hover:text-foreground">Forgot password?</button>:null}
           {mode==="recover"?<button type="button" onClick={()=>{setMode("signin");setMessage(null);setError(null)}} className="text-xs text-muted-foreground hover:text-foreground">← Back to sign in</button>:null}
           {error?<div className="rounded-xl border border-neg/20 bg-neg/[.05] p-3 text-xs text-neg">{error}</div>:null}
           {message?<div className="rounded-xl border border-pos/20 bg-pos/[.05] p-3 text-xs text-pos">{message}</div>:null}
+          {confirmationPending && mode !== "reset" && mode !== "recover" ? <button type="button" disabled={busy || !supabaseConfigured || !email} onClick={resendConfirmation} className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-primary/25 bg-primary/[.05] px-3 text-xs font-semibold text-primary disabled:opacity-40">Resend confirmation email</button> : null}
           {!supabaseConfigured?<div className="rounded-xl border border-warn/20 bg-warn/[.05] p-3 text-[11px] leading-5 text-warn">This preview is missing the Supabase publishable environment variables. Public mode still works.</div>:null}
           <button disabled={busy || !supabaseConfigured} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-40">{busy?"Working…":mode==="signup"?"Create private workspace":mode==="recover"?"Send recovery link":mode==="reset"?"Save new password":"Sign in"}<ArrowRight className="size-4"/></button>
         </form>
