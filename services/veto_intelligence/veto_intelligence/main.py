@@ -25,12 +25,12 @@ from .venue_health_persistence import load_venue_health, persist_venue_health, r
 STATIC_MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
 
 async def context_loop(store:VetoStore,engine:MarketSafetyEngine,symbols:list[str]):
-    assert store.pool
+    assert store.background_pool
     while True:
         try:
             snapshots=await asyncio.gather(*(fetch_all(symbol) for symbol in symbols))
             await asyncio.gather(*(engine.update_venue_context(symbol,rows) for symbol,rows in zip(symbols,snapshots)))
-            await persist_venue_health(store.pool,snapshot_venue_health())
+            await persist_venue_health(store.background_pool,snapshot_venue_health())
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -38,41 +38,41 @@ async def context_loop(store:VetoStore,engine:MarketSafetyEngine,symbols:list[st
         await asyncio.sleep(5)
 
 async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
-    assert store.pool
+    assert store.background_pool
     while True:
         try:
-            await enforce_shadow_limits(store.pool)
-            enrolled=await list_enrolled_shadows(store.pool); champion=await load_research_champion(store.pool)
+            await enforce_shadow_limits(store.background_pool)
+            enrolled=await list_enrolled_shadows(store.background_pool); champion=await load_research_champion(store.background_pool)
             engine.set_enrolled_shadow_specs([row.spec for row in enrolled]); engine.set_research_champion_spec(champion)
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"shadow-registry error: {exc}")
         await asyncio.sleep(30)
 
 async def _research_versions(store:VetoStore)->tuple[str,...]:
-    assert store.pool
-    enrolled=await list_enrolled_shadows(store.pool); champion=await load_research_champion(store.pool); seen=set(); out=[]
+    assert store.background_pool
+    enrolled=await list_enrolled_shadows(store.background_pool); champion=await load_research_champion(store.background_pool); seen=set(); out=[]
     for version in (*STATIC_MODELS,champion.version,*(row.shadow_version for row in enrolled)):
         if version not in seen: out.append(version); seen.add(version)
     return tuple(out)
 
 async def shadow_loop(store:VetoStore):
-    assert store.pool
+    assert store.background_pool
     while True:
         try:
             versions=await _research_versions(store)
-            await asyncio.gather(*(evaluate_due_signals(store.pool,model_version=version) for version in versions))
+            await asyncio.gather(*(evaluate_due_signals(store.background_pool,model_version=version) for version in versions))
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"shadow-evaluator error: {exc}")
         await asyncio.sleep(5)
 
 async def enrolled_research_loop(store:VetoStore):
-    assert store.pool
+    assert store.background_pool
     while True:
         try:
             versions=await _research_versions(store); dynamic=[v for v in versions if v not in STATIC_MODELS]
             if dynamic:
-                await asyncio.gather(*(recompute_calibration(store.pool,model_version=v) for v in dynamic))
-                await asyncio.gather(*(recompute_validation(store.pool,model_version=v) for v in dynamic))
+                await asyncio.gather(*(recompute_calibration(store.background_pool,model_version=v) for v in dynamic))
+                await asyncio.gather(*(recompute_validation(store.background_pool,model_version=v) for v in dynamic))
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"enrolled-shadow-research error: {exc}")
         await asyncio.sleep(180)
@@ -108,6 +108,7 @@ async def run():
     try:
         await store.connect()
         assert store.pool
+        assert store.background_pool
         lease_acquired=await wait_for_primary_lease(store.pool,wid,state,config.lease_wait_seconds)
         if not lease_acquired:
             state.mark_not_ready("primary lease wait timeout")
@@ -123,23 +124,23 @@ async def run():
             asyncio.create_task(enrollment_registry_loop(store,engine)),
             asyncio.create_task(shadow_loop(store)),
             asyncio.create_task(enrolled_research_loop(store)),
-            asyncio.create_task(review_pack_loop(store.pool,interval_seconds=180)),
-            asyncio.create_task(comparison_loop(store.pool,interval_seconds=60)),
-            asyncio.create_task(champion_loop(store.pool,interval_seconds=180)),
-            asyncio.create_task(research_factory_loop(store.pool,interval_seconds=900)),
+            asyncio.create_task(review_pack_loop(store.background_pool,interval_seconds=180)),
+            asyncio.create_task(comparison_loop(store.background_pool,interval_seconds=60)),
+            asyncio.create_task(champion_loop(store.background_pool,interval_seconds=180)),
+            asyncio.create_task(research_factory_loop(store.background_pool,interval_seconds=900)),
             asyncio.create_task(runtime_health_loop(store.pool,symbols,wid=wid,interval_seconds=15)),
             asyncio.create_task(readiness_loop(store,state,lease_acquired_at,interval_seconds=2)),
         ]
         for version in STATIC_MODELS:
-            tasks.extend([asyncio.create_task(calibration_loop(store.pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.pool,model_version=version,interval_seconds=180))])
+            tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
         state.mark_not_ready("waiting for first post-lease market event")
         await collector.run_bybit()
     finally:
         state.mark_not_ready("worker stopping")
         for task in tasks: task.cancel()
         if tasks: await asyncio.gather(*tasks,return_exceptions=True)
-        if store.pool:
-            try: await persist_venue_health(store.pool,snapshot_venue_health())
+        if store.background_pool:
+            try: await persist_venue_health(store.background_pool,snapshot_venue_health())
             except Exception as exc: print(f"venue-health shutdown persistence error: {exc}")
         if lease_acquired:
             try: await mark_stopping(store.pool,wid)
