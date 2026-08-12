@@ -14,7 +14,7 @@ The engine separates **operational readiness** from **trade admission**. A syste
 - `WAIT` — no hard failure, but evidence, confidence or net edge is insufficient.
 - `VETO` — a non-negotiable data, venue, time, event or portfolio governor is breached.
 
-`WAIT` is intentionally a first-class outcome. Missing evidence never becomes fake confidence.
+The public intelligence worker never turns an `ENTER_*` into final capital permission. It deliberately downgrades that state to `WAIT` and attaches `PRIVATE_PORTFOLIO_CONTEXT_REQUIRED`; the terminal/preflight layer must merge the public market result with the user's actual book and risk policy.
 
 ## Evidence families
 
@@ -26,9 +26,34 @@ The admission contract is diversified across independent evidence families rathe
 4. **Positioning / flows** — institutional positioning and aggregated flow impulse where trustworthy data is available.
 5. **Event risk** — scheduled and geopolitical event severity × source confidence. Headlines are not treated as directional truth.
 6. **Portfolio state** — risk budget, drawdown, concentration, correlated exposure and duplicate direction.
-7. **Trade economics** — forecast edge must clear spread, expected slippage and an explicit policy risk premium.
+7. **Trade economics** — forecast/structural edge must clear spread, expected slippage and an explicit policy risk premium.
 
-Evidence coverage is calculated from the presence of these independent families. It is not a cosmetic UI score.
+Evidence coverage is calculated from the presence of these independent families. It is not a cosmetic UI score. Current policy forces review when coverage is below 80%.
+
+## External institutional context
+
+`institutional_feeds.py` provides two production ingestion paths:
+
+- **FRED** through `VETO_FRED_API_KEY` for slow macro context such as broad-dollar, real-yield and financial-condition series.
+- **Operator-owned normalized gateway** through `VETO_EXTERNAL_CONTEXT_URL` for licensed positioning, flow, scheduled-event and geopolitical-event feeds.
+
+The gateway contract intentionally accepts normalized observations rather than arbitrary raw headlines. Each observation carries category, value, observed timestamp, source, confidence, reliability and half-life. This keeps vendor secrets outside the core worker and prevents one untrusted headline from becoming a directional execution instruction.
+
+`external_context.py` then applies freshness decay, reliability/confidence shrinkage and bounded aggregation. Directional families use a robust median after shrinkage; event risk uses the strongest credible event because averaging away a severe event is unsafe.
+
+If FRED credentials or an external gateway are not configured, those evidence families are **missing**. They never become fake zero-valued evidence.
+
+## Live runtime path
+
+`main.py` now runs an institutional context polling loop alongside venue context, research, validation and runtime health. `MarketSafetyEngine` injects the latest external snapshot into every feature observation.
+
+The live worker persists three separate decision layers in `veto.signal_observations`:
+
+1. `market_safety` — whether the environment and market-data infrastructure are trustworthy;
+2. `tactical_shadow` — research setup quality and directional lean;
+3. `trade_admission` — cost-aware admission state with evidence coverage, hard vetoes, review reasons, factor decomposition and re-evaluation conditions.
+
+This separation is deliberate: a tactical lean cannot bypass Market Safety, and public Trade Admission cannot bypass private portfolio preflight.
 
 ## Robust scoring rules
 
@@ -38,22 +63,11 @@ Extreme z-scores use a soft-sign transform before weighting. This prevents one a
 
 ### Uncertainty shrinkage
 
-The raw directional score is pulled back toward neutral using:
-
-- model confidence;
-- calibration quality (`1 - calibration_error`);
-- independent evidence coverage;
-- an additional penalty when market data is degraded.
-
-A high raw score with weak calibration therefore cannot masquerade as high conviction.
+The raw directional score is pulled back toward neutral using model confidence, calibration quality, independent evidence coverage and an additional penalty when market data is degraded. A high raw score with weak calibration therefore cannot masquerade as high conviction.
 
 ### Cost hurdle
 
-The engine computes an all-in execution cost approximation:
-
-`half spread + expected slippage`
-
-The candidate forecast edge must clear:
+The engine computes an all-in execution cost approximation from spread and expected slippage. The candidate edge must clear:
 
 `minimum policy edge + cost_buffer × all-in execution cost`
 
@@ -74,32 +88,19 @@ The following can force `VETO` regardless of directional evidence:
 
 ## Macro, positioning and “whale” data
 
-VETO should prefer public, auditable and aggregated positioning data over copying individual wallet activity. Examples of suitable institutional context include CFTC Traders in Financial Futures categories, broad dollar and real-yield series, financial-condition measures, derivatives open interest/basis/funding, ETF/regulated flow data where available, and cross-venue liquidity/price consensus.
+VETO should prefer public, auditable and aggregated positioning data over copying individual wallet activity. Suitable context includes regulated positioning reports, broad dollar and real-yield series, financial-condition measures, derivatives open interest/basis/funding, regulated fund-flow data where available, and cross-venue liquidity/price consensus.
 
-Individual “whale wallet” transactions can be informative context, but they are not accepted as standalone direction because transfers can represent custody movements, collateral management, internal routing or hedges. The engine is designed so one such observation cannot produce `ENTER` by itself.
-
-## Event/news contract
-
-News and geopolitics should enter through a structured event object, not raw sentiment:
-
-- event class;
-- severity;
-- source confidence;
-- timestamp/freshness;
-- scheduled vs unscheduled;
-- affected assets/regions;
-- whether the market has already repriced the event.
-
-Until multiple-source event ingestion is implemented, the correct production behavior is to mark this evidence family missing rather than fabricate a score.
+Individual “whale wallet” transactions can be informative context, but they are not accepted as standalone direction because transfers can represent custody movements, collateral management, internal routing or hedges. One such observation cannot produce `ENTER` by itself.
 
 ## Production integration sequence
 
 1. Keep the current microstructure and venue-quality engine as the fast evidence layer.
-2. Add slower macro/positioning/event collectors with independent freshness policies.
-3. Persist normalized evidence snapshots with source timestamps.
-4. Run admission only after operational readiness passes.
-5. Log the complete admission result before execution: score, coverage, hard vetoes, review reasons, cost hurdle and factor contributions.
-6. Keep live execution disabled until paper results, calibration and governance promotion criteria are satisfied.
+2. Poll slower macro/positioning/event collectors with independent freshness policies.
+3. Persist source timestamps and normalized evidence into feature/signal observations.
+4. Run public trade admission only after operational evidence is trustworthy.
+5. Require the terminal to merge public admission with private portfolio/risk-policy context.
+6. Log the complete admission result before paper execution: score, coverage, hard vetoes, review reasons, cost hurdle and factor contributions.
+7. Keep live execution disabled until paper results, calibration and governance promotion criteria are satisfied.
 
 ## Non-goals
 
