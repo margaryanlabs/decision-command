@@ -66,9 +66,13 @@ export function findPlaybook(id: string | null | undefined) {
   return STRATEGY_PLAYBOOKS.find((playbook) => playbook.id === id) ?? null;
 }
 
-export function loadPreferredPlaybook() {
+export function loadPreferredPlaybookId() {
   if (typeof window === "undefined") return null;
-  return findPlaybook(window.localStorage.getItem(PREFERRED_PLAYBOOK_KEY));
+  return window.localStorage.getItem(PREFERRED_PLAYBOOK_KEY);
+}
+
+export function loadPreferredPlaybook() {
+  return findPlaybook(loadPreferredPlaybookId());
 }
 
 export function savePreferredPlaybook(playbookId: string) {
