@@ -1,6 +1,7 @@
 from __future__ import annotations
 import asyncio,json,os
 from collections import defaultdict
+from contextlib import nullcontext
 from .attribution import summarize_attribution
 from .calibration import as_payload,summarize_group
 from .connection import open_connection
@@ -28,7 +29,10 @@ async def recompute_calibration(dsn:str,*,model_version:str="tactical-v0.1")->di
                     if isinstance(value,(int,float)):
                         features[(name,direction,r["horizon"])]["values"].append(float(value)); features[(name,direction,r["horizon"])]["edges"].append(float(r["directional_edge_bps"]))
         payload=[]; regime_payload=[]; attribution_payload=[]
-        async with conn.transaction():
+        # Calibration tables are derived, idempotent projections. Keep each DB
+        # statement in autocommit mode so research work cannot hold one long
+        # transaction and block realtime persistence.
+        with nullcontext():
             for (action,direction,horizon),vals in groups.items():
                 row=summarize_group(action=action,direction=direction,horizon=horizon,edges=vals["edges"],abs_moves=vals["abs"],correctness=vals["correct"]); p=as_payload(row); payload.append(p)
                 await conn.execute("""insert into veto.calibration_summaries(model_version,action,direction,horizon,computed_at,n,wins,hit_rate,wilson_low,wilson_high,mean_edge_bps,median_edge_bps,p10_edge_bps,mean_abs_move_bps,status,eligible_for_review) values($1,$2,$3,$4,now(),$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) on conflict(model_version,action,direction,horizon) do update set computed_at=excluded.computed_at,n=excluded.n,wins=excluded.wins,hit_rate=excluded.hit_rate,wilson_low=excluded.wilson_low,wilson_high=excluded.wilson_high,mean_edge_bps=excluded.mean_edge_bps,median_edge_bps=excluded.median_edge_bps,p10_edge_bps=excluded.p10_edge_bps,mean_abs_move_bps=excluded.mean_abs_move_bps,status=excluded.status,eligible_for_review=excluded.eligible_for_review""",model_version,action,direction,horizon,row.n,row.wins,row.hit_rate,row.wilson_low,row.wilson_high,row.mean_edge_bps,row.median_edge_bps,row.p10_edge_bps,row.mean_abs_move_bps,row.status,row.eligible_for_review)
