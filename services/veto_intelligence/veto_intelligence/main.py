@@ -20,13 +20,21 @@ from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
 from .validation_runner import validation_loop, recompute_validation
 from .venue_context import fetch_all
+from .venue_health_persistence import load_venue_health, persist_venue_health, restore_venue_health, snapshot_venue_health
 
 STATIC_MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
 
-async def context_loop(engine:MarketSafetyEngine,symbols:list[str]):
+async def context_loop(store:VetoStore,engine:MarketSafetyEngine,symbols:list[str]):
+    assert store.pool
     while True:
-        snapshots=await asyncio.gather(*(fetch_all(symbol) for symbol in symbols))
-        await asyncio.gather(*(engine.update_venue_context(symbol,rows) for symbol,rows in zip(symbols,snapshots)))
+        try:
+            snapshots=await asyncio.gather(*(fetch_all(symbol) for symbol in symbols))
+            await asyncio.gather(*(engine.update_venue_context(symbol,rows) for symbol,rows in zip(symbols,snapshots)))
+            await persist_venue_health(store.pool,snapshot_venue_health())
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"venue-context error: {exc}")
         await asyncio.sleep(5)
 
 async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
@@ -100,9 +108,13 @@ async def run():
             state.mark_not_ready("primary lease wait timeout")
             raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
         lease_acquired_at=datetime.now(timezone.utc)
+        assert store.pool
+        restored=restore_venue_health(await load_venue_health(store.pool))
+        if restored:
+            print(f"restored {restored} persisted venue-health states")
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[
-            asyncio.create_task(context_loop(engine,symbols)),
+            asyncio.create_task(context_loop(store,engine,symbols)),
             asyncio.create_task(enrollment_registry_loop(store,engine)),
             asyncio.create_task(shadow_loop(store)),
             asyncio.create_task(enrolled_research_loop(store)),
@@ -121,6 +133,9 @@ async def run():
         state.mark_not_ready("worker stopping")
         for task in tasks: task.cancel()
         if tasks: await asyncio.gather(*tasks,return_exceptions=True)
+        if store.pool:
+            try: await persist_venue_health(store.pool,snapshot_venue_health())
+            except Exception as exc: print(f"venue-health shutdown persistence error: {exc}")
         if lease_acquired:
             try: await mark_stopping(store.dsn,wid)
             except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
