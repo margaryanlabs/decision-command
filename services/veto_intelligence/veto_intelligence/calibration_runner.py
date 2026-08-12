@@ -1,15 +1,15 @@
 from __future__ import annotations
 import asyncio,json,os
 from collections import defaultdict
-import asyncpg
 from .attribution import summarize_attribution
 from .calibration import as_payload,summarize_group
+from .connection import open_connection
 from .promotion import evaluate_promotion
 
 FEATURES=("order_flow_imbalance","microprice_edge_bps","depth_imbalance","cvd_price_divergence","venue_dislocation_bps","funding_z","oi_shock_z","liquidity_vacuum_z","quote_churn_z","volatility_shock_z")
 
 async def recompute_calibration(dsn:str,*,model_version:str="tactical-v0.1")->dict:
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         rows=await conn.fetch("""select s.action,s.direction,s.evidence,o.horizon,o.abs_move_bps,o.directional_edge_bps,o.direction_correct from veto.signal_observations s join veto.signal_outcomes o on o.signal_id=s.id where s.model_version=$1 order by s.action,s.direction,o.horizon,o.observed_at""",model_version)
         groups=defaultdict(lambda:{"edges":[],"abs":[],"correct":[]}); regimes=defaultdict(lambda:{"edges":[],"abs":[],"correct":[]}); features=defaultdict(lambda:{"values":[],"edges":[]})

@@ -4,8 +4,7 @@ import asyncio
 from collections import defaultdict
 from statistics import mean, median
 
-import asyncpg
-
+from .connection import open_connection
 from .validation import detect_edge_decay, interaction_spread, path_excursion, rolling_walk_forward
 
 INTERACTIONS=(
@@ -17,7 +16,7 @@ INTERACTIONS=(
 )
 
 async def recompute_validation(dsn:str, *, model_version:str="tactical-v0.1") -> dict:
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         rows=await conn.fetch(
             """

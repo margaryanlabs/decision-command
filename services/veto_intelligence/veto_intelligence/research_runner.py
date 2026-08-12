@@ -3,14 +3,13 @@ from __future__ import annotations
 import asyncio
 import json
 
-import asyncpg
-
+from .connection import open_connection
 from .model_specs import CHAMPION
 from .research_factory import InteractionEvidence, conservative_p_value, generate_candidates
 
 
 async def recompute_research_candidates(dsn: str, *, max_candidates: int = 3) -> dict:
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         rows=await conn.fetch(
             """

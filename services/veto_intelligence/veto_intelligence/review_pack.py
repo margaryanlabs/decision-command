@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass
 from statistics import mean
 
-import asyncpg
+from .connection import open_connection
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +48,7 @@ def recommend_review(*, observations:int, mean_edge:float|None, hit_rate:float|N
 
 
 async def generate_review_pack(dsn:str, shadow_version:str) -> ReviewPack:
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         enrollment=await conn.fetchrow("select status from veto.shadow_enrollments where shadow_version=$1",shadow_version)
         if not enrollment:
@@ -84,7 +84,7 @@ async def generate_review_pack(dsn:str, shadow_version:str) -> ReviewPack:
 async def review_pack_loop(dsn:str, interval_seconds:int=180):
     while True:
         try:
-            conn=await asyncpg.connect(dsn)
+            conn=await open_connection(dsn)
             try:
                 versions=[r["shadow_version"] for r in await conn.fetch("select shadow_version from veto.shadow_enrollments where status in ('PAUSED','RETIRED')")]
             finally:

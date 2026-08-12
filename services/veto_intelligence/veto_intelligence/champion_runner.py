@@ -7,6 +7,7 @@ import os
 import asyncpg
 
 from .champion import ModelEvidence, compare_models, rollback_guard
+from .connection import open_connection
 from .model_specs import CHALLENGER, CHAMPION
 
 
@@ -43,7 +44,7 @@ async def _evidence(conn: asyncpg.Connection, version: str) -> ModelEvidence:
 
 
 async def recompute_champion_challenger(dsn: str) -> dict:
-    conn = await asyncpg.connect(dsn)
+    conn = await open_connection(dsn)
     try:
         champion = await _evidence(conn, CHAMPION.version)
         challenger = await _evidence(conn, CHALLENGER.version)

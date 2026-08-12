@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import asyncpg
+from .connection import open_connection
 
 
 async def open_review(dsn:str, shadow_version:str, actor:str) -> str:
@@ -8,7 +8,7 @@ async def open_review(dsn:str, shadow_version:str, actor:str) -> str:
         raise ValueError("Promotion review requires a shadow version.")
     if not actor.strip():
         raise ValueError("Actor is required.")
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         review_id=await conn.fetchval("select veto.open_promotion_review($1,$2)",shadow_version,actor.strip())
         return str(review_id)
@@ -24,7 +24,7 @@ async def decide_review(dsn:str, review_id:str, decision:str, actor:str, rollbac
         raise ValueError("Actor is required.")
     if decision=="APPROVE" and not (rollback_plan or "").strip():
         raise ValueError("Rollback plan is required for approval.")
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         await conn.execute("select veto.decide_promotion_review($1::uuid,$2,$3,$4,$5)",review_id,decision,actor.strip(),rollback_plan,note)
     finally:

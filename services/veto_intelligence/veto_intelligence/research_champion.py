@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-import asyncpg
 
+from .connection import open_connection
 from .model_specs import CHAMPION, MODEL_SPECS, TacticalSpec
 
 
@@ -20,7 +20,7 @@ def _spec(version:str,params:dict)->TacticalSpec:
     )
 
 async def load_research_champion(dsn:str)->TacticalSpec:
-    conn=await asyncpg.connect(dsn)
+    conn=await open_connection(dsn)
     try:
         version=await conn.fetchval("select champion_version from veto.research_champion_state where singleton=true")
         if not version:

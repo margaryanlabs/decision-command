@@ -5,13 +5,13 @@ import json
 import os
 from datetime import datetime
 
-import asyncpg
+from .connection import open_connection
 
 HORIZONS = {"5s": 5, "30s": 30, "5m": 300}
 
 
 async def evaluate(dsn: str, model_version: str = "safety-v0.1") -> dict:
-    conn = await asyncpg.connect(dsn)
+    conn = await open_connection(dsn)
     try:
         rows = await conn.fetch(
             """
@@ -61,7 +61,7 @@ async def evaluate(dsn: str, model_version: str = "safety-v0.1") -> dict:
 
 
 async def persist(dsn: str, result: dict):
-    conn = await asyncpg.connect(dsn)
+    conn = await open_connection(dsn)
     try:
         await conn.execute(
             """insert into veto.backtest_runs(model_version,symbol_universe,start_ts,end_ts,metrics,config,status)

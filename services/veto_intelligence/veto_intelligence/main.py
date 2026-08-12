@@ -38,37 +38,41 @@ async def context_loop(store:VetoStore,engine:MarketSafetyEngine,symbols:list[st
         await asyncio.sleep(5)
 
 async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
+    assert store.pool
     while True:
         try:
-            await enforce_shadow_limits(store.dsn)
-            enrolled=await list_enrolled_shadows(store.dsn); champion=await load_research_champion(store.dsn)
+            await enforce_shadow_limits(store.pool)
+            enrolled=await list_enrolled_shadows(store.pool); champion=await load_research_champion(store.pool)
             engine.set_enrolled_shadow_specs([row.spec for row in enrolled]); engine.set_research_champion_spec(champion)
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"shadow-registry error: {exc}")
         await asyncio.sleep(30)
 
 async def _research_versions(store:VetoStore)->tuple[str,...]:
-    enrolled=await list_enrolled_shadows(store.dsn); champion=await load_research_champion(store.dsn); seen=set(); out=[]
+    assert store.pool
+    enrolled=await list_enrolled_shadows(store.pool); champion=await load_research_champion(store.pool); seen=set(); out=[]
     for version in (*STATIC_MODELS,champion.version,*(row.shadow_version for row in enrolled)):
         if version not in seen: out.append(version); seen.add(version)
     return tuple(out)
 
 async def shadow_loop(store:VetoStore):
+    assert store.pool
     while True:
         try:
             versions=await _research_versions(store)
-            await asyncio.gather(*(evaluate_due_signals(store.dsn,model_version=version) for version in versions))
+            await asyncio.gather(*(evaluate_due_signals(store.pool,model_version=version) for version in versions))
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"shadow-evaluator error: {exc}")
         await asyncio.sleep(5)
 
 async def enrolled_research_loop(store:VetoStore):
+    assert store.pool
     while True:
         try:
             versions=await _research_versions(store); dynamic=[v for v in versions if v not in STATIC_MODELS]
             if dynamic:
-                await asyncio.gather(*(recompute_calibration(store.dsn,model_version=v) for v in dynamic))
-                await asyncio.gather(*(recompute_validation(store.dsn,model_version=v) for v in dynamic))
+                await asyncio.gather(*(recompute_calibration(store.pool,model_version=v) for v in dynamic))
+                await asyncio.gather(*(recompute_validation(store.pool,model_version=v) for v in dynamic))
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"enrolled-shadow-research error: {exc}")
         await asyncio.sleep(180)
@@ -103,7 +107,8 @@ async def run():
     store=VetoStore(); tasks=[]; lease_acquired=False
     try:
         await store.connect()
-        lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
+        assert store.pool
+        lease_acquired=await wait_for_primary_lease(store.pool,wid,state,config.lease_wait_seconds)
         if not lease_acquired:
             state.mark_not_ready("primary lease wait timeout")
             raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
@@ -118,15 +123,15 @@ async def run():
             asyncio.create_task(enrollment_registry_loop(store,engine)),
             asyncio.create_task(shadow_loop(store)),
             asyncio.create_task(enrolled_research_loop(store)),
-            asyncio.create_task(review_pack_loop(store.dsn,interval_seconds=180)),
-            asyncio.create_task(comparison_loop(store.dsn,interval_seconds=60)),
-            asyncio.create_task(champion_loop(store.dsn,interval_seconds=180)),
-            asyncio.create_task(research_factory_loop(store.dsn,interval_seconds=900)),
-            asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15)),
+            asyncio.create_task(review_pack_loop(store.pool,interval_seconds=180)),
+            asyncio.create_task(comparison_loop(store.pool,interval_seconds=60)),
+            asyncio.create_task(champion_loop(store.pool,interval_seconds=180)),
+            asyncio.create_task(research_factory_loop(store.pool,interval_seconds=900)),
+            asyncio.create_task(runtime_health_loop(store.pool,symbols,wid=wid,interval_seconds=15)),
             asyncio.create_task(readiness_loop(store,state,lease_acquired_at,interval_seconds=2)),
         ]
         for version in STATIC_MODELS:
-            tasks.extend([asyncio.create_task(calibration_loop(store.dsn,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.dsn,model_version=version,interval_seconds=180))])
+            tasks.extend([asyncio.create_task(calibration_loop(store.pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.pool,model_version=version,interval_seconds=180))])
         state.mark_not_ready("waiting for first post-lease market event")
         await collector.run_bybit()
     finally:
@@ -137,9 +142,9 @@ async def run():
             try: await persist_venue_health(store.pool,snapshot_venue_health())
             except Exception as exc: print(f"venue-health shutdown persistence error: {exc}")
         if lease_acquired:
-            try: await mark_stopping(store.dsn,wid)
+            try: await mark_stopping(store.pool,wid)
             except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
-            try: await release_worker_lease(store.dsn,wid)
+            try: await release_worker_lease(store.pool,wid)
             except Exception as exc: print(f"lease-release error: {exc}")
         try: await store.close()
         except Exception: pass
