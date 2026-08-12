@@ -12,7 +12,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Mode = "signin" | "signup";
+type Mode = "signin" | "signup" | "recover";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -29,7 +29,12 @@ function AuthPage() {
     if (!supabase) { setError("Auth is not configured on this deployment yet."); return; }
     setBusy(true);
     try {
-      if (mode === "signup") {
+      if (mode === "recover") {
+        const redirectTo = typeof window !== "undefined" ? `${window.location.origin}/auth` : undefined;
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+        if (authError) throw authError;
+        setMessage("Password recovery link sent. Check your email and return to VETO after updating your password.");
+      } else if (mode === "signup") {
         const { data, error: authError } = await supabase.auth.signUp({ email, password });
         if (authError) throw authError;
         if (data.session) await navigate({ to: "/onboarding" });
@@ -55,22 +60,25 @@ function AuthPage() {
         <div className="mt-8 grid gap-2 sm:grid-cols-3">
           <Proof icon={<ShieldCheck className="size-4"/>} title="Private workspace" text="RLS isolates every user row."/>
           <Proof icon={<KeyRound className="size-4"/>} title="No exchange custody" text="Read-only connections first."/>
-          <Proof icon={<Mail className="size-4"/>} title="Email identity" text="Recoverable across devices."/>
+          <Proof icon={<Mail className="size-4"/>} title="Recoverable identity" text="Confirmation and password recovery supported."/>
         </div>
       </section>
       <section className="border-t border-white/[.07] bg-white/[.018] p-6 sm:p-9 lg:border-l lg:border-t-0 lg:p-10">
         <div className="flex rounded-xl border border-white/[.07] bg-black/20 p-1">
-          <button type="button" onClick={()=>setMode("signup")} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${mode==="signup"?"bg-white/[.07] text-foreground":"text-muted-foreground"}`}>Create account</button>
-          <button type="button" onClick={()=>setMode("signin")} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${mode==="signin"?"bg-white/[.07] text-foreground":"text-muted-foreground"}`}>Sign in</button>
+          <button type="button" onClick={()=>{setMode("signup");setMessage(null);setError(null)}} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${mode==="signup"?"bg-white/[.07] text-foreground":"text-muted-foreground"}`}>Create account</button>
+          <button type="button" onClick={()=>{setMode("signin");setMessage(null);setError(null)}} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${mode==="signin"?"bg-white/[.07] text-foreground":"text-muted-foreground"}`}>Sign in</button>
         </div>
         <form onSubmit={submit} className="mt-7 space-y-4">
           <label className="block"><span className="label-xs">EMAIL</span><input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/[.08] bg-black/25 px-3 text-sm outline-none focus:border-primary/40" placeholder="you@example.com"/></label>
-          <label className="block"><span className="label-xs">PASSWORD</span><input type="password" required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/[.08] bg-black/25 px-3 text-sm outline-none focus:border-primary/40" placeholder="8+ characters"/></label>
+          {mode!=="recover"?<label className="block"><span className="label-xs">PASSWORD</span><input type="password" required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/[.08] bg-black/25 px-3 text-sm outline-none focus:border-primary/40" placeholder="8+ characters"/></label>:null}
+          {mode==="signin"?<button type="button" onClick={()=>{setMode("recover");setMessage(null);setError(null)}} className="text-xs text-muted-foreground hover:text-foreground">Forgot password?</button>:null}
+          {mode==="recover"?<button type="button" onClick={()=>{setMode("signin");setMessage(null);setError(null)}} className="text-xs text-muted-foreground hover:text-foreground">← Back to sign in</button>:null}
           {error?<div className="rounded-xl border border-neg/20 bg-neg/[.05] p-3 text-xs text-neg">{error}</div>:null}
           {message?<div className="rounded-xl border border-pos/20 bg-pos/[.05] p-3 text-xs text-pos">{message}</div>:null}
           {!supabaseConfigured?<div className="rounded-xl border border-warn/20 bg-warn/[.05] p-3 text-[11px] leading-5 text-warn">This preview is missing the Supabase publishable environment variables. Public mode still works.</div>:null}
-          <button disabled={busy || !supabaseConfigured} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-40">{busy?"Working…":mode==="signup"?"Create private workspace":"Sign in"}<ArrowRight className="size-4"/></button>
+          <button disabled={busy || !supabaseConfigured} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-40">{busy?"Working…":mode==="signup"?"Create private workspace":mode==="recover"?"Send recovery link":"Sign in"}<ArrowRight className="size-4"/></button>
         </form>
+        <p className="mt-3 text-center text-[10px] leading-4 text-muted-foreground">Email delivery requires production SMTP before public launch.</p>
         <Link to="/markets" className="mt-5 block text-center text-xs text-muted-foreground hover:text-foreground">Continue without an account → public market mode</Link>
       </section>
     </div>
