@@ -106,15 +106,14 @@ async def run():
     health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
     store=VetoStore(); tasks=[]; lease_acquired=False
     try:
-        await store.connect()
-        assert store.pool
-        assert store.background_pool
-        lease_acquired=await wait_for_primary_lease(store.pool,wid,state,config.lease_wait_seconds)
+        lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired:
             state.mark_not_ready("primary lease wait timeout")
             raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
         lease_acquired_at=datetime.now(timezone.utc)
+        await store.connect()
         assert store.pool
+        assert store.background_pool
         restored=restore_venue_health(await load_venue_health(store.pool))
         if restored:
             print(f"restored {restored} persisted venue-health states")
@@ -143,9 +142,9 @@ async def run():
             try: await persist_venue_health(store.background_pool,snapshot_venue_health())
             except Exception as exc: print(f"venue-health shutdown persistence error: {exc}")
         if lease_acquired:
-            try: await mark_stopping(store.pool,wid)
+            try: await mark_stopping(store.dsn,wid)
             except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
-            try: await release_worker_lease(store.pool,wid)
+            try: await release_worker_lease(store.dsn,wid)
             except Exception as exc: print(f"lease-release error: {exc}")
         try: await store.close()
         except Exception: pass
