@@ -79,16 +79,17 @@ export function reconcileDecisionMemory(records: DecisionMemoryRecord[], events:
     const fundingUsd = matching.reduce((sum, event) => sum + event.fundingUsd, 0);
     const net = realizedPnlUsd + fundingUsd - feesUsd;
     const hasResolution = matching.some((event) => event.realizedPnlUsd !== 0);
-    const outcome: DecisionOutcome = hasResolution ? (net > 0 ? "WIN" : net < 0 ? "LOSS" : "FLAT") : "OPEN";
-    return {
+    const next: DecisionMemoryRecord = {
       ...record,
       executedAt: record.executedAt ?? Math.min(...matching.map((event) => event.at)),
-      closedAt: hasResolution ? Math.max(...matching.map((event) => event.at)) : record.closedAt,
       realizedPnlUsd,
       feesUsd,
       fundingUsd,
-      outcome,
+      outcome: hasResolution ? (net > 0 ? "WIN" : net < 0 ? "LOSS" : "FLAT") : "OPEN",
     };
+    const closedAt = hasResolution ? Math.max(...matching.map((event) => event.at)) : record.closedAt;
+    if (closedAt !== undefined) next.closedAt = closedAt;
+    return next;
   });
 }
 
@@ -100,19 +101,20 @@ export function calculateDecisionBaseline(records: DecisionMemoryRecord[]): Deci
   const scores = records.map((item) => item.decisionScore).filter((value): value is number => typeof value === "number");
   const net = resolved.reduce((sum, item) => sum + (item.realizedPnlUsd ?? 0) + (item.fundingUsd ?? 0) - (item.feesUsd ?? 0), 0);
   const confidence: DecisionBaseline["confidence"] = resolved.length >= 30 ? "ESTABLISHED" : resolved.length >= 10 ? "EARLY" : "INSUFFICIENT";
-  return {
+  const baseline: DecisionBaseline = {
     sampleSize: records.length,
     resolvedDecisions: resolved.length,
     passCount: records.filter((item) => item.verdict === "PASS").length,
     reviewCount: records.filter((item) => item.verdict === "REVIEW").length,
     vetoCount: vetoes.length,
-    vetoRespectRate: vetoes.length ? ((vetoes.length - overridden.length) / vetoes.length) * 100 : undefined,
     overrideCount: overridden.length,
-    overrideLossRate: overriddenResolved.length ? (overriddenResolved.filter((item) => item.outcome === "LOSS").length / overriddenResolved.length) * 100 : undefined,
-    averageDecisionScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : undefined,
-    netRealizedPnlUsd: resolved.length ? net : undefined,
     confidence,
   };
+  if (vetoes.length) baseline.vetoRespectRate = ((vetoes.length - overridden.length) / vetoes.length) * 100;
+  if (overriddenResolved.length) baseline.overrideLossRate = (overriddenResolved.filter((item) => item.outcome === "LOSS").length / overriddenResolved.length) * 100;
+  if (scores.length) baseline.averageDecisionScore = scores.reduce((a, b) => a + b, 0) / scores.length;
+  if (resolved.length) baseline.netRealizedPnlUsd = net;
+  return baseline;
 }
 
 export function decisionMemoryEvidence(records: DecisionMemoryRecord[]) {
