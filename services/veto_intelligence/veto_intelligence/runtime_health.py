@@ -16,16 +16,31 @@ LEASE_NAME="veto-intelligence-primary"
 LEASE_TTL_SECONDS=45
 
 
-async def fetch_latest_market_event_received_ts(
+async def fetch_latest_observed_market_ts(
     conn: asyncpg.Connection,
     *,
     since: datetime | None = None,
 ) -> datetime | None:
-    """Return the latest ingestion timestamp using the canonical DB column."""
+    """Return the freshest timestamp across independent observed-data feeds."""
+    where_market = "" if since is None else "where received_ts >= $1"
+    where_feature = "" if since is None else "where event_ts >= $1"
+    query = f"""
+        select max(observed_at)
+        from (
+            select max(received_ts) as observed_at
+            from veto.market_events {where_market}
+            union all
+            select max(received_ts) as observed_at
+            from veto.orderbook_snapshots {where_market}
+            union all
+            select max(event_ts) as observed_at
+            from veto.feature_snapshots {where_feature}
+        ) observed_feeds
+    """
     if since is None:
-        return await conn.fetchval("select max(received_ts) from veto.market_events")
+        return await conn.fetchval(query)
     return await conn.fetchval(
-        "select max(received_ts) from veto.market_events where received_ts >= $1",
+        query,
         since,
     )
 
@@ -74,7 +89,7 @@ async def publish_runtime_health(dsn:str,symbols:list[str],wid:str,started_at:da
     conn=await open_connection(dsn)
     try:
         previous=await conn.fetchval("select status from veto.runtime_heartbeats where worker_id=$1",wid)
-        last_market=await fetch_latest_market_event_received_ts(conn)
+        last_market=await fetch_latest_observed_market_ts(conn)
         last_signal=await conn.fetchval("select max(created_at) from veto.signal_observations")
         now=datetime.now(timezone.utc); freshness=None if last_market is None else max(0.0,(now-last_market).total_seconds())
         status="HEALTHY" if freshness is not None and freshness<=10 else "DEGRADED"
