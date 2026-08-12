@@ -73,6 +73,7 @@ class AdmissionPolicy:
     max_drawdown_pct: float = 8.0
     max_concentration_pct: float = 35.0
     max_correlated_exposure_pct: float = 55.0
+    min_evidence_coverage: float = 80.0
     min_net_edge_bps: float = 4.0
     min_admission_score: float = 64.0
     high_conviction_score: float = 76.0
@@ -199,8 +200,9 @@ def evaluate_trade_admission(
     )
 
     coverage = _coverage(ctx)
-    if coverage < 70.0:
+    if coverage < p.min_evidence_coverage:
         reviews.append("INCOMPLETE_INDEPENDENT_EVIDENCE")
+        reevaluate.append(f"Restore independent evidence coverage to at least {p.min_evidence_coverage:.0f}% before admission.")
     if ctx.data_quality == "DEGRADED":
         reviews.append("DEGRADED_MARKET_DATA")
 
