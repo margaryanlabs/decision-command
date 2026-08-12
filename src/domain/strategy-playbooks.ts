@@ -16,6 +16,7 @@ export type StrategyPlaybook = {
 export type PlaybookFit = {
   allowed: boolean;
   verdict: "PASS" | "REVIEW" | "BLOCK";
+  status: "PASS" | "REVIEW" | "BLOCK";
   violations: string[];
   warnings: string[];
   evidenceCoverage: number | null;
@@ -88,9 +89,13 @@ export function evaluatePlaybookFit(input: {
   leverage: number;
   observedRegime?: StrategyRegime | null;
   confirmedEvidence?: string[] | null;
+  inferredRegime?: StrategyRegime | null;
+  evidencePresent?: string[] | null;
 }): PlaybookFit {
   const violations: string[] = [];
   const warnings: string[] = [];
+  const observedRegime = input.observedRegime ?? input.inferredRegime ?? null;
+  const confirmedEvidence = input.confirmedEvidence ?? input.evidencePresent ?? null;
 
   if (input.riskReward < input.playbook.minRiskReward) {
     violations.push(`R:R below 1:${input.playbook.minRiskReward.toFixed(2)}`);
@@ -102,17 +107,13 @@ export function evaluatePlaybookFit(input: {
     violations.push(`Leverage exceeds ${input.playbook.maxLeverage}x`);
   }
 
-  if (
-    input.observedRegime &&
-    input.playbook.regime !== "ANY" &&
-    input.observedRegime !== input.playbook.regime
-  ) {
-    warnings.push(`Observed regime ${input.observedRegime} does not match ${input.playbook.regime}`);
+  if (observedRegime && input.playbook.regime !== "ANY" && observedRegime !== input.playbook.regime) {
+    warnings.push(`Observed regime ${observedRegime} does not match ${input.playbook.regime}`);
   }
 
   let evidenceCoverage: number | null = null;
-  if (input.confirmedEvidence) {
-    const confirmed = new Set(input.confirmedEvidence);
+  if (confirmedEvidence) {
+    const confirmed = new Set(confirmedEvidence);
     const matched = input.playbook.requiredEvidence.filter((item) => confirmed.has(item)).length;
     evidenceCoverage = input.playbook.requiredEvidence.length
       ? matched / input.playbook.requiredEvidence.length
@@ -133,6 +134,7 @@ export function evaluatePlaybookFit(input: {
   return {
     allowed: verdict === "PASS",
     verdict,
+    status: verdict,
     violations,
     warnings,
     evidenceCoverage,
