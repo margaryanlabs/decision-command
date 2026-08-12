@@ -1,0 +1,20 @@
+name: Export Vercel Source
+on:
+  push:
+    branches: [deploy/vercel-source-export]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package production frontend source
+        run: |
+          tar --exclude='.git' --exclude='services' --exclude='db' --exclude='.lovable' -czf decision-command-vercel-source.tar.gz \
+            package.json bun.lock bunfig.toml tsconfig.json vite.config.ts vercel.json components.json eslint.config.js public src
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decision-command-vercel-source
+          path: decision-command-vercel-source.tar.gz
+          retention-days: 1
