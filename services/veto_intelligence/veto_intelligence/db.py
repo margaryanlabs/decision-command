@@ -11,8 +11,8 @@ from .safety import SafetyScore
 
 
 class VetoStore:
-    CRITICAL_POOL_MAX_SIZE = 4
-    BACKGROUND_POOL_MAX_SIZE = 2
+    CRITICAL_POOL_MAX_SIZE = 3
+    BACKGROUND_POOL_MAX_SIZE = 1
 
     def __init__(self, dsn: str | None = None):
         self.dsn = dsn or os.environ.get("VETO_DB_URL", "")
