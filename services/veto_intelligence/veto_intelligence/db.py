@@ -11,18 +11,42 @@ from .safety import SafetyScore
 
 
 class VetoStore:
+    CRITICAL_POOL_MAX_SIZE = 4
+    BACKGROUND_POOL_MAX_SIZE = 2
+
     def __init__(self, dsn: str | None = None):
         self.dsn = dsn or os.environ.get("VETO_DB_URL", "")
         self.pool: asyncpg.Pool | None = None
+        self.background_pool: asyncpg.Pool | None = None
 
     async def connect(self):
         if not self.dsn:
             raise RuntimeError("VETO_DB_URL is required for the Python intelligence worker")
-        self.pool = await asyncpg.create_pool(self.dsn, min_size=1, max_size=4, command_timeout=20)
+        self.pool = await asyncpg.create_pool(
+            self.dsn,
+            min_size=1,
+            max_size=self.CRITICAL_POOL_MAX_SIZE,
+            command_timeout=20,
+        )
+        try:
+            self.background_pool = await asyncpg.create_pool(
+                self.dsn,
+                min_size=1,
+                max_size=self.BACKGROUND_POOL_MAX_SIZE,
+                command_timeout=20,
+            )
+        except BaseException:
+            await self.pool.close()
+            self.pool = None
+            raise
 
     async def close(self):
+        if self.background_pool:
+            await self.background_pool.close()
+            self.background_pool = None
         if self.pool:
             await self.pool.close()
+            self.pool = None
 
     async def write_trade(self, event: TradeEvent):
         await self.write_trades([event])

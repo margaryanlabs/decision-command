@@ -72,6 +72,11 @@ VETO_SYMBOLS=BTC,ETH,SOL
 
 Then install the package and run `veto-intelligence`.
 
+The worker reserves separate PostgreSQL connection pools for latency-sensitive
+market ingestion/health checks and bounded background research jobs. This keeps
+readiness and fresh order-book scoring responsive while calibration or outcome
+evaluation is busy.
+
 ## Research discipline
 
 Model version `safety-v0.1` is registered as `research` first. The `backtest.py` calibration job measures forward absolute moves by safety verdict at 5s / 30s / 5m. Do not promote a feature/model to `active` until it has adequate sample size, out-of-sample stability and venue robustness.
