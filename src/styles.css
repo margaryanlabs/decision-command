@@ -67,13 +67,27 @@
 .veto-status-dot { width:6px;height:6px;border-radius:99px;background:currentColor;box-shadow:0 0 13px currentColor; }
 .veto-hairline { background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent);height:1px; }
 
+/* V56: denser institutional landing surface. Motion communicates state, not decoration. */
+.institutional-stage { position:relative; overflow:hidden; border:1px solid rgba(234,238,242,.105); border-radius:1.15rem; background:linear-gradient(152deg,rgba(14,17,19,.985),rgba(6,8,9,.99) 62%); box-shadow:inset 0 1px rgba(255,255,255,.045),0 28px 90px rgba(0,0,0,.34); }
+.institutional-stage::before { content:""; position:absolute; inset:0; pointer-events:none; background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px); background-size:44px 44px; mask-image:linear-gradient(135deg,#000,transparent 88%); }
+.institutional-stage::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at 83% 5%,rgba(255,85,61,.08),transparent 31%),linear-gradient(115deg,transparent 42%,rgba(255,255,255,.015),transparent 58%); }
+.institutional-stage > * { position:relative; z-index:1; }
+.admission-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:48px; padding:.65rem .75rem; border:1px solid rgba(234,238,242,.062); border-radius:.72rem; background:rgba(255,255,255,.012); animation:admission-row-in .55s cubic-bezier(.22,1,.36,1) both; transition:border-color .2s ease,background .2s ease,transform .2s ease; }
+.admission-row:hover { transform:translateX(2px); border-color:rgba(234,238,242,.12); background:rgba(255,255,255,.022); }
+.admission-row > span { flex:none; font-family:var(--font-mono); font-size:.5rem; font-weight:700; letter-spacing:.12em; }
+.admission-progress { position:relative; overflow:hidden; animation:admission-fill .9s .18s cubic-bezier(.22,1,.36,1) both; transform-origin:left; }
+.admission-progress::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent); transform:translateX(-120%); animation:admission-sheen 4.8s 1.2s ease-in-out infinite; }
+
 @keyframes veto-scan { 0%,100%{transform:translateY(0);opacity:0} 12%{opacity:.42} 50%{transform:translateY(70vh);opacity:.22} 88%{opacity:.4} }
 @keyframes veto-rise { from{opacity:0;transform:translateY(12px) scale(.995)} to{opacity:1;transform:none} }
 @keyframes veto-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(255,85,61,.25)} 50%{box-shadow:0 0 0 8px rgba(255,85,61,0)} }
 @keyframes veto-breathe { 0%,100%{opacity:.52;transform:scale(1)} 50%{opacity:.9;transform:scale(1.025)} }
 @keyframes veto-drift { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes admission-row-in { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:none} }
+@keyframes admission-fill { from{transform:scaleX(.06);opacity:.25} to{transform:scaleX(1);opacity:1} }
+@keyframes admission-sheen { 0%,72%{transform:translateX(-120%);opacity:0} 80%{opacity:.55} 96%,100%{transform:translateX(140%);opacity:0} }
 .veto-breathe { animation:veto-breathe 4.8s ease-in-out infinite; }
 .veto-drift { animation:veto-drift 42s linear infinite; }
 
-@media (max-width:640px){ .veto-display{letter-spacing:-.045em}.panel{border-radius:.78rem}.veto-stage{border-radius:.9rem} }
-@media (prefers-reduced-motion:reduce){ .veto-scanline,.veto-breathe,.veto-drift,.pulse-warn,.rise{animation:none!important} *{scroll-behavior:auto!important} }
+@media (max-width:640px){ .veto-display{letter-spacing:-.045em}.panel{border-radius:.78rem}.veto-stage,.institutional-stage{border-radius:.9rem}.admission-row{min-height:45px} }
+@media (prefers-reduced-motion:reduce){ .veto-scanline,.veto-breathe,.veto-drift,.pulse-warn,.rise,.admission-row,.admission-progress,.admission-progress::after{animation:none!important} *{scroll-behavior:auto!important} }
