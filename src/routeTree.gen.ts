@@ -11,18 +11,24 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as CommandRouteImport } from './routes/command'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as ShellAccountRouteImport } from './routes/_shell.account'
 import { Route as ShellAiRouteImport } from './routes/_shell.ai'
 import { Route as ShellAlertsRouteImport } from './routes/_shell.alerts'
 import { Route as ShellAnalyticsRouteImport } from './routes/_shell.analytics'
 import { Route as ShellAppRouteImport } from './routes/_shell.app'
 import { Route as ShellAutomationsRouteImport } from './routes/_shell.automations'
 import { Route as ShellBehaviorRouteImport } from './routes/_shell.behavior'
+import { Route as ShellBehaviorMemoryRouteImport } from './routes/_shell.behavior-memory'
 import { Route as ShellConnectionsRouteImport } from './routes/_shell.connections'
 import { Route as ShellDiscoverRouteImport } from './routes/_shell.discover'
+import { Route as ShellFlowRouteImport } from './routes/_shell.flow'
 import { Route as ShellMarketsRouteImport } from './routes/_shell.markets'
+import { Route as ShellModelsRouteImport } from './routes/_shell.models'
 import { Route as ShellPortfolioRouteImport } from './routes/_shell.portfolio'
 import { Route as ShellRiskRouteImport } from './routes/_shell.risk'
+import { Route as ShellRuntimeRouteImport } from './routes/_shell.runtime'
 import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
 import { Route as ShellJournalIndexRouteImport } from './routes/_shell.journal.index'
 import { Route as ShellJournalTradeRouteImport } from './routes/_shell.journal.$trade'
@@ -38,10 +44,20 @@ const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CommandRoute = CommandRouteImport.update({
+  id: '/command',
+  path: '/command',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ShellAccountRoute = ShellAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => ShellRoute,
 } as any)
 const ShellAiRoute = ShellAiRouteImport.update({
   id: '/ai',
@@ -73,6 +89,11 @@ const ShellBehaviorRoute = ShellBehaviorRouteImport.update({
   path: '/behavior',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellBehaviorMemoryRoute = ShellBehaviorMemoryRouteImport.update({
+  id: '/behavior-memory',
+  path: '/behavior-memory',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellConnectionsRoute = ShellConnectionsRouteImport.update({
   id: '/connections',
   path: '/connections',
@@ -83,9 +104,19 @@ const ShellDiscoverRoute = ShellDiscoverRouteImport.update({
   path: '/discover',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellFlowRoute = ShellFlowRouteImport.update({
+  id: '/flow',
+  path: '/flow',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellMarketsRoute = ShellMarketsRouteImport.update({
   id: '/markets',
   path: '/markets',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellModelsRoute = ShellModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellPortfolioRoute = ShellPortfolioRouteImport.update({
@@ -96,6 +127,11 @@ const ShellPortfolioRoute = ShellPortfolioRouteImport.update({
 const ShellRiskRoute = ShellRiskRouteImport.update({
   id: '/risk',
   path: '/risk',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellRuntimeRoute = ShellRuntimeRouteImport.update({
+  id: '/runtime',
+  path: '/runtime',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellSettingsRoute = ShellSettingsRouteImport.update({
@@ -126,18 +162,24 @@ const ShellTerminalSymbolRoute = ShellTerminalSymbolRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/command': typeof CommandRoute
   '/onboarding': typeof OnboardingRoute
+  '/account': typeof ShellAccountRoute
   '/ai': typeof ShellAiRoute
   '/alerts': typeof ShellAlertsRoute
   '/analytics': typeof ShellAnalyticsRoute
   '/app': typeof ShellAppRoute
   '/automations': typeof ShellAutomationsRoute
   '/behavior': typeof ShellBehaviorRoute
+  '/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/connections': typeof ShellConnectionsRoute
   '/discover': typeof ShellDiscoverRoute
+  '/flow': typeof ShellFlowRoute
   '/markets': typeof ShellMarketsRoute
+  '/models': typeof ShellModelsRoute
   '/portfolio': typeof ShellPortfolioRoute
   '/risk': typeof ShellRiskRoute
+  '/runtime': typeof ShellRuntimeRoute
   '/settings': typeof ShellSettingsRoute
   '/journal/$trade': typeof ShellJournalTradeRoute
   '/terminal/$symbol': typeof ShellTerminalSymbolRoute
@@ -146,18 +188,24 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/command': typeof CommandRoute
   '/onboarding': typeof OnboardingRoute
+  '/account': typeof ShellAccountRoute
   '/ai': typeof ShellAiRoute
   '/alerts': typeof ShellAlertsRoute
   '/analytics': typeof ShellAnalyticsRoute
   '/app': typeof ShellAppRoute
   '/automations': typeof ShellAutomationsRoute
   '/behavior': typeof ShellBehaviorRoute
+  '/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/connections': typeof ShellConnectionsRoute
   '/discover': typeof ShellDiscoverRoute
+  '/flow': typeof ShellFlowRoute
   '/markets': typeof ShellMarketsRoute
+  '/models': typeof ShellModelsRoute
   '/portfolio': typeof ShellPortfolioRoute
   '/risk': typeof ShellRiskRoute
+  '/runtime': typeof ShellRuntimeRoute
   '/settings': typeof ShellSettingsRoute
   '/journal/$trade': typeof ShellJournalTradeRoute
   '/terminal/$symbol': typeof ShellTerminalSymbolRoute
@@ -168,18 +216,24 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_shell': typeof ShellRouteWithChildren
+  '/command': typeof CommandRoute
   '/onboarding': typeof OnboardingRoute
+  '/_shell/account': typeof ShellAccountRoute
   '/_shell/ai': typeof ShellAiRoute
   '/_shell/alerts': typeof ShellAlertsRoute
   '/_shell/analytics': typeof ShellAnalyticsRoute
   '/_shell/app': typeof ShellAppRoute
   '/_shell/automations': typeof ShellAutomationsRoute
   '/_shell/behavior': typeof ShellBehaviorRoute
+  '/_shell/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/_shell/connections': typeof ShellConnectionsRoute
   '/_shell/discover': typeof ShellDiscoverRoute
+  '/_shell/flow': typeof ShellFlowRoute
   '/_shell/markets': typeof ShellMarketsRoute
+  '/_shell/models': typeof ShellModelsRoute
   '/_shell/portfolio': typeof ShellPortfolioRoute
   '/_shell/risk': typeof ShellRiskRoute
+  '/_shell/runtime': typeof ShellRuntimeRoute
   '/_shell/settings': typeof ShellSettingsRoute
   '/_shell/journal/$trade': typeof ShellJournalTradeRoute
   '/_shell/terminal/$symbol': typeof ShellTerminalSymbolRoute
@@ -190,18 +244,24 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/command'
     | '/onboarding'
+    | '/account'
     | '/ai'
     | '/alerts'
     | '/analytics'
     | '/app'
     | '/automations'
     | '/behavior'
+    | '/behavior-memory'
     | '/connections'
     | '/discover'
+    | '/flow'
     | '/markets'
+    | '/models'
     | '/portfolio'
     | '/risk'
+    | '/runtime'
     | '/settings'
     | '/journal/$trade'
     | '/terminal/$symbol'
@@ -210,18 +270,24 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/command'
     | '/onboarding'
+    | '/account'
     | '/ai'
     | '/alerts'
     | '/analytics'
     | '/app'
     | '/automations'
     | '/behavior'
+    | '/behavior-memory'
     | '/connections'
     | '/discover'
+    | '/flow'
     | '/markets'
+    | '/models'
     | '/portfolio'
     | '/risk'
+    | '/runtime'
     | '/settings'
     | '/journal/$trade'
     | '/terminal/$symbol'
@@ -231,18 +297,24 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_shell'
+    | '/command'
     | '/onboarding'
+    | '/_shell/account'
     | '/_shell/ai'
     | '/_shell/alerts'
     | '/_shell/analytics'
     | '/_shell/app'
     | '/_shell/automations'
     | '/_shell/behavior'
+    | '/_shell/behavior-memory'
     | '/_shell/connections'
     | '/_shell/discover'
+    | '/_shell/flow'
     | '/_shell/markets'
+    | '/_shell/models'
     | '/_shell/portfolio'
     | '/_shell/risk'
+    | '/_shell/runtime'
     | '/_shell/settings'
     | '/_shell/journal/$trade'
     | '/_shell/terminal/$symbol'
@@ -253,6 +325,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ShellRoute: typeof ShellRouteWithChildren
+  CommandRoute: typeof CommandRoute
   OnboardingRoute: typeof OnboardingRoute
 }
 
@@ -272,12 +345,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/command': {
+      id: '/command'
+      path: '/command'
+      fullPath: '/command'
+      preLoaderRoute: typeof CommandRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding': {
       id: '/onboarding'
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_shell/account': {
+      id: '/_shell/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof ShellAccountRouteImport
+      parentRoute: typeof ShellRoute
     }
     '/_shell/ai': {
       id: '/_shell/ai'
@@ -321,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellBehaviorRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/behavior-memory': {
+      id: '/_shell/behavior-memory'
+      path: '/behavior-memory'
+      fullPath: '/behavior-memory'
+      preLoaderRoute: typeof ShellBehaviorMemoryRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/connections': {
       id: '/_shell/connections'
       path: '/connections'
@@ -335,11 +429,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellDiscoverRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/flow': {
+      id: '/_shell/flow'
+      path: '/flow'
+      fullPath: '/flow'
+      preLoaderRoute: typeof ShellFlowRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/markets': {
       id: '/_shell/markets'
       path: '/markets'
       fullPath: '/markets'
       preLoaderRoute: typeof ShellMarketsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models': {
+      id: '/_shell/models'
+      path: '/models'
+      fullPath: '/models'
+      preLoaderRoute: typeof ShellModelsRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/portfolio': {
@@ -354,6 +462,13 @@ declare module '@tanstack/react-router' {
       path: '/risk'
       fullPath: '/risk'
       preLoaderRoute: typeof ShellRiskRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/runtime': {
+      id: '/_shell/runtime'
+      path: '/runtime'
+      fullPath: '/runtime'
+      preLoaderRoute: typeof ShellRuntimeRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/settings': {
@@ -395,17 +510,22 @@ declare module '@tanstack/react-router' {
 }
 
 interface ShellRouteChildren {
+  ShellAccountRoute: typeof ShellAccountRoute
   ShellAiRoute: typeof ShellAiRoute
   ShellAlertsRoute: typeof ShellAlertsRoute
   ShellAnalyticsRoute: typeof ShellAnalyticsRoute
   ShellAppRoute: typeof ShellAppRoute
   ShellAutomationsRoute: typeof ShellAutomationsRoute
   ShellBehaviorRoute: typeof ShellBehaviorRoute
+  ShellBehaviorMemoryRoute: typeof ShellBehaviorMemoryRoute
   ShellConnectionsRoute: typeof ShellConnectionsRoute
   ShellDiscoverRoute: typeof ShellDiscoverRoute
+  ShellFlowRoute: typeof ShellFlowRoute
   ShellMarketsRoute: typeof ShellMarketsRoute
+  ShellModelsRoute: typeof ShellModelsRoute
   ShellPortfolioRoute: typeof ShellPortfolioRoute
   ShellRiskRoute: typeof ShellRiskRoute
+  ShellRuntimeRoute: typeof ShellRuntimeRoute
   ShellSettingsRoute: typeof ShellSettingsRoute
   ShellJournalTradeRoute: typeof ShellJournalTradeRoute
   ShellTerminalSymbolRoute: typeof ShellTerminalSymbolRoute
@@ -414,17 +534,22 @@ interface ShellRouteChildren {
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
+  ShellAccountRoute: ShellAccountRoute,
   ShellAiRoute: ShellAiRoute,
   ShellAlertsRoute: ShellAlertsRoute,
   ShellAnalyticsRoute: ShellAnalyticsRoute,
   ShellAppRoute: ShellAppRoute,
   ShellAutomationsRoute: ShellAutomationsRoute,
   ShellBehaviorRoute: ShellBehaviorRoute,
+  ShellBehaviorMemoryRoute: ShellBehaviorMemoryRoute,
   ShellConnectionsRoute: ShellConnectionsRoute,
   ShellDiscoverRoute: ShellDiscoverRoute,
+  ShellFlowRoute: ShellFlowRoute,
   ShellMarketsRoute: ShellMarketsRoute,
+  ShellModelsRoute: ShellModelsRoute,
   ShellPortfolioRoute: ShellPortfolioRoute,
   ShellRiskRoute: ShellRiskRoute,
+  ShellRuntimeRoute: ShellRuntimeRoute,
   ShellSettingsRoute: ShellSettingsRoute,
   ShellJournalTradeRoute: ShellJournalTradeRoute,
   ShellTerminalSymbolRoute: ShellTerminalSymbolRoute,
@@ -437,8 +562,19 @@ const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ShellRoute: ShellRouteWithChildren,
+  CommandRoute: CommandRoute,
   OnboardingRoute: OnboardingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

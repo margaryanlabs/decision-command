@@ -1,24 +1,197 @@
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
-export function Panel({ title, action, children, className, bodyClassName, subtitle }: { title?:string; subtitle?:string; action?:ReactNode; children:ReactNode; className?:string; bodyClassName?:string }) {
-  return <section className={cn("panel group flex min-w-0 flex-col transition-[border-color,transform,box-shadow] duration-300",className)}>
-    {title?<header className="flex items-center justify-between gap-3 border-b border-hairline/80 px-4 py-3.5"><div className="min-w-0"><h2 className="truncate text-[10px] font-semibold uppercase tracking-[.17em] text-foreground/72">{title}</h2>{subtitle?<p className="mt-1 truncate text-[11px] text-muted-foreground">{subtitle}</p>:null}</div>{action}</header>:null}
-    <div className={cn("min-w-0 flex-1 p-4",bodyClassName)}>{children}</div>
-  </section>;
+export function Panel({
+  title,
+  action,
+  children,
+  className,
+  bodyClassName,
+  subtitle,
+}: {
+  title?: string | undefined;
+  subtitle?: string | undefined;
+  action?: ReactNode | undefined;
+  children: ReactNode;
+  className?: string | undefined;
+  bodyClassName?: string | undefined;
+}) {
+  return (
+    <section
+      className={cn(
+        "panel group flex min-w-0 flex-col transition-[border-color,transform,box-shadow] duration-300",
+        className,
+      )}
+    >
+      {title ? (
+        <header className="flex items-center justify-between gap-3 border-b border-hairline/80 px-4 py-3.5">
+          <div className="min-w-0">
+            <h2 className="truncate text-[10px] font-semibold uppercase tracking-[.17em] text-foreground/72">
+              {title}
+            </h2>
+            {subtitle ? (
+              <p className="mt-1 truncate text-[11px] text-muted-foreground">{subtitle}</p>
+            ) : null}
+          </div>
+          {action}
+        </header>
+      ) : null}
+      <div className={cn("min-w-0 flex-1 p-4", bodyClassName)}>{children}</div>
+    </section>
+  );
 }
 
-export function Stat({ label,value,sub,tone,className }:{ label:string;value:ReactNode;sub?:ReactNode;tone?:string;className?:string }){
-  return <div className={cn("min-w-0",className)}><div className="label-xs">{label}</div><div className={cn("num mt-1.5 truncate text-xl font-semibold tracking-tight",tone)}>{value}</div>{sub?<div className="mt-1 truncate text-[11px] text-muted-foreground">{sub}</div>:null}</div>;
+export function Stat({
+  label,
+  value,
+  sub,
+  tone,
+  className,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode | undefined;
+  tone?: string | undefined;
+  className?: string | undefined;
+}) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <div className="label-xs">{label}</div>
+      <div className={cn("num mt-1.5 truncate text-xl font-semibold tracking-tight", tone)}>
+        {value}
+      </div>
+      {sub ? <div className="mt-1 truncate text-[11px] text-muted-foreground">{sub}</div> : null}
+    </div>
+  );
 }
 
-const toneMap={neutral:"border-white/[.08] bg-white/[.025] text-muted-foreground",pos:"border-pos/25 bg-pos/[.07] text-pos",neg:"border-neg/25 bg-neg/[.07] text-neg",warn:"border-warn/25 bg-warn/[.07] text-warn",info:"border-info/25 bg-info/[.07] text-info",ai:"border-ai/25 bg-ai/[.07] text-ai"} as const;
-export function Tag({children,tone="neutral",icon,className}:{children:ReactNode;tone?:keyof typeof toneMap;icon?:ReactNode;className?:string}){return <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] backdrop-blur-sm",toneMap[tone],className)}>{icon}{children}</span>}
+const toneMap = {
+  neutral: "border-white/[.08] bg-white/[.025] text-muted-foreground",
+  pos: "border-pos/25 bg-pos/[.07] text-pos",
+  neg: "border-neg/25 bg-neg/[.07] text-neg",
+  warn: "border-warn/25 bg-warn/[.07] text-warn",
+  info: "border-info/25 bg-info/[.07] text-info",
+  ai: "border-ai/25 bg-ai/[.07] text-ai",
+} as const;
+export function Tag({
+  children,
+  tone = "neutral",
+  icon,
+  className,
+}: {
+  children: ReactNode;
+  tone?: keyof typeof toneMap;
+  icon?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] backdrop-blur-sm",
+        toneMap[tone],
+        className,
+      )}
+    >
+      {icon}
+      {children}
+    </span>
+  );
+}
 
-export function Meter({value,max=100,tone="info",className}:{value:number;max?:number;tone?:"pos"|"neg"|"warn"|"info"|"ai";className?:string}){const pct=Math.max(0,Math.min(100,value/max*100));const bg={pos:"bg-pos",neg:"bg-neg",warn:"bg-warn",info:"bg-info",ai:"bg-ai"}[tone];return <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/[.045]",className)}><div className={cn("h-full rounded-full transition-[width] duration-700 ease-out shadow-[0_0_14px_currentColor]",bg)} style={{width:`${pct}%`}}/></div>}
+export function Meter({
+  value,
+  max = 100,
+  tone = "info",
+  className,
+}: {
+  value: number;
+  max?: number;
+  tone?: "pos" | "neg" | "warn" | "info" | "ai";
+  className?: string;
+}) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  const bg = { pos: "bg-pos", neg: "bg-neg", warn: "bg-warn", info: "bg-info", ai: "bg-ai" }[tone];
+  return (
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/[.045]", className)}>
+      <div
+        className={cn(
+          "h-full rounded-full transition-[width] duration-700 ease-out shadow-[0_0_14px_currentColor]",
+          bg,
+        )}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
 
-export function Sparkline({data,tone="info",className,height=28}:{data:number[];tone?:"pos"|"neg"|"info";className?:string;height?:number}){if(!data.length)return null;const min=Math.min(...data),max=Math.max(...data),span=max-min||1,pts=data.map((v,i)=>`${i/(data.length-1)*100},${100-(v-min)/span*100}`).join(" "),stroke={pos:"var(--pos)",neg:"var(--neg)",info:"var(--info)"}[tone];return <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={cn("w-full overflow-visible",className)} style={{height}} aria-hidden="true"><defs><linearGradient id={`fade-${tone}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={stroke} stopOpacity=".22"/><stop offset="100%" stopColor={stroke} stopOpacity="0"/></linearGradient></defs><polyline points={pts} fill="none" stroke={stroke} strokeWidth="2.3" vectorEffect="non-scaling-stroke"/></svg>}
+export function Sparkline({
+  data,
+  tone = "info",
+  className,
+  height = 28,
+}: {
+  data: number[];
+  tone?: "pos" | "neg" | "info";
+  className?: string;
+  height?: number;
+}) {
+  if (!data.length) return null;
+  const min = Math.min(...data),
+    max = Math.max(...data),
+    span = max - min || 1,
+    pts = data
+      .map((v, i) => `${(i / (data.length - 1)) * 100},${100 - ((v - min) / span) * 100}`)
+      .join(" "),
+    stroke = { pos: "var(--pos)", neg: "var(--neg)", info: "var(--info)" }[tone];
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      className={cn("w-full overflow-visible", className)}
+      style={{ height }}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`fade-${tone}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={stroke} stopOpacity=".22" />
+          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polyline
+        points={pts}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2.3"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
 
-export function SectionTitle({children,hint}:{children:ReactNode;hint?:string}){return <div className="mb-4 flex items-end justify-between gap-4"><h1 className="text-2xl font-semibold tracking-[-.035em]">{children}</h1>{hint?<p className="text-xs text-muted-foreground">{hint}</p>:null}</div>}
-export function DemoBadge({label="Simulated data"}:{label?:string}){return <span className="inline-flex items-center gap-1.5 rounded-full border border-warn/25 bg-warn/[.07] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] text-warn"><span className="size-1.5 rounded-full bg-warn shadow-[0_0_10px_var(--warn)]"/>{label}</span>}
-export function EmptyState({title,hint}:{title:string;hint?:string}){return <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[.09] bg-white/[.015] px-6 py-14 text-center"><div className="mb-4 size-9 rounded-full border border-white/[.08] bg-white/[.025]"/><p className="text-sm font-medium">{title}</p>{hint?<p className="mt-1.5 max-w-sm text-xs leading-5 text-muted-foreground">{hint}</p>:null}</div>}
+export function SectionTitle({ children, hint }: { children: ReactNode; hint?: string }) {
+  return (
+    <div className="mb-4 flex items-end justify-between gap-4">
+      <h1 className="text-2xl font-semibold tracking-[-.035em]">{children}</h1>
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+export function DemoBadge({ label = "Simulated data" }: { label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-warn/25 bg-warn/[.07] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] text-warn">
+      <span className="size-1.5 rounded-full bg-warn shadow-[0_0_10px_var(--warn)]" />
+      {label}
+    </span>
+  );
+}
+export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[.09] bg-white/[.015] px-6 py-14 text-center">
+      <div className="mb-4 size-9 rounded-full border border-white/[.08] bg-white/[.025]" />
+      <p className="text-sm font-medium">{title}</p>
+      {hint ? (
+        <p className="mt-1.5 max-w-sm text-xs leading-5 text-muted-foreground">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
