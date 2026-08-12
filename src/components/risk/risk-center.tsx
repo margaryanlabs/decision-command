@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, BookOpenCheck, Network, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpenCheck, Network, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { usePortfolioCorrelations } from "@/data/market/use-portfolio-correlations";
 import { derivePersonalBehaviorBaseline } from "@/domain/personal-behavior";
 import { analyzeLivePortfolioRisk, simulatePortfolioImpact } from "@/domain/portfolio-risk-v2";
+import { saveReviewedTrade } from "@/domain/reviewed-trade";
 import { evaluateRiskRules, loadRiskRules } from "@/domain/risk-rules";
 import { STRATEGY_PLAYBOOKS, evaluatePlaybookFit, loadPreferredPlaybookId } from "@/domain/strategy-playbooks";
 import { assessDecision, type DecisionDraft, type MarketSnapshot, type TradeSide } from "@/domain/trading";
@@ -51,6 +52,30 @@ export function RiskCenter() {
     verdict = blockers.length || playbookFit?.status === "BLOCK" ? "BLOCK" : violations.length || impact.riskDelta > 5 || playbookFit?.status === "REVIEW" ? "REVIEW" : "PASS";
 
   const choose = (m: MarketSnapshot) => { setSymbol(m.symbol); setDraft((d) => ({ ...d, symbol: m.symbol, entry: m.price, stop: side === "LONG" ? m.price * 0.96 : m.price * 1.04, target: side === "LONG" ? m.price * 1.08 : m.price * 0.92 })); };
+  const handoff = () => saveReviewedTrade({
+    version: 1,
+    reviewedAt: Date.now(),
+    symbol: selected.symbol,
+    side,
+    entry: decision.entry,
+    stop: decision.stop,
+    target: decision.target,
+    sizeUsd: decision.sizeUsd,
+    leverage: decision.leverage,
+    verdict,
+    decisionScore: assessment.decisionScore,
+    riskPct: assessment.riskPct,
+    riskReward: assessment.riskReward,
+    projectedRiskScore: projectedRisk.riskScore,
+    playbookId: preferredPlaybook?.id ?? null,
+    playbookVerdict: playbookFit?.status ?? null,
+    reasons: [
+      ...violations.map((v) => `${v.mode}: ${v.title}`),
+      ...(playbookFit?.violations ?? []),
+      ...(playbookFit?.warnings ?? []),
+      ...baseRisk.warnings,
+    ],
+  });
   if (!account.valid || !account.snapshot) return <UnobservedRiskLab ru={ru} live={live} />;
 
   return <div className="space-y-4">
@@ -60,7 +85,7 @@ export function RiskCenter() {
 
     <div className="grid gap-3 2xl:grid-cols-[1.08fr_.92fr]"><div className="space-y-3"><Panel title={ru?"Корреляционные кластеры":"Correlation clusters"} subtitle="168 hourly returns · live portfolio" action={<Network size={14} className="text-primary"/>}>{baseRisk.clusters.length?<div className="space-y-2">{baseRisk.clusters.map((c)=><div key={c.symbols.join("-")} className="rounded-xl border border-hairline bg-[#09090b] p-4"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Tag tone={c.direction==="LONG"?"pos":"neg"}>{c.direction}</Tag><span className="font-semibold">{c.symbols.join(" · ")}</span></div><span className="num text-sm">ρ {c.averageCorrelation.toFixed(2)}</span></div><div className="mt-3 flex justify-between text-xs"><span className="text-muted-foreground">Cluster exposure</span><span className="num">{usd(c.exposureUsd)}</span></div></div>)}</div>:<div className="rounded-xl border border-pos/20 bg-pos/[.04] p-4 text-sm text-pos">No strong same-direction clusters detected.</div>}</Panel><Panel title="Portfolio pressure map"><div className="grid gap-4 sm:grid-cols-2">{[["Risk",baseRisk.riskScore],["Correlation",baseRisk.correlatedExposurePct],["5x+ leverage",baseRisk.leverageConcentrationPct],["Heat",Math.min(100,baseRisk.portfolioHeatPct*15)]].map(([label,value])=><div key={String(label)}><div className="mb-2 flex justify-between text-xs"><span>{label}</span><span className="num">{Number(value).toFixed(0)}</span></div><Meter value={Number(value)} tone={scoreTone(Number(value))}/></div>)}</div><div className="mt-5 space-y-2">{baseRisk.warnings.map((w)=><div key={w} className="flex gap-2 rounded-xl border border-warn/15 bg-warn/[.03] p-3 text-xs"><ShieldAlert className="size-3.5 shrink-0 text-warn"/><span>{w}</span></div>)}</div></Panel></div>
 
-    <div className="space-y-3"><Panel title="Next-trade simulator" subtitle="No order — modeled portfolio impact only"><div className="flex gap-1 overflow-x-auto">{live.markets.slice(0,8).map((m)=><button key={m.symbol} onClick={()=>choose(m)} className={`rounded-lg border px-2.5 py-1.5 text-xs ${m.symbol===selected.symbol?"border-primary/35 bg-primary/[.08] text-primary":"border-hairline"}`}>{m.symbol}</button>)}</div><div className="mt-3 grid grid-cols-2 gap-2"><button onClick={()=>setSide("LONG")} className={`h-9 rounded-xl border text-xs ${side==="LONG"?"border-pos/30 bg-pos/[.06] text-pos":"border-hairline"}`}>LONG</button><button onClick={()=>setSide("SHORT")} className={`h-9 rounded-xl border text-xs ${side==="SHORT"?"border-neg/30 bg-neg/[.06] text-neg":"border-hairline"}`}>SHORT</button></div><div className="mt-3 grid grid-cols-2 gap-2">{[["Size",draft.sizeUsd,"sizeUsd"],["Stop",draft.stop,"stop"],["Target",draft.target,"target"],["Leverage",draft.leverage,"leverage"]].map(([label,value,key])=><label key={String(key)}><span className="label-xs">{label}</span><input type="number" value={Number(value)} onChange={(e)=>setDraft((d)=>({...d,[String(key)]:Number(e.target.value)}))} className="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-[#09090b] px-3 text-sm outline-none focus:border-primary/35"/></label>)}</div></Panel>
+    <div className="space-y-3"><Panel title="Next-trade simulator" subtitle="No order — modeled portfolio impact only"><div className="flex gap-1 overflow-x-auto">{live.markets.slice(0,8).map((m)=><button key={m.symbol} onClick={()=>choose(m)} className={`rounded-lg border px-2.5 py-1.5 text-xs ${m.symbol===selected.symbol?"border-primary/35 bg-primary/[.08] text-primary":"border-hairline"}`}>{m.symbol}</button>)}</div><div className="mt-3 grid grid-cols-2 gap-2"><button onClick={()=>setSide("LONG")} className={`h-9 rounded-xl border text-xs ${side==="LONG"?"border-pos/30 bg-pos/[.06] text-pos":"border-hairline"}`}>LONG</button><button onClick={()=>setSide("SHORT")} className={`h-9 rounded-xl border text-xs ${side==="SHORT"?"border-neg/30 bg-neg/[.06] text-neg":"border-hairline"}`}>SHORT</button></div><div className="mt-3 grid grid-cols-2 gap-2">{[["Size",draft.sizeUsd,"sizeUsd"],["Stop",draft.stop,"stop"],["Target",draft.target,"target"],["Leverage",draft.leverage,"leverage"]].map(([label,value,key])=><label key={String(key)}><span className="label-xs">{label}</span><input type="number" value={Number(value)} onChange={(e)=>setDraft((d)=>({...d,[String(key)]:Number(e.target.value)}))} className="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-[#09090b] px-3 text-sm outline-none focus:border-primary/35"/></label>)}</div><Link to="/terminal/$symbol" params={{symbol:selected.symbol}} onClick={handoff} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold ${verdict==="BLOCK"?"border border-neg/20 bg-neg/[.04] text-neg":"bg-primary text-primary-foreground"}`}>{verdict==="BLOCK"?"Open Terminal with blocked review":"Continue reviewed trade to Terminal"}<ArrowRight className="size-3.5"/></Link></Panel>
 
     <Panel title="Strategy contract" subtitle={preferredPlaybook?`Active: ${preferredPlaybook.name}`:"No preferred playbook selected"} action={<BookOpenCheck className="size-4 text-primary"/>}>{preferredPlaybook&&playbookFit?<div className="space-y-3"><div className="flex items-center justify-between"><div><div className="text-sm font-semibold">{preferredPlaybook.name}</div><div className="mt-1 text-[10px] text-muted-foreground">Expected {preferredPlaybook.regime} · observed {inferredRegime}</div></div><Tag tone={playbookFit.status==="BLOCK"?"neg":playbookFit.status==="REVIEW"?"warn":"pos"}>{playbookFit.status}</Tag></div><div className="grid grid-cols-3 gap-2 text-[10px]"><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><span className="text-muted-foreground">R:R</span><div className="mt-1 font-semibold">1:{assessment.riskReward.toFixed(2)}</div></div><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><span className="text-muted-foreground">Risk</span><div className="mt-1 font-semibold">{assessment.riskPct.toFixed(2)}%</div></div><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><span className="text-muted-foreground">Leverage</span><div className="mt-1 font-semibold">{decision.leverage}x</div></div></div>{playbookFit.violations.length?<div className="space-y-2">{playbookFit.violations.map((v)=><div key={v} className="rounded-xl border border-warn/20 bg-warn/[.04] p-3 text-[10px] leading-5 text-muted-foreground">{v}</div>)}</div>:<div className="flex gap-2 rounded-xl border border-pos/20 bg-pos/[.04] p-4 text-sm text-pos"><ShieldCheck className="size-4"/>Trade fits active strategy contract.</div>}</div>:<div className="text-xs leading-6 text-muted-foreground">Choose a preferred playbook in My VETO. Until then Risk Gate enforces only portfolio and behavioral rules.</div>}</Panel>
 
