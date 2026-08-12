@@ -14,7 +14,14 @@ def test_veto_never_emits_entry_action():
 
 
 def test_aligned_clean_flow_is_observable_not_buy_signal():
-    f = {"order_flow_imbalance": .8, "microprice_edge_bps": 3, "depth_imbalance": .7, "return_bps": 4}
+    f = {
+        "order_flow_imbalance": .8,
+        "microprice_edge_bps": 3,
+        "depth_imbalance": .7,
+        "return_bps": 4,
+        "data_quality_score": 100,
+        "data_quality_status": "GOOD",
+    }
     signal = build_tactical_signal(f, safety())
     assert signal.bias == "LONG_LEAN"
     assert signal.action in {"SETUP_OBSERVABLE", "WATCH"}
@@ -22,6 +29,14 @@ def test_aligned_clean_flow_is_observable_not_buy_signal():
 
 
 def test_divergence_blocks_chasing():
-    f = {"order_flow_imbalance": -.8, "microprice_edge_bps": -1, "depth_imbalance": -.2, "return_bps": 5, "cvd_price_divergence": .8}
+    f = {
+        "order_flow_imbalance": -.8,
+        "microprice_edge_bps": -1,
+        "depth_imbalance": -.2,
+        "return_bps": 5,
+        "cvd_price_divergence": .8,
+        "data_quality_score": 100,
+        "data_quality_status": "GOOD",
+    }
     signal = build_tactical_signal(f, safety("CAUTION", 62))
     assert signal.action == "DO_NOT_CHASE"

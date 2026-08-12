@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { MarketSnapshot } from "@/domain/trading";
 import { marketSnapshots } from "@/lib/mock-moneyset";
 import { hyperliquidMarketProvider } from "./hyperliquid";
 import type { MarketConnectionState, NormalizedMarketState } from "./types";
@@ -23,7 +24,7 @@ export function useLiveMarkets(symbols: string[] = DEFAULT_SYMBOLS) {
   const markets = stableSymbols
     .split(",")
     .map((symbol) => state.markets[symbol] ?? initialMarkets[symbol])
-    .filter(Boolean);
+    .filter((market): market is MarketSnapshot => Boolean(market));
 
   return {
     markets,
