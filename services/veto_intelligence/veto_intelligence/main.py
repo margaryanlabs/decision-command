@@ -9,7 +9,9 @@ from .collector import PublicMarketCollector
 from .config import load_config
 from .db import VetoStore
 from .engine import MarketSafetyEngine
+from .external_context import aggregate_external_context
 from .health_server import HealthState, serve_health
+from .institutional_feeds import fetch_institutional_context
 from .locked_comparison import comparison_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .research_champion import load_research_champion
@@ -36,6 +38,20 @@ async def context_loop(store:VetoStore,engine:MarketSafetyEngine,symbols:list[st
         except Exception as exc:
             print(f"venue-context error: {exc}")
         await asyncio.sleep(5)
+
+async def institutional_context_loop(engine:MarketSafetyEngine,interval_seconds:int=60):
+    while True:
+        try:
+            rows=await fetch_institutional_context()
+            snapshot=aggregate_external_context(rows)
+            engine.update_external_context(snapshot)
+            if snapshot.missing_categories:
+                print(f"institutional-context coverage {snapshot.evidence_coverage:.0f}% · missing {','.join(snapshot.missing_categories)}")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"institutional-context error: {exc}")
+        await asyncio.sleep(interval_seconds)
 
 async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
     assert store.background_pool
@@ -120,6 +136,7 @@ async def run():
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[
             asyncio.create_task(context_loop(store,engine,symbols)),
+            asyncio.create_task(institutional_context_loop(engine,interval_seconds=60)),
             asyncio.create_task(enrollment_registry_loop(store,engine)),
             asyncio.create_task(shadow_loop(store)),
             asyncio.create_task(enrolled_research_loop(store)),
