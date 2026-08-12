@@ -25,21 +25,43 @@ class VetoStore:
             await self.pool.close()
 
     async def write_trade(self, event: TradeEvent):
+        await self.write_trades([event])
+
+    async def write_trades(self, events: list[TradeEvent]):
+        if not events:
+            return
         assert self.pool
         async with self.pool.acquire() as conn:
-            await conn.execute(
+            await conn.executemany(
                 """insert into veto.market_events(venue,symbol,event_type,event_ts,received_ts,price,size,side,value_usd,payload)
                 values($1,$2,'trade',$3,$4,$5,$6,$7,$8,'{}'::jsonb)""",
-                event.venue,event.symbol,event.ts,event.received_ts,event.price,event.size,event.side,event.notional_usd,
+                [
+                    (
+                        event.venue,event.symbol,event.ts,event.received_ts,event.price,
+                        event.size,event.side,event.notional_usd,
+                    )
+                    for event in events
+                ],
             )
 
     async def write_liquidation(self, event: LiquidationEvent):
+        await self.write_liquidations([event])
+
+    async def write_liquidations(self, events: list[LiquidationEvent]):
+        if not events:
+            return
         assert self.pool
         async with self.pool.acquire() as conn:
-            await conn.execute(
+            await conn.executemany(
                 """insert into veto.liquidation_events(venue,symbol,event_ts,side,price,size,notional_usd,payload)
                 values($1,$2,$3,$4,$5,$6,$7,'{}'::jsonb)""",
-                event.venue,event.symbol,event.ts,event.liquidated_side,event.price,event.size,event.notional_usd,
+                [
+                    (
+                        event.venue,event.symbol,event.ts,event.liquidated_side,
+                        event.price,event.size,event.notional_usd,
+                    )
+                    for event in events
+                ],
             )
 
     async def write_book(self, book: BookTop, metrics: dict[str,float]):

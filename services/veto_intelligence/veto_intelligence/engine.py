@@ -50,8 +50,16 @@ class MarketSafetyEngine:
     async def handle(self, kind: str, payload: object):
         if kind == "trade" and isinstance(payload, TradeEvent):
             self.trades[payload.symbol].append(payload); await self.store.write_trade(payload)
+        elif kind == "trades" and isinstance(payload, list):
+            events=[event for event in payload if isinstance(event,TradeEvent)]
+            for event in events: self.trades[event.symbol].append(event)
+            await self.store.write_trades(events)
         elif kind == "liquidation" and isinstance(payload, LiquidationEvent):
             self.liquidations[payload.symbol].append(payload); await self.store.write_liquidation(payload)
+        elif kind == "liquidations" and isinstance(payload, list):
+            events=[event for event in payload if isinstance(event,LiquidationEvent)]
+            for event in events: self.liquidations[event.symbol].append(event)
+            await self.store.write_liquidations(events)
         elif kind == "book" and isinstance(payload, BookTop):
             metrics=book_metrics(payload); depth=metrics["bid_depth_usd_10bps"]+metrics["ask_depth_usd_10bps"]
             prior_depth=self.last_book_depth.get(payload.symbol,depth); self.quote_churn[payload.symbol]=0.0 if prior_depth<=0 else abs(depth-prior_depth)/prior_depth
