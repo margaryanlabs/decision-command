@@ -18,6 +18,7 @@ import {
   Terminal,
   Wallet,
   Workflow,
+  BookOpenCheck,
 } from "lucide-react";
 
 export interface NavItem {
@@ -41,6 +42,7 @@ export const PRIMARY_NAV: NavItem[] = [
 
 // Research, memory and configuration stay available without competing with the live decision path.
 export const SECONDARY_NAV: NavItem[] = [
+  { labelKey: "strategyPlaybooks", fallback: "Strategy Playbooks", to: "/playbooks", icon: BookOpenCheck },
   { labelKey: "opportunity", fallback: "Opportunity", to: "/discover", icon: Compass },
   { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
   { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
