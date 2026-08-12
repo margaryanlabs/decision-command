@@ -61,7 +61,7 @@ const STEPS: Step[] = [
     options: [
       { id: "OVERTRADING", title: "Overtrading", detail: "Session count, loss streaks and repeated low-quality decisions" },
       { id: "SIZING", title: "Position sizing", detail: "Risk-at-stop, leverage escalation and portfolio heat" },
-      { id: "STOPS", title: "Moving stops", detail: "Inval­idation discipline and risk expansion" },
+      { id: "STOPS", title: "Moving stops", detail: "Invalidation discipline and risk expansion" },
       { id: "REVENGE", title: "Revenge trading", detail: "Loss streaks, drawdown and behavior drift" },
       { id: "ASYMMETRY", title: "Weak setups", detail: "Risk/reward, evidence coverage and execution context" },
     ],
@@ -106,14 +106,14 @@ function riskPresetRules(preset: RiskPreset): RiskRule[] {
 
 function persistProfile(picks: Record<string, string>) {
   if (typeof window === "undefined") return;
-  const risk = (picks.risk ?? "BALANCED") as RiskPreset;
+  const risk = (picks["risk"] ?? "BALANCED") as RiskPreset;
   saveRiskRules(riskPresetRules(risk));
   window.localStorage.setItem(
     PROFILE_KEY,
     JSON.stringify({
-      style: picks.style ?? null,
+      style: picks["style"] ?? null,
       risk,
-      focus: picks.focus ?? null,
+      focus: picks["focus"] ?? null,
       completedAt: Date.now(),
       version: 2,
     }),
@@ -127,7 +127,7 @@ function Onboarding() {
   const last = step === STEPS.length - 1;
   const selected = picks[current.key];
   const completion = Math.round(((step + 1) / STEPS.length) * 100);
-  const selectedRisk = (picks.risk ?? "BALANCED") as RiskPreset;
+  const selectedRisk = (picks["risk"] ?? "BALANCED") as RiskPreset;
   const previewRules = useMemo(() => riskPresetRules(selectedRisk), [selectedRisk]);
 
   const commit = () => persistProfile(picks);
