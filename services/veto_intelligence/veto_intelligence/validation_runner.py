@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import defaultdict
+from contextlib import nullcontext
 from statistics import mean, median
 
 from .connection import open_connection
@@ -34,7 +35,10 @@ async def recompute_validation(dsn:str, *, model_version:str="tactical-v0.1") ->
 
         summaries=[]
         interaction_rows=[]
-        async with conn.transaction():
+        # These derived research writes are idempotent and recomputed periodically.
+        # Keep the expensive path reads in autocommit mode so they do not pin one
+        # database transaction (and its locks) for tens of seconds.
+        with nullcontext():
             for (action,direction,horizon), items in grouped.items():
                 edges=[float(r["directional_edge_bps"]) for r in items if r["directional_edge_bps"] is not None]
                 hits=[bool(r["direction_correct"]) for r in items if r["direction_correct"] is not None]
