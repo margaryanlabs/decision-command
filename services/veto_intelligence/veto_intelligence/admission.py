@@ -26,7 +26,6 @@ def logistic(value: float) -> float:
 
 @dataclass(slots=True)
 class AdmissionContext:
-    # Market integrity / execution evidence
     data_quality: Quality
     data_quality_score: float
     venue_health_score: float
@@ -36,41 +35,27 @@ class AdmissionContext:
     venue_dislocation_bps: float
     liquidity_vacuum_z: float
     volatility_shock_z: float
-
-    # Short-horizon market structure. Positive means long-leaning.
     order_flow_imbalance: float
     microprice_edge_bps: float
     depth_imbalance: float
     liquidation_skew: float
-
-    # Derivatives / crowding
     funding_z: float
     oi_shock_z: float
     basis_z: float = 0.0
-
-    # Cross-asset macro regime. Positive means supportive for the candidate direction.
     macro_impulse_z: float | None = None
     dollar_impulse_z: float | None = None
     real_yield_impulse_z: float | None = None
     financial_conditions_z: float | None = None
-
-    # Positioning / flows. Positive means supportive for the candidate direction.
     institutional_positioning_z: float | None = None
     flow_impulse_z: float | None = None
-
-    # Event/news layer is severity, not sentiment. 0=no event risk, 1=maximum.
     scheduled_event_risk: float | None = None
     geopolitical_event_risk: float | None = None
     event_confidence: float | None = None
-
-    # Portfolio state
     portfolio_risk_pct: float = 0.0
     portfolio_drawdown_pct: float = 0.0
     concentration_pct: float = 0.0
     correlated_exposure_pct: float = 0.0
     duplicate_exposure: bool = False
-
-    # Trade economics and governance
     forecast_edge_bps: float | None = None
     model_confidence: float = 0.0
     calibration_error: float = 0.25
@@ -110,7 +95,6 @@ class AdmissionResult:
 
 
 def _coverage(ctx: AdmissionContext) -> float:
-    # Coverage reflects independent evidence families, not a cosmetic percentage.
     families = {
         "microstructure": True,
         "derivatives": True,
@@ -137,12 +121,7 @@ def evaluate_trade_admission(
     direction: Direction,
     policy: AdmissionPolicy | None = None,
 ) -> AdmissionResult:
-    """Institutional-style admission gate.
-
-    This is intentionally not a price oracle. It asks whether a candidate trade has
-    enough independent, fresh and economically positive evidence to be admitted to
-    preflight. Hard risk/data failures always dominate directional evidence.
-    """
+    """Evaluate whether a candidate is admissible for preflight, not whether price is guaranteed to move."""
     p = policy or AdmissionPolicy()
     sign = 1.0 if direction == "LONG" else -1.0
     vetoes: list[str] = []
@@ -175,7 +154,6 @@ def evaluate_trade_admission(
         vetoes.append("EVENT_RISK_WINDOW")
         reevaluate.append("Re-evaluate after the event window or once event uncertainty is repriced.")
 
-    # Directional evidence: every input is bounded. No single feature can overwhelm the gate.
     micro = clamp(
         34.0 * softsign(sign * ctx.order_flow_imbalance, 0.45)
         + 28.0 * softsign(sign * ctx.microprice_edge_bps, 2.0)
@@ -184,8 +162,6 @@ def evaluate_trade_admission(
         -100.0,
         100.0,
     )
-
-    # Crowding is contrarian when funding/basis are stretched in the candidate direction.
     crowding = clamp(
         -46.0 * softsign(sign * ctx.funding_z, 2.0)
         - 30.0 * softsign(sign * ctx.basis_z, 2.0)
@@ -212,12 +188,12 @@ def evaluate_trade_admission(
         0.0,
         55.0,
     )
-    event_penalty = clamp(event_risk * (0.55 + 0.45 * event_conf) * 48.0, 0.0, 48.0)
+    event_penalty = clamp(max(0.0, event_risk - 0.30) * (0.55 + 0.45 * event_conf) * 52.0, 0.0, 48.0)
     portfolio_penalty = clamp(
-        0.9 * ctx.concentration_pct
-        + 0.55 * ctx.correlated_exposure_pct
-        + 6.0 * ctx.portfolio_risk_pct
-        + 2.2 * ctx.portfolio_drawdown_pct,
+        1.4 * max(0.0, ctx.concentration_pct - 20.0)
+        + 0.9 * max(0.0, ctx.correlated_exposure_pct - 35.0)
+        + 10.0 * max(0.0, ctx.portfolio_risk_pct - 1.0)
+        + 3.0 * max(0.0, ctx.portfolio_drawdown_pct - 3.0),
         0.0,
         65.0,
     )
@@ -228,9 +204,8 @@ def evaluate_trade_admission(
     if ctx.data_quality == "DEGRADED":
         reviews.append("DEGRADED_MARKET_DATA")
 
-    # Gross score is deliberately diversified; uncertainty shrinkage pulls it toward neutral (50).
     directional = 0.34 * micro + 0.18 * crowding + 0.22 * macro + 0.12 * positioning
-    raw_score = 50.0 + 0.50 * directional - liquidity_penalty - event_penalty - 0.35 * portfolio_penalty
+    raw_score = 50.0 + 0.90 * directional - liquidity_penalty - event_penalty - 0.35 * portfolio_penalty
 
     calibration_quality = clamp(1.0 - ctx.calibration_error, 0.0, 1.0)
     confidence = clamp(ctx.model_confidence, 0.0, 1.0) * calibration_quality * clamp(coverage / 100.0, 0.0, 1.0)
