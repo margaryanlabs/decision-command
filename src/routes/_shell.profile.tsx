@@ -23,6 +23,7 @@ type Profile = {
 };
 
 type Connection = { venue:string; status:string; connection_mode:string };
+type WorkspaceRoute = "/risk" | "/playbooks" | "/connections" | "/onboarding";
 
 function ProfilePage() {
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [syncState, setSyncState] = useState<"IDLE"|"SYNCING"|"SYNCED"|"ERROR">("IDLE");
+  const [playbookState, setPlaybookState] = useState<"IDLE"|"SAVING"|"SAVED"|"ERROR">("IDLE");
   const riskRules = useMemo(() => loadRiskRules(), []);
   const activePlaybook = STRATEGY_PLAYBOOKS.find(p=>p.id===profile?.preferred_playbook_id) ?? null;
 
@@ -75,6 +77,29 @@ function ProfilePage() {
     } catch { setSyncState("ERROR"); }
   }
 
+  async function choosePlaybook(playbookId: string) {
+    if (!auth.user || !supabase) return;
+    setPlaybookState("SAVING");
+    const next: Profile = {
+      trading_style: profile?.trading_style ?? null,
+      risk_preset: profile?.risk_preset ?? "BALANCED",
+      focus_area: profile?.focus_area ?? null,
+      preferred_playbook_id: playbookId,
+    };
+    const { error } = await supabase.from("veto_profiles").upsert({
+      user_id: auth.user.id,
+      ...next,
+      updated_at: new Date().toISOString(),
+    }, { onConflict:"user_id" });
+    if (error) {
+      setPlaybookState("ERROR");
+      return;
+    }
+    setProfile(next);
+    window.localStorage.setItem("veto:preferred-playbook:v1", playbookId);
+    setPlaybookState("SAVED");
+  }
+
   if (!auth.loading && !auth.authenticated) return <div className="grid min-h-[65vh] place-items-center"><div className="max-w-lg text-center"><UserRound className="mx-auto size-8 text-primary"/><h1 className="mt-4 text-3xl font-semibold tracking-[-.04em]">Your trader workspace starts with an account.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Public market intelligence works without registration. Sign in only when you want VETO to remember your risk policy, strategy and private workspace across devices.</p><Link to="/auth" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">Create / sign in<ArrowRight className="size-4"/></Link></div></div>;
 
   return <div className="space-y-4 rise">
@@ -95,7 +120,20 @@ function ProfilePage() {
       </Panel>
       <Panel title="Account security" subtitle="VETO account identity is separate from exchange permissions."><div className="space-y-2 text-xs"><div className="rounded-xl border border-pos/20 bg-pos/[.04] p-3"><div className="font-semibold text-pos">Supabase Auth session</div><p className="mt-1 leading-5 text-muted-foreground">Recoverable login and private user-scoped rows.</p></div><div className="rounded-xl border border-info/20 bg-info/[.04] p-3"><div className="font-semibold text-info">Exchange access remains read-only</div><p className="mt-1 leading-5 text-muted-foreground">Registration does not grant VETO trading or withdrawal permission.</p></div></div><button onClick={async()=>{await auth.signOut(); await navigate({to:"/"});}} className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground"><LogOut className="size-4"/>Sign out</button></Panel>
     </div>
+
+    <Panel title="Active strategy contract" subtitle="Select the playbook VETO should use as your default pre-trade strategy context." action={<Tag tone={playbookState==="ERROR"?"neg":playbookState==="SAVED"?"pos":"neutral"}>{playbookState}</Tag>}>
+      <div className="grid gap-3 lg:grid-cols-3">
+        {STRATEGY_PLAYBOOKS.map(playbook=>{
+          const active = playbook.id === profile?.preferred_playbook_id;
+          return <button key={playbook.id} type="button" onClick={()=>void choosePlaybook(playbook.id)} disabled={playbookState==="SAVING"} className={`rounded-2xl border p-4 text-left transition ${active?"border-primary/35 bg-primary/[.07] shadow-[inset_2px_0_0_var(--primary)]":"border-white/[.07] bg-black/15 hover:border-white/[.13]"}`}>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold">{playbook.name}</span><Tag tone={active?"info":"neutral"}>{playbook.regime}</Tag></div>
+            <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{playbook.description}</p>
+            <div className="mt-4 grid grid-cols-3 gap-2 text-[10px]"><div><span className="text-muted-foreground">Min R:R</span><div className="mt-1 font-semibold">1:{playbook.minRiskReward}</div></div><div><span className="text-muted-foreground">Max risk</span><div className="mt-1 font-semibold">{playbook.maxRiskPct}%</div></div><div><span className="text-muted-foreground">Max lev</span><div className="mt-1 font-semibold">{playbook.maxLeverage}x</div></div></div>
+          </button>;
+        })}
+      </div>
+    </Panel>
   </div>;
 }
 
-function Action({icon,title,text,to}:{icon:React.ReactNode;title:string;text:string;to:string}) { return <Link to={to} className="rounded-xl border border-white/[.07] bg-black/15 p-3 transition hover:border-white/[.13] hover:bg-white/[.025]"><div className="text-primary">{icon}</div><div className="mt-3 text-xs font-semibold">{title}</div><p className="mt-1 text-[10px] leading-5 text-muted-foreground">{text}</p></Link>; }
+function Action({icon,title,text,to}:{icon:React.ReactNode;title:string;text:string;to:WorkspaceRoute}) { return <Link to={to} className="rounded-xl border border-white/[.07] bg-black/15 p-3 transition hover:border-white/[.13] hover:bg-white/[.025]"><div className="text-primary">{icon}</div><div className="mt-3 text-xs font-semibold">{title}</div><p className="mt-1 text-[10px] leading-5 text-muted-foreground">{text}</p></Link>; }
