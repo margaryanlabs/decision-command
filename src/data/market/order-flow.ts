@@ -4,7 +4,7 @@ export type TradePrint = {
   px: number;
   sz: number;
   time: number;
-  hash?: string;
+  hash?: string | undefined;
 };
 
 export type OrderFlowSnapshot = {

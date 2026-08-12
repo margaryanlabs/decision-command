@@ -7,11 +7,11 @@ export type ConsolidatedLedgerEvent = {
   id: string;
   venue: VenueId;
   type: LedgerEventType;
-  symbol?: string;
-  side?: "BUY" | "SELL";
-  price?: number;
-  sizeBase?: number;
-  notionalUsd?: number;
+  symbol?: string | undefined;
+  side?: "BUY" | "SELL" | undefined;
+  price?: number | undefined;
+  sizeBase?: number | undefined;
+  notionalUsd?: number | undefined;
   realizedPnlUsd: number;
   feeUsd: number;
   fundingUsd: number;

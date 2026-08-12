@@ -29,9 +29,18 @@ export function appendOrderEvent(clientOrderId: string, status: OrderLifecycleSt
   const index = rows.findIndex((row) => row.draft.clientOrderId === clientOrderId);
   if (index < 0) throw new Error("Order record not found");
   const row = rows[index];
+  if (!row) throw new Error("Order record not found");
   const current = row.events.at(-1)?.status ?? "DRAFT";
   if (!transitionAllowed(current, status)) throw new Error(`Illegal order transition ${current} → ${status}`);
-  row.events.push({ id: crypto.randomUUID(), clientOrderId, venueOrderId, status, at: Date.now(), source, detail });
+  row.events.push({
+    id: crypto.randomUUID(),
+    clientOrderId,
+    status,
+    at: Date.now(),
+    source,
+    ...(venueOrderId ? { venueOrderId } : {}),
+    ...(detail ? { detail } : {}),
+  });
   if (venueOrderId) row.venueOrderId = venueOrderId;
   rows[index] = row;
   write(rows);

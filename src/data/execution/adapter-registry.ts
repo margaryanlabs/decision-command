@@ -1,4 +1,4 @@
-import type { ExchangeAdapter, VenueCapability, VenueId } from "@/domain/execution-infra";
+import type { ConnectorHealth, ExchangeAdapter, VenueCapability, VenueId } from "@/domain/execution-infra";
 
 const HL_INFO = "https://api.hyperliquid.xyz/info";
 
@@ -14,7 +14,8 @@ async function timedHealth(url: string, init?: RequestInit) {
   try {
     const response = await fetch(url, init);
     const latencyMs = Math.round(performance.now() - started);
-    return { status: response.ok ? (latencyMs > 1500 ? "DEGRADED" : "HEALTHY") as const : "DEGRADED" as const, latencyMs, checkedAt: Date.now() };
+    const status: ConnectorHealth = response.ok ? (latencyMs > 1500 ? "DEGRADED" : "HEALTHY") : "DEGRADED";
+    return { status, latencyMs, checkedAt: Date.now() };
   } catch {
     return { status: "STALE" as const, checkedAt: Date.now() };
   }

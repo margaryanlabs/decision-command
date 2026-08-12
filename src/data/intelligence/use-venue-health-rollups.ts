@@ -39,7 +39,7 @@ export function useVenueHealthRollups(){
   for(const row of rows){const key=`${row.venue}:${row.symbol}`;const current=groups.get(key)??[];current.push(row);groups.set(key,current)}
   return [...groups.values()].map(group=>{
    const ordered=[...group].sort((a,b)=>new Date(b.bucket_ts).getTime()-new Date(a.bucket_ts).getTime());
-   const latest=ordered[0];
+   const latest=ordered[0]!;
    return{venue:latest.venue,symbol:latest.symbol,observations:group.length,averageScore:group.reduce((s,r)=>s+r.score,0)/group.length,minScore:Math.min(...group.map(r=>r.score)),quarantinedMinutes:group.filter(r=>r.status==="QUARANTINED").length,latestScore:latest.score,latestStatus:latest.status};
   }).sort((a,b)=>a.averageScore-b.averageScore||a.venue.localeCompare(b.venue)||a.symbol.localeCompare(b.symbol));
  },[rows]);

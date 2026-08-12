@@ -6,7 +6,7 @@ function median(values: number[], fallback: number) {
   const sorted = values.filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
   if (!sorted.length) return fallback;
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
 function startOfLocalDay(timestamp = Date.now()) {
@@ -47,7 +47,7 @@ export function derivePersonalBehaviorBaseline(snapshot: HyperliquidAccountSnaps
   const chronological = [...trades].sort((a, b) => a.closedAt - b.closedAt);
   let consecutiveLosses = 0;
   for (let index = chronological.length - 1; index >= 0; index -= 1) {
-    if (chronological[index].netPnl < 0) consecutiveLosses += 1;
+    if (chronological[index]!.netPnl < 0) consecutiveLosses += 1;
     else break;
   }
 

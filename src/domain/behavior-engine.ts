@@ -110,7 +110,7 @@ export function analyzeBehavior(events: BehaviorEvent[], baseline: { medianSizeU
 
   const score = Math.round(patterns.reduce((sum, pattern) => sum + pattern.score, 0) / patterns.length);
   const state = score >= 66 ? "HIGH_RISK" : score >= 35 ? "CAUTION" : "NORMAL";
-  const strongest = [...patterns].sort((a, b) => b.score - a.score)[0];
+  const strongest = [...patterns].sort((a, b) => b.score - a.score)[0]!;
 
   return {
     score,

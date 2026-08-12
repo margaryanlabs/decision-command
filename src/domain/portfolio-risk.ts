@@ -75,8 +75,8 @@ export function analyzePortfolioRisk(
   const correlatedSymbols = new Set<string>();
   for (let i = 0; i < effectivePositions.length; i += 1) {
     for (let j = i + 1; j < effectivePositions.length; j += 1) {
-      const a = effectivePositions[i];
-      const b = effectivePositions[j];
+      const a = effectivePositions[i]!;
+      const b = effectivePositions[j]!;
       const corr = correlations[a.symbol]?.[b.symbol] ?? correlations[b.symbol]?.[a.symbol] ?? 0;
       const sameDirection = a.side === b.side;
       if (corr >= 0.65 && sameDirection) {

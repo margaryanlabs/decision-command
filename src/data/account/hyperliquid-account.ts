@@ -8,7 +8,7 @@ export type HyperliquidPosition = {
   positionValue: number;
   unrealizedPnl: number;
   leverage: number;
-  liquidationPrice?: number;
+  liquidationPrice?: number | undefined;
 };
 
 export type HyperliquidOrder = {
@@ -30,7 +30,7 @@ export type HyperliquidFill = {
   closedPnl: number;
   fee: number;
   time: number;
-  hash?: string;
+  hash?: string | undefined;
 };
 
 export type HyperliquidAccountSnapshot = {
@@ -43,6 +43,50 @@ export type HyperliquidAccountSnapshot = {
   openOrders: HyperliquidOrder[];
   fills: HyperliquidFill[];
   fetchedAt: number;
+};
+
+type HyperliquidPositionRow = {
+  position?: {
+    coin?: unknown;
+    szi?: unknown;
+    entryPx?: unknown;
+    positionValue?: unknown;
+    unrealizedPnl?: unknown;
+    leverage?: { value?: unknown } | null;
+    liquidationPx?: unknown;
+  } | null;
+};
+
+type HyperliquidClearinghouseState = {
+  assetPositions?: HyperliquidPositionRow[] | null;
+  marginSummary?: {
+    accountValue?: unknown;
+    totalNtlPos?: unknown;
+    totalMarginUsed?: unknown;
+  } | null;
+  withdrawable?: unknown;
+};
+
+type HyperliquidOpenOrderRow = {
+  coin?: unknown;
+  side?: unknown;
+  limitPx?: unknown;
+  sz?: unknown;
+  orderType?: unknown;
+  reduceOnly?: unknown;
+  timestamp?: unknown;
+};
+
+type HyperliquidFillRow = {
+  coin?: unknown;
+  side?: unknown;
+  dir?: unknown;
+  px?: unknown;
+  sz?: unknown;
+  closedPnl?: unknown;
+  fee?: unknown;
+  time?: unknown;
+  hash?: unknown;
 };
 
 export function isHyperliquidAddress(value: string) {
@@ -69,12 +113,12 @@ export async function fetchHyperliquidAccount(address: string): Promise<Hyperliq
   if (!isHyperliquidAddress(user)) throw new Error("Invalid Hyperliquid address");
 
   const [state, openOrders, fills] = await Promise.all([
-    info<any>({ type: "clearinghouseState", user }),
-    info<any[]>({ type: "frontendOpenOrders", user }),
-    info<any[]>({ type: "userFills", user, aggregateByTime: true }),
+    info<HyperliquidClearinghouseState>({ type: "clearinghouseState", user }),
+    info<HyperliquidOpenOrderRow[]>({ type: "frontendOpenOrders", user }),
+    info<HyperliquidFillRow[]>({ type: "userFills", user, aggregateByTime: true }),
   ]);
 
-  const positions: HyperliquidPosition[] = (state?.assetPositions ?? []).map((entry: any) => {
+  const positions: HyperliquidPosition[] = (state.assetPositions ?? []).map((entry) => {
     const p = entry.position ?? {};
     const signedSize = n(p.szi);
     return {
@@ -96,7 +140,7 @@ export async function fetchHyperliquidAccount(address: string): Promise<Hyperliq
     totalNotional: n(state?.marginSummary?.totalNtlPos),
     marginUsed: n(state?.marginSummary?.totalMarginUsed),
     positions,
-    openOrders: (openOrders ?? []).map((o: any) => ({
+    openOrders: openOrders.map((o) => ({
       coin: String(o.coin ?? ""),
       side: o.side === "B" ? "BUY" : "SELL",
       price: n(o.limitPx),
@@ -105,7 +149,7 @@ export async function fetchHyperliquidAccount(address: string): Promise<Hyperliq
       reduceOnly: Boolean(o.reduceOnly),
       timestamp: n(o.timestamp),
     })),
-    fills: (fills ?? []).map((f: any) => ({
+    fills: fills.map((f) => ({
       coin: String(f.coin ?? ""),
       side: f.side === "B" ? "BUY" : "SELL",
       direction: String(f.dir ?? ""),

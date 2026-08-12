@@ -11,9 +11,9 @@ export type CrossVenuePreflight = {
   beforeScore: number;
   afterScore: number;
   riskDelta: number;
-  proposedVenue?: VenueId;
-  backupVenue?: VenueId;
-  routingScore?: number;
+  proposedVenue?: VenueId | undefined;
+  backupVenue?: VenueId | undefined;
+  routingScore?: number | undefined;
   existingAssetGrossUsd: number;
   existingAssetNetUsd: number;
   duplicateSameDirection: boolean;

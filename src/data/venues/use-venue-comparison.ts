@@ -22,6 +22,7 @@ export function useVenueComparison(symbol: string) {
       const nextHealth: VenueHealth[] = [];
       results.forEach((result, index) => {
         const venue = VENUES[index];
+        if (!venue) return;
         if (result.status === "fulfilled") {
           nextQuotes.push(result.value);
           nextHealth.push({

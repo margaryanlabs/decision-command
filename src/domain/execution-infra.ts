@@ -15,34 +15,34 @@ export type VenueCapability = {
 export type CredentialDescriptor = {
   venue: VenueId;
   scopes: PermissionScope[];
-  fingerprint?: string;
+  fingerprint?: string | undefined;
   createdAt: number;
-  lastVerifiedAt?: number;
+  lastVerifiedAt?: number | undefined;
 };
 
 export type NormalizedOrderDraft = {
   clientOrderId: string;
-  decisionId?: string;
+  decisionId?: string | undefined;
   venue: VenueId;
   symbol: string;
   side: "BUY" | "SELL";
   type: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
   quantityUsd: number;
-  limitPrice?: number;
-  stopPrice?: number;
+  limitPrice?: number | undefined;
+  stopPrice?: number | undefined;
   reduceOnly: boolean;
-  leverage?: number;
+  leverage?: number | undefined;
   createdAt: number;
 };
 
 export type OrderLifecycleEvent = {
   id: string;
   clientOrderId: string;
-  venueOrderId?: string;
+  venueOrderId?: string | undefined;
   status: OrderLifecycleStatus;
   at: number;
   source: "VETO" | "VENUE" | "RECONCILER";
-  detail?: string;
+  detail?: string | undefined;
 };
 
 export type ReconciliationFinding = {
