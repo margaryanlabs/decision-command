@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
@@ -19,6 +19,7 @@ import { useVenueComparison } from "@/data/venues/use-venue-comparison";
 import { simulateCrossVenuePreflight } from "@/domain/cross-venue-preflight";
 import { rememberDecision } from "@/domain/decision-memory";
 import { derivePersonalBehaviorBaseline } from "@/domain/personal-behavior";
+import { clearReviewedTrade, loadReviewedTrade } from "@/domain/reviewed-trade";
 import { evaluateRiskRules, loadRiskRules } from "@/domain/risk-rules";
 import {
   assessDecision,
@@ -62,6 +63,13 @@ const usd = (v: number, d = 0) =>
     maximumFractionDigits: d,
   }).format(v || 0);
 
+const reviewedStopPct = (entry: number, stop: number) =>
+  entry > 0 ? Math.max(0.01, (Math.abs(stop - entry) / entry) * 100) : 2.5;
+const reviewedTargetR = (entry: number, stop: number, target: number) => {
+  const risk = Math.abs(stop - entry);
+  return risk > 0 ? Math.max(0.1, Math.abs(target - entry) / risk) : 2;
+};
+
 function Terminal() {
   const { symbol } = Route.useParams(),
     { locale } = useI18n(),
@@ -70,6 +78,7 @@ function Terminal() {
     accounts = useConsolidatedAccounts(),
     routing = useVenueComparison(symbol),
     marketSafety = useMarketSafety();
+  const reviewed = useMemo(() => loadReviewedTrade(symbol), [symbol]);
   const market = live.markets.find((m) => m.symbol === symbol) ??
     live.markets[0] ?? { ...FALLBACK, symbol };
   const safety = marketSafety.bySymbol[market.symbol];
@@ -79,12 +88,26 @@ function Terminal() {
       () => derivePersonalBehaviorBaseline(accounts.hyper.snapshot),
       [accounts.hyper.snapshot],
     );
-  const [side, setSide] = useState<TradeSide>("LONG"),
-    [notional, setNotional] = useState(3000),
-    [stopPct, setStopPct] = useState(2.5),
-    [targetR, setTargetR] = useState(2),
-    [leverage, setLeverage] = useState(3),
+  const [side, setSide] = useState<TradeSide>(reviewed?.side ?? "LONG"),
+    [notional, setNotional] = useState(reviewed?.sizeUsd ?? 3000),
+    [stopPct, setStopPct] = useState(
+      reviewed ? reviewedStopPct(reviewed.entry, reviewed.stop) : 2.5,
+    ),
+    [targetR, setTargetR] = useState(
+      reviewed ? reviewedTargetR(reviewed.entry, reviewed.stop, reviewed.target) : 2,
+    ),
+    [leverage, setLeverage] = useState(reviewed?.leverage ?? 3),
     [paper, setPaper] = useState(() => listPaperOrders());
+
+  useEffect(() => {
+    if (!reviewed) return;
+    setSide(reviewed.side);
+    setNotional(reviewed.sizeUsd);
+    setStopPct(reviewedStopPct(reviewed.entry, reviewed.stop));
+    setTargetR(reviewedTargetR(reviewed.entry, reviewed.stop, reviewed.target));
+    setLeverage(reviewed.leverage);
+  }, [reviewed]);
+
   const equity = accounts.risk.equityUsd,
     entry = market.price,
     stop = side === "LONG" ? entry * (1 - stopPct / 100) : entry * (1 + stopPct / 100),
@@ -101,7 +124,9 @@ function Terminal() {
     sizeUsd: notional,
     leverage,
     portfolioEquity: Math.max(equity, 1),
-    strategy: "VETO review-first execution",
+    strategy: reviewed?.playbookId
+      ? `Reviewed strategy: ${reviewed.playbookId}`
+      : "VETO review-first execution",
     thesis: "Paper execution candidate",
     invalidation: "Defined by stop before simulated execution.",
   };
@@ -121,11 +146,13 @@ function Terminal() {
     safetyReview = safety?.verdict === "HIGH_RISK" || safety?.verdict === "CAUTION";
   const blockedByRules = violations.some((v) => v.mode === "BLOCK"),
     noAccount = equity <= 0,
-    blocked = blockedByRules || preflight.veto || safetyBlocks || noAccount || !entry,
+    reviewedBlock = reviewed?.verdict === "BLOCK",
+    blocked = blockedByRules || preflight.veto || safetyBlocks || noAccount || !entry || reviewedBlock,
     review =
       violations.some((v) => v.mode === "CONFIRM") ||
       preflight.warnings.length > 0 ||
-      Boolean(safetyReview),
+      Boolean(safetyReview) ||
+      reviewed?.verdict === "REVIEW",
     verdict = blocked ? "BLOCK" : review ? "REVIEW" : "PASS";
   const safetyEvidence = safety
     ? [
@@ -170,11 +197,15 @@ function Terminal() {
       backupVenue: preflight.backupVenue ?? null,
       ...(preflight.routingScore != null ? { routeScore: preflight.routingScore } : {}),
       reasons: [
+        ...(reviewed?.reasons ?? []),
+        ...(reviewed ? [`Risk Gate handoff: ${reviewed.verdict}`] : []),
         ...safetyEvidence,
         ...preflight.warnings,
         ...violations.map((v) => `${v.mode}: ${v.title}`),
       ],
       evidence: [
+        ...(reviewed ? ["Reviewed Risk Gate handoff"] : []),
+        ...(reviewed?.playbookId ? [`Strategy Playbook: ${reviewed.playbookId}`] : []),
         "Market Safety",
         "Decision Quality",
         "Consolidated Portfolio Preflight",
@@ -184,6 +215,7 @@ function Terminal() {
       executedAt: now,
       outcome: "OPEN",
     });
+    clearReviewedTrade();
     setPaper(listPaperOrders());
     toast.success(
       ru ? "Paper-решение сохранено в Decision Memory" : "Paper decision saved to Decision Memory",
@@ -240,6 +272,12 @@ function Terminal() {
           </div>
         </div>
       </section>
+      {reviewed && (
+        <div className={`rounded-xl border px-4 py-3 text-xs ${reviewed.verdict === "BLOCK" ? "border-neg/25 bg-neg/[.04] text-neg" : reviewed.verdict === "REVIEW" ? "border-warn/25 bg-warn/[.04] text-warn" : "border-pos/20 bg-pos/[.04] text-pos"}`}>
+          Risk Gate handoff loaded · {reviewed.side} {reviewed.symbol} · {usd(reviewed.sizeUsd)} · {reviewed.leverage}× · {reviewed.verdict}
+          {reviewed.playbookId ? ` · ${reviewed.playbookId}` : ""}
+        </div>
+      )}
       {noAccount && (
         <div className="rounded-xl border border-warn/25 bg-warn/[.04] px-4 py-3 text-xs text-warn">
           {ru
