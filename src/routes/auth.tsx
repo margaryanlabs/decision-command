@@ -38,8 +38,8 @@ function AuthPage() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  function authRedirectOptions() {
-    return typeof window !== "undefined" ? { redirectTo: `${window.location.origin}/auth` } : {};
+  function authRedirectUrl() {
+    return typeof window !== "undefined" ? `${window.location.origin}/auth` : undefined;
   }
 
   async function resendConfirmation() {
@@ -50,10 +50,11 @@ function AuthPage() {
     }
     setBusy(true);
     try {
+      const redirect = authRedirectUrl();
       const { error: authError } = await supabase.auth.resend({
         type: "signup",
         email,
-        options: authRedirectOptions(),
+        ...(redirect ? { options: { emailRedirectTo: redirect } } : {}),
       });
       if (authError) throw authError;
       setConfirmationPending(true);
@@ -70,7 +71,11 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "recover") {
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, authRedirectOptions());
+        const redirect = authRedirectUrl();
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(
+          email,
+          redirect ? { redirectTo: redirect } : {},
+        );
         if (authError) throw authError;
         setMessage("Password recovery link sent. Open it from your email to choose a new password.");
       } else if (mode === "reset") {
@@ -81,11 +86,11 @@ function AuthPage() {
         setPassword("");
         await navigate({ to: "/profile" });
       } else if (mode === "signup") {
-        const options = authRedirectOptions();
+        const redirect = authRedirectUrl();
         const { data, error: authError } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: options.redirectTo },
+          ...(redirect ? { options: { emailRedirectTo: redirect } } : {}),
         });
         if (authError) throw authError;
         if (data.session) {
