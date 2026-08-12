@@ -37,7 +37,8 @@ class PublicMarketCollector:
                         await self._handle(json.loads(raw))
             except asyncio.CancelledError:
                 raise
-            except Exception:
+            except Exception as exc:
+                print(f"bybit-collector error: {type(exc).__name__}: {exc}")
                 await asyncio.sleep(2)
 
     async def _handle(self, msg: dict):

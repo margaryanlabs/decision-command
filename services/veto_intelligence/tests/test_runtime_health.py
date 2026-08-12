@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from veto_intelligence.runtime_health import (
     acquire_worker_lease,
-    fetch_latest_market_event_received_ts,
+    fetch_latest_observed_market_ts,
     release_worker_lease,
 )
 
@@ -34,14 +34,17 @@ class RuntimeLeaseTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await release_worker_lease("postgres://unused","")
 
-    async def test_latest_market_event_uses_canonical_received_ts_column(self):
+    async def test_latest_market_observation_uses_independent_feed_timestamps(self):
         conn = RecordingConnection()
         since = datetime(2026, 8, 12, tzinfo=timezone.utc)
 
-        await fetch_latest_market_event_received_ts(conn, since=since)
+        await fetch_latest_observed_market_ts(conn, since=since)
 
-        self.assertIn("max(received_ts)", conn.query)
-        self.assertIn("where received_ts >= $1", conn.query)
+        self.assertIn("from veto.market_events", conn.query)
+        self.assertIn("from veto.orderbook_snapshots", conn.query)
+        self.assertIn("from veto.feature_snapshots", conn.query)
+        self.assertGreaterEqual(conn.query.count("where received_ts >= $1"), 2)
+        self.assertIn("where event_ts >= $1", conn.query)
         self.assertNotIn("received_at", conn.query)
         self.assertEqual(conn.args, (since,))
 
