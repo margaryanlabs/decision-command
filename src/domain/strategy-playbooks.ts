@@ -13,6 +13,16 @@ export type StrategyPlaybook = {
   invalidationChecklist: string[];
 };
 
+export type PlaybookFit = {
+  allowed: boolean;
+  verdict: "PASS" | "REVIEW" | "BLOCK";
+  violations: string[];
+  warnings: string[];
+  evidenceCoverage: number | null;
+};
+
+export const PREFERRED_PLAYBOOK_KEY = "veto:preferred-playbook:v1";
+
 export const STRATEGY_PLAYBOOKS: StrategyPlaybook[] = [
   {
     id: "trend-pullback",
@@ -52,15 +62,75 @@ export const STRATEGY_PLAYBOOKS: StrategyPlaybook[] = [
   },
 ];
 
+export function findPlaybook(id: string | null | undefined) {
+  return STRATEGY_PLAYBOOKS.find((playbook) => playbook.id === id) ?? null;
+}
+
+export function loadPreferredPlaybook() {
+  if (typeof window === "undefined") return null;
+  return findPlaybook(window.localStorage.getItem(PREFERRED_PLAYBOOK_KEY));
+}
+
+export function savePreferredPlaybook(playbookId: string) {
+  if (typeof window === "undefined") return;
+  if (!findPlaybook(playbookId)) return;
+  window.localStorage.setItem(PREFERRED_PLAYBOOK_KEY, playbookId);
+}
+
 export function evaluatePlaybookFit(input: {
   playbook: StrategyPlaybook;
   riskReward: number;
   riskPct: number;
   leverage: number;
-}) {
+  observedRegime?: StrategyRegime | null;
+  confirmedEvidence?: string[] | null;
+}): PlaybookFit {
   const violations: string[] = [];
-  if (input.riskReward < input.playbook.minRiskReward) violations.push(`R:R below 1:${input.playbook.minRiskReward.toFixed(2)}`);
-  if (input.riskPct > input.playbook.maxRiskPct) violations.push(`Risk exceeds ${input.playbook.maxRiskPct.toFixed(2)}%`);
-  if (input.leverage > input.playbook.maxLeverage) violations.push(`Leverage exceeds ${input.playbook.maxLeverage}x`);
-  return { allowed: violations.length === 0, violations };
+  const warnings: string[] = [];
+
+  if (input.riskReward < input.playbook.minRiskReward) {
+    violations.push(`R:R below 1:${input.playbook.minRiskReward.toFixed(2)}`);
+  }
+  if (input.riskPct > input.playbook.maxRiskPct) {
+    violations.push(`Risk exceeds ${input.playbook.maxRiskPct.toFixed(2)}%`);
+  }
+  if (input.leverage > input.playbook.maxLeverage) {
+    violations.push(`Leverage exceeds ${input.playbook.maxLeverage}x`);
+  }
+
+  if (
+    input.observedRegime &&
+    input.playbook.regime !== "ANY" &&
+    input.observedRegime !== input.playbook.regime
+  ) {
+    warnings.push(`Observed regime ${input.observedRegime} does not match ${input.playbook.regime}`);
+  }
+
+  let evidenceCoverage: number | null = null;
+  if (input.confirmedEvidence) {
+    const confirmed = new Set(input.confirmedEvidence);
+    const matched = input.playbook.requiredEvidence.filter((item) => confirmed.has(item)).length;
+    evidenceCoverage = input.playbook.requiredEvidence.length
+      ? matched / input.playbook.requiredEvidence.length
+      : 1;
+    if (evidenceCoverage < 0.5) {
+      violations.push(`Required evidence coverage is only ${Math.round(evidenceCoverage * 100)}%`);
+    } else if (evidenceCoverage < 1) {
+      warnings.push(`Required evidence is incomplete (${Math.round(evidenceCoverage * 100)}%)`);
+    }
+  }
+
+  const verdict: PlaybookFit["verdict"] = violations.length
+    ? "BLOCK"
+    : warnings.length
+      ? "REVIEW"
+      : "PASS";
+
+  return {
+    allowed: verdict === "PASS",
+    verdict,
+    violations,
+    warnings,
+    evidenceCoverage,
+  };
 }
