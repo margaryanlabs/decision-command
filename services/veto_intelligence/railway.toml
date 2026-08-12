@@ -2,6 +2,6 @@
 builder = "DOCKERFILE"
 
 [deploy]
-healthcheckPath = "/healthz"
+healthcheckPath = "/readyz"
 healthcheckTimeout = 120
 restartPolicyType = "ALWAYS"
