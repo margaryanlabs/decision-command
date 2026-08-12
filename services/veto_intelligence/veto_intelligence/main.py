@@ -15,7 +15,7 @@ from .model_specs import CHALLENGERS, CHAMPION
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
 from .review_pack import review_pack_loop
-from .runtime_health import acquire_worker_lease, mark_stopping, release_worker_lease, runtime_health_loop, worker_id
+from .runtime_health import acquire_worker_lease, fetch_latest_market_event_received_ts, mark_stopping, release_worker_lease, runtime_health_loop, worker_id
 from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
 from .validation_runner import validation_loop, recompute_validation
@@ -86,7 +86,7 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
     while True:
         try:
             async with store.pool.acquire() as conn:
-                last_market=await conn.fetchval("select max(received_at) from veto.market_events where received_at >= $1",lease_acquired_at)
+                last_market=await fetch_latest_market_event_received_ts(conn,since=lease_acquired_at)
             if last_market is None:
                 state.mark_not_ready("waiting for first post-lease market event")
             else:

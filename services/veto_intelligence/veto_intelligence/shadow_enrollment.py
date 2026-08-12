@@ -62,7 +62,7 @@ async def enforce_shadow_limits(dsn: str) -> dict[str, list[str]]:
             from veto.shadow_enrollments e
             left join veto.signal_observations s on s.model_version=e.shadow_version
             where e.status='ENROLLED_SHADOW'
-            group by e.shadow_version,e.expires_at,e.observation_budget
+            group by e.shadow_version,e.expires_at,e.observation_budget,e.approved_at
             order by e.approved_at asc
             """
         )

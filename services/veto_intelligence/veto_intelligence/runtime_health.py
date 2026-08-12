@@ -15,6 +15,20 @@ LEASE_NAME="veto-intelligence-primary"
 LEASE_TTL_SECONDS=45
 
 
+async def fetch_latest_market_event_received_ts(
+    conn: asyncpg.Connection,
+    *,
+    since: datetime | None = None,
+) -> datetime | None:
+    """Return the latest ingestion timestamp using the canonical DB column."""
+    if since is None:
+        return await conn.fetchval("select max(received_ts) from veto.market_events")
+    return await conn.fetchval(
+        "select max(received_ts) from veto.market_events where received_ts >= $1",
+        since,
+    )
+
+
 def worker_id() -> str:
     return os.getenv("VETO_WORKER_ID") or f"{socket.gethostname()}-{os.getpid()}"
 
@@ -59,7 +73,7 @@ async def publish_runtime_health(dsn:str,symbols:list[str],wid:str,started_at:da
     conn=await asyncpg.connect(dsn)
     try:
         previous=await conn.fetchval("select status from veto.runtime_heartbeats where worker_id=$1",wid)
-        last_market=await conn.fetchval("select max(received_at) from veto.market_events")
+        last_market=await fetch_latest_market_event_received_ts(conn)
         last_signal=await conn.fetchval("select max(created_at) from veto.signal_observations")
         now=datetime.now(timezone.utc); freshness=None if last_market is None else max(0.0,(now-last_market).total_seconds())
         status="HEALTHY" if freshness is not None and freshness<=10 else "DEGRADED"

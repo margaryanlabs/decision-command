@@ -1,6 +1,22 @@
 import unittest
+from datetime import datetime, timezone
 
-from veto_intelligence.runtime_health import acquire_worker_lease, release_worker_lease
+from veto_intelligence.runtime_health import (
+    acquire_worker_lease,
+    fetch_latest_market_event_received_ts,
+    release_worker_lease,
+)
+
+
+class RecordingConnection:
+    def __init__(self):
+        self.query = ""
+        self.args = ()
+
+    async def fetchval(self, query, *args):
+        self.query = query
+        self.args = args
+        return None
 
 
 class RuntimeLeaseTests(unittest.IsolatedAsyncioTestCase):
@@ -17,6 +33,17 @@ class RuntimeLeaseTests(unittest.IsolatedAsyncioTestCase):
     async def test_release_requires_worker_id(self):
         with self.assertRaises(ValueError):
             await release_worker_lease("postgres://unused","")
+
+    async def test_latest_market_event_uses_canonical_received_ts_column(self):
+        conn = RecordingConnection()
+        since = datetime(2026, 8, 12, tzinfo=timezone.utc)
+
+        await fetch_latest_market_event_received_ts(conn, since=since)
+
+        self.assertIn("max(received_ts)", conn.query)
+        self.assertIn("where received_ts >= $1", conn.query)
+        self.assertNotIn("received_at", conn.query)
+        self.assertEqual(conn.args, (since,))
 
 if __name__ == "__main__":
     unittest.main()
