@@ -1,46 +1,246 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { DatabaseZap, KeyRound, LockKeyhole, Radio, RefreshCw, ShieldCheck, Workflow } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  CheckCircle2,
+  DatabaseZap,
+  KeyRound,
+  Link2,
+  LockKeyhole,
+  Radio,
+  RefreshCw,
+  ShieldCheck,
+  UserRound,
+  Workflow,
+} from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
+import { useVetoSession } from "@/data/auth/use-veto-session";
 import { useVenueComparison } from "@/data/venues/use-venue-comparison";
-import { VENUE_CAPABILITIES } from "@/domain/execution-infra";
+import { VENUE_CAPABILITIES, type VenueId } from "@/domain/execution-infra";
 import { LIVE_EXECUTION_ENABLED } from "@/security/credential-boundary";
 import { useI18n } from "@/lib/i18n";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_shell/connections")({
-  head: () => ({ meta: [{ title: "VETO — Connector Control Plane" }, { name: "description", content: "Live exchange health, quote comparison, failover routing, security boundaries and execution readiness." }] }),
+  head: () => ({
+    meta: [
+      { title: "Exchange Connections — VETO" },
+      {
+        name: "description",
+        content: "Connect read-only portfolio evidence while keeping public multi-venue market intelligence available without an account.",
+      },
+    ],
+  }),
   component: ConnectionsPage,
 });
 
 const SYMBOLS = ["BTC", "ETH", "SOL"];
-const usd = (v:number) => new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits: v < 1000 ? 2 : 0 }).format(v || 0);
+const usd = (v: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: v < 1000 ? 2 : 0,
+  }).format(v || 0);
+
+type SavedConnection = {
+  venue: VenueId;
+  status: string;
+  connection_mode: string;
+  account_label: string | null;
+  last_verified_at: string | null;
+};
+
+const CONNECTION_COPY: Record<VenueId, { mode: string; detail: string }> = {
+  hyperliquid: {
+    mode: "PUBLIC ADDRESS",
+    detail: "No API secret required. A public address unlocks positions, fills and portfolio-aware risk.",
+  },
+  binance: {
+    mode: "READ-ONLY API",
+    detail: "Use USER_DATA permissions only. Trading and withdrawals remain outside the VETO client.",
+  },
+  bybit: {
+    mode: "READ-ONLY API",
+    detail: "Use a read-only key. VETO will never request withdrawal permission.",
+  },
+  okx: {
+    mode: "READ-ONLY API",
+    detail: "Use Read permission only. Trade and Withdraw stay disabled for the first public release.",
+  },
+};
 
 function ConnectionsPage() {
-  const { locale } = useI18n(); const ru = locale === "ru";
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const auth = useVetoSession();
+  const hyperliquid = useHyperliquidAccount();
   const [symbol, setSymbol] = useState("BTC");
+  const [saved, setSaved] = useState<SavedConnection[]>([]);
   const comparison = useVenueComparison(symbol);
-  const healthy = comparison.health.filter(h => h.status === "HEALTHY").length;
+  const healthy = comparison.health.filter((h) => h.status === "HEALTHY").length;
   const primary = comparison.routing.primary;
   const backup = comparison.routing.backup;
 
-  return <div className="space-y-4">
-    <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
-      <div className="absolute right-[-8rem] top-[-10rem] size-80 rounded-full border border-primary/10"/>
-      <div className="relative flex flex-wrap items-center justify-between gap-4"><div><div className="veto-kicker">VETO / CONNECTOR CONTROL PLANE</div><h1 className="mt-1 text-2xl font-semibold">{ru?"Мульти-площадочная инфраструктура в реальном времени":"Real-time multi-venue infrastructure"}</h1><p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">{ru?"VETO сравнивает публичные котировки, latency и целостность источников до того, как будущий execution вообще получит право выбрать площадку.":"VETO compares public quotes, latency and source integrity before future execution is ever allowed to choose a venue."}</p></div><Tag tone={LIVE_EXECUTION_ENABLED?"neg":"pos"}>{LIVE_EXECUTION_ENABLED?"LIVE EXECUTION ON":"LIVE EXECUTION LOCKED"}</Tag></div>
-    </section>
+  useEffect(() => {
+    if (!auth.user || !supabase) {
+      setSaved([]);
+      return;
+    }
+    void supabase
+      .from("veto_connections")
+      .select("venue,status,connection_mode,account_label,last_verified_at")
+      .eq("user_id", auth.user.id)
+      .then(({ data }) => setSaved((data ?? []) as SavedConnection[]));
+  }, [auth.user]);
 
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Panel bodyClassName="p-4"><Stat label={ru?"Площадки":"Venues"} value={VENUE_CAPABILITIES.length}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Здоровые источники":"Healthy sources"} value={`${healthy} / 4`} tone={healthy>=3?"text-pos":healthy>=2?"text-warn":"text-neg"}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Основной источник":"Primary venue"} value={primary?.toUpperCase() || "—"} sub={comparison.routing.degraded?(ru?"Маршрут деградирован":"Routing degraded"):(ru?"Лучший доступный источник":"Best available source")}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Резерв":"Backup"} value={backup?.toUpperCase() || "—"}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Live trading":"Live trading"} value="0 / 4" sub={ru?"Feature gate закрыт":"Feature gate locked"} tone="text-warn"/></Panel></section>
+  const personalConnected = useMemo(() => {
+    const fromDb = saved.filter((item) => item.status !== "DISCONNECTED").length;
+    const hlObserved = hyperliquid.valid && hyperliquid.snapshot ? 1 : 0;
+    const hlSaved = saved.some((item) => item.venue === "hyperliquid" && item.status !== "DISCONNECTED");
+    return fromDb + (hlObserved && !hlSaved ? 1 : 0);
+  }, [hyperliquid.snapshot, hyperliquid.valid, saved]);
 
-    <Panel title={ru?"Venue comparison":"Venue comparison"} subtitle={ru?"Единый снимок BTC/ETH/SOL через Hyperliquid, Binance, Bybit и OKX":"One normalized BTC/ETH/SOL snapshot across Hyperliquid, Binance, Bybit and OKX"} action={<div className="flex gap-1">{SYMBOLS.map(s=><button key={s} onClick={()=>setSymbol(s)} className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${symbol===s?"bg-primary text-primary-foreground":"bg-surface-2 text-muted-foreground"}`}>{s}</button>)}</div>}>
-      <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-xs"><thead><tr className="border-b border-hairline text-left text-[9px] uppercase tracking-[.13em] text-muted-foreground"><th className="py-2">Venue</th><th>Health</th><th>Last</th><th>Bid / Ask</th><th>Spread</th><th>24h</th><th>Funding</th><th>Latency</th><th>Route score</th></tr></thead><tbody>{VENUE_CAPABILITIES.map(v=>{const q=comparison.quotes.find(x=>x.venue===v.id);const h=comparison.health.find(x=>x.venue===v.id);const rank=comparison.routing.ranked.find(x=>x.venue===v.id);return <tr key={v.id} className="border-b border-hairline/70"><td className="py-3 font-semibold">{v.label}</td><td><Tag tone={h?.status==="HEALTHY"?"pos":h?.status==="DEGRADED"?"warn":"neg"}>{h?.status||"CHECKING"}</Tag></td><td className="num">{q?usd(q.last):"—"}</td><td className="num text-muted-foreground">{q?`${usd(q.bid)} / ${usd(q.ask)}`:"—"}</td><td className="num">{q?`${q.spreadBps.toFixed(2)} bps`:"—"}</td><td className={`num ${q&&q.change24hPct>=0?"text-pos":"text-neg"}`}>{q?`${q.change24hPct>=0?"+":""}${q.change24hPct.toFixed(2)}%`:"—"}</td><td className="num">{q?.fundingRate!=null?`${(q.fundingRate*100).toFixed(4)}%`:"—"}</td><td className="num">{q?`${q.latencyMs}ms`:"—"}</td><td><Tag tone={(rank?.score??0)>=75?"pos":(rank?.score??0)>=50?"warn":"neg"}>{rank?.score??"—"}</Tag></td></tr>})}</tbody></table></div>
-      <div className="mt-4 grid gap-3 lg:grid-cols-[1.15fr_.85fr]"><div className="rounded-xl border border-hairline bg-[#09090b] p-4"><div className="label-xs">{ru?"Маршрутизация данных":"Data routing"}</div><div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">{primary?.toUpperCase()||"—"}</span><span className="text-muted-foreground">→</span><span>{ru?"primary":"primary"}</span>{backup&&<><span className="text-muted-foreground">·</span><span className="font-semibold">{backup.toUpperCase()}</span><span>{ru?"backup":"backup"}</span></>}</div><p className="mt-2 text-xs leading-5 text-muted-foreground">{comparison.routing.degraded?(ru?"Недостаточно независимых здоровых источников или лучший score ниже порога. VETO должен работать в degraded mode.":"Not enough independent healthy sources or the best score is below threshold. VETO should operate in degraded mode."):(ru?"Есть независимый основной и резервный источник. Quote consistency проходит базовую проверку.":"Independent primary and backup sources are available. Quote consistency passes the base check.")}</p></div><div className="rounded-xl border border-hairline bg-[#09090b] p-4"><div className="label-xs">Reference price</div><div className="num mt-2 text-2xl font-semibold">{comparison.routing.referencePrice?usd(comparison.routing.referencePrice):"—"}</div><p className="mt-2 text-[11px] leading-5 text-muted-foreground">{ru?"Медиана доступных venue quotes — менее чувствительна к единичному плохому источнику.":"Median of available venue quotes — less sensitive to a single bad source."}</p></div></div>
-    </Panel>
+  const venueStatus = (venue: VenueId) => {
+    if (venue === "hyperliquid" && hyperliquid.valid && hyperliquid.snapshot) return "CONNECTED";
+    return saved.find((item) => item.venue === venue)?.status ?? "NOT CONNECTED";
+  };
 
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{VENUE_CAPABILITIES.map(v=>{const h=comparison.health.find(x=>x.venue===v.id);return <Panel key={v.id} title={v.label} action={<Tag tone={h?.status==="HEALTHY"?"pos":h?.status==="DEGRADED"?"warn":"neutral"}>{h?.status||"CHECKING"}</Tag>}><div className="space-y-2 text-xs"><div className="flex justify-between"><span className="text-muted-foreground">Market data</span><span>{v.marketData?"LIVE PUBLIC":"NO"}</span></div><div className="flex justify-between"><span className="text-muted-foreground">Account read</span><span>{v.accountRead?"WIRED":"NOT WIRED"}</span></div><div className="flex justify-between"><span className="text-muted-foreground">Trading</span><span className="text-warn">LOCKED</span></div><div className="flex justify-between"><span className="text-muted-foreground">Withdrawals</span><span className="text-pos">NEVER</span></div><div className="flex justify-between"><span className="text-muted-foreground">Latency</span><span className="num">{h?.latencyMs?`${h.latencyMs}ms`:"—"}</span></div></div>{h?.error&&<p className="mt-3 rounded-lg border border-neg/20 bg-neg/[.05] p-2 text-[10px] leading-4 text-neg">{h.error}</p>}</Panel>})}</div>
+  return (
+    <div className="space-y-4 rise">
+      <section className="relative overflow-hidden rounded-[1.6rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7">
+        <div className="absolute -right-28 -top-36 size-96 rounded-full border border-primary/10" />
+        <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <div className="veto-kicker">VETO / EXCHANGE CONNECTIONS</div>
+            <h1 className="mt-3 max-w-4xl text-3xl font-semibold tracking-[-.045em] sm:text-4xl">
+              {ru ? "Рынок доступен сразу. Личный риск появляется после read-only подключения." : "Market intelligence works immediately. Personal risk starts with read-only evidence."}
+            </h1>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+              {ru
+                ? "Публичные цены, funding, spread, latency и cross-venue health не требуют регистрации. Подключение нужно только для баланса, позиций, fills, behavior baseline и portfolio-aware VETO."
+                : "Public prices, funding, spread, latency and cross-venue health need no registration. Connect only when you want balance, positions, fills, behavior baseline and portfolio-aware VETO."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Tag tone="pos">PUBLIC MARKET DATA LIVE</Tag>
+            <Tag tone={LIVE_EXECUTION_ENABLED ? "neg" : "info"}>
+              {LIVE_EXECUTION_ENABLED ? "LIVE EXECUTION ON" : "READ-ONLY FIRST"}
+            </Tag>
+          </div>
+        </div>
+      </section>
 
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Panel title={ru?"Security boundary":"Security boundary"} subtitle={ru?"Что VETO принципиально не делает":"What VETO deliberately refuses to do"}><div className="space-y-3">{([[LockKeyhole,ru?"Raw secrets не сохраняются в localStorage, analytics или logs":"Raw secrets never enter localStorage, analytics or logs"],[KeyRound,ru?"Будущий vault возвращает только opaque credential reference":"Future vault returns only an opaque credential reference"],[ShieldCheck,ru?"Withdrawal scopes запрещены архитектурно":"Withdrawal scopes are architecturally forbidden"],[DatabaseZap,ru?"Trade scope требует account-read для reconciliation":"Trade scope requires account-read for reconciliation"]] as const).map(([Icon,text],i)=><div key={i} className="flex gap-3 rounded-xl border border-hairline bg-[#09090b] p-3"><Icon className="mt-0.5 size-4 shrink-0 text-primary"/><span className="text-xs leading-5">{String(text)}</span></div>)}</div></Panel>
-      <Panel title={ru?"Order integrity":"Order integrity"} subtitle={ru?"Как будущий live execution будет защищён":"How future live execution will be protected"}><div className="grid grid-cols-2 gap-3"><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><Workflow className="size-4 text-info"/><div className="mt-3 label-xs">State machine</div><div className="mt-1 text-sm font-semibold">Draft → Review → Submit → Ack → Fill</div></div><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><RefreshCw className="size-4 text-warn"/><div className="mt-3 label-xs">Reconciliation</div><div className="mt-1 text-sm font-semibold">Local ↔ venue</div></div><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><Radio className="size-4 text-pos"/><div className="mt-3 label-xs">Failover</div><div className="mt-1 text-sm font-semibold">Primary → backup</div></div><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><ShieldCheck className="size-4 text-primary"/><div className="mt-3 label-xs">Current mode</div><div className="mt-1 text-sm font-semibold">Public / read-only</div></div></div></Panel>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <Panel bodyClassName="p-4"><Stat label="Public venues" value={VENUE_CAPABILITIES.length} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Healthy market feeds" value={`${healthy} / 4`} tone={healthy >= 3 ? "text-pos" : healthy >= 2 ? "text-warn" : "text-neg"} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Personal connections" value={personalConnected} sub={auth.authenticated ? "My VETO workspace" : "Sign in to sync"} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Primary public route" value={primary?.toUpperCase() || "—"} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Live trading" value="LOCKED" sub="Paper / review-first" tone="text-warn" /></Panel>
+      </section>
+
+      <Panel
+        title={ru ? "Ваши подключения" : "Your read-only connections"}
+        subtitle={ru ? "Персональные evidence-источники. Market data ниже работает и без них." : "Personal evidence sources. Public market data below works without them."}
+        action={auth.authenticated ? <Tag tone="pos">MY VETO</Tag> : <Tag tone="neutral">GUEST</Tag>}
+      >
+        {!auth.authenticated ? (
+          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-info/20 bg-info/[.035] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex gap-3">
+              <UserRound className="mt-0.5 size-4 shrink-0 text-info" />
+              <div>
+                <div className="text-sm font-semibold">{ru ? "Регистрация нужна только для личного workspace" : "Registration is only for your private workspace"}</div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">{ru ? "Создайте аккаунт, чтобы подключения, risk policy и стратегия синхронизировались между устройствами." : "Create an account to sync connections, risk policy and strategy across devices."}</p>
+              </div>
+            </div>
+            <Link to="/auth" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-info/10 px-3 py-2 text-xs font-semibold text-info">
+              {ru ? "Войти / создать" : "Sign in / create"}<ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        ) : null}
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {VENUE_CAPABILITIES.map((venue) => {
+            const status = venueStatus(venue.id);
+            const connected = status === "CONNECTED" || status === "HEALTHY" || status === "VERIFIED";
+            const readyNow = venue.id === "hyperliquid";
+            return (
+              <article key={venue.id} className={`rounded-2xl border p-4 ${connected ? "border-pos/25 bg-pos/[.035]" : "border-white/[.07] bg-black/15"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-semibold">{venue.label}</div>
+                    <div className="mt-1 text-[9px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{CONNECTION_COPY[venue.id].mode}</div>
+                  </div>
+                  <Tag tone={connected ? "pos" : readyNow ? "info" : "neutral"}>{connected ? "CONNECTED" : readyNow ? "READY" : "VAULT NEXT"}</Tag>
+                </div>
+                <p className="mt-3 min-h-16 text-[11px] leading-5 text-muted-foreground">{CONNECTION_COPY[venue.id].detail}</p>
+                <div className="mt-4 space-y-2 text-[10px]">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Market data</span><span className="text-pos">PUBLIC</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Account read</span><span>{venue.accountRead ? "WIRED" : "SERVER VAULT REQUIRED"}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Trading</span><span className="text-warn">LOCKED</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Withdrawals</span><span className="text-pos">NEVER</span></div>
+                </div>
+                {venue.id === "hyperliquid" ? (
+                  <Link to="/account" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/[.06] px-3 py-2.5 text-xs font-semibold text-primary">
+                    {connected ? "View portfolio evidence" : "Connect public address"}<ArrowRight className="size-3.5" />
+                  </Link>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-white/[.07] bg-white/[.02] px-3 py-2.5 text-center text-[10px] text-muted-foreground">
+                    Secure per-user credential vault required before enabling
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </Panel>
+
+      <Panel
+        title={ru ? "Публичная venue comparison" : "Public venue comparison"}
+        subtitle={ru ? "Единый BTC/ETH/SOL snapshot через Hyperliquid, Binance, Bybit и OKX — без подключения аккаунта" : "Normalized BTC/ETH/SOL snapshot across Hyperliquid, Binance, Bybit and OKX — no account connection required"}
+        action={<div className="flex gap-1">{SYMBOLS.map((s) => <button key={s} type="button" onClick={() => setSymbol(s)} className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${symbol === s ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>{s}</button>)}</div>}
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-xs">
+            <thead><tr className="border-b border-hairline text-left text-[9px] uppercase tracking-[.13em] text-muted-foreground"><th className="py-2">Venue</th><th>Health</th><th>Last</th><th>Bid / Ask</th><th>Spread</th><th>24h</th><th>Funding</th><th>Latency</th><th>Route score</th></tr></thead>
+            <tbody>{VENUE_CAPABILITIES.map((venue) => {
+              const quote = comparison.quotes.find((item) => item.venue === venue.id);
+              const health = comparison.health.find((item) => item.venue === venue.id);
+              const rank = comparison.routing.ranked.find((item) => item.venue === venue.id);
+              return <tr key={venue.id} className="border-b border-hairline/70"><td className="py-3 font-semibold">{venue.label}</td><td><Tag tone={health?.status === "HEALTHY" ? "pos" : health?.status === "DEGRADED" ? "warn" : "neg"}>{health?.status || "CHECKING"}</Tag></td><td className="num">{quote ? usd(quote.last) : "—"}</td><td className="num text-muted-foreground">{quote ? `${usd(quote.bid)} / ${usd(quote.ask)}` : "—"}</td><td className="num">{quote ? `${quote.spreadBps.toFixed(2)} bps` : "—"}</td><td className={`num ${quote && quote.change24hPct >= 0 ? "text-pos" : "text-neg"}`}>{quote ? `${quote.change24hPct >= 0 ? "+" : ""}${quote.change24hPct.toFixed(2)}%` : "—"}</td><td className="num">{quote?.fundingRate != null ? `${(quote.fundingRate * 100).toFixed(4)}%` : "—"}</td><td className="num">{quote ? `${quote.latencyMs}ms` : "—"}</td><td><Tag tone={(rank?.score ?? 0) >= 75 ? "pos" : (rank?.score ?? 0) >= 50 ? "warn" : "neg"}>{rank?.score ?? "—"}</Tag></td></tr>;
+            })}</tbody>
+          </table>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
+          <div className="rounded-xl border border-hairline bg-[#09090b] p-4"><div className="label-xs">Data routing</div><div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">{primary?.toUpperCase() || "—"}</span><span className="text-muted-foreground">primary</span>{backup ? <><span className="text-muted-foreground">·</span><span className="font-semibold">{backup.toUpperCase()}</span><span className="text-muted-foreground">backup</span></> : null}</div><p className="mt-2 text-xs leading-5 text-muted-foreground">{comparison.routing.degraded ? "Independent source coverage is degraded. VETO should reduce confidence rather than fabricate certainty." : "Independent primary and backup sources are available and quote consistency passes the base check."}</p></div>
+          <div className="rounded-xl border border-hairline bg-[#09090b] p-4"><div className="label-xs">Reference price</div><div className="num mt-2 text-2xl font-semibold">{comparison.routing.referencePrice ? usd(comparison.routing.referencePrice) : "—"}</div><p className="mt-2 text-[11px] leading-5 text-muted-foreground">Median of available venue quotes reduces sensitivity to a single bad source.</p></div>
+        </div>
+      </Panel>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Panel title="Security boundary" subtitle="What VETO deliberately refuses to do">
+          <div className="space-y-3">
+            {([
+              [LockKeyhole, "Raw exchange secrets never belong in localStorage, analytics or browser logs"],
+              [KeyRound, "Binance / Bybit / OKX need a server-side per-user vault before account-read can ship"],
+              [ShieldCheck, "Withdrawal scopes are architecturally forbidden"],
+              [DatabaseZap, "Personal evidence is separated from public market-data routing"],
+            ] as const).map(([Icon, text]) => <div key={text} className="flex gap-3 rounded-xl border border-hairline bg-[#09090b] p-3"><Icon className="mt-0.5 size-4 shrink-0 text-primary" /><span className="text-xs leading-5">{text}</span></div>)}
+          </div>
+        </Panel>
+        <Panel title="Release connection ladder" subtitle="What users can safely do in the first public release">
+          <div className="space-y-3">
+            <Step icon={<Radio className="size-4" />} title="Public market intelligence" detail="Available immediately across four venues." tone="pos" />
+            <Step icon={<Link2 className="size-4" />} title="Hyperliquid portfolio evidence" detail="Available now through a public address." tone="pos" />
+            <Step icon={<KeyRound className="size-4" />} title="CEX account read" detail="Enable only after secure per-user server vault and verification are wired." tone="warn" />
+            <Step icon={<Workflow className="size-4" />} title="Live execution" detail="Remains locked; paper decision and reconciliation come first." tone="neutral" />
+          </div>
+        </Panel>
+      </div>
     </div>
-  </div>;
+  );
+}
+
+function Step({ icon, title, detail, tone }: { icon: React.ReactNode; title: string; detail: string; tone: "pos" | "warn" | "neutral" }) {
+  return <div className="flex gap-3 rounded-xl border border-hairline bg-[#09090b] p-3"><span className={tone === "pos" ? "text-pos" : tone === "warn" ? "text-warn" : "text-muted-foreground"}>{tone === "pos" ? <CheckCircle2 className="size-4" /> : icon}</span><div><div className="text-xs font-semibold">{title}</div><p className="mt-1 text-[10px] leading-5 text-muted-foreground">{detail}</p></div></div>;
 }

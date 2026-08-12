@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
 import { I18nProvider } from "@/lib/i18n";
 
 function NotFoundComponent() {
@@ -39,4 +40,4 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) { return <html lang="en"><head><HeadContent /></head><body>{children}<Scripts /></body></html>; }
-function RootComponent() { const { queryClient } = Route.useRouteContext(); return <QueryClientProvider client={queryClient}><I18nProvider><Outlet /><Toaster position="bottom-right" /></I18nProvider></QueryClientProvider>; }
+function RootComponent() { const { queryClient } = Route.useRouteContext(); return <QueryClientProvider client={queryClient}><I18nProvider><CloudMemoryHydrator /><Outlet /><Toaster position="bottom-right" /></I18nProvider></QueryClientProvider>; }

@@ -26,7 +26,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Build and generate route tree
+        run: npm run build
       - name: Typecheck
         run: npm run typecheck
-      - name: Build
-        run: npm run build

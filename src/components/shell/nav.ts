@@ -1,7 +1,63 @@
-import { Activity, Bell, BookOpen, Brain, Compass, FlaskConical, Gauge, History, LayoutDashboard, LineChart, Link2, Plug, RadioTower, Settings, ShieldAlert, Sparkles, Terminal, Wallet, Workflow } from "lucide-react";
-export interface NavItem { labelKey:string; fallback:string; to:string; icon:typeof Gauge; }
-export const PRIMARY_NAV:NavItem[]=[
- {labelKey:"command",fallback:"Command",to:"/app",icon:LayoutDashboard},{labelKey:"markets",fallback:"Markets",to:"/markets",icon:LineChart},{labelKey:"execution",fallback:"Execution",to:"/terminal",icon:Terminal},{labelKey:"opportunity",fallback:"Opportunity",to:"/discover",icon:Compass},{labelKey:"orderFlow",fallback:"Order Flow",to:"/flow",icon:RadioTower},{labelKey:"portfolio",fallback:"Portfolio",to:"/portfolio",icon:Wallet},{labelKey:"riskGate",fallback:"Risk Gate",to:"/risk",icon:ShieldAlert},{labelKey:"journal",fallback:"Journal",to:"/journal",icon:BookOpen},{labelKey:"behavior",fallback:"Behavior",to:"/behavior",icon:Brain},{labelKey:"decisionMemory",fallback:"Decision Memory",to:"/behavior-memory",icon:History},{labelKey:"performance",fallback:"Performance",to:"/analytics",icon:Activity},{labelKey:"vetoAi",fallback:"VETO Intelligence",to:"/ai",icon:Sparkles},
+import {
+  Activity,
+  Bell,
+  BookOpen,
+  BookOpenCheck,
+  Brain,
+  Compass,
+  FlaskConical,
+  Gauge,
+  History,
+  LayoutDashboard,
+  LineChart,
+  Link2,
+  Plug,
+  RadioTower,
+  Settings,
+  ShieldAlert,
+  Sparkles,
+  Terminal,
+  UserRound,
+  Wallet,
+  Workflow,
+} from "lucide-react";
+
+export interface NavItem {
+  labelKey: string;
+  fallback: string;
+  to: string;
+  icon: typeof Gauge;
+}
+
+// Primary navigation follows the trader's operating loop:
+// observe -> understand flow -> review risk -> paper execute -> monitor portfolio -> ask intelligence.
+export const PRIMARY_NAV: NavItem[] = [
+  { labelKey: "command", fallback: "Command", to: "/app", icon: LayoutDashboard },
+  { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
+  { labelKey: "orderFlow", fallback: "Order Flow", to: "/flow", icon: RadioTower },
+  { labelKey: "riskGate", fallback: "Risk Gate", to: "/risk", icon: ShieldAlert },
+  { labelKey: "execution", fallback: "Execution", to: "/terminal", icon: Terminal },
+  { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
+  { labelKey: "vetoAi", fallback: "VETO Intelligence", to: "/ai", icon: Sparkles },
 ];
-export const SECONDARY_NAV:NavItem[]=[{labelKey:"account",fallback:"Account",to:"/account",icon:Link2},{labelKey:"alerts",fallback:"Alerts",to:"/alerts",icon:Bell},{labelKey:"runtime",fallback:"Runtime",to:"/runtime",icon:RadioTower},{labelKey:"rules",fallback:"Rules",to:"/automations",icon:Workflow},{labelKey:"modelGovernance",fallback:"Model Governance",to:"/models",icon:FlaskConical},{labelKey:"dataSources",fallback:"Data Sources",to:"/connections",icon:Plug}];
-export const FOOTER_NAV:NavItem[]=[{labelKey:"settings",fallback:"Settings",to:"/settings",icon:Settings}];
+
+// Research, memory and configuration stay available without competing with the live decision path.
+export const SECONDARY_NAV: NavItem[] = [
+  { labelKey: "strategyPlaybooks", fallback: "Strategy Playbooks", to: "/playbooks", icon: BookOpenCheck },
+  { labelKey: "opportunity", fallback: "Opportunity", to: "/discover", icon: Compass },
+  { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
+  { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
+  { labelKey: "behavior", fallback: "Behavior", to: "/behavior", icon: Brain },
+  { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
+  { labelKey: "alerts", fallback: "Alerts", to: "/alerts", icon: Bell },
+  { labelKey: "account", fallback: "Exchange Account", to: "/account", icon: Link2 },
+  { labelKey: "runtime", fallback: "Runtime", to: "/runtime", icon: RadioTower },
+  { labelKey: "rules", fallback: "Rules", to: "/automations", icon: Workflow },
+  { labelKey: "modelGovernance", fallback: "Model Governance", to: "/models", icon: FlaskConical },
+  { labelKey: "dataSources", fallback: "Data Sources", to: "/connections", icon: Plug },
+];
+
+export const FOOTER_NAV: NavItem[] = [
+  { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
+  { labelKey: "settings", fallback: "Settings", to: "/settings", icon: Settings },
+];
