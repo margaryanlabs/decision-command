@@ -62,6 +62,7 @@ const routeChecks = [
   ["/terminal/BTC", /ALLOW|WAIT|MODIFY|VETO/i],
   ["/markets", /market/i],
   ["/app", /portfolio|command|decision/i],
+  ["/network", /Decision Intelligence Network|Canonical data-to-decision pipeline/i],
 ];
 
 try {

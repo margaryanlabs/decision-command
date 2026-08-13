@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LineChart,
   Link2,
+  Network,
   Plug,
   RadioTower,
   Settings,
@@ -42,10 +43,21 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
-  { labelKey: "strategyPlaybooks", fallback: "Strategy Playbooks", to: "/playbooks", icon: BookOpenCheck },
+  { labelKey: "decisionNetwork", fallback: "Decision Network", to: "/network", icon: Network },
+  {
+    labelKey: "strategyPlaybooks",
+    fallback: "Strategy Playbooks",
+    to: "/playbooks",
+    icon: BookOpenCheck,
+  },
   { labelKey: "opportunity", fallback: "Opportunity", to: "/discover", icon: Compass },
   { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
-  { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
+  {
+    labelKey: "decisionMemory",
+    fallback: "Decision Memory",
+    to: "/behavior-memory",
+    icon: History,
+  },
   { labelKey: "behavior", fallback: "Behavior", to: "/behavior", icon: Brain },
   { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
   { labelKey: "edgeLab", fallback: "Edge Lab", to: "/edge-lab", icon: Gauge },

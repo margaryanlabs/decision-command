@@ -16,6 +16,7 @@ class WorkerConfig:
     clickhouse_database: str
     clickhouse_username: str
     clickhouse_password: str
+    auxiliary_stream_venues: tuple[str, ...]
 
 
 def load_config() -> WorkerConfig:
@@ -54,6 +55,16 @@ def load_config() -> WorkerConfig:
     clickhouse_password=os.getenv("VETO_CLICKHOUSE_PASSWORD") or ""
     if raw_store_mode=="clickhouse" and not clickhouse_url:
         raise RuntimeError("VETO_CLICKHOUSE_URL is required when raw store mode is clickhouse.")
+    raw_aux=(os.getenv("VETO_AUX_STREAM_VENUES") or "").strip()
+    auxiliary_stream_venues=tuple(
+        dict.fromkeys(value.strip().lower() for value in raw_aux.split(",") if value.strip())
+    )
+    allowed_aux={"binance","okx","coinbase","deribit","hyperliquid"}
+    unknown_aux=set(auxiliary_stream_venues)-allowed_aux
+    if unknown_aux:
+        raise RuntimeError(f"Unknown VETO_AUX_STREAM_VENUES: {', '.join(sorted(unknown_aux))}")
+    if auxiliary_stream_venues and raw_store_mode!="clickhouse":
+        raise RuntimeError("Auxiliary streams require VETO_RAW_STORE_MODE=clickhouse to preserve raw observations.")
 
     return WorkerConfig(
         db_url=db_url,
@@ -66,4 +77,5 @@ def load_config() -> WorkerConfig:
         clickhouse_database=clickhouse_database,
         clickhouse_username=clickhouse_username,
         clickhouse_password=clickhouse_password,
+        auxiliary_stream_venues=auxiliary_stream_venues,
     )

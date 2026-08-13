@@ -1,5 +1,7 @@
 export type EvidenceSourceState =
   | "ACTIVE_PUBLIC"
+  | "OPT_IN_READY"
+  | "ADAPTER_READY"
   | "KEY_OPTIONAL"
   | "GATEWAY_READY"
   | "NEXT"
@@ -50,7 +52,8 @@ export const EVIDENCE_SOURCES: EvidenceSource[] = [
     cadence: "5s context",
     costBand: "FREE",
     gate: "Direct public REST",
-    truth: "Used for cross-venue context and quote integrity; not yet a full-depth collector.",
+    truth:
+      "Active REST context plus an opt-in raw and normalized WebSocket collector when ClickHouse is configured.",
   },
   {
     id: "okx-public",
@@ -61,7 +64,20 @@ export const EVIDENCE_SOURCES: EvidenceSource[] = [
     cadence: "5s context",
     costBand: "FREE",
     gate: "Direct public REST",
-    truth: "Used for cross-venue context and quote integrity; not yet a full-depth collector.",
+    truth:
+      "Active REST context plus an opt-in raw and normalized WebSocket collector when ClickHouse is configured.",
+  },
+  {
+    id: "coinbase-public",
+    name: "Coinbase Advanced Trade",
+    family: "MARKET",
+    role: "Independent spot trades, L2 book and spot confirmation",
+    state: "OPT_IN_READY",
+    cadence: "streaming",
+    costBand: "FREE",
+    gate: "ClickHouse + VETO_AUX_STREAM_VENUES",
+    truth:
+      "Provider-specific spot adapter is implemented; it never gets normalized as a perpetual venue.",
   },
   {
     id: "fred",
@@ -124,11 +140,36 @@ export const EVIDENCE_SOURCES: EvidenceSource[] = [
     name: "Deribit Public API",
     family: "DERIVATIVES",
     role: "Options surface, skew, term structure and dealer-risk proxies",
-    state: "NEXT",
+    state: "OPT_IN_READY",
     cadence: "stream + snapshots",
     costBand: "FREE",
-    gate: "Options normalizer",
-    truth: "Recommended next free source; not yet part of the admission score.",
+    gate: "ClickHouse + VETO_AUX_STREAM_VENUES",
+    truth:
+      "Public chain, IV, Greeks, OI, term structure and skew adapters are implemented; missing Greeks never become invented 25-delta statistics.",
+  },
+  {
+    id: "defi-gateway",
+    name: "DEX / DeFi Gateway",
+    family: "FLOWS",
+    role: "Pools, swaps, LP migration, stablecoins, bridges and lending stress",
+    state: "ADAPTER_READY",
+    cadence: "provider-defined",
+    costBand: "USAGE",
+    gate: "VETO_DEFI_GATEWAY_URL + rights envelope",
+    truth:
+      "Typed AMM and credit contracts are ready; no protocol is presented as live without configured ingestion.",
+  },
+  {
+    id: "gold-gateway",
+    name: "Gold Context Gateway",
+    family: "MACRO",
+    role: "GC curve, options, COT, ETF flows and physical-demand evidence",
+    state: "ADAPTER_READY",
+    cadence: "source-specific",
+    costBand: "QUOTE",
+    gate: "VETO_GOLD_CONTEXT_URL + licensed source",
+    truth:
+      "The gold factor engine is separate from crypto; this adapter is intentionally not labelled live.",
   },
   {
     id: "sec-etf",

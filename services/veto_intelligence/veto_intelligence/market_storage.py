@@ -8,6 +8,10 @@ from typing import Protocol
 import httpx
 
 from .models import BookTop, LiquidationEvent, TradeEvent
+from .canonical import NormalizedObservation
+from .feature_store import FeatureSnapshot
+from .regime import RegimeSnapshot
+from .capital_regime import CapitalRegimeSnapshot
 
 
 class RawMarketSink(Protocol):
@@ -30,6 +34,20 @@ class RawMarketSink(Protocol):
         features: dict[str, object],
         source_venues: list[str],
         horizon: str,
+    ) -> None: ...
+
+    async def write_observations(
+        self, observations: list[NormalizedObservation]
+    ) -> None: ...
+
+    async def write_versioned_features(self, snapshot: FeatureSnapshot) -> None: ...
+
+    async def write_regime_snapshot(
+        self, instrument_id: str, snapshot: RegimeSnapshot, source_feature_snapshot: str
+    ) -> None: ...
+
+    async def write_capital_regime_snapshot(
+        self, snapshot: CapitalRegimeSnapshot, source_snapshot_ids: tuple[str, ...]
     ) -> None: ...
 
 
@@ -64,6 +82,24 @@ class NullMarketSink:
         features: dict[str, object],
         source_venues: list[str],
         horizon: str,
+    ) -> None:
+        return None
+
+    async def write_observations(
+        self, observations: list[NormalizedObservation]
+    ) -> None:
+        return None
+
+    async def write_versioned_features(self, snapshot: FeatureSnapshot) -> None:
+        return None
+
+    async def write_regime_snapshot(
+        self, instrument_id: str, snapshot: RegimeSnapshot, source_feature_snapshot: str
+    ) -> None:
+        return None
+
+    async def write_capital_regime_snapshot(
+        self, snapshot: CapitalRegimeSnapshot, source_snapshot_ids: tuple[str, ...]
     ) -> None:
         return None
 
@@ -233,6 +269,115 @@ class ClickHouseMarketSink:
                     ),
                 }
             ],
+        )
+
+    async def write_observations(
+        self, observations: list[NormalizedObservation]
+    ) -> None:
+        if not observations:
+            return
+        await self._insert(
+            "raw_observations",
+            [
+                {
+                    "provider": row.provider,
+                    "venue": row.venue,
+                    "instrument_id": row.instrument.canonical_id,
+                    "provider_symbol": row.instrument.provider_symbol,
+                    "asset": row.instrument.asset,
+                    "quote_currency": row.instrument.quote_currency,
+                    "market_type": row.instrument.market_type.value,
+                    "observation_type": row.observation_type,
+                    "provider_ts": _timestamp(row.provider_timestamp),
+                    "ingestion_ts": _timestamp(row.ingestion_timestamp),
+                    "sequence_id": "" if row.sequence_id is None else str(row.sequence_id),
+                    "fingerprint": row.fingerprint,
+                    "raw_reference": row.raw_reference or "",
+                    "raw_payload_json": json.dumps(
+                        _json_safe(row.raw_payload or {}),
+                        separators=(",", ":"),
+                        allow_nan=False,
+                    ),
+                    "schema_version": row.schema_version,
+                    "quality_flags": list(row.quality_flags),
+                }
+                for row in observations
+            ],
+        )
+        await self._insert(
+            "normalized_observations",
+            [
+                {
+                    "provider": row.provider,
+                    "venue": row.venue,
+                    "instrument_id": row.instrument.canonical_id,
+                    "observation_type": row.observation_type,
+                    "provider_ts": _timestamp(row.provider_timestamp),
+                    "ingestion_ts": _timestamp(row.ingestion_timestamp),
+                    "sequence_id": "" if row.sequence_id is None else str(row.sequence_id),
+                    "fingerprint": row.fingerprint,
+                    "values_json": json.dumps(
+                        _json_safe(row.values), separators=(",", ":"), allow_nan=False
+                    ),
+                    "schema_version": row.schema_version,
+                    "quality_flags": list(row.quality_flags),
+                }
+                for row in observations
+            ],
+        )
+
+    async def write_versioned_features(self, snapshot: FeatureSnapshot) -> None:
+        await self._insert(
+            "versioned_feature_values",
+            [
+                {
+                    "instrument_id": snapshot.instrument_id,
+                    "observed_at": _timestamp(row.observed_at),
+                    "feature_name": row.name,
+                    "feature_value": float(row.value) if isinstance(row.value, (int, float)) and not isinstance(row.value, bool) else None,
+                    "feature_text": str(row.value) if isinstance(row.value, (str, bool)) else None,
+                    "lookback": row.lookback,
+                    "calculation_version": row.calculation_version,
+                    "source_inputs": list(row.source_inputs),
+                    "lineage_refs": list(row.lineage_refs),
+                    "quality": row.quality,
+                    "schema_version": snapshot.schema_version,
+                }
+                for row in snapshot.features.values()
+            ],
+        )
+
+    async def write_regime_snapshot(
+        self, instrument_id: str, snapshot: RegimeSnapshot, source_feature_snapshot: str
+    ) -> None:
+        await self._insert(
+            "regime_history",
+            [{
+                "instrument_id": instrument_id,
+                "observed_at": _timestamp(snapshot.observed_at),
+                "primary_regime": snapshot.primary,
+                "probabilities_json": json.dumps(snapshot.probabilities, separators=(",", ":")),
+                "evidence_json": json.dumps(snapshot.evidence, separators=(",", ":")),
+                "confidence": snapshot.confidence,
+                "model_version": snapshot.model_version,
+                "source_feature_snapshot": source_feature_snapshot,
+            }],
+        )
+
+    async def write_capital_regime_snapshot(
+        self, snapshot: CapitalRegimeSnapshot, source_snapshot_ids: tuple[str, ...]
+    ) -> None:
+        await self._insert(
+            "capital_regime_history",
+            [{
+                "observed_at": _timestamp(snapshot.observed_at),
+                "primary_regime": snapshot.primary,
+                "probabilities_json": json.dumps(snapshot.probabilities, separators=(",", ":")),
+                "evidence_json": json.dumps(snapshot.evidence, separators=(",", ":")),
+                "confidence": snapshot.confidence,
+                "model_version": snapshot.model_version,
+                "source_snapshot_ids": list(source_snapshot_ids),
+            }],
         )
 
 

@@ -13,7 +13,10 @@ import { EVIDENCE_SOURCES, type EvidenceSourceState } from "@/data/intelligence/
 const tone = (state: EvidenceSourceState): "pos" | "info" | "warn" | "neutral" =>
   state === "ACTIVE_PUBLIC"
     ? "pos"
-    : state === "KEY_OPTIONAL" || state === "GATEWAY_READY"
+    : state === "KEY_OPTIONAL" ||
+        state === "GATEWAY_READY" ||
+        state === "OPT_IN_READY" ||
+        state === "ADAPTER_READY"
       ? "info"
       : state === "CONTRACT_REQUIRED" || state === "INFRA_REQUIRED"
         ? "warn"
@@ -24,7 +27,7 @@ const label = (state: EvidenceSourceState) => state.replaceAll("_", " ");
 export function DataEvidenceCatalog({ ru }: { ru: boolean }) {
   const active = EVIDENCE_SOURCES.filter((source) => source.state === "ACTIVE_PUBLIC").length;
   const ready = EVIDENCE_SOURCES.filter((source) =>
-    ["KEY_OPTIONAL", "GATEWAY_READY"].includes(source.state),
+    ["KEY_OPTIONAL", "GATEWAY_READY", "OPT_IN_READY", "ADAPTER_READY"].includes(source.state),
   ).length;
   const commercial = EVIDENCE_SOURCES.filter(
     (source) => source.state === "CONTRACT_REQUIRED",

@@ -60,6 +60,10 @@ class VenueContext:
     health_status: str = "HEALTHY"
     health_score: float = 100.0
     health_reason: str = ""
+    market_type: str = "perpetual"
+    index_price: float = 0.0
+    volume_24h_usd: float = 0.0
+    open_interest_native: float = 0.0
 
     @property
     def mid(self) -> float:
@@ -129,7 +133,55 @@ async def fetch_hyperliquid(client: httpx.AsyncClient, symbol: str) -> VenueCont
     return VenueContext("hyperliquid", symbol, mid, mid, mark, float(ctx.get("funding") or 0), oi_usd)
 
 
-FETCHERS = (fetch_bybit, fetch_binance, fetch_okx, fetch_hyperliquid)
+async def fetch_coinbase(client: httpx.AsyncClient, symbol: str) -> VenueContext:
+    product = f"{symbol}-USD"
+    ticker, stats = await asyncio.gather(
+        _json(client, "GET", f"https://api.exchange.coinbase.com/products/{product}/ticker"),
+        _json(client, "GET", f"https://api.exchange.coinbase.com/products/{product}/stats"),
+    )
+    price = float(ticker["price"])
+    volume = float(stats.get("volume") or 0) * price
+    return VenueContext(
+        "coinbase",
+        symbol,
+        float(ticker["bid"]),
+        float(ticker["ask"]),
+        price,
+        0.0,
+        0.0,
+        market_type="spot",
+        index_price=price,
+        volume_24h_usd=volume,
+    )
+
+
+async def fetch_deribit(client: httpx.AsyncClient, symbol: str) -> VenueContext:
+    instrument = f"{symbol}-PERPETUAL"
+    data = await _json(
+        client,
+        "GET",
+        "https://www.deribit.com/api/v2/public/ticker",
+        params={"instrument_name": instrument},
+    )
+    row = data["result"]
+    mark = float(row.get("mark_price") or 0)
+    # Deribit OI is contract-native and its USD conversion depends on instrument
+    # metadata. Keep it outside cross-venue USD OI until that metadata is joined.
+    return VenueContext(
+        "deribit",
+        symbol,
+        float(row.get("best_bid_price") or mark),
+        float(row.get("best_ask_price") or mark),
+        mark,
+        float(row.get("funding_8h") or row.get("current_funding") or 0),
+        0.0,
+        market_type="perpetual",
+        index_price=float(row.get("index_price") or 0),
+        open_interest_native=float(row.get("open_interest") or 0),
+    )
+
+
+FETCHERS = (fetch_bybit, fetch_binance, fetch_okx, fetch_hyperliquid, fetch_coinbase, fetch_deribit)
 
 
 def _raw_outliers(rows: list[VenueContext], *, max_deviation_bps: float = 30.0) -> set[str]:
@@ -186,11 +238,25 @@ def consensus_metrics(rows: list[VenueContext]) -> dict[str, float]:
     dislocation = max(abs(x.mid - reference) / reference * 10_000 for x in healthy) if reference else 0.0
     raw_count=max(1,len(rows)); integrity_score=max(0.0,100.0-len(rejected)/raw_count*100.0)
     venue_health_score=sum(row.health_score for row in rows)/len(rows) if rows else 0.0
+    derivatives = [row for row in healthy if row.market_type in {"perpetual", "future"}]
+    spots = [row for row in healthy if row.market_type == "spot"]
+    derivative_mid = median(row.mid for row in derivatives) if derivatives else 0.0
+    spot_mid = median(row.mid for row in spots) if spots else 0.0
+    spot_perp_divergence = (
+        (derivative_mid - spot_mid) / spot_mid * 10_000
+        if derivative_mid > 0 and spot_mid > 0
+        else 0.0
+    )
+    funding_values = [row.funding for row in derivatives]
     return {
         "consensus_mid": reference,
         "venue_dislocation_bps": dislocation,
-        "funding_mean": sum(x.funding for x in healthy) / len(healthy),
-        "oi_total_usd": sum(x.open_interest_usd for x in healthy),
+        "funding_mean": sum(funding_values) / len(funding_values) if funding_values else 0.0,
+        "funding_dispersion_bps": (max(funding_values)-min(funding_values))*10_000 if len(funding_values)>=2 else 0.0,
+        "oi_total_usd": sum(x.open_interest_usd for x in derivatives),
+        "spot_perp_divergence_bps": spot_perp_divergence,
+        "spot_venue_count": float(len(spots)),
+        "derivative_venue_count": float(len(derivatives)),
         "venue_count": float(len(healthy)),
         "raw_venue_count": float(len(rows)),
         "excluded_venue_count": float(len(rejected)),

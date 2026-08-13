@@ -14,6 +14,9 @@ from .health_server import HealthState, serve_health
 from .institutional_feeds import fetch_institutional_context
 from .locked_comparison import comparison_loop
 from .market_storage import build_raw_market_sink
+from .auxiliary_collector import AuxiliaryMarketCollector
+from .outcome_worker import ClickHousePricePathProvider, outcome_loop
+from .metadata_sync import sync_metadata
 from .model_specs import CHALLENGERS, CHAMPION
 from .proof_runner import proof_loop
 from .research_champion import load_research_champion
@@ -54,6 +57,41 @@ async def institutional_context_loop(engine:MarketSafetyEngine,interval_seconds:
         except Exception as exc:
             print(f"institutional-context error: {exc}")
         await asyncio.sleep(interval_seconds)
+
+async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,detail:str):
+    assert store.background_pool
+    async with store.background_pool.acquire() as conn:
+        provider_id=await conn.fetchval(
+            "select provider_id from veto.providers where provider_id=$1",provider
+        )
+        if severity == "INFO" and detail in {"connected", "snapshot recovery complete"}:
+            await conn.execute(
+                """update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now()
+                where provider_id=$1""",
+                provider_id,
+            )
+            await conn.execute(
+                """update veto.data_quality_incidents set resolved_at=now(),quality_after=100,
+                  recovery_action=$2
+                where provider_id=$1 and incident_type='AUXILIARY_FEED' and resolved_at is null""",
+                provider_id,
+                detail,
+            )
+            return
+        await conn.execute(
+            """insert into veto.data_quality_incidents(
+              provider_id,incident_type,severity,detected_at,detail,calculation_version
+            ) values($1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v1')""",
+            provider_id,
+            severity,
+            detail,
+        )
+        await conn.execute(
+            """update veto.providers set health_status=$2,updated_at=now()
+            where provider_id=$1""",
+            provider_id,
+            "DISCONNECTED" if "disconnect" in detail.lower() else "DEGRADED",
+        )
 
 async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
     assert store.background_pool
@@ -139,6 +177,8 @@ async def run():
         await store.connect()
         assert store.pool
         assert store.background_pool
+        async with store.pool.acquire() as metadata_connection:
+            await sync_metadata(metadata_connection)
         restored=restore_venue_health(await load_venue_health(store.pool))
         if restored:
             print(f"restored {restored} persisted venue-health states")
@@ -157,6 +197,29 @@ async def run():
             asyncio.create_task(runtime_health_loop(store.pool,symbols,wid=wid,interval_seconds=15)),
             asyncio.create_task(readiness_loop(store,state,lease_acquired_at,interval_seconds=2)),
         ]
+        if config.auxiliary_stream_venues:
+            auxiliary=AuxiliaryMarketCollector(
+                symbols=config.symbols,
+                providers=config.auxiliary_stream_venues,
+                sink=raw_sink,
+                incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(
+                    store,provider,severity,detail
+                ),
+            )
+            tasks.append(asyncio.create_task(auxiliary.run()))
+        if config.raw_store_mode == "clickhouse":
+            outcome_prices=ClickHousePricePathProvider(
+                config.clickhouse_url,
+                config.clickhouse_database,
+                config.clickhouse_username,
+                config.clickhouse_password,
+            )
+            tasks.append(asyncio.create_task(outcome_loop(
+                store.dsn,
+                outcome_prices,
+                worker_id=wid,
+                interval_seconds=15,
+            )))
         for version in STATIC_MODELS:
             tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
         state.mark_not_ready("waiting for first post-lease market event")

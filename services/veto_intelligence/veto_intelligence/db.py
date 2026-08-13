@@ -10,6 +10,9 @@ import asyncpg
 from .models import BookTop, LiquidationEvent, TradeEvent
 from .market_storage import NullMarketSink, RawMarketSink
 from .safety import SafetyScore
+from .feature_store import FeatureSnapshot
+from .regime import RegimeSnapshot
+from .capital_regime import CapitalRegimeSnapshot
 
 
 class VetoStore:
@@ -140,6 +143,25 @@ class VetoStore:
         self._feature_last[symbol]=now
         await self._write_checkpoint("veto",symbol,"features",now,1)
         await self._maybe_enforce_retention(now)
+
+    async def write_versioned_intelligence(
+        self,
+        *,
+        features: FeatureSnapshot,
+        regime: RegimeSnapshot,
+        source_feature_snapshot: str,
+    ) -> None:
+        await self.raw_sink.write_versioned_features(features)
+        await self.raw_sink.write_regime_snapshot(
+            features.instrument_id, regime, source_feature_snapshot
+        )
+
+    async def write_capital_regime(
+        self,
+        snapshot: CapitalRegimeSnapshot,
+        source_snapshot_ids: tuple[str, ...],
+    ) -> None:
+        await self.raw_sink.write_capital_regime_snapshot(snapshot, source_snapshot_ids)
 
     async def write_safety(self, symbol: str, score: SafetyScore, model_version: str='safety-v0.1'):
         assert self.pool

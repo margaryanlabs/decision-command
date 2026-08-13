@@ -1,80 +1,138 @@
-# VETO Intelligence
+# VETO Intelligence Worker
 
-Research/shadow market-microstructure service for VETO.
+Production-oriented market observation, data-quality, regime, decision and
+outcome infrastructure for VETO.
 
-## Purpose
+The worker is deliberately **not** a price-prediction service and does not
+execute orders. It answers a narrower, auditable question:
 
-This worker does **not** generate BUY/SELL calls and does not execute orders. It measures whether the current market is structurally safe to expose capital to, then emits bounded tactical guidance such as `SKIP`, `REDUCE_SIZE`, `DO_NOT_CHASE`, `LIMIT_PREFERRED` or `EXECUTION_ACCEPTABLE`.
+> Should this proposed trade be taken under the current market regime, data
+> quality, liquidity, portfolio and event constraints?
 
-## Current V1 feed
+Its canonical decision states are `ENTER`, `WAIT`, `REDUCE`, `EXIT`, `VETO`
+and `DECISION_UNAVAILABLE`. Every decision carries evidence, counter-evidence,
+factor contributions, quality, versions, validity and machine-evaluable
+reconsideration conditions.
 
-Bybit public linear WebSocket:
+## Data-to-outcome architecture
 
-- public trades
-- L50 order book
-- all-liquidation stream
+```text
+provider adapters
+  -> immutable raw observations
+  -> canonical normalization
+  -> versioned feature store
+  -> market + capital regimes
+  -> structured decision object
+  -> immutable decision record
+  -> horizon outcome jobs
+  -> counterfactual / failure / correction records
+```
 
-Target universe defaults to `BTC,ETH,SOL` and is configurable with `VETO_SYMBOLS`.
+Critical calculations run in the worker. The frontend renders a structured
+result and never invents market facts, probabilities or factor weights.
 
-## Feature layer
+## Data planes
 
-- bid/ask depth within 10bps
-- normalized depth imbalance
-- spread
-- microprice and microprice edge
-- aggressive order-flow imbalance
-- rolling CVD
-- liquidation velocity / skew / z-score
-- liquidity-vacuum z-score
-- OI-change hook and OI-shock z-score
-- funding z-score and crowding score
-- cross-venue dislocation hook
-- volatility-shock z-score
-- market-integrity score
+VETO separates storage by workload:
 
-## Market Safety
+- **ClickHouse** is the analytical plane for raw payloads, normalized
+  observations, versioned feature histories and regime histories. Retention is
+  explicit in `clickhouse/schema.sql`.
+- **Supabase/Postgres** is the identity and decision plane for provider
+  metadata, governance, private trade hypotheses, immutable decisions,
+  actions, outcomes, corrections and restart-safe jobs.
 
-`score_market()` combines independent risk dimensions into a 0–100 safety score:
+`VETO_RAW_STORE_MODE=none` is an explicit no-history mode. The worker never
+falls back to writing every market tick into Supabase.
 
-- integrity risk
-- liquidity risk
-- crowding risk
-- liquidation risk
-- volatility risk
-- flow risk
-- venue risk
+## Provider architecture
 
-Verdicts:
+Each provider owns its parser, subscription and recovery semantics. Provider
+symbols are retained alongside canonical identities.
 
-- `CLEAN` ≥ 75
-- `CAUTION` 55–74.99
-- `HIGH_RISK` 35–54.99
-- `VETO` < 35
+| Provider | Code state | Coverage boundary |
+| --- | --- | --- |
+| Bybit | primary collector | trades, L50 book, liquidations; REST context |
+| Binance | opt-in stream + history | trades, book, mark/funding, OHLCV import |
+| OKX | opt-in stream | trades, book, mark/funding with sequence lineage |
+| Coinbase | opt-in spot stream | market trades, level 2 and spot confirmation |
+| Deribit | opt-in stream + options adapter | public 100ms book, chain, IV, Greeks, OI, term/skew |
+| Hyperliquid | opt-in stream + public context | perp-DEX book, trades, funding, OI and account evidence |
+| DEX / DeFi | typed gateway contract | pools, swaps, LP migration, credit and stablecoins |
+| FRED | key-gated adapter | release-aware macro observations |
+| Gold / on-chain | typed licensed gateways | source- and rights-aware ingestion |
 
-Every score includes explicit reasons and `reevaluate_when` conditions. A VETO is not a prediction that price must fall; it means the execution/market environment is abnormally risky relative to the observed baseline.
+An implemented adapter is not a claim that its runtime feed is active. The
+operator must configure infrastructure, credentials where needed, data rights
+and health monitoring.
 
-## Storage
+## Canonical normalization
 
-VETO uses two explicit data planes:
+The canonical core handles:
 
-- ClickHouse stores high-frequency trades, liquidations, order books and full
-  feature snapshots with TTL-based retention.
-- Supabase/Postgres stores identity, policy, decision memory, research outputs,
-  five-second hot projections and RLS-protected latest-state read models.
+- venue symbol mapping (`BTCUSDT`, `BTC-USDT-SWAP`, `BTC-PERPETUAL`);
+- asset, quote, market type, contract type, expiry and multiplier identity;
+- linear, inverse and spot separation;
+- provider timestamp versus ingestion timestamp;
+- duplicates, stale/future events, sequence gaps and rewinds;
+- out-of-order observations and raw-payload lineage.
 
-`VETO_RAW_STORE_MODE=none` is an explicit no-history pilot mode. It never falls
-back to writing raw ticks into Supabase. Set the mode to `clickhouse` and provide
-the `VETO_CLICKHOUSE_*` server variables for production history. Initialize the
-tables with `clickhouse/schema.sql`.
+Unknown instruments fail instead of being guessed.
 
-Public RLS-protected latest-state tables expose only bounded non-user evidence
-to the product UI. `anon` / `authenticated` are read-only and cannot write them.
+## Versioned features and regimes
 
-## Running
+The feature store covers price/structure, liquidity, flow, derivatives,
+options and cross-venue evidence. A feature value includes its definition,
+calculation version, lookback, source inputs and quality.
 
-Use a persistent worker host (VM/container/Fly/Render/etc.). Do **not** use short-lived request functions for the long-running WebSocket collector.
+The regime engine emits overlapping probabilities for trend/range,
+volatility, risk-on/off, liquidity expansion/contraction, crowding,
+deleveraging, event risk and stress. The capital-regime engine separately
+classifies cross-asset states such as risk-off, monetary hedge or USD
+liquidity stress.
 
-Environment:
+Regime probability is not probability of profit.
+
+## Asset modules
+
+- BTC / ETH / SOL are the primary decision universe.
+- Gold has its own factor decomposition: macro, positioning, flows, options,
+  volatility, event risk, liquidity and curve. Crypto weights are never reused.
+- DEX / DeFi intelligence models AMM liquidity, LP migration, price impact,
+  stablecoin flow, lending stress, CEX/DEX divergence and chain rotation.
+- BNB, XRP, DOGE, AVAX, LINK, SUI and AAVE are liquidity- and history-gated.
+- equities, rates, FX, oil, silver and copper use module contracts and remain
+  context-only until their source and admission requirements pass.
+
+## Outcome Core
+
+Persisting one decision atomically creates jobs for `5m`, `15m`, `1h`, `4h`
+and `24h`. The background worker measures the full observed path:
+
+- return;
+- maximum favorable/adverse excursion;
+- stop/target hit and time-to-hit;
+- post-decision volatility;
+- risk-adjusted R.
+
+`WAIT` and `VETO` decisions still receive counterfactual measurements. Labels
+such as true/false veto are descriptive validation categories, not causal
+proof. Failures can be classified and linked to correction hypotheses without
+rewriting the original decision.
+
+## Run locally
+
+Python 3.12+ is required.
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -e .
+cp .env.example .env
+veto-intelligence
+```
+
+Required minimum:
 
 ```bash
 VETO_DB_URL=postgresql://...
@@ -82,22 +140,44 @@ VETO_SYMBOLS=BTC,ETH,SOL
 VETO_RAW_STORE_MODE=none
 ```
 
-Then install the package and run `veto-intelligence`.
+For durable raw history and auxiliary collectors:
 
-The worker reserves separate PostgreSQL connection pools for latency-sensitive
-market ingestion/health checks and bounded background research jobs. This keeps
-readiness and fresh order-book scoring responsive while calibration or outcome
-evaluation is busy.
+```bash
+VETO_RAW_STORE_MODE=clickhouse
+VETO_CLICKHOUSE_URL=https://...
+VETO_AUX_STREAM_VENUES=binance,okx,coinbase,deribit,hyperliquid
+```
 
-## Research discipline
+Initialize ClickHouse with `clickhouse/schema.sql`. Apply repository database
+migrations in timestamp order only after targeting and backing up the intended
+Supabase project.
 
-Model version `safety-v0.1` is registered as `research` first. The `backtest.py` calibration job measures forward absolute moves by safety verdict at 5s / 30s / 5m. Do not promote a feature/model to `active` until it has adequate sample size, out-of-sample stability and venue robustness.
+Use a persistent VM/container worker. A long-running WebSocket collector must
+not be deployed as a short-lived request function.
 
-## Next
+## Tests
 
-1. Binance / OKX / Hyperliquid public collectors.
-2. Cross-venue consensus and dislocation computed from independent live feeds.
-3. OI and funding pollers / streams.
-4. Quote churn and wall lifetime for book-instability risk.
-5. CVD/price divergence and liquidation-cascade state machine.
-6. Shadow-mode calibration, then VETO product UI integration.
+The suite uses the standard library and has no external market dependency:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Coverage includes calculation contracts, canonical normalization, provider
+parsers, data quality, admission, regimes, deterministic triggers, historical
+look-ahead protection, outcome paths, counterfactuals, similarity suppression,
+gateway rights envelopes and restart-safe persistence.
+
+## Production boundaries
+
+- API credentials are server-side only; no `VITE_*` secret variables.
+- Private account integrations remain read-only.
+- Insufficient or stale evidence must reduce confidence or return
+  `DECISION_UNAVAILABLE`.
+- Entity attribution requires source, confidence, method and verification time.
+- Premium data adapters require an explicit commercial rights envelope.
+- Automated trade execution is outside this worker and requires a separate
+  permission, consent and risk architecture.
+
+See [`../../docs/VETO_DECISION_NETWORK_V100.md`](../../docs/VETO_DECISION_NETWORK_V100.md)
+for the full implementation and rollout contract.

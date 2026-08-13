@@ -1,5 +1,31 @@
 # Decision Command
 
+## VETO — Decision Intelligence Network
+
+This repository contains the existing VETO product plus its cross-asset data,
+decision and outcome infrastructure. VETO is positioned as a decision-quality
+and risk system — not a price-prediction engine.
+
+The current architecture preserves the established frontend and V80
+institutional firewall while adding:
+
+- canonical multi-provider market normalization;
+- ClickHouse raw/analytical and Supabase decision/control data planes;
+- versioned features, probabilistic market regimes and capital regimes;
+- structured `ENTER / WAIT / REDUCE / EXIT / VETO` decisions;
+- deterministic reconsideration triggers and decision expiration;
+- immutable decisions, multi-horizon outcomes, counterfactuals and corrections;
+- separate Gold, DeFi, on-chain, macro, execution and portfolio modules;
+- a professional `/network` UI for architecture, provider truth, lineage,
+  ownership and proprietary-dataset status.
+
+Start with [the VETO Decision Network implementation guide](docs/VETO_DECISION_NETWORK_V100.md)
+and [the intelligence worker README](services/veto_intelligence/README.md).
+
+The original product foundation brief is retained below for historical context.
+
+---
+
 MASTER BUILD PROMPT — MONEYSET.PRO
 
 You are a world-class fintech product team combining the capabilities of:

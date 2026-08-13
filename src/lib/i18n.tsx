@@ -26,6 +26,7 @@ const DICT: Dict = {
   rules: { en: "Rules", ru: "Правила" },
   modelGovernance: { en: "Model Governance", ru: "Управление моделями" },
   dataSources: { en: "Data Sources", ru: "Источники данных" },
+  decisionNetwork: { en: "Decision Network", ru: "Сеть решений" },
   settings: { en: "Settings", ru: "Настройки" },
   workspace: { en: "Decision System", ru: "Система решений" },
   operations: { en: "Operations", ru: "Операции" },

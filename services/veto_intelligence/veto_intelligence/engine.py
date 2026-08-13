@@ -12,7 +12,8 @@ from .features import RollingFeatureState, book_metrics, build_features
 from .market_state import MarketDecisionState
 from .model_specs import CHALLENGERS, CHAMPION, TacticalSpec
 from .models import BookTop, LiquidationEvent, TradeEvent
-from .regime import classify_regime
+from .regime import classify_regime, classify_regimes
+from .feature_store import version_legacy_features
 from .safety import score_market, tactical_action
 from .tactical import build_tactical_signal
 from .venue_context import VenueContext, consensus_metrics, integrity_filter
@@ -83,6 +84,10 @@ class MarketSafetyEngine:
         oi_change_pct=0.0 if prior_oi<=0 else (oi_total-prior_oi)/prior_oi*100; prior=self.last_mid.get(symbol,book.mid); return_bps=0.0 if prior<=0 else (book.mid-prior)/prior*10_000
         features=build_features(book,recent_trades,recent_liq,state=self.states[symbol],return_bps=return_bps,oi_change_pct=oi_change_pct,funding_rate=consensus["funding_mean"],venue_dislocation_bps=consensus["venue_dislocation_bps"],quote_churn=self.quote_churn.get(symbol,0.0))
         features["venue_count"]=consensus["venue_count"]; features["raw_venue_count"]=consensus["raw_venue_count"]; features["excluded_venue_count"]=consensus["excluded_venue_count"]; features["feed_integrity_score"]=consensus["feed_integrity_score"]; features["venue_health_score"]=consensus.get("venue_health_score",100.0); features["consensus_mid"]=consensus["consensus_mid"]; features["oi_total_usd"]=oi_total
+        features["funding_dispersion_bps"]=consensus.get("funding_dispersion_bps",0.0)
+        features["spot_perp_divergence_bps"]=consensus.get("spot_perp_divergence_bps",0.0)
+        features["spot_venue_count"]=consensus.get("spot_venue_count",0.0)
+        features["derivative_venue_count"]=consensus.get("derivative_venue_count",consensus["venue_count"])
 
         data_quality=assess_data_quality(book,recent_trades,context_rows,now=now)
         features["data_quality_score"]=data_quality.score
@@ -108,7 +113,13 @@ class MarketSafetyEngine:
         features["external_context_coverage"]=ext.evidence_coverage
         features["external_context_sources"]=ext.source_count
 
-        regime=classify_regime(features); safety=score_market(features)
+        regime=classify_regime(features)
+        regime_snapshot=classify_regimes(features,observed_at=now)
+        features["regime_primary"]=regime_snapshot.primary
+        features["regime_probabilities"]=regime_snapshot.probabilities
+        features["regime_confidence"]=regime_snapshot.confidence
+        features["regime_model_version"]=regime_snapshot.model_version
+        safety=score_market(features)
         if rejected_rows:
             safety.reasons.insert(0,"One or more venue feeds were excluded from robust consensus due to integrity checks.")
             safety.reevaluate_when.insert(0,"Wait for excluded venues to rejoin price/spread consensus before restoring full infrastructure confidence.")
@@ -139,7 +150,21 @@ class MarketSafetyEngine:
         features["market_decision_state"]=market_state
         source_venues=[row.venue for row in healthy_rows] or [row.venue for row in context_rows] or ["bybit"]
         rejected_venues=[row.venue for row in rejected_rows]
-        await self.store.write_feature_snapshot(symbol,features,source_venues,"1s"); await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
+        await self.store.write_feature_snapshot(symbol,features,source_venues,"1s")
+        versioned=version_legacy_features(
+            f"{symbol}-USDT:perpetual",
+            features,
+            observed_at=now,
+            source_inputs=tuple(source_venues),
+            quality=data_quality.score,
+            version="legacy-runtime-v80",
+        )
+        await self.store.write_versioned_intelligence(
+            features=versioned,
+            regime=regime_snapshot,
+            source_feature_snapshot=f"{symbol}:{now.isoformat()}",
+        )
+        await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
         signal_last=self.last_signal_emit.get(symbol,datetime.min.replace(tzinfo=timezone.utc))
         persist_signals=(now-signal_last).total_seconds()>=15 or self.last_persisted_market_state.get(symbol)!=market_state
         if self.store.pool and persist_signals:

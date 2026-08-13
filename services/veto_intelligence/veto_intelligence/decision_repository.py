@@ -1,0 +1,167 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import asyncpg
+
+from .decision_object import StructuredDecision
+from .outcome_core import DEFAULT_HORIZONS, OUTCOME_CALCULATION_VERSION
+
+
+def _json(value: object) -> str:
+    return json.dumps(value, separators=(",", ":"), default=str)
+
+
+async def persist_structured_decision(
+    connection: asyncpg.Connection,
+    decision: StructuredDecision,
+    *,
+    user_id: str | None,
+    hypothesis_id: str | None = None,
+    privacy_scope: str = "PRIVATE_USER",
+    feature_snapshot_reference: str,
+    raw_lineage_references: tuple[str, ...] = (),
+) -> None:
+    """Append a complete decision graph and idempotent outcome jobs atomically."""
+    if privacy_scope == "PRIVATE_USER" and not user_id:
+        raise ValueError("Private decisions require a user id")
+    proposal = decision.proposal
+    async with connection.transaction():
+        await connection.execute(
+            """insert into veto.decision_records(
+              decision_id,user_id,hypothesis_id,instrument_id,direction,entry,stop,target,
+              position_size,account_size,horizon,strategy_tag,decision,confidence,
+              confidence_components,expected_value,regime_probabilities,market_context,
+              data_quality,event_risk,execution_analysis,portfolio_effect,evidence,
+              counter_evidence,risks,feature_snapshot_reference,raw_lineage_references,
+              schema_version,model_version,calculation_version,privacy_scope,created_at,expires_at,
+              market_change_indicator
+            ) values(
+              $1,$2::uuid,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
+              $15::jsonb,$16::jsonb,$17::jsonb,$18::jsonb,$19::jsonb,$20::jsonb,
+              $21::jsonb,$22::jsonb,$23::jsonb,$24::jsonb,$25::jsonb,$26,$27,
+              $28,$29,$30,$31,$32,$33,$34
+            ) on conflict(decision_id) do nothing""",
+            decision.decision_id,
+            user_id,
+            hypothesis_id,
+            proposal.instrument_id,
+            proposal.direction.value,
+            proposal.entry,
+            proposal.stop,
+            proposal.target,
+            proposal.position_size,
+            proposal.account_size,
+            proposal.horizon,
+            proposal.strategy_tag,
+            decision.decision.value,
+            decision.confidence.overall,
+            _json(decision.confidence.__dict__ if hasattr(decision.confidence, "__dict__") else {
+                "overall": decision.confidence.overall,
+                "data_quality": decision.confidence.data_quality,
+                "model_agreement": decision.confidence.model_agreement,
+                "sample_support": decision.confidence.sample_support,
+                "regime_certainty": decision.confidence.regime_certainty,
+                "feature_reliability": decision.confidence.feature_reliability,
+                "label": decision.confidence.label,
+            }),
+            None if decision.expected_value is None else _json({
+                field: getattr(decision.expected_value, field)
+                for field in decision.expected_value.__dataclass_fields__
+            }),
+            _json(decision.regime_probabilities),
+            _json({"last_evaluated_at": decision.last_evaluated_at.isoformat()}),
+            _json(decision.data_quality),
+            _json(decision.event_risk),
+            _json(decision.execution_analysis),
+            _json(decision.portfolio_effect),
+            _json(decision.evidence),
+            _json(decision.counter_evidence),
+            _json(decision.risks),
+            feature_snapshot_reference,
+            list(raw_lineage_references),
+            decision.schema_version,
+            decision.model_version,
+            decision.calculation_version,
+            privacy_scope,
+            decision.created_at,
+            decision.expires_at,
+            decision.market_change_indicator,
+        )
+        await connection.executemany(
+            """insert into veto.decision_factors(
+              decision_id,ordinal,factor,contribution,evidence,feature_version,feature_quality,
+              lineage_references
+            ) values($1,$2,$3,$4,$5,$6,$7,$8)
+            on conflict(decision_id,ordinal) do nothing""",
+            [
+                (
+                    decision.decision_id,
+                    index,
+                    factor.factor,
+                    factor.contribution,
+                    factor.evidence,
+                    factor.feature_version,
+                    factor.quality,
+                    [],
+                )
+                for index, factor in enumerate(decision.factor_scores)
+            ],
+        )
+        await connection.executemany(
+            """insert into veto.reevaluation_conditions(
+              condition_id,decision_id,metric,operator,threshold,current_value,description,
+              source,calculation_version
+            ) values($1,$2::uuid,$3,$4,$5::jsonb,$6::jsonb,$7,$8,$9)
+            on conflict(decision_id,metric,operator,threshold) do nothing""",
+            [
+                (
+                    condition.condition_id,
+                    decision.decision_id,
+                    condition.metric,
+                    condition.operator.value,
+                    _json(condition.threshold),
+                    _json(condition.current_value),
+                    condition.description,
+                    condition.source,
+                    condition.calculation_version,
+                )
+                for condition in decision.reconsideration_conditions
+            ],
+        )
+        await connection.executemany(
+            """insert into veto.background_jobs(
+              queue,job_type,idempotency_key,payload,available_at
+            ) values('outcomes','MEASURE_DECISION_OUTCOME',$1,$2::jsonb,$3)
+            on conflict(queue,idempotency_key) do nothing""",
+            [
+                (
+                    f"{decision.decision_id}:{horizon}:{OUTCOME_CALCULATION_VERSION}",
+                    _json({"decision_id": decision.decision_id, "horizon": horizon}),
+                    decision.created_at + duration,
+                )
+                for horizon, duration in DEFAULT_HORIZONS.items()
+            ],
+        )
+
+
+async def record_user_action(
+    connection: asyncpg.Connection,
+    *,
+    decision_id: str,
+    user_id: str,
+    action: str,
+    reason: str | None,
+    consent_scope: str = "PRIVATE_DECISION_STORAGE",
+) -> str:
+    row = await connection.fetchrow(
+        """insert into veto.user_actions(decision_id,user_id,action,reason,consent_scope)
+        values($1::uuid,$2::uuid,$3,$4,$5) returning action_id::text""",
+        decision_id,
+        user_id,
+        action,
+        reason,
+        consent_scope,
+    )
+    return str(row["action_id"])

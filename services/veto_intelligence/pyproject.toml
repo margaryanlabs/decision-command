@@ -1,7 +1,7 @@
 [project]
 name = "veto-intelligence"
-version = "0.1.0"
-description = "VETO market microstructure ingestion, feature engineering and safety scoring"
+version = "0.2.0"
+description = "VETO cross-asset decision intelligence, data quality and outcome infrastructure"
 requires-python = ">=3.12"
 dependencies = [
   "asyncpg==0.30.0",
@@ -10,6 +10,16 @@ dependencies = [
   "websockets==15.0.1",
   "httpx==0.28.1",
 ]
+
+[build-system]
+requires = ["setuptools>=75,<82"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["veto_intelligence*"]
+exclude = ["clickhouse*", "tests*"]
+namespaces = true
 
 [project.scripts]
 veto-intelligence = "veto_intelligence.main:main"
