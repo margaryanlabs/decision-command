@@ -51,6 +51,7 @@ class AdmissionContext:
     scheduled_event_risk: float | None = None
     geopolitical_event_risk: float | None = None
     event_confidence: float | None = None
+    portfolio_observed: bool = True
     portfolio_risk_pct: float = 0.0
     portfolio_drawdown_pct: float = 0.0
     concentration_pct: float = 0.0
@@ -102,7 +103,7 @@ def _coverage(ctx: AdmissionContext) -> float:
         "macro": all(x is not None for x in (ctx.macro_impulse_z, ctx.dollar_impulse_z, ctx.real_yield_impulse_z)),
         "positioning": ctx.institutional_positioning_z is not None or ctx.flow_impulse_z is not None,
         "event": ctx.scheduled_event_risk is not None and ctx.geopolitical_event_risk is not None and ctx.event_confidence is not None,
-        "portfolio": True,
+        "portfolio": ctx.portfolio_observed,
         "economics": ctx.forecast_edge_bps is not None,
     }
     weights = {

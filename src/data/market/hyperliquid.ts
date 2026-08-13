@@ -19,9 +19,14 @@ function demoBySymbol() {
   return Object.fromEntries(marketSnapshots.map((market) => [market.symbol, market]));
 }
 
-function finite(value: unknown, fallback: number) {
+function requiredFinite(value: unknown, field: string) {
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+  if (!Number.isFinite(parsed)) throw new Error(`Hyperliquid ${field} is not finite`);
+  return parsed;
+}
+
+function clamp(value: number, min = 0, max = 100) {
+  return Math.max(min, Math.min(max, value));
 }
 
 function mergeMid(base: MarketSnapshot, price: number): MarketSnapshot {
@@ -33,42 +38,77 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
 
   async getSnapshot(symbols: string[]): Promise<MarketSnapshot[]> {
     const fallback = demoBySymbol();
-    try {
-      const response = await fetch(INFO_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "metaAndAssetCtxs" }),
-      });
-      if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
-      const payload = (await response.json()) as [PerpMeta, PerpCtx[]];
-      const [meta, contexts] = payload;
-      const indexBySymbol = new Map(meta.universe.map((asset, index) => [asset.name, index]));
+    const response = await fetch(INFO_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "metaAndAssetCtxs" }),
+    });
+    if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
+    const payload = (await response.json()) as [PerpMeta, PerpCtx[]];
+    const [meta, contexts] = payload;
+    const indexBySymbol = new Map(meta.universe.map((asset, index) => [asset.name, index]));
+    const observedAt = Date.now();
 
-      return symbols.map((symbol) => {
-        const base = fallback[symbol];
-        const index = indexBySymbol.get(symbol);
-        const ctx = index === undefined ? undefined : contexts[index];
-        if (!base || !ctx) return base;
+    return symbols.map((symbol) => {
+      const base = fallback[symbol];
+      const index = indexBySymbol.get(symbol);
+      const ctx = index === undefined ? undefined : contexts[index];
+      if (!base || !ctx) throw new Error(`Hyperliquid context missing for ${symbol}`);
 
-        const price = finite(ctx.midPx ?? ctx.markPx, base.price);
-        const previous = finite(ctx.prevDayPx, price);
-        const change24h = previous > 0 ? ((price - previous) / previous) * 100 : base.change24h;
-        const openInterestUnits = finite(ctx.openInterest, 0);
+      const price = requiredFinite(ctx.midPx ?? ctx.markPx, `${symbol} price`);
+      const previous = requiredFinite(ctx.prevDayPx, `${symbol} previous price`);
+      const volume24h = requiredFinite(ctx.dayNtlVlm, `${symbol} day volume`);
+      const openInterestUnits = requiredFinite(ctx.openInterest, `${symbol} open interest`);
+      const fundingRate = requiredFinite(ctx.funding, `${symbol} funding`);
+      if (price <= 0 || previous <= 0 || volume24h < 0 || openInterestUnits < 0) {
+        throw new Error(`Hyperliquid context outside sane boundaries for ${symbol}`);
+      }
 
-        return {
-          ...base,
-          price,
-          change24h,
-          volume24h: finite(ctx.dayNtlVlm, base.volume24h),
-          openInterest: openInterestUnits * price,
-          fundingRate: finite(ctx.funding, base.fundingRate),
-        };
-      }).filter(Boolean) as MarketSnapshot[];
-    } catch {
-      return symbols
-        .map((symbol) => fallback[symbol])
-        .filter((market): market is MarketSnapshot => Boolean(market));
-    }
+      const change24h = ((price - previous) / previous) * 100;
+      const volatilityScore = Math.round(clamp(24 + Math.abs(change24h) * 9));
+      const liquidityScore = Math.round(
+        clamp(28 + Math.log10(Math.max(1, volume24h) / 1_000_000) * 15, 15, 96),
+      );
+      const momentumScore = Math.round(clamp(50 + change24h * 5.5));
+      const crowdingPenalty = clamp(Math.abs(fundingRate) * 140_000, 0, 35);
+      const smartMoneyScore = Math.round(
+        clamp(50 + Math.sign(change24h) * Math.min(20, Math.abs(change24h) * 2) - crowdingPenalty),
+      );
+      const opportunityScore = Math.round(
+        clamp(
+          liquidityScore * 0.42 +
+            (100 - volatilityScore) * 0.28 +
+            (100 - crowdingPenalty * 2) * 0.18 +
+            Math.abs(momentumScore - 50) * 0.24,
+        ),
+      );
+
+      return {
+        ...base,
+        price,
+        change24h,
+        volume24h,
+        openInterest: openInterestUnits * price,
+        fundingRate,
+        volatilityScore,
+        liquidityScore,
+        momentumScore,
+        smartMoneyScore,
+        opportunityScore,
+        provenance: {
+          source: "HYPERLIQUID",
+          observed: ["price", "change24h", "volume24h", "openInterest", "fundingRate"],
+          derived: [
+            "volatilityScore",
+            "liquidityScore",
+            "momentumScore",
+            "smartMoneyScore",
+            "opportunityScore",
+          ],
+          observedAt,
+        },
+      };
+    });
   }
 
   connect(symbols: string[], listener: MarketDataListener): () => void {
@@ -82,11 +122,16 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let contextTimer: ReturnType<typeof setInterval> | null = null;
     let attempts = 0;
+    let contextHealthy = false;
+    let streamObserved = false;
     let state: NormalizedMarketState = {
-      provider: this.id,
+      provider: "demo",
       connection: "CONNECTING",
       updatedAt: Date.now(),
-      markets: Object.fromEntries(symbols.map((symbol) => [symbol, fallback[symbol]]).filter(([, value]) => Boolean(value))),
+      contextObservedAt: null,
+      markets: Object.fromEntries(
+        symbols.map((symbol) => [symbol, fallback[symbol]]).filter(([, value]) => Boolean(value)),
+      ),
     };
 
     const emit = (next: Partial<NormalizedMarketState>) => {
@@ -95,46 +140,85 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     };
 
     const refreshContext = async () => {
-      const markets = await this.getSnapshot(symbols);
-      if (stopped) return;
-      const nextMarkets = { ...state.markets };
-      for (const market of markets) {
-        const current = nextMarkets[market.symbol];
-        nextMarkets[market.symbol] = current ? { ...market, price: current.price } : market;
+      try {
+        const markets = await this.getSnapshot(symbols);
+        if (stopped) return;
+        const contextObservedAt = Date.now();
+        const nextMarkets = Object.fromEntries(
+          markets.map((market) => {
+            const current = state.markets[market.symbol];
+            const streamedPrice =
+              streamObserved && current?.provenance?.source === "HYPERLIQUID"
+                ? current.price
+                : market.price;
+            return [market.symbol, { ...market, price: streamedPrice }];
+          }),
+        );
+        contextHealthy = true;
+        emit({
+          provider: this.id,
+          markets: nextMarkets,
+          contextObservedAt,
+          connection: streamObserved ? "LIVE" : "CONNECTING",
+        });
+      } catch {
+        if (stopped) return;
+        contextHealthy = false;
+        emit({
+          provider: state.contextObservedAt ? this.id : "demo",
+          connection: "DEGRADED",
+        });
       }
-      emit({ markets: nextMarkets });
     };
 
     const open = () => {
       if (stopped) return;
+      streamObserved = false;
       emit({ connection: attempts === 0 ? "CONNECTING" : "DEGRADED" });
       socket = new WebSocket(WS_URL);
 
       socket.onopen = () => {
         attempts = 0;
-        emit({ connection: "LIVE" });
+        emit({ connection: contextHealthy ? "CONNECTING" : "DEGRADED" });
         socket?.send(JSON.stringify({ method: "subscribe", subscription: { type: "allMids" } }));
       };
 
       socket.onmessage = (event) => {
         try {
-          const message = JSON.parse(event.data) as { channel?: string; data?: { mids?: Record<string, string> } };
+          const message = JSON.parse(event.data) as {
+            channel?: string;
+            data?: { mids?: Record<string, string> };
+          };
           if (message.channel !== "allMids" || !message.data?.mids) return;
+          streamObserved = symbols.some((symbol) =>
+            Number.isFinite(Number(message.data?.mids?.[symbol])),
+          );
+          if (!contextHealthy || !streamObserved) {
+            emit({ connection: "DEGRADED" });
+            return;
+          }
           const nextMarkets = { ...state.markets };
           for (const symbol of symbols) {
             const price = Number(message.data.mids[symbol]);
-            const base = nextMarkets[symbol] ?? fallback[symbol];
-            if (base && Number.isFinite(price)) nextMarkets[symbol] = mergeMid(base, price);
+            const base = nextMarkets[symbol];
+            if (base?.provenance?.source === "HYPERLIQUID" && Number.isFinite(price)) {
+              nextMarkets[symbol] = mergeMid(base, price);
+            }
           }
-          emit({ markets: nextMarkets, connection: "LIVE" });
+          emit({ provider: this.id, markets: nextMarkets, connection: "LIVE" });
         } catch {
+          streamObserved = false;
           emit({ connection: "DEGRADED" });
         }
       };
 
-      socket.onerror = () => emit({ connection: "DEGRADED" });
+      socket.onerror = () => {
+        streamObserved = false;
+        emit({ connection: "DEGRADED" });
+      };
       socket.onclose = () => {
         if (stopped) return;
+        streamObserved = false;
         attempts += 1;
         emit({ connection: attempts > 4 ? "OFFLINE" : "DEGRADED" });
         const wait = Math.min(20_000, 1_000 * 2 ** Math.min(attempts, 4));

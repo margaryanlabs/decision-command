@@ -99,6 +99,12 @@ class TradeAdmissionTests(unittest.TestCase):
         self.assertEqual(result.decision, "VETO")
         self.assertIn("PORTFOLIO_RISK_LIMIT", result.hard_vetoes)
 
+    def test_public_candidate_does_not_claim_portfolio_coverage(self):
+        result = evaluate_trade_admission(base_context(portfolio_observed=False), "LONG")
+        self.assertEqual(result.evidence_coverage, 84.0)
+        self.assertEqual(result.decision, "WAIT")
+        self.assertNotIn("INCOMPLETE_INDEPENDENT_EVIDENCE", result.review_reasons)
+
 
 if __name__ == "__main__":
     unittest.main()

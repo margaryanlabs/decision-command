@@ -6,6 +6,7 @@ export type NormalizedMarketState = {
   provider: string;
   connection: MarketConnectionState;
   updatedAt: number;
+  contextObservedAt: number | null;
   markets: Record<string, MarketSnapshot>;
 };
 

@@ -14,6 +14,12 @@ export type MarketSnapshot = {
   momentumScore: number;
   smartMoneyScore: number;
   opportunityScore: number;
+  provenance?: {
+    source: "DEMO" | "HYPERLIQUID";
+    observed: string[];
+    derived: string[];
+    observedAt: number | null;
+  };
 };
 
 export type Position = {
@@ -99,10 +105,16 @@ export function assessDecision(
   const riskReward = entryRisk > 0 ? reward / entryRisk : 0;
   const riskUsd = decision.entry > 0 ? decision.sizeUsd * (entryRisk / decision.entry) : 0;
   const riskPct = decision.portfolioEquity > 0 ? (riskUsd / decision.portfolioEquity) * 100 : 0;
-  const notionalPct = decision.portfolioEquity > 0 ? (decision.sizeUsd / decision.portfolioEquity) * 100 : 0;
+  const notionalPct =
+    decision.portfolioEquity > 0 ? (decision.sizeUsd / decision.portfolioEquity) * 100 : 0;
 
   const marketRisk = Math.round(
-    Math.min(100, market.volatilityScore * 0.55 + (100 - market.liquidityScore) * 0.25 + Math.max(0, Math.abs(market.fundingRate) * 5000) * 0.2),
+    Math.min(
+      100,
+      market.volatilityScore * 0.55 +
+        (100 - market.liquidityScore) * 0.25 +
+        Math.max(0, Math.abs(market.fundingRate) * 5000) * 0.2,
+    ),
   );
 
   const structureRisk = Math.round(
@@ -114,8 +126,10 @@ export function assessDecision(
     ),
   );
 
-  const sizeRatio = behavior.medianPositionUsd > 0 ? decision.sizeUsd / behavior.medianPositionUsd : 1;
-  const leverageRatio = behavior.medianLeverage > 0 ? decision.leverage / behavior.medianLeverage : 1;
+  const sizeRatio =
+    behavior.medianPositionUsd > 0 ? decision.sizeUsd / behavior.medianPositionUsd : 1;
+  const leverageRatio =
+    behavior.medianLeverage > 0 ? decision.leverage / behavior.medianLeverage : 1;
   const behaviorRisk = Math.round(
     Math.min(
       100,
@@ -132,10 +146,37 @@ export function assessDecision(
   );
 
   const factors: RiskFactor[] = [
-    { key: "market", label: "Market risk", score: marketRisk, level: levelFor(marketRisk), summary: marketRisk > 65 ? "Elevated volatility / crowding" : "Market conditions are tradable" },
-    { key: "portfolio", label: "Portfolio risk", score: portfolioRisk, level: levelFor(portfolioRisk), summary: notionalPct > 25 ? "Position concentration is elevated" : "Exposure remains controlled" },
-    { key: "structure", label: "Trade structure", score: structureRisk, level: levelFor(structureRisk), summary: riskReward >= 2 ? "Healthy asymmetric setup" : "Risk/reward needs improvement" },
-    { key: "behavior", label: "Behavioral risk", score: behaviorRisk, level: levelFor(behaviorRisk), summary: behaviorRisk > 65 ? "Decision pattern requires caution" : "No severe behavioral anomaly" },
+    {
+      key: "market",
+      label: "Market risk",
+      score: marketRisk,
+      level: levelFor(marketRisk),
+      summary:
+        marketRisk > 65 ? "Elevated volatility / crowding" : "Market conditions are tradable",
+    },
+    {
+      key: "portfolio",
+      label: "Portfolio risk",
+      score: portfolioRisk,
+      level: levelFor(portfolioRisk),
+      summary:
+        notionalPct > 25 ? "Position concentration is elevated" : "Exposure remains controlled",
+    },
+    {
+      key: "structure",
+      label: "Trade structure",
+      score: structureRisk,
+      level: levelFor(structureRisk),
+      summary: riskReward >= 2 ? "Healthy asymmetric setup" : "Risk/reward needs improvement",
+    },
+    {
+      key: "behavior",
+      label: "Behavioral risk",
+      score: behaviorRisk,
+      level: levelFor(behaviorRisk),
+      summary:
+        behaviorRisk > 65 ? "Decision pattern requires caution" : "No severe behavioral anomaly",
+    },
   ];
 
   const aggregateRisk = Math.round(
@@ -144,18 +185,60 @@ export function assessDecision(
   const decisionScore = Math.max(0, Math.min(100, 100 - aggregateRisk));
 
   const findings: RiskFinding[] = [];
-  if (sizeRatio >= 1.5) findings.push({ id: "size", title: "Position size escalation", detail: `${Math.round((sizeRatio - 1) * 100)}% above your 30-day median size.`, severity: "DANGER" });
-  if (behavior.consecutiveLosses >= 2) findings.push({ id: "loss-streak", title: "Loss streak", detail: `${behavior.consecutiveLosses} consecutive losing trades before this decision.`, severity: "WARNING" });
-  if (behavior.dailyDrawdownPct >= 3) findings.push({ id: "drawdown", title: "Daily drawdown", detail: `${behavior.dailyDrawdownPct.toFixed(1)}% of equity lost today.`, severity: "DANGER" });
-  if (leverageRatio >= 1.7) findings.push({ id: "leverage", title: "Leverage escalation", detail: `${decision.leverage.toFixed(1)}x vs ${behavior.medianLeverage.toFixed(1)}x personal median.`, severity: "WARNING" });
-  if (riskReward < 1.5) findings.push({ id: "rr", title: "Weak asymmetry", detail: `Current R:R is ${riskReward.toFixed(2)}.`, severity: "WARNING" });
-  if (findings.length === 0) findings.push({ id: "clean", title: "No major violations detected", detail: "The trade is currently consistent with your baseline risk profile.", severity: "INFO" });
+  if (sizeRatio >= 1.5)
+    findings.push({
+      id: "size",
+      title: "Position size escalation",
+      detail: `${Math.round((sizeRatio - 1) * 100)}% above your 30-day median size.`,
+      severity: "DANGER",
+    });
+  if (behavior.consecutiveLosses >= 2)
+    findings.push({
+      id: "loss-streak",
+      title: "Loss streak",
+      detail: `${behavior.consecutiveLosses} consecutive losing trades before this decision.`,
+      severity: "WARNING",
+    });
+  if (behavior.dailyDrawdownPct >= 3)
+    findings.push({
+      id: "drawdown",
+      title: "Daily drawdown",
+      detail: `${behavior.dailyDrawdownPct.toFixed(1)}% of equity lost today.`,
+      severity: "DANGER",
+    });
+  if (leverageRatio >= 1.7)
+    findings.push({
+      id: "leverage",
+      title: "Leverage escalation",
+      detail: `${decision.leverage.toFixed(1)}x vs ${behavior.medianLeverage.toFixed(1)}x personal median.`,
+      severity: "WARNING",
+    });
+  if (riskReward < 1.5)
+    findings.push({
+      id: "rr",
+      title: "Weak asymmetry",
+      detail: `Current R:R is ${riskReward.toFixed(2)}.`,
+      severity: "WARNING",
+    });
+  if (findings.length === 0)
+    findings.push({
+      id: "clean",
+      title: "No major violations detected",
+      detail: "The trade is currently consistent with your baseline risk profile.",
+      severity: "INFO",
+    });
 
   const maxRiskUsd = decision.portfolioEquity * 0.01;
   const stopDistancePct = decision.entry > 0 ? entryRisk / decision.entry : 0;
   const sizeFromRisk = stopDistancePct > 0 ? maxRiskUsd / stopDistancePct : decision.sizeUsd;
-  const recommendedSizeUsd = Math.max(0, Math.min(decision.sizeUsd, sizeFromRisk, behavior.medianPositionUsd * 1.15));
-  const recommendedLeverage = Math.max(1, Math.min(decision.leverage, behavior.medianLeverage * 1.2, 5));
+  const recommendedSizeUsd = Math.max(
+    0,
+    Math.min(decision.sizeUsd, sizeFromRisk, behavior.medianPositionUsd * 1.15),
+  );
+  const recommendedLeverage = Math.max(
+    1,
+    Math.min(decision.leverage, behavior.medianLeverage * 1.2, 5),
+  );
 
   return {
     decisionScore,

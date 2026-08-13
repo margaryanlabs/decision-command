@@ -14,6 +14,7 @@ export function useLiveMarkets(symbols: string[] = DEFAULT_SYMBOLS) {
     provider: "demo",
     connection: "CONNECTING",
     updatedAt: Date.now(),
+    contextObservedAt: null,
     markets: initialMarkets,
   });
 
@@ -32,6 +33,7 @@ export function useLiveMarkets(symbols: string[] = DEFAULT_SYMBOLS) {
     provider: state.provider,
     connection: state.connection as MarketConnectionState,
     updatedAt: state.updatedAt,
-    isLive: state.connection === "LIVE",
+    contextObservedAt: state.contextObservedAt,
+    isLive: state.connection === "LIVE" && state.provider === "hyperliquid",
   };
 }

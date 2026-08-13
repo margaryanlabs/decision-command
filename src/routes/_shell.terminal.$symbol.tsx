@@ -9,14 +9,17 @@ import {
   ShieldCheck,
   ShieldX,
 } from "lucide-react";
+import { TradeFirewall } from "@/components/command/trade-firewall";
 import { EmptyState, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { listPaperOrders, savePaperOrder } from "@/data/execution/paper-execution";
 import { useMarketSafety } from "@/data/intelligence/use-market-safety";
+import { useTradeAdmission } from "@/data/intelligence/use-trade-admission";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useMarketIntelligence } from "@/data/market/use-market-intelligence";
 import { useVenueComparison } from "@/data/venues/use-venue-comparison";
 import { simulateCrossVenuePreflight } from "@/domain/cross-venue-preflight";
+import { evaluateDecisionFirewall } from "@/domain/decision-firewall";
 import { rememberDecision } from "@/domain/decision-memory";
 import { derivePersonalBehaviorBaseline } from "@/domain/personal-behavior";
 import { clearReviewedTrade, loadReviewedTrade } from "@/domain/reviewed-trade";
@@ -77,7 +80,8 @@ function Terminal() {
     live = useLiveMarkets(),
     accounts = useConsolidatedAccounts(),
     routing = useVenueComparison(symbol),
-    marketSafety = useMarketSafety();
+    marketSafety = useMarketSafety(),
+    tradeAdmission = useTradeAdmission();
   const reviewed = useMemo(() => loadReviewedTrade(symbol), [symbol]);
   const market = live.markets.find((m) => m.symbol === symbol) ??
     live.markets[0] ?? { ...FALLBACK, symbol };
@@ -142,18 +146,25 @@ function Terminal() {
       },
       loadRiskRules(),
     );
-  const safetyBlocks = safety?.verdict === "VETO",
-    safetyReview = safety?.verdict === "HIGH_RISK" || safety?.verdict === "CAUTION";
-  const blockedByRules = violations.some((v) => v.mode === "BLOCK"),
+  const admissionKey = tradeAdmission.keyFor(market.symbol, side),
+    admission = tradeAdmission.byKey[admissionKey],
+    admissionTrusted = Boolean(tradeAdmission.trustedByKey[admissionKey]),
+    safetyBlocks = safety?.verdict === "VETO",
     noAccount = equity <= 0,
-    reviewedBlock = reviewed?.verdict === "BLOCK",
-    blocked = blockedByRules || preflight.veto || safetyBlocks || noAccount || !entry || reviewedBlock,
-    review =
-      violations.some((v) => v.mode === "CONFIRM") ||
-      preflight.warnings.length > 0 ||
-      Boolean(safetyReview) ||
-      reviewed?.verdict === "REVIEW",
-    verdict = blocked ? "BLOCK" : review ? "REVIEW" : "PASS";
+    firewall = evaluateDecisionFirewall({
+      draft,
+      assessment,
+      preflight,
+      violations,
+      safety,
+      safetyTrusted: marketSafety.trusted && Boolean(safety),
+      admission,
+      admissionTrusted,
+      marketObserved: live.isLive && market.provenance?.source === "HYPERLIQUID",
+      accountObserved: !noAccount && accounts.accounts.length > 0,
+      reviewedVerdict: reviewed?.verdict,
+    }),
+    blocked = !firewall.canPaperExecute;
   const safetyEvidence = safety
     ? [
         `Market Safety ${Math.round(safety.safety_score)}/100 · ${safety.verdict}`,
@@ -177,7 +188,7 @@ function Terminal() {
         decisionScore: assessment.decisionScore,
         portfolioRiskBefore: preflight.beforeScore,
         portfolioRiskAfter: preflight.afterScore,
-        ruleVerdict: verdict as "PASS" | "REVIEW",
+        ruleVerdict: "PASS" as const,
         projectedVenueExposurePct: preflight.projectedVenueExposurePct,
         ...(preflight.proposedVenue ? { recommendedVenue: preflight.proposedVenue } : {}),
         ...(preflight.backupVenue ? { backupVenue: preflight.backupVenue } : {}),
@@ -189,7 +200,7 @@ function Terminal() {
       createdAt: now,
       symbol: market.symbol,
       side,
-      verdict: verdict === "PASS" ? "PASS" : "REVIEW",
+      verdict: "PASS",
       decisionScore: assessment.decisionScore,
       plannedNotionalUsd: notional,
       plannedRiskUsd: (notional * stopPct) / 100,
@@ -199,6 +210,7 @@ function Terminal() {
       reasons: [
         ...(reviewed?.reasons ?? []),
         ...(reviewed ? [`Risk Gate handoff: ${reviewed.verdict}`] : []),
+        ...firewall.reasons,
         ...safetyEvidence,
         ...preflight.warnings,
         ...violations.map((v) => `${v.mode}: ${v.title}`),
@@ -207,6 +219,7 @@ function Terminal() {
         ...(reviewed ? ["Reviewed Risk Gate handoff"] : []),
         ...(reviewed?.playbookId ? [`Strategy Playbook: ${reviewed.playbookId}`] : []),
         "Market Safety",
+        `Trade Admission ${admission?.model_version ?? "unavailable"}`,
         "Decision Quality",
         "Consolidated Portfolio Preflight",
         "Venue Routing",
@@ -240,15 +253,15 @@ function Terminal() {
       <section className="rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="veto-kicker">VETO / MARKET-SAFETY REVIEW-FIRST EXECUTION</div>
+            <div className="veto-kicker">VETO / PRE-TRADE DECISION FIREWALL</div>
             <h1 className="mt-1 text-2xl font-semibold">
               {ru
-                ? "Никакого Buy. Сначала среда, решение, портфель и маршрут."
-                : "No Buy button. Review the market environment, decision, portfolio and route first."}
+                ? "Сначала разрешение капитала. Потом — paper execution."
+                : "Capital permission first. Paper execution second."}
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Market Safety → Decision Quality → Consolidated Portfolio → Venue Routing → Risk Rules
-              → Decision Memory → paper execution.
+              Idea → Evidence → Market Safety → Trade Economics → Portfolio → Route → ALLOW / WAIT /
+              MODIFY / VETO.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -268,13 +281,19 @@ function Terminal() {
             <Tag tone={routing.routing.degraded ? "warn" : "pos"}>
               {routing.routing.degraded ? "ROUTING DEGRADED" : "ROUTING READY"}
             </Tag>
+            <Tag tone={admissionTrusted ? "pos" : "warn"}>
+              ADMISSION {admissionTrusted ? "FRESH" : tradeAdmission.status}
+            </Tag>
             <Tag tone="info">PAPER ONLY</Tag>
           </div>
         </div>
       </section>
       {reviewed && (
-        <div className={`rounded-xl border px-4 py-3 text-xs ${reviewed.verdict === "BLOCK" ? "border-neg/25 bg-neg/[.04] text-neg" : reviewed.verdict === "REVIEW" ? "border-warn/25 bg-warn/[.04] text-warn" : "border-pos/20 bg-pos/[.04] text-pos"}`}>
-          Risk Gate handoff loaded · {reviewed.side} {reviewed.symbol} · {usd(reviewed.sizeUsd)} · {reviewed.leverage}× · {reviewed.verdict}
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs ${reviewed.verdict === "BLOCK" ? "border-neg/25 bg-neg/[.04] text-neg" : reviewed.verdict === "REVIEW" ? "border-warn/25 bg-warn/[.04] text-warn" : "border-pos/20 bg-pos/[.04] text-pos"}`}
+        >
+          Risk Gate handoff loaded · {reviewed.side} {reviewed.symbol} · {usd(reviewed.sizeUsd)} ·{" "}
+          {reviewed.leverage}× · {reviewed.verdict}
           {reviewed.playbookId ? ` · ${reviewed.playbookId}` : ""}
         </div>
       )}
@@ -474,9 +493,32 @@ function Terminal() {
               </label>
             ))}
           </Panel>
+          <TradeFirewall
+            firewall={firewall}
+            admission={admission}
+            admissionStatus={tradeAdmission.status}
+            admissionTrusted={admissionTrusted}
+            ru={ru}
+            onApplySize={(value) => setNotional(Math.max(0, Math.round(value)))}
+            onApplyLeverage={(value) => setLeverage(Math.max(1, Number(value.toFixed(1))))}
+          />
           <Panel
-            title="VETO CHECK"
-            action={<Tag tone={blocked ? "neg" : review ? "warn" : "pos"}>{verdict}</Tag>}
+            title={ru ? "Портфель и исполнение" : "Portfolio & execution controls"}
+            action={
+              <Tag
+                tone={
+                  firewall.state === "ALLOW"
+                    ? "pos"
+                    : firewall.state === "MODIFY"
+                      ? "info"
+                      : firewall.state === "WAIT"
+                        ? "warn"
+                        : "neg"
+                }
+              >
+                {firewall.state}
+              </Tag>
+            }
           >
             <div className="grid grid-cols-2 gap-3">
               <Stat
@@ -570,7 +612,13 @@ function Terminal() {
               onClick={submit}
               className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${blocked ? "cursor-not-allowed bg-surface-3 text-muted-foreground" : "bg-primary text-primary-foreground"}`}
             >
-              {blocked ? "VETO / APPROVAL BLOCKED" : "REVIEW → PAPER EXECUTE"}
+              {firewall.state === "ALLOW"
+                ? "APPROVE → PAPER EXECUTE"
+                : firewall.state === "MODIFY"
+                  ? "MODIFY TRADE BEFORE APPROVAL"
+                  : firewall.state === "WAIT"
+                    ? "WAIT FOR TRUSTED CONDITIONS"
+                    : "VETO / APPROVAL BLOCKED"}
               <ArrowRight size={14} />
             </button>
             <p className="mt-2 text-center text-[10px] text-muted-foreground">
