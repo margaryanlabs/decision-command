@@ -48,6 +48,7 @@ export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
   { labelKey: "behavior", fallback: "Behavior", to: "/behavior", icon: Brain },
   { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
+  { labelKey: "edgeLab", fallback: "Edge Lab", to: "/edge-lab", icon: Gauge },
   { labelKey: "alerts", fallback: "Alerts", to: "/alerts", icon: Bell },
   { labelKey: "account", fallback: "Exchange Account", to: "/account", icon: Link2 },
   { labelKey: "runtime", fallback: "Runtime", to: "/runtime", icon: RadioTower },
