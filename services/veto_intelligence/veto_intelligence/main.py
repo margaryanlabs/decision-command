@@ -14,6 +14,7 @@ from .health_server import HealthState, serve_health
 from .institutional_feeds import fetch_institutional_context
 from .locked_comparison import comparison_loop
 from .model_specs import CHALLENGERS, CHAMPION
+from .proof_runner import proof_loop
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
 from .review_pack import review_pack_loop
@@ -144,6 +145,7 @@ async def run():
             asyncio.create_task(comparison_loop(store.background_pool,interval_seconds=60)),
             asyncio.create_task(champion_loop(store.background_pool,interval_seconds=180)),
             asyncio.create_task(research_factory_loop(store.background_pool,interval_seconds=900)),
+            asyncio.create_task(proof_loop(store.dsn,interval_seconds=300)),
             asyncio.create_task(runtime_health_loop(store.pool,symbols,wid=wid,interval_seconds=15)),
             asyncio.create_task(readiness_loop(store,state,lease_acquired_at,interval_seconds=2)),
         ]
