@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 from typing import Literal
 
 from .admission import AdmissionContext, AdmissionResult
@@ -12,7 +13,7 @@ Regime = Literal["TREND", "RANGE", "HIGH_VOL", "LOW_VOL", "EVENT", "UNKNOWN"]
 @dataclass(slots=True, frozen=True)
 class AdmissionSnapshot:
     symbol: str
-    event_ts: str
+    event_ts: str | datetime
     model_version: str
     decision: str
     score: float
@@ -20,6 +21,13 @@ class AdmissionSnapshot:
     estimated_cost_bps: float
     regime: Regime
     forward_return_bps: float | None = None
+
+    def __post_init__(self) -> None:
+        if isinstance(self.event_ts, datetime):
+            value = self.event_ts
+            if value.tzinfo is None:
+                value = value.replace(tzinfo=timezone.utc)
+            object.__setattr__(self, "event_ts", value.astimezone(timezone.utc).isoformat())
 
     def to_dict(self) -> dict:
         return asdict(self)
