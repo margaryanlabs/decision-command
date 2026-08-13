@@ -4,8 +4,10 @@ import json
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
+from .admission import AdmissionContext, evaluate_trade_admission
 from .data_quality import assess_data_quality
 from .db import VetoStore
+from .external_context import ExternalContextSnapshot
 from .features import RollingFeatureState, book_metrics, build_features
 from .market_state import MarketDecisionState
 from .model_specs import CHALLENGERS, CHAMPION, TacticalSpec
@@ -32,6 +34,7 @@ class MarketSafetyEngine:
         self.last_emit: dict[str, datetime] = {}
         self.enrolled_shadow_specs: tuple[TacticalSpec, ...] = ()
         self.research_champion_spec: TacticalSpec = CHAMPION
+        self.external_context = ExternalContextSnapshot()
 
     def set_research_champion_spec(self, spec:TacticalSpec):
         self.research_champion_spec=spec
@@ -46,6 +49,9 @@ class MarketSafetyEngine:
 
     async def update_venue_context(self, symbol: str, rows: list[VenueContext]):
         if rows: self.venue_context[symbol] = rows
+
+    def update_external_context(self, snapshot: ExternalContextSnapshot):
+        self.external_context = snapshot
 
     async def handle(self, kind: str, payload: object):
         if kind == "trade" and isinstance(payload, TradeEvent):
@@ -87,6 +93,19 @@ class MarketSafetyEngine:
         features["data_quality_consensus"]=data_quality.consensus_score
         features["data_quality_trade_order"]=data_quality.trade_order_score
 
+        ext=self.external_context
+        features["macro_impulse_z"]=ext.macro_impulse_z
+        features["dollar_impulse_z"]=ext.dollar_impulse_z
+        features["real_yield_impulse_z"]=ext.real_yield_impulse_z
+        features["financial_conditions_z"]=ext.financial_conditions_z
+        features["institutional_positioning_z"]=ext.institutional_positioning_z
+        features["flow_impulse_z"]=ext.flow_impulse_z
+        features["scheduled_event_risk"]=ext.scheduled_event_risk
+        features["geopolitical_event_risk"]=ext.geopolitical_event_risk
+        features["event_confidence"]=ext.event_confidence
+        features["external_context_coverage"]=ext.evidence_coverage
+        features["external_context_sources"]=ext.source_count
+
         regime=classify_regime(features); safety=score_market(features)
         if rejected_rows:
             safety.reasons.insert(0,"One or more venue feeds were excluded from robust consensus due to integrity checks.")
@@ -122,10 +141,53 @@ class MarketSafetyEngine:
         if self.store.pool:
             trust={"data_quality_score":data_quality.score,"data_quality_status":data_quality.status,"time_integrity_score":data_quality.time_integrity_score,"feed_integrity_score":consensus["feed_integrity_score"],"venue_health_score":consensus.get("venue_health_score",100.0),"excluded_venues":rejected_venues}
             async with self.store.pool.acquire() as conn:
-                await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"market_state":market_state,"reasons":safety.reasons,"venues":source_venues,"trust":trust,"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate}}))
+                await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"market_state":market_state,"reasons":safety.reasons,"venues":source_venues,"trust":trust,"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate},"external_context":{"coverage":ext.evidence_coverage,"sources":ext.sources,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
                 for tactical in tactical_signals:
                     direction="long" if tactical.bias=="LONG_LEAN" else "short" if tactical.bias=="SHORT_LEAN" else "neutral"
                     await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes',$7)""",symbol,direction,tactical.setup_quality,tactical.action,tactical.confidence,json.dumps({"environment":tactical.environment,"market_state":market_state,"regime":regime,"bias":tactical.bias,"evidence":tactical.evidence,"invalidation":tactical.invalidation,"features":{"order_flow_imbalance":features.get("order_flow_imbalance"),"microprice_edge_bps":features.get("microprice_edge_bps"),"depth_imbalance":features.get("depth_imbalance"),"cvd_price_divergence":features.get("cvd_price_divergence"),"venue_dislocation_bps":features.get("venue_dislocation_bps"),"funding_z":features.get("funding_z"),"oi_shock_z":features.get("oi_shock_z"),"liquidity_vacuum_z":features.get("liquidity_vacuum_z"),"quote_churn_z":features.get("quote_churn_z"),"volatility_shock_z":features.get("volatility_shock_z"),"data_quality_score":features.get("data_quality_score"),"time_integrity_score":features.get("time_integrity_score"),"feed_integrity_score":features.get("feed_integrity_score"),"venue_health_score":features.get("venue_health_score")},"trust":trust,"venues":source_venues,"research_champion":tactical.model_version==self.research_champion_spec.version}),tactical.model_version)
+
+                if champion_signal and champion_signal.bias in ("LONG_LEAN","SHORT_LEAN"):
+                    admission_direction="LONG" if champion_signal.bias=="LONG_LEAN" else "SHORT"
+                    spread_bps=max(0.0,float(features.get("spread_bps") or 0.0))
+                    structural_edge=float(features.get("microprice_edge_bps") or 0.0)
+                    admission=evaluate_trade_admission(AdmissionContext(
+                        data_quality=data_quality.status,
+                        data_quality_score=data_quality.score,
+                        venue_health_score=float(consensus.get("venue_health_score",100.0)),
+                        time_integrity_score=data_quality.time_integrity_score,
+                        spread_bps=spread_bps,
+                        expected_slippage_bps=max(0.35,spread_bps*0.35),
+                        venue_dislocation_bps=float(features.get("venue_dislocation_bps") or 0.0),
+                        liquidity_vacuum_z=float(features.get("liquidity_vacuum_z") or 0.0),
+                        volatility_shock_z=float(features.get("volatility_shock_z") or 0.0),
+                        order_flow_imbalance=float(features.get("order_flow_imbalance") or 0.0),
+                        microprice_edge_bps=structural_edge,
+                        depth_imbalance=float(features.get("depth_imbalance") or 0.0),
+                        liquidation_skew=float(features.get("liquidation_skew") or 0.0),
+                        funding_z=float(features.get("funding_z") or 0.0),
+                        oi_shock_z=float(features.get("oi_shock_z") or 0.0),
+                        macro_impulse_z=ext.macro_impulse_z,
+                        dollar_impulse_z=ext.dollar_impulse_z,
+                        real_yield_impulse_z=ext.real_yield_impulse_z,
+                        financial_conditions_z=ext.financial_conditions_z,
+                        institutional_positioning_z=ext.institutional_positioning_z,
+                        flow_impulse_z=ext.flow_impulse_z,
+                        scheduled_event_risk=ext.scheduled_event_risk,
+                        geopolitical_event_risk=ext.geopolitical_event_risk,
+                        event_confidence=ext.event_confidence,
+                        forecast_edge_bps=structural_edge,
+                        model_confidence=champion_signal.confidence,
+                        calibration_error=max(0.08,1.0-champion_signal.confidence),
+                        evidence_age_seconds=max(0.0,(now-book.ts).total_seconds()),
+                    ),admission_direction)
+                    # Public intelligence does not know the user's consolidated book. It may
+                    # veto bad market conditions, but it cannot issue ENTER without private
+                    # portfolio context in the terminal/preflight layer.
+                    if admission.decision.startswith("ENTER"):
+                        admission.decision="WAIT"
+                    if "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED" not in admission.review_reasons:
+                        admission.review_reasons.append("PRIVATE_PORTFOLIO_CONTEXT_REQUIRED")
+                    await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'trade_admission',$2,$3,$4,$5,$6::jsonb,now()+interval '15 seconds','admission-v0.1')""",symbol,admission_direction.lower(),admission.score,admission.decision,admission.confidence,json.dumps({"net_edge_bps":admission.net_edge_bps,"required_edge_bps":admission.required_edge_bps,"coverage":admission.evidence_coverage,"hard_vetoes":admission.hard_vetoes,"review_reasons":admission.review_reasons,"factors":admission.factors,"reevaluate_when":admission.reevaluate_when,"external_context":{"coverage":ext.evidence_coverage,"source_count":ext.source_count,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
         self.last_mid[symbol]=book.mid
         if oi_total>0: self.last_oi[symbol]=oi_total
         self.last_emit[symbol]=now

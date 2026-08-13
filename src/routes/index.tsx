@@ -1,29 +1,391 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Brain, Crosshair, Languages, RadioTower, Shield, UserRound, Waves } from "lucide-react";
-import { Wordmark, VetoMark } from "@/components/shared/logo";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Brain,
+  Crosshair,
+  DatabaseZap,
+  Gauge,
+  Languages,
+  Network,
+  RadioTower,
+  Shield,
+  UserRound,
+  Waves,
+} from "lucide-react";
+import { Wordmark } from "@/components/shared/logo";
 import { useI18n } from "@/lib/i18n";
 
-export const Route=createFileRoute("/")({head:()=>({meta:[{title:"VETO — Decision intelligence for crypto risk"},{name:"description",content:"A cross-venue decision, market-safety and behavioral risk operating layer for crypto traders."}]}),component:Landing});
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "VETO — Institutional decision intelligence for crypto risk" },
+      {
+        name: "description",
+        content:
+          "A cross-venue trade-admission, market-safety and behavioral risk operating layer for crypto traders.",
+      },
+    ],
+  }),
+  component: Landing,
+});
 
-function Landing(){
- const {locale,setLocale}=useI18n(),ru=locale==="ru";
- const capabilities=[
-  {icon:Waves,title:"Market Safety",text:ru?"Микроструктура, ликвидность, OI, funding, liquidations и venue dislocation превращаются в CLEAN / CAUTION / HIGH RISK / VETO.":"Microstructure, liquidity, OI, funding, liquidations and venue dislocation collapse into CLEAN / CAUTION / HIGH RISK / VETO."},
-  {icon:Shield,title:"Portfolio Gate",text:ru?"Новая позиция оценивается как изменение всего портфеля: концентрация, плечо, duplicate exposure и infrastructure risk.":"A new position is judged as a change to the whole portfolio: concentration, leverage, duplicate exposure and infrastructure risk."},
-  {icon:Crosshair,title:ru?"Review-first execution":"Review-first execution",text:ru?"Сначала thesis, invalidation, маршрут и правила риска. Только потом paper execution. Реальное исполнение остаётся выключено.":"Thesis, invalidation, route and risk rules come first. Paper execution comes after. Live execution remains disabled."},
-  {icon:Brain,title:"Decision Memory",text:ru?"VETO запоминает качество решения до результата и строит baseline только из подтверждённых исходов.":"VETO freezes decision quality before outcome and builds a personal baseline only from confirmed outcomes."},
- ];
- return <div className="min-h-screen bg-background text-foreground">
-  <header className="sticky top-0 z-30 border-b border-white/[.055] bg-[#050607]/76 backdrop-blur-2xl"><div className="mx-auto flex h-[72px] max-w-[1540px] items-center justify-between px-5 sm:px-8"><Wordmark size="md"/><div className="flex items-center gap-2"><button onClick={()=>setLocale(locale==="en"?"ru":"en")} className="flex h-10 items-center gap-2 rounded-xl border border-white/[.075] bg-white/[.02] px-3 text-[9px] font-semibold tracking-[.14em] text-muted-foreground"><Languages className="size-3.5"/>{locale.toUpperCase()}</button><Link to="/markets" className="hidden rounded-xl border border-white/[.08] bg-white/[.02] px-3 py-2.5 text-xs font-medium text-muted-foreground transition hover:bg-white/[.04] hover:text-foreground sm:inline-flex">{ru?"Рынок":"Markets"}</Link><Link to="/auth" className="group inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_12px_36px_rgba(255,85,61,.12)]">{ru?"Создать аккаунт":"Create account"}<UserRound className="size-4"/></Link></div></div></header>
-  <main className="mx-auto max-w-[1540px] px-5 pb-24 sm:px-8">
-   <section className="grid min-h-[calc(100vh-72px)] items-center gap-12 py-12 lg:grid-cols-[1.08fr_.92fr] lg:py-16"><div className="rise"><div className="veto-kicker">DECISION INTELLIGENCE / MARKET SAFETY / CROSS-VENUE RISK</div><h1 className="veto-display mt-6 text-[clamp(5.5rem,12vw,11rem)] font-semibold">VETO.</h1><p className="mt-5 max-w-3xl text-[clamp(1.45rem,3vw,3.1rem)] font-medium leading-[1.02] tracking-[-.045em]">{ru?"Торгуй не импульс. Торгуй решение, которое выдерживает проверку.":"Don’t trade the impulse. Trade the decision that survives scrutiny."}</p><p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">{ru?"VETO — слой между рыночным шумом и риском капитала. Он не обещает направление цены. Он показывает, когда среда плохая, портфель перегружен, маршрут ненадёжен или решение не проходит ваши собственные правила.":"VETO is the layer between market noise and capital risk. It does not promise price direction. It shows when the environment is poor, the portfolio is overloaded, routing is weak or the decision fails your own rules."}</p><div className="mt-9 flex flex-wrap gap-3"><Link to="/auth" className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{ru?"Создать My VETO":"Create My VETO"}<ArrowRight className="size-4"/></Link><Link to="/markets" className="rounded-xl border border-white/[.09] bg-white/[.025] px-5 py-3 text-sm font-medium hover:bg-white/[.045]">{ru?"Открыть без регистрации":"Explore without account"}</Link></div><div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[10px] text-muted-foreground"><span>{ru?"Без аккаунта: рынок, Market Safety, venue health":"Without account: markets, Market Safety, venue health"}</span><span>•</span><span>{ru?"С аккаунтом: риск, память решений, playbooks, личный baseline":"With account: risk policy, Decision Memory, playbooks, personal baseline"}</span></div><div className="mt-8 flex flex-wrap gap-x-7 gap-y-3 text-[9px] font-semibold uppercase tracking-[.14em] text-muted-foreground"><span className="flex items-center gap-2"><span className="veto-status-dot text-pos"/>Read-only first</span><span>No private keys in client</span><span>EN / RU</span><span>Paper execution only</span></div></div>
-   <div className="relative mx-auto w-full max-w-[620px]"><div className="absolute inset-10 rounded-full bg-primary/[.055] blur-3xl"/><div className="veto-stage aspect-square p-6 sm:p-8"><div className="veto-scanline"/><div className="absolute inset-[14%] rounded-full border border-white/[.055]"/><div className="absolute inset-[27%] rounded-full border border-primary/12 veto-breathe"/><div className="relative flex h-full flex-col justify-between"><div className="flex items-center justify-between"><span className="veto-kicker">DECISION APERTURE</span><span className="flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[.12em] text-pos"><span className="veto-status-dot"/>Evidence first</span></div><div className="mx-auto grid size-48 place-items-center rounded-full border border-white/[.07] bg-black/20 sm:size-64"><div className="grid size-32 place-items-center rounded-full border border-primary/18 bg-primary/[.025] shadow-[inset_0_0_80px_rgba(255,85,61,.045)] sm:size-40"><VetoMark className="size-20 sm:size-24"/></div></div><div className="grid grid-cols-3 gap-2"><ApertureCell label="MARKET" value="SAFETY"/><ApertureCell label="PORTFOLIO" value="PRESSURE" active/><ApertureCell label="DECISION" value="MEMORY"/></div></div></div></div>
-   </section>
-   <section className="grid gap-4 rounded-[1.6rem] border border-white/[.07] bg-white/[.018] p-5 sm:p-7 lg:grid-cols-[.8fr_1.2fr] lg:items-center"><div><div className="veto-kicker">PERSONAL WORKSPACE</div><h2 className="mt-4 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">{ru?"My VETO — это не просто профиль.":"My VETO is not just a profile."}</h2><p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">{ru?"После регистрации VETO хранит ваш risk policy, основной playbook, read-only подключения и Decision Memory между устройствами.":"After registration, VETO keeps your risk policy, active playbook, read-only connections and Decision Memory across devices."}</p><Link to="/auth" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">{ru?"Создать личный workspace":"Create personal workspace"}<ArrowUpRight className="size-4"/></Link></div><div className="grid gap-3 sm:grid-cols-2"><Mini title={ru?"Risk Policy":"Risk Policy"} text={ru?"Ваши лимиты риска становятся частью каждой pre-trade проверки.":"Your limits become part of every pre-trade review."}/><Mini title="Strategy Playbook" text={ru?"Сделка проверяется на соответствие вашей стратегии.":"Every trade is checked against your chosen strategy contract."}/><Mini title="Decision Memory" text={ru?"Решения и исходы формируют личный baseline только после достаточной выборки.":"Decisions and outcomes build a personal baseline only after enough evidence."}/><Mini title={ru?"Read-only account":"Read-only account"} text={ru?"Баланс и позиции нужны для честного portfolio-aware risk, без custody.":"Balance and positions unlock honest portfolio-aware risk without custody."}/></div></section>
-   <section className="border-y border-white/[.06] py-10"><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">{capabilities.map(({icon:Icon,title,text},i)=><article key={title} className="group rounded-2xl border border-white/[.07] bg-white/[.018] p-5 transition hover:border-white/[.12] hover:bg-white/[.028]"><div className="flex items-center justify-between"><div className="grid size-10 place-items-center rounded-xl border border-primary/15 bg-primary/[.045] text-primary"><Icon className="size-4"/></div><span className="num text-[9px] text-muted-foreground">0{i+1}</span></div><h2 className="mt-5 text-lg font-semibold tracking-[-.025em]">{title}</h2><p className="mt-3 text-xs leading-6 text-muted-foreground">{text}</p></article>)}</div></section>
-   <section className="grid gap-5 py-16 lg:grid-cols-[.8fr_1.2fr] lg:items-center"><div><div className="veto-kicker">THE VETO PRINCIPLE</div><h2 className="veto-display mt-5 text-4xl font-semibold sm:text-6xl">{ru?"Хороший outcome не оправдывает плохое решение.":"A good outcome does not excuse a bad decision."}</h2></div><div className="rounded-2xl border border-white/[.07] bg-white/[.018] p-6"><div className="flex items-center gap-2 text-primary"><RadioTower className="size-4"/><span className="label-xs text-primary">OBSERVED STATE ONLY</span></div><p className="mt-5 text-sm leading-7 text-muted-foreground">{ru?"Если данных недостаточно — VETO говорит, что данных недостаточно. Если Python worker не запущен — Market Safety не рисует вымышленные цифры. Если нет подтверждённой истории — behavioral baseline остаётся insufficient.":"If evidence is insufficient, VETO says so. If the Python worker is not running, Market Safety does not draw invented numbers. If confirmed history is thin, the behavioral baseline stays insufficient."}</p></div></section>
-  </main>
- </div>
+function Landing() {
+  const { locale, setLocale } = useI18n();
+  const ru = locale === "ru";
+
+  const capabilities = [
+    {
+      icon: Waves,
+      title: "Market Integrity",
+      text: ru
+        ? "Микроструктура, depth, spread, liquidation pressure, OI, funding, volatility shock и cross-venue dislocation проверяются до directional logic."
+        : "Microstructure, depth, spread, liquidation pressure, OI, funding, volatility shock and cross-venue dislocation are checked before directional logic.",
+    },
+    {
+      icon: Network,
+      title: "Regime + Macro",
+      text: ru
+        ? "Рыночный режим отделён от шума сделки: dollar impulse, real yields, financial conditions, positioning и event windows входят как независимые evidence families."
+        : "Market regime is separated from trade noise: dollar impulse, real yields, financial conditions, positioning and event windows enter as independent evidence families.",
+    },
+    {
+      icon: Shield,
+      title: "Capital Governors",
+      text: ru
+        ? "Portfolio risk, drawdown, concentration, correlated exposure и duplicate exposure могут остановить сделку независимо от силы сигнала."
+        : "Portfolio risk, drawdown, concentration, correlated exposure and duplicate exposure can stop a trade regardless of signal strength.",
+    },
+    {
+      icon: Crosshair,
+      title: "Trade Admission",
+      text: ru
+        ? "ENTER появляется только когда edge проходит стоимость исполнения, uncertainty shrinkage, coverage threshold и hard-veto правила. Иначе WAIT или VETO."
+        : "ENTER appears only when edge clears execution cost, uncertainty shrinkage, coverage thresholds and hard-veto rules. Otherwise WAIT or VETO.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b border-white/[.055] bg-[#050607]/78 backdrop-blur-2xl">
+        <div className="mx-auto flex h-[72px] max-w-[1600px] items-center justify-between px-5 sm:px-8">
+          <Wordmark size="md" />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setLocale(locale === "en" ? "ru" : "en")}
+              className="flex h-10 items-center gap-2 rounded-xl border border-white/[.075] bg-white/[.02] px-3 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:border-white/[.14] hover:text-foreground"
+            >
+              <Languages className="size-3.5" />
+              {locale.toUpperCase()}
+            </button>
+            <Link
+              to="/markets"
+              className="hidden rounded-xl border border-white/[.08] bg-white/[.02] px-3 py-2.5 text-xs font-medium text-muted-foreground transition hover:bg-white/[.04] hover:text-foreground sm:inline-flex"
+            >
+              {ru ? "Рынок" : "Markets"}
+            </Link>
+            <Link
+              to="/auth"
+              className="group inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_12px_36px_rgba(255,85,61,.12)] transition hover:translate-y-[-1px]"
+            >
+              {ru ? "Создать My VETO" : "Create My VETO"}
+              <UserRound className="size-4" />
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
+        <section className="grid min-h-[calc(100vh-72px)] items-center gap-10 py-10 xl:grid-cols-[.83fr_1.17fr] xl:gap-14 xl:py-14">
+          <div className="rise">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="veto-kicker">INSTITUTIONAL DECISION CONTROL</div>
+              <span className="rounded-full border border-pos/20 bg-pos/[.045] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] text-pos">
+                Evidence before exposure
+              </span>
+            </div>
+
+            <h1 className="veto-display mt-6 text-[clamp(4.8rem,9vw,9.5rem)] font-semibold">VETO.</h1>
+            <p className="mt-5 max-w-3xl text-[clamp(1.55rem,3vw,3.55rem)] font-medium leading-[.98] tracking-[-.05em]">
+              {ru
+                ? "Не ищи сигнал. Решай, заслуживает ли рынок твой капитал."
+                : "Don’t hunt signals. Decide whether the market deserves your capital."}
+            </p>
+            <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+              {ru
+                ? "VETO объединяет market integrity, liquidity, derivatives crowding, macro regime, event risk, positioning, portfolio pressure и execution cost в один объяснимый допуск. Система не обещает цену — она отсекает ситуации, где уверенность дешевле риска."
+                : "VETO combines market integrity, liquidity, derivatives crowding, macro regime, event risk, positioning, portfolio pressure and execution cost into one explainable admission layer. It does not promise price — it filters situations where confidence is cheaper than risk."}
+            </p>
+
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link
+                to="/auth"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:translate-y-[-1px]"
+              >
+                {ru ? "Открыть Decision Command" : "Open Decision Command"}
+                <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                to="/markets"
+                className="rounded-xl border border-white/[.09] bg-white/[.025] px-5 py-3 text-sm font-medium transition hover:border-white/[.15] hover:bg-white/[.045]"
+              >
+                {ru ? "Посмотреть Market Safety" : "Explore Market Safety"}
+              </Link>
+            </div>
+
+            <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
+              <Metric label="DECISION STATES" value="4" detail="ENTER / WAIT / VETO" />
+              <Metric label="EVIDENCE" value="7" detail="independent families" />
+              <Metric label="EXECUTION" value="COST" detail="spread + slippage" />
+              <Metric label="DEFAULT" value="SAFE" detail="missing data → no entry" />
+            </div>
+          </div>
+
+          <InstitutionalPreview ru={ru} />
+        </section>
+
+        <section className="border-y border-white/[.06] py-10">
+          <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <div className="veto-kicker">WHAT ACTUALLY ENTERS THE GATE</div>
+              <h2 className="mt-3 max-w-3xl text-2xl font-semibold tracking-[-.04em] sm:text-4xl">
+                {ru
+                  ? "Не один индикатор. Несколько независимых причин рисковать — и несколько причин отказаться."
+                  : "Not one indicator. Multiple independent reasons to take risk — and multiple reasons to refuse it."}
+              </h2>
+            </div>
+            <div className="max-w-md text-xs leading-6 text-muted-foreground">
+              {ru
+                ? "Extreme features ограничиваются, confidence уменьшается при неполном покрытии, а hard governors имеют приоритет над directional score."
+                : "Extreme features are bounded, confidence shrinks with incomplete coverage, and hard governors outrank directional score."}
+            </div>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {capabilities.map(({ icon: Icon, title, text }, index) => (
+              <article
+                key={title}
+                className="group rounded-2xl border border-white/[.07] bg-white/[.018] p-5 transition duration-300 hover:-translate-y-1 hover:border-white/[.13] hover:bg-white/[.028]"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="grid size-10 place-items-center rounded-xl border border-primary/15 bg-primary/[.045] text-primary">
+                    <Icon className="size-4" />
+                  </div>
+                  <span className="num text-[9px] text-muted-foreground">0{index + 1}</span>
+                </div>
+                <h3 className="mt-5 text-lg font-semibold tracking-[-.025em]">{title}</h3>
+                <p className="mt-3 text-xs leading-6 text-muted-foreground">{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="grid gap-5 py-16 lg:grid-cols-[.78fr_1.22fr] lg:items-center">
+          <div>
+            <div className="veto-kicker">THE VETO PRINCIPLE</div>
+            <h2 className="veto-display mt-5 text-4xl font-semibold sm:text-6xl">
+              {ru ? "Хороший outcome не оправдывает плохой риск." : "A good outcome does not excuse bad risk."}
+            </h2>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Principle
+              icon={DatabaseZap}
+              title={ru ? "Нет данных — нет уверенности" : "No data, no confidence"}
+              text={ru ? "Missing macro, positioning или stale evidence уменьшают coverage и блокируют ложную точность." : "Missing macro, positioning or stale evidence reduce coverage and block false precision."}
+            />
+            <Principle
+              icon={Gauge}
+              title={ru ? "Edge после стоимости" : "Edge after costs"}
+              text={ru ? "Ожидаемое преимущество должно перекрыть spread, slippage и policy risk premium." : "Expected edge must clear spread, slippage and the policy risk premium."}
+            />
+            <Principle
+              icon={RadioTower}
+              title={ru ? "События — риск, не sentiment" : "Events are risk, not sentiment"}
+              text={ru ? "Новости и геополитика входят как severity × confidence × freshness, а не как примитивный bullish/bearish headline score." : "News and geopolitics enter as severity × confidence × freshness, not a primitive bullish/bearish headline score."}
+            />
+            <Principle
+              icon={Brain}
+              title="Decision Memory"
+              text={ru ? "Качество решения фиксируется до результата, чтобы прибыльная ошибка не обучала систему плохому поведению." : "Decision quality is frozen before outcome so a profitable mistake does not teach the system bad behavior."}
+            />
+          </div>
+        </section>
+
+        <section className="rounded-[1.6rem] border border-white/[.07] bg-white/[.018] p-5 sm:p-8">
+          <div className="grid gap-8 lg:grid-cols-[.75fr_1.25fr] lg:items-center">
+            <div>
+              <div className="veto-kicker">MY VETO</div>
+              <h2 className="mt-4 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">
+                {ru ? "Личный риск-контракт, а не просто профиль." : "A personal risk contract, not just a profile."}
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
+                {ru
+                  ? "После регистрации VETO хранит risk policy, playbook, read-only portfolio, Decision Memory и ваши governance limits между устройствами."
+                  : "After registration VETO keeps risk policy, playbook, read-only portfolio, Decision Memory and governance limits across devices."}
+              </p>
+              <Link to="/auth" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                {ru ? "Создать workspace" : "Create workspace"}
+                <ArrowUpRight className="size-4" />
+              </Link>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Mini title="Risk Policy" text={ru ? "Лимиты становятся частью каждого допуска." : "Limits become part of every admission."} />
+              <Mini title="Strategy Playbook" text={ru ? "Сделка должна соответствовать заранее выбранному контракту стратегии." : "A trade must match a pre-selected strategy contract."} />
+              <Mini title="Decision Memory" text={ru ? "Baseline строится только на подтверждённых исходах и достаточной выборке." : "Baseline uses confirmed outcomes and sufficient sample size."} />
+              <Mini title="Read-only Portfolio" text={ru ? "Portfolio-aware risk без custody и приватных ключей в клиенте." : "Portfolio-aware risk without custody or private keys in the client."} />
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
 }
-function ApertureCell({label,value,active=false}:{label:string;value:string;active?:boolean}){return <div className={`rounded-xl border p-3 text-center ${active?"border-primary/18 bg-primary/[.045]":"border-white/[.07] bg-black/15"}`}><div className="label-xs">{label}</div><div className={`mt-1.5 text-[11px] font-semibold ${active?"text-primary":"text-foreground/75"}`}>{value}</div></div>}
-function Mini({title,text}:{title:string;text:string}){return <div className="rounded-2xl border border-white/[.07] bg-black/15 p-4"><div className="text-sm font-semibold">{title}</div><p className="mt-2 text-[11px] leading-5 text-muted-foreground">{text}</p></div>}
+
+function InstitutionalPreview({ ru }: { ru: boolean }) {
+  const rows = [
+    ["MARKET INTEGRITY", "REQUIRED", "Multi-venue / time integrity"],
+    ["LIQUIDITY + COST", "REQUIRED", "Depth / spread / slippage"],
+    ["DERIVATIVES", "WEIGHTED", "Funding / OI / basis / liquidations"],
+    ["MACRO REGIME", "INDEPENDENT", "USD / real yields / conditions"],
+    ["POSITIONING", "INDEPENDENT", "Institutional / flow impulse"],
+    ["EVENT RISK", "HARD GATE", "Scheduled + geopolitical"],
+    ["PORTFOLIO", "HARD GATE", "Drawdown / concentration / correlation"],
+  ];
+
+  return (
+    <div className="relative mx-auto w-full max-w-[820px] rise xl:justify-self-end">
+      <div className="absolute -inset-10 -z-10 rounded-full bg-primary/[.045] blur-3xl" />
+      <div className="institutional-stage">
+        <div className="veto-scanline" />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.07] px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-3">
+            <span className="veto-status-dot text-pos" />
+            <span className="label-xs text-foreground/65">TRADE ADMISSION / MODEL CONTRACT</span>
+          </div>
+          <div className="num text-[9px] uppercase tracking-[.12em] text-muted-foreground">V56 · EXPLAINABLE GATE</div>
+        </div>
+
+        <div className="grid lg:grid-cols-[1.05fr_.95fr]">
+          <div className="border-b border-white/[.07] p-4 sm:p-5 lg:border-b-0 lg:border-r">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <div className="label-xs">ADMISSION STATE</div>
+                <div className="mt-2 text-4xl font-semibold tracking-[-.055em] sm:text-5xl">WAIT</div>
+              </div>
+              <div className="text-right">
+                <div className="label-xs">DEFAULT BEHAVIOR</div>
+                <div className="mt-2 text-xs font-semibold text-warn">UNCERTAINTY → NO ENTRY</div>
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-1.5">
+              {rows.map(([label, state, detail], index) => (
+                <div key={label} className="admission-row" style={{ animationDelay: `${index * 55}ms` }}>
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-semibold tracking-[.08em] text-foreground/80">{label}</div>
+                    <div className="mt-1 truncate text-[9px] text-muted-foreground">{detail}</div>
+                  </div>
+                  <span className={state === "HARD GATE" ? "text-neg" : state === "REQUIRED" ? "text-pos" : "text-info"}>
+                    {state}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 rounded-xl border border-white/[.07] bg-black/20 p-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="label-xs">EDGE HURDLE</span>
+                <span className="num text-[10px] text-foreground/80">forecast &gt; costs + risk premium</span>
+              </div>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[.055]">
+                <div className="admission-progress h-full w-[67%] rounded-full bg-primary/80" />
+              </div>
+              <p className="mt-3 text-[10px] leading-5 text-muted-foreground">
+                {ru
+                  ? "Никакой один funding, whale wallet, headline или order-flow spike не может самостоятельно дать ENTER."
+                  : "No single funding print, whale wallet, headline or order-flow spike can independently produce ENTER."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between p-4 sm:p-5">
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="label-xs">WHY THE SYSTEM CAN REFUSE</span>
+                <span className="rounded-md border border-neg/18 bg-neg/[.045] px-2 py-1 text-[8px] font-semibold tracking-[.12em] text-neg">HARD VETO</span>
+              </div>
+              <div className="mt-4 grid gap-2">
+                <Reason code="01" text="Stale or invalid evidence" />
+                <Reason code="02" text="Venue integrity outside boundary" />
+                <Reason code="03" text="Event uncertainty above policy" />
+                <Reason code="04" text="Portfolio governor breached" />
+                <Reason code="05" text="Edge fails cost hurdle" soft />
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-white/[.07] pt-5">
+              <div className="grid grid-cols-3 gap-2">
+                <ApertureCell label="OUTPUT" value="ENTER / WAIT" />
+                <ApertureCell label="CONFIDENCE" value="SHRUNK" active />
+                <ApertureCell label="AUDIT" value="REASONS" />
+              </div>
+              <div className="mt-4 flex items-center gap-2 text-[9px] leading-5 text-muted-foreground">
+                <RadioTower className="size-3.5 shrink-0 text-primary" />
+                {ru ? "Это архитектура решения, а не обещание доходности." : "This is decision architecture, not a promise of returns."}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div>
+      <div className="label-xs">{label}</div>
+      <div className="num mt-2 text-xl font-semibold tracking-[-.04em]">{value}</div>
+      <div className="mt-1 text-[9px] text-muted-foreground">{detail}</div>
+    </div>
+  );
+}
+
+function Reason({ code, text, soft = false }: { code: string; text: string; soft?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[.06] bg-white/[.016] px-3 py-2.5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="num text-[9px] text-muted-foreground">{code}</span>
+        <span className="truncate text-[10px] text-foreground/75">{text}</span>
+      </div>
+      <span className={`text-[8px] font-semibold tracking-[.12em] ${soft ? "text-warn" : "text-neg"}`}>{soft ? "WAIT" : "VETO"}</span>
+    </div>
+  );
+}
+
+function Principle({ icon: Icon, title, text }: { icon: typeof Brain; title: string; text: string }) {
+  return (
+    <div className="rounded-2xl border border-white/[.07] bg-white/[.018] p-4">
+      <Icon className="size-4 text-primary" />
+      <div className="mt-4 text-sm font-semibold">{title}</div>
+      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{text}</p>
+    </div>
+  );
+}
+
+function ApertureCell({ label, value, active = false }: { label: string; value: string; active?: boolean }) {
+  return (
+    <div className={`rounded-xl border p-3 text-center ${active ? "border-primary/18 bg-primary/[.045]" : "border-white/[.07] bg-black/15"}`}>
+      <div className="label-xs">{label}</div>
+      <div className={`mt-1.5 text-[10px] font-semibold ${active ? "text-primary" : "text-foreground/75"}`}>{value}</div>
+    </div>
+  );
+}
+
+function Mini({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="rounded-2xl border border-white/[.07] bg-black/15 p-4">
+      <div className="text-sm font-semibold">{title}</div>
+      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{text}</p>
+    </div>
+  );
+}
