@@ -179,7 +179,7 @@ class MarketSafetyEngine:
                         model_confidence=champion_signal.confidence,
                         calibration_error=max(0.08,1.0-champion_signal.confidence),
                         evidence_age_seconds=max(0.0,(now-book.ts).total_seconds()),
-                    ),admission_direction))
+                    ),admission_direction)
                     # Public intelligence does not know the user's consolidated book. It may
                     # veto bad market conditions, but it cannot issue ENTER without private
                     # portfolio context in the terminal/preflight layer.
