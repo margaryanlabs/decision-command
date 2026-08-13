@@ -10,6 +10,7 @@ import {
   ShieldX,
 } from "lucide-react";
 import { TradeFirewall } from "@/components/command/trade-firewall";
+import { ThesisContractPanel } from "@/components/command/thesis-contract-panel";
 import { EmptyState, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { listPaperOrders, savePaperOrder } from "@/data/execution/paper-execution";
@@ -20,10 +21,12 @@ import { useMarketIntelligence } from "@/data/market/use-market-intelligence";
 import { useVenueComparison } from "@/data/venues/use-venue-comparison";
 import { simulateCrossVenuePreflight } from "@/domain/cross-venue-preflight";
 import { evaluateDecisionFirewall } from "@/domain/decision-firewall";
+import { clearDecisionIntent, loadDecisionIntent } from "@/domain/decision-intent";
 import { rememberDecision } from "@/domain/decision-memory";
 import { derivePersonalBehaviorBaseline } from "@/domain/personal-behavior";
 import { clearReviewedTrade, loadReviewedTrade } from "@/domain/reviewed-trade";
 import { evaluateRiskRules, loadRiskRules } from "@/domain/risk-rules";
+import { evaluateThesisContract } from "@/domain/thesis-contract";
 import {
   assessDecision,
   type DecisionDraft,
@@ -83,6 +86,7 @@ function Terminal() {
     marketSafety = useMarketSafety(),
     tradeAdmission = useTradeAdmission();
   const reviewed = useMemo(() => loadReviewedTrade(symbol), [symbol]);
+  const intent = useMemo(() => loadDecisionIntent(symbol), [symbol]);
   const market = live.markets.find((m) => m.symbol === symbol) ??
     live.markets[0] ?? { ...FALLBACK, symbol };
   const safety = marketSafety.bySymbol[market.symbol];
@@ -92,8 +96,8 @@ function Terminal() {
       () => derivePersonalBehaviorBaseline(accounts.hyper.snapshot),
       [accounts.hyper.snapshot],
     );
-  const [side, setSide] = useState<TradeSide>(reviewed?.side ?? "LONG"),
-    [notional, setNotional] = useState(reviewed?.sizeUsd ?? 3000),
+  const [side, setSide] = useState<TradeSide>(reviewed?.side ?? intent?.side ?? "LONG"),
+    [notional, setNotional] = useState(reviewed?.sizeUsd ?? intent?.sizeUsd ?? 3000),
     [stopPct, setStopPct] = useState(
       reviewed ? reviewedStopPct(reviewed.entry, reviewed.stop) : 2.5,
     ),
@@ -101,16 +105,24 @@ function Terminal() {
       reviewed ? reviewedTargetR(reviewed.entry, reviewed.stop, reviewed.target) : 2,
     ),
     [leverage, setLeverage] = useState(reviewed?.leverage ?? 3),
+    [thesis, setThesis] = useState(""),
+    [invalidation, setInvalidation] = useState(""),
     [paper, setPaper] = useState(() => listPaperOrders());
 
   useEffect(() => {
-    if (!reviewed) return;
-    setSide(reviewed.side);
-    setNotional(reviewed.sizeUsd);
-    setStopPct(reviewedStopPct(reviewed.entry, reviewed.stop));
-    setTargetR(reviewedTargetR(reviewed.entry, reviewed.stop, reviewed.target));
-    setLeverage(reviewed.leverage);
-  }, [reviewed]);
+    if (reviewed) {
+      setSide(reviewed.side);
+      setNotional(reviewed.sizeUsd);
+      setStopPct(reviewedStopPct(reviewed.entry, reviewed.stop));
+      setTargetR(reviewedTargetR(reviewed.entry, reviewed.stop, reviewed.target));
+      setLeverage(reviewed.leverage);
+      return;
+    }
+    if (intent) {
+      setSide(intent.side);
+      setNotional(intent.sizeUsd);
+    }
+  }, [intent, reviewed]);
 
   const equity = accounts.risk.equityUsd,
     entry = market.price,
@@ -131,8 +143,8 @@ function Terminal() {
     strategy: reviewed?.playbookId
       ? `Reviewed strategy: ${reviewed.playbookId}`
       : "VETO review-first execution",
-    thesis: "Paper execution candidate",
-    invalidation: "Defined by stop before simulated execution.",
+    thesis,
+    invalidation,
   };
   const assessment = assessDecision(draft, market, baseline.profile),
     preflight = simulateCrossVenuePreflight(accounts.accounts, draft, routing.routing),
@@ -151,6 +163,21 @@ function Terminal() {
     admissionTrusted = Boolean(tradeAdmission.trustedByKey[admissionKey]),
     safetyBlocks = safety?.verdict === "VETO",
     noAccount = equity <= 0,
+    marketObserved = live.isLive && market.provenance?.source === "HYPERLIQUID",
+    healthyVenueCount = routing.health.filter((row) => row.status === "HEALTHY").length,
+    thesisContract = evaluateThesisContract({
+      side,
+      entry,
+      stop,
+      thesis,
+      invalidation,
+      marketObserved,
+      safetyScore: safety?.safety_score,
+      safetyVerdict: safety?.verdict,
+      admissionCoverage: admission?.evidence_coverage,
+      admissionTrusted,
+      healthyVenueCount,
+    }),
     firewall = evaluateDecisionFirewall({
       draft,
       assessment,
@@ -160,9 +187,10 @@ function Terminal() {
       safetyTrusted: marketSafety.trusted && Boolean(safety),
       admission,
       admissionTrusted,
-      marketObserved: live.isLive && market.provenance?.source === "HYPERLIQUID",
+      marketObserved,
       accountObserved: !noAccount && accounts.accounts.length > 0,
       reviewedVerdict: reviewed?.verdict,
+      thesisContract,
     }),
     blocked = !firewall.canPaperExecute;
   const safetyEvidence = safety
@@ -207,6 +235,11 @@ function Terminal() {
       primaryVenue: preflight.proposedVenue ?? null,
       backupVenue: preflight.backupVenue ?? null,
       ...(preflight.routingScore != null ? { routeScore: preflight.routingScore } : {}),
+      strategy: draft.strategy,
+      thesis,
+      invalidation,
+      thesisContractState: thesisContract.state,
+      thesisDegradationPct: thesisContract.degradationPct,
       reasons: [
         ...(reviewed?.reasons ?? []),
         ...(reviewed ? [`Risk Gate handoff: ${reviewed.verdict}`] : []),
@@ -224,11 +257,13 @@ function Terminal() {
         "Consolidated Portfolio Preflight",
         "Venue Routing",
         "Risk Rules",
+        `Thesis Contract ${thesisContract.version}`,
       ],
       executedAt: now,
       outcome: "OPEN",
     });
     clearReviewedTrade();
+    clearDecisionIntent();
     setPaper(listPaperOrders());
     toast.success(
       ru ? "Paper-решение сохранено в Decision Memory" : "Paper decision saved to Decision Memory",
@@ -271,7 +306,7 @@ function Terminal() {
                 ? "OBSERVED"
                 : live.connection === "CONNECTING"
                   ? "WARMING"
-                  : "FALLBACK"}
+                  : "UNOBSERVED"}
             </Tag>
             <Tag tone={safety?.verdict === "CLEAN" ? "pos" : safety ? "warn" : "neutral"}>
               {safety
@@ -295,6 +330,12 @@ function Terminal() {
           Risk Gate handoff loaded · {reviewed.side} {reviewed.symbol} · {usd(reviewed.sizeUsd)} ·{" "}
           {reviewed.leverage}× · {reviewed.verdict}
           {reviewed.playbookId ? ` · ${reviewed.playbookId}` : ""}
+        </div>
+      )}
+      {!reviewed && intent && (
+        <div className="rounded-xl border border-info/20 bg-info/[.035] px-4 py-3 text-xs text-info">
+          {ru ? "Намерение из Command загружено" : "Command intent loaded"} · {intent.side}{" "}
+          {intent.symbol} · {usd(intent.sizeUsd)}
         </div>
       )}
       {noAccount && (
@@ -493,6 +534,14 @@ function Terminal() {
               </label>
             ))}
           </Panel>
+          <ThesisContractPanel
+            contract={thesisContract}
+            thesis={thesis}
+            invalidation={invalidation}
+            ru={ru}
+            onThesisChange={setThesis}
+            onInvalidationChange={setInvalidation}
+          />
           <TradeFirewall
             firewall={firewall}
             admission={admission}

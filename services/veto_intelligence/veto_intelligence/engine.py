@@ -32,6 +32,8 @@ class MarketSafetyEngine:
         self.last_book_depth: dict[str, float] = {}
         self.quote_churn: dict[str, float] = {}
         self.last_emit: dict[str, datetime] = {}
+        self.last_signal_emit: dict[str, datetime] = {}
+        self.last_persisted_market_state: dict[str, str] = {}
         self.enrolled_shadow_specs: tuple[TacticalSpec, ...] = ()
         self.research_champion_spec: TacticalSpec = CHAMPION
         self.external_context = ExternalContextSnapshot()
@@ -138,7 +140,9 @@ class MarketSafetyEngine:
         source_venues=[row.venue for row in healthy_rows] or [row.venue for row in context_rows] or ["bybit"]
         rejected_venues=[row.venue for row in rejected_rows]
         await self.store.write_feature_snapshot(symbol,features,source_venues,"1s"); await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
-        if self.store.pool:
+        signal_last=self.last_signal_emit.get(symbol,datetime.min.replace(tzinfo=timezone.utc))
+        persist_signals=(now-signal_last).total_seconds()>=15 or self.last_persisted_market_state.get(symbol)!=market_state
+        if self.store.pool and persist_signals:
             trust={"data_quality_score":data_quality.score,"data_quality_status":data_quality.status,"time_integrity_score":data_quality.time_integrity_score,"feed_integrity_score":consensus["feed_integrity_score"],"venue_health_score":consensus.get("venue_health_score",100.0),"excluded_venues":rejected_venues}
             async with self.store.pool.acquire() as conn:
                 await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"market_state":market_state,"reasons":safety.reasons,"venues":source_venues,"trust":trust,"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate},"external_context":{"coverage":ext.evidence_coverage,"sources":ext.sources,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
@@ -190,6 +194,8 @@ class MarketSafetyEngine:
                     if "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED" not in admission.review_reasons:
                         admission.review_reasons.append("PRIVATE_PORTFOLIO_CONTEXT_REQUIRED")
                     await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'trade_admission',$2,$3,$4,$5,$6::jsonb,now()+interval '15 seconds','admission-v0.2')""",symbol,admission_direction.lower(),admission.score,admission.decision,admission.confidence,json.dumps({"candidate_decision":candidate_decision,"net_edge_bps":admission.net_edge_bps,"required_edge_bps":admission.required_edge_bps,"coverage":admission.evidence_coverage,"hard_vetoes":admission.hard_vetoes,"review_reasons":admission.review_reasons,"factors":admission.factors,"reevaluate_when":admission.reevaluate_when,"external_context":{"coverage":ext.evidence_coverage,"source_count":ext.source_count,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
+            self.last_signal_emit[symbol]=now
+            self.last_persisted_market_state[symbol]=market_state
         self.last_mid[symbol]=book.mid
         if oi_total>0: self.last_oi[symbol]=oi_total
         self.last_emit[symbol]=now

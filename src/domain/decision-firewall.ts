@@ -2,6 +2,7 @@ import type { EffectiveMarketSafetySnapshot } from "@/data/intelligence/use-mark
 import type { TradeAdmissionSnapshot } from "@/data/intelligence/use-trade-admission";
 import type { CrossVenuePreflight } from "@/domain/cross-venue-preflight";
 import type { RuleViolation } from "@/domain/risk-rules";
+import type { ThesisContract } from "@/domain/thesis-contract";
 import type { DecisionDraft, RiskAssessment } from "@/domain/trading";
 
 export type DecisionFirewallState = "ALLOW" | "WAIT" | "MODIFY" | "VETO";
@@ -38,6 +39,7 @@ export type DecisionFirewallInput = {
   marketObserved: boolean;
   accountObserved: boolean;
   reviewedVerdict: "PASS" | "REVIEW" | "BLOCK" | undefined;
+  thesisContract?: ThesisContract;
 };
 
 const unique = (items: Array<string | undefined>) =>
@@ -75,7 +77,7 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
 
   const missingEvidence = unique([
     !input.marketObserved
-      ? "Restore a complete observed market context; fallback data cannot admit risk."
+      ? "Restore a complete observed market context; unobserved data cannot admit risk."
       : undefined,
     !input.safetyTrusted ? "Restore a fresh, healthy Market Safety snapshot." : undefined,
     !input.admissionTrusted
@@ -103,6 +105,9 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
       ? `Reduce venue concentration below 60% (currently ${preflight.projectedVenueExposurePct.toFixed(1)}%).`
       : undefined,
     ...confirmViolations.map((violation) => violation.detail),
+    input.thesisContract?.state === "BROKEN"
+      ? `Repair the thesis contract: ${input.thesisContract.brokenAssumptions[0] ?? "one or more pre-trade assumptions are broken."}`
+      : undefined,
     reviewedVerdict === "REVIEW" ? "Resolve the open Risk Gate review before approval." : undefined,
   ]);
 
@@ -173,6 +178,7 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
     ...missingEvidence,
     ...(admission?.reevaluate_when ?? []),
     ...(safety?.reevaluate_when ?? []),
+    ...(input.thesisContract?.restoreWhen ?? []),
     ...structureChanges,
     state === "VETO" && !admission?.reevaluate_when.length
       ? "Wait until every hard governor returns inside policy boundaries."

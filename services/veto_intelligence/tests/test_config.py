@@ -23,4 +23,13 @@ class WorkerConfigTests(unittest.TestCase):
         with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_HEALTH_PORT":"80"},clear=False):
             with self.assertRaises(RuntimeError): load_config()
 
+    def test_clickhouse_mode_requires_endpoint(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_RAW_STORE_MODE":"clickhouse","VETO_CLICKHOUSE_URL":""},clear=False):
+            with self.assertRaises(RuntimeError): load_config()
+
+    def test_no_history_mode_is_explicit_default(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_RAW_STORE_MODE":"none"},clear=False):
+            cfg=load_config()
+            self.assertEqual(cfg.raw_store_mode,"none")
+
 if __name__=="__main__": unittest.main()

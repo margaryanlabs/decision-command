@@ -16,6 +16,11 @@ export type DecisionMemoryRecord = {
   primaryVenue?: string | null;
   backupVenue?: string | null;
   routeScore?: number;
+  strategy?: string;
+  thesis?: string;
+  invalidation?: string;
+  thesisContractState?: string;
+  thesisDegradationPct?: number;
   reasons: string[];
   evidence: string[];
   executedAt?: number;
@@ -41,7 +46,11 @@ export type DecisionBaseline = {
 };
 
 const STORAGE_KEY = "veto:decision-memory:v1";
-const norm = (s?: string) => (s ?? "").toUpperCase().replace(/[-_/](USD|USDT|USDC|PERP)$/g, "").replace(/(USD|USDT|USDC)$/g, "");
+const norm = (s?: string) =>
+  (s ?? "")
+    .toUpperCase()
+    .replace(/[-_/](USD|USDT|USDC|PERP)$/g, "")
+    .replace(/(USD|USDT|USDC)$/g, "");
 
 export function loadDecisionMemory(): DecisionMemoryRecord[] {
   if (typeof window === "undefined") return [];
@@ -60,7 +69,9 @@ export function saveDecisionMemory(records: DecisionMemoryRecord[]) {
   void mirrorDecisionMemoryToCloud(next).catch(() => undefined);
 }
 
-export function rememberDecision(record: Omit<DecisionMemoryRecord, "outcome"> & { outcome?: DecisionOutcome }) {
+export function rememberDecision(
+  record: Omit<DecisionMemoryRecord, "outcome"> & { outcome?: DecisionOutcome },
+) {
   const records = loadDecisionMemory();
   const next: DecisionMemoryRecord = { ...record, outcome: record.outcome ?? "OPEN" };
   const index = records.findIndex((item) => item.id === next.id);
@@ -70,9 +81,14 @@ export function rememberDecision(record: Omit<DecisionMemoryRecord, "outcome"> &
   return next;
 }
 
-export function reconcileDecisionMemory(records: DecisionMemoryRecord[], events: ConsolidatedLedgerEvent[]): DecisionMemoryRecord[] {
+export function reconcileDecisionMemory(
+  records: DecisionMemoryRecord[],
+  events: ConsolidatedLedgerEvent[],
+): DecisionMemoryRecord[] {
   return records.map((record) => {
-    const matching = events.filter((event) => norm(event.symbol) === norm(record.symbol) && event.at >= record.createdAt);
+    const matching = events.filter(
+      (event) => norm(event.symbol) === norm(record.symbol) && event.at >= record.createdAt,
+    );
     if (!matching.length) return record;
     const realizedPnlUsd = matching.reduce((sum, event) => sum + event.realizedPnlUsd, 0);
     const feesUsd = matching.reduce((sum, event) => sum + event.feeUsd, 0);
@@ -87,7 +103,9 @@ export function reconcileDecisionMemory(records: DecisionMemoryRecord[], events:
       fundingUsd,
       outcome: hasResolution ? (net > 0 ? "WIN" : net < 0 ? "LOSS" : "FLAT") : "OPEN",
     };
-    const closedAt = hasResolution ? Math.max(...matching.map((event) => event.at)) : record.closedAt;
+    const closedAt = hasResolution
+      ? Math.max(...matching.map((event) => event.at))
+      : record.closedAt;
     if (closedAt !== undefined) next.closedAt = closedAt;
     return next;
   });
@@ -97,10 +115,18 @@ export function calculateDecisionBaseline(records: DecisionMemoryRecord[]): Deci
   const resolved = records.filter((item) => ["WIN", "LOSS", "FLAT"].includes(item.outcome));
   const vetoes = records.filter((item) => item.verdict === "VETO");
   const overridden = vetoes.filter((item) => item.executedAt);
-  const overriddenResolved = overridden.filter((item) => ["WIN", "LOSS", "FLAT"].includes(item.outcome));
-  const scores = records.map((item) => item.decisionScore).filter((value): value is number => typeof value === "number");
-  const net = resolved.reduce((sum, item) => sum + (item.realizedPnlUsd ?? 0) + (item.fundingUsd ?? 0) - (item.feesUsd ?? 0), 0);
-  const confidence: DecisionBaseline["confidence"] = resolved.length >= 30 ? "ESTABLISHED" : resolved.length >= 10 ? "EARLY" : "INSUFFICIENT";
+  const overriddenResolved = overridden.filter((item) =>
+    ["WIN", "LOSS", "FLAT"].includes(item.outcome),
+  );
+  const scores = records
+    .map((item) => item.decisionScore)
+    .filter((value): value is number => typeof value === "number");
+  const net = resolved.reduce(
+    (sum, item) => sum + (item.realizedPnlUsd ?? 0) + (item.fundingUsd ?? 0) - (item.feesUsd ?? 0),
+    0,
+  );
+  const confidence: DecisionBaseline["confidence"] =
+    resolved.length >= 30 ? "ESTABLISHED" : resolved.length >= 10 ? "EARLY" : "INSUFFICIENT";
   const baseline: DecisionBaseline = {
     sampleSize: records.length,
     resolvedDecisions: resolved.length,
@@ -110,9 +136,15 @@ export function calculateDecisionBaseline(records: DecisionMemoryRecord[]): Deci
     overrideCount: overridden.length,
     confidence,
   };
-  if (vetoes.length) baseline.vetoRespectRate = ((vetoes.length - overridden.length) / vetoes.length) * 100;
-  if (overriddenResolved.length) baseline.overrideLossRate = (overriddenResolved.filter((item) => item.outcome === "LOSS").length / overriddenResolved.length) * 100;
-  if (scores.length) baseline.averageDecisionScore = scores.reduce((a, b) => a + b, 0) / scores.length;
+  if (vetoes.length)
+    baseline.vetoRespectRate = ((vetoes.length - overridden.length) / vetoes.length) * 100;
+  if (overriddenResolved.length)
+    baseline.overrideLossRate =
+      (overriddenResolved.filter((item) => item.outcome === "LOSS").length /
+        overriddenResolved.length) *
+      100;
+  if (scores.length)
+    baseline.averageDecisionScore = scores.reduce((a, b) => a + b, 0) / scores.length;
   if (resolved.length) baseline.netRealizedPnlUsd = net;
   return baseline;
 }
@@ -125,7 +157,10 @@ export function decisionMemoryEvidence(records: DecisionMemoryRecord[]) {
       summary: `Decision Memory has ${baseline.sampleSize} decisions and ${baseline.resolvedDecisions} resolved outcomes. At least 10 resolved decisions are required before VETO claims an early personal baseline.`,
     };
   }
-  const override = baseline.overrideLossRate == null ? "not yet measurable" : `${baseline.overrideLossRate.toFixed(0)}% loss rate`;
+  const override =
+    baseline.overrideLossRate == null
+      ? "not yet measurable"
+      : `${baseline.overrideLossRate.toFixed(0)}% loss rate`;
   return {
     confidence: baseline.confidence === "ESTABLISHED" ? ("HIGH" as const) : ("MEDIUM" as const),
     summary: `Decision Memory: ${baseline.resolvedDecisions} resolved decisions, ${baseline.vetoCount} VETOs, ${baseline.overrideCount} VETO overrides (${override}). Personal baseline confidence: ${baseline.confidence}.`,

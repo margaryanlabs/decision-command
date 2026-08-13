@@ -217,12 +217,16 @@ export function InstitutionalCommand() {
   const copy = gateCopy(gate.state, ru);
   const btcMarket = live.markets.find((market) => market.symbol === "BTC");
   const worstOutage = outages[0];
+  const contextFresh =
+    live.contextObservedAt != null && Date.now() - live.contextObservedAt <= 90_000;
   const providerLabel =
     live.connection === "LIVE"
       ? `${live.provider.toUpperCase()} · OBSERVED`
-      : live.connection === "CONNECTING"
-        ? `${live.provider.toUpperCase()} · WARMING`
-        : `${live.provider.toUpperCase()} · FALLBACK`;
+      : contextFresh
+        ? `${live.provider.toUpperCase()} · OBSERVED SNAPSHOT`
+        : live.connection === "CONNECTING"
+          ? `${live.provider.toUpperCase()} · WARMING`
+          : `${live.provider.toUpperCase()} · UNAVAILABLE`;
   const primaryTarget: PrimaryTarget =
     gate.state === "OBSERVE_ONLY" || (accountObserved && ledger.risk.equityUsd <= 0)
       ? "ACCOUNT"
@@ -254,7 +258,9 @@ export function InstitutionalCommand() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="veto-kicker">VETO / CAPITAL CONTROL PLANE</span>
               <Tag tone={gateTone[gate.state]}>{gate.state.replaceAll("_", " ")}</Tag>
-              <Tag tone={live.connection === "LIVE" ? "pos" : "warn"}>{providerLabel}</Tag>
+              <Tag tone={live.connection === "LIVE" ? "pos" : contextFresh ? "info" : "warn"}>
+                {providerLabel}
+              </Tag>
             </div>
             <h1 className="mt-5 text-[2.35rem] font-semibold leading-[.98] tracking-[-.055em] sm:text-[3.1rem]">
               {copy.title}
@@ -559,7 +565,7 @@ export function InstitutionalCommand() {
                     <td className="num px-4 py-3">{fmtCompact(market.openInterest)}</td>
                     <td className="px-4 py-3">
                       <Tag tone={live.connection === "LIVE" ? "pos" : "warn"}>
-                        {live.connection === "LIVE" ? "OBSERVED" : "FALLBACK"}
+                        {live.connection === "LIVE" ? "OBSERVED" : "UNOBSERVED"}
                       </Tag>
                     </td>
                   </tr>

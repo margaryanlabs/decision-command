@@ -55,9 +55,20 @@ Every score includes explicit reasons and `reevaluate_when` conditions. A VETO i
 
 ## Storage
 
-Private historical data lives in Supabase schema `veto`.
+VETO uses two explicit data planes:
 
-A single public RLS-protected table `public.veto_market_safety_latest` exposes only the latest non-user market-safety state to the product UI. `anon` / `authenticated` are read-only and cannot write it.
+- ClickHouse stores high-frequency trades, liquidations, order books and full
+  feature snapshots with TTL-based retention.
+- Supabase/Postgres stores identity, policy, decision memory, research outputs,
+  five-second hot projections and RLS-protected latest-state read models.
+
+`VETO_RAW_STORE_MODE=none` is an explicit no-history pilot mode. It never falls
+back to writing raw ticks into Supabase. Set the mode to `clickhouse` and provide
+the `VETO_CLICKHOUSE_*` server variables for production history. Initialize the
+tables with `clickhouse/schema.sql`.
+
+Public RLS-protected latest-state tables expose only bounded non-user evidence
+to the product UI. `anon` / `authenticated` are read-only and cannot write them.
 
 ## Running
 
@@ -68,6 +79,7 @@ Environment:
 ```bash
 VETO_DB_URL=postgresql://...
 VETO_SYMBOLS=BTC,ETH,SOL
+VETO_RAW_STORE_MODE=none
 ```
 
 Then install the package and run `veto-intelligence`.

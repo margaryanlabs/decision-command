@@ -21,21 +21,12 @@ async def fetch_latest_observed_market_ts(
     *,
     since: datetime | None = None,
 ) -> datetime | None:
-    """Return the freshest timestamp across independent observed-data feeds."""
-    where_market = "" if since is None else "where received_ts >= $1"
-    where_feature = "" if since is None else "where event_ts >= $1"
+    """Return freshness from compact ingestion checkpoints, never raw history."""
+    where_clause = "" if since is None else "where received_at >= $1"
     query = f"""
-        select max(observed_at)
-        from (
-            select max(received_ts) as observed_at
-            from veto.market_events {where_market}
-            union all
-            select max(received_ts) as observed_at
-            from veto.orderbook_snapshots {where_market}
-            union all
-            select max(event_ts) as observed_at
-            from veto.feature_snapshots {where_feature}
-        ) observed_feeds
+        select max(received_at)
+        from veto.ingestion_checkpoints
+        {where_clause}
     """
     if since is None:
         return await conn.fetchval(query)

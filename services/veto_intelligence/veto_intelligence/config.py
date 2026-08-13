@@ -11,6 +11,11 @@ class WorkerConfig:
     health_host: str
     health_port: int
     lease_wait_seconds: int
+    raw_store_mode: str
+    clickhouse_url: str
+    clickhouse_database: str
+    clickhouse_username: str
+    clickhouse_password: str
 
 
 def load_config() -> WorkerConfig:
@@ -40,4 +45,25 @@ def load_config() -> WorkerConfig:
     if not 0 <= lease_wait_seconds <= 600:
         raise RuntimeError("VETO_LEASE_WAIT_SECONDS must be between 0 and 600.")
 
-    return WorkerConfig(db_url=db_url,symbols=symbols,health_host=health_host,health_port=health_port,lease_wait_seconds=lease_wait_seconds)
+    raw_store_mode=(os.getenv("VETO_RAW_STORE_MODE") or "none").strip().lower()
+    if raw_store_mode not in {"none","clickhouse"}:
+        raise RuntimeError("VETO_RAW_STORE_MODE must be 'none' or 'clickhouse'.")
+    clickhouse_url=(os.getenv("VETO_CLICKHOUSE_URL") or "").strip()
+    clickhouse_database=(os.getenv("VETO_CLICKHOUSE_DATABASE") or "default").strip()
+    clickhouse_username=(os.getenv("VETO_CLICKHOUSE_USERNAME") or "default").strip()
+    clickhouse_password=os.getenv("VETO_CLICKHOUSE_PASSWORD") or ""
+    if raw_store_mode=="clickhouse" and not clickhouse_url:
+        raise RuntimeError("VETO_CLICKHOUSE_URL is required when raw store mode is clickhouse.")
+
+    return WorkerConfig(
+        db_url=db_url,
+        symbols=symbols,
+        health_host=health_host,
+        health_port=health_port,
+        lease_wait_seconds=lease_wait_seconds,
+        raw_store_mode=raw_store_mode,
+        clickhouse_url=clickhouse_url,
+        clickhouse_database=clickhouse_database,
+        clickhouse_username=clickhouse_username,
+        clickhouse_password=clickhouse_password,
+    )

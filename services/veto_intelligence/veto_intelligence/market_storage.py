@@ -1,0 +1,256 @@
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timezone
+from typing import Protocol
+
+import httpx
+
+from .models import BookTop, LiquidationEvent, TradeEvent
+
+
+class RawMarketSink(Protocol):
+    mode: str
+
+    async def connect(self) -> None: ...
+
+    async def close(self) -> None: ...
+
+    async def write_trades(self, events: list[TradeEvent]) -> None: ...
+
+    async def write_liquidations(self, events: list[LiquidationEvent]) -> None: ...
+
+    async def write_book(self, book: BookTop, metrics: dict[str, float]) -> None: ...
+
+    async def write_feature_snapshot(
+        self,
+        symbol: str,
+        event_ts: datetime,
+        features: dict[str, object],
+        source_venues: list[str],
+        horizon: str,
+    ) -> None: ...
+
+
+class NullMarketSink:
+    """Explicit no-history mode.
+
+    The engine still computes in memory and publishes compact Supabase projections.
+    It never silently redirects raw ticks back into Postgres.
+    """
+
+    mode = "none"
+
+    async def connect(self) -> None:
+        return None
+
+    async def close(self) -> None:
+        return None
+
+    async def write_trades(self, events: list[TradeEvent]) -> None:
+        return None
+
+    async def write_liquidations(self, events: list[LiquidationEvent]) -> None:
+        return None
+
+    async def write_book(self, book: BookTop, metrics: dict[str, float]) -> None:
+        return None
+
+    async def write_feature_snapshot(
+        self,
+        symbol: str,
+        event_ts: datetime,
+        features: dict[str, object],
+        source_venues: list[str],
+        horizon: str,
+    ) -> None:
+        return None
+
+
+def _timestamp(value: datetime) -> str:
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def _json_safe(value: object) -> object:
+    if isinstance(value, datetime):
+        return _timestamp(value)
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return value
+
+
+class ClickHouseMarketSink:
+    mode = "clickhouse"
+
+    def __init__(
+        self,
+        endpoint: str,
+        database: str,
+        username: str,
+        password: str,
+        *,
+        timeout_seconds: float = 10.0,
+    ):
+        if not endpoint.startswith(("https://", "http://")):
+            raise ValueError("ClickHouse endpoint must be HTTP(S).")
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", database):
+            raise ValueError("ClickHouse database name is invalid.")
+        self.endpoint = endpoint.rstrip("/")
+        self.database = database
+        self.username = username
+        self.password = password
+        self.timeout_seconds = timeout_seconds
+        self.client: httpx.AsyncClient | None = None
+
+    async def connect(self) -> None:
+        self.client = httpx.AsyncClient(
+            timeout=self.timeout_seconds,
+            auth=(self.username, self.password),
+        )
+        try:
+            response = await self.client.post(
+                self.endpoint,
+                params={"database": self.database, "query": "SELECT 1"},
+            )
+            response.raise_for_status()
+        except BaseException:
+            await self.client.aclose()
+            self.client = None
+            raise
+
+    async def close(self) -> None:
+        if self.client:
+            await self.client.aclose()
+            self.client = None
+
+    async def _insert(self, table: str, rows: list[dict[str, object]]) -> None:
+        if not rows:
+            return
+        if not self.client:
+            raise RuntimeError("ClickHouse raw sink is not connected.")
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table):
+            raise ValueError("ClickHouse table name is invalid.")
+        payload = "\n".join(
+            json.dumps(_json_safe(row), separators=(",", ":"), allow_nan=False) for row in rows
+        )
+        response = await self.client.post(
+            self.endpoint,
+            params={
+                "database": self.database,
+                "query": f"INSERT INTO {table} FORMAT JSONEachRow",
+            },
+            content=payload.encode("utf-8"),
+            headers={"Content-Type": "application/x-ndjson"},
+        )
+        response.raise_for_status()
+
+    async def write_trades(self, events: list[TradeEvent]) -> None:
+        await self._insert(
+            "raw_trades",
+            [
+                {
+                    "venue": event.venue,
+                    "symbol": event.symbol,
+                    "event_ts": _timestamp(event.ts),
+                    "received_ts": _timestamp(event.received_ts),
+                    "price": event.price,
+                    "size": event.size,
+                    "side": event.side,
+                    "notional_usd": event.notional_usd,
+                }
+                for event in events
+            ],
+        )
+
+    async def write_liquidations(self, events: list[LiquidationEvent]) -> None:
+        await self._insert(
+            "raw_liquidations",
+            [
+                {
+                    "venue": event.venue,
+                    "symbol": event.symbol,
+                    "event_ts": _timestamp(event.ts),
+                    "received_ts": _timestamp(event.received_ts),
+                    "price": event.price,
+                    "size": event.size,
+                    "liquidated_side": event.liquidated_side,
+                    "notional_usd": event.notional_usd,
+                }
+                for event in events
+            ],
+        )
+
+    async def write_book(self, book: BookTop, metrics: dict[str, float]) -> None:
+        await self._insert(
+            "raw_orderbooks",
+            [
+                {
+                    "venue": book.venue,
+                    "symbol": book.symbol,
+                    "event_ts": _timestamp(book.ts),
+                    "received_ts": _timestamp(book.received_ts),
+                    "best_bid": book.best_bid,
+                    "best_ask": book.best_ask,
+                    "bid_depth_usd_10bps": metrics.get("bid_depth_usd_10bps", 0.0),
+                    "ask_depth_usd_10bps": metrics.get("ask_depth_usd_10bps", 0.0),
+                    "depth_imbalance": metrics.get("depth_imbalance", 0.0),
+                    "spread_bps": metrics.get("spread_bps", 0.0),
+                    "microprice": metrics.get("microprice", 0.0),
+                    "levels_json": json.dumps(
+                        {"bids": book.bids[:20], "asks": book.asks[:20]},
+                        separators=(",", ":"),
+                    ),
+                }
+            ],
+        )
+
+    async def write_feature_snapshot(
+        self,
+        symbol: str,
+        event_ts: datetime,
+        features: dict[str, object],
+        source_venues: list[str],
+        horizon: str,
+    ) -> None:
+        await self._insert(
+            "feature_snapshots",
+            [
+                {
+                    "symbol": symbol,
+                    "event_ts": _timestamp(event_ts),
+                    "horizon": horizon,
+                    "source_venues": source_venues,
+                    "mid_price": features.get("mid", 0.0),
+                    "data_quality_score": features.get("data_quality_score", 0.0),
+                    "market_integrity_score": features.get("market_integrity_score", 0.0),
+                    "features_json": json.dumps(
+                        _json_safe(features), separators=(",", ":"), allow_nan=False
+                    ),
+                }
+            ],
+        )
+
+
+def build_raw_market_sink(
+    mode: str,
+    *,
+    clickhouse_url: str = "",
+    clickhouse_database: str = "default",
+    clickhouse_username: str = "default",
+    clickhouse_password: str = "",
+) -> RawMarketSink:
+    if mode == "none":
+        return NullMarketSink()
+    if mode == "clickhouse":
+        return ClickHouseMarketSink(
+            clickhouse_url,
+            clickhouse_database,
+            clickhouse_username,
+            clickhouse_password,
+        )
+    raise ValueError(f"Unsupported raw market store mode: {mode}")

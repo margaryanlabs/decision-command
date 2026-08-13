@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { buildFactorExposureMap } from "../src/domain/factor-exposure.ts";
+import { evaluateThesisContract } from "../src/domain/thesis-contract.ts";
+
+test("thesis contract is fail-closed when market evidence is unobserved", () => {
+  const contract = evaluateThesisContract({
+    side: "LONG",
+    entry: 100,
+    stop: 96,
+    thesis: "Spot demand confirms a breakout above the prior value area.",
+    invalidation: "Close below 96 with negative spot participation.",
+    marketObserved: false,
+    admissionTrusted: false,
+    healthyVenueCount: 0,
+  });
+
+  assert.equal(contract.state, "UNOBSERVED");
+  assert.ok(contract.degradationPct > 0);
+  assert.ok(contract.restoreWhen.includes("Fresh observed market context"));
+});
+
+test("thesis contract becomes intact only when every independent clause passes", () => {
+  const contract = evaluateThesisContract({
+    side: "SHORT",
+    entry: 100,
+    stop: 103,
+    thesis: "Failed breakout and negative order flow support a mean reversion short.",
+    invalidation: "Acceptance above 103 invalidates the failed-breakout structure.",
+    marketObserved: true,
+    safetyScore: 84,
+    safetyVerdict: "CLEAN",
+    admissionCoverage: 92,
+    admissionTrusted: true,
+    healthyVenueCount: 3,
+  });
+
+  assert.equal(contract.state, "INTACT");
+  assert.equal(contract.degradationPct, 0);
+  assert.equal(contract.observedCoveragePct, 100);
+});
+
+test("factor map exposes shared crypto and venue concentration without causal claims", () => {
+  const map = buildFactorExposureMap([
+    {
+      venue: "hyperliquid",
+      symbol: "BTC",
+      side: "LONG",
+      sizeBase: 1,
+      notionalUsd: 100_000,
+      entryPrice: 100_000,
+      unrealizedPnlUsd: 0,
+      leverage: 2,
+    },
+    {
+      venue: "hyperliquid",
+      symbol: "SOL",
+      side: "LONG",
+      sizeBase: 500,
+      notionalUsd: 50_000,
+      entryPrice: 100,
+      unrealizedPnlUsd: 0,
+      leverage: 2,
+    },
+  ]);
+
+  assert.equal(map.method, "STATIC_POLICY_LOADINGS");
+  assert.equal(map.confidence, "LIMITED");
+  assert.equal(map.factors.find((factor) => factor.id === "CRYPTO_BETA")?.direction, "LONG");
+  assert.equal(
+    map.factors.find((factor) => factor.id === "VENUE_ACCESS")?.shareOfPortfolioGrossPct,
+    100,
+  );
+});

@@ -1,5 +1,4 @@
 import type { MarketSnapshot } from "@/domain/trading";
-import { marketSnapshots } from "@/lib/mock-moneyset";
 import type { MarketDataListener, MarketDataProvider, NormalizedMarketState } from "./types";
 
 const INFO_URL = "https://api.hyperliquid.xyz/info";
@@ -15,8 +14,20 @@ type PerpCtx = {
   prevDayPx: string;
 };
 
-function demoBySymbol() {
-  return Object.fromEntries(marketSnapshots.map((market) => [market.symbol, market]));
+function emptyMarket(symbol: string): MarketSnapshot {
+  return {
+    symbol,
+    price: 0,
+    change24h: 0,
+    volume24h: 0,
+    openInterest: 0,
+    fundingRate: 0,
+    volatilityScore: 0,
+    liquidityScore: 0,
+    momentumScore: 0,
+    smartMoneyScore: 0,
+    opportunityScore: 0,
+  };
 }
 
 function requiredFinite(value: unknown, field: string) {
@@ -37,7 +48,6 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
   readonly id = "hyperliquid";
 
   async getSnapshot(symbols: string[]): Promise<MarketSnapshot[]> {
-    const fallback = demoBySymbol();
     const response = await fetch(INFO_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -50,10 +60,10 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     const observedAt = Date.now();
 
     return symbols.map((symbol) => {
-      const base = fallback[symbol];
+      const base = emptyMarket(symbol);
       const index = indexBySymbol.get(symbol);
       const ctx = index === undefined ? undefined : contexts[index];
-      if (!base || !ctx) throw new Error(`Hyperliquid context missing for ${symbol}`);
+      if (!ctx) throw new Error(`Hyperliquid context missing for ${symbol}`);
 
       const price = requiredFinite(ctx.midPx ?? ctx.markPx, `${symbol} price`);
       const previous = requiredFinite(ctx.prevDayPx, `${symbol} previous price`);
@@ -116,7 +126,6 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
       return () => undefined;
     }
 
-    const fallback = demoBySymbol();
     let stopped = false;
     let socket: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -125,13 +134,11 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     let contextHealthy = false;
     let streamObserved = false;
     let state: NormalizedMarketState = {
-      provider: "demo",
+      provider: this.id,
       connection: "CONNECTING",
       updatedAt: Date.now(),
       contextObservedAt: null,
-      markets: Object.fromEntries(
-        symbols.map((symbol) => [symbol, fallback[symbol]]).filter(([, value]) => Boolean(value)),
-      ),
+      markets: {},
     };
 
     const emit = (next: Partial<NormalizedMarketState>) => {
@@ -165,7 +172,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
         if (stopped) return;
         contextHealthy = false;
         emit({
-          provider: state.contextObservedAt ? this.id : "demo",
+          provider: this.id,
           connection: "DEGRADED",
         });
       }

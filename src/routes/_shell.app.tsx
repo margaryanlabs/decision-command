@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BrainCircuit, Crosshair, Radar, ShieldCheck } from "lucide-react";
+import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { useVetoSession } from "@/data/auth/use-veto-session";
 
@@ -7,7 +8,10 @@ export const Route = createFileRoute("/_shell/app")({
   head: () => ({
     meta: [
       { title: "Capital Control Plane — VETO" },
-      { name: "description", content: "Institutional-style market, portfolio and trade-admission control plane." },
+      {
+        name: "description",
+        content: "Institutional-style market, portfolio and trade-admission control plane.",
+      },
       { property: "og:title", content: "Capital Control Plane — VETO" },
     ],
   }),
@@ -19,6 +23,7 @@ function CommandDashboard() {
 
   return (
     <div className="space-y-4">
+      <DecisionEntry />
       <InstitutionalCommand />
 
       <section className="grid gap-3 xl:grid-cols-[1.2fr_.8fr]">

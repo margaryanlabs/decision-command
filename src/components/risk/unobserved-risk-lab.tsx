@@ -74,7 +74,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
         ? "REVIEW INPUTS"
         : "STRUCTURE CLEAR";
   const observed = live.connection === "LIVE";
-  const providerLabel = `${live.provider.toUpperCase()} · ${observed ? "OBSERVED" : live.connection === "CONNECTING" ? "WARMING" : "FALLBACK"}`;
+  const providerLabel = `${live.provider.toUpperCase()} · ${observed ? "OBSERVED" : live.connection === "CONNECTING" ? "WARMING" : "UNOBSERVED"}`;
   const missingLayers = [
     ru ? "Текущая экспозиция и portfolio heat" : "Current exposure and portfolio heat",
     ru ? "Корреляционные кластеры" : "Correlation clusters",
@@ -287,7 +287,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
                       <td className="num px-4 py-3">{(market.fundingRate * 100).toFixed(4)}%</td>
                       <td className="px-4 py-3">
                         <Tag tone={observed ? "pos" : "warn"}>
-                          {observed ? "OBSERVED" : "FALLBACK"}
+                          {observed ? "OBSERVED" : "UNOBSERVED"}
                         </Tag>
                       </td>
                     </tr>

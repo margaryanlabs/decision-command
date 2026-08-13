@@ -13,6 +13,7 @@ from .external_context import aggregate_external_context
 from .health_server import HealthState, serve_health
 from .institutional_feeds import fetch_institutional_context
 from .locked_comparison import comparison_loop
+from .market_storage import build_raw_market_sink
 from .model_specs import CHALLENGERS, CHAMPION
 from .proof_runner import proof_loop
 from .research_champion import load_research_champion
@@ -121,7 +122,14 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
 async def run():
     config=load_config(); symbols=list(config.symbols); wid=worker_id(); state=HealthState()
     health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
-    store=VetoStore(); tasks=[]; lease_acquired=False
+    raw_sink=build_raw_market_sink(
+        config.raw_store_mode,
+        clickhouse_url=config.clickhouse_url,
+        clickhouse_database=config.clickhouse_database,
+        clickhouse_username=config.clickhouse_username,
+        clickhouse_password=config.clickhouse_password,
+    )
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired:
