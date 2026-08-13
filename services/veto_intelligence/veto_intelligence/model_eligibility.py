@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 Eligibility = Literal["ELIGIBLE", "HOLD", "BLOCKED"]
+RevocationState = Literal["ACTIVE", "REVIEW", "REVOKED"]
 
 
 @dataclass(slots=True, frozen=True)
@@ -22,6 +23,14 @@ class ProofState:
 class EligibilityDecision:
     status: Eligibility
     reasons: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class RevocationDecision:
+    state: RevocationState
+    eligibility: EligibilityDecision
+    reasons: list[str] = field(default_factory=list)
+    rollback_recommended: bool = False
 
 
 def evaluate_model_eligibility(state: ProofState) -> EligibilityDecision:
@@ -54,3 +63,13 @@ def evaluate_model_eligibility(state: ProofState) -> EligibilityDecision:
     if reasons:
         return EligibilityDecision("HOLD", reasons)
     return EligibilityDecision("ELIGIBLE", [])
+
+
+def evaluate_model_revocation(state: ProofState) -> RevocationDecision:
+    eligibility = evaluate_model_eligibility(state)
+    reasons = list(eligibility.reasons)
+    if eligibility.status == "BLOCKED":
+        return RevocationDecision("REVOKED", eligibility, reasons, True)
+    if eligibility.status == "HOLD":
+        return RevocationDecision("REVIEW", eligibility, reasons, False)
+    return RevocationDecision("ACTIVE", eligibility, [], False)
