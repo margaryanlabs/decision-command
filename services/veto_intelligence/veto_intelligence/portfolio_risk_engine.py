@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 from math import sqrt
-from typing import Iterable, Literal, Mapping, Sequence
+from typing import Literal, Mapping, Sequence
 
 PortfolioAction = Literal["ALLOW", "REDUCE", "NO_TRADE"]
 
@@ -67,10 +67,10 @@ def assess_portfolio(
 ) -> PortfolioAssessment:
     """Fail-closed portfolio admission using concentration, correlation and ES proxies.
 
-    The engine is intentionally conservative and deterministic. It does not claim a
-    full distributional VaR model; instead it combines explicit stop-risk with a
-    correlation-aware shock proxy so simultaneous crypto-beta bets cannot masquerade
-    as diversified risk.
+    Concentration is measured against account equity, not against the sum of current
+    gross exposure. Using gross exposure as the denominator falsely labels a small,
+    genuinely diversified portfolio as concentrated simply because it contains only
+    two positions. Gross/net leverage are governed separately.
     """
     if equity_usd <= 0:
         return PortfolioAssessment("NO_TRADE", Decimal("0"), *(Decimal("0"),) * 7, ("account equity must be positive",))
@@ -90,8 +90,12 @@ def assess_portfolio(
     for p in positions:
         symbol_totals[p.symbol] = symbol_totals.get(p.symbol, Decimal("0")) + abs(p.notional_usd)
         factor_totals[p.factor] = factor_totals.get(p.factor, Decimal("0")) + abs(p.notional_usd)
-    max_symbol_fraction = max(symbol_totals.values(), default=Decimal("0")) / max(gross, Decimal("1"))
-    max_factor_fraction = max(factor_totals.values(), default=Decimal("0")) / max(gross, Decimal("1"))
+
+    # Concentration limits express capital-at-risk relative to account equity. This
+    # remains meaningful when the portfolio is lightly invested, while gross and net
+    # exposure multiples independently constrain total leverage.
+    max_symbol_fraction = max(symbol_totals.values(), default=Decimal("0")) / equity_usd
+    max_factor_fraction = max(factor_totals.values(), default=Decimal("0")) / equity_usd
 
     # Correlation-aware shock aggregation. Opposite directions offset only when the
     # empirical correlation is positive; same-direction highly correlated positions
@@ -134,7 +138,6 @@ def assess_portfolio(
                                    expected_shortfall_fraction, max_symbol_fraction, max_factor_fraction,
                                    correlated_overlap, tuple(reasons))
     if reduce:
-        # Multiple concentration warnings compound conservatively, but never increase size.
         multiplier = Decimal("0.50") if len(reasons) == 1 else Decimal("0.25")
         return PortfolioAssessment("REDUCE", multiplier, gross_mult, net_mult, risk_fraction,
                                    expected_shortfall_fraction, max_symbol_fraction, max_factor_fraction,
