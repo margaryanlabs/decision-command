@@ -66,6 +66,8 @@ jobs:
           import veto_intelligence.unwind_order_recovery
           import veto_intelligence.shadow_unwind_resume
           import veto_intelligence.live_execution_policy
+          import veto_intelligence.monte_carlo_stress
+          import veto_intelligence.failure_attribution
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
@@ -100,6 +102,7 @@ jobs:
           tests/test_unwind_recovery.py
           tests/test_unwind_order_recovery.py
           tests/test_live_execution_policy.py
+          tests/test_shadow_failure_diagnostics.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
