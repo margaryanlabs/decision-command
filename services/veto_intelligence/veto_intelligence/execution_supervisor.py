@@ -10,6 +10,7 @@ from .execution import ExchangeAdapter, ExecutionCredentials, ExecutionEnvironme
 from .execution_accounting import CostBudget
 from .execution_store import ExecutionStore
 from .instrument_registry import InstrumentRegistry, validate_and_quantize
+from .portfolio_risk_engine import PortfolioAssessment
 from .protective_orders import build_protective_plan
 
 ReferencePriceProvider = Callable[[str], Awaitable[Decimal]]
@@ -19,8 +20,9 @@ class ExecutionSupervisor:
     """Single admission point for all order submissions.
 
     No caller should invoke ExchangeAdapter.place_order directly in production.
-    The supervisor forces decision, adaptive-strategy, portfolio, reconciliation,
-    instrument, economics and protective-geometry checks to pass before reserving risk.
+    The supervisor forces decision, adaptive-strategy, walk-forward/portfolio,
+    reconciliation, instrument, economics and protective-geometry checks to pass
+    before reserving risk.
     """
 
     def __init__(self, *, adapter: ExchangeAdapter, store: ExecutionStore, registry: InstrumentRegistry):
@@ -41,10 +43,12 @@ class ExecutionSupervisor:
         cost_budget: CostBudget,
         minimum_net_edge_bps: Decimal,
         adaptive_admission: AdaptiveAdmission | None = None,
+        portfolio_assessment: PortfolioAssessment | None = None,
         expected_liquidation_price: Decimal | None = None,
     ) -> tuple[str, OrderReceipt]:
         gate.assert_can_submit(intent, environment)
         reconciliation.assert_new_risk_allowed()
+
         if adaptive_admission is not None:
             adaptive_admission.assert_new_risk_allowed(environment=environment)
             if adaptive_admission.action == "MODIFY":
@@ -52,8 +56,18 @@ class ExecutionSupervisor:
                     f"Adaptive evidence requires {adaptive_admission.recommended_mode}; rebuild proposal before execution."
                 )
         elif environment == "LIVE":
-            # Live capital must never bypass the regime-conditioned adaptive evidence layer.
             raise PermissionError("LIVE execution requires adaptive strategy admission evidence.")
+
+        if portfolio_assessment is not None:
+            portfolio_assessment.assert_new_risk_allowed()
+            if portfolio_assessment.action == "REDUCE":
+                raise PermissionError(
+                    f"Portfolio risk requires size multiplier {portfolio_assessment.size_multiplier}; rebuild proposal before execution."
+                )
+        elif environment == "LIVE":
+            # Live capital may not bypass correlation/concentration portfolio risk.
+            raise PermissionError("LIVE execution requires portfolio risk assessment.")
+
         if environment == "LIVE":
             credentials.assert_live_safe()
         cost_budget.assert_tradeable(minimum_net_edge_bps)
