@@ -24,6 +24,9 @@ class StrategyEvidence:
     recent_avg_bps: Decimal | None
     prior_avg_bps: Decimal | None
     degradation_bps: Decimal
+    max_drawdown_bps: Decimal
+    calibration_error: Decimal | None
+    brier_score: Decimal | None
     score: Decimal
 
 
@@ -39,7 +42,6 @@ class StrategyChoice:
 
 
 def wilson_lower_bound(wins: int, n: int, *, z: float = 1.96) -> Decimal:
-    """95% Wilson lower confidence bound for a Bernoulli hit rate."""
     if n <= 0:
         return Decimal("0")
     p = wins / n
@@ -51,7 +53,6 @@ def wilson_lower_bound(wins: int, n: int, *, z: float = 1.96) -> Decimal:
 
 
 def shrink_edge(mean_bps: Decimal, n: int, *, prior_strength: int = 100) -> Decimal:
-    """Empirical-Bayes style shrinkage of observed edge toward zero."""
     if n <= 0:
         return Decimal("0")
     weight = Decimal(n) / Decimal(n + max(1, prior_strength))
@@ -63,11 +64,11 @@ def _d(value: object | None, default: str = "0") -> Decimal:
 
 
 class AdaptiveStrategySelector:
-    """Select a trading horizon only from VETO's own regime-conditioned evidence.
+    """Choose SCALP/INTRADAY only from statistically conservative VETO evidence.
 
-    Selection is deliberately conservative. A positive historical mean alone is not
-    enough: hit-rate confidence, shrinkage, recent degradation, volatility and adverse
-    excursion all matter. Any weak/unstable evidence fails closed to NO_TRADE.
+    The selector fails closed on weak sample support, unstable realized edge, excessive
+    drawdown, recent degradation or badly calibrated model confidence. Its `confidence`
+    is evidence quality, never a promised probability of profit.
     """
 
     def __init__(
@@ -78,6 +79,8 @@ class AdaptiveStrategySelector:
         min_wilson_hit_rate: Decimal = Decimal("0.47"),
         min_shrunk_edge_bps: Decimal = Decimal("1.0"),
         max_recent_degradation_bps: Decimal = Decimal("5"),
+        max_drawdown_bps: Decimal = Decimal("250"),
+        max_calibration_error: Decimal = Decimal("0.25"),
         recent_window: int = 50,
         prior_strength: int = 100,
     ):
@@ -86,6 +89,8 @@ class AdaptiveStrategySelector:
         self.min_wilson_hit_rate = min_wilson_hit_rate
         self.min_shrunk_edge_bps = min_shrunk_edge_bps
         self.max_recent_degradation_bps = max_recent_degradation_bps
+        self.max_drawdown_bps = abs(max_drawdown_bps)
+        self.max_calibration_error = max_calibration_error
         self.recent_window = max(20, recent_window)
         self.prior_strength = max(1, prior_strength)
 
@@ -96,9 +101,7 @@ class AdaptiveStrategySelector:
                           return_volatility_bps,avg_mae_bps
                    from veto.shadow_regime_strategy_performance
                    where exchange=$1 and symbol=$2 and primary_regime=$3""",
-                exchange,
-                symbol,
-                primary_regime,
+                exchange, symbol, primary_regime,
             )
             rolling = await conn.fetch(
                 """with ranked as (
@@ -112,12 +115,28 @@ class AdaptiveStrategySelector:
                           avg(net_return_bps) filter(where rn <= $4) recent_avg_bps,
                           avg(net_return_bps) filter(where rn > $4 and rn <= $4*3) prior_avg_bps
                    from ranked group by strategy_mode""",
-                exchange,
-                symbol,
-                primary_regime,
-                self.recent_window,
+                exchange, symbol, primary_regime, self.recent_window,
+            )
+            risk_rows = await conn.fetch(
+                """select strategy_mode,max_drawdown_bps,avg_return_1d_bps,avg_return_7d_bps,
+                          losses_1d,trades_1d
+                   from veto.shadow_strategy_risk_memory
+                   where exchange=$1 and symbol=$2 and primary_regime=$3""",
+                exchange, symbol, primary_regime,
+            )
+            calibration_rows = await conn.fetch(
+                """select strategy_mode,
+                          sum(mean_absolute_calibration_error * samples) / nullif(sum(samples),0) calibration_error,
+                          sum(brier_score * samples) / nullif(sum(samples),0) brier_score,
+                          sum(samples) samples
+                   from veto.shadow_confidence_calibration
+                   where exchange=$1 and symbol=$2 and primary_regime=$3
+                   group by strategy_mode""",
+                exchange, symbol, primary_regime,
             )
         rolling_by_mode: dict[str, Mapping[str, object]] = {str(r["strategy_mode"]): r for r in rolling}
+        risk_by_mode: dict[str, Mapping[str, object]] = {str(r["strategy_mode"]): r for r in risk_rows}
+        calibration_by_mode: dict[str, Mapping[str, object]] = {str(r["strategy_mode"]): r for r in calibration_rows}
         evidence: list[StrategyEvidence] = []
         for row in rows:
             mode = str(row["strategy_mode"])
@@ -134,60 +153,56 @@ class AdaptiveStrategySelector:
             rr = rolling_by_mode.get(mode)
             recent = _d(rr["recent_avg_bps"]) if rr and rr["recent_avg_bps"] is not None else None
             prior = _d(rr["prior_avg_bps"]) if rr and rr["prior_avg_bps"] is not None else None
-            degradation = max(Decimal("0"), (prior - recent)) if recent is not None and prior is not None else Decimal("0")
-            if wilson < self.min_wilson_hit_rate:
-                continue
-            if shrunk < self.min_shrunk_edge_bps:
+            degradation = max(Decimal("0"), prior - recent) if recent is not None and prior is not None else Decimal("0")
+            risk = risk_by_mode.get(mode)
+            drawdown = _d(risk["max_drawdown_bps"]) if risk and risk["max_drawdown_bps"] is not None else Decimal("0")
+            calibration = calibration_by_mode.get(mode)
+            calibration_error = _d(calibration["calibration_error"]) if calibration and calibration["calibration_error"] is not None else None
+            brier = _d(calibration["brier_score"]) if calibration and calibration["brier_score"] is not None else None
+
+            if wilson < self.min_wilson_hit_rate or shrunk < self.min_shrunk_edge_bps:
                 continue
             if degradation > self.max_recent_degradation_bps:
                 continue
-            # Reward conservative edge and hit-rate support; penalize noisy returns and adverse path risk.
-            stability_penalty = Decimal("1") + vol / Decimal("25") + mae / Decimal("50")
+            if drawdown < -self.max_drawdown_bps:
+                continue
+            if calibration_error is not None and calibration_error > self.max_calibration_error:
+                continue
+            if recent is not None and recent <= Decimal("0") and n >= self.min_sample * 2:
+                # Enough evidence exists to treat a negative recent window as degradation, not noise.
+                continue
+
+            stability_penalty = Decimal("1") + vol / Decimal("25") + mae / Decimal("50") + abs(drawdown) / Decimal("500")
+            calibration_factor = Decimal("1")
+            if calibration_error is not None:
+                calibration_factor = max(Decimal("0.25"), Decimal("1") - calibration_error)
             recency_factor = Decimal("1")
-            if recent is not None and recent <= Decimal("0"):
-                recency_factor = Decimal("0.25")
-            elif recent is not None and prior is not None and recent < prior:
+            if recent is not None and prior is not None and recent < prior:
                 recency_factor = Decimal("0.75")
-            score = shrunk * wilson * recency_factor / stability_penalty
-            evidence.append(
-                StrategyEvidence(
-                    mode,
-                    n,
-                    wins,
-                    wr,
-                    wilson,
-                    avg,
-                    shrunk,
-                    vol,
-                    mae,
-                    recent,
-                    prior,
-                    degradation,
-                    score,
-                )
-            )
+            score = shrunk * wilson * calibration_factor * recency_factor / stability_penalty
+            evidence.append(StrategyEvidence(
+                mode, n, wins, wr, wilson, avg, shrunk, vol, mae, recent, prior,
+                degradation, drawdown, calibration_error, brier, score,
+            ))
+
         if not evidence:
             return StrategyChoice(
                 "NO_TRADE",
-                "No regime-conditioned strategy clears conservative sample, hit-rate, edge and degradation gates.",
-                0,
-                None,
-                None,
-                Decimal("0"),
-                None,
+                "No regime-conditioned strategy clears sample, edge, calibration, drawdown and degradation gates.",
+                0, None, None, Decimal("0"), None,
             )
         evidence.sort(key=lambda x: x.score, reverse=True)
         best = evidence[0]
-        # Confidence is evidence quality, not a probability of profit.
         sample_conf = min(Decimal("1"), Decimal(best.sample_size) / Decimal(max(self.min_sample * 4, 1)))
         edge_conf = min(Decimal("1"), max(Decimal("0"), best.shrunk_edge_bps / Decimal("10")))
-        confidence = min(Decimal("1"), sample_conf * Decimal("0.45") + best.wilson_lower * Decimal("0.35") + edge_conf * Decimal("0.20"))
+        calibration_conf = Decimal("1") if best.calibration_error is None else max(Decimal("0"), Decimal("1") - best.calibration_error)
+        confidence = min(
+            Decimal("1"),
+            sample_conf * Decimal("0.35") + best.wilson_lower * Decimal("0.30") +
+            edge_conf * Decimal("0.20") + calibration_conf * Decimal("0.15"),
+        )
         return StrategyChoice(
             best.strategy_mode,  # type: ignore[arg-type]
-            f"Selected from conservative VETO evidence for {primary_regime}; score={best.score:.4f}.",
-            best.sample_size,
-            best.win_rate,
-            best.avg_net_return_bps,
-            confidence,
-            best,
+            f"Selected from calibrated, drawdown-aware VETO evidence for {primary_regime}; score={best.score:.4f}.",
+            best.sample_size, best.win_rate, best.avg_net_return_bps, confidence, best,
         )
