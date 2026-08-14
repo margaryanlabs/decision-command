@@ -46,7 +46,7 @@ class ExecutionSupervisor:
         gate.assert_can_submit(intent, environment)
         reconciliation.assert_new_risk_allowed()
         if adaptive_admission is not None:
-            adaptive_admission.assert_new_risk_allowed()
+            adaptive_admission.assert_new_risk_allowed(environment=environment)
             if adaptive_admission.action == "MODIFY":
                 raise PermissionError(
                     f"Adaptive evidence requires {adaptive_admission.recommended_mode}; rebuild proposal before execution."
