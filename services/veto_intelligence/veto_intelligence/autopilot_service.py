@@ -14,6 +14,7 @@ from .execution import BinanceUsdMAdapter, BybitLinearAdapter, OkxSwapAdapter
 from .exchange_protection import ExchangeProtectionManager
 from .private_event_consumer import PrivateEventConsumer
 from .private_streams import BinancePrivateStream, BybitPrivateStream, OkxPrivateStream
+from .restart_bootstrap import enforce_restart_bootstrap
 
 
 @dataclass(frozen=True)
@@ -41,15 +42,16 @@ class AutopilotServiceConfig:
 
 
 class AutopilotService:
-    """Binds private exchange truth, protection and kill-switch enforcement into one service."""
+    """Binds private exchange truth, restart recovery, protection and kill-switch enforcement."""
 
     def __init__(self, pool: asyncpg.Pool, config: AutopilotServiceConfig):
         self.pool=pool; self.config=config; self.tasks=[]; self.resources=[]
-        self.adapter=None; self.protection=ExchangeProtectionManager()
+        self.adapter=None; self.protection=ExchangeProtectionManager(); self.worker_key=f"autopilot:{config.exchange}"
 
     async def start(self) -> None:
         if not self.config.enabled: return
         assert self.config.session_id
+        await self._worker_state("STARTING",False,"loading credentials")
         provider=EnvironmentCredentialProvider()
         credentials=await provider.load(self.config.exchange,self.config.credential_alias)
         if self.config.mode in {"TINY_LIVE","CONTROLLED_LIVE"}: assert_live_credential_policy(credentials)
@@ -63,7 +65,16 @@ class AutopilotService:
             self.adapter=BybitLinearAdapter(credentials); stream=BybitPrivateStream(credentials,handler,testnet=credentials.testnet); self.resources.append(self.adapter)
         else:
             self.adapter=OkxSwapAdapter(credentials); stream=OkxPrivateStream(credentials,handler,testnet=credentials.testnet); self.resources.append(self.adapter)
+
+        # Private truth starts first, but execution remains halted during restart recovery.
+        await self._worker_state("RECOVERING",False,"private truth starting; restart bootstrap required")
         self.tasks.append(asyncio.create_task(stream.run()))
+        bootstrap=await enforce_restart_bootstrap(self.pool,self.config.session_id)
+        await self._worker_state(
+            "RUNNING" if bootstrap.can_resume else "HALTED",
+            bootstrap.can_resume,
+            "restart bootstrap clean" if bootstrap.can_resume else "; ".join(bootstrap.reasons),
+        )
         runtime=AutopilotRuntime(
             heartbeat_provider=lambda:self._heartbeat(stream),
             halt_new_risk=self._halt,
@@ -78,6 +89,8 @@ class AutopilotService:
         for resource in self.resources:
             close=getattr(resource,"close",None)
             if close: await close()
+        if self.config.enabled:
+            await self._worker_state("STOPPED",False,"worker stopped")
 
     async def _heartbeat(self, stream) -> RuntimeHeartbeat:
         assert self.config.session_id
@@ -87,15 +100,18 @@ class AutopilotService:
                   coalesce((select net_realized_pnl_usd from veto.execution_daily_realized_pnl where session_id=$1::uuid and trading_day=date_trunc('day',now()) order by trading_day desc limit 1),0) pnl,
                   coalesce((select circuit_breaker from veto.execution_risk_snapshots where session_id=$1::uuid order by observed_at desc limit 1),false) breaker,
                   coalesce((select count(*) from veto.execution_orders where session_id=$1::uuid and status='UNKNOWN'),0) unknown,
-                  coalesce((select bool_and(stop_verified and not incident_open) from veto.protective_order_state where session_id=$1::uuid and position_qty>0),true) protected,
+                  coalesce((select bool_and(stop_verified and not incident_open and covered_qty>=position_qty) from veto.protective_order_state where session_id=$1::uuid and position_qty>0),true) protected,
                   coalesce((select not mismatch from veto.execution_reconciliation where session_id=$1::uuid and checked_at>now()-interval '15 seconds' order by checked_at desc limit 1),false) reconciled,
-                  coalesce((select observed_at>now()-interval '15 seconds' from veto.execution_account_snapshots where session_id=$1::uuid order by observed_at desc limit 1),false) account_fresh
+                  coalesce((select observed_at>now()-interval '15 seconds' from veto.execution_account_snapshots where session_id=$1::uuid order by observed_at desc limit 1),false) account_fresh,
+                  coalesce((select verdict='PROVEN' from public.veto_proof_edge_latest order by generated_at desc limit 1),false) proof_eligible
                 """,self.config.session_id,
             )
+        proof_eligible=True if self.config.mode in {"PAPER","SHADOW"} else bool(row["proof_eligible"])
+        await self._worker_heartbeat()
         return RuntimeHeartbeat(
             self.config.mode,stream.supervisor.fresh(),True,bool(row["account_fresh"]),not bool(row["breaker"]),
             bool(row["protected"]),Decimal(str(row["pnl"] or 0)),self.config.daily_loss_limit_usd,
-            self.config.mode in {"PAPER","SHADOW"} or not bool(row["breaker"]),int(row["unknown"] or 0),bool(row["reconciled"]),
+            proof_eligible,int(row["unknown"] or 0),bool(row["reconciled"]),
         )
 
     async def _halt(self, reason: str) -> None:
@@ -103,6 +119,7 @@ class AutopilotService:
         async with self.pool.acquire() as conn:
             await conn.execute("update veto.execution_sessions set status='HALTED',halt_reason=$2 where session_id=$1::uuid and status<>'CLOSED'",self.config.session_id,reason)
             await conn.execute("update veto.kill_switch_state set active=true,reason=$1,activated_at=coalesce(activated_at,now()),updated_at=now() where singleton=true",reason)
+        await self._worker_state("HALTED",False,reason)
 
     async def _flatten_unprotected(self) -> None:
         assert self.config.session_id and self.adapter is not None
@@ -116,3 +133,17 @@ class AutopilotService:
             await self.protection.flatten(
                 adapter=self.adapter,symbol=str(row["symbol"]),position_side=str(row["side"]),quantity=abs(Decimal(str(row["qty"]))),
             )
+
+    async def _worker_state(self,status:str,bootstrap_ok:bool,detail:str) -> None:
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                """insert into veto.autopilot_worker_state(worker_key,session_id,exchange,mode,status,bootstrap_ok,bootstrap_detail,last_heartbeat_at,updated_at)
+                   values($1,$2::uuid,$3,$4,$5,$6,$7,now(),now())
+                   on conflict(worker_key) do update set session_id=excluded.session_id,exchange=excluded.exchange,mode=excluded.mode,
+                     status=excluded.status,bootstrap_ok=excluded.bootstrap_ok,bootstrap_detail=excluded.bootstrap_detail,last_heartbeat_at=now(),updated_at=now()""",
+                self.worker_key,self.config.session_id,self.config.exchange,self.config.mode,status,bootstrap_ok,detail,
+            )
+
+    async def _worker_heartbeat(self) -> None:
+        async with self.pool.acquire() as conn:
+            await conn.execute("update veto.autopilot_worker_state set last_heartbeat_at=now(),updated_at=now() where worker_key=$1",self.worker_key)
