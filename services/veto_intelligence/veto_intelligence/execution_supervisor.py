@@ -6,12 +6,14 @@ from typing import Awaitable, Callable
 
 from .account_reconciliation import ReconciliationGate
 from .adaptive_admission import AdaptiveAdmission
+from .cross_venue_execution_gate import CrossVenueExecutionAdmission, assert_venue_route_matches
 from .execution import ExchangeAdapter, ExecutionCredentials, ExecutionEnvironment, ExecutionGate, OrderIntent, OrderReceipt
 from .execution_accounting import CostBudget
 from .execution_store import ExecutionStore
 from .instrument_registry import InstrumentRegistry, validate_and_quantize
 from .portfolio_risk_engine import PortfolioAssessment
 from .protective_orders import build_protective_plan
+from .venue_router import VenueRoute
 
 ReferencePriceProvider = Callable[[str], Awaitable[Decimal]]
 
@@ -21,8 +23,8 @@ class ExecutionSupervisor:
 
     No caller should invoke ExchangeAdapter.place_order directly in production.
     The supervisor forces decision, adaptive-strategy, walk-forward/portfolio,
-    reconciliation, instrument, economics and protective-geometry checks to pass
-    before reserving risk.
+    cross-venue, venue-routing, reconciliation, instrument, economics and
+    protective-geometry checks to pass before reserving risk.
     """
 
     def __init__(self, *, adapter: ExchangeAdapter, store: ExecutionStore, registry: InstrumentRegistry):
@@ -44,6 +46,8 @@ class ExecutionSupervisor:
         minimum_net_edge_bps: Decimal,
         adaptive_admission: AdaptiveAdmission | None = None,
         portfolio_assessment: PortfolioAssessment | None = None,
+        cross_venue_admission: CrossVenueExecutionAdmission | None = None,
+        venue_route: VenueRoute | None = None,
         expected_liquidation_price: Decimal | None = None,
     ) -> tuple[str, OrderReceipt]:
         gate.assert_can_submit(intent, environment)
@@ -65,8 +69,17 @@ class ExecutionSupervisor:
                     f"Portfolio risk requires size multiplier {portfolio_assessment.size_multiplier}; rebuild proposal before execution."
                 )
         elif environment == "LIVE":
-            # Live capital may not bypass correlation/concentration portfolio risk.
             raise PermissionError("LIVE execution requires portfolio risk assessment.")
+
+        if cross_venue_admission is not None:
+            cross_venue_admission.assert_new_risk_allowed()
+        elif environment == "LIVE":
+            raise PermissionError("LIVE execution requires cross-venue portfolio admission.")
+
+        if venue_route is not None:
+            assert_venue_route_matches(route=venue_route, adapter_name=str(self.adapter.name))
+        elif environment == "LIVE":
+            raise PermissionError("LIVE execution requires an auditable venue route decision.")
 
         if environment == "LIVE":
             credentials.assert_live_safe()
