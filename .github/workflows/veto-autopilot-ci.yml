@@ -37,6 +37,9 @@ jobs:
           import veto_intelligence.exchange_reconciliation_loop
           import veto_intelligence.protection_verifier
           import veto_intelligence.private_event_consumer
+          import veto_intelligence.execution_costs
+          import veto_intelligence.shadow_runner
+          import veto_intelligence.shadow_execution
           print('autopilot imports OK')
           PY
       - name: Run execution safety suite
@@ -48,6 +51,8 @@ jobs:
           tests/test_live_hardening.py
           tests/test_live_promotion.py
           tests/test_private_execution.py
+          tests/test_private_event_contract_v2.py
+          tests/test_shadow_execution.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
