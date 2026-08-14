@@ -94,7 +94,7 @@ returns trigger language plpgsql as $$
 begin
   if new.environment = 'LIVE' and new.status in ('ARMED','RUNNING') then
     if not exists (
-      select 1 from veto.proof_edge_readmodel p
+      select 1 from public.veto_proof_edge_latest p
       where p.verdict = 'PROVEN'
         and coalesce(p.sample_size,0) >= 120
         and coalesce(p.expectancy_bps,0) > 0
