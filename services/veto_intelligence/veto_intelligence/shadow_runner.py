@@ -4,15 +4,15 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
-from .execution_costs import CostAssumptions, expected_trade_economics
-from .paper_runner import PaperCandidate, evaluate_paper_candidate
+from .paper_runner import PaperSignal, admit_paper_signal
 
-Mode = Literal["SCALP","INTRADAY"]
+Mode = Literal["SCALP", "INTRADAY"]
+
 
 @dataclass(frozen=True)
 class ShadowSignal:
     symbol: str
-    side: Literal["BUY","SELL"]
+    side: Literal["BUY", "SELL"]
     mode: Mode
     entry: Decimal
     stop: Decimal
@@ -27,6 +27,7 @@ class ShadowSignal:
     taker_fee_bps: Decimal
     funding_bps: Decimal = Decimal("0")
 
+
 @dataclass(frozen=True)
 class ShadowDecision:
     admitted: bool
@@ -35,25 +36,46 @@ class ShadowDecision:
     risk_reward: Decimal
 
 
-def evaluate_shadow_signal(signal: ShadowSignal, *, min_net_edge_bps: Decimal = Decimal("4"), min_rr: Decimal = Decimal("1.5")) -> ShadowDecision:
-    candidate=PaperCandidate(
-        symbol=signal.symbol,
-        side=signal.side,
-        entry=signal.entry,
-        stop=signal.stop,
-        target=signal.target,
-        confidence=signal.confidence,
-        expected_move_bps=signal.expected_move_bps,
-        notional_usd=signal.notional_usd,
-        leverage=signal.leverage,
+def evaluate_shadow_signal(
+    signal: ShadowSignal,
+    *,
+    min_net_edge_bps: Decimal = Decimal("4"),
+    min_rr: Decimal = Decimal("1.5"),
+) -> ShadowDecision:
+    """Evaluate shadow trades through the exact same cost/geometry gate as paper.
+
+    Confidence, notional and leverage are retained on ShadowSignal for downstream
+    sizing/promotion analytics; admission itself remains deterministic and based on
+    trade geometry plus expected net edge after execution costs.
+    """
+
+    quantity = Decimal("0")
+    if signal.entry > 0 and signal.notional_usd > 0:
+        quantity = signal.notional_usd / signal.entry
+    if quantity <= 0:
+        return ShadowDecision(False, "invalid shadow notional or entry", Decimal("0"), Decimal("0"))
+
+    verdict = admit_paper_signal(
+        PaperSignal(
+            symbol=signal.symbol,
+            side=signal.side,
+            entry_price=signal.entry,
+            stop_price=signal.stop,
+            take_profit_price=signal.target,
+            quantity=quantity,
+            expected_move_bps=signal.expected_move_bps,
+            spread_bps=signal.spread_bps,
+            slippage_bps=signal.slippage_bps,
+            funding_bps=signal.funding_bps,
+            maker_fee_bps=signal.maker_fee_bps,
+            taker_fee_bps=signal.taker_fee_bps,
+        ),
+        min_net_edge_bps=min_net_edge_bps,
+        min_rr=min_rr,
     )
-    assumptions=CostAssumptions(
-        spread_bps=signal.spread_bps,
-        slippage_bps=signal.slippage_bps,
-        maker_fee_bps=signal.maker_fee_bps,
-        taker_fee_bps=signal.taker_fee_bps,
-        funding_bps=signal.funding_bps,
+    return ShadowDecision(
+        admitted=verdict.allowed,
+        reason=verdict.reason,
+        net_expected_bps=verdict.net_edge_bps,
+        risk_reward=verdict.risk_reward,
     )
-    verdict=evaluate_paper_candidate(candidate, assumptions=assumptions, min_net_edge_bps=min_net_edge_bps, min_rr=min_rr)
-    economics=expected_trade_economics(expected_move_bps=signal.expected_move_bps, assumptions=assumptions)
-    return ShadowDecision(verdict.admitted, verdict.reason, economics.net_expected_bps, verdict.risk_reward)
