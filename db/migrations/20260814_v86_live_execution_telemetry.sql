@@ -1,44 +1,45 @@
 create schema if not exists veto;
 
 create table if not exists veto.private_stream_state (
-  exchange text primary key,
+  session_id uuid not null references veto.execution_sessions(session_id) on delete cascade,
+  exchange text not null,
   connected boolean not null default false,
   authenticated boolean not null default false,
   last_event_at timestamptz,
   last_heartbeat_at timestamptz,
   reconnect_count bigint not null default 0,
-  stale boolean not null default true,
+  status text not null default 'STALE' check (status in ('LIVE','STALE','DISCONNECTED')),
   detail text,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key(session_id,exchange)
 );
 
 create table if not exists veto.private_execution_events (
-  event_id text primary key,
+  event_id bigserial primary key,
+  session_id uuid not null references veto.execution_sessions(session_id) on delete cascade,
   exchange text not null,
-  event_kind text not null check (event_kind in ('ORDER','FILL','POSITION','ACCOUNT','HEARTBEAT','INCIDENT')),
+  event_type text not null check (event_type in ('ORDER','FILL','POSITION','ACCOUNT','HEARTBEAT','INCIDENT')),
   symbol text,
   event_ts timestamptz not null,
   received_at timestamptz not null default now(),
   payload jsonb not null default '{}'::jsonb
 );
-create index if not exists private_execution_events_exchange_ts_idx on veto.private_execution_events(exchange,event_ts desc);
+create index if not exists private_execution_events_session_ts_idx on veto.private_execution_events(session_id,event_ts desc);
 create index if not exists private_execution_events_symbol_ts_idx on veto.private_execution_events(symbol,event_ts desc) where symbol is not null;
 
 create table if not exists veto.position_ledgers (
+  ledger_id bigserial primary key,
+  session_id uuid not null references veto.execution_sessions(session_id) on delete cascade,
   exchange text not null,
   symbol text not null,
-  qty numeric not null default 0,
-  avg_price numeric not null default 0,
-  realized_gross_usd numeric not null default 0,
-  fees_usd numeric not null default 0,
+  event_ts timestamptz not null,
+  realized_pnl_usd numeric not null default 0,
+  fee_usd numeric not null default 0,
   funding_usd numeric not null default 0,
-  realized_net_usd numeric generated always as (realized_gross_usd-fees_usd-funding_usd) stored,
-  mark_price numeric,
-  unrealized_pnl_usd numeric,
-  last_fill_at timestamptz,
-  updated_at timestamptz not null default now(),
-  primary key(exchange,symbol)
+  net_realized_pnl_usd numeric not null default 0,
+  raw jsonb not null default '{}'::jsonb
 );
+create index if not exists position_ledgers_session_ts_idx on veto.position_ledgers(session_id,event_ts desc);
 
 create table if not exists veto.kill_switch_state (
   singleton boolean primary key default true check (singleton),
@@ -51,6 +52,7 @@ create table if not exists veto.kill_switch_state (
 insert into veto.kill_switch_state(singleton,active) values(true,false) on conflict(singleton) do nothing;
 
 create table if not exists veto.protective_order_state (
+  session_id uuid not null references veto.execution_sessions(session_id) on delete cascade,
   exchange text not null,
   symbol text not null,
   position_side text not null,
@@ -64,7 +66,7 @@ create table if not exists veto.protective_order_state (
   last_verified_at timestamptz,
   incident_open boolean not null default false,
   updated_at timestamptz not null default now(),
-  primary key(exchange,symbol,position_side)
+  primary key(session_id,exchange,symbol,position_side)
 );
 
 alter table veto.private_stream_state enable row level security;
