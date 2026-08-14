@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 import asyncpg
@@ -12,8 +12,10 @@ from .binance_listen_key import BinanceListenKeyManager
 from .credential_vault import EnvironmentCredentialProvider, assert_live_credential_policy
 from .execution import BinanceUsdMAdapter, BybitLinearAdapter, OkxSwapAdapter
 from .exchange_protection import ExchangeProtectionManager
+from .exchange_reconciliation_loop import ExchangeReconciliationLoop
 from .private_event_consumer import PrivateEventConsumer
 from .private_streams import BinancePrivateStream, BybitPrivateStream, OkxPrivateStream
+from .protection_verifier import ProtectionVerifierLoop
 from .restart_bootstrap import enforce_restart_bootstrap
 
 
@@ -37,12 +39,13 @@ class AutopilotServiceConfig:
         alias=(os.getenv("VETO_AUTOPILOT_CREDENTIAL_ALIAS") or "default").strip() or "default"
         try: daily_loss=Decimal(os.getenv("VETO_AUTOPILOT_DAILY_LOSS_USD","250"))
         except Exception as exc: raise RuntimeError("VETO_AUTOPILOT_DAILY_LOSS_USD must be numeric.") from exc
-        if enabled and not session_id: raise RuntimeError("VETO_AUTOPILOT_SESSION_ID is required when autopilot service is enabled.")
+        if enabled and mode in {"TINY_LIVE","CONTROLLED_LIVE"} and not session_id:
+            raise RuntimeError("VETO_AUTOPILOT_SESSION_ID is required for live capital stages.")
         return cls(enabled,exchange,mode,session_id,alias,daily_loss)
 
 
 class AutopilotService:
-    """Binds private exchange truth, restart recovery, protection and kill-switch enforcement."""
+    """Binds private exchange truth, reconciliation, protection and kill-switch enforcement."""
 
     def __init__(self, pool: asyncpg.Pool, config: AutopilotServiceConfig):
         self.pool=pool; self.config=config; self.tasks=[]; self.resources=[]
@@ -50,6 +53,9 @@ class AutopilotService:
 
     async def start(self) -> None:
         if not self.config.enabled: return
+        if not self.config.session_id:
+            session_id=await self._create_shadow_session()
+            self.config=replace(self.config,session_id=session_id)
         assert self.config.session_id
         await self._worker_state("STARTING",False,"loading credentials")
         provider=EnvironmentCredentialProvider()
@@ -66,15 +72,20 @@ class AutopilotService:
         else:
             self.adapter=OkxSwapAdapter(credentials); stream=OkxPrivateStream(credentials,handler,testnet=credentials.testnet); self.resources.append(self.adapter)
 
-        # Private truth starts first, but execution remains halted during restart recovery.
-        await self._worker_state("RECOVERING",False,"private truth starting; restart bootstrap required")
+        await self._worker_state("RECOVERING",False,"private truth starting; reconciliation required")
         self.tasks.append(asyncio.create_task(stream.run()))
+        reconciler=ExchangeReconciliationLoop(self.pool,session_id=self.config.session_id,exchange=self.config.exchange,adapter=self.adapter)
+        verifier=ProtectionVerifierLoop(self.pool,session_id=self.config.session_id,exchange=self.config.exchange,adapter=self.adapter)
+        await reconciler.persist(await reconciler.reconcile_once())
+        await verifier.cleanup_stale()
+        try: await verifier.verify_once()
+        except Exception: pass
         bootstrap=await enforce_restart_bootstrap(self.pool,self.config.session_id)
         await self._worker_state(
-            "RUNNING" if bootstrap.can_resume else "HALTED",
-            bootstrap.can_resume,
+            "RUNNING" if bootstrap.can_resume else "HALTED",bootstrap.can_resume,
             "restart bootstrap clean" if bootstrap.can_resume else "; ".join(bootstrap.reasons),
         )
+        self.tasks.extend([asyncio.create_task(reconciler.run()),asyncio.create_task(verifier.run())])
         runtime=AutopilotRuntime(
             heartbeat_provider=lambda:self._heartbeat(stream),
             halt_new_risk=self._halt,
@@ -89,8 +100,19 @@ class AutopilotService:
         for resource in self.resources:
             close=getattr(resource,"close",None)
             if close: await close()
-        if self.config.enabled:
+        if self.config.enabled and self.config.session_id:
             await self._worker_state("STOPPED",False,"worker stopped")
+
+    async def _create_shadow_session(self) -> str:
+        if self.config.mode not in {"PAPER","SHADOW"}:
+            raise RuntimeError("Automatic session creation is restricted to PAPER/SHADOW.")
+        async with self.pool.acquire() as conn:
+            value=await conn.fetchval(
+                """insert into veto.execution_sessions(environment,exchange,risk_mode,max_daily_loss_usd,max_consecutive_losses,user_max_leverage,status)
+                   values($1,$2,'CONSERVATIVE',$3,3,3,'ARMED') returning session_id""",
+                self.config.mode,self.config.exchange,self.config.daily_loss_limit_usd,
+            )
+        return str(value)
 
     async def _heartbeat(self, stream) -> RuntimeHeartbeat:
         assert self.config.session_id
