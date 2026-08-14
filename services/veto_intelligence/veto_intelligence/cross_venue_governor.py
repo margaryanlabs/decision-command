@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from decimal import Decimal
 from typing import Mapping
 
@@ -55,6 +56,6 @@ class CrossVenuePortfolioGovernor:
                 session_id,result.total_equity_usd,result.total_available_usd,result.gross_exposure_usd,result.net_exposure_usd,
                 result.effective_leverage,result.margin_utilization,result.min_liquidation_distance_fraction,
                 result.correlated_liquidation_pressure,result.action,result.size_multiplier,json.dumps(result.reasons),
-                json.dumps([a.__dict__ for a in accounts], default=str),json.dumps([p.__dict__ for p in positions], default=str),
+                json.dumps([asdict(a) for a in accounts], default=str),json.dumps([asdict(p) for p in positions], default=str),
             )
         return result
