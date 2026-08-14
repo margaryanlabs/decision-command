@@ -62,6 +62,7 @@ jobs:
           import veto_intelligence.controlled_unwind
           import veto_intelligence.margin_optimizer
           import veto_intelligence.unwind_execution_coordinator
+          import veto_intelligence.unwind_recovery
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
@@ -93,6 +94,7 @@ jobs:
           tests/test_controlled_unwind.py
           tests/test_margin_optimizer.py
           tests/test_unwind_execution_coordinator.py
+          tests/test_unwind_recovery.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
