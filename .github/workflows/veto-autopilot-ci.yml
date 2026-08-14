@@ -43,6 +43,8 @@ jobs:
           import veto_intelligence.shadow_orchestrator
           import veto_intelligence.venue_shadow_market
           import veto_intelligence.adaptive_strategy_selector
+          import veto_intelligence.adaptive_admission
+          import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
           PY
       - name: Run execution safety suite
@@ -58,6 +60,7 @@ jobs:
           tests/test_shadow_execution.py
           tests/test_shadow_orchestrator.py
           tests/test_adaptive_shadow_runtime.py
+          tests/test_adaptive_strategy_selector.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
