@@ -45,6 +45,8 @@ jobs:
           import veto_intelligence.adaptive_strategy_selector
           import veto_intelligence.adaptive_admission
           import veto_intelligence.regime_transition_guard
+          import veto_intelligence.walk_forward_validation
+          import veto_intelligence.walk_forward_governor
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
           PY
@@ -63,6 +65,7 @@ jobs:
           tests/test_adaptive_shadow_runtime.py
           tests/test_adaptive_strategy_selector.py
           tests/test_regime_transition_guard.py
+          tests/test_walk_forward_validation.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
