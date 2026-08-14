@@ -52,6 +52,7 @@ jobs:
           import veto_intelligence.portfolio_risk_governor
           import veto_intelligence.meta_strategy_allocator
           import veto_intelligence.portfolio_circuit_breaker
+          import veto_intelligence.liquidity_stress
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
           PY
@@ -75,6 +76,7 @@ jobs:
           tests/test_portfolio_risk_engine.py
           tests/test_meta_strategy_allocator.py
           tests/test_portfolio_circuit_breaker.py
+          tests/test_liquidity_stress.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
