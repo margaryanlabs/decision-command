@@ -13,6 +13,28 @@ def _d(v: object) -> Decimal:
     return Decimal(str(v))
 
 
+def _venue_symbol(adapter: object, symbol: str) -> str:
+    """Map VETO canonical ids (e.g. BTC-USDT:perpetual) to venue symbols.
+
+    Already-native symbols pass through. Unknown canonical shapes fail instead of guessing.
+    """
+    raw=symbol.upper().strip()
+    if ":" not in raw:
+        return raw
+    pair, market = raw.split(":",1)
+    parts=[x for x in pair.split("-") if x]
+    if len(parts) != 2:
+        raise ValueError(f"cannot map canonical instrument {symbol!r}")
+    base, quote = parts
+    if market not in {"PERPETUAL","FUTURE"}:
+        raise ValueError(f"shadow futures provider refuses market type {market!r}")
+    if isinstance(adapter,(BinanceUsdMAdapter,BybitLinearAdapter)):
+        return f"{base}{quote}"
+    if isinstance(adapter,OkxSwapAdapter):
+        return f"{base}-{quote}-SWAP"
+    raise TypeError(type(adapter).__name__)
+
+
 class VenueShadowMarketProvider:
     """Read public venue truth for shadow execution without sending orders.
 
@@ -25,6 +47,7 @@ class VenueShadowMarketProvider:
         self.sample_seconds = max(0.25, sample_seconds)
 
     async def book(self, symbol: str) -> tuple[BookSnapshot, datetime]:
+        symbol=_venue_symbol(self.adapter,symbol)
         if isinstance(self.adapter, BinanceUsdMAdapter):
             r = await self.adapter.client.get(f"{self.adapter.base_url}/fapi/v1/depth", params={"symbol": symbol, "limit": 100})
             r.raise_for_status(); raw = r.json()
@@ -47,6 +70,7 @@ class VenueShadowMarketProvider:
         return BookSnapshot(bids=bids, asks=asks), datetime.now(timezone.utc)
 
     async def price_path(self, symbol: str, started_at: datetime, strategy_mode: str) -> Sequence[Decimal]:
+        symbol=_venue_symbol(self.adapter,symbol)
         horizon_seconds = 30 if strategy_mode == "SCALP" else 120
         deadline = asyncio.get_running_loop().time() + horizon_seconds
         seen: set[str] = set()
