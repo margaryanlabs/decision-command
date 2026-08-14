@@ -54,6 +54,7 @@ jobs:
           import veto_intelligence.portfolio_circuit_breaker
           import veto_intelligence.liquidity_stress
           import veto_intelligence.cross_venue_portfolio
+          import veto_intelligence.cross_venue_governor
           import veto_intelligence.venue_router
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
