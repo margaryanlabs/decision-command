@@ -19,7 +19,7 @@ class RestartBootstrapResult:
 
 
 async def evaluate_restart_bootstrap(pool: asyncpg.Pool, session_id: str) -> RestartBootstrapResult:
-    """Recover durable execution truth before private streams/runtime may resume.
+    """Recover durable execution truth before execution may resume.
 
     The worker starts fail-closed: any UNKNOWN order, non-flat position without verified full stop
     coverage, or missing recent reconciliation prevents the session from returning to RUNNING.
@@ -50,14 +50,18 @@ async def evaluate_restart_bootstrap(pool: asyncpg.Pool, session_id: str) -> Res
             session_id,
         )
         protection = await conn.fetch(
-            "select exchange,symbol,position_side,position_qty,stop_verified,covered_qty,last_verified_at from veto.protective_order_state where session_id=$1::uuid",
+            """
+            select exchange,symbol,position_side,position_qty,stop_verified,covered_qty,last_verified_at
+            from veto.protective_order_state where session_id=$1::uuid
+            """,
             session_id,
         )
         reconciliation_fresh = bool(await conn.fetchval(
             """
-            select coalesce(bool_and(not mismatch),false)
+            select coalesce(not mismatch,false)
             from veto.execution_reconciliation
             where session_id=$1::uuid and checked_at > now()-interval '20 seconds'
+            order by checked_at desc limit 1
             """,
             session_id,
         ))
