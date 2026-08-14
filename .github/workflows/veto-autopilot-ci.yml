@@ -56,6 +56,9 @@ jobs:
           import veto_intelligence.cross_venue_portfolio
           import veto_intelligence.cross_venue_governor
           import veto_intelligence.venue_router
+          import veto_intelligence.venue_route_governor
+          import veto_intelligence.cross_venue_execution_gate
+          import veto_intelligence.cascade_supervisor
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
           PY
@@ -82,6 +85,7 @@ jobs:
           tests/test_liquidity_stress.py
           tests/test_cross_venue_portfolio.py
           tests/test_venue_router.py
+          tests/test_cascade_supervisor.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
