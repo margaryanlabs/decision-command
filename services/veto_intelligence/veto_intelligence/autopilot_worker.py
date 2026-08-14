@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import signal
 
 import asyncpg
 
+from .autopilot_health import serve_autopilot_health
 from .autopilot_service import AutopilotService, AutopilotServiceConfig
 from .config import load_config
 
@@ -21,10 +23,14 @@ async def run() -> None:
     for sig in (signal.SIGINT,signal.SIGTERM):
         try: loop.add_signal_handler(sig,stop.set)
         except NotImplementedError: pass
+    port=int(os.getenv("VETO_AUTOPILOT_HEALTH_PORT","8081"))
+    health_task=asyncio.create_task(serve_autopilot_health(pool,worker_key=service.worker_key,port=port))
     try:
         await service.start()
         await stop.wait()
     finally:
+        health_task.cancel()
+        await asyncio.gather(health_task,return_exceptions=True)
         await service.stop()
         await pool.close()
 
