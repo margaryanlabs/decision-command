@@ -5,6 +5,7 @@ import {
   BookOpenCheck,
   Brain,
   Compass,
+  CreditCard,
   FlaskConical,
   Gauge,
   History,
@@ -70,5 +71,6 @@ export const SECONDARY_NAV: NavItem[] = [
 ];
 
 export const FOOTER_NAV: NavItem[] = [
+  { labelKey: "", fallback: "Membership", to: "/membership", icon: CreditCard },
   { labelKey: "settings", fallback: "Settings", to: "/settings", icon: Settings },
 ];
