@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - 'services/veto_intelligence/**'
-      - 'db/migrations/20260814_v8*.sql'
+      - 'db/migrations/20260814_v*.sql'
       - '.github/workflows/veto-autopilot-ci.yml'
   push:
     branches: [main]
     paths:
       - 'services/veto_intelligence/**'
-      - 'db/migrations/20260814_v8*.sql'
+      - 'db/migrations/20260814_v*.sql'
 
 jobs:
   execution-tests:
@@ -40,6 +40,7 @@ jobs:
           import veto_intelligence.execution_costs
           import veto_intelligence.shadow_runner
           import veto_intelligence.shadow_execution
+          import veto_intelligence.shadow_orchestrator
           print('autopilot imports OK')
           PY
       - name: Run execution safety suite
@@ -53,6 +54,7 @@ jobs:
           tests/test_private_execution.py
           tests/test_private_event_contract_v2.py
           tests/test_shadow_execution.py
+          tests/test_shadow_orchestrator.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
