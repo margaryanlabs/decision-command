@@ -55,6 +55,7 @@ class ShadowOrchestrator:
         taker_fee_bps: Decimal,
         funding_bps: Decimal = Decimal("0"),
         poll_seconds: float = 1.0,
+        max_concurrent_trades: int = 8,
     ):
         self.pool = pool
         self.session_id = session_id
@@ -64,17 +65,40 @@ class ShadowOrchestrator:
         self.taker_fee_bps = taker_fee_bps
         self.funding_bps = funding_bps
         self.poll_seconds = poll_seconds
+        self._sem = asyncio.Semaphore(max(1, max_concurrent_trades))
+        self._active: set[str] = set()
+        self._tasks: set[asyncio.Task] = set()
 
     async def run(self) -> None:
-        while True:
-            try:
-                for decision in await self.claim_candidates(limit=25):
-                    await self.execute_decision(decision)
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:
-                await self._incident("SHADOW_ORCHESTRATOR", str(exc))
-            await asyncio.sleep(self.poll_seconds)
+        try:
+            while True:
+                try:
+                    for decision in await self.claim_candidates(limit=25):
+                        if decision.decision_id in self._active:
+                            continue
+                        self._active.add(decision.decision_id)
+                        task=asyncio.create_task(self._execute_guarded(decision),name=f"shadow:{decision.decision_id}")
+                        self._tasks.add(task)
+                        task.add_done_callback(self._tasks.discard)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    await self._incident("SHADOW_ORCHESTRATOR", str(exc))
+                await asyncio.sleep(self.poll_seconds)
+        finally:
+            for task in list(self._tasks): task.cancel()
+            if self._tasks: await asyncio.gather(*self._tasks,return_exceptions=True)
+
+    async def _execute_guarded(self, decision: ShadowDecisionRecord) -> None:
+        try:
+            async with self._sem:
+                await self.execute_decision(decision)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            await self._incident("SHADOW_TRADE",f"decision={decision.decision_id} {exc}")
+        finally:
+            self._active.discard(decision.decision_id)
 
     async def claim_candidates(self, *, limit: int) -> list[ShadowDecisionRecord]:
         limit = max(1, min(int(limit), 100))
@@ -112,12 +136,16 @@ class ShadowOrchestrator:
         requested_notional = entry * qty
         account_size = Decimal(str(row["account_size"] or 0))
         leverage = requested_notional / account_size if account_size > 0 else Decimal("1")
+        regime = dict(row["regime_probabilities"] or {})
+        if "primary" not in regime and regime:
+            try: regime["primary"] = max(regime,key=lambda k: Decimal(str(regime[k])))
+            except Exception: regime["primary"] = "UNKNOWN"
         return ShadowDecisionRecord(
             decision_id=str(row["decision_id"]),symbol=str(row["instrument_id"]),side=side,strategy_mode=mode,
             confidence=Decimal(str(row["confidence"] or 0)),entry=entry,stop=Decimal(str(row["stop"])),
             target=Decimal(str(row["target"])),requested_qty=qty,requested_notional_usd=requested_notional,
             expected_move_bps=expected_move,expected_net_edge_bps=expected_net,risk_reward=rr,leverage=leverage,
-            regime=dict(row["regime_probabilities"] or {}),created_at=row["created_at"],
+            regime=regime,created_at=row["created_at"],
         )
 
     async def execute_decision(self, decision: ShadowDecisionRecord) -> str | None:
