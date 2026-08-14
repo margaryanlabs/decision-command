@@ -26,8 +26,6 @@ create index if not exists portfolio_risk_snapshots_session_created_idx
 create index if not exists portfolio_risk_snapshots_symbol_created_idx
   on veto.portfolio_risk_snapshots(exchange, symbol, created_at desc);
 
--- Empirical correlation of daily shadow returns. Requiring at least 20 overlapping
--- observations avoids pretending a handful of coincident trades is stable correlation.
 create or replace view veto.shadow_symbol_daily_returns as
 select
   exchange,
@@ -61,18 +59,21 @@ select
   p.session_id,
   p.exchange,
   p.symbol,
-  case when upper(coalesce(p.side,'')) in ('BUY','LONG') then 'LONG' else 'SHORT' end as side,
-  abs(coalesce(p.position_qty,0) * coalesce(p.mark_price,0)) as notional_usd,
+  case when upper(coalesce(p.side,''))='LONG' then 'LONG' else 'SHORT' end as side,
+  abs(coalesce(p.qty,0) * coalesce(p.mark_price,p.entry_price,0)) as notional_usd,
   coalesce(p.unrealized_pnl_usd,0) as unrealized_pnl_usd,
   p.observed_at
-from veto.position_snapshots p
+from veto.execution_position_snapshots p
 join (
   select session_id,exchange,symbol,max(observed_at) observed_at
-  from veto.position_snapshots
+  from veto.execution_position_snapshots
+  where session_id is not null
   group by session_id,exchange,symbol
 ) latest
   on latest.session_id=p.session_id
  and latest.exchange=p.exchange
  and latest.symbol=p.symbol
  and latest.observed_at=p.observed_at
-where abs(coalesce(p.position_qty,0)) > 0;
+where p.session_id is not null
+  and upper(coalesce(p.side,'')) in ('LONG','SHORT')
+  and abs(coalesce(p.qty,0)) > 0;
