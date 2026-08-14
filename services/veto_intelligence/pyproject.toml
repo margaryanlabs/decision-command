@@ -23,6 +23,7 @@ namespaces = true
 
 [project.scripts]
 veto-intelligence = "veto_intelligence.main:main"
+veto-autopilot = "veto_intelligence.autopilot_worker:main"
 
 [tool.ruff]
 line-length = 110
