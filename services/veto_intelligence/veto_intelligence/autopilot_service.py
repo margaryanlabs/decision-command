@@ -7,6 +7,7 @@ from decimal import Decimal
 
 import asyncpg
 
+from .account_rest_fallback import AccountRestFallback
 from .autopilot_runtime import AutopilotRuntime, RuntimeHeartbeat
 from .binance_listen_key import BinanceListenKeyManager
 from .credential_vault import EnvironmentCredentialProvider, assert_live_credential_policy
@@ -45,7 +46,7 @@ class AutopilotServiceConfig:
 
 
 class AutopilotService:
-    """Binds private exchange truth, reconciliation, protection and kill-switch enforcement."""
+    """Binds private exchange truth, reconciliation, account fallback, protection and kill-switch enforcement."""
 
     def __init__(self, pool: asyncpg.Pool, config: AutopilotServiceConfig):
         self.pool=pool; self.config=config; self.tasks=[]; self.resources=[]
@@ -76,6 +77,8 @@ class AutopilotService:
         self.tasks.append(asyncio.create_task(stream.run()))
         reconciler=ExchangeReconciliationLoop(self.pool,session_id=self.config.session_id,exchange=self.config.exchange,adapter=self.adapter)
         verifier=ProtectionVerifierLoop(self.pool,session_id=self.config.session_id,exchange=self.config.exchange,adapter=self.adapter)
+        account_fallback=AccountRestFallback(self.pool,session_id=self.config.session_id,exchange=self.config.exchange,adapter=self.adapter)
+        await account_fallback.persist(await account_fallback.fetch_once())
         await reconciler.persist(await reconciler.reconcile_once())
         await verifier.cleanup_stale()
         try: await verifier.verify_once()
@@ -85,7 +88,11 @@ class AutopilotService:
             "RUNNING" if bootstrap.can_resume else "HALTED",bootstrap.can_resume,
             "restart bootstrap clean" if bootstrap.can_resume else "; ".join(bootstrap.reasons),
         )
-        self.tasks.extend([asyncio.create_task(reconciler.run()),asyncio.create_task(verifier.run())])
+        self.tasks.extend([
+            asyncio.create_task(reconciler.run()),
+            asyncio.create_task(verifier.run()),
+            asyncio.create_task(account_fallback.run()),
+        ])
         runtime=AutopilotRuntime(
             heartbeat_provider=lambda:self._heartbeat(stream),
             halt_new_risk=self._halt,
@@ -124,7 +131,7 @@ class AutopilotService:
                   coalesce((select count(*) from veto.execution_orders where session_id=$1::uuid and status='UNKNOWN'),0) unknown,
                   coalesce((select bool_and(stop_verified and not incident_open and covered_qty>=position_qty) from veto.protective_order_state where session_id=$1::uuid and position_qty>0),true) protected,
                   coalesce((select not mismatch from veto.execution_reconciliation where session_id=$1::uuid and checked_at>now()-interval '15 seconds' order by checked_at desc limit 1),false) reconciled,
-                  coalesce((select observed_at>now()-interval '15 seconds' from veto.execution_account_snapshots where session_id=$1::uuid order by observed_at desc limit 1),false) account_fresh,
+                  coalesce((select observed_at>now()-interval '20 seconds' from veto.execution_account_snapshots where session_id=$1::uuid order by observed_at desc limit 1),false) account_fresh,
                   coalesce((select verdict='PROVEN' from public.veto_proof_edge_latest order by generated_at desc limit 1),false) proof_eligible
                 """,self.config.session_id,
             )
