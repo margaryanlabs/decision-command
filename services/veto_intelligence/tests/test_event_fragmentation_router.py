@@ -7,6 +7,7 @@ from veto_intelligence.cross_venue_shock_fragmentation import (
 from veto_intelligence.event_fragmentation_router import route_event_with_fragmentation
 from veto_intelligence.event_venue_router import EventVenueCandidate
 from veto_intelligence.price_discovery_graph import PriceDiscoveryGraph
+from veto_intelligence.price_discovery_graph_shift import PriceDiscoveryGraphShift
 
 
 def candidate(exchange):
@@ -47,6 +48,18 @@ def graph(state, leader=None):
         (),
         (),
         "test graph",
+    )
+
+
+def shift(state, multiplier="1"):
+    return PriceDiscoveryGraphShift(
+        state,
+        "BINANCE",
+        "BINANCE" if state != "SHIFTED" else "DERIBIT",
+        Decimal("0.8"),
+        Decimal("0.7"),
+        Decimal(multiplier),
+        "test shift",
     )
 
 
@@ -101,3 +114,25 @@ def test_clear_graph_does_not_force_execution_onto_discovery_leader():
     )
     assert r.exchange in {"BINANCE", "OKX"}
     assert r.action != "NO_TRADE"
+
+
+def test_confirmed_graph_shift_blocks_new_event_route():
+    r = route_event_with_fragmentation(
+        [candidate("BINANCE"), candidate("OKX")],
+        frag("CLEAR", [("BINANCE", "ELIGIBLE"), ("OKX", "ELIGIBLE")]),
+        price_discovery_graph=graph("CLEAR", "DERIBIT"),
+        graph_shift=shift("SHIFTED", "0"),
+    )
+    assert r.action == "NO_TRADE"
+    assert r.exchange is None
+
+
+def test_decaying_graph_reduces_size_by_transition_trust():
+    r = route_event_with_fragmentation(
+        [candidate("BINANCE"), candidate("OKX")],
+        frag("CLEAR", [("BINANCE", "ELIGIBLE"), ("OKX", "ELIGIBLE")]),
+        price_discovery_graph=graph("CLEAR", "BINANCE"),
+        graph_shift=shift("DECAYING", "0.18"),
+    )
+    assert r.action == "REDUCE"
+    assert r.size_multiplier <= Decimal("0.18")
