@@ -77,8 +77,14 @@ def attribute_policy_decay(
     if not candidates:
         return ComponentAttribution("UNKNOWN", len(episodes), Decimal("0"), Decimal("0"), Decimal("0"), "no single component explains decay with sufficient consistency")
 
-    candidates.sort(key=lambda x: (x.confidence, x.improvement_bps, x.improvement_rate), reverse=True)
-    best = candidates[0]
-    if len(candidates) > 1 and abs(best.confidence - candidates[1].confidence) < Decimal("0.08"):
-        return ComponentAttribution("UNKNOWN", best.sample_size, best.improvement_bps, best.improvement_rate, best.confidence, "multiple components are too close; refuse single-cause attribution")
+    # ENTRY/no-trade is a generic fallback explanation: every losing trade is improved
+    # by not entering. Prefer an actionable, narrower component whenever one has
+    # independently cleared the same evidence thresholds. ENTRY competes only when no
+    # specific intervention (size/stop/target/regime/venue) is supported.
+    specific = [c for c in candidates if c.component != "ENTRY"]
+    ranked = specific if specific else candidates
+    ranked.sort(key=lambda x: (x.confidence, x.improvement_bps, x.improvement_rate), reverse=True)
+    best = ranked[0]
+    if len(ranked) > 1 and abs(best.confidence - ranked[1].confidence) < Decimal("0.08"):
+        return ComponentAttribution("UNKNOWN", best.sample_size, best.improvement_bps, best.improvement_rate, best.confidence, "multiple specific components are too close; refuse single-cause attribution")
     return best
