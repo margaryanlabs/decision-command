@@ -8,6 +8,7 @@ from .causality_aware_fragmentation import CausalityAwareFragmentation
 from .cross_venue_shock_fragmentation import ShockFragmentationAssessment
 from .event_venue_router import EventVenueCandidate, EventVenueRoute, route_event_venue
 from .price_discovery_graph import PriceDiscoveryGraph
+from .price_discovery_graph_shift import PriceDiscoveryGraphShift
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ def route_event_with_fragmentation(
     fragmentation: ShockFragmentationAssessment | CausalityAwareFragmentation,
     *,
     price_discovery_graph: PriceDiscoveryGraph | None = None,
+    graph_shift: PriceDiscoveryGraphShift | None = None,
 ) -> FragmentationAwareRoute:
     if fragmentation.state == "FRAGMENTED":
         return FragmentationAwareRoute(None, "NO_TRADE", Decimal("0"), Decimal("0"), "cross-venue shock market is fragmented; event routing disabled")
@@ -35,6 +37,15 @@ def route_event_with_fragmentation(
             Decimal("0"),
             Decimal("0"),
             f"price-discovery graph is {price_discovery_graph.state.lower()}; directional propagation cannot be trusted",
+        )
+
+    if graph_shift is not None and graph_shift.state in {"SHIFTED", "INSUFFICIENT"}:
+        return FragmentationAwareRoute(
+            None,
+            "NO_TRADE",
+            Decimal("0"),
+            Decimal("0"),
+            f"price-discovery graph transition is {graph_shift.state.lower()}; historical propagation prior is not trusted",
         )
 
     states = {v.exchange: v.state for v in fragmentation.venues}
@@ -58,6 +69,11 @@ def route_event_with_fragmentation(
         action = "REDUCE"
         size = min(size, Decimal("0.35"))
         reason += " Price-discovery leadership is ambiguous; SHADOW size capped at 35%."
+
+    if graph_shift is not None and graph_shift.state == "DECAYING":
+        action = "REDUCE"
+        size = min(size, Decimal("0.25"), graph_shift.trust_multiplier)
+        reason += " Price-discovery propagation is decaying; SHADOW size capped by transition trust."
 
     # WATCH never increases risk. Preserve an existing REDUCE and cap an otherwise
     # ALLOW/ROUTE decision at half SHADOW size until venues re-converge. This applies
