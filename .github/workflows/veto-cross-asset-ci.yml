@@ -26,6 +26,7 @@ on:
       - 'db/migrations/20260815_v152_cross_asset_higher_order_promotion.sql'
       - 'db/migrations/20260815_v152_cross_asset_experiment_multiplicity.sql'
       - 'db/migrations/20260815_v153_cross_asset_sequential_testing.sql'
+      - 'db/migrations/20260815_v154_cross_asset_sequential_peeking.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -53,6 +54,7 @@ on:
       - 'db/migrations/20260815_v152_cross_asset_higher_order_promotion.sql'
       - 'db/migrations/20260815_v152_cross_asset_experiment_multiplicity.sql'
       - 'db/migrations/20260815_v153_cross_asset_sequential_testing.sql'
+      - 'db/migrations/20260815_v154_cross_asset_sequential_peeking.sql'
 
 jobs:
   cross-asset-tests:
@@ -107,6 +109,7 @@ jobs:
           import veto_intelligence.cross_asset_multiplicity_promotion_gate
           import veto_intelligence.cross_asset_sequential_testing
           import veto_intelligence.cross_asset_sequential_promotion_gate
+          import veto_intelligence.cross_asset_sequential_peeking_audit
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
