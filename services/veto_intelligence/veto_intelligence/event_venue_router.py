@@ -41,6 +41,7 @@ def route_event_venue(candidates: Iterable[EventVenueCandidate]) -> EventVenueRo
     ranked: list[tuple[Decimal, Decimal, EventVenueCandidate, str]] = []
     rejected: list[str] = []
     for c in candidates:
+        calibration = c.calibration
         assessment = assess_event_execution(
             EventExecutionInputs(
                 event_type=c.event_type,
@@ -54,8 +55,10 @@ def route_event_venue(candidates: Iterable[EventVenueCandidate]) -> EventVenueRo
                 stop_distance_bps=c.stop_distance_bps,
                 observed_gap_bps=c.observed_gap_bps,
             ),
-            calibration=c.calibration,
-            holdout_easing_approved=c.holdout_easing_approved,
+            calibration_cost_adjustment=(calibration.cost_multiplier_adjustment if calibration else Decimal("1")),
+            calibration_fill_adjustment=(calibration.fill_haircut_adjustment if calibration else Decimal("1")),
+            calibration_gap_buffer_bps=(calibration.gap_buffer_bps if calibration else Decimal("0")),
+            calibration_easing_approved=c.holdout_easing_approved,
         )
         if assessment.action == "NO_TRADE":
             rejected.append(f"{c.exchange}: {'; '.join(assessment.reasons) or 'event execution gate rejected'}")
