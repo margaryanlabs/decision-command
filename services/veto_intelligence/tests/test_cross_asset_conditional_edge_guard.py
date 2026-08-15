@@ -3,11 +3,14 @@ from decimal import Decimal
 from veto_intelligence.cross_asset_conditional_admission import ConditionalResidualAdmissionDecision
 from veto_intelligence.cross_asset_conditional_edge_guard import assess_conditional_residual_edge
 from veto_intelligence.cross_asset_conditional_residuals import ConditionalResidualDistribution, ResidualCondition
+from veto_intelligence.cross_asset_context_retirement import assess_context_retirement
+from veto_intelligence.cross_asset_context_retirement_gate import apply_context_retirement_gate
 from veto_intelligence.cross_asset_residual_distribution import ResidualMoveDistribution
 from veto_intelligence.cross_asset_slice_reliability import assess_slice_reliability
 from veto_intelligence.cross_asset_slice_reliability_gate import apply_slice_reliability_gate
 from veto_intelligence.cross_asset_slice_recovery import assess_slice_recovery
 from veto_intelligence.cross_asset_slice_recovery_gate import apply_slice_recovery_gate
+from veto_intelligence.cross_asset_slice_relapse_guard import assess_slice_relapse
 
 
 def conditional(scope: str, *, p10="1", p50="5", cont="0.72", rev="0.10", conf="0.80"):
@@ -112,3 +115,86 @@ def test_recovery_requires_fresh_sample_posterior_and_holdout():
     )
     assert final.action == "ALLOW"
     assert final.size_multiplier == Decimal("0.8")
+
+
+def test_chronic_context_is_retired_after_repeated_recovery_failures():
+    relapse = assess_slice_relapse(
+        relapse_count=3,
+        current_posterior_alive=Decimal("0.30"),
+        p50_retention=Decimal("0.20"),
+        reversal_probability=Decimal("0.45"),
+    )
+    assert relapse.state == "CHRONIC"
+    retirement = assess_context_retirement(
+        relapse,
+        recovery_failure_count=3,
+        current_lineage_id="policy-v1",
+    )
+    assert retirement.state == "RETIRED"
+    assert retirement.tombstoned is True
+    assert retirement.retired_lineage_id == "policy-v1"
+
+
+def test_tombstoned_lineage_cannot_reactivate_itself():
+    relapse = assess_slice_relapse(
+        relapse_count=0,
+        current_posterior_alive=Decimal("0.95"),
+        p50_retention=Decimal("1.0"),
+        reversal_probability=Decimal("0.05"),
+    )
+    retirement = assess_context_retirement(
+        relapse,
+        recovery_failure_count=0,
+        current_lineage_id="policy-v1",
+        tombstoned_lineage_id="policy-v1",
+        challenger_lineage_id="policy-v1",
+        fresh_research_samples=500,
+        independent_holdout_windows=10,
+        posterior_alive=Decimal("0.99"),
+        holdout_passed=True,
+        research_approved=True,
+    )
+    assert retirement.state == "RETIRED"
+    assert retirement.size_multiplier == 0
+
+
+def test_new_lineage_requires_full_rebirth_evidence_and_starts_small():
+    relapse = assess_slice_relapse(
+        relapse_count=0,
+        current_posterior_alive=Decimal("0.95"),
+        p50_retention=Decimal("1.0"),
+        reversal_probability=Decimal("0.05"),
+    )
+    research_only = assess_context_retirement(
+        relapse,
+        recovery_failure_count=0,
+        current_lineage_id="policy-v1",
+        tombstoned_lineage_id="policy-v1",
+        challenger_lineage_id="policy-v2",
+        fresh_research_samples=90,
+        independent_holdout_windows=3,
+        posterior_alive=Decimal("0.95"),
+        holdout_passed=True,
+        research_approved=True,
+    )
+    assert research_only.state == "RESEARCH_ONLY"
+
+    reborn = assess_context_retirement(
+        relapse,
+        recovery_failure_count=0,
+        current_lineage_id="policy-v1",
+        tombstoned_lineage_id="policy-v1",
+        challenger_lineage_id="policy-v2",
+        fresh_research_samples=120,
+        independent_holdout_windows=4,
+        posterior_alive=Decimal("0.94"),
+        holdout_passed=True,
+        research_approved=True,
+    )
+    assert reborn.state == "REBORN_SHADOW"
+    gated = apply_context_retirement_gate(
+        ConditionalResidualAdmissionDecision("ALLOW", Decimal("0.80"), Decimal("1"), "EXACT", "ok"),
+        reborn,
+    )
+    assert gated.action == "REDUCE"
+    assert gated.size_multiplier == Decimal("0.10")
