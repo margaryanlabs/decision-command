@@ -1,0 +1,42 @@
+name: VETO Cross-Asset CI
+
+on:
+  pull_request:
+    paths:
+      - 'services/veto_intelligence/veto_intelligence/cross_asset_*.py'
+      - 'services/veto_intelligence/tests/test_cross_asset_*.py'
+      - 'db/migrations/20260815_v138_cross_asset_propagation.sql'
+      - '.github/workflows/veto-cross-asset-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/veto_intelligence/veto_intelligence/cross_asset_*.py'
+      - 'services/veto_intelligence/tests/test_cross_asset_*.py'
+      - 'db/migrations/20260815_v138_cross_asset_propagation.sql'
+
+jobs:
+  cross-asset-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/veto_intelligence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/veto_intelligence/pyproject.toml
+      - name: Install package and tests
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest
+      - name: Import cross-asset modules
+        run: |
+          python - <<'PY'
+          import veto_intelligence.cross_asset_propagation
+          import veto_intelligence.cross_asset_admission
+          print('cross-asset imports OK')
+          PY
+      - name: Run cross-asset safety tests
+        run: pytest -q tests/test_cross_asset_propagation.py tests/test_cross_asset_admission.py
