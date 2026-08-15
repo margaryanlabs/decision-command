@@ -97,6 +97,7 @@ jobs:
           import veto_intelligence.experiment_balance_auditor
           import veto_intelligence.stratified_experiment_scheduler
           import veto_intelligence.selection_bias_auditor
+          import veto_intelligence.censoring_aware_evaluation
           import veto_intelligence.experiment_governance
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
@@ -153,6 +154,7 @@ jobs:
           tests/test_experiment_governance.py
           tests/test_selection_bias_auditor.py
           tests/test_selection_bias_governance.py
+          tests/test_censoring_aware_evaluation.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
