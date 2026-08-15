@@ -109,6 +109,8 @@ jobs:
           import veto_intelligence.venue_event_calibration
           import veto_intelligence.event_venue_router
           import veto_intelligence.cross_venue_shock_fragmentation
+          import veto_intelligence.cross_venue_lead_lag
+          import veto_intelligence.causality_aware_fragmentation
           import veto_intelligence.event_fragmentation_router
           import veto_intelligence.experiment_governance
           import veto_intelligence.global_risk_runtime
@@ -181,6 +183,8 @@ jobs:
           tests/test_venue_event_calibration.py
           tests/test_event_venue_router.py
           tests/test_cross_venue_shock_fragmentation.py
+          tests/test_cross_venue_lead_lag.py
+          tests/test_causality_aware_fragmentation.py
           tests/test_event_fragmentation_router.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
