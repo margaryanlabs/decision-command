@@ -55,6 +55,8 @@ def attribute_policy_decay(
     min_sample: int = 50,
     min_improvement_rate: Decimal = Decimal("0.55"),
     min_mean_gain_bps: Decimal = Decimal("0.5"),
+    ambiguity_confidence_gap: Decimal = Decimal("0.08"),
+    generic_entry_gain_gap: Decimal = Decimal("0.25"),
 ) -> ComponentAttribution:
     if len(episodes) < min_sample:
         return ComponentAttribution("UNKNOWN", len(episodes), Decimal("0"), Decimal("0"), Decimal("0"), "insufficient component-level evidence")
@@ -77,14 +79,20 @@ def attribute_policy_decay(
     if not candidates:
         return ComponentAttribution("UNKNOWN", len(episodes), Decimal("0"), Decimal("0"), Decimal("0"), "no single component explains decay with sufficient consistency")
 
-    # ENTRY/no-trade is a generic fallback explanation: every losing trade is improved
-    # by not entering. Prefer an actionable, narrower component whenever one has
-    # independently cleared the same evidence thresholds. ENTRY competes only when no
-    # specific intervention (size/stop/target/regime/venue) is supported.
+    entry = next((c for c in candidates if c.component == "ENTRY"), None)
     specific = [c for c in candidates if c.component != "ENTRY"]
     ranked = specific if specific else candidates
     ranked.sort(key=lambda x: (x.confidence, x.improvement_bps, x.improvement_rate), reverse=True)
     best = ranked[0]
-    if len(ranked) > 1 and abs(best.confidence - ranked[1].confidence) < Decimal("0.08"):
+
+    if len(ranked) > 1 and abs(best.confidence - ranked[1].confidence) < ambiguity_confidence_gap:
         return ComponentAttribution("UNKNOWN", best.sample_size, best.improvement_bps, best.improvement_rate, best.confidence, "multiple specific components are too close; refuse single-cause attribution")
+
+    # ENTRY/no-trade is a generic fallback explanation. Prefer a specific mutation only
+    # when it is meaningfully distinguishable from simply not entering. If a specific
+    # intervention produces essentially the same counterfactual improvement as
+    # NO_TRADE, the causal story is ambiguous and VETO refuses to mutate the policy.
+    if specific and entry is not None and abs(entry.improvement_bps - best.improvement_bps) <= generic_entry_gain_gap:
+        return ComponentAttribution("UNKNOWN", best.sample_size, best.improvement_bps, best.improvement_rate, min(best.confidence, entry.confidence), "specific mutation is indistinguishable from generic no-trade counterfactual")
+
     return best
