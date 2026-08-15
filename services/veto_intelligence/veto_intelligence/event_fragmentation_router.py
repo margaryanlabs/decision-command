@@ -7,6 +7,7 @@ from typing import Sequence
 from .causality_aware_fragmentation import CausalityAwareFragmentation
 from .cross_venue_shock_fragmentation import ShockFragmentationAssessment
 from .event_venue_router import EventVenueCandidate, EventVenueRoute, route_event_venue
+from .price_discovery_graph import PriceDiscoveryGraph
 
 
 @dataclass(frozen=True)
@@ -21,9 +22,20 @@ class FragmentationAwareRoute:
 def route_event_with_fragmentation(
     candidates: Sequence[EventVenueCandidate],
     fragmentation: ShockFragmentationAssessment | CausalityAwareFragmentation,
+    *,
+    price_discovery_graph: PriceDiscoveryGraph | None = None,
 ) -> FragmentationAwareRoute:
     if fragmentation.state == "FRAGMENTED":
         return FragmentationAwareRoute(None, "NO_TRADE", Decimal("0"), Decimal("0"), "cross-venue shock market is fragmented; event routing disabled")
+
+    if price_discovery_graph is not None and price_discovery_graph.state in {"FRAGMENTED", "INSUFFICIENT"}:
+        return FragmentationAwareRoute(
+            None,
+            "NO_TRADE",
+            Decimal("0"),
+            Decimal("0"),
+            f"price-discovery graph is {price_discovery_graph.state.lower()}; directional propagation cannot be trusted",
+        )
 
     states = {v.exchange: v.state for v in fragmentation.venues}
     surviving = [c for c in candidates if states.get(c.exchange) != "EXCLUDE"]
@@ -34,12 +46,22 @@ def route_event_with_fragmentation(
     if route.exchange is None:
         return FragmentationAwareRoute(None, "NO_TRADE", Decimal("0"), Decimal("0"), route.reason)
 
-    # WATCH never increases risk. Preserve an existing REDUCE and cap an otherwise
-    # ALLOW/ROUTE decision at half SHADOW size until venues re-converge. This applies
-    # equally to raw fragmentation and causality-aware fragmentation.
+    # Price discovery and execution quality are separate concepts. A venue may lead
+    # discovery while another venue remains the safer/cheaper execution destination.
+    # The graph therefore gates signal trust and size, but never forces execution on
+    # the dominant leader.
     action = route.action
     size = route.size_multiplier
     reason = route.reason
+
+    if price_discovery_graph is not None and price_discovery_graph.state == "WATCH":
+        action = "REDUCE"
+        size = min(size, Decimal("0.35"))
+        reason += " Price-discovery leadership is ambiguous; SHADOW size capped at 35%."
+
+    # WATCH never increases risk. Preserve an existing REDUCE and cap an otherwise
+    # ALLOW/ROUTE decision at half SHADOW size until venues re-converge. This applies
+    # equally to raw fragmentation and causality-aware fragmentation.
     if fragmentation.state == "WATCH":
         action = "REDUCE"
         size = min(size, Decimal("0.50"))
