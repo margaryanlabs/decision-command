@@ -88,6 +88,8 @@ jobs:
           import veto_intelligence.sequential_edge_monitor
           import veto_intelligence.sequential_edge_gate
           import veto_intelligence.sequential_edge_recovery
+          import veto_intelligence.component_policy_attribution
+          import veto_intelligence.component_challenger_generator
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
@@ -135,6 +137,7 @@ jobs:
           tests/test_edge_decay_detector.py
           tests/test_sequential_edge_monitor.py
           tests/test_sequential_edge_recovery.py
+          tests/test_component_policy_attribution.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
