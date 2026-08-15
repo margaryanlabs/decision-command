@@ -90,6 +90,7 @@ jobs:
           import veto_intelligence.sequential_edge_recovery
           import veto_intelligence.component_policy_attribution
           import veto_intelligence.component_challenger_generator
+          import veto_intelligence.component_attribution_governor
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
