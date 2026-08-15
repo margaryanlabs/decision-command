@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Literal, Sequence
 
 from .cross_asset_context_retirement import ContextRetirementAssessment
+from .cross_asset_policy_lineage import MutationDistanceAssessment
 from .cross_asset_rebirth_provenance import RebirthProvenanceAssessment
 
 ResearchState = Literal["QUEUED", "COLLECTING", "HOLDOUT", "READY_FOR_REBIRTH", "REJECTED", "BLOCKED"]
@@ -36,6 +37,7 @@ def assess_research_queue_candidate(
     candidate: ResearchCandidate,
     existing_candidates: Sequence[ResearchCandidate],
     provenance: RebirthProvenanceAssessment | None = None,
+    mutation_distance: MutationDistanceAssessment | None = None,
     max_active_candidates: int = 2,
     min_research_samples: int = 100,
     min_holdout_windows: int = 3,
@@ -52,6 +54,18 @@ def assess_research_queue_candidate(
         return ResearchQueueDecision(
             "BLOCKED", candidate.lineage_id, candidate.generation, max_active_candidates,
             "successor lineage must be distinct from the retired lineage",
+        )
+
+    # A renamed or microscopically edited tombstoned policy is not a new successor.
+    if mutation_distance is None:
+        return ResearchQueueDecision(
+            "BLOCKED", candidate.lineage_id, candidate.generation, max_active_candidates,
+            "successor research requires an explicit structural mutation-distance assessment",
+        )
+    if not mutation_distance.rebirth_allowed or mutation_distance.state in {"IDENTICAL", "COSMETIC"}:
+        return ResearchQueueDecision(
+            "REJECTED", candidate.lineage_id, candidate.generation, max_active_candidates,
+            f"candidate is not structurally distinct enough from the tombstoned policy: {mutation_distance.reason}",
         )
 
     active_states = {"QUEUED", "COLLECTING", "HOLDOUT"}
@@ -101,5 +115,5 @@ def assess_research_queue_candidate(
 
     return ResearchQueueDecision(
         "READY_FOR_REBIRTH", candidate.lineage_id, candidate.generation, max_active_candidates,
-        "successor lineage completed fresh research, independent holdout, posterior and provenance gates",
+        "successor lineage completed structural mutation, fresh research, independent holdout, posterior and provenance gates",
     )
