@@ -40,7 +40,7 @@ class BalanceAssessment:
 def audit_experiment_balance(
     assignments: Iterable[StratifiedAssignment],
     *,
-    min_total: int = 40,
+    min_total: int = 20,
     max_absolute_gap: Decimal = Decimal("0.20"),
     hard_pause_gap: Decimal = Decimal("0.40"),
     min_per_stratum: int = 6,
