@@ -13,6 +13,9 @@ on:
       - 'db/migrations/20260815_v141_cross_asset_residual_distribution.sql'
       - 'db/migrations/20260815_v142_cross_asset_conditional_residuals.sql'
       - 'db/migrations/20260815_v143_cross_asset_conditional_admission.sql'
+      - 'db/migrations/20260815_v144_cross_asset_context_retirement.sql'
+      - 'db/migrations/20260815_v145_cross_asset_rebirth_provenance.sql'
+      - 'db/migrations/20260815_v146_cross_asset_retired_context_research.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -27,6 +30,9 @@ on:
       - 'db/migrations/20260815_v141_cross_asset_residual_distribution.sql'
       - 'db/migrations/20260815_v142_cross_asset_conditional_residuals.sql'
       - 'db/migrations/20260815_v143_cross_asset_conditional_admission.sql'
+      - 'db/migrations/20260815_v144_cross_asset_context_retirement.sql'
+      - 'db/migrations/20260815_v145_cross_asset_rebirth_provenance.sql'
+      - 'db/migrations/20260815_v146_cross_asset_retired_context_research.sql'
 
 jobs:
   cross-asset-tests:
@@ -60,6 +66,11 @@ jobs:
           import veto_intelligence.cross_asset_conditional_residuals
           import veto_intelligence.cross_asset_conditional_admission
           import veto_intelligence.cross_asset_conditional_edge_guard
+          import veto_intelligence.cross_asset_context_retirement
+          import veto_intelligence.cross_asset_context_retirement_gate
+          import veto_intelligence.cross_asset_rebirth_provenance
+          import veto_intelligence.cross_asset_rebirth_provenance_gate
+          import veto_intelligence.cross_asset_retired_context_research
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
@@ -78,4 +89,5 @@ jobs:
           tests/test_cross_asset_conditional_residuals.py
           tests/test_cross_asset_conditional_admission.py
           tests/test_cross_asset_conditional_edge_guard.py
+          tests/test_cross_asset_retired_context_research.py
           tests/test_origin_aware_policy_gate.py
