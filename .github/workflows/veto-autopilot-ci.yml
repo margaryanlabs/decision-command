@@ -81,6 +81,8 @@ jobs:
           import veto_intelligence.market_context_encoder
           import veto_intelligence.ensemble_policy_arbiter
           import veto_intelligence.context_policy_runtime
+          import veto_intelligence.context_drift_detector
+          import veto_intelligence.policy_quarantine
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
@@ -124,6 +126,7 @@ jobs:
           tests/test_context_policy_selector.py
           tests/test_market_context_and_ensemble.py
           tests/test_context_policy_runtime.py
+          tests/test_context_drift_and_quarantine.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
