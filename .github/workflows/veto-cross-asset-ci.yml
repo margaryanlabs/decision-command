@@ -22,6 +22,7 @@ on:
       - 'db/migrations/20260815_v149_cross_asset_mutation_synergy.sql'
       - 'db/migrations/20260815_v150_cross_asset_mutation_synergy_stability.sql'
       - 'db/migrations/20260815_v151_cross_asset_higher_order_interactions.sql'
+      - 'db/migrations/20260815_v151_cross_asset_higher_order_inheritance.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -45,6 +46,7 @@ on:
       - 'db/migrations/20260815_v149_cross_asset_mutation_synergy.sql'
       - 'db/migrations/20260815_v150_cross_asset_mutation_synergy_stability.sql'
       - 'db/migrations/20260815_v151_cross_asset_higher_order_interactions.sql'
+      - 'db/migrations/20260815_v151_cross_asset_higher_order_inheritance.sql'
 
 jobs:
   cross-asset-tests:
@@ -91,6 +93,7 @@ jobs:
           import veto_intelligence.cross_asset_mutation_synergy_stability
           import veto_intelligence.cross_asset_mutation_synergy_stability_gate
           import veto_intelligence.cross_asset_mutation_higher_order_interactions
+          import veto_intelligence.cross_asset_higher_order_inheritance_gate
           import veto_intelligence.cross_asset_mutation_inheritance_gate
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
@@ -118,5 +121,6 @@ jobs:
           tests/test_cross_asset_mutation_synergy.py
           tests/test_cross_asset_mutation_synergy_stability.py
           tests/test_cross_asset_mutation_higher_order_interactions.py
+          tests/test_cross_asset_higher_order_inheritance_gate.py
           tests/test_cross_asset_mutation_inheritance_gate.py
           tests/test_origin_aware_policy_gate.py
