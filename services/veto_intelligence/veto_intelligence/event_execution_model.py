@@ -64,11 +64,17 @@ def assess_event_execution(
     min_fill_probability: Decimal = Decimal("0.70"),
     hard_fill_probability: Decimal = Decimal("0.45"),
     min_partial_fill_fraction: Decimal = Decimal("0.85"),
+    calibration_cost_adjustment: Decimal = Decimal("1"),
+    calibration_fill_adjustment: Decimal = Decimal("1"),
+    calibration_gap_buffer_bps: Decimal = Decimal("0"),
+    calibration_easing_approved: bool = False,
 ) -> EventExecutionAssessment:
     """Stress execution assumptions for scheduled/observed shock regimes.
 
     This is a SHADOW/PAPER admission model. It deliberately worsens ordinary execution
-    assumptions during shocks and never grants real-money authorization.
+    assumptions during shocks and never grants real-money authorization. Calibration
+    may tighten assumptions immediately. Less-conservative adjustments are ignored
+    unless an independent holdout has explicitly approved easing.
     """
     if inputs.event_type == "VENUE_OUTAGE":
         return EventExecutionAssessment("NO_TRADE", Decimal("0"), Decimal("0"), Decimal("0"), Decimal("0"), -abs(inputs.expected_gross_edge_bps), ("venue outage is not a tradable event regime",))
@@ -77,17 +83,26 @@ def assess_event_execution(
     if inputs.normal_spread_bps <= 0 or inputs.stop_distance_bps <= 0:
         return EventExecutionAssessment("NO_TRADE", Decimal("0"), Decimal("0"), Decimal("0"), Decimal("0"), Decimal("0"), ("invalid execution geometry",))
 
+    # Fail closed on malformed calibration. Tightening is always allowed; easing is
+    # ignored until a separate holdout process explicitly approves it.
+    cost_adj = max(Decimal("1"), calibration_cost_adjustment)
+    fill_adj = min(Decimal("1"), max(Decimal("0.25"), calibration_fill_adjustment))
+    gap_buffer = max(Decimal("0"), calibration_gap_buffer_bps)
+    if calibration_easing_approved:
+        cost_adj = max(Decimal("0.75"), calibration_cost_adjustment)
+        fill_adj = min(Decimal("1.10"), max(Decimal("0.25"), calibration_fill_adjustment))
+
     event_key = str(inputs.event_type)
     base_multiplier = _EVENT_COST_MULTIPLIER[event_key]
     spread_ratio = max(Decimal("1"), inputs.observed_spread_bps / inputs.normal_spread_bps)
     depth_penalty = Decimal("1")
     if inputs.observed_depth_ratio < Decimal("1"):
         depth_penalty += (Decimal("1") - max(Decimal("0"), inputs.observed_depth_ratio)) * Decimal("1.5")
-    stressed_cost = inputs.normal_round_trip_cost_bps * base_multiplier * spread_ratio * depth_penalty
+    stressed_cost = inputs.normal_round_trip_cost_bps * base_multiplier * cost_adj * spread_ratio * depth_penalty
 
-    fill_prob = max(Decimal("0"), min(Decimal("1"), inputs.expected_fill_probability * _EVENT_FILL_HAIRCUT[event_key]))
+    fill_prob = max(Decimal("0"), min(Decimal("1"), inputs.expected_fill_probability * _EVENT_FILL_HAIRCUT[event_key] * fill_adj))
     partial_fraction = max(Decimal("0"), min(Decimal("1"), inputs.expected_partial_fill_fraction))
-    gap_through = max(Decimal("0"), inputs.observed_gap_bps - inputs.stop_distance_bps)
+    gap_through = max(Decimal("0"), inputs.observed_gap_bps + gap_buffer - inputs.stop_distance_bps)
     stressed_net = inputs.expected_gross_edge_bps - stressed_cost - gap_through
 
     reasons: list[str] = []
@@ -103,7 +118,7 @@ def assess_event_execution(
         hard = True; reasons.append("expected partial-fill completion is too low")
 
     if gap_through > 0:
-        reduce = True; reasons.append("observed shock gap can pass through the planned stop")
+        reduce = True; reasons.append("observed or calibrated shock gap can pass through the planned stop")
         if gap_through >= inputs.stop_distance_bps:
             hard = True; reasons.append("gap-through-stop risk is comparable to or larger than stop distance")
 
