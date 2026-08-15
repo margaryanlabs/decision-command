@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Sequence
 
+from .causality_aware_fragmentation import CausalityAwareFragmentation
 from .cross_venue_shock_fragmentation import ShockFragmentationAssessment
 from .event_venue_router import EventVenueCandidate, EventVenueRoute, route_event_venue
 
@@ -19,7 +20,7 @@ class FragmentationAwareRoute:
 
 def route_event_with_fragmentation(
     candidates: Sequence[EventVenueCandidate],
-    fragmentation: ShockFragmentationAssessment,
+    fragmentation: ShockFragmentationAssessment | CausalityAwareFragmentation,
 ) -> FragmentationAwareRoute:
     if fragmentation.state == "FRAGMENTED":
         return FragmentationAwareRoute(None, "NO_TRADE", Decimal("0"), Decimal("0"), "cross-venue shock market is fragmented; event routing disabled")
@@ -34,13 +35,14 @@ def route_event_with_fragmentation(
         return FragmentationAwareRoute(None, "NO_TRADE", Decimal("0"), Decimal("0"), route.reason)
 
     # WATCH never increases risk. Preserve an existing REDUCE and cap an otherwise
-    # ALLOW/ROUTE decision at half SHADOW size until venues re-converge.
+    # ALLOW/ROUTE decision at half SHADOW size until venues re-converge. This applies
+    # equally to raw fragmentation and causality-aware fragmentation.
     action = route.action
     size = route.size_multiplier
     reason = route.reason
     if fragmentation.state == "WATCH":
         action = "REDUCE"
         size = min(size, Decimal("0.50"))
-        reason += " Cross-venue fragmentation is WATCH; SHADOW size capped at 50%."
+        reason += " Cross-venue fragmentation/causality is WATCH; SHADOW size capped at 50%."
 
     return FragmentationAwareRoute(route.exchange, action, route.stressed_net_edge_bps, size, reason)
