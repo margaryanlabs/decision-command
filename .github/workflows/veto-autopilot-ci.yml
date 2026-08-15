@@ -93,6 +93,7 @@ jobs:
           import veto_intelligence.component_attribution_governor
           import veto_intelligence.bayesian_challenger_comparison
           import veto_intelligence.sequential_experiment_controller
+          import veto_intelligence.shadow_experiment_scheduler
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
@@ -143,6 +144,7 @@ jobs:
           tests/test_component_policy_attribution.py
           tests/test_bayesian_challenger_comparison.py
           tests/test_sequential_experiment_controller.py
+          tests/test_shadow_experiment_scheduler.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
