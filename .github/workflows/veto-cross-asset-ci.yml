@@ -48,6 +48,7 @@ jobs:
           import veto_intelligence.cross_asset_transmission
           import veto_intelligence.cross_asset_transmission_gate
           import veto_intelligence.cross_asset_multihop
+          import veto_intelligence.cross_asset_multihop_gate
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
@@ -60,4 +61,5 @@ jobs:
           tests/test_cross_asset_transmission.py
           tests/test_cross_asset_transmission_gate.py
           tests/test_cross_asset_multihop.py
+          tests/test_cross_asset_multihop_gate.py
           tests/test_origin_aware_policy_gate.py
