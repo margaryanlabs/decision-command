@@ -5,12 +5,14 @@ on:
     paths:
       - 'services/veto_intelligence/**'
       - 'db/migrations/20260814_v*.sql'
+      - 'db/migrations/20260815_v*.sql'
       - '.github/workflows/veto-autopilot-ci.yml'
   push:
     branches: [main]
     paths:
       - 'services/veto_intelligence/**'
       - 'db/migrations/20260814_v*.sql'
+      - 'db/migrations/20260815_v*.sql'
 
 jobs:
   execution-tests:
@@ -72,6 +74,9 @@ jobs:
           import veto_intelligence.diagnostics_admission
           import veto_intelligence.counterfactual_replay
           import veto_intelligence.counterfactual_regret_gate
+          import veto_intelligence.offline_policy_optimizer
+          import veto_intelligence.policy_promotion
+          import veto_intelligence.policy_registry_governor
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
@@ -110,6 +115,8 @@ jobs:
           tests/test_diagnostics_admission.py
           tests/test_counterfactual_replay.py
           tests/test_counterfactual_regret_gate.py
+          tests/test_offline_policy_optimizer.py
+          tests/test_policy_promotion.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
