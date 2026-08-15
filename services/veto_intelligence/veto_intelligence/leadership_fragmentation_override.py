@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Literal
 
 from .leadership_regime_shift import LeadershipRegimeAssessment
@@ -11,7 +12,7 @@ VenueState = Literal["ELIGIBLE", "WATCH", "EXCLUDE"]
 @dataclass(frozen=True)
 class LeadershipOverrideDecision:
     state: VenueState
-    prior_weight: str
+    prior_weight: Decimal
     reason: str
 
 
@@ -40,19 +41,19 @@ def apply_leadership_fragmentation_override(
     """
     reason_l = exclusion_reason.lower()
     if any(marker in reason_l for marker in _HARD_FAILURE_MARKERS):
-        return LeadershipOverrideDecision(original_state, "0", "hard venue failure cannot be overridden by leadership evidence")
+        return LeadershipOverrideDecision(original_state, Decimal("0"), "hard venue failure cannot be overridden by leadership evidence")
 
     if original_state != "EXCLUDE":
-        return LeadershipOverrideDecision(original_state, str(leadership.trusted_prior_weight), "leadership override is unnecessary for a non-excluded venue")
+        return LeadershipOverrideDecision(original_state, leadership.trusted_prior_weight, "leadership override is unnecessary for a non-excluded venue")
 
     divergence_only = "detached from cross-venue consensus" in reason_l or "price divergence" in reason_l
     if not divergence_only or not is_price_discovery_leader:
-        return LeadershipOverrideDecision(original_state, "0", "exclusion is not a leadership-resolvable divergence case")
+        return LeadershipOverrideDecision(original_state, Decimal("0"), "exclusion is not a leadership-resolvable divergence case")
 
-    if leadership.state == "STABLE" and leadership.trusted_prior_weight >= 0.50:
-        return LeadershipOverrideDecision("WATCH", str(leadership.trusted_prior_weight), "fresh windows confirm price-discovery leadership; divergence-only exclusion softened to WATCH")
+    if leadership.state == "STABLE" and leadership.trusted_prior_weight >= Decimal("0.50"):
+        return LeadershipOverrideDecision("WATCH", leadership.trusted_prior_weight, "fresh windows confirm price-discovery leadership; divergence-only exclusion softened to WATCH")
 
     if leadership.state == "DECAYING":
-        return LeadershipOverrideDecision("EXCLUDE", str(leadership.trusted_prior_weight), "leadership prior is decaying and cannot rescue an excluded venue")
+        return LeadershipOverrideDecision("EXCLUDE", leadership.trusted_prior_weight, "leadership prior is decaying and cannot rescue an excluded venue")
 
-    return LeadershipOverrideDecision("EXCLUDE", "0", "fresh evidence does not support using the historical leadership prior")
+    return LeadershipOverrideDecision("EXCLUDE", Decimal("0"), "fresh evidence does not support using the historical leadership prior")
