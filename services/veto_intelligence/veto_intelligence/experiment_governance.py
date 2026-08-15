@@ -9,6 +9,7 @@ from .experiment_balance_auditor import BalanceAssessment
 from .leave_one_stratum_out import LeaveOneOutAssessment
 from .selection_bias_auditor import SelectionBiasAssessment
 from .sequential_experiment_controller import ExperimentDecision
+from .temporal_robustness import TemporalRobustnessAssessment
 
 GovernanceAction = Literal["CONTINUE", "REBALANCE", "PAUSE", "STOP_REJECT", "PROMOTE_SHADOW"]
 
@@ -28,6 +29,7 @@ def govern_experiment(
     selection_bias: SelectionBiasAssessment | None = None,
     censoring: CensoringAssessment | None = None,
     robustness: LeaveOneOutAssessment | None = None,
+    temporal: TemporalRobustnessAssessment | None = None,
     *,
     rebalance_challenger_cap: Decimal = Decimal("0.10"),
 ) -> GovernedExperimentDecision:
@@ -35,8 +37,8 @@ def govern_experiment(
 
     Negative evidence may reject a challenger regardless of sampling quality. Positive
     evidence may never promote a challenger unless stratified exposure, outcome
-    completion, pessimistic unresolved-outcome bounds and cross-stratum robustness are
-    all trustworthy.
+    completion, pessimistic unresolved-outcome bounds, cross-stratum robustness and
+    temporal robustness are all trustworthy.
     """
     if sequential.action == "STOP_REJECT":
         return GovernedExperimentDecision("STOP_REJECT", sequential.challenger_id, Decimal("0"), Decimal("1"), sequential.reason)
@@ -49,6 +51,9 @@ def govern_experiment(
 
     if robustness is not None and robustness.decision == "BLOCK":
         return GovernedExperimentDecision("PAUSE", sequential.challenger_id, Decimal("0"), Decimal("1"), "challenger edge depends on one or more market strata and fails leave-one-stratum-out robustness")
+
+    if temporal is not None and temporal.decision == "BLOCK":
+        return GovernedExperimentDecision("PAUSE", sequential.challenger_id, Decimal("0"), Decimal("1"), "challenger edge depends on one or more time periods and fails leave-one-period-out robustness")
 
     if balance.decision == "PAUSE":
         return GovernedExperimentDecision("PAUSE", sequential.challenger_id, Decimal("0"), Decimal("1"), "stratified evidence is too imbalanced for continued challenger traffic")
@@ -69,8 +74,12 @@ def govern_experiment(
         challenger_allocation = min(Decimal("0.05"), sequential.challenger_allocation if sequential.challenger_allocation > 0 else Decimal("0.05"))
         return GovernedExperimentDecision("CONTINUE", sequential.challenger_id, challenger_allocation, Decimal("1") - challenger_allocation, "cross-stratum robustness is not yet promotion-grade; continue bounded SHADOW evidence collection")
 
+    if temporal is not None and temporal.decision == "WATCH":
+        challenger_allocation = min(Decimal("0.05"), sequential.challenger_allocation if sequential.challenger_allocation > 0 else Decimal("0.05"))
+        return GovernedExperimentDecision("CONTINUE", sequential.challenger_id, challenger_allocation, Decimal("1") - challenger_allocation, "temporal robustness is not yet promotion-grade; continue bounded SHADOW evidence collection")
+
     if sequential.action == "STOP_PROMOTE_SHADOW":
-        return GovernedExperimentDecision("PROMOTE_SHADOW", sequential.challenger_id, Decimal("0"), Decimal("1"), "Bayesian stopping rule passed on balanced, outcome-complete, censoring-robust and cross-stratum-robust SHADOW evidence")
+        return GovernedExperimentDecision("PROMOTE_SHADOW", sequential.challenger_id, Decimal("0"), Decimal("1"), "Bayesian stopping rule passed on balanced, outcome-complete, censoring-robust, cross-stratum-robust and temporally robust SHADOW evidence")
 
     if sequential.action == "PAUSE":
         return GovernedExperimentDecision("PAUSE", sequential.challenger_id, Decimal("0"), Decimal("1"), sequential.reason)
