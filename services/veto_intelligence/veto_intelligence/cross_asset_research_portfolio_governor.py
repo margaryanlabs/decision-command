@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Sequence
+from typing import Mapping, Sequence
 
 from .cross_asset_experiment_capital_allocator import (
     ResearchCapitalPlan,
@@ -14,12 +14,14 @@ from .cross_asset_research_cluster_guard import (
     ResearchRiskFingerprint,
     apply_research_cluster_caps,
 )
+from .cross_asset_research_information_efficiency import ResearchInformationEfficiency
 
 
 @dataclass(frozen=True)
 class GovernedResearchAllocation:
     experiment_id: str
     pre_cluster_multiplier: Decimal
+    pre_efficiency_multiplier: Decimal
     final_multiplier: Decimal
     reason: str
 
@@ -36,12 +38,18 @@ def govern_research_portfolio(
     requests: Sequence[ResearchCapitalRequest],
     fingerprints: Sequence[ResearchRiskFingerprint],
     *,
+    information_efficiency: Mapping[str, ResearchInformationEfficiency] | None = None,
     global_budget: Decimal = Decimal("0.15"),
     max_per_experiment: Decimal = Decimal("0.05"),
     max_per_family: Decimal = Decimal("0.08"),
     cluster_cap: Decimal = Decimal("0.06"),
 ) -> ResearchPortfolioDecision:
-    """Compose experiment-level, family, global and correlated-cluster SHADOW risk caps."""
+    """Compose experiment, family, global, cluster and active-learning SHADOW risk caps.
+
+    Information efficiency is an optional downstream ceiling for backward compatibility.
+    When supplied, missing experiment assessments fail closed to zero. The efficiency layer
+    can only preserve or reduce the allocation produced by prior portfolio-risk governance.
+    """
     capital = allocate_research_capital(
         requests,
         global_budget=global_budget,
@@ -55,25 +63,40 @@ def govern_research_portfolio(
     final: list[GovernedResearchAllocation] = []
     for allocation in capital.allocations:
         cluster = cluster_by_id.get(allocation.experiment_id)
-        output = Decimal("0") if cluster is None else Decimal(cluster.output_multiplier)
-        if output > allocation.allocated_multiplier:
-            output = Decimal(allocation.allocated_multiplier)
-        reason = (
-            allocation.reason
-            if output == allocation.allocated_multiplier
-            else f"{allocation.reason}; then reduced by correlated research exposure governance"
-        )
+        cluster_output = Decimal("0") if cluster is None else Decimal(cluster.output_multiplier)
+        if cluster_output > allocation.allocated_multiplier:
+            cluster_output = Decimal(allocation.allocated_multiplier)
+
+        output = cluster_output
+        reason_parts = [allocation.reason]
+        if cluster_output < allocation.allocated_multiplier:
+            reason_parts.append("reduced by correlated research exposure governance")
+
+        if information_efficiency is not None:
+            efficiency = information_efficiency.get(allocation.experiment_id)
+            if efficiency is None:
+                output = Decimal("0")
+                reason_parts.append("missing information-efficiency assessment; active-learning layer fails closed")
+            else:
+                efficiency_cap = max(Decimal("0"), min(Decimal("1"), Decimal(efficiency.research_cap_multiplier)))
+                efficient_output = cluster_output * efficiency_cap
+                output = min(output, efficient_output)
+                if output < cluster_output:
+                    reason_parts.append(
+                        f"reduced by active-learning efficiency state {efficiency.state}"
+                    )
+
         final.append(
             GovernedResearchAllocation(
                 allocation.experiment_id,
                 Decimal(allocation.allocated_multiplier),
+                cluster_output,
                 output,
-                reason,
+                "; ".join(reason_parts),
             )
         )
 
     total = sum((x.final_multiplier for x in final), Decimal("0"))
-    # Defense in depth: downstream composition must never exceed the global allocator budget.
     if total > Decimal(global_budget):
         raise RuntimeError("research portfolio governor exceeded global research-risk budget")
 
