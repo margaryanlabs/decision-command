@@ -1,8 +1,11 @@
 from decimal import Decimal
 
+from veto_intelligence.cross_asset_conditional_admission import ConditionalResidualAdmissionDecision
 from veto_intelligence.cross_asset_conditional_edge_guard import assess_conditional_residual_edge
 from veto_intelligence.cross_asset_conditional_residuals import ConditionalResidualDistribution, ResidualCondition
 from veto_intelligence.cross_asset_residual_distribution import ResidualMoveDistribution
+from veto_intelligence.cross_asset_slice_reliability import assess_slice_reliability
+from veto_intelligence.cross_asset_slice_reliability_gate import apply_slice_reliability_gate
 
 
 def conditional(scope: str, *, p10="1", p50="5", cont="0.72", rev="0.10", conf="0.80"):
@@ -15,6 +18,13 @@ def conditional(scope: str, *, p10="1", p50="5", cont="0.72", rev="0.10", conf="
     return ConditionalResidualDistribution(
         "BTC", "ETH", ResidualCondition("FOMC", "HIGH", "THIN", "US", "LARGE"),
         scope, 30 if scope == "EXACT" else 4, 60, depth, Decimal("1"), dist, "test"
+    )
+
+
+def dist(n, p50, cont, rev, conf="0.85"):
+    return ResidualMoveDistribution(
+        "BTC", "ETH", n, Decimal("1"), Decimal(p50), Decimal("9"), Decimal(p50),
+        Decimal(cont), Decimal(rev), Decimal("2"), Decimal(conf)
     )
 
 
@@ -45,3 +55,36 @@ def test_global_backoff_is_insufficient_even_with_pretty_distribution():
     )
     assert decision.state == "INSUFFICIENT"
     assert decision.size_multiplier == 0
+
+
+def test_stable_slice_preserves_allow():
+    r = assess_slice_reliability(dist(80, "6", "0.72", "0.10"), dist(20, "5.5", "0.70", "0.12"))
+    assert r.state == "STABLE"
+    out = apply_slice_reliability_gate(
+        ConditionalResidualAdmissionDecision("ALLOW", Decimal("0.8"), Decimal("1"), "EXACT", "ok"), r
+    )
+    assert out.action == "ALLOW"
+    assert out.size_multiplier == Decimal("0.8")
+
+
+def test_watch_slice_reduces_and_decayed_slice_blocks():
+    watch = assess_slice_reliability(dist(80, "6", "0.72", "0.10"), dist(20, "3.5", "0.61", "0.18"))
+    assert watch.state == "WATCH"
+    reduced = apply_slice_reliability_gate(
+        ConditionalResidualAdmissionDecision("ALLOW", Decimal("0.8"), Decimal("1"), "EXACT", "ok"), watch
+    )
+    assert reduced.action == "REDUCE"
+    assert reduced.size_multiplier == Decimal("0.25")
+
+    decayed = assess_slice_reliability(dist(80, "6", "0.72", "0.10"), dist(20, "1.5", "0.40", "0.38"))
+    assert decayed.state == "DECAYED"
+    blocked = apply_slice_reliability_gate(
+        ConditionalResidualAdmissionDecision("ALLOW", Decimal("0.8"), Decimal("1"), "EXACT", "ok"), decayed
+    )
+    assert blocked.action == "NO_TRADE"
+    assert blocked.size_multiplier == 0
+
+
+def test_insufficient_recent_slice_evidence_fails_closed():
+    r = assess_slice_reliability(dist(80, "6", "0.72", "0.10"), dist(5, "6", "0.72", "0.10"))
+    assert r.state == "INSUFFICIENT"
