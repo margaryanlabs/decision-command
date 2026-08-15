@@ -84,7 +84,10 @@ def test_low_quality_experiment_is_zero_even_when_budget_exists():
     assert allocation.allocated_multiplier == 0
 
 
-def test_duplicate_experiment_id_is_fail_closed():
+def test_duplicate_experiment_id_is_fail_closed_for_every_duplicate():
     plan = allocate_research_capital([req("dup", "f1"), req("dup", "f2")])
     matches = [x for x in plan.allocations if x.experiment_id == "dup"]
-    assert any(x.state == "BLOCKED" for x in matches)
+    assert len(matches) == 2
+    assert all(x.state == "BLOCKED" for x in matches)
+    assert all(x.allocated_multiplier == 0 for x in matches)
+    assert plan.used_budget == 0
