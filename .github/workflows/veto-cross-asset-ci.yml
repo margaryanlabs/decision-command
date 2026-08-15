@@ -8,6 +8,7 @@ on:
       - 'services/veto_intelligence/tests/test_cross_asset_*.py'
       - 'services/veto_intelligence/tests/test_origin_aware_policy_gate.py'
       - 'db/migrations/20260815_v138_cross_asset_propagation.sql'
+      - 'db/migrations/20260815_v139_cross_asset_transmission.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - 'services/veto_intelligence/tests/test_cross_asset_*.py'
       - 'services/veto_intelligence/tests/test_origin_aware_policy_gate.py'
       - 'db/migrations/20260815_v138_cross_asset_propagation.sql'
+      - 'db/migrations/20260815_v139_cross_asset_transmission.sql'
 
 jobs:
   cross-asset-tests:
@@ -41,8 +43,17 @@ jobs:
           import veto_intelligence.cross_asset_propagation
           import veto_intelligence.cross_asset_admission
           import veto_intelligence.cross_asset_propagation_shift
+          import veto_intelligence.cross_asset_transmission
+          import veto_intelligence.cross_asset_transmission_gate
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
       - name: Run cross-asset safety tests
-        run: pytest -q tests/test_cross_asset_propagation.py tests/test_cross_asset_admission.py tests/test_cross_asset_propagation_shift.py tests/test_origin_aware_policy_gate.py
+        run: >-
+          pytest -q
+          tests/test_cross_asset_propagation.py
+          tests/test_cross_asset_admission.py
+          tests/test_cross_asset_propagation_shift.py
+          tests/test_cross_asset_transmission.py
+          tests/test_cross_asset_transmission_gate.py
+          tests/test_origin_aware_policy_gate.py
