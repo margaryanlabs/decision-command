@@ -16,6 +16,7 @@ on:
       - 'db/migrations/20260815_v144_cross_asset_context_retirement.sql'
       - 'db/migrations/20260815_v145_cross_asset_rebirth_provenance.sql'
       - 'db/migrations/20260815_v146_cross_asset_retired_context_research.sql'
+      - 'db/migrations/20260815_v147_cross_asset_successor_promotion_firewall.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -33,6 +34,7 @@ on:
       - 'db/migrations/20260815_v144_cross_asset_context_retirement.sql'
       - 'db/migrations/20260815_v145_cross_asset_rebirth_provenance.sql'
       - 'db/migrations/20260815_v146_cross_asset_retired_context_research.sql'
+      - 'db/migrations/20260815_v147_cross_asset_successor_promotion_firewall.sql'
 
 jobs:
   cross-asset-tests:
@@ -71,6 +73,7 @@ jobs:
           import veto_intelligence.cross_asset_rebirth_provenance
           import veto_intelligence.cross_asset_rebirth_provenance_gate
           import veto_intelligence.cross_asset_retired_context_research
+          import veto_intelligence.cross_asset_successor_promotion_firewall
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
@@ -90,4 +93,5 @@ jobs:
           tests/test_cross_asset_conditional_admission.py
           tests/test_cross_asset_conditional_edge_guard.py
           tests/test_cross_asset_retired_context_research.py
+          tests/test_cross_asset_successor_promotion_firewall.py
           tests/test_origin_aware_policy_gate.py
