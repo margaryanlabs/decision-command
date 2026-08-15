@@ -11,6 +11,7 @@ on:
       - 'db/migrations/20260815_v139_cross_asset_transmission.sql'
       - 'db/migrations/20260815_v140_cross_asset_multihop.sql'
       - 'db/migrations/20260815_v141_cross_asset_residual_distribution.sql'
+      - 'db/migrations/20260815_v142_cross_asset_conditional_residuals.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -23,6 +24,7 @@ on:
       - 'db/migrations/20260815_v139_cross_asset_transmission.sql'
       - 'db/migrations/20260815_v140_cross_asset_multihop.sql'
       - 'db/migrations/20260815_v141_cross_asset_residual_distribution.sql'
+      - 'db/migrations/20260815_v142_cross_asset_conditional_residuals.sql'
 
 jobs:
   cross-asset-tests:
@@ -53,6 +55,7 @@ jobs:
           import veto_intelligence.cross_asset_multihop_gate
           import veto_intelligence.cross_asset_residual_distribution
           import veto_intelligence.cross_asset_residual_gate
+          import veto_intelligence.cross_asset_conditional_residuals
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
@@ -68,4 +71,5 @@ jobs:
           tests/test_cross_asset_multihop_gate.py
           tests/test_cross_asset_residual_distribution.py
           tests/test_cross_asset_residual_gate.py
+          tests/test_cross_asset_conditional_residuals.py
           tests/test_origin_aware_policy_gate.py
