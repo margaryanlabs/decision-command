@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal, Sequence
@@ -79,19 +80,19 @@ def allocate_research_capital(
 
     Local gates may request research capital, but this allocator is the final portfolio-level
     ceiling. It never increases an upstream cap, never allocates above the global/family
-    budgets, and assigns zero to invalid, harmful, futile, or locked experiments.
+    budgets, and assigns zero to invalid, harmful, futile, locked, or duplicated experiments.
     """
     budget = max(Decimal("0"), Decimal(global_budget))
     per_experiment = max(Decimal("0"), Decimal(max_per_experiment))
     per_family = max(Decimal("0"), Decimal(max_per_family))
     hard_zero = {"HARM", "FUTILITY", "LOCKED", "INVALID"}
+    id_counts = Counter(request.experiment_id for request in requests)
 
     scored: list[tuple[Decimal, ResearchCapitalRequest]] = []
     blocked: list[ResearchCapitalAllocation] = []
-    seen: set[str] = set()
 
     for request in requests:
-        if request.experiment_id in seen:
+        if id_counts[request.experiment_id] > 1:
             blocked.append(
                 ResearchCapitalAllocation(
                     request.experiment_id,
@@ -100,11 +101,10 @@ def allocate_research_capital(
                     Decimal(request.requested_multiplier),
                     Decimal("0"),
                     Decimal("0"),
-                    "duplicate experiment_id in one allocation cycle",
+                    "duplicate experiment_id invalidates every request with that id in this allocation cycle",
                 )
             )
             continue
-        seen.add(request.experiment_id)
 
         if request.status in hard_zero:
             blocked.append(
@@ -177,7 +177,7 @@ def allocate_research_capital(
             )
         )
 
-    all_allocations = tuple(sorted(blocked + allocations, key=lambda x: x.experiment_id))
+    all_allocations = tuple(sorted(blocked + allocations, key=lambda x: (x.experiment_id, x.family_id)))
     used = budget - remaining
     return ResearchCapitalPlan(
         budget,
