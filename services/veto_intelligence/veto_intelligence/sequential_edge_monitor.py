@@ -37,7 +37,7 @@ def update_edge_posterior(
     *,
     expected_edge_bps: Decimal = Decimal("2"),
     noise_scale_bps: Decimal = Decimal("12"),
-    watch_threshold: Decimal = Decimal("0.35"),
+    watch_threshold: Decimal = Decimal("0.45"),
     quarantine_threshold: Decimal = Decimal("0.15"),
 ) -> SequentialEdgeState:
     """Sequential evidence update for whether a SHADOW policy edge is still alive.
@@ -49,13 +49,13 @@ def update_edge_posterior(
     """
     if noise_scale_bps <= 0:
         raise ValueError("noise_scale_bps must be positive")
+    if not (Decimal("0") < quarantine_threshold < watch_threshold < Decimal("1")):
+        raise ValueError("thresholds must satisfy 0 < quarantine < watch < 1")
     log_odds = _to_log_odds(prior_alive)
     n = 0
     sigma2 = noise_scale_bps * noise_scale_bps
     for r in returns_bps:
         n += 1
-        # Gaussian log-likelihood ratio, common variance:
-        # log p(r|alive) - log p(r|dead)
         llr = -((r - expected_edge_bps) ** 2) / (Decimal("2") * sigma2) + (r ** 2) / (Decimal("2") * sigma2)
         log_odds += llr
     posterior = _from_log_odds(log_odds)
