@@ -36,7 +36,8 @@ jobs:
           python - <<'PY'
           import veto_intelligence.cross_asset_propagation
           import veto_intelligence.cross_asset_admission
+          import veto_intelligence.cross_asset_propagation_shift
           print('cross-asset imports OK')
           PY
       - name: Run cross-asset safety tests
-        run: pytest -q tests/test_cross_asset_propagation.py tests/test_cross_asset_admission.py
+        run: pytest -q tests/test_cross_asset_propagation.py tests/test_cross_asset_admission.py tests/test_cross_asset_propagation_shift.py
