@@ -34,6 +34,7 @@ on:
       - 'db/migrations/20260815_v157_cross_asset_research_information_efficiency.sql'
       - 'db/migrations/20260815_v158_cross_asset_research_novelty.sql'
       - 'db/migrations/20260815_v159_cross_asset_research_saturation.sql'
+      - 'db/migrations/20260815_v160_cross_asset_research_question_planner.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -69,6 +70,7 @@ on:
       - 'db/migrations/20260815_v157_cross_asset_research_information_efficiency.sql'
       - 'db/migrations/20260815_v158_cross_asset_research_novelty.sql'
       - 'db/migrations/20260815_v159_cross_asset_research_saturation.sql'
+      - 'db/migrations/20260815_v160_cross_asset_research_question_planner.sql'
 
 jobs:
   cross-asset-tests:
@@ -132,6 +134,7 @@ jobs:
           import veto_intelligence.cross_asset_research_information_efficiency
           import veto_intelligence.cross_asset_research_novelty_guard
           import veto_intelligence.cross_asset_research_saturation_guard
+          import veto_intelligence.cross_asset_research_question_planner
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
