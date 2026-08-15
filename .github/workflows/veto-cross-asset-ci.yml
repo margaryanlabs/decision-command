@@ -18,6 +18,7 @@ on:
       - 'db/migrations/20260815_v146_cross_asset_retired_context_research.sql'
       - 'db/migrations/20260815_v147_cross_asset_successor_promotion_firewall.sql'
       - 'db/migrations/20260815_v147_cross_asset_policy_lineage.sql'
+      - 'db/migrations/20260815_v148_cross_asset_mutation_attribution.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -37,6 +38,7 @@ on:
       - 'db/migrations/20260815_v146_cross_asset_retired_context_research.sql'
       - 'db/migrations/20260815_v147_cross_asset_successor_promotion_firewall.sql'
       - 'db/migrations/20260815_v147_cross_asset_policy_lineage.sql'
+      - 'db/migrations/20260815_v148_cross_asset_mutation_attribution.sql'
 
 jobs:
   cross-asset-tests:
@@ -78,6 +80,8 @@ jobs:
           import veto_intelligence.cross_asset_successor_promotion_firewall
           import veto_intelligence.cross_asset_policy_lineage
           import veto_intelligence.cross_asset_mutation_budget
+          import veto_intelligence.cross_asset_mutation_attribution
+          import veto_intelligence.cross_asset_mutation_inheritance_gate
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
@@ -100,4 +104,6 @@ jobs:
           tests/test_cross_asset_successor_promotion_firewall.py
           tests/test_cross_asset_policy_lineage.py
           tests/test_cross_asset_mutation_budget.py
+          tests/test_cross_asset_mutation_attribution.py
+          tests/test_cross_asset_mutation_inheritance_gate.py
           tests/test_origin_aware_policy_gate.py
