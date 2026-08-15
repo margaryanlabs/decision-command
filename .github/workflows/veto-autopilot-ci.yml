@@ -104,6 +104,7 @@ jobs:
           import veto_intelligence.event_regime_classifier
           import veto_intelligence.event_policy_specialization
           import veto_intelligence.event_policy_runtime
+          import veto_intelligence.event_execution_model
           import veto_intelligence.experiment_governance
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
@@ -169,6 +170,7 @@ jobs:
           tests/test_event_regime_governance.py
           tests/test_event_regime_classifier.py
           tests/test_event_policy_specialization.py
+          tests/test_event_execution_model.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
