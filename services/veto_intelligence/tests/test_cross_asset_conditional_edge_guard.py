@@ -5,6 +5,8 @@ from veto_intelligence.cross_asset_conditional_edge_guard import assess_conditio
 from veto_intelligence.cross_asset_conditional_residuals import ConditionalResidualDistribution, ResidualCondition
 from veto_intelligence.cross_asset_context_retirement import assess_context_retirement
 from veto_intelligence.cross_asset_context_retirement_gate import apply_context_retirement_gate
+from veto_intelligence.cross_asset_rebirth_provenance import RebirthEvidenceEpisode, assess_rebirth_provenance
+from veto_intelligence.cross_asset_rebirth_provenance_gate import apply_rebirth_provenance_gate
 from veto_intelligence.cross_asset_residual_distribution import ResidualMoveDistribution
 from veto_intelligence.cross_asset_slice_reliability import assess_slice_reliability
 from veto_intelligence.cross_asset_slice_reliability_gate import apply_slice_reliability_gate
@@ -125,11 +127,7 @@ def test_chronic_context_is_retired_after_repeated_recovery_failures():
         reversal_probability=Decimal("0.45"),
     )
     assert relapse.state == "CHRONIC"
-    retirement = assess_context_retirement(
-        relapse,
-        recovery_failure_count=3,
-        current_lineage_id="policy-v1",
-    )
+    retirement = assess_context_retirement(relapse, recovery_failure_count=3, current_lineage_id="policy-v1")
     assert retirement.state == "RETIRED"
     assert retirement.tombstoned is True
     assert retirement.retired_lineage_id == "policy-v1"
@@ -193,8 +191,53 @@ def test_new_lineage_requires_full_rebirth_evidence_and_starts_small():
     )
     assert reborn.state == "REBORN_SHADOW"
     gated = apply_context_retirement_gate(
-        ConditionalResidualAdmissionDecision("ALLOW", Decimal("0.80"), Decimal("1"), "EXACT", "ok"),
-        reborn,
+        ConditionalResidualAdmissionDecision("ALLOW", Decimal("0.80"), Decimal("1"), "EXACT", "ok"), reborn
     )
     assert gated.action == "REDUCE"
     assert gated.size_multiplier == Decimal("0.10")
+
+
+def test_rebirth_provenance_blocks_old_or_duplicate_evidence():
+    contaminated = [
+        RebirthEvidenceEpisode("e1", "policy-v2", "w1", True, True),
+        RebirthEvidenceEpisode("e1", "policy-v2", "w1", True, True),
+        RebirthEvidenceEpisode("e2", "policy-v1", "w2", True, True),
+    ]
+    result = assess_rebirth_provenance(
+        contaminated, retired_lineage_id="policy-v1", candidate_lineage_id="policy-v2", min_fresh_samples=1, min_holdout_windows=1
+    )
+    assert result.state == "CONTAMINATED"
+    assert result.duplicate_episode_ids == 1
+
+
+def test_clean_successor_provenance_allows_only_bounded_rebirth():
+    episodes = [
+        RebirthEvidenceEpisode(f"e{i}", "policy-v2", f"w{i % 4}", True, i % 4 < 3)
+        for i in range(120)
+    ]
+    provenance = assess_rebirth_provenance(
+        episodes, retired_lineage_id="policy-v1", candidate_lineage_id="policy-v2"
+    )
+    assert provenance.state == "CLEAR"
+
+    relapse = assess_slice_relapse(
+        relapse_count=0,
+        current_posterior_alive=Decimal("0.95"),
+        p50_retention=Decimal("1"),
+        reversal_probability=Decimal("0.05"),
+    )
+    reborn = assess_context_retirement(
+        relapse,
+        recovery_failure_count=0,
+        current_lineage_id="policy-v1",
+        tombstoned_lineage_id="policy-v1",
+        challenger_lineage_id="policy-v2",
+        fresh_research_samples=120,
+        independent_holdout_windows=4,
+        posterior_alive=Decimal("0.94"),
+        holdout_passed=True,
+        research_approved=True,
+    )
+    gate = apply_rebirth_provenance_gate(reborn, provenance)
+    assert gate.action == "ALLOW_REBIRTH"
+    assert gate.size_multiplier == Decimal("0.10")
