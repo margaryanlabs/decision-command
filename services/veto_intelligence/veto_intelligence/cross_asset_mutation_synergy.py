@@ -25,8 +25,8 @@ class MutationSynergyAssessment:
     state: SynergyState
     baseline_edge_bps: Decimal
     pairs: tuple[PairSynergy, ...]
-    required_bundle_components: tuple[str, ...]
-    blocked_bundle_components: tuple[str, ...]
+    required_bundles: tuple[tuple[str, str], ...]
+    blocked_bundles: tuple[tuple[str, str], ...]
     reason: str
 
 
@@ -59,9 +59,10 @@ def assess_mutation_synergy(
     baseline = Decimal(coalition_edges_bps[baseline_key])
 
     pairs: list[PairSynergy] = []
-    required: set[str] = set()
-    blocked: set[str] = set()
+    required: set[tuple[str, str]] = set()
+    blocked: set[tuple[str, str]] = set()
     for left, right in combinations(clean, 2):
+        pair = tuple(sorted((left, right)))
         lk, rk, pk = frozenset({left}), frozenset({right}), frozenset({left, right})
         if lk not in coalition_edges_bps or rk not in coalition_edges_bps or pk not in coalition_edges_bps:
             return MutationSynergyAssessment(
@@ -75,9 +76,9 @@ def assess_mutation_synergy(
         synergistic = interaction >= min_pair_synergy_bps and pair_edge > 0
         antagonistic = interaction <= max_antagonism_bps
         if synergistic:
-            required.update((left, right))
+            required.add(pair)
         if antagonistic:
-            blocked.update((left, right))
+            blocked.add(pair)
         pairs.append(
             PairSynergy(
                 left, right, interaction, left_edge, right_edge, pair_edge,
