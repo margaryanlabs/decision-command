@@ -6,6 +6,8 @@ from veto_intelligence.cross_asset_conditional_residuals import ConditionalResid
 from veto_intelligence.cross_asset_residual_distribution import ResidualMoveDistribution
 from veto_intelligence.cross_asset_slice_reliability import assess_slice_reliability
 from veto_intelligence.cross_asset_slice_reliability_gate import apply_slice_reliability_gate
+from veto_intelligence.cross_asset_slice_recovery import assess_slice_recovery
+from veto_intelligence.cross_asset_slice_recovery_gate import apply_slice_recovery_gate
 
 
 def conditional(scope: str, *, p10="1", p50="5", cont="0.72", rev="0.10", conf="0.80"):
@@ -88,3 +90,25 @@ def test_watch_slice_reduces_and_decayed_slice_blocks():
 def test_insufficient_recent_slice_evidence_fails_closed():
     r = assess_slice_reliability(dist(80, "6", "0.72", "0.10"), dist(5, "6", "0.72", "0.10"))
     assert r.state == "INSUFFICIENT"
+
+
+def test_recovery_requires_fresh_sample_posterior_and_holdout():
+    baseline = dist(100, "6", "0.72", "0.10")
+    too_small = assess_slice_recovery(baseline, dist(8, "7", "0.80", "0.05"), posterior_alive=Decimal("0.95"), holdout_passed=True)
+    assert too_small.state == "INSUFFICIENT"
+
+    recovering = assess_slice_recovery(baseline, dist(50, "5", "0.75", "0.12"), posterior_alive=Decimal("0.90"), holdout_passed=False)
+    assert recovering.state == "RECOVERING"
+    staged = apply_slice_recovery_gate(
+        ConditionalResidualAdmissionDecision("ALLOW", Decimal("0.8"), Decimal("1"), "EXACT", "ok"), recovering
+    )
+    assert staged.action == "REDUCE"
+    assert staged.size_multiplier == Decimal("0.25")
+
+    restored = assess_slice_recovery(baseline, dist(55, "5.2", "0.78", "0.12"), posterior_alive=Decimal("0.90"), holdout_passed=True)
+    assert restored.state == "RESTORED"
+    final = apply_slice_recovery_gate(
+        ConditionalResidualAdmissionDecision("ALLOW", Decimal("0.8"), Decimal("1"), "EXACT", "ok"), restored
+    )
+    assert final.action == "ALLOW"
+    assert final.size_multiplier == Decimal("0.8")
