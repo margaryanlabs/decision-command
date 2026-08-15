@@ -39,3 +39,21 @@ select distinct on (strategy_id)
     *
 from veto.cross_asset_knowledge_strategy_decisions
 order by strategy_id, created_at desc;
+
+create table if not exists veto.cross_asset_knowledge_propagation_runs (
+    id bigserial primary key,
+    context_key text not null,
+    invalidated_hypotheses jsonb not null default '[]'::jsonb,
+    degraded_hypotheses jsonb not null default '[]'::jsonb,
+    cycles_detected jsonb not null default '[]'::jsonb,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists idx_cross_asset_knowledge_propagation_latest
+    on veto.cross_asset_knowledge_propagation_runs (context_key, created_at desc);
+
+create or replace view veto.latest_cross_asset_knowledge_propagation_run as
+select distinct on (context_key)
+    *
+from veto.cross_asset_knowledge_propagation_runs
+order by context_key, created_at desc;
