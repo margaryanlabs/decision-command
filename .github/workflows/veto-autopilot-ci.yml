@@ -77,6 +77,7 @@ jobs:
           import veto_intelligence.offline_policy_optimizer
           import veto_intelligence.policy_promotion
           import veto_intelligence.policy_registry_governor
+          import veto_intelligence.context_policy_selector
           import veto_intelligence.global_risk_runtime
           import veto_intelligence.execution_supervisor
           print('autopilot imports OK')
@@ -117,6 +118,7 @@ jobs:
           tests/test_counterfactual_regret_gate.py
           tests/test_offline_policy_optimizer.py
           tests/test_policy_promotion.py
+          tests/test_context_policy_selector.py
           tests/test_protection_supervisor.py
           tests/test_exchange_protection.py
           tests/test_autopilot_integration_contract.py
