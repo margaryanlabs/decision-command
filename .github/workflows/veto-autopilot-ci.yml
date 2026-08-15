@@ -113,6 +113,7 @@ jobs:
           import veto_intelligence.leadership_regime_shift
           import veto_intelligence.leadership_fragmentation_override
           import veto_intelligence.price_discovery_graph
+          import veto_intelligence.price_discovery_graph_shift
           import veto_intelligence.causality_aware_fragmentation
           import veto_intelligence.event_fragmentation_router
           import veto_intelligence.experiment_governance
@@ -188,6 +189,7 @@ jobs:
           tests/test_cross_venue_shock_fragmentation.py
           tests/test_cross_venue_lead_lag.py
           tests/test_price_discovery_graph.py
+          tests/test_price_discovery_graph_shift.py
           tests/test_causality_aware_fragmentation.py
           tests/test_event_fragmentation_router.py
           tests/test_protection_supervisor.py
