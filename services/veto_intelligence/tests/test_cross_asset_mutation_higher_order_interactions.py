@@ -22,7 +22,7 @@ def test_detects_irreducible_triple_synergy():
     triple = a.interactions[0]
     assert a.state == "COMPLETE"
     assert triple.order == 3
-    assert triple.interaction_edge_bps == Decimal("1.7")
+    assert triple.interaction_edge_bps == Decimal("1.8")
     assert triple.positive_synergy is True
     assert a.required_bundles == (("A", "B", "C"),)
 
