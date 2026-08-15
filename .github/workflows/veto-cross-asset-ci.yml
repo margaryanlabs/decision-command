@@ -59,6 +59,7 @@ jobs:
           import veto_intelligence.cross_asset_residual_gate
           import veto_intelligence.cross_asset_conditional_residuals
           import veto_intelligence.cross_asset_conditional_admission
+          import veto_intelligence.cross_asset_conditional_edge_guard
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
@@ -76,4 +77,5 @@ jobs:
           tests/test_cross_asset_residual_gate.py
           tests/test_cross_asset_conditional_residuals.py
           tests/test_cross_asset_conditional_admission.py
+          tests/test_cross_asset_conditional_edge_guard.py
           tests/test_origin_aware_policy_gate.py
