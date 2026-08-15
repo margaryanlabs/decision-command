@@ -24,6 +24,7 @@ on:
       - 'db/migrations/20260815_v151_cross_asset_higher_order_interactions.sql'
       - 'db/migrations/20260815_v151_cross_asset_higher_order_inheritance.sql'
       - 'db/migrations/20260815_v152_cross_asset_higher_order_promotion.sql'
+      - 'db/migrations/20260815_v152_cross_asset_experiment_multiplicity.sql'
       - '.github/workflows/veto-cross-asset-ci.yml'
   push:
     branches: [main]
@@ -49,6 +50,7 @@ on:
       - 'db/migrations/20260815_v151_cross_asset_higher_order_interactions.sql'
       - 'db/migrations/20260815_v151_cross_asset_higher_order_inheritance.sql'
       - 'db/migrations/20260815_v152_cross_asset_higher_order_promotion.sql'
+      - 'db/migrations/20260815_v152_cross_asset_experiment_multiplicity.sql'
 
 jobs:
   cross-asset-tests:
@@ -98,33 +100,11 @@ jobs:
           import veto_intelligence.cross_asset_higher_order_inheritance_gate
           import veto_intelligence.cross_asset_higher_order_promotion_firewall
           import veto_intelligence.cross_asset_mutation_inheritance_gate
+          import veto_intelligence.cross_asset_experiment_family_registry
+          import veto_intelligence.cross_asset_experiment_multiplicity
+          import veto_intelligence.cross_asset_multiplicity_promotion_gate
           import veto_intelligence.origin_aware_policy_gate
           print('cross-asset imports OK')
           PY
       - name: Run cross-asset safety tests
-        run: >-
-          pytest -q
-          tests/test_cross_asset_propagation.py
-          tests/test_cross_asset_admission.py
-          tests/test_cross_asset_propagation_shift.py
-          tests/test_cross_asset_transmission.py
-          tests/test_cross_asset_transmission_gate.py
-          tests/test_cross_asset_multihop.py
-          tests/test_cross_asset_multihop_gate.py
-          tests/test_cross_asset_residual_distribution.py
-          tests/test_cross_asset_residual_gate.py
-          tests/test_cross_asset_conditional_residuals.py
-          tests/test_cross_asset_conditional_admission.py
-          tests/test_cross_asset_conditional_edge_guard.py
-          tests/test_cross_asset_retired_context_research.py
-          tests/test_cross_asset_successor_promotion_firewall.py
-          tests/test_cross_asset_policy_lineage.py
-          tests/test_cross_asset_mutation_budget.py
-          tests/test_cross_asset_mutation_attribution.py
-          tests/test_cross_asset_mutation_synergy.py
-          tests/test_cross_asset_mutation_synergy_stability.py
-          tests/test_cross_asset_mutation_higher_order_interactions.py
-          tests/test_cross_asset_higher_order_inheritance_gate.py
-          tests/test_cross_asset_higher_order_promotion_firewall.py
-          tests/test_cross_asset_mutation_inheritance_gate.py
-          tests/test_origin_aware_policy_gate.py
+        run: pytest -q tests/test_cross_asset_*.py tests/test_origin_aware_policy_gate.py
