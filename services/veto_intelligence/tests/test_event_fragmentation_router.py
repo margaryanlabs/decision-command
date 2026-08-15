@@ -6,6 +6,7 @@ from veto_intelligence.cross_venue_shock_fragmentation import (
 )
 from veto_intelligence.event_fragmentation_router import route_event_with_fragmentation
 from veto_intelligence.event_venue_router import EventVenueCandidate
+from veto_intelligence.price_discovery_graph import PriceDiscoveryGraph
 
 
 def candidate(exchange):
@@ -36,6 +37,19 @@ def frag(state, venue_states):
     )
 
 
+def graph(state, leader=None):
+    return PriceDiscoveryGraph(
+        "FOMC",
+        state,
+        leader,
+        Decimal("0.5"),
+        Decimal("0.2"),
+        (),
+        (),
+        "test graph",
+    )
+
+
 def test_fragmented_market_blocks_event_route():
     r = route_event_with_fragmentation([candidate("BINANCE"), candidate("OKX")], frag("FRAGMENTED", [("BINANCE", "ELIGIBLE"), ("OKX", "ELIGIBLE")]))
     assert r.action == "NO_TRADE"
@@ -57,3 +71,33 @@ def test_single_surviving_venue_is_not_forced():
         frag("WATCH", [("BINANCE", "ELIGIBLE"), ("OKX", "EXCLUDE")]),
     )
     assert r.action == "NO_TRADE"
+
+
+def test_fragmented_price_discovery_graph_blocks_route_even_if_venues_align():
+    r = route_event_with_fragmentation(
+        [candidate("BINANCE"), candidate("OKX")],
+        frag("CLEAR", [("BINANCE", "ELIGIBLE"), ("OKX", "ELIGIBLE")]),
+        price_discovery_graph=graph("FRAGMENTED", "BINANCE"),
+    )
+    assert r.action == "NO_TRADE"
+    assert r.exchange is None
+
+
+def test_ambiguous_price_discovery_caps_shadow_risk_without_forcing_leader_execution():
+    r = route_event_with_fragmentation(
+        [candidate("BINANCE"), candidate("OKX")],
+        frag("CLEAR", [("BINANCE", "ELIGIBLE"), ("OKX", "ELIGIBLE")]),
+        price_discovery_graph=graph("WATCH"),
+    )
+    assert r.action == "REDUCE"
+    assert r.size_multiplier <= Decimal("0.35")
+
+
+def test_clear_graph_does_not_force_execution_onto_discovery_leader():
+    r = route_event_with_fragmentation(
+        [candidate("BINANCE"), candidate("OKX")],
+        frag("CLEAR", [("BINANCE", "ELIGIBLE"), ("OKX", "ELIGIBLE")]),
+        price_discovery_graph=graph("CLEAR", "DERIBIT"),
+    )
+    assert r.exchange in {"BINANCE", "OKX"}
+    assert r.action != "NO_TRADE"
