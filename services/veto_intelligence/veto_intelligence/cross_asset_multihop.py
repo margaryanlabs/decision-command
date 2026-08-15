@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Literal, Mapping, Sequence
+from typing import Literal, Sequence
 
 from .cross_asset_transmission import (
     CrossAssetTransmissionAssessment,
@@ -57,8 +57,8 @@ def assess_multihop_path(
     """Evaluate a calibrated multi-hop macro/crypto transmission chain.
 
     Each hop keeps its own lag/amplitude state. A priced upstream hop does not imply the
-    downstream hop is priced. Conversely, a broken/late hop invalidates all downstream
-    opportunity because the observed chain no longer matches the calibrated path.
+    downstream hop is priced. A late/directionally invalid hop breaks the path, while an
+    evidence-poor hop makes the path INSUFFICIENT rather than falsely diagnosing breakage.
     """
     if not path:
         return MultiHopPropagationAssessment(
@@ -73,6 +73,7 @@ def assess_multihop_path(
     open_hops: list[tuple[str, str]] = []
     priced_hops: list[tuple[str, str]] = []
     blocked_hops: list[tuple[str, str]] = []
+    insufficient_hops: list[tuple[str, str]] = []
     residual_multiplier = Decimal("1")
 
     for hop in path:
@@ -100,7 +101,11 @@ def assess_multihop_path(
             )
         )
 
-        if assessment.state in {"LATE", "INSUFFICIENT"}:
+        if assessment.state == "INSUFFICIENT":
+            insufficient_hops.append(pair)
+            residual_multiplier = Decimal("0")
+            break
+        if assessment.state == "LATE":
             blocked_hops.append(pair)
             residual_multiplier = Decimal("0")
             break
@@ -110,18 +115,18 @@ def assess_multihop_path(
         open_hops.append(pair)
         residual_multiplier = min(residual_multiplier, assessment.size_multiplier)
 
-    if cumulative_confidence < min_cumulative_confidence:
+    if insufficient_hops or cumulative_confidence < min_cumulative_confidence:
         return MultiHopPropagationAssessment(
             "INSUFFICIENT", origin, target, cumulative_beta, cumulative_confidence,
-            tuple(open_hops), tuple(priced_hops), tuple(blocked_hops), Decimal("0"), tuple(hop_results),
-            "cumulative path confidence is below the trusted threshold",
+            tuple(open_hops), tuple(priced_hops), tuple(insufficient_hops), Decimal("0"), tuple(hop_results),
+            "at least one hop lacks trusted evidence or cumulative path confidence is below threshold",
         )
 
     if blocked_hops:
         return MultiHopPropagationAssessment(
             "BROKEN", origin, target, cumulative_beta, cumulative_confidence,
             tuple(open_hops), tuple(priced_hops), tuple(blocked_hops), Decimal("0"), tuple(hop_results),
-            "at least one transmission hop is late, directionally invalid, or insufficient; downstream path is blocked",
+            "at least one transmission hop is late or directionally invalid; downstream path is broken",
         )
 
     if not open_hops and priced_hops:
