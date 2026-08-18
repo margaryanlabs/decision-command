@@ -3,8 +3,8 @@
 Production-oriented market observation, data-quality, regime, decision and
 outcome infrastructure for VETO.
 
-The worker is deliberately **not** a price-prediction service and does not
-execute orders. It answers a narrower, auditable question:
+The worker is deliberately **not** a price-prediction service. Its decision
+core answers a narrower, auditable question:
 
 > Should this proposed trade be taken under the current market regime, data
 > quality, liquidity, portfolio and event constraints?
@@ -23,13 +23,36 @@ provider adapters
   -> versioned feature store
   -> market + capital regimes
   -> structured decision object
-  -> immutable decision record
+  -> capital governor + trade planner
+  -> PAPER / ASSISTED execution boundary
+  -> restart-safe order lifecycle + reconciliation
+  -> immutable decision / execution record
   -> horizon outcome jobs
   -> counterfactual / failure / correction records
 ```
 
 Critical calculations run in the worker. The frontend renders a structured
 result and never invents market facts, probabilities or factor weights.
+
+## Trading execution rollout
+
+Execution is staged by design:
+
+1. **PAPER** — deterministic fills with explicit fees, slippage and liquidity caps.
+2. **ASSISTED** — a user must issue a durable, time-bounded, notional-bounded approval before an order may leave the decision layer.
+3. **LIVE_CANARY** — reserved for tightly capped production trials after paper/assisted evidence, reconciliation and operational gates pass.
+4. **AUTONOMOUS** — remains an explicit future permission mode, not a default.
+
+The trading core now includes risk-based sizing, daily-loss/drawdown kill
+switches, a portfolio-level capital governor, entry/stop/target planning,
+position management, idempotent client order IDs, partial-fill state,
+cancel/replace semantics, restart reconciliation and reduce-only protective
+orders. Exchange-specific private adapters must implement the common
+`ExchangeExecutionAdapter` contract and remain server-side.
+
+The recovery policy is fail-closed: position drift, unresolved reconciliation
+incidents, missing protection or degraded venue/data state blocks new entries
+until the system has reconciled its local ledger against the venue.
 
 ## Data planes
 
@@ -166,18 +189,19 @@ python -m unittest discover -s tests -v
 Coverage includes calculation contracts, canonical normalization, provider
 parsers, data quality, admission, regimes, deterministic triggers, historical
 look-ahead protection, outcome paths, counterfactuals, similarity suppression,
-gateway rights envelopes and restart-safe persistence.
+gateway rights envelopes, capital governance, trade planning, protective
+orders, order lifecycle and restart-safe reconciliation.
 
 ## Production boundaries
 
 - API credentials are server-side only; no `VITE_*` secret variables.
-- Private account integrations remain read-only.
-- Insufficient or stale evidence must reduce confidence or return
-  `DECISION_UNAVAILABLE`.
+- Private account integrations remain read-only until an explicit execution mode is enabled.
+- Withdrawal permission is never accepted.
+- Assisted execution requires a durable user approval with expiry and maximum notional.
+- Live canary/autonomous modes require separate operational approval and must not be enabled from the browser.
+- Insufficient or stale evidence must reduce confidence or return `DECISION_UNAVAILABLE`.
 - Entity attribution requires source, confidence, method and verification time.
 - Premium data adapters require an explicit commercial rights envelope.
-- Automated trade execution is outside this worker and requires a separate
-  permission, consent and risk architecture.
 
 See [`../../docs/VETO_DECISION_NETWORK_V100.md`](../../docs/VETO_DECISION_NETWORK_V100.md)
 for the full implementation and rollout contract.
