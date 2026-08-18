@@ -16,6 +16,8 @@ class CanaryState(StrEnum):
 
 @dataclass(slots=True, frozen=True)
 class CanaryPolicy:
+    """Conservative engineering admission gates, not a profitability guarantee."""
+
     minimum_trades: int = 200
     minimum_win_rate: float = 0.42
     minimum_expectancy_r: float = 0.08
