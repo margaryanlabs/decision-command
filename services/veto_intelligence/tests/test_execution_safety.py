@@ -20,27 +20,41 @@ from veto_intelligence.protective_orders import (
     build_protective_orders,
     validate_protective_coverage,
 )
-from veto_intelligence.trading_bot import TradePlan, TradeSide, BotAction
+from veto_intelligence.trading_bot import (
+    BotAccountState,
+    BotAction,
+    BotDecisionInput,
+    BotMarketState,
+    TradeSide,
+    build_trade_plan,
+)
 
 
 class ExecutionSafetyTests(unittest.TestCase):
     def plan(self):
-        return TradePlan(
-            action=BotAction.ENTER,
-            side=TradeSide.LONG,
-            entry_price=100.0,
-            entry_zone_low=99.5,
-            entry_zone_high=100.5,
-            stop_price=95.0,
-            take_profit_1=107.5,
-            take_profit_2=111.25,
-            take_profit_3=116.25,
-            risk_budget_usd=500.0,
-            notional_usd=10_000.0,
-            quantity=100.0,
-            leverage=1.0,
-            risk_multiplier=1.0,
-            reasons=(),
+        return build_trade_plan(
+            BotDecisionInput(
+                decision=BotAction.ENTER,
+                side=TradeSide.LONG,
+                confidence=0.8,
+            ),
+            BotMarketState(
+                price=100_000.0,
+                atr=2_000.0,
+                volatility_pct=0.025,
+                data_quality_score=95.0,
+                venue_health_score=95.0,
+                execution_cost_bps=5.0,
+                fill_ratio=1.0,
+                event_wait_required=False,
+                regime_alignment=0.85,
+            ),
+            BotAccountState(
+                equity_usd=100_000.0,
+                daily_pnl_usd=0.0,
+                peak_equity_usd=100_000.0,
+                gross_notional_usd=0.0,
+            ),
         )
 
     def test_assisted_execution_requires_active_approval(self):
@@ -74,14 +88,14 @@ class ExecutionSafetyTests(unittest.TestCase):
         protective = build_protective_orders(
             symbol="BTCUSDT",
             plan=self.plan(),
-            filled_quantity=100.0,
+            filled_quantity=0.1,
             decision_id="d1",
         )
-        valid, reasons = validate_protective_coverage(protective, open_quantity=100.0)
+        valid, reasons = validate_protective_coverage(protective, open_quantity=0.1)
         self.assertTrue(valid)
         self.assertEqual(reasons, ())
         self.assertTrue(protective.stop.reduce_only)
-        self.assertAlmostEqual(sum(row.quantity for row in protective.targets), 100.0)
+        self.assertAlmostEqual(sum(row.quantity for row in protective.targets), 0.1)
 
     def test_recovery_halts_on_position_drift(self):
         directive = evaluate_recovery(
