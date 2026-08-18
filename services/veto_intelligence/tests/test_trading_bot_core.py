@@ -1,5 +1,10 @@
 import unittest
 
+from veto_intelligence.capital_governor import (
+    CapitalGovernorState,
+    CapitalMode,
+    evaluate_capital_governor,
+)
 from veto_intelligence.paper_broker import PaperBroker, PaperOrderState
 from veto_intelligence.position_manager import (
     ManagedPosition,
@@ -15,6 +20,7 @@ from veto_intelligence.trading_bot import (
     TradeSide,
     build_trade_plan,
 )
+from veto_intelligence.trading_orchestrator import build_governed_trade_plan
 
 
 class TradingBotCoreTests(unittest.TestCase):
@@ -123,6 +129,40 @@ class TradingBotCoreTests(unittest.TestCase):
         self.assertEqual(first.order_id, second.order_id)
         self.assertEqual(first.state, PaperOrderState.FILLED)
         self.assertEqual(first.fill.price, second.fill.price)
+
+    def test_capital_governor_halts_after_loss_streak(self):
+        directive = evaluate_capital_governor(
+            CapitalGovernorState(
+                equity_usd=100_000.0,
+                peak_equity_usd=103_000.0,
+                daily_pnl_usd=-500.0,
+                open_risk_usd=500.0,
+                consecutive_losses=5,
+                system_quality_score=95.0,
+            )
+        )
+        self.assertEqual(directive.mode, CapitalMode.HALTED)
+        self.assertFalse(directive.allow_new_entries)
+        self.assertIn("LOSS_STREAK_HALT", directive.reason_codes)
+
+    def test_governor_reduces_position_size_before_halt(self):
+        directive = evaluate_capital_governor(
+            CapitalGovernorState(
+                equity_usd=100_000.0,
+                peak_equity_usd=101_000.0,
+                daily_pnl_usd=-1_600.0,
+                open_risk_usd=500.0,
+                consecutive_losses=3,
+                system_quality_score=95.0,
+            )
+        )
+        raw = build_trade_plan(self.decision(), self.market(), self.account())
+        governed = build_governed_trade_plan(
+            self.decision(), self.market(), self.account(), directive
+        )
+        self.assertEqual(directive.mode, CapitalMode.REDUCED)
+        self.assertLess(governed.notional_usd, raw.notional_usd)
+        self.assertGreater(governed.notional_usd, 0)
 
 
 if __name__ == "__main__":
