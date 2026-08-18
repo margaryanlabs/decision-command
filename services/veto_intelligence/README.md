@@ -199,6 +199,7 @@ orders, order lifecycle and restart-safe reconciliation.
 - Withdrawal permission is never accepted.
 - Assisted execution requires a durable user approval with expiry and maximum notional.
 - Live canary/autonomous modes require separate operational approval and must not be enabled from the browser.
+- No live mode should be activated until exchange-specific private adapters, durable approval persistence, secret vaulting, reconciliation drills and failover tests pass.
 - Insufficient or stale evidence must reduce confidence or return `DECISION_UNAVAILABLE`.
 - Entity attribution requires source, confidence, method and verification time.
 - Premium data adapters require an explicit commercial rights envelope.
