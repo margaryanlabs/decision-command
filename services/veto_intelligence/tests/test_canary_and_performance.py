@@ -38,7 +38,8 @@ class CanaryAndPerformanceTests(unittest.TestCase):
         )
         self.assertGreater(summary.net_pnl_usd, 0)
         self.assertGreater(summary.fees_slippage_funding_usd, 0)
-        self.assertGreater(summary.profit_factor, 1.0)
+        self.assertIsNotNone(summary.profit_factor)
+        self.assertGreater(summary.profit_factor or 0.0, 1.0)
 
     def test_canary_is_blocked_without_operational_proof(self):
         summary = summarize_paper_performance(
