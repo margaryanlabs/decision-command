@@ -38,7 +38,7 @@ result and never invents market facts, probabilities or factor weights.
 
 Execution is staged by design:
 
-1. **PAPER** — deterministic fills with explicit fees, slippage and liquidity caps.
+1. **PAPER** — deterministic fills with explicit fees, slippage, funding and liquidity caps.
 2. **ASSISTED** — a user must issue a durable, time-bounded, notional-bounded approval before an order may leave the decision layer.
 3. **LIVE_CANARY** — reserved for tightly capped production trials after paper/assisted evidence, reconciliation and operational gates pass.
 4. **AUTONOMOUS** — remains an explicit future permission mode, not a default.
@@ -53,6 +53,25 @@ orders. Exchange-specific private adapters must implement the common
 The recovery policy is fail-closed: position drift, unresolved reconciliation
 incidents, missing protection or degraded venue/data state blocks new entries
 until the system has reconciled its local ledger against the venue.
+
+Paper performance is measured net of fees, slippage and funding. The harness
+reports win rate, net P&L, expectancy in R, profit factor, drawdown, a
+Sharpe-like stability measure, holding time and regime-level performance.
+A profitable curve alone is not enough to permit real capital.
+
+`LIVE_CANARY` is evidence-gated. The default gate requires at least 200 paper
+trades, positive expectancy, profit factor above 1.15, controlled drawdown,
+acceptable execution-cost share, completed recovery drills, zero unresolved
+execution incidents, verified private adapter, verified server-side credential
+vault, verified protective-order path and verified reconciliation. Even after
+passing, initial canary equity is capped at 1%.
+
+## Credential boundary
+
+The credential vault is a server-side contract. Runtime code receives an opaque
+credential reference rather than exposing raw API keys to browser state. VETO
+forbids withdrawal permission. Trade permission requires account-read
+permission so fills and positions can always be reconciled.
 
 ## Data planes
 
@@ -190,7 +209,8 @@ Coverage includes calculation contracts, canonical normalization, provider
 parsers, data quality, admission, regimes, deterministic triggers, historical
 look-ahead protection, outcome paths, counterfactuals, similarity suppression,
 gateway rights envelopes, capital governance, trade planning, protective
-orders, order lifecycle and restart-safe reconciliation.
+orders, order lifecycle, restart-safe reconciliation, paper performance,
+credential scope validation and live-canary evidence gates.
 
 ## Production boundaries
 
@@ -200,6 +220,7 @@ orders, order lifecycle and restart-safe reconciliation.
 - Assisted execution requires a durable user approval with expiry and maximum notional.
 - Live canary/autonomous modes require separate operational approval and must not be enabled from the browser.
 - No live mode should be activated until exchange-specific private adapters, durable approval persistence, secret vaulting, reconciliation drills and failover tests pass.
+- Positive paper P&L by itself does not unlock live trading; the canary evidence gate must pass.
 - Insufficient or stale evidence must reduce confidence or return `DECISION_UNAVAILABLE`.
 - Entity attribution requires source, confidence, method and verification time.
 - Premium data adapters require an explicit commercial rights envelope.
