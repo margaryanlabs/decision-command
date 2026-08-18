@@ -43,11 +43,11 @@ Execution is staged by design:
 3. **LIVE_CANARY** — reserved for tightly capped production trials after paper/assisted evidence, reconciliation and operational gates pass.
 4. **AUTONOMOUS** — remains an explicit future permission mode, not a default.
 
-The trading core now includes risk-based sizing, daily-loss/drawdown kill
-switches, a portfolio-level capital governor, entry/stop/target planning,
-position management, idempotent client order IDs, partial-fill state,
-cancel/replace semantics, restart reconciliation and reduce-only protective
-orders. Exchange-specific private adapters must implement the common
+The trading core includes risk-based sizing, daily-loss/drawdown kill switches,
+a portfolio-level capital governor, entry/stop/target planning, position
+management, idempotent client order IDs, partial-fill state, cancel/replace
+semantics, restart reconciliation and reduce-only protective orders.
+Exchange-specific private adapters must implement the common
 `ExchangeExecutionAdapter` contract and remain server-side.
 
 The recovery policy is fail-closed: position drift, unresolved reconciliation
@@ -59,17 +59,18 @@ reports win rate, net P&L, expectancy in R, profit factor, drawdown, a
 Sharpe-like stability measure, holding time and regime-level performance.
 A profitable curve alone is not enough to permit real capital.
 
-`LIVE_CANARY` is evidence-gated. The default gate requires at least 200 paper
-trades, win rate at or above 42%, positive expectancy of at least 0.08R,
-profit factor above 1.15, maximum drawdown no greater than 8%, execution costs
-no greater than 35% of gross profit, at least three completed recovery drills,
-zero unresolved execution incidents, verified private adapter, verified
-server-side credential vault, verified protective-order path and verified
-reconciliation. Even after passing, initial canary equity is capped at 1%.
+`LIVE_CANARY` is evidence-gated. The default engineering admission gate
+requires at least 200 paper trades, win rate at or above 42%, expectancy of at
+least 0.08R, profit factor above 1.15, maximum drawdown no greater than 8%,
+execution costs no greater than 35% of gross profit, at least three completed
+recovery drills, zero unresolved execution incidents, verified private adapter,
+verified server-side credential vault, verified protective-order path and
+verified reconciliation. Even after passing, initial canary equity is capped
+at 1%.
 
-These thresholds are engineering admission gates, not claims that the strategy
-is profitable or safe. They must be recalibrated from real paper and canary
-outcomes before broader deployment.
+These thresholds are conservative engineering admission gates, not claims that
+the strategy is profitable or safe. They must be recalibrated from real paper
+and canary outcomes before broader deployment.
 
 ## Credential boundary
 
