@@ -60,11 +60,16 @@ Sharpe-like stability measure, holding time and regime-level performance.
 A profitable curve alone is not enough to permit real capital.
 
 `LIVE_CANARY` is evidence-gated. The default gate requires at least 200 paper
-trades, positive expectancy, profit factor above 1.15, controlled drawdown,
-acceptable execution-cost share, completed recovery drills, zero unresolved
-execution incidents, verified private adapter, verified server-side credential
-vault, verified protective-order path and verified reconciliation. Even after
-passing, initial canary equity is capped at 1%.
+trades, win rate at or above 42%, positive expectancy of at least 0.08R,
+profit factor above 1.15, maximum drawdown no greater than 8%, execution costs
+no greater than 35% of gross profit, at least three completed recovery drills,
+zero unresolved execution incidents, verified private adapter, verified
+server-side credential vault, verified protective-order path and verified
+reconciliation. Even after passing, initial canary equity is capped at 1%.
+
+These thresholds are engineering admission gates, not claims that the strategy
+is profitable or safe. They must be recalibrated from real paper and canary
+outcomes before broader deployment.
 
 ## Credential boundary
 
