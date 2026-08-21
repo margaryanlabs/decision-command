@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ConsolidatedPortfolio } from "@/components/portfolio/consolidated-portfolio";
+import "@/portfolio-workspace.css";
 
 export const Route = createFileRoute("/_shell/portfolio")({
   head: () => ({ meta: [
@@ -7,5 +8,9 @@ export const Route = createFileRoute("/_shell/portfolio")({
     { name: "description", content: "Consolidated cross-venue portfolio exposure, leverage, margin and risk inside VETO." },
     { property: "og:title", content: "Portfolio — VETO" },
   ]}),
-  component: ConsolidatedPortfolio,
+  component: PortfolioWorkspace,
 });
+
+function PortfolioWorkspace() {
+  return <div className="veto-portfolio-workspace"><ConsolidatedPortfolio /></div>;
+}

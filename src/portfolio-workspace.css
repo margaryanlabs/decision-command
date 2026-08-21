@@ -1,0 +1,83 @@
+.veto-portfolio-workspace,
+.veto-analytics-workspace,
+.veto-ai-workspace { position: relative; }
+
+.veto-portfolio-workspace::before,
+.veto-analytics-workspace::before,
+.veto-ai-workspace::before {
+  content: "";
+  position: absolute;
+  inset: -1rem -1rem auto;
+  height: 32rem;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.veto-portfolio-workspace::before {
+  background: radial-gradient(circle at 78% 10%, rgba(255,85,61,.08), transparent 24rem), radial-gradient(circle at 8% 35%, rgba(91,124,255,.055), transparent 22rem);
+}
+.veto-analytics-workspace::before {
+  background: radial-gradient(circle at 80% 4%, rgba(112,255,183,.055), transparent 25rem), radial-gradient(circle at 6% 35%, rgba(255,255,255,.025), transparent 23rem);
+}
+.veto-ai-workspace::before {
+  background: radial-gradient(circle at 82% 6%, rgba(112,148,255,.09), transparent 27rem), radial-gradient(circle at 12% 38%, rgba(161,115,255,.055), transparent 24rem);
+}
+
+.veto-portfolio-workspace > div > section:first-child {
+  border-color: rgba(238,242,246,.11);
+  background: radial-gradient(circle at 86% 0%, rgba(255,85,61,.105), transparent 27rem), radial-gradient(circle at 4% 110%, rgba(91,124,255,.07), transparent 25rem), linear-gradient(145deg, rgba(15,18,22,.98), rgba(6,8,10,.99) 62%);
+  box-shadow: inset 0 1px rgba(255,255,255,.045), 0 34px 92px rgba(0,0,0,.30);
+}
+.veto-portfolio-workspace > div > section:nth-child(2) .panel { background: linear-gradient(180deg, rgba(15,18,21,.88), rgba(8,10,12,.96)); }
+.veto-portfolio-workspace > div > section:nth-child(2) .panel:first-child { border-color: rgba(255,85,61,.14); }
+.veto-portfolio-workspace table tbody tr:hover { background: linear-gradient(90deg, rgba(91,124,255,.03), rgba(255,85,61,.025)); box-shadow: inset 2px 0 rgba(112,148,255,.32); }
+.veto-portfolio-workspace .panel:has(table) { overflow: hidden; box-shadow: inset 0 1px rgba(255,255,255,.035), 0 28px 78px rgba(0,0,0,.18); }
+.veto-portfolio-workspace .panel:has(table) thead { background: rgba(112,148,255,.025); }
+
+.veto-outcome-hero {
+  border-color: rgba(112,255,183,.11);
+  background: radial-gradient(circle at 84% 0%, rgba(112,255,183,.065), transparent 27rem), linear-gradient(145deg, rgba(13,17,17,.985), rgba(7,9,10,.995) 64%);
+  box-shadow: inset 0 1px rgba(255,255,255,.04), 0 34px 92px rgba(0,0,0,.26);
+}
+.veto-audit-card {
+  border: 1px solid rgba(112,255,183,.10);
+  background: linear-gradient(160deg, rgba(11,17,15,.82), rgba(5,8,8,.92));
+  box-shadow: inset 0 1px rgba(255,255,255,.03);
+}
+.veto-audit-metrics .panel { background: linear-gradient(180deg, rgba(12,16,15,.84), rgba(7,9,9,.96)); }
+.veto-audit-highlights .panel { min-height: 10.5rem; }
+.veto-audit-timeline > div { background: rgba(112,255,183,.012); transition: border-color .18s ease, background .18s ease; }
+.veto-audit-timeline > div:hover { border-color: rgba(112,255,183,.12); background: rgba(112,255,183,.025); }
+.veto-analytics-workspace table tbody tr:hover { background: linear-gradient(90deg, rgba(112,255,183,.025), rgba(255,255,255,.012)); box-shadow: inset 2px 0 rgba(112,255,183,.24); }
+
+.veto-ai-hero {
+  border-color: rgba(112,148,255,.12);
+  background: radial-gradient(circle at 84% 0%, rgba(112,148,255,.115), transparent 27rem), radial-gradient(circle at 12% 110%, rgba(161,115,255,.055), transparent 25rem), linear-gradient(145deg, rgba(12,15,22,.985), rgba(6,8,12,.995) 64%);
+  box-shadow: inset 0 1px rgba(255,255,255,.045), 0 36px 100px rgba(0,0,0,.3);
+}
+.veto-ai-evidence-card {
+  border: 1px solid rgba(112,148,255,.13);
+  background: linear-gradient(160deg, rgba(12,17,29,.82), rgba(6,9,14,.94));
+  box-shadow: inset 0 1px rgba(255,255,255,.035), 0 18px 56px rgba(0,0,0,.16);
+}
+.veto-ai-metrics .panel { border-color: rgba(112,148,255,.075); background: linear-gradient(180deg, rgba(11,14,21,.88), rgba(7,9,13,.96)); }
+.veto-ai-console { border-color: rgba(112,148,255,.11) !important; background: radial-gradient(circle at 50% 120%, rgba(112,148,255,.035), transparent 28rem), linear-gradient(160deg, rgba(11,14,20,.96), rgba(6,8,12,.99)) !important; }
+.veto-ai-mark { border: 1px solid rgba(112,148,255,.18); background: rgba(112,148,255,.075); box-shadow: 0 0 30px rgba(112,148,255,.08); }
+.veto-ai-answer { border: 1px solid rgba(112,148,255,.10); background: linear-gradient(145deg, rgba(14,18,27,.9), rgba(8,10,15,.96)); box-shadow: 0 16px 45px rgba(0,0,0,.18); }
+.veto-ai-user-message { border: 1px solid rgba(238,242,246,.075); background: rgba(255,255,255,.025); }
+.veto-ai-composer input { border-color: rgba(112,148,255,.14) !important; background: rgba(4,6,10,.72) !important; }
+.veto-ai-composer input:focus { border-color: rgba(112,148,255,.38) !important; box-shadow: 0 0 0 3px rgba(112,148,255,.055) !important; }
+.veto-ai-prompts button:hover { background: rgba(112,148,255,.035); }
+.veto-ai-prompts button:hover span:last-child { color: rgba(244,242,237,.9); }
+
+@media (min-width: 1280px) {
+  .veto-portfolio-workspace > div > section:first-child h1 { max-width: 48rem; }
+}
+@media (max-width: 640px) {
+  .veto-portfolio-workspace::before,
+  .veto-analytics-workspace::before,
+  .veto-ai-workspace::before { height: 20rem; }
+  .veto-portfolio-workspace > div > section:first-child,
+  .veto-outcome-hero,
+  .veto-ai-hero { border-radius: 1.05rem; }
+}

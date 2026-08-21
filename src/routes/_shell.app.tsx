@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BrainCircuit, Crosshair, Radar, ShieldCheck } from "lucide-react";
+import { ArrowRight, BrainCircuit, Crosshair, Radar, ShieldCheck, LockKeyhole, CircleDotDashed } from "lucide-react";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { useVetoSession } from "@/data/auth/use-veto-session";
@@ -22,77 +22,77 @@ function CommandDashboard() {
   const auth = useVetoSession();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 sm:space-y-5">
       <DecisionEntry />
       <InstitutionalCommand />
 
-      <section className="grid gap-3 xl:grid-cols-[1.2fr_.8fr]">
-        <div className="rounded-[1.4rem] border border-white/[.075] bg-[#080a0c] p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="veto-kicker">DECISION STACK / CAPITAL BEFORE CONVICTION</div>
-              <h2 className="mt-3 max-w-2xl text-2xl font-semibold tracking-[-.045em] sm:text-3xl">
-                A trade only exists after the evidence survives the governors.
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.28fr)_minmax(340px,.72fr)]">
+        <div className="veto-glass-panel rounded-[1.45rem] p-5 sm:p-6 lg:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="max-w-3xl">
+              <div className="veto-eyebrow">DECISION OPERATING SYSTEM</div>
+              <h2 className="veto-section-title mt-4 text-3xl font-semibold sm:text-[2.15rem]">
+                Conviction is cheap. Capital admission is the product.
               </h2>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+                Every proposed position moves through independent evidence, execution and portfolio governors before it earns the right to exist.
+              </p>
             </div>
             <Link
               to="/terminal/$symbol"
               params={{ symbol: "BTC" }}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground"
+              className="group inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/[.075] px-4 py-2.5 text-xs font-semibold text-primary transition hover:bg-primary/[.11]"
             >
-              Open BTC decision <ArrowRight className="size-3.5" />
+              Open BTC decision <ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
             </Link>
           </div>
 
-          <div className="mt-6 grid gap-2 md:grid-cols-2 xl:grid-cols-4">
-            <ControlCell
-              n="01"
-              icon={<Radar className="size-4" />}
-              title="Observe"
-              text="Price, cross-venue integrity, depth, order flow, funding, OI, liquidations and regime."
-            />
-            <ControlCell
-              n="02"
-              icon={<BrainCircuit className="size-4" />}
-              title="Admit"
-              text="Independent evidence, uncertainty, macro/event risk and execution-cost hurdle decide ENTER, WAIT or VETO."
-            />
-            <ControlCell
-              n="03"
-              icon={<ShieldCheck className="size-4" />}
-              title="Govern"
-              text="Portfolio risk, drawdown, concentration and correlated exposure can override directional conviction."
-            />
-            <ControlCell
-              n="04"
-              icon={<Crosshair className="size-4" />}
-              title="Review"
-              text="Thesis, invalidation, sizing and outcome are frozen before paper execution and Decision Memory."
-            />
+          <div className="mt-7 grid gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+            <ControlCell n="01" icon={<Radar className="size-4" />} title="Observe" text="Venue integrity, depth, flow, derivatives and regime establish the market state." />
+            <ControlCell n="02" icon={<BrainCircuit className="size-4" />} title="Interrogate" text="Evidence and counter-evidence turn a thesis into ENTER, WAIT, REDUCE or VETO." />
+            <ControlCell n="03" icon={<ShieldCheck className="size-4" />} title="Govern" text="Portfolio concentration, correlated risk and drawdown budget can override conviction." />
+            <ControlCell n="04" icon={<Crosshair className="size-4" />} title="Remember" text="The frozen thesis, decision and realized outcome become institutional memory." />
+          </div>
+
+          <div className="mt-6 grid gap-3 border-t border-white/[.06] pt-5 sm:grid-cols-3">
+            <MiniMetric label="SYSTEM POSTURE" value="FAIL-CLOSED" note="Missing evidence reduces authority" />
+            <MiniMetric label="DECISION STATES" value="5 + UNAVAILABLE" note="No fake certainty" />
+            <MiniMetric label="OUTCOME MEMORY" value="5m → 24h" note="Every verdict gets measured" />
           </div>
         </div>
 
-        <aside className="rounded-[1.4rem] border border-white/[.075] bg-[#080a0c] p-5 sm:p-6">
-          <div className="veto-kicker">OPERATING MODE</div>
-          <div className="mt-4 text-2xl font-semibold tracking-[-.04em]">
-            {auth.authenticated ? "Private risk context active" : "Public market intelligence"}
+        <aside className="veto-glass-panel veto-mode-card rounded-[1.45rem] p-5 sm:p-6 lg:p-7">
+          <div className="flex items-center justify-between gap-4">
+            <div className="veto-eyebrow">OPERATING MODE</div>
+            <span className={`size-2 rounded-full ${auth.authenticated ? "bg-pos shadow-[0_0_14px_rgba(101,229,162,.55)]" : "bg-info shadow-[0_0_14px_rgba(143,184,255,.45)]"}`} />
+          </div>
+
+          <div className="mt-5 text-2xl font-semibold tracking-[-.045em] sm:text-[1.7rem]">
+            {auth.authenticated ? "Private risk context active" : "Public intelligence mode"}
           </div>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             {auth.authenticated
-              ? "Your workspace can apply portfolio-aware risk policy, playbook constraints and Decision Memory to the public market evidence."
-              : "Market and venue evidence stays observable without an account. Personalized admission remains intentionally unavailable until real portfolio context is connected."}
+              ? "Your workspace can apply portfolio-aware policy, playbook constraints and Decision Memory to public market evidence."
+              : "Market and venue intelligence is observable. Personalized capital admission remains locked until portfolio context is connected."}
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+
+          <div className="veto-status-rail mt-6 space-y-3 pl-7">
+            <ModeRow icon={<CircleDotDashed className="size-3.5" />} title="Market intelligence" status="ACTIVE" active />
+            <ModeRow icon={<ShieldCheck className="size-3.5" />} title="Risk governor" status={auth.authenticated ? "ACTIVE" : "LIMITED"} active={auth.authenticated} />
+            <ModeRow icon={<LockKeyhole className="size-3.5" />} title="Private decision memory" status={auth.authenticated ? "ACTIVE" : "LOCKED"} active={auth.authenticated} />
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-2">
             <Link
               to={auth.authenticated ? "/risk" : "/auth"}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/[.09] bg-white/[.025] px-4 py-2.5 text-xs font-semibold hover:bg-white/[.045]"
+              className="inline-flex items-center gap-2 rounded-xl bg-white/[.065] px-4 py-2.5 text-xs font-semibold transition hover:bg-white/[.09]"
             >
-              {auth.authenticated ? "Open Risk Governor" : "Create My VETO"}
+              {auth.authenticated ? "Open Risk Governor" : "Activate Private VETO"}
               <ArrowRight className="size-3.5" />
             </Link>
             <Link
               to="/markets"
-              className="inline-flex items-center rounded-xl border border-white/[.09] px-4 py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+              className="inline-flex items-center rounded-xl border border-white/[.075] px-4 py-2.5 text-xs font-semibold text-muted-foreground transition hover:border-white/[.13] hover:text-foreground"
             >
               Markets
             </Link>
@@ -103,25 +103,35 @@ function CommandDashboard() {
   );
 }
 
-function ControlCell({
-  n,
-  icon,
-  title,
-  text,
-}: {
-  n: string;
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}) {
+function ControlCell({ n, icon, title, text }: { n: string; icon: React.ReactNode; title: string; text: string }) {
   return (
-    <div className="rounded-2xl border border-white/[.065] bg-black/15 p-4">
+    <div className="veto-control-cell rounded-2xl p-4.5">
       <div className="flex items-center justify-between">
-        <span className="text-primary">{icon}</span>
+        <span className="grid size-8 place-items-center rounded-xl border border-primary/15 bg-primary/[.055] text-primary">{icon}</span>
         <span className="num text-[9px] text-muted-foreground">{n}</span>
       </div>
-      <div className="mt-4 text-sm font-semibold">{title}</div>
+      <div className="mt-4 text-sm font-semibold tracking-[-.015em]">{title}</div>
       <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{text}</p>
+    </div>
+  );
+}
+
+function MiniMetric({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="rounded-xl border border-white/[.055] bg-black/[.11] px-3.5 py-3">
+      <div className="text-[8px] font-bold tracking-[.17em] text-muted-foreground">{label}</div>
+      <div className="num mt-1.5 text-sm font-semibold">{value}</div>
+      <div className="mt-1 text-[10px] text-muted-foreground">{note}</div>
+    </div>
+  );
+}
+
+function ModeRow({ icon, title, status, active }: { icon: React.ReactNode; title: string; status: string; active: boolean }) {
+  return (
+    <div className="relative flex items-center justify-between gap-3 rounded-xl border border-white/[.055] bg-black/[.1] px-3 py-2.5">
+      <span className={`absolute -left-[22px] size-2 rounded-full border ${active ? "border-primary/40 bg-primary shadow-[0_0_10px_rgba(255,85,61,.45)]" : "border-white/[.18] bg-[#0b0e10]"}`} />
+      <span className="flex items-center gap-2 text-[11px] font-medium"><span className="text-muted-foreground">{icon}</span>{title}</span>
+      <span className={`num text-[8px] font-bold tracking-[.12em] ${active ? "text-pos" : "text-muted-foreground"}`}>{status}</span>
     </div>
   );
 }
