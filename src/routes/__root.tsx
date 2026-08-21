@@ -3,6 +3,7 @@ import { Outlet, Link, createRootRouteWithContext, useRouter, HeadContent, Scrip
 import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import clientExperienceCss from "../client-experience.css?url";
+import workspaceModesCss from "../portfolio-workspace.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -35,6 +36,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "stylesheet", href: clientExperienceCss },
+      { rel: "stylesheet", href: workspaceModesCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
