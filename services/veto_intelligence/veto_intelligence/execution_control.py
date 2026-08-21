@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
@@ -43,6 +44,38 @@ class ExecutionPolicy:
             raise ValueError("minimum_fill_ratio must be in (0, 1]")
 
 
+def _env_bool(name: str, default: bool) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise RuntimeError(f"{name} must be a boolean value")
+
+
+def load_execution_policy() -> ExecutionPolicy:
+    raw_mode = (os.getenv("VETO_EXECUTION_MODE") or "DISABLED").strip().upper()
+    try:
+        mode = ExecutionMode(raw_mode)
+    except ValueError as exc:
+        raise RuntimeError("VETO_EXECUTION_MODE must be DISABLED, SHADOW or PAPER") from exc
+    try:
+        return ExecutionPolicy(
+            mode=mode,
+            kill_switch=_env_bool("VETO_EXECUTION_KILL_SWITCH", True),
+            maximum_order_notional_usd=float(os.getenv("VETO_MAX_ORDER_NOTIONAL_USD", "1000")),
+            maximum_daily_notional_usd=float(os.getenv("VETO_MAX_DAILY_NOTIONAL_USD", "5000")),
+            minimum_decision_confidence=float(os.getenv("VETO_MIN_EXECUTION_CONFIDENCE", "70")),
+            maximum_execution_cost_bps=float(os.getenv("VETO_MAX_EXECUTION_COST_BPS", "15")),
+            minimum_fill_ratio=float(os.getenv("VETO_MIN_FILL_RATIO", "0.99")),
+        )
+    except ValueError as exc:
+        raise RuntimeError("VETO execution numeric policy values are invalid") from exc
+
+
 @dataclass(frozen=True, slots=True)
 class ExecutionIntent:
     decision_id: str
@@ -83,16 +116,9 @@ def evaluate_execution_intent(
     daily_notional_used_usd: float = 0.0,
     now: datetime | None = None,
 ) -> ExecutionGateResult:
-    """Fail-closed gate for shadow/paper execution.
-
-    This module intentionally cannot place live orders. Its job is to create a
-    deterministic, auditable boundary between an intelligence decision and any
-    future broker/exchange adapter.
-    """
-
+    """Fail-closed deterministic gate for shadow/paper execution only."""
     now = now or datetime.now(timezone.utc)
     reasons: list[str] = []
-
     if policy.mode is ExecutionMode.DISABLED:
         reasons.append("execution mode is disabled")
     if policy.kill_switch:
@@ -123,7 +149,6 @@ def evaluate_execution_intent(
         reasons.append("daily notional accounting is invalid")
     elif daily_notional_used_usd + max(intent.requested_notional_usd, 0.0) > policy.maximum_daily_notional_usd:
         reasons.append("daily notional limit would be exceeded")
-
     accepted = not reasons
     return ExecutionGateResult(
         decision=ExecutionDecision.ACCEPT if accepted else ExecutionDecision.BLOCK,
@@ -135,8 +160,6 @@ def evaluate_execution_intent(
 
 
 def paper_fill_price(*, reference_price: float, side: str, execution_cost_bps: float) -> float:
-    """Deterministic conservative paper-fill price including modeled costs."""
-
     if reference_price <= 0:
         raise ValueError("reference_price must be positive")
     if execution_cost_bps < 0:
