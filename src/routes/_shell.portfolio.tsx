@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ConsolidatedPortfolio } from "@/components/portfolio/consolidated-portfolio";
+import "@/portfolio-workspace.css";
 
 export const Route = createFileRoute("/_shell/portfolio")({
   head: () => ({ meta: [
