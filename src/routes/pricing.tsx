@@ -55,6 +55,7 @@ function PricingPage() {
         <div className="mx-auto flex h-[72px] max-w-[1500px] items-center justify-between px-5 sm:px-8">
           <Link to="/"><Wordmark size="md" /></Link>
           <div className="flex items-center gap-2">
+            <Link to="/why-veto" className="hidden rounded-xl border border-white/[.08] px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground md:inline-flex">Why VETO</Link>
             <Link to="/markets" className="hidden rounded-xl border border-white/[.08] px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground sm:inline-flex">Markets</Link>
             <Link to="/auth" className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Create My VETO <ArrowRight className="size-4"/></Link>
           </div>
@@ -66,6 +67,7 @@ function PricingPage() {
           <div className="veto-eyebrow">VETO / COMMERCIAL ACCESS</div>
           <h1 className="veto-section-title mt-6 text-[clamp(3.2rem,7vw,7rem)] font-semibold">Pay for better capital decisions, not more alerts.</h1>
           <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">VETO is not a signal subscription and does not promise returns. It is a pre-trade decision and risk-governance layer that can refuse a trade, explain why, and preserve what was known before the outcome.</p>
+          <Link to="/why-veto" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">See exactly where VETO fits <ArrowRight className="size-4"/></Link>
         </div>
 
         <div className="mt-12 grid gap-4 xl:grid-cols-3">
@@ -76,6 +78,7 @@ function PricingPage() {
           <div>
             <div className="veto-eyebrow">WHY VETO EXISTS</div>
             <h2 className="veto-section-title mt-5 text-4xl font-semibold sm:text-5xl">ChatGPT can explain a trade. TradingView can show a chart. Neither is your capital policy.</h2>
+            <Link to="/why-veto" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">Compare the workflows <ArrowRight className="size-4"/></Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Difference icon={BrainCircuit} title="Not a chat answer" text="VETO evaluates deterministic market, execution and portfolio evidence before producing a decision state." />
