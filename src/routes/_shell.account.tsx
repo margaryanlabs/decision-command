@@ -6,5 +6,9 @@ export const Route = createFileRoute("/_shell/account")({
     { title: "Account — VETO" },
     { name: "description", content: "Read-only Hyperliquid account state inside VETO: positions, orders and fills without execution permission." },
   ]}),
-  component: AccountConnector,
+  component: AccountWorkspace,
 });
+
+function AccountWorkspace(){
+  return <div className="veto-account-workspace"><AccountConnector/></div>;
+}
