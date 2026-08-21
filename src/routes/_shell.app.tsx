@@ -70,10 +70,15 @@ function CommandDashboard() {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2">
-            <Link to={auth.authenticated ? "/terminal/$symbol" : "/auth"} params={auth.authenticated ? { symbol: "BTC" } : undefined as never} className="inline-flex items-center gap-2 rounded-xl bg-white/[.065] px-4 py-2.5 text-xs font-semibold transition hover:bg-white/[.09]">
-              {auth.authenticated ? "Run first decision" : "Activate Private VETO"}
-              <ArrowRight className="size-3.5" />
-            </Link>
+            {auth.authenticated ? (
+              <Link to="/terminal/$symbol" params={{ symbol: "BTC" }} className="inline-flex items-center gap-2 rounded-xl bg-white/[.065] px-4 py-2.5 text-xs font-semibold transition hover:bg-white/[.09]">
+                Run first decision <ArrowRight className="size-3.5" />
+              </Link>
+            ) : (
+              <Link to="/auth" className="inline-flex items-center gap-2 rounded-xl bg-white/[.065] px-4 py-2.5 text-xs font-semibold transition hover:bg-white/[.09]">
+                Activate Private VETO <ArrowRight className="size-3.5" />
+              </Link>
+            )}
             <Link to={auth.authenticated ? "/account" : "/markets"} className="inline-flex items-center rounded-xl border border-white/[.075] px-4 py-2.5 text-xs font-semibold text-muted-foreground transition hover:border-white/[.13] hover:text-foreground">
               {auth.authenticated ? "Connect portfolio" : "Markets"}
             </Link>
