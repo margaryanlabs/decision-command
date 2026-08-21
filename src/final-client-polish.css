@@ -1,0 +1,114 @@
+/* Final client polish: small consistency fixes layered after the main redesign. */
+.veto-client-shell {
+  min-width: 0;
+}
+
+.veto-client-shell main,
+.veto-client-shell section,
+.veto-client-shell article,
+.veto-client-shell .panel {
+  min-width: 0;
+}
+
+.veto-client-shell .panel {
+  overflow-wrap: anywhere;
+}
+
+.veto-client-shell table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: rgba(8, 10, 12, .96);
+  backdrop-filter: blur(12px);
+}
+
+.veto-client-shell [class*="overflow-x-auto"] {
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+}
+
+.veto-client-shell table tbody tr:focus-within {
+  background: rgba(255,255,255,.025);
+  box-shadow: inset 2px 0 rgba(255,85,61,.32);
+}
+
+.veto-client-shell [data-state="active"],
+.veto-client-shell [aria-selected="true"] {
+  box-shadow: inset 0 -1px rgba(255,85,61,.35);
+}
+
+.veto-client-shell :where(p, li) {
+  text-wrap: pretty;
+}
+
+.veto-client-shell :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.veto-client-shell button,
+.veto-client-shell a,
+.veto-client-shell input,
+.veto-client-shell select,
+.veto-client-shell textarea {
+  min-height: 36px;
+}
+
+.veto-client-shell button:disabled {
+  filter: saturate(.55);
+}
+
+.veto-topbar {
+  padding-top: env(safe-area-inset-top);
+}
+
+@media (max-width: 768px) {
+  .veto-client-shell main {
+    padding-inline: max(.75rem, env(safe-area-inset-left));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .veto-client-shell .panel {
+    border-radius: .9rem;
+  }
+
+  .veto-client-shell table {
+    font-size: .72rem;
+  }
+
+  .veto-client-shell table th,
+  .veto-client-shell table td {
+    padding-inline: .65rem;
+  }
+}
+
+@media (max-width: 430px) {
+  .veto-client-shell main {
+    padding-inline: .65rem;
+  }
+
+  .veto-client-shell .veto-command-hero,
+  .veto-client-shell .veto-memory-hero {
+    border-radius: .95rem;
+  }
+
+  .veto-client-shell .veto-section-title {
+    font-size: clamp(2rem, 10vw, 2.75rem);
+    line-height: 1.01;
+  }
+
+  .veto-client-shell .veto-eyebrow {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .veto-client-shell table thead th {
+    top: -1px;
+  }
+}
+
+@media (hover: none) {
+  .veto-client-shell .panel:hover,
+  .veto-client-shell .veto-control-cell:hover {
+    transform: none;
+  }
+}

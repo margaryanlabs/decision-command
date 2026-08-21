@@ -5,6 +5,7 @@ import appCss from "../styles.css?url";
 import clientExperienceCss from "../client-experience.css?url";
 import workspaceModesCss from "../portfolio-workspace.css?url";
 import opsWorkspacesCss from "../ops-workspaces.css?url";
+import finalClientPolishCss from "../final-client-polish.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -39,6 +40,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: clientExperienceCss },
       { rel: "stylesheet", href: workspaceModesCss },
       { rel: "stylesheet", href: opsWorkspacesCss },
+      { rel: "stylesheet", href: finalClientPolishCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
