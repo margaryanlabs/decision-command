@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BrainCircuit, Check, DatabaseZap, Layers3, ShieldCheck, Sparkles, Users } from "lucide-react";
-import { Wordmark } from "@/components/shared/logo";
+import { PublicNav } from "@/components/public/public-nav";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -51,23 +51,17 @@ const plans = [
 function PricingPage() {
   return (
     <main className="min-h-screen bg-[#050608] text-foreground">
-      <header className="border-b border-white/[.06] bg-[#050608]/90 backdrop-blur-2xl">
-        <div className="mx-auto flex h-[72px] max-w-[1500px] items-center justify-between px-5 sm:px-8">
-          <Link to="/"><Wordmark size="md" /></Link>
-          <div className="flex items-center gap-2">
-            <Link to="/why-veto" className="hidden rounded-xl border border-white/[.08] px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground md:inline-flex">Why VETO</Link>
-            <Link to="/markets" className="hidden rounded-xl border border-white/[.08] px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground sm:inline-flex">Markets</Link>
-            <Link to="/auth" className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Create My VETO <ArrowRight className="size-4"/></Link>
-          </div>
-        </div>
-      </header>
+      <PublicNav />
 
       <section className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:py-24">
         <div className="max-w-4xl">
           <div className="veto-eyebrow">VETO / COMMERCIAL ACCESS</div>
           <h1 className="veto-section-title mt-6 text-[clamp(3.2rem,7vw,7rem)] font-semibold">Pay for better capital decisions, not more alerts.</h1>
           <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">VETO is not a signal subscription and does not promise returns. It is a pre-trade decision and risk-governance layer that can refuse a trade, explain why, and preserve what was known before the outcome.</p>
-          <Link to="/why-veto" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">See exactly where VETO fits <ArrowRight className="size-4"/></Link>
+          <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">
+            <Link to="/why-veto" className="inline-flex items-center gap-2 text-primary">See exactly where VETO fits <ArrowRight className="size-4"/></Link>
+            <Link to="/faq" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground">Read buyer FAQ <ArrowRight className="size-4"/></Link>
+          </div>
         </div>
 
         <div className="mt-12 grid gap-4 xl:grid-cols-3">

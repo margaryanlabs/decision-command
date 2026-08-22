@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, HelpCircle, ShieldCheck, Sparkles } from "lucide-react";
-import { Wordmark } from "@/components/shared/logo";
+import { HelpCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { PublicNav } from "@/components/public/public-nav";
 
 export const Route = createFileRoute("/faq")({
   head: () => ({ meta: [
@@ -23,22 +23,14 @@ const faqs = [
 
 function FaqPage() {
   return <main className="min-h-screen bg-[#050608] text-foreground">
-    <header className="border-b border-white/[.06] bg-[#050608]/90 backdrop-blur-2xl">
-      <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between px-5 sm:px-8">
-        <Link to="/"><Wordmark size="md" /></Link>
-        <div className="flex items-center gap-2">
-          <Link to="/why-veto" className="hidden rounded-xl border border-white/[.08] px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground sm:inline-flex">Why VETO</Link>
-          <Link to="/pricing" className="hidden rounded-xl border border-white/[.08] px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground md:inline-flex">Pricing</Link>
-          <Link to="/auth" className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Create My VETO <ArrowRight className="size-4"/></Link>
-        </div>
-      </div>
-    </header>
+    <PublicNav />
 
     <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
       <div className="max-w-4xl">
         <div className="veto-eyebrow">VETO / BUYER FAQ</div>
         <h1 className="veto-section-title mt-6 text-[clamp(3rem,7vw,6.5rem)] font-semibold">Know what you are buying before you create an account.</h1>
         <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">No hype, no performance promises and no fake institutional claims. These are the practical answers a buyer should have before entering the product.</p>
+        <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold"><Link to="/why-veto" className="text-primary">Compare VETO</Link><Link to="/pricing" className="text-muted-foreground hover:text-foreground">See pricing</Link></div>
       </div>
 
       <div className="mt-12 grid gap-3 lg:grid-cols-2">
