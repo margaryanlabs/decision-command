@@ -19,7 +19,7 @@ const allowedEvents = new Set([
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
-  "access-control-allow-methods": "POST, OPTIONS",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
 };
 
 function json(body: unknown, status = 200) {
@@ -42,13 +42,63 @@ function secretKey() {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
 
+function publishableKey() {
+  const modern = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  let publishable = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  if (modern) {
+    try {
+      publishable = (JSON.parse(modern) as Record<string, string>).default ?? publishable;
+    } catch {
+      // Keep legacy publishable key fallback.
+    }
+  }
+  return publishable;
+}
+
+async function authenticatedUser(url: string, authHeader: string) {
+  if (!authHeader.startsWith("Bearer ")) return null;
+  const publishable = publishableKey();
+  if (!publishable) return null;
+  const authClient = createClient(url, publishable, { global: { headers: { Authorization: authHeader } } });
+  const { data, error } = await authClient.auth.getUser();
+  if (error) return null;
+  return data.user ?? null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL") ?? "";
   const key = secretKey();
   if (!url || !key) return json({ error: "collector_not_configured" }, 503);
+
+  const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  if (req.method === "GET") {
+    const user = await authenticatedUser(url, req.headers.get("authorization") ?? "");
+    if (!user) return json({ error: "unauthorized" }, 401);
+
+    const requestUrl = new URL(req.url);
+    const requestedDays = Number(requestUrl.searchParams.get("days") ?? "30");
+    const days = Math.min(90, Math.max(1, Number.isFinite(requestedDays) ? Math.floor(requestedDays) : 30));
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+    const { data, error } = await admin
+      .schema("private")
+      .from("product_funnel_daily")
+      .select("day,home_views,buyer_proof_views,signup_starts,signup_completes,policy_completes,first_decision_starts,sessions")
+      .gte("day", since)
+      .order("day", { ascending: true });
+
+    if (error) {
+      console.error("product-events aggregate read failed", { code: error.code, message: error.message });
+      return json({ error: "aggregate_unavailable" }, 503);
+    }
+
+    return json({ ok: true, days, rows: data ?? [] });
+  }
+
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   let payload: Record<string, unknown>;
   try {
@@ -75,22 +125,7 @@ Deno.serve(async (req: Request) => {
   const skewMs = Math.abs(Date.now() - eventDate.getTime());
   if (skewMs > 1000 * 60 * 60 * 24 * 7) return json({ error: "timestamp_out_of_range" }, 400);
 
-  const authHeader = req.headers.get("authorization") ?? "";
-  let userId: string | null = null;
-  if (authHeader.startsWith("Bearer ")) {
-    const publishableRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
-    let publishable = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-    if (publishableRaw) {
-      try { publishable = (JSON.parse(publishableRaw) as Record<string, string>).default ?? publishable; } catch { /* noop */ }
-    }
-    if (publishable) {
-      const authClient = createClient(url, publishable, { global: { headers: { Authorization: authHeader } } });
-      const { data } = await authClient.auth.getUser();
-      userId = data.user?.id ?? null;
-    }
-  }
-
-  const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const user = await authenticatedUser(url, req.headers.get("authorization") ?? "");
   const { error } = await admin.schema("private").from("product_events").insert({
     event_name: name,
     event_timestamp: eventDate.toISOString(),
@@ -99,7 +134,7 @@ Deno.serve(async (req: Request) => {
     referrer,
     properties,
     source: "web",
-    user_id: userId,
+    user_id: user?.id ?? null,
     user_agent: (req.headers.get("user-agent") ?? "").slice(0, 512) || null,
   });
 
