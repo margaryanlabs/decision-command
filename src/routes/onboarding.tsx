@@ -4,6 +4,7 @@ import { ArrowRight, Check, Crosshair, Eye, ShieldCheck, SlidersHorizontal } fro
 import { Wordmark } from "@/components/shared/logo";
 import { DEFAULT_RISK_RULES, saveRiskRules, type RiskRule } from "@/domain/risk-rules";
 import { cn } from "@/lib/utils";
+import { trackProductEvent } from "@/lib/product-analytics";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -102,7 +103,15 @@ function Onboarding() {
   const completion = Math.round(((step + 1) / STEPS.length) * 100);
   const selectedRisk = (picks["risk"] ?? "BALANCED") as RiskPreset;
   const previewRules = useMemo(() => riskPresetRules(selectedRisk), [selectedRisk]);
-  const commit = () => persistProfile(picks);
+  const commit = (next: "decision" | "portfolio" | "markets") => {
+    persistProfile(picks);
+    trackProductEvent("policy_complete", {
+      risk: selectedRisk,
+      style: picks["style"] ?? null,
+      focus: picks["focus"] ?? null,
+      next,
+    });
+  };
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-background px-4 py-8 sm:px-6 lg:px-8">
@@ -141,8 +150,8 @@ function Onboarding() {
             <button type="button" onClick={() => setStep((value) => Math.max(0, value - 1))} disabled={step === 0} className="text-xs font-medium text-muted-foreground transition hover:text-foreground disabled:opacity-30">Back</button>
             {last ? (
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <Link to="/account" onClick={commit} className="inline-flex items-center gap-2 rounded-xl border border-white/[.09] bg-white/[.025] px-4 py-3 text-xs font-semibold text-muted-foreground transition hover:border-white/[.15] hover:text-foreground">Connect portfolio</Link>
-                <Link to="/terminal/$symbol" params={{ symbol: "BTC" }} onClick={commit} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-semibold text-primary-foreground shadow-[0_14px_40px_rgba(255,85,61,.14)]">
+                <Link to="/account" onClick={() => { commit("portfolio"); trackProductEvent("portfolio_connect_start", { source: "onboarding" }); }} className="inline-flex items-center gap-2 rounded-xl border border-white/[.09] bg-white/[.025] px-4 py-3 text-xs font-semibold text-muted-foreground transition hover:border-white/[.15] hover:text-foreground">Connect portfolio</Link>
+                <Link to="/terminal/$symbol" params={{ symbol: "BTC" }} onClick={() => { commit("decision"); trackProductEvent("first_decision_start", { symbol: "BTC", source: "onboarding" }); }} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-semibold text-primary-foreground shadow-[0_14px_40px_rgba(255,85,61,.14)]">
                   Run first BTC decision <Crosshair className="size-3.5" />
                 </Link>
               </div>
@@ -151,7 +160,7 @@ function Onboarding() {
             )}
           </div>
 
-          <Link to="/markets" onClick={commit} className="mt-5 text-center text-[10px] text-muted-foreground transition hover:text-foreground">Continue with public market evidence only</Link>
+          <Link to="/markets" onClick={() => { commit("markets"); trackProductEvent("public_market_continue", { source: "onboarding" }); }} className="mt-5 text-center text-[10px] text-muted-foreground transition hover:text-foreground">Continue with public market evidence only</Link>
         </section>
 
         <aside className="border-t border-white/[.07] bg-white/[.018] p-5 sm:p-7 lg:border-l lg:border-t-0">
