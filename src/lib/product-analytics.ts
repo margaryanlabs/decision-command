@@ -12,9 +12,9 @@ export type ProductEventName =
   | "public_market_continue"
   | "cta_click";
 
-type ProductEventProperties = Record<string, string | number | boolean | null | undefined>;
+export type ProductEventProperties = Record<string, string | number | boolean | null | undefined>;
 
-type ProductEvent = {
+export type ProductEvent = {
   name: ProductEventName;
   properties: ProductEventProperties;
   path: string;
@@ -25,6 +25,8 @@ type ProductEvent = {
 
 const SESSION_KEY = "veto:analytics-session:v1";
 const DEBUG_KEY = "veto:analytics-debug:v1";
+const LOCAL_EVENTS_KEY = "veto:analytics-events:v1";
+const LOCAL_EVENT_LIMIT = 500;
 
 function sessionId() {
   if (typeof window === "undefined") return "server";
@@ -40,6 +42,38 @@ function endpoint() {
   return String(import.meta.env?.VITE_PRODUCT_ANALYTICS_ENDPOINT ?? "").trim();
 }
 
+function persistLocalEvent(event: ProductEvent) {
+  try {
+    const current = readLocalProductEvents();
+    current.push(event);
+    const trimmed = current.slice(-LOCAL_EVENT_LIMIT);
+    window.localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(trimmed));
+  } catch {
+    // Analytics must never break the product flow.
+  }
+}
+
+export function readLocalProductEvents(): ProductEvent[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_EVENTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function clearLocalProductEvents() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(LOCAL_EVENTS_KEY);
+}
+
+export function productAnalyticsEndpointConfigured() {
+  return Boolean(endpoint());
+}
+
 export function trackProductEvent(name: ProductEventName, properties: ProductEventProperties = {}) {
   if (typeof window === "undefined") return;
   const event: ProductEvent = {
@@ -51,6 +85,7 @@ export function trackProductEvent(name: ProductEventName, properties: ProductEve
     sessionId: sessionId(),
   };
 
+  persistLocalEvent(event);
   window.dispatchEvent(new CustomEvent("veto:product-event", { detail: event }));
 
   const target = endpoint();
