@@ -42,6 +42,10 @@ function endpoint() {
   return String(import.meta.env?.VITE_PRODUCT_ANALYTICS_ENDPOINT ?? "").trim();
 }
 
+export function getProductAnalyticsEndpoint() {
+  return endpoint();
+}
+
 function persistLocalEvent(event: ProductEvent) {
   try {
     const current = readLocalProductEvents();
