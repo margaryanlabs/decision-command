@@ -61,6 +61,11 @@
   padding-top: env(safe-area-inset-top);
 }
 
+/* Landing now uses the shared PublicNav mounted by the root layout. Hide only the legacy landing header. */
+.landing-public-nav-wrap + div > header:first-child {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .veto-client-shell main {
     padding-inline: max(.75rem, env(safe-area-inset-left));
