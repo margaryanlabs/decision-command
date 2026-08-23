@@ -49,7 +49,7 @@ class ExecutionAdmissionTests(unittest.TestCase):
         self.assertEqual(admission.state, "ALLOW")
         self.assertEqual(admission.risk_multiplier, 1.0)
 
-    def test_proof_paper_only_blocks_execution(self):
+    def test_invalid_proof_blocks_capital_execution(self):
         admission = evaluate_execution_admission(
             proof=self.proof(MaximumExecutionStage.PAPER, False),
             capital=self.capital(),
@@ -57,18 +57,18 @@ class ExecutionAdmissionTests(unittest.TestCase):
             route=self.route(),
         )
         self.assertEqual(admission.state, "BLOCK")
-        self.assertIn("PROOF_FIREWALL_PAPER_ONLY", admission.reason_codes)
+        self.assertIn("PROOF_FIREWALL_NOT_VALID_FOR_CAPITAL", admission.reason_codes)
 
-    def test_shadow_only_proof_holds_capital_execution(self):
+    def test_shadow_only_invalid_proof_is_simulation_only(self):
         admission = evaluate_execution_admission(
             proof=self.proof(MaximumExecutionStage.SHADOW, False),
             capital=self.capital(),
             portfolio=self.portfolio(),
             route=self.route(),
         )
-        self.assertEqual(admission.state, "HOLD")
+        self.assertEqual(admission.state, "BLOCK")
         self.assertEqual(admission.risk_multiplier, 0.0)
-        self.assertIn("PROOF_CAPPED_AT_SHADOW", admission.reason_codes)
+        self.assertIn("PROOF_FIREWALL_NOT_VALID_FOR_CAPITAL", admission.reason_codes)
 
     def test_portfolio_halt_blocks_new_risk(self):
         admission = evaluate_execution_admission(
