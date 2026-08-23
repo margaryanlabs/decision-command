@@ -4,7 +4,7 @@ This document separates code-complete execution logic from infrastructure activa
 
 ## Current safe boundary
 
-The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, route across venues and determine execution admission. It must not place unrestricted live exchange orders from this branch.
+The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
 
 ## Code that can be completed before paid infrastructure
 
@@ -20,6 +20,10 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - portfolio circuit breaker;
 - cost-aware cross-venue routing with health, calibration, latency, liquidity and concentration gates;
 - unified execution admission across proof, capital, portfolio and venue-route state;
+- cross-venue saga/recovery for partial fills and compensating actions;
+- deterministic execution-incident classification;
+- hash-chained execution audit-trail contracts;
+- recovery-drill framework and readiness scoring;
 - execution lifecycle and reconciliation contracts;
 - assisted approval contracts;
 - canary eligibility and rollback logic;
@@ -39,9 +43,25 @@ Every future capital-bearing execution must pass the gates in this order:
 7. Permission / approval gate.
 8. Venue adapter.
 9. Protective-order verification.
-10. Reconciliation and continuous kill-switch supervision.
+10. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
+11. Append immutable-style audit event for every material transition.
 
 A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
+
+## Mandatory pre-live recovery drills
+
+The offline readiness suite must pass 100% before any live-capital promotion. Standard drills currently cover:
+
+- stale private execution stream;
+- missing protective stop;
+- position drift;
+- reconciliation mismatch;
+- venue outage;
+- duplicate fill;
+- degraded data quality;
+- canary drawdown breach.
+
+Any failed mandatory drill blocks live-capital promotion. A drill result is not a substitute for real exchange sandbox verification; the sandbox run must reproduce the same expected safety action before production activation.
 
 ## Infrastructure-gated activation
 
@@ -49,7 +69,7 @@ Do not mark these items production-live until the corresponding service exists a
 
 ### Supabase / Postgres
 
-Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state and restart-safe state.
+Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, saga state, audit events and restart-safe state.
 
 Activation steps:
 1. Select the exact production project.
@@ -58,6 +78,7 @@ Activation steps:
 4. Verify RLS and service-role boundaries.
 5. Verify browser roles cannot write execution truth.
 6. Run migration smoke queries and rollback rehearsal.
+7. Persist audit-chain events append-only and verify chain continuity after restart.
 
 ### ClickHouse
 
@@ -82,6 +103,7 @@ Activation steps:
 4. Verify restart recovery and lease behavior.
 5. Verify stale-feed fail-closed behavior.
 6. Run PAPER and SHADOW continuously before any live-capital stage.
+7. Execute the mandatory recovery-drill suite against deployed workers and venue sandboxes.
 
 ## Promotion sequence
 
@@ -112,8 +134,11 @@ Minimum evidence categories:
 - kill-switch proof;
 - cross-venue routing and cost-ceiling proof;
 - portfolio-circuit proof;
+- incident-classifier determinism;
+- audit-chain continuity/tamper detection;
+- 100% mandatory recovery-drill pass;
 - credential-vault and no-withdrawal verification.
 
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
