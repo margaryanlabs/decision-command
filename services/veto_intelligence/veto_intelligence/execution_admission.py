@@ -30,8 +30,8 @@ def evaluate_execution_admission(
 ) -> ExecutionAdmission:
     reasons: list[str] = []
 
-    if proof.maximum_stage is MaximumExecutionStage.PAPER:
-        reasons.append("PROOF_FIREWALL_PAPER_ONLY")
+    if not proof.proof_valid or proof.maximum_stage is MaximumExecutionStage.PAPER:
+        reasons.append("PROOF_FIREWALL_NOT_VALID_FOR_CAPITAL")
     if capital.mode is CapitalMode.HALTED or not capital.allow_new_entries:
         reasons.append("CAPITAL_GOVERNOR_HALTED")
     if portfolio.action == "FLATTEN":
