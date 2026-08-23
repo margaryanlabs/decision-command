@@ -6,7 +6,7 @@ from typing import Literal
 from .capital_governor import CapitalDirective, CapitalMode
 from .cross_venue_router import ExecutionRoute
 from .portfolio_circuit_breaker import PortfolioCircuitState
-from .proof_firewall import ProofDirective, ProofStage
+from .proof_firewall import MaximumExecutionStage, ProofFirewallDirective
 
 
 EXECUTION_ADMISSION_VERSION = "execution-admission-v1"
@@ -23,14 +23,14 @@ class ExecutionAdmission:
 
 def evaluate_execution_admission(
     *,
-    proof: ProofDirective,
+    proof: ProofFirewallDirective,
     capital: CapitalDirective,
     portfolio: PortfolioCircuitState,
     route: ExecutionRoute,
 ) -> ExecutionAdmission:
     reasons: list[str] = []
 
-    if proof.maximum_stage is ProofStage.PAPER:
+    if proof.maximum_stage is MaximumExecutionStage.PAPER:
         reasons.append("PROOF_FIREWALL_PAPER_ONLY")
     if capital.mode is CapitalMode.HALTED or not capital.allow_new_entries:
         reasons.append("CAPITAL_GOVERNOR_HALTED")
@@ -50,11 +50,12 @@ def evaluate_execution_admission(
     multiplier = max(0.0, min(1.0, float(capital.risk_multiplier)))
     if route.unallocated_notional_usd > 0:
         reasons.append("SAFE_CAPACITY_PARTIAL_ONLY")
-        multiplier *= float(route.planned_notional_usd / (route.planned_notional_usd + route.unallocated_notional_usd))
+        total_requested = route.planned_notional_usd + route.unallocated_notional_usd
+        multiplier *= float(route.planned_notional_usd / total_requested)
 
-    if proof.maximum_stage is ProofStage.SHADOW:
+    if proof.maximum_stage is MaximumExecutionStage.SHADOW:
         reasons.append("PROOF_CAPPED_AT_SHADOW")
-    elif proof.maximum_stage is ProofStage.ASSISTED:
+    elif proof.maximum_stage is MaximumExecutionStage.ASSISTED:
         reasons.append("PROOF_CAPPED_AT_ASSISTED")
 
     if capital.mode is CapitalMode.REDUCED:
