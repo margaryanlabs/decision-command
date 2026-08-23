@@ -4,7 +4,7 @@ This document separates code-complete execution logic from infrastructure activa
 
 ## Current safe boundary
 
-The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER fills, run depth-aware SHADOW execution, evaluate champion/challenger strategy evidence, detect edge decay, enforce the Proof Firewall and trip the global kill switch. It must not place unrestricted live exchange orders from this branch.
+The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, route across venues and determine execution admission. It must not place unrestricted live exchange orders from this branch.
 
 ## Code that can be completed before paid infrastructure
 
@@ -12,17 +12,36 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - Capital Governor NORMAL / REDUCED / HALTED modes;
 - position management and thesis invalidation rules;
 - idempotent paper execution;
-- depth-aware shadow fills and first-touch outcome resolution;
+- SHADOW depth-aware execution simulation;
 - paper/shadow performance accounting;
-- champion/challenger governance;
-- edge-decay detection;
-- Proof Firewall execution-stage caps;
-- global kill switch with recovery verification before reset;
+- champion/challenger governance and edge-decay detection;
+- Proof Firewall promotion caps;
+- global execution kill switch;
+- portfolio circuit breaker;
+- cost-aware cross-venue routing with health, calibration, latency, liquidity and concentration gates;
+- unified execution admission across proof, capital, portfolio and venue-route state;
 - execution lifecycle and reconciliation contracts;
 - assisted approval contracts;
 - canary eligibility and rollback logic;
 - exchange adapter contracts and protocol tests;
 - CI/unit/chaos tests that do not require live secrets.
+
+## Execution admission order
+
+Every future capital-bearing execution must pass the gates in this order:
+
+1. Decision / hard VETO policy.
+2. Proof Firewall.
+3. Capital Governor.
+4. Portfolio Circuit Breaker.
+5. Cross-venue route and execution-cost ceiling.
+6. Unified Execution Admission.
+7. Permission / approval gate.
+8. Venue adapter.
+9. Protective-order verification.
+10. Reconciliation and continuous kill-switch supervision.
+
+A later layer cannot override a rejection from an earlier layer. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
 
 ## Infrastructure-gated activation
 
@@ -30,7 +49,7 @@ Do not mark these items production-live until the corresponding service exists a
 
 ### Supabase / Postgres
 
-Required for durable execution ledger, approvals, reconciliation incidents, outcome history, strategy-proof state and restart-safe state.
+Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state and restart-safe state.
 
 Activation steps:
 1. Select the exact production project.
@@ -70,7 +89,12 @@ PAPER -> SHADOW -> ASSISTED -> LIVE_CANARY -> AUTONOMOUS
 
 No stage may be skipped.
 
-The Proof Firewall is authoritative for promotion. A strategy that is REJECTED, has materially DECAYED edge, is not CHAMPION, or lacks canary evidence is automatically capped below LIVE_CANARY.
+The Proof Firewall is a mandatory promotion authority:
+- revoked strategy proof or DECAYED edge => PAPER only;
+- non-Champion strategy => SHADOW maximum;
+- Champion under WATCH => ASSISTED maximum;
+- Champion without canary evidence => ASSISTED maximum;
+- stable Champion plus canary evidence may become LIVE_CANARY eligible.
 
 Promotion requires both statistical and operational evidence. A profitable backtest alone is insufficient. A healthy runtime alone is insufficient.
 
@@ -80,14 +104,16 @@ Minimum evidence categories:
 - drawdown and tail-loss behavior;
 - false-VETO / false-approval analysis;
 - calibration by regime and asset;
+- edge-retention / decay monitoring;
 - champion/challenger independent evaluation;
-- recent-vs-baseline edge retention;
 - stale-feed and venue-failure drills;
 - restart/reconciliation proof;
 - protective-order coverage;
-- kill-switch activation and verified recovery proof;
+- kill-switch proof;
+- cross-venue routing and cost-ceiling proof;
+- portfolio-circuit proof;
 - credential-vault and no-withdrawal verification.
 
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Proof Firewall eligibility, reconciliation drills and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills and explicit operator approval are all complete.
