@@ -41,7 +41,7 @@ Every future capital-bearing execution must pass the gates in this order:
 9. Protective-order verification.
 10. Reconciliation and continuous kill-switch supervision.
 
-A later layer cannot override a rejection from an earlier layer. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
+A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
 
 ## Infrastructure-gated activation
 
@@ -91,7 +91,7 @@ No stage may be skipped.
 
 The Proof Firewall is a mandatory promotion authority:
 - revoked strategy proof or DECAYED edge => PAPER only;
-- non-Champion strategy => SHADOW maximum;
+- non-Champion strategy => SHADOW maximum and no capital execution;
 - Champion under WATCH => ASSISTED maximum;
 - Champion without canary evidence => ASSISTED maximum;
 - stable Champion plus canary evidence may become LIVE_CANARY eligible.
