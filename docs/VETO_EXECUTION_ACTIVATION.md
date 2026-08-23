@@ -4,7 +4,7 @@ This document separates code-complete execution logic from infrastructure activa
 
 ## Current safe boundary
 
-The clean execution branch is intentionally PAPER-only. It may calculate trade plans, apply the Capital Governor, manage positions, and simulate idempotent fills. It must not place live exchange orders from this branch.
+The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER fills, run depth-aware SHADOW execution, evaluate champion/challenger strategy evidence, detect edge decay, enforce the Proof Firewall and trip the global kill switch. It must not place unrestricted live exchange orders from this branch.
 
 ## Code that can be completed before paid infrastructure
 
@@ -12,7 +12,12 @@ The clean execution branch is intentionally PAPER-only. It may calculate trade p
 - Capital Governor NORMAL / REDUCED / HALTED modes;
 - position management and thesis invalidation rules;
 - idempotent paper execution;
-- paper performance accounting;
+- depth-aware shadow fills and first-touch outcome resolution;
+- paper/shadow performance accounting;
+- champion/challenger governance;
+- edge-decay detection;
+- Proof Firewall execution-stage caps;
+- global kill switch with recovery verification before reset;
 - execution lifecycle and reconciliation contracts;
 - assisted approval contracts;
 - canary eligibility and rollback logic;
@@ -25,7 +30,7 @@ Do not mark these items production-live until the corresponding service exists a
 
 ### Supabase / Postgres
 
-Required for durable execution ledger, approvals, reconciliation incidents, outcome history and restart-safe state.
+Required for durable execution ledger, approvals, reconciliation incidents, outcome history, strategy-proof state and restart-safe state.
 
 Activation steps:
 1. Select the exact production project.
@@ -65,6 +70,8 @@ PAPER -> SHADOW -> ASSISTED -> LIVE_CANARY -> AUTONOMOUS
 
 No stage may be skipped.
 
+The Proof Firewall is authoritative for promotion. A strategy that is REJECTED, has materially DECAYED edge, is not CHAMPION, or lacks canary evidence is automatically capped below LIVE_CANARY.
+
 Promotion requires both statistical and operational evidence. A profitable backtest alone is insufficient. A healthy runtime alone is insufficient.
 
 Minimum evidence categories:
@@ -73,12 +80,14 @@ Minimum evidence categories:
 - drawdown and tail-loss behavior;
 - false-VETO / false-approval analysis;
 - calibration by regime and asset;
+- champion/challenger independent evaluation;
+- recent-vs-baseline edge retention;
 - stale-feed and venue-failure drills;
 - restart/reconciliation proof;
 - protective-order coverage;
-- kill-switch proof;
+- kill-switch activation and verified recovery proof;
 - credential-vault and no-withdrawal verification.
 
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, reconciliation drills and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Proof Firewall eligibility, reconciliation drills and explicit operator approval are all complete.
