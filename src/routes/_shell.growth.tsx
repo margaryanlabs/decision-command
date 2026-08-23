@@ -1,13 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, CircleAlert, Database, MousePointerClick, RefreshCw, Trash2 } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
-import { clearLocalProductEvents, productAnalyticsEndpointConfigured, readLocalProductEvents, type ProductEvent, type ProductEventName } from "@/lib/product-analytics";
+import { clearLocalProductEvents, getProductAnalyticsEndpoint, productAnalyticsEndpointConfigured, readLocalProductEvents, type ProductEvent, type ProductEventName } from "@/lib/product-analytics";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_shell/growth")({
   head: () => ({ meta: [
     { title: "Growth Funnel — VETO" },
-    { name: "description", content: "Local conversion diagnostics for the VETO buyer funnel." },
+    { name: "description", content: "Conversion diagnostics for the VETO buyer funnel." },
   ]}),
   component: GrowthDashboard,
 });
@@ -22,16 +23,70 @@ const FUNNEL: { name: ProductEventName; label: string }[] = [
   { name: "first_decision_start", label: "First decision started" },
 ];
 
+type AggregateRow = {
+  day: string;
+  home_views: number;
+  buyer_proof_views: number;
+  signup_starts: number;
+  signup_completes: number;
+  policy_completes: number;
+  first_decision_starts: number;
+  sessions: number;
+};
+
+type AggregateState = { status: "idle" | "loading" | "unavailable" | "ready"; rows: AggregateRow[] };
+
 function GrowthDashboard() {
   const [revision, setRevision] = useState(0);
+  const [aggregate, setAggregate] = useState<AggregateState>({ status: "idle", rows: [] });
   const events = useMemo(() => readLocalProductEvents(), [revision]);
   const sessions = useMemo(() => new Set(events.map((e) => e.sessionId)), [events]);
   const counts = useMemo(() => Object.fromEntries(FUNNEL.map((step) => [step.name, uniqueSessions(events, step.name)])), [events]);
   const first = counts.page_view || Math.max(1, sessions.size);
   const final = counts.first_decision_start || 0;
-  const conversion = first ? (final / first) * 100 : 0;
+  const localConversion = first ? (final / first) * 100 : 0;
   const configured = productAnalyticsEndpointConfigured();
   const recent = [...events].sort((a,b)=>b.timestamp.localeCompare(a.timestamp)).slice(0,30);
+
+  useEffect(() => {
+    if (!configured || !supabase) {
+      setAggregate({ status: "unavailable", rows: [] });
+      return;
+    }
+    let cancelled = false;
+    setAggregate((value) => ({ status: "loading", rows: value.rows }));
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) throw new Error("auth_required");
+        const endpoint = getProductAnalyticsEndpoint();
+        const response = await fetch(`${endpoint}${endpoint.includes("?") ? "&" : "?"}days=30`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error(`aggregate_${response.status}`);
+        const payload = await response.json() as { rows?: AggregateRow[] };
+        if (!cancelled) setAggregate({ status: "ready", rows: Array.isArray(payload.rows) ? payload.rows : [] });
+      } catch {
+        if (!cancelled) setAggregate({ status: "unavailable", rows: [] });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [configured, revision]);
+
+  const totals = useMemo(() => aggregate.rows.reduce((acc, row) => ({
+    home: acc.home + Number(row.home_views || 0),
+    proof: acc.proof + Number(row.buyer_proof_views || 0),
+    signup: acc.signup + Number(row.signup_starts || 0),
+    signupComplete: acc.signupComplete + Number(row.signup_completes || 0),
+    policy: acc.policy + Number(row.policy_completes || 0),
+    decision: acc.decision + Number(row.first_decision_starts || 0),
+    sessions: acc.sessions + Number(row.sessions || 0),
+  }), { home: 0, proof: 0, signup: 0, signupComplete: 0, policy: 0, decision: 0, sessions: 0 }), [aggregate.rows]);
+
+  const aggregateReady = aggregate.status === "ready" && aggregate.rows.length > 0;
+  const primaryConversion = aggregateReady && totals.home ? (totals.decision / totals.home) * 100 : localConversion;
 
   return <div className="space-y-4">
     <section className="veto-command-hero p-5 md:p-7">
@@ -39,16 +94,20 @@ function GrowthDashboard() {
         <div>
           <div className="veto-eyebrow">VETO / GROWTH INTELLIGENCE</div>
           <h1 className="veto-section-title mt-5 max-w-4xl text-4xl font-semibold md:text-5xl">See where interest becomes a decision — and where it dies.</h1>
-          <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">This dashboard is deliberately honest: without a server collector it shows only local browser diagnostics. Aggregate customer analytics should come from the configured analytics endpoint.</p>
-          <div className="mt-6 flex flex-wrap gap-2"><Tag tone={configured?"pos":"warn"}>{configured?"COLLECTOR CONFIGURED":"LOCAL DIAGNOSTIC"}</Tag><Tag tone="info">{events.length} EVENTS</Tag><Tag tone="neutral">{sessions.size} LOCAL SESSIONS</Tag></div>
+          <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">Aggregate mode uses the private server collector. If that backend is unavailable, VETO falls back to local browser diagnostics and labels the limitation explicitly.</p>
+          <div className="mt-6 flex flex-wrap gap-2"><Tag tone={aggregateReady?"pos":configured?"warn":"neutral"}>{aggregateReady?"AGGREGATE / 30D":configured?"COLLECTOR WAITING":"LOCAL DIAGNOSTIC"}</Tag><Tag tone="info">{events.length} LOCAL EVENTS</Tag><Tag tone="neutral">{sessions.size} LOCAL SESSIONS</Tag></div>
         </div>
         <div className="veto-glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between"><span className="veto-eyebrow">FUNNEL HEALTH</span><BarChart3 className="size-4 text-primary"/></div>
-          <div className="mt-6"><div className="num text-5xl font-semibold">{conversion.toFixed(1)}%</div><div className="mt-1 text-xs text-muted-foreground">entry → first decision</div></div>
-          <div className="mt-5 grid grid-cols-2 gap-3"><Stat label="Sessions" value={sessions.size}/><Stat label="First decisions" value={final}/></div>
+          <div className="mt-6"><div className="num text-5xl font-semibold">{primaryConversion.toFixed(1)}%</div><div className="mt-1 text-xs text-muted-foreground">entry → first decision {aggregateReady?"· aggregate 30d":"· local"}</div></div>
+          <div className="mt-5 grid grid-cols-2 gap-3"><Stat label={aggregateReady?"30d sessions":"Local sessions"} value={aggregateReady?totals.sessions:sessions.size}/><Stat label="First decisions" value={aggregateReady?totals.decision:final}/></div>
         </div>
       </div>
     </section>
+
+    {aggregateReady ? <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <AggregateCard label="Home views" value={totals.home}/><AggregateCard label="Buyer proof" value={totals.proof}/><AggregateCard label="Signup starts" value={totals.signup}/><AggregateCard label="Signup complete" value={totals.signupComplete}/><AggregateCard label="Policy complete" value={totals.policy}/><AggregateCard label="First decisions" value={totals.decision}/>
+    </section> : null}
 
     <section className="grid gap-3 xl:grid-cols-7">
       {FUNNEL.map((step,index)=>{
@@ -60,8 +119,8 @@ function GrowthDashboard() {
     </section>
 
     <section className="grid gap-4 xl:grid-cols-[1.12fr_.88fr]">
-      <Panel title="Funnel diagnostics" subtitle="Session-level local evidence only" action={<MousePointerClick className="size-4 text-primary"/>}>
-        <div className="space-y-3">{FUNNEL.map((step,index)=>{
+      <Panel title="Local funnel diagnostics" subtitle="Session-level browser evidence for QA" action={<MousePointerClick className="size-4 text-primary"/>}>
+        <div className="space-y-3">{FUNNEL.map((step)=>{
           const value=counts[step.name]||0, max=Math.max(1, first), pct=(value/max)*100;
           return <div key={step.name}><div className="flex items-center justify-between gap-3 text-xs"><span>{step.label}</span><span className="num text-muted-foreground">{value}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-primary/75" style={{width:`${Math.max(value?3:0,pct)}%`}}/></div></div>;
         })}</div>
@@ -69,7 +128,7 @@ function GrowthDashboard() {
       <Panel title="Instrumentation state" subtitle="What this dashboard can and cannot claim" action={<Database className="size-4 text-info"/>}>
         <div className="space-y-3 text-xs leading-5 text-muted-foreground">
           <div className="rounded-xl border border-white/[.07] bg-black/15 p-4"><div className="font-semibold text-foreground">Local persistence</div><p className="mt-1">Up to 500 recent events are retained in this browser for QA and funnel debugging.</p></div>
-          <div className={`rounded-xl border p-4 ${configured?"border-pos/20 bg-pos/[.035]":"border-warn/20 bg-warn/[.03]"}`}><div className="flex items-center gap-2 font-semibold text-foreground">{configured?"Collector delivery enabled":"Aggregate analytics not configured"}</div><p className="mt-1">{configured?"Events are also delivered to VITE_PRODUCT_ANALYTICS_ENDPOINT.":"Do not interpret local counts as total users. Configure a collector before making business decisions from conversion rates."}</p></div>
+          <div className={`rounded-xl border p-4 ${aggregateReady?"border-pos/20 bg-pos/[.035]":configured?"border-warn/20 bg-warn/[.03]":"border-white/[.07] bg-black/15"}`}><div className="font-semibold text-foreground">{aggregateReady?"Aggregate collector live":configured?"Collector configured, aggregate unavailable":"Aggregate analytics not configured"}</div><p className="mt-1">{aggregateReady?"The headline and aggregate cards use authenticated 30-day server data. Raw customer events remain private.":configured?"Events can be delivered, but this session could not obtain an authenticated aggregate snapshot. Local diagnostics remain active.":"Do not interpret local counts as total users. Configure and deploy the server collector before making business decisions from conversion rates."}</p></div>
         </div>
       </Panel>
     </section>
@@ -79,6 +138,8 @@ function GrowthDashboard() {
     </Panel>
   </div>;
 }
+
+function AggregateCard({label,value}:{label:string;value:number}) { return <Panel bodyClassName="p-4"><div className="label-xs">30D AGGREGATE</div><div className="mt-3 text-xs font-semibold">{label}</div><div className="num mt-4 text-3xl font-semibold">{value}</div></Panel>; }
 
 function uniqueSessions(events: ProductEvent[], name: ProductEventName) {
   if (name === "page_view") return new Set(events.filter(e=>e.name==="page_view" && e.path==="/").map(e=>e.sessionId)).size;
