@@ -44,6 +44,9 @@ def evaluate_execution_admission(
     if reasons:
         return ExecutionAdmission("BLOCK", 0.0, tuple(reasons))
 
+    if proof.maximum_stage is MaximumExecutionStage.SHADOW:
+        return ExecutionAdmission("HOLD", 0.0, ("PROOF_CAPPED_AT_SHADOW",))
+
     if route.state == "HOLD" or route.planned_notional_usd <= 0:
         return ExecutionAdmission("HOLD", 0.0, ("NO_SAFE_EXECUTION_ROUTE",))
 
@@ -53,9 +56,7 @@ def evaluate_execution_admission(
         total_requested = route.planned_notional_usd + route.unallocated_notional_usd
         multiplier *= float(route.planned_notional_usd / total_requested)
 
-    if proof.maximum_stage is MaximumExecutionStage.SHADOW:
-        reasons.append("PROOF_CAPPED_AT_SHADOW")
-    elif proof.maximum_stage is MaximumExecutionStage.ASSISTED:
+    if proof.maximum_stage is MaximumExecutionStage.ASSISTED:
         reasons.append("PROOF_CAPPED_AT_ASSISTED")
 
     if capital.mode is CapitalMode.REDUCED:
