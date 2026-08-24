@@ -4,7 +4,7 @@ This document separates code-complete execution logic from infrastructure activa
 
 ## Current safe boundary
 
-The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, route across venues, classify incidents, run recovery drills, validate environment/provider state, build a readiness manifest and determine execution admission/promotion. It must not place unrestricted live exchange orders from this branch.
+The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, decompose decision quality by factor, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
 
 ## Code that can be completed before paid infrastructure
 
@@ -16,6 +16,9 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - paper/shadow performance accounting;
 - champion/challenger governance and edge-decay detection;
 - Proof Firewall promotion caps;
+- Proof-of-Edge reports with calibration, false-VETO and counterfactual accounting;
+- factor-level decision attribution and factor drift/quarantine governance;
+- Decision Quality Gate reducing/blocking authority when proof/factors degrade;
 - global execution kill switch;
 - portfolio circuit breaker;
 - cost-aware cross-venue routing with health, calibration, latency, liquidity and concentration gates;
@@ -24,56 +27,44 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - deterministic execution-incident classification;
 - hash-chained execution audit-trail contracts;
 - recovery-drill framework and readiness scoring;
-- machine-readable capability/readiness manifest;
-- runtime preflight gate;
-- runtime provider-activation overlay distinct from static adapter catalog;
-- environment/secret activation contract;
-- machine promotion authority that forbids stage skipping;
 - execution lifecycle and reconciliation contracts;
 - assisted approval contracts;
 - canary eligibility and rollback logic;
 - exchange adapter contracts and protocol tests;
 - CI/unit/chaos tests that do not require live secrets.
 
+## Decision evidence order
+
+Before capital execution, decision evidence must be evaluated in this order:
+
+1. Outcome and counterfactual history.
+2. Proof-of-Edge verdict.
+3. Evidence authority (shadow/challenger/champion eligibility).
+4. Factor attribution by liquidity / derivatives / macro / regime / event-risk / execution-cost / portfolio-context or other registered factors.
+5. Factor drift assessment against baseline.
+6. Decision Quality Gate.
+7. Proof Firewall.
+
+A historically positive aggregate PnL cannot override a quarantined factor. If a previously edge-creating factor becomes edge-destroying, decision confidence/risk authority must be reduced or blocked until the factor is revalidated.
+
 ## Execution admission order
 
 Every future capital-bearing execution must pass the gates in this order:
 
 1. Decision / hard VETO policy.
-2. Proof Firewall.
-3. Capital Governor.
-4. Portfolio Circuit Breaker.
-5. Cross-venue route and execution-cost ceiling.
-6. Unified Execution Admission.
-7. Permission / approval gate.
-8. Venue adapter.
-9. Protective-order verification.
-10. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
-11. Append immutable-style audit event for every material transition.
+2. Decision Quality Gate.
+3. Proof Firewall.
+4. Capital Governor.
+5. Portfolio Circuit Breaker.
+6. Cross-venue route and execution-cost ceiling.
+7. Unified Execution Admission.
+8. Permission / approval gate.
+9. Venue adapter.
+10. Protective-order verification.
+11. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
+12. Append immutable-style audit event for every material transition.
 
 A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
-
-## Readiness truth model
-
-The system must distinguish code existence from production activation. Required capability states are machine-readable. A live-capital promotion is blocked until every required capability is `PRODUCTION_READY` with no explicit blocker.
-
-Provider runtime state is separate from the static provider catalog:
-
-`CODE_ONLY -> CONFIGURED -> CONNECTED -> FRESH -> DECISION_ACTIVE`
-
-A provider may be marked `DECISION_ACTIVE` only when connection, freshness and data/storage-right checks pass and the decision engine is explicitly configured to consume it. Static catalog labels never prove runtime health.
-
-## Runtime preflight
-
-Before any capital-bearing runtime starts, preflight must verify:
-- production readiness manifest has no blockers;
-- mandatory recovery drills are ready;
-- global kill switch is clear;
-- audit-chain continuity is valid when prior events exist;
-- environment contract passes with no missing server config or browser-exposed secrets;
-- required provider activation state is healthy for the requested promotion stage.
-
-PAPER/SHADOW may run under an explicitly non-production preflight policy while infrastructure capabilities remain blocked. This exception never authorizes real capital.
 
 ## Mandatory pre-live recovery drills
 
@@ -96,7 +87,7 @@ Do not mark these items production-live until the corresponding service exists a
 
 ### Supabase / Postgres
 
-Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, saga state, audit events and restart-safe state.
+Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, saga state, audit events and restart-safe state.
 
 Activation steps:
 1. Select the exact production project.
@@ -118,6 +109,7 @@ Activation steps:
 4. Review TTLs against provider storage rights.
 5. Verify raw -> normalized -> feature lineage.
 6. Enable auxiliary venues one at a time.
+7. Persist sufficient outcome/factor history for regime and factor attribution.
 
 ### Railway or equivalent persistent worker
 
@@ -131,25 +123,23 @@ Activation steps:
 5. Verify stale-feed fail-closed behavior.
 6. Run PAPER and SHADOW continuously before any live-capital stage.
 7. Execute the mandatory recovery-drill suite against deployed workers and venue sandboxes.
+8. Run proof/factor drift evaluation continuously before promotion.
 
 ## Promotion sequence
 
 PAPER -> SHADOW -> ASSISTED -> LIVE_CANARY -> AUTONOMOUS
 
-No stage may be skipped. The machine Promotion Authority must approve exactly one forward transition at a time.
+No stage may be skipped.
 
-The Proof Firewall is a mandatory promotion authority input:
+The Proof Firewall and Decision Quality Gate are mandatory promotion authorities:
+- insufficient proof => SHADOW only;
+- weak proof => capital execution blocked;
+- quarantined factor => reduced authority until revalidated;
 - revoked strategy proof or DECAYED edge => PAPER only;
 - non-Champion strategy => SHADOW maximum and no capital execution;
 - Champion under WATCH => ASSISTED maximum;
 - Champion without canary evidence => ASSISTED maximum;
 - stable Champion plus canary evidence may become LIVE_CANARY eligible.
-
-Additional promotion requirements:
-- ASSISTED and above require explicit operator approval;
-- LIVE_CANARY and above require at least one healthy `DECISION_ACTIVE` provider and no provider activation blockers;
-- LIVE_CANARY requires exact environment-mode alignment;
-- AUTONOMOUS is disabled by policy by default even if technical checks pass; it requires a separate explicit policy enablement after sustained canary evidence.
 
 Promotion requires both statistical and operational evidence. A profitable backtest alone is insufficient. A healthy runtime alone is insufficient.
 
@@ -159,6 +149,9 @@ Minimum evidence categories:
 - drawdown and tail-loss behavior;
 - false-VETO / false-approval analysis;
 - calibration by regime and asset;
+- regime/strategy attribution;
+- factor-level edge attribution;
+- factor drift and quarantine state;
 - edge-retention / decay monitoring;
 - champion/challenger independent evaluation;
 - stale-feed and venue-failure drills;
@@ -170,10 +163,8 @@ Minimum evidence categories:
 - incident-classifier determinism;
 - audit-chain continuity/tamper detection;
 - 100% mandatory recovery-drill pass;
-- provider runtime activation/freshness proof;
-- environment/secret-boundary proof;
 - credential-vault and no-withdrawal verification.
 
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Proof Firewall eligibility, readiness manifest, runtime preflight, provider activation, environment validation, portfolio/venue admission, reconciliation drills, audit-chain verification, promotion-authority approval and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Decision Quality Gate, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
