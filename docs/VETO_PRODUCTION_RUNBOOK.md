@@ -8,6 +8,7 @@ This runbook is the operator path from code-complete offline readiness to contro
 - Execution hardening is integrated through the clean execution PR only.
 - Historical Autopilot branches are research archives and must not be merged wholesale.
 - No deployment claim is valid unless the matching readiness capability is `PRODUCTION_READY`.
+- Static provider catalog state never proves runtime provider activation.
 
 ## 2. Non-live bootstrap
 
@@ -17,9 +18,22 @@ This runbook is the operator path from code-complete offline readiness to contro
 4. Run mandatory recovery drills; required result is 100% pass.
 5. Build the readiness manifest; PAPER may run with infrastructure blockers, live may not.
 6. Confirm the global kill switch is clear.
-7. Start PAPER runtime only.
+7. Run runtime preflight in non-production mode.
+8. Start PAPER runtime only.
 
-## 3. Supabase activation
+## 3. Capability truth model
+
+Every live-required capability must move to `PRODUCTION_READY` before live promotion. Typical offline states are:
+
+- `IMPLEMENTED`: code exists;
+- `TESTED`: deterministic local tests exist;
+- `INFRA_BLOCKED`: service or managed secret infrastructure is not active;
+- `SANDBOX_REQUIRED`: code is present but exchange/runtime verification is outstanding;
+- `PRODUCTION_READY`: activation evidence is complete and no blocker remains.
+
+The machine readiness manifest is the source of truth for this status. Marketing/UI must not claim live readiness from repository code alone.
+
+## 4. Supabase activation
 
 1. Select the exact production Supabase project.
 2. Take a recoverable backup.
@@ -31,7 +45,7 @@ This runbook is the operator path from code-complete offline readiness to contro
 8. Persist audit events append-only and verify chain continuity after restart.
 9. Promote storage capability statuses only after these checks pass.
 
-## 4. ClickHouse activation
+## 5. ClickHouse activation
 
 1. Create production ClickHouse service.
 2. Apply analytical schema.
@@ -42,7 +56,7 @@ This runbook is the operator path from code-complete offline readiness to contro
 7. Validate freshness, gap detection and duplicate suppression.
 8. Promote market-history capability only after queries and lineage checks pass.
 
-## 5. Persistent worker activation
+## 6. Persistent worker activation
 
 1. Deploy exactly one leased primary worker first.
 2. Use server-only managed secrets.
@@ -52,7 +66,7 @@ This runbook is the operator path from code-complete offline readiness to contro
 6. Verify no duplicate worker can acquire the same execution lease.
 7. Run PAPER continuously before SHADOW.
 
-## 6. Provider activation
+## 7. Provider activation
 
 A provider moves through runtime states only with evidence:
 
@@ -67,9 +81,22 @@ For `DECISION_ACTIVE`, all must hold:
 - required historical coverage is available;
 - decision engine is explicitly configured to use the feed.
 
-Never infer runtime activation from static provider catalog state.
+Never infer runtime activation from static provider catalog state. An unknown provider ID fails closed.
 
-## 7. SHADOW promotion
+## 8. Runtime preflight
+
+Before capital-bearing execution, preflight must be green:
+- production readiness manifest has no blockers;
+- mandatory recovery drills are green;
+- kill switch is clear;
+- audit-chain continuity is valid;
+- environment contract is valid;
+- requested execution mode matches the environment tier;
+- required provider activation report is healthy.
+
+If any of these fails, do not start or promote the live runtime.
+
+## 9. SHADOW promotion
 
 1. Set execution mode to SHADOW.
 2. Keep all capital-bearing adapters disabled.
@@ -79,7 +106,7 @@ Never infer runtime activation from static provider catalog state.
 6. Run champion/challenger and edge-decay governance continuously.
 7. Any revoked proof or DECAYED edge forces PAPER.
 
-## 8. ASSISTED promotion
+## 10. ASSISTED promotion
 
 ASSISTED requires:
 - valid proof firewall state;
@@ -88,20 +115,24 @@ ASSISTED requires:
 - Portfolio Circuit inside limits;
 - safe venue route;
 - unified execution admission not BLOCK/HOLD;
+- environment contract valid for ASSISTED;
 - operator approval with expiry and maximum notional;
 - verified protective order plan;
 - durable execution/audit storage.
 
 Every assisted action must be attributable to an approval ID and audit-chain event.
 
-## 9. LIVE_CANARY promotion
+## 11. LIVE_CANARY promotion
 
 LIVE_CANARY is permitted only when every required capability is `PRODUCTION_READY` and all of the following are true:
+- promotion is exactly one stage from ASSISTED;
 - stable Champion strategy;
 - no edge-decay warning that caps execution below canary;
 - canary statistical gate passes;
 - PAPER/SHADOW evidence is sufficient;
-- provider feeds are DECISION_ACTIVE and fresh;
+- provider feeds are `DECISION_ACTIVE`, fresh and rights-cleared;
+- environment contract is exact `LIVE_CANARY`;
+- runtime preflight is green;
 - sandbox venue recovery drills reproduce expected safety actions;
 - protective-order verification passes;
 - reconciliation and restart drills pass;
@@ -110,7 +141,19 @@ LIVE_CANARY is permitted only when every required capability is `PRODUCTION_READ
 
 Start with minimum practical notional and one venue. Do not enable cross-venue live execution on the first canary.
 
-## 10. Canary rollback
+## 12. Promotion authority
+
+All stage changes must pass the machine Promotion Authority.
+
+Rules:
+- stage skipping is forbidden;
+- ASSISTED and above require explicit operator approval;
+- LIVE_CANARY and above require at least one healthy decision-active provider and zero provider activation blockers;
+- environment-mode mismatch blocks promotion;
+- failed runtime preflight blocks promotion;
+- AUTONOMOUS is disabled by policy by default and requires a separate explicit policy enablement after sustained canary evidence.
+
+## 13. Canary rollback
 
 Automatically leave live capital when any hard condition occurs:
 - reconciliation mismatch;
@@ -126,7 +169,7 @@ Automatically leave live capital when any hard condition occurs:
 
 The system must either halt new risk, flatten exposure or roll back to PAPER according to incident severity. The global kill switch remains active until recovery is explicitly verified.
 
-## 11. Cross-venue activation
+## 14. Cross-venue activation
 
 Only after single-venue canary is stable:
 1. Enable a second venue in SHADOW first.
@@ -140,7 +183,7 @@ Only after single-venue canary is stable:
 
 Residual notional must be held rather than forced into an unsafe venue.
 
-## 12. Incident closure
+## 15. Incident closure
 
 An incident is not closed because the process restarted. Closure requires:
 - root condition no longer present;
@@ -152,6 +195,6 @@ An incident is not closed because the process restarted. Closure requires:
 - operator marks recovery verified;
 - only then may the kill switch be cleared.
 
-## 13. AUTONOMOUS promotion
+## 16. AUTONOMOUS promotion
 
-AUTONOMOUS is intentionally not an initial launch target. It requires sustained live-canary evidence, operational reliability, explicit governance approval and no unresolved material incidents. The Proof Firewall, Capital Governor, Portfolio Circuit, Execution Admission, kill switch and audit trail remain mandatory in autonomous mode.
+AUTONOMOUS is intentionally not an initial launch target. It requires sustained live-canary evidence, operational reliability, explicit governance approval and a deliberate policy enablement. The Proof Firewall, Capital Governor, Portfolio Circuit, Execution Admission, runtime preflight, Promotion Authority, kill switch and audit trail remain mandatory in autonomous mode.
