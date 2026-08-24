@@ -4,7 +4,7 @@ This document separates code-complete execution logic from infrastructure activa
 
 ## Current safe boundary
 
-The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, decompose decision quality by factor, govern regime uncertainty, evaluate position thesis state, evaluate portfolio-thesis concentration/shocks, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
+The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, decompose decision quality by factor, govern regime uncertainty, evaluate position thesis state, evaluate portfolio-thesis concentration/shocks, propagate bounded cross-asset systemic shocks, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
 
 ## Code that can be completed before paid infrastructure
 
@@ -15,6 +15,8 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - portfolio-thesis clustering by shared macro/liquidity/risk drivers;
 - portfolio thesis concentration REDUCE/BLOCK rules;
 - cross-position thesis shock propagation and pre-trade portfolio thesis admission;
+- directed cross-asset dependency graph with bounded first/second-order shock propagation;
+- systemic cross-asset ALLOW / REDUCE / BLOCK admission based on propagated adverse impact;
 - idempotent paper execution;
 - SHADOW depth-aware execution simulation;
 - paper/shadow performance accounting;
@@ -95,6 +97,22 @@ Thesis shocks propagate across all linked open positions. A severe shock or inva
 
 Portfolio-thesis admission is evaluated before the conventional Portfolio Circuit Breaker so hidden common-driver concentration cannot be masked by nominal asset diversification.
 
+## Cross-asset systemic contagion
+
+VETO models directed dependencies between macro drivers, asset classes and instruments. Each dependency edge has a polarity and bounded weight. Shock propagation is bounded by depth and minimum-impact thresholds; cycles cannot recursively re-enter the same propagation path.
+
+Examples of relationships the graph can encode include DXY -> BTC, BTC -> ETH, real yields -> gold and Nasdaq stress -> crypto beta. The graph is a risk dependency model, not a claim that these relationships are permanently causal; production edges must be versioned and validated from evidence.
+
+Systemic contagion rules:
+- adverse propagated impact below the reduce threshold does not change authority;
+- medium adverse impact reduces risk according to the bounded systemic multiplier;
+- large adverse impact blocks new risk in the affected asset;
+- second-order contagion is explicitly identified in reason codes;
+- positive propagated impact never overrides an earlier risk rejection;
+- systemic BLOCK overrides an otherwise clean local portfolio-thesis concentration assessment.
+
+The systemic contagion gate is evaluated before the conventional Portfolio Circuit Breaker and venue execution. It cannot increase risk above the authority granted by proof, regime, thesis or Capital Governor layers.
+
 ## Regime-specific model governance
 
 Proof and factor weights are scoped to the active market regime. Governance regimes are TREND, RANGE, CRISIS, EVENT and LIQUIDITY_STRESS.
@@ -161,15 +179,16 @@ Every future capital-bearing execution must pass the gates in this order:
 5. Proof Firewall.
 6. Capital Governor.
 7. Portfolio thesis concentration / shock / proposed-driver admission.
-8. Portfolio Circuit Breaker.
-9. Cross-venue route and execution-cost ceiling.
-10. Unified Execution Admission.
-11. Permission / approval gate.
-12. Venue adapter.
-13. Protective-order verification.
-14. Continuous thesis lifecycle and portfolio-thesis shock supervision for open positions.
-15. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
-16. Append immutable-style audit event for every material transition.
+8. Cross-asset systemic contagion gate.
+9. Portfolio Circuit Breaker.
+10. Cross-venue route and execution-cost ceiling.
+11. Unified Execution Admission.
+12. Permission / approval gate.
+13. Venue adapter.
+14. Protective-order verification.
+15. Continuous thesis lifecycle, portfolio-thesis shock and systemic-dependency supervision for open positions.
+16. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
+17. Append immutable-style audit event for every material transition.
 
 A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
 
@@ -185,15 +204,15 @@ Do not mark these items production-live until the corresponding service exists a
 
 ### Supabase / Postgres
 
-Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, regime/model versions, thesis versions/assessments, portfolio-thesis clusters/shocks, saga state, audit events and restart-safe state.
+Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, regime/model versions, thesis versions/assessments, portfolio-thesis clusters/shocks, systemic graph versions/shock events, saga state, audit events and restart-safe state.
 
 ### ClickHouse
 
-Required for durable high-volume market/research history and proof-of-edge datasets, including enough history to maintain separate regime/factor and cross-position thesis evidence.
+Required for durable high-volume market/research history and proof-of-edge datasets, including enough history to validate regime/factor evidence and cross-asset dependency edges.
 
 ### Railway or equivalent persistent worker
 
-Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detector consensus, hysteresis state, proof/factor drift evaluation, thesis evaluation, portfolio-thesis shock propagation and transition guards.
+Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detector consensus, hysteresis state, proof/factor drift evaluation, thesis evaluation, portfolio-thesis shock propagation, systemic graph shock propagation and transition guards.
 
 ## Promotion sequence
 
@@ -217,10 +236,10 @@ The Proof Firewall, Decision Quality Gate and Regime Authority are mandatory pro
 - Champion without canary evidence => ASSISTED maximum;
 - stable Champion plus same-regime canary evidence may become LIVE_CANARY eligible only if the regime policy permits it.
 
-Open-position governance is independent of promotion status. A live-capable strategy must still REDUCE or EXIT if its current position thesis weakens/invalidates or if a shared portfolio thesis driver suffers a severe shock.
+Open-position governance is independent of promotion status. A live-capable strategy must still REDUCE or EXIT if its current position thesis weakens/invalidates, if a shared portfolio thesis driver suffers a severe shock or if systemic dependency propagation reaches a hard adverse threshold.
 
 Promotion requires both statistical and operational evidence. A profitable backtest alone is insufficient. A healthy runtime alone is insufficient.
 
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, confirmed regime consensus, same-regime proof, Decision Quality Gate, regime policy, Proof Firewall eligibility, portfolio-thesis admission, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, confirmed regime consensus, same-regime proof, Decision Quality Gate, regime policy, Proof Firewall eligibility, portfolio-thesis admission, systemic contagion admission, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
