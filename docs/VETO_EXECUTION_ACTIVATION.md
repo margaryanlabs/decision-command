@@ -20,7 +20,8 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - factor-level decision attribution and factor drift/quarantine governance;
 - Decision Quality Gate reducing/blocking authority when proof/factors degrade;
 - regime-specific proof authority and isolated weight versions;
-- regime transition risk cuts and promotion policy caps;
+- multi-detector regime consensus, confidence thresholds and transition hysteresis;
+- UNKNOWN / TRANSITION execution restrictions and regime transition risk cuts;
 - global execution kill switch;
 - portfolio circuit breaker;
 - cost-aware cross-venue routing with health, calibration, latency, liquidity and concentration gates;
@@ -45,8 +46,9 @@ Before capital execution, decision evidence must be evaluated in this order:
 4. Factor attribution by liquidity / derivatives / macro / regime / event-risk / execution-cost / portfolio-context or other registered factors.
 5. Factor drift assessment against baseline.
 6. Decision Quality Gate.
-7. Regime-specific proof authority.
-8. Proof Firewall.
+7. Regime consensus / confidence / hysteresis state.
+8. Regime-specific proof authority.
+9. Proof Firewall.
 
 A historically positive aggregate PnL cannot override a quarantined factor. If a previously edge-creating factor becomes edge-destroying, decision confidence/risk authority must be reduced or blocked until the factor is revalidated.
 
@@ -58,7 +60,23 @@ Evidence from one regime cannot authorize another regime. TREND proof cannot be 
 
 Each regime owns an isolated production factor-weight version. A single production weight snapshot cannot be shared across multiple regimes. Unknown or unbound regimes fail closed.
 
-On regime transition:
+Regime detection itself must be governed. Multiple healthy detector sources are combined through weighted consensus; unhealthy, low-confidence or duplicate sources cannot silently define the active regime. Detector disagreement produces no confirmed regime.
+
+Regime hysteresis rules:
+- confidence below threshold => UNKNOWN;
+- a normal candidate change requires repeated consecutive confirmations;
+- candidate flips reset confirmation progress;
+- large observation gaps reset pending transitions;
+- transition cooldown prevents TREND/RANGE-style flip-flopping;
+- only an explicitly configured extreme-confidence observation may bypass normal confirmation/cooldown.
+
+Execution authority during uncertainty:
+- UNKNOWN => SHADOW_ONLY, no capital-bearing execution;
+- TRANSITION => reduced risk by default (0.35 multiplier) while awaiting confirmation;
+- no confirmed active regime => HALT_NEW_RISK;
+- CONFIRMED => regime-specific proof/weight/policy rules may be evaluated.
+
+On a confirmed regime transition:
 - an unproven target regime becomes SHADOW_ONLY;
 - a BLOCKED target regime halts new risk;
 - an ASSISTED target regime receives a 0.50 risk multiplier;
@@ -95,17 +113,18 @@ Every future capital-bearing execution must pass the gates in this order:
 
 1. Decision / hard VETO policy.
 2. Decision Quality Gate.
-3. Regime-specific authority and policy cap.
-4. Proof Firewall.
-5. Capital Governor.
-6. Portfolio Circuit Breaker.
-7. Cross-venue route and execution-cost ceiling.
-8. Unified Execution Admission.
-9. Permission / approval gate.
-10. Venue adapter.
-11. Protective-order verification.
-12. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
-13. Append immutable-style audit event for every material transition.
+3. Regime consensus / uncertainty gate.
+4. Regime-specific authority and policy cap.
+5. Proof Firewall.
+6. Capital Governor.
+7. Portfolio Circuit Breaker.
+8. Cross-venue route and execution-cost ceiling.
+9. Unified Execution Admission.
+10. Permission / approval gate.
+11. Venue adapter.
+12. Protective-order verification.
+13. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
+14. Append immutable-style audit event for every material transition.
 
 A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
 
@@ -129,7 +148,7 @@ Required for durable high-volume market/research history and proof-of-edge datas
 
 ### Railway or equivalent persistent worker
 
-Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detection, proof/factor drift evaluation and transition guards.
+Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detector consensus, hysteresis state, proof/factor drift evaluation and transition guards.
 
 ## Promotion sequence
 
@@ -140,6 +159,9 @@ No stage may be skipped. AUTONOMOUS remains disabled by policy by default.
 The Proof Firewall, Decision Quality Gate and Regime Authority are mandatory promotion authorities:
 - insufficient proof => SHADOW only;
 - weak proof => capital execution blocked;
+- UNKNOWN regime => SHADOW_ONLY;
+- TRANSITION regime => reduced risk and no authority inheritance from the old regime;
+- detector disagreement => no confirmed regime;
 - quarantined factor => reduced authority until revalidated;
 - proof from another regime => no authority transfer;
 - CRISIS / EVENT => ASSISTED maximum by default;
@@ -154,4 +176,4 @@ Promotion requires both statistical and operational evidence. A profitable backt
 
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, same-regime proof, Decision Quality Gate, regime policy, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, confirmed regime consensus, same-regime proof, Decision Quality Gate, regime policy, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
