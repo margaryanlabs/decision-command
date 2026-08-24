@@ -87,22 +87,39 @@ def _success(row: DecisionOutcome) -> bool:
     return row.net_return_bps > 0
 
 
-def build_calibration(outcomes: Iterable[DecisionOutcome], *, bucket_width: Decimal = Decimal("0.10")) -> tuple[CalibrationBucket, ...]:
+def build_calibration(
+    outcomes: Iterable[DecisionOutcome],
+    *,
+    bucket_width: Decimal = Decimal("0.10"),
+) -> tuple[CalibrationBucket, ...]:
     if bucket_width <= 0 or bucket_width > 1:
         raise ValueError("bucket_width must be within (0, 1]")
     rows = tuple(outcomes)
     for row in rows:
         if not Decimal("0") <= row.confidence <= Decimal("1"):
             raise ValueError("confidence must be within 0..1")
+
     buckets: list[CalibrationBucket] = []
     lower = Decimal("0")
     while lower < 1:
         upper = min(Decimal("1"), lower + bucket_width)
-        selected = [r for r in rows if lower <= r.confidence <= upper if upper == 1 else lower <= r.confidence < upper]
+        if upper == 1:
+            selected = [r for r in rows if lower <= r.confidence <= upper]
+        else:
+            selected = [r for r in rows if lower <= r.confidence < upper]
         if selected:
             mean_conf = _mean(r.confidence for r in selected)
             success = Decimal(sum(1 for r in selected if _success(r))) / Decimal(len(selected))
-            buckets.append(CalibrationBucket(lower, upper, len(selected), mean_conf, success, abs(mean_conf - success)))
+            buckets.append(
+                CalibrationBucket(
+                    lower,
+                    upper,
+                    len(selected),
+                    mean_conf,
+                    success,
+                    abs(mean_conf - success),
+                )
+            )
         lower = upper
     return tuple(buckets)
 
@@ -110,7 +127,10 @@ def build_calibration(outcomes: Iterable[DecisionOutcome], *, bucket_width: Deci
 def _slice(rows: tuple[DecisionOutcome, ...], key: str) -> SlicePerformance:
     vetoes = [r for r in rows if r.decision == "VETO"]
     false_veto = [r for r in vetoes if r.counterfactual_return_bps > 0]
-    prevented = sum((max(Decimal("0"), -r.counterfactual_return_bps) for r in vetoes), Decimal("0"))
+    prevented = sum(
+        (max(Decimal("0"), -r.counterfactual_return_bps) for r in vetoes),
+        Decimal("0"),
+    )
     return SlicePerformance(
         key=key,
         n=len(rows),
@@ -124,7 +144,10 @@ def _slice(rows: tuple[DecisionOutcome, ...], key: str) -> SlicePerformance:
 
 def _group(outcomes: tuple[DecisionOutcome, ...], attr: str) -> tuple[SlicePerformance, ...]:
     keys = sorted({getattr(r, attr) for r in outcomes})
-    return tuple(_slice(tuple(r for r in outcomes if getattr(r, attr) == key), key) for key in keys)
+    return tuple(
+        _slice(tuple(r for r in outcomes if getattr(r, attr) == key), key)
+        for key in keys
+    )
 
 
 def build_proof_report(
@@ -144,13 +167,24 @@ def build_proof_report(
 
     calibration = build_calibration(rows)
     total = Decimal(sum(b.n for b in calibration))
-    ece = (sum((b.absolute_gap * Decimal(b.n) for b in calibration), Decimal("0")) / total) if total else Decimal("1")
+    ece = (
+        sum((b.absolute_gap * Decimal(b.n) for b in calibration), Decimal("0")) / total
+        if total
+        else Decimal("1")
+    )
     capital_rows = tuple(r for r in rows if r.decision not in {"WAIT", "VETO"})
     veto_rows = tuple(r for r in rows if r.decision == "VETO")
     mean_net = _mean(r.net_return_bps for r in capital_rows)
     win_rate = Decimal(sum(1 for r in rows if _success(r))) / Decimal(len(rows))
-    false_veto_rate = (Decimal(sum(1 for r in veto_rows if r.counterfactual_return_bps > 0)) / Decimal(len(veto_rows))) if veto_rows else Decimal("0")
-    prevented = sum((max(Decimal("0"), -r.counterfactual_return_bps) for r in veto_rows), Decimal("0"))
+    false_veto_rate = (
+        Decimal(sum(1 for r in veto_rows if r.counterfactual_return_bps > 0)) / Decimal(len(veto_rows))
+        if veto_rows
+        else Decimal("0")
+    )
+    prevented = sum(
+        (max(Decimal("0"), -r.counterfactual_return_bps) for r in veto_rows),
+        Decimal("0"),
+    )
 
     reasons: list[str] = []
     if len(rows) < minimum_n:
@@ -168,7 +202,11 @@ def build_proof_report(
         verdict = ProofVerdict.INSUFFICIENT
     elif reasons:
         verdict = ProofVerdict.WEAK
-    elif len(rows) >= strong_n and mean_net >= minimum_mean_net_bps * Decimal("2") and ece <= maximum_ece / Decimal("2"):
+    elif (
+        len(rows) >= strong_n
+        and mean_net >= minimum_mean_net_bps * Decimal("2")
+        and ece <= maximum_ece / Decimal("2")
+    ):
         verdict = ProofVerdict.STRONG
     else:
         verdict = ProofVerdict.VALID
