@@ -9,6 +9,7 @@ from veto_intelligence.portfolio_thesis_risk import (
     PortfolioThesisAction,
     PortfolioThesisAssessment,
 )
+from veto_intelligence.systemic_risk_gate import SystemicRiskAction, SystemicRiskVerdict
 
 
 class PortfolioThesisAdmissionTests(unittest.TestCase):
@@ -35,6 +36,23 @@ class PortfolioThesisAdmissionTests(unittest.TestCase):
         )
         self.assertEqual(result.action, PortfolioThesisAdmissionAction.REDUCE)
         self.assertEqual(result.risk_multiplier, Decimal("0.35"))
+
+    def test_systemic_block_overrides_clean_local_concentration(self):
+        concentration = PortfolioThesisAssessment(PortfolioThesisAction.ALLOW, Decimal("1"), (), ())
+        systemic = SystemicRiskVerdict(
+            asset="BTC",
+            action=SystemicRiskAction.BLOCK,
+            risk_multiplier=Decimal("0"),
+            adverse_impact=Decimal("0.8"),
+            reason_codes=("SYSTEMIC_ADVERSE_SHOCK_BLOCK",),
+        )
+        result = evaluate_portfolio_thesis_admission(
+            concentration=concentration,
+            proposed_tags=frozenset({"risk_on"}),
+            systemic_risk=systemic,
+        )
+        self.assertEqual(result.action, PortfolioThesisAdmissionAction.BLOCK)
+        self.assertIn("SYSTEMIC_CONTAGION_BLOCK", result.reason_codes)
 
     def test_allows_clean_new_thesis(self):
         concentration = PortfolioThesisAssessment(PortfolioThesisAction.ALLOW, Decimal("1"), (), ())
