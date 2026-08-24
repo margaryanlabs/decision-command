@@ -4,7 +4,7 @@ This document separates code-complete execution logic from infrastructure activa
 
 ## Current safe boundary
 
-The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
+The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, route across venues, classify incidents, run recovery drills, validate environment/provider state, build a readiness manifest and determine execution admission/promotion. It must not place unrestricted live exchange orders from this branch.
 
 ## Code that can be completed before paid infrastructure
 
@@ -24,6 +24,11 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - deterministic execution-incident classification;
 - hash-chained execution audit-trail contracts;
 - recovery-drill framework and readiness scoring;
+- machine-readable capability/readiness manifest;
+- runtime preflight gate;
+- runtime provider-activation overlay distinct from static adapter catalog;
+- environment/secret activation contract;
+- machine promotion authority that forbids stage skipping;
 - execution lifecycle and reconciliation contracts;
 - assisted approval contracts;
 - canary eligibility and rollback logic;
@@ -47,6 +52,28 @@ Every future capital-bearing execution must pass the gates in this order:
 11. Append immutable-style audit event for every material transition.
 
 A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
+
+## Readiness truth model
+
+The system must distinguish code existence from production activation. Required capability states are machine-readable. A live-capital promotion is blocked until every required capability is `PRODUCTION_READY` with no explicit blocker.
+
+Provider runtime state is separate from the static provider catalog:
+
+`CODE_ONLY -> CONFIGURED -> CONNECTED -> FRESH -> DECISION_ACTIVE`
+
+A provider may be marked `DECISION_ACTIVE` only when connection, freshness and data/storage-right checks pass and the decision engine is explicitly configured to consume it. Static catalog labels never prove runtime health.
+
+## Runtime preflight
+
+Before any capital-bearing runtime starts, preflight must verify:
+- production readiness manifest has no blockers;
+- mandatory recovery drills are ready;
+- global kill switch is clear;
+- audit-chain continuity is valid when prior events exist;
+- environment contract passes with no missing server config or browser-exposed secrets;
+- required provider activation state is healthy for the requested promotion stage.
+
+PAPER/SHADOW may run under an explicitly non-production preflight policy while infrastructure capabilities remain blocked. This exception never authorizes real capital.
 
 ## Mandatory pre-live recovery drills
 
@@ -109,14 +136,20 @@ Activation steps:
 
 PAPER -> SHADOW -> ASSISTED -> LIVE_CANARY -> AUTONOMOUS
 
-No stage may be skipped.
+No stage may be skipped. The machine Promotion Authority must approve exactly one forward transition at a time.
 
-The Proof Firewall is a mandatory promotion authority:
+The Proof Firewall is a mandatory promotion authority input:
 - revoked strategy proof or DECAYED edge => PAPER only;
 - non-Champion strategy => SHADOW maximum and no capital execution;
 - Champion under WATCH => ASSISTED maximum;
 - Champion without canary evidence => ASSISTED maximum;
 - stable Champion plus canary evidence may become LIVE_CANARY eligible.
+
+Additional promotion requirements:
+- ASSISTED and above require explicit operator approval;
+- LIVE_CANARY and above require at least one healthy `DECISION_ACTIVE` provider and no provider activation blockers;
+- LIVE_CANARY requires exact environment-mode alignment;
+- AUTONOMOUS is disabled by policy by default even if technical checks pass; it requires a separate explicit policy enablement after sustained canary evidence.
 
 Promotion requires both statistical and operational evidence. A profitable backtest alone is insufficient. A healthy runtime alone is insufficient.
 
@@ -137,8 +170,10 @@ Minimum evidence categories:
 - incident-classifier determinism;
 - audit-chain continuity/tamper detection;
 - 100% mandatory recovery-drill pass;
+- provider runtime activation/freshness proof;
+- environment/secret-boundary proof;
 - credential-vault and no-withdrawal verification.
 
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Proof Firewall eligibility, readiness manifest, runtime preflight, provider activation, environment validation, portfolio/venue admission, reconciliation drills, audit-chain verification, promotion-authority approval and explicit operator approval are all complete.
