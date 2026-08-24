@@ -14,6 +14,11 @@ class ReadinessManifestTests(unittest.TestCase):
         self.assertFalse(manifest.production_ready)
         self.assertIn("storage.execution_ledger:INFRA_BLOCKED", manifest.live_blockers)
         self.assertIn("venue.bybit_private:SANDBOX_REQUIRED", manifest.live_blockers)
+        keys = {row.key for row in manifest.capabilities}
+        self.assertIn("runtime.preflight", keys)
+        self.assertIn("providers.activation", keys)
+        self.assertIn("environment.contract", keys)
+        self.assertIn("promotion.authority", keys)
 
     def test_all_required_capabilities_must_be_production_ready(self):
         manifest = build_readiness_manifest((
