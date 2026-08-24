@@ -4,13 +4,14 @@ This document separates code-complete execution logic from infrastructure activa
 
 ## Current safe boundary
 
-The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, decompose decision quality by factor, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
+The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, decompose decision quality by factor, govern regime uncertainty, evaluate position thesis state, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
 
 ## Code that can be completed before paid infrastructure
 
 - deterministic trade planning and hard VETO gates;
 - Capital Governor NORMAL / REDUCED / HALTED modes;
-- position management and thesis invalidation rules;
+- position management and deterministic thesis lifecycle;
+- immutable thesis versioning, amendment revalidation and re-entry governance;
 - idempotent paper execution;
 - SHADOW depth-aware execution simulation;
 - paper/shadow performance accounting;
@@ -51,6 +52,29 @@ Before capital execution, decision evidence must be evaluated in this order:
 9. Proof Firewall.
 
 A historically positive aggregate PnL cannot override a quarantined factor. If a previously edge-creating factor becomes edge-destroying, decision confidence/risk authority must be reduced or blocked until the factor is revalidated.
+
+## Decision thesis lifecycle
+
+Every capital-bearing position must have a structured thesis with machine-readable conditions and weighted importance. The thesis state is deterministic:
+
+- THESIS_INTACT => HOLD eligibility;
+- THESIS_WEAKENING => REDUCE by default;
+- THESIS_INVALIDATED => EXIT.
+
+A hard-invalidation condition may force EXIT even when the aggregate failure score is below the normal invalidation threshold. Missing critical thesis evidence fails closed rather than being treated as neutral.
+
+Thesis conditions are not mutable after entry. Any amendment must:
+
+1. create a new thesis version;
+2. preserve thesis and decision identity;
+3. link to the parent version;
+4. carry a content integrity hash;
+5. record an amendment reason;
+6. require explicit revalidation before it can regain authority.
+
+A no-op amendment is rejected. A changed thesis cannot silently overwrite the original decision evidence.
+
+Re-entry after THESIS_INVALIDATED requires a new decision cycle and a new thesis. Reusing the same decision ID is BLOCKED. A new decision without valid same-regime proof is SHADOW_ONLY. Capital eligibility returns only after the new decision/thesis has its own valid same-regime evidence.
 
 ## Regime-specific model governance
 
@@ -123,8 +147,9 @@ Every future capital-bearing execution must pass the gates in this order:
 10. Permission / approval gate.
 11. Venue adapter.
 12. Protective-order verification.
-13. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
-14. Append immutable-style audit event for every material transition.
+13. Continuous thesis lifecycle supervision for open positions.
+14. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
+15. Append immutable-style audit event for every material transition.
 
 A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
 
@@ -140,7 +165,7 @@ Do not mark these items production-live until the corresponding service exists a
 
 ### Supabase / Postgres
 
-Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, regime/model versions, saga state, audit events and restart-safe state.
+Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, regime/model versions, thesis versions/assessments, saga state, audit events and restart-safe state.
 
 ### ClickHouse
 
@@ -148,7 +173,7 @@ Required for durable high-volume market/research history and proof-of-edge datas
 
 ### Railway or equivalent persistent worker
 
-Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detector consensus, hysteresis state, proof/factor drift evaluation and transition guards.
+Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detector consensus, hysteresis state, proof/factor drift evaluation, thesis evaluation and transition guards.
 
 ## Promotion sequence
 
@@ -171,6 +196,8 @@ The Proof Firewall, Decision Quality Gate and Regime Authority are mandatory pro
 - Champion under WATCH => ASSISTED maximum;
 - Champion without canary evidence => ASSISTED maximum;
 - stable Champion plus same-regime canary evidence may become LIVE_CANARY eligible only if the regime policy permits it.
+
+Open-position governance is independent of promotion status. A live-capable strategy must still REDUCE or EXIT if its current position thesis weakens or invalidates.
 
 Promotion requires both statistical and operational evidence. A profitable backtest alone is insufficient. A healthy runtime alone is insufficient.
 
