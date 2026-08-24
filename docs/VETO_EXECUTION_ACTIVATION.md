@@ -19,6 +19,8 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - Proof-of-Edge reports with calibration, false-VETO and counterfactual accounting;
 - factor-level decision attribution and factor drift/quarantine governance;
 - Decision Quality Gate reducing/blocking authority when proof/factors degrade;
+- regime-specific proof authority and isolated weight versions;
+- regime transition risk cuts and promotion policy caps;
 - global execution kill switch;
 - portfolio circuit breaker;
 - cost-aware cross-venue routing with health, calibration, latency, liquidity and concentration gates;
@@ -43,9 +45,49 @@ Before capital execution, decision evidence must be evaluated in this order:
 4. Factor attribution by liquidity / derivatives / macro / regime / event-risk / execution-cost / portfolio-context or other registered factors.
 5. Factor drift assessment against baseline.
 6. Decision Quality Gate.
-7. Proof Firewall.
+7. Regime-specific proof authority.
+8. Proof Firewall.
 
 A historically positive aggregate PnL cannot override a quarantined factor. If a previously edge-creating factor becomes edge-destroying, decision confidence/risk authority must be reduced or blocked until the factor is revalidated.
+
+## Regime-specific model governance
+
+Proof and factor weights are scoped to the active market regime. Governance regimes are TREND, RANGE, CRISIS, EVENT and LIQUIDITY_STRESS.
+
+Evidence from one regime cannot authorize another regime. TREND proof cannot be reused to authorize CRISIS, EVENT or LIQUIDITY_STRESS execution.
+
+Each regime owns an isolated production factor-weight version. A single production weight snapshot cannot be shared across multiple regimes. Unknown or unbound regimes fail closed.
+
+On regime transition:
+- an unproven target regime becomes SHADOW_ONLY;
+- a BLOCKED target regime halts new risk;
+- an ASSISTED target regime receives a 0.50 risk multiplier;
+- even a LIVE_CANARY-capable target regime is reduced during revalidation after transition.
+
+Default policy ceilings are conservative:
+- TREND: LIVE_CANARY maximum;
+- RANGE: LIVE_CANARY maximum;
+- EVENT: ASSISTED maximum;
+- CRISIS: ASSISTED maximum;
+- LIQUIDITY_STRESS: SHADOW_ONLY maximum.
+
+These are ceilings, not entitlements. Statistical proof, runtime readiness, provider freshness, capital/portfolio admission and operator approval remain mandatory below the ceiling.
+
+## Adaptive model-weight governance
+
+Adaptive weights may only move through a controlled challenger path:
+
+1. Build factor attribution and drift evidence.
+2. Generate bounded challenger weights with hard min/max and maximum version step.
+3. Keep challenger weights out of production.
+4. Evaluate the challenger in SHADOW using evidence for the same regime.
+5. Require VALID/STRONG proof, non-regressing calibration, measurable net-edge improvement and no quarantined factors.
+6. Require explicit operator approval.
+7. Create an immutable normalized version with integrity hash and parent link.
+8. Promote only into the matching regime weight registry.
+9. Preserve deterministic rollback to the verified parent version.
+
+Direct self-learning or self-modifying production weights are prohibited.
 
 ## Execution admission order
 
@@ -53,31 +95,23 @@ Every future capital-bearing execution must pass the gates in this order:
 
 1. Decision / hard VETO policy.
 2. Decision Quality Gate.
-3. Proof Firewall.
-4. Capital Governor.
-5. Portfolio Circuit Breaker.
-6. Cross-venue route and execution-cost ceiling.
-7. Unified Execution Admission.
-8. Permission / approval gate.
-9. Venue adapter.
-10. Protective-order verification.
-11. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
-12. Append immutable-style audit event for every material transition.
+3. Regime-specific authority and policy cap.
+4. Proof Firewall.
+5. Capital Governor.
+6. Portfolio Circuit Breaker.
+7. Cross-venue route and execution-cost ceiling.
+8. Unified Execution Admission.
+9. Permission / approval gate.
+10. Venue adapter.
+11. Protective-order verification.
+12. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
+13. Append immutable-style audit event for every material transition.
 
 A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
 
 ## Mandatory pre-live recovery drills
 
-The offline readiness suite must pass 100% before any live-capital promotion. Standard drills currently cover:
-
-- stale private execution stream;
-- missing protective stop;
-- position drift;
-- reconciliation mismatch;
-- venue outage;
-- duplicate fill;
-- degraded data quality;
-- canary drawdown breach.
+The offline readiness suite must pass 100% before any live-capital promotion. Standard drills currently cover stale private execution stream, missing protective stop, position drift, reconciliation mismatch, venue outage, duplicate fill, degraded data quality and canary drawdown breach.
 
 Any failed mandatory drill blocks live-capital promotion. A drill result is not a substitute for real exchange sandbox verification; the sandbox run must reproduce the same expected safety action before production activation.
 
@@ -87,84 +121,37 @@ Do not mark these items production-live until the corresponding service exists a
 
 ### Supabase / Postgres
 
-Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, saga state, audit events and restart-safe state.
-
-Activation steps:
-1. Select the exact production project.
-2. Take a recoverable backup.
-3. Review and apply migrations in timestamp order.
-4. Verify RLS and service-role boundaries.
-5. Verify browser roles cannot write execution truth.
-6. Run migration smoke queries and rollback rehearsal.
-7. Persist audit-chain events append-only and verify chain continuity after restart.
+Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, regime/model versions, saga state, audit events and restart-safe state.
 
 ### ClickHouse
 
-Required for durable high-volume market/research history and proof-of-edge datasets.
-
-Activation steps:
-1. Create production ClickHouse service.
-2. Apply repository analytical schema.
-3. Configure TLS and scoped credentials.
-4. Review TTLs against provider storage rights.
-5. Verify raw -> normalized -> feature lineage.
-6. Enable auxiliary venues one at a time.
-7. Persist sufficient outcome/factor history for regime and factor attribution.
+Required for durable high-volume market/research history and proof-of-edge datasets, including enough history to maintain separate regime/factor evidence.
 
 ### Railway or equivalent persistent worker
 
-Required for long-running market ingestion, outcome workers and future paper/shadow execution runners.
-
-Activation steps:
-1. Deploy one leased primary worker.
-2. Configure server-only secrets.
-3. Gate deploy health on readiness, not process liveness.
-4. Verify restart recovery and lease behavior.
-5. Verify stale-feed fail-closed behavior.
-6. Run PAPER and SHADOW continuously before any live-capital stage.
-7. Execute the mandatory recovery-drill suite against deployed workers and venue sandboxes.
-8. Run proof/factor drift evaluation continuously before promotion.
+Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detection, proof/factor drift evaluation and transition guards.
 
 ## Promotion sequence
 
 PAPER -> SHADOW -> ASSISTED -> LIVE_CANARY -> AUTONOMOUS
 
-No stage may be skipped.
+No stage may be skipped. AUTONOMOUS remains disabled by policy by default.
 
-The Proof Firewall and Decision Quality Gate are mandatory promotion authorities:
+The Proof Firewall, Decision Quality Gate and Regime Authority are mandatory promotion authorities:
 - insufficient proof => SHADOW only;
 - weak proof => capital execution blocked;
 - quarantined factor => reduced authority until revalidated;
+- proof from another regime => no authority transfer;
+- CRISIS / EVENT => ASSISTED maximum by default;
+- LIQUIDITY_STRESS => SHADOW_ONLY maximum by default;
 - revoked strategy proof or DECAYED edge => PAPER only;
 - non-Champion strategy => SHADOW maximum and no capital execution;
 - Champion under WATCH => ASSISTED maximum;
 - Champion without canary evidence => ASSISTED maximum;
-- stable Champion plus canary evidence may become LIVE_CANARY eligible.
+- stable Champion plus same-regime canary evidence may become LIVE_CANARY eligible only if the regime policy permits it.
 
 Promotion requires both statistical and operational evidence. A profitable backtest alone is insufficient. A healthy runtime alone is insufficient.
 
-Minimum evidence categories:
-- decision sample size;
-- net expectancy after fees/slippage/funding;
-- drawdown and tail-loss behavior;
-- false-VETO / false-approval analysis;
-- calibration by regime and asset;
-- regime/strategy attribution;
-- factor-level edge attribution;
-- factor drift and quarantine state;
-- edge-retention / decay monitoring;
-- champion/challenger independent evaluation;
-- stale-feed and venue-failure drills;
-- restart/reconciliation proof;
-- protective-order coverage;
-- kill-switch proof;
-- cross-venue routing and cost-ceiling proof;
-- portfolio-circuit proof;
-- incident-classifier determinism;
-- audit-chain continuity/tamper detection;
-- 100% mandatory recovery-drill pass;
-- credential-vault and no-withdrawal verification.
-
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, Decision Quality Gate, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, same-regime proof, Decision Quality Gate, regime policy, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
