@@ -4,7 +4,7 @@ This document separates code-complete execution logic from infrastructure activa
 
 ## Current safe boundary
 
-The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, decompose decision quality by factor, govern regime uncertainty, evaluate position thesis state, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
+The clean execution branch is intentionally non-live. It may calculate trade plans, apply the Capital Governor, manage positions, simulate PAPER/SHADOW fills, evaluate proof, decompose decision quality by factor, govern regime uncertainty, evaluate position thesis state, evaluate portfolio-thesis concentration/shocks, route across venues, classify incidents, run recovery drills and determine execution admission. It must not place unrestricted live exchange orders from this branch.
 
 ## Code that can be completed before paid infrastructure
 
@@ -12,6 +12,9 @@ The clean execution branch is intentionally non-live. It may calculate trade pla
 - Capital Governor NORMAL / REDUCED / HALTED modes;
 - position management and deterministic thesis lifecycle;
 - immutable thesis versioning, amendment revalidation and re-entry governance;
+- portfolio-thesis clustering by shared macro/liquidity/risk drivers;
+- portfolio thesis concentration REDUCE/BLOCK rules;
+- cross-position thesis shock propagation and pre-trade portfolio thesis admission;
 - idempotent paper execution;
 - SHADOW depth-aware execution simulation;
 - paper/shadow performance accounting;
@@ -75,6 +78,22 @@ Thesis conditions are not mutable after entry. Any amendment must:
 A no-op amendment is rejected. A changed thesis cannot silently overwrite the original decision evidence.
 
 Re-entry after THESIS_INVALIDATED requires a new decision cycle and a new thesis. Reusing the same decision ID is BLOCKED. A new decision without valid same-regime proof is SHADOW_ONLY. Capital eligibility returns only after the new decision/thesis has its own valid same-regime evidence.
+
+## Portfolio thesis governance
+
+Asset diversification does not imply thesis diversification. Positions are clustered by shared thesis tags such as risk_on, liquidity, macro, real_yields or other registered drivers.
+
+Portfolio thesis rules:
+- cluster concentration above the configured reduce threshold reduces new risk;
+- cluster concentration above the configured block threshold blocks additional exposure;
+- duplicate position identity or missing thesis tags fail closed;
+- a proposed position is blocked when its required thesis driver is already invalidated;
+- a proposed position is reduced when its driver is under active stress;
+- multiple assets sharing one driver are treated as correlated thesis exposure even if instruments differ.
+
+Thesis shocks propagate across all linked open positions. A severe shock or invalidated critical driver may force synchronized REDUCE/EXIT actions before individual price stops are reached.
+
+Portfolio-thesis admission is evaluated before the conventional Portfolio Circuit Breaker so hidden common-driver concentration cannot be masked by nominal asset diversification.
 
 ## Regime-specific model governance
 
@@ -141,15 +160,16 @@ Every future capital-bearing execution must pass the gates in this order:
 4. Regime-specific authority and policy cap.
 5. Proof Firewall.
 6. Capital Governor.
-7. Portfolio Circuit Breaker.
-8. Cross-venue route and execution-cost ceiling.
-9. Unified Execution Admission.
-10. Permission / approval gate.
-11. Venue adapter.
-12. Protective-order verification.
-13. Continuous thesis lifecycle supervision for open positions.
-14. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
-15. Append immutable-style audit event for every material transition.
+7. Portfolio thesis concentration / shock / proposed-driver admission.
+8. Portfolio Circuit Breaker.
+9. Cross-venue route and execution-cost ceiling.
+10. Unified Execution Admission.
+11. Permission / approval gate.
+12. Venue adapter.
+13. Protective-order verification.
+14. Continuous thesis lifecycle and portfolio-thesis shock supervision for open positions.
+15. Reconciliation, saga recovery, incident classification and continuous kill-switch supervision.
+16. Append immutable-style audit event for every material transition.
 
 A later layer cannot override a rejection from an earlier layer. `proof_valid=false` always blocks capital-bearing execution; SHADOW remains simulation-only. Residual notional that cannot be routed safely must be held rather than forced into an unhealthy or excessively expensive venue.
 
@@ -165,15 +185,15 @@ Do not mark these items production-live until the corresponding service exists a
 
 ### Supabase / Postgres
 
-Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, regime/model versions, thesis versions/assessments, saga state, audit events and restart-safe state.
+Required for durable execution ledger, approvals, reconciliation incidents, outcome history, proof state, factor-attribution history, factor-quarantine state, regime/model versions, thesis versions/assessments, portfolio-thesis clusters/shocks, saga state, audit events and restart-safe state.
 
 ### ClickHouse
 
-Required for durable high-volume market/research history and proof-of-edge datasets, including enough history to maintain separate regime/factor evidence.
+Required for durable high-volume market/research history and proof-of-edge datasets, including enough history to maintain separate regime/factor and cross-position thesis evidence.
 
 ### Railway or equivalent persistent worker
 
-Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detector consensus, hysteresis state, proof/factor drift evaluation, thesis evaluation and transition guards.
+Required for long-running market ingestion, outcome workers and future paper/shadow execution runners, including continuous regime detector consensus, hysteresis state, proof/factor drift evaluation, thesis evaluation, portfolio-thesis shock propagation and transition guards.
 
 ## Promotion sequence
 
@@ -197,10 +217,10 @@ The Proof Firewall, Decision Quality Gate and Regime Authority are mandatory pro
 - Champion without canary evidence => ASSISTED maximum;
 - stable Champion plus same-regime canary evidence may become LIVE_CANARY eligible only if the regime policy permits it.
 
-Open-position governance is independent of promotion status. A live-capable strategy must still REDUCE or EXIT if its current position thesis weakens or invalidates.
+Open-position governance is independent of promotion status. A live-capable strategy must still REDUCE or EXIT if its current position thesis weakens/invalidates or if a shared portfolio thesis driver suffers a severe shock.
 
 Promotion requires both statistical and operational evidence. A profitable backtest alone is insufficient. A healthy runtime alone is insufficient.
 
 ## Live-capital hard rule
 
-Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, confirmed regime consensus, same-regime proof, Decision Quality Gate, regime policy, Proof Firewall eligibility, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
+Live exchange execution remains disabled until infrastructure activation, secret management, migration verification, paper/shadow evidence, confirmed regime consensus, same-regime proof, Decision Quality Gate, regime policy, Proof Firewall eligibility, portfolio-thesis admission, portfolio/venue admission, reconciliation drills, audit-chain verification and explicit operator approval are all complete.
