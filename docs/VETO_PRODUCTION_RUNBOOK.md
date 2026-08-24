@@ -13,7 +13,7 @@ This runbook is the operator path from code-complete offline readiness to contro
 
 1. Set `VETO_RUNTIME_ENV` and explicit `VETO_EXECUTION_MODE=PAPER`.
 2. Verify environment contract passes with zero browser-exposed server secrets.
-3. Run unit, safety, chaos, routing, proof, factor-attribution, recovery and audit-chain tests.
+3. Run unit, safety, chaos, routing, proof, factor-attribution, regime-governance, recovery and audit-chain tests.
 4. Run mandatory recovery drills; required result is 100% pass.
 5. Build the readiness manifest; PAPER may run with infrastructure blockers, live may not.
 6. Confirm the global kill switch is clear.
@@ -21,53 +21,21 @@ This runbook is the operator path from code-complete offline readiness to contro
 
 ## 3. Supabase activation
 
-1. Select the exact production Supabase project.
-2. Take a recoverable backup.
-3. Review all pending migrations in timestamp order.
-4. Apply migrations through an operator-controlled path.
-5. Verify RLS and service-role isolation.
-6. Verify browser/user roles cannot write execution truth, approvals, incidents, proof state, factor-quarantine state or audit events.
-7. Verify restart hydration and idempotency.
-8. Persist audit events append-only and verify chain continuity after restart.
-9. Promote storage capability statuses only after these checks pass.
+Persist execution truth, approvals, incidents, proof state, factor quarantine, regime/model versions and audit-chain state only after RLS/service-role checks and rollback rehearsal.
 
 ## 4. ClickHouse activation
 
-1. Create production ClickHouse service.
-2. Apply analytical schema.
-3. Configure TLS and scoped credentials.
-4. Verify provider storage/retention rights before enabling raw retention.
-5. Verify raw -> normalized -> feature lineage.
-6. Backfill only approved historical ranges.
-7. Validate freshness, gap detection and duplicate suppression.
-8. Persist outcome and factor contribution history for proof-of-edge, regime attribution and factor drift.
-9. Promote market-history capability only after queries and lineage checks pass.
+Use ClickHouse for high-volume market/research history, Proof-of-Edge datasets, factor attribution and regime-specific evidence. Validate freshness, gap detection, duplicate suppression and raw -> normalized -> feature lineage before promoting any feed to decision-active.
 
 ## 5. Persistent worker activation
 
-1. Deploy exactly one leased primary worker first.
-2. Use server-only managed secrets.
-3. Readiness must depend on leases, data freshness, provider health and storage connectivity, not process liveness alone.
-4. Reboot the worker deliberately and verify restart recovery.
-5. Kill the network path and verify stale-feed fail-closed behavior.
-6. Verify no duplicate worker can acquire the same execution lease.
-7. Run PAPER continuously before SHADOW.
-8. Run proof-of-edge and factor-drift evaluation continuously.
+Start exactly one leased primary worker. Readiness must depend on leases, data freshness, provider health and storage connectivity, not process liveness alone. Reboot deliberately and verify restart recovery, stale-feed fail-closed and duplicate-lease prevention.
 
 ## 6. Provider activation
 
 A provider moves through runtime states only with evidence:
 
 `CODE_ONLY -> CONFIGURED -> CONNECTED -> FRESH -> DECISION_ACTIVE`
-
-For `DECISION_ACTIVE`, all must hold:
-- adapter exists;
-- config/secrets are present server-side;
-- connection is healthy;
-- freshness SLA passes;
-- storage/data rights are cleared;
-- required historical coverage is available;
-- decision engine is explicitly configured to use the feed.
 
 Never infer runtime activation from static provider catalog state.
 
@@ -83,98 +51,77 @@ Before any strategy can advance toward capital execution:
 7. Apply Decision Quality Gate.
 8. Only then evaluate Champion/Challenger and Proof Firewall authority.
 
-A positive aggregate PnL cannot override a quarantined factor. If a factor that previously created edge becomes edge-destroying, confidence/risk authority must be reduced until revalidated.
+A positive aggregate PnL cannot override a quarantined factor.
 
-## 8. SHADOW promotion
+## 8. Regime-specific model governance
 
-1. Set execution mode to SHADOW.
-2. Keep all capital-bearing adapters disabled.
-3. Simulate depth-aware fills using visible liquidity and explicit cost assumptions.
-4. Record net outcomes after fees, slippage and funding.
-5. Track MFE/MAE, expectancy, drawdown, win rate and calibration by regime/asset.
-6. Track factor-level attribution and factor drift.
-7. Run champion/challenger and edge-decay governance continuously.
-8. Any weak proof, revoked proof or DECAYED edge blocks capital promotion.
+Maintain separate evidence and production weights for TREND, RANGE, CRISIS, EVENT and LIQUIDITY_STRESS.
 
-## 9. ASSISTED promotion
+Rules:
+- proof from one regime cannot authorize another regime;
+- one production weight version cannot be shared across multiple regimes;
+- an unknown/unbound regime fails closed;
+- unproven target regime after transition becomes SHADOW_ONLY;
+- BLOCKED target regime halts new risk;
+- ASSISTED target regime receives a 0.50 risk multiplier;
+- even a canary-capable target regime is reduced while transition evidence is revalidated.
 
-ASSISTED requires:
-- valid Proof-of-Edge and evidence authority;
-- Decision Quality Gate not BLOCK/SHADOW_ONLY;
-- no active factor quarantine that violates policy;
-- no active kill switch;
-- healthy Capital Governor;
-- Portfolio Circuit inside limits;
-- safe venue route;
-- unified execution admission not BLOCK/HOLD;
-- operator approval with expiry and maximum notional;
-- verified protective order plan;
-- durable execution/audit storage.
+Default promotion ceilings:
+- TREND: LIVE_CANARY maximum;
+- RANGE: LIVE_CANARY maximum;
+- EVENT: ASSISTED maximum;
+- CRISIS: ASSISTED maximum;
+- LIQUIDITY_STRESS: SHADOW_ONLY maximum.
 
-Every assisted action must be attributable to an approval ID and audit-chain event.
+These are ceilings, not automatic permissions.
 
-## 10. LIVE_CANARY promotion
+## 9. Adaptive weight promotion
 
-LIVE_CANARY is permitted only when every required capability is `PRODUCTION_READY` and all of the following are true:
-- stable Champion strategy;
-- valid/strong proof with acceptable calibration and false-VETO behavior;
-- no quarantined critical factor;
-- no edge-decay warning that caps execution below canary;
-- canary statistical gate passes;
-- PAPER/SHADOW evidence is sufficient;
-- provider feeds are DECISION_ACTIVE and fresh;
-- sandbox venue recovery drills reproduce expected safety actions;
-- protective-order verification passes;
-- reconciliation and restart drills pass;
-- managed credentials are trade-only, no-withdrawal and appropriately restricted;
-- operator explicitly approves the canary.
+Adaptive factor weights are challenger-only until all conditions pass:
+- bounded proposal within hard min/max and maximum step;
+- same-regime SHADOW evaluation;
+- sufficient sample;
+- VALID/STRONG challenger proof;
+- no quarantined factors;
+- no unacceptable calibration regression;
+- measurable net-edge improvement;
+- explicit operator approval;
+- immutable version with integrity hash and parent link.
+
+Direct self-learning into production is prohibited. Every production weight change must be rollback-capable.
+
+## 10. SHADOW promotion
+
+1. Keep all capital-bearing adapters disabled.
+2. Simulate depth-aware fills using visible liquidity and explicit costs.
+3. Record net outcomes after fees, slippage and funding.
+4. Track MFE/MAE, expectancy, drawdown, calibration and false-VETO by regime/asset.
+5. Run champion/challenger, edge-decay, factor attribution and factor drift continuously.
+6. Build separate Proof-of-Edge reports for every active regime.
+7. Do not reuse proof from one regime for another.
+
+## 11. ASSISTED promotion
+
+ASSISTED requires valid proof for the active regime, Decision Quality Gate approval, regime policy allowing ASSISTED, no active kill switch, healthy Capital Governor, Portfolio Circuit inside limits, safe venue route, durable execution/audit storage, operator approval and verified protective-order plan.
+
+## 12. LIVE_CANARY promotion
+
+LIVE_CANARY is permitted only when every required capability is `PRODUCTION_READY`, the active regime policy permits LIVE_CANARY, same-regime proof is STRONG, provider feeds are DECISION_ACTIVE and fresh, sandbox recovery drills pass, protection/reconciliation/restart drills pass, credentials are trade-only/no-withdrawal and the operator explicitly approves the canary.
 
 Start with minimum practical notional and one venue. Do not enable cross-venue live execution on the first canary.
 
-## 11. Canary rollback
+## 13. Canary rollback
 
-Automatically leave live capital when any hard condition occurs:
-- reconciliation mismatch;
-- position drift;
-- missing protective stop;
-- stale private execution stream;
-- venue critical state;
-- proof weak/revoked/decayed;
-- critical factor enters quarantine;
-- portfolio circuit breach;
-- daily-loss/canary drawdown breach;
-- unknown execution state;
-- audit-chain integrity failure.
+Automatically leave live capital on reconciliation mismatch, position drift, missing protection, stale private stream, critical venue state, proof/factor decay, regime-policy downgrade, regime transition into an unproven state, portfolio/daily-loss breach, unknown execution state or audit-chain integrity failure.
 
-The system must either halt new risk, flatten exposure or roll back to PAPER according to incident severity. The global kill switch remains active until recovery is explicitly verified.
+## 14. Cross-venue activation
 
-## 12. Cross-venue activation
+Only after stable single-venue canary: enable a second venue in SHADOW first, verify provenance and cost calibration, test partial-fill saga/outage/hedge/orphan/overfill/restart scenarios, then permit cross-venue canary routing.
 
-Only after single-venue canary is stable:
-1. Enable a second venue in SHADOW first.
-2. Verify independent provenance and cost calibration.
-3. Test partial-fill saga scenarios.
-4. Test venue outage after first-leg fill.
-5. Test compensation/hedge behavior.
-6. Test orphan orders and overfill.
-7. Test cross-venue reconciliation after restart.
-8. Only then allow cross-venue canary routing.
+## 15. Incident closure
 
-Residual notional must be held rather than forced into an unsafe venue.
+An incident is not closed because a process restarted. Closure requires reconciled orders/positions, restored freshness, verified protective orders, revalidated proof/factor/regime state, valid audit chain, successful targeted recovery reproduction and explicit recovery verification before clearing the kill switch.
 
-## 13. Incident closure
+## 16. AUTONOMOUS promotion
 
-An incident is not closed because the process restarted. Closure requires:
-- root condition no longer present;
-- positions/orders reconciled;
-- protective orders verified;
-- provider freshness restored;
-- proof/factor state revalidated when affected;
-- audit-chain continuity verified;
-- recovery drill or targeted reproduction passes;
-- operator marks recovery verified;
-- only then may the kill switch be cleared.
-
-## 14. AUTONOMOUS promotion
-
-AUTONOMOUS is intentionally not an initial launch target. It requires sustained live-canary evidence, operational reliability, explicit governance approval and no unresolved material incidents. Decision Quality Gate, Proof Firewall, Capital Governor, Portfolio Circuit, Execution Admission, kill switch and audit trail remain mandatory in autonomous mode.
+AUTONOMOUS is not an initial launch target and remains disabled by policy by default. It requires sustained live-canary evidence, operational reliability, explicit governance approval and no unresolved material incidents. All proof, factor, regime, risk and audit controls remain mandatory.
