@@ -1,0 +1,202 @@
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, timedelta, timezone
+
+import asyncpg
+
+from .institutional_feeds import fetch_institutional_context
+from .intelligence_evidence_adapter import evidence_from_external_context, evidence_from_market_features
+from .intelligence_mission_planner import plan_mission
+from .intelligence_officer import Hypothesis, IntelligenceMission, MissionPriority, assess_mission
+from .intelligence_repository import IntelligenceRepository
+
+
+ASSESSMENT_MODEL_VERSION = "fio-deterministic-v1"
+ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v1"
+
+
+def _as_float(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _risk_scores(features: dict[str, object], context_rows: list) -> tuple[float, float, float]:
+    volatility = abs(_as_float(features.get("volatility_shock_z")) or 0.0)
+    dislocation = abs(_as_float(features.get("venue_dislocation_bps")) or 0.0)
+    liquidity = abs(_as_float(features.get("liquidity_vacuum_z")) or 0.0)
+    funding = abs(_as_float(features.get("funding_z")) or 0.0)
+    oi = abs(_as_float(features.get("oi_shock_z")) or _as_float(features.get("oi_delta_pct")) or 0.0)
+    liquidations = abs(_as_float(features.get("liquidation_pressure_z")) or 0.0)
+
+    anomaly = min(1.0, max(volatility / 4.0, dislocation / 60.0, liquidity / 4.0))
+    pressure = min(1.0, max(funding / 4.0, oi / 4.0, liquidations / 4.0))
+    event = max(
+        (max(0.0, min(1.0, float(row.value))) for row in context_rows if row.category in {"scheduled_event", "geopolitical_event"}),
+        default=0.0,
+    )
+    return round(anomaly, 4), round(pressure, 4), round(event, 4)
+
+
+async def _latest_feature_state(connection: asyncpg.Connection, symbol: str) -> tuple[datetime | None, dict[str, object], float]:
+    row = await connection.fetchrow(
+        """select event_ts,spread_bps,depth_imbalance,order_flow_imbalance,
+                  microprice_edge_bps,liquidity_vacuum_z,liquidation_pressure_z,
+                  oi_change_pct,oi_shock_z,funding_z,crowding_score,
+                  venue_dislocation_bps,volatility_shock_z,market_integrity_score,features
+           from veto.feature_snapshots
+           where upper(symbol)=upper($1)
+           order by event_ts desc
+           limit 1""",
+        symbol,
+    )
+    if row is None:
+        return None, {}, 0.0
+    features: dict[str, object] = {}
+    for name in (
+        "spread_bps","depth_imbalance","order_flow_imbalance","microprice_edge_bps",
+        "liquidity_vacuum_z","liquidation_pressure_z","oi_change_pct","oi_shock_z",
+        "funding_z","crowding_score","venue_dislocation_bps","volatility_shock_z",
+        "market_integrity_score",
+    ):
+        value=row[name]
+        if value is not None:
+            features[name]=float(value) if isinstance(value,(int,float)) else value
+    extra=row["features"] or {}
+    if isinstance(extra,dict):
+        features.update({key:value for key,value in extra.items() if key not in features})
+    quality=max(0.0,min(1.0,float(row["market_integrity_score"] or 0.0)/100.0))
+    return row["event_ts"],features,quality
+
+
+async def _load_hypotheses(connection: asyncpg.Connection, mission_id: str) -> tuple[Hypothesis, ...]:
+    rows=await connection.fetch(
+        """select hypothesis_id::text,statement,expected_if_true,expected_if_false,prior
+           from veto.intelligence_hypotheses
+           where mission_id=$1::uuid and retired_at is null
+           order by created_at,hypothesis_id""",
+        mission_id,
+    )
+    return tuple(
+        Hypothesis(
+            hypothesis_id=row["hypothesis_id"],
+            mission_id=mission_id,
+            statement=row["statement"],
+            expected_if_true=tuple(row["expected_if_true"] or ()),
+            expected_if_false=tuple(row["expected_if_false"] or ()),
+            prior=float(row["prior"]),
+        )
+        for row in rows
+    )
+
+
+async def assess_active_missions(
+    pool: asyncpg.Pool,
+    *,
+    minimum_reassessment_seconds: int = 300,
+    limit: int = 20,
+) -> int:
+    now=datetime.now(timezone.utc)
+    cutoff=now-timedelta(seconds=minimum_reassessment_seconds)
+    async with pool.acquire() as conn:
+        mission_rows=await conn.fetch(
+            """select m.mission_id::text,m.target,m.objective,m.horizon,m.priority,
+                      m.capital_context,m.user_thesis,m.created_at,
+                      max(a.generated_at) as last_assessment_at
+               from veto.intelligence_missions m
+               join veto.intelligence_hypotheses h on h.mission_id=m.mission_id and h.retired_at is null
+               left join veto.intelligence_assessments a on a.mission_id=m.mission_id
+               where m.status='ACTIVE'
+               group by m.mission_id,m.target,m.objective,m.horizon,m.priority,
+                        m.capital_context,m.user_thesis,m.created_at
+               having max(a.generated_at) is null or max(a.generated_at)<$1
+               order by m.created_at
+               limit $2""",
+            cutoff,
+            limit,
+        )
+    if not mission_rows:
+        return 0
+
+    # Fetch once per batch. Missing provider credentials simply produce an empty
+    # or partial list, which lowers coverage instead of fabricating context.
+    try:
+        context_rows=await fetch_institutional_context()
+    except Exception as exc:
+        print(f"fio-context collection degraded: {exc}")
+        context_rows=[]
+
+    repo=IntelligenceRepository(pool)
+    completed=0
+    for row in mission_rows:
+        capital_context=row["capital_context"] or {}
+        mission=IntelligenceMission(
+            mission_id=row["mission_id"],
+            target=row["target"],
+            objective=row["objective"],
+            horizon=row["horizon"],
+            priority=MissionPriority(row["priority"]),
+            created_at=row["created_at"].astimezone(timezone.utc),
+            capital_context=capital_context.get("description") if isinstance(capital_context,dict) else None,
+            user_thesis=row["user_thesis"],
+        )
+        try:
+            plan=plan_mission(mission)
+        except ValueError as exc:
+            print(f"fio-assessment skipped {mission.target}: {exc}")
+            continue
+
+        async with pool.acquire() as conn:
+            hypotheses=await _load_hypotheses(conn,mission.mission_id)
+            feature_ts,features,quality=await _latest_feature_state(conn,mission.target)
+
+        evidence=[]
+        if feature_ts is not None:
+            evidence.extend(evidence_from_market_features(
+                mission,hypotheses,features,observed_at=feature_ts,quality=quality,
+            ))
+        evidence.extend(evidence_from_external_context(mission,hypotheses,context_rows))
+
+        for item in evidence:
+            await repo.add_evidence(item)
+
+        anomaly,pressure,event=_risk_scores(features,context_rows)
+        assessment=assess_mission(
+            mission,
+            hypotheses,
+            evidence,
+            required_families=plan.required_families,
+            anomaly_score=anomaly,
+            pressure_score=pressure,
+            event_score=event,
+            now=now,
+            minimum_coverage=0.70,
+        )
+        await repo.persist_assessment(
+            assessment,
+            model_version=ASSESSMENT_MODEL_VERSION,
+            methodology_version=ASSESSMENT_METHODOLOGY_VERSION,
+        )
+        completed+=1
+    return completed
+
+
+async def intelligence_assessment_loop(
+    pool: asyncpg.Pool,
+    *,
+    interval_seconds: int = 30,
+    minimum_reassessment_seconds: int = 300,
+) -> None:
+    while True:
+        try:
+            await assess_active_missions(
+                pool,
+                minimum_reassessment_seconds=minimum_reassessment_seconds,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            # FIO must never take the core market worker down.
+            print(f"fio-assessment error: {exc}")
+        await asyncio.sleep(interval_seconds)
