@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 import httpx
+
+
+_SAFE_FEATURE=re.compile(r"^[A-Za-z0-9_]+$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,15 +33,18 @@ class ClickHouseIntelligenceReader:
     ) -> LatestDerivedFeatures:
         if not self.endpoint or not feature_names:
             return LatestDerivedFeatures(None, {}, {})
-        query="""
+        if any(not _SAFE_FEATURE.fullmatch(name) for name in feature_names):
+            raise ValueError("feature_names contains an unsafe identifier")
+        quoted=",".join(f"'{name}'" for name in feature_names)
+        query=f"""
           select
             feature_name,
             argMax(feature_value, observed_at) as feature_value,
             argMax(quality, observed_at) as quality,
             max(observed_at) as observed_at
           from versioned_feature_values
-          where startsWith(upper(instrument_id), upper({symbol:String}))
-            and feature_name in {features:Array(String)}
+          where startsWith(upper(instrument_id), upper({{symbol:String}}))
+            and feature_name in ({quoted})
             and feature_value is not null
           group by feature_name
           format JSONEachRow
@@ -49,7 +56,6 @@ class ClickHouseIntelligenceReader:
                     "database":self.database,
                     "query":query,
                     "param_symbol":symbol.upper(),
-                    "param_features":json.dumps(list(feature_names)),
                 },
             )
             response.raise_for_status()
