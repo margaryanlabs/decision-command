@@ -1,48 +1,24 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 from .chatgpt_causality import explain_cross_asset_causality
 from .chatgpt_decision_card import register_decision_card
 from .chatgpt_deep_research import run_veto_deep_research
 from .chatgpt_event_intelligence import get_event_risk_state
-from .chatgpt_mcp import READ_ONLY, _unavailable, mcp
+from .chatgpt_mcp import READ_ONLY, mcp
 from .chatgpt_news_impact import assess_news_market_impact
-from .chatgpt_public_guard import (
-    PublicRateLimitExceeded,
-    begin_public_request,
-    finish_public_request,
-)
 from .chatgpt_runtime_status import get_runtime_status
 from .chatgpt_service import VetoEvidenceUnavailable
+from .chatgpt_tool_runtime import run_guarded_tool
 
 
 register_decision_card(mcp, READ_ONLY)
 
 
-async def _guarded_async(tool: str, call: Callable[[], Awaitable[dict[str, Any]]]) -> dict[str, Any]:
-    try:
-        context = begin_public_request(tool)
-    except (PublicRateLimitExceeded, RuntimeError, ValueError) as exc:
-        return _unavailable(exc)
-    try:
-        payload = await call()
-    except (VetoEvidenceUnavailable, ValueError) as exc:
-        payload = _unavailable(exc)
-    return finish_public_request(context, payload)
-
-
-def _guarded_sync(tool: str, call: Callable[[], dict[str, Any]]) -> dict[str, Any]:
-    try:
-        context = begin_public_request(tool)
-    except (PublicRateLimitExceeded, RuntimeError, ValueError) as exc:
-        return _unavailable(exc)
-    try:
-        payload = call()
-    except ValueError as exc:
-        payload = _unavailable(exc)
-    return finish_public_request(context, payload)
+async def _guard(tool: str, operation, *, expected_errors=(VetoEvidenceUnavailable, ValueError)) -> dict[str, Any]:
+    return await run_guarded_tool(tool, operation, expected_errors=expected_errors)
 
 
 @mcp.tool(
@@ -54,7 +30,7 @@ def _guarded_sync(tool: str, call: Callable[[], dict[str, Any]]) -> dict[str, An
     annotations=READ_ONLY,
 )
 async def get_veto_service_status_tool() -> dict[str, Any]:
-    return _guarded_sync("get_veto_service_status", get_runtime_status)
+    return await _guard("get_veto_service_status", get_runtime_status, expected_errors=(ValueError,))
 
 
 @mcp.tool(
@@ -65,16 +41,10 @@ async def get_veto_service_status_tool() -> dict[str, Any]:
     ),
     annotations=READ_ONLY,
 )
-async def explain_cross_asset_causality_tool(
-    symbol: str,
-    max_age_seconds: int = 30,
-) -> dict[str, Any]:
-    return await _guarded_async(
+async def explain_cross_asset_causality_tool(symbol: str, max_age_seconds: int = 30) -> dict[str, Any]:
+    return await _guard(
         "explain_cross_asset_causality",
-        lambda: explain_cross_asset_causality(
-            symbol,
-            max_age_seconds=max(5, min(max_age_seconds, 300)),
-        ),
+        lambda: explain_cross_asset_causality(symbol, max_age_seconds=max(5, min(max_age_seconds, 300))),
     )
 
 
@@ -86,16 +56,10 @@ async def explain_cross_asset_causality_tool(
     ),
     annotations=READ_ONLY,
 )
-async def get_event_risk_state_tool(
-    symbol: str,
-    max_age_seconds: int = 30,
-) -> dict[str, Any]:
-    return await _guarded_async(
+async def get_event_risk_state_tool(symbol: str, max_age_seconds: int = 30) -> dict[str, Any]:
+    return await _guard(
         "get_event_risk_state",
-        lambda: get_event_risk_state(
-            symbol,
-            max_age_seconds=max(5, min(max_age_seconds, 300)),
-        ),
+        lambda: get_event_risk_state(symbol, max_age_seconds=max(5, min(max_age_seconds, 300))),
     )
 
 
@@ -120,7 +84,7 @@ async def assess_news_market_impact_tool(
     first_order_direction: str = "UNCERTAIN",
     second_order_channels: list[str] | None = None,
 ) -> dict[str, Any]:
-    return _guarded_sync(
+    return await _guard(
         "assess_news_market_impact",
         lambda: assess_news_market_impact(
             headline=headline,
@@ -135,13 +99,14 @@ async def assess_news_market_impact_tool(
             first_order_direction=first_order_direction,
             second_order_channels=second_order_channels,
         ),
+        expected_errors=(ValueError,),
     )
 
 
 @mcp.tool(
     name="run_veto_deep_research",
     description=(
-        "Build a compact institutional-style research packet from independent VETO evidence lanes: readiness, current market state, cross-asset explanatory graph and measured historical analogues. "
+        "Build a compact institutional-style research packet from independent VETO evidence lanes: readiness, current market state, event risk, cross-asset explanatory graph and measured historical analogues. "
         "Unavailable lanes remain unavailable; this orchestrator does not invent a new trade verdict."
     ),
     annotations=READ_ONLY,
@@ -152,7 +117,7 @@ async def run_veto_deep_research_tool(
     horizon: str = "24h",
     max_age_seconds: int = 30,
 ) -> dict[str, Any]:
-    return await _guarded_async(
+    return await _guard(
         "run_veto_deep_research",
         lambda: run_veto_deep_research(
             symbol,
@@ -179,12 +144,7 @@ def main() -> None:
     path = os.getenv("VETO_MCP_PATH", "/mcp")
     if not path.startswith("/"):
         raise RuntimeError("VETO_MCP_PATH must start with '/'")
-    mcp.run(
-        transport="streamable-http",
-        host=host,
-        port=_runtime_port(),
-        path=path,
-    )
+    mcp.run(transport="streamable-http", host=host, port=_runtime_port(), path=path)
 
 
 if __name__ == "__main__":
