@@ -1,6 +1,6 @@
 [project]
 name = "veto-intelligence"
-version = "0.3.27"
+version = "0.3.28"
 description = "VETO cross-asset decision intelligence, data quality, outcome infrastructure, and ChatGPT MCP interface"
 requires-python = ">=3.12"
 dependencies = [
@@ -9,9 +9,9 @@ dependencies = [
   "pydantic==2.11.3",
   "websockets==15.0.1",
   "httpx==0.28.1",
+  "mcp>=1.12,<2",
   "starlette>=0.47,<1",
   "uvicorn>=0.35,<1",
-  "mcp>=1.12,<2",
 ]
 
 [build-system]
