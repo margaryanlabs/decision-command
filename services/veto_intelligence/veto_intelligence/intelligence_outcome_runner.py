@@ -34,9 +34,9 @@ async def _source_contributions(
 ) -> tuple[OutcomeSourceContribution, ...]:
     rows = await connection.fetch(
         """select source,
-                  array_agg(evidence_id order by known_at)::text[] as evidence_ids,
+                  array_agg(evidence_id::text order by known_at) as evidence_ids,
                   min(known_at) as earliest_known_at,
-                  max(confidence*reliability) as strength
+                  max((confidence*reliability)::float) as strength
            from veto.intelligence_evidence
            where mission_id=$1::uuid
              and known_at <= $2
@@ -50,15 +50,12 @@ async def _source_contributions(
         return ()
     strengths=[max(0.0,float(row["strength"] or 0.0)) for row in rows]
     total=sum(strengths)
-    if total <= 0:
-        weights=[1.0/len(rows)]*len(rows)
-    else:
-        weights=[value/total for value in strengths]
+    weights=[1.0/len(rows)]*len(rows) if total<=0 else [value/total for value in strengths]
     return tuple(
         OutcomeSourceContribution(
             source=row["source"],
             contribution_weight=round(min(1.0,max(0.0,weight)),4),
-            evidence_ids=tuple(row["evidence_ids"] or ()),
+            evidence_ids=tuple(str(value) for value in (row["evidence_ids"] or ())),
             earliest_known_at=row["earliest_known_at"],
         )
         for row,weight in zip(rows,weights)
@@ -78,11 +75,18 @@ async def measure_due_intelligence_outcomes(
         assessments=await conn.fetch(
             """select a.assessment_id::text,a.mission_id::text,a.generated_at,
                       a.overall_coverage::float,a.confidence::float,a.warning_state,
-                      a.decision_impact,a.fail_closed,a.decision_id::text,
-                      m.target
+                      a.decision_impact,a.fail_closed,a.decision_id::text,m.target
                from veto.intelligence_assessments a
                join veto.intelligence_missions m on m.mission_id=a.mission_id
                where a.generated_at <= $1 - interval '1 hour'
+                 and exists (
+                   select 1
+                   from (values ('1h'),('4h'),('24h'),('7d')) as h(horizon)
+                   where not exists (
+                     select 1 from veto.intelligence_outcomes o
+                     where o.assessment_id=a.assessment_id and o.horizon=h.horizon
+                   )
+                 )
                order by a.generated_at
                limit $2""",
             now,
@@ -110,16 +114,13 @@ async def measure_due_intelligence_outcomes(
                 continue
             market=measure_market_outcome([point.price for point in points])
 
-            # Decision-changing/prevented-loss credit requires explicit linkage.
-            # Merely having a restrictive FIO assessment is not enough.
             decision_changed=False
             avoided_adverse_move=False
             if assessment["decision_id"]:
                 async with pool.acquire() as conn:
                     action=await conn.fetchrow(
                         """select action from veto.user_actions
-                           where decision_id=$1::uuid
-                           and created_at >= $2
+                           where decision_id=$1::uuid and created_at >= $2
                            order by created_at asc limit 1""",
                         assessment["decision_id"],generated_at,
                     )
@@ -142,11 +143,7 @@ async def measure_due_intelligence_outcomes(
             )
 
             async with pool.acquire() as conn:
-                sources=await _source_contributions(
-                    conn,
-                    mission_id=assessment["mission_id"],
-                    generated_at=generated_at,
-                )
+                sources=await _source_contributions(conn,mission_id=assessment["mission_id"],generated_at=generated_at)
                 earliest=min((row.earliest_known_at for row in sources if row.earliest_known_at),default=None)
                 source_lead=None if earliest is None else max(0.0,(generated_at-earliest).total_seconds())
                 market_payload={} if market is None else {**asdict(market),"price_path_reference":reference}
