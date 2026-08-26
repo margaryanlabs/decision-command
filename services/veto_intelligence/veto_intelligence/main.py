@@ -28,6 +28,7 @@ from .review_pack import review_pack_loop
 from .runtime_health import acquire_worker_lease, fetch_latest_observed_market_ts, mark_stopping, release_worker_lease, runtime_health_loop, worker_id
 from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
+from .unknown_unknown_runner import unknown_unknown_loop
 from .validation_runner import validation_loop, recompute_validation
 from .venue_context import fetch_all
 from .venue_health_persistence import load_venue_health, persist_venue_health, restore_venue_health, snapshot_venue_health
@@ -205,6 +206,7 @@ async def run():
                 asyncio.create_task(intelligence_mission_loop(store.background_pool,interval_seconds=10)),
                 asyncio.create_task(intelligence_assessment_loop(store.background_pool,interval_seconds=30,minimum_reassessment_seconds=300)),
                 asyncio.create_task(intelligence_learning_loop(store.background_pool,interval_seconds=900)),
+                asyncio.create_task(unknown_unknown_loop(store.background_pool,config.symbols,interval_seconds=60)),
             ])
             print("VETO Financial Intelligence Officer runtime enabled")
         if config.auxiliary_stream_venues:
