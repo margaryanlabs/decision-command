@@ -32,4 +32,18 @@ class WorkerConfigTests(unittest.TestCase):
             cfg=load_config()
             self.assertEqual(cfg.raw_store_mode,"none")
 
+    def test_fio_is_fail_closed_disabled_by_default(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_FIO_ENABLED":""},clear=False):
+            cfg=load_config()
+            self.assertFalse(cfg.fio_enabled)
+
+    def test_fio_can_be_explicitly_enabled(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_FIO_ENABLED":"true"},clear=False):
+            cfg=load_config()
+            self.assertTrue(cfg.fio_enabled)
+
+    def test_invalid_fio_boolean_rejected(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_FIO_ENABLED":"maybe"},clear=False):
+            with self.assertRaises(RuntimeError): load_config()
+
 if __name__=="__main__": unittest.main()
