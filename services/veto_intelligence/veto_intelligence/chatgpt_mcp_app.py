@@ -4,7 +4,9 @@ from typing import Any
 
 from .chatgpt_causality import explain_cross_asset_causality
 from .chatgpt_deep_research import run_veto_deep_research
+from .chatgpt_event_intelligence import get_event_risk_state
 from .chatgpt_mcp import READ_ONLY, _unavailable, mcp
+from .chatgpt_news_impact import assess_news_market_impact
 from .chatgpt_service import VetoEvidenceUnavailable
 
 
@@ -26,6 +28,66 @@ async def explain_cross_asset_causality_tool(
             max_age_seconds=max(5, min(max_age_seconds, 300)),
         )
     except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(
+    name="get_event_risk_state",
+    description=(
+        "Return fresh observed scheduled/geopolitical event-risk inputs already present in VETO's canonical market evidence and classify the current event posture. "
+        "Does not invent unseen calendar events or predict event outcomes."
+    ),
+    annotations=READ_ONLY,
+)
+async def get_event_risk_state_tool(
+    symbol: str,
+    max_age_seconds: int = 30,
+) -> dict[str, Any]:
+    try:
+        return await get_event_risk_state(
+            symbol,
+            max_age_seconds=max(5, min(max_age_seconds, 300)),
+        )
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(
+    name="assess_news_market_impact",
+    description=(
+        "Triage explicitly supplied news/event metadata using novelty, credibility, surprise, directness, priced-in and persistence inputs. "
+        "The tool does not fetch or verify news; its impact score is a heuristic, not a return forecast or probability of profit."
+    ),
+    annotations=READ_ONLY,
+)
+async def assess_news_market_impact_tool(
+    headline: str,
+    source: str,
+    affected_assets: list[str],
+    novelty: float,
+    credibility: float,
+    surprise: float,
+    directness: float,
+    priced_in: float,
+    persistence: float,
+    first_order_direction: str = "UNCERTAIN",
+    second_order_channels: list[str] | None = None,
+) -> dict[str, Any]:
+    try:
+        return assess_news_market_impact(
+            headline=headline,
+            source=source,
+            affected_assets=affected_assets,
+            novelty=novelty,
+            credibility=credibility,
+            surprise=surprise,
+            directness=directness,
+            priced_in=priced_in,
+            persistence=persistence,
+            first_order_direction=first_order_direction,
+            second_order_channels=second_order_channels,
+        )
+    except ValueError as exc:
         return _unavailable(exc)
 
 
