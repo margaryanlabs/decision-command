@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 
 from .chatgpt_auth_smoke import run_smoke
 from .chatgpt_production_config import (
+    validate_auth_gateway_config,
     validate_mcp_config,
     validate_onboarding_config,
     validate_provider_sync_config,
@@ -23,7 +24,12 @@ class PreflightCheck:
 
 def _config_checks() -> list[PreflightCheck]:
     results: list[PreflightCheck] = []
-    for validator in (validate_mcp_config, validate_onboarding_config, validate_provider_sync_config):
+    for validator in (
+        validate_auth_gateway_config,
+        validate_mcp_config,
+        validate_onboarding_config,
+        validate_provider_sync_config,
+    ):
         check = validator()
         detail_parts = []
         if check.errors:
