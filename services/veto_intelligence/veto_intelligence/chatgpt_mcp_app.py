@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from .chatgpt_causality import explain_cross_asset_causality
@@ -116,8 +117,28 @@ async def run_veto_deep_research_tool(
         return _unavailable(exc)
 
 
+def _runtime_port() -> int:
+    raw = os.getenv("PORT", os.getenv("VETO_MCP_PORT", "8000"))
+    try:
+        port = int(raw)
+    except ValueError as exc:
+        raise RuntimeError("PORT/VETO_MCP_PORT must be an integer") from exc
+    if not 1 <= port <= 65535:
+        raise RuntimeError("PORT/VETO_MCP_PORT must be between 1 and 65535")
+    return port
+
+
 def main() -> None:
-    mcp.run(transport="streamable-http")
+    host = os.getenv("VETO_MCP_HOST", "0.0.0.0")
+    path = os.getenv("VETO_MCP_PATH", "/mcp")
+    if not path.startswith("/"):
+        raise RuntimeError("VETO_MCP_PATH must start with '/'")
+    mcp.run(
+        transport="streamable-http",
+        host=host,
+        port=_runtime_port(),
+        path=path,
+    )
 
 
 if __name__ == "__main__":
