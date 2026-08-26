@@ -1,15 +1,44 @@
 from __future__ import annotations
 
 import os
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 from .chatgpt_causality import explain_cross_asset_causality
 from .chatgpt_deep_research import run_veto_deep_research
 from .chatgpt_event_intelligence import get_event_risk_state
 from .chatgpt_mcp import READ_ONLY, _unavailable, mcp
 from .chatgpt_news_impact import assess_news_market_impact
+from .chatgpt_public_guard import (
+    PublicRateLimitExceeded,
+    begin_public_request,
+    finish_public_request,
+)
 from .chatgpt_runtime_status import get_runtime_status
 from .chatgpt_service import VetoEvidenceUnavailable
+
+
+async def _guarded_async(tool: str, call: Callable[[], Awaitable[dict[str, Any]]]) -> dict[str, Any]:
+    try:
+        context = begin_public_request(tool)
+    except (PublicRateLimitExceeded, RuntimeError, ValueError) as exc:
+        return _unavailable(exc)
+    try:
+        payload = await call()
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        payload = _unavailable(exc)
+    return finish_public_request(context, payload)
+
+
+def _guarded_sync(tool: str, call: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    try:
+        context = begin_public_request(tool)
+    except (PublicRateLimitExceeded, RuntimeError, ValueError) as exc:
+        return _unavailable(exc)
+    try:
+        payload = call()
+    except ValueError as exc:
+        payload = _unavailable(exc)
+    return finish_public_request(context, payload)
 
 
 @mcp.tool(
@@ -21,7 +50,7 @@ from .chatgpt_service import VetoEvidenceUnavailable
     annotations=READ_ONLY,
 )
 async def get_veto_service_status_tool() -> dict[str, Any]:
-    return get_runtime_status()
+    return _guarded_sync("get_veto_service_status", get_runtime_status)
 
 
 @mcp.tool(
@@ -36,13 +65,13 @@ async def explain_cross_asset_causality_tool(
     symbol: str,
     max_age_seconds: int = 30,
 ) -> dict[str, Any]:
-    try:
-        return await explain_cross_asset_causality(
+    return await _guarded_async(
+        "explain_cross_asset_causality",
+        lambda: explain_cross_asset_causality(
             symbol,
             max_age_seconds=max(5, min(max_age_seconds, 300)),
-        )
-    except (VetoEvidenceUnavailable, ValueError) as exc:
-        return _unavailable(exc)
+        ),
+    )
 
 
 @mcp.tool(
@@ -57,13 +86,13 @@ async def get_event_risk_state_tool(
     symbol: str,
     max_age_seconds: int = 30,
 ) -> dict[str, Any]:
-    try:
-        return await get_event_risk_state(
+    return await _guarded_async(
+        "get_event_risk_state",
+        lambda: get_event_risk_state(
             symbol,
             max_age_seconds=max(5, min(max_age_seconds, 300)),
-        )
-    except (VetoEvidenceUnavailable, ValueError) as exc:
-        return _unavailable(exc)
+        ),
+    )
 
 
 @mcp.tool(
@@ -87,8 +116,9 @@ async def assess_news_market_impact_tool(
     first_order_direction: str = "UNCERTAIN",
     second_order_channels: list[str] | None = None,
 ) -> dict[str, Any]:
-    try:
-        return assess_news_market_impact(
+    return _guarded_sync(
+        "assess_news_market_impact",
+        lambda: assess_news_market_impact(
             headline=headline,
             source=source,
             affected_assets=affected_assets,
@@ -100,9 +130,8 @@ async def assess_news_market_impact_tool(
             persistence=persistence,
             first_order_direction=first_order_direction,
             second_order_channels=second_order_channels,
-        )
-    except ValueError as exc:
-        return _unavailable(exc)
+        ),
+    )
 
 
 @mcp.tool(
@@ -119,15 +148,15 @@ async def run_veto_deep_research_tool(
     horizon: str = "24h",
     max_age_seconds: int = 30,
 ) -> dict[str, Any]:
-    try:
-        return await run_veto_deep_research(
+    return await _guarded_async(
+        "run_veto_deep_research",
+        lambda: run_veto_deep_research(
             symbol,
             direction=direction,
             horizon=horizon,
             max_age_seconds=max(5, min(max_age_seconds, 300)),
-        )
-    except (VetoEvidenceUnavailable, ValueError) as exc:
-        return _unavailable(exc)
+        ),
+    )
 
 
 def _runtime_port() -> int:
