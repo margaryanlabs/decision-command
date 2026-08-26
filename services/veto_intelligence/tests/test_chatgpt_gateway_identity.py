@@ -24,6 +24,31 @@ class GatewayIdentityTests(unittest.TestCase):
         self.assertEqual(identity.tenant_id, "tenant-abc")
         self.assertEqual(identity.scopes, ("portfolio:read",))
 
+    def test_fixed_tenant_mode_does_not_require_custom_claim(self):
+        claims = self.claims()
+        claims.pop("tenant_id")
+        identity = map_verified_oauth_claims(
+            claims,
+            expected_issuer="https://auth.example",
+            expected_audience="veto-gateway",
+            tenant_mode="fixed",
+            fixed_tenant_id="consumer",
+            now=1100,
+        )
+        self.assertEqual(identity.tenant_id, "consumer")
+        self.assertEqual(identity.subject, "user-123")
+
+    def test_fixed_tenant_mode_requires_server_value(self):
+        with self.assertRaises(PrivateIdentityError):
+            map_verified_oauth_claims(
+                self.claims(),
+                expected_issuer="https://auth.example",
+                expected_audience="veto-gateway",
+                tenant_mode="fixed",
+                fixed_tenant_id=None,
+                now=1100,
+            )
+
     def test_wrong_issuer_or_audience_fails_closed(self):
         with self.assertRaises(PrivateIdentityError):
             map_verified_oauth_claims(self.claims(), expected_issuer="https://evil.example", expected_audience="veto-gateway", now=1100)
