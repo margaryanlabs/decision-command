@@ -6,14 +6,17 @@ from datetime import datetime, timedelta, timezone
 import asyncpg
 
 from .institutional_feeds import fetch_institutional_context
+from .intelligence_clickhouse import ClickHouseIntelligenceReader
 from .intelligence_evidence_adapter import evidence_from_external_context, evidence_from_market_features
 from .intelligence_mission_planner import plan_mission
 from .intelligence_officer import Hypothesis, IntelligenceMission, MissionPriority, assess_mission
+from .intelligence_options_evidence import options_evidence
 from .intelligence_repository import IntelligenceRepository
 
 
 ASSESSMENT_MODEL_VERSION = "fio-deterministic-v1"
 ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v1"
+OPTIONS_FEATURES=("atm_iv","iv_term_slope","risk_reversal_25d")
 
 
 def _as_float(value: object) -> float | None:
@@ -32,7 +35,6 @@ def _risk_scores(features: dict[str, object], context_rows: list) -> tuple[float
     funding = abs(_as_float(features.get("funding_z")) or 0.0)
     oi = abs(_as_float(features.get("oi_shock_z")) or _as_float(features.get("oi_delta_pct")) or _as_float(features.get("oi_change_pct")) or 0.0)
     liquidations = abs(_as_float(features.get("liquidation_pressure_z")) or 0.0)
-
     anomaly = min(1.0, max(volatility / 4.0, dislocation / 60.0, liquidity / 4.0))
     pressure = min(1.0, max(funding / 4.0, oi / 4.0, liquidations / 4.0))
     event = max(
@@ -97,6 +99,7 @@ async def _load_hypotheses(connection: asyncpg.Connection, mission_id: str) -> t
 async def assess_active_missions(
     pool: asyncpg.Pool,
     *,
+    derived_reader: ClickHouseIntelligenceReader | None = None,
     minimum_reassessment_seconds: int = 300,
     limit: int = 20,
 ) -> int:
@@ -159,6 +162,16 @@ async def assess_active_missions(
             ))
         evidence.extend(evidence_from_external_context(mission,hypotheses,context_rows))
 
+        if derived_reader is not None and mission.target.upper() in {"BTC","ETH","SOL"}:
+            try:
+                derived=await derived_reader.latest_features(mission.target,feature_names=OPTIONS_FEATURES)
+                if derived.observed_at is not None:
+                    evidence.extend(options_evidence(
+                        mission,hypotheses,derived.values,derived.qualities,observed_at=derived.observed_at,
+                    ))
+            except Exception as exc:
+                print(f"fio-options evidence degraded for {mission.target}: {exc}")
+
         for item in evidence:
             await repo.add_evidence(item)
 
@@ -186,6 +199,7 @@ async def assess_active_missions(
 async def intelligence_assessment_loop(
     pool: asyncpg.Pool,
     *,
+    derived_reader: ClickHouseIntelligenceReader | None = None,
     interval_seconds: int = 30,
     minimum_reassessment_seconds: int = 300,
 ) -> None:
@@ -193,6 +207,7 @@ async def intelligence_assessment_loop(
         try:
             await assess_active_missions(
                 pool,
+                derived_reader=derived_reader,
                 minimum_reassessment_seconds=minimum_reassessment_seconds,
             )
         except asyncio.CancelledError:
