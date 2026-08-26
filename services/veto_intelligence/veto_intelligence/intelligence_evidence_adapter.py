@@ -54,8 +54,9 @@ def evidence_from_market_features(
 ) -> tuple[Evidence, ...]:
     """Translate already-observed VETO features into bounded FIO evidence.
 
-    This function never synthesizes a missing family. Weak/near-neutral values
-    are omitted instead of becoming artificial confirmation.
+    Evidence polarity represents evidentiary strength/sign where appropriate,
+    not a direct BUY/SELL instruction. Missing or near-neutral families are
+    omitted rather than fabricated.
     """
     hypotheses = tuple(hypotheses)
     q = max(0.0, min(1.0, quality))
@@ -153,7 +154,7 @@ def evidence_from_market_features(
             claim=f"Funding is not extreme ({funding_z:+.2f}σ); no independent leverage-stress marker was observed in this snapshot.",
             source=source,
             observed_at=observed_at,
-            polarity=0.0,
+            polarity=0.35,
             confidence=0.62,
             reliability=q,
             half_life_seconds=600.0,
@@ -166,6 +167,10 @@ def evidence_from_market_features(
     dislocation = _numeric(features, "venue_dislocation_bps")
     if (volatility is not None and abs(volatility) >= 2.0) or (dislocation is not None and abs(dislocation) >= 20.0):
         support, contradict = _hypothesis_links(hypotheses, true_markers=("cross_venue_jump", "volatility_reprices"))
+        severity = max(
+            abs(volatility or 0.0) / 4.0,
+            abs(dislocation or 0.0) / 50.0,
+        )
         rows.append(Evidence(
             evidence_id=_stable_evidence_id(mission.mission_id, source, "market-discontinuity", observed_at),
             mission_id=mission.mission_id,
@@ -173,7 +178,7 @@ def evidence_from_market_features(
             claim="Market discontinuity marker observed from volatility shock and/or cross-venue dislocation.",
             source=source,
             observed_at=observed_at,
-            polarity=0.0,
+            polarity=min(1.0, severity),
             confidence=0.75,
             reliability=q,
             half_life_seconds=300.0,
@@ -208,6 +213,7 @@ def evidence_from_external_context(
         if not markers:
             continue
         support, contradict = _hypothesis_links(hypotheses, true_markers=markers)
+        evidentiary_value = abs(obs.value) if family == "events" else obs.value
         rows.append(Evidence(
             evidence_id=_stable_evidence_id(mission.mission_id, obs.source, f"{category}-{index}", obs.observed_at),
             mission_id=mission.mission_id,
@@ -215,7 +221,7 @@ def evidence_from_external_context(
             claim=f"{category} observation {obs.value:+.2f} from {obs.source}.",
             source=obs.source,
             observed_at=obs.observed_at,
-            polarity=max(-1.0, min(1.0, obs.value if family != "events" else 0.0)),
+            polarity=max(-1.0, min(1.0, evidentiary_value)),
             confidence=max(0.0, min(1.0, obs.confidence)),
             reliability=max(0.0, min(1.0, obs.reliability)),
             half_life_seconds=obs.half_life_seconds,
