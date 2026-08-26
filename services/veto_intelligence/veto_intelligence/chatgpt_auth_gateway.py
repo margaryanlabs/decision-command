@@ -64,17 +64,48 @@ def _bearer(request: Request) -> str | None:
     return token.strip()
 
 
+def _validate_absolute_https(value: str, name: str) -> str:
+    clean = str(value or "").strip()
+    parsed = urlparse(clean)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise RuntimeError(f"{name} must be an absolute HTTPS URL")
+    return clean
+
+
 class OidcVerifier:
-    def __init__(self) -> None:
+    """OIDC verifier with explicit discovery/JWKS boundaries.
+
+    Discovery is preferred because the OIDC standard publishes `jwks_uri` through
+    `/.well-known/openid-configuration`. Operators may pin VETO_OIDC_JWKS_URL to bypass
+    discovery. In both cases, issuer and HTTPS boundaries remain explicit.
+    """
+
+    def __init__(self, *, jwks_url: str) -> None:
         self.issuer = _https_url("VETO_OIDC_ISSUER")
         self.audience = _required("VETO_OIDC_AUDIENCE")
-        self.jwks_url = os.getenv("VETO_OIDC_JWKS_URL", "").strip() or f"{self.issuer}/.well-known/jwks.json"
-        parsed = urlparse(self.jwks_url)
-        if parsed.scheme != "https" or not parsed.netloc:
-            raise RuntimeError("VETO_OIDC_JWKS_URL must be an absolute HTTPS URL")
+        self.jwks_url = _validate_absolute_https(jwks_url, "OIDC jwks_uri")
         self.tenant_claim = os.getenv("VETO_OIDC_TENANT_CLAIM", "tenant_id").strip() or "tenant_id"
         self.scopes_claim = os.getenv("VETO_OIDC_SCOPES_CLAIM", "scope").strip() or "scope"
         self.jwks = PyJWKClient(self.jwks_url, cache_keys=True, lifespan=300)
+
+    @classmethod
+    async def create(cls, client: httpx.AsyncClient) -> "OidcVerifier":
+        issuer = _https_url("VETO_OIDC_ISSUER")
+        pinned_jwks = os.getenv("VETO_OIDC_JWKS_URL", "").strip()
+        if pinned_jwks:
+            return cls(jwks_url=_validate_absolute_https(pinned_jwks, "VETO_OIDC_JWKS_URL"))
+
+        discovery_url = f"{issuer}/.well-known/openid-configuration"
+        response = await client.get(discovery_url, headers={"accept": "application/json"})
+        response.raise_for_status()
+        document = response.json()
+        if not isinstance(document, dict):
+            raise RuntimeError("OIDC discovery document must be an object")
+        discovered_issuer = str(document.get("issuer") or "").rstrip("/")
+        if discovered_issuer != issuer:
+            raise RuntimeError("OIDC discovery issuer does not match VETO_OIDC_ISSUER")
+        jwks_uri = _validate_absolute_https(str(document.get("jwks_uri") or ""), "OIDC discovery jwks_uri")
+        return cls(jwks_url=jwks_uri)
 
     def _verify_sync(self, token: str) -> dict[str, Any]:
         key = self.jwks.get_signing_key_from_jwt(token).key
@@ -99,23 +130,30 @@ async def health(_: Request) -> Response:
     return PlainTextResponse("ok", headers={"cache-control": "no-store"})
 
 
-async def ready(_: Request) -> Response:
+async def ready(request: Request) -> Response:
     try:
         _https_url("VETO_OIDC_ISSUER")
         _required("VETO_OIDC_AUDIENCE")
         jwks = os.getenv("VETO_OIDC_JWKS_URL", "").strip()
         if jwks:
-            parsed = urlparse(jwks)
-            if parsed.scheme != "https" or not parsed.netloc:
-                raise RuntimeError("VETO_OIDC_JWKS_URL must be an absolute HTTPS URL")
+            _validate_absolute_https(jwks, "VETO_OIDC_JWKS_URL")
         _upstream_url()
         principal_secret = _required("VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET", 32)
         gateway_secret = _required("VETO_TRUSTED_GATEWAY_SHARED_SECRET", 32)
         if principal_secret == gateway_secret:
             raise RuntimeError("gateway and principal signing secrets must differ")
+        if not hasattr(request.app.state, "verifier"):
+            raise RuntimeError("OIDC verifier is not initialized")
     except RuntimeError as exc:
         return JSONResponse({"status": "NOT_READY", "errors": [str(exc)]}, status_code=503)
-    return JSONResponse({"status": "READY", "service": "veto-auth-gateway"}, headers={"cache-control": "no-store"})
+    return JSONResponse(
+        {
+            "status": "READY",
+            "service": "veto-auth-gateway",
+            "oidc_issuer": request.app.state.verifier.issuer,
+        },
+        headers={"cache-control": "no-store"},
+    )
 
 
 async def proxy_mcp(request: Request) -> Response:
@@ -129,8 +167,6 @@ async def proxy_mcp(request: Request) -> Response:
             if key.lower() not in _INTERNAL_REQUEST_HEADERS
         }
 
-        # No bearer token is a valid public VETO request. Private identity exists only
-        # after successful OIDC verification; callers cannot inject internal VETO headers.
         if token is not None:
             claims = await verifier.verify(token)
             identity = map_verified_oauth_claims(
@@ -179,12 +215,12 @@ async def proxy_mcp(request: Request) -> Response:
 
 @asynccontextmanager
 async def lifespan(app: Starlette):
-    app.state.verifier = OidcVerifier()
     app.state.http = httpx.AsyncClient(
         timeout=httpx.Timeout(60.0, connect=10.0),
         follow_redirects=False,
     )
     try:
+        app.state.verifier = await OidcVerifier.create(app.state.http)
         yield
     finally:
         await app.state.http.aclose()
