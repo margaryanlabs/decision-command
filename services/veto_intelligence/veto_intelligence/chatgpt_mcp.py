@@ -12,6 +12,7 @@ from .chatgpt_opportunities import scan_opportunities
 from .chatgpt_readiness import get_analysis_readiness
 from .chatgpt_scenario import stress_test_market_scenario
 from .chatgpt_service import VetoEvidenceUnavailable, explain_decision, get_market_state
+from .chatgpt_sizing import calculate_public_position_size
 from .chatgpt_thesis import stress_test_thesis
 from .chatgpt_trade import analyze_trade_proposal
 
@@ -20,10 +21,11 @@ INSTRUCTIONS = (
     "VETO provides evidence-grounded market and decision intelligence. "
     "Use list_supported_markets when the user asks what VETO can currently analyze or before deeper analysis of an uncertain symbol. "
     "Use get_analysis_readiness when ChatGPT needs to know whether fresh public evidence is sufficient for deeper analysis and whether private portfolio/execution state is connected. "
-    "Use get_market_state for current observed market state, scan_opportunities when the user asks where VETO sees the strongest currently observed setups or whether there is nothing worth doing, stress_test_thesis when the user asks VETO to challenge or second-opinion an investment thesis, stress_test_market_scenario for deterministic what-if shocks over a fresh observed public baseline, analyze_trade_proposal for a concrete trade proposal, review_existing_position when the user wants current exit/reduce/hold intelligence for a prior persisted VETO decision, get_decision_counterfactual when the user asks what would make VETO reconsider an existing decision, and explain_veto_decision for an existing VETO decision. "
+    "Use get_market_state for current observed market state, scan_opportunities when the user asks where VETO sees the strongest currently observed setups or whether there is nothing worth doing, stress_test_thesis when the user asks VETO to challenge or second-opinion an investment thesis, stress_test_market_scenario for deterministic what-if shocks over a fresh observed public baseline, analyze_trade_proposal for a concrete trade proposal, calculate_public_position_size when the user explicitly supplies capital and a loss budget and wants deterministic stop-based sizing, review_existing_position when the user wants current exit/reduce/hold intelligence for a prior persisted VETO decision, get_decision_counterfactual when the user asks what would make VETO reconsider an existing decision, and explain_veto_decision for an existing VETO decision. "
     "For stress_test_thesis, translate only assumptions the user actually stated into explicit metric/operator/threshold tests; do not invent hidden assumptions. Unknown assumptions must remain unverified. "
     "For stress_test_market_scenario, treat user-specified shocks as hypothetical inputs rather than forecasts and never claim private portfolio P&L, VaR, liquidation exposure, or account impact without authenticated private state. "
     "For scan_opportunities, treat NO_TRADE as a valid first-class outcome; priority_score is a screening heuristic, never a probability of profit. "
+    "For calculate_public_position_size, use only explicit user capital/loss-budget/entry/stop/cap inputs. Never claim the result is portfolio-aware; private holdings, correlation, drawdown, margin and liquidation state are unobserved. "
     "For review_existing_position, present HOLD_REVIEW, REDUCE_OR_HOLD_REVIEW, EXIT_REVIEW, or REASSESS as read-only review postures rather than execution instructions, and do not assume the user actually entered the original trade. "
     "For get_decision_counterfactual, report only persisted reconsideration conditions; do not invent thresholds or claim a condition guarantees a future ENTER/EXIT outcome. "
     "analyze_trade_proposal prefers the canonical deterministic VETO pretrade engine when a fresh canonical evidence snapshot exists and labels any legacy market-admission fallback explicitly. "
@@ -96,6 +98,34 @@ async def analyze_trade_proposal_tool(symbol: str, direction: str, entry: float,
     try:
         return await analyze_trade_proposal(symbol, direction, entry, stop, target, position_size, horizon=horizon, max_age_seconds=max(5, min(max_age_seconds, 300)))
     except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(name="calculate_public_position_size", description="Calculate a deterministic stop-based position size from explicit user inputs: capital, exactly one loss budget (USD or percent), entry, stop, and optional notional/leverage caps. Public calculator only; it does not observe holdings, correlation, drawdown, margin or liquidation state and never executes a trade.", annotations=READ_ONLY)
+async def calculate_public_position_size_tool(
+    capital_usd: float,
+    entry: float,
+    stop: float,
+    max_loss_usd: float | None = None,
+    max_loss_pct: float | None = None,
+    max_notional_pct: float = 25.0,
+    max_leverage: float = 1.0,
+    confidence: float | None = None,
+    confidence_scaling: bool = False,
+) -> dict[str, Any]:
+    try:
+        return calculate_public_position_size(
+            capital_usd=capital_usd,
+            max_loss_usd=max_loss_usd,
+            max_loss_pct=max_loss_pct,
+            entry=entry,
+            stop=stop,
+            max_notional_pct=max_notional_pct,
+            max_leverage=max_leverage,
+            confidence=confidence,
+            confidence_scaling=confidence_scaling,
+        )
+    except ValueError as exc:
         return _unavailable(exc)
 
 
