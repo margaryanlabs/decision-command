@@ -19,6 +19,7 @@ class WorkerConfig:
     auxiliary_stream_venues: tuple[str, ...]
     fio_enabled: bool
     personal_edge_enabled: bool
+    fund_intelligence_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -92,4 +93,5 @@ def load_config() -> WorkerConfig:
         auxiliary_stream_venues=auxiliary_stream_venues,
         fio_enabled=_env_bool("VETO_FIO_ENABLED", False),
         personal_edge_enabled=_env_bool("VETO_PERSONAL_EDGE_ENABLED", False),
+        fund_intelligence_enabled=_env_bool("VETO_FUND_INTELLIGENCE_ENABLED", False),
     )
