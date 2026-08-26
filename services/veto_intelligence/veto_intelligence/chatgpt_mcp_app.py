@@ -3,13 +3,17 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from mcp.server.fastmcp import Context
+
 from .chatgpt_causality import explain_cross_asset_causality
 from .chatgpt_decision_card import register_decision_card
 from .chatgpt_deep_research import run_veto_deep_research
 from .chatgpt_event_intelligence import get_event_risk_state
 from .chatgpt_mcp import READ_ONLY, mcp
+from .chatgpt_mcp_request_context import trusted_headers_from_mcp_context
 from .chatgpt_news_impact import assess_news_market_impact
 from .chatgpt_portfolio_public import analyze_explicit_portfolio_impact
+from .chatgpt_private_connection_status import get_private_connection_status
 from .chatgpt_runtime_status import get_runtime_status
 from .chatgpt_service import VetoEvidenceUnavailable
 from .chatgpt_tool_runtime import run_guarded_tool
@@ -32,6 +36,26 @@ async def _guard(tool: str, operation, *, expected_errors=(VetoEvidenceUnavailab
 )
 async def get_veto_service_status_tool() -> dict[str, Any]:
     return await _guard("get_veto_service_status", get_runtime_status, expected_errors=(ValueError,))
+
+
+@mcp.tool(
+    name="get_private_connection_status",
+    description=(
+        "Check whether this authenticated ChatGPT request has a valid owner-scoped private portfolio connection and whether that portfolio snapshot is fresh enough for private pre-trade analysis. "
+        "Returns connection/readiness metadata only and never exposes holdings, balances, tenant identifiers, owner identifiers, or credentials."
+    ),
+    annotations=READ_ONLY,
+)
+async def get_private_connection_status_tool(ctx: Context, max_age_seconds: int = 120) -> dict[str, Any]:
+    headers = trusted_headers_from_mcp_context(ctx)
+    return await _guard(
+        "get_private_connection_status",
+        lambda: get_private_connection_status(
+            headers,
+            max_age_seconds=max(5, min(max_age_seconds, 3600)),
+        ),
+        expected_errors=(ValueError,),
+    )
 
 
 @mcp.tool(
