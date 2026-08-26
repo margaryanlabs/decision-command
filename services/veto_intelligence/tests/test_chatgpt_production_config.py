@@ -11,20 +11,29 @@ class ProductionConfigTests(unittest.TestCase):
     def test_mcp_requires_database_and_strong_principal_secret(self):
         result = validate_mcp_config({"VETO_MCP_PATH": "/mcp"})
         self.assertFalse(result.ready)
-        self.assertIn("DATABASE_URL is required", result.errors)
+        self.assertIn("VETO_DB_URL is required", result.errors)
 
     def test_mcp_valid_config(self):
         result = validate_mcp_config({
-            "DATABASE_URL": "postgres://example",
+            "VETO_DB_URL": "postgres://example",
             "VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET": "x" * 40,
             "VETO_MCP_PATH": "/mcp",
             "VETO_ENV": "production",
         })
         self.assertTrue(result.ready)
 
+    def test_mcp_rejects_noncanonical_path(self):
+        result = validate_mcp_config({
+            "VETO_DB_URL": "postgres://example",
+            "VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET": "x" * 40,
+            "VETO_MCP_PATH": "/custom",
+        })
+        self.assertFalse(result.ready)
+        self.assertTrue(any("must be /mcp" in error for error in result.errors))
+
     def test_onboarding_requires_https_and_secret_directory(self):
         result = validate_onboarding_config({
-            "DATABASE_URL": "postgres://example",
+            "VETO_DB_URL": "postgres://example",
             "VETO_PROVIDER_ONBOARDING_SIGNING_SECRET": "x" * 40,
             "VETO_PROVIDER_ONBOARDING_BASE_URL": "http://bad.test",
         })
@@ -34,7 +43,7 @@ class ProductionConfigTests(unittest.TestCase):
 
     def test_provider_sync_interval_is_bounded(self):
         result = validate_provider_sync_config({
-            "DATABASE_URL": "postgres://example",
+            "VETO_DB_URL": "postgres://example",
             "VETO_PROVIDER_CREDENTIAL_DIR": "/tmp/veto-secrets",
             "VETO_PROVIDER_SYNC_INTERVAL_SECONDS": "2",
         })
