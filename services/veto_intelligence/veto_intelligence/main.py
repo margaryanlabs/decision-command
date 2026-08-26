@@ -25,6 +25,7 @@ from .auxiliary_collector import AuxiliaryMarketCollector
 from .outcome_worker import ClickHousePricePathProvider, outcome_loop
 from .metadata_sync import sync_metadata
 from .model_specs import CHALLENGERS, CHAMPION
+from .personal_edge_runner import personal_edge_learning_loop
 from .proof_runner import proof_loop
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
@@ -150,6 +151,9 @@ async def run():
             if derived_reader is not None: tasks.append(asyncio.create_task(hypothesis_regime_shadow_loop(store.background_pool,derived_reader,interval_seconds=900)))
             else: print("VETO FIO regime shadow research disabled: ClickHouse regimes are unavailable")
             print("VETO Financial Intelligence Officer runtime enabled")
+        if config.personal_edge_enabled:
+            tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
+            print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
