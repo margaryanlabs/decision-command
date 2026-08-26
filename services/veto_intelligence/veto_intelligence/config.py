@@ -18,6 +18,7 @@ class WorkerConfig:
     clickhouse_password: str
     auxiliary_stream_venues: tuple[str, ...]
     fio_enabled: bool
+    personal_edge_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -69,9 +70,7 @@ def load_config() -> WorkerConfig:
     if raw_store_mode=="clickhouse" and not clickhouse_url:
         raise RuntimeError("VETO_CLICKHOUSE_URL is required when raw store mode is clickhouse.")
     raw_aux=(os.getenv("VETO_AUX_STREAM_VENUES") or "").strip()
-    auxiliary_stream_venues=tuple(
-        dict.fromkeys(value.strip().lower() for value in raw_aux.split(",") if value.strip())
-    )
+    auxiliary_stream_venues=tuple(dict.fromkeys(value.strip().lower() for value in raw_aux.split(",") if value.strip()))
     allowed_aux={"binance","okx","coinbase","deribit","hyperliquid"}
     unknown_aux=set(auxiliary_stream_venues)-allowed_aux
     if unknown_aux:
@@ -92,4 +91,5 @@ def load_config() -> WorkerConfig:
         clickhouse_password=clickhouse_password,
         auxiliary_stream_venues=auxiliary_stream_venues,
         fio_enabled=_env_bool("VETO_FIO_ENABLED", False),
+        personal_edge_enabled=_env_bool("VETO_PERSONAL_EDGE_ENABLED", False),
     )
