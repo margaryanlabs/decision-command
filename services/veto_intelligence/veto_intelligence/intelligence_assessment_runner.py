@@ -17,9 +17,12 @@ ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v1"
 
 
 def _as_float(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if value is None or isinstance(value, bool):
         return None
-    return float(value)
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _risk_scores(features: dict[str, object], context_rows: list) -> tuple[float, float, float]:
@@ -27,7 +30,7 @@ def _risk_scores(features: dict[str, object], context_rows: list) -> tuple[float
     dislocation = abs(_as_float(features.get("venue_dislocation_bps")) or 0.0)
     liquidity = abs(_as_float(features.get("liquidity_vacuum_z")) or 0.0)
     funding = abs(_as_float(features.get("funding_z")) or 0.0)
-    oi = abs(_as_float(features.get("oi_shock_z")) or _as_float(features.get("oi_delta_pct")) or 0.0)
+    oi = abs(_as_float(features.get("oi_shock_z")) or _as_float(features.get("oi_delta_pct")) or _as_float(features.get("oi_change_pct")) or 0.0)
     liquidations = abs(_as_float(features.get("liquidation_pressure_z")) or 0.0)
 
     anomaly = min(1.0, max(volatility / 4.0, dislocation / 60.0, liquidity / 4.0))
@@ -60,13 +63,13 @@ async def _latest_feature_state(connection: asyncpg.Connection, symbol: str) -> 
         "funding_z","crowding_score","venue_dislocation_bps","volatility_shock_z",
         "market_integrity_score",
     ):
-        value=row[name]
-        if value is not None:
-            features[name]=float(value) if isinstance(value,(int,float)) else value
+        numeric=_as_float(row[name])
+        if numeric is not None:
+            features[name]=numeric
     extra=row["features"] or {}
     if isinstance(extra,dict):
         features.update({key:value for key,value in extra.items() if key not in features})
-    quality=max(0.0,min(1.0,float(row["market_integrity_score"] or 0.0)/100.0))
+    quality=max(0.0,min(1.0,(_as_float(row["market_integrity_score"]) or 0.0)/100.0))
     return row["event_ts"],features,quality
 
 
@@ -119,8 +122,6 @@ async def assess_active_missions(
     if not mission_rows:
         return 0
 
-    # Fetch once per batch. Missing provider credentials simply produce an empty
-    # or partial list, which lowers coverage instead of fabricating context.
     try:
         context_rows=await fetch_institutional_context()
     except Exception as exc:
@@ -197,6 +198,5 @@ async def intelligence_assessment_loop(
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            # FIO must never take the core market worker down.
             print(f"fio-assessment error: {exc}")
         await asyncio.sleep(interval_seconds)
