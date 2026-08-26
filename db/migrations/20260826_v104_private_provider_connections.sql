@@ -13,7 +13,7 @@ create table if not exists private.veto_provider_connections (
   scopes text[] not null default '{}',
   read_only boolean not null default true,
   trading_enabled boolean not null default false,
-  status text not null default 'ACTIVE',
+  status text not null default 'PENDING',
   connected_at timestamptz not null default now(),
   last_refreshed_at timestamptz,
   last_sync_at timestamptz,
@@ -21,7 +21,7 @@ create table if not exists private.veto_provider_connections (
   revoked_at timestamptz,
   metadata jsonb not null default '{}'::jsonb,
   constraint veto_provider_connections_provider_check check (provider in ('BINANCE','BYBIT','OKX','COINBASE','DERIBIT','OTHER')),
-  constraint veto_provider_connections_status_check check (status in ('ACTIVE','DEGRADED','EXPIRED','REVOKED')),
+  constraint veto_provider_connections_status_check check (status in ('PENDING','ACTIVE','DEGRADED','EXPIRED','REVOKED')),
   constraint veto_provider_connections_read_only_check check (read_only = true),
   constraint veto_provider_connections_trading_disabled_check check (trading_enabled = false),
   constraint veto_provider_connections_revoked_state_check check (revoked_at is null or status = 'REVOKED')
@@ -56,6 +56,6 @@ begin
 end $$;
 
 comment on table private.veto_provider_connections is
-  'Owner-scoped read-only provider connections. Credentials are referenced externally and write-capable provider access is prohibited.';
+  'Owner-scoped read-only provider connections. New connections remain PENDING until trusted server-side permission verification succeeds.';
 
 commit;
