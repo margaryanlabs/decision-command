@@ -32,7 +32,7 @@ def _age_seconds(value: Any) -> float | None:
 
 
 async def get_market_state(symbol: str, *, max_age_seconds: int = 30) -> dict[str, Any]:
-    """Return the latest observed VETO safety/regime state, or fail closed when evidence is absent/stale."""
+    """Return latest observed VETO market evidence, or fail closed when absent/stale."""
     symbol = symbol.strip().upper()
     if not symbol or len(symbol) > 32:
         raise ValueError("symbol must be a non-empty market symbol up to 32 characters")
@@ -77,8 +77,9 @@ async def get_market_state(symbol: str, *, max_age_seconds: int = 30) -> dict[st
 
     age = _age_seconds(safety["event_ts"])
     if age is None or age > max_age_seconds:
+        age_text = "unknown" if age is None else f"{age:.1f}s"
         raise VetoEvidenceUnavailable(
-            f"Latest {symbol} evidence is stale ({age:.1f}s old) and exceeds the {max_age_seconds}s freshness boundary."
+            f"Latest {symbol} evidence is stale ({age_text}) and exceeds the {max_age_seconds}s freshness boundary."
         )
 
     return {
@@ -136,7 +137,7 @@ async def get_market_state(symbol: str, *, max_age_seconds: int = 30) -> dict[st
 
 
 async def explain_decision(decision_id: str) -> dict[str, Any]:
-    """Read one persisted immutable VETO decision and its factor/reevaluation evidence."""
+    """Read one persisted immutable VETO decision and its evidence graph."""
     decision_id = decision_id.strip()
     if not decision_id or len(decision_id) > 80:
         raise ValueError("decision_id is required")
@@ -161,7 +162,7 @@ async def explain_decision(decision_id: str) -> dict[str, Any]:
         )
         conditions = await conn.fetch(
             """select condition_id::text,metric,operator,threshold,current_value,description,source,calculation_version
-               from veto.reevaluation_conditions where decision_id::text=$1 order by created_at nulls last,condition_id""",
+               from veto.reevaluation_conditions where decision_id::text=$1 order by condition_id""",
             decision_id,
         )
     finally:
