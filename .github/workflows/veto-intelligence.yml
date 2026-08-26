@@ -30,6 +30,10 @@ jobs:
         run: python -m pip install --disable-pip-version-check -e services/veto_intelligence
       - name: Compile Python
         run: python -m compileall services/veto_intelligence/veto_intelligence
+      - name: Import ChatGPT MCP app
+        env:
+          PYTHONPATH: services/veto_intelligence
+        run: python -c "import veto_intelligence.chatgpt_mcp_app"
       - name: Run core math tests
         env:
           PYTHONPATH: services/veto_intelligence
@@ -41,3 +45,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build production worker image
         run: docker build -t veto-intelligence:ci services/veto_intelligence
+
+  chatgpt-mcp-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build production ChatGPT MCP image
+        run: docker build -f services/veto_intelligence/Dockerfile.chatgpt -t veto-chatgpt-mcp:ci services/veto_intelligence
