@@ -18,6 +18,14 @@ class LatestDerivedFeatures:
     qualities: dict[str, float]
 
 
+@dataclass(frozen=True, slots=True)
+class RegimeAtTime:
+    observed_at: datetime | None
+    primary_regime: str | None
+    confidence: float | None
+    model_version: str | None
+
+
 @dataclass(slots=True)
 class ClickHouseIntelligenceReader:
     endpoint: str
@@ -77,3 +85,41 @@ class ClickHouseIntelligenceReader:
             if latest is None or ts>latest:
                 latest=ts
         return LatestDerivedFeatures(latest,values,qualities)
+
+    async def regime_at(self, symbol: str, *, observed_at: datetime) -> RegimeAtTime:
+        """Return only a regime known at-or-before the assessment timestamp."""
+        if not self.endpoint:
+            return RegimeAtTime(None,None,None,None)
+        query="""
+          select observed_at,primary_regime,confidence,model_version
+          from regime_history
+          where startsWith(upper(instrument_id), upper({symbol:String}))
+            and observed_at <= parseDateTime64BestEffort({asof:String},3,'UTC')
+          order by observed_at desc
+          limit 1
+          format JSONEachRow
+        """
+        async with httpx.AsyncClient(auth=(self.username,self.password),timeout=12.0) as client:
+            response=await client.post(
+                self.endpoint,
+                params={
+                    "database":self.database,
+                    "query":query,
+                    "param_symbol":symbol.upper(),
+                    "param_asof":observed_at.astimezone(timezone.utc).isoformat(),
+                },
+            )
+            response.raise_for_status()
+        line=next((line for line in response.text.splitlines() if line.strip()),None)
+        if line is None:
+            return RegimeAtTime(None,None,None,None)
+        row=json.loads(line)
+        ts=datetime.fromisoformat(str(row["observed_at"]).replace(" ","T").replace("Z","+00:00"))
+        if ts.tzinfo is None:
+            ts=ts.replace(tzinfo=timezone.utc)
+        return RegimeAtTime(
+            ts,
+            str(row.get("primary_regime")) if row.get("primary_regime") is not None else None,
+            None if row.get("confidence") is None else float(row["confidence"]),
+            str(row.get("model_version")) if row.get("model_version") is not None else None,
+        )
