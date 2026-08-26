@@ -6,6 +6,8 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .chatgpt_catalog import list_supported_markets
+from .chatgpt_counterfactual import get_decision_counterfactual
+from .chatgpt_opportunities import scan_opportunities
 from .chatgpt_readiness import get_analysis_readiness
 from .chatgpt_service import VetoEvidenceUnavailable, explain_decision, get_market_state
 from .chatgpt_thesis import stress_test_thesis
@@ -16,8 +18,10 @@ INSTRUCTIONS = (
     "VETO provides evidence-grounded market and decision intelligence. "
     "Use list_supported_markets when the user asks what VETO can currently analyze or before deeper analysis of an uncertain symbol. "
     "Use get_analysis_readiness when ChatGPT needs to know whether fresh public evidence is sufficient for deeper analysis and whether private portfolio/execution state is connected. "
-    "Use get_market_state for current observed market state, stress_test_thesis when the user asks VETO to challenge or second-opinion an investment thesis, analyze_trade_proposal for a concrete trade proposal, and explain_veto_decision for an existing VETO decision. "
+    "Use get_market_state for current observed market state, scan_opportunities when the user asks where VETO sees the strongest currently observed setups or whether there is nothing worth doing, stress_test_thesis when the user asks VETO to challenge or second-opinion an investment thesis, analyze_trade_proposal for a concrete trade proposal, get_decision_counterfactual when the user asks what would make VETO reconsider an existing decision, and explain_veto_decision for an existing VETO decision. "
     "For stress_test_thesis, translate only assumptions the user actually stated into explicit metric/operator/threshold tests; do not invent hidden assumptions. Unknown assumptions must remain unverified. "
+    "For scan_opportunities, treat NO_TRADE as a valid first-class outcome; priority_score is a screening heuristic, never a probability of profit. "
+    "For get_decision_counterfactual, report only persisted reconsideration conditions; do not invent thresholds or claim a condition guarantees a future ENTER/EXIT outcome. "
     "analyze_trade_proposal prefers the canonical deterministic VETO pretrade engine when a fresh canonical evidence snapshot exists and labels any legacy market-admission fallback explicitly. "
     "Never invent prices, signals, confidence, portfolio values, or decisions. If evidence is missing, stale, or expired, report DECISION_UNAVAILABLE. "
     "VETO does not place, route, modify, or execute investment trades."
@@ -93,6 +97,30 @@ async def get_market_state_tool(symbol: str, max_age_seconds: int = 30) -> dict[
 
 
 @mcp.tool(
+    name="scan_opportunities",
+    description=(
+        "Use this when the user asks VETO to scan the supported universe for the strongest currently observed opportunities, best asymmetric setups, or whether there is nothing worth trading. "
+        "Ranks only fresh persisted VETO admission rows using existing score, confidence, evidence coverage and observed edge margin. Hard-vetoed rows are demoted, and NO_TRADE is a valid result. "
+        "priority_score is a screening heuristic, not probability of profit, expected return, or position sizing."
+    ),
+    annotations=READ_ONLY,
+)
+async def scan_opportunities_tool(
+    max_age_seconds: int = 30,
+    limit: int = 5,
+    symbols: list[str] | None = None,
+) -> dict[str, Any]:
+    try:
+        return await scan_opportunities(
+            max_age_seconds=max(5, min(max_age_seconds, 300)),
+            limit=max(1, min(limit, 20)),
+            symbols=symbols,
+        )
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(
     name="stress_test_thesis",
     description=(
         "Use this when the user asks VETO to challenge, second-opinion, falsify, or stress-test a market thesis. "
@@ -151,6 +179,21 @@ async def analyze_trade_proposal_tool(
             horizon=horizon,
             max_age_seconds=max(5, min(max_age_seconds, 300)),
         )
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(
+    name="get_decision_counterfactual",
+    description=(
+        "Use this when the user has an existing VETO decision ID and asks what would make VETO change its mind, reconsider WAIT/VETO, or what conditions must change before another analysis. "
+        "Returns only the machine-evaluable reconsideration conditions persisted with that immutable decision. Conditions trigger reconsideration; they do not guarantee a particular future verdict."
+    ),
+    annotations=READ_ONLY,
+)
+async def get_decision_counterfactual_tool(decision_id: str) -> dict[str, Any]:
+    try:
+        return await get_decision_counterfactual(decision_id)
     except (VetoEvidenceUnavailable, ValueError) as exc:
         return _unavailable(exc)
 
