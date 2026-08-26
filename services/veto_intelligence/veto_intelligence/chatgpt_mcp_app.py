@@ -14,6 +14,8 @@ from .chatgpt_mcp_request_context import trusted_headers_from_mcp_context
 from .chatgpt_news_impact import assess_news_market_impact
 from .chatgpt_portfolio_public import analyze_explicit_portfolio_impact
 from .chatgpt_private_connection_status import get_private_connection_status
+from .chatgpt_private_request_auth import principal_from_trusted_headers
+from .chatgpt_provider_connection_session import create_provider_onboarding_session, public_onboarding_payload
 from .chatgpt_provider_connection_ui import register_provider_connection_card
 from .chatgpt_runtime_status import get_runtime_status
 from .chatgpt_service import VetoEvidenceUnavailable
@@ -37,6 +39,23 @@ async def get_veto_service_status_tool() -> dict[str, Any]:
 async def get_private_connection_status_tool(ctx: Context, max_age_seconds: int = 120) -> dict[str, Any]:
     headers = trusted_headers_from_mcp_context(ctx)
     return await _guard("get_private_connection_status", lambda: get_private_connection_status(headers, max_age_seconds=max(5, min(max_age_seconds, 3600))), expected_errors=(ValueError,))
+
+
+@mcp.tool(name="start_provider_connection", description="Create a short-lived secure handoff URL for connecting a supported read-only portfolio provider such as Binance or Bybit. Provider API keys and secrets must never be pasted into ChatGPT; credential entry happens only on the external HTTPS secure page.", annotations=READ_ONLY)
+async def start_provider_connection_tool(ctx: Context, provider: str, ttl_seconds: int = 600) -> dict[str, Any]:
+    headers = trusted_headers_from_mcp_context(ctx)
+
+    def build() -> dict[str, Any]:
+        principal = principal_from_trusted_headers(headers, required=True)
+        assert principal is not None
+        session = create_provider_onboarding_session(
+            principal,
+            provider=provider,
+            ttl_seconds=max(60, min(ttl_seconds, 1800)),
+        )
+        return public_onboarding_payload(session)
+
+    return await _guard("start_provider_connection", build, expected_errors=(ValueError, RuntimeError))
 
 
 @mcp.tool(name="explain_cross_asset_causality", description="Explain how fresh observed macro, dollar, real-yield, financial-conditions, positioning, derivatives, liquidity, volatility and microstructure inputs relate to the target market inside VETO's decision model. Returns evidence-bounded OBSERVED_ASSOCIATION edges, never claims proof that a single factor caused the price move.", annotations=READ_ONLY)
