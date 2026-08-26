@@ -1,6 +1,6 @@
 [project]
 name = "veto-intelligence"
-version = "0.3.37"
+version = "0.3.38"
 description = "VETO cross-asset decision intelligence, data quality, outcome infrastructure, and ChatGPT MCP interface"
 requires-python = ">=3.12"
 dependencies = [
@@ -33,6 +33,7 @@ veto-provider-sync = "veto_intelligence.chatgpt_provider_sync_worker:main"
 veto-provider-onboarding = "veto_intelligence.chatgpt_provider_onboarding_server:main"
 veto-auth-gateway = "veto_intelligence.chatgpt_auth_gateway:main"
 veto-auth-smoke = "veto_intelligence.chatgpt_auth_smoke:main"
+veto-release-preflight = "veto_intelligence.chatgpt_release_preflight:main"
 
 [tool.ruff]
 line-length = 110
