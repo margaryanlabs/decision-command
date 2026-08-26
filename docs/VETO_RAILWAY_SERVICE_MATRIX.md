@@ -2,41 +2,70 @@
 
 This document is the config-as-code map for deploying the ChatGPT-facing VETO stack on Railway. Secrets belong in Railway variables or another external secret manager, never in git.
 
-## Critical Railway storage constraint
+## Network boundary
 
-Railway volumes are service-attached rather than a shared writable filesystem between independent services. VETO therefore does **not** rely on a shared filesystem for provider credentials in the production Railway topology.
+The production ChatGPT URL is the **auth gateway**, not the raw MCP service.
 
-Provider API credentials are encrypted with AES-GCM before persistence in `private.veto_provider_credentials`. Postgres stores ciphertext, nonce and key version only. The 32-byte credential master key is supplied out-of-band as a Railway secret variable to provider-onboarding and provider-sync, and never to the ChatGPT MCP service.
+- `veto-auth-gateway` is public HTTPS and exposes `/mcp`, `/healthz`, `/readyz`.
+- `veto-chatgpt-mcp` has no public Railway domain. It is reachable only over Railway private networking.
+- The gateway strips all caller-supplied internal VETO identity headers. If a Bearer token is present it verifies OIDC/JWT, maps verified claims to the minimal VETO identity, signs a short-lived principal, authenticates itself to MCP with a second independent gateway secret, then forwards the request.
+- Requests without a Bearer token remain public VETO requests and are proxied without private identity.
+
+This prevents an internet client from directly injecting `x-veto-principal`, `x-veto-principal-signature` or `x-veto-gateway-secret` into the trusted private-auth path.
+
+## Credential storage boundary
+
+Provider API credentials are encrypted with AES-GCM before persistence in `private.veto_provider_credentials`. Postgres stores ciphertext, nonce and key version only. The 32-byte credential master key is supplied out-of-band as a Railway secret variable to provider-onboarding and provider-sync, and never to the auth gateway or ChatGPT MCP service.
 
 ## 1. Market intelligence worker
 
 - Root directory: `services/veto_intelligence`
 - Dockerfile: `Dockerfile`
 - Railway config: `railway.toml`
-- Public HTTP: health/readiness only
+- Public HTTP: health/readiness only if operationally required
 - Required runtime: canonical market database and existing worker variables
 - Trade execution: disabled
 
-## 2. ChatGPT MCP
+## 2. ChatGPT MCP — private upstream
 
 - Root directory: `services/veto_intelligence`
 - Dockerfile: `Dockerfile.chatgpt`
 - Railway config: `railway.chatgpt.toml`
-- Public endpoint: `${PUBLIC_DOMAIN}/mcp`
+- Public domain: **none**
+- Private endpoint example: `http://veto-chatgpt-mcp.railway.internal:8000/mcp`
 - Required variables:
   - `VETO_DB_URL`
   - `VETO_ENV=production`
-  - `VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET` (>=32 random characters)
+  - `VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET` (>=32 random characters; same value injected into auth gateway)
+  - `VETO_TRUSTED_GATEWAY_SHARED_SECRET` (>=32 random characters; different from principal secret)
   - `VETO_MCP_PATH=/mcp`
 - Optional controls:
-  - `VETO_MCP_ALLOWED_ORIGINS=https://chatgpt.com`
   - `VETO_MCP_MAX_BODY_BYTES=1048576`
   - `VETO_MCP_REQUESTS_PER_MINUTE=120`
   - `VETO_MCP_MAX_CONCURRENCY=100`
   - `VETO_DOMAIN_VERIFICATION_TOKEN=<verification-token-when-issued>`
 - No provider API credentials or credential master key are present in this service.
 
-## 3. Provider onboarding web
+## 3. OAuth/OIDC auth gateway — public ChatGPT endpoint
+
+- Root directory: `services/veto_intelligence`
+- Dockerfile: `Dockerfile.auth-gateway`
+- Railway config: `railway.auth-gateway.toml`
+- Public endpoint: `https://<chatgpt-domain>/mcp`
+- Required variables:
+  - `VETO_OIDC_ISSUER=https://<trusted-issuer>`
+  - `VETO_OIDC_AUDIENCE=<veto-api-audience>`
+  - `VETO_OIDC_JWKS_URL=https://<issuer-jwks>` (optional only if issuer supports the configured default JWKS path)
+  - `VETO_OIDC_TENANT_CLAIM=tenant_id` or the actual verified tenant claim
+  - `VETO_OIDC_SCOPES_CLAIM=scope` or the actual verified scope claim
+  - `VETO_MCP_UPSTREAM_URL=http://veto-chatgpt-mcp.railway.internal:8000`
+  - `VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET=<same principal secret as MCP>`
+  - `VETO_TRUSTED_GATEWAY_SHARED_SECRET=<same gateway secret as MCP>`
+- The two VETO secrets must be distinct.
+- JWT algorithms are restricted to RS256/ES256 and issuer/audience/iat/exp/sub are verified before private identity is emitted.
+- Only whitelisted VETO private scopes are propagated; currently `portfolio:read`.
+
+## 4. Provider onboarding web
 
 - Root directory: `services/veto_intelligence`
 - Dockerfile: `Dockerfile.provider-onboarding`
@@ -53,7 +82,7 @@ Provider API credentials are encrypted with AES-GCM before persistence in `priva
 - Credentials are encrypted before they are written to Postgres; plaintext API key/secret values are not stored.
 - Access logging remains intentionally disabled for the onboarding app.
 
-## 4. Provider sync worker
+## 5. Provider sync worker
 
 - Root directory: `services/veto_intelligence`
 - Dockerfile: `Dockerfile.provider-sync`
@@ -75,17 +104,20 @@ Do not overwrite the active master key in-place. Introduce a new `VETO_PROVIDER_
 
 1. Back up the intended database and verify the target project.
 2. Apply DB migrations through `20260826_v107_encrypted_provider_credentials.sql`.
-3. Deploy the market intelligence worker and confirm its existing readiness endpoint.
-4. Generate a 32-byte random credential master key outside the repository and store it as a Railway secret for provider-onboarding and provider-sync only.
-5. Deploy provider onboarding and require `/readyz` = 200.
-6. Deploy provider sync with the same credential master key and key version.
-7. Deploy ChatGPT MCP and expose HTTPS `/mcp`.
-8. Set `VETO_PROVIDER_ONBOARDING_BASE_URL` to the final onboarding HTTPS origin.
-9. Verify the private-principal, onboarding-signing and credential-master secrets are distinct values.
-10. Run one dedicated read-only Binance or Bybit test connection.
-11. Confirm the database credential row contains ciphertext only, then confirm the first portfolio snapshot, `last_sync_at`, a subsequent scheduled refresh and private connection card state.
-12. Restart/redeploy onboarding and sync independently and confirm credentials still resolve from encrypted database storage.
-13. Only then connect the MCP URL in ChatGPT Developer Mode / Apps review flow.
+3. Deploy the market intelligence worker and confirm its readiness.
+4. Deploy `veto-chatgpt-mcp` with **private networking only** and no public domain.
+5. Generate distinct principal-signing and trusted-gateway secrets and inject both into MCP and auth gateway.
+6. Configure the real OIDC issuer, audience and JWKS endpoint.
+7. Deploy `veto-auth-gateway`, set `VETO_MCP_UPSTREAM_URL` to the MCP Railway private address and require `/readyz` = 200.
+8. Generate a 32-byte random provider credential master key outside the repository and store it only for provider-onboarding/provider-sync.
+9. Deploy provider onboarding and require `/readyz` = 200.
+10. Deploy provider sync with the same credential master key and key version.
+11. Set `VETO_PROVIDER_ONBOARDING_BASE_URL` to the final onboarding HTTPS origin.
+12. Connect ChatGPT Developer Mode / Apps review to the **auth gateway** public `/mcp`, never to raw MCP.
+13. Verify an unauthenticated request remains public.
+14. Verify an authenticated OAuth request becomes owner-scoped private VETO.
+15. Verify direct access to raw MCP from the public internet is impossible.
+16. Run one dedicated read-only Binance or Bybit test connection and confirm encrypted credential persistence, first snapshot and scheduled refresh.
 
 ## Release gates
 
@@ -93,11 +125,13 @@ Do not call the stack production-ready until all of the following are true:
 
 - Database migrations are applied and rollback is understood.
 - GitHub CI actually starts runner steps and passes; a run failing with `steps=[]` is an infrastructure/account failure, not evidence that code tests ran.
-- Onboarding `/readyz` and MCP `/readyz` are green.
-- ChatGPT MCP is reachable over public HTTPS.
-- No provider credentials appear in logs, tool output, browser error pages, Postgres connection records, or ChatGPT conversation state.
+- Auth gateway, onboarding and MCP readiness checks are green.
+- The ChatGPT-facing `/mcp` is the auth gateway public HTTPS URL.
+- Raw MCP has no public domain and is reachable only through private networking/trusted infrastructure.
+- A caller cannot inject VETO internal identity headers directly.
+- Invalid issuer, audience, signature, expiry and malformed Bearer tokens fail closed.
+- Public calls without OAuth remain public and cannot access owner-scoped portfolio state.
+- No provider credentials appear in logs, tool output, browser error pages, Postgres connection records or ChatGPT conversation state.
 - `private.veto_provider_credentials` contains ciphertext only and no plaintext provider secret material.
 - Write-enabled provider credentials are rejected by live permission verification.
 - A real read-only connection produces a fresh owner-scoped portfolio snapshot and a later scheduled refresh.
-- Independent onboarding/sync restarts do not break credential resolution.
-- Public requests remain public and never open the private portfolio path without verified principal metadata.
