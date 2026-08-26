@@ -23,15 +23,36 @@ class PrivatePortfolioSnapshot:
 
 
 class PrivatePortfolioRepository:
-    """Read one exact owner-scoped portfolio snapshot from a private schema.
+    """Read exact owner-scoped portfolio state from the private schema.
 
-    Every lookup requires a verified principal and includes both tenant_id and subject in
-    the SQL predicate. Position rows are pinned to the exact portfolio observed_at value,
+    Every lookup requires a verified principal and includes tenant_id and subject in the
+    SQL predicate. Position rows are pinned to the exact portfolio observed_at value,
     preventing positions from different snapshots being mixed together.
     """
 
     def __init__(self, pool: asyncpg.Pool):
         self.pool = pool
+
+    async def resolve_active_portfolio_id(self, principal: PrivatePrincipal) -> str:
+        """Resolve the owner's freshest non-revoked portfolio without exposing holdings."""
+        principal.require_scope(PRIVATE_PORTFOLIO_SCOPE)
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """
+                select portfolio_id
+                from private.veto_portfolios
+                where tenant_id = $1
+                  and owner_subject = $2
+                  and revoked_at is null
+                order by observed_at desc
+                limit 1
+                """,
+                principal.tenant_id,
+                principal.subject,
+            )
+        if row is None:
+            raise ValueError("no active private portfolio exists for this authenticated principal")
+        return str(row["portfolio_id"])
 
     async def load_latest(self, principal: PrivatePrincipal, *, portfolio_id: str) -> PrivatePortfolioSnapshot:
         principal.require_scope(PRIVATE_PORTFOLIO_SCOPE)
