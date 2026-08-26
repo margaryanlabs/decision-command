@@ -46,4 +46,14 @@ class WorkerConfigTests(unittest.TestCase):
         with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_FIO_ENABLED":"maybe"},clear=False):
             with self.assertRaises(RuntimeError): load_config()
 
+    def test_personal_edge_is_disabled_by_default(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_PERSONAL_EDGE_ENABLED":""},clear=False):
+            cfg=load_config()
+            self.assertFalse(cfg.personal_edge_enabled)
+
+    def test_personal_edge_requires_explicit_enablement(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_PERSONAL_EDGE_ENABLED":"true"},clear=False):
+            cfg=load_config()
+            self.assertTrue(cfg.personal_edge_enabled)
+
 if __name__=="__main__": unittest.main()
