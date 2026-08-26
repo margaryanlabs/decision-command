@@ -1,9 +1,14 @@
 from __future__ import annotations
 
 import unittest
+from datetime import datetime, timezone
 
 from veto_intelligence.admission import AdmissionContext
-from veto_intelligence.pretrade_snapshot_builder import build_public_pretrade_evidence
+from veto_intelligence.feature_store import FeatureSnapshot, FeatureValue
+from veto_intelligence.pretrade_snapshot_builder import (
+    admission_context_from_feature_snapshot,
+    build_public_pretrade_evidence,
+)
 
 
 class PublicPretradeSnapshotBuilderTests(unittest.TestCase):
@@ -77,6 +82,39 @@ class PublicPretradeSnapshotBuilderTests(unittest.TestCase):
         self.assertNotIn("macro_impulse_z", evidence.features)
         self.assertEqual(evidence.model_agreement, 100.0)
         self.assertEqual(evidence.lineage["spread_bps"], ("venue:bybit",))
+
+    def test_versioned_snapshot_reconstructs_market_only_admission(self):
+        now = datetime.now(timezone.utc)
+        values = {
+            "data_quality_status": "GOOD",
+            "data_quality_score": 93.0,
+            "time_integrity_score": 95.0,
+            "venue_health_score": 90.0,
+            "spread_bps": 1.0,
+            "order_flow_imbalance": 0.25,
+            "microprice_edge_bps": 1.8,
+            "depth_imbalance": 0.15,
+            "funding_z": 0.3,
+            "oi_shock_z": 0.2,
+            "scheduled_event_risk": 0.1,
+            "geopolitical_event_risk": 0.1,
+            "event_confidence": 0.8,
+        }
+        snapshot = FeatureSnapshot(
+            "BTC-USDT:perpetual",
+            now,
+            {
+                name: FeatureValue(name, value, now, "runtime", ("bybit",), "v1", 93.0)
+                for name, value in values.items()
+            },
+        )
+        ctx = admission_context_from_feature_snapshot(snapshot)
+        self.assertEqual(ctx.data_quality, "GOOD")
+        self.assertEqual(ctx.data_quality_score, 93.0)
+        self.assertEqual(ctx.venue_health_score, 90.0)
+        self.assertEqual(ctx.forecast_edge_bps, 1.8)
+        self.assertFalse(ctx.portfolio_observed)
+        self.assertEqual(ctx.model_confidence, 0.0)
 
 
 if __name__ == "__main__":
