@@ -12,6 +12,10 @@ from .personal_edge import (
     behavioral_segment_keys,
     summarize_segment,
 )
+from .personal_edge_shadow_runner import (
+    recompute_personal_edge_shadow_performance,
+    replay_personal_edge_account,
+)
 
 
 async def recompute_personal_edge_segments(pool:asyncpg.Pool,*,minimum_sample:int=30)->int:
@@ -88,9 +92,27 @@ async def assess_user_context(
     return assessment.state
 
 
+async def recompute_personal_edge_shadow(pool:asyncpg.Pool)->int:
+    async with pool.acquire() as conn:
+        accounts=await conn.fetch(
+            """select distinct user_id::text,account_id
+               from veto.personal_trade_observations
+               where outcome_verified=true and realized_r is not null and net_return_bps is not null"""
+        )
+    replayed=0
+    for account in accounts:
+        replayed += await replay_personal_edge_account(
+            pool,user_id=str(account["user_id"]),account_id=str(account["account_id"])
+        )
+    await recompute_personal_edge_shadow_performance(pool)
+    return replayed
+
+
 async def personal_edge_learning_loop(pool:asyncpg.Pool,*,interval_seconds:int=900)->None:
     while True:
-        try: await recompute_personal_edge_segments(pool)
+        try:
+            await recompute_personal_edge_segments(pool)
+            await recompute_personal_edge_shadow(pool)
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"personal-edge-learning error: {exc}")
         await asyncio.sleep(interval_seconds)
