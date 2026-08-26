@@ -12,24 +12,38 @@ MASTER_KEY = base64.urlsafe_b64encode(b"k" * 32).decode()
 
 
 class ProductionConfigTests(unittest.TestCase):
-    def test_mcp_requires_database_and_strong_principal_secret(self):
+    def test_mcp_requires_database_and_strong_private_secrets(self):
         result = validate_mcp_config({"VETO_MCP_PATH": "/mcp"})
         self.assertFalse(result.ready)
         self.assertIn("VETO_DB_URL is required", result.errors)
+        self.assertTrue(any("VETO_TRUSTED_GATEWAY_SHARED_SECRET" in error for error in result.errors))
 
     def test_mcp_valid_config(self):
         result = validate_mcp_config({
             "VETO_DB_URL": "postgres://example",
             "VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET": "x" * 40,
+            "VETO_TRUSTED_GATEWAY_SHARED_SECRET": "g" * 40,
             "VETO_MCP_PATH": "/mcp",
             "VETO_ENV": "production",
         })
         self.assertTrue(result.ready)
 
+    def test_mcp_gateway_secret_must_be_independent(self):
+        shared = "x" * 40
+        result = validate_mcp_config({
+            "VETO_DB_URL": "postgres://example",
+            "VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET": shared,
+            "VETO_TRUSTED_GATEWAY_SHARED_SECRET": shared,
+            "VETO_MCP_PATH": "/mcp",
+        })
+        self.assertFalse(result.ready)
+        self.assertTrue(any("must differ" in error for error in result.errors))
+
     def test_mcp_rejects_noncanonical_path(self):
         result = validate_mcp_config({
             "VETO_DB_URL": "postgres://example",
             "VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET": "x" * 40,
+            "VETO_TRUSTED_GATEWAY_SHARED_SECRET": "g" * 40,
             "VETO_MCP_PATH": "/custom",
         })
         self.assertFalse(result.ready)
