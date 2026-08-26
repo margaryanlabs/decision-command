@@ -12,6 +12,7 @@ from .engine import MarketSafetyEngine
 from .external_context import aggregate_external_context
 from .health_server import HealthState, serve_health
 from .hypothesis_learning_runner import hypothesis_learning_loop
+from .hypothesis_regime_shadow_runner import hypothesis_regime_shadow_loop
 from .institutional_feeds import fetch_institutional_context
 from .intelligence_assessment_runner import intelligence_assessment_loop
 from .intelligence_clickhouse import ClickHouseIntelligenceReader
@@ -146,6 +147,8 @@ async def run():
             tasks.extend([asyncio.create_task(intelligence_mission_loop(store.background_pool,interval_seconds=10)),asyncio.create_task(intelligence_assessment_loop(store.background_pool,derived_reader=derived_reader,interval_seconds=30,minimum_reassessment_seconds=300)),asyncio.create_task(intelligence_learning_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(hypothesis_learning_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(unknown_unknown_loop(store.background_pool,config.symbols,interval_seconds=60))])
             if outcome_prices is not None: tasks.append(asyncio.create_task(intelligence_outcome_loop(store.background_pool,outcome_prices,interval_seconds=60)))
             else: print("VETO FIO outcome learning disabled: ClickHouse history is unavailable")
+            if derived_reader is not None: tasks.append(asyncio.create_task(hypothesis_regime_shadow_loop(store.background_pool,derived_reader,interval_seconds=900)))
+            else: print("VETO FIO regime shadow research disabled: ClickHouse regimes are unavailable")
             print("VETO Financial Intelligence Officer runtime enabled")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
