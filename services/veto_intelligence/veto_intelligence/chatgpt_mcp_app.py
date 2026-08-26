@@ -9,6 +9,7 @@ from .chatgpt_deep_research import run_veto_deep_research
 from .chatgpt_event_intelligence import get_event_risk_state
 from .chatgpt_mcp import READ_ONLY, mcp
 from .chatgpt_news_impact import assess_news_market_impact
+from .chatgpt_portfolio_public import analyze_explicit_portfolio_impact
 from .chatgpt_runtime_status import get_runtime_status
 from .chatgpt_service import VetoEvidenceUnavailable
 from .chatgpt_tool_runtime import run_guarded_tool
@@ -98,6 +99,39 @@ async def assess_news_market_impact_tool(
             persistence=persistence,
             first_order_direction=first_order_direction,
             second_order_channels=second_order_channels,
+        ),
+        expected_errors=(ValueError,),
+    )
+
+
+@mcp.tool(
+    name="analyze_explicit_portfolio_impact",
+    description=(
+        "Assess the incremental risk of a proposed signed notional against portfolio values explicitly supplied in this request. "
+        "Returns PORTFOLIO_WITHIN_LIMITS, PORTFOLIO_CAUTION, or PORTFOLIO_VETO using VETO's deterministic portfolio-risk engine. "
+        "This is ephemeral explicit-input analysis only: it does not connect to an account, fetch holdings, persist portfolio data, infer missing positions, or execute a trade."
+    ),
+    annotations=READ_ONLY,
+)
+async def analyze_explicit_portfolio_impact_tool(
+    account_equity_usd: float,
+    positions: list[dict[str, Any]],
+    proposed_asset: str,
+    proposed_signed_notional_usd: float,
+    proposed_factor_exposures: dict[str, Any] | None = None,
+    maximum_gross_leverage: float = 1.5,
+    maximum_asset_concentration: float = 0.35,
+) -> dict[str, Any]:
+    return await _guard(
+        "analyze_explicit_portfolio_impact",
+        lambda: analyze_explicit_portfolio_impact(
+            account_equity_usd=account_equity_usd,
+            positions=positions,
+            proposed_asset=proposed_asset,
+            proposed_signed_notional_usd=proposed_signed_notional_usd,
+            proposed_factor_exposures=proposed_factor_exposures,
+            maximum_gross_leverage=maximum_gross_leverage,
+            maximum_asset_concentration=maximum_asset_concentration,
         ),
         expected_errors=(ValueError,),
     )
