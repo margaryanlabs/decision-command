@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from uuid import UUID, uuid4, uuid5
+from uuid import UUID, uuid5
 
 from .intelligence_officer import Hypothesis, IntelligenceMission, IntelligenceRequirement
 
@@ -64,22 +64,22 @@ def plan_crypto_mission(mission: IntelligenceMission) -> MissionPlan:
             mission.mission_id,
             "structural_spot",
             "The move is led by durable spot demand rather than leverage.",
-            ("spot_cvd_confirms", "exchange_supply_not_rising", "funding_not_extreme"),
-            ("spot_confirmation_absent", "perp_basis_overextended"),
+            ("spot_microstructure_confirms", "exchange_supply_not_rising", "funding_not_extreme"),
+            ("spot_confirmation_weak", "funding_extreme", "basis_stretches"),
         ),
         _hypothesis(
             mission.mission_id,
             "derivatives_squeeze",
             "The move is primarily a derivatives squeeze and may be structurally fragile.",
-            ("oi_expands_fast", "liquidations_accelerate", "basis_stretches", "spot_confirmation_weak"),
-            ("spot_leads", "leverage_normalizes_without_price_failure"),
+            ("oi_expands_fast", "liquidations_accelerate", "basis_stretches", "funding_extreme", "spot_confirmation_weak"),
+            ("spot_microstructure_confirms", "funding_not_extreme"),
         ),
         _hypothesis(
             mission.mission_id,
             "macro_liquidity",
             "A macro liquidity/regime shift is the dominant driver.",
-            ("dollar_impulse_supportive", "real_yields_supportive", "risk_assets_confirm"),
-            ("macro_cross_assets_diverge",),
+            ("macro_cross_asset_impulse", "institutional_flow_shift"),
+            ("macro_impulse_absent",),
         ),
         _hypothesis(
             mission.mission_id,
@@ -92,8 +92,8 @@ def plan_crypto_mission(mission: IntelligenceMission) -> MissionPlan:
             mission.mission_id,
             "narrative_structure_divergence",
             "Visible narrative strength is diverging from underlying market structure.",
-            ("sentiment_accelerates", "spot_confirmation_deteriorates", "distribution_or_hedging_rises"),
-            ("spot_and_options_confirm_narrative",),
+            ("sentiment_accelerates", "spot_confirmation_weak", "distribution_or_hedging_rises"),
+            ("spot_microstructure_confirms", "spot_and_options_confirm_narrative"),
         ),
     )
     return MissionPlan(
