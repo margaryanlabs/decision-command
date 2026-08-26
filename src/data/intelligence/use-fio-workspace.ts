@@ -19,6 +19,14 @@ export type FioWorkspaceRow={
   critical_findings:string[];
   key_unknowns:string[];
   red_team_case:string|null;
+  verified_outcomes:number;
+  useful_outcomes:number;
+  false_alarms:number;
+  unresolved_outcomes:number;
+  latest_outcome_classification:string|null;
+  latest_outcome_horizon:string|null;
+  latest_outcome_materiality:number|null;
+  latest_outcome_at:string|null;
   updated_at:string;
 };
 
