@@ -68,7 +68,12 @@ def validate_mcp_config(source: Mapping[str, str] | None = None) -> ProductionCo
     errors: list[str] = []
     warnings: list[str] = []
     _require_database(env, errors)
-    _strong_secret(env.get("VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET", ""), "VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET", errors)
+    principal_secret = str(env.get("VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET") or "")
+    gateway_secret = str(env.get("VETO_TRUSTED_GATEWAY_SHARED_SECRET") or "")
+    _strong_secret(principal_secret, "VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET", errors)
+    _strong_secret(gateway_secret, "VETO_TRUSTED_GATEWAY_SHARED_SECRET", errors)
+    if principal_secret and gateway_secret and principal_secret == gateway_secret:
+        errors.append("VETO_TRUSTED_GATEWAY_SHARED_SECRET must differ from VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET")
     path = env.get("VETO_MCP_PATH", "/mcp")
     if path != "/mcp":
         errors.append("VETO_MCP_PATH must be /mcp for the mounted production HTTP server")
