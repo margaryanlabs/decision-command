@@ -11,7 +11,7 @@ class ConditionalEdgeTests(unittest.TestCase):
     def observations(self, *, n=240, edge=12.0, regime="TREND"):
         rows = []
         for index in range(n):
-            gross = edge + (4.0 if index % 3 else -2.0)
+            gross = -6.0 if index % 5 == 0 else edge + 4.0
             rows.append(
                 ConditionalObservation(
                     observation_id=f"o-{index}",
