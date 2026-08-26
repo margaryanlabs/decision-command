@@ -23,7 +23,8 @@ create table if not exists private.veto_provider_connections (
   constraint veto_provider_connections_provider_check check (provider in ('BINANCE','BYBIT','OKX','COINBASE','DERIBIT','OTHER')),
   constraint veto_provider_connections_status_check check (status in ('ACTIVE','DEGRADED','EXPIRED','REVOKED')),
   constraint veto_provider_connections_read_only_check check (read_only = true),
-  constraint veto_provider_connections_trading_disabled_check check (trading_enabled = false)
+  constraint veto_provider_connections_trading_disabled_check check (trading_enabled = false),
+  constraint veto_provider_connections_revoked_state_check check (revoked_at is null or status = 'REVOKED')
 );
 
 create index if not exists veto_provider_connections_owner_idx
@@ -33,7 +34,28 @@ create unique index if not exists veto_provider_connections_owner_account_uq
   on private.veto_provider_connections(tenant_id, owner_subject, provider, coalesce(external_account_id,''))
   where revoked_at is null;
 
+alter table private.veto_provider_connections enable row level security;
 revoke all on schema private from public;
 revoke all on private.veto_provider_connections from public;
+
+do $$
+begin
+  if exists(select 1 from pg_roles where rolname='anon') then
+    execute 'revoke all on private.veto_provider_connections from anon';
+  end if;
+  if exists(select 1 from pg_roles where rolname='authenticated') then
+    execute 'revoke all on private.veto_provider_connections from authenticated';
+  end if;
+  if exists(select 1 from pg_roles where rolname='veto_runtime') then
+    execute 'grant usage on schema private to veto_runtime';
+    execute 'grant select, insert, update, delete on private.veto_provider_connections to veto_runtime';
+    if not exists (select 1 from pg_policies where schemaname='private' and tablename='veto_provider_connections' and policyname='veto_runtime_provider_connections_policy') then
+      execute 'create policy veto_runtime_provider_connections_policy on private.veto_provider_connections for all to veto_runtime using (true) with check (true)';
+    end if;
+  end if;
+end $$;
+
+comment on table private.veto_provider_connections is
+  'Owner-scoped read-only provider connections. Credentials are referenced externally and write-capable provider access is prohibited.';
 
 commit;
