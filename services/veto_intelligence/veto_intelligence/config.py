@@ -17,6 +17,19 @@ class WorkerConfig:
     clickhouse_username: str
     clickhouse_password: str
     auxiliary_stream_venues: tuple[str, ...]
+    fio_enabled: bool
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None or raw.strip() == "":
+        return default
+    value = raw.strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise RuntimeError(f"{name} must be a boolean value")
 
 
 def load_config() -> WorkerConfig:
@@ -78,4 +91,5 @@ def load_config() -> WorkerConfig:
         clickhouse_username=clickhouse_username,
         clickhouse_password=clickhouse_password,
         auxiliary_stream_venues=auxiliary_stream_venues,
+        fio_enabled=_env_bool("VETO_FIO_ENABLED", False),
     )
