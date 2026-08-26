@@ -70,7 +70,7 @@ async def autopsy_veto_decision(decision_id: str, horizon: str = "24h") -> dict[
             """select failure_classification,context,correction_hypothesis,calculation_version
                from veto.decision_corrections
                where decision_id::text=$1 and outcome_id::text=$2
-               order by created_at desc nulls last limit 1""",
+               order by calculation_version desc limit 1""",
             decision_id,
             outcome["outcome_id"],
         )
