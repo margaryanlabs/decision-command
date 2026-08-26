@@ -12,6 +12,7 @@ from .engine import MarketSafetyEngine
 from .external_context import aggregate_external_context
 from .health_server import HealthState, serve_health
 from .institutional_feeds import fetch_institutional_context
+from .intelligence_assessment_runner import intelligence_assessment_loop
 from .intelligence_learning_runner import intelligence_learning_loop
 from .intelligence_mission_runner import intelligence_mission_loop
 from .locked_comparison import comparison_loop
@@ -202,6 +203,7 @@ async def run():
         if config.fio_enabled:
             tasks.extend([
                 asyncio.create_task(intelligence_mission_loop(store.background_pool,interval_seconds=10)),
+                asyncio.create_task(intelligence_assessment_loop(store.background_pool,interval_seconds=30,minimum_reassessment_seconds=300)),
                 asyncio.create_task(intelligence_learning_loop(store.background_pool,interval_seconds=900)),
             ])
             print("VETO Financial Intelligence Officer runtime enabled")
