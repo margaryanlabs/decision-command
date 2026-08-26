@@ -10,6 +10,7 @@ from .config import load_config
 from .db import VetoStore
 from .engine import MarketSafetyEngine
 from .external_context import aggregate_external_context
+from .fund_intelligence_runner import fund_intelligence_loop
 from .health_server import HealthState, serve_health
 from .hypothesis_learning_runner import hypothesis_learning_loop
 from .hypothesis_regime_shadow_runner import hypothesis_regime_shadow_loop
@@ -154,6 +155,9 @@ async def run():
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
+        if config.fund_intelligence_enabled:
+            tasks.append(asyncio.create_task(fund_intelligence_loop(store.background_pool,interval_seconds=60)))
+            print("VETO Fund Intelligence enabled; trade preflight enforcement remains explicit and separate")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
