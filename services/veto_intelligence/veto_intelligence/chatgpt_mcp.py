@@ -5,13 +5,15 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
+from .chatgpt_catalog import list_supported_markets
 from .chatgpt_service import VetoEvidenceUnavailable, explain_decision, get_market_state
 from .chatgpt_trade import analyze_trade_proposal
 
 
 INSTRUCTIONS = (
     "VETO provides evidence-grounded market and decision intelligence. "
-    "Use its tools when the user asks about current VETO market state, wants a concrete trade proposal evaluated against VETO runtime admission evidence, or wants an existing VETO decision explained. "
+    "Use list_supported_markets when the user asks what VETO can currently analyze or before deeper analysis of an uncertain symbol. "
+    "Use get_market_state for current observed market state, analyze_trade_proposal for a concrete trade proposal, and explain_veto_decision for an existing VETO decision. "
     "Never invent prices, signals, confidence, portfolio values, or decisions. If evidence is missing, stale, or expired, report DECISION_UNAVAILABLE. "
     "VETO does not place, route, modify, or execute investment trades."
 )
@@ -26,6 +28,24 @@ def _unavailable(exc: Exception) -> dict[str, Any]:
         "reason": str(exc),
         "boundary": "No unsupported market claim or trade recommendation was generated.",
     }
+
+
+@mcp.tool(
+    name="list_supported_markets",
+    description=(
+        "Use this to discover which instruments VETO currently has published runtime evidence for, especially when the user asks what markets are supported or names an uncertain symbol. "
+        "Returns symbols, inferred asset classes, available capability types, observation freshness and stale/fresh status. Presence means evidence exists, not that a trade is recommended."
+    ),
+    annotations=READ_ONLY,
+)
+async def list_supported_markets_tool(max_age_seconds: int = 120, limit: int = 50) -> dict[str, Any]:
+    try:
+        return await list_supported_markets(
+            max_age_seconds=max(5, min(max_age_seconds, 3600)),
+            limit=max(1, min(limit, 200)),
+        )
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
 
 
 @mcp.tool(
