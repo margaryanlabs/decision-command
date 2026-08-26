@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import html
 import os
@@ -15,11 +14,9 @@ from starlette.routing import Route
 from .chatgpt_private_identity import PrivatePrincipal
 from .chatgpt_production_config import validate_onboarding_config
 from .chatgpt_provider_connection_lifecycle import ProviderConnectionLifecycle
-from .chatgpt_provider_credential_store import FileCredentialStore
-from .chatgpt_provider_credentials import FileCredentialResolver
+from .chatgpt_provider_credential_db import DatabaseCredentialStore
 from .chatgpt_provider_onboarding import onboard_provider_connection
 from .chatgpt_provider_onboarding_web import credential_form_html, validate_credential_submission, verify_onboarding_handoff
-from .chatgpt_provider_sync_scheduler import run_provider_sync_forever
 from .db import create_pool
 
 SECURITY_HEADERS = {
@@ -30,10 +27,6 @@ SECURITY_HEADERS = {
     "referrer-policy": "no-referrer",
     "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 }
-
-
-def _sync_colocated() -> bool:
-    return os.getenv("VETO_PROVIDER_SYNC_IN_ONBOARDING", "true").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _html(body: str, status_code: int = 200) -> HTMLResponse:
@@ -90,8 +83,7 @@ async def connect_get(request: Request) -> Response:
 
 async def connect_post(request: Request) -> Response:
     pool: asyncpg.Pool = request.app.state.pool
-    store: FileCredentialStore = request.app.state.store
-    resolver: FileCredentialResolver = request.app.state.resolver
+    store: DatabaseCredentialStore = request.app.state.store
     verified = None
     reference: str | None = None
     connection_id: str | None = None
@@ -110,10 +102,10 @@ async def connect_post(request: Request) -> Response:
         reference = f"onboard_{verified.session_id.replace('-', '_')}"
         version = "v1"
         await store.put(reference, version, api_key=api_key, api_secret=api_secret)
-        lifecycle = ProviderConnectionLifecycle(pool, resolver=resolver)
+        lifecycle = ProviderConnectionLifecycle(pool, resolver=store)
         pending = await lifecycle.create_pending(principal, provider=provider, credential_reference=reference, credential_version=version)
         connection_id = pending.connection_id
-        result = await onboard_provider_connection(pool, principal=principal, connection_id=pending.connection_id, credential_resolver=resolver)
+        result = await onboard_provider_connection(pool, principal=principal, connection_id=pending.connection_id, credential_resolver=store)
         await _mark_outcome(pool, verified, connection_id=pending.connection_id, outcome=result.status)
         if result.status != "ACTIVE":
             await store.delete_reference(reference)
@@ -146,7 +138,7 @@ async def ready(request: Request) -> Response:
             await conn.fetchval("select 1")
     except Exception:
         return JSONResponse({"status": "NOT_READY", "errors": ["database unavailable"]}, status_code=503, headers={"cache-control": "no-store"})
-    return JSONResponse({"status": "READY", "service": "provider-onboarding", "sync_mode": "COLOCATED" if _sync_colocated() else "EXTERNAL"}, headers={"cache-control": "no-store"})
+    return JSONResponse({"status": "READY", "service": "provider-onboarding", "credential_store": "ENCRYPTED_DATABASE"}, headers={"cache-control": "no-store"})
 
 
 async def _startup() -> None:
@@ -154,24 +146,10 @@ async def _startup() -> None:
     if not config.ready:
         raise RuntimeError("provider onboarding configuration invalid: " + "; ".join(config.errors))
     app.state.pool = await create_pool()
-    app.state.store = FileCredentialStore()
-    app.state.resolver = FileCredentialResolver()
-    app.state.sync_task = None
-    if _sync_colocated():
-        app.state.sync_task = asyncio.create_task(
-            run_provider_sync_forever(app.state.pool, credential_resolver=app.state.resolver),
-            name="veto-provider-sync",
-        )
+    app.state.store = DatabaseCredentialStore(app.state.pool)
 
 
 async def _shutdown() -> None:
-    task = getattr(app.state, "sync_task", None)
-    if task is not None:
-        task.cancel()
-        try:
-            await task
-        except asyncio.CancelledError:
-            pass
     await app.state.pool.close()
 
 
