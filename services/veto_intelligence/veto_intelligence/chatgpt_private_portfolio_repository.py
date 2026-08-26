@@ -23,10 +23,11 @@ class PrivatePortfolioSnapshot:
 
 
 class PrivatePortfolioRepository:
-    """Read owner-scoped portfolio state from a private schema.
+    """Read one exact owner-scoped portfolio snapshot from a private schema.
 
     Every lookup requires a verified principal and includes both tenant_id and subject in
-    the SQL predicate. Callers cannot override owner identity with tool arguments.
+    the SQL predicate. Position rows are pinned to the exact portfolio observed_at value,
+    preventing positions from different snapshots being mixed together.
     """
 
     def __init__(self, pool: asyncpg.Pool):
@@ -66,11 +67,13 @@ class PrivatePortfolioRepository:
                 where portfolio_id = $1
                   and tenant_id = $2
                   and owner_subject = $3
+                  and observed_at = $4
                 order by instrument_id
                 """,
                 clean_id,
                 principal.tenant_id,
                 principal.subject,
+                row["observed_at"],
             )
 
         positions = tuple(
