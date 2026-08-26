@@ -13,6 +13,7 @@ from .chatgpt_opportunities import scan_opportunities
 from .chatgpt_readiness import get_analysis_readiness
 from .chatgpt_scenario import stress_test_market_scenario
 from .chatgpt_service import VetoEvidenceUnavailable, explain_decision, get_market_state
+from .chatgpt_similarity import find_historical_analogues
 from .chatgpt_sizing import calculate_public_position_size
 from .chatgpt_thesis import stress_test_thesis
 from .chatgpt_trade import analyze_trade_proposal
@@ -22,7 +23,8 @@ INSTRUCTIONS = (
     "VETO provides evidence-grounded market and decision intelligence. "
     "Use list_supported_markets when the user asks what VETO can currently analyze or before deeper analysis of an uncertain symbol. "
     "Use get_analysis_readiness when ChatGPT needs to know whether fresh public evidence is sufficient for deeper analysis and whether private portfolio/execution state is connected. "
-    "Use get_market_state for current observed market state, scan_opportunities when the user asks where VETO sees the strongest currently observed setups or whether there is nothing worth doing, stress_test_thesis when the user asks VETO to challenge or second-opinion an investment thesis, stress_test_market_scenario for deterministic what-if shocks over a fresh observed public baseline, analyze_trade_proposal for a concrete trade proposal, calculate_public_position_size when the user explicitly supplies capital and a loss budget and wants deterministic stop-based sizing, review_existing_position when the user wants current exit/reduce/hold intelligence for a prior persisted VETO decision, autopsy_veto_decision when the user asks whether an old decision was good, bad, lucky, unlucky, or correctly blocked, get_decision_counterfactual when the user asks what would make VETO reconsider an existing decision, and explain_veto_decision for an existing VETO decision. "
+    "Use get_market_state for current observed market state, scan_opportunities when the user asks where VETO sees the strongest currently observed setups or whether there is nothing worth doing, find_historical_analogues when the user asks what past market states looked most similar and what measured outcomes followed, stress_test_thesis when the user asks VETO to challenge or second-opinion an investment thesis, stress_test_market_scenario for deterministic what-if shocks over a fresh observed public baseline, analyze_trade_proposal for a concrete trade proposal, calculate_public_position_size when the user explicitly supplies capital and a loss budget and wants deterministic stop-based sizing, review_existing_position when the user wants current exit/reduce/hold intelligence for a prior persisted VETO decision, autopsy_veto_decision when the user asks whether an old decision was good, bad, lucky, unlucky, or correctly blocked, get_decision_counterfactual when the user asks what would make VETO reconsider an existing decision, and explain_veto_decision for an existing VETO decision. "
+    "For find_historical_analogues, present similarity and subsequent outcome statistics as descriptive historical evidence only, never as a forecast or probability that the same outcome will repeat. "
     "For stress_test_thesis, translate only assumptions the user actually stated into explicit metric/operator/threshold tests; do not invent hidden assumptions. Unknown assumptions must remain unverified. "
     "For stress_test_market_scenario, treat user-specified shocks as hypothetical inputs rather than forecasts and never claim private portfolio P&L, VaR, liquidation exposure, or account impact without authenticated private state. "
     "For scan_opportunities, treat NO_TRADE as a valid first-class outcome; priority_score is a screening heuristic, never a probability of profit. "
@@ -75,6 +77,28 @@ async def get_market_state_tool(symbol: str, max_age_seconds: int = 30) -> dict[
 async def scan_opportunities_tool(max_age_seconds: int = 30, limit: int = 5, symbols: list[str] | None = None) -> dict[str, Any]:
     try:
         return await scan_opportunities(max_age_seconds=max(5, min(max_age_seconds, 300)), limit=max(1, min(limit, 20)), symbols=symbols)
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(name="find_historical_analogues", description="Compare the fresh canonical VETO market state with historical persisted evidence states that have measured outcomes at a requested horizon. Returns sample statistics and explainable nearest analogues. Historical similarity is descriptive evidence, not a forecast.", annotations=READ_ONLY)
+async def find_historical_analogues_tool(
+    symbol: str,
+    horizon: str = "24h",
+    max_age_seconds: int = 30,
+    minimum_sample: int = 10,
+    top_k: int = 50,
+    minimum_similarity: float = 0.60,
+) -> dict[str, Any]:
+    try:
+        return await find_historical_analogues(
+            symbol,
+            horizon=horizon,
+            max_age_seconds=max(5, min(max_age_seconds, 300)),
+            minimum_sample=max(5, min(minimum_sample, 100)),
+            top_k=max(5, min(top_k, 200)),
+            minimum_similarity=max(0.0, min(minimum_similarity, 1.0)),
+        )
     except (VetoEvidenceUnavailable, ValueError) as exc:
         return _unavailable(exc)
 
