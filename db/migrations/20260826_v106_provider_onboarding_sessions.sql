@@ -10,7 +10,7 @@ create table if not exists private.veto_provider_onboarding_sessions (
   outcome text null,
   created_at timestamptz not null default now(),
   constraint veto_provider_onboarding_hash_check check (length(session_hash) >= 32),
-  constraint veto_provider_onboarding_outcome_check check (outcome is null or outcome in ('PENDING','CONNECTED','REJECTED','FAILED'))
+  constraint veto_provider_onboarding_outcome_check check (outcome is null or outcome in ('PENDING','ACTIVE','DEGRADED','EXPIRED','REVOKED','REJECTED','FAILED'))
 );
 
 create index if not exists idx_veto_provider_onboarding_owner
