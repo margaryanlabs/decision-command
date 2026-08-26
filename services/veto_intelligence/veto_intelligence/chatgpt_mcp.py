@@ -6,6 +6,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .chatgpt_catalog import list_supported_markets
+from .chatgpt_readiness import get_analysis_readiness
 from .chatgpt_service import VetoEvidenceUnavailable, explain_decision, get_market_state
 from .chatgpt_trade import analyze_trade_proposal
 
@@ -13,6 +14,7 @@ from .chatgpt_trade import analyze_trade_proposal
 INSTRUCTIONS = (
     "VETO provides evidence-grounded market and decision intelligence. "
     "Use list_supported_markets when the user asks what VETO can currently analyze or before deeper analysis of an uncertain symbol. "
+    "Use get_analysis_readiness when ChatGPT needs to know whether fresh public evidence is sufficient for deeper analysis and whether private portfolio/execution state is connected. "
     "Use get_market_state for current observed market state, analyze_trade_proposal for a concrete trade proposal, and explain_veto_decision for an existing VETO decision. "
     "Never invent prices, signals, confidence, portfolio values, or decisions. If evidence is missing, stale, or expired, report DECISION_UNAVAILABLE. "
     "VETO does not place, route, modify, or execute investment trades."
@@ -43,6 +45,30 @@ async def list_supported_markets_tool(max_age_seconds: int = 120, limit: int = 5
         return await list_supported_markets(
             max_age_seconds=max(5, min(max_age_seconds, 3600)),
             limit=max(1, min(limit, 200)),
+        )
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(
+    name="get_analysis_readiness",
+    description=(
+        "Use this before a deeper VETO analysis when freshness or capability coverage is uncertain. "
+        "It reports whether fresh market admission, regime, data-quality and time-integrity evidence are available, and explicitly separates public analysis readiness from authenticated private portfolio/execution readiness. "
+        "This is a routing/readiness tool only and never creates a trade signal."
+    ),
+    annotations=READ_ONLY,
+)
+async def get_analysis_readiness_tool(
+    symbol: str,
+    direction: str | None = None,
+    max_age_seconds: int = 30,
+) -> dict[str, Any]:
+    try:
+        return await get_analysis_readiness(
+            symbol,
+            direction,
+            max_age_seconds=max(5, min(max_age_seconds, 300)),
         )
     except (VetoEvidenceUnavailable, ValueError) as exc:
         return _unavailable(exc)
