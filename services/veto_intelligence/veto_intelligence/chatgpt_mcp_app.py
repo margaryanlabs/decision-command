@@ -4,6 +4,7 @@ import os
 from typing import Any, Awaitable, Callable
 
 from .chatgpt_causality import explain_cross_asset_causality
+from .chatgpt_decision_card import register_decision_card
 from .chatgpt_deep_research import run_veto_deep_research
 from .chatgpt_event_intelligence import get_event_risk_state
 from .chatgpt_mcp import READ_ONLY, _unavailable, mcp
@@ -15,6 +16,9 @@ from .chatgpt_public_guard import (
 )
 from .chatgpt_runtime_status import get_runtime_status
 from .chatgpt_service import VetoEvidenceUnavailable
+
+
+register_decision_card(mcp, READ_ONLY)
 
 
 async def _guarded_async(tool: str, call: Callable[[], Awaitable[dict[str, Any]]]) -> dict[str, Any]:
