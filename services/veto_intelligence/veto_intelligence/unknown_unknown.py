@@ -96,12 +96,19 @@ def hunt_unknown_unknowns(
     families = {family for _, _, family, _ in anomalous if family}
     feature_strength = 0.0
     if anomalous:
-        feature_strength = min(1.0, sum(min(1.0, weighted / 5.0) for _, _, _, weighted in anomalous) / max(1, len(anomalous)))
+        feature_strength = min(
+            1.0,
+            sum(min(1.0, weighted / 5.0) for _, _, _, weighted in anomalous) / max(1, len(anomalous)),
+        )
     relationship_strength = max((score for _, score in relationship_breaks), default=0.0)
 
     independence_multiplier = min(1.0, len(families) / max(1, minimum_independent_families))
-    score = min(1.0, 0.65 * feature_strength * independence_multiplier + 0.35 * relationship_strength)
-    novelty = min(1.0, 0.55 * feature_strength + 0.45 * relationship_strength)
+    # Independent multi-family anomalies are the primary signal. Relationship
+    # breaks corroborate them or can stand alone when the historical relation
+    # changes dramatically. This weighting still keeps a single-feature spike
+    # below the default publish threshold.
+    score = min(1.0, 0.80 * feature_strength * independence_multiplier + 0.20 * relationship_strength)
+    novelty = min(1.0, 0.60 * feature_strength + 0.40 * relationship_strength)
     severity = min(1.0, 0.70 * score + 0.30 * max(feature_strength, relationship_strength))
 
     reasons: list[str] = []
