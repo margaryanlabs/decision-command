@@ -13,6 +13,12 @@ from .safety import SafetyScore
 from .feature_store import FeatureSnapshot
 from .regime import RegimeSnapshot
 from .capital_regime import CapitalRegimeSnapshot
+from .pretrade_evidence_repository import persist_pretrade_evidence_snapshot
+from .pretrade_snapshot_builder import (
+    PUBLIC_PRETRADE_SNAPSHOT_VERSION,
+    admission_context_from_feature_snapshot,
+    build_public_pretrade_evidence,
+)
 
 
 class VetoStore:
@@ -36,6 +42,7 @@ class VetoStore:
         self._safety_history_last: dict[str, datetime] = {}
         self._safety_verdict: dict[str, str] = {}
         self._last_retention: datetime | None = None
+        self._chatgpt_snapshot_schema_warned = False
 
     async def connect(self):
         if not self.dsn:
@@ -155,6 +162,64 @@ class VetoStore:
         await self.raw_sink.write_regime_snapshot(
             features.instrument_id, regime, source_feature_snapshot
         )
+        await self._publish_chatgpt_pretrade_snapshot(
+            features=features,
+            regime=regime,
+            source_feature_snapshot=source_feature_snapshot,
+        )
+
+    async def _publish_chatgpt_pretrade_snapshot(
+        self,
+        *,
+        features: FeatureSnapshot,
+        regime: RegimeSnapshot,
+        source_feature_snapshot: str,
+    ) -> None:
+        """Project live versioned market evidence into the ChatGPT canonical plane.
+
+        Deployment is migration-safe: if V102 has not reached the database yet,
+        the core intelligence worker keeps running and logs one explicit warning.
+        No private account or portfolio state is introduced here.
+        """
+        if not self.pool:
+            return
+        flat = features.flat()
+        admission_context = admission_context_from_feature_snapshot(features)
+        source_venues = sorted({
+            source
+            for row in features.features.values()
+            for source in row.source_inputs
+            if source
+        })
+        public_context, evidence = build_public_pretrade_evidence(
+            admission_context=admission_context,
+            features=flat,
+            source_venues=source_venues,
+            tactical_actions=(),
+            feature_version=features.schema_version,
+        )
+        symbol = source_feature_snapshot.split(":", 1)[0].strip().upper()
+        if not symbol:
+            return
+        try:
+            async with self.pool.acquire() as conn:
+                await persist_pretrade_evidence_snapshot(
+                    conn,
+                    symbol=symbol,
+                    instrument_id=features.instrument_id,
+                    admission_context=public_context,
+                    evidence=evidence,
+                    regime=regime,
+                    source_feature_snapshot=source_feature_snapshot,
+                    model_version=regime.model_version,
+                    calculation_version=PUBLIC_PRETRADE_SNAPSHOT_VERSION,
+                    observed_at=features.observed_at,
+                    ttl_seconds=30,
+                )
+        except (asyncpg.UndefinedTableError, asyncpg.InvalidSchemaNameError) as exc:
+            if not self._chatgpt_snapshot_schema_warned:
+                print(f"chatgpt-pretrade snapshot disabled until V102 migration is applied: {exc}")
+                self._chatgpt_snapshot_schema_warned = True
 
     async def write_capital_regime(
         self,
