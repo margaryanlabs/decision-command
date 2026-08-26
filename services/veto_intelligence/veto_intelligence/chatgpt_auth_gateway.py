@@ -72,19 +72,25 @@ def _validate_absolute_https(value: str, name: str) -> str:
     return clean
 
 
-class OidcVerifier:
-    """OIDC verifier with explicit discovery/JWKS boundaries.
+def _tenant_config() -> tuple[str, str, str | None]:
+    mode = os.getenv("VETO_OIDC_TENANT_MODE", "claim").strip().lower() or "claim"
+    claim = os.getenv("VETO_OIDC_TENANT_CLAIM", "tenant_id").strip() or "tenant_id"
+    fixed = os.getenv("VETO_OIDC_FIXED_TENANT_ID", "").strip() or None
+    if mode not in {"claim", "fixed"}:
+        raise RuntimeError("VETO_OIDC_TENANT_MODE must be claim or fixed")
+    if mode == "fixed" and not fixed:
+        raise RuntimeError("VETO_OIDC_FIXED_TENANT_ID is required when tenant mode is fixed")
+    return mode, claim, fixed
 
-    Discovery is preferred because the OIDC standard publishes `jwks_uri` through
-    `/.well-known/openid-configuration`. Operators may pin VETO_OIDC_JWKS_URL to bypass
-    discovery. In both cases, issuer and HTTPS boundaries remain explicit.
-    """
+
+class OidcVerifier:
+    """OIDC verifier with explicit discovery/JWKS boundaries."""
 
     def __init__(self, *, jwks_url: str) -> None:
         self.issuer = _https_url("VETO_OIDC_ISSUER")
         self.audience = _required("VETO_OIDC_AUDIENCE")
         self.jwks_url = _validate_absolute_https(jwks_url, "OIDC jwks_uri")
-        self.tenant_claim = os.getenv("VETO_OIDC_TENANT_CLAIM", "tenant_id").strip() or "tenant_id"
+        self.tenant_mode, self.tenant_claim, self.fixed_tenant_id = _tenant_config()
         self.scopes_claim = os.getenv("VETO_OIDC_SCOPES_CLAIM", "scope").strip() or "scope"
         self.jwks = PyJWKClient(self.jwks_url, cache_keys=True, lifespan=300)
 
@@ -134,6 +140,7 @@ async def ready(request: Request) -> Response:
     try:
         _https_url("VETO_OIDC_ISSUER")
         _required("VETO_OIDC_AUDIENCE")
+        _tenant_config()
         jwks = os.getenv("VETO_OIDC_JWKS_URL", "").strip()
         if jwks:
             _validate_absolute_https(jwks, "VETO_OIDC_JWKS_URL")
@@ -151,6 +158,7 @@ async def ready(request: Request) -> Response:
             "status": "READY",
             "service": "veto-auth-gateway",
             "oidc_issuer": request.app.state.verifier.issuer,
+            "tenant_mode": request.app.state.verifier.tenant_mode,
         },
         headers={"cache-control": "no-store"},
     )
@@ -161,11 +169,7 @@ async def proxy_mcp(request: Request) -> Response:
     client: httpx.AsyncClient = request.app.state.http
     try:
         token = _bearer(request)
-        headers = {
-            key: value
-            for key, value in request.headers.items()
-            if key.lower() not in _INTERNAL_REQUEST_HEADERS
-        }
+        headers = {key: value for key, value in request.headers.items() if key.lower() not in _INTERNAL_REQUEST_HEADERS}
 
         if token is not None:
             claims = await verifier.verify(token)
@@ -174,6 +178,8 @@ async def proxy_mcp(request: Request) -> Response:
                 expected_issuer=verifier.issuer,
                 expected_audience=verifier.audience,
                 tenant_claim=verifier.tenant_claim,
+                tenant_mode=verifier.tenant_mode,
+                fixed_tenant_id=verifier.fixed_tenant_id,
                 scopes_claim=verifier.scopes_claim,
             )
             principal, signature, _ = sign_veto_private_principal(identity)
@@ -185,18 +191,9 @@ async def proxy_mcp(request: Request) -> Response:
         if len(body) > 1_048_576:
             return JSONResponse({"error": "request_too_large"}, status_code=413)
 
-        upstream_request = client.build_request(
-            request.method,
-            _upstream_url() + "/mcp",
-            content=body,
-            headers=headers,
-        )
+        upstream_request = client.build_request(request.method, _upstream_url() + "/mcp", content=body, headers=headers)
         upstream_response = await client.send(upstream_request, stream=True)
-        response_headers = {
-            key: value
-            for key, value in upstream_response.headers.items()
-            if key.lower() not in _HOP_BY_HOP_RESPONSE_HEADERS
-        }
+        response_headers = {key: value for key, value in upstream_response.headers.items() if key.lower() not in _HOP_BY_HOP_RESPONSE_HEADERS}
         response_headers["cache-control"] = "no-store"
 
         async def stream():
@@ -215,10 +212,7 @@ async def proxy_mcp(request: Request) -> Response:
 
 @asynccontextmanager
 async def lifespan(app: Starlette):
-    app.state.http = httpx.AsyncClient(
-        timeout=httpx.Timeout(60.0, connect=10.0),
-        follow_redirects=False,
-    )
+    app.state.http = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0), follow_redirects=False)
     try:
         app.state.verifier = await OidcVerifier.create(app.state.http)
         yield
@@ -239,7 +233,6 @@ app = Starlette(
 
 def main() -> None:
     import uvicorn
-
     uvicorn.run(
         app,
         host=os.getenv("VETO_AUTH_GATEWAY_HOST", "0.0.0.0"),
