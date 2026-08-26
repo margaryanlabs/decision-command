@@ -2,28 +2,29 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 from mcp.types import ToolAnnotations
 
 from .chatgpt_autopsy import autopsy_veto_decision
 from .chatgpt_catalog import list_supported_markets
 from .chatgpt_counterfactual import get_decision_counterfactual
 from .chatgpt_exit import review_existing_position
+from .chatgpt_mcp_request_context import trusted_headers_from_mcp_context
 from .chatgpt_opportunities import scan_opportunities
 from .chatgpt_readiness import get_analysis_readiness
+from .chatgpt_request_trade_router import analyze_trade_from_trusted_request
 from .chatgpt_scenario import stress_test_market_scenario
 from .chatgpt_service import VetoEvidenceUnavailable, explain_decision, get_market_state
 from .chatgpt_similarity import find_historical_analogues
 from .chatgpt_sizing import calculate_public_position_size
 from .chatgpt_thesis import stress_test_thesis
 from .chatgpt_tool_runtime import run_guarded_tool
-from .chatgpt_trade import analyze_trade_proposal
 
 
 INSTRUCTIONS = (
     "VETO provides evidence-grounded market and decision intelligence. "
     "Use list_supported_markets when the user asks what VETO can currently analyze or before deeper analysis of an uncertain symbol. "
-    "Use get_analysis_readiness when ChatGPT needs to know whether fresh public evidence is sufficient for deeper analysis and whether private portfolio/execution state is connected. "
+    "Use get_analysis_readiness when ChatGPT needs to know whether fresh public evidence is sufficient for deeper analysis. "
     "Use get_market_state for current observed market state, scan_opportunities when the user asks where VETO sees the strongest currently observed setups or whether there is nothing worth doing, find_historical_analogues when the user asks what past market states looked most similar and what measured outcomes followed, stress_test_thesis when the user asks VETO to challenge or second-opinion an investment thesis, stress_test_market_scenario for deterministic what-if shocks over a fresh observed public baseline, analyze_trade_proposal for a concrete trade proposal, calculate_public_position_size when the user explicitly supplies capital and a loss budget and wants deterministic stop-based sizing, review_existing_position when the user wants current exit/reduce/hold intelligence for a prior persisted VETO decision, autopsy_veto_decision when the user asks whether an old decision was good, bad, lucky, unlucky, or correctly blocked, get_decision_counterfactual when the user asks what would make VETO reconsider an existing decision, and explain_veto_decision for an existing VETO decision. "
     "For find_historical_analogues, present similarity and subsequent outcome statistics as descriptive historical evidence only, never as a forecast or probability that the same outcome will repeat. "
     "For stress_test_thesis, translate only assumptions the user actually stated into explicit metric/operator/threshold tests; do not invent hidden assumptions. Unknown assumptions must remain unverified. "
@@ -33,7 +34,7 @@ INSTRUCTIONS = (
     "For review_existing_position, present HOLD_REVIEW, REDUCE_OR_HOLD_REVIEW, EXIT_REVIEW, or REASSESS as read-only review postures rather than execution instructions, and do not assume the user actually entered the original trade. "
     "For autopsy_veto_decision, distinguish decision quality from realized outcome using persisted VETO outcome and counterfactual records; profit is not automatically a good decision and loss is not automatically a bad decision. "
     "For get_decision_counterfactual, report only persisted reconsideration conditions; do not invent thresholds or claim a condition guarantees a future ENTER/EXIT outcome. "
-    "analyze_trade_proposal prefers the canonical deterministic VETO pretrade engine when a fresh canonical evidence snapshot exists and labels any legacy market-admission fallback explicitly. "
+    "analyze_trade_proposal automatically stays PUBLIC when no trusted signed principal exists and may use AUTHENTICATED_PRIVATE portfolio risk only when the HTTP request carries a valid server-signed principal. Never ask the user to type tenant or owner identity into chat. "
     "Every public tool response may include _veto_request metadata with a request id and latency for operational traceability. "
     "Never invent prices, signals, confidence, portfolio values, or decisions. If evidence is missing, stale, expired, or an outcome has not matured yet, report DECISION_UNAVAILABLE. "
     "VETO does not place, route, modify, or execute investment trades."
@@ -41,14 +42,6 @@ INSTRUCTIONS = (
 
 mcp = FastMCP("VETO Market Intelligence", instructions=INSTRUCTIONS)
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
-
-
-def _unavailable(exc: Exception) -> dict[str, Any]:
-    return {
-        "status": "DECISION_UNAVAILABLE",
-        "reason": str(exc),
-        "boundary": "No unsupported market claim or trade recommendation was generated.",
-    }
 
 
 async def _guard(tool: str, operation, *, expected_errors=(VetoEvidenceUnavailable, ValueError)) -> dict[str, Any]:
@@ -60,7 +53,7 @@ async def list_supported_markets_tool(max_age_seconds: int = 120, limit: int = 5
     return await _guard("list_supported_markets", lambda: list_supported_markets(max_age_seconds=max(5, min(max_age_seconds, 3600)), limit=max(1, min(limit, 200))))
 
 
-@mcp.tool(name="get_analysis_readiness", description="Check whether fresh public evidence is sufficient for deeper VETO analysis and whether private portfolio/execution state is connected. Routing/readiness only; no signal is created.", annotations=READ_ONLY)
+@mcp.tool(name="get_analysis_readiness", description="Check whether fresh public evidence is sufficient for deeper VETO analysis. Routing/readiness only; no signal is created.", annotations=READ_ONLY)
 async def get_analysis_readiness_tool(symbol: str, direction: str | None = None, max_age_seconds: int = 30) -> dict[str, Any]:
     return await _guard("get_analysis_readiness", lambda: get_analysis_readiness(symbol, direction, max_age_seconds=max(5, min(max_age_seconds, 300))))
 
@@ -90,9 +83,39 @@ async def stress_test_market_scenario_tool(symbol: str, direction: str, shocks: 
     return await _guard("stress_test_market_scenario", lambda: stress_test_market_scenario(symbol, direction, shocks, max_age_seconds=max(5, min(max_age_seconds, 300))))
 
 
-@mcp.tool(name="analyze_trade_proposal", description="Evaluate a concrete LONG/SHORT proposal using canonical deterministic VETO pretrade when fresh evidence exists, otherwise an explicitly labeled fresh legacy fallback. Persists a StructuredDecision when canonical. Never executes a trade.", annotations=READ_ONLY)
-async def analyze_trade_proposal_tool(symbol: str, direction: str, entry: float, stop: float, target: float, position_size: float, horizon: str = "1h", max_age_seconds: int = 30) -> dict[str, Any]:
-    return await _guard("analyze_trade_proposal", lambda: analyze_trade_proposal(symbol, direction, entry, stop, target, position_size, horizon=horizon, max_age_seconds=max(5, min(max_age_seconds, 300))))
+@mcp.tool(name="analyze_trade_proposal", description="Evaluate a concrete LONG/SHORT proposal. Uses canonical deterministic VETO market evidence and automatically adds owner-scoped portfolio risk only when the HTTP request has a valid trusted signed private principal. Otherwise remains public. Never executes a trade.", annotations=READ_ONLY)
+async def analyze_trade_proposal_tool(
+    symbol: str,
+    direction: str,
+    entry: float,
+    stop: float,
+    target: float,
+    position_size: float,
+    ctx: Context,
+    horizon: str = "1h",
+    max_age_seconds: int = 30,
+    portfolio_id: str | None = None,
+    proposed_signed_notional_usd: float | None = None,
+    factor_exposures: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    headers = trusted_headers_from_mcp_context(ctx)
+    return await _guard(
+        "analyze_trade_proposal",
+        lambda: analyze_trade_from_trusted_request(
+            headers=headers,
+            symbol=symbol,
+            direction=direction,
+            entry=entry,
+            stop=stop,
+            target=target,
+            position_size=position_size,
+            portfolio_id=portfolio_id,
+            proposed_signed_notional_usd=proposed_signed_notional_usd,
+            factor_exposures=factor_exposures,
+            horizon=horizon,
+            max_age_seconds=max(5, min(max_age_seconds, 300)),
+        ),
+    )
 
 
 @mcp.tool(name="calculate_public_position_size", description="Calculate deterministic stop-based position size from explicit capital, exactly one loss budget, entry, stop and optional notional/leverage caps. Public calculator only; no private portfolio state is observed and no trade is executed.", annotations=READ_ONLY)
