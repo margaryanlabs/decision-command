@@ -1,3 +1,4 @@
+import base64
 import unittest
 
 from veto_intelligence.chatgpt_production_config import (
@@ -5,6 +6,9 @@ from veto_intelligence.chatgpt_production_config import (
     validate_onboarding_config,
     validate_provider_sync_config,
 )
+
+
+MASTER_KEY = base64.urlsafe_b64encode(b"k" * 32).decode()
 
 
 class ProductionConfigTests(unittest.TestCase):
@@ -31,7 +35,7 @@ class ProductionConfigTests(unittest.TestCase):
         self.assertFalse(result.ready)
         self.assertTrue(any("must be /mcp" in error for error in result.errors))
 
-    def test_onboarding_requires_https_and_secret_directory(self):
+    def test_onboarding_requires_https_and_credential_master_key(self):
         result = validate_onboarding_config({
             "VETO_DB_URL": "postgres://example",
             "VETO_PROVIDER_ONBOARDING_SIGNING_SECRET": "x" * 40,
@@ -39,36 +43,31 @@ class ProductionConfigTests(unittest.TestCase):
         })
         self.assertFalse(result.ready)
         self.assertTrue(any("https://" in error for error in result.errors))
-        self.assertIn("VETO_PROVIDER_CREDENTIAL_DIR is required", result.errors)
+        self.assertIn("VETO_PROVIDER_CREDENTIAL_MASTER_KEY is required", result.errors)
 
-    def test_colocated_onboarding_validates_sync_interval(self):
+    def test_onboarding_accepts_valid_encrypted_credential_config(self):
         result = validate_onboarding_config({
             "VETO_DB_URL": "postgres://example",
             "VETO_PROVIDER_ONBOARDING_SIGNING_SECRET": "x" * 40,
             "VETO_PROVIDER_ONBOARDING_BASE_URL": "https://connect.example",
-            "VETO_PROVIDER_CREDENTIAL_DIR": "/tmp/veto-secrets",
-            "VETO_PROVIDER_SYNC_IN_ONBOARDING": "true",
-            "VETO_PROVIDER_SYNC_INTERVAL_SECONDS": "2",
+            "VETO_PROVIDER_CREDENTIAL_MASTER_KEY": MASTER_KEY,
+            "VETO_PROVIDER_CREDENTIAL_KEY_VERSION": "v1",
         })
-        self.assertFalse(result.ready)
-        self.assertTrue(any("between 15 and 3600" in error for error in result.errors))
+        self.assertTrue(result.ready)
 
-    def test_railway_volume_path_must_match_credential_dir(self):
-        result = validate_onboarding_config({
+    def test_master_key_must_decode_to_32_bytes(self):
+        result = validate_provider_sync_config({
             "VETO_DB_URL": "postgres://example",
-            "VETO_PROVIDER_ONBOARDING_SIGNING_SECRET": "x" * 40,
-            "VETO_PROVIDER_ONBOARDING_BASE_URL": "https://connect.example",
-            "VETO_PROVIDER_CREDENTIAL_DIR": "/run/veto-provider-secrets",
-            "RAILWAY_VOLUME_MOUNT_PATH": "/data",
-            "VETO_PROVIDER_SYNC_IN_ONBOARDING": "true",
+            "VETO_PROVIDER_CREDENTIAL_MASTER_KEY": base64.urlsafe_b64encode(b"short").decode(),
+            "VETO_PROVIDER_SYNC_INTERVAL_SECONDS": "60",
         })
         self.assertFalse(result.ready)
-        self.assertTrue(any("RAILWAY_VOLUME_MOUNT_PATH" in error for error in result.errors))
+        self.assertTrue(any("exactly 32 bytes" in error for error in result.errors))
 
     def test_provider_sync_interval_is_bounded(self):
         result = validate_provider_sync_config({
             "VETO_DB_URL": "postgres://example",
-            "VETO_PROVIDER_CREDENTIAL_DIR": "/tmp/veto-secrets",
+            "VETO_PROVIDER_CREDENTIAL_MASTER_KEY": MASTER_KEY,
             "VETO_PROVIDER_SYNC_INTERVAL_SECONDS": "2",
         })
         self.assertFalse(result.ready)
