@@ -6,7 +6,7 @@ import os
 import asyncpg
 
 from .chatgpt_production_config import validate_provider_sync_config
-from .chatgpt_provider_credentials import FileCredentialResolver
+from .chatgpt_provider_credential_db import DatabaseCredentialStore
 from .chatgpt_provider_sync_scheduler import run_provider_sync_forever
 
 
@@ -20,7 +20,7 @@ async def _run() -> None:
         raise RuntimeError("VETO_DB_URL is required for provider sync worker")
     pool = await asyncpg.create_pool(dsn, min_size=1, max_size=3, command_timeout=20)
     try:
-        resolver = FileCredentialResolver()
+        resolver = DatabaseCredentialStore(pool)
         await run_provider_sync_forever(pool, credential_resolver=resolver)
     finally:
         await pool.close()
