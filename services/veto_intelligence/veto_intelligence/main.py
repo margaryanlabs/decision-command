@@ -13,8 +13,10 @@ from .external_context import aggregate_external_context
 from .health_server import HealthState, serve_health
 from .institutional_feeds import fetch_institutional_context
 from .intelligence_assessment_runner import intelligence_assessment_loop
+from .intelligence_clickhouse import ClickHouseIntelligenceReader
 from .intelligence_learning_runner import intelligence_learning_loop
 from .intelligence_mission_runner import intelligence_mission_loop
+from .intelligence_outcome_runner import intelligence_outcome_loop
 from .locked_comparison import comparison_loop
 from .market_storage import build_raw_market_sink
 from .auxiliary_collector import AuxiliaryMarketCollector
@@ -65,37 +67,13 @@ async def institutional_context_loop(engine:MarketSafetyEngine,interval_seconds:
 async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,detail:str):
     assert store.background_pool
     async with store.background_pool.acquire() as conn:
-        provider_id=await conn.fetchval(
-            "select provider_id from veto.providers where provider_id=$1",provider
-        )
+        provider_id=await conn.fetchval("select provider_id from veto.providers where provider_id=$1",provider)
         if severity == "INFO" and detail in {"connected", "snapshot recovery complete"}:
-            await conn.execute(
-                """update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now()
-                where provider_id=$1""",
-                provider_id,
-            )
-            await conn.execute(
-                """update veto.data_quality_incidents set resolved_at=now(),quality_after=100,
-                  recovery_action=$2
-                where provider_id=$1 and incident_type='AUXILIARY_FEED' and resolved_at is null""",
-                provider_id,
-                detail,
-            )
+            await conn.execute("""update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now() where provider_id=$1""",provider_id)
+            await conn.execute("""update veto.data_quality_incidents set resolved_at=now(),quality_after=100,recovery_action=$2 where provider_id=$1 and incident_type='AUXILIARY_FEED' and resolved_at is null""",provider_id,detail)
             return
-        await conn.execute(
-            """insert into veto.data_quality_incidents(
-              provider_id,incident_type,severity,detected_at,detail,calculation_version
-            ) values($1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v1')""",
-            provider_id,
-            severity,
-            detail,
-        )
-        await conn.execute(
-            """update veto.providers set health_status=$2,updated_at=now()
-            where provider_id=$1""",
-            provider_id,
-            "DISCONNECTED" if "disconnect" in detail.lower() else "DEGRADED",
-        )
+        await conn.execute("""insert into veto.data_quality_incidents(provider_id,incident_type,severity,detected_at,detail,calculation_version) values($1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v1')""",provider_id,severity,detail)
+        await conn.execute("""update veto.providers set health_status=$2,updated_at=now() where provider_id=$1""",provider_id,"DISCONNECTED" if "disconnect" in detail.lower() else "DEGRADED")
 
 async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
     assert store.background_pool
@@ -164,13 +142,7 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
 async def run():
     config=load_config(); symbols=list(config.symbols); wid=worker_id(); state=HealthState()
     health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
-    raw_sink=build_raw_market_sink(
-        config.raw_store_mode,
-        clickhouse_url=config.clickhouse_url,
-        clickhouse_database=config.clickhouse_database,
-        clickhouse_username=config.clickhouse_username,
-        clickhouse_password=config.clickhouse_password,
-    )
+    raw_sink=build_raw_market_sink(config.raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
     store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
@@ -178,14 +150,10 @@ async def run():
             state.mark_not_ready("primary lease wait timeout")
             raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
         lease_acquired_at=datetime.now(timezone.utc)
-        await store.connect()
-        assert store.pool
-        assert store.background_pool
-        async with store.pool.acquire() as metadata_connection:
-            await sync_metadata(metadata_connection)
+        await store.connect(); assert store.pool; assert store.background_pool
+        async with store.pool.acquire() as metadata_connection: await sync_metadata(metadata_connection)
         restored=restore_venue_health(await load_venue_health(store.pool))
-        if restored:
-            print(f"restored {restored} persisted venue-health states")
+        if restored: print(f"restored {restored} persisted venue-health states")
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[
             asyncio.create_task(context_loop(store,engine,symbols)),
@@ -201,37 +169,31 @@ async def run():
             asyncio.create_task(runtime_health_loop(store.pool,symbols,wid=wid,interval_seconds=15)),
             asyncio.create_task(readiness_loop(store,state,lease_acquired_at,interval_seconds=2)),
         ]
+
+        derived_reader=None
+        outcome_prices=None
+        if config.raw_store_mode == "clickhouse":
+            derived_reader=ClickHouseIntelligenceReader(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password)
+            outcome_prices=ClickHousePricePathProvider(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password)
+            tasks.append(asyncio.create_task(outcome_loop(store.dsn,outcome_prices,worker_id=wid,interval_seconds=15)))
+
         if config.fio_enabled:
             tasks.extend([
                 asyncio.create_task(intelligence_mission_loop(store.background_pool,interval_seconds=10)),
-                asyncio.create_task(intelligence_assessment_loop(store.background_pool,interval_seconds=30,minimum_reassessment_seconds=300)),
+                asyncio.create_task(intelligence_assessment_loop(store.background_pool,derived_reader=derived_reader,interval_seconds=30,minimum_reassessment_seconds=300)),
                 asyncio.create_task(intelligence_learning_loop(store.background_pool,interval_seconds=900)),
                 asyncio.create_task(unknown_unknown_loop(store.background_pool,config.symbols,interval_seconds=60)),
             ])
+            if outcome_prices is not None:
+                tasks.append(asyncio.create_task(intelligence_outcome_loop(store.background_pool,outcome_prices,interval_seconds=60)))
+            else:
+                print("VETO FIO outcome learning disabled: ClickHouse history is unavailable")
             print("VETO Financial Intelligence Officer runtime enabled")
+
         if config.auxiliary_stream_venues:
-            auxiliary=AuxiliaryMarketCollector(
-                symbols=config.symbols,
-                providers=config.auxiliary_stream_venues,
-                sink=raw_sink,
-                incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(
-                    store,provider,severity,detail
-                ),
-            )
+            auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail))
             tasks.append(asyncio.create_task(auxiliary.run()))
-        if config.raw_store_mode == "clickhouse":
-            outcome_prices=ClickHousePricePathProvider(
-                config.clickhouse_url,
-                config.clickhouse_database,
-                config.clickhouse_username,
-                config.clickhouse_password,
-            )
-            tasks.append(asyncio.create_task(outcome_loop(
-                store.dsn,
-                outcome_prices,
-                worker_id=wid,
-                interval_seconds=15,
-            )))
+
         for version in STATIC_MODELS:
             tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
         state.mark_not_ready("waiting for first post-lease market event")
