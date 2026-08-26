@@ -6,13 +6,14 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .chatgpt_service import VetoEvidenceUnavailable, explain_decision, get_market_state
+from .chatgpt_trade import analyze_trade_proposal
 
 
 INSTRUCTIONS = (
     "VETO provides evidence-grounded market and decision intelligence. "
-    "Use its tools when the user asks about current VETO market state or wants an existing VETO decision explained. "
-    "Never invent prices, signals, confidence, portfolio values, or decisions. If evidence is missing or stale, report DECISION_UNAVAILABLE. "
-    "VETO does not place, route, or execute investment trades."
+    "Use its tools when the user asks about current VETO market state, wants a concrete trade proposal evaluated against VETO runtime admission evidence, or wants an existing VETO decision explained. "
+    "Never invent prices, signals, confidence, portfolio values, or decisions. If evidence is missing, stale, or expired, report DECISION_UNAVAILABLE. "
+    "VETO does not place, route, modify, or execute investment trades."
 )
 
 mcp = FastMCP("VETO Market Intelligence", instructions=INSTRUCTIONS)
@@ -38,6 +39,40 @@ def _unavailable(exc: Exception) -> dict[str, Any]:
 async def get_market_state_tool(symbol: str, max_age_seconds: int = 30) -> dict[str, Any]:
     try:
         return await get_market_state(symbol, max_age_seconds=max(5, min(max_age_seconds, 300)))
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(
+    name="analyze_trade_proposal",
+    description=(
+        "Use this when the user provides a concrete trade idea and asks VETO whether current observed market admission evidence supports, blocks, or requires waiting on it. "
+        "Inputs are symbol, LONG/SHORT direction, entry, stop, target, position size and horizon. Returns VETO's fresh persisted market-level admission, factors, hard vetoes, review reasons, evidence coverage, proposal risk/reward geometry, and reevaluation conditions. "
+        "This is decision support only: it never places a trade and does not claim private portfolio impact unless authenticated private state is connected."
+    ),
+    annotations=READ_ONLY,
+)
+async def analyze_trade_proposal_tool(
+    symbol: str,
+    direction: str,
+    entry: float,
+    stop: float,
+    target: float,
+    position_size: float,
+    horizon: str = "1h",
+    max_age_seconds: int = 30,
+) -> dict[str, Any]:
+    try:
+        return await analyze_trade_proposal(
+            symbol,
+            direction,
+            entry,
+            stop,
+            target,
+            position_size,
+            horizon=horizon,
+            max_age_seconds=max(5, min(max_age_seconds, 300)),
+        )
     except (VetoEvidenceUnavailable, ValueError) as exc:
         return _unavailable(exc)
 
