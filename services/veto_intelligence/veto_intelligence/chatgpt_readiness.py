@@ -10,6 +10,7 @@ from .chatgpt_service import VetoEvidenceUnavailable, _age_seconds, _dsn, _iso
 
 
 CANONICAL_REQUIRED_FAMILIES = (
+    "canonical_evidence",
     "market_admission",
     "regime",
     "data_quality",
@@ -66,6 +67,7 @@ async def get_analysis_readiness(symbol: str, direction: str | None = None, *, m
         raise ValueError("direction must be LONG or SHORT when supplied")
 
     conn = await asyncpg.connect(_dsn(), command_timeout=10)
+    canonical = None
     try:
         if normalized_direction:
             admission = await conn.fetchrow(
@@ -97,12 +99,24 @@ async def get_analysis_readiness(symbol: str, direction: str | None = None, *, m
                from public.veto_market_safety_latest where upper(symbol)=upper($1)""",
             symbol,
         )
+        try:
+            canonical = await conn.fetchrow(
+                """select snapshot_id::text,observed_at,expires_at,instrument_id,
+                          regime_primary,regime_confidence,model_version,calculation_version
+                   from veto.pretrade_evidence_snapshots
+                   where upper(symbol)=upper($1) and public_scope=true
+                   order by observed_at desc limit 1""",
+                symbol,
+            )
+        except (asyncpg.UndefinedTableError, asyncpg.InvalidSchemaNameError):
+            canonical = None
     finally:
         await conn.close()
 
     admission_age = None if admission is None else _age_seconds(admission["event_ts"])
     regime_age = None if regime is None else _age_seconds(regime["observed_at"])
     safety_age = None if safety is None else _age_seconds(safety["event_ts"])
+    canonical_age = None if canonical is None else _age_seconds(canonical["observed_at"])
 
     now = datetime.now(timezone.utc)
     admission_not_expired = False
@@ -112,7 +126,15 @@ async def get_analysis_readiness(symbol: str, direction: str | None = None, *, m
             expires_at = expires_at.replace(tzinfo=timezone.utc)
         admission_not_expired = expires_at > now
 
+    canonical_not_expired = False
+    if canonical is not None and canonical["expires_at"] is not None:
+        expires_at = canonical["expires_at"]
+        if getattr(expires_at, "tzinfo", None) is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        canonical_not_expired = expires_at > now
+
     families = {
+        "canonical_evidence": bool(canonical and canonical_age is not None and canonical_age <= max_age_seconds and canonical_not_expired),
         "market_admission": bool(admission and admission_age is not None and admission_age <= max_age_seconds and admission_not_expired),
         "regime": bool(regime and regime_age is not None and regime_age <= max_age_seconds),
         "data_quality": bool(regime and float(regime["data_quality_score"]) >= 72.0),
@@ -130,6 +152,17 @@ async def get_analysis_readiness(symbol: str, direction: str | None = None, *, m
         "assessment": assessment.to_dict(),
         "families": families,
         "evidence": {
+            "canonical_pretrade": None if canonical is None else {
+                "snapshot_id": canonical["snapshot_id"],
+                "instrument_id": canonical["instrument_id"],
+                "observed_at": _iso(canonical["observed_at"]),
+                "age_seconds": None if canonical_age is None else round(canonical_age, 2),
+                "expires_at": _iso(canonical["expires_at"]),
+                "regime_primary": canonical["regime_primary"],
+                "regime_confidence": float(canonical["regime_confidence"]),
+                "model_version": canonical["model_version"],
+                "calculation_version": canonical["calculation_version"],
+            },
             "market_admission": None if admission is None else {
                 "observed_at": _iso(admission["event_ts"]),
                 "age_seconds": None if admission_age is None else round(admission_age, 2),
@@ -157,7 +190,7 @@ async def get_analysis_readiness(symbol: str, direction: str | None = None, *, m
             "execution": "AUTH_REQUIRED_NOT_CONNECTED",
         },
         "boundary": (
-            "Readiness only. This tool reports whether VETO has sufficient observed evidence for analysis; "
-            "it does not create a market prediction or place a trade."
+            "Readiness only. canonical_evidence=true means VETO can reconstruct a fresh deterministic public pretrade decision. "
+            "Private portfolio/execution readiness remains false until authenticated owner-scoped state is connected."
         ),
     }
