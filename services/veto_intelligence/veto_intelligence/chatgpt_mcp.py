@@ -16,6 +16,7 @@ INSTRUCTIONS = (
     "Use list_supported_markets when the user asks what VETO can currently analyze or before deeper analysis of an uncertain symbol. "
     "Use get_analysis_readiness when ChatGPT needs to know whether fresh public evidence is sufficient for deeper analysis and whether private portfolio/execution state is connected. "
     "Use get_market_state for current observed market state, analyze_trade_proposal for a concrete trade proposal, and explain_veto_decision for an existing VETO decision. "
+    "analyze_trade_proposal prefers the canonical deterministic VETO pretrade engine when a fresh canonical evidence snapshot exists and labels any legacy market-admission fallback explicitly. "
     "Never invent prices, signals, confidence, portfolio values, or decisions. If evidence is missing, stale, or expired, report DECISION_UNAVAILABLE. "
     "VETO does not place, route, modify, or execute investment trades."
 )
@@ -92,9 +93,10 @@ async def get_market_state_tool(symbol: str, max_age_seconds: int = 30) -> dict[
 @mcp.tool(
     name="analyze_trade_proposal",
     description=(
-        "Use this when the user provides a concrete trade idea and asks VETO whether current observed market admission evidence supports, blocks, or requires waiting on it. "
-        "Inputs are symbol, LONG/SHORT direction, entry, stop, target, position size and horizon. Returns VETO's fresh persisted market-level admission, factors, hard vetoes, review reasons, evidence coverage, proposal risk/reward geometry, and reevaluation conditions. "
-        "This is decision support only: it never places a trade and does not claim private portfolio impact unless authenticated private state is connected."
+        "Use this when the user provides a concrete trade idea and asks VETO whether current observed evidence supports, blocks, or requires waiting on it. "
+        "Inputs are symbol, LONG/SHORT direction, entry, stop, target, position size and horizon. When fresh canonical evidence exists, VETO runs its deterministic pretrade engine, persists an immutable StructuredDecision with a decision_id, and returns confidence decomposition, top factors, risks, data quality and reconsideration conditions. "
+        "If canonical evidence has not yet been published, the tool may return an explicitly labeled fresh legacy market-admission fallback rather than pretending a canonical decision was created. "
+        "This is decision support only: it never places a trade and never claims private portfolio impact unless authenticated private state is connected."
     ),
     annotations=READ_ONLY,
 )
