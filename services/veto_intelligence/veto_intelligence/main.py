@@ -12,6 +12,8 @@ from .engine import MarketSafetyEngine
 from .external_context import aggregate_external_context
 from .health_server import HealthState, serve_health
 from .institutional_feeds import fetch_institutional_context
+from .intelligence_learning_runner import intelligence_learning_loop
+from .intelligence_mission_runner import intelligence_mission_loop
 from .locked_comparison import comparison_loop
 from .market_storage import build_raw_market_sink
 from .auxiliary_collector import AuxiliaryMarketCollector
@@ -197,6 +199,12 @@ async def run():
             asyncio.create_task(runtime_health_loop(store.pool,symbols,wid=wid,interval_seconds=15)),
             asyncio.create_task(readiness_loop(store,state,lease_acquired_at,interval_seconds=2)),
         ]
+        if config.fio_enabled:
+            tasks.extend([
+                asyncio.create_task(intelligence_mission_loop(store.background_pool,interval_seconds=10)),
+                asyncio.create_task(intelligence_learning_loop(store.background_pool,interval_seconds=900)),
+            ])
+            print("VETO Financial Intelligence Officer runtime enabled")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(
                 symbols=config.symbols,
