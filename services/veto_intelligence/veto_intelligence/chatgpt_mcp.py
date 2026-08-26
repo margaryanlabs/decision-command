@@ -8,6 +8,7 @@ from mcp.types import ToolAnnotations
 from .chatgpt_catalog import list_supported_markets
 from .chatgpt_readiness import get_analysis_readiness
 from .chatgpt_service import VetoEvidenceUnavailable, explain_decision, get_market_state
+from .chatgpt_thesis import stress_test_thesis
 from .chatgpt_trade import analyze_trade_proposal
 
 
@@ -15,7 +16,8 @@ INSTRUCTIONS = (
     "VETO provides evidence-grounded market and decision intelligence. "
     "Use list_supported_markets when the user asks what VETO can currently analyze or before deeper analysis of an uncertain symbol. "
     "Use get_analysis_readiness when ChatGPT needs to know whether fresh public evidence is sufficient for deeper analysis and whether private portfolio/execution state is connected. "
-    "Use get_market_state for current observed market state, analyze_trade_proposal for a concrete trade proposal, and explain_veto_decision for an existing VETO decision. "
+    "Use get_market_state for current observed market state, stress_test_thesis when the user asks VETO to challenge or second-opinion an investment thesis, analyze_trade_proposal for a concrete trade proposal, and explain_veto_decision for an existing VETO decision. "
+    "For stress_test_thesis, translate only assumptions the user actually stated into explicit metric/operator/threshold tests; do not invent hidden assumptions. Unknown assumptions must remain unverified. "
     "analyze_trade_proposal prefers the canonical deterministic VETO pretrade engine when a fresh canonical evidence snapshot exists and labels any legacy market-admission fallback explicitly. "
     "Never invent prices, signals, confidence, portfolio values, or decisions. If evidence is missing, stale, or expired, report DECISION_UNAVAILABLE. "
     "VETO does not place, route, modify, or execute investment trades."
@@ -86,6 +88,34 @@ async def get_analysis_readiness_tool(
 async def get_market_state_tool(symbol: str, max_age_seconds: int = 30) -> dict[str, Any]:
     try:
         return await get_market_state(symbol, max_age_seconds=max(5, min(max_age_seconds, 300)))
+    except (VetoEvidenceUnavailable, ValueError) as exc:
+        return _unavailable(exc)
+
+
+@mcp.tool(
+    name="stress_test_thesis",
+    description=(
+        "Use this when the user asks VETO to challenge, second-opinion, falsify, or stress-test a market thesis. "
+        "Provide the user's thesis, LONG/SHORT/NEUTRAL direction, and only explicit assumptions that can be mapped to observed VETO metrics using metric/operator/threshold. "
+        "The tool returns SUPPORTS, CONTRADICTS, or UNVERIFIED per assumption plus an assumption-survival score. That score is NOT a probability of profit. Missing assumptions stay unverified rather than being invented."
+    ),
+    annotations=READ_ONLY,
+)
+async def stress_test_thesis_tool(
+    symbol: str,
+    direction: str,
+    thesis: str,
+    assumptions: list[dict[str, Any]],
+    max_age_seconds: int = 30,
+) -> dict[str, Any]:
+    try:
+        return await stress_test_thesis(
+            symbol,
+            direction,
+            thesis,
+            assumptions,
+            max_age_seconds=max(5, min(max_age_seconds, 300)),
+        )
     except (VetoEvidenceUnavailable, ValueError) as exc:
         return _unavailable(exc)
 
