@@ -39,14 +39,17 @@ def map_verified_oauth_claims(
     expected_issuer: str,
     expected_audience: str,
     tenant_claim: str = "tenant_id",
+    tenant_mode: str = "claim",
+    fixed_tenant_id: str | None = None,
     scopes_claim: str = "scope",
     now: int | None = None,
 ) -> VerifiedGatewayIdentity:
     """Map already cryptographically verified OAuth/OIDC claims into VETO identity.
 
     JWT/JWS signature verification belongs to the gateway's OAuth/OIDC library and must
-    happen before this function is called. This mapper validates the security-sensitive
-    claim contract and never accepts user-prompt identity fields.
+    happen before this function is called. The tenant boundary can either come from a
+    trusted claim or from a server-configured fixed tenant for a single-tenant consumer
+    deployment. User-provided prompt data is never consulted.
     """
     issuer = _clean(claims.get("iss"), "issuer", max_length=500)
     if issuer != expected_issuer:
@@ -58,7 +61,13 @@ def map_verified_oauth_claims(
         raise PrivateIdentityError("OAuth audience does not include VETO gateway audience")
 
     subject = _clean(claims.get("sub"), "subject")
-    tenant_id = _clean(claims.get(tenant_claim), "tenant_id")
+    normalized_tenant_mode = str(tenant_mode or "claim").strip().lower()
+    if normalized_tenant_mode == "claim":
+        tenant_id = _clean(claims.get(tenant_claim), "tenant_id")
+    elif normalized_tenant_mode == "fixed":
+        tenant_id = _clean(fixed_tenant_id, "fixed_tenant_id")
+    else:
+        raise PrivateIdentityError("tenant_mode must be claim or fixed")
 
     raw_scopes = claims.get(scopes_claim, "")
     if isinstance(raw_scopes, str):
