@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import base64
 import os
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Mapping
 from urllib.parse import urlparse
 
@@ -46,26 +46,21 @@ def _validate_sync_interval(env: Mapping[str, str], errors: list[str]) -> None:
             errors.append("VETO_PROVIDER_SYNC_INTERVAL_SECONDS must be between 15 and 3600")
 
 
-def _validate_credential_dir(env: Mapping[str, str], errors: list[str], warnings: list[str]) -> None:
-    credential_dir = str(env.get("VETO_PROVIDER_CREDENTIAL_DIR") or "").strip()
-    if not credential_dir:
-        errors.append("VETO_PROVIDER_CREDENTIAL_DIR is required")
+def _validate_credential_master_key(env: Mapping[str, str], errors: list[str]) -> None:
+    raw = str(env.get("VETO_PROVIDER_CREDENTIAL_MASTER_KEY") or "").strip()
+    if not raw:
+        errors.append("VETO_PROVIDER_CREDENTIAL_MASTER_KEY is required")
         return
-    path = Path(credential_dir).expanduser()
-    if path.exists() and not path.is_dir():
-        errors.append("VETO_PROVIDER_CREDENTIAL_DIR must be a directory")
-    railway_mount = str(env.get("RAILWAY_VOLUME_MOUNT_PATH") or "").strip()
-    if railway_mount:
-        try:
-            configured = path.resolve(strict=False)
-            mounted = Path(railway_mount).expanduser().resolve(strict=False)
-        except Exception:
-            errors.append("Railway credential volume path could not be resolved")
-        else:
-            if configured != mounted:
-                errors.append("VETO_PROVIDER_CREDENTIAL_DIR must equal RAILWAY_VOLUME_MOUNT_PATH on Railway")
-    elif env.get("RAILWAY_ENVIRONMENT"):
-        warnings.append("Railway environment detected but no persistent volume mount is visible")
+    try:
+        decoded = base64.urlsafe_b64decode(raw.encode())
+    except Exception:
+        errors.append("VETO_PROVIDER_CREDENTIAL_MASTER_KEY must be urlsafe-base64")
+        return
+    if len(decoded) != 32:
+        errors.append("VETO_PROVIDER_CREDENTIAL_MASTER_KEY must decode to exactly 32 bytes")
+    key_version = str(env.get("VETO_PROVIDER_CREDENTIAL_KEY_VERSION") or "v1").strip()
+    if not key_version or len(key_version) > 80:
+        errors.append("VETO_PROVIDER_CREDENTIAL_KEY_VERSION must be 1..80 characters")
 
 
 def validate_mcp_config(source: Mapping[str, str] | None = None) -> ProductionConfigCheck:
@@ -90,10 +85,7 @@ def validate_onboarding_config(source: Mapping[str, str] | None = None) -> Produ
     _strong_secret(env.get("VETO_PROVIDER_ONBOARDING_SIGNING_SECRET", ""), "VETO_PROVIDER_ONBOARDING_SIGNING_SECRET", errors)
     base_url = env.get("VETO_PROVIDER_ONBOARDING_BASE_URL", "")
     _https_url(base_url, "VETO_PROVIDER_ONBOARDING_BASE_URL", errors)
-    _validate_credential_dir(env, errors, warnings)
-    colocated = str(env.get("VETO_PROVIDER_SYNC_IN_ONBOARDING", "true")).strip().lower() in {"1", "true", "yes", "on"}
-    if colocated:
-        _validate_sync_interval(env, errors)
+    _validate_credential_master_key(env, errors)
     if env.get("VETO_ENV", "production").lower() != "production":
         warnings.append("VETO_ENV is not production")
     return ProductionConfigCheck("provider-onboarding", not errors, tuple(errors), tuple(warnings))
@@ -104,6 +96,6 @@ def validate_provider_sync_config(source: Mapping[str, str] | None = None) -> Pr
     errors: list[str] = []
     warnings: list[str] = []
     _require_database(env, errors)
-    _validate_credential_dir(env, errors, warnings)
+    _validate_credential_master_key(env, errors)
     _validate_sync_interval(env, errors)
     return ProductionConfigCheck("provider-sync", not errors, tuple(errors), tuple(warnings))
