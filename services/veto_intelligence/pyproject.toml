@@ -1,6 +1,6 @@
 [project]
 name = "veto-intelligence"
-version = "0.3.12"
+version = "0.3.13"
 description = "VETO cross-asset decision intelligence, data quality, outcome infrastructure, and ChatGPT MCP interface"
 requires-python = ">=3.12"
 dependencies = [
