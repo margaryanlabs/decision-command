@@ -34,6 +34,10 @@ jobs:
         env:
           PYTHONPATH: services/veto_intelligence
         run: python -c "import veto_intelligence.chatgpt_mcp_app"
+      - name: Import provider sync worker
+        env:
+          PYTHONPATH: services/veto_intelligence
+        run: python -c "import veto_intelligence.chatgpt_provider_sync_worker"
       - name: Run core math tests
         env:
           PYTHONPATH: services/veto_intelligence
@@ -52,3 +56,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build production ChatGPT MCP image
         run: docker build -f services/veto_intelligence/Dockerfile.chatgpt -t veto-chatgpt-mcp:ci services/veto_intelligence
+
+  provider-sync-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build read-only provider sync image
+        run: docker build -f services/veto_intelligence/Dockerfile.provider-sync -t veto-provider-sync:ci services/veto_intelligence
