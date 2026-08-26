@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from datetime import datetime, timedelta, timezone
 
 import asyncpg
@@ -26,6 +27,18 @@ def _as_float(value: object) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _reader_from_environment() -> ClickHouseIntelligenceReader | None:
+    endpoint=(os.getenv("VETO_CLICKHOUSE_URL") or "").strip()
+    if not endpoint:
+        return None
+    return ClickHouseIntelligenceReader(
+        endpoint=endpoint,
+        database=(os.getenv("VETO_CLICKHOUSE_DATABASE") or "default").strip(),
+        username=(os.getenv("VETO_CLICKHOUSE_USERNAME") or "default").strip(),
+        password=os.getenv("VETO_CLICKHOUSE_PASSWORD") or "",
+    )
 
 
 def _risk_scores(features: dict[str, object], context_rows: list) -> tuple[float, float, float]:
@@ -203,11 +216,12 @@ async def intelligence_assessment_loop(
     interval_seconds: int = 30,
     minimum_reassessment_seconds: int = 300,
 ) -> None:
+    reader=derived_reader if derived_reader is not None else _reader_from_environment()
     while True:
         try:
             await assess_active_missions(
                 pool,
-                derived_reader=derived_reader,
+                derived_reader=reader,
                 minimum_reassessment_seconds=minimum_reassessment_seconds,
             )
         except asyncio.CancelledError:
