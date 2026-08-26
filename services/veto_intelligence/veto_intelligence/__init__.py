@@ -5,4 +5,4 @@ LLM explanation. Public symbols exported here are stable integration points;
 provider payloads and database rows must be normalized before entering them.
 """
 
-__version__ = "0.3.16"
+__version__ = "0.3.17"
