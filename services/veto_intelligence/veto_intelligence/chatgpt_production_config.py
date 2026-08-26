@@ -19,15 +19,9 @@ def _env(source: Mapping[str, str] | None = None) -> Mapping[str, str]:
     return os.environ if source is None else source
 
 
-def _database_url(env: Mapping[str, str]) -> str:
-    return str(env.get("VETO_DB_URL") or env.get("DATABASE_URL") or "").strip()
-
-
-def _require_database(env: Mapping[str, str], errors: list[str], warnings: list[str]) -> None:
-    if not _database_url(env):
-        errors.append("VETO_DB_URL (or DATABASE_URL compatibility alias) is required")
-    elif not env.get("VETO_DB_URL") and env.get("DATABASE_URL"):
-        warnings.append("DATABASE_URL compatibility alias is in use; prefer VETO_DB_URL")
+def _require_database(env: Mapping[str, str], errors: list[str]) -> None:
+    if not str(env.get("VETO_DB_URL") or "").strip():
+        errors.append("VETO_DB_URL is required")
 
 
 def _https_url(value: str, name: str, errors: list[str]) -> None:
@@ -45,7 +39,7 @@ def validate_mcp_config(source: Mapping[str, str] | None = None) -> ProductionCo
     env = _env(source)
     errors: list[str] = []
     warnings: list[str] = []
-    _require_database(env, errors, warnings)
+    _require_database(env, errors)
     _strong_secret(env.get("VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET", ""), "VETO_PRIVATE_PRINCIPAL_SIGNING_SECRET", errors)
     path = env.get("VETO_MCP_PATH", "/mcp")
     if path != "/mcp":
@@ -59,7 +53,7 @@ def validate_onboarding_config(source: Mapping[str, str] | None = None) -> Produ
     env = _env(source)
     errors: list[str] = []
     warnings: list[str] = []
-    _require_database(env, errors, warnings)
+    _require_database(env, errors)
     _strong_secret(env.get("VETO_PROVIDER_ONBOARDING_SIGNING_SECRET", ""), "VETO_PROVIDER_ONBOARDING_SIGNING_SECRET", errors)
     base_url = env.get("VETO_PROVIDER_ONBOARDING_BASE_URL", "")
     _https_url(base_url, "VETO_PROVIDER_ONBOARDING_BASE_URL", errors)
@@ -79,7 +73,7 @@ def validate_provider_sync_config(source: Mapping[str, str] | None = None) -> Pr
     env = _env(source)
     errors: list[str] = []
     warnings: list[str] = []
-    _require_database(env, errors, warnings)
+    _require_database(env, errors)
     if not env.get("VETO_PROVIDER_CREDENTIAL_DIR"):
         errors.append("VETO_PROVIDER_CREDENTIAL_DIR is required")
     raw_interval = env.get("VETO_PROVIDER_SYNC_INTERVAL_SECONDS", "60")
