@@ -8,6 +8,9 @@ alter table private.veto_provider_connections
   check (status in ('PENDING','ACTIVE','DEGRADED','EXPIRED','REVOKED'));
 
 alter table private.veto_provider_connections
+  alter column status set default 'PENDING';
+
+alter table private.veto_provider_connections
   add column if not exists verified_read_only_at timestamptz,
   add column if not exists rotated_at timestamptz;
 
