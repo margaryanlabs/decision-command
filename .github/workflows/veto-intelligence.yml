@@ -30,10 +30,10 @@ jobs:
         run: python -m pip install --disable-pip-version-check -e services/veto_intelligence
       - name: Compile Python
         run: python -m compileall services/veto_intelligence/veto_intelligence
-      - name: Import ChatGPT MCP app
+      - name: Import ChatGPT MCP HTTP server
         env:
           PYTHONPATH: services/veto_intelligence
-        run: python -c "import veto_intelligence.chatgpt_mcp_app"
+        run: python -c "import veto_intelligence.chatgpt_mcp_http_server"
       - name: Import provider sync worker
         env:
           PYTHONPATH: services/veto_intelligence
