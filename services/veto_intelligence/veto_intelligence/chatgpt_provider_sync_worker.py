@@ -5,11 +5,16 @@ import os
 
 import asyncpg
 
+from .chatgpt_production_config import validate_provider_sync_config
 from .chatgpt_provider_credentials import FileCredentialResolver
 from .chatgpt_provider_sync_scheduler import run_provider_sync_forever
 
 
 async def _run() -> None:
+    config = validate_provider_sync_config()
+    if not config.ready:
+        raise RuntimeError("provider sync configuration invalid: " + "; ".join(config.errors))
+
     dsn = os.getenv("VETO_DB_URL", "").strip()
     if not dsn:
         raise RuntimeError("VETO_DB_URL is required for provider sync worker")
