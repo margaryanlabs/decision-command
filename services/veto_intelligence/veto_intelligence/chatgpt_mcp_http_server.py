@@ -14,6 +14,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, Response
 from starlette.routing import Mount, Route
 
+from .chatgpt_gateway_trust import GatewayTrustError, authorize_and_strip_gateway_headers
 from .chatgpt_mcp_app import _runtime_port, mcp
 from .chatgpt_production_config import validate_mcp_config
 from .chatgpt_service import _dsn
@@ -45,7 +46,7 @@ def _allowed_origins() -> frozenset[str]:
 
 
 class PublicBoundaryMiddleware(BaseHTTPMiddleware):
-    """Small fail-closed HTTP boundary around the public MCP transport."""
+    """Fail-closed HTTP boundary around the public MCP transport."""
 
     def __init__(self, app):
         super().__init__(app)
@@ -59,6 +60,15 @@ class PublicBoundaryMiddleware(BaseHTTPMiddleware):
         path = request.url.path
 
         if path.startswith("/mcp"):
+            try:
+                request.scope["headers"] = authorize_and_strip_gateway_headers(request.scope.get("headers", []))
+            except GatewayTrustError:
+                return JSONResponse(
+                    {"error": "private_auth_ingress_rejected", "request_id": request_id},
+                    status_code=403,
+                    headers={"cache-control": "no-store"},
+                )
+
             origin = request.headers.get("origin")
             if origin and origin.rstrip("/") not in self.allowed_origins:
                 return JSONResponse({"error": "origin_not_allowed", "request_id": request_id}, status_code=403)
