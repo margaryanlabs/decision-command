@@ -1,12 +1,12 @@
 # VETO Railway Service Matrix
 
-This document is the config-as-code map for deploying the ChatGPT-facing VETO stack on Railway. Secrets belong in Railway variables / mounted secret storage, never in git.
+This document is the config-as-code map for deploying the ChatGPT-facing VETO stack on Railway. Secrets belong in Railway variables or another external secret manager, never in git.
 
 ## Critical Railway storage constraint
 
-Railway volumes are attached to a service, not shared as a writable filesystem between two independent services. Therefore the original plan to mount one FileCredentialStore volume into both provider-onboarding and provider-sync is not a valid Railway topology.
+Railway volumes are service-attached rather than a shared writable filesystem between independent services. VETO therefore does **not** rely on a shared filesystem for provider credentials in the production Railway topology.
 
-The default Railway deployment uses **colocated provider sync inside the onboarding service** so one service owns the persistent credential volume. The standalone provider-sync image remains available for environments that provide a genuinely shared external secret backend or a different deployment platform.
+Provider API credentials are encrypted with AES-GCM before persistence in `private.veto_provider_credentials`. Postgres stores ciphertext, nonce and key version only. The 32-byte credential master key is supplied out-of-band as a Railway secret variable to provider-onboarding and provider-sync, and never to the ChatGPT MCP service.
 
 ## 1. Market intelligence worker
 
@@ -33,9 +33,10 @@ The default Railway deployment uses **colocated provider sync inside the onboard
   - `VETO_MCP_MAX_BODY_BYTES=1048576`
   - `VETO_MCP_REQUESTS_PER_MINUTE=120`
   - `VETO_MCP_MAX_CONCURRENCY=100`
-- No provider API credentials or credential volume are mounted into this service.
+  - `VETO_DOMAIN_VERIFICATION_TOKEN=<verification-token-when-issued>`
+- No provider API credentials or credential master key are present in this service.
 
-## 3. Provider onboarding + sync (Railway default)
+## 3. Provider onboarding web
 
 - Root directory: `services/veto_intelligence`
 - Dockerfile: `Dockerfile.provider-onboarding`
@@ -46,38 +47,44 @@ The default Railway deployment uses **colocated provider sync inside the onboard
   - `VETO_ENV=production`
   - `VETO_PROVIDER_ONBOARDING_SIGNING_SECRET` (>=32 random characters)
   - `VETO_PROVIDER_ONBOARDING_BASE_URL=https://<onboarding-domain>`
-  - `VETO_PROVIDER_CREDENTIAL_DIR=<exact Railway volume mount path>`
-  - `VETO_PROVIDER_SYNC_IN_ONBOARDING=true`
-  - `VETO_PROVIDER_SYNC_INTERVAL_SECONDS=60`
-- Attach one encrypted Railway persistent volume to this service and mount it at the exact credential directory above.
-- Railway automatically exposes `RAILWAY_VOLUME_MOUNT_PATH`; VETO readiness rejects a mismatched credential path.
+  - `VETO_PROVIDER_CREDENTIAL_MASTER_KEY=<urlsafe-base64 encoded 32-byte key>`
+  - `VETO_PROVIDER_CREDENTIAL_KEY_VERSION=v1`
 - This is the only public service that accepts provider credential input.
-- The same process runs the read-only portfolio sync loop against the same local credential volume.
+- Credentials are encrypted before they are written to Postgres; plaintext API key/secret values are not stored.
 - Access logging remains intentionally disabled for the onboarding app.
 
-## 4. Standalone provider sync (optional, not the default FileCredentialStore Railway path)
+## 4. Provider sync worker
 
+- Root directory: `services/veto_intelligence`
 - Dockerfile: `Dockerfile.provider-sync`
 - Railway config: `railway.provider-sync.toml`
 - Public HTTP: none
-- Use only when provider credentials are supplied through a secret backend that both onboarding and sync can access independently, or on a platform with supported shared storage semantics.
-- Do **not** create a second Railway volume and expect it to contain credentials written by onboarding.
-- If this mode is used, set `VETO_PROVIDER_SYNC_IN_ONBOARDING=false` on onboarding so only one scheduler owns the refresh loop.
+- Required variables:
+  - `VETO_DB_URL`
+  - `VETO_PROVIDER_CREDENTIAL_MASTER_KEY=<same key as onboarding>`
+  - `VETO_PROVIDER_CREDENTIAL_KEY_VERSION=v1`
+  - `VETO_PROVIDER_SYNC_INTERVAL_SECONDS=60`
+- Provider access is read-only; no order/transfer/withdraw endpoint belongs in this process.
+- The sync worker decrypts a credential only in memory for the duration of a provider request.
+
+## Credential key rotation
+
+Do not overwrite the active master key in-place. Introduce a new `VETO_PROVIDER_CREDENTIAL_KEY_VERSION`, re-encrypt active credential rows under the new key in a controlled rotation job, verify provider sync, and only then retire the old key. A row encrypted under a different key version fails closed rather than being guessed or decrypted with the wrong key.
 
 ## Railway deployment order
 
 1. Back up the intended database and verify the target project.
-2. Apply DB migrations through `20260826_v106_provider_onboarding_sessions.sql`.
+2. Apply DB migrations through `20260826_v107_encrypted_provider_credentials.sql`.
 3. Deploy the market intelligence worker and confirm its existing readiness endpoint.
-4. Deploy provider onboarding with a persistent volume attached to that same service.
-5. Set `VETO_PROVIDER_CREDENTIAL_DIR` equal to Railway's actual `RAILWAY_VOLUME_MOUNT_PATH`.
-6. Set `VETO_PROVIDER_SYNC_IN_ONBOARDING=true` and verify `/readyz` reports `sync_mode=COLOCATED`.
+4. Generate a 32-byte random credential master key outside the repository and store it as a Railway secret for provider-onboarding and provider-sync only.
+5. Deploy provider onboarding and require `/readyz` = 200.
+6. Deploy provider sync with the same credential master key and key version.
 7. Deploy ChatGPT MCP and expose HTTPS `/mcp`.
 8. Set `VETO_PROVIDER_ONBOARDING_BASE_URL` to the final onboarding HTTPS origin.
-9. Verify the private-principal and onboarding signing secrets are different random values.
+9. Verify the private-principal, onboarding-signing and credential-master secrets are distinct values.
 10. Run one dedicated read-only Binance or Bybit test connection.
-11. Confirm first portfolio snapshot, `last_sync_at`, a subsequent scheduled refresh, and private connection card state.
-12. Restart/redeploy onboarding and confirm credentials still resolve from the persistent volume and sync resumes.
+11. Confirm the database credential row contains ciphertext only, then confirm the first portfolio snapshot, `last_sync_at`, a subsequent scheduled refresh and private connection card state.
+12. Restart/redeploy onboarding and sync independently and confirm credentials still resolve from encrypted database storage.
 13. Only then connect the MCP URL in ChatGPT Developer Mode / Apps review flow.
 
 ## Release gates
@@ -86,10 +93,11 @@ Do not call the stack production-ready until all of the following are true:
 
 - Database migrations are applied and rollback is understood.
 - GitHub CI actually starts runner steps and passes; a run failing with `steps=[]` is an infrastructure/account failure, not evidence that code tests ran.
-- Onboarding `/readyz` is green and reports the intended sync mode.
+- Onboarding `/readyz` and MCP `/readyz` are green.
 - ChatGPT MCP is reachable over public HTTPS.
-- Credential storage survives a real Railway redeploy/restart.
 - No provider credentials appear in logs, tool output, browser error pages, Postgres connection records, or ChatGPT conversation state.
+- `private.veto_provider_credentials` contains ciphertext only and no plaintext provider secret material.
 - Write-enabled provider credentials are rejected by live permission verification.
 - A real read-only connection produces a fresh owner-scoped portfolio snapshot and a later scheduled refresh.
+- Independent onboarding/sync restarts do not break credential resolution.
 - Public requests remain public and never open the private portfolio path without verified principal metadata.
