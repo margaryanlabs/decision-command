@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import html
 import os
@@ -18,6 +19,7 @@ from .chatgpt_provider_credential_store import FileCredentialStore
 from .chatgpt_provider_credentials import FileCredentialResolver
 from .chatgpt_provider_onboarding import onboard_provider_connection
 from .chatgpt_provider_onboarding_web import credential_form_html, validate_credential_submission, verify_onboarding_handoff
+from .chatgpt_provider_sync_scheduler import run_provider_sync_forever
 from .db import create_pool
 
 SECURITY_HEADERS = {
@@ -28,6 +30,10 @@ SECURITY_HEADERS = {
     "referrer-policy": "no-referrer",
     "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 }
+
+
+def _sync_colocated() -> bool:
+    return os.getenv("VETO_PROVIDER_SYNC_IN_ONBOARDING", "true").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _html(body: str, status_code: int = 200) -> HTMLResponse:
@@ -140,7 +146,7 @@ async def ready(request: Request) -> Response:
             await conn.fetchval("select 1")
     except Exception:
         return JSONResponse({"status": "NOT_READY", "errors": ["database unavailable"]}, status_code=503, headers={"cache-control": "no-store"})
-    return JSONResponse({"status": "READY", "service": "provider-onboarding"}, headers={"cache-control": "no-store"})
+    return JSONResponse({"status": "READY", "service": "provider-onboarding", "sync_mode": "COLOCATED" if _sync_colocated() else "EXTERNAL"}, headers={"cache-control": "no-store"})
 
 
 async def _startup() -> None:
@@ -150,9 +156,22 @@ async def _startup() -> None:
     app.state.pool = await create_pool()
     app.state.store = FileCredentialStore()
     app.state.resolver = FileCredentialResolver()
+    app.state.sync_task = None
+    if _sync_colocated():
+        app.state.sync_task = asyncio.create_task(
+            run_provider_sync_forever(app.state.pool, credential_resolver=app.state.resolver),
+            name="veto-provider-sync",
+        )
 
 
 async def _shutdown() -> None:
+    task = getattr(app.state, "sync_task", None)
+    if task is not None:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
     await app.state.pool.close()
 
 
