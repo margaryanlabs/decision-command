@@ -35,6 +35,39 @@ def _strong_secret(value: str, name: str, errors: list[str]) -> None:
         errors.append(f"{name} must be at least 32 characters")
 
 
+def _validate_sync_interval(env: Mapping[str, str], errors: list[str]) -> None:
+    raw_interval = str(env.get("VETO_PROVIDER_SYNC_INTERVAL_SECONDS", "60"))
+    try:
+        interval = int(raw_interval)
+    except ValueError:
+        errors.append("VETO_PROVIDER_SYNC_INTERVAL_SECONDS must be an integer")
+    else:
+        if interval < 15 or interval > 3600:
+            errors.append("VETO_PROVIDER_SYNC_INTERVAL_SECONDS must be between 15 and 3600")
+
+
+def _validate_credential_dir(env: Mapping[str, str], errors: list[str], warnings: list[str]) -> None:
+    credential_dir = str(env.get("VETO_PROVIDER_CREDENTIAL_DIR") or "").strip()
+    if not credential_dir:
+        errors.append("VETO_PROVIDER_CREDENTIAL_DIR is required")
+        return
+    path = Path(credential_dir).expanduser()
+    if path.exists() and not path.is_dir():
+        errors.append("VETO_PROVIDER_CREDENTIAL_DIR must be a directory")
+    railway_mount = str(env.get("RAILWAY_VOLUME_MOUNT_PATH") or "").strip()
+    if railway_mount:
+        try:
+            configured = path.resolve(strict=False)
+            mounted = Path(railway_mount).expanduser().resolve(strict=False)
+        except Exception:
+            errors.append("Railway credential volume path could not be resolved")
+        else:
+            if configured != mounted:
+                errors.append("VETO_PROVIDER_CREDENTIAL_DIR must equal RAILWAY_VOLUME_MOUNT_PATH on Railway")
+    elif env.get("RAILWAY_ENVIRONMENT"):
+        warnings.append("Railway environment detected but no persistent volume mount is visible")
+
+
 def validate_mcp_config(source: Mapping[str, str] | None = None) -> ProductionConfigCheck:
     env = _env(source)
     errors: list[str] = []
@@ -57,13 +90,10 @@ def validate_onboarding_config(source: Mapping[str, str] | None = None) -> Produ
     _strong_secret(env.get("VETO_PROVIDER_ONBOARDING_SIGNING_SECRET", ""), "VETO_PROVIDER_ONBOARDING_SIGNING_SECRET", errors)
     base_url = env.get("VETO_PROVIDER_ONBOARDING_BASE_URL", "")
     _https_url(base_url, "VETO_PROVIDER_ONBOARDING_BASE_URL", errors)
-    credential_dir = env.get("VETO_PROVIDER_CREDENTIAL_DIR", "")
-    if not credential_dir:
-        errors.append("VETO_PROVIDER_CREDENTIAL_DIR is required")
-    else:
-        path = Path(credential_dir).expanduser()
-        if path.exists() and not path.is_dir():
-            errors.append("VETO_PROVIDER_CREDENTIAL_DIR must be a directory")
+    _validate_credential_dir(env, errors, warnings)
+    colocated = str(env.get("VETO_PROVIDER_SYNC_IN_ONBOARDING", "true")).strip().lower() in {"1", "true", "yes", "on"}
+    if colocated:
+        _validate_sync_interval(env, errors)
     if env.get("VETO_ENV", "production").lower() != "production":
         warnings.append("VETO_ENV is not production")
     return ProductionConfigCheck("provider-onboarding", not errors, tuple(errors), tuple(warnings))
@@ -74,14 +104,6 @@ def validate_provider_sync_config(source: Mapping[str, str] | None = None) -> Pr
     errors: list[str] = []
     warnings: list[str] = []
     _require_database(env, errors)
-    if not env.get("VETO_PROVIDER_CREDENTIAL_DIR"):
-        errors.append("VETO_PROVIDER_CREDENTIAL_DIR is required")
-    raw_interval = env.get("VETO_PROVIDER_SYNC_INTERVAL_SECONDS", "60")
-    try:
-        interval = int(raw_interval)
-    except ValueError:
-        errors.append("VETO_PROVIDER_SYNC_INTERVAL_SECONDS must be an integer")
-    else:
-        if interval < 15 or interval > 3600:
-            errors.append("VETO_PROVIDER_SYNC_INTERVAL_SECONDS must be between 15 and 3600")
+    _validate_credential_dir(env, errors, warnings)
+    _validate_sync_interval(env, errors)
     return ProductionConfigCheck("provider-sync", not errors, tuple(errors), tuple(warnings))
