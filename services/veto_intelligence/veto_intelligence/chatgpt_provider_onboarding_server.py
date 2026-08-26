@@ -44,8 +44,8 @@ async def _consume_session(pool: asyncpg.Pool, verified) -> None:
     session_hash = hashlib.sha256(verified.session_id.encode()).hexdigest()
     async with pool.acquire() as conn:
         status = await conn.execute(
-            """insert into private.veto_provider_onboarding_sessions(session_hash,tenant_id,owner_subject,provider)
-               values($1,$2,$3,$4) on conflict do nothing""",
+            """insert into private.veto_provider_onboarding_sessions(session_hash,tenant_id,owner_subject,provider,outcome)
+               values($1,$2,$3,$4,'PENDING') on conflict do nothing""",
             session_hash, verified.tenant_id, verified.subject, verified.provider,
         )
     if status.endswith(" 0"):
@@ -86,6 +86,10 @@ async def connect_post(request: Request) -> Response:
     pool: asyncpg.Pool = request.app.state.pool
     store: FileCredentialStore = request.app.state.store
     resolver: FileCredentialResolver = request.app.state.resolver
+    verified = None
+    reference: str | None = None
+    connection_id: str | None = None
+    consumed = False
     try:
         body = (await request.body()).decode("utf-8")
         form = {key: values[-1] for key, values in parse_qs(body, keep_blank_values=True).items()}
@@ -95,12 +99,14 @@ async def connect_post(request: Request) -> Response:
             raise ValueError("provider does not match onboarding session")
         api_key, api_secret = validate_credential_submission(form)
         await _consume_session(pool, verified)
+        consumed = True
         principal = PrivatePrincipal(verified.subject, verified.tenant_id, ("portfolio:read",), verified.issued_at, verified.expires_at)
         reference = f"onboard_{verified.session_id.replace('-', '_')}"
         version = "v1"
         await store.put(reference, version, api_key=api_key, api_secret=api_secret)
         lifecycle = ProviderConnectionLifecycle(pool, resolver=resolver)
         pending = await lifecycle.create_pending(principal, provider=provider, credential_reference=reference, credential_version=version)
+        connection_id = pending.connection_id
         result = await onboard_provider_connection(pool, principal=principal, connection_id=pending.connection_id, credential_resolver=resolver)
         await _mark_outcome(pool, verified, connection_id=pending.connection_id, outcome=result.status)
         if result.status != "ACTIVE":
@@ -108,6 +114,16 @@ async def connect_post(request: Request) -> Response:
             return _html(_message("Connection rejected", "VETO could not verify this key as strictly read-only. Create a new read-only API key with trading, transfers and withdrawals disabled, then try again."), 400)
         return _html(_message("Connected to VETO", f"{provider.title()} is connected in read-only mode and the first portfolio sync completed. You can return to ChatGPT."))
     except Exception:
+        if reference is not None:
+            try:
+                await store.delete_reference(reference)
+            except Exception:
+                pass
+        if consumed and verified is not None:
+            try:
+                await _mark_outcome(pool, verified, connection_id=connection_id, outcome="FAILED")
+            except Exception:
+                pass
         return _html(_message("Connection failed", "VETO could not complete this secure connection. Start a new connection from ChatGPT and try again."), 400)
 
 
