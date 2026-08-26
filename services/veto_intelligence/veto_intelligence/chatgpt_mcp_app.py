@@ -8,7 +8,20 @@ from .chatgpt_deep_research import run_veto_deep_research
 from .chatgpt_event_intelligence import get_event_risk_state
 from .chatgpt_mcp import READ_ONLY, _unavailable, mcp
 from .chatgpt_news_impact import assess_news_market_impact
+from .chatgpt_runtime_status import get_runtime_status
 from .chatgpt_service import VetoEvidenceUnavailable
+
+
+@mcp.tool(
+    name="get_veto_service_status",
+    description=(
+        "Return non-secret operational status for the VETO ChatGPT MCP service: transport, path, uptime, release metadata and explicit safety boundaries. "
+        "This is service health only; use get_analysis_readiness for symbol-specific evidence freshness."
+    ),
+    annotations=READ_ONLY,
+)
+async def get_veto_service_status_tool() -> dict[str, Any]:
+    return get_runtime_status()
 
 
 @mcp.tool(
