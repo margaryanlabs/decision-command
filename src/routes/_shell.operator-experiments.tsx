@@ -6,8 +6,8 @@ import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useRemediationExperiments } from "@/data/operator/use-remediation-experiments";
 
 export const Route=createFileRoute("/_shell/operator-experiments")({component:ExperimentsPage,head:()=>({meta:[{title:"VETO Experiments — Remediation Governance"}]})});
-const tone=(s:string)=>s==="RUNNING"?"pos":s==="PAUSED"?"warn":s==="STOPPED"?"neg":"info";
-const integrityTone=(s:string)=>s==="CLEAN"?"pos":s==="INSUFFICIENT"?"info":"warn";
+const tone=(s:string):"pos"|"warn"|"neg"|"info"=>s==="RUNNING"?"pos":s==="PAUSED"?"warn":s==="STOPPED"?"neg":"info";
+const integrityTone=(s:string):"pos"|"warn"|"info"=>s==="CLEAN"?"pos":s==="INSUFFICIENT"?"info":"warn";
 function ExperimentsPage(){
  const {rows,loading,error,createExperiment,setState}=useRemediationExperiments();
  const [creating,setCreating]=useState(false);const [busy,setBusy]=useState(false);const [problem,setProblem]=useState("SLA_BREACH");const [champion,setChampion]=useState("SLA_BREACH_RECOVERY");const [challenger,setChallenger]=useState("");const [rollout,setRollout]=useState(10);const [maxCases,setMaxCases]=useState(50);const [selectedReview,setSelectedReview]=useState<string|null>(null);
