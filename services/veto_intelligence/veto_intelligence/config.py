@@ -29,6 +29,7 @@ class WorkerConfig:
     pilot_conversion_enabled: bool
     enterprise_contract_enabled: bool
     sla_observability_enabled: bool
+    renewal_intelligence_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -112,4 +113,5 @@ def load_config() -> WorkerConfig:
         pilot_conversion_enabled=_env_bool("VETO_PILOT_CONVERSION_ENABLED", False),
         enterprise_contract_enabled=_env_bool("VETO_ENTERPRISE_CONTRACT_ENABLED", False),
         sla_observability_enabled=_env_bool("VETO_SLA_OBSERVABILITY_ENABLED", False),
+        renewal_intelligence_enabled=_env_bool("VETO_RENEWAL_INTELLIGENCE_ENABLED", False),
     )
