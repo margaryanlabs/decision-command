@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   LineChart,
   Link2,
+  ListTodo,
   Network,
   Plug,
   RadioTower,
@@ -34,7 +35,6 @@ export interface NavItem {
   icon: typeof Gauge;
 }
 
-// Primary navigation follows the trader's operating loop and keeps the personal workspace visible.
 export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "command", fallback: "Command", to: "/app", icon: LayoutDashboard },
   { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
@@ -47,25 +47,16 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
+  { labelKey: "operatorToday", fallback: "TODAY", to: "/operator-today", icon: ListTodo },
   { labelKey: "institutionalPilot", fallback: "Institutional Pilot", to: "/pilot", icon: Building2 },
   { labelKey: "pilotOutcomeReport", fallback: "Pilot Outcome Report", to: "/pilot-report", icon: Activity },
   { labelKey: "pilotCommercialReview", fallback: "Pilot Commercial Review", to: "/pilot-commercial", icon: CircleDollarSign },
   { labelKey: "enterpriseContract", fallback: "Enterprise Contract", to: "/enterprise-contract", icon: FileCheck2 },
   { labelKey: "decisionNetwork", fallback: "Decision Network", to: "/network", icon: Network },
-  {
-    labelKey: "strategyPlaybooks",
-    fallback: "Strategy Playbooks",
-    to: "/playbooks",
-    icon: BookOpenCheck,
-  },
+  { labelKey: "strategyPlaybooks", fallback: "Strategy Playbooks", to: "/playbooks", icon: BookOpenCheck },
   { labelKey: "opportunity", fallback: "Opportunity", to: "/discover", icon: Compass },
   { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
-  {
-    labelKey: "decisionMemory",
-    fallback: "Decision Memory",
-    to: "/behavior-memory",
-    icon: History,
-  },
+  { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
   { labelKey: "behavior", fallback: "Behavior", to: "/behavior", icon: Brain },
   { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
   { labelKey: "growth", fallback: "Growth Funnel", to: "/growth", icon: ChartNoAxesCombined },
