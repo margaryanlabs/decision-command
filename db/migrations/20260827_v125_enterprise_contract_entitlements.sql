@@ -18,6 +18,10 @@ create table if not exists veto.enterprise_contracts (
   updated_at timestamptz not null default now()
 );
 
+create unique index if not exists enterprise_contracts_one_open_per_workspace_idx
+  on veto.enterprise_contracts(workspace_id)
+  where workspace_id is not null and status in ('DRAFT','PENDING_SIGNATURE','ACTIVE','SUSPENDED');
+
 create table if not exists veto.enterprise_entitlements (
   contract_id uuid primary key references veto.enterprise_contracts(contract_id) on delete cascade,
   contract_state text not null,
