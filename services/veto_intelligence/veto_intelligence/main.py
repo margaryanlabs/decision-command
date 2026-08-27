@@ -9,6 +9,7 @@ from .collector import PublicMarketCollector
 from .config import load_config
 from .db import VetoStore
 from .engine import MarketSafetyEngine
+from .execution_learning_runner import execution_learning_loop
 from .external_context import aggregate_external_context
 from .fund_intelligence_runner import fund_intelligence_loop
 from .health_server import HealthState, serve_health
@@ -158,6 +159,9 @@ async def run():
         if config.fund_intelligence_enabled:
             tasks.append(asyncio.create_task(fund_intelligence_loop(store.background_pool,interval_seconds=60)))
             print("VETO Fund Intelligence enabled; trade preflight enforcement remains explicit and separate")
+        if config.execution_learning_enabled:
+            tasks.append(asyncio.create_task(execution_learning_loop(store.background_pool,interval_seconds=900)))
+            print("VETO Execution Learning enabled; learned venue costs remain shadow-only")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
