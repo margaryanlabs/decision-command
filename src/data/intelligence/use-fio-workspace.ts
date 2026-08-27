@@ -30,6 +30,53 @@ export type FioWorkspaceRow={
   updated_at:string;
 };
 
+export type FioRequirement={
+  requirement_id:string;
+  question:string;
+  evidence_families:string[];
+  materiality:number;
+  status:"OPEN"|"SATISFIED"|"BLOCKED";
+  collection_note:string|null;
+  fresh_evidence_count:number;
+  observed_families:string[];
+  last_evaluated_at:string|null;
+};
+export type FioHypothesis={
+  hypothesis_id:string;statement:string;expected_if_true:string[];expected_if_false:string[];prior:number;
+  status:"UNSCORED"|"SUPPORTED"|"CONTESTED"|"WEAKENING"|"REJECTED"|"UNRESOLVED";created_at:string;
+};
+export type FioHypothesisAssessment={
+  hypothesis_id:string;posterior_score:number;status:string;supporting_evidence:string[];contradicting_evidence:string[];evidence_coverage:number;
+};
+export type FioIntelligenceLead={
+  lead_id:string;assessment_id:string|null;title:string;rationale:string;severity:number;novelty:number;evidence_ids:string[];
+  decision_impact:string;state:"OPEN"|"INVESTIGATING"|"CONFIRMED"|"DISMISSED"|"EXPIRED";created_at:string;expires_at:string|null;
+};
+export type FioRedTeam={
+  red_team_id:string;challenge:string;strongest_counter_hypothesis:string|null;contradictory_evidence_ids:string[];
+  disagreement_level:"LOW"|"MODERATE"|"HIGH"|"CRITICAL";confidence:number;created_at:string;
+};
+export type FioUnknownUnknownLead={
+  lead_id:string;mission_id:string|null;observed_at:string;score:number;novelty:number;severity:number;affected_features:string[];
+  affected_families:string[];relationship_breaks:string[];reasons:string[];publishable:boolean;state:string;methodology_version:string;
+};
+export type FioEvidenceMemory={
+  evidence_id:string;family:string;claim:string;source:string;source_reference:string|null;observed_at:string;known_at:string;
+  polarity:number;confidence:number;reliability:number;half_life_seconds:number;supports:string[];contradicts:string[];
+};
+export type FioInvestigationWorkspace={
+  generated_at:string;
+  mission:{mission_id:string;target:string;objective:string;horizon:string;priority:string;status:string;user_thesis:string|null;created_at:string};
+  assessment:null|{assessment_id:string;generated_at:string;overall_coverage:number;confidence:number;warning_state:string;decision_impact:string;fail_closed:boolean;critical_findings:string[];key_unknowns:string[];hypothesis_assessments:FioHypothesisAssessment[];red_team_case:string|null;model_version:string;methodology_version:string};
+  requirements:FioRequirement[];
+  hypotheses:FioHypothesis[];
+  intelligence_leads:FioIntelligenceLead[];
+  red_team:FioRedTeam|null;
+  unknown_unknown_leads:FioUnknownUnknownLead[];
+  evidence_memory:FioEvidenceMemory[];
+  access:{owner_scoped:true;raw_worker_tables_exposed:false;evidence_memory_limit:number;automatic_trade_authority:false};
+};
+
 type MissionInput={
   target:string;
   objective:string;
@@ -81,4 +128,19 @@ export function useFioWorkspace(){
   },[refresh]);
 
   return{rows,status,error,creating,refresh,createMission};
+}
+
+export function useFioInvestigation(missionId:string|null){
+  const[data,setData]=useState<FioInvestigationWorkspace|null>(null);
+  const[loading,setLoading]=useState(Boolean(missionId&&supabase));
+  const[error,setError]=useState<string>();
+  const refresh=useCallback(async()=>{
+    if(!missionId||!supabase){setData(null);setLoading(false);return;}
+    setLoading(true);
+    const{data:payload,error:queryError}=await supabase.rpc("veto_fio_investigation_workspace",{p_mission_id:missionId});
+    if(queryError){setData(null);setError(queryError.message);setLoading(false);return;}
+    setData(payload as FioInvestigationWorkspace);setError(undefined);setLoading(false);
+  },[missionId]);
+  useEffect(()=>{void refresh();if(!missionId)return;const timer=window.setInterval(()=>void refresh(),15000);return()=>window.clearInterval(timer)},[missionId,refresh]);
+  return{data,loading,error,refresh};
 }
