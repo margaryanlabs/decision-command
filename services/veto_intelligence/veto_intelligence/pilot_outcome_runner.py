@@ -13,10 +13,33 @@ async def _exists(conn: asyncpg.Connection, name: str) -> bool:
     return bool(await conn.fetchval("select to_regclass($1)", name))
 
 
+async def attribute_member_decisions(conn: asyncpg.Connection) -> int:
+    """Create auditable pilot attribution only when the decision owner is an explicit workspace member."""
+    if not await _exists(conn,"veto.pilot_decision_attributions"):
+        return 0
+    status=await conn.execute(
+        """insert into veto.pilot_decision_attributions(
+               workspace_id,decision_id,attribution_source,attribution_reference)
+           select w.workspace_id,d.decision_id,'PILOT_MEMBER_DECISION',
+                  'member:'||m.user_id::text||':model:'||w.model_version
+           from veto.pilot_workspaces w
+           join veto.pilot_workspace_members m on m.workspace_id=w.workspace_id
+           join veto.decision_records d on d.user_id=m.user_id
+           where w.status in ('ACTIVE','PAUSED')
+             and d.model_version=w.model_version
+             and d.created_at>=w.starts_at
+             and (w.ends_at is null or d.created_at<=w.ends_at)
+           on conflict(workspace_id,decision_id) do nothing"""
+    )
+    tail=status.rsplit(" ",1)[-1]
+    return int(tail) if tail.isdigit() else 0
+
+
 async def recompute_pilot_outcome_reports(pool: asyncpg.Pool) -> int:
     async with pool.acquire() as conn:
         if not await _exists(conn, "veto.pilot_outcome_reports"):
             return 0
+        await attribute_member_decisions(conn)
         workspaces=await conn.fetch("select workspace_id,starts_at,ends_at from veto.pilot_workspaces where status in ('ACTIVE','PAUSED')")
         written=0
         for workspace in workspaces:
@@ -50,7 +73,7 @@ async def recompute_pilot_outcome_reports(pool: asyncpg.Pool) -> int:
                              select classification from veto.counterfactual_outcomes x
                              where x.decision_id=d.decision_id
                                and (o.outcome_id is null or x.outcome_id=o.outcome_id)
-                             order by x.created_at desc nulls last limit 1
+                             order by x.created_at desc limit 1
                            ) c on true
                            left join veto.decision_execution_traces t on t.decision_id=d.decision_id
                            where a.workspace_id=$1 and d.created_at between $2 and $3
