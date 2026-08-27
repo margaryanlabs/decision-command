@@ -1,5 +1,6 @@
 -- V129: Enterprise Operator Command Center.
--- Live read model over customer health / renewal / SLA. No automatic commercial actions.
+-- Live read model over customer health / renewal / SLA / attributed outcome evidence.
+-- No automatic commercial actions.
 
 create or replace view veto.enterprise_operator_command_center as
 with latest_health as (
@@ -17,12 +18,20 @@ latest_sla as (
   from veto.enterprise_sla_assessments
   where window_hours=720
   order by contract_id, generated_at desc
+),
+latest_outcome as (
+  select distinct on (workspace_id) *
+  from veto.pilot_outcome_reports
+  where attribution_status='ATTRIBUTED'
+  order by workspace_id, window_days desc, generated_at desc
 )
 select
   c.contract_id,
   c.workspace_id,
   c.organization_name,
   c.status as contract_status,
+  c.annual_price_usd,
+  c.starts_at,
   c.ends_at as renewal_due_at,
   h.state as health_state,
   h.priority as health_priority,
@@ -35,6 +44,12 @@ select
   s.state as sla_state,
   s.renewal_risk,
   s.breached_metrics,
+  o.window_days as outcome_window_days,
+  o.verified_24h_outcomes,
+  o.true_veto_count,
+  o.false_veto_count,
+  o.mean_realized_net_edge_bps,
+  o.positive_net_edge_rate,
   case
     when h.state='CRITICAL' or r.state='CHURN_RISK' then 'CRITICAL_TODAY'
     when s.state='BREACH' then 'SLA_BREACH'
@@ -60,10 +75,10 @@ from veto.enterprise_contracts c
 left join latest_health h on h.contract_id=c.contract_id
 left join latest_renewal r on r.contract_id=c.contract_id
 left join latest_sla s on s.contract_id=c.contract_id
+left join latest_outcome o on o.workspace_id=c.workspace_id
 where c.status in ('ACTIVE','SUSPENDED','PENDING_SIGNATURE');
 
 comment on view veto.enterprise_operator_command_center is
-  'Read-only enterprise account queue. It prioritizes operator review and has no authority to renew, reprice, suspend or expand contracts.';
+  'Read-only enterprise account queue with contract and attributed value evidence. It has no authority to renew, reprice, suspend or expand contracts.';
 
--- Keep this operator/service-side. Do not grant authenticated browser roles global cross-client visibility.
 revoke all on veto.enterprise_operator_command_center from anon, authenticated;
