@@ -8,6 +8,7 @@ from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .config import load_config
 from .db import VetoStore
+from .decision_quality_runner import decision_quality_loop
 from .decision_trace_runner import decision_trace_loop
 from .engine import MarketSafetyEngine
 from .execution_learning_runner import execution_learning_loop
@@ -166,6 +167,9 @@ async def run():
         if config.decision_trace_enabled:
             tasks.append(asyncio.create_task(decision_trace_loop(store.background_pool,interval_seconds=60)))
             print("VETO Decision-to-Execution closed-loop trace enabled")
+        if config.decision_quality_enabled:
+            tasks.append(asyncio.create_task(decision_quality_loop(store.background_pool,interval_seconds=900)))
+            print("VETO Institutional Decision Quality scorecard enabled; score remains sample-gated")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
