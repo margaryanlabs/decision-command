@@ -19,6 +19,7 @@ from .health_server import HealthState, serve_health
 from .hypothesis_learning_runner import hypothesis_learning_loop
 from .hypothesis_regime_shadow_runner import hypothesis_regime_shadow_loop
 from .institutional_feeds import fetch_institutional_context
+from .institutional_pilot_runner import institutional_pilot_loop
 from .intelligence_assessment_runner import intelligence_assessment_loop
 from .intelligence_clickhouse import ClickHouseIntelligenceReader
 from .intelligence_learning_runner import intelligence_learning_loop
@@ -32,6 +33,7 @@ from .metadata_sync import sync_metadata
 from .model_passport_runner import model_passport_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .personal_edge_runner import personal_edge_learning_loop
+from .pilot_outcome_runner import pilot_outcome_loop
 from .proof_runner import proof_loop
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
@@ -178,6 +180,10 @@ async def run():
         if config.due_diligence_enabled:
             tasks.append(asyncio.create_task(due_diligence_loop(store.background_pool,model_version=CHAMPION.version,interval_seconds=1800)))
             print("VETO Institutional Due-Diligence Room enabled; evidence gaps remain explicit")
+        if config.institutional_pilot_enabled:
+            tasks.append(asyncio.create_task(institutional_pilot_loop(store.background_pool,interval_seconds=30)))
+            tasks.append(asyncio.create_task(pilot_outcome_loop(store.background_pool,interval_seconds=900)))
+            print("VETO Institutional Pilot enabled; paper-only snapshots and attributed outcome reports active")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
