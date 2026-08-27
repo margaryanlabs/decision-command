@@ -4,6 +4,7 @@ import {
   BookOpen,
   BookOpenCheck,
   Brain,
+  Building2,
   ChartNoAxesCombined,
   Compass,
   FlaskConical,
@@ -44,6 +45,7 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
+  { labelKey: "institutionalPilot", fallback: "Institutional Pilot", to: "/pilot", icon: Building2 },
   { labelKey: "decisionNetwork", fallback: "Decision Network", to: "/network", icon: Network },
   {
     labelKey: "strategyPlaybooks",
