@@ -10,6 +10,7 @@ from .config import load_config
 from .db import VetoStore
 from .decision_quality_runner import decision_quality_loop
 from .decision_trace_runner import decision_trace_loop
+from .due_diligence_runner import due_diligence_loop
 from .engine import MarketSafetyEngine
 from .execution_learning_runner import execution_learning_loop
 from .external_context import aggregate_external_context
@@ -174,6 +175,9 @@ async def run():
         if config.model_passport_enabled:
             tasks.append(asyncio.create_task(model_passport_loop(store.background_pool,model_version=CHAMPION.version,interval_seconds=1800)))
             print("VETO Institutional Model Passport enabled; passport has no promotion authority")
+        if config.due_diligence_enabled:
+            tasks.append(asyncio.create_task(due_diligence_loop(store.background_pool,model_version=CHAMPION.version,interval_seconds=1800)))
+            print("VETO Institutional Due-Diligence Room enabled; evidence gaps remain explicit")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
