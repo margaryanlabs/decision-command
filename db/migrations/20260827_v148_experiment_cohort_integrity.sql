@@ -80,7 +80,7 @@ begin
     left join veto.remediation_experiment_acknowledgements ack on ack.assignment_id=a.assignment_id
     left join veto.remediation_experiment_overrides o on o.assignment_id=a.assignment_id
     left join veto.remediation_case_playbook_applications app on app.assignment_id=a.assignment_id
-    left join veto.enterprise_remediation_effectiveness eff on eff.case_id=a.case_id and eff.playbook_id=app.playbook_id and eff.horizon_hours=720
+    left join veto.enterprise_remediation_effectiveness eff on eff.case_id=a.case_id and eff.playbook_id=app.playbook_id and eff.horizon_hours=720 and eff.methodology_version='remediation-effectiveness-v1'
     where a.experiment_id=e.experiment_id
   ) stats
   left join lateral (
