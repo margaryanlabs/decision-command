@@ -1,12 +1,17 @@
 export type ExperimentExposureLike = {
   assigned_arm: "CHAMPION" | "CHALLENGER";
   acknowledged: boolean;
+  forced_champion?: boolean;
   experiment_state: "DRAFT" | "RUNNING" | "PAUSED" | "STOPPED" | "COMPLETED";
   latest_guardrail: null | { state: string };
 };
 
 export function requiresExperimentAcknowledgement(exposure: ExperimentExposureLike | null | undefined): boolean {
-  return Boolean(exposure?.assigned_arm === "CHALLENGER" && !exposure.acknowledged);
+  return Boolean(
+    exposure?.assigned_arm === "CHALLENGER" &&
+    !exposure.forced_champion &&
+    !exposure.acknowledged,
+  );
 }
 
 export function experimentRequiresOperatorReview(exposure: ExperimentExposureLike | null | undefined): boolean {
@@ -16,6 +21,20 @@ export function experimentRequiresOperatorReview(exposure: ExperimentExposureLik
     exposure.experiment_state === "STOPPED" ||
     exposure.latest_guardrail?.state === "PAUSE_REQUIRED"
   );
+}
+
+export function experimentAllowsChampionFallback(exposure: ExperimentExposureLike | null | undefined): boolean {
+  return Boolean(
+    exposure?.assigned_arm === "CHALLENGER" &&
+    !exposure.forced_champion &&
+    experimentRequiresOperatorReview(exposure),
+  );
+}
+
+export function effectiveExperimentArm(exposure: ExperimentExposureLike | null | undefined): "CHAMPION" | "CHALLENGER" | null {
+  if (!exposure) return null;
+  if (exposure.forced_champion) return "CHAMPION";
+  return exposure.assigned_arm;
 }
 
 export function experimentMayAutoMutateCase(): false {
