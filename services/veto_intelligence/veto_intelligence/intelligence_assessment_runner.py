@@ -15,8 +15,8 @@ from .intelligence_options_evidence import options_evidence
 from .intelligence_repository import IntelligenceRepository
 
 
-ASSESSMENT_MODEL_VERSION = "fio-deterministic-v1"
-ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v1"
+ASSESSMENT_MODEL_VERSION = "fio-deterministic-v2"
+ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v2"
 OPTIONS_FEATURES=("atm_iv","iv_term_slope","risk_reversal_25d")
 
 
@@ -55,6 +55,19 @@ def _risk_scores(features: dict[str, object], context_rows: list) -> tuple[float
         default=0.0,
     )
     return round(anomaly, 4), round(pressure, 4), round(event, 4)
+
+
+def _evidence_memory_window(horizon: str) -> timedelta:
+    value=(horizon or "").strip().lower().replace(" ","")
+    if any(marker in value for marker in ("30d","1m","month")):
+        return timedelta(days=45)
+    if any(marker in value for marker in ("7d","1w","week")):
+        return timedelta(days=14)
+    if any(marker in value for marker in ("24h","1d","day")):
+        return timedelta(days=3)
+    if any(marker in value for marker in ("1h","4h","8h","12h")):
+        return timedelta(days=1)
+    return timedelta(days=7)
 
 
 async def _latest_feature_state(connection: asyncpg.Connection, symbol: str) -> tuple[datetime | None, dict[str, object], float]:
@@ -168,25 +181,33 @@ async def assess_active_missions(
             hypotheses=await _load_hypotheses(conn,mission.mission_id)
             feature_ts,features,quality=await _latest_feature_state(conn,mission.target)
 
-        evidence=[]
+        current_evidence=[]
         if feature_ts is not None:
-            evidence.extend(evidence_from_market_features(
+            current_evidence.extend(evidence_from_market_features(
                 mission,hypotheses,features,observed_at=feature_ts,quality=quality,
             ))
-        evidence.extend(evidence_from_external_context(mission,hypotheses,context_rows))
+        current_evidence.extend(evidence_from_external_context(mission,hypotheses,context_rows))
 
         if derived_reader is not None and mission.target.upper() in {"BTC","ETH","SOL"}:
             try:
                 derived=await derived_reader.latest_features(mission.target,feature_names=OPTIONS_FEATURES)
                 if derived.observed_at is not None:
-                    evidence.extend(options_evidence(
+                    current_evidence.extend(options_evidence(
                         mission,hypotheses,derived.values,derived.qualities,observed_at=derived.observed_at,
                     ))
             except Exception as exc:
                 print(f"fio-options evidence degraded for {mission.target}: {exc}")
 
-        for item in evidence:
+        for item in current_evidence:
             await repo.add_evidence(item)
+
+        memory_since=now-_evidence_memory_window(mission.horizon)
+        try:
+            evidence=await repo.load_recent_evidence(mission.mission_id,since=memory_since,limit=1500)
+        except Exception as exc:
+            # Current-cycle evidence is still usable; memory loss is explicit degradation, not a reason to fabricate history.
+            print(f"fio-evidence memory degraded for {mission.target}: {exc}")
+            evidence=tuple(current_evidence)
 
         anomaly,pressure,event=_risk_scores(features,context_rows)
         assessment=assess_mission(
