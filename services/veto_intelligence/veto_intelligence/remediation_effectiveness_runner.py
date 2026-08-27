@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import asyncpg
 
@@ -72,12 +72,13 @@ async def recompute_remediation_effectiveness(pool: asyncpg.Pool) -> int:
                 if already:
                     continue
 
+                target_ts = c["resolved_at"] + timedelta(hours=horizon)
                 health_before = await _latest_before(conn, "veto.enterprise_customer_health", c["contract_id"], c["resolved_at"], "state,score")
-                health_after = await _latest_after(conn, "veto.enterprise_customer_health", c["contract_id"], c["resolved_at"], "state,score")
+                health_after = await _latest_after(conn, "veto.enterprise_customer_health", c["contract_id"], target_ts, "state,score")
                 sla_before = await _latest_before(conn, "veto.enterprise_sla_assessments", c["contract_id"], c["resolved_at"], "state,renewal_risk")
-                sla_after = await _latest_after(conn, "veto.enterprise_sla_assessments", c["contract_id"], c["resolved_at"], "state,renewal_risk")
+                sla_after = await _latest_after(conn, "veto.enterprise_sla_assessments", c["contract_id"], target_ts, "state,renewal_risk")
                 renewal_before = await _latest_before(conn, "veto.renewal_expansion_assessments", c["contract_id"], c["resolved_at"], "state")
-                renewal_after = await _latest_after(conn, "veto.renewal_expansion_assessments", c["contract_id"], c["resolved_at"], "state")
+                renewal_after = await _latest_after(conn, "veto.renewal_expansion_assessments", c["contract_id"], target_ts, "state")
 
                 before_edge = after_edge = None
                 if outcome_exists:
@@ -91,7 +92,7 @@ async def recompute_remediation_effectiveness(pool: asyncpg.Pool) -> int:
                         """select positive_net_edge_rate from veto.pilot_outcome_reports r
                            join veto.enterprise_contracts ec on ec.workspace_id=r.workspace_id
                            where ec.contract_id=$1 and r.generated_at >= $2 and r.attribution_status='ATTRIBUTED'
-                           order by r.generated_at desc limit 1""", c["contract_id"], c["resolved_at"]
+                           order by r.generated_at desc limit 1""", c["contract_id"], target_ts
                     )
 
                 assessment = assess_remediation_effectiveness(EffectivenessInputs(
@@ -104,7 +105,7 @@ async def recompute_remediation_effectiveness(pool: asyncpg.Pool) -> int:
                     post_renewal_state=None if renewal_after is None else str(renewal_after["state"]),
                     baseline_positive_net_edge_rate=None if before_edge is None else float(before_edge),
                     post_positive_net_edge_rate=None if after_edge is None else float(after_edge),
-                    hours_since_resolution=hours,
+                    hours_since_resolution=float(horizon),
                 ))
                 baseline = {
                     "health": None if health_before is None else dict(health_before),
@@ -113,6 +114,7 @@ async def recompute_remediation_effectiveness(pool: asyncpg.Pool) -> int:
                     "positive_net_edge_rate": None if before_edge is None else float(before_edge),
                 }
                 post = {
+                    "target_ts": target_ts.isoformat(),
                     "health": None if health_after is None else dict(health_after),
                     "sla": None if sla_after is None else dict(sla_after),
                     "renewal": None if renewal_after is None else dict(renewal_after),
