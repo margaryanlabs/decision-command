@@ -25,6 +25,7 @@ class WorkerConfig:
     decision_quality_enabled: bool
     model_passport_enabled: bool
     due_diligence_enabled: bool
+    institutional_pilot_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -104,4 +105,5 @@ def load_config() -> WorkerConfig:
         decision_quality_enabled=_env_bool("VETO_DECISION_QUALITY_ENABLED", False),
         model_passport_enabled=_env_bool("VETO_MODEL_PASSPORT_ENABLED", False),
         due_diligence_enabled=_env_bool("VETO_DUE_DILIGENCE_ENABLED", False),
+        institutional_pilot_enabled=_env_bool("VETO_INSTITUTIONAL_PILOT_ENABLED", False),
     )
