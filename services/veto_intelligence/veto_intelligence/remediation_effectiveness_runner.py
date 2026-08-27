@@ -38,14 +38,26 @@ async def recompute_remediation_effectiveness(pool: asyncpg.Pool) -> int:
             "veto.enterprise_customer_health",
             "veto.enterprise_sla_assessments",
             "veto.renewal_expansion_assessments",
+            "veto.remediation_case_playbook_applications",
         ]
         if not all([await _exists(conn, name) for name in required]):
             return 0
 
         cases = await conn.fetch(
             """select c.case_id,c.contract_id,c.resolved_at,
-                      r.recommendation_id,r.playbook_id
+                      r.recommendation_id,
+                      coalesce(app.playbook_id,r.playbook_id) as playbook_id,
+                      app.application_source,
+                      exp.assignment_id
                from veto.enterprise_operator_cases c
+               left join lateral (
+                 select a.assignment_id
+                 from veto.remediation_experiment_assignments a
+                 where a.case_id=c.case_id
+                 order by a.assigned_at desc limit 1
+               ) exp on true
+               left join veto.remediation_case_playbook_applications app
+                 on app.assignment_id=exp.assignment_id
                left join lateral (
                  select recommendation_id,playbook_id
                  from veto.enterprise_remediation_recommendations rr
@@ -53,7 +65,8 @@ async def recompute_remediation_effectiveness(pool: asyncpg.Pool) -> int:
                    and rr.reviewed_at <= c.resolved_at
                  order by rr.reviewed_at desc limit 1
                ) r on true
-               where c.status='RESOLVED' and c.resolved_at is not null"""
+               where c.status='RESOLVED' and c.resolved_at is not null
+                 and (exp.assignment_id is null or app.application_id is not null)"""
         )
         written = 0
         now = datetime.now(timezone.utc)
@@ -112,6 +125,8 @@ async def recompute_remediation_effectiveness(pool: asyncpg.Pool) -> int:
                     "sla": None if sla_before is None else dict(sla_before),
                     "renewal": None if renewal_before is None else dict(renewal_before),
                     "positive_net_edge_rate": None if before_edge is None else float(before_edge),
+                    "experiment_assignment_id": None if c["assignment_id"] is None else str(c["assignment_id"]),
+                    "application_source": c["application_source"],
                 }
                 post = {
                     "target_ts": target_ts.isoformat(),
