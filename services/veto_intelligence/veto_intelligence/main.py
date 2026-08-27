@@ -12,6 +12,7 @@ from .decision_quality_runner import decision_quality_loop
 from .decision_trace_runner import decision_trace_loop
 from .due_diligence_runner import due_diligence_loop
 from .engine import MarketSafetyEngine
+from .enterprise_contract_runner import enterprise_contract_loop
 from .execution_learning_runner import execution_learning_loop
 from .external_context import aggregate_external_context
 from .fund_intelligence_runner import fund_intelligence_loop
@@ -191,6 +192,12 @@ async def run():
             else:
                 tasks.append(asyncio.create_task(pilot_conversion_loop(store.background_pool,interval_seconds=1800)))
                 print("VETO Pilot Conversion enabled; recommendations are evidence-gated and require human commercial review")
+        if config.enterprise_contract_enabled:
+            if not config.pilot_conversion_enabled:
+                print("VETO Enterprise Contract disabled at runtime: pilot conversion must be enabled")
+            else:
+                tasks.append(asyncio.create_task(enterprise_contract_loop(store.background_pool,interval_seconds=1800)))
+                print("VETO Enterprise Contract enabled; drafts and entitlements remain signature/security/data-rights gated")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
