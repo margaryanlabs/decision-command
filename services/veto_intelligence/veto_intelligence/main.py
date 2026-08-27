@@ -28,6 +28,7 @@ from .market_storage import build_raw_market_sink
 from .auxiliary_collector import AuxiliaryMarketCollector
 from .outcome_worker import ClickHousePricePathProvider, outcome_loop
 from .metadata_sync import sync_metadata
+from .model_passport_runner import model_passport_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .personal_edge_runner import personal_edge_learning_loop
 from .proof_runner import proof_loop
@@ -170,6 +171,9 @@ async def run():
         if config.decision_quality_enabled:
             tasks.append(asyncio.create_task(decision_quality_loop(store.background_pool,interval_seconds=900)))
             print("VETO Institutional Decision Quality scorecard enabled; score remains sample-gated")
+        if config.model_passport_enabled:
+            tasks.append(asyncio.create_task(model_passport_loop(store.background_pool,model_version=CHAMPION.version,interval_seconds=1800)))
+            print("VETO Institutional Model Passport enabled; passport has no promotion authority")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
