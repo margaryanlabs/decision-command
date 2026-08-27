@@ -57,18 +57,17 @@ declare
   caller uuid := auth.uid();
   allowed boolean;
   c veto.enterprise_operator_cases%rowtype;
-  old_status text;
   now_status text;
 begin
   select exists(select 1 from veto.enterprise_operator_users u where u.user_id=caller and u.enabled=true and u.disabled_at is null) into allowed;
   if caller is null or not allowed then raise exception 'operator access required'; end if;
   select * into c from veto.enterprise_operator_cases where case_id=p_case_id for update;
   if not found then raise exception 'case not found'; end if;
-  old_status:=c.status; now_status:=c.status;
+  now_status:=c.status;
 
   if p_status is not null then
     if p_status not in ('OPEN','INVESTIGATING','ACTION_REQUIRED','RESOLVED') then raise exception 'invalid status'; end if;
-    if c.status='OPEN' and p_status not in ('INVESTIGATING','RESOLVED') then raise exception 'invalid transition'; end if;
+    if c.status='OPEN' and p_status <> 'INVESTIGATING' then raise exception 'case must be investigated before further transition'; end if;
     if c.status='INVESTIGATING' and p_status not in ('ACTION_REQUIRED','RESOLVED','OPEN') then raise exception 'invalid transition'; end if;
     if c.status='ACTION_REQUIRED' and p_status not in ('INVESTIGATING','RESOLVED') then raise exception 'invalid transition'; end if;
     if c.status='RESOLVED' and p_status not in ('OPEN','INVESTIGATING') then raise exception 'invalid transition'; end if;
@@ -76,7 +75,7 @@ begin
     now_status:=p_status;
     update veto.enterprise_operator_cases
        set status=p_status,
-           resolution_note=case when p_status='RESOLVED' then p_resolution_note else resolution_note end,
+           resolution_note=case when p_status='RESOLVED' then p_resolution_note when c.status='RESOLVED' then null else resolution_note end,
            resolved_at=case when p_status='RESOLVED' then now() else null end,
            updated_at=now()
      where case_id=p_case_id;
