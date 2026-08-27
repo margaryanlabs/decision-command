@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from typing import Any
 
 import asyncpg
 
 from .due_diligence_pack import EvidenceSection, build_due_diligence_pack
+from .institutional_pilot_runner import recompute_pilot_snapshots
 
 
 async def _exists(conn: asyncpg.Connection, relation: str) -> bool:
@@ -51,10 +53,10 @@ async def recompute_due_diligence_pack(pool: asyncpg.Pool, *, model_version: str
             )
         if score:
             q = _jsonable(dict(score))
-            status = "VERIFIED" if q.get("status") == "QUALIFIED" else "PARTIAL"
+            status = "VERIFIED" if q.get("sample_status") == "OBSERVED" else "PARTIAL"
             sections.append(EvidenceSection(
                 "decision_quality", status,
-                f"Decision quality status: {q.get('status','UNKNOWN')}; verified decisions: {q.get('verified_decisions',0)}.", q,
+                f"Decision quality sample status: {q.get('sample_status','UNKNOWN')}; closed-loop decisions: {q.get('n_closed_loop',0)}.", q,
             ))
         else:
             sections.append(EvidenceSection("decision_quality", "MISSING", "No decision quality scorecard available.", {}))
@@ -197,9 +199,12 @@ async def recompute_due_diligence_pack(pool: asyncpg.Pool, *, model_version: str
 
 
 async def due_diligence_loop(pool: asyncpg.Pool, *, model_version: str, interval_seconds: int = 1800) -> None:
+    pilot_enabled = (os.getenv("VETO_INSTITUTIONAL_PILOT_ENABLED") or "").strip().lower() in {"1","true","yes","on"}
     while True:
         try:
             await recompute_due_diligence_pack(pool, model_version=model_version)
+            if pilot_enabled:
+                await recompute_pilot_snapshots(pool)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
