@@ -13,6 +13,12 @@ import {
   requiresAppliedPlaybookEvidence,
   requiresExperimentAcknowledgement,
 } from "../src/domain/remediation-experiment-governance.ts";
+import {
+  isPromotionReviewEligible,
+  promotionRequestMayAutoExecute,
+  satisfiesTwoPersonAdminRule,
+  signedReviewMayAutoPromote,
+} from "../src/domain/remediation-experiment-review-governance.ts";
 
 test("thesis contract is fail-closed when market evidence is unobserved", () => {
   const contract = evaluateThesisContract({
@@ -160,7 +166,32 @@ test("applied playbook evidence is gated by acknowledgement or forced champion s
   assert.equal(mayConfirmAppliedPlaybook({ ...challenger, acknowledged: true, application_confirmed: true }), false);
 });
 
-test("remediation experiment has no automatic case mutation or promotion authority", () => {
+test("promotion review requires frozen mature clean evidence and a non-running experiment", () => {
+  const ready = {
+    experimentState: "PAUSED",
+    integrityState: "CLEAN",
+    guardrailState: "REVIEW_READY",
+    comparisonStatus: "PROMOTION_REVIEW",
+    champion30dOutcomes: 30,
+    challenger30dOutcomes: 30,
+    minCasesBeforeReview: 30,
+  };
+  assert.equal(isPromotionReviewEligible(ready), true);
+  assert.equal(isPromotionReviewEligible({ ...ready, experimentState: "RUNNING" }), false);
+  assert.equal(isPromotionReviewEligible({ ...ready, integrityState: "ATTRITION_RISK" }), false);
+  assert.equal(isPromotionReviewEligible({ ...ready, challenger30dOutcomes: 29 }), false);
+  assert.equal(isPromotionReviewEligible({ ...ready, comparisonStatus: "CONTINUE_SHADOW" }), false);
+});
+
+test("playbook promotion requires a different second administrator", () => {
+  assert.equal(satisfiesTwoPersonAdminRule("admin-a", "admin-b"), true);
+  assert.equal(satisfiesTwoPersonAdminRule("admin-a", "admin-a"), false);
+  assert.equal(satisfiesTwoPersonAdminRule("admin-a", null), false);
+});
+
+test("formal review and promotion request never auto-change production policy", () => {
+  assert.equal(signedReviewMayAutoPromote(), false);
+  assert.equal(promotionRequestMayAutoExecute(), false);
   assert.equal(experimentMayAutoMutateCase(), false);
   assert.equal(experimentHasPromotionAuthority(), false);
 });
