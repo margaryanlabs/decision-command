@@ -46,6 +46,7 @@ export const PRIMARY_NAV: NavItem[] = [
 
 export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "institutionalPilot", fallback: "Institutional Pilot", to: "/pilot", icon: Building2 },
+  { labelKey: "pilotOutcomeReport", fallback: "Pilot Outcome Report", to: "/pilot-report", icon: Activity },
   { labelKey: "decisionNetwork", fallback: "Decision Network", to: "/network", icon: Network },
   {
     labelKey: "strategyPlaybooks",
