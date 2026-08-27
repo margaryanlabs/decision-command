@@ -102,6 +102,10 @@ begin
   if not found then raise exception 'rollback request not found'; end if;
   if r.state <> 'PENDING_SECOND_APPROVAL' then raise exception 'rollback request is not awaiting approval'; end if;
   if r.requested_by=caller then raise exception 'second approval must come from a different ADMIN'; end if;
+  if not exists(
+    select 1 from veto.remediation_promotion_probations p
+    where p.probation_id=r.probation_id and p.status='ROLLBACK_REVIEW'
+  ) then raise exception 'probation rollback-review state changed after request creation'; end if;
 
   if not exists(
     select 1 from veto.enterprise_remediation_policy_registry x
@@ -142,6 +146,10 @@ begin
   if r.state <> 'APPROVED' then raise exception 'rollback request must be approved before execution'; end if;
   if r.approved_by is null or r.approved_by=r.requested_by then raise exception 'valid second approval is required'; end if;
   if caller not in (r.requested_by,r.approved_by) then raise exception 'execution must be performed by one of the two approving ADMINs'; end if;
+  if not exists(
+    select 1 from veto.remediation_promotion_probations p
+    where p.probation_id=r.probation_id and p.status='ROLLBACK_REVIEW'
+  ) then raise exception 'probation rollback-review state changed after approval'; end if;
 
   if not exists(
     select 1 from veto.enterprise_remediation_policy_registry x
@@ -173,6 +181,8 @@ begin
   update veto.remediation_promotion_probations
     set status='ROLLED_BACK',completed_at=now()
     where probation_id=r.probation_id and status='ROLLBACK_REVIEW';
+
+  if not found then raise exception 'probation state changed during rollback execution'; end if;
 
   return jsonb_build_object(
     'request_id',p_request_id,'state','EXECUTED','problem_class',r.problem_class,
