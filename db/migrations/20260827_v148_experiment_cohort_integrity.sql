@@ -70,8 +70,11 @@ begin
       case when count(*)>0 then round((count(*) filter(where app.application_id is not null))::numeric*100/count(*),1) else 0 end as application_coverage_pct,
       case when count(*) filter(where a.assigned_arm='CHALLENGER')>0 then round((count(*) filter(where o.override_id is not null))::numeric*100/(count(*) filter(where a.assigned_arm='CHALLENGER')),1) else 0 end as forced_fallback_rate_pct,
       case when count(*) filter(where app.application_source in ('EXPERIMENT_CHAMPION','EXPERIMENT_CHALLENGER'))>0 then
-        round((count(*) filter(where app.application_source in ('EXPERIMENT_CHAMPION','EXPERIMENT_CHALLENGER') and eff.horizon_hours=720 and eff.evidence_complete))::numeric*100 /
-          (count(*) filter(where app.application_source in ('EXPERIMENT_CHAMPION','EXPERIMENT_CHALLENGER')),1)
+        round(
+          (count(*) filter(where app.application_source in ('EXPERIMENT_CHAMPION','EXPERIMENT_CHALLENGER') and eff.horizon_hours=720 and eff.evidence_complete))::numeric*100 /
+          (count(*) filter(where app.application_source in ('EXPERIMENT_CHAMPION','EXPERIMENT_CHALLENGER'))),
+          1
+        )
         else 0 end as outcome_coverage_pct
     from veto.remediation_experiment_assignments a
     left join veto.remediation_experiment_acknowledgements ack on ack.assignment_id=a.assignment_id
