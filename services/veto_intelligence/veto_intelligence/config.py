@@ -20,6 +20,7 @@ class WorkerConfig:
     fio_enabled: bool
     personal_edge_enabled: bool
     fund_intelligence_enabled: bool
+    execution_learning_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -94,4 +95,5 @@ def load_config() -> WorkerConfig:
         fio_enabled=_env_bool("VETO_FIO_ENABLED", False),
         personal_edge_enabled=_env_bool("VETO_PERSONAL_EDGE_ENABLED", False),
         fund_intelligence_enabled=_env_bool("VETO_FUND_INTELLIGENCE_ENABLED", False),
+        execution_learning_enabled=_env_bool("VETO_EXECUTION_LEARNING_ENABLED", False),
     )
