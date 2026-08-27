@@ -28,6 +28,7 @@ class WorkerConfig:
     institutional_pilot_enabled: bool
     pilot_conversion_enabled: bool
     enterprise_contract_enabled: bool
+    sla_observability_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -110,4 +111,5 @@ def load_config() -> WorkerConfig:
         institutional_pilot_enabled=_env_bool("VETO_INSTITUTIONAL_PILOT_ENABLED", False),
         pilot_conversion_enabled=_env_bool("VETO_PILOT_CONVERSION_ENABLED", False),
         enterprise_contract_enabled=_env_bool("VETO_ENTERPRISE_CONTRACT_ENABLED", False),
+        sla_observability_enabled=_env_bool("VETO_SLA_OBSERVABILITY_ENABLED", False),
     )
