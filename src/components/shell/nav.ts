@@ -1,6 +1,7 @@
 import {
   Activity,
   Bell,
+  Beaker,
   BookOpen,
   BookOpenCheck,
   Brain,
@@ -51,6 +52,7 @@ export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "operatorToday", fallback: "TODAY", to: "/operator-today", icon: ListTodo },
   { labelKey: "operatorCases", fallback: "Cases", to: "/operator-cases", icon: ClipboardList },
   { labelKey: "operatorPolicyLab", fallback: "Policy Lab", to: "/operator-policy-lab", icon: FlaskConical },
+  { labelKey: "operatorExperiments", fallback: "Experiments", to: "/operator-experiments", icon: Beaker },
   { labelKey: "institutionalPilot", fallback: "Institutional Pilot", to: "/pilot", icon: Building2 },
   { labelKey: "pilotOutcomeReport", fallback: "Pilot Outcome Report", to: "/pilot-report", icon: Activity },
   { labelKey: "pilotCommercialReview", fallback: "Pilot Commercial Review", to: "/pilot-commercial", icon: CircleDollarSign },
