@@ -37,6 +37,7 @@ from .personal_edge_runner import personal_edge_learning_loop
 from .pilot_conversion_runner import pilot_conversion_loop
 from .pilot_outcome_runner import pilot_outcome_loop
 from .proof_runner import proof_loop
+from .renewal_intelligence_runner import renewal_intelligence_loop
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
 from .review_pack import review_pack_loop
@@ -207,6 +208,12 @@ async def run():
                 tasks.append(asyncio.create_task(sla_sampling_loop(store.background_pool,interval_seconds=60)))
                 tasks.append(asyncio.create_task(sla_observability_loop(store.background_pool,interval_seconds=300)))
                 print("VETO SLA Observability enabled; observed metrics remain separate from contractual targets")
+        if config.renewal_intelligence_enabled:
+            if not (config.enterprise_contract_enabled and config.sla_observability_enabled):
+                print("VETO Renewal Intelligence disabled at runtime: enterprise contract and SLA observability must be enabled")
+            else:
+                tasks.append(asyncio.create_task(renewal_intelligence_loop(store.background_pool,interval_seconds=3600)))
+                print("VETO Renewal Intelligence enabled; recommendations never auto-renew, reprice or expand entitlements")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
