@@ -13,15 +13,6 @@ async def _exists(conn: asyncpg.Connection, name: str) -> bool:
     return bool(await conn.fetchval("select to_regclass($1)", name))
 
 
-def _json(value):
-    if value is None:
-        return {}
-    if isinstance(value, str):
-        try: return json.loads(value)
-        except Exception: return value
-    return value
-
-
 async def recompute_pilot_snapshots(pool: asyncpg.Pool) -> int:
     async with pool.acquire() as conn:
         if not await _exists(conn, "veto.pilot_workspaces"):
@@ -72,12 +63,18 @@ async def recompute_pilot_snapshots(pool: asyncpg.Pool) -> int:
             quality_status = None
             if await _exists(conn, "veto.decision_quality_scorecards"):
                 row = await conn.fetchrow(
-                    """select computed_at,status,overall_score,verified_decisions,regimes_observed,component_scores,weakest_component
-                       from veto.decision_quality_scorecards where model_version=$1 order by computed_at desc limit 1""",
+                    """select computed_at,sample_status,n_closed_loop,overall_score,
+                              calibration_score,coverage_score,net_edge_score,veto_quality_score,
+                              execution_score,regime_robustness_score,weaknesses,raw_metrics
+                       from veto.decision_quality_scorecards
+                       where model_version=$1 order by computed_at desc limit 1""",
                     model_version,
                 )
                 if row:
-                    quality = dict(row); quality["computed_at"] = row["computed_at"].isoformat(); quality_status = str(row["status"])
+                    quality = dict(row); quality["computed_at"] = row["computed_at"].isoformat()
+                    quality_status = "QUALIFIED" if str(row["sample_status"]) == "OBSERVED" else "INSUFFICIENT"
+                    quality["status"] = quality_status
+                    quality["verified_decisions"] = int(row["n_closed_loop"] or 0)
 
             passport = {}
             passport_state = None
@@ -95,12 +92,14 @@ async def recompute_pilot_snapshots(pool: asyncpg.Pool) -> int:
             diligence_state = None
             if await _exists(conn, "veto.due_diligence_packs"):
                 row = await conn.fetchrow(
-                    """select generated_at,state,completeness,missing_sections,sections
+                    """select generated_at,readiness,completeness_pct,critical_gaps,sections
                        from veto.due_diligence_packs where model_version=$1 order by generated_at desc limit 1""",
                     model_version,
                 )
                 if row:
-                    diligence = dict(row); diligence["generated_at"] = row["generated_at"].isoformat(); diligence_state = str(row["state"])
+                    diligence = dict(row); diligence["generated_at"] = row["generated_at"].isoformat()
+                    diligence["state"] = str(row["readiness"])
+                    diligence_state = "READY_FOR_DILIGENCE" if str(row["readiness"]) == "READY" else "REVIEWABLE" if str(row["readiness"]) == "REVIEWABLE" else "INCOMPLETE"
 
             runtime_state = "OFFLINE"
             if await _exists(conn, "veto.signal_observations"):
