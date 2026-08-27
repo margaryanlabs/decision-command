@@ -32,6 +32,7 @@ class WorkerConfig:
     renewal_intelligence_enabled: bool
     customer_health_enabled: bool
     remediation_recommendations_enabled: bool
+    remediation_effectiveness_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -80,4 +81,5 @@ def load_config() -> WorkerConfig:
         model_passport_enabled=_env_bool("VETO_MODEL_PASSPORT_ENABLED",False),due_diligence_enabled=_env_bool("VETO_DUE_DILIGENCE_ENABLED",False),institutional_pilot_enabled=_env_bool("VETO_INSTITUTIONAL_PILOT_ENABLED",False),
         pilot_conversion_enabled=_env_bool("VETO_PILOT_CONVERSION_ENABLED",False),enterprise_contract_enabled=_env_bool("VETO_ENTERPRISE_CONTRACT_ENABLED",False),sla_observability_enabled=_env_bool("VETO_SLA_OBSERVABILITY_ENABLED",False),
         renewal_intelligence_enabled=_env_bool("VETO_RENEWAL_INTELLIGENCE_ENABLED",False),customer_health_enabled=_env_bool("VETO_CUSTOMER_HEALTH_ENABLED",False),remediation_recommendations_enabled=_env_bool("VETO_REMEDIATION_RECOMMENDATIONS_ENABLED",False),
+        remediation_effectiveness_enabled=_env_bool("VETO_REMEDIATION_EFFECTIVENESS_ENABLED",False),
     )
