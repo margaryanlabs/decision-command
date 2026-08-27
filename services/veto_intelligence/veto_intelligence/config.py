@@ -27,6 +27,7 @@ class WorkerConfig:
     due_diligence_enabled: bool
     institutional_pilot_enabled: bool
     pilot_conversion_enabled: bool
+    enterprise_contract_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -108,4 +109,5 @@ def load_config() -> WorkerConfig:
         due_diligence_enabled=_env_bool("VETO_DUE_DILIGENCE_ENABLED", False),
         institutional_pilot_enabled=_env_bool("VETO_INSTITUTIONAL_PILOT_ENABLED", False),
         pilot_conversion_enabled=_env_bool("VETO_PILOT_CONVERSION_ENABLED", False),
+        enterprise_contract_enabled=_env_bool("VETO_ENTERPRISE_CONTRACT_ENABLED", False),
     )
