@@ -7,6 +7,7 @@ import {
   Building2,
   ChartNoAxesCombined,
   CircleDollarSign,
+  ClipboardList,
   Compass,
   FileCheck2,
   FlaskConical,
@@ -48,6 +49,7 @@ export const PRIMARY_NAV: NavItem[] = [
 
 export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "operatorToday", fallback: "TODAY", to: "/operator-today", icon: ListTodo },
+  { labelKey: "operatorCases", fallback: "Cases", to: "/operator-cases", icon: ClipboardList },
   { labelKey: "institutionalPilot", fallback: "Institutional Pilot", to: "/pilot", icon: Building2 },
   { labelKey: "pilotOutcomeReport", fallback: "Pilot Outcome Report", to: "/pilot-report", icon: Activity },
   { labelKey: "pilotCommercialReview", fallback: "Pilot Commercial Review", to: "/pilot-commercial", icon: CircleDollarSign },
