@@ -20,6 +20,7 @@ async def recompute_remediation_experiments(pool: asyncpg.Pool) -> int:
             "veto.remediation_experiment_guardrails",
             "veto.enterprise_operator_cases",
             "veto.enterprise_remediation_effectiveness",
+            "veto.remediation_case_playbook_applications",
         )
         if not all([await _exists(conn, name) for name in required]):
             return 0
@@ -31,12 +32,20 @@ async def recompute_remediation_experiments(pool: asyncpg.Pool) -> int:
                 await conn.execute("update veto.remediation_experiments set state='COMPLETED',completed_at=now(),stop_reason='max_cases_reached' where experiment_id=$1 and state='RUNNING'",e["experiment_id"])
                 changes+=1
                 continue
-            champion_cases=int(await conn.fetchval("""select count(*) from veto.enterprise_remediation_effectiveness x join veto.remediation_experiment_assignments a on a.case_id=x.case_id where a.experiment_id=$1 and a.assigned_arm='CHAMPION' and x.horizon_hours=720 and x.evidence_complete""",e["experiment_id"]) or 0)
+            champion_cases=int(await conn.fetchval("""select count(*)
+                from veto.enterprise_remediation_effectiveness x
+                join veto.remediation_experiment_assignments a on a.case_id=x.case_id
+                join veto.remediation_case_playbook_applications app on app.assignment_id=a.assignment_id
+                where a.experiment_id=$1 and app.application_source='EXPERIMENT_CHAMPION'
+                  and x.playbook_id=app.playbook_id and x.horizon_hours=720 and x.evidence_complete""",e["experiment_id"]) or 0)
             challenger_row=await conn.fetchrow("""select count(*)::int n,
                 avg(case when x.status='REGRESSED' then 1.0 else 0.0 end) regression_rate,
                 avg(case when x.status in ('EFFECTIVE','PARTIALLY_EFFECTIVE') then 1.0 else 0.0 end) effectiveness_rate
-                from veto.enterprise_remediation_effectiveness x join veto.remediation_experiment_assignments a on a.case_id=x.case_id
-                where a.experiment_id=$1 and a.assigned_arm='CHALLENGER' and x.horizon_hours=720 and x.evidence_complete""",e["experiment_id"])
+                from veto.enterprise_remediation_effectiveness x
+                join veto.remediation_experiment_assignments a on a.case_id=x.case_id
+                join veto.remediation_case_playbook_applications app on app.assignment_id=a.assignment_id
+                where a.experiment_id=$1 and app.application_source='EXPERIMENT_CHALLENGER'
+                  and x.playbook_id=app.playbook_id and x.horizon_hours=720 and x.evidence_complete""",e["experiment_id"])
             challenger_cases=int(challenger_row["n"] or 0)
             regression=None if challenger_row["regression_rate"] is None else float(challenger_row["regression_rate"])
             effectiveness=None if challenger_row["effectiveness_rate"] is None else float(challenger_row["effectiveness_rate"])
