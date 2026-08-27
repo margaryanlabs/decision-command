@@ -19,6 +19,13 @@ import {
   satisfiesTwoPersonAdminRule,
   signedReviewMayAutoPromote,
 } from "../src/domain/remediation-experiment-review-governance.ts";
+import {
+  probationMayAutoPromoteAnotherPolicy,
+  probationMayAutoRollback,
+  probationRequiresHumanReview,
+  rollbackMayBeRequested,
+  rollbackTwoPersonRuleSatisfied,
+} from "../src/domain/post-promotion-governance.ts";
 
 test("thesis contract is fail-closed when market evidence is unobserved", () => {
   const contract = evaluateThesisContract({
@@ -194,4 +201,25 @@ test("formal review and promotion request never auto-change production policy", 
   assert.equal(promotionRequestMayAutoExecute(), false);
   assert.equal(experimentMayAutoMutateCase(), false);
   assert.equal(experimentHasPromotionAuthority(), false);
+});
+
+test("post-promotion probation requires human review for watch and rollback states", () => {
+  assert.equal(probationRequiresHumanReview({ status: "WATCH", rollback_review_allowed: false }), true);
+  assert.equal(probationRequiresHumanReview({ status: "ROLLBACK_REVIEW", rollback_review_allowed: true }), true);
+  assert.equal(probationRequiresHumanReview({ status: "ACTIVE", rollback_review_allowed: false }), false);
+  assert.equal(probationRequiresHumanReview({ status: "COMPLETED", rollback_review_allowed: false }), false);
+});
+
+test("rollback request requires explicit rollback-review eligibility", () => {
+  assert.equal(rollbackMayBeRequested({ status: "ROLLBACK_REVIEW", rollback_review_allowed: true }), true);
+  assert.equal(rollbackMayBeRequested({ status: "ROLLBACK_REVIEW", rollback_review_allowed: false }), false);
+  assert.equal(rollbackMayBeRequested({ status: "WATCH", rollback_review_allowed: true }), false);
+});
+
+test("playbook rollback requires two different administrators and never auto-executes", () => {
+  assert.equal(rollbackTwoPersonRuleSatisfied("admin-a", "admin-b"), true);
+  assert.equal(rollbackTwoPersonRuleSatisfied("admin-a", "admin-a"), false);
+  assert.equal(rollbackTwoPersonRuleSatisfied("admin-a", null), false);
+  assert.equal(probationMayAutoRollback(), false);
+  assert.equal(probationMayAutoPromoteAnotherPolicy(), false);
 });
