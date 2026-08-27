@@ -25,7 +25,7 @@ select
   c.status as contract_status,
   c.ends_at as renewal_due_at,
   h.state as health_state,
-  h.priority_score as health_priority,
+  h.priority as health_priority,
   h.confidence as health_confidence,
   h.reasons as health_reasons,
   h.recommended_operator_action,
@@ -45,7 +45,7 @@ select
     else 'MONITOR'
   end as operator_queue,
   greatest(
-    coalesce(h.priority_score,0),
+    coalesce(h.priority,0),
     case
       when h.state='CRITICAL' or r.state='CHURN_RISK' then 95
       when s.state='BREACH' then 90
