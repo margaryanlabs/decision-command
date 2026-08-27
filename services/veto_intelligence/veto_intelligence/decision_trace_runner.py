@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
 
 import asyncpg
 
@@ -10,19 +9,19 @@ from .edge_attribution import attribute_edge
 
 
 async def reconcile_decision_traces(pool: asyncpg.Pool, *, limit: int = 500) -> int:
-    """Best-effort reconciler for already persisted research/runtime artifacts.
+    """Progressively reconcile persisted decision, sizing, execution and outcome artifacts.
 
-    The query intentionally tolerates missing downstream stages. A trace is
-    progressively enriched as allocation, execution and market outcomes arrive.
+    All joins are by decision_id. Missing downstream stages are allowed. The trace
+    becomes richer as later artifacts arrive; historical attribution events are
+    append-only whenever the visible trace state materially changes.
     """
     updated = 0
     async with pool.acquire() as conn:
         decisions = await conn.fetch(
             """
             select d.decision_id::text as decision_id,
-                   d.state as decision_state,
-                   d.expected_edge_bps::float as expected_edge_bps
-            from veto.decisions d
+                   d.decision as decision_state
+            from veto.decision_records d
             order by d.created_at desc
             limit $1
             """,
@@ -31,14 +30,14 @@ async def reconcile_decision_traces(pool: asyncpg.Pool, *, limit: int = 500) -> 
         for d in decisions:
             decision_id = d["decision_id"]
             allocation = await conn.fetchrow(
-                """select assessment_id::text,maximum_allowed_notional_usd::float
+                """select allocation_id::text,maximum_notional_usd::float
                    from veto.capital_allocation_assessments
                    where decision_id=$1::uuid
-                   order by created_at desc limit 1""",
+                   order by assessed_at desc limit 1""",
                 decision_id,
             )
             plan = await conn.fetchrow(
-                """select plan_id::text,weighted_cost_bps::float
+                """select execution_plan_id::text,weighted_cost_bps::float,expected_edge_bps::float
                    from veto.execution_plans
                    where decision_id=$1::uuid
                    order by created_at desc limit 1""",
@@ -52,7 +51,7 @@ async def reconcile_decision_traces(pool: asyncpg.Pool, *, limit: int = 500) -> 
                 decision_id,
             )
             market = await conn.fetchrow(
-                """select outcome_id::text,forward_return_bps::float
+                """select outcome_id::text,signed_return_bps::float
                    from veto.decision_outcomes
                    where decision_id=$1::uuid
                    order by observed_at desc limit 1""",
@@ -62,15 +61,16 @@ async def reconcile_decision_traces(pool: asyncpg.Pool, *, limit: int = 500) -> 
                 """select assessment_id::text
                    from veto.intelligence_assessments
                    where decision_id=$1::uuid
-                   order by assessed_at desc limit 1""",
+                   order by generated_at desc limit 1""",
                 decision_id,
             )
 
+            expected_edge = plan["expected_edge_bps"] if plan else None
             predicted_cost = plan["weighted_cost_bps"] if plan else None
             realized_cost = execution["realized_cost_bps"] if execution else None
-            forward_return = market["forward_return_bps"] if market else None
+            forward_return = market["signed_return_bps"] if market else None
             net_edge, edge_stage = compute_net_edge(
-                expected_edge_bps=d["expected_edge_bps"],
+                expected_edge_bps=expected_edge,
                 predicted_execution_cost_bps=predicted_cost,
                 realized_execution_cost_bps=realized_cost,
                 forward_return_bps=forward_return,
@@ -101,13 +101,13 @@ async def reconcile_decision_traces(pool: asyncpg.Pool, *, limit: int = 500) -> 
                    returning trace_id::text""",
                 decision_id,
                 fio["assessment_id"] if fio else None,
-                allocation["assessment_id"] if allocation else None,
-                plan["plan_id"] if plan else None,
+                allocation["allocation_id"] if allocation else None,
+                plan["execution_plan_id"] if plan else None,
                 execution["outcome_id"] if execution else None,
                 market["outcome_id"] if market else None,
                 d["decision_state"],
-                d["expected_edge_bps"],
-                allocation["maximum_allowed_notional_usd"] if allocation else None,
+                expected_edge,
+                allocation["maximum_notional_usd"] if allocation else None,
                 predicted_cost,
                 realized_cost,
                 forward_return,
@@ -116,7 +116,7 @@ async def reconcile_decision_traces(pool: asyncpg.Pool, *, limit: int = 500) -> 
             )
 
             attribution = attribute_edge(
-                expected_edge_bps=d["expected_edge_bps"],
+                expected_edge_bps=expected_edge,
                 predicted_cost_bps=predicted_cost,
                 realized_cost_bps=realized_cost,
                 forward_return_bps=forward_return,
