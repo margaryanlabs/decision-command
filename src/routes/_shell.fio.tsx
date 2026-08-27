@@ -1,0 +1,129 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { BrainCircuit, Crosshair, Eye, Plus, Radar, RefreshCw, ShieldAlert, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { useFioInvestigation, useFioWorkspace } from "@/data/intelligence/use-fio-workspace";
+
+export const Route=createFileRoute("/_shell/fio")({
+  component:FioPage,
+  head:()=>({meta:[{title:"VETO FIO — Financial Intelligence Officer"}]}),
+});
+
+type Tone="neutral"|"pos"|"neg"|"warn"|"info"|"ai";
+const pct=(v:number|null|undefined)=>v==null?"—":`${(Number(v)*100).toFixed(0)}%`;
+const requirementTone=(s:string):Tone=>s==="SATISFIED"?"pos":s==="BLOCKED"?"neg":"warn";
+const hypothesisTone=(s:string):Tone=>s==="SUPPORTED"?"pos":s==="REJECTED"?"neg":s==="CONTESTED"||s==="WEAKENING"?"warn":"info";
+const warningTone=(s:string|null|undefined):Tone=>s==="PRE_CRISIS"||s==="EVENT"?"neg":s==="BUILDING_PRESSURE"||s==="ANOMALY"?"warn":s==="WATCH"?"info":"neutral";
+const impactTone=(s:string|null|undefined):Tone=>s==="VETO"||s==="EXIT"?"neg":s==="REDUCE"||s==="WAIT"?"warn":s==="RECONSIDER"||s==="LOWER_CONFIDENCE"?"info":"neutral";
+const disagreementTone=(s:string|null|undefined):Tone=>s==="CRITICAL"?"neg":s==="HIGH"?"warn":s==="MODERATE"?"info":"neutral";
+const leadTone=(severity:number):Tone=>severity>=.8?"neg":severity>=.6?"warn":severity>=.4?"info":"neutral";
+
+function FioPage(){
+  const{rows,status,error,creating,createMission,refresh}=useFioWorkspace();
+  const[selected,setSelected]=useState<string|null>(null);
+  const[showCreate,setShowCreate]=useState(false);
+  const[target,setTarget]=useState("BTC");
+  const[objective,setObjective]=useState("Find the regime change or hidden risk the market is underpricing.");
+  const[horizon,setHorizon]=useState<"1h"|"4h"|"24h"|"7d"|"30d">("24h");
+  const[priority,setPriority]=useState<"CAPITAL_PRESERVATION"|"ASYMMETRIC_OPPORTUNITY"|"REGIME_CHANGE"|"THESIS_BREAK"|"UNKNOWN_UNKNOWN">("CAPITAL_PRESERVATION");
+  const[thesis,setThesis]=useState("");
+  const[createError,setCreateError]=useState<string|null>(null);
+  const investigation=useFioInvestigation(selected);
+
+  useEffect(()=>{
+    if(!rows.length){setSelected(null);return;}
+    if(!selected||!rows.some(row=>row.mission_id===selected))setSelected(rows[0].mission_id);
+  },[rows,selected]);
+
+  const current=useMemo(()=>rows.find(row=>row.mission_id===selected)??null,[rows,selected]);
+  const data=investigation.data;
+  const assessment=data?.assessment??null;
+  const assessmentMap=useMemo(()=>new Map((assessment?.hypothesis_assessments??[]).map(row=>[row.hypothesis_id,row])),[assessment]);
+  const blocked=(data?.requirements??[]).filter(row=>row.status==="BLOCKED").length;
+  const open=(data?.requirements??[]).filter(row=>row.status==="OPEN").length;
+  const satisfied=(data?.requirements??[]).filter(row=>row.status==="SATISFIED").length;
+
+  async function submitMission(){
+    const cleanTarget=target.trim().toUpperCase();const cleanObjective=objective.trim();
+    if(!cleanTarget||cleanObjective.length<8)return;
+    setCreateError(null);
+    try{
+      const id=await createMission({target:cleanTarget,objective:cleanObjective,horizon,priority,userThesis:thesis.trim()||undefined});
+      setSelected(id);setShowCreate(false);setThesis("");
+    }catch(e){setCreateError(e instanceof Error?e.message:String(e));}
+  }
+
+  return <div className="space-y-4">
+    <section className="rounded-[1.7rem] border border-hairline bg-surface p-5 md:p-7">
+      <div className="veto-eyebrow">VETO / FINANCIAL INTELLIGENCE OFFICER</div>
+      <div className="mt-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h1 className="veto-section-title text-4xl font-semibold md:text-5xl">Investigate what the market is missing.</h1>
+          <p className="mt-3 max-w-4xl text-sm leading-6 text-muted-foreground">Mission-driven intelligence: collection requirements, competing hypotheses, contradiction hunting, red-team analysis, relationship-break detection and bounded evidence memory. Missing data stays a collection gap — never fake certainty.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Tag tone={status==="LIVE"?"pos":status==="DEGRADED"?"warn":"info"}>{status}</Tag>
+          <button onClick={()=>void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-hairline px-3 py-2 text-xs font-semibold"><RefreshCw className="size-3.5"/>Refresh</button>
+          <button onClick={()=>setShowCreate(v=>!v)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"><Plus className="size-3.5"/>New mission</button>
+        </div>
+      </div>
+    </section>
+
+    {showCreate?<Panel title="New intelligence mission" action={<Crosshair className="size-4 text-primary"/>}>
+      <div className="grid gap-3 lg:grid-cols-[130px_1fr_130px_220px]">
+        <input value={target} onChange={e=>setTarget(e.target.value)} placeholder="BTC" className="rounded-lg border border-hairline bg-transparent px-3 py-2 text-sm"/>
+        <input value={objective} onChange={e=>setObjective(e.target.value)} placeholder="Mission objective" className="rounded-lg border border-hairline bg-transparent px-3 py-2 text-sm"/>
+        <select value={horizon} onChange={e=>setHorizon(e.target.value as typeof horizon)} className="rounded-lg border border-hairline bg-[#09090b] px-3 py-2 text-sm"><option value="1h">1h</option><option value="4h">4h</option><option value="24h">24h</option><option value="7d">7d</option><option value="30d">30d</option></select>
+        <select value={priority} onChange={e=>setPriority(e.target.value as typeof priority)} className="rounded-lg border border-hairline bg-[#09090b] px-3 py-2 text-xs"><option value="CAPITAL_PRESERVATION">CAPITAL PRESERVATION</option><option value="ASYMMETRIC_OPPORTUNITY">ASYMMETRIC OPPORTUNITY</option><option value="REGIME_CHANGE">REGIME CHANGE</option><option value="THESIS_BREAK">THESIS BREAK</option><option value="UNKNOWN_UNKNOWN">UNKNOWN UNKNOWN</option></select>
+      </div>
+      <textarea value={thesis} onChange={e=>setThesis(e.target.value)} placeholder="Optional thesis to attack, not confirm. Example: BTC rise is structural spot demand." className="mt-3 min-h-20 w-full rounded-lg border border-hairline bg-transparent px-3 py-2 text-sm outline-none"/>
+      {createError?<div className="mt-3 rounded-lg border border-neg/25 bg-neg/5 p-3 text-xs text-neg">{createError}</div>:null}
+      <button disabled={creating||!target.trim()||objective.trim().length<8} onClick={()=>void submitMission()} className="mt-3 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40">{creating?"Creating mission…":"Deploy intelligence mission"}</button>
+    </Panel>:null}
+
+    {error?<Panel title="FIO workspace degraded"><p className="text-xs text-neg">{error}</p></Panel>:null}
+
+    <div className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <Panel title="Mission queue" action={<Radar className="size-4 text-primary"/>} bodyClassName="p-2">
+        {rows.length?<div className="space-y-2">{rows.map(row=><button key={row.mission_id} onClick={()=>setSelected(row.mission_id)} className={`w-full rounded-xl border p-3 text-left transition ${selected===row.mission_id?"border-primary/35 bg-primary/[.05]":"border-hairline hover:bg-white/[.02]"}`}><div className="flex items-start justify-between gap-2"><div className="text-sm font-semibold">{row.target}</div><Tag tone={warningTone(row.warning_state)}>{row.warning_state??"AWAITING"}</Tag></div><div className="mt-2 line-clamp-2 text-[11px] leading-5 text-muted-foreground">{row.objective}</div><div className="mt-2 flex flex-wrap gap-1 text-[9px] text-muted-foreground"><span>{row.horizon}</span><span>·</span><span>{row.priority.replaceAll("_"," ")}</span>{row.decision_impact?<><span>·</span><span>{row.decision_impact}</span></>:null}</div></button>)}</div>:<div className="p-5 text-xs leading-5 text-muted-foreground">No intelligence missions yet. Create one with a target, mission and horizon.</div>}
+      </Panel>
+
+      <div className="min-w-0 space-y-4">
+        {!current?<Panel title="No mission selected"><p className="text-xs text-muted-foreground">Create or select an intelligence mission.</p></Panel>:investigation.loading&&!data?<Panel title="Loading investigation"><p className="text-xs text-muted-foreground">Rehydrating mission evidence and intelligence state…</p></Panel>:investigation.error&&!data?<Panel title="Investigation unavailable"><p className="text-xs text-neg">{investigation.error}</p></Panel>:data?<>
+          <Panel title={`${data.mission.target} · Intelligence assessment`} action={<BrainCircuit className="size-4 text-primary"/>}>
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between"><div><div className="text-xl font-semibold">{data.mission.objective}</div><div className="mt-2 flex flex-wrap gap-2"><Tag tone="info">{data.mission.horizon}</Tag><Tag tone="neutral">{data.mission.priority.replaceAll("_"," ")}</Tag>{assessment?<><Tag tone={warningTone(assessment.warning_state)}>{assessment.warning_state.replaceAll("_"," ")}</Tag><Tag tone={impactTone(assessment.decision_impact)}>{assessment.decision_impact.replaceAll("_"," ")}</Tag>{assessment.fail_closed?<Tag tone="warn">FAIL CLOSED</Tag>:null}</>:<Tag tone="info">COLLECTING</Tag>}</div>{data.mission.user_thesis?<div className="mt-3 rounded-lg border border-hairline p-3 text-xs"><span className="text-muted-foreground">Thesis under attack:</span> {data.mission.user_thesis}</div>:null}</div></div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-6"><Stat label="Coverage" value={pct(assessment?.overall_coverage)}/><Stat label="Confidence" value={pct(assessment?.confidence)}/><Stat label="PIR satisfied" value={satisfied}/><Stat label="PIR open" value={open}/><Stat label="PIR blocked" value={blocked} tone={blocked?"text-neg":undefined}/><Stat label="Evidence memory" value={data.evidence_memory.length}/></div>
+            {assessment?.critical_findings?.length?<div className="mt-4 rounded-xl border border-hairline p-4"><div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Critical findings</div><div className="mt-2 space-y-1 text-xs">{assessment.critical_findings.map((v,i)=><div key={`${v}-${i}`}>• {v}</div>)}</div></div>:null}
+          </Panel>
+
+          <Panel title="Priority Intelligence Requirements" action={<Crosshair className="size-4 text-primary"/>}>
+            <div className="grid gap-3 lg:grid-cols-2">{data.requirements.map(r=><div key={r.requirement_id} className={`rounded-xl border p-4 ${r.status==="BLOCKED"?"border-neg/25 bg-neg/[.025]":"border-hairline"}`}><div className="flex items-start justify-between gap-3"><div className="text-xs font-semibold leading-5">{r.question}</div><Tag tone={requirementTone(r.status)}>{r.status}</Tag></div><div className="mt-2 text-[10px] leading-5 text-muted-foreground">{r.collection_note??"Collection state has not been evaluated yet."}</div><div className="mt-3 flex flex-wrap gap-1">{r.evidence_families.map(f=><Tag key={f} tone={r.observed_families.includes(f)?"pos":"neutral"}>{f}</Tag>)}</div><div className="mt-2 text-[9px] text-muted-foreground">fresh evidence {r.fresh_evidence_count} · materiality {Math.round(r.materiality*100)}%</div></div>)}</div>
+            {blocked?<div className="mt-3 rounded-lg border border-neg/25 bg-neg/[.04] p-3 text-[10px] leading-5 text-neg"><TriangleAlert className="mr-2 inline size-3.5"/>BLOCKED means the configured system cannot currently collect a required family. It is an intelligence gap, not bearish evidence.</div>:null}
+          </Panel>
+
+          <Panel title="Competing hypotheses">
+            <div className="grid gap-3 lg:grid-cols-2">{data.hypotheses.map(h=>{const a=assessmentMap.get(h.hypothesis_id);return <div key={h.hypothesis_id} className="rounded-xl border border-hairline p-4"><div className="flex items-start justify-between gap-3"><div className="text-sm font-semibold leading-5">{h.statement}</div><Tag tone={hypothesisTone(a?.status??h.status)}>{(a?.status??h.status).replaceAll("_"," ")}</Tag></div><div className="mt-3 grid grid-cols-4 gap-2 text-[10px] text-muted-foreground"><div>Posterior<br/><span className="text-foreground">{a?pct(a.posterior_score):"—"}</span></div><div>Coverage<br/><span className="text-foreground">{a?pct(a.evidence_coverage):"—"}</span></div><div>Support<br/><span className="text-foreground">{a?.supporting_evidence?.length??0}</span></div><div>Contradict<br/><span className="text-foreground">{a?.contradicting_evidence?.length??0}</span></div></div><details className="mt-3"><summary className="cursor-pointer text-[10px] text-muted-foreground">What should be true / false</summary><div className="mt-2 grid gap-2 text-[10px] leading-5 text-muted-foreground sm:grid-cols-2"><div><span className="font-semibold text-foreground">IF TRUE</span>{h.expected_if_true.map((x,i)=><div key={i}>• {x}</div>)}</div><div><span className="font-semibold text-foreground">IF FALSE</span>{h.expected_if_false.map((x,i)=><div key={i}>• {x}</div>)}</div></div></details></div>})}</div>
+          </Panel>
+
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Panel title="Intelligence leads" action={<Eye className="size-4 text-primary"/>}>
+              {data.intelligence_leads.length?<div className="space-y-3">{data.intelligence_leads.map(l=><div key={l.lead_id} className="rounded-xl border border-hairline p-4"><div className="flex flex-wrap items-center justify-between gap-2"><Tag tone={leadTone(l.severity)}>SEV {Math.round(l.severity*100)}</Tag><div className="flex gap-2"><Tag tone="info">NOV {Math.round(l.novelty*100)}</Tag><Tag tone={impactTone(l.decision_impact)}>{l.decision_impact.replaceAll("_"," ")}</Tag></div></div><div className="mt-3 text-sm font-semibold">{l.title}</div><div className="mt-1 text-xs leading-5 text-muted-foreground">{l.rationale}</div><div className="mt-2 text-[9px] text-muted-foreground">{l.evidence_ids.length} evidence link(s) · {l.state}</div></div>)}</div>:<p className="text-xs text-muted-foreground">No material lead yet. Absence of a lead is not proof that no hidden risk exists.</p>}
+            </Panel>
+            <Panel title="Red Team Officer" action={<ShieldAlert className="size-4 text-warn"/>}>
+              {data.red_team?<div className="rounded-xl border border-warn/20 bg-warn/[.025] p-4"><div className="flex flex-wrap items-center gap-2"><Tag tone={disagreementTone(data.red_team.disagreement_level)}>{data.red_team.disagreement_level} DISAGREEMENT</Tag><Tag tone="info">confidence {pct(data.red_team.confidence)}</Tag></div><div className="mt-3 text-sm leading-6">{data.red_team.challenge}</div>{data.red_team.strongest_counter_hypothesis?<div className="mt-3 text-[10px] text-muted-foreground">Strongest counter hypothesis: <span className="text-foreground">{data.red_team.strongest_counter_hypothesis}</span></div>:null}<div className="mt-1 text-[10px] text-muted-foreground">Contradictory evidence links: {data.red_team.contradictory_evidence_ids.length}</div></div>:assessment?.red_team_case?<div className="rounded-xl border border-hairline p-4 text-sm leading-6">{assessment.red_team_case}</div>:<p className="text-xs text-muted-foreground">Red-team coverage is not available yet.</p>}
+            </Panel>
+          </div>
+
+          <Panel title="Unknown Unknown Hunter" action={<Radar className="size-4 text-ai"/>}>
+            {data.unknown_unknown_leads.length?<div className="grid gap-3 lg:grid-cols-2">{data.unknown_unknown_leads.map(l=><div key={l.lead_id} className="rounded-xl border border-hairline p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex gap-2"><Tag tone={leadTone(l.severity)}>SEV {Math.round(l.severity*100)}</Tag><Tag tone="ai">SCORE {Math.round(l.score*100)}</Tag></div><Tag tone="neutral">{l.state}</Tag></div><div className="mt-3 space-y-1 text-xs leading-5">{l.reasons.map((r,i)=><div key={i}>• {r}</div>)}</div>{l.relationship_breaks.length?<div className="mt-3 rounded-lg border border-ai/20 bg-ai/[.025] p-3 text-[10px]"><span className="font-semibold">Relationship breaks:</span> {l.relationship_breaks.join(" · ")}</div>:null}<div className="mt-2 text-[9px] text-muted-foreground">families: {l.affected_families.join(", ")||"—"} · observed {new Date(l.observed_at).toLocaleString()}</div></div>)}</div>:<p className="text-xs text-muted-foreground">No persistent anomaly or relationship-break lead has crossed the research threshold.</p>}
+          </Panel>
+
+          <Panel title="Evidence memory · bounded last 40">
+            {data.evidence_memory.length?<div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-xs"><thead><tr><th>Observed</th><th>Family</th><th>Source</th><th>Claim</th><th>Polarity</th><th>Confidence</th><th>Reliability</th><th>Links</th></tr></thead><tbody>{data.evidence_memory.map(e=><tr key={e.evidence_id} className="border-t border-hairline"><td className="p-3 text-[10px] text-muted-foreground">{new Date(e.observed_at).toLocaleString()}</td><td><Tag tone="info">{e.family}</Tag></td><td>{e.source}</td><td className="max-w-md p-3 text-[11px] leading-5">{e.claim}</td><td className={e.polarity<0?"text-neg":e.polarity>0?"text-pos":""}>{e.polarity.toFixed(2)}</td><td>{pct(e.confidence)}</td><td>{pct(e.reliability)}</td><td className="text-[10px] text-muted-foreground">+{e.supports.length} / −{e.contradicts.length}</td></tr>)}</tbody></table></div>:<p className="text-xs text-muted-foreground">Evidence has not been collected for this mission yet.</p>}
+            <div className="mt-3 rounded-lg border border-hairline p-3 text-[10px] leading-5 text-muted-foreground">Evidence memory is bounded and decays through per-item half-life in the assessment engine. This workspace is owner-scoped and read-only. It has no automatic trade authority.</div>
+          </Panel>
+        </>:null}
+      </div>
+    </div>
+  </div>;
+}
