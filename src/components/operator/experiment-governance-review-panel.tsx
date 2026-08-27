@@ -5,7 +5,7 @@ import { type ExperimentReviewDecision, useExperimentGovernance } from "@/data/o
 
 const pct=(v:number|null|undefined)=>v==null?"—":`${Number(v).toFixed(1)}%`;
 const delta=(v:number|null|undefined,suffix="")=>v==null?"—":`${v>0?"+":""}${Number(v).toFixed(3)}${suffix}`;
-const decisionTone=(d:string)=>d==="APPROVE_PROMOTION"?"pos":d==="REJECT_CHALLENGER"?"neg":d==="EXTEND_EXPERIMENT"?"warn":"info";
+const decisionTone=(d:string):"pos"|"neg"|"warn"|"info"=>d==="APPROVE_PROMOTION"?"pos":d==="REJECT_CHALLENGER"?"neg":d==="EXTEND_EXPERIMENT"?"warn":"info";
 
 export function ExperimentGovernanceReviewPanel({experimentId,onClose}:{experimentId:string;onClose?:()=>void}){
  const {packet,reviews,promotions,loadReviewContext,signReview,requestPromotion,approvePromotion,executePromotion,cancelPromotion}=useExperimentGovernance();
