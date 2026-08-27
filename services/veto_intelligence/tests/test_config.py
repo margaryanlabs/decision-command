@@ -56,4 +56,14 @@ class WorkerConfigTests(unittest.TestCase):
             cfg=load_config()
             self.assertTrue(cfg.personal_edge_enabled)
 
+    def test_post_promotion_probation_is_disabled_by_default(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_POST_PROMOTION_PROBATION_ENABLED":""},clear=False):
+            cfg=load_config()
+            self.assertFalse(cfg.post_promotion_probation_enabled)
+
+    def test_post_promotion_probation_requires_explicit_enablement(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_POST_PROMOTION_PROBATION_ENABLED":"true"},clear=False):
+            cfg=load_config()
+            self.assertTrue(cfg.post_promotion_probation_enabled)
+
 if __name__=="__main__": unittest.main()
