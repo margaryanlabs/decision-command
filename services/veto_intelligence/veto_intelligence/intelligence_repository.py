@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
+from math import exp
 from typing import Iterable
 
 import asyncpg
@@ -190,6 +191,72 @@ class IntelligenceRepository:
             for row in rows
         )
 
+    async def update_requirement_collection_state(
+        self,
+        mission_id: str,
+        evidence: Iterable[Evidence],
+        *,
+        supported_families: Iterable[str],
+        now: datetime | None = None,
+    ) -> None:
+        """Mark each Priority Intelligence Requirement SATISFIED/OPEN/BLOCKED.
+
+        BLOCKED means no configured collector can currently provide any family
+        requested by the requirement. OPEN means a collector exists but fresh
+        evidence is not yet sufficient. Missing data is never negative evidence.
+        """
+        now = now or datetime.now(timezone.utc)
+        evidence_rows = tuple(evidence)
+        capabilities = {value for value in supported_families if value}
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """select requirement_id::text,evidence_families,status
+                   from veto.intelligence_requirements
+                   where mission_id=$1::uuid
+                   order by created_at,requirement_id""",
+                mission_id,
+            )
+            async with conn.transaction():
+                for row in rows:
+                    if row["status"] == "RETIRED":
+                        continue
+                    requested = {str(value) for value in (row["evidence_families"] or ()) if value}
+                    fresh = []
+                    for item in evidence_rows:
+                        if item.family not in requested:
+                            continue
+                        age=max(0.0,(now-item.observed_at).total_seconds())
+                        freshness=exp(-0.6931471805599453*age/item.half_life_seconds)
+                        if item.confidence*item.reliability*freshness >= 0.04:
+                            fresh.append(item)
+                    observed_families=sorted({item.family for item in fresh})
+                    if fresh:
+                        status="SATISFIED"
+                        note=f"{len(fresh)} fresh evidence item(s) observed across {', '.join(observed_families)}"
+                    else:
+                        available=sorted(requested & capabilities)
+                        unavailable=sorted(requested - capabilities)
+                        if not available:
+                            status="BLOCKED"
+                            note="no configured collector for required family/families: " + ", ".join(sorted(requested))
+                        else:
+                            status="OPEN"
+                            note="collector available but no sufficiently fresh evidence yet: " + ", ".join(available)
+                            if unavailable:
+                                note += "; unsupported companion family/families: " + ", ".join(unavailable)
+                    await conn.execute(
+                        """update veto.intelligence_requirements
+                           set status=$2,collection_note=$3,fresh_evidence_count=$4,
+                               observed_families=$5,last_evaluated_at=$6
+                           where requirement_id=$1::uuid""",
+                        row["requirement_id"],
+                        status,
+                        note,
+                        len(fresh),
+                        observed_families,
+                        now,
+                    )
+
     async def persist_assessment(
         self,
         assessment: IntelligenceAssessment,
@@ -241,7 +308,8 @@ class IntelligenceRepository:
                     await conn.execute(
                         """insert into veto.intelligence_leads(
                              mission_id,assessment_id,title,rationale,severity,novelty,evidence_ids,decision_impact
-                           ) values($1::uuid,$2::uuid,$3,$4,$5,$6,$7::uuid[],$8)""",
+                           ) values($1::uuid,$2::uuid,$3,$4,$5,$6,
+                             array(select value::uuid from unnest($7::text[]) value),$8)""",
                         assessment.mission_id,
                         assessment_id,
                         lead.title,
@@ -276,7 +344,8 @@ class IntelligenceRepository:
                         """insert into veto.red_team_assessments(
                              assessment_id,challenge,strongest_counter_hypothesis,
                              contradictory_evidence_ids,disagreement_level,confidence
-                           ) values($1::uuid,$2,$3,$4::uuid[],$5,$6)""",
+                           ) values($1::uuid,$2,$3,
+                             array(select value::uuid from unnest($4::text[]) value),$5,$6)""",
                         assessment_id,
                         assessment.red_team_case,
                         strongest_counter,
