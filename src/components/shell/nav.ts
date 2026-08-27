@@ -6,6 +6,7 @@ import {
   Brain,
   Building2,
   ChartNoAxesCombined,
+  CircleDollarSign,
   Compass,
   FlaskConical,
   Gauge,
@@ -47,6 +48,7 @@ export const PRIMARY_NAV: NavItem[] = [
 export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "institutionalPilot", fallback: "Institutional Pilot", to: "/pilot", icon: Building2 },
   { labelKey: "pilotOutcomeReport", fallback: "Pilot Outcome Report", to: "/pilot-report", icon: Activity },
+  { labelKey: "pilotCommercialReview", fallback: "Pilot Commercial Review", to: "/pilot-commercial", icon: CircleDollarSign },
   { labelKey: "decisionNetwork", fallback: "Decision Network", to: "/network", icon: Network },
   {
     labelKey: "strategyPlaybooks",
