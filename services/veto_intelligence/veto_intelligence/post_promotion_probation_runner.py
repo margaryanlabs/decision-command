@@ -60,6 +60,52 @@ async def _observed_stats(
     )
 
 
+def _assessment_inputs(p, baseline, observed, *, min_cases: int) -> ProbationInputs:
+    return ProbationInputs(
+        baseline_cases=_json_int(baseline, "evaluated_cases"),
+        baseline_effectiveness_rate=_json_number(baseline, "effectiveness_rate"),
+        baseline_regression_rate=_json_number(baseline, "regression_rate"),
+        baseline_median_recovery_hours=_json_number(baseline, "median_recovery_hours"),
+        observed_cases=int(observed["n"] or 0),
+        observed_effectiveness_rate=None if observed["effectiveness_rate"] is None else float(observed["effectiveness_rate"]),
+        observed_regression_rate=None if observed["regression_rate"] is None else float(observed["regression_rate"]),
+        observed_median_recovery_hours=None if observed["median_recovery_hours"] is None else float(observed["median_recovery_hours"]),
+        min_cases=min_cases,
+        watch_effectiveness_drop=float(p["watch_effectiveness_drop"]),
+        rollback_effectiveness_drop=float(p["rollback_effectiveness_drop"]),
+        watch_regression_increase=float(p["watch_regression_increase"]),
+        rollback_regression_increase=float(p["rollback_regression_increase"]),
+        watch_recovery_slowdown_hours=float(p["watch_recovery_slowdown_hours"]),
+    )
+
+
+async def _apply_probation_state(conn: asyncpg.Connection, probation_id, *, current_status: str, state: str, terminal_on_track: bool) -> None:
+    if state == "ROLLBACK_REVIEW":
+        await conn.execute(
+            """update veto.remediation_promotion_probations
+               set status='ROLLBACK_REVIEW',rollback_review_opened_at=coalesce(rollback_review_opened_at,now())
+               where probation_id=$1 and status<>'ROLLED_BACK'""",
+            probation_id,
+        )
+    elif current_status != "ROLLBACK_REVIEW" and state == "WATCH":
+        await conn.execute(
+            "update veto.remediation_promotion_probations set status='WATCH' where probation_id=$1 and status in ('ACTIVE','WATCH')",
+            probation_id,
+        )
+    elif terminal_on_track and current_status != "ROLLBACK_REVIEW" and state == "ON_TRACK":
+        await conn.execute(
+            """update veto.remediation_promotion_probations
+               set status='COMPLETED',completed_at=now()
+               where probation_id=$1 and status in ('ACTIVE','WATCH')""",
+            probation_id,
+        )
+    elif terminal_on_track and current_status != "ROLLBACK_REVIEW" and state == "PENDING_EVIDENCE":
+        await conn.execute(
+            "update veto.remediation_promotion_probations set status='WATCH' where probation_id=$1 and status='ACTIVE'",
+            probation_id,
+        )
+
+
 async def recompute_post_promotion_probations(pool: asyncpg.Pool) -> int:
     async with pool.acquire() as conn:
         required = (
@@ -70,6 +116,11 @@ async def recompute_post_promotion_probations(pool: asyncpg.Pool) -> int:
         )
         if not all([await _exists(conn, name) for name in required]):
             return 0
+
+        extension_enabled = (
+            await _exists(conn, "veto.remediation_probation_extensions")
+            and await _exists(conn, "veto.remediation_probation_extension_observations")
+        )
 
         rows = await conn.fetch(
             """select * from veto.remediation_promotion_probations
@@ -105,22 +156,7 @@ async def recompute_post_promotion_probations(pool: asyncpg.Pool) -> int:
                     evidence_horizon_hours=evidence_horizon_hours,
                 )
                 baseline = dict(p[baseline_key] or {})
-                inputs = ProbationInputs(
-                    baseline_cases=_json_int(baseline, "evaluated_cases"),
-                    baseline_effectiveness_rate=_json_number(baseline, "effectiveness_rate"),
-                    baseline_regression_rate=_json_number(baseline, "regression_rate"),
-                    baseline_median_recovery_hours=_json_number(baseline, "median_recovery_hours"),
-                    observed_cases=int(observed["n"] or 0),
-                    observed_effectiveness_rate=None if observed["effectiveness_rate"] is None else float(observed["effectiveness_rate"]),
-                    observed_regression_rate=None if observed["regression_rate"] is None else float(observed["regression_rate"]),
-                    observed_median_recovery_hours=None if observed["median_recovery_hours"] is None else float(observed["median_recovery_hours"]),
-                    min_cases=int(p[min_key]),
-                    watch_effectiveness_drop=float(p["watch_effectiveness_drop"]),
-                    rollback_effectiveness_drop=float(p["rollback_effectiveness_drop"]),
-                    watch_regression_increase=float(p["watch_regression_increase"]),
-                    rollback_regression_increase=float(p["rollback_regression_increase"]),
-                    watch_recovery_slowdown_hours=float(p["watch_recovery_slowdown_hours"]),
-                )
+                inputs = _assessment_inputs(p, baseline, observed, min_cases=int(p[min_key]))
                 assessment = assess_post_promotion_probation(inputs)
 
                 await conn.execute(
@@ -151,32 +187,86 @@ async def recompute_post_promotion_probations(pool: asyncpg.Pool) -> int:
                     assessment.methodology_version,
                 )
                 written += 1
+                await _apply_probation_state(
+                    conn,
+                    p["probation_id"],
+                    current_status=str(p["status"]),
+                    state=assessment.state,
+                    terminal_on_track=horizon_days == 30,
+                )
 
-                if assessment.state == "ROLLBACK_REVIEW":
-                    await conn.execute(
-                        """update veto.remediation_promotion_probations
-                           set status='ROLLBACK_REVIEW',rollback_review_opened_at=coalesce(rollback_review_opened_at,now())
-                           where probation_id=$1 and status<>'ROLLED_BACK'""",
-                        p["probation_id"],
-                    )
-                elif p["status"] != "ROLLBACK_REVIEW" and assessment.state == "WATCH":
-                    await conn.execute(
-                        "update veto.remediation_promotion_probations set status='WATCH' where probation_id=$1 and status='ACTIVE'",
-                        p["probation_id"],
-                    )
-                elif horizon_days == 30 and p["status"] != "ROLLBACK_REVIEW":
-                    if assessment.state == "ON_TRACK":
-                        await conn.execute(
-                            """update veto.remediation_promotion_probations
-                               set status='COMPLETED',completed_at=now()
-                               where probation_id=$1 and status in ('ACTIVE','WATCH')""",
-                            p["probation_id"],
-                        )
-                    elif assessment.state == "PENDING_EVIDENCE":
-                        await conn.execute(
-                            "update veto.remediation_promotion_probations set status='WATCH' where probation_id=$1 and status='ACTIVE'",
-                            p["probation_id"],
-                        )
+            if not extension_enabled:
+                continue
+
+            # Extensions are human-created review points. Only evaluate the latest extension once its due date matures.
+            extension_count = int(p["extension_count"] or 0)
+            if extension_count <= 0 or str(p["status"]) != "WATCH":
+                continue
+            review_due_at = p["current_review_due_at"]
+            if review_due_at is None or now < review_due_at:
+                continue
+
+            extension = await conn.fetchrow(
+                """select * from veto.remediation_probation_extensions
+                   where probation_id=$1 and extension_number=$2""",
+                p["probation_id"],
+                extension_count,
+            )
+            if extension is None:
+                continue
+            already_extension = await conn.fetchval(
+                "select 1 from veto.remediation_probation_extension_observations where extension_id=$1",
+                extension["extension_id"],
+            )
+            if already_extension:
+                continue
+
+            observed = await _observed_stats(
+                conn,
+                playbook_id=str(p["new_champion_id"]),
+                started_at=p["started_at"],
+                cutoff_at=review_due_at,
+                evidence_horizon_hours=168,
+            )
+            baseline = dict(p["baseline_168h"] or {})
+            inputs = _assessment_inputs(p, baseline, observed, min_cases=int(p["min_30d_cases"]))
+            assessment = assess_post_promotion_probation(inputs)
+
+            await conn.execute(
+                """insert into veto.remediation_probation_extension_observations(
+                     extension_id,probation_id,review_due_at,evaluated_cases,
+                     effectiveness_rate,regression_rate,median_recovery_hours,
+                     baseline_evaluated_cases,baseline_effectiveness_rate,baseline_regression_rate,
+                     baseline_median_recovery_hours,effectiveness_delta,regression_delta,recovery_hours_delta,
+                     state,reasons,evidence_complete,methodology_version)
+                   values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,'probation-evidence-extension-v1')""",
+                extension["extension_id"],
+                p["probation_id"],
+                review_due_at,
+                inputs.observed_cases,
+                inputs.observed_effectiveness_rate,
+                inputs.observed_regression_rate,
+                inputs.observed_median_recovery_hours,
+                inputs.baseline_cases,
+                inputs.baseline_effectiveness_rate,
+                inputs.baseline_regression_rate,
+                inputs.baseline_median_recovery_hours,
+                assessment.effectiveness_delta,
+                assessment.regression_delta,
+                assessment.recovery_hours_delta,
+                assessment.state,
+                json.dumps(list(assessment.reasons)),
+                assessment.evidence_complete,
+            )
+            written += 1
+
+            await _apply_probation_state(
+                conn,
+                p["probation_id"],
+                current_status=str(p["status"]),
+                state=assessment.state,
+                terminal_on_track=True,
+            )
 
         return written
 
