@@ -6,7 +6,7 @@ from math import sqrt
 from .venue_context import VenueContext, integrity_filter
 
 
-EXECUTION_ROUTER_VERSION = "execution-router-v1"
+EXECUTION_ROUTER_VERSION = "execution-router-v2"
 
 
 @dataclass(slots=True, frozen=True)
@@ -47,8 +47,6 @@ class ExecutionPlan:
 def _capacity(row: VenueContext, *, explicit_capacity_usd: float | None) -> float:
     if explicit_capacity_usd is not None:
         return max(0.0, explicit_capacity_usd)
-    # Without L2 depth we intentionally use a conservative proxy and mark
-    # confidence lower. 24h volume is only available for some spot venues.
     if row.volume_24h_usd > 0:
         return max(10_000.0, min(500_000.0, row.volume_24h_usd * 0.0002))
     if row.open_interest_usd > 0:
@@ -56,7 +54,7 @@ def _capacity(row: VenueContext, *, explicit_capacity_usd: float | None) -> floa
     return 25_000.0
 
 
-def _impact_bps(notional_usd: float, capacity_usd: float, *, has_explicit_depth: bool) -> float | None:
+def _proxy_impact_bps(notional_usd: float, capacity_usd: float, *, has_explicit_depth: bool) -> float | None:
     if capacity_usd <= 0:
         return None
     utilization = max(0.0, notional_usd / capacity_usd)
@@ -70,10 +68,12 @@ def build_venue_profiles(
     target_notional_usd: float,
     fee_bps_by_venue: dict[str, float] | None = None,
     capacity_usd_by_venue: dict[str, float] | None = None,
+    impact_bps_by_venue: dict[str, float] | None = None,
 ) -> tuple[VenueExecutionProfile, ...]:
     fee_bps_by_venue = fee_bps_by_venue or {}
     capacity_usd_by_venue = capacity_usd_by_venue or {}
-    healthy, rejected = integrity_filter(rows)
+    impact_bps_by_venue = impact_bps_by_venue or {}
+    _, rejected = integrity_filter(rows)
     rejected_names = {row.venue for row in rejected}
     out: list[VenueExecutionProfile] = []
     for row in rows:
@@ -83,18 +83,23 @@ def build_venue_profiles(
                 0.0,None,None,0.0,False,row.health_reason or "VENUE_INTEGRITY_REJECTED",
             ))
             continue
-        explicit = capacity_usd_by_venue.get(row.venue)
-        capacity = _capacity(row, explicit_capacity_usd=explicit)
+        explicit_capacity = capacity_usd_by_venue.get(row.venue)
+        capacity = _capacity(row, explicit_capacity_usd=explicit_capacity)
         clip = min(max(0.0,target_notional_usd), capacity)
-        impact = _impact_bps(clip,capacity,has_explicit_depth=explicit is not None)
+        actual_impact = impact_bps_by_venue.get(row.venue)
+        impact = max(0.0,float(actual_impact)) if actual_impact is not None else _proxy_impact_bps(
+            clip,capacity,has_explicit_depth=explicit_capacity is not None
+        )
         fee = max(0.0,float(fee_bps_by_venue.get(row.venue,0.0)))
         total = None if impact is None else row.spread_bps/2.0 + impact + fee
-        confidence = min(1.0,max(0.0,row.health_score/100.0) * (0.95 if explicit is not None else 0.65))
+        has_depth = explicit_capacity is not None and actual_impact is not None
+        confidence = min(1.0,max(0.0,row.health_score/100.0) * (0.98 if has_depth else 0.70 if explicit_capacity is not None else 0.60))
         eligible = capacity > 0 and row.health_score >= 50 and row.spread_bps <= 25
         reason = "" if eligible else "VENUE_COST_OR_HEALTH_LIMIT"
         out.append(VenueExecutionProfile(
             row.venue,round(row.spread_bps,3),round(row.health_score,1),row.market_type,
-            row.volume_24h_usd,round(capacity,2),impact,total,round(confidence,3),eligible,reason,
+            row.volume_24h_usd,round(capacity,2),None if impact is None else round(impact,3),
+            None if total is None else round(total,3),round(confidence,3),eligible,reason,
         ))
     return tuple(out)
 
@@ -106,6 +111,7 @@ def route_execution(
     expected_edge_bps: float | None,
     fee_bps_by_venue: dict[str, float] | None = None,
     capacity_usd_by_venue: dict[str, float] | None = None,
+    impact_bps_by_venue: dict[str, float] | None = None,
     maximum_execution_cost_bps: float = 20.0,
     minimum_routable_fraction: float = 0.90,
 ) -> ExecutionPlan:
@@ -114,6 +120,7 @@ def route_execution(
     profiles = build_venue_profiles(
         rows,target_notional_usd=requested_notional_usd,
         fee_bps_by_venue=fee_bps_by_venue,capacity_usd_by_venue=capacity_usd_by_venue,
+        impact_bps_by_venue=impact_bps_by_venue,
     )
     eligible = [p for p in profiles if p.eligible and p.estimated_total_cost_bps is not None]
     eligible.sort(key=lambda p:(p.estimated_total_cost_bps or 10_000,-p.confidence))
