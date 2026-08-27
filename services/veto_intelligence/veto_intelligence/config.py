@@ -22,6 +22,7 @@ class WorkerConfig:
     fund_intelligence_enabled: bool
     execution_learning_enabled: bool
     decision_trace_enabled: bool
+    decision_quality_enabled: bool
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -98,4 +99,5 @@ def load_config() -> WorkerConfig:
         fund_intelligence_enabled=_env_bool("VETO_FUND_INTELLIGENCE_ENABLED", False),
         execution_learning_enabled=_env_bool("VETO_EXECUTION_LEARNING_ENABLED", False),
         decision_trace_enabled=_env_bool("VETO_DECISION_TRACE_ENABLED", False),
+        decision_quality_enabled=_env_bool("VETO_DECISION_QUALITY_ENABLED", False),
     )
