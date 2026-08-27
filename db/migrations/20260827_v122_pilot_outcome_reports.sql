@@ -8,7 +8,7 @@ create table if not exists veto.pilot_decision_attributions (
   workspace_id uuid not null references veto.pilot_workspaces(workspace_id) on delete cascade,
   decision_id uuid not null references veto.decision_records(decision_id) on delete cascade,
   attributed_at timestamptz not null default now(),
-  attribution_source text not null check(attribution_source in ('PILOT_REQUEST','ACCOUNT_SCOPE','OPERATOR_REVIEW')),
+  attribution_source text not null check(attribution_source in ('PILOT_REQUEST','PILOT_MEMBER_DECISION','ACCOUNT_SCOPE','OPERATOR_REVIEW')),
   attribution_reference text,
   primary key(workspace_id,decision_id)
 );
