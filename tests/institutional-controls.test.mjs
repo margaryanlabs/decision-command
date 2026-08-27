@@ -9,6 +9,8 @@ import {
   experimentHasPromotionAuthority,
   experimentMayAutoMutateCase,
   experimentRequiresOperatorReview,
+  mayConfirmAppliedPlaybook,
+  requiresAppliedPlaybookEvidence,
   requiresExperimentAcknowledgement,
 } from "../src/domain/remediation-experiment-governance.ts";
 
@@ -87,6 +89,7 @@ test("challenger remediation requires explicit human acknowledgement", () => {
     assigned_arm: "CHALLENGER",
     acknowledged: false,
     forced_champion: false,
+    application_confirmed: false,
     experiment_state: "RUNNING",
     latest_guardrail: { state: "WITHIN_GUARDRAILS" },
   };
@@ -100,6 +103,7 @@ test("paused experiment or pause guardrail requires operator review", () => {
     assigned_arm: "CHALLENGER",
     acknowledged: true,
     forced_champion: false,
+    application_confirmed: false,
     experiment_state: "RUNNING",
     latest_guardrail: { state: "WITHIN_GUARDRAILS" },
   };
@@ -108,11 +112,12 @@ test("paused experiment or pause guardrail requires operator review", () => {
   assert.equal(experimentRequiresOperatorReview({ ...base, latest_guardrail: { state: "PAUSE_REQUIRED" } }), true);
 });
 
-test("forced champion fallback is available only for a challenger under a safety condition", () => {
+test("forced champion fallback is available only before application and under a safety condition", () => {
   const base = {
     assigned_arm: "CHALLENGER",
     acknowledged: false,
     forced_champion: false,
+    application_confirmed: false,
     experiment_state: "RUNNING",
     latest_guardrail: { state: "WITHIN_GUARDRAILS" },
   };
@@ -121,6 +126,7 @@ test("forced champion fallback is available only for a challenger under a safety
   assert.equal(experimentAllowsChampionFallback({ ...base, latest_guardrail: { state: "PAUSE_REQUIRED" } }), true);
   assert.equal(experimentAllowsChampionFallback({ ...base, assigned_arm: "CHAMPION" }), false);
   assert.equal(experimentAllowsChampionFallback({ ...base, experiment_state: "PAUSED", forced_champion: true }), false);
+  assert.equal(experimentAllowsChampionFallback({ ...base, experiment_state: "PAUSED", application_confirmed: true }), false);
 });
 
 test("forced champion preserves original assignment while changing the effective arm", () => {
@@ -128,12 +134,30 @@ test("forced champion preserves original assignment while changing the effective
     assigned_arm: "CHALLENGER",
     acknowledged: false,
     forced_champion: true,
+    application_confirmed: false,
     experiment_state: "PAUSED",
     latest_guardrail: { state: "PAUSE_REQUIRED" },
   };
   assert.equal(effectiveExperimentArm(exposure), "CHAMPION");
   assert.equal(requiresExperimentAcknowledgement(exposure), false);
   assert.equal(exposure.assigned_arm, "CHALLENGER");
+});
+
+test("applied playbook evidence is gated by acknowledgement or forced champion safety action", () => {
+  const challenger = {
+    assigned_arm: "CHALLENGER",
+    acknowledged: false,
+    forced_champion: false,
+    application_confirmed: false,
+    experiment_state: "RUNNING",
+    latest_guardrail: { state: "WITHIN_GUARDRAILS" },
+  };
+  assert.equal(requiresAppliedPlaybookEvidence(challenger), true);
+  assert.equal(mayConfirmAppliedPlaybook(challenger), false);
+  assert.equal(mayConfirmAppliedPlaybook({ ...challenger, acknowledged: true }), true);
+  assert.equal(mayConfirmAppliedPlaybook({ ...challenger, forced_champion: true, experiment_state: "PAUSED" }), true);
+  assert.equal(requiresAppliedPlaybookEvidence({ ...challenger, application_confirmed: true }), false);
+  assert.equal(mayConfirmAppliedPlaybook({ ...challenger, acknowledged: true, application_confirmed: true }), false);
 });
 
 test("remediation experiment has no automatic case mutation or promotion authority", () => {
