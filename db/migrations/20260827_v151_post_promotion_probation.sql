@@ -67,6 +67,25 @@ alter table veto.remediation_promotion_probation_observations enable row level s
 revoke all on veto.remediation_promotion_probations from anon,authenticated;
 revoke all on veto.remediation_promotion_probation_observations from anon,authenticated;
 
+create or replace function veto.guard_remediation_promotion_probation()
+returns trigger
+language plpgsql
+set search_path=veto,public
+as $$
+begin
+  if new.state='EXECUTED' and old.state is distinct from new.state then
+    if exists(
+      select 1 from veto.remediation_promotion_probations p
+      where p.problem_class=new.problem_class
+        and p.status in ('ACTIVE','WATCH','ROLLBACK_REVIEW')
+    ) then
+      raise exception 'active post-promotion probation blocks another promotion for %',new.problem_class;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
 create or replace function veto.capture_remediation_promotion_probation()
 returns trigger
 language plpgsql
@@ -129,6 +148,13 @@ begin
   return new;
 end;
 $$;
+
+drop trigger if exists remediation_promotion_probation_guard_before_execute on veto.remediation_playbook_promotion_requests;
+create trigger remediation_promotion_probation_guard_before_execute
+before update of state on veto.remediation_playbook_promotion_requests
+for each row
+when (new.state='EXECUTED' and old.state is distinct from new.state)
+execute function veto.guard_remediation_promotion_probation();
 
 drop trigger if exists remediation_promotion_probation_after_execute on veto.remediation_playbook_promotion_requests;
 create trigger remediation_promotion_probation_after_execute
