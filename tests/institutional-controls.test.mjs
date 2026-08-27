@@ -3,6 +3,12 @@ import test from "node:test";
 
 import { buildFactorExposureMap } from "../src/domain/factor-exposure.ts";
 import { evaluateThesisContract } from "../src/domain/thesis-contract.ts";
+import {
+  experimentHasPromotionAuthority,
+  experimentMayAutoMutateCase,
+  experimentRequiresOperatorReview,
+  requiresExperimentAcknowledgement,
+} from "../src/domain/remediation-experiment-governance.ts";
 
 test("thesis contract is fail-closed when market evidence is unobserved", () => {
   const contract = evaluateThesisContract({
@@ -72,4 +78,33 @@ test("factor map exposes shared crypto and venue concentration without causal cl
     map.factors.find((factor) => factor.id === "VENUE_ACCESS")?.shareOfPortfolioGrossPct,
     100,
   );
+});
+
+test("challenger remediation requires explicit human acknowledgement", () => {
+  const exposure = {
+    assigned_arm: "CHALLENGER",
+    acknowledged: false,
+    experiment_state: "RUNNING",
+    latest_guardrail: { state: "WITHIN_GUARDRAILS" },
+  };
+  assert.equal(requiresExperimentAcknowledgement(exposure), true);
+  assert.equal(requiresExperimentAcknowledgement({ ...exposure, acknowledged: true }), false);
+  assert.equal(requiresExperimentAcknowledgement({ ...exposure, assigned_arm: "CHAMPION" }), false);
+});
+
+test("paused experiment or pause guardrail requires operator review", () => {
+  const base = {
+    assigned_arm: "CHALLENGER",
+    acknowledged: true,
+    experiment_state: "RUNNING",
+    latest_guardrail: { state: "WITHIN_GUARDRAILS" },
+  };
+  assert.equal(experimentRequiresOperatorReview(base), false);
+  assert.equal(experimentRequiresOperatorReview({ ...base, experiment_state: "PAUSED" }), true);
+  assert.equal(experimentRequiresOperatorReview({ ...base, latest_guardrail: { state: "PAUSE_REQUIRED" } }), true);
+});
+
+test("remediation experiment has no automatic case mutation or promotion authority", () => {
+  assert.equal(experimentMayAutoMutateCase(), false);
+  assert.equal(experimentHasPromotionAuthority(), false);
 });
