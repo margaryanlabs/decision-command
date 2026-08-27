@@ -33,6 +33,7 @@ from .metadata_sync import sync_metadata
 from .model_passport_runner import model_passport_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .personal_edge_runner import personal_edge_learning_loop
+from .pilot_conversion_runner import pilot_conversion_loop
 from .pilot_outcome_runner import pilot_outcome_loop
 from .proof_runner import proof_loop
 from .research_champion import load_research_champion
@@ -184,6 +185,12 @@ async def run():
             tasks.append(asyncio.create_task(institutional_pilot_loop(store.background_pool,interval_seconds=30)))
             tasks.append(asyncio.create_task(pilot_outcome_loop(store.background_pool,interval_seconds=900)))
             print("VETO Institutional Pilot enabled; paper-only snapshots and attributed outcome reports active")
+        if config.pilot_conversion_enabled:
+            if not config.institutional_pilot_enabled:
+                print("VETO Pilot Conversion disabled at runtime: institutional pilot must be enabled")
+            else:
+                tasks.append(asyncio.create_task(pilot_conversion_loop(store.background_pool,interval_seconds=1800)))
+                print("VETO Pilot Conversion enabled; recommendations are evidence-gated and require human commercial review")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
