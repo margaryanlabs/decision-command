@@ -8,6 +8,7 @@ import {
   ChartNoAxesCombined,
   CircleDollarSign,
   Compass,
+  FileCheck2,
   FlaskConical,
   Gauge,
   History,
@@ -49,6 +50,7 @@ export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "institutionalPilot", fallback: "Institutional Pilot", to: "/pilot", icon: Building2 },
   { labelKey: "pilotOutcomeReport", fallback: "Pilot Outcome Report", to: "/pilot-report", icon: Activity },
   { labelKey: "pilotCommercialReview", fallback: "Pilot Commercial Review", to: "/pilot-commercial", icon: CircleDollarSign },
+  { labelKey: "enterpriseContract", fallback: "Enterprise Contract", to: "/enterprise-contract", icon: FileCheck2 },
   { labelKey: "decisionNetwork", fallback: "Decision Network", to: "/network", icon: Network },
   {
     labelKey: "strategyPlaybooks",
