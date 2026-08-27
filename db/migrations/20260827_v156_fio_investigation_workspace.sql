@@ -86,7 +86,7 @@ begin
       select jsonb_agg(row_to_json(x)::jsonb order by x.severity desc,x.novelty desc,x.created_at desc)
       from (
         select l.lead_id,l.assessment_id,l.title,l.rationale,l.severity,l.novelty,
-               l.evidence_ids,l.decision_impact,l.status,l.created_at
+               l.evidence_ids,l.decision_impact,l.state,l.created_at,l.expires_at
         from veto.intelligence_leads l
         where l.mission_id=p_mission_id
         order by l.created_at desc
@@ -111,11 +111,17 @@ begin
     'unknown_unknown_leads',coalesce((
       select jsonb_agg(jsonb_build_object(
         'lead_id',u.lead_id,
+        'mission_id',u.mission_id,
         'observed_at',u.observed_at,
         'score',u.score,
+        'novelty',u.novelty,
         'severity',u.severity,
+        'affected_features',u.affected_features,
+        'affected_families',u.affected_families,
+        'relationship_breaks',u.relationship_breaks,
         'reasons',u.reasons,
-        'status',u.status,
+        'publishable',u.publishable,
+        'state',u.state,
         'methodology_version',u.methodology_version
       ) order by u.observed_at desc)
       from (
