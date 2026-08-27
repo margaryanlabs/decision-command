@@ -23,7 +23,7 @@ async def _latest_before(conn: asyncpg.Connection, table: str, contract_id, ts, 
 
 async def _latest_after(conn: asyncpg.Connection, table: str, contract_id, ts, fields: str, order_col: str = "generated_at"):
     return await conn.fetchrow(
-        f"select {fields} from {table} where contract_id=$1 and {order_col} >= $2 order by {order_col} desc limit 1",
+        f"select {fields} from {table} where contract_id=$1 and {order_col} >= $2 order by {order_col} asc limit 1",
         contract_id,
         ts,
     )
@@ -92,7 +92,7 @@ async def recompute_remediation_effectiveness(pool: asyncpg.Pool) -> int:
                         """select positive_net_edge_rate from veto.pilot_outcome_reports r
                            join veto.enterprise_contracts ec on ec.workspace_id=r.workspace_id
                            where ec.contract_id=$1 and r.generated_at >= $2 and r.attribution_status='ATTRIBUTED'
-                           order by r.generated_at desc limit 1""", c["contract_id"], target_ts
+                           order by r.generated_at asc limit 1""", c["contract_id"], target_ts
                     )
 
                 assessment = assess_remediation_effectiveness(EffectivenessInputs(
