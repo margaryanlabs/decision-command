@@ -9,6 +9,7 @@ import asyncpg
 from .customer_health import CustomerHealthInputs, assess_customer_health
 from .remediation_runner import recompute_remediation_recommendations
 from .remediation_effectiveness_runner import recompute_remediation_effectiveness
+from .remediation_policy_runner import recompute_remediation_policy_comparisons
 
 
 def _ratio(value, limit):
@@ -77,6 +78,8 @@ async def customer_health_loop(pool: asyncpg.Pool, *, interval_seconds: int=1800
                 await recompute_remediation_recommendations(pool)
             if _env_enabled("VETO_REMEDIATION_EFFECTIVENESS_ENABLED"):
                 await recompute_remediation_effectiveness(pool)
+            if _env_enabled("VETO_REMEDIATION_POLICY_CHALLENGER_ENABLED"):
+                await recompute_remediation_policy_comparisons(pool)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
