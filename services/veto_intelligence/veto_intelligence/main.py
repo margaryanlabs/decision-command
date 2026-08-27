@@ -43,6 +43,8 @@ from .review_pack import review_pack_loop
 from .runtime_health import acquire_worker_lease, fetch_latest_observed_market_ts, mark_stopping, release_worker_lease, runtime_health_loop, worker_id
 from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
+from .sla_runner import sla_observability_loop
+from .sla_sampler import sla_sampling_loop
 from .unknown_unknown_runner import unknown_unknown_loop
 from .validation_runner import validation_loop, recompute_validation
 from .venue_context import fetch_all
@@ -198,6 +200,13 @@ async def run():
             else:
                 tasks.append(asyncio.create_task(enterprise_contract_loop(store.background_pool,interval_seconds=1800)))
                 print("VETO Enterprise Contract enabled; drafts and entitlements remain signature/security/data-rights gated")
+        if config.sla_observability_enabled:
+            if not config.enterprise_contract_enabled:
+                print("VETO SLA Observability disabled at runtime: enterprise contract layer must be enabled")
+            else:
+                tasks.append(asyncio.create_task(sla_sampling_loop(store.background_pool,interval_seconds=60)))
+                tasks.append(asyncio.create_task(sla_observability_loop(store.background_pool,interval_seconds=300)))
+                print("VETO SLA Observability enabled; observed metrics remain separate from contractual targets")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
