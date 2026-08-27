@@ -7,6 +7,7 @@ from .calibration_runner import calibration_loop, recompute_calibration
 from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .config import load_config
+from .customer_health_runner import customer_health_loop
 from .db import VetoStore
 from .decision_quality_runner import decision_quality_loop
 from .decision_trace_runner import decision_trace_loop
@@ -214,6 +215,12 @@ async def run():
             else:
                 tasks.append(asyncio.create_task(renewal_intelligence_loop(store.background_pool,interval_seconds=3600)))
                 print("VETO Renewal Intelligence enabled; recommendations never auto-renew, reprice or expand entitlements")
+        if config.customer_health_enabled:
+            if not config.renewal_intelligence_enabled:
+                print("VETO Customer Health disabled at runtime: renewal intelligence must be enabled")
+            else:
+                tasks.append(asyncio.create_task(customer_health_loop(store.background_pool,interval_seconds=1800)))
+                print("VETO Enterprise Customer Health enabled; health scores are operator-prioritization only")
         if config.auxiliary_stream_venues:
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
