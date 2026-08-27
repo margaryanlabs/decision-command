@@ -18,6 +18,7 @@ from .intelligence_repository import IntelligenceRepository
 ASSESSMENT_MODEL_VERSION = "fio-deterministic-v2"
 ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v2"
 OPTIONS_FEATURES=("atm_iv","iv_term_slope","risk_reversal_25d")
+CRYPTO_TARGETS={"BTC","ETH","SOL"}
 
 
 def _as_float(value: object) -> float | None:
@@ -68,6 +69,36 @@ def _evidence_memory_window(horizon: str) -> timedelta:
     if any(marker in value for marker in ("1h","4h","8h","12h")):
         return timedelta(days=1)
     return timedelta(days=7)
+
+
+def _collection_capabilities(
+    mission: IntelligenceMission,
+    *,
+    feature_state_available: bool,
+    options_reader_available: bool,
+    context_rows: list,
+) -> set[str]:
+    """Return collector capabilities, not evidence conclusions.
+
+    Families are included only when a configured runtime path exists. A family
+    may still remain OPEN if that collector has not produced fresh evidence.
+    """
+    capabilities:set[str]=set()
+    target=mission.target.upper()
+    if feature_state_available and target in CRYPTO_TARGETS:
+        capabilities.update({"spot","derivatives","liquidations","market","liquidity"})
+    if options_reader_available and target in CRYPTO_TARGETS:
+        capabilities.add("options")
+    categories={str(getattr(row,"category","") or "") for row in context_rows}
+    if categories & {"macro","dollar","real_yield","financial_conditions"}:
+        capabilities.add("macro")
+    if categories & {"scheduled_event","geopolitical_event"}:
+        capabilities.add("events")
+    if categories & {"positioning","flow"}:
+        capabilities.update({"flows","positioning"})
+    # onchain, filings, credit, insiders, capital_markets and regulatory are
+    # intentionally absent until dedicated licensed/verified collectors exist.
+    return capabilities
 
 
 async def _latest_feature_state(connection: asyncpg.Connection, symbol: str) -> tuple[datetime | None, dict[str, object], float]:
@@ -188,7 +219,7 @@ async def assess_active_missions(
             ))
         current_evidence.extend(evidence_from_external_context(mission,hypotheses,context_rows))
 
-        if derived_reader is not None and mission.target.upper() in {"BTC","ETH","SOL"}:
+        if derived_reader is not None and mission.target.upper() in CRYPTO_TARGETS:
             try:
                 derived=await derived_reader.latest_features(mission.target,feature_names=OPTIONS_FEATURES)
                 if derived.observed_at is not None:
@@ -205,9 +236,26 @@ async def assess_active_missions(
         try:
             evidence=await repo.load_recent_evidence(mission.mission_id,since=memory_since,limit=1500)
         except Exception as exc:
-            # Current-cycle evidence is still usable; memory loss is explicit degradation, not a reason to fabricate history.
             print(f"fio-evidence memory degraded for {mission.target}: {exc}")
             evidence=tuple(current_evidence)
+
+        capabilities=_collection_capabilities(
+            mission,
+            feature_state_available=feature_ts is not None,
+            options_reader_available=derived_reader is not None,
+            context_rows=context_rows,
+        )
+        try:
+            await repo.update_requirement_collection_state(
+                mission.mission_id,
+                evidence,
+                supported_families=capabilities,
+                now=now,
+            )
+        except Exception as exc:
+            # Requirement-state persistence is useful operationally but must not
+            # erase the assessment itself if a rollout is temporarily behind.
+            print(f"fio-requirement collection state degraded for {mission.target}: {exc}")
 
         anomaly,pressure,event=_risk_scores(features,context_rows)
         assessment=assess_mission(
