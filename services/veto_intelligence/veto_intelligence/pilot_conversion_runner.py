@@ -26,7 +26,7 @@ async def recompute_pilot_conversions(pool: asyncpg.Pool) -> int:
         if not await conn.fetchval("select to_regclass('veto.pilot_commercial_recommendations')"):
             return 0
         workspaces = await conn.fetch(
-            """select workspace_id,success_criteria,requested_scope
+            """select workspace_id,success_criteria,requested_scope,commercial_terms_locked_at
                from veto.pilot_workspaces where status in ('ACTIVE','PAUSED')"""
         )
         written = 0
@@ -73,6 +73,28 @@ async def recompute_pilot_conversions(pool: asyncpg.Pool) -> int:
                 ),
                 criteria,
             )
+
+            if workspace["commercial_terms_locked_at"] is None:
+                recommendation = type(recommendation)(
+                    status="HOLD",
+                    criteria_passed=False,
+                    annual_price_usd=None,
+                    pricing_tier=None,
+                    reasons=("pilot success criteria and requested scope are not locked", *recommendation.reasons),
+                    evidence=dict(recommendation.evidence) | {"commercial_terms_locked": False},
+                    methodology_version=recommendation.methodology_version,
+                )
+            else:
+                recommendation = type(recommendation)(
+                    status=recommendation.status,
+                    criteria_passed=recommendation.criteria_passed,
+                    annual_price_usd=recommendation.annual_price_usd,
+                    pricing_tier=recommendation.pricing_tier,
+                    reasons=recommendation.reasons,
+                    evidence=dict(recommendation.evidence) | {"commercial_terms_locked": True},
+                    methodology_version=recommendation.methodology_version,
+                )
+
             await conn.execute(
                 """insert into veto.pilot_commercial_recommendations(
                      workspace_id,source_window_days,status,criteria_passed,pricing_tier,annual_price_usd,
