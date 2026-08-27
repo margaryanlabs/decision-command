@@ -4,6 +4,8 @@ import test from "node:test";
 import { buildFactorExposureMap } from "../src/domain/factor-exposure.ts";
 import { evaluateThesisContract } from "../src/domain/thesis-contract.ts";
 import {
+  effectiveExperimentArm,
+  experimentAllowsChampionFallback,
   experimentHasPromotionAuthority,
   experimentMayAutoMutateCase,
   experimentRequiresOperatorReview,
@@ -84,6 +86,7 @@ test("challenger remediation requires explicit human acknowledgement", () => {
   const exposure = {
     assigned_arm: "CHALLENGER",
     acknowledged: false,
+    forced_champion: false,
     experiment_state: "RUNNING",
     latest_guardrail: { state: "WITHIN_GUARDRAILS" },
   };
@@ -96,12 +99,41 @@ test("paused experiment or pause guardrail requires operator review", () => {
   const base = {
     assigned_arm: "CHALLENGER",
     acknowledged: true,
+    forced_champion: false,
     experiment_state: "RUNNING",
     latest_guardrail: { state: "WITHIN_GUARDRAILS" },
   };
   assert.equal(experimentRequiresOperatorReview(base), false);
   assert.equal(experimentRequiresOperatorReview({ ...base, experiment_state: "PAUSED" }), true);
   assert.equal(experimentRequiresOperatorReview({ ...base, latest_guardrail: { state: "PAUSE_REQUIRED" } }), true);
+});
+
+test("forced champion fallback is available only for a challenger under a safety condition", () => {
+  const base = {
+    assigned_arm: "CHALLENGER",
+    acknowledged: false,
+    forced_champion: false,
+    experiment_state: "RUNNING",
+    latest_guardrail: { state: "WITHIN_GUARDRAILS" },
+  };
+  assert.equal(experimentAllowsChampionFallback(base), false);
+  assert.equal(experimentAllowsChampionFallback({ ...base, experiment_state: "PAUSED" }), true);
+  assert.equal(experimentAllowsChampionFallback({ ...base, latest_guardrail: { state: "PAUSE_REQUIRED" } }), true);
+  assert.equal(experimentAllowsChampionFallback({ ...base, assigned_arm: "CHAMPION" }), false);
+  assert.equal(experimentAllowsChampionFallback({ ...base, experiment_state: "PAUSED", forced_champion: true }), false);
+});
+
+test("forced champion preserves original assignment while changing the effective arm", () => {
+  const exposure = {
+    assigned_arm: "CHALLENGER",
+    acknowledged: false,
+    forced_champion: true,
+    experiment_state: "PAUSED",
+    latest_guardrail: { state: "PAUSE_REQUIRED" },
+  };
+  assert.equal(effectiveExperimentArm(exposure), "CHAMPION");
+  assert.equal(requiresExperimentAcknowledgement(exposure), false);
+  assert.equal(exposure.assigned_arm, "CHALLENGER");
 });
 
 test("remediation experiment has no automatic case mutation or promotion authority", () => {
