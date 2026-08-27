@@ -10,6 +10,7 @@ import asyncpg
 from .intelligence_officer import (
     Evidence,
     Hypothesis,
+    HypothesisStatus,
     IntelligenceAssessment,
     IntelligenceMission,
     IntelligenceRequirement,
@@ -134,6 +135,61 @@ class IntelligenceRepository:
                     )
         return str(evidence_id)
 
+    async def load_recent_evidence(
+        self,
+        mission_id: str,
+        *,
+        since: datetime,
+        limit: int = 1000,
+    ) -> tuple[Evidence, ...]:
+        """Rehydrate recent mission evidence and hypothesis edges.
+
+        The assessment engine applies each item's half-life again at scoring
+        time, so loading a wider bounded window does not make stale evidence
+        artificially influential.
+        """
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """with selected as (
+                     select evidence_id,mission_id,family,claim,source,source_reference,
+                            observed_at,polarity,confidence,reliability,half_life_seconds
+                     from veto.intelligence_evidence
+                     where mission_id=$1::uuid and observed_at >= $2
+                     order by observed_at desc
+                     limit $3
+                   )
+                   select e.*,
+                     coalesce((select array_agg(x.hypothesis_id::text order by x.hypothesis_id::text)
+                               from veto.intelligence_evidence_edges x
+                               where x.evidence_id=e.evidence_id and x.relationship='SUPPORTS'),'{}'::text[]) as support_ids,
+                     coalesce((select array_agg(x.hypothesis_id::text order by x.hypothesis_id::text)
+                               from veto.intelligence_evidence_edges x
+                               where x.evidence_id=e.evidence_id and x.relationship='CONTRADICTS'),'{}'::text[]) as contradict_ids
+                   from selected e
+                   order by e.observed_at desc""",
+                mission_id,
+                since,
+                max(1, min(5000, int(limit))),
+            )
+        return tuple(
+            Evidence(
+                evidence_id=str(row["evidence_id"]),
+                mission_id=str(row["mission_id"]),
+                family=str(row["family"]),
+                claim=str(row["claim"]),
+                source=str(row["source"]),
+                observed_at=row["observed_at"],
+                polarity=float(row["polarity"]),
+                confidence=float(row["confidence"]),
+                reliability=float(row["reliability"]),
+                half_life_seconds=float(row["half_life_seconds"]),
+                hypothesis_ids=tuple(str(value) for value in (row["support_ids"] or ())),
+                contradicts_hypothesis_ids=tuple(str(value) for value in (row["contradict_ids"] or ())),
+                provenance=row["source_reference"],
+            )
+            for row in rows
+        )
+
     async def persist_assessment(
         self,
         assessment: IntelligenceAssessment,
@@ -150,26 +206,82 @@ class IntelligenceRepository:
             for row in assessment.hypothesis_assessments
         ]
         async with self.pool.acquire() as conn:
-            assessment_id = await conn.fetchval(
-                """insert into veto.intelligence_assessments(
-                    mission_id,generated_at,model_version,methodology_version,
-                    overall_coverage,confidence,warning_state,decision_impact,fail_closed,
-                    critical_findings,key_unknowns,hypothesis_assessments,red_team_case,decision_id
-                ) values($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb,$12::jsonb,$13,$14::uuid)
-                returning assessment_id::text""",
-                assessment.mission_id,
-                assessment.generated_at,
-                model_version,
-                methodology_version,
-                assessment.overall_coverage,
-                assessment.confidence,
-                assessment.warning_state.value,
-                assessment.decision_impact.value,
-                assessment.fail_closed,
-                json.dumps(list(assessment.critical_findings)),
-                json.dumps(list(assessment.key_unknowns)),
-                json.dumps(hypothesis_payload, default=str),
-                assessment.red_team_case,
-                decision_id,
-            )
+            async with conn.transaction():
+                assessment_id = await conn.fetchval(
+                    """insert into veto.intelligence_assessments(
+                        mission_id,generated_at,model_version,methodology_version,
+                        overall_coverage,confidence,warning_state,decision_impact,fail_closed,
+                        critical_findings,key_unknowns,hypothesis_assessments,red_team_case,decision_id
+                    ) values($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb,$12::jsonb,$13,$14::uuid)
+                    returning assessment_id::text""",
+                    assessment.mission_id,
+                    assessment.generated_at,
+                    model_version,
+                    methodology_version,
+                    assessment.overall_coverage,
+                    assessment.confidence,
+                    assessment.warning_state.value,
+                    assessment.decision_impact.value,
+                    assessment.fail_closed,
+                    json.dumps(list(assessment.critical_findings)),
+                    json.dumps(list(assessment.key_unknowns)),
+                    json.dumps(hypothesis_payload, default=str),
+                    assessment.red_team_case,
+                    decision_id,
+                )
+
+                for row in assessment.hypothesis_assessments:
+                    await conn.execute(
+                        "update veto.intelligence_hypotheses set status=$2 where hypothesis_id=$1::uuid",
+                        row.hypothesis_id,
+                        row.status.value,
+                    )
+
+                for lead in assessment.leads:
+                    await conn.execute(
+                        """insert into veto.intelligence_leads(
+                             mission_id,assessment_id,title,rationale,severity,novelty,evidence_ids,decision_impact
+                           ) values($1::uuid,$2::uuid,$3,$4,$5,$6,$7::uuid[],$8)""",
+                        assessment.mission_id,
+                        assessment_id,
+                        lead.title,
+                        lead.rationale,
+                        lead.severity,
+                        lead.novelty,
+                        list(lead.evidence_ids),
+                        lead.decision_impact.value,
+                    )
+
+                if assessment.red_team_case:
+                    contradiction_ids = tuple(dict.fromkeys(
+                        evidence_id
+                        for row in assessment.hypothesis_assessments
+                        for evidence_id in row.contradicting_evidence
+                    ))
+                    contested = any(row.status is HypothesisStatus.CONTESTED for row in assessment.hypothesis_assessments)
+                    close_competition = False
+                    ranked = sorted(assessment.hypothesis_assessments, key=lambda row: row.posterior_score, reverse=True)
+                    if len(ranked) >= 2:
+                        close_competition = ranked[0].posterior_score - ranked[1].posterior_score <= 0.12
+                    if contested and close_competition:
+                        disagreement = "CRITICAL"
+                    elif contested or close_competition:
+                        disagreement = "HIGH"
+                    elif contradiction_ids:
+                        disagreement = "MODERATE"
+                    else:
+                        disagreement = "LOW"
+                    strongest_counter = ranked[1].hypothesis_id if len(ranked) >= 2 else None
+                    await conn.execute(
+                        """insert into veto.red_team_assessments(
+                             assessment_id,challenge,strongest_counter_hypothesis,
+                             contradictory_evidence_ids,disagreement_level,confidence
+                           ) values($1::uuid,$2,$3,$4::uuid[],$5,$6)""",
+                        assessment_id,
+                        assessment.red_team_case,
+                        strongest_counter,
+                        list(contradiction_ids),
+                        disagreement,
+                        assessment.confidence,
+                    )
         return str(assessment_id)
