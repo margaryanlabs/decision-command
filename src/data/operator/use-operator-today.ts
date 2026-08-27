@@ -5,6 +5,8 @@ export type OperatorAccount = {
   contract_id: string;
   organization_name: string;
   contract_status: string;
+  annual_price_usd: number | null;
+  starts_at: string | null;
   renewal_due_at: string | null;
   health_state: "HEALTHY" | "WATCH" | "AT_RISK" | "CRITICAL" | null;
   health_priority: number | null;
@@ -17,6 +19,12 @@ export type OperatorAccount = {
   sla_state: "HEALTHY" | "AT_RISK" | "BREACH" | null;
   renewal_risk: "LOW" | "MEDIUM" | "HIGH" | null;
   breached_metrics: string[] | null;
+  outcome_window_days: number | null;
+  verified_24h_outcomes: number | null;
+  true_veto_count: number | null;
+  false_veto_count: number | null;
+  mean_realized_net_edge_bps: number | null;
+  positive_net_edge_rate: number | null;
   operator_queue: "CRITICAL_TODAY" | "SLA_BREACH" | "AT_RISK" | "RENEWAL_DUE" | "EXPANSION_READY" | "RENEWAL_READY" | "MONITOR";
   operator_priority: number;
 };
@@ -44,9 +52,7 @@ export function useOperatorToday() {
       if (error) {
         setError(error.message);
         setData(null);
-      } else {
-        setData((data ?? null) as OperatorTodayPayload | null);
-      }
+      } else setData((data ?? null) as OperatorTodayPayload | null);
       setLoading(false);
     });
     return () => { active = false; };
