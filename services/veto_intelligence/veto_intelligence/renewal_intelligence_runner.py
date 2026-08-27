@@ -32,8 +32,8 @@ async def recompute_renewal_assessments(pool: asyncpg.Pool) -> int:
                 c["contract_id"],
             )
             sla=await conn.fetchrow(
-                """select * from veto.sla_assessments
-                   where contract_id=$1 and window_label='30d'
+                """select * from veto.enterprise_sla_assessments
+                   where contract_id=$1 and window_hours=720
                    order by generated_at desc limit 1""",
                 c["contract_id"],
             )
