@@ -1,0 +1,294 @@
+/* VETO responsive safety layer.
+   Loaded last so mobile/touch behavior can override presentation without changing decision logic. */
+
+html {
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+.veto-client-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  isolation: isolate;
+  overscroll-behavior-x: none;
+}
+
+.veto-client-shell::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  inset: -18vh -14vw auto auto;
+  width: min(58rem, 82vw);
+  height: min(58rem, 82vw);
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255,85,61,.055), rgba(255,85,61,.012) 34%, transparent 68%);
+  filter: blur(10px);
+  opacity: .8;
+  animation: veto-ambient-drift 18s ease-in-out infinite alternate;
+}
+
+.veto-client-shell main {
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.veto-client-shell :is([class*="overflow-x-auto"], [data-horizontal-scroll="true"]) {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+.veto-client-shell :is(input, textarea, select) {
+  max-width: 100%;
+}
+
+.veto-client-shell :is(button, a, input, textarea, select) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.veto-client-shell .panel,
+.veto-glass-panel,
+.veto-command-hero,
+.institutional-stage {
+  contain: paint;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .veto-client-shell .panel,
+  .veto-glass-panel,
+  .veto-control-cell {
+    will-change: transform, border-color, box-shadow;
+  }
+
+  .veto-client-shell .panel:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (pointer: coarse) {
+  html {
+    scrollbar-gutter: auto;
+  }
+
+  body {
+    background-attachment: scroll !important;
+  }
+
+  .veto-client-shell :is(button, [role="button"], input, select) {
+    min-height: 44px;
+  }
+
+  .veto-client-shell textarea {
+    font-size: 16px;
+  }
+
+  .veto-client-shell :is(input, select) {
+    font-size: 16px !important;
+  }
+
+  .veto-client-shell .panel:hover,
+  .veto-control-cell:hover,
+  .admission-row:hover {
+    transform: none;
+  }
+}
+
+/* Phones, foldables and tablets use dynamic viewport units and OS safe areas. */
+@media (max-width: 1023px) {
+  .veto-topbar {
+    height: calc(72px + env(safe-area-inset-top, 0px));
+    min-height: calc(72px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: max(.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .veto-client-shell main {
+    padding-left: max(.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.75rem, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .veto-client-shell nav.fixed.inset-x-0.bottom-0 {
+    min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    transform: translateZ(0);
+    box-shadow: 0 -18px 52px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.025);
+  }
+
+  .veto-client-shell nav.fixed.inset-x-0.bottom-0 > a {
+    min-width: 0;
+    touch-action: manipulation;
+  }
+
+  .veto-command-hero,
+  .institutional-stage,
+  .veto-stage {
+    overflow: hidden;
+  }
+
+  .veto-client-shell table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .veto-client-shell th,
+  .veto-client-shell td {
+    text-wrap: nowrap;
+  }
+}
+
+@media (max-width: 767px) {
+  .veto-client-shell {
+    --mobile-card-radius: .95rem;
+  }
+
+  .veto-client-shell .panel {
+    border-radius: var(--mobile-card-radius);
+  }
+
+  .veto-command-hero,
+  .institutional-stage,
+  .veto-stage {
+    border-radius: 1rem;
+  }
+
+  .veto-display,
+  .veto-section-title {
+    overflow-wrap: anywhere;
+  }
+
+  .veto-client-shell :is(.grid, .flex) > * {
+    min-width: 0;
+  }
+
+  .veto-client-shell [class*="text-5xl"] {
+    line-height: .98;
+  }
+
+  .veto-client-shell::before {
+    width: 36rem;
+    height: 36rem;
+    right: -22rem;
+    top: -15rem;
+    opacity: .46;
+  }
+}
+
+@media (max-width: 479px) {
+  .veto-topbar {
+    gap: .5rem;
+    height: calc(66px + env(safe-area-inset-top, 0px));
+    min-height: calc(66px + env(safe-area-inset-top, 0px));
+    padding-left: max(.55rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.55rem, env(safe-area-inset-right, 0px));
+  }
+
+  .veto-topbar :is(button, a) {
+    flex-shrink: 0;
+  }
+
+  .veto-topbar > button[class*="flex-1"] {
+    flex-shrink: 1;
+    padding-left: .65rem;
+    padding-right: .65rem;
+  }
+
+  .veto-client-shell main {
+    padding-top: .75rem;
+    padding-left: max(.6rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.6rem, env(safe-area-inset-right, 0px));
+  }
+
+  .veto-client-shell nav.fixed.inset-x-0.bottom-0 > a {
+    min-height: 62px;
+    padding-inline: .1rem;
+    letter-spacing: .055em;
+  }
+
+  .veto-client-shell nav.fixed.inset-x-0.bottom-0 svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .veto-client-shell .panel > [class*="p-5"],
+  .veto-client-shell .panel > [class*="p-6"] {
+    padding-left: .9rem;
+    padding-right: .9rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .veto-topbar {
+    gap: .35rem;
+  }
+
+  .veto-topbar > a[class*="lg:hidden"] {
+    display: none;
+  }
+
+  .veto-client-shell nav.fixed.inset-x-0.bottom-0 > a {
+    font-size: 7px;
+  }
+}
+
+/* Small landscape phones: preserve vertical workspace instead of letting chrome consume it. */
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 1023px) {
+  .veto-topbar {
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+  }
+
+  .veto-client-shell main {
+    padding-top: .6rem;
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .veto-client-shell nav.fixed.inset-x-0.bottom-0 {
+    min-height: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .veto-client-shell nav.fixed.inset-x-0.bottom-0 > a {
+    min-height: 52px;
+  }
+}
+
+/* Desktop ultra-wide: keep dense financial surfaces readable rather than endlessly stretched. */
+@media (min-width: 1800px) {
+  .veto-client-shell main > :first-child {
+    max-width: 1680px;
+    margin-inline: auto;
+  }
+}
+
+@keyframes veto-ambient-drift {
+  from { transform: translate3d(0,0,0) scale(1); opacity: .58; }
+  to { transform: translate3d(-3vw,4vh,0) scale(1.08); opacity: .88; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-client-shell::before {
+    animation: none !important;
+  }
+
+  .veto-client-shell :is([class*="overflow-x-auto"], [data-horizontal-scroll="true"]) {
+    scroll-behavior: auto;
+  }
+}
