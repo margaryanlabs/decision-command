@@ -100,14 +100,16 @@ async def fetch_fred_context(*, api_key: str | None = None) -> list[ContextObser
             impulse = _robust_impulse(values)
             if impulse is None:
                 return None
+            source=f"FRED:{series_id}"
             return ContextObservation(
                 category=category,  # type: ignore[arg-type]
                 value=impulse * direction,
                 observed_at=observed_at,
-                source=f"FRED:{series_id}",
+                source=source,
                 confidence=0.88,
                 reliability=0.95,
                 half_life_seconds=half_life,
+                source_lineage=source,
             )
 
         rows = await asyncio.gather(*(one(category, spec) for category, spec in FRED_SERIES.items()))
@@ -150,6 +152,7 @@ async def fetch_coingecko_context(*, api_key: str | None = None) -> list[Context
         confidence=0.66,
         reliability=0.82,
         half_life_seconds=3600.0,
+        source_lineage="CoinGecko:global",
     )]
 
 
@@ -165,10 +168,12 @@ def _headline_event_score(text: str) -> tuple[float, str] | None:
 
 
 async def fetch_news_event_context(*, api_key: str | None = None, now: datetime | None = None) -> list[ContextObservation]:
-    """Detect corroborated event risk from recent NewsAPI headlines.
+    """Detect event risk from recent NewsAPI headlines.
 
-    One headline is insufficient for high-confidence risk. Independent publisher
-    corroboration raises confidence; directionality is never inferred here.
+    Publisher diversity is only nominal corroboration because syndicated stories
+    may share one upstream origin. The aggregated NewsAPI event class is therefore
+    exported as a single source lineage and receives a conservative confidence cap.
+    Directionality is never inferred here.
     """
     key = (api_key or os.getenv("NEWSAPI_KEY") or "").strip()
     if not key:
@@ -209,27 +214,34 @@ async def fetch_news_event_context(*, api_key: str | None = None, now: datetime 
 
     observations: list[ContextObservation] = []
     for event_class, rows in grouped.items():
-        sources = {source for _, _, source in rows}
-        # Require two independent publishers before treating a headline class as credible event risk.
-        if len(sources) < 2:
+        publishers = {source for _, _, source in rows}
+        # One publisher remains insufficient. Two publishers establish a credible
+        # event window, but do not prove upstream independence.
+        if len(publishers) < 2:
             continue
         severity = max(row[0] for row in rows)
         observed_at = max(row[1] for row in rows)
-        confidence = _clamp(0.58 + 0.08 * min(4, len(sources) - 1), 0.0, 0.90)
+        confidence = _clamp(0.52 + 0.05 * min(4, len(publishers) - 1), 0.0, 0.76)
+        lineage=f"NewsAPI:{event_class}"
         observations.append(ContextObservation(
             category="geopolitical_event" if event_class in {"war", "regulatory", "systemic"} else "scheduled_event",
             value=severity,
             observed_at=observed_at,
-            source=f"NewsAPI:{event_class}:{len(sources)}sources",
+            source=f"NewsAPI:{event_class}:{len(publishers)}publishers",
             confidence=confidence,
             reliability=0.76,
             half_life_seconds=7200.0,
+            source_lineage=lineage,
         ))
     return observations
 
 
 async def fetch_json_context(url: str | None = None) -> list[ContextObservation]:
-    """Read normalized positioning/flow/event observations from an operator-owned gateway."""
+    """Read normalized positioning/flow/event observations from an operator-owned gateway.
+
+    The gateway may provide source_lineage (or primary_source/origin_source) to
+    identify the real upstream origin separately from the transport/provider.
+    """
     endpoint = (url or os.getenv("VETO_EXTERNAL_CONTEXT_URL") or "").strip()
     if not endpoint:
         return []
@@ -246,6 +258,8 @@ async def fetch_json_context(url: str | None = None) -> list[ContextObservation]
             continue
         try:
             observed_at = datetime.fromisoformat(str(row["observed_at"]).replace("Z", "+00:00"))
+            raw_lineage=row.get("source_lineage") or row.get("primary_source") or row.get("origin_source")
+            source_lineage=str(raw_lineage).strip() if raw_lineage is not None and str(raw_lineage).strip() else None
             out.append(ContextObservation(
                 category=row["category"],
                 value=float(row["value"]),
@@ -254,6 +268,7 @@ async def fetch_json_context(url: str | None = None) -> list[ContextObservation]
                 confidence=float(row.get("confidence", 0.75)),
                 reliability=float(row.get("reliability", 0.8)),
                 half_life_seconds=float(row.get("half_life_seconds", 3600.0)),
+                source_lineage=source_lineage,
             ))
         except (TypeError, ValueError, KeyError):
             continue
