@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from .execution_router import ExecutionPlan
 
 
-MARKET_SIMULATOR_VERSION = "market-simulator-v1"
+MARKET_SIMULATOR_VERSION = "market-simulator-v2"
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,6 +16,7 @@ class StressScenario:
     adverse_gap_bps: float = 0.0
     latency_cost_bps: float = 0.0
     unavailable_venues: tuple[str, ...] = ()
+    hard_gate: bool = True
 
     def __post_init__(self) -> None:
         if self.spread_multiplier < 1.0:
@@ -35,6 +36,7 @@ class StressResult:
     stressed_cost_bps: float | None
     net_edge_after_stress_bps: float | None
     reasons: tuple[str, ...]
+    hard_gate: bool
     version: str = MARKET_SIMULATOR_VERSION
 
 
@@ -42,7 +44,7 @@ DEFAULT_STRESS_BOOK: tuple[StressScenario, ...] = (
     StressScenario("SPREAD_X3", spread_multiplier=3.0),
     StressScenario("LIQUIDITY_MINUS_60", liquidity_multiplier=0.40),
     StressScenario("VENUE_OUTAGE", liquidity_multiplier=0.65),
-    StressScenario("ADVERSE_GAP_100BPS", adverse_gap_bps=100.0),
+    StressScenario("ADVERSE_GAP_100BPS", adverse_gap_bps=100.0, hard_gate=False),
     StressScenario("LATENCY_SHOCK", latency_cost_bps=12.0),
 )
 
@@ -56,7 +58,7 @@ def evaluate_execution_stress(
     maximum_stressed_cost_bps: float = 45.0,
 ) -> StressResult:
     if plan.requested_notional_usd <= 0:
-        return StressResult(scenario.name, "VETO", 0.0, 0.0, None, None, ("invalid requested notional",))
+        return StressResult(scenario.name, "VETO", 0.0, 0.0, None, None, ("invalid requested notional",), scenario.hard_gate)
 
     surviving = [row for row in plan.slices if row.venue not in set(scenario.unavailable_venues)]
     routed = sum(max(0.0, row.notional_usd) for row in surviving) * scenario.liquidity_multiplier
@@ -81,7 +83,13 @@ def evaluate_execution_stress(
     if expected_edge_bps is not None and net_edge is not None and net_edge <= 0:
         reasons.append("stress consumes the expected edge")
 
-    state = "VETO" if any("consumes" in reason or "exceeds" in reason for reason in reasons) else "WATCH" if reasons else "PASS"
+    severe = any("consumes" in reason or "exceeds" in reason for reason in reasons)
+    if severe and scenario.hard_gate:
+        state = "VETO"
+    elif reasons:
+        state = "WATCH"
+    else:
+        state = "PASS"
     return StressResult(
         scenario.name,
         state,
@@ -90,6 +98,7 @@ def evaluate_execution_stress(
         None if stressed_cost is None else round(stressed_cost, 3),
         None if net_edge is None else round(net_edge, 3),
         tuple(reasons),
+        scenario.hard_gate,
     )
 
 
@@ -105,8 +114,8 @@ def run_stress_book(
 def stress_authority(results: tuple[StressResult, ...]) -> str:
     if not results:
         return "WAIT"
-    if any(row.state == "VETO" for row in results):
+    if any(row.state == "VETO" and row.hard_gate for row in results):
         return "VETO"
-    if any(row.state == "WATCH" for row in results):
+    if any(row.state in {"WATCH", "VETO"} for row in results):
         return "WATCH"
     return "PASS"
