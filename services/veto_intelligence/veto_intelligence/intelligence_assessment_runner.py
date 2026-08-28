@@ -8,6 +8,8 @@ import asyncpg
 
 from .institutional_feeds import fetch_institutional_context
 from .intelligence_clickhouse import ClickHouseIntelligenceReader
+from .intelligence_collection_repository import persist_collection_tasks
+from .intelligence_collection_tasking import build_collection_tasks
 from .intelligence_corroborated_assessment import assess_mission_corroborated
 from .intelligence_corroboration_repository import persist_source_independence
 from .intelligence_evidence_adapter import evidence_from_market_features
@@ -19,7 +21,7 @@ from .intelligence_repository import IntelligenceRepository
 
 
 ASSESSMENT_MODEL_VERSION = "fio-deterministic-v3"
-ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v3-source-lineage"
+ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v3-source-lineage-tasking"
 OPTIONS_FEATURES=("atm_iv","iv_term_slope","risk_reversal_25d")
 CRYPTO_TARGETS={"BTC","ETH","SOL"}
 
@@ -290,6 +292,26 @@ async def assess_active_missions(
             # Rollouts may briefly have the worker ahead of V157. The immutable
             # assessment remains useful; the audit is retried next cycle.
             print(f"fio-source-independence persistence degraded for {mission.target}: {exc}")
+
+        collection_tasks=build_collection_tasks(
+            mission.mission_id,
+            plan.requirements,
+            evidence,
+            supported_families=capabilities,
+            now=now,
+        )
+        try:
+            await persist_collection_tasks(
+                pool,
+                mission_id=mission.mission_id,
+                assessment_id=assessment_id,
+                tasks=collection_tasks,
+                evaluated_at=assessment.generated_at,
+            )
+        except Exception as exc:
+            # V158 can roll out after the worker. Collection tasking is advisory
+            # and must never erase or block an otherwise valid assessment.
+            print(f"fio-collection-tasking persistence degraded for {mission.target}: {exc}")
         completed+=1
     return completed
 
