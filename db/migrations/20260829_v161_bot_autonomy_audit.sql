@@ -6,6 +6,7 @@
 
 create table if not exists veto.bot_autonomy_cycles (
   autonomy_cycle_id uuid primary key default gen_random_uuid(),
+  cycle_key text not null unique,
   symbol text not null,
   direction text check (direction in ('LONG','SHORT')),
   admission_event_ts timestamptz,
@@ -26,8 +27,7 @@ create table if not exists veto.bot_autonomy_cycles (
   input_snapshot jsonb not null default '{}'::jsonb,
   reasons text[] not null default '{}',
   orchestrator_version text not null default 'autonomy-orchestrator-v1',
-  created_at timestamptz not null default now(),
-  unique(symbol,direction,admission_event_ts,mode)
+  created_at timestamptz not null default now()
 );
 
 create index if not exists bot_autonomy_cycles_symbol_time_idx
