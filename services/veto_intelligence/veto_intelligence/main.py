@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 
+from .bot_autonomy_runner import bot_autonomy_loop
 from .calibration_runner import calibration_loop, recompute_calibration
 from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
@@ -165,6 +166,9 @@ async def run():
             if derived_reader is not None: tasks.append(asyncio.create_task(hypothesis_regime_shadow_loop(store.background_pool,derived_reader,interval_seconds=900)))
             else: print("VETO FIO regime shadow research disabled: ClickHouse regimes are unavailable")
             print("VETO Financial Intelligence Officer runtime enabled")
+        if config.bot_autonomy_enabled:
+            tasks.append(asyncio.create_task(bot_autonomy_loop(store.background_pool,config.symbols,interval_seconds=5)))
+            print("VETO Bot Autonomy evaluator enabled; fail-closed audit only, live order transport remains disabled")
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
