@@ -1,0 +1,259 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Bot, BrainCircuit, Cpu, LockKeyhole, Power, Route as RouteIcon, ShieldCheck, Terminal } from "lucide-react";
+import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
+import { listExchangeAdapters } from "@/data/execution/adapter-registry";
+import { useMarketSafety } from "@/data/intelligence/use-market-safety";
+import { useTradeAdmission } from "@/data/intelligence/use-trade-admission";
+import { useLiveMarkets } from "@/data/market/use-live-markets";
+import { useVenueComparison } from "@/data/venues/use-venue-comparison";
+import {
+  BOT_MODES,
+  deriveBotReadiness,
+  loadBotKillSwitch,
+  loadBotMode,
+  saveBotKillSwitch,
+  saveBotMode,
+  type BotMode,
+} from "@/domain/bot-control";
+import { useI18n } from "@/lib/i18n";
+
+export const Route = createFileRoute("/_shell/bots")({
+  head: () => ({
+    meta: [
+      { title: "VETO — Bot & Execution Control" },
+      { name: "description", content: "Fail-closed algorithmic paper bot, execution agent and guarded-live control surface." },
+    ],
+  }),
+  component: BotControlPage,
+});
+
+const stateTone = (state: string): "pos" | "warn" | "neg" | "info" =>
+  state === "READY" ? "pos" : state === "LOCKED" ? "neg" : state === "OBSERVE" ? "info" : "warn";
+
+function BotControlPage() {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const live = useLiveMarkets();
+  const safety = useMarketSafety();
+  const admission = useTradeAdmission();
+  const accounts = useConsolidatedAccounts();
+  const [mode, setMode] = useState<BotMode>(() => loadBotMode());
+  const [killSwitch, setKillSwitch] = useState(() => loadBotKillSwitch());
+
+  const focus = useMemo(
+    () =>
+      admission.rows.find((row) =>
+        Boolean(admission.trustedByKey[admission.keyFor(row.symbol, row.direction)]) &&
+        (row.candidate_action === "ENTER_LONG" || row.candidate_action === "ENTER_SHORT"),
+      ) ?? admission.rows[0],
+    [admission.rows, admission.trustedByKey],
+  );
+  const symbol = focus?.symbol ?? live.markets[0]?.symbol ?? "BTC";
+  const route = useVenueComparison(symbol);
+  const market = live.markets.find((row) => row.symbol === symbol);
+  const safetyRow = safety.bySymbol[symbol];
+  const admissionTrusted = focus
+    ? Boolean(admission.trustedByKey[admission.keyFor(focus.symbol, focus.direction)])
+    : false;
+  const tradingAdapters = listExchangeAdapters().filter((adapter) => adapter.capabilities.trading);
+  const accountObserved = accounts.accounts.length > 0 && accounts.risk.equityUsd > 0;
+  const routeHealthy = !route.routing.degraded && route.health.some((row) => row.status === "HEALTHY");
+  const modelEligible = Boolean(
+    focus &&
+      admissionTrusted &&
+      focus.score >= 64 &&
+      focus.confidence >= 0.5 &&
+      !focus.hard_vetoes.length,
+  );
+  const marketObserved = Boolean(live.isLive && market?.price && market.price > 0);
+  const readiness = deriveBotReadiness({
+    mode,
+    killSwitch,
+    marketObserved,
+    safetyTrusted: safety.trusted,
+    safetyClean: safetyRow?.verdict === "CLEAN",
+    admissionTrusted,
+    admissionAction: focus?.candidate_action,
+    accountObserved,
+    routeHealthy,
+    modelEligible,
+    reconciliationHealthy: mode !== "GUARDED_LIVE",
+    adapterTradingEnabled: tradingAdapters.length > 0,
+    liveTransportAvailable: false,
+    liveServerEnabled: false,
+    liveArmed: false,
+  });
+
+  const chooseMode = (next: BotMode) => {
+    setMode(next);
+    saveBotMode(next);
+    if (next === "GUARDED_LIVE") {
+      setKillSwitch(true);
+      saveBotKillSwitch(true);
+    }
+  };
+  const toggleKill = () => {
+    const next = !killSwitch;
+    setKillSwitch(next);
+    saveBotKillSwitch(next);
+  };
+
+  const gates = [
+    [ru ? "Рынок" : "Market", marketObserved, live.connection],
+    ["Market Safety", safety.trusted && safetyRow?.verdict === "CLEAN", safetyRow?.verdict ?? safety.status],
+    ["Trade Admission", admissionTrusted, focus?.candidate_action ?? admission.status],
+    [ru ? "Портфель" : "Portfolio", accountObserved, accountObserved ? `$${accounts.risk.equityUsd.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "UNOBSERVED"],
+    [ru ? "Модель" : "Model", modelEligible, focus ? `${focus.score.toFixed(0)} / ${Math.round(focus.confidence * 100)}%` : "WAIT"],
+    [ru ? "Маршрут" : "Route", routeHealthy, route.routing.degraded ? "DEGRADED" : route.routing.primary ?? "WAIT"],
+    [ru ? "Сверка" : "Reconciliation", mode !== "GUARDED_LIVE", mode === "GUARDED_LIVE" ? "LIVE TRANSPORT ABSENT" : "PAPER LEDGER"],
+  ] as const;
+
+  return (
+    <div className="space-y-4">
+      <section className="veto-command-hero p-5 sm:p-6 lg:p-7">
+        <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-end">
+          <div>
+            <div className="veto-eyebrow">VETO / BOT & EXECUTION CONTROL</div>
+            <h1 className="veto-section-title mt-4 max-w-5xl text-4xl font-semibold sm:text-5xl">
+              {ru ? "Автоматизация получает только ту власть, которую доказала система." : "Automation gets only the authority the system can prove."}
+            </h1>
+            <p className="mt-4 max-w-4xl text-sm leading-6 text-muted-foreground">
+              {ru
+                ? "Одна логика VETO питает четыре режима: сигнал, обычный алгоритмический paper-бот, адаптивный Execution Agent и физически заблокированный Guarded Live. Ни один режим не может обойти Safety, Admission, Portfolio, Route или Kill Switch."
+                : "One VETO evidence stack drives four modes: signal, deterministic algorithmic paper bot, adaptive Execution Agent and physically locked Guarded Live. No mode can bypass Safety, Admission, Portfolio, Route or the Kill Switch."}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/[.09] bg-black/20 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="label-xs">CONTROL STATE</div>
+                <div className="mt-2 flex items-center gap-2">
+                  <Tag tone={stateTone(readiness.state)}>{readiness.state}</Tag>
+                  <Tag tone={readiness.signal === "LONG" ? "pos" : readiness.signal === "SHORT" || readiness.signal === "VETO" ? "neg" : "warn"}>{readiness.signal}</Tag>
+                </div>
+              </div>
+              <Bot className="size-7 text-primary" />
+            </div>
+            <button
+              type="button"
+              onClick={toggleKill}
+              disabled={mode === "GUARDED_LIVE"}
+              className={`mt-5 flex min-h-12 w-full items-center justify-between rounded-xl border px-4 text-left transition ${killSwitch ? "border-neg/30 bg-neg/[.06] text-neg" : "border-pos/25 bg-pos/[.05] text-pos"} disabled:cursor-not-allowed`}
+            >
+              <span className="flex items-center gap-2 text-xs font-semibold"><Power className="size-4" />GLOBAL KILL SWITCH</span>
+              <span className="text-[10px] font-bold tracking-[.16em]">{killSwitch ? "ENGAGED" : "PAPER ARMED"}</span>
+            </button>
+            <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
+              {ru ? "Это локальный операторский interlock. Серверная policy остаётся отдельным fail-closed барьером." : "This is a local operator interlock. Server policy remains a separate fail-closed barrier."}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+        {BOT_MODES.map((item) => {
+          const active = item.id === mode;
+          const liveLocked = item.id === "GUARDED_LIVE";
+          return (
+            <button
+              type="button"
+              key={item.id}
+              onClick={() => chooseMode(item.id)}
+              className={`veto-control-cell min-h-52 rounded-2xl p-4 text-left ${active ? "border-primary/35 bg-primary/[.045]" : "border-hairline"}`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="grid size-10 place-items-center rounded-xl border border-white/[.08] bg-black/20">
+                  {item.id === "SIGNAL_ONLY" ? <BrainCircuit className="size-4" /> : item.id === "ALGORITHMIC_PAPER" ? <Cpu className="size-4" /> : item.id === "EXECUTION_AGENT" ? <RouteIcon className="size-4" /> : <LockKeyhole className="size-4 text-neg" />}
+                </span>
+                <Tag tone={active ? "info" : liveLocked ? "neg" : "neutral"}>{active ? "ACTIVE" : item.authority}</Tag>
+              </div>
+              <div className="mt-5 text-lg font-semibold">{item.title}</div>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.short}</p>
+              <div className="mt-4 text-[9px] font-semibold uppercase tracking-[.15em] text-muted-foreground">
+                {item.adaptive ? "adaptive execution intelligence" : "deterministic authority"}
+              </div>
+            </button>
+          );
+        })}
+      </section>
+
+      <section className="grid gap-3 xl:grid-cols-[1.05fr_.95fr]">
+        <Panel title={ru ? "EXECUTION GATES" : "EXECUTION GATES"} subtitle={`${symbol} · fail closed`} action={<ShieldCheck className="size-4 text-primary" />}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {gates.map(([label, ok, detail]) => (
+              <div key={label} className={`rounded-xl border p-3 ${ok ? "border-pos/15 bg-pos/[.025]" : "border-warn/20 bg-warn/[.025]"}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold">{label}</span>
+                  <Tag tone={ok ? "pos" : "warn"}>{ok ? "PASS" : "WAIT"}</Tag>
+                </div>
+                <div className="mt-2 truncate text-[10px] text-muted-foreground">{String(detail)}</div>
+              </div>
+            ))}
+          </div>
+          {readiness.reasons.length ? (
+            <div className="mt-4 rounded-xl border border-warn/20 bg-warn/[.025] p-4">
+              <div className="label-xs">WHY AUTHORITY IS LIMITED</div>
+              <div className="mt-3 space-y-2 text-xs leading-5 text-muted-foreground">
+                {readiness.reasons.slice(0, 7).map((reason) => <div key={reason}>• {reason}</div>)}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4 rounded-xl border border-pos/20 bg-pos/[.035] p-4 text-xs text-pos">All current {mode === "GUARDED_LIVE" ? "live" : "paper"} authority gates pass.</div>
+          )}
+        </Panel>
+
+        <div className="space-y-3">
+          <Panel title="AUTHORITY BOUNDARY" action={<LockKeyhole className="size-4 text-neg" />}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
+              <Stat label="Signal" value={readiness.canSignal ? "YES" : "WAIT"} tone={readiness.canSignal ? "text-pos" : "text-warn"} />
+              <Stat label="Paper" value={readiness.canPaperExecute ? "READY" : "NO"} tone={readiness.canPaperExecute ? "text-pos" : "text-muted-foreground"} />
+              <Stat label="Live" value={readiness.canLiveExecute ? "READY" : "LOCKED"} tone={readiness.canLiveExecute ? "text-pos" : "text-neg"} />
+              <Stat label="Trading adapters" value={tradingAdapters.length} sub="withdrawals always disabled" />
+            </div>
+            <div className="mt-4 rounded-xl border border-neg/20 bg-neg/[.035] p-4 text-xs leading-5 text-muted-foreground">
+              <span className="font-semibold text-neg">Guarded Live cannot place money today.</span> Current exchange adapters expose no trading authority and no live order transport is installed. Selecting the mode does not bypass that physical boundary.
+            </div>
+          </Panel>
+          <Panel title="NEXT EXECUTION SURFACE" subtitle="review remains visible before any paper action">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Link to="/terminal/$symbol" params={{ symbol }} className="veto-primary-button inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold text-primary-foreground">
+                <Terminal className="size-4" />{ru ? "Открыть Execution Terminal" : "Open Execution Terminal"}
+              </Link>
+              <Link to="/risk" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-hairline px-4 text-xs font-semibold">
+                <ShieldCheck className="size-4" />Risk Gate
+              </Link>
+            </div>
+          </Panel>
+        </div>
+      </section>
+
+      <Panel title={ru ? "LIVE ADMISSION MATRIX" : "LIVE ADMISSION MATRIX"} subtitle="candidate direction · safety · evidence · no autonomous money authority" bodyClassName="p-0">
+        <div className="overflow-x-auto" data-horizontal-scroll="true">
+          <table className="w-full min-w-[760px] text-xs">
+            <thead><tr className="border-b border-hairline text-left">{["Asset","Direction","Candidate","Score","Confidence","Safety","Evidence","Expires"].map((head) => <th key={head} className="label-xs px-4 py-3 font-normal">{head}</th>)}</tr></thead>
+            <tbody>
+              {admission.rows.slice(0, 10).map((row) => {
+                const trusted = Boolean(admission.trustedByKey[admission.keyFor(row.symbol, row.direction)]);
+                const safetyFor = safety.bySymbol[row.symbol];
+                return (
+                  <tr key={`${row.symbol}-${row.direction}`} className="border-b border-hairline">
+                    <td className="num px-4 py-3 font-semibold">{row.symbol}</td>
+                    <td className="px-4 py-3 uppercase">{row.direction}</td>
+                    <td className="px-4 py-3"><Tag tone={row.candidate_action.startsWith("ENTER") ? "pos" : row.candidate_action === "VETO" ? "neg" : "warn"}>{row.candidate_action}</Tag></td>
+                    <td className="num px-4 py-3">{row.score.toFixed(1)}</td>
+                    <td className="num px-4 py-3">{Math.round(row.confidence * 100)}%</td>
+                    <td className="px-4 py-3"><Tag tone={safetyFor?.verdict === "CLEAN" && safety.trusted ? "pos" : safetyFor?.verdict === "VETO" ? "neg" : "warn"}>{safetyFor?.verdict ?? safety.status}</Tag></td>
+                    <td className="px-4 py-3"><Tag tone={trusted ? "pos" : "warn"}>{trusted ? `${row.evidence_coverage.toFixed(0)}% FRESH` : "STALE"}</Tag></td>
+                    <td className="num px-4 py-3 text-muted-foreground">{new Date(row.expires_at).toLocaleTimeString()}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
