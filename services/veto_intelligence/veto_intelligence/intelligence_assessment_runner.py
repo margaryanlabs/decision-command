@@ -8,15 +8,17 @@ import asyncpg
 
 from .institutional_feeds import fetch_institutional_context
 from .intelligence_clickhouse import ClickHouseIntelligenceReader
+from .intelligence_corroborated_assessment import assess_mission_corroborated
+from .intelligence_corroboration_repository import persist_source_independence
 from .intelligence_evidence_adapter import evidence_from_external_context, evidence_from_market_features
 from .intelligence_mission_planner import plan_mission
-from .intelligence_officer import Hypothesis, IntelligenceMission, MissionPriority, assess_mission
+from .intelligence_officer import Hypothesis, IntelligenceMission, MissionPriority
 from .intelligence_options_evidence import options_evidence
 from .intelligence_repository import IntelligenceRepository
 
 
-ASSESSMENT_MODEL_VERSION = "fio-deterministic-v2"
-ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v2"
+ASSESSMENT_MODEL_VERSION = "fio-deterministic-v3"
+ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v3-source-lineage"
 OPTIONS_FEATURES=("atm_iv","iv_term_slope","risk_reversal_25d")
 CRYPTO_TARGETS={"BTC","ETH","SOL"}
 
@@ -258,7 +260,7 @@ async def assess_active_missions(
             print(f"fio-requirement collection state degraded for {mission.target}: {exc}")
 
         anomaly,pressure,event=_risk_scores(features,context_rows)
-        assessment=assess_mission(
+        assessment,independence=assess_mission_corroborated(
             mission,
             hypotheses,
             evidence,
@@ -269,11 +271,24 @@ async def assess_active_missions(
             now=now,
             minimum_coverage=0.70,
         )
-        await repo.persist_assessment(
+        assessment_id=await repo.persist_assessment(
             assessment,
             model_version=ASSESSMENT_MODEL_VERSION,
             methodology_version=ASSESSMENT_METHODOLOGY_VERSION,
         )
+        try:
+            await persist_source_independence(
+                pool,
+                assessment_id=assessment_id,
+                mission_id=mission.mission_id,
+                report=independence,
+                methodology_version=ASSESSMENT_METHODOLOGY_VERSION,
+                computed_at=assessment.generated_at,
+            )
+        except Exception as exc:
+            # Rollouts may briefly have the worker ahead of V157. The immutable
+            # assessment remains useful; the audit is retried next cycle.
+            print(f"fio-source-independence persistence degraded for {mission.target}: {exc}")
         completed+=1
     return completed
 
