@@ -111,14 +111,14 @@ def _source_dependency_lead(
     report: SourceIndependenceReport,
     evidence: Iterable[Evidence],
 ) -> IntelligenceLead | None:
-    if report.status != "CORRELATED":
+    if report.nominal_channels < 2 or report.status not in {"CORRELATED", "SINGLE_LINEAGE"}:
         return None
     evidence_rows = list(evidence)
     dominant_lineage = report.lineage_counts[0][0] if report.lineage_counts else None
     ids = tuple(
         row.evidence_id for row in evidence_rows if dominant_lineage and lineage_key(row) == dominant_lineage
     )[:12]
-    severity = min(0.90, 0.52 + (1.0 - report.independence_score) * 0.38)
+    severity = min(0.92, 0.52 + (1.0 - report.independence_score) * 0.40)
     return IntelligenceLead(
         title="Source-lineage concentration",
         rationale=(
@@ -188,11 +188,13 @@ def assess_mission_corroborated(
 
     if independence.status == "CORRELATED":
         unknowns.append("source_independence:correlated")
-    elif independence.status == "SINGLE_LINEAGE" and len(fresh_families) >= 2:
+    elif independence.status == "SINGLE_LINEAGE" and (
+        independence.nominal_channels >= 2 or len(fresh_families) >= 2
+    ):
         unknowns.append("source_independence:single_lineage")
 
     source_fail_closed = (
-        independence.status == "CORRELATED"
+        independence.status in {"CORRELATED", "SINGLE_LINEAGE"}
         and independence.nominal_channels >= 3
         and independence.independence_score < 0.40
     )
