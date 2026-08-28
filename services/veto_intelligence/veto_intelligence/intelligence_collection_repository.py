@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from typing import Iterable
 
@@ -26,10 +27,11 @@ async def persist_collection_tasks(
                     """insert into veto.intelligence_collection_tasks(
                          task_key,mission_id,requirement_id,assessment_id,family,task_kind,state,
                          objective,reason,priority,desired_independent_lineages,current_independent_lineages,
-                         fresh_evidence_count,last_evaluated_at,satisfied_at
+                         fresh_evidence_count,last_evaluated_at,satisfied_at,task_origin,research_version,
+                         stop_condition,details
                        ) values(
                          $1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
-                         case when $7='SATISFIED' then $14 else null end
+                         case when $7='SATISFIED' then $14 else null end,$15,$16,$17,$18::jsonb
                        )
                        on conflict(task_key) do update set
                          assessment_id=excluded.assessment_id,
@@ -42,6 +44,10 @@ async def persist_collection_tasks(
                          desired_independent_lineages=excluded.desired_independent_lineages,
                          current_independent_lineages=excluded.current_independent_lineages,
                          fresh_evidence_count=excluded.fresh_evidence_count,
+                         task_origin=excluded.task_origin,
+                         research_version=excluded.research_version,
+                         stop_condition=excluded.stop_condition,
+                         details=excluded.details,
                          last_evaluated_at=excluded.last_evaluated_at,
                          satisfied_at=case
                            when excluded.state='SATISFIED' then coalesce(veto.intelligence_collection_tasks.satisfied_at,excluded.last_evaluated_at)
@@ -61,11 +67,15 @@ async def persist_collection_tasks(
                     task.current_independent_lineages,
                     task.fresh_evidence_count,
                     evaluated_at,
+                    task.task_origin,
+                    task.research_version,
+                    task.stop_condition,
+                    json.dumps(task.details, sort_keys=True, separators=(",", ":")),
                 )
 
             # If the mission plan changes, old deterministic task keys should no
             # longer remain operationally open. Retire only tasks from this
-            # mission that are absent from the current plan.
+            # mission that are absent from the current merged plan.
             if active_keys:
                 await conn.execute(
                     """update veto.intelligence_collection_tasks
