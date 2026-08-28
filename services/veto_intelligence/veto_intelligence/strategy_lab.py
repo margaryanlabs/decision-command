@@ -57,6 +57,26 @@ DEFAULT_STRATEGIES: tuple[StrategySpec, ...] = (
 )
 
 
+def normalize_strategy_regime(raw: str | None) -> str:
+    """Map engine regime labels onto the stable Strategy Lab vocabulary."""
+    normalized = (raw or "UNKNOWN").upper()
+    mapping = {
+        "TREND": "TREND",
+        "FLOW_TREND": "TREND",
+        "RANGE": "RANGE",
+        "RANGE_CHOP": "RANGE",
+        "HIGH_VOLATILITY": "VOLATILITY_EXPANSION",
+        "VOLATILITY_SHOCK": "VOLATILITY_EXPANSION",
+        "EVENT_RISK": "EVENT",
+        "EVENT": "EVENT",
+        "STRESS": "CRISIS",
+        "CRISIS": "CRISIS",
+        "LIQUIDITY_CONTRACTION": "LIQUIDITY_STRESS",
+        "LIQUIDITY_STRESS": "LIQUIDITY_STRESS",
+    }
+    return mapping.get(normalized, "TRANSITION")
+
+
 def evaluate_strategy(
     spec: StrategySpec,
     *,
