@@ -9,6 +9,7 @@ const DICT: Dict = {
   myVeto: { en: "My VETO", ru: "Мой VETO" },
   markets: { en: "Markets", ru: "Рынки" },
   execution: { en: "Execution", ru: "Исполнение" },
+  botControl: { en: "Bot Control", ru: "Боты и исполнение" },
   opportunity: { en: "Opportunity", ru: "Возможности" },
   orderFlow: { en: "Order Flow", ru: "Поток ордеров" },
   portfolio: { en: "Portfolio", ru: "Портфель" },
