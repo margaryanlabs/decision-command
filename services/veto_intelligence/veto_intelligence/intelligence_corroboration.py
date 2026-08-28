@@ -12,7 +12,6 @@ class EvidenceLike(Protocol):
     source: str
     family: str
     provenance: str | None
-    source_lineage: str | None
     observed_at: datetime
     confidence: float
     reliability: float
@@ -44,15 +43,16 @@ def _normalize(value: str) -> str:
 def lineage_key(item: EvidenceLike) -> str:
     """Return the upstream lineage used for corroboration accounting.
 
-    Explicit source_lineage wins. Provenance may also declare an upstream
-    origin using a small, auditable token convention. When neither exists we
-    fall back conservatively to source+family: repeated snapshots from the
-    same sensor family are correlated, while distinct internal sensor families
-    are not forced into one bucket merely because they share a feature store.
+    An optional runtime source_lineage attribute wins. Provenance may also
+    declare an upstream origin using a small, auditable token convention. When
+    neither exists we fall back conservatively to source+family: repeated
+    snapshots from the same sensor family are correlated, while distinct
+    internal sensor families are not forced into one bucket merely because
+    they share a feature store.
     """
     explicit = getattr(item, "source_lineage", None)
-    if explicit and explicit.strip():
-        return _normalize(explicit)
+    if explicit and str(explicit).strip():
+        return _normalize(str(explicit))
     provenance = getattr(item, "provenance", None)
     if provenance:
         match = _LINEAGE_TOKEN.search(provenance)
