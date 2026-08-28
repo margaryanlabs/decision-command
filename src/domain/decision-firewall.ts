@@ -63,8 +63,12 @@ const geometryIsValid = (draft: DecisionDraft) =>
 export function evaluateDecisionFirewall(input: DecisionFirewallInput): DecisionFirewallResult {
   const { draft, assessment, preflight, violations, safety, admission, reviewedVerdict } = input;
   const expectedCandidate = draft.side === "LONG" ? "ENTER_LONG" : "ENTER_SHORT";
-  const blockViolations = violations.filter((violation) => violation.mode === "BLOCK");
-  const confirmViolations = violations.filter((violation) => violation.mode === "CONFIRM");
+  const equityDependentKeys = new Set(["maxPositionRisk", "maxPortfolioHeat"]);
+  const effectiveViolations = input.accountObserved
+    ? violations
+    : violations.filter((violation) => !equityDependentKeys.has(violation.key));
+  const blockViolations = effectiveViolations.filter((violation) => violation.mode === "BLOCK");
+  const confirmViolations = effectiveViolations.filter((violation) => violation.mode === "CONFIRM");
   const hardVetoReasons = unique([
     ...(admission?.hard_vetoes.map(humanize) ?? []),
     safety?.verdict === "VETO" ? safety.reasons[0] || "Market Safety is VETO." : undefined,
@@ -95,13 +99,13 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
     assessment.riskReward < 1.5
       ? `Improve asymmetry from 1:${assessment.riskReward.toFixed(2)} to at least 1:1.50.`
       : undefined,
-    assessment.recommendedSizeUsd < draft.sizeUsd * 0.99
+    input.accountObserved && assessment.recommendedSizeUsd < draft.sizeUsd * 0.99
       ? `Reduce notional to ${Math.round(assessment.recommendedSizeUsd).toLocaleString("en-US")} USD or less.`
       : undefined,
     assessment.recommendedLeverage < draft.leverage
       ? `Reduce leverage to ${assessment.recommendedLeverage.toFixed(1)}x or less.`
       : undefined,
-    preflight.projectedVenueExposurePct >= 60
+    input.accountObserved && preflight.projectedVenueExposurePct >= 60
       ? `Reduce venue concentration below 60% (currently ${preflight.projectedVenueExposurePct.toFixed(1)}%).`
       : undefined,
     ...confirmViolations.map((violation) => violation.detail),
@@ -150,7 +154,9 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
       ? [
           `Admission candidate ${expectedCandidate} at ${admission?.score.toFixed(1) ?? "—"}/100.`,
           `Evidence coverage ${admission?.evidence_coverage.toFixed(0) ?? "—"}% with fresh Market Safety.`,
-          `Risk at stop ${assessment.riskPct.toFixed(2)}% of observed equity.`,
+          input.accountObserved
+            ? `Risk at stop ${assessment.riskPct.toFixed(2)}% of observed equity.`
+            : "Risk sizing is locked until observed equity is available.",
         ]
       : []),
   ]).slice(0, 6);
@@ -185,21 +191,28 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
       : undefined,
   ]).slice(0, 6);
 
-  const recommendedSizeUsd = Math.max(
-    0,
-    Math.min(draft.sizeUsd, assessment.recommendedSizeUsd || draft.sizeUsd),
-  );
+  const recommendedSizeUsd = input.accountObserved
+    ? Math.max(0, Math.min(draft.sizeUsd, assessment.recommendedSizeUsd || draft.sizeUsd))
+    : 0;
   const reducedRiskUsd =
     draft.sizeUsd > 0 ? assessment.riskUsd * (recommendedSizeUsd / draft.sizeUsd) : 0;
   const reducedRiskPct =
-    draft.portfolioEquity > 0 ? (reducedRiskUsd / draft.portfolioEquity) * 100 : 0;
+    input.accountObserved && draft.portfolioEquity > 0
+      ? (reducedRiskUsd / draft.portfolioEquity) * 100
+      : null;
+  const riskMetric = input.accountObserved
+    ? `${assessment.riskPct.toFixed(2)}% equity at stop · 1:${assessment.riskReward.toFixed(2)} R:R`
+    : `equity unavailable · risk sizing locked · 1:${assessment.riskReward.toFixed(2)} R:R`;
+  const reducedMetric = input.accountObserved && reducedRiskPct != null
+    ? `${reducedRiskPct.toFixed(2)}% equity at stop · ${Math.round(recommendedSizeUsd).toLocaleString("en-US")} USD`
+    : "equity unavailable · safe notional locked";
   const alternatives: DecisionAlternative[] = [
     {
       key: "NOW",
       title: "Enter now",
       state,
       detail: summary,
-      metric: `${assessment.riskPct.toFixed(2)}% equity at stop · 1:${assessment.riskReward.toFixed(2)} R:R`,
+      metric: riskMetric,
     },
     {
       key: "REDUCE",
@@ -211,10 +224,12 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
             ? "MODIFY"
             : state,
       detail:
-        recommendedSizeUsd < draft.sizeUsd
-          ? `Cap notional at ${Math.round(recommendedSizeUsd).toLocaleString("en-US")} USD; this changes portfolio impact, not market evidence.`
-          : "Current notional already sits inside the model's one-percent risk sizing boundary.",
-      metric: `${reducedRiskPct.toFixed(2)}% equity at stop · ${Math.round(recommendedSizeUsd).toLocaleString("en-US")} USD`,
+        !input.accountObserved
+          ? "Risk sizing remains locked until observed equity and existing exposure are available."
+          : recommendedSizeUsd < draft.sizeUsd
+            ? `Cap notional at ${Math.round(recommendedSizeUsd).toLocaleString("en-US")} USD; this changes portfolio impact, not market evidence.`
+            : "Current notional already sits inside the model's one-percent risk sizing boundary.",
+      metric: reducedMetric,
     },
     {
       key: "WAIT",
