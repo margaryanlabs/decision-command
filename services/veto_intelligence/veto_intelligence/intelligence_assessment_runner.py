@@ -6,16 +6,18 @@ from datetime import datetime, timedelta, timezone
 
 import asyncpg
 
+from .autonomous_research import ResearchRequirement, ResearchState, plan_research_cycle
 from .institutional_feeds import fetch_institutional_context
 from .intelligence_clickhouse import ClickHouseIntelligenceReader
 from .intelligence_collection_repository import persist_collection_tasks
-from .intelligence_collection_tasking import build_collection_tasks
+from .intelligence_collection_tasking import build_collection_tasks, merge_autonomous_research_tasks
 from .intelligence_corroborated_assessment import assess_mission_corroborated
+from .intelligence_corroboration import SourceIndependenceReport
 from .intelligence_corroboration_repository import persist_source_independence
 from .intelligence_evidence_adapter import evidence_from_market_features
 from .intelligence_external_evidence import evidence_from_external_context_lineage
 from .intelligence_mission_planner import plan_mission
-from .intelligence_officer import Hypothesis, IntelligenceMission, MissionPriority
+from .intelligence_officer import Hypothesis, IntelligenceAssessment, IntelligenceMission, MissionPriority
 from .intelligence_options_evidence import options_evidence
 from .intelligence_repository import IntelligenceRepository
 
@@ -155,6 +157,61 @@ async def _load_hypotheses(connection: asyncpg.Connection, mission_id: str) -> t
             prior=float(row["prior"]),
         )
         for row in rows
+    )
+
+
+async def _recent_unknown_unknown_count(
+    pool: asyncpg.Pool,
+    *,
+    target: str,
+    since: datetime,
+) -> int:
+    try:
+        async with pool.acquire() as conn:
+            value = await conn.fetchval(
+                """select count(*) from veto.unknown_unknown_leads
+                   where upper(target)=upper($1) and observed_at >= $2""",
+                target,
+                since,
+            )
+        return int(value or 0)
+    except Exception as exc:
+        # Unknown-unknown research is additive; schema/runtime lag must not erase
+        # the base assessment or cause the officer to invent anomaly evidence.
+        print(f"fio-unknown-unknown tasking degraded for {target}: {exc}")
+        return 0
+
+
+def _research_state(
+    assessment: IntelligenceAssessment,
+    independence: SourceIndependenceReport,
+    *,
+    unknown_unknown_count: int,
+) -> ResearchState:
+    ranked = sorted(
+        (row.posterior_score for row in assessment.hypothesis_assessments),
+        reverse=True,
+    )
+    dominant = ranked[0] if ranked else 0.0
+    second = ranked[1] if len(ranked) > 1 else 0.0
+    contradiction_count = sum(
+        len(row.contradicting_evidence) for row in assessment.hypothesis_assessments
+    )
+    spread = abs(dominant - second)
+    red_team_disagreement = 0.0
+    if contradiction_count:
+        red_team_disagreement = max(0.65, second)
+    elif len(ranked) > 1 and dominant >= 0.45 and second >= 0.45 and spread < 0.15:
+        red_team_disagreement = max(0.58, second)
+
+    return ResearchState(
+        fio_state=assessment.warning_state.value,
+        dominant_hypothesis_probability=round(dominant, 4),
+        second_hypothesis_probability=round(second, 4),
+        red_team_disagreement=round(min(1.0, red_team_disagreement), 4),
+        contradiction_count=contradiction_count,
+        unknown_unknown_count=max(0, unknown_unknown_count),
+        source_independence=round(independence.independence_score, 4),
     )
 
 
@@ -300,17 +357,47 @@ async def assess_active_missions(
             supported_families=capabilities,
             now=now,
         )
+        research_requirements = tuple(
+            ResearchRequirement(
+                requirement_id=task.requirement_id,
+                family=task.family,
+                state=task.state,
+                fresh_evidence_count=task.fresh_evidence_count,
+                independent_lineages=task.current_independent_lineages,
+                desired_independent_lineages=task.desired_independent_lineages,
+            )
+            for task in collection_tasks
+            if task.requirement_id is not None
+        )
+        unknown_unknown_count = await _recent_unknown_unknown_count(
+            pool,
+            target=mission.target,
+            since=memory_since,
+        )
+        research_tasks = plan_research_cycle(
+            research_requirements,
+            _research_state(
+                assessment,
+                independence,
+                unknown_unknown_count=unknown_unknown_count,
+            ),
+        )
+        tasking = merge_autonomous_research_tasks(
+            mission.mission_id,
+            collection_tasks,
+            research_tasks,
+        )
         try:
             await persist_collection_tasks(
                 pool,
                 mission_id=mission.mission_id,
                 assessment_id=assessment_id,
-                tasks=collection_tasks,
+                tasks=tasking,
                 evaluated_at=assessment.generated_at,
             )
         except Exception as exc:
-            # V158 can roll out after the worker. Collection tasking is advisory
-            # and must never erase or block an otherwise valid assessment.
+            # Collection/research tasking is advisory and must never erase or
+            # block an otherwise valid assessment or create execution authority.
             print(f"fio-collection-tasking persistence degraded for {mission.target}: {exc}")
         completed+=1
     return completed
