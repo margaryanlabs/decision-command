@@ -64,6 +64,20 @@ export type FioEvidenceMemory={
   evidence_id:string;family:string;claim:string;source:string;source_reference:string|null;observed_at:string;known_at:string;
   polarity:number;confidence:number;reliability:number;half_life_seconds:number;supports:string[];contradicts:string[];
 };
+export type FioSourceIndependence={
+  assessment_id:string;
+  computed_at:string;
+  methodology_version:string;
+  fresh_evidence_count:number;
+  nominal_channels:number;
+  independent_lineages:number;
+  effective_lineages:number;
+  independence_score:number;
+  max_lineage_share:number;
+  status:"NO_EVIDENCE"|"SINGLE_LINEAGE"|"CORRELATED"|"DIVERSE";
+  lineage_counts:Array<{lineage:string;evidence_count:number}>;
+  automatic_trade_authority:false;
+};
 export type FioInvestigationWorkspace={
   generated_at:string;
   mission:{mission_id:string;target:string;objective:string;horizon:string;priority:string;status:string;user_thesis:string|null;created_at:string};
@@ -74,6 +88,7 @@ export type FioInvestigationWorkspace={
   red_team:FioRedTeam|null;
   unknown_unknown_leads:FioUnknownUnknownLead[];
   evidence_memory:FioEvidenceMemory[];
+  source_independence:FioSourceIndependence|null;
   access:{owner_scoped:true;raw_worker_tables_exposed:false;evidence_memory_limit:number;automatic_trade_authority:false};
 };
 
@@ -137,9 +152,17 @@ export function useFioInvestigation(missionId:string|null){
   const refresh=useCallback(async()=>{
     if(!missionId||!supabase){setData(null);setLoading(false);return;}
     setLoading(true);
-    const{data:payload,error:queryError}=await supabase.rpc("veto_fio_investigation_workspace",{p_mission_id:missionId});
-    if(queryError){setData(null);setError(queryError.message);setLoading(false);return;}
-    setData(payload as FioInvestigationWorkspace);setError(undefined);setLoading(false);
+    const[workspaceResult,independenceResult]=await Promise.all([
+      supabase.rpc("veto_fio_investigation_workspace",{p_mission_id:missionId}),
+      supabase.rpc("veto_fio_source_independence",{p_mission_id:missionId}),
+    ]);
+    if(workspaceResult.error){setData(null);setError(workspaceResult.error.message);setLoading(false);return;}
+    const base=workspaceResult.data as Omit<FioInvestigationWorkspace,"source_independence">;
+    setData({
+      ...base,
+      source_independence:independenceResult.error?null:(independenceResult.data as FioSourceIndependence|null),
+    });
+    setError(undefined);setLoading(false);
   },[missionId]);
   useEffect(()=>{void refresh();if(!missionId)return;const timer=window.setInterval(()=>void refresh(),15000);return()=>window.clearInterval(timer)},[missionId,refresh]);
   return{data,loading,error,refresh};
