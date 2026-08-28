@@ -48,6 +48,7 @@ from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
 from .sla_runner import sla_observability_loop
 from .sla_sampler import sla_sampling_loop
+from .strategy_shadow_runner import strategy_lab_loop
 from .unknown_unknown_runner import unknown_unknown_loop
 from .validation_runner import validation_loop, recompute_validation
 from .venue_context import fetch_all
@@ -166,6 +167,9 @@ async def run():
             if derived_reader is not None: tasks.append(asyncio.create_task(hypothesis_regime_shadow_loop(store.background_pool,derived_reader,interval_seconds=900)))
             else: print("VETO FIO regime shadow research disabled: ClickHouse regimes are unavailable")
             print("VETO Financial Intelligence Officer runtime enabled")
+        if config.strategy_lab_enabled:
+            tasks.append(asyncio.create_task(strategy_lab_loop(store.background_pool,config.symbols,interval_seconds=15)))
+            print("VETO Strategy Lab prospective shadow track record enabled; no execution authority")
         if config.bot_autonomy_enabled:
             tasks.append(asyncio.create_task(bot_autonomy_loop(store.background_pool,config.symbols,interval_seconds=5)))
             print("VETO Bot Autonomy evaluator enabled; fail-closed audit only, live order transport remains disabled")
