@@ -6,6 +6,7 @@ import clientExperienceCss from "../client-experience.css?url";
 import workspaceModesCss from "../portfolio-workspace.css?url";
 import opsWorkspacesCss from "../ops-workspaces.css?url";
 import finalClientPolishCss from "../final-client-polish.css?url";
+import responsiveSafetyCss from "../responsive-safety.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -28,7 +29,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "VETO — Decision Intelligence for Traders" },
       { name: "description", content: "VETO is a live trading decision, portfolio-risk and behavioral intelligence system." },
       { name: "author", content: "VETO" },
@@ -43,6 +44,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: workspaceModesCss },
       { rel: "stylesheet", href: opsWorkspacesCss },
       { rel: "stylesheet", href: finalClientPolishCss },
+      { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
