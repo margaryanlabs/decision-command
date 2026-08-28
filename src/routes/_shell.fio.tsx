@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BrainCircuit, Crosshair, Eye, Network, Plus, Radar, RefreshCw, ShieldAlert, TriangleAlert } from "lucide-react";
+import { BrainCircuit, Crosshair, Eye, ListTodo, Network, Plus, Radar, RefreshCw, ShieldAlert, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useFioInvestigation, useFioWorkspace } from "@/data/intelligence/use-fio-workspace";
@@ -18,6 +18,7 @@ const impactTone=(s:string|null|undefined):Tone=>s==="VETO"||s==="EXIT"?"neg":s=
 const disagreementTone=(s:string|null|undefined):Tone=>s==="CRITICAL"?"neg":s==="HIGH"?"warn":s==="MODERATE"?"info":"neutral";
 const leadTone=(severity:number):Tone=>severity>=.8?"neg":severity>=.6?"warn":severity>=.4?"info":"neutral";
 const independenceTone=(s:string|null|undefined):Tone=>s==="DIVERSE"?"pos":s==="CORRELATED"||s==="SINGLE_LINEAGE"?"warn":s==="NO_EVIDENCE"?"neg":"neutral";
+const collectionTone=(s:string):Tone=>s==="SATISFIED"?"pos":s==="BLOCKED"?"neg":"warn";
 
 function FioPage(){
   const{rows,status,error,creating,createMission,refresh}=useFioWorkspace();
@@ -44,6 +45,8 @@ function FioPage(){
   const blocked=(data?.requirements??[]).filter(row=>row.status==="BLOCKED").length;
   const open=(data?.requirements??[]).filter(row=>row.status==="OPEN").length;
   const satisfied=(data?.requirements??[]).filter(row=>row.status==="SATISFIED").length;
+  const collectionOpen=(data?.collection_tasks??[]).filter(row=>row.state==="OPEN").length;
+  const collectionBlocked=(data?.collection_tasks??[]).filter(row=>row.state==="BLOCKED").length;
 
   async function submitMission(){
     const cleanTarget=target.trim().toUpperCase();
@@ -62,7 +65,7 @@ function FioPage(){
       <div className="mt-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <h1 className="veto-section-title text-4xl font-semibold md:text-5xl">Investigate what the market is missing.</h1>
-          <p className="mt-3 max-w-4xl text-sm leading-6 text-muted-foreground">Mission-driven intelligence: collection requirements, competing hypotheses, contradiction hunting, source-lineage corroboration, red-team analysis, relationship-break detection and bounded evidence memory. Missing data stays a collection gap — never fake certainty.</p>
+          <p className="mt-3 max-w-4xl text-sm leading-6 text-muted-foreground">Mission-driven intelligence: collection tasking, competing hypotheses, contradiction hunting, source-lineage corroboration, red-team analysis, relationship-break detection and bounded evidence memory. Missing data stays a collection gap — never fake certainty.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Tag tone={status==="LIVE"?"pos":status==="DEGRADED"?"warn":"info"}>{status}</Tag>
@@ -95,13 +98,17 @@ function FioPage(){
         {!current?<Panel title="No mission selected"><p className="text-xs text-muted-foreground">Create or select an intelligence mission.</p></Panel>:investigation.loading&&!data?<Panel title="Loading investigation"><p className="text-xs text-muted-foreground">Rehydrating mission evidence and intelligence state…</p></Panel>:investigation.error&&!data?<Panel title="Investigation unavailable"><p className="text-xs text-neg">{investigation.error}</p></Panel>:data?<>
           <Panel title={`${data.mission.target} · Intelligence assessment`} action={<BrainCircuit className="size-4 text-primary"/>}>
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between"><div><div className="text-xl font-semibold">{data.mission.objective}</div><div className="mt-2 flex flex-wrap gap-2"><Tag tone="info">{data.mission.horizon}</Tag><Tag tone="neutral">{data.mission.priority.replaceAll("_"," ")}</Tag>{assessment?<><Tag tone={warningTone(assessment.warning_state)}>{assessment.warning_state.replaceAll("_"," ")}</Tag><Tag tone={impactTone(assessment.decision_impact)}>{assessment.decision_impact.replaceAll("_"," ")}</Tag>{assessment.fail_closed?<Tag tone="warn">FAIL CLOSED</Tag>:null}</>:<Tag tone="info">COLLECTING</Tag>}{independence?<Tag tone={independenceTone(independence.status)}>SOURCE {independence.status.replaceAll("_"," ")}</Tag>:null}</div>{data.mission.user_thesis?<div className="mt-3 rounded-lg border border-hairline p-3 text-xs"><span className="text-muted-foreground">Thesis under attack:</span> {data.mission.user_thesis}</div>:null}</div></div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-8"><Stat label="Coverage" value={pct(assessment?.overall_coverage)}/><Stat label="Confidence" value={pct(assessment?.confidence)}/><Stat label="PIR satisfied" value={satisfied}/><Stat label="PIR open" value={open}/><Stat label="PIR blocked" value={blocked} tone={blocked?"text-neg":undefined}/><Stat label="Evidence memory" value={data.evidence_memory.length}/><Stat label="Independent lineages" value={independence?.independent_lineages??"—"}/><Stat label="Independence" value={pct(independence?.independence_score)}/></div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-10"><Stat label="Coverage" value={pct(assessment?.overall_coverage)}/><Stat label="Confidence" value={pct(assessment?.confidence)}/><Stat label="PIR satisfied" value={satisfied}/><Stat label="PIR open" value={open}/><Stat label="PIR blocked" value={blocked} tone={blocked?"text-neg":undefined}/><Stat label="Collection open" value={collectionOpen}/><Stat label="Collection blocked" value={collectionBlocked} tone={collectionBlocked?"text-neg":undefined}/><Stat label="Evidence memory" value={data.evidence_memory.length}/><Stat label="Independent lineages" value={independence?.independent_lineages??"—"}/><Stat label="Independence" value={pct(independence?.independence_score)}/></div>
             {assessment?.critical_findings?.length?<div className="mt-4 rounded-xl border border-hairline p-4"><div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Critical findings</div><div className="mt-2 space-y-1 text-xs">{assessment.critical_findings.map((v,i)=><div key={`${v}-${i}`}>• {v}</div>)}</div></div>:null}
           </Panel>
 
           <Panel title="Priority Intelligence Requirements" action={<Crosshair className="size-4 text-primary"/>}>
             <div className="grid gap-3 lg:grid-cols-2">{data.requirements.map(r=><div key={r.requirement_id} className={`rounded-xl border p-4 ${r.status==="BLOCKED"?"border-neg/25 bg-neg/[.025]":"border-hairline"}`}><div className="flex items-start justify-between gap-3"><div className="text-xs font-semibold leading-5">{r.question}</div><Tag tone={requirementTone(r.status)}>{r.status}</Tag></div><div className="mt-2 text-[10px] leading-5 text-muted-foreground">{r.collection_note??"Collection state has not been evaluated yet."}</div><div className="mt-3 flex flex-wrap gap-1">{r.evidence_families.map(f=><Tag key={f} tone={r.observed_families.includes(f)?"pos":"neutral"}>{f}</Tag>)}</div><div className="mt-2 text-[9px] text-muted-foreground">fresh evidence {r.fresh_evidence_count} · materiality {Math.round(r.materiality*100)}%</div></div>)}</div>
             {blocked?<div className="mt-3 rounded-lg border border-neg/25 bg-neg/[.04] p-3 text-[10px] leading-5 text-neg"><TriangleAlert className="mr-2 inline size-3.5"/>BLOCKED means the configured system cannot currently collect a required family. It is an intelligence gap, not bearish evidence.</div>:null}
+          </Panel>
+
+          <Panel title="Collection tasking · what the officer needs next" action={<ListTodo className="size-4 text-primary"/>}>
+            {data.collection_tasks.length?<div className="grid gap-3 lg:grid-cols-2">{data.collection_tasks.map(task=><div key={task.task_key} className={`rounded-xl border p-4 ${task.state==="BLOCKED"?"border-neg/25 bg-neg/[.025]":task.state==="OPEN"?"border-warn/20 bg-warn/[.02]":"border-hairline"}`}><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex gap-2"><Tag tone={collectionTone(task.state)}>{task.state}</Tag><Tag tone="info">{task.task_kind.replaceAll("_"," ")}</Tag></div><Tag tone={leadTone(task.priority)}>P {Math.round(task.priority*100)}</Tag></div><div className="mt-3 text-sm font-semibold">{task.family}</div><div className="mt-1 text-xs leading-5">{task.objective}</div><div className="mt-2 text-[10px] leading-5 text-muted-foreground">{task.reason}</div><div className="mt-3 grid grid-cols-3 gap-2 text-[10px] text-muted-foreground"><div>Lineages<br/><span className="text-foreground">{task.current_independent_lineages}/{task.desired_independent_lineages}</span></div><div>Fresh evidence<br/><span className="text-foreground">{task.fresh_evidence_count}</span></div><div>Last evaluated<br/><span className="text-foreground">{new Date(task.last_evaluated_at).toLocaleTimeString()}</span></div></div></div>)}</div>:<p className="text-xs leading-5 text-muted-foreground">Collection tasking is awaiting the V158 database rollout or the next FIO v3 assessment cycle. Once active, OPEN means collect/freshen/corroborate, BLOCKED means add a real source, and SATISFIED means keep monitoring.</p>}
           </Panel>
 
           <Panel title="Source independence / corroboration" action={<Network className="size-4 text-info"/>}>
@@ -131,7 +138,7 @@ function FioPage(){
 
           <Panel title="Evidence memory · bounded last 40">
             {data.evidence_memory.length?<div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-xs"><thead><tr><th>Observed</th><th>Family</th><th>Source</th><th>Claim</th><th>Polarity</th><th>Confidence</th><th>Reliability</th><th>Links</th></tr></thead><tbody>{data.evidence_memory.map(e=><tr key={e.evidence_id} className="border-t border-hairline"><td className="p-3 text-[10px] text-muted-foreground">{new Date(e.observed_at).toLocaleString()}</td><td><Tag tone="info">{e.family}</Tag></td><td>{e.source}</td><td className="max-w-md p-3 text-[11px] leading-5">{e.claim}</td><td className={e.polarity<0?"text-neg":e.polarity>0?"text-pos":""}>{e.polarity.toFixed(2)}</td><td>{pct(e.confidence)}</td><td>{pct(e.reliability)}</td><td className="text-[10px] text-muted-foreground">+{e.supports.length} / −{e.contradicts.length}</td></tr>)}</tbody></table></div>:<p className="text-xs text-muted-foreground">Evidence has not been collected for this mission yet.</p>}
-            <div className="mt-3 rounded-lg border border-hairline p-3 text-[10px] leading-5 text-muted-foreground">Evidence memory is bounded and decays through per-item half-life in the assessment engine. Source-lineage corroboration collapses duplicated upstream reporting before hypothesis scoring. This workspace is owner-scoped and read-only. It has no automatic trade authority.</div>
+            <div className="mt-3 rounded-lg border border-hairline p-3 text-[10px] leading-5 text-muted-foreground">Evidence memory is bounded and decays through per-item half-life in the assessment engine. Source-lineage corroboration collapses duplicated upstream reporting before hypothesis scoring. Collection tasking tells the officer what to unblock, freshen or independently corroborate next. This workspace is owner-scoped and read-only. It has no automatic trade authority.</div>
           </Panel>
         </>:null}
       </div>
