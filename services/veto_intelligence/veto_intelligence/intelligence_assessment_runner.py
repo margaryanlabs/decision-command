@@ -10,7 +10,8 @@ from .institutional_feeds import fetch_institutional_context
 from .intelligence_clickhouse import ClickHouseIntelligenceReader
 from .intelligence_corroborated_assessment import assess_mission_corroborated
 from .intelligence_corroboration_repository import persist_source_independence
-from .intelligence_evidence_adapter import evidence_from_external_context, evidence_from_market_features
+from .intelligence_evidence_adapter import evidence_from_market_features
+from .intelligence_external_evidence import evidence_from_external_context_lineage
 from .intelligence_mission_planner import plan_mission
 from .intelligence_officer import Hypothesis, IntelligenceMission, MissionPriority
 from .intelligence_options_evidence import options_evidence
@@ -219,7 +220,7 @@ async def assess_active_missions(
             current_evidence.extend(evidence_from_market_features(
                 mission,hypotheses,features,observed_at=feature_ts,quality=quality,
             ))
-        current_evidence.extend(evidence_from_external_context(mission,hypotheses,context_rows))
+        current_evidence.extend(evidence_from_external_context_lineage(mission,hypotheses,context_rows))
 
         if derived_reader is not None and mission.target.upper() in CRYPTO_TARGETS:
             try:
