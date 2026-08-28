@@ -66,6 +66,16 @@ class WorkerConfigTests(unittest.TestCase):
             cfg=load_config()
             self.assertTrue(cfg.post_promotion_probation_enabled)
 
+    def test_strategy_lab_is_disabled_by_default(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_STRATEGY_LAB_ENABLED":""},clear=False):
+            cfg=load_config()
+            self.assertFalse(cfg.strategy_lab_enabled)
+
+    def test_strategy_lab_requires_explicit_enablement(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_STRATEGY_LAB_ENABLED":"true"},clear=False):
+            cfg=load_config()
+            self.assertTrue(cfg.strategy_lab_enabled)
+
     def test_bot_autonomy_is_disabled_by_default(self):
         with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_BOT_AUTONOMY_ENABLED":""},clear=False):
             cfg=load_config()
