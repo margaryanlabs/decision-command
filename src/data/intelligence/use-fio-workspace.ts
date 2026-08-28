@@ -78,6 +78,23 @@ export type FioSourceIndependence={
   lineage_counts:Array<{lineage:string;evidence_count:number}>;
   automatic_trade_authority:false;
 };
+export type FioCollectionTask={
+  task_key:string;
+  assessment_id:string|null;
+  requirement_id:string;
+  family:string;
+  task_kind:"UNBLOCK_SOURCE"|"FRESHEN"|"CORROBORATE"|"MONITOR";
+  state:"OPEN"|"BLOCKED"|"SATISFIED"|"RETIRED";
+  objective:string;
+  reason:string;
+  priority:number;
+  desired_independent_lineages:number;
+  current_independent_lineages:number;
+  fresh_evidence_count:number;
+  first_created_at:string;
+  last_evaluated_at:string;
+  satisfied_at:string|null;
+};
 export type FioInvestigationWorkspace={
   generated_at:string;
   mission:{mission_id:string;target:string;objective:string;horizon:string;priority:string;status:string;user_thesis:string|null;created_at:string};
@@ -89,6 +106,7 @@ export type FioInvestigationWorkspace={
   unknown_unknown_leads:FioUnknownUnknownLead[];
   evidence_memory:FioEvidenceMemory[];
   source_independence:FioSourceIndependence|null;
+  collection_tasks:FioCollectionTask[];
   access:{owner_scoped:true;raw_worker_tables_exposed:false;evidence_memory_limit:number;automatic_trade_authority:false};
 };
 
@@ -152,15 +170,17 @@ export function useFioInvestigation(missionId:string|null){
   const refresh=useCallback(async()=>{
     if(!missionId||!supabase){setData(null);setLoading(false);return;}
     setLoading(true);
-    const[workspaceResult,independenceResult]=await Promise.all([
+    const[workspaceResult,independenceResult,collectionResult]=await Promise.all([
       supabase.rpc("veto_fio_investigation_workspace",{p_mission_id:missionId}),
       supabase.rpc("veto_fio_source_independence",{p_mission_id:missionId}),
+      supabase.rpc("veto_fio_collection_tasks",{p_mission_id:missionId}),
     ]);
     if(workspaceResult.error){setData(null);setError(workspaceResult.error.message);setLoading(false);return;}
-    const base=workspaceResult.data as Omit<FioInvestigationWorkspace,"source_independence">;
+    const base=workspaceResult.data as Omit<FioInvestigationWorkspace,"source_independence"|"collection_tasks">;
     setData({
       ...base,
       source_independence:independenceResult.error?null:(independenceResult.data as FioSourceIndependence|null),
+      collection_tasks:collectionResult.error?[]:(collectionResult.data as FioCollectionTask[]),
     });
     setError(undefined);setLoading(false);
   },[missionId]);
