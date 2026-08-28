@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
-STRATEGY_LAB_VERSION = "strategy-lab-v1"
+STRATEGY_LAB_VERSION = "strategy-lab-v2-prospective-qualification"
 
 
 class StrategyFamily(StrEnum):
@@ -50,7 +50,10 @@ DEFAULT_STRATEGIES: tuple[StrategySpec, ...] = (
     StrategySpec("liquidation-flow-v1", StrategyFamily.LIQUIDATION_FLOW, ("TREND", "RANGE", "VOLATILITY_EXPANSION"), ("CRISIS", "EVENT", "LIQUIDITY_STRESS", "UNKNOWN", "TRANSITION"), 0.68, 80.0, 0.68, 0.45, 0.48),
     StrategySpec("funding-basis-v1", StrategyFamily.FUNDING_BASIS, ("TREND", "RANGE"), ("CRISIS", "EVENT", "LIQUIDITY_STRESS", "UNKNOWN", "TRANSITION"), 0.60, 78.0, 0.66, 0.50, 0.55),
     StrategySpec("vol-expansion-v1", StrategyFamily.VOLATILITY_EXPANSION, ("VOLATILITY_EXPANSION", "TREND"), ("CRISIS", "EVENT", "LIQUIDITY_STRESS", "UNKNOWN", "TRANSITION"), 0.70, 82.0, 0.70, 0.42, 0.45),
-    StrategySpec("event-driven-v1", StrategyFamily.EVENT_DRIVEN, ("EVENT",), ("CRISIS", "LIQUIDITY_STRESS", "UNKNOWN", "TRANSITION"), 0.75, 86.0, 0.78, 0.30, 0.35),
+    # Event-driven remains research/shadow in EVENT because Meta-Controller makes
+    # EVENT a risk-only regime. The high event-risk cap here lets us collect a
+    # truthful shadow track record instead of making the strategy self-block.
+    StrategySpec("event-driven-v1", StrategyFamily.EVENT_DRIVEN, ("EVENT",), ("CRISIS", "LIQUIDITY_STRESS", "UNKNOWN", "TRANSITION"), 0.75, 86.0, 0.78, 0.95, 0.35),
 )
 
 
@@ -83,8 +86,14 @@ def evaluate_strategy(
         reasons.append("red-team disagreement is too high")
 
     status = sample_status.upper()
-    if status not in {"OBSERVED", "QUALIFIED"}:
-        reasons.append("strategy does not yet have observed out-of-sample evidence")
+    if status == "INSUFFICIENT":
+        reasons.append("strategy does not yet have sufficient prospective shadow evidence")
+    elif status == "OBSERVED":
+        reasons.append("prospective track record is observed but not yet qualified for paper authority")
+    elif status == "DECAYED":
+        reasons.append("prospective strategy edge is decayed")
+    elif status != "QUALIFIED":
+        reasons.append("strategy evidence state is unrecognized and fails closed")
 
     regime_margin = max(0.0, regime_confidence - spec.minimum_regime_confidence)
     quality_margin = max(0.0, (data_quality - spec.minimum_data_quality) / 100.0)
@@ -95,7 +104,8 @@ def evaluate_strategy(
     score = 100.0 * min(1.0, 0.32 + regime_margin + quality_margin + independence_margin + 0.5 * risk_margin + 0.5 * disagreement_margin + evidence_bonus)
 
     if reasons:
-        state = "BLOCKED" if any("blocked" in reason or "not scoped" in reason for reason in reasons) else "SHADOW_ONLY"
+        hard_scope = any("explicitly blocked" in reason or "not scoped" in reason for reason in reasons)
+        state = "BLOCKED" if hard_scope else "SHADOW_ONLY"
     else:
         state = "ELIGIBLE"
     return StrategyCandidate(spec.strategy_id, spec.family, state, round(score, 2), tuple(reasons), spec.paper_only)
