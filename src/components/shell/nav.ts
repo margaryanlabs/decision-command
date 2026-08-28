@@ -5,6 +5,7 @@ import {
   BookOpen,
   BookOpenCheck,
   Brain,
+  BrainCircuit,
   Building2,
   ChartNoAxesCombined,
   CircleDollarSign,
@@ -46,6 +47,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "execution", fallback: "Execution", to: "/terminal", icon: Terminal },
   { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
   { labelKey: "vetoAi", fallback: "VETO Intelligence", to: "/ai", icon: Sparkles },
+  { labelKey: "fio", fallback: "Financial Intelligence Officer", to: "/fio", icon: BrainCircuit },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
