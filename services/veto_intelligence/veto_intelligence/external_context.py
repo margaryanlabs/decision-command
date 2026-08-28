@@ -53,6 +53,10 @@ class ContextObservation:
     confidence: float = 1.0
     reliability: float = 1.0
     half_life_seconds: float = 3600.0
+    # Optional primary/upstream origin. Two publishers/providers carrying the
+    # same upstream fact must share this value so they cannot create fake
+    # corroboration merely by arriving through separate channels.
+    source_lineage: str | None = None
 
 
 @dataclass(slots=True)
@@ -73,7 +77,31 @@ class ExternalContextSnapshot:
     sources: list[str] = field(default_factory=list)
 
 
+def _lineage_key(obs: ContextObservation) -> str:
+    return (obs.source_lineage or obs.source).strip().lower()
+
+
+def _collapse_lineages(
+    rows: list[tuple[ContextObservation, float]],
+) -> list[tuple[ContextObservation, float]]:
+    """Keep one effective observation per upstream lineage.
+
+    We retain the strongest confidence/reliability/freshness observation from a
+    lineage. Repetition remains observable at the collector layer but cannot
+    increase aggregation weight or event confidence.
+    """
+    best: dict[str, tuple[ContextObservation, float, float]] = {}
+    for obs, fresh in rows:
+        strength = clamp(obs.confidence, 0.0, 1.0) * clamp(obs.reliability, 0.0, 1.0) * fresh
+        key = _lineage_key(obs)
+        current = best.get(key)
+        if current is None or strength > current[2]:
+            best[key] = (obs, fresh, strength)
+    return [(obs, fresh) for obs, fresh, _ in best.values()]
+
+
 def _robust_directional_value(rows: list[tuple[ContextObservation, float]]) -> float | None:
+    rows = _collapse_lineages(rows)
     if not rows:
         return None
     # Median resists a single manipulated or broken upstream source. Reliability,
@@ -89,6 +117,7 @@ def _robust_directional_value(rows: list[tuple[ContextObservation, float]]) -> f
 
 
 def _event_value(rows: list[tuple[ContextObservation, float]]) -> tuple[float | None, float | None]:
+    rows = _collapse_lineages(rows)
     if not rows:
         return None, None
     ranked = sorted(
@@ -104,7 +133,7 @@ def _event_value(rows: list[tuple[ContextObservation, float]]) -> tuple[float | 
     )
     # For event risk, ignoring a severe corroborated event is more dangerous than
     # following the median. Take the strongest credible severity, but confidence is
-    # only high when more than one independent source supports the window.
+    # only high when more than one independent upstream lineage supports the window.
     severity = ranked[-1][0]
     confidences = [c for _, c in ranked if c > 0]
     confidence = max(confidences, default=0.0)
@@ -126,7 +155,7 @@ def aggregate_external_context(
         category: [] for category in (*DIRECTIONAL_CATEGORIES, *EVENT_CATEGORIES)
     }
     stale: set[str] = set()
-    sources: set[str] = set()
+    lineages: set[str] = set()
 
     for obs in observations:
         age = _age_seconds(obs.observed_at, now)
@@ -138,7 +167,7 @@ def aggregate_external_context(
             stale.add(obs.category)
             continue
         grouped[obs.category].append((obs, fresh))
-        sources.add(obs.source)
+        lineages.add(_lineage_key(obs))
 
     directional = {
         category: _robust_directional_value(grouped[category])
@@ -178,8 +207,8 @@ def aggregate_external_context(
         geopolitical_event_risk=geo,
         event_confidence=event_conf,
         evidence_coverage=round(coverage, 1),
-        source_count=len(sources),
+        source_count=len(lineages),
         stale_categories=sorted(stale),
         missing_categories=missing,
-        sources=sorted(sources),
+        sources=sorted(lineages),
     )
