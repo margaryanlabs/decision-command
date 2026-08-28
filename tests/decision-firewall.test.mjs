@@ -131,3 +131,26 @@ test("correctable sizing risk produces MODIFY, not ALLOW", () => {
   assert.equal(result.recommendedSizeUsd, 4_000);
   assert.equal(result.canPaperExecute, false);
 });
+
+test("missing equity never emits fabricated percentage or safe notional", () => {
+  const input = base();
+  input.accountObserved = false;
+  input.draft.portfolioEquity = 1;
+  input.assessment.riskPct = 25_000;
+  input.assessment.recommendedSizeUsd = 0;
+  input.violations = [
+    {
+      key: "maxPositionRisk",
+      mode: "BLOCK",
+      title: "Position risk too high",
+      detail: "25000.00% equity at stop vs 1.25% rule.",
+    },
+  ];
+  const result = evaluateDecisionFirewall(input);
+  assert.equal(result.state, "WAIT");
+  assert.equal(result.canPaperExecute, false);
+  assert.equal(result.recommendedSizeUsd, 0);
+  assert.match(result.alternatives[0].metric, /equity unavailable/i);
+  assert.match(result.alternatives[1].metric, /safe notional locked/i);
+  assert.doesNotMatch(result.alternatives[0].metric, /25000/);
+});
