@@ -66,4 +66,14 @@ class WorkerConfigTests(unittest.TestCase):
             cfg=load_config()
             self.assertTrue(cfg.post_promotion_probation_enabled)
 
+    def test_bot_autonomy_is_disabled_by_default(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_BOT_AUTONOMY_ENABLED":""},clear=False):
+            cfg=load_config()
+            self.assertFalse(cfg.bot_autonomy_enabled)
+
+    def test_bot_autonomy_requires_explicit_enablement(self):
+        with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_BOT_AUTONOMY_ENABLED":"true"},clear=False):
+            cfg=load_config()
+            self.assertTrue(cfg.bot_autonomy_enabled)
+
 if __name__=="__main__": unittest.main()
