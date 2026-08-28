@@ -120,19 +120,30 @@ type MissionInput={
 
 export function useFioWorkspace(){
   const[rows,setRows]=useState<FioWorkspaceRow[]>([]);
-  const[status,setStatus]=useState<"CONNECTING"|"LIVE"|"EMPTY"|"DEGRADED"|"UNAVAILABLE">("CONNECTING");
+  const[status,setStatus]=useState<"CONNECTING"|"LIVE"|"EMPTY"|"DEGRADED"|"SAFE_MODE">("CONNECTING");
   const[error,setError]=useState<string>();
+  const[diagnostic,setDiagnostic]=useState<string>();
   const[creating,setCreating]=useState(false);
 
   const refresh=useCallback(async()=>{
-    if(!supabase){setRows([]);setStatus("UNAVAILABLE");return;}
+    if(!supabase){
+      setStatus("SAFE_MODE");
+      setError(undefined);
+      setDiagnostic("Intelligence backend is not configured. FIO cannot issue new conclusions or missions.");
+      return;
+    }
     const{data,error:queryError}=await supabase
       .from("veto_fio_workspace_latest")
       .select("*")
       .order("updated_at",{ascending:false});
-    if(queryError){setStatus("DEGRADED");setError(queryError.message);return;}
+    if(queryError){
+      setStatus("SAFE_MODE");
+      setError(undefined);
+      setDiagnostic(queryError.message);
+      return;
+    }
     const next=(data??[]) as FioWorkspaceRow[];
-    setRows(next);setStatus(next.length?"LIVE":"EMPTY");setError(undefined);
+    setRows(next);setStatus(next.length?"LIVE":"EMPTY");setError(undefined);setDiagnostic(undefined);
   },[]);
 
   useEffect(()=>{
@@ -144,7 +155,7 @@ export function useFioWorkspace(){
   },[refresh]);
 
   const createMission=useCallback(async(input:MissionInput)=>{
-    if(!supabase)throw new Error("Supabase is not configured");
+    if(!supabase)throw new Error("FIO safe mode: mission deployment requires the intelligence backend.");
     setCreating(true);
     try{
       const{data,error:rpcError}=await supabase.rpc("veto_create_intelligence_mission",{
@@ -160,7 +171,7 @@ export function useFioWorkspace(){
     }finally{setCreating(false)}
   },[refresh]);
 
-  return{rows,status,error,creating,refresh,createMission};
+  return{rows,status,error,diagnostic,creating,refresh,createMission};
 }
 
 export function useFioInvestigation(missionId:string|null){
@@ -175,7 +186,7 @@ export function useFioInvestigation(missionId:string|null){
       supabase.rpc("veto_fio_source_independence",{p_mission_id:missionId}),
       supabase.rpc("veto_fio_collection_tasks",{p_mission_id:missionId}),
     ]);
-    if(workspaceResult.error){setData(null);setError(workspaceResult.error.message);setLoading(false);return;}
+    if(workspaceResult.error){setError(workspaceResult.error.message);setLoading(false);return;}
     const base=workspaceResult.data as Omit<FioInvestigationWorkspace,"source_independence"|"collection_tasks">;
     setData({
       ...base,
