@@ -23,12 +23,21 @@ export function Wordmark({
   pro?: boolean;
   size?: "sm" | "md" | "lg";
 }) {
-  const sizes = { sm: "text-sm", md: "text-base", lg: "text-2xl" }[size];
+  const sizes = {
+    sm: { brand: "text-sm", descriptor: "text-[7px]" },
+    md: { brand: "text-base", descriptor: "text-[8px]" },
+    lg: { brand: "text-2xl", descriptor: "text-[9px]" },
+  }[size];
   return (
-    <span className={cn("flex items-center gap-2.5", className)}>
+    <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
       <VetoMark className={size === "lg" ? "size-10" : "size-8"} />
-      <span className={cn("font-semibold tracking-[0.24em] uppercase", sizes)}>
-        VETO{pro ? <span className="ml-1 text-primary">TRADE</span> : null}
+      <span className="flex min-w-0 flex-col leading-none">
+        <span className={cn("font-semibold uppercase tracking-[0.22em]", sizes.brand)}>
+          VETO{pro ? <span className="ml-1 text-primary">TRADE</span> : null}
+        </span>
+        <span className={cn("mt-1 truncate font-medium uppercase tracking-[0.2em] text-muted-foreground/70", sizes.descriptor)}>
+          Intelligence
+        </span>
       </span>
     </span>
   );
