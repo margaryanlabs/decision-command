@@ -15,5 +15,6 @@ export function useRuntimeSlo(){
    const heartbeatAgeSeconds=health.current?Math.max(0,(Date.now()-new Date(health.current.heartbeat_at).getTime())/1000):null;
    return{incidentCount:rows.length,degradedCount:degraded.length,recoveryCount:recoveries.length,mttrSeconds,unresolved,heartbeatAgeSeconds,currentStatus:health.effective,champion:health.current?.research_champion_version??null,activeShadows:health.current?.active_dynamic_shadows??0,lastMarketEventAt:health.current?.last_market_event_at??null,lastSignalAt:health.current?.last_signal_at??null};
  },[feed.incidents,health.current,health.effective]);
- return{...metrics,incidents:feed.incidents,incidentTransport:feed.status};
+ const reasonCode=health.reasonCode!=="RUNTIME_HEALTHY"?health.reasonCode:feed.status==="DEGRADED"||feed.status==="MISSING_ENV"?feed.reasonCode:"RUNTIME_HEALTHY";
+ return{...metrics,incidents:feed.incidents,incidentTransport:feed.status,reasonCode,healthTransport:health.transport,healthError:health.error,incidentError:feed.error};
 }
