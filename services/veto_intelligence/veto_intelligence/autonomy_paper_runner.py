@@ -19,10 +19,11 @@ from .execution_control import (
     load_execution_policy,
     paper_fill_price,
 )
+from .protective_orders import PROTECTIVE_ORDERS_VERSION, build_protective_bundle
 
 
-AUTONOMY_PAPER_RUNTIME_VERSION = "autonomy-paper-runtime-v2-derivatives"
-PAPER_FILL_MODEL_VERSION = "autonomy-paper-fill-v2-derivatives"
+AUTONOMY_PAPER_RUNTIME_VERSION = "autonomy-paper-runtime-v3-protective-evidence"
+PAPER_FILL_MODEL_VERSION = "autonomy-paper-fill-v3-protective-evidence"
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,25 +358,91 @@ async def materialize_autonomy_paper(
 
                 if gate.decision is ExecutionDecision.ACCEPT and gate.mode is ExecutionMode.PAPER:
                     reference_price = _number(order.get("entry"))
+                    stop_price = _number(order.get("stop"))
+                    target_price = _number(order.get("target"))
                     execution_cost = intent.execution_cost_bps
-                    if reference_price is None or reference_price <= 0 or execution_cost is None:
-                        raise RuntimeError("accepted PAPER intent lacks reference price or execution cost")
+                    if (
+                        reference_price is None
+                        or reference_price <= 0
+                        or stop_price is None
+                        or target_price is None
+                        or execution_cost is None
+                    ):
+                        raise RuntimeError(
+                            "accepted PAPER intent lacks entry/stop/target or execution cost"
+                        )
                     fill_price = paper_fill_price(
                         reference_price=reference_price,
                         side=intent.side,
                         execution_cost_bps=execution_cost,
                     )
                     quantity = gate.approved_notional_usd / fill_price
-                    inserted = await conn.execute(
+                    reduce_only_required = (
+                        bool(row["reduce_only_exits_required"])
+                        if row["reduce_only_exits_required"] is not None
+                        else False
+                    )
+                    protection = build_protective_bundle(
+                        entry_side=intent.side,
+                        planned_entry_price_usd=reference_price,
+                        observed_fill_price_usd=fill_price,
+                        filled_quantity=quantity,
+                        stop_price_usd=stop_price,
+                        target_price_usd=target_price,
+                        reduce_only_required=reduce_only_required,
+                    )
+
+                    fill_id = await conn.fetchval(
                         """insert into veto.paper_execution_fills(
                              intent_id,reference_price,modeled_execution_cost_bps,fill_price,
                              filled_notional_usd,filled_quantity,filled_at,model_version)
                            values($1::uuid,$2,$3,$4,$5,$6,$7,$8)
-                           on conflict(intent_id) do nothing""",
+                           on conflict(intent_id) do nothing returning fill_id::text""",
                         intent_id, reference_price, execution_cost, fill_price,
-                        gate.approved_notional_usd, quantity, gate.evaluated_at, PAPER_FILL_MODEL_VERSION,
+                        gate.approved_notional_usd, quantity, gate.evaluated_at,
+                        PAPER_FILL_MODEL_VERSION,
                     )
-                    if inserted.endswith("1"):
+                    if fill_id is not None:
+                        evidence = {
+                            "runtime_version": AUTONOMY_PAPER_RUNTIME_VERSION,
+                            "fill_model_version": PAPER_FILL_MODEL_VERSION,
+                            "protection_version": protection.version,
+                            "algorithmic_order_version": order.get("version"),
+                            "reduce_only_policy_observed": reduce_only_required,
+                            "coverage": protection.coverage.value,
+                            "grants_execution_authority": protection.grants_execution_authority,
+                        }
+                        inserted_protection = await conn.execute(
+                            """insert into veto.paper_protective_requirements(
+                                 fill_id,intent_id,autonomy_cycle_id,instrument_id,entry_side,exit_side,
+                                 planned_entry_price_usd,observed_fill_price_usd,filled_quantity,
+                                 stop_trigger_price_usd,target_trigger_price_usd,
+                                 stop_coverage_quantity,target_coverage_quantity,reduce_only_required,
+                                 coverage_state,grants_execution_authority,evidence,methodology_version)
+                               values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
+                                      true,$14,false,$15::jsonb,$16)
+                               on conflict(fill_id) do nothing""",
+                            fill_id,
+                            intent_id,
+                            row["autonomy_cycle_id"],
+                            row["symbol"],
+                            protection.entry_side,
+                            protection.stop.exit_side,
+                            protection.planned_entry_price_usd,
+                            protection.observed_fill_price_usd,
+                            protection.filled_quantity,
+                            protection.stop.trigger_price_usd,
+                            protection.target.trigger_price_usd,
+                            protection.stop.quantity,
+                            protection.target.quantity,
+                            protection.coverage.value,
+                            json.dumps(evidence),
+                            PROTECTIVE_ORDERS_VERSION,
+                        )
+                        if not inserted_protection.endswith("1"):
+                            raise RuntimeError(
+                                "PAPER fill was not atomically paired with protective evidence"
+                            )
                         fills_written += 1
                         daily_used += gate.approved_notional_usd
 
