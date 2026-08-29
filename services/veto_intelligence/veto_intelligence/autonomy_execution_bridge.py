@@ -50,11 +50,12 @@ def build_autonomy_execution_envelope(
     daily_notional_used_usd: float = 0.0,
     now: datetime | None = None,
 ) -> AutonomyExecutionEnvelope:
-    """Convert the canonical autonomy result into the existing deterministic paper gate.
+    """Convert an in-memory autonomy result into the deterministic V101 paper gate.
 
-    This is deliberately a one-way authority bridge. It can only preserve or reduce
-    authority granted upstream by VETO autonomy. It never upgrades WAIT/VETO into
-    executable state and it never creates live-exchange authority.
+    Runtime persistence is handled separately by ``autonomy_paper_runner`` using
+    immutable V161/V163 lineage. Both paths are deliberately one-way authority
+    bridges: they can preserve or reduce upstream authority, never upgrade it.
+    Neither path grants live-exchange authority.
     """
     now = now or datetime.now(timezone.utc)
     normalized_side = side.strip().upper()
