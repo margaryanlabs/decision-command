@@ -61,7 +61,7 @@ begin
       reasons=(
         select array(
           select distinct reason
-          from unnest(coalesce(reasons,'{}'::text[]) || array['SAFETY:' || v_code]) reason
+          from unnest(coalesce(reasons,'{}'::text[]) || array['SAFETY:' || v_code]) as u(reason)
         )
       ),
       control_version='bot-control-v2:safety-trip',
