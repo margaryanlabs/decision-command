@@ -66,6 +66,12 @@ declare
   v_state text := 'DATA_GAP';
   v_reasons jsonb := '["NO_PRIOR_REGIME_OBSERVATION"]'::jsonb;
 begin
+  -- A replay of the exact same latest observation is not a new temporal sample.
+  -- V189 already prevents older observations from replacing the projection.
+  if tg_op = 'UPDATE' and new.observed_at <= old.observed_at then
+    return new;
+  end if;
+
   select coalesce(max(case when rn=1 then probability end),0),
          coalesce(max(case when rn=2 then probability end),0)
     into v_top, v_runner
@@ -91,20 +97,21 @@ begin
       select jsonb_object_keys(old.probabilities) as key
     ) keys;
 
-    select coalesce(a.persistence_count,0)
-      into v_previous_count
-    from veto.regime_stability_assessments a
-    where a.instrument_id = new.instrument_id
-    order by a.current_observed_at desc, a.id desc
-    limit 1;
+    select coalesce((
+      select a.persistence_count
+      from veto.regime_stability_assessments a
+      where a.instrument_id = new.instrument_id
+      order by a.current_observed_at desc, a.id desc
+      limit 1
+    ),0) into v_previous_count;
 
     if old.primary_regime = new.primary_regime then
-      v_persistence := greatest(1, v_previous_count + 1);
+      v_persistence := v_previous_count + 1;
     else
       v_persistence := 1;
     end if;
 
-    if v_gap_seconds <= 0 or v_gap_seconds > 30 then
+    if v_gap_seconds > 30 then
       v_state := 'DATA_GAP';
       v_reasons := '["REGIME_OBSERVATION_GAP"]'::jsonb;
     elsif new.confidence < 60 and v_separation < 10 then
