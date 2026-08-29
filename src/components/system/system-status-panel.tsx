@@ -1,5 +1,6 @@
 import { Database, GitCommitHorizontal, Radio, Server, ShieldAlert } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { ReleaseReadinessPanel } from "@/components/system/release-readiness-panel";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { usePaperSandbox } from "@/data/account/use-paper-sandbox";
 import { useServerPaperPortfolio } from "@/data/account/use-server-paper-portfolio";
@@ -36,28 +37,31 @@ export function SystemStatusPanel() {
   ];
 
   return (
-    <Panel title={ru ? "System Status / Release" : "System Status / Release"} subtitle={ru ? "Что реально работает в этой сборке — без догадок по WAITING и прочеркам" : "What is actually alive in this build — no guessing from WAITING states"}>
-      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">
-        {rows.map(({ label, value, detail, tone, Icon }) => (
-          <div key={label} className="rounded-xl border border-hairline bg-[#09090b] p-3">
-            <div className="flex items-center justify-between gap-2"><span className="label-xs">{label}</span><Icon className="size-3.5 text-primary"/></div>
-            <div className="mt-3"><Tag tone={tone}>{value}</Tag></div>
-            <p className="mt-2 break-words text-[10px] leading-4 text-muted-foreground">{detail}</p>
-          </div>
-        ))}
-      </div>
-      {runtime.reasonCode !== "RUNTIME_HEALTHY" && (
-        <div className="mt-3 rounded-xl border border-neg/20 bg-neg/[.025] p-3 text-xs leading-5 text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-2"><Tag tone="neg">{runtime.reasonCode}</Tag><span className="font-semibold text-foreground">{runtimeDiagnostic.title}</span></div>
-          <p className="mt-2">{runtimeDiagnostic.explanation}</p>
-          <p className="mt-1"><span className="font-semibold text-foreground">{ru ? "Следующий шаг: " : "Next action: "}</span>{runtimeDiagnostic.action}</p>
+    <div className="space-y-4">
+      <Panel title={ru ? "System Status / Release" : "System Status / Release"} subtitle={ru ? "Что реально работает в этой сборке — без догадок по WAITING и прочеркам" : "What is actually alive in this build — no guessing from WAITING states"}>
+        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">
+          {rows.map(({ label, value, detail, tone, Icon }) => (
+            <div key={label} className="rounded-xl border border-hairline bg-[#09090b] p-3">
+              <div className="flex items-center justify-between gap-2"><span className="label-xs">{label}</span><Icon className="size-3.5 text-primary"/></div>
+              <div className="mt-3"><Tag tone={tone}>{value}</Tag></div>
+              <p className="mt-2 break-words text-[10px] leading-4 text-muted-foreground">{detail}</p>
+            </div>
+          ))}
         </div>
-      )}
-      <div className="mt-3 grid gap-2 sm:grid-cols-3">
-        <Stat label="Release" value={release.release}/>
-        <Stat label="Git SHA" value={release.gitSha}/>
-        <Stat label="Built at" value={release.builtAt ? new Date(release.builtAt).toLocaleString() : "not embedded"}/>
-      </div>
-    </Panel>
+        {runtime.reasonCode !== "RUNTIME_HEALTHY" && (
+          <div className="mt-3 rounded-xl border border-neg/20 bg-neg/[.025] p-3 text-xs leading-5 text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2"><Tag tone="neg">{runtime.reasonCode}</Tag><span className="font-semibold text-foreground">{runtimeDiagnostic.title}</span></div>
+            <p className="mt-2">{runtimeDiagnostic.explanation}</p>
+            <p className="mt-1"><span className="font-semibold text-foreground">{ru ? "Следующий шаг: " : "Next action: "}</span>{runtimeDiagnostic.action}</p>
+          </div>
+        )}
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Stat label="Release" value={release.release}/>
+          <Stat label="Git SHA" value={release.gitSha}/>
+          <Stat label="Built at" value={release.builtAt ? new Date(release.builtAt).toLocaleString() : "not embedded"}/>
+        </div>
+      </Panel>
+      <ReleaseReadinessPanel />
+    </div>
   );
 }
