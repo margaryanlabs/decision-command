@@ -19,11 +19,12 @@ from .execution_router import ExecutionPlan, ExecutionSlice
 from .fund_factor_map import normalize_instrument_id
 from .market_simulator import stress_authority
 from .portfolio_brain import PortfolioExposure
+from .portfolio_correlation import load_empirical_correlations
 from .strategy_lab import DEFAULT_STRATEGIES, normalize_strategy_regime
 from .strategy_sample_status import load_strategy_sample_statuses
 
 
-BOT_AUTONOMY_RUNTIME_VERSION = "bot-autonomy-runtime-v2-prospective-strategy-evidence"
+BOT_AUTONOMY_RUNTIME_VERSION = "bot-autonomy-runtime-v3-empirical-correlations"
 DEFAULT_MAX_EVIDENCE_AGE_SECONDS = 30
 REGIME_MAX_AGE_SECONDS = 300
 FIO_MAX_AGE_SECONDS = 600
@@ -48,6 +49,7 @@ class RuntimeBundle:
     positions: tuple[PortfolioExposure, ...]
     correlations: dict[tuple[str, str], float]
     portfolio_observed_at: datetime | None = None
+    correlation_observed_at: datetime | None = None
     strategy_samples: dict[str, str] | None = field(default=None)
 
 
@@ -119,6 +121,7 @@ def _evidence_identity(bundle: RuntimeBundle) -> dict[str, Any]:
         "allocation": bundle.allocation.get("assessed_at") if bundle.allocation else None,
         "execution": bundle.execution.get("created_at") if bundle.execution else None,
         "portfolio": bundle.portfolio_observed_at,
+        "correlation": bundle.correlation_observed_at,
         "strategy_samples": bundle.strategy_samples or {},
     }
 
@@ -217,8 +220,13 @@ def required_data_gaps(
         if age is None or age > PRIVATE_RISK_MAX_AGE_SECONDS:
             gaps.append("PORTFOLIO_STALE")
 
-    if bundle.positions and not bundle.correlations:
-        gaps.append("CORRELATION_MATRIX")
+    if bundle.positions:
+        if not bundle.correlations:
+            gaps.append("CORRELATION_MATRIX")
+        else:
+            age = _age_seconds(bundle.correlation_observed_at, now)
+            if age is None or age > PRIVATE_RISK_MAX_AGE_SECONDS:
+                gaps.append("CORRELATION_MATRIX_STALE")
     if bundle.strategy_samples is None:
         gaps.append("STRATEGY_VALIDATION")
 
@@ -305,6 +313,7 @@ async def _load_bundle(conn: asyncpg.Connection, symbol: str) -> RuntimeBundle:
     fund_id: str | None = None
     equity: float | None = None
     portfolio_observed_at: datetime | None = None
+    correlation_observed_at: datetime | None = None
     positions: tuple[PortfolioExposure, ...] = ()
     correlations: dict[tuple[str, str], float] = {}
     if len(funds) == 1:
@@ -325,9 +334,13 @@ async def _load_bundle(conn: asyncpg.Connection, symbol: str) -> RuntimeBundle:
             PortfolioExposure(asset, round(notional, 2))
             for asset, notional in sorted(aggregated.items()) if abs(notional) > 1e-9
         )
-        # Empirical correlations are deliberately absent until their dedicated
-        # historical-return producer is connected. No factor-overlap proxy is
-        # mislabeled as a correlation matrix.
+        if positions:
+            try:
+                correlation_evidence = await load_empirical_correlations(conn, symbol, positions)
+                correlations = correlation_evidence.correlations
+                correlation_observed_at = correlation_evidence.latest_observed_at
+            except Exception as exc:
+                print(f"portfolio-correlation evidence error for {symbol}: {exc}")
 
     try:
         strategy_samples = await load_strategy_sample_statuses(conn, symbol)
@@ -352,6 +365,7 @@ async def _load_bundle(conn: asyncpg.Connection, symbol: str) -> RuntimeBundle:
         positions=positions,
         correlations=correlations,
         portfolio_observed_at=portfolio_observed_at,
+        correlation_observed_at=correlation_observed_at,
         strategy_samples=strategy_samples,
     )
 
@@ -440,6 +454,7 @@ def _audit_snapshot(bundle: RuntimeBundle) -> dict[str, Any]:
             "equity_observed": bool(bundle.equity_usd and bundle.equity_usd > 0),
             "position_assets": [row.asset for row in bundle.positions],
             "correlation_pairs": len(bundle.correlations),
+            "correlation_observed_at": bundle.correlation_observed_at,
         },
         "strategy_samples": bundle.strategy_samples,
     }
