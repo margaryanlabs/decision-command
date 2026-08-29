@@ -11,7 +11,7 @@ from veto_intelligence.portfolio_circuit_breaker import PortfolioCircuitAction
 
 
 class BackendRuntimePreflightTests(unittest.TestCase):
-    def healthy(self, **overrides): -> BackendRuntimeEvidence:
+    def healthy(self, **overrides) -> BackendRuntimeEvidence:
         values = dict(
             release_identity_present=True,
             database_reachable=True,
