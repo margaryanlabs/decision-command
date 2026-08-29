@@ -10,6 +10,12 @@ import asyncpg
 
 from .bot_control import load_bot_policy
 from .capital_allocation import AllocationContext, allocate_capital
+from .capital_governor import (
+    CapitalGovernorState,
+    CapitalMode,
+    bounded_notional,
+    evaluate_capital_governor,
+)
 from .derivatives_policy import (
     DerivativesPolicy,
     estimated_liquidation_buffer_pct,
@@ -23,11 +29,12 @@ from .fund_risk import FundPosition, assess_fund_risk
 from .venue_context import fetch_all
 
 
-PRETRADE_RUNTIME_VERSION = "pretrade-runtime-v3-derivatives-policy"
-CAPITAL_METHODOLOGY_VERSION = "capital-allocation-v3-derivatives-runtime"
-EXECUTION_METHODOLOGY_VERSION = "execution-router-v3-derivatives-runtime"
+PRETRADE_RUNTIME_VERSION = "pretrade-runtime-v4-capital-governor"
+CAPITAL_METHODOLOGY_VERSION = "capital-allocation-v4-capital-governor"
+EXECUTION_METHODOLOGY_VERSION = "execution-router-v4-capital-governor"
 MAX_ADMISSION_AGE_SECONDS = 30
 MAX_ACCOUNT_AGE_SECONDS = 120
+MAX_GOVERNOR_AGE_SECONDS = 120
 MAX_GROSS_LEVERAGE = 2.0
 MAX_FACTOR_ABS = 1.0
 STRESS_LOSS_BUDGET_PCT = 2.0
@@ -48,6 +55,15 @@ def _age_seconds(ts: datetime | None, now: datetime) -> float | None:
         return None
     value = ts if ts.tzinfo is not None else ts.replace(tzinfo=timezone.utc)
     return max(0.0, (now - value.astimezone(timezone.utc)).total_seconds())
+
+
+def _equity_matches(left: Any, right: Any) -> bool:
+    left_value = _number(left)
+    right_value = _number(right)
+    if left_value is None or right_value is None:
+        return False
+    tolerance = max(0.01, abs(right_value) * 1e-6)
+    return abs(left_value - right_value) <= tolerance
 
 
 async def _single_observed_fund(conn: asyncpg.Connection, now: datetime) -> dict[str, Any] | None:
@@ -103,6 +119,35 @@ async def _single_observed_fund(conn: asyncpg.Connection, now: datetime) -> dict
     }
 
 
+async def _latest_capital_governor(
+    conn: asyncpg.Connection,
+    fund_id: str,
+    now: datetime,
+    expected_equity_usd: float,
+) -> dict[str, Any] | None:
+    row = await conn.fetchrow(
+        """select snapshot_id::text snapshot_id,fund_id::text fund_id,observed_at,
+                  equity_usd::float equity_usd,peak_equity_usd::float peak_equity_usd,
+                  session_start_equity_usd::float session_start_equity_usd,
+                  daily_pnl_usd::float daily_pnl_usd,open_risk_usd::float open_risk_usd,
+                  consecutive_losses,system_quality_score::float system_quality_score,
+                  source_provenance,methodology_version
+           from veto.capital_governor_snapshots
+           where fund_id=$1::uuid
+           order by observed_at desc limit 1""",
+        fund_id,
+    )
+    if row is None:
+        return None
+    snapshot = dict(row)
+    age = _age_seconds(snapshot.get("observed_at"), now)
+    if age is None or age > MAX_GOVERNOR_AGE_SECONDS:
+        return None
+    if not _equity_matches(snapshot.get("equity_usd"), expected_equity_usd):
+        return None
+    return snapshot
+
+
 async def _latest_entry_admission(conn: asyncpg.Connection, symbol: str, now: datetime) -> dict[str, Any] | None:
     row = await conn.fetchrow(
         """select symbol,direction,event_ts,action,score,confidence,net_edge_bps,
@@ -130,6 +175,25 @@ def _fund_snapshot_matches(left: dict[str, Any] | None, right: dict[str, Any] | 
         and _number(left.get("equity_usd")) == _number(right.get("equity_usd"))
         and left.get("positions") == right.get("positions")
     )
+
+
+def _governor_snapshot_matches(left: dict[str, Any] | None, right: dict[str, Any] | None) -> bool:
+    if left is None or right is None:
+        return False
+    fields = (
+        "snapshot_id",
+        "fund_id",
+        "observed_at",
+        "equity_usd",
+        "peak_equity_usd",
+        "session_start_equity_usd",
+        "daily_pnl_usd",
+        "open_risk_usd",
+        "consecutive_losses",
+        "system_quality_score",
+        "methodology_version",
+    )
+    return all(left.get(field) == right.get(field) for field in fields)
 
 
 def _admission_matches(left: dict[str, Any] | None, right: dict[str, Any] | None) -> bool:
@@ -191,10 +255,33 @@ async def produce_pretrade_evidence(
     async with pool.acquire() as conn:
         await _sync_derivatives_policy(conn, derivatives)
         fund = await _single_observed_fund(conn, initial_now)
-    if fund is None:
+        if fund is None:
+            return 0
+        governor = await _latest_capital_governor(
+            conn,
+            str(fund["fund_id"]),
+            initial_now,
+            float(fund["equity_usd"]),
+        )
+    if governor is None:
         return 0
 
     equity = float(fund["equity_usd"])
+    try:
+        governor_directive = evaluate_capital_governor(CapitalGovernorState(
+            equity_usd=float(governor["equity_usd"]),
+            peak_equity_usd=float(governor["peak_equity_usd"]),
+            session_start_equity_usd=float(governor["session_start_equity_usd"]),
+            daily_pnl_usd=float(governor["daily_pnl_usd"]),
+            open_risk_usd=float(governor["open_risk_usd"]),
+            consecutive_losses=int(governor["consecutive_losses"]),
+            system_quality_score=float(governor["system_quality_score"]),
+        ))
+    except (TypeError, ValueError):
+        return 0
+    if not governor_directive.allow_new_entries or governor_directive.mode is CapitalMode.HALTED:
+        return 0
+
     positions: tuple[FundPosition, ...] = fund["positions"]
     fund_risk = assess_fund_risk(equity, positions)
     current_gross = sum(abs(row.signed_notional_usd) for row in positions)
@@ -252,6 +339,25 @@ async def produce_pretrade_evidence(
             personal_risk_confidence=0.0,
         ))
 
+        governed_allocation_usd = bounded_notional(
+            allocation.maximum_notional_usd,
+            governor_directive,
+        )
+        governed_allocation_pct = round(100.0 * governed_allocation_usd / equity, 3)
+        governor_is_binding = governed_allocation_usd + 0.01 < allocation.maximum_notional_usd
+        governed_state = (
+            "REDUCE"
+            if governor_is_binding or governor_directive.mode is CapitalMode.THROTTLED
+            else allocation.state
+        )
+        governed_binding = "CAPITAL_GOVERNOR" if governor_is_binding else allocation.binding_constraint
+        governed_limits = dict(allocation.constraint_limits_usd)
+        governed_limits["CAPITAL_GOVERNOR"] = governed_allocation_usd
+        governed_reasons = list(allocation.reasons)
+        governed_reasons.extend(
+            f"Capital Governor: {code}" for code in governor_directive.reason_codes
+        )
+
         leverage = derivatives.target_leverage
         liquidation_buffer = estimated_liquidation_buffer_pct(leverage)
         margin_notional_limit = (
@@ -259,7 +365,7 @@ async def produce_pretrade_evidence(
         )
         requested = min(
             bot_policy.maximum_order_notional_usd,
-            allocation.maximum_notional_usd,
+            governed_allocation_usd,
             margin_notional_limit,
         )
         if requested <= 0:
@@ -290,6 +396,19 @@ async def produce_pretrade_evidence(
             "current_factor_exposures": fund_risk.factor_exposures,
             "proposed_factor_exposures": proposed_factors,
             "venue_capacity_usd": execution_capacity,
+            "capital_governor": {
+                "snapshot_id": governor["snapshot_id"],
+                "observed_at": governor["observed_at"].isoformat(),
+                "mode": governor_directive.mode.value,
+                "risk_multiplier": governor_directive.risk_multiplier,
+                "allow_new_entries": governor_directive.allow_new_entries,
+                "reason_codes": list(governor_directive.reason_codes),
+                "governor_version": governor_directive.version,
+                "observation_methodology_version": governor["methodology_version"],
+                "source_provenance": governor.get("source_provenance") or {},
+                "upstream_allocation_usd": allocation.maximum_notional_usd,
+                "governed_allocation_usd": governed_allocation_usd,
+            },
             "policy": {
                 "risk_profile": bot_policy.risk_profile.value,
                 "maximum_order_notional_usd": bot_policy.maximum_order_notional_usd,
@@ -330,9 +449,21 @@ async def produce_pretrade_evidence(
         async with pool.acquire() as conn:
             current_admission = await _latest_entry_admission(conn, symbol, persist_now)
             current_fund = await _single_observed_fund(conn, persist_now)
+            current_governor = (
+                await _latest_capital_governor(
+                    conn,
+                    str(fund["fund_id"]),
+                    persist_now,
+                    equity,
+                )
+                if current_fund is not None
+                else None
+            )
             if not _admission_matches(admission, current_admission):
                 continue
             if not _fund_snapshot_matches(fund, current_fund):
+                continue
+            if not _governor_snapshot_matches(governor, current_governor):
                 continue
 
             async with conn.transaction():
@@ -347,12 +478,12 @@ async def produce_pretrade_evidence(
                        returning allocation_id""",
                     symbol,
                     bot_policy.maximum_order_notional_usd,
-                    allocation.maximum_notional_usd,
-                    allocation.maximum_notional_pct_equity,
-                    allocation.state,
-                    allocation.binding_constraint,
-                    json.dumps(allocation.constraint_limits_usd),
-                    json.dumps(list(allocation.reasons)),
+                    governed_allocation_usd,
+                    governed_allocation_pct,
+                    governed_state,
+                    governed_binding,
+                    json.dumps(governed_limits),
+                    json.dumps(governed_reasons),
                     json.dumps(input_snapshot),
                     CAPITAL_METHODOLOGY_VERSION,
                     admission["event_ts"],
@@ -395,7 +526,7 @@ async def produce_pretrade_evidence(
                     derivatives.maximum_abs_funding_rate_bps,
                 )
                 if not result.endswith("1"):
-                    raise RuntimeError("execution-plan insert lost atomic V169 derivatives pretrade transaction")
+                    raise RuntimeError("execution-plan insert lost atomic V175 governed pretrade transaction")
             written += 2
 
     return written
