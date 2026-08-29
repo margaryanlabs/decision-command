@@ -3,6 +3,7 @@ from __future__ import annotations
 import unittest
 from datetime import datetime, timedelta, timezone
 
+from veto_intelligence.db import VetoStore
 from veto_intelligence.feature_store import FeatureSnapshot
 from veto_intelligence.regime import RegimeSnapshot
 from veto_intelligence.regime_projection import (
@@ -91,6 +92,86 @@ class RegimeProjectionTests(unittest.TestCase):
             build_regime_projection(self.features, invalid, "feature-snapshot:1")
         with self.assertRaisesRegex(ValueError, "source_feature_snapshot is required"):
             build_regime_projection(self.features, self.regime, "   ")
+
+
+class _FakeConnection:
+    def __init__(self, statuses: list[str]) -> None:
+        self.statuses = list(statuses)
+        self.calls = 0
+
+    async def execute(self, *_args) -> str:
+        self.calls += 1
+        if not self.statuses:
+            raise AssertionError("unexpected regime projection write")
+        return self.statuses.pop(0)
+
+
+class _Acquire:
+    def __init__(self, connection: _FakeConnection) -> None:
+        self.connection = connection
+
+    async def __aenter__(self) -> _FakeConnection:
+        return self.connection
+
+    async def __aexit__(self, exc_type, exc, tb) -> None:
+        return None
+
+
+class _FakePool:
+    def __init__(self, connection: _FakeConnection) -> None:
+        self.connection = connection
+
+    def acquire(self) -> _Acquire:
+        return _Acquire(self.connection)
+
+
+class RegimeProjectionWriterTests(unittest.IsolatedAsyncioTestCase):
+    def _snapshots(self, observed_at: datetime, primary: str) -> tuple[FeatureSnapshot, RegimeSnapshot]:
+        features = FeatureSnapshot(
+            instrument_id="BTC-PERP",
+            observed_at=observed_at,
+            features={},
+            schema_version="feature-store-v1",
+            quality=90.0,
+        )
+        regime = RegimeSnapshot(
+            primary=primary,
+            probabilities={primary: 80.0},
+            evidence={primary: 1.0},
+            confidence=80.0,
+            observed_at=observed_at,
+            model_version="regime-prob-v1",
+        )
+        return features, regime
+
+    async def test_older_observation_never_reaches_db_after_newer_projection(self) -> None:
+        connection = _FakeConnection(["INSERT 0 1"])
+        store = VetoStore("postgresql://test")
+        store.pool = _FakePool(connection)  # type: ignore[assignment]
+        newer_at = datetime(2026, 8, 29, 7, 0, 10, tzinfo=timezone.utc)
+        older_at = newer_at - timedelta(seconds=10)
+        newer_features, newer_regime = self._snapshots(newer_at, "TREND")
+        older_features, older_regime = self._snapshots(older_at, "STRESS")
+
+        await store._write_regime_projection(newer_features, newer_regime, "feature:newer")
+        await store._write_regime_projection(older_features, older_regime, "feature:older")
+
+        self.assertEqual(connection.calls, 1)
+        self.assertEqual(store._regime_projection_last["BTC-PERP"], newer_at)
+        self.assertEqual(store._regime_projection_primary["BTC-PERP"], "TREND")
+
+    async def test_db_rejected_stale_upsert_does_not_seed_process_state(self) -> None:
+        connection = _FakeConnection(["INSERT 0 0"])
+        store = VetoStore("postgresql://test")
+        store.pool = _FakePool(connection)  # type: ignore[assignment]
+        observed_at = datetime(2026, 8, 29, 7, 0, tzinfo=timezone.utc)
+        features, regime = self._snapshots(observed_at, "STRESS")
+
+        await store._write_regime_projection(features, regime, "feature:stale-after-restart")
+
+        self.assertEqual(connection.calls, 1)
+        self.assertNotIn("BTC-PERP", store._regime_projection_last)
+        self.assertNotIn("BTC-PERP", store._regime_projection_primary)
 
 
 if __name__ == "__main__":
