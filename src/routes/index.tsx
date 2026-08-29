@@ -19,11 +19,11 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VETO — Pre-trade decision firewall" },
+      { title: "VETO — Decision firewall + autonomous paper agent" },
       {
         name: "description",
         content:
-          "An evidence-based pre-trade decision firewall for market safety, portfolio fit and capital permission.",
+          "Evidence-based pre-trade decision intelligence with a fail-closed autonomous paper agent for market safety, portfolio fit, capital permission and execution planning.",
       },
     ],
   }),
@@ -128,17 +128,24 @@ function Landing() {
                 <ArrowRight className="size-4" />
               </Link>
               <Link
+                to="/bot"
+                className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/[.045] px-5 py-3 text-sm font-medium text-primary transition hover:border-primary/35 hover:bg-primary/[.075]"
+              >
+                {ru ? "VETO Agent" : "Meet VETO Agent"}
+                <ArrowUpRight className="size-4" />
+              </Link>
+              <Link
                 to="/markets"
                 className="rounded-xl border border-white/[.09] bg-white/[.025] px-5 py-3 text-sm font-medium transition hover:border-white/[.15] hover:bg-white/[.045]"
               >
-                {ru ? "Посмотреть Market Safety" : "Explore Market Safety"}
+                {ru ? "Market Safety" : "Market Safety"}
               </Link>
             </div>
 
             <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
               <Metric label="DECISION STATES" value="4" detail="ALLOW / WAIT / MODIFY / VETO" />
               <Metric label="EVIDENCE" value="7" detail="independent families" />
-              <Metric label="EXECUTION" value="COST" detail="spread + slippage" />
+              <Metric label="EXECUTION" value="AGENT" detail="paper · fail closed" />
               <Metric label="DEFAULT" value="SAFE" detail="missing data → no entry" />
             </div>
           </div>
@@ -178,6 +185,66 @@ function Landing() {
                 <p className="mt-3 text-xs leading-6 text-muted-foreground">{text}</p>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section className="grid gap-8 border-b border-white/[.06] py-16 lg:grid-cols-[.82fr_1.18fr] lg:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="veto-kicker">VETO AUTONOMOUS AGENT</div>
+              <span className="rounded-full border border-warn/20 bg-warn/[.04] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] text-warn">
+                live transport locked
+              </span>
+            </div>
+            <h2 className="mt-5 max-w-3xl text-4xl font-semibold leading-[.96] tracking-[-.05em] sm:text-6xl">
+              {ru ? "Бот, который умеет не торговать." : "The bot that knows when not to trade."}
+            </h2>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+              {ru
+                ? "VETO Agent не получает право на paper execution только потому, что появился сигнал. Он заново проверяет regime, FIO evidence, portfolio equity, эмпирические correlations, capital allocation, route capacity и stress. Любой незакрытый пробел превращается в WAIT / DATA_GAP."
+                : "VETO Agent does not receive paper-execution authority just because a signal exists. It re-checks regime, FIO evidence, portfolio equity, empirical correlations, capital allocation, route capacity and stress. Any unresolved gap becomes WAIT / DATA_GAP."}
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                to="/bot"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:-translate-y-px"
+              >
+                {ru ? "Посмотреть VETO Agent" : "Explore VETO Agent"}
+                <ArrowRight className="size-4" />
+              </Link>
+              <span className="inline-flex items-center rounded-xl border border-white/[.075] bg-white/[.018] px-4 py-3 text-[10px] font-semibold tracking-[.08em] text-muted-foreground">
+                SIGNAL → PAPER → EXECUTION AGENT → GUARDED LIVE
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-[1.5rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-4 border-b border-white/[.07] pb-4">
+              <div>
+                <div className="label-xs">AUTONOMY CYCLE / BTC</div>
+                <div className="mt-2 text-xl font-semibold tracking-[-.035em]">EXECUTION AUTHORITY</div>
+              </div>
+              <span className="rounded-full border border-warn/20 bg-warn/[.04] px-3 py-1.5 text-[9px] font-bold tracking-[.12em] text-warn">
+                WAIT / DATA_GAP
+              </span>
+            </div>
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              <AgentGate label="MARKET + ADMISSION" state="PASS" />
+              <AgentGate label="REGIME + FIO" state="PASS" />
+              <AgentGate label="PORTFOLIO + CORR" state="EVIDENCE" />
+              <AgentGate label="ALLOCATION + ROUTE" state="GATED" />
+            </div>
+            <div className="mt-4 rounded-xl border border-white/[.07] bg-black/20 p-4">
+              <div className="label-xs">FAIL-CLOSED RULE</div>
+              <div className="mt-2 text-sm font-semibold">
+                {ru ? "Нет наблюдаемого доказательства → нет authority." : "No observed evidence → no authority."}
+              </div>
+              <p className="mt-2 text-[10px] leading-5 text-muted-foreground">
+                {ru
+                  ? "Guarded Live остаётся физически заблокированным: публичный продукт не выдаёт live-order transport за готовую функцию."
+                  : "Guarded Live remains physically locked: the public product does not present live-order transport as a finished capability."}
+              </p>
+            </div>
           </div>
         </section>
 
@@ -431,6 +498,17 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
       <div className="label-xs">{label}</div>
       <div className="num mt-2 text-xl font-semibold tracking-[-.04em]">{value}</div>
       <div className="mt-1 text-[9px] text-muted-foreground">{detail}</div>
+    </div>
+  );
+}
+
+function AgentGate({ label, state }: { label: string; state: string }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl border border-white/[.065] bg-white/[.016] px-3 py-3">
+      <span className="text-[9px] font-semibold tracking-[.11em] text-muted-foreground">{label}</span>
+      <span className={state === "PASS" ? "text-[9px] font-bold tracking-[.11em] text-pos" : "text-[9px] font-bold tracking-[.11em] text-warn"}>
+        {state}
+      </span>
     </div>
   );
 }
