@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Any
@@ -36,6 +37,18 @@ def _number(value: Any) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _json_object(value: Any) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        try:
+            decoded = json.loads(value)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return {}
+        return decoded if isinstance(decoded, dict) else {}
+    return {}
 
 
 def _confidence_percent(value: Any) -> float:
@@ -89,8 +102,8 @@ def build_persisted_cycle_intent(
     symbol: str,
     final_state: str,
     cycle_mode: str,
-    algorithmic_order: dict[str, Any] | None,
-    execution_agent: dict[str, Any] | None,
+    algorithmic_order: dict[str, Any] | str | None,
+    execution_agent: dict[str, Any] | str | None,
     admission_confidence: Any,
     admission_event_ts: datetime,
     admission_expires_at: datetime,
@@ -99,8 +112,8 @@ def build_persisted_cycle_intent(
     execution_cost_bps: float | None,
 ) -> ExecutionIntent:
     """Rebuild the V101 intent only from immutable/persisted autonomy evidence."""
-    order = algorithmic_order if isinstance(algorithmic_order, dict) else {}
-    agent = execution_agent if isinstance(execution_agent, dict) else {}
+    order = _json_object(algorithmic_order)
+    agent = _json_object(execution_agent)
     side = str(order.get("side") or "").upper()
     requested_notional = _number(order.get("notional_usd")) or 0.0
 
@@ -254,19 +267,22 @@ async def materialize_autonomy_paper(
             if admission is None or admission["expires_at"] is None:
                 continue
 
-            input_snapshot = row["input_snapshot"] if isinstance(row["input_snapshot"], dict) else {}
+            input_snapshot = _json_object(row["input_snapshot"])
             snapshot_confidence = None
-            if isinstance(input_snapshot.get("admission"), dict):
-                snapshot_confidence = input_snapshot["admission"].get("confidence")
+            admission_snapshot = _json_object(input_snapshot.get("admission"))
+            if admission_snapshot:
+                snapshot_confidence = admission_snapshot.get("confidence")
             confidence = snapshot_confidence if snapshot_confidence is not None else admission["confidence"]
 
+            order = _json_object(row["algorithmic_order"])
+            agent = _json_object(row["execution_agent"])
             intent = build_persisted_cycle_intent(
                 autonomy_cycle_id=row["autonomy_cycle_id"],
                 symbol=row["symbol"],
                 final_state=row["final_state"],
                 cycle_mode=cycle_mode,
-                algorithmic_order=row["algorithmic_order"],
-                execution_agent=row["execution_agent"],
+                algorithmic_order=order,
+                execution_agent=agent,
                 admission_confidence=confidence,
                 admission_event_ts=row["admission_event_ts"],
                 admission_expires_at=admission["expires_at"],
@@ -319,7 +335,7 @@ async def materialize_autonomy_paper(
                 intents_written += 1
 
                 if gate.decision is ExecutionDecision.ACCEPT and gate.mode is ExecutionMode.PAPER:
-                    reference_price = _number((row["algorithmic_order"] or {}).get("entry"))
+                    reference_price = _number(order.get("entry"))
                     execution_cost = intent.execution_cost_bps
                     if reference_price is None or reference_price <= 0 or execution_cost is None:
                         # This cannot normally happen because the upstream cycle and
