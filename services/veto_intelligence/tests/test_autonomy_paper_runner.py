@@ -21,19 +21,24 @@ class AutonomyPaperRunnerTests(unittest.TestCase):
             minimum_fill_ratio=0.99,
         )
 
-    def _intent(self, *, cycle_mode="EXECUTION_AGENT", final_state="READY", agent_state="READY"):
+    def _intent(self, *, cycle_mode="EXECUTION_AGENT", final_state="READY", agent_state="READY", json_text=False):
+        order = {
+            "state": "READY",
+            "side": "BUY",
+            "entry": 100_000.0,
+            "notional_usd": 500.0,
+        }
+        agent = {"state": agent_state}
+        if json_text:
+            order = '{"state":"READY","side":"BUY","entry":100000.0,"notional_usd":500.0}'
+            agent = f'{{"state":"{agent_state}"}}'
         return build_persisted_cycle_intent(
             autonomy_cycle_id="00000000-0000-0000-0000-000000000101",
             symbol="BTC-USDT-PERP",
             final_state=final_state,
             cycle_mode=cycle_mode,
-            algorithmic_order={
-                "state": "READY",
-                "side": "BUY",
-                "entry": 100_000.0,
-                "notional_usd": 500.0,
-            },
-            execution_agent={"state": agent_state},
+            algorithmic_order=order,
+            execution_agent=agent,
             admission_confidence=0.82,
             admission_event_ts=self.now - timedelta(seconds=5),
             admission_expires_at=self.now + timedelta(seconds=20),
@@ -53,6 +58,16 @@ class AutonomyPaperRunnerTests(unittest.TestCase):
         self.assertEqual(result.mode, ExecutionMode.PAPER)
         self.assertTrue(result.executable)
         self.assertEqual(result.approved_notional_usd, 500.0)
+
+    def test_persisted_jsonb_text_decodes_without_losing_ready_state(self) -> None:
+        policy = effective_execution_policy(
+            self.base_policy,
+            cycle_mode="EXECUTION_AGENT",
+            current_bot_mode="EXECUTION_AGENT",
+            bot_kill_switch=False,
+        )
+        result = evaluate_execution_intent(self._intent(json_text=True), policy, now=self.now)
+        self.assertTrue(result.executable)
 
     def test_server_mode_change_reengages_kill_switch(self) -> None:
         policy = effective_execution_policy(
