@@ -4,6 +4,7 @@ import asyncio
 
 import asyncpg
 
+from .decision_evidence_passport_runner import recompute_decision_evidence_passports
 from .decision_trace import compute_net_edge
 from .edge_attribution import attribute_edge
 
@@ -153,6 +154,7 @@ async def decision_trace_loop(pool: asyncpg.Pool, *, interval_seconds: int = 60)
     while True:
         try:
             await reconcile_decision_traces(pool)
+            await recompute_decision_evidence_passports(pool)
         except asyncio.CancelledError:
             raise
         except Exception as exc:

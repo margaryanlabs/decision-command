@@ -30,14 +30,14 @@ jobs:
           python-version: "3.12"
           cache: "pip"
           cache-dependency-path: "services/veto_intelligence/pyproject.toml"
-      - name: Install intelligence package
-        run: python -m pip install --disable-pip-version-check -e services/veto_intelligence
+      - name: Install intelligence package and test dependencies
+        run: python -m pip install --disable-pip-version-check -e "services/veto_intelligence[test]"
       - name: Compile Python
         run: python -m compileall services/veto_intelligence/veto_intelligence
-      - name: Run core math tests
+      - name: Run Python test suite
         env:
           PYTHONPATH: services/veto_intelligence
-        run: python -m unittest discover -s services/veto_intelligence/tests -v
+        run: python -m pytest services/veto_intelligence/tests -q
 
   docker-build:
     # Docker is expensive and redundant on every synchronize event. Build it on main
