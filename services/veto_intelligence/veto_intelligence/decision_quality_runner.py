@@ -10,6 +10,7 @@ from .decision_quality import DecisionQualityInputs, score_decision_quality
 from .edge_validation import validate_edge
 from .factor_attribution_runner import recompute_factor_attribution
 from .factor_drift_runner import recompute_factor_drift
+from .factor_influence_lab_runner import recompute_factor_influence_proposals
 
 
 async def recompute_decision_quality(
@@ -116,6 +117,7 @@ async def decision_quality_loop(
             await recompute_decision_quality(pool,model_version=model_version)
             await recompute_factor_attribution(pool)
             await recompute_factor_drift(pool)
+            await recompute_factor_influence_proposals(pool)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
