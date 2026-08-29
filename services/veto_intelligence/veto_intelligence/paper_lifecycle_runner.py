@@ -75,13 +75,7 @@ def reconcile_modeled_fill(
     }
     missing = sorted(key for key, value in required.items() if value is None)
     if missing:
-        failures.append(
-            ReconciliationCheck(
-                "HALT",
-                "PAPER_LINEAGE_GAP",
-                {"missing": missing},
-            )
-        )
+        failures.append(ReconciliationCheck("HALT", "PAPER_LINEAGE_GAP", {"missing": missing}))
 
     if approved_notional_usd <= 0 or filled_notional_usd <= 0:
         failures.append(
@@ -195,11 +189,7 @@ def _fingerprint(intent_id: str, fill_id: str | None, check: ReconciliationCheck
     ).hexdigest()
 
 
-async def reconcile_autonomy_paper_fills(
-    pool: asyncpg.Pool,
-    *,
-    limit: int = 500,
-) -> int:
+async def reconcile_autonomy_paper_fills(pool: asyncpg.Pool, *, limit: int = 500) -> int:
     if limit <= 0:
         raise ValueError("limit must be positive")
 
@@ -236,13 +226,7 @@ async def reconcile_autonomy_paper_fills(
 
             fill_id = str(row["fill_id"]) if row["fill_id"] else None
             if fill_id is None:
-                checks = (
-                    ReconciliationCheck(
-                        "HALT",
-                        "MISSING_MODELED_FILL",
-                        {"intent_id": intent_id},
-                    ),
-                )
+                checks = (ReconciliationCheck("HALT", "MISSING_MODELED_FILL", {"intent_id": intent_id}),)
             else:
                 await conn.execute(
                     """insert into veto.paper_execution_lifecycle_events(
@@ -323,8 +307,10 @@ async def materialize_paper_execution_outcomes(
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             """select i.intent_id::text intent_id,i.autonomy_cycle_id::text autonomy_cycle_id,
-                      i.execution_plan_id::text execution_plan_id,i.source_admission_event_ts,
-                      i.instrument_id,i.side,i.requested_notional_usd::float requested_notional_usd,
+                      i.allocation_id::text allocation_id,i.execution_plan_id::text execution_plan_id,
+                      i.source_admission_event_ts,i.instrument_id,i.side,
+                      i.requested_notional_usd::float requested_notional_usd,
+                      i.approved_notional_usd::float approved_notional_usd,
                       i.estimated_execution_cost_bps::float predicted_cost_bps,
                       f.fill_id::text fill_id,f.reference_price::float reference_price,
                       f.fill_price::float fill_price,f.filled_notional_usd::float filled_notional_usd,
@@ -352,12 +338,12 @@ async def materialize_paper_execution_outcomes(
                 continue
 
             checks = reconcile_modeled_fill(
-                approved_notional_usd=float(row["filled_notional_usd"] or 0.0),
+                approved_notional_usd=float(row["approved_notional_usd"] or 0.0),
                 filled_notional_usd=float(row["filled_notional_usd"] or 0.0),
                 fill_price=float(row["fill_price"] or 0.0),
                 filled_quantity=float(row["filled_quantity"] or 0.0),
                 autonomy_cycle_id=row["autonomy_cycle_id"],
-                allocation_id="linked-via-intent" if row["execution_plan_id"] else None,
+                allocation_id=row["allocation_id"],
                 execution_plan_id=row["execution_plan_id"],
                 source_admission_event_ts=row["source_admission_event_ts"],
             )
@@ -457,11 +443,7 @@ async def materialize_paper_execution_outcomes(
     return written
 
 
-async def paper_lifecycle_loop(
-    pool: asyncpg.Pool,
-    *,
-    interval_seconds: int = 5,
-) -> None:
+async def paper_lifecycle_loop(pool: asyncpg.Pool, *, interval_seconds: int = 5) -> None:
     while True:
         try:
             await reconcile_autonomy_paper_fills(pool)
