@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from veto_intelligence.bot_control import BotMode
 from veto_intelligence.promotion_authority import (
@@ -49,12 +50,9 @@ class PromotionAuthorityTests(unittest.TestCase):
         self.assertIn("PROMOTION_MUST_ADVANCE_EXACTLY_ONE_STAGE", decision.blockers)
 
     def test_execution_agent_requires_complete_protective_coverage(self):
-        evidence = self.healthy(fills=25, outcomes=25)
-        evidence = PromotionEvidence(
-            **{
-                **evidence.__dict__,
-                "protected_paper_fill_count": 24,
-            }
+        evidence = replace(
+            self.healthy(fills=25, outcomes=25),
+            protected_paper_fill_count=24,
         )
         decision = evaluate_promotion(
             from_mode=BotMode.ALGORITHMIC_PAPER,
@@ -110,12 +108,9 @@ class PromotionAuthorityTests(unittest.TestCase):
         self.assertFalse(decision.grants_execution_authority)
 
     def test_runtime_incident_blocks_any_promotion(self):
-        evidence = self.healthy(fills=0, outcomes=0)
-        evidence = PromotionEvidence(
-            **{
-                **evidence.__dict__,
-                "open_runtime_incidents": 1,
-            }
+        evidence = replace(
+            self.healthy(fills=0, outcomes=0),
+            open_runtime_incidents=1,
         )
         decision = evaluate_promotion(
             from_mode=BotMode.SIGNAL_ONLY,
