@@ -4,10 +4,13 @@ import os
 from dataclasses import dataclass
 from enum import StrEnum
 
+import asyncpg
+
 from .execution_control import ExecutionMode, ExecutionPolicy
 from .trading_profile import (
     TradingRiskProfile,
     load_profiled_numeric_policy,
+    load_trading_risk_profile,
 )
 
 
@@ -101,7 +104,7 @@ def _env_bool(name: str, default: bool) -> bool:
     raise RuntimeError(f"{name} must be a boolean value")
 
 
-def load_bot_policy() -> BotPolicy:
+def load_bot_policy(profile: TradingRiskProfile | None = None) -> BotPolicy:
     raw_mode = (os.getenv("VETO_BOT_MODE") or BotMode.SIGNAL_ONLY.value).strip().upper()
     try:
         mode = BotMode(raw_mode)
@@ -109,7 +112,7 @@ def load_bot_policy() -> BotPolicy:
         allowed = ", ".join(item.value for item in BotMode)
         raise RuntimeError(f"VETO_BOT_MODE must be one of: {allowed}") from exc
 
-    profile, limits = load_profiled_numeric_policy()
+    selected, limits = load_profiled_numeric_policy(profile)
     return BotPolicy(
         mode=mode,
         kill_switch=_env_bool("VETO_BOT_KILL_SWITCH", True),
@@ -119,8 +122,30 @@ def load_bot_policy() -> BotPolicy:
         minimum_decision_confidence=limits.minimum_decision_confidence,
         maximum_execution_cost_bps=limits.maximum_execution_cost_bps,
         minimum_fill_ratio=limits.minimum_fill_ratio,
-        risk_profile=profile,
+        risk_profile=selected,
     )
+
+
+async def sync_bot_risk_profile(
+    pool: asyncpg.Pool,
+    *,
+    profile: TradingRiskProfile | None = None,
+) -> TradingRiskProfile:
+    """Publish deployment-selected bounded risk appetite into server control state.
+
+    This only synchronizes the risk-profile axis. It never changes bot mode, kill
+    switch, live enablement, arm state or any execution-authority field.
+    """
+    selected = profile or load_trading_risk_profile()
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """update veto.bot_control_state
+               set risk_profile=$1,control_version=$2,updated_at=now(),updated_by='runtime-profile-sync'
+               where singleton=true and risk_profile is distinct from $1""",
+            selected.value,
+            BOT_CONTROL_VERSION,
+        )
+    return selected
 
 
 def execution_policy_for_bot(policy: BotPolicy, decision: BotControlDecision) -> ExecutionPolicy:
