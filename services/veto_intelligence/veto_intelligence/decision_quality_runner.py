@@ -9,6 +9,7 @@ from .admission_replay import AdmissionSnapshot, to_replay_observation
 from .decision_quality import DecisionQualityInputs, score_decision_quality
 from .edge_validation import validate_edge
 from .factor_attribution_runner import recompute_factor_attribution
+from .factor_drift_runner import recompute_factor_drift
 
 
 async def recompute_decision_quality(
@@ -114,6 +115,7 @@ async def decision_quality_loop(
         try:
             await recompute_decision_quality(pool,model_version=model_version)
             await recompute_factor_attribution(pool)
+            await recompute_factor_drift(pool)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
