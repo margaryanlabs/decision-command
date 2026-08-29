@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { AppShell } from "@/components/shell/app-shell";
+import { WorkspaceRuntimeBanner } from "@/components/system/workspace-runtime-banner";
 
 export const Route = createFileRoute("/_shell")({
   component: ShellLayout,
@@ -8,7 +9,10 @@ export const Route = createFileRoute("/_shell")({
 function ShellLayout() {
   return (
     <AppShell>
-      <Outlet />
+      <div className="space-y-4">
+        <WorkspaceRuntimeBanner />
+        <Outlet />
+      </div>
     </AppShell>
   );
 }
