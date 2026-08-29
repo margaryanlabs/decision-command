@@ -59,14 +59,14 @@ def _env_bool(name: str, default: bool) -> bool:
     raise RuntimeError(f"{name} must be a boolean value")
 
 
-def load_execution_policy() -> ExecutionPolicy:
+def load_execution_policy(profile: TradingRiskProfile | None = None) -> ExecutionPolicy:
     raw_mode = (os.getenv("VETO_EXECUTION_MODE") or "DISABLED").strip().upper()
     try:
         mode = ExecutionMode(raw_mode)
     except ValueError as exc:
         raise RuntimeError("VETO_EXECUTION_MODE must be DISABLED, SHADOW or PAPER") from exc
 
-    profile, limits = load_profiled_numeric_policy()
+    selected, limits = load_profiled_numeric_policy(profile)
     return ExecutionPolicy(
         mode=mode,
         kill_switch=_env_bool("VETO_EXECUTION_KILL_SWITCH", True),
@@ -75,7 +75,7 @@ def load_execution_policy() -> ExecutionPolicy:
         minimum_decision_confidence=limits.minimum_decision_confidence,
         maximum_execution_cost_bps=limits.maximum_execution_cost_bps,
         minimum_fill_ratio=limits.minimum_fill_ratio,
-        risk_profile=profile,
+        risk_profile=selected,
     )
 
 
