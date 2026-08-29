@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from .admission import AdmissionResult
 from .bot_control import BotMode
 from .capital_allocation import CapitalAllocation
+from .derivatives_policy import load_derivatives_policy, validate_requested_leverage
 from .execution_router import ExecutionPlan, ExecutionSlice
 
 
-ALGORITHMIC_BOT_VERSION = "algorithmic-bot-v1"
+ALGORITHMIC_BOT_VERSION = "algorithmic-bot-v2-derivatives"
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +66,20 @@ def _direction(admission: AdmissionResult) -> tuple[str | None, float]:
     return None, 0.0
 
 
+def _effective_leverage(strategy: StrategyContract) -> tuple[float, tuple[str, ...]]:
+    """Resolve legacy 1x contracts through the server derivatives policy.
+
+    Before V169 the autonomy runner always constructed StrategyContract(leverage=1).
+    Treat that legacy 1x value as "server managed" so deployment policy can select
+    3x/5x defaults. Any explicit non-1x strategy request remains explicit, but is
+    still subject to the server maximum and liquidation-buffer floor.
+    """
+    policy = load_derivatives_policy()
+    requested = policy.target_leverage if strategy.leverage == 1.0 else strategy.leverage
+    valid, reasons, _ = validate_requested_leverage(leverage=requested, policy=policy)
+    return requested, () if valid else reasons
+
+
 def plan_algorithmic_order(
     *,
     mode: BotMode,
@@ -74,19 +89,16 @@ def plan_algorithmic_order(
     reference_price: float,
     strategy: StrategyContract,
 ) -> AlgorithmicOrderPlan:
-    """Compose existing VETO engines into a deterministic paper order plan.
+    """Compose existing VETO engines into a deterministic derivatives-aware paper plan."""
+    effective_leverage, leverage_reasons = _effective_leverage(strategy)
 
-    This function does not create a signal, forecast price or submit an exchange
-    order. It only turns an already-admitted direction into a bounded plan after
-    allocation and execution-routing constraints have independently passed.
-    """
     if mode not in {BotMode.ALGORITHMIC_PAPER, BotMode.EXECUTION_AGENT}:
         return AlgorithmicOrderPlan(
-            "BLOCKED", mode, None, None, None, None, 0.0, strategy.leverage, (),
+            "BLOCKED", mode, None, None, None, None, 0.0, effective_leverage, (),
             ("selected bot mode has no paper order authority",),
         )
 
-    reasons: list[str] = []
+    reasons: list[str] = list(leverage_reasons)
     side, direction = _direction(admission)
     if side is None:
         reasons.append(f"trade admission state is {admission.decision}")
@@ -117,7 +129,7 @@ def plan_algorithmic_order(
     if reasons or side is None:
         return AlgorithmicOrderPlan(
             "WAIT", mode, side, reference_price if reference_price > 0 else None,
-            None, None, 0.0, strategy.leverage, (), tuple(dict.fromkeys(reasons)),
+            None, None, 0.0, effective_leverage, (), tuple(dict.fromkeys(reasons)),
         )
 
     stop_fraction = strategy.stop_distance_bps / 10_000
@@ -137,7 +149,7 @@ def plan_algorithmic_order(
     routed = maximum_notional - max(0.0, remaining)
     if routed < maximum_notional * 0.99:
         return AlgorithmicOrderPlan(
-            "WAIT", mode, side, reference_price, None, None, 0.0, strategy.leverage, tuple(slices),
+            "WAIT", mode, side, reference_price, None, None, 0.0, effective_leverage, tuple(slices),
             ("execution slices no longer cover the approved bot notional",),
         )
 
@@ -149,7 +161,7 @@ def plan_algorithmic_order(
         round(stop, 8),
         round(target, 8),
         round(maximum_notional, 2),
-        strategy.leverage,
+        effective_leverage,
         tuple(slices),
         (),
     )
