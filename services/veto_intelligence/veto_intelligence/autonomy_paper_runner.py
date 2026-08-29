@@ -260,9 +260,11 @@ async def materialize_autonomy_paper(
                    where signal_type='trade_admission'
                      and upper(symbol)=upper($1)
                      and created_at=$2
+                     and upper(direction)=upper($3)
                    order by created_at desc limit 1""",
                 row["symbol"],
                 row["admission_event_ts"],
+                row["direction"],
             )
             if admission is None or admission["expires_at"] is None:
                 continue
