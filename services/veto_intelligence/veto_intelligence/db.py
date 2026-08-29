@@ -12,6 +12,7 @@ from .market_storage import NullMarketSink, RawMarketSink
 from .safety import SafetyScore
 from .feature_store import FeatureSnapshot
 from .regime import RegimeSnapshot
+from .regime_projection import build_regime_projection
 from .capital_regime import CapitalRegimeSnapshot
 
 
@@ -20,6 +21,7 @@ class VetoStore:
     BACKGROUND_POOL_MAX_SIZE = 1
     CHECKPOINT_INTERVAL_SECONDS = 5
     FEATURE_PROJECTION_INTERVAL_SECONDS = 5
+    REGIME_PROJECTION_INTERVAL_SECONDS = 5
     SAFETY_LATEST_INTERVAL_SECONDS = 5
     SAFETY_HISTORY_INTERVAL_SECONDS = 15
     RETENTION_INTERVAL_SECONDS = 3600
@@ -32,6 +34,8 @@ class VetoStore:
         self._checkpoint_last: dict[tuple[str, str, str], datetime] = {}
         self._checkpoint_pending: dict[tuple[str, str, str], tuple[int, datetime]] = {}
         self._feature_last: dict[str, datetime] = {}
+        self._regime_projection_last: dict[str, datetime] = {}
+        self._regime_projection_primary: dict[str, str] = {}
         self._safety_latest_last: dict[str, datetime] = {}
         self._safety_history_last: dict[str, datetime] = {}
         self._safety_verdict: dict[str, str] = {}
@@ -155,6 +159,60 @@ class VetoStore:
         await self.raw_sink.write_regime_snapshot(
             features.instrument_id, regime, source_feature_snapshot
         )
+        await self._write_regime_projection(features, regime, source_feature_snapshot)
+
+    async def _write_regime_projection(
+        self,
+        features: FeatureSnapshot,
+        regime: RegimeSnapshot,
+        source_feature_snapshot: str,
+    ) -> None:
+        assert self.pool
+        projection = build_regime_projection(features, regime, source_feature_snapshot)
+        key = projection.instrument_id
+        previous_primary = self._regime_projection_primary.get(key)
+        last = self._regime_projection_last.get(key)
+        primary_changed = previous_primary is not None and previous_primary != projection.primary_regime
+        if (
+            last is not None
+            and not primary_changed
+            and (projection.observed_at - last).total_seconds() < self.REGIME_PROJECTION_INTERVAL_SECONDS
+        ):
+            return
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                """insert into veto.regime_snapshots(
+                       instrument_id,observed_at,primary_regime,confidence,data_quality_score,
+                       probabilities,evidence,source_feature_snapshot,feature_schema_version,
+                       regime_model_version,projection_version,updated_at)
+                   values($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,now())
+                   on conflict(instrument_id) do update set
+                       observed_at=excluded.observed_at,
+                       primary_regime=excluded.primary_regime,
+                       confidence=excluded.confidence,
+                       data_quality_score=excluded.data_quality_score,
+                       probabilities=excluded.probabilities,
+                       evidence=excluded.evidence,
+                       source_feature_snapshot=excluded.source_feature_snapshot,
+                       feature_schema_version=excluded.feature_schema_version,
+                       regime_model_version=excluded.regime_model_version,
+                       projection_version=excluded.projection_version,
+                       updated_at=now()
+                   where excluded.observed_at >= veto.regime_snapshots.observed_at""",
+                projection.instrument_id,
+                projection.observed_at,
+                projection.primary_regime,
+                projection.confidence,
+                projection.data_quality_score,
+                json.dumps(projection.probabilities),
+                json.dumps(projection.evidence),
+                projection.source_feature_snapshot,
+                projection.feature_schema_version,
+                projection.regime_model_version,
+                projection.projection_version,
+            )
+        self._regime_projection_last[key] = projection.observed_at
+        self._regime_projection_primary[key] = projection.primary_regime
 
     async def write_capital_regime(
         self,
