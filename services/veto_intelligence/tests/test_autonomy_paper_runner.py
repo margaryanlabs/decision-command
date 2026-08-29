@@ -91,6 +91,31 @@ class AutonomyPaperRunnerTests(unittest.TestCase):
         self.assertFalse(result.executable)
         self.assertIn("decision state WAIT is not execution-eligible", result.reasons)
 
+    def test_expired_admission_is_blocked_even_when_cycle_was_ready(self) -> None:
+        intent = build_persisted_cycle_intent(
+            autonomy_cycle_id="00000000-0000-0000-0000-000000000102",
+            symbol="BTC-USDT-PERP",
+            final_state="READY",
+            cycle_mode="ALGORITHMIC_PAPER",
+            algorithmic_order={"state":"READY","side":"BUY","entry":100000.0,"notional_usd":500.0},
+            execution_agent=None,
+            admission_confidence=82.0,
+            admission_event_ts=self.now - timedelta(minutes=1),
+            admission_expires_at=self.now - timedelta(seconds=1),
+            execution_state="ROUTE",
+            routable_notional_usd=500.0,
+            execution_cost_bps=8.0,
+        )
+        policy = effective_execution_policy(
+            self.base_policy,
+            cycle_mode="ALGORITHMIC_PAPER",
+            current_bot_mode="ALGORITHMIC_PAPER",
+            bot_kill_switch=False,
+        )
+        result = evaluate_execution_intent(intent, policy, now=self.now)
+        self.assertFalse(result.executable)
+        self.assertIn("decision has expired", result.reasons)
+
     def test_shadow_policy_never_creates_paper_authority(self) -> None:
         shadow = ExecutionPolicy(
             mode=ExecutionMode.SHADOW,
