@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import type { BotMode, BotState } from "@/domain/bot-control";
+import type { BotMode, BotState, TradingRiskProfile } from "@/domain/bot-control";
 
 export type BotControlStatus = {
   singleton: boolean;
   mode: BotMode;
+  risk_profile: TradingRiskProfile;
   kill_switch: boolean;
   live_execution_enabled: boolean;
   live_transport_available: boolean;

@@ -8,6 +8,7 @@ from typing import Any
 
 import asyncpg
 
+from .bot_control import sync_bot_risk_profile
 from .execution_control import (
     EXECUTION_CONTROL_VERSION,
     ExecutionDecision,
@@ -67,13 +68,11 @@ def _control_identity(
     bot_control_updated_at: datetime,
     bot_mode: str,
 ) -> str:
-    # V101's base control version is intentionally stable. The autonomous bridge
-    # adds the server-control timestamp so a later operator policy change creates
-    # a new immutable evaluation instead of mutating an old intent.
     ts = bot_control_updated_at.astimezone(timezone.utc).isoformat()
     return (
         f"{EXECUTION_CONTROL_VERSION}:{AUTONOMY_PAPER_RUNTIME_VERSION}:"
-        f"{execution_policy.mode.value}:{bot_mode}:{bot_control_version}:{ts}"
+        f"{execution_policy.mode.value}:{execution_policy.risk_profile.value}:"
+        f"{bot_mode}:{bot_control_version}:{ts}"
     )
 
 
@@ -90,10 +89,7 @@ def effective_execution_policy(
         or cycle_mode not in {"ALGORITHMIC_PAPER", "EXECUTION_AGENT"}
         or current_bot_mode != cycle_mode
     )
-    return replace(
-        environment_policy,
-        kill_switch=environment_policy.kill_switch or authority_blocked,
-    )
+    return replace(environment_policy, kill_switch=environment_policy.kill_switch or authority_blocked)
 
 
 def build_persisted_cycle_intent(
@@ -111,7 +107,6 @@ def build_persisted_cycle_intent(
     routable_notional_usd: float,
     execution_cost_bps: float | None,
 ) -> ExecutionIntent:
-    """Rebuild the V101 intent only from immutable/persisted autonomy evidence."""
     order = _json_object(algorithmic_order)
     agent = _json_object(execution_agent)
     side = str(order.get("side") or "").upper()
@@ -133,9 +128,6 @@ def build_persisted_cycle_intent(
     if requested_notional > 0:
         fill_ratio = max(0.0, min(1.0, routable_notional_usd / requested_notional))
 
-    # ExecutionIntent requires a positive requested notional even for a blocked
-    # upstream state. Preserve fail-closed semantics by sending WAIT to the gate;
-    # the tiny sentinel can never become executable because decision_state=WAIT.
     safe_notional = max(requested_notional, 1e-9)
     return ExecutionIntent(
         decision_id=autonomy_cycle_id,
@@ -169,16 +161,17 @@ async def materialize_autonomy_paper(
     *,
     limit: int = 100,
 ) -> PaperMaterializationStats:
-    """Persist V161/V163 READY cycles into the existing V101 PAPER/SHADOW ledger.
+    """Materialize only fail-closed SHADOW/PAPER authority from persisted autonomy evidence.
 
-    There is deliberately no exchange adapter here. A PAPER acceptance receives a
-    deterministic modeled fill; SHADOW receives an intent only. DISABLED policy
-    writes nothing. Exact admission/allocation/route lineage is required.
+    The deployment-selected risk profile is first synchronized into the server
+    control singleton, even when execution mode is DISABLED, so operators can see
+    the real active profile. That profile changes bounded numeric thresholds only.
     """
     if limit <= 0:
         raise ValueError("limit must be positive")
 
-    environment_policy = load_execution_policy()
+    server_profile = await sync_bot_risk_profile(pool)
+    environment_policy = load_execution_policy(server_profile)
     if environment_policy.mode is ExecutionMode.DISABLED:
         return PaperMaterializationStats()
 
@@ -188,10 +181,10 @@ async def materialize_autonomy_paper(
 
     async with pool.acquire() as conn:
         control = await conn.fetchrow(
-            """select mode,kill_switch,control_version,updated_at
+            """select mode,risk_profile,kill_switch,control_version,updated_at
                from veto.bot_control_state where singleton=true"""
         )
-        if control is None:
+        if control is None or str(control["risk_profile"]) != server_profile.value:
             return PaperMaterializationStats()
 
         rows = await conn.fetch(
@@ -251,9 +244,6 @@ async def materialize_autonomy_paper(
             if existing is not None:
                 continue
 
-            # Recover the exact source admission rather than guessing expiry from
-            # a TTL. The raw immutable observation is authoritative even if the
-            # public "latest" read model has already advanced.
             admission = await conn.fetchrow(
                 """select confidence::float,expires_at
                    from veto.signal_observations
@@ -270,10 +260,8 @@ async def materialize_autonomy_paper(
                 continue
 
             input_snapshot = _json_object(row["input_snapshot"])
-            snapshot_confidence = None
             admission_snapshot = _json_object(input_snapshot.get("admission"))
-            if admission_snapshot:
-                snapshot_confidence = admission_snapshot.get("confidence")
+            snapshot_confidence = admission_snapshot.get("confidence") if admission_snapshot else None
             confidence = snapshot_confidence if snapshot_confidence is not None else admission["confidence"]
 
             order = _json_object(row["algorithmic_order"])
@@ -292,12 +280,7 @@ async def materialize_autonomy_paper(
                 routable_notional_usd=float(row["routable_notional_usd"] or 0.0),
                 execution_cost_bps=_number(row["weighted_cost_bps"]),
             )
-            gate = evaluate_execution_intent(
-                intent,
-                policy,
-                daily_notional_used_usd=daily_used,
-                now=now,
-            )
+            gate = evaluate_execution_intent(intent, policy, daily_notional_used_usd=daily_used, now=now)
 
             async with conn.transaction():
                 intent_id = await conn.fetchval(
@@ -311,26 +294,13 @@ async def materialize_autonomy_paper(
                        values(null,$1::uuid,$2::uuid,$3::uuid,$4,null,$5,$6,$7,$8,$9,$10,
                               $11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
                        on conflict do nothing returning intent_id::text""",
-                    row["autonomy_cycle_id"],
-                    row["allocation_id"],
-                    row["execution_plan_id"],
-                    row["admission_event_ts"],
-                    row["symbol"],
-                    intent.side,
-                    intent.requested_notional_usd,
-                    gate.approved_notional_usd,
-                    gate.mode.value,
-                    gate.decision.value,
-                    list(gate.reasons),
-                    intent.confidence,
-                    intent.execution_state,
-                    intent.fill_ratio,
-                    intent.execution_cost_bps,
-                    intent.portfolio_limit_breached,
-                    control_identity,
-                    intent.decision_created_at,
-                    intent.decision_expires_at,
-                    gate.evaluated_at,
+                    row["autonomy_cycle_id"], row["allocation_id"], row["execution_plan_id"],
+                    row["admission_event_ts"], row["symbol"], intent.side,
+                    intent.requested_notional_usd, gate.approved_notional_usd,
+                    gate.mode.value, gate.decision.value, list(gate.reasons), intent.confidence,
+                    intent.execution_state, intent.fill_ratio, intent.execution_cost_bps,
+                    intent.portfolio_limit_breached, control_identity, intent.decision_created_at,
+                    intent.decision_expires_at, gate.evaluated_at,
                 )
                 if intent_id is None:
                     continue
@@ -340,8 +310,6 @@ async def materialize_autonomy_paper(
                     reference_price = _number(order.get("entry"))
                     execution_cost = intent.execution_cost_bps
                     if reference_price is None or reference_price <= 0 or execution_cost is None:
-                        # This cannot normally happen because the upstream cycle and
-                        # V101 gate are fail-closed, but keep the transaction atomic.
                         raise RuntimeError("accepted PAPER intent lacks reference price or execution cost")
                     fill_price = paper_fill_price(
                         reference_price=reference_price,
@@ -355,14 +323,8 @@ async def materialize_autonomy_paper(
                              filled_notional_usd,filled_quantity,filled_at,model_version)
                            values($1::uuid,$2,$3,$4,$5,$6,$7,$8)
                            on conflict(intent_id) do nothing""",
-                        intent_id,
-                        reference_price,
-                        execution_cost,
-                        fill_price,
-                        gate.approved_notional_usd,
-                        quantity,
-                        gate.evaluated_at,
-                        PAPER_FILL_MODEL_VERSION,
+                        intent_id, reference_price, execution_cost, fill_price,
+                        gate.approved_notional_usd, quantity, gate.evaluated_at, PAPER_FILL_MODEL_VERSION,
                     )
                     if inserted.endswith("1"):
                         fills_written += 1

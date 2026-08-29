@@ -4,12 +4,14 @@ import { Bot, BrainCircuit, Cpu, LockKeyhole, Power, Route as RouteIcon, ShieldC
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { listExchangeAdapters } from "@/data/execution/adapter-registry";
+import { useBotControlStatus } from "@/data/execution/use-bot-control-status";
 import { useMarketSafety } from "@/data/intelligence/use-market-safety";
 import { useTradeAdmission } from "@/data/intelligence/use-trade-admission";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useVenueComparison } from "@/data/venues/use-venue-comparison";
 import {
   BOT_MODES,
+  TRADING_RISK_PROFILES,
   deriveBotReadiness,
   loadBotKillSwitch,
   loadBotMode,
@@ -39,8 +41,11 @@ function BotControlPage() {
   const safety = useMarketSafety();
   const admission = useTradeAdmission();
   const accounts = useConsolidatedAccounts();
+  const serverControl = useBotControlStatus();
   const [mode, setMode] = useState<BotMode>(() => loadBotMode());
   const [killSwitch, setKillSwitch] = useState(() => loadBotKillSwitch());
+  const serverRiskProfile = serverControl.data?.risk_profile ?? "STANDARD";
+  const activeProfile = TRADING_RISK_PROFILES.find((item) => item.id === serverRiskProfile) ?? TRADING_RISK_PROFILES[0];
 
   const focus = useMemo(
     () =>
@@ -121,17 +126,18 @@ function BotControlPage() {
             </h1>
             <p className="mt-4 max-w-4xl text-sm leading-6 text-muted-foreground">
               {ru
-                ? "Одна логика VETO питает четыре режима: сигнал, обычный алгоритмический paper-бот, адаптивный Execution Agent и физически заблокированный Guarded Live. Ни один режим не может обойти Safety, Admission, Portfolio, Route или Kill Switch."
-                : "One VETO evidence stack drives four modes: signal, deterministic algorithmic paper bot, adaptive Execution Agent and physically locked Guarded Live. No mode can bypass Safety, Admission, Portfolio, Route or the Kill Switch."}
+                ? "Четыре режима определяют, как VETO действует; отдельный профиль риска определяет, насколько активно система использует разрешённый капитал. Aggressive повышает темп и допустимую execution-фрикцию, но не может обойти Safety, Admission, Portfolio, Stress, Reconciliation или Kill Switch."
+                : "Four modes determine how VETO acts; a separate risk profile determines how actively it uses permitted capital. Aggressive increases capital velocity and execution tolerance, but cannot bypass Safety, Admission, Portfolio, Stress, Reconciliation or the Kill Switch."}
             </p>
           </div>
           <div className="rounded-2xl border border-white/[.09] bg-black/20 p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="label-xs">CONTROL STATE</div>
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Tag tone={stateTone(readiness.state)}>{readiness.state}</Tag>
                   <Tag tone={readiness.signal === "LONG" ? "pos" : readiness.signal === "SHORT" || readiness.signal === "VETO" ? "neg" : "warn"}>{readiness.signal}</Tag>
+                  <Tag tone={serverRiskProfile === "AGGRESSIVE" ? "warn" : "neutral"}>{serverRiskProfile}</Tag>
                 </div>
               </div>
               <Bot className="size-7 text-primary" />
@@ -146,7 +152,7 @@ function BotControlPage() {
               <span className="text-[10px] font-bold tracking-[.16em]">{killSwitch ? "ENGAGED" : "PAPER ARMED"}</span>
             </button>
             <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
-              {ru ? "Это локальный операторский interlock. Серверная policy остаётся отдельным fail-closed барьером." : "This is a local operator interlock. Server policy remains a separate fail-closed barrier."}
+              {ru ? "Локальный interlock не заменяет серверную policy. Профиль риска ниже читается из server control plane и не меняется браузерной кнопкой." : "The local interlock does not replace server policy. The risk profile below is read from the server control plane and cannot be raised by a browser-only button."}
             </p>
           </div>
         </div>
@@ -179,8 +185,45 @@ function BotControlPage() {
         })}
       </section>
 
+      <Panel
+        title={ru ? "ПРОФИЛЬ РИСКА" : "TRADING RISK PROFILE"}
+        subtitle={serverControl.status === "LIVE" ? `server-authoritative · ${serverControl.data?.control_version ?? "control"}` : "server status unavailable · fail-safe display"}
+        action={<ShieldCheck className="size-4 text-primary" />}
+      >
+        <div className="grid gap-3 lg:grid-cols-2">
+          {TRADING_RISK_PROFILES.map((item) => {
+            const active = item.id === serverRiskProfile;
+            return (
+              <div key={item.id} className={`rounded-2xl border p-4 ${active ? item.id === "AGGRESSIVE" ? "border-warn/35 bg-warn/[.035]" : "border-primary/30 bg-primary/[.035]" : "border-hairline bg-black/10"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-lg font-semibold">{item.title}</div>
+                    <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">{item.short}</p>
+                  </div>
+                  <Tag tone={active ? item.id === "AGGRESSIVE" ? "warn" : "info" : "neutral"}>{active ? "SERVER ACTIVE" : "AVAILABLE"}</Tag>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  <Stat label="Order" value={item.orderLimit} />
+                  <Stat label="Daily" value={item.dailyLimit} />
+                  <Stat label="Confidence" value={item.confidence} />
+                  <Stat label="Max cost" value={item.maxCost} />
+                  <Stat label="Min fill" value={item.minFill} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className={`mt-4 rounded-xl border p-4 text-xs leading-5 ${serverRiskProfile === "AGGRESSIVE" ? "border-warn/25 bg-warn/[.025] text-muted-foreground" : "border-hairline bg-black/10 text-muted-foreground"}`}>
+          <span className="font-semibold text-foreground">{activeProfile.title}:</span>{" "}
+          {ru
+            ? "это профиль размера и execution-порогов, а не разрешение торговать. Жёсткие portfolio/factor/stress ограничения, Trade Admission, Market Safety, reconciliation и оба kill switch остаются обязательными. Guarded Live остаётся физически заблокирован без live transport."
+            : "this is a sizing and execution-threshold profile, not trading permission. Hard portfolio/factor/stress limits, Trade Admission, Market Safety, reconciliation and both kill switches remain mandatory. Guarded Live stays physically locked without live transport."}
+        </div>
+        {serverControl.error ? <div className="mt-3 text-[10px] text-warn">{serverControl.error}</div> : null}
+      </Panel>
+
       <section className="grid gap-3 xl:grid-cols-[1.05fr_.95fr]">
-        <Panel title={ru ? "EXECUTION GATES" : "EXECUTION GATES"} subtitle={`${symbol} · fail closed`} action={<ShieldCheck className="size-4 text-primary" />}>
+        <Panel title="EXECUTION GATES" subtitle={`${symbol} · fail closed`} action={<ShieldCheck className="size-4 text-primary" />}>
           <div className="grid gap-2 sm:grid-cols-2">
             {gates.map(([label, ok, detail]) => (
               <div key={label} className={`rounded-xl border p-3 ${ok ? "border-pos/15 bg-pos/[.025]" : "border-warn/20 bg-warn/[.025]"}`}>
@@ -229,7 +272,7 @@ function BotControlPage() {
         </div>
       </section>
 
-      <Panel title={ru ? "LIVE ADMISSION MATRIX" : "LIVE ADMISSION MATRIX"} subtitle="candidate direction · safety · evidence · no autonomous money authority" bodyClassName="p-0">
+      <Panel title="LIVE ADMISSION MATRIX" subtitle="candidate direction · safety · evidence · no autonomous money authority" bodyClassName="p-0">
         <div className="overflow-x-auto" data-horizontal-scroll="true">
           <table className="w-full min-w-[760px] text-xs">
             <thead><tr className="border-b border-hairline text-left">{["Asset","Direction","Candidate","Score","Confidence","Safety","Evidence","Expires"].map((head) => <th key={head} className="label-xs px-4 py-3 font-normal">{head}</th>)}</tr></thead>
