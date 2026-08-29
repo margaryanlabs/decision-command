@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections import defaultdict
 
 import asyncpg
 
 from .admission_replay import AdmissionSnapshot, to_replay_observation
 from .decision_quality import DecisionQualityInputs, score_decision_quality
 from .edge_validation import validate_edge
+from .factor_attribution_runner import recompute_factor_attribution
 
 
 async def recompute_decision_quality(
@@ -113,6 +113,7 @@ async def decision_quality_loop(
     while True:
         try:
             await recompute_decision_quality(pool,model_version=model_version)
+            await recompute_factor_attribution(pool)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
