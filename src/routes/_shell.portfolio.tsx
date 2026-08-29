@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ConsolidatedPortfolio } from "@/components/portfolio/consolidated-portfolio";
+import { PortfolioObservationBanner } from "@/components/portfolio/portfolio-observation-banner";
 import "@/portfolio-workspace.css";
 
 export const Route = createFileRoute("/_shell/portfolio")({
@@ -12,5 +13,5 @@ export const Route = createFileRoute("/_shell/portfolio")({
 });
 
 function PortfolioWorkspace() {
-  return <div className="veto-portfolio-workspace"><ConsolidatedPortfolio /></div>;
+  return <div className="veto-portfolio-workspace space-y-4"><PortfolioObservationBanner /><ConsolidatedPortfolio /></div>;
 }
