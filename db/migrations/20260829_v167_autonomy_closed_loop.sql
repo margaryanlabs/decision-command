@@ -49,12 +49,13 @@ create table if not exists veto.autonomy_execution_traces (
 );
 
 create index if not exists autonomy_execution_traces_strategy_idx
-  on veto.autonomy_execution_traces(strategy_id,market_regime,observation_horizon_seconds,updated_at desc);
+  on veto.autonomy_execution_traces(mode,strategy_id,market_regime,observation_horizon_seconds,updated_at desc);
 create index if not exists autonomy_execution_traces_symbol_idx
   on veto.autonomy_execution_traces(symbol,updated_at desc);
 
 create table if not exists veto.autonomy_paper_performance (
   segment_key text primary key,
+  mode text not null check(mode in ('ALGORITHMIC_PAPER','EXECUTION_AGENT')),
   strategy_id text not null,
   strategy_family text,
   market_regime text not null,
@@ -99,7 +100,7 @@ $runtime_access$;
 comment on table veto.autonomy_execution_traces is
   'Autonomous PAPER execution/market evidence. Research-only and explicitly separate from official Proof-of-Edge qualification.';
 comment on table veto.autonomy_paper_performance is
-  'Sample-gated PAPER performance diagnostics by strategy/regime/horizon. Never grants execution or promotion authority.';
+  'Sample-gated PAPER performance diagnostics by mode/strategy/regime/horizon. Never grants execution or promotion authority.';
 comment on column veto.execution_outcomes.signed_post_fill_return_bps is
   'Direction-aware observed market return after the modeled PAPER fill. Not live PnL and not official Proof-of-Edge.';
 
