@@ -8,6 +8,12 @@
 
 begin;
 
+-- SHA-256 segment keys use pgcrypto. Make the dependency explicit instead of
+-- assuming a provider-specific extension layout. If pgcrypto already exists in
+-- public, IF NOT EXISTS leaves it there; the trigger search_path includes both.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
 alter table veto.execution_outcomes
   add column if not exists signed_post_fill_return_bps numeric;
 
@@ -105,7 +111,7 @@ create or replace function veto.capture_autonomy_paper_evidence()
 returns trigger
 language plpgsql
 security definer
-set search_path=veto,public
+set search_path=veto,public,extensions
 as $function$
 declare
   v_return numeric;
@@ -127,8 +133,6 @@ begin
     return new;
   end if;
 
-  -- Defensive parsing. A malformed audit event must not break the upstream
-  -- PAPER lifecycle transaction; the Python backfill/repair path can revisit it.
   begin
     v_return := (new.detail->>'signed_post_fill_return_bps')::numeric;
     v_horizon := (new.detail->>'horizon_seconds')::integer;
@@ -243,8 +247,6 @@ begin
     dominant_loss_stage=excluded.dominant_loss_stage,
     sample_authority='RESEARCH_ONLY',updated_at=now();
 
-  -- Strategy can legitimately be absent for a trace; that trace stays auditable
-  -- but cannot enter strategy-level performance aggregation.
   if v_cycle.selected_strategy_id is null then
     return new;
   end if;
@@ -300,8 +302,6 @@ begin
 
   return new;
 exception when others then
-  -- Closed-loop diagnostics must never break PAPER lifecycle persistence or
-  -- change execution authority. Backfill/repair can reconstruct the trace later.
   return new;
 end
 $function$;
