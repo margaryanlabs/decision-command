@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
 
 export type DerivativesPolicyStatus = {
   singleton: boolean;
@@ -16,32 +17,26 @@ export type DerivativesPolicyStatus = {
   updated_at: string;
 };
 
-const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL || "https://xvtmgzzaomolnvkcgosk.supabase.co";
-const SUPABASE_KEY =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  "sb_publishable_PJggkmH7ZUWWST20c514cg_YoDFrllv";
-
 async function fetchPolicy(signal: AbortSignal): Promise<DerivativesPolicyStatus | null> {
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/veto_derivatives_policy_status?select=*&singleton=eq.true&limit=1`,
-    {
-      signal,
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-    },
+  const rows = await fetchPublicReadModelRows<DerivativesPolicyStatus>(
+    "/veto_derivatives_policy_status?select=*&singleton=eq.true&limit=1",
+    signal,
   );
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Derivatives policy status ${response.status}`);
-  const rows = (await response.json()) as DerivativesPolicyStatus[];
   return rows[0] ?? null;
 }
 
 export function useDerivativesPolicyStatus() {
   const [data, setData] = useState<DerivativesPolicyStatus | null>(null);
-  const [status, setStatus] = useState<"CONNECTING" | "LIVE" | "SAFE_MODE">("CONNECTING");
+  const [transport, setTransport] = useState<PublicReadModelTransport>(publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV");
   const [error, setError] = useState<string>();
 
   useEffect(() => {
+    if (!publicReadModelConfigured) {
+      setData(null);
+      setTransport("MISSING_ENV");
+      setError("SUPABASE_ENV_MISSING");
+      return;
+    }
     let alive = true;
     let timer: number | undefined;
     let controller: AbortController | undefined;
@@ -52,12 +47,12 @@ export function useDerivativesPolicyStatus() {
         const next = await fetchPolicy(controller.signal);
         if (!alive) return;
         setData(next);
-        setStatus(next ? "LIVE" : "SAFE_MODE");
-        setError(next ? undefined : "Server derivatives policy is not deployed yet.");
+        setTransport(next ? "LIVE" : "EMPTY");
+        setError(next ? undefined : "DERIVATIVES_POLICY_NOT_PUBLISHED");
       } catch (cause) {
         if (!alive) return;
         setData(null);
-        setStatus("SAFE_MODE");
+        setTransport("DEGRADED");
         setError(cause instanceof Error ? cause.message : String(cause));
       } finally {
         if (alive) timer = window.setTimeout(refresh, 5_000);
@@ -72,5 +67,15 @@ export function useDerivativesPolicyStatus() {
     };
   }, []);
 
-  return { data, status, error };
+  const status = transport === "LIVE" ? "LIVE" as const : "SAFE_MODE" as const;
+  const reasonCode = transport === "MISSING_ENV"
+    ? "SUPABASE_ENV_MISSING"
+    : transport === "DEGRADED"
+      ? "DERIVATIVES_POLICY_READ_MODEL_UNREACHABLE"
+      : transport === "EMPTY"
+        ? "DERIVATIVES_POLICY_NOT_PUBLISHED"
+        : transport === "CONNECTING"
+          ? "DERIVATIVES_POLICY_CONNECTING"
+          : "DERIVATIVES_POLICY_LIVE";
+  return { data, status, transport, error, reasonCode };
 }

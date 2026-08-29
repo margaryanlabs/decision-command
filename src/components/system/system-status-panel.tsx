@@ -5,6 +5,7 @@ import { usePaperSandbox } from "@/data/account/use-paper-sandbox";
 import { useServerPaperPortfolio } from "@/data/account/use-server-paper-portfolio";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 import { capitalAuthorityReason, resolveCapitalAuthority } from "@/domain/capital-authority";
+import { dependencyDiagnostic } from "@/domain/dependency-diagnostics";
 import { getReleaseMeta } from "@/lib/release-meta";
 import { useI18n } from "@/lib/i18n";
 
@@ -18,6 +19,7 @@ export function SystemStatusPanel() {
   const serverPaper = useServerPaperPortfolio();
   const worker = runtime.effective;
   const dbTransport = runtime.transport;
+  const runtimeDiagnostic = dependencyDiagnostic(runtime.reasonCode);
   const authority = resolveCapitalAuthority({
     observedAccountCount: portfolio.accounts.length,
     hasServerPaper: Boolean(serverPaper.portfolio),
@@ -27,9 +29,9 @@ export function SystemStatusPanel() {
 
   const rows = [
     { label: "Frontend", value: `${release.release} · ${release.gitSha}`, detail: release.environment, tone: "pos" as const, Icon: GitCommitHorizontal },
-    { label: "Supabase env", value: release.supabaseConfigured ? "CONFIGURED" : "MISSING", detail: release.supabaseConfigured ? "publishable browser contract present" : "public mode only until env is configured", tone: release.supabaseConfigured ? "pos" as const : "neg" as const, Icon: Database },
-    { label: "DB / read models", value: dbTransport, detail: dbTransport === "LIVE" ? "REST read model reachable" : "runtime read model unavailable", tone: dbTransport === "LIVE" ? "pos" as const : "neg" as const, Icon: Server },
-    { label: "Intelligence worker", value: worker, detail: runtime.current?.worker_id ?? "no fresh heartbeat", tone: worker === "LIVE" ? "pos" as const : worker === "DEGRADED" ? "warn" as const : "neg" as const, Icon: Radio },
+    { label: "Supabase env", value: release.supabaseConfigured ? "CONFIGURED" : "MISSING", detail: release.supabaseConfigured ? "publishable browser contract present" : "VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY missing", tone: release.supabaseConfigured ? "pos" as const : "neg" as const, Icon: Database },
+    { label: "DB / read models", value: dbTransport, detail: `${runtime.transportReason} · ${runtime.error ?? "no transport error"}`, tone: dbTransport === "LIVE" ? "pos" as const : "neg" as const, Icon: Server },
+    { label: "Intelligence worker", value: worker, detail: `${runtime.reasonCode} · ${runtime.current?.worker_id ?? "no fresh heartbeat"}`, tone: worker === "LIVE" ? "pos" as const : worker === "DEGRADED" ? "warn" as const : "neg" as const, Icon: Radio },
     { label: "Capital authority", value: authority, detail: `${capitalAuthorityReason(authority)}${authority === "OBSERVED" ? ` · ${portfolio.liveVenues} live venue(s)` : " · simulated capital never satisfies observed-equity gates"}`, tone: capitalTone, Icon: ShieldAlert },
   ];
 
@@ -44,6 +46,13 @@ export function SystemStatusPanel() {
           </div>
         ))}
       </div>
+      {runtime.reasonCode !== "RUNTIME_HEALTHY" && (
+        <div className="mt-3 rounded-xl border border-neg/20 bg-neg/[.025] p-3 text-xs leading-5 text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2"><Tag tone="neg">{runtime.reasonCode}</Tag><span className="font-semibold text-foreground">{runtimeDiagnostic.title}</span></div>
+          <p className="mt-2">{runtimeDiagnostic.explanation}</p>
+          <p className="mt-1"><span className="font-semibold text-foreground">{ru ? "Следующий шаг: " : "Next action: "}</span>{runtimeDiagnostic.action}</p>
+        </div>
+      )}
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         <Stat label="Release" value={release.release}/>
         <Stat label="Git SHA" value={release.gitSha}/>

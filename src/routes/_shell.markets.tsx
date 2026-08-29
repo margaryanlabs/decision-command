@@ -8,6 +8,9 @@ import { MarketStateHistoryPanel } from "@/components/markets/market-state-histo
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueReliabilityHistory } from "@/components/markets/venue-reliability-history";
+import { DependencyStatusCallout } from "@/components/system/dependency-status-callout";
+import { useMarketSafety } from "@/data/intelligence/use-market-safety";
+import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/markets")({
@@ -22,6 +25,9 @@ export const Route = createFileRoute("/_shell/markets")({
 function MarketsPage(){
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const safety = useMarketSafety();
+  const publicMarkets = useLiveMarkets();
+  const showSafetyDiagnostic = safety.runtime === "LIVE" && safety.reasonCode !== "MARKET_SAFETY_FRESH";
   return <div className="space-y-4">
     <section className="veto-command-hero p-5 md:p-7">
       <div className="relative z-[1] grid gap-7 xl:grid-cols-[1fr_360px] xl:items-end">
@@ -33,7 +39,7 @@ function MarketsPage(){
           <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">
             {ru ? "State, microstructure, venue reliability и incident memory собраны в один слой наблюдения. VETO отделяет рыночный риск от риска самих данных." : "State, microstructure, venue reliability and incident memory live in one observation layer. VETO separates market risk from the risk of the data itself."}
           </p>
-          <div className="mt-6 flex flex-wrap gap-2"><Tag tone="pos">READ ONLY</Tag><Tag tone="info">CROSS-VENUE</Tag><Tag tone="neutral">FAIL CLOSED</Tag></div>
+          <div className="mt-6 flex flex-wrap gap-2"><Tag tone="pos">READ ONLY</Tag><Tag tone="info">CROSS-VENUE</Tag><Tag tone="neutral">FAIL CLOSED</Tag><Tag tone={publicMarkets.isLive?"pos":"warn"}>PUBLIC FEED {publicMarkets.connection}</Tag></div>
         </div>
         <div className="veto-glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between"><span className="veto-eyebrow">OBSERVATION STACK</span><Radar className="size-4 text-primary"/></div>
@@ -45,6 +51,7 @@ function MarketsPage(){
         </div>
       </div>
     </section>
+    {showSafetyDiagnostic && <DependencyStatusCallout reasonCode={safety.reasonCode} label="MARKET SAFETY" publicFeedLive={publicMarkets.isLive}/>} 
     <MarketStateStrip/>
     <section className="grid gap-4 xl:grid-cols-[1.18fr_.82fr]"><MarketStateHistoryPanel/><MarketSafetyPanel/></section>
     <VenueReliabilityMatrix/>
