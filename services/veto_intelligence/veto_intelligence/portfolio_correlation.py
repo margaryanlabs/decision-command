@@ -155,16 +155,15 @@ async def _fetch_price_observations(
         """select symbol,event_ts,mid_price::float as mid_price
            from veto.feature_snapshots
            where event_ts >= now() - make_interval(secs => $1)
+             and upper(symbol) = any($2::text[])
              and mid_price is not null and mid_price > 0
            order by event_ts""",
         lookback_seconds,
+        list(assets),
     )
-    wanted = set(assets)
     output: list[PriceObservation] = []
     for row in rows:
         asset = normalize_instrument_id(str(row["symbol"]))
-        if asset not in wanted:
-            continue
         output.append(PriceObservation(asset, row["event_ts"], float(row["mid_price"])))
     return output
 
