@@ -67,13 +67,14 @@ def _control_identity(
     bot_control_updated_at: datetime,
     bot_mode: str,
 ) -> str:
-    # V101's base control version is intentionally stable. The autonomous bridge
-    # adds the server-control timestamp so a later operator policy change creates
-    # a new immutable evaluation instead of mutating an old intent.
+    # Include the risk profile as an immutable control dimension. Switching
+    # STANDARD <-> AGGRESSIVE must create a distinct gate evaluation rather than
+    # silently reusing an intent produced under different bounded risk limits.
     ts = bot_control_updated_at.astimezone(timezone.utc).isoformat()
     return (
         f"{EXECUTION_CONTROL_VERSION}:{AUTONOMY_PAPER_RUNTIME_VERSION}:"
-        f"{execution_policy.mode.value}:{bot_mode}:{bot_control_version}:{ts}"
+        f"{execution_policy.mode.value}:{execution_policy.risk_profile.value}:"
+        f"{bot_mode}:{bot_control_version}:{ts}"
     )
 
 
