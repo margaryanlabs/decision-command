@@ -40,34 +40,39 @@ async def recompute_factor_attribution(
     *,
     minimum_sample: int = DEFAULT_FACTOR_MINIMUM_SAMPLE,
 ) -> int:
-    """Summarize research-only PAPER outcomes by admission factor.
+    """Summarize research-only PAPER outcomes by historical admission factor.
 
-    This does not alter Admission weights, strategy promotion, Bot Control or
-    execution authority. It only measures which factors historically aligned with
-    observed post-fill PAPER outcomes for a specific regime/strategy segment.
+    Factor values come from the immutable historical Trade Admission observation
+    matching each closed-loop trace by symbol/direction/source timestamp. This does
+    not depend on the latest public read model and never mutates Admission weights,
+    strategy promotion, Bot Control or execution authority.
     """
     if minimum_sample <= 0:
         raise ValueError("minimum_sample must be positive")
 
     async with pool.acquire() as conn:
         rows = await conn.fetch(
-            """select t.strategy_id,t.market_regime,t.paper_net_edge_bps::float paper_net_edge_bps,
-                      c.input_snapshot
+            """select t.strategy_id,t.market_regime,
+                      t.paper_net_edge_bps::float paper_net_edge_bps,
+                      s.evidence->'factors' as factors
                from veto.autonomy_execution_traces t
-               join veto.bot_autonomy_cycles c on c.autonomy_cycle_id=t.autonomy_cycle_id
+               join veto.signal_observations s
+                 on s.signal_type='trade_admission'
+                and upper(s.symbol)=upper(t.symbol)
+                and upper(s.direction)=upper(t.direction)
+                and s.created_at=t.source_admission_event_ts
                where t.evidence_class='PAPER_EXECUTION_EVIDENCE'
                  and t.sample_authority='RESEARCH_ONLY'
                  and t.strategy_id is not null
                  and t.market_regime is not null
                  and t.paper_net_edge_bps is not null
+                 and s.evidence ? 'factors'
                order by t.updated_at asc"""
         )
 
         buckets: dict[tuple[str, str, str], list[FactorSample]] = {}
         for row in rows:
-            snapshot = _json_object(row["input_snapshot"])
-            admission = _json_object(snapshot.get("admission"))
-            factors = _json_object(admission.get("factors"))
+            factors = _json_object(row["factors"])
             if not factors:
                 continue
             strategy_id = str(row["strategy_id"])
