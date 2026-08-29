@@ -1,0 +1,8 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile.auth-gateway"
+
+[deploy]
+healthcheckPath = "/readyz"
+healthcheckTimeout = 120
+restartPolicyType = "ALWAYS"

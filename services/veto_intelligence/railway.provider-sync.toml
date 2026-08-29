@@ -1,0 +1,6 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile.provider-sync"
+
+[deploy]
+restartPolicyType = "ALWAYS"
