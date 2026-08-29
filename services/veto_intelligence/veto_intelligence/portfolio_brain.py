@@ -78,7 +78,11 @@ def evaluate_portfolio_brain(
         state = "VETO"
         multiplier = 0.0
     elif pct >= reduce_threshold_pct:
-        headroom = max(0.0, maximum_correlated_exposure_pct - 100.0 * correlated / equity_usd)
+        # REDUCE must actually reduce the proposed exposure back to the reduction
+        # threshold. Using the hard maximum here can yield multiplier=1.0 while
+        # returning state=REDUCE, which lets hidden correlated concentration pass
+        # through the autonomy pipeline unchanged.
+        headroom = max(0.0, reduce_threshold_pct - 100.0 * correlated / equity_usd)
         multiplier = max(0.0, min(1.0, headroom / max(100.0 * proposed_abs / equity_usd, 1e-9)))
         reasons.append("correlated exposure requires reduced position size")
         state = "REDUCE"
