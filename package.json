@@ -9,7 +9,7 @@
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
     "test:firewall": "node --experimental-strip-types --test tests/decision-firewall.test.mjs",
-    "test:institutional": "node --experimental-strip-types --test tests/institutional-controls.test.mjs tests/capital-authority.test.mjs",
+    "test:institutional": "node --experimental-strip-types --test tests/institutional-controls.test.mjs tests/capital-authority.test.mjs tests/dependency-diagnostics.test.mjs",
     "test:runtime": "node tests/runtime-smoke.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
