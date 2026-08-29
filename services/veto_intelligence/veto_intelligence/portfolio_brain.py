@@ -84,8 +84,12 @@ def evaluate_portfolio_brain(
         # through the autonomy pipeline unchanged.
         headroom = max(0.0, reduce_threshold_pct - 100.0 * correlated / equity_usd)
         multiplier = max(0.0, min(1.0, headroom / max(100.0 * proposed_abs / equity_usd, 1e-9)))
-        reasons.append("correlated exposure requires reduced position size")
-        state = "REDUCE"
+        if multiplier <= 0.0:
+            reasons.append("existing correlated exposure leaves no headroom for new risk")
+            state = "VETO"
+        else:
+            reasons.append("correlated exposure requires reduced position size")
+            state = "REDUCE"
     else:
         state = "ALLOW"
         multiplier = 1.0
