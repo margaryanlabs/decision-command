@@ -5,8 +5,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
 
+from .trading_profile import TradingRiskProfile, load_profiled_numeric_policy
 
-EXECUTION_CONTROL_VERSION = "paper-execution-control-v1"
+
+EXECUTION_CONTROL_VERSION = "paper-execution-control-v2"
 
 
 class ExecutionMode(StrEnum):
@@ -30,6 +32,7 @@ class ExecutionPolicy:
     maximum_execution_cost_bps: float = 15.0
     minimum_fill_ratio: float = 0.99
     allowed_decisions: tuple[str, ...] = ("ENTER",)
+    risk_profile: TradingRiskProfile = TradingRiskProfile.STANDARD
 
     def __post_init__(self) -> None:
         if self.maximum_order_notional_usd <= 0:
@@ -62,18 +65,18 @@ def load_execution_policy() -> ExecutionPolicy:
         mode = ExecutionMode(raw_mode)
     except ValueError as exc:
         raise RuntimeError("VETO_EXECUTION_MODE must be DISABLED, SHADOW or PAPER") from exc
-    try:
-        return ExecutionPolicy(
-            mode=mode,
-            kill_switch=_env_bool("VETO_EXECUTION_KILL_SWITCH", True),
-            maximum_order_notional_usd=float(os.getenv("VETO_MAX_ORDER_NOTIONAL_USD", "1000")),
-            maximum_daily_notional_usd=float(os.getenv("VETO_MAX_DAILY_NOTIONAL_USD", "5000")),
-            minimum_decision_confidence=float(os.getenv("VETO_MIN_EXECUTION_CONFIDENCE", "70")),
-            maximum_execution_cost_bps=float(os.getenv("VETO_MAX_EXECUTION_COST_BPS", "15")),
-            minimum_fill_ratio=float(os.getenv("VETO_MIN_FILL_RATIO", "0.99")),
-        )
-    except ValueError as exc:
-        raise RuntimeError("VETO execution numeric policy values are invalid") from exc
+
+    profile, limits = load_profiled_numeric_policy()
+    return ExecutionPolicy(
+        mode=mode,
+        kill_switch=_env_bool("VETO_EXECUTION_KILL_SWITCH", True),
+        maximum_order_notional_usd=limits.maximum_order_notional_usd,
+        maximum_daily_notional_usd=limits.maximum_daily_notional_usd,
+        minimum_decision_confidence=limits.minimum_decision_confidence,
+        maximum_execution_cost_bps=limits.maximum_execution_cost_bps,
+        minimum_fill_ratio=limits.minimum_fill_ratio,
+        risk_profile=profile,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,7 +119,12 @@ def evaluate_execution_intent(
     daily_notional_used_usd: float = 0.0,
     now: datetime | None = None,
 ) -> ExecutionGateResult:
-    """Fail-closed deterministic gate for shadow/paper execution only."""
+    """Fail-closed deterministic gate for shadow/paper execution only.
+
+    The risk profile only changes bounded numeric policy limits. It cannot bypass
+    disabled mode, kill switch, decision/admission state, expiry, portfolio risk,
+    execution-state, fill-ratio or execution-cost checks.
+    """
     now = now or datetime.now(timezone.utc)
     reasons: list[str] = []
     if policy.mode is ExecutionMode.DISABLED:
@@ -167,5 +175,9 @@ def paper_fill_price(*, reference_price: float, side: str, execution_cost_bps: f
     normalized_side = side.upper()
     if normalized_side not in {"BUY", "SELL"}:
         raise ValueError("side must be BUY or SELL")
-    multiplier = 1 + execution_cost_bps / 10_000 if normalized_side == "BUY" else 1 - execution_cost_bps / 10_000
+    multiplier = (
+        1 + execution_cost_bps / 10_000
+        if normalized_side == "BUY"
+        else 1 - execution_cost_bps / 10_000
+    )
     return round(reference_price * multiplier, 8)
