@@ -50,6 +50,23 @@ class PortfolioCorrelationTests(unittest.TestCase):
         evidence = build_empirical_correlations(rows, minimum_return_samples=2)
         self.assertNotIn(("BTC", "BTC"), evidence.correlations)
 
+    def test_matrix_freshness_uses_oldest_latest_constituent(self):
+        start = datetime(2026, 8, 28, tzinfo=timezone.utc)
+        rows = []
+        btc = 100.0
+        eth = 200.0
+        for index in range(30):
+            ts = start + timedelta(minutes=5 * index)
+            btc *= exp(0.001 if index % 2 == 0 else -0.0005)
+            eth *= exp(0.0009 if index % 2 == 0 else -0.00045)
+            rows.append(PriceObservation("BTC", ts, btc))
+            rows.append(PriceObservation("ETH", ts, eth))
+        rows.append(PriceObservation("BTC", start + timedelta(hours=8), btc * 1.01))
+
+        evidence = build_empirical_correlations(rows, minimum_return_samples=24)
+        expected_eth_latest = start + timedelta(minutes=5 * 29)
+        self.assertEqual(evidence.latest_observed_at, expected_eth_latest)
+
 
 if __name__ == "__main__":
     unittest.main()
