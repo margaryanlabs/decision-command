@@ -26,15 +26,20 @@ from .derivatives_policy import (
 from .execution_router import build_venue_profiles, route_execution
 from .fund_factor_map import factor_profile
 from .fund_risk import FundPosition, assess_fund_risk
+from .portfolio_circuit_breaker import (
+    PortfolioCircuitAction,
+    evaluate_portfolio_circuit,
+)
 from .venue_context import fetch_all
 
 
-PRETRADE_RUNTIME_VERSION = "pretrade-runtime-v4-capital-governor"
-CAPITAL_METHODOLOGY_VERSION = "capital-allocation-v4-capital-governor"
-EXECUTION_METHODOLOGY_VERSION = "execution-router-v4-capital-governor"
+PRETRADE_RUNTIME_VERSION = "pretrade-runtime-v5-portfolio-circuit"
+CAPITAL_METHODOLOGY_VERSION = "capital-allocation-v5-portfolio-circuit"
+EXECUTION_METHODOLOGY_VERSION = "execution-router-v5-portfolio-circuit"
 MAX_ADMISSION_AGE_SECONDS = 30
 MAX_ACCOUNT_AGE_SECONDS = 120
 MAX_GOVERNOR_AGE_SECONDS = 120
+MAX_STRESS_AGE_SECONDS = 120
 MAX_GROSS_LEVERAGE = 2.0
 MAX_FACTOR_ABS = 1.0
 STRESS_LOSS_BUDGET_PCT = 2.0
@@ -148,6 +153,59 @@ async def _latest_capital_governor(
     return snapshot
 
 
+async def _latest_stress_envelope(
+    conn: asyncpg.Connection,
+    fund_id: str,
+    now: datetime,
+) -> dict[str, Any] | None:
+    active_count = await conn.fetchval(
+        "select count(*) from veto.fund_stress_scenarios where active=true"
+    )
+    if active_count is None or int(active_count) <= 0:
+        return None
+
+    rows = await conn.fetch(
+        """with active as (
+             select scenario_id from veto.fund_stress_scenarios where active=true
+           ), latest as (
+             select distinct on(r.scenario_id)
+                    r.result_id::text result_id,r.scenario_id,r.observed_at,
+                    r.loss_pct_equity::float loss_pct_equity,r.state,r.methodology_version
+             from veto.fund_stress_results r
+             join active a on a.scenario_id=r.scenario_id
+             where r.fund_id=$1
+             order by r.scenario_id,r.observed_at desc
+           )
+           select * from latest order by scenario_id""",
+        fund_id,
+    )
+    if len(rows) != int(active_count):
+        return None
+
+    snapshots = [dict(row) for row in rows]
+    for row in snapshots:
+        age = _age_seconds(row.get("observed_at"), now)
+        if age is None or age > MAX_STRESS_AGE_SECONDS:
+            return None
+        loss = _number(row.get("loss_pct_equity"))
+        if loss is None or loss < 0:
+            return None
+
+    worst = max(snapshots, key=lambda row: float(row["loss_pct_equity"]))
+    oldest_observed_at = min(row["observed_at"] for row in snapshots)
+    return {
+        "scenario_count": int(active_count),
+        "result_ids": tuple(str(row["result_id"]) for row in snapshots),
+        "oldest_observed_at": oldest_observed_at,
+        "worst_scenario_id": str(worst["scenario_id"]),
+        "worst_loss_pct_equity": float(worst["loss_pct_equity"]),
+        "states": {str(row["scenario_id"]): str(row["state"]) for row in snapshots},
+        "methodology_versions": {
+            str(row["scenario_id"]): str(row["methodology_version"]) for row in snapshots
+        },
+    }
+
+
 async def _latest_entry_admission(conn: asyncpg.Connection, symbol: str, now: datetime) -> dict[str, Any] | None:
     row = await conn.fetchrow(
         """select symbol,direction,event_ts,action,score,confidence,net_edge_bps,
@@ -192,6 +250,21 @@ def _governor_snapshot_matches(left: dict[str, Any] | None, right: dict[str, Any
         "consecutive_losses",
         "system_quality_score",
         "methodology_version",
+    )
+    return all(left.get(field) == right.get(field) for field in fields)
+
+
+def _stress_envelope_matches(left: dict[str, Any] | None, right: dict[str, Any] | None) -> bool:
+    if left is None or right is None:
+        return False
+    fields = (
+        "scenario_count",
+        "result_ids",
+        "oldest_observed_at",
+        "worst_scenario_id",
+        "worst_loss_pct_equity",
+        "states",
+        "methodology_versions",
     )
     return all(left.get(field) == right.get(field) for field in fields)
 
@@ -263,7 +336,8 @@ async def produce_pretrade_evidence(
             initial_now,
             float(fund["equity_usd"]),
         )
-    if governor is None:
+        stress = await _latest_stress_envelope(conn, str(fund["fund_id"]), initial_now)
+    if governor is None or stress is None:
         return 0
 
     equity = float(fund["equity_usd"])
@@ -277,9 +351,17 @@ async def produce_pretrade_evidence(
             consecutive_losses=int(governor["consecutive_losses"]),
             system_quality_score=float(governor["system_quality_score"]),
         ))
+        portfolio_circuit = evaluate_portfolio_circuit(
+            equity_usd=equity,
+            high_watermark_equity_usd=float(governor["peak_equity_usd"]),
+            daily_start_equity_usd=float(governor["session_start_equity_usd"]),
+            stress_loss_fraction=float(stress["worst_loss_pct_equity"]) / 100.0,
+        )
     except (TypeError, ValueError):
         return 0
     if not governor_directive.allow_new_entries or governor_directive.mode is CapitalMode.HALTED:
+        return 0
+    if portfolio_circuit.action is not PortfolioCircuitAction.ALLOW:
         return 0
 
     positions: tuple[FundPosition, ...] = fund["positions"]
@@ -409,6 +491,21 @@ async def produce_pretrade_evidence(
                 "upstream_allocation_usd": allocation.maximum_notional_usd,
                 "governed_allocation_usd": governed_allocation_usd,
             },
+            "portfolio_circuit": {
+                "action": portfolio_circuit.action.value,
+                "reason_codes": list(portfolio_circuit.reason_codes),
+                "drawdown_fraction": portfolio_circuit.drawdown_fraction,
+                "daily_loss_fraction": portfolio_circuit.daily_loss_fraction,
+                "stress_loss_fraction": portfolio_circuit.stress_loss_fraction,
+                "circuit_version": portfolio_circuit.version,
+                "stress_scenario_count": stress["scenario_count"],
+                "stress_result_ids": list(stress["result_ids"]),
+                "stress_oldest_observed_at": stress["oldest_observed_at"].isoformat(),
+                "worst_stress_scenario_id": stress["worst_scenario_id"],
+                "worst_stress_loss_pct_equity": stress["worst_loss_pct_equity"],
+                "stress_states": stress["states"],
+                "stress_methodology_versions": stress["methodology_versions"],
+            },
             "policy": {
                 "risk_profile": bot_policy.risk_profile.value,
                 "maximum_order_notional_usd": bot_policy.maximum_order_notional_usd,
@@ -459,11 +556,18 @@ async def produce_pretrade_evidence(
                 if current_fund is not None
                 else None
             )
+            current_stress = (
+                await _latest_stress_envelope(conn, str(fund["fund_id"]), persist_now)
+                if current_fund is not None
+                else None
+            )
             if not _admission_matches(admission, current_admission):
                 continue
             if not _fund_snapshot_matches(fund, current_fund):
                 continue
             if not _governor_snapshot_matches(governor, current_governor):
+                continue
+            if not _stress_envelope_matches(stress, current_stress):
                 continue
 
             async with conn.transaction():
@@ -526,7 +630,7 @@ async def produce_pretrade_evidence(
                     derivatives.maximum_abs_funding_rate_bps,
                 )
                 if not result.endswith("1"):
-                    raise RuntimeError("execution-plan insert lost atomic V175 governed pretrade transaction")
+                    raise RuntimeError("execution-plan insert lost atomic V176 circuit-gated transaction")
             written += 2
 
     return written
