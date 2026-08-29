@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 
+from .autonomy_paper_runner import autonomy_paper_loop
 from .bot_autonomy_runner import bot_autonomy_loop
 from .calibration_runner import calibration_loop, recompute_calibration
 from .champion_runner import champion_loop
@@ -38,6 +39,7 @@ from .model_specs import CHALLENGERS, CHAMPION
 from .personal_edge_runner import personal_edge_learning_loop
 from .pilot_conversion_runner import pilot_conversion_loop
 from .pilot_outcome_runner import pilot_outcome_loop
+from .pretrade_runtime_runner import pretrade_runtime_loop
 from .proof_runner import proof_loop
 from .renewal_intelligence_runner import renewal_intelligence_loop
 from .research_champion import load_research_champion
@@ -171,8 +173,10 @@ async def run():
             tasks.append(asyncio.create_task(strategy_lab_loop(store.background_pool,config.symbols,interval_seconds=15)))
             print("VETO Strategy Lab prospective shadow track record enabled; no execution authority")
         if config.bot_autonomy_enabled:
+            tasks.append(asyncio.create_task(pretrade_runtime_loop(store.background_pool,config.symbols,interval_seconds=5)))
             tasks.append(asyncio.create_task(bot_autonomy_loop(store.background_pool,config.symbols,interval_seconds=5)))
-            print("VETO Bot Autonomy evaluator enabled; fail-closed audit only, live order transport remains disabled")
+            tasks.append(asyncio.create_task(autonomy_paper_loop(store.background_pool,interval_seconds=2)))
+            print("VETO autonomous pipeline enabled: pretrade -> autonomy -> fail-closed PAPER/SHADOW materializer; live order transport remains disabled")
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
