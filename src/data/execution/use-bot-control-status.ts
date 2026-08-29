@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { BotMode, BotState, TradingRiskProfile } from "@/domain/bot-control";
+import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
 
 export type BotControlStatus = {
   singleton: boolean;
@@ -16,26 +17,26 @@ export type BotControlStatus = {
   updated_at: string;
 };
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://xvtmgzzaomolnvkcgosk.supabase.co";
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_PJggkmH7ZUWWST20c514cg_YoDFrllv";
-
 async function fetchStatus(signal: AbortSignal): Promise<BotControlStatus | null> {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/veto_bot_control_status?select=*&singleton=eq.true&limit=1`, {
+  const rows = await fetchPublicReadModelRows<BotControlStatus>(
+    "/veto_bot_control_status?select=*&singleton=eq.true&limit=1",
     signal,
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-  });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Bot control status ${response.status}`);
-  const rows = (await response.json()) as BotControlStatus[];
+  );
   return rows[0] ?? null;
 }
 
 export function useBotControlStatus() {
   const [data, setData] = useState<BotControlStatus | null>(null);
-  const [status, setStatus] = useState<"CONNECTING" | "LIVE" | "SAFE_MODE">("CONNECTING");
+  const [transport, setTransport] = useState<PublicReadModelTransport>(publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV");
   const [error, setError] = useState<string>();
 
   useEffect(() => {
+    if (!publicReadModelConfigured) {
+      setData(null);
+      setTransport("MISSING_ENV");
+      setError("SUPABASE_ENV_MISSING");
+      return;
+    }
     let alive = true;
     let timer: number | undefined;
     let controller: AbortController | undefined;
@@ -45,12 +46,12 @@ export function useBotControlStatus() {
         const next = await fetchStatus(controller.signal);
         if (!alive) return;
         setData(next);
-        setStatus(next ? "LIVE" : "SAFE_MODE");
-        setError(next ? undefined : "Server bot control read model is not deployed; live authority remains locked.");
+        setTransport(next ? "LIVE" : "EMPTY");
+        setError(next ? undefined : "BOT_CONTROL_NOT_PUBLISHED");
       } catch (cause) {
         if (!alive) return;
         setData(null);
-        setStatus("SAFE_MODE");
+        setTransport("DEGRADED");
         setError(cause instanceof Error ? cause.message : String(cause));
       } finally {
         if (alive) timer = window.setTimeout(refresh, 5_000);
@@ -64,6 +65,16 @@ export function useBotControlStatus() {
     };
   }, []);
 
+  const status = transport === "LIVE" ? "LIVE" as const : "SAFE_MODE" as const;
+  const reasonCode = transport === "MISSING_ENV"
+    ? "SUPABASE_ENV_MISSING"
+    : transport === "DEGRADED"
+      ? "BOT_CONTROL_READ_MODEL_UNREACHABLE"
+      : transport === "EMPTY"
+        ? "BOT_CONTROL_NOT_PUBLISHED"
+        : transport === "CONNECTING"
+          ? "BOT_CONTROL_CONNECTING"
+          : "BOT_CONTROL_LIVE";
   const liveArmed = Boolean(data?.live_arm_expires_at && new Date(data.live_arm_expires_at).getTime() > Date.now());
-  return { data, status, error, liveArmed };
+  return { data, status, transport, error, reasonCode, liveArmed };
 }
