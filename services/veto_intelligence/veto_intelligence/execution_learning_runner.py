@@ -17,6 +17,7 @@ async def recompute_execution_venue_performance(pool:asyncpg.Pool,*,minimum_samp
                       realized_cost_bps::float,fill_ratio::float,adverse_selection_bps::float,
                       market_regime,utc_hour
                from veto.execution_outcomes
+               where outcome_scope='VENUE_OBSERVED'
                order by observed_at"""
         )
         buckets:dict[str,list[ExecutionObservation]]={}
