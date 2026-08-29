@@ -39,6 +39,20 @@ class PaperLifecycleRunnerTests(unittest.TestCase):
         )
         self.assertTrue(any(row.code == "PAPER_LINEAGE_GAP" and row.state == "HALT" for row in checks))
 
+    def test_mismatched_plan_lineage_fails_closed(self) -> None:
+        checks = reconcile_modeled_fill(
+            approved_notional_usd=500.0,
+            filled_notional_usd=500.0,
+            fill_price=100_100.0,
+            filled_quantity=500.0 / 100_100.0,
+            autonomy_cycle_id="cycle",
+            allocation_id="allocation",
+            execution_plan_id="plan",
+            source_admission_event_ts=self.ts,
+            lineage_consistent=False,
+        )
+        self.assertTrue(any(row.code == "PAPER_LINEAGE_MISMATCH" and row.state == "HALT" for row in checks))
+
     def test_notional_drift_fails_closed(self) -> None:
         checks = reconcile_modeled_fill(
             approved_notional_usd=500.0,
