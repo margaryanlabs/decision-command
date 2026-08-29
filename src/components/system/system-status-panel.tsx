@@ -1,7 +1,10 @@
 import { Database, GitCommitHorizontal, Radio, Server, ShieldAlert } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
+import { usePaperSandbox } from "@/data/account/use-paper-sandbox";
+import { useServerPaperPortfolio } from "@/data/account/use-server-paper-portfolio";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
+import { capitalAuthorityReason, resolveCapitalAuthority } from "@/domain/capital-authority";
 import { getReleaseMeta } from "@/lib/release-meta";
 import { useI18n } from "@/lib/i18n";
 
@@ -11,16 +14,23 @@ export function SystemStatusPanel() {
   const release = getReleaseMeta();
   const runtime = useRuntimeHealth();
   const portfolio = useConsolidatedAccounts();
+  const localPaper = usePaperSandbox();
+  const serverPaper = useServerPaperPortfolio();
   const worker = runtime.effective;
   const dbTransport = runtime.transport;
-  const portfolioObserved = portfolio.accounts.length > 0;
+  const authority = resolveCapitalAuthority({
+    observedAccountCount: portfolio.accounts.length,
+    hasServerPaper: Boolean(serverPaper.portfolio),
+    hasLocalPaper: Boolean(localPaper.sandbox),
+  });
+  const capitalTone = authority === "OBSERVED" ? "pos" as const : authority === "NONE" ? "warn" as const : "info" as const;
 
   const rows = [
     { label: "Frontend", value: `${release.release} · ${release.gitSha}`, detail: release.environment, tone: "pos" as const, Icon: GitCommitHorizontal },
     { label: "Supabase env", value: release.supabaseConfigured ? "CONFIGURED" : "MISSING", detail: release.supabaseConfigured ? "publishable browser contract present" : "public mode only until env is configured", tone: release.supabaseConfigured ? "pos" as const : "neg" as const, Icon: Database },
     { label: "DB / read models", value: dbTransport, detail: dbTransport === "LIVE" ? "REST read model reachable" : "runtime read model unavailable", tone: dbTransport === "LIVE" ? "pos" as const : "neg" as const, Icon: Server },
     { label: "Intelligence worker", value: worker, detail: runtime.current?.worker_id ?? "no fresh heartbeat", tone: worker === "LIVE" ? "pos" as const : worker === "DEGRADED" ? "warn" as const : "neg" as const, Icon: Radio },
-    { label: "Portfolio authority", value: portfolioObserved ? "OBSERVED" : "UNOBSERVED", detail: portfolioObserved ? `${portfolio.liveVenues} live venue(s)` : "paper sandbox does not count as observed equity", tone: portfolioObserved ? "pos" as const : "warn" as const, Icon: ShieldAlert },
+    { label: "Capital authority", value: authority, detail: `${capitalAuthorityReason(authority)}${authority === "OBSERVED" ? ` · ${portfolio.liveVenues} live venue(s)` : " · simulated capital never satisfies observed-equity gates"}`, tone: capitalTone, Icon: ShieldAlert },
   ];
 
   return (
