@@ -75,7 +75,8 @@ def build_empirical_correlations(
 
     This deliberately refuses to invent a correlation when there is not enough
     aligned price history. Missing pairs remain missing so Portfolio Brain can
-    fail closed on correlation coverage.
+    fail closed on correlation coverage. Matrix freshness is the oldest latest
+    observation across participating assets, never the freshest constituent.
     """
     if minimum_return_samples < 2:
         raise ValueError("minimum_return_samples must be at least 2")
@@ -83,7 +84,6 @@ def build_empirical_correlations(
         raise ValueError("maximum_gap_buckets must be at least 1")
 
     prices: dict[str, dict[int, tuple[datetime, float]]] = {}
-    latest: datetime | None = None
     for row in observations:
         asset = normalize_instrument_id(row.asset)
         price = float(row.mid_price)
@@ -94,8 +94,6 @@ def build_empirical_correlations(
         current = prices.setdefault(asset, {}).get(bucket)
         if current is None or observed_at >= current[0]:
             prices[asset][bucket] = (observed_at, price)
-        if latest is None or observed_at > latest:
-            latest = observed_at
 
     returns: dict[str, dict[int, float]] = {}
     for asset, series in prices.items():
@@ -113,6 +111,8 @@ def build_empirical_correlations(
         returns[asset] = asset_returns
 
     assets = tuple(sorted(prices))
+    constituent_latest = [max(value[0] for value in prices[asset].values()) for asset in assets if prices[asset]]
+    latest = min(constituent_latest) if constituent_latest else None
     correlations: dict[tuple[str, str], float] = {}
     sample_counts: dict[tuple[str, str], int] = {}
 
