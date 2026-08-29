@@ -10,15 +10,22 @@ import asyncpg
 
 from .bot_control import load_bot_policy
 from .capital_allocation import AllocationContext, allocate_capital
+from .derivatives_policy import (
+    DerivativesPolicy,
+    estimated_liquidation_buffer_pct,
+    load_derivatives_policy,
+    required_initial_margin_usd,
+    select_venues_for_policy,
+)
 from .execution_router import build_venue_profiles, route_execution
 from .fund_factor_map import factor_profile
 from .fund_risk import FundPosition, assess_fund_risk
 from .venue_context import fetch_all
 
 
-PRETRADE_RUNTIME_VERSION = "pretrade-runtime-v2-nonblocking-io"
-CAPITAL_METHODOLOGY_VERSION = "capital-allocation-v2-runtime"
-EXECUTION_METHODOLOGY_VERSION = "execution-router-v2-runtime"
+PRETRADE_RUNTIME_VERSION = "pretrade-runtime-v3-derivatives-policy"
+CAPITAL_METHODOLOGY_VERSION = "capital-allocation-v3-derivatives-runtime"
+EXECUTION_METHODOLOGY_VERSION = "execution-router-v3-derivatives-runtime"
 MAX_ADMISSION_AGE_SECONDS = 30
 MAX_ACCOUNT_AGE_SECONDS = 120
 MAX_GROSS_LEVERAGE = 2.0
@@ -71,7 +78,6 @@ async def _single_observed_fund(conn: asyncpg.Connection, now: datetime) -> dict
         row_observed_at = row["observed_at"]
         if row_observed_at is not None:
             if position_observed_at is None or row_observed_at < position_observed_at:
-                # Oldest latest constituent determines portfolio freshness.
                 position_observed_at = row_observed_at
         notional = _number(row["signed_notional_usd"])
         if notional is None or abs(notional) <= 1e-9:
@@ -142,26 +148,48 @@ def _signed_profile(symbol: str, action: str) -> dict[str, float]:
     return {key: sign * float(value) for key, value in factor_profile(symbol).exposures.items()}
 
 
+async def _sync_derivatives_policy(conn: asyncpg.Connection, policy: DerivativesPolicy) -> None:
+    """Publish deployment-selected derivatives policy without touching bot authority."""
+    await conn.execute(
+        """update veto.derivatives_policy_state
+           set instrument_mode=$1,margin_mode=$2,position_mode=$3,target_leverage=$4,
+               maximum_leverage=$5,minimum_liquidation_buffer_pct=$6,
+               maximum_abs_funding_rate_bps=$7,maximum_margin_utilization_pct=$8,
+               allow_cross_margin=$9,reduce_only_exits_required=true,
+               policy_version=$10,updated_at=now(),updated_by='runtime-env'
+           where singleton=true and (
+             instrument_mode is distinct from $1 or margin_mode is distinct from $2 or
+             position_mode is distinct from $3 or target_leverage is distinct from $4 or
+             maximum_leverage is distinct from $5 or minimum_liquidation_buffer_pct is distinct from $6 or
+             maximum_abs_funding_rate_bps is distinct from $7 or
+             maximum_margin_utilization_pct is distinct from $8 or allow_cross_margin is distinct from $9 or
+             reduce_only_exits_required is distinct from true or policy_version is distinct from $10
+           )""",
+        policy.instrument_mode.value,
+        policy.margin_mode.value,
+        policy.position_mode.value,
+        policy.target_leverage,
+        policy.maximum_leverage,
+        policy.minimum_liquidation_buffer_pct,
+        policy.maximum_abs_funding_rate_bps,
+        policy.maximum_margin_utilization_pct,
+        policy.allow_cross_margin,
+        policy.version,
+    )
+
+
 async def produce_pretrade_evidence(
     pool: asyncpg.Pool,
     symbols: tuple[str, ...],
 ) -> int:
-    """Persist allocation and routing evidence without holding DB leases over network I/O.
-
-    The one-connection background pool is shared by many research/runtime loops.
-    Venue HTTP calls therefore run only after the DB connection has been released.
-    Before any write, fund and admission evidence are loaded again and must match
-    the exact snapshots used for the calculation. Allocation + execution plan are
-    committed atomically so a transient route write failure cannot strand a new
-    allocation with no matching execution plan.
-
-    This runtime never submits an exchange order.
-    """
-    policy = load_bot_policy()
+    """Persist derivatives-aware allocation/routing evidence without live order authority."""
+    bot_policy = load_bot_policy()
+    derivatives = load_derivatives_policy(bot_policy.risk_profile)
     written = 0
 
     initial_now = datetime.now(timezone.utc)
     async with pool.acquire() as conn:
+        await _sync_derivatives_policy(conn, derivatives)
         fund = await _single_observed_fund(conn, initial_now)
     if fund is None:
         return 0
@@ -189,20 +217,18 @@ async def produce_pretrade_evidence(
         if existing is not None:
             continue
 
-        # Important: no asyncpg connection is held while venue adapters perform
-        # network I/O. This keeps the shared background pool available to FIO,
-        # autonomy, lifecycle, learning and other low-priority workers.
         try:
-            venue_rows = await fetch_all(symbol)
+            all_venue_rows = await fetch_all(symbol)
         except Exception as exc:
             print(f"pretrade venue context degraded for {symbol}: {exc}")
             continue
+        venue_rows = select_venues_for_policy(all_venue_rows, derivatives)
         if not venue_rows:
             continue
 
         capacity_probe = min(
             equity * MAX_GROSS_LEVERAGE,
-            max(policy.maximum_order_notional_usd, 1.0) * 20.0,
+            max(bot_policy.maximum_order_notional_usd, 1.0) * 20.0,
         )
         profiles = build_venue_profiles(venue_rows, target_notional_usd=capacity_probe)
         execution_capacity = sum(
@@ -225,12 +251,25 @@ async def produce_pretrade_evidence(
             personal_risk_state="INSUFFICIENT_HISTORY",
             personal_risk_confidence=0.0,
         ))
-        requested = min(policy.maximum_order_notional_usd, allocation.maximum_notional_usd)
+
+        leverage = derivatives.target_leverage
+        liquidation_buffer = estimated_liquidation_buffer_pct(leverage)
+        margin_notional_limit = (
+            equity * (derivatives.maximum_margin_utilization_pct / 100.0) * leverage
+        )
+        requested = min(
+            bot_policy.maximum_order_notional_usd,
+            allocation.maximum_notional_usd,
+            margin_notional_limit,
+        )
+        if requested <= 0:
+            continue
+        required_margin = required_initial_margin_usd(requested, leverage)
         execution = route_execution(
             venue_rows,
             requested_notional_usd=requested,
             expected_edge_bps=_number(admission["net_edge_bps"]),
-            maximum_execution_cost_bps=policy.maximum_execution_cost_bps,
+            maximum_execution_cost_bps=bot_policy.maximum_execution_cost_bps,
         )
 
         input_snapshot = {
@@ -252,11 +291,26 @@ async def produce_pretrade_evidence(
             "proposed_factor_exposures": proposed_factors,
             "venue_capacity_usd": execution_capacity,
             "policy": {
-                "maximum_order_notional_usd": policy.maximum_order_notional_usd,
+                "risk_profile": bot_policy.risk_profile.value,
+                "maximum_order_notional_usd": bot_policy.maximum_order_notional_usd,
                 "maximum_gross_leverage": MAX_GROSS_LEVERAGE,
                 "maximum_factor_abs": MAX_FACTOR_ABS,
                 "stress_loss_budget_pct": STRESS_LOSS_BUDGET_PCT,
                 "proposed_stop_stress_pct_per_1x_equity": PROPOSED_STOP_STRESS_PCT_PER_1X,
+            },
+            "derivatives_policy": {
+                "instrument_mode": derivatives.instrument_mode.value,
+                "margin_mode": derivatives.margin_mode.value,
+                "position_mode": derivatives.position_mode.value,
+                "leverage": leverage,
+                "maximum_leverage": derivatives.maximum_leverage,
+                "required_initial_margin_usd": required_margin,
+                "estimated_liquidation_buffer_pct": liquidation_buffer,
+                "minimum_liquidation_buffer_pct": derivatives.minimum_liquidation_buffer_pct,
+                "maximum_abs_funding_rate_bps": derivatives.maximum_abs_funding_rate_bps,
+                "maximum_margin_utilization_pct": derivatives.maximum_margin_utilization_pct,
+                "allow_cross_margin": derivatives.allow_cross_margin,
+                "reduce_only_exits_required": derivatives.reduce_only_exits_required,
             },
             "market_capacity_is_derived_estimate": True,
         }
@@ -266,6 +320,7 @@ async def produce_pretrade_evidence(
                 "health_score": row.health_score,
                 "spread_bps": row.spread_bps,
                 "market_type": row.market_type,
+                "funding_rate": row.funding,
                 "volume_24h_usd": row.volume_24h_usd,
             }
             for row in venue_rows
@@ -291,7 +346,7 @@ async def produce_pretrade_evidence(
                        where source_admission_event_ts is not null do nothing
                        returning allocation_id""",
                     symbol,
-                    policy.maximum_order_notional_usd,
+                    bot_policy.maximum_order_notional_usd,
                     allocation.maximum_notional_usd,
                     allocation.maximum_notional_pct_equity,
                     allocation.state,
@@ -303,15 +358,18 @@ async def produce_pretrade_evidence(
                     admission["event_ts"],
                 )
                 if allocation_id is None:
-                    # Another worker/cycle won the idempotency race.
                     continue
 
                 result = await conn.execute(
                     """insert into veto.execution_plans(
                          allocation_id,instrument_id,created_at,state,requested_notional_usd,
                          routable_notional_usd,expected_edge_bps,weighted_cost_bps,venue_slices,
-                         rejected_venues,reasons,venue_snapshot,methodology_version,source_admission_event_ts)
-                       values($1,$2,now(),$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,$12,$13)
+                         rejected_venues,reasons,venue_snapshot,methodology_version,source_admission_event_ts,
+                         instrument_mode,margin_mode,position_mode,leverage,maximum_leverage,
+                         required_initial_margin_usd,estimated_liquidation_buffer_pct,
+                         maximum_abs_funding_rate_bps,reduce_only_exits_required)
+                       values($1,$2,now(),$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,$12,$13,
+                              $14,$15,$16,$17,$18,$19,$20,$21,true)
                        on conflict(instrument_id,source_admission_event_ts,methodology_version)
                        where source_admission_event_ts is not null do nothing""",
                     allocation_id,
@@ -327,9 +385,17 @@ async def produce_pretrade_evidence(
                     json.dumps(venue_snapshot),
                     EXECUTION_METHODOLOGY_VERSION,
                     admission["event_ts"],
+                    derivatives.instrument_mode.value,
+                    derivatives.margin_mode.value,
+                    derivatives.position_mode.value,
+                    leverage,
+                    derivatives.maximum_leverage,
+                    required_margin,
+                    liquidation_buffer,
+                    derivatives.maximum_abs_funding_rate_bps,
                 )
                 if not result.endswith("1"):
-                    raise RuntimeError("execution-plan insert lost atomic V166 pretrade transaction")
+                    raise RuntimeError("execution-plan insert lost atomic V169 derivatives pretrade transaction")
             written += 2
 
     return written
