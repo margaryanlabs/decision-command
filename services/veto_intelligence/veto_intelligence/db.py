@@ -172,6 +172,8 @@ class VetoStore:
         key = projection.instrument_id
         previous_primary = self._regime_projection_primary.get(key)
         last = self._regime_projection_last.get(key)
+        if last is not None and projection.observed_at < last:
+            return
         primary_changed = previous_primary is not None and previous_primary != projection.primary_regime
         if (
             last is not None
@@ -180,7 +182,7 @@ class VetoStore:
         ):
             return
         async with self.pool.acquire() as conn:
-            await conn.execute(
+            status = await conn.execute(
                 """insert into veto.regime_snapshots(
                        instrument_id,observed_at,primary_regime,confidence,data_quality_score,
                        probabilities,evidence,source_feature_snapshot,feature_schema_version,
@@ -211,8 +213,9 @@ class VetoStore:
                 projection.regime_model_version,
                 projection.projection_version,
             )
-        self._regime_projection_last[key] = projection.observed_at
-        self._regime_projection_primary[key] = projection.primary_regime
+        if status.endswith(" 1"):
+            self._regime_projection_last[key] = projection.observed_at
+            self._regime_projection_primary[key] = projection.primary_regime
 
     async def write_capital_regime(
         self,
