@@ -63,6 +63,7 @@ def reconcile_modeled_fill(
     allocation_id: str | None,
     execution_plan_id: str | None,
     source_admission_event_ts: datetime | None,
+    lineage_consistent: bool = True,
 ) -> tuple[ReconciliationCheck, ...]:
     """Verify persisted PAPER state without comparing it to a fictional exchange."""
     failures: list[ReconciliationCheck] = []
@@ -76,6 +77,14 @@ def reconcile_modeled_fill(
     missing = sorted(key for key, value in required.items() if value is None)
     if missing:
         failures.append(ReconciliationCheck("HALT", "PAPER_LINEAGE_GAP", {"missing": missing}))
+    if not lineage_consistent:
+        failures.append(
+            ReconciliationCheck(
+                "HALT",
+                "PAPER_LINEAGE_MISMATCH",
+                {"detail": "execution plan does not match the intent allocation/admission lineage"},
+            )
+        )
 
     if approved_notional_usd <= 0 or filled_notional_usd <= 0:
         failures.append(
@@ -201,13 +210,21 @@ async def reconcile_autonomy_paper_fills(pool: asyncpg.Pool, *, limit: int = 500
                       i.source_admission_event_ts,i.approved_notional_usd::float approved_notional_usd,
                       i.evaluated_at,
                       f.fill_id::text fill_id,f.filled_notional_usd::float filled_notional_usd,
-                      f.fill_price::float fill_price,f.filled_quantity::float filled_quantity,f.filled_at
+                      f.fill_price::float fill_price,f.filled_quantity::float filled_quantity,f.filled_at,
+                      p.allocation_id::text plan_allocation_id,
+                      p.source_admission_event_ts plan_source_admission_event_ts
                from veto.paper_execution_intents i
                left join veto.paper_execution_fills f on f.intent_id=i.intent_id
+               left join veto.execution_plans p on p.execution_plan_id=i.execution_plan_id
                where i.mode='PAPER' and i.gate_decision='ACCEPT'
                  and i.autonomy_cycle_id is not null
+                 and not exists (
+                   select 1 from veto.paper_execution_reconciliation_findings r
+                   where r.intent_id=i.intent_id and r.methodology_version=$1
+                 )
                order by i.evaluated_at asc
-               limit $1""",
+               limit $2""",
+            PAPER_RECONCILIATION_VERSION,
             limit,
         )
 
@@ -245,6 +262,11 @@ async def reconcile_autonomy_paper_fills(pool: asyncpg.Pool, *, limit: int = 500
                     ),
                     PAPER_LIFECYCLE_VERSION,
                 )
+                lineage_consistent = (
+                    row["plan_allocation_id"] is not None
+                    and str(row["plan_allocation_id"]) == str(row["allocation_id"])
+                    and row["plan_source_admission_event_ts"] == row["source_admission_event_ts"]
+                )
                 checks = reconcile_modeled_fill(
                     approved_notional_usd=float(row["approved_notional_usd"] or 0.0),
                     filled_notional_usd=float(row["filled_notional_usd"] or 0.0),
@@ -254,6 +276,7 @@ async def reconcile_autonomy_paper_fills(pool: asyncpg.Pool, *, limit: int = 500
                     allocation_id=row["allocation_id"],
                     execution_plan_id=row["execution_plan_id"],
                     source_admission_event_ts=row["source_admission_event_ts"],
+                    lineage_consistent=lineage_consistent,
                 )
 
             halt_codes = [check.code for check in checks if check.state == "HALT"]
@@ -319,15 +342,31 @@ async def materialize_paper_execution_outcomes(
                from veto.paper_execution_intents i
                join veto.paper_execution_fills f on f.intent_id=i.intent_id
                join veto.bot_autonomy_cycles c on c.autonomy_cycle_id=i.autonomy_cycle_id
+               join veto.execution_plans p
+                 on p.execution_plan_id=i.execution_plan_id
+                and p.allocation_id=i.allocation_id
+                and p.source_admission_event_ts=i.source_admission_event_ts
                where i.mode='PAPER' and i.gate_decision='ACCEPT'
                  and i.autonomy_cycle_id is not null
+                 and exists (
+                   select 1 from veto.paper_execution_reconciliation_findings r
+                   where r.intent_id=i.intent_id and r.state='OK'
+                     and r.code='PAPER_FILL_RECONCILED'
+                     and r.methodology_version=$1
+                 )
+                 and not exists (
+                   select 1 from veto.paper_execution_reconciliation_findings r
+                   where r.intent_id=i.intent_id and r.state='HALT'
+                     and r.methodology_version=$1
+                 )
                  and not exists (
                    select 1 from veto.execution_outcomes o
                    where o.paper_fill_id=f.fill_id
-                     and o.methodology_version=$1
+                     and o.methodology_version=$2
                  )
                order by f.filled_at asc
-               limit $2""",
+               limit $3""",
+            PAPER_RECONCILIATION_VERSION,
             PAPER_EXECUTION_OUTCOME_VERSION,
             limit,
         )
@@ -335,19 +374,6 @@ async def materialize_paper_execution_outcomes(
         for row in rows:
             filled_at = row["filled_at"]
             if filled_at is None or now < filled_at + timedelta(seconds=horizon_seconds):
-                continue
-
-            checks = reconcile_modeled_fill(
-                approved_notional_usd=float(row["approved_notional_usd"] or 0.0),
-                filled_notional_usd=float(row["filled_notional_usd"] or 0.0),
-                fill_price=float(row["fill_price"] or 0.0),
-                filled_quantity=float(row["filled_quantity"] or 0.0),
-                autonomy_cycle_id=row["autonomy_cycle_id"],
-                allocation_id=row["allocation_id"],
-                execution_plan_id=row["execution_plan_id"],
-                source_admission_event_ts=row["source_admission_event_ts"],
-            )
-            if any(check.state == "HALT" for check in checks):
                 continue
 
             target_at = filled_at + timedelta(seconds=horizon_seconds)
