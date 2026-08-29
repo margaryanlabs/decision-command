@@ -22,37 +22,13 @@ export type TradingRiskProfileDefinition = {
 };
 
 export const BOT_MODES: BotModeDefinition[] = [
-  {
-    id: "SIGNAL_ONLY",
-    title: "Signal",
-    short: "Observe validated directional admission without creating an order.",
-    authority: "NO ORDER AUTHORITY",
-    adaptive: false,
-  },
-  {
-    id: "ALGORITHMIC_PAPER",
-    title: "Algorithmic Paper Bot",
-    short: "Convert clean VETO admission into deterministic paper actions under fixed risk limits.",
-    authority: "PAPER ONLY",
-    adaptive: false,
-  },
-  {
-    id: "EXECUTION_AGENT",
-    title: "Execution Agent",
-    short: "Use routing, cost, liquidity, sizing and reconciliation intelligence to plan execution adaptively.",
-    authority: "SHADOW / PAPER",
-    adaptive: true,
-  },
-  {
-    id: "GUARDED_LIVE",
-    title: "Guarded Live",
-    short: "Real-money authority only after server policy, live adapter, arm session and every evidence gate pass.",
-    authority: "PHYSICALLY LOCKED",
-    adaptive: true,
-  },
+  { id: "SIGNAL_ONLY", title: "Signal", short: "Observe validated directional admission without creating an order.", authority: "NO ORDER AUTHORITY", adaptive: false },
+  { id: "ALGORITHMIC_PAPER", title: "Algorithmic Paper Bot", short: "Convert clean VETO admission into deterministic paper actions under fixed risk limits.", authority: "PAPER ONLY", adaptive: false },
+  { id: "EXECUTION_AGENT", title: "Execution Agent", short: "Use routing, cost, liquidity, sizing and reconciliation intelligence to plan execution adaptively.", authority: "SHADOW / PAPER", adaptive: true },
+  { id: "GUARDED_LIVE", title: "Guarded Live", short: "Real-money authority only after server policy, live adapter, arm session and every evidence gate pass.", authority: "PHYSICALLY LOCKED", adaptive: true },
 ];
 
-export const TRADING_RISK_PROFILES: TradingRiskProfileDefinition[] = [
+export const TRADING_RISK_PROFILES: [TradingRiskProfileDefinition, TradingRiskProfileDefinition] = [
   {
     id: "STANDARD",
     title: "Standard",
