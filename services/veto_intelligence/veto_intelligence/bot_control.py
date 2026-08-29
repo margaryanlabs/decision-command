@@ -5,9 +5,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from .execution_control import ExecutionMode, ExecutionPolicy
+from .trading_profile import (
+    TradingRiskProfile,
+    load_profiled_numeric_policy,
+)
 
 
-BOT_CONTROL_VERSION = "bot-control-v1"
+BOT_CONTROL_VERSION = "bot-control-v2"
 
 
 class BotMode(StrEnum):
@@ -35,6 +39,7 @@ class BotPolicy:
     minimum_decision_confidence: float = 70.0
     maximum_execution_cost_bps: float = 15.0
     minimum_fill_ratio: float = 0.99
+    risk_profile: TradingRiskProfile = TradingRiskProfile.STANDARD
 
     def __post_init__(self) -> None:
         if self.maximum_order_notional_usd <= 0:
@@ -103,26 +108,27 @@ def load_bot_policy() -> BotPolicy:
     except ValueError as exc:
         allowed = ", ".join(item.value for item in BotMode)
         raise RuntimeError(f"VETO_BOT_MODE must be one of: {allowed}") from exc
-    try:
-        return BotPolicy(
-            mode=mode,
-            kill_switch=_env_bool("VETO_BOT_KILL_SWITCH", True),
-            live_execution_enabled=_env_bool("VETO_LIVE_EXECUTION_ENABLED", False),
-            maximum_order_notional_usd=float(os.getenv("VETO_MAX_ORDER_NOTIONAL_USD", "1000")),
-            maximum_daily_notional_usd=float(os.getenv("VETO_MAX_DAILY_NOTIONAL_USD", "5000")),
-            minimum_decision_confidence=float(os.getenv("VETO_MIN_EXECUTION_CONFIDENCE", "70")),
-            maximum_execution_cost_bps=float(os.getenv("VETO_MAX_EXECUTION_COST_BPS", "15")),
-            minimum_fill_ratio=float(os.getenv("VETO_MIN_FILL_RATIO", "0.99")),
-        )
-    except ValueError as exc:
-        raise RuntimeError("VETO bot numeric policy values are invalid") from exc
+
+    profile, limits = load_profiled_numeric_policy()
+    return BotPolicy(
+        mode=mode,
+        kill_switch=_env_bool("VETO_BOT_KILL_SWITCH", True),
+        live_execution_enabled=_env_bool("VETO_LIVE_EXECUTION_ENABLED", False),
+        maximum_order_notional_usd=limits.maximum_order_notional_usd,
+        maximum_daily_notional_usd=limits.maximum_daily_notional_usd,
+        minimum_decision_confidence=limits.minimum_decision_confidence,
+        maximum_execution_cost_bps=limits.maximum_execution_cost_bps,
+        minimum_fill_ratio=limits.minimum_fill_ratio,
+        risk_profile=profile,
+    )
 
 
 def execution_policy_for_bot(policy: BotPolicy, decision: BotControlDecision) -> ExecutionPolicy:
-    """Map bot authority onto the existing deterministic paper/shadow execution gate.
+    """Map bot authority onto the deterministic paper/shadow execution gate.
 
-    Guarded live intentionally maps to DISABLED here. A separate live transport must
-    exist and pass the live gates before exchange order authority can ever be added.
+    A risk profile can alter bounded sizing/threshold defaults, but never upgrades
+    authority. Guarded live still maps to DISABLED until a separate live transport
+    exists and all live gates pass.
     """
     if decision.can_paper_execute:
         execution_mode = ExecutionMode.PAPER
@@ -138,6 +144,7 @@ def execution_policy_for_bot(policy: BotPolicy, decision: BotControlDecision) ->
         minimum_decision_confidence=policy.minimum_decision_confidence,
         maximum_execution_cost_bps=policy.maximum_execution_cost_bps,
         minimum_fill_ratio=policy.minimum_fill_ratio,
+        risk_profile=policy.risk_profile,
     )
 
 
@@ -180,12 +187,12 @@ def _execution_reasons(readiness: BotReadiness, *, kill_switch: bool) -> list[st
 
 
 def evaluate_bot_mode(readiness: BotReadiness, policy: BotPolicy) -> BotControlDecision:
-    """Derive bot authority without ever upgrading a weak decision into execution.
+    """Derive bot authority without ever upgrading weak evidence into execution.
 
     SIGNAL_ONLY may surface a directional observation. Every execution-capable mode
-    is fail-closed on market, safety, admission, portfolio, model, route and
-    reconciliation evidence. GUARDED_LIVE additionally requires a real trading
-    adapter, a live transport, explicit policy enablement and an operator arm.
+    remains fail-closed on market, safety, admission, portfolio, model, route and
+    reconciliation evidence. The AGGRESSIVE risk profile changes bounded policy
+    numbers only; it cannot suppress any of these reasons or any kill switch.
     """
     signal = _signal_from_admission(readiness.admission_action)
     can_emit_signal = readiness.market_observed and readiness.market_fresh and readiness.admission_trusted
@@ -216,7 +223,9 @@ def evaluate_bot_mode(readiness: BotReadiness, policy: BotPolicy) -> BotControlD
             BotState.READY if ready else BotState.WAIT,
             signal,
             tuple(reasons),
-            ExecutionMode.PAPER if ready else (ExecutionMode.SHADOW if policy.mode is BotMode.EXECUTION_AGENT else ExecutionMode.DISABLED),
+            ExecutionMode.PAPER
+            if ready
+            else (ExecutionMode.SHADOW if policy.mode is BotMode.EXECUTION_AGENT else ExecutionMode.DISABLED),
             can_emit_signal,
             ready,
             False,
