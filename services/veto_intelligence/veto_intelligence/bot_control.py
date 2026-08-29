@@ -6,6 +6,7 @@ from enum import StrEnum
 
 import asyncpg
 
+from .derivatives_policy import load_derivatives_policy
 from .execution_control import ExecutionMode, ExecutionPolicy
 from .trading_profile import (
     TradingRiskProfile,
@@ -149,11 +150,11 @@ async def sync_bot_risk_profile(
 
 
 def execution_policy_for_bot(policy: BotPolicy, decision: BotControlDecision) -> ExecutionPolicy:
-    """Map bot authority onto the deterministic paper/shadow execution gate.
+    """Map bot authority onto the deterministic derivatives-aware paper/shadow gate.
 
-    A risk profile can alter bounded sizing/threshold defaults, but never upgrades
-    authority. Guarded live still maps to DISABLED until a separate live transport
-    exists and all live gates pass.
+    Risk profile changes bounded sizing and derivatives defaults only; it never
+    upgrades authority. Guarded Live stays DISABLED until a separate live transport
+    exists and every live gate passes.
     """
     if decision.can_paper_execute:
         execution_mode = ExecutionMode.PAPER
@@ -161,6 +162,8 @@ def execution_policy_for_bot(policy: BotPolicy, decision: BotControlDecision) ->
         execution_mode = ExecutionMode.SHADOW
     else:
         execution_mode = ExecutionMode.DISABLED
+
+    derivatives = load_derivatives_policy(policy.risk_profile)
     return ExecutionPolicy(
         mode=execution_mode,
         kill_switch=policy.kill_switch,
@@ -170,6 +173,13 @@ def execution_policy_for_bot(policy: BotPolicy, decision: BotControlDecision) ->
         maximum_execution_cost_bps=policy.maximum_execution_cost_bps,
         minimum_fill_ratio=policy.minimum_fill_ratio,
         risk_profile=policy.risk_profile,
+        instrument_mode=derivatives.instrument_mode,
+        margin_mode=derivatives.margin_mode,
+        maximum_leverage=derivatives.maximum_leverage,
+        minimum_liquidation_buffer_pct=derivatives.minimum_liquidation_buffer_pct,
+        maximum_abs_funding_rate_bps=derivatives.maximum_abs_funding_rate_bps,
+        maximum_margin_utilization_pct=derivatives.maximum_margin_utilization_pct,
+        reduce_only_exits_required=derivatives.reduce_only_exits_required,
     )
 
 
