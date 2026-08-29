@@ -1,5 +1,6 @@
 export type BotMode = "SIGNAL_ONLY" | "ALGORITHMIC_PAPER" | "EXECUTION_AGENT" | "GUARDED_LIVE";
 export type BotState = "OBSERVE" | "READY" | "WAIT" | "LOCKED";
+export type TradingRiskProfile = "STANDARD" | "AGGRESSIVE";
 
 export type BotModeDefinition = {
   id: BotMode;
@@ -7,6 +8,17 @@ export type BotModeDefinition = {
   short: string;
   authority: string;
   adaptive: boolean;
+};
+
+export type TradingRiskProfileDefinition = {
+  id: TradingRiskProfile;
+  title: string;
+  short: string;
+  orderLimit: string;
+  dailyLimit: string;
+  confidence: string;
+  maxCost: string;
+  minFill: string;
 };
 
 export const BOT_MODES: BotModeDefinition[] = [
@@ -37,6 +49,29 @@ export const BOT_MODES: BotModeDefinition[] = [
     short: "Real-money authority only after server policy, live adapter, arm session and every evidence gate pass.",
     authority: "PHYSICALLY LOCKED",
     adaptive: true,
+  },
+];
+
+export const TRADING_RISK_PROFILES: TradingRiskProfileDefinition[] = [
+  {
+    id: "STANDARD",
+    title: "Standard",
+    short: "Default capital velocity and strict execution-quality thresholds.",
+    orderLimit: "$1,000",
+    dailyLimit: "$5,000",
+    confidence: "≥70",
+    maxCost: "≤15 bps",
+    minFill: "≥99%",
+  },
+  {
+    id: "AGGRESSIVE",
+    title: "Aggressive",
+    short: "Reasonably aggressive: more capital velocity and slightly wider execution tolerance, with every VETO gate intact.",
+    orderLimit: "$2,000",
+    dailyLimit: "$15,000",
+    confidence: "≥68",
+    maxCost: "≤20 bps",
+    minFill: "≥97%",
   },
 ];
 
