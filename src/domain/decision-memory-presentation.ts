@@ -21,6 +21,7 @@ export type DecisionMemory = {
   direction: "LONG" | "SHORT";
   trade_horizon: string;
   outcome_horizon: "5m" | "15m" | "1h" | "4h" | "24h";
+  horizon: string;
   sample_size: number;
   positive_outcome_share: number;
   negative_outcome_share: number;
@@ -171,6 +172,7 @@ export function parseDecisionMemory(
     direction: direction as DecisionMemory["direction"],
     trade_horizon: tradeHorizon,
     outcome_horizon: outcomeHorizon as DecisionMemory["outcome_horizon"],
+    horizon: tradeHorizon,
     sample_size: sampleSize,
     positive_outcome_share: positive,
     negative_outcome_share: negative,
