@@ -1,0 +1,66 @@
+import { useMemo, useState } from "react";
+import { Check, Copy, Share2, Sparkles } from "lucide-react";
+import { useVetoLive } from "@/data/intelligence/use-veto-live";
+import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
+import { useI18n } from "@/lib/i18n";
+
+const stateLabel: Record<string, string> = {
+  ENTER_LONG: "ENTER LONG",
+  ENTER_SHORT: "ENTER SHORT",
+  WAIT: "WAIT",
+  VETO: "VETO",
+  UNAVAILABLE: "AWAITING DATA",
+};
+
+export function LiveViralLayer() {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const { snapshot } = useVetoLive("BTC");
+  const models = useMultimodelLive("BTC");
+  const [copied, setCopied] = useState(false);
+
+  const kronosText = useMemo(() => {
+    const k = models.kronos;
+    if (!k || !k.fresh) return ru ? "Kronos: ждём модель" : "Kronos: awaiting model";
+    const score = k.direction_score ?? 0;
+    const direction = score > 0.12 ? (ru ? "бычий" : "bullish") : score < -0.12 ? (ru ? "медвежий" : "bearish") : (ru ? "нейтральный" : "neutral");
+    return `Kronos: ${direction} · ${Math.round(k.confidence)}%`;
+  }, [models.kronos, ru]);
+
+  const shareText = `${ru ? "VETO LIVE сейчас" : "VETO LIVE now"}: BTC ${stateLabel[snapshot.state] || snapshot.state}${snapshot.confidence != null ? ` · ${Math.round(snapshot.confidence)}%` : ""}. ${ru ? "Смотри решение, а не рекламное обещание." : "Watch the decision, not the pitch."}`;
+
+  async function share() {
+    const url = typeof window !== "undefined" ? window.location.href.split("?")[0] : "";
+    try {
+      if (navigator.share) await navigator.share({ title: "VETO LIVE", text: shareText, url });
+      else await navigator.clipboard.writeText(`${shareText} ${url}`);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // User cancellation is not an error condition for the live surface.
+    }
+  }
+
+  return (
+    <aside className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-5xl rounded-2xl border border-white/[.10] bg-[#080a0d]/92 p-3 shadow-[0_24px_80px_rgba(0,0,0,.45)] backdrop-blur-2xl sm:inset-x-6 sm:p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-[9px] font-semibold uppercase tracking-[.14em] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 text-primary"><Sparkles className="size-3"/> LIVE PROOF</span>
+            <span>•</span>
+            <span>{kronosText}</span>
+            <span>•</span>
+            <span>{models.providerCount} {ru ? "моделей live" : "models live"}</span>
+            <span>•</span>
+            <span>{ru ? "согласие" : "agreement"}: {models.agreement}</span>
+          </div>
+          <div className="mt-1 truncate text-xs text-foreground/85 sm:text-sm">{shareText}</div>
+        </div>
+        <button type="button" onClick={share} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:-translate-y-px">
+          {copied ? <Check className="size-4"/> : navigator.share ? <Share2 className="size-4"/> : <Copy className="size-4"/>}
+          {copied ? (ru ? "Скопировано" : "Copied") : (ru ? "Поделиться решением" : "Share this decision")}
+        </button>
+      </div>
+    </aside>
+  );
+}
