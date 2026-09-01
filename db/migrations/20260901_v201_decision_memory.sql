@@ -50,7 +50,8 @@ grant select on public.veto_decision_memory to anon, authenticated;
 
 drop policy if exists veto_decision_memory_public_read on public.veto_decision_memory;
 create policy veto_decision_memory_public_read
-  on public.veto_decision_memory for select to anon, authenticated using (true);
+  on public.veto_decision_memory for select to anon, authenticated
+  using (valid_until > now());
 
 drop policy if exists veto_decision_memory_runtime_insert on public.veto_decision_memory;
 do $runtime_access$
@@ -67,9 +68,9 @@ comment on table public.veto_decision_memory is
 comment on column public.veto_decision_memory.positive_outcome_share is
   'Observed share of positive signed outcomes in the gated comparison sample. Descriptive only; not a forecast or probability of profit.';
 comment on column public.veto_decision_memory.analogues is
-  'Top ranked comparable historical states with explicit outcome methodology and lineage. Individual examples are suppressed until aggregate publication gates pass.';
+  'Top ranked comparable historical states with outcome methodology and opaque lineage fingerprints. Raw internal lineage is never exposed through this public table.';
 comment on column public.veto_decision_memory.valid_until is
-  'The source decision expiry. Clients must suppress this memory snapshot after this timestamp.';
+  'The source decision expiry. Public RLS and clients suppress this memory snapshot after this timestamp.';
 comment on column public.veto_decision_memory.trade_horizon is
   'The semantic horizon of the source TradeProposal.';
 comment on column public.veto_decision_memory.outcome_horizon is
