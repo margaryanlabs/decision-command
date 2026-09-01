@@ -51,10 +51,12 @@ drop policy if exists veto_decision_memory_public_read on public.veto_decision_m
 create policy veto_decision_memory_public_read
   on public.veto_decision_memory for select to anon, authenticated using (true);
 
+drop policy if exists veto_decision_memory_runtime_insert on public.veto_decision_memory;
 do $runtime_access$
 begin
   if exists (select 1 from pg_roles where rolname='veto_intelligence_runtime') then
     grant select,insert on public.veto_decision_memory to veto_intelligence_runtime;
+    execute 'create policy veto_decision_memory_runtime_insert on public.veto_decision_memory for insert to veto_intelligence_runtime with check (semantic_scope = ''DESCRIPTIVE_ONLY'' and grants_decision_authority = false and grants_risk_authority = false and grants_execution_authority = false)';
   end if;
 end
 $runtime_access$;
