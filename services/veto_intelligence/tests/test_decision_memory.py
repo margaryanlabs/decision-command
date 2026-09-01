@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
@@ -7,7 +8,10 @@ from veto_intelligence.decision_memory import (
     build_decision_memory_snapshot,
     resolve_memory_outcome_horizon,
 )
-from veto_intelligence.historical_memory_publisher import _analogue_payload
+from veto_intelligence.historical_memory_publisher import (
+    _analogue_payload,
+    build_memory_snapshot_from_db,
+)
 from veto_intelligence.similarity import HistoricalState, find_similar_states
 
 
@@ -69,6 +73,34 @@ def _memory(result, **changes):
     }
     args.update(changes)
     return build_decision_memory_snapshot(**args)
+
+
+class _UserLinkedConnection:
+    def __init__(self) -> None:
+        self.fetch_calls = 0
+
+    async def fetchrow(self, *_args, **_kwargs):
+        return {
+            "decision_id": "11111111-1111-1111-1111-111111111111",
+            "user_id": "22222222-2222-2222-2222-222222222222",
+            "privacy_scope": "VETO_DERIVED",
+        }
+
+    async def fetch(self, *_args, **_kwargs):
+        self.fetch_calls += 1
+        raise AssertionError("user-linked decisions must be rejected before history is queried")
+
+
+def test_user_linked_decision_is_never_eligible_for_public_memory():
+    connection = _UserLinkedConnection()
+    snapshot = asyncio.run(
+        build_memory_snapshot_from_db(
+            connection,
+            "11111111-1111-1111-1111-111111111111",
+        )
+    )
+    assert snapshot is None
+    assert connection.fetch_calls == 0
 
 
 def test_duplicate_state_ids_are_quarantined_instead_of_inflating_sample():
