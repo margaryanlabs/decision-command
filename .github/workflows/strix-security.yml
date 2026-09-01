@@ -40,15 +40,17 @@ jobs:
         run: |
           if [ -z "$STRIX_LLM" ] || [ -z "$LLM_API_KEY" ]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Strix is installed in CI but scanning is disabled until STRIX_LLM and STRIX_LLM_API_KEY repository secrets are configured."
+            echo "::notice::Strix CI is ready but scanning is disabled until STRIX_LLM and STRIX_LLM_API_KEY repository secrets are configured."
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install Strix
+      - name: Install pinned Strix
         if: steps.config.outputs.enabled == 'true'
         shell: bash
-        run: curl -fsSL https://strix.ai/install | bash
+        run: |
+          python -m pip install --disable-pip-version-check "strix-agent==1.5.3"
+          strix --help >/dev/null
 
       - name: Strix PR diff scan
         if: steps.config.outputs.enabled == 'true' && github.event_name == 'pull_request'
