@@ -152,7 +152,7 @@ async def build_memory_snapshot_from_db(
 
     candidate_rows = await conn.fetch(
         """select d.decision_id::text,d.created_at,d.regime_probabilities,
-                  o.observed_at as outcome_observed_at,o.resolved_at,o.signed_return_bps,
+                  o.resolved_at,o.signed_return_bps,
                   o.maximum_favorable_excursion_bps,o.maximum_adverse_excursion_bps,
                   o.horizon as outcome_horizon,o.calculation_version,o.source_price_reference
              from veto.decision_records d
@@ -288,53 +288,61 @@ async def build_memory_snapshot_from_db(
     )
 
 
+async def publish_decision_memory_on_connection(
+    conn: asyncpg.Connection,
+    decision_id: str,
+) -> DecisionMemorySnapshot | None:
+    """Publish a descriptive memory snapshot for an already committed source decision."""
+    if not await conn.fetchval("select to_regclass('public.veto_decision_memory')"):
+        return None
+    snapshot = await build_memory_snapshot_from_db(conn, decision_id)
+    if snapshot is None:
+        return None
+    fingerprint = _fingerprint(snapshot)
+    source_reference = (
+        f"decision:{snapshot.decision_id}|similarity:{snapshot.similarity_methodology_version}"
+        f"|memory:{snapshot.methodology_version}"
+    )
+    await conn.execute(
+        """insert into public.veto_decision_memory(
+             memory_fingerprint,decision_id,symbol,observed_at,valid_until,decision,direction,horizon,
+             sample_size,positive_outcome_share,negative_outcome_share,median_outcome_bps,
+             median_mfe_bps,median_mae_bps,expected_outcome_bps,average_similarity,confidence,
+             data_periods,analogues,similarity_methodology_version,methodology_version,
+             semantic_scope,source_reference
+           ) values(
+             $1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb,$20,$21,$22,$23
+           ) on conflict(memory_fingerprint) do nothing""",
+        fingerprint,
+        snapshot.decision_id,
+        snapshot.symbol,
+        snapshot.observed_at,
+        snapshot.valid_until,
+        snapshot.decision,
+        snapshot.direction,
+        snapshot.horizon,
+        snapshot.sample_size,
+        snapshot.positive_outcome_share,
+        snapshot.negative_outcome_share,
+        snapshot.median_outcome_bps,
+        snapshot.median_mfe_bps,
+        snapshot.median_mae_bps,
+        snapshot.expected_outcome_bps,
+        snapshot.average_similarity,
+        snapshot.confidence,
+        list(snapshot.data_periods),
+        json.dumps(_analogue_payload(snapshot), separators=(",", ":")),
+        snapshot.similarity_methodology_version,
+        snapshot.methodology_version,
+        snapshot.semantic_scope,
+        source_reference,
+    )
+    return snapshot
+
+
 async def publish_decision_memory(
     pool: asyncpg.Pool,
     decision_id: str,
 ) -> DecisionMemorySnapshot | None:
     async with pool.acquire() as conn:
-        if not await conn.fetchval("select to_regclass('public.veto_decision_memory')"):
-            return None
-        snapshot = await build_memory_snapshot_from_db(conn, decision_id)
-        if snapshot is None:
-            return None
-        fingerprint = _fingerprint(snapshot)
-        source_reference = (
-            f"decision:{snapshot.decision_id}|similarity:{snapshot.similarity_methodology_version}"
-            f"|memory:{snapshot.methodology_version}"
-        )
-        await conn.execute(
-            """insert into public.veto_decision_memory(
-                 memory_fingerprint,decision_id,symbol,observed_at,valid_until,decision,direction,horizon,
-                 sample_size,positive_outcome_share,negative_outcome_share,median_outcome_bps,
-                 median_mfe_bps,median_mae_bps,expected_outcome_bps,average_similarity,confidence,
-                 data_periods,analogues,similarity_methodology_version,methodology_version,
-                 semantic_scope,source_reference
-               ) values(
-                 $1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb,$20,$21,$22,$23
-               ) on conflict(memory_fingerprint) do nothing""",
-            fingerprint,
-            snapshot.decision_id,
-            snapshot.symbol,
-            snapshot.observed_at,
-            snapshot.valid_until,
-            snapshot.decision,
-            snapshot.direction,
-            snapshot.horizon,
-            snapshot.sample_size,
-            snapshot.positive_outcome_share,
-            snapshot.negative_outcome_share,
-            snapshot.median_outcome_bps,
-            snapshot.median_mfe_bps,
-            snapshot.median_mae_bps,
-            snapshot.expected_outcome_bps,
-            snapshot.average_similarity,
-            snapshot.confidence,
-            list(snapshot.data_periods),
-            json.dumps(_analogue_payload(snapshot), separators=(",", ":")),
-            snapshot.similarity_methodology_version,
-            snapshot.methodology_version,
-            snapshot.semantic_scope,
-            source_reference,
-        )
-        return snapshot
+        return await publish_decision_memory_on_connection(conn, decision_id)
