@@ -50,6 +50,10 @@ export type LiveMonitoringStatus = {
   proof_events_seen: number;
   last_decision: string | null;
   last_confidence: number | null;
+  last_summary_code: string | null;
+  last_reason_codes: string[];
+  last_next_trigger: string | null;
+  last_factor_impacts: Record<string, number>;
   last_proof_slug: string | null;
 };
 
