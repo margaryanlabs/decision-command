@@ -140,3 +140,28 @@ test("raw internal analogue ids and lineage references are rejected", () => {
     null,
   );
 });
+
+test("unknown memory, similarity and outcome methodologies fail closed", () => {
+  assert.equal(
+    parseDecisionMemory(memory({ methodology_version: "veto-decision-memory-v2" }), "BTC", now),
+    null,
+  );
+  assert.equal(
+    parseDecisionMemory(memory({ similarity_methodology_version: "regime-similarity-v3" }), "BTC", now),
+    null,
+  );
+  assert.equal(
+    parseDecisionMemory(
+      memory({
+        analogues: [
+          analogue(1),
+          analogue(2, { calculation_version: "outcome-path-v1" }),
+          analogue(3),
+        ],
+      }),
+      "BTC",
+      now,
+    ),
+    null,
+  );
+});
