@@ -9,7 +9,11 @@ from uuid import UUID
 
 import asyncpg
 
-from .decision_memory import DecisionMemorySnapshot, build_decision_memory_snapshot
+from .decision_memory import (
+    DecisionMemorySnapshot,
+    build_decision_memory_snapshot,
+    resolve_memory_outcome_horizon,
+)
 from .outcome_core import OUTCOME_CALCULATION_VERSION
 from .similarity import HistoricalState, find_similar_states
 
@@ -72,7 +76,8 @@ def _fingerprint(snapshot: DecisionMemorySnapshot) -> str:
             snapshot.methodology_version,
             snapshot.similarity_methodology_version,
             snapshot.decision_id,
-            snapshot.horizon,
+            snapshot.trade_horizon,
+            snapshot.outcome_horizon,
             snapshot.valid_until.isoformat(),
             str(snapshot.sample_size),
             ",".join(analogue.state_id for analogue in snapshot.analogues),
@@ -124,7 +129,9 @@ async def build_memory_snapshot_from_db(
         return None
     created_at = current.get("created_at")
     expires_at = current.get("expires_at")
-    if not isinstance(created_at, datetime) or not isinstance(expires_at, datetime):
+    trade_horizon = str(current.get("horizon") or "")
+    outcome_horizon = resolve_memory_outcome_horizon(trade_horizon)
+    if not isinstance(created_at, datetime) or not isinstance(expires_at, datetime) or outcome_horizon is None:
         return None
     if _utc(expires_at) <= _utc(created_at):
         return None
@@ -163,15 +170,16 @@ async def build_memory_snapshot_from_db(
               and d.decision <> 'DECISION_UNAVAILABLE'
               and d.privacy_scope in ('PUBLIC_MARKET','VETO_DERIVED')
               and d.created_at < $4
-              and o.horizon=$3
-              and o.calculation_version=$5
+              and o.horizon=$5
+              and o.calculation_version=$6
               and o.resolved_at <= $4
             order by d.created_at desc
-            limit $6""",
+            limit $7""",
         str(current["instrument_id"]),
         str(current["direction"]),
-        str(current["horizon"]),
+        trade_horizon,
         _utc(created_at),
+        outcome_horizon,
         OUTCOME_CALCULATION_VERSION,
         candidate_limit,
     )
@@ -196,7 +204,8 @@ async def build_memory_snapshot_from_db(
             valid_until=_utc(expires_at),
             decision=str(current["decision"]),
             direction=str(current["direction"]),
-            horizon=str(current["horizon"]),
+            trade_horizon=trade_horizon,
+            outcome_horizon=outcome_horizon,
             similarity=similarity,
             minimum_unique_periods=minimum_periods,
         )
@@ -241,8 +250,8 @@ async def build_memory_snapshot_from_db(
             continue
         source_price_reference = str(row.get("source_price_reference") or "")
         calculation_version = str(row.get("calculation_version") or "")
-        outcome_horizon = str(row.get("outcome_horizon") or "")
-        if not source_price_reference or not calculation_version or not outcome_horizon:
+        candidate_outcome_horizon = str(row.get("outcome_horizon") or "")
+        if not source_price_reference or not calculation_version or candidate_outcome_horizon != outcome_horizon:
             continue
         history.append(
             HistoricalState(
@@ -255,10 +264,10 @@ async def build_memory_snapshot_from_db(
                 period=_utc(state_created).strftime("%Y-%m-%d"),
                 observed_at=_utc(state_created),
                 outcome_available_at=_utc(outcome_available),
-                outcome_horizon=outcome_horizon,
+                outcome_horizon=candidate_outcome_horizon,
                 calculation_version=calculation_version,
                 lineage_reference=(
-                    f"decision:{state_id}|outcome:{outcome_horizon}:{calculation_version}"
+                    f"decision:{state_id}|outcome:{candidate_outcome_horizon}:{calculation_version}"
                     f"|price:{source_price_reference}"
                 ),
             )
@@ -282,7 +291,8 @@ async def build_memory_snapshot_from_db(
         valid_until=_utc(expires_at),
         decision=str(current["decision"]),
         direction=str(current["direction"]),
-        horizon=str(current["horizon"]),
+        trade_horizon=trade_horizon,
+        outcome_horizon=outcome_horizon,
         similarity=similarity,
         minimum_unique_periods=minimum_periods,
     )
@@ -305,13 +315,13 @@ async def publish_decision_memory_on_connection(
     )
     await conn.execute(
         """insert into public.veto_decision_memory(
-             memory_fingerprint,decision_id,symbol,observed_at,valid_until,decision,direction,horizon,
-             sample_size,positive_outcome_share,negative_outcome_share,median_outcome_bps,
-             median_mfe_bps,median_mae_bps,expected_outcome_bps,average_similarity,confidence,
-             data_periods,analogues,similarity_methodology_version,methodology_version,
+             memory_fingerprint,decision_id,symbol,observed_at,valid_until,decision,direction,
+             trade_horizon,outcome_horizon,sample_size,positive_outcome_share,negative_outcome_share,
+             median_outcome_bps,median_mfe_bps,median_mae_bps,expected_outcome_bps,average_similarity,
+             confidence,data_periods,analogues,similarity_methodology_version,methodology_version,
              semantic_scope,source_reference
            ) values(
-             $1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb,$20,$21,$22,$23
+             $1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23,$24
            ) on conflict(memory_fingerprint) do nothing""",
         fingerprint,
         snapshot.decision_id,
@@ -320,7 +330,8 @@ async def publish_decision_memory_on_connection(
         snapshot.valid_until,
         snapshot.decision,
         snapshot.direction,
-        snapshot.horizon,
+        snapshot.trade_horizon,
+        snapshot.outcome_horizon,
         snapshot.sample_size,
         snapshot.positive_outcome_share,
         snapshot.negative_outcome_share,
