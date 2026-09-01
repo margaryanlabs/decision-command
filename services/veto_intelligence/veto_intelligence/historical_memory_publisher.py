@@ -282,6 +282,7 @@ async def build_memory_snapshot_from_db(
             or not regimes
             or set(features) != set(current_features)
             or feature_versions != current_feature_versions
+            or set(regimes) != set(current_regimes)
         ):
             continue
         try:
