@@ -1,13 +1,31 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Languages, Radio } from "lucide-react";
+import { ArrowRight, Globe2, Radio } from "lucide-react";
 import { Wordmark } from "@/components/shared/logo";
-import { useI18n } from "@/lib/i18n";
+import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
 import { trackProductEvent } from "@/lib/product-analytics";
+
+type PublicCopy = { why: string; pricing: string; markets: string; create: string; language: string };
+const PUBLIC_COPY: Record<Locale, PublicCopy> = {
+  en: { why: "Why VETO", pricing: "Pricing", markets: "Markets", create: "Create My VETO", language: "Language" },
+  ru: { why: "Почему VETO", pricing: "Тарифы", markets: "Рынки", create: "Создать мой VETO", language: "Язык" },
+  es: { why: "Por qué VETO", pricing: "Precios", markets: "Mercados", create: "Crear mi VETO", language: "Idioma" },
+  de: { why: "Warum VETO", pricing: "Preise", markets: "Märkte", create: "Mein VETO erstellen", language: "Sprache" },
+  fr: { why: "Pourquoi VETO", pricing: "Tarifs", markets: "Marchés", create: "Créer mon VETO", language: "Langue" },
+  pt: { why: "Por que VETO", pricing: "Preços", markets: "Mercados", create: "Criar meu VETO", language: "Idioma" },
+  tr: { why: "Neden VETO", pricing: "Fiyatlar", markets: "Piyasalar", create: "VETO'mu oluştur", language: "Dil" },
+  ar: { why: "لماذا VETO", pricing: "الأسعار", markets: "الأسواق", create: "إنشاء VETO", language: "اللغة" },
+  zh: { why: "为什么选择 VETO", pricing: "价格", markets: "市场", create: "创建我的 VETO", language: "语言" },
+  ja: { why: "VETOとは", pricing: "料金", markets: "市場", create: "VETOを作成", language: "言語" },
+  ko: { why: "왜 VETO인가", pricing: "요금", markets: "시장", create: "내 VETO 만들기", language: "언어" },
+  uk: { why: "Чому VETO", pricing: "Тарифи", markets: "Ринки", create: "Створити мій VETO", language: "Мова" },
+  hi: { why: "VETO क्यों", pricing: "मूल्य", markets: "बाज़ार", create: "मेरा VETO बनाएं", language: "भाषा" },
+  id: { why: "Mengapa VETO", pricing: "Harga", markets: "Pasar", create: "Buat VETO Saya", language: "Bahasa" },
+};
 
 export function PublicNav() {
   const { locale, setLocale } = useI18n();
-  const ru = locale === "ru";
-  const trackNav = (destination: string) => trackProductEvent("cta_click", { source: "public_nav", destination });
+  const copy = PUBLIC_COPY[locale];
+  const trackNav = (destination: string) => trackProductEvent("cta_click", { source: "public_nav", destination, locale });
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/[.055] bg-[#050607]/82 backdrop-blur-2xl">
@@ -16,29 +34,23 @@ export function PublicNav() {
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Public navigation">
           <Link to="/live" onClick={() => trackNav("veto_live")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO LIVE</Link>
-          <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{ru ? "Почему VETO" : "Why VETO"}</Link>
-          <Link to="/pricing" onClick={() => trackNav("pricing")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{ru ? "Тарифы" : "Pricing"}</Link>
+          <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
+          <Link to="/pricing" onClick={() => trackNav("pricing")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
           <Link to="/faq" onClick={() => trackNav("faq")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">FAQ</Link>
-          <Link to="/markets" onClick={() => trackNav("markets")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{ru ? "Рынок" : "Markets"}</Link>
+          <Link to="/markets" onClick={() => trackNav("markets")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
         </nav>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLocale(locale === "en" ? "ru" : "en")}
-            className="hidden h-10 items-center gap-2 rounded-xl border border-white/[.075] bg-white/[.02] px-3 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:border-white/[.14] hover:text-foreground sm:flex"
-            aria-label="Switch language"
-          >
-            <Languages className="size-3.5" />
-            {locale.toUpperCase()}
-          </button>
-          <Link
-            to="/auth"
-            onClick={() => trackProductEvent("signup_start", { source: "public_nav" })}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_12px_36px_rgba(255,85,61,.12)] transition hover:-translate-y-px"
-          >
-            {ru ? "Создать My VETO" : "Create My VETO"}
-            <ArrowRight className="size-4" />
+          <label className="relative hidden h-10 items-center gap-2 rounded-xl border border-white/[.075] bg-white/[.02] px-3 text-muted-foreground transition hover:border-white/[.14] hover:text-foreground sm:flex">
+            <Globe2 className="size-3.5" />
+            <span className="sr-only">{copy.language}</span>
+            <select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[110px] cursor-pointer appearance-none bg-transparent pr-3 text-[9px] font-semibold tracking-[.08em] text-foreground outline-none xl:max-w-[140px]">
+              {LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.label}</option>)}
+            </select>
+            <span className="pointer-events-none absolute right-2 text-[8px]">⌄</span>
+          </label>
+          <Link to="/auth" onClick={() => trackProductEvent("signup_start", { source: "public_nav", locale })} className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground shadow-[0_12px_36px_rgba(255,85,61,.12)] transition hover:-translate-y-px sm:px-4 sm:text-sm">
+            <span className="max-w-[128px] truncate sm:max-w-none">{copy.create}</span><ArrowRight className="size-4 shrink-0" />
           </Link>
         </div>
       </div>
@@ -46,10 +58,11 @@ export function PublicNav() {
       <div className="border-t border-white/[.04] lg:hidden">
         <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile public navigation">
           <Link to="/live" onClick={() => trackNav("veto_live")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/[.04] px-3 py-2 text-[11px] font-semibold text-primary"><Radio className="size-3" />VETO LIVE</Link>
-          <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{ru ? "Почему VETO" : "Why VETO"}</Link>
-          <Link to="/pricing" onClick={() => trackNav("pricing")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{ru ? "Тарифы" : "Pricing"}</Link>
+          <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
+          <Link to="/pricing" onClick={() => trackNav("pricing")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
           <Link to="/faq" onClick={() => trackNav("faq")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">FAQ</Link>
-          <Link to="/markets" onClick={() => trackNav("markets")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{ru ? "Рынок" : "Markets"}</Link>
+          <Link to="/markets" onClick={() => trackNav("markets")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
+          <label className="relative inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/[.06] px-3 py-2 text-[11px] text-muted-foreground sm:hidden"><Globe2 className="size-3" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[110px] appearance-none bg-transparent pr-3 outline-none">{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.label}</option>)}</select><span className="pointer-events-none absolute right-2 text-[8px]">⌄</span></label>
         </nav>
       </div>
     </header>
