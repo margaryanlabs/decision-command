@@ -1,7 +1,7 @@
 -- V201: public, descriptive VETO historical-memory read model.
 --
 -- This table may contain only PUBLIC_MARKET / VETO_DERIVED decision history that has
--- passed minimum-sample, period-diversity, point-in-time and lineage gates.  It does
+-- passed minimum-sample, period-diversity, point-in-time and lineage gates. It does
 -- not expose user-private decisions or grant decision, risk or execution authority.
 
 begin;
@@ -12,6 +12,7 @@ create table if not exists public.veto_decision_memory (
   decision_id uuid not null,
   symbol text not null,
   observed_at timestamptz not null,
+  valid_until timestamptz not null check (valid_until > observed_at),
   decision text not null check (decision in ('ENTER','WAIT','REDUCE','EXIT','VETO')),
   direction text not null check (direction in ('LONG','SHORT')),
   horizon text not null,
@@ -64,5 +65,7 @@ comment on column public.veto_decision_memory.positive_outcome_share is
   'Observed share of positive signed outcomes in the gated comparison sample. Descriptive only; not a forecast or probability of profit.';
 comment on column public.veto_decision_memory.analogues is
   'Top ranked comparable historical states with explicit outcome methodology and lineage. Individual examples are suppressed until aggregate publication gates pass.';
+comment on column public.veto_decision_memory.valid_until is
+  'The source decision expiry. Clients must suppress this memory snapshot after this timestamp.';
 
 commit;
