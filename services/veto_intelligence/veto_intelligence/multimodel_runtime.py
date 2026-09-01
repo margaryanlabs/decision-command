@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Awaitable, Callable, Sequence
+
+import asyncpg
+
+from .adversarial_council import CouncilOpinion
+from .multimodel_evidence import ModelEvidence
+from .multimodel_pipeline import MultimodelPipelineResult, evaluate_multimodel_pipeline
+from .multimodel_store import (
+    persist_council_assessment,
+    persist_disagreement_assessment,
+    persist_multimodel_evidence,
+)
+
+MULTIMODEL_RUNTIME_VERSION = "multimodel-runtime-v1"
+
+
+@dataclass(frozen=True, slots=True)
+class MultimodelRuntimeInput:
+    instrument_id: str
+    observed_at: datetime
+    evidence: tuple[ModelEvidence, ...]
+    council_opinions: tuple[CouncilOpinion, ...] = ()
+
+
+async def evaluate_and_persist_multimodel_runtime(
+    pool: asyncpg.Pool,
+    row: MultimodelRuntimeInput,
+    *,
+    required_providers: Sequence[str] = ("VETO_CORE",),
+) -> MultimodelPipelineResult:
+    """One safe runtime transaction for multimodel evidence + assessments."""
+    if not row.instrument_id.strip():
+        raise ValueError("instrument_id is required")
+    result = evaluate_multimodel_pipeline(
+        row.evidence,
+        council_opinions=row.council_opinions,
+        required_providers=required_providers,
+    )
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            lineage = await persist_multimodel_evidence(
+                conn,
+                instrument_id=row.instrument_id,
+                observed_at=row.observed_at,
+                evidence=row.evidence,
+            )
+            await persist_disagreement_assessment(
+                conn,
+                instrument_id=row.instrument_id,
+                observed_at=row.observed_at,
+                assessment=result.disagreement,
+                source_evidence_ids=tuple(lineage.values()),
+            )
+            if result.council is not None:
+                await persist_council_assessment(
+                    conn,
+                    instrument_id=row.instrument_id,
+                    observed_at=row.observed_at,
+                    assessment=result.council,
+                )
+    return result
+
+
+async def multimodel_runtime_loop(
+    pool: asyncpg.Pool,
+    input_loader: Callable[[], Awaitable[Sequence[MultimodelRuntimeInput]]],
+    *,
+    interval_seconds: int = 15,
+    required_providers: Sequence[str] = ("VETO_CORE",),
+) -> None:
+    """Optional loop that can be wired into the existing backend worker.
+
+    Input collection is injected so V191 does not invent evidence or duplicate the
+    canonical VETO feature/regime/admission producers. An empty loader result is a
+    truthful no-op.
+    """
+    if interval_seconds <= 0:
+        raise ValueError("interval_seconds must be positive")
+    while True:
+        try:
+            rows = await input_loader()
+            for row in rows:
+                await evaluate_and_persist_multimodel_runtime(
+                    pool,
+                    row,
+                    required_providers=required_providers,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"multimodel-runtime error: {exc}")
+        await asyncio.sleep(interval_seconds)
