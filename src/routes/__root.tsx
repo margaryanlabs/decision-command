@@ -33,6 +33,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#050608" },
       { title: "VETO — Decision Intelligence for Traders" },
       { name: "description", content: "VETO is a live trading decision, portfolio-risk and behavioral intelligence system." },
       { name: "author", content: "VETO" },
@@ -48,7 +49,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: opsWorkspacesCss },
       { rel: "stylesheet", href: finalClientPolishCss },
       { rel: "stylesheet", href: responsiveSafetyCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
+      { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -57,7 +59,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-function RootShell({ children }: { children: ReactNode }) { return <html lang="en"><head><HeadContent /></head><body>{children}<Scripts /></body></html>; }
+function RootShell({ children }: { children: ReactNode }) { return <html lang="en" dir="ltr"><head><HeadContent /></head><body>{children}<Scripts /></body></html>; }
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
