@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 import asyncpg
 
 from .decision_object import StructuredDecision
+from .historical_memory_publisher import publish_decision_memory_on_connection
 from .outcome_core import DEFAULT_HORIZONS, OUTCOME_CALCULATION_VERSION
+
+
+logger = logging.getLogger(__name__)
 
 
 def _json(value: object) -> str:
@@ -144,6 +149,14 @@ async def persist_structured_decision(
                 for horizon, duration in DEFAULT_HORIZONS.items()
             ],
         )
+
+    # Historical memory is derived, descriptive and non-authoritative. It runs only after
+    # the decision graph has committed, and failure here must never roll back or invalidate
+    # the source decision. The publisher itself skips private decisions and missing schema.
+    try:
+        await publish_decision_memory_on_connection(connection, decision.decision_id)
+    except Exception:
+        logger.exception("historical-memory publication failed for decision %s", decision.decision_id)
 
 
 async def record_user_action(
