@@ -1,0 +1,11 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile.liveproof"
+watchPatterns = ["services/veto_intelligence/**"]
+
+[deploy]
+startCommand = "python -m veto_intelligence.live_proof_worker"
+healthcheckPath = "/readyz"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
