@@ -1,0 +1,1 @@
+V191 multimodel intelligence modules are intentionally standalone and import-safe. Runtime wiring should attach `multimodel_runtime_loop` to the existing worker only after the V191 migration is applied and a canonical input_loader is available.
