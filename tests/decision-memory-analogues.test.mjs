@@ -4,7 +4,7 @@ import { parseDecisionMemory } from "../src/domain/decision-memory-presentation.
 
 const now = Date.parse("2026-09-01T12:00:00Z");
 const analogue = (rank, changes = {}) => ({
-  state_id: `state-${rank}`,
+  state_id: `analogue:${rank.toString(16).padStart(20, "0")}`,
   rank,
   similarity: 0.82 - rank / 100,
   period: rank % 2 ? "2026-08-29" : "2026-08-30",
@@ -14,7 +14,7 @@ const analogue = (rank, changes = {}) => ({
   observed_at: `2026-08-${27 + rank}T08:00:00Z`,
   outcome_horizon: "4h",
   calculation_version: "outcome-path-v2",
-  lineage_reference: `decision:state-${rank}|outcome:4h:outcome-path-v2|price:test-${rank}`,
+  lineage_reference: `sha256:${rank.toString(16).padStart(64, "0")}`,
   ...changes,
 });
 const memory = (changes = {}) => ({
@@ -59,10 +59,7 @@ test("verified decision memory is accepted while its source decision is valid", 
 
 test("semantic trade horizons map only to explicit measured outcome horizons", () => {
   const swingAnalogues = [1, 2, 3].map((rank) =>
-    analogue(rank, {
-      outcome_horizon: "24h",
-      lineage_reference: `decision:state-${rank}|outcome:24h:outcome-path-v2|price:test-${rank}`,
-    }),
+    analogue(rank, { outcome_horizon: "24h" }),
   );
   assert.ok(
     parseDecisionMemory(
@@ -115,6 +112,31 @@ test("thin, mismatched or untraceable analogue sets are rejected", () => {
   );
   assert.equal(
     parseDecisionMemory(memory({ analogues: [analogue(1), analogue(2), analogue(3)] }), "ETH", now),
+    null,
+  );
+});
+
+test("raw internal analogue ids and lineage references are rejected", () => {
+  assert.equal(
+    parseDecisionMemory(
+      memory({ analogues: [analogue(1, { state_id: "state-1" }), analogue(2), analogue(3)] }),
+      "BTC",
+      now,
+    ),
+    null,
+  );
+  assert.equal(
+    parseDecisionMemory(
+      memory({
+        analogues: [
+          analogue(1, { lineage_reference: "decision:state-1|outcome:4h|price:internal" }),
+          analogue(2),
+          analogue(3),
+        ],
+      }),
+      "BTC",
+      now,
+    ),
     null,
   );
 });
