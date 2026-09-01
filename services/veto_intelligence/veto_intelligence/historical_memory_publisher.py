@@ -122,7 +122,7 @@ async def build_memory_snapshot_from_db(
     """Build memory only from public/VETO-derived decisions known at decision time."""
     current_raw = await conn.fetchrow(
         """select decision_id::text,instrument_id,direction,horizon,decision,created_at,expires_at,
-                  regime_probabilities,privacy_scope
+                  regime_probabilities,privacy_scope,model_version,calculation_version
              from veto.decision_records
             where decision_id=$1::uuid""",
         decision_id,
@@ -136,19 +136,28 @@ async def build_memory_snapshot_from_db(
     expires_at = current.get("expires_at")
     trade_horizon = str(current.get("horizon") or "")
     outcome_horizon = resolve_memory_outcome_horizon(trade_horizon)
-    if not isinstance(created_at, datetime) or not isinstance(expires_at, datetime) or outcome_horizon is None:
+    decision_model_version = str(current.get("model_version") or "")
+    decision_calculation_version = str(current.get("calculation_version") or "")
+    if (
+        not isinstance(created_at, datetime)
+        or not isinstance(expires_at, datetime)
+        or outcome_horizon is None
+        or not decision_model_version
+        or not decision_calculation_version
+    ):
         return None
     if _utc(expires_at) <= _utc(created_at):
         return None
 
     current_factor_rows = await conn.fetch(
-        """select factor,contribution
+        """select factor,contribution,feature_version
              from veto.decision_factors
             where decision_id=$1::uuid
             order by ordinal""",
         decision_id,
     )
     current_features: dict[str, float] = {}
+    current_feature_versions: dict[str, str] = {}
     for raw in current_factor_rows:
         row = _dict_row(raw)
         try:
@@ -156,8 +165,13 @@ async def build_memory_snapshot_from_db(
         except (TypeError, ValueError):
             continue
         factor = str(row.get("factor") or "")
-        if factor and isfinite(contribution):
-            current_features[factor] = contribution
+        feature_version = str(row.get("feature_version") or "")
+        if not factor or not feature_version or not isfinite(contribution):
+            continue
+        if factor in current_features:
+            return None
+        current_features[factor] = contribution
+        current_feature_versions[factor] = feature_version
     current_regimes = _numeric_mapping(current.get("regime_probabilities"))
     if not current_features or not current_regimes:
         return None
@@ -177,15 +191,19 @@ async def build_memory_snapshot_from_db(
               and d.created_at < $4
               and o.horizon=$5
               and o.calculation_version=$6
+              and d.model_version=$7
+              and d.calculation_version=$8
               and o.resolved_at <= $4
             order by d.created_at desc
-            limit $7""",
+            limit $9""",
         str(current["instrument_id"]),
         str(current["direction"]),
         trade_horizon,
         _utc(created_at),
         outcome_horizon,
         OUTCOME_CALCULATION_VERSION,
+        decision_model_version,
+        decision_calculation_version,
         candidate_limit,
     )
     candidates = [_dict_row(row) for row in candidate_rows]
@@ -216,34 +234,55 @@ async def build_memory_snapshot_from_db(
         )
 
     factor_rows = await conn.fetch(
-        """select decision_id::text,factor,contribution
+        """select decision_id::text,factor,contribution,feature_version
              from veto.decision_factors
             where decision_id = any($1::uuid[])
             order by decision_id,ordinal""",
         candidate_ids,
     )
     factors_by_decision: dict[str, dict[str, float]] = {}
+    versions_by_decision: dict[str, dict[str, str]] = {}
+    invalid_factor_sets: set[str] = set()
     for raw in factor_rows:
         row = _dict_row(raw)
         state_id = str(row.get("decision_id") or "")
         factor = str(row.get("factor") or "")
+        feature_version = str(row.get("feature_version") or "")
         try:
             contribution = float(row.get("contribution"))
         except (TypeError, ValueError):
             continue
-        if state_id and factor and isfinite(contribution):
-            factors_by_decision.setdefault(state_id, {})[factor] = contribution
+        if not state_id or not factor or not feature_version or not isfinite(contribution):
+            continue
+        factors = factors_by_decision.setdefault(state_id, {})
+        versions = versions_by_decision.setdefault(state_id, {})
+        if factor in factors:
+            invalid_factor_sets.add(state_id)
+            continue
+        factors[factor] = contribution
+        versions[factor] = feature_version
 
     history: list[HistoricalState] = []
     for row in candidates:
         state_id = str(row.get("decision_id") or "")
         state_created = row.get("created_at")
         outcome_available = row.get("resolved_at")
-        if not state_id or not isinstance(state_created, datetime) or not isinstance(outcome_available, datetime):
+        if (
+            not state_id
+            or state_id in invalid_factor_sets
+            or not isinstance(state_created, datetime)
+            or not isinstance(outcome_available, datetime)
+        ):
             continue
         features = factors_by_decision.get(state_id, {})
+        feature_versions = versions_by_decision.get(state_id, {})
         regimes = _numeric_mapping(row.get("regime_probabilities"))
-        if not features or not regimes:
+        if (
+            not features
+            or not regimes
+            or set(features) != set(current_features)
+            or feature_versions != current_feature_versions
+        ):
             continue
         try:
             signed_outcome = float(row["signed_return_bps"])
