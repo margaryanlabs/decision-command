@@ -33,7 +33,7 @@ export function LiveViralLayer() {
 
   async function share() {
     if (typeof navigator === "undefined") return;
-    const url = typeof window !== "undefined" ? window.location.href.split("?")[0] : "";
+    const url = typeof window !== "undefined" ? window.location.href.split("?")[0] ?? "" : "";
     try {
       if (canShare) await navigator.share({ title: "VETO LIVE", text: shareText, url });
       else await navigator.clipboard.writeText(`${shareText} ${url}`);

@@ -25,13 +25,15 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build and generate route tree
         run: npm run build
       - name: Typecheck
         run: npm run typecheck
       - name: Decision firewall policy tests
         run: npm run test:firewall
+      - name: Decision experience and attribution tests
+        run: npm run test:decision-experience
       - name: Institutional governance tests
         run: npm run test:institutional
       - name: Production runtime smoke test

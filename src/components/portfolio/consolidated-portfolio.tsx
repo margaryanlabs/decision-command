@@ -1,3 +1,4 @@
+import { AssetIdentity } from "@/components/shared/asset-identity";
 import { Activity, DatabaseZap, RefreshCw, ShieldAlert, Waves } from "lucide-react";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { FactorExposurePanel } from "@/components/portfolio/factor-exposure-panel";
@@ -168,7 +169,7 @@ export function ConsolidatedPortfolio() {
                       key={a.symbol}
                       className="border-b border-hairline last:border-0 hover:bg-surface-2/40"
                     >
-                      <td className="num px-4 py-3 font-semibold">{a.symbol}</td>
+                      <td className="px-4 py-3"><AssetIdentity symbol={a.symbol} size={28} compact /></td>
                       <td className="px-4 py-3 text-muted-foreground">{a.venues.join(" · ")}</td>
                       <td className="num px-4 py-3 text-pos">{fmtUsd(a.longUsd, 0)}</td>
                       <td className="num px-4 py-3 text-neg">{fmtUsd(a.shortUsd, 0)}</td>
@@ -377,7 +378,7 @@ export function ConsolidatedPortfolio() {
                     className="border-b border-hairline last:border-0 hover:bg-surface-2/40"
                   >
                     <td className="px-4 py-3 capitalize text-muted-foreground">{p.venue}</td>
-                    <td className="num px-4 py-3 font-medium">{p.symbol}</td>
+                    <td className="px-4 py-3"><AssetIdentity symbol={p.symbol} size={28} compact /></td>
                     <td className="px-4 py-3">
                       <Tag tone={p.side === "LONG" ? "pos" : "neg"}>{p.side}</Tag>
                     </td>

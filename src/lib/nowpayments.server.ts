@@ -153,9 +153,9 @@ export async function persistPaymentCreated(input: { orderId: string; planId: Ve
 }
 
 export async function persistPaymentIpn(payload: Record<string, unknown>) {
-  const paymentId = String(payload.payment_id || "");
-  const orderId = String(payload.order_id || "");
-  const status = String(payload.payment_status || "");
+  const paymentId = String(payload["payment_id"] || "");
+  const orderId = String(payload["order_id"] || "");
+  const status = String(payload["payment_status"] || "");
   if (!paymentId || !orderId || !status) throw new Error("NOWPAYMENTS_IPN_MISSING_IDENTIFIERS");
   await supabaseWrite(`veto_payment_orders?order_id=eq.${encodeURIComponent(orderId)}`, {
     method: "PATCH",

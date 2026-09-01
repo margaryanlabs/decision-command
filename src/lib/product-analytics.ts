@@ -39,7 +39,7 @@ function sessionId() {
 
 function endpoint() {
   if (typeof import.meta === "undefined") return "";
-  return String(import.meta.env?.VITE_PRODUCT_ANALYTICS_ENDPOINT ?? "").trim();
+  return String(import.meta.env?.["VITE_PRODUCT_ANALYTICS_ENDPOINT"] ?? "").trim();
 }
 
 export function getProductAnalyticsEndpoint() {

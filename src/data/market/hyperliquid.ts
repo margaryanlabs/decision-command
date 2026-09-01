@@ -31,6 +31,7 @@ function emptyMarket(symbol: string): MarketSnapshot {
 }
 
 function requiredFinite(value: unknown, field: string) {
+  if (value == null || value === "" || typeof value === "boolean") throw new Error(`Hyperliquid ${field} is missing`);
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) throw new Error(`Hyperliquid ${field} is not finite`);
   return parsed;
@@ -41,7 +42,7 @@ function clamp(value: number, min = 0, max = 100) {
 }
 
 function mergeMid(base: MarketSnapshot, price: number): MarketSnapshot {
-  return { ...base, price };
+  return { ...base, price, ...(base.provenance ? { provenance: { ...base.provenance, priceObservedAt: Date.now() } } : {}) };
 }
 
 export class HyperliquidMarketProvider implements MarketDataProvider {
@@ -52,6 +53,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "metaAndAssetCtxs" }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
     const payload = (await response.json()) as [PerpMeta, PerpCtx[]];
@@ -116,6 +118,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
             "opportunityScore",
           ],
           observedAt,
+          priceObservedAt: observedAt,
         },
       };
     });
@@ -154,11 +157,13 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
         const nextMarkets = Object.fromEntries(
           markets.map((market) => {
             const current = state.markets[market.symbol];
-            const streamedPrice =
-              streamObserved && current?.provenance?.source === "HYPERLIQUID"
-                ? current.price
-                : market.price;
-            return [market.symbol, { ...market, price: streamedPrice }];
+            const keepStreamedPrice = streamObserved && current?.provenance?.source === "HYPERLIQUID"
+              && Date.now() - (current.provenance.priceObservedAt ?? 0) < 15_000;
+            return [market.symbol, { ...market,
+              price: keepStreamedPrice ? current.price : market.price,
+              provenance: { ...market.provenance!, priceObservedAt: keepStreamedPrice
+                ? current.provenance?.priceObservedAt ?? contextObservedAt : contextObservedAt },
+            }];
           }),
         );
         contextHealthy = true;
@@ -198,7 +203,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
           };
           if (message.channel !== "allMids" || !message.data?.mids) return;
           streamObserved = symbols.some((symbol) =>
-            Number.isFinite(Number(message.data?.mids?.[symbol])),
+            Number.isFinite(Number(message.data?.mids?.[symbol])) && Number(message.data?.mids?.[symbol]) > 0,
           );
           if (!contextHealthy || !streamObserved) {
             emit({ connection: "DEGRADED" });
@@ -208,7 +213,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
           for (const symbol of symbols) {
             const price = Number(message.data.mids[symbol]);
             const base = nextMarkets[symbol];
-            if (base?.provenance?.source === "HYPERLIQUID" && Number.isFinite(price)) {
+            if (base?.provenance?.source === "HYPERLIQUID" && Number.isFinite(price) && price > 0) {
               nextMarkets[symbol] = mergeMid(base, price);
             }
           }

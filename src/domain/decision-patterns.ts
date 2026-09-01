@@ -1,4 +1,5 @@
 import type { DecisionMemoryRecord } from "@/domain/decision-memory";
+import { hasVerifiedDecisionOutcome } from "@/domain/decision-memory";
 
 export type PatternConfidence = "INSUFFICIENT" | "EARLY" | "ESTABLISHED";
 export type DecisionPattern = {
@@ -18,7 +19,7 @@ export type RuleSuggestion = {
   value: number;
 };
 
-const resolved=(r:DecisionMemoryRecord)=>["WIN","LOSS","FLAT"].includes(r.outcome);
+const resolved=hasVerifiedDecisionOutcome;
 const net=(r:DecisionMemoryRecord)=>(r.realizedPnlUsd??0)+(r.fundingUsd??0)-(r.feesUsd??0);
 const conf=(n:number):PatternConfidence=>n>=30?"ESTABLISHED":n>=10?"EARLY":"INSUFFICIENT";
 const pct=(n:number)=>`${n.toFixed(0)}%`;

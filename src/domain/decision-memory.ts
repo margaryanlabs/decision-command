@@ -1,5 +1,4 @@
 import type { ConsolidatedLedgerEvent } from "@/domain/consolidated-ledger";
-import { mirrorDecisionMemoryToCloud } from "@/lib/decision-memory-cloud";
 
 export type DecisionVerdict = "PASS" | "REVIEW" | "VETO";
 export type DecisionOutcome = "WIN" | "LOSS" | "FLAT" | "OPEN" | "UNKNOWN";
@@ -29,6 +28,7 @@ export type DecisionMemoryRecord = {
   feesUsd?: number;
   fundingUsd?: number;
   outcome: DecisionOutcome;
+  attributionVersion?: "decision-linked-v2";
 };
 
 export type DecisionBaseline = {
@@ -66,7 +66,9 @@ export function loadDecisionMemory(): DecisionMemoryRecord[] {
 export function saveDecisionMemory(records: DecisionMemoryRecord[]) {
   const next = records.slice(-500);
   if (typeof window !== "undefined") window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  void mirrorDecisionMemoryToCloud(next).catch(() => undefined);
+  void import("@/lib/decision-memory-cloud")
+    .then(({ mirrorDecisionMemoryToCloud }) => mirrorDecisionMemoryToCloud(next))
+    .catch(() => undefined);
 }
 
 export function rememberDecision(
@@ -85,42 +87,86 @@ export function reconcileDecisionMemory(
   records: DecisionMemoryRecord[],
   events: ConsolidatedLedgerEvent[],
 ): DecisionMemoryRecord[] {
+  const byId = new Map<string, ConsolidatedLedgerEvent>();
+  const conflicts = new Set<string>();
+  for (const event of events) {
+    const previous = byId.get(event.id);
+    if (
+      previous &&
+      [
+        "decisionId",
+        "symbol",
+        "positionSide",
+        "positionEffect",
+        "at",
+        "type",
+        "realizedPnlUsd",
+        "feeUsd",
+        "fundingUsd",
+      ].some(
+        (key) =>
+          previous[key as keyof ConsolidatedLedgerEvent] !==
+          event[key as keyof ConsolidatedLedgerEvent],
+      )
+    )
+      conflicts.add(event.id);
+    else byId.set(event.id, event);
+  }
   return records.map((record) => {
-    const matching = events.filter(
-      (event) => norm(event.symbol) === norm(record.symbol) && event.at >= record.createdAt,
+    const matching = [...byId.values()].filter(
+      (event) =>
+        !conflicts.has(event.id) &&
+        event.decisionId === record.id &&
+        event.positionSide === record.side &&
+        norm(event.symbol) === norm(record.symbol) &&
+        event.at >= record.createdAt &&
+        [event.at, event.realizedPnlUsd, event.feeUsd, event.fundingUsd].every(Number.isFinite),
     );
     if (!matching.length) return record;
     const realizedPnlUsd = matching.reduce((sum, event) => sum + event.realizedPnlUsd, 0);
     const feesUsd = matching.reduce((sum, event) => sum + event.feeUsd, 0);
     const fundingUsd = matching.reduce((sum, event) => sum + event.fundingUsd, 0);
     const net = realizedPnlUsd + fundingUsd - feesUsd;
-    const hasResolution = matching.some((event) => event.realizedPnlUsd !== 0);
+    const fills = matching.filter((event) => event.type === "FILL");
+    // A realized partial fill is not proof that the entire decision is closed.
+    const closes = fills.filter((event) => event.positionEffect === "CLOSE");
+    const hasResolution = closes.length > 0;
     const next: DecisionMemoryRecord = {
       ...record,
-      executedAt: record.executedAt ?? Math.min(...matching.map((event) => event.at)),
       realizedPnlUsd,
       feesUsd,
       fundingUsd,
       outcome: hasResolution ? (net > 0 ? "WIN" : net < 0 ? "LOSS" : "FLAT") : "OPEN",
+      attributionVersion: "decision-linked-v2",
     };
-    const closedAt = hasResolution
-      ? Math.max(...matching.map((event) => event.at))
-      : record.closedAt;
+    if (fills.length) next.executedAt = Math.min(...fills.map((event) => event.at));
+    else delete next.executedAt;
+    const closedAt = hasResolution ? Math.max(...closes.map((event) => event.at)) : undefined;
     if (closedAt !== undefined) next.closedAt = closedAt;
+    else delete next.closedAt;
     return next;
   });
 }
 
-export function calculateDecisionBaseline(records: DecisionMemoryRecord[]): DecisionBaseline {
-  const resolved = records.filter((item) => ["WIN", "LOSS", "FLAT"].includes(item.outcome));
-  const vetoes = records.filter((item) => item.verdict === "VETO");
-  const overridden = vetoes.filter((item) => item.executedAt);
-  const overriddenResolved = overridden.filter((item) =>
-    ["WIN", "LOSS", "FLAT"].includes(item.outcome),
+export function hasVerifiedDecisionOutcome(record: DecisionMemoryRecord): boolean {
+  return (
+    record.attributionVersion === "decision-linked-v2" &&
+    ["WIN", "LOSS", "FLAT"].includes(record.outcome) &&
+    Number.isFinite(record.closedAt) &&
+    [record.realizedPnlUsd, record.feesUsd, record.fundingUsd].every(Number.isFinite)
   );
+}
+
+export function calculateDecisionBaseline(records: DecisionMemoryRecord[]): DecisionBaseline {
+  const resolved = records.filter(hasVerifiedDecisionOutcome);
+  const vetoes = records.filter((item) => item.verdict === "VETO");
+  const overridden = vetoes.filter(
+    (item) => item.attributionVersion === "decision-linked-v2" && Number.isFinite(item.executedAt),
+  );
+  const overriddenResolved = overridden.filter(hasVerifiedDecisionOutcome);
   const scores = records
     .map((item) => item.decisionScore)
-    .filter((value): value is number => typeof value === "number");
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
   const net = resolved.reduce(
     (sum, item) => sum + (item.realizedPnlUsd ?? 0) + (item.fundingUsd ?? 0) - (item.feesUsd ?? 0),
     0,
@@ -136,8 +182,8 @@ export function calculateDecisionBaseline(records: DecisionMemoryRecord[]): Deci
     overrideCount: overridden.length,
     confidence,
   };
-  if (vetoes.length)
-    baseline.vetoRespectRate = ((vetoes.length - overridden.length) / vetoes.length) * 100;
+  // Missing execution evidence does not establish that a VETO was respected.
+  // An adherence rate needs an explicit observed user action and observation window.
   if (overriddenResolved.length)
     baseline.overrideLossRate =
       (overriddenResolved.filter((item) => item.outcome === "LOSS").length /

@@ -34,7 +34,7 @@ function FioPage(){
 
   useEffect(()=>{
     if(!rows.length){setSelected(null);return;}
-    if(!selected||!rows.some(row=>row.mission_id===selected))setSelected(rows[0].mission_id);
+    if(!selected||!rows.some(row=>row.mission_id===selected))setSelected(rows[0]?.mission_id ?? null);
   },[rows,selected]);
 
   const current=useMemo(()=>rows.find(row=>row.mission_id===selected)??null,[rows,selected]);
@@ -54,7 +54,7 @@ function FioPage(){
     if(!cleanTarget||cleanObjective.length<8)return;
     setCreateError(null);
     try{
-      const id=await createMission({target:cleanTarget,objective:cleanObjective,horizon,priority,userThesis:thesis.trim()||undefined});
+      const id=await createMission({target:cleanTarget,objective:cleanObjective,horizon,priority,...(thesis.trim() ? {userThesis:thesis.trim()} : {})});
       setSelected(id);setShowCreate(false);setThesis("");
     }catch(e){setCreateError(e instanceof Error?e.message:String(e));}
   }

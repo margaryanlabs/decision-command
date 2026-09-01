@@ -1,0 +1,603 @@
+import { DecisionContext } from "@/components/command/decision-context";
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, ArrowUpRight, Clock3, Info } from "lucide-react";
+import { AssetIdentity, AssetMark } from "@/components/shared/asset-identity";
+import { VetoGlyph, type VetoGlyphName } from "@/components/shared/veto-glyph";
+import {
+  useDecisionRadar,
+  useDecisionPulse,
+  type VetoLiveSnapshot,
+  type VetoLiveTimelineEvent,
+} from "@/data/intelligence/use-veto-live";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
+import { useI18n } from "@/lib/i18n";
+import type { DecisionState } from "@/domain/decision-presentation";
+
+const STATE: Record<DecisionState, { glyph: VetoGlyphName; title: string; className: string }> = {
+  ENTER_LONG: { glyph: "enter", title: "ENTER", className: "enter" },
+  ENTER_SHORT: { glyph: "enter", title: "ENTER", className: "enter" },
+  WAIT: { glyph: "wait", title: "WAIT", className: "wait" },
+  VETO: { glyph: "veto", title: "VETO", className: "veto" },
+  UNAVAILABLE: { glyph: "unavailable", title: "NO DATA", className: "unavailable" },
+};
+const REASONS: Record<string, [string, string]> = {
+  LIVE_DATA_UNAVAILABLE: [
+    "Trusted market evidence is not available. The decision will appear when sources recover.",
+    "Подтверждённые данные рынка пока недоступны. Решение появится после восстановления источников.",
+  ],
+  TRADE_ADMISSION_UNAVAILABLE: [
+    "Waiting for a fresh decision from the VETO engine.",
+    "Ожидаем свежее решение движка VETO.",
+  ],
+  CONFLICTING_DIRECTIONS: [
+    "Conflicting directional decisions require a new assessment.",
+    "Обнаружены противоречащие решения по направлениям. Требуется новая оценка.",
+  ],
+  MARKET_SAFETY_BLOCK: [
+    "Market safety currently blocks new directional risk.",
+    "Текущее состояние рынка блокирует новый направленный риск.",
+  ],
+  MARKET_STATE_WAIT: [
+    "Market conditions have not yet recovered enough for a new entry.",
+    "Рыночные условия ещё не восстановились для нового входа.",
+  ],
+  MARKET_STATE_OBSERVE: [
+    "The market requires observation before a directional entry.",
+    "Рынок требует наблюдения перед направленным входом.",
+  ],
+  ADMISSION_CONFIRMED: [
+    "The current evidence clears market admission. Portfolio and execution checks come next.",
+    "Текущие данные прошли рыночный допуск. Далее — проверка портфеля и условий исполнения.",
+  ],
+  WAIT_FOR_CONFIRMATION: [
+    "Evidence has not cleared the required admission threshold.",
+    "Доказательства пока не прошли необходимый порог допуска.",
+  ],
+  FORECAST_EDGE_UNOBSERVED: [
+    "The expected market edge has not been sufficiently observed.",
+    "Ожидаемое преимущество пока не подтверждено наблюдениями.",
+  ],
+  EDGE_DOES_NOT_CLEAR_COST_AND_RISK_HURDLE: [
+    "Expected edge does not cover execution costs and the risk threshold.",
+    "Ожидаемое преимущество не покрывает издержки исполнения и порог риска.",
+  ],
+  INCOMPLETE_INDEPENDENT_EVIDENCE: [
+    "Independent evidence coverage is incomplete.",
+    "Покрытие независимыми источниками пока неполное.",
+  ],
+  DATA_QUALITY_OUTSIDE_BOUNDARY: [
+    "Data quality is below the required threshold.",
+    "Качество данных ниже необходимого порога.",
+  ],
+  EVIDENCE_NOT_TIME_TRUSTED: [
+    "Evidence is stale or its timestamps cannot be trusted.",
+    "Данные устарели или их время не подтверждено.",
+  ],
+  DEGRADED_MARKET_DATA: ["Market data is degraded.", "Качество рыночных данных снижено."],
+  PRIVATE_PORTFOLIO_CONTEXT_REQUIRED: [
+    "Personal portfolio context is required for the next review.",
+    "Для следующей проверки требуется контекст вашего портфеля.",
+  ],
+};
+export function decisionReason(code: string, ru: boolean) {
+  return (
+    REASONS[code]?.[ru ? 1 : 0] ??
+    (code.includes(" ") ? code : code.toLowerCase().replaceAll("_", " "))
+  );
+}
+export function scoreLabel(value: number | null) {
+  return value === null ? "—" : Math.round(value).toString();
+}
+export function priceLabel(value: number | null, ru = false) {
+  return value === null
+    ? "—"
+    : new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: value >= 1_000 ? 0 : 2,
+      }).format(value);
+}
+export function DecisionStatus({
+  state,
+  small = false,
+}: {
+  state: DecisionState;
+  small?: boolean;
+}) {
+  const { locale } = useI18n();
+  const meta = STATE[state];
+  return (
+    <span
+      className={
+        "decision-status decision-status--" +
+        meta.className +
+        (small ? " decision-status--small" : "")
+      }
+    >
+      <VetoGlyph name={meta.glyph} />
+      {state === "UNAVAILABLE"
+        ? locale === "ru"
+          ? "Нет данных"
+          : "No data"
+        : state.replaceAll("_", " ")}
+    </span>
+  );
+}
+
+export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const now = useEvidenceClock();
+  const meta = STATE[snapshot.state];
+  const seconds =
+    snapshot.decision.expiresAt === null
+      ? null
+      : Math.max(0, Math.floor((snapshot.decision.expiresAt - now) / 1_000));
+  const expiry =
+    seconds === null
+      ? null
+      : Math.floor(seconds / 60)
+          .toString()
+          .padStart(2, "0") +
+        ":" +
+        (seconds % 60).toString().padStart(2, "0");
+  return (
+    <section
+      className={"decision-hero decision-hero--" + meta.className}
+      aria-label={ru ? "Текущее решение VETO" : "Current VETO decision"}
+    >
+      <header className="decision-hero-top">
+        <AssetIdentity symbol={snapshot.symbol} size={42} />
+        <div className={"observation-state " + (snapshot.isLive ? "is-observed" : "")}>
+          <i />
+          {snapshot.isLive
+            ? ru
+              ? "Данные подтверждены"
+              : "Evidence observed"
+            : ru
+              ? "Ожидание источников"
+              : "Awaiting sources"}
+        </div>
+      </header>
+      <div className="decision-hero-body">
+        <div className="decision-verdict">
+          <div className="observatory-label">{ru ? "ТЕКУЩЕЕ РЕШЕНИЕ" : "CURRENT DECISION"}</div>
+          <div className="decision-verdict-line" aria-live="polite" aria-atomic="true">
+            <span key={snapshot.state} className="decision-verdict-word">
+              {snapshot.state === "UNAVAILABLE" ? (ru ? "НЕТ ДАННЫХ" : "NO DATA") : meta.title}
+            </span>
+            {snapshot.state.startsWith("ENTER") ? (
+              <span className="decision-direction">
+                {snapshot.state === "ENTER_LONG" ? "LONG" : "SHORT"}
+              </span>
+            ) : null}
+          </div>
+          <p className="decision-thesis">{decisionReason(snapshot.summaryCode, ru)}</p>
+          <div className="decision-observation-meta">
+            <span>
+              <Clock3 />
+              {snapshot.updatedAt
+                ? new Date(snapshot.updatedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {
+                    hour12: false,
+                    timeZone: "UTC",
+                  }) + " UTC"
+                : ru
+                  ? "Решение ещё не опубликовано"
+                  : "Decision not published"}
+            </span>
+            {expiry ? (
+              <span>
+                {ru ? "Действует ещё" : "Valid for"} <b>{expiry}</b>
+              </span>
+            ) : null}
+            {snapshot.decision.source === "MARKET_SAFETY" ? (
+              <span>{ru ? "Ограничение рынка" : "Market safety gate"}</span>
+            ) : null}
+          </div>
+        </div>
+        <div className="decision-orbit" aria-hidden="true">
+          <span className="decision-orbit-inner" />
+          <span className="decision-orbit-axis" />
+          <VetoGlyph name={meta.glyph} />
+          <small>VETO / JUDGE</small>
+        </div>
+      </div>
+      <div className="decision-metrics">
+        <EvidenceMetric
+          label="EVIDENCE CONFIDENCE"
+          value={snapshot.confidence}
+          note={ru ? "Надёжность доказательств" : "Strength of evidence"}
+        />
+        <EvidenceMetric
+          label={ru ? "ПОКРЫТИЕ ДАННЫХ" : "EVIDENCE COVERAGE"}
+          value={snapshot.evidenceCoverage}
+          note={ru ? "Независимые источники" : "Independent evidence"}
+        />
+        <EvidenceMetric
+          label="DATA INTEGRITY"
+          value={snapshot.dataIntegrity}
+          note={ru ? "Качество наблюдений" : "Observation quality"}
+        />
+      </div>
+      <footer className="decision-hero-footer">
+        <span>
+          <Info />
+          {ru
+            ? "Confidence не означает вероятность прибыли."
+            : "Confidence is not a probability of profit."}
+        </span>
+        <Link to="/terminal/$symbol" params={{ symbol: snapshot.symbol }}>
+          {ru ? "Проверить сделку" : "Review a trade"}
+          <ArrowUpRight />
+        </Link>
+      </footer>
+    </section>
+  );
+}
+
+function EvidenceMetric({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: number | null;
+  note: string;
+}) {
+  return (
+    <div className="evidence-metric">
+      <div className="observatory-label">{label}</div>
+      <div className="evidence-metric-value">
+        {scoreLabel(value)}
+        {value !== null ? <span>/100</span> : null}
+      </div>
+      <small>{note}</small>
+    </div>
+  );
+}
+
+const FACTORS: Record<string, { en: string; ru: string; glyph: VetoGlyphName; penalty?: boolean }> =
+  {
+    microstructure: { en: "Market structure", ru: "Структура рынка", glyph: "structure" },
+    crowding: { en: "Position crowding", ru: "Скученность позиций", glyph: "derivatives" },
+    macro: { en: "Macro context", ru: "Макроконтекст", glyph: "macro" },
+    positioning: { en: "Positioning", ru: "Позиционирование", glyph: "flow" },
+    liquidity_penalty: {
+      en: "Liquidity risk",
+      ru: "Риск ликвидности",
+      glyph: "liquidity",
+      penalty: true,
+    },
+    event_penalty: { en: "Event risk", ru: "Событийный риск", glyph: "event", penalty: true },
+    portfolio_penalty: {
+      en: "Portfolio risk",
+      ru: "Риск портфеля",
+      glyph: "portfolio",
+      penalty: true,
+    },
+  };
+
+export function FactorConsensus({ snapshot }: { snapshot: VetoLiveSnapshot }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const factors = Object.entries(snapshot.decision.admission?.factors ?? {}).filter(([, value]) =>
+    Number.isFinite(value),
+  );
+  return (
+    <section className="intelligence-panel">
+      <PanelHeading
+        number="01"
+        title={ru ? "Баланс факторов" : "Evidence balance"}
+        glyph="structure"
+      />
+      {factors.length ? (
+        <div className="factor-list">
+          {factors.map(([key, raw]) => {
+            const factor = FACTORS[key];
+            const value = factor?.penalty ? -raw : raw;
+            const width = Math.min(Math.abs(value), 100) / 2;
+            return (
+              <div key={key} className="factor-row">
+                <span>
+                  <VetoGlyph name={factor?.glyph ?? "evidence"} />
+                  {factor ? (ru ? factor.ru : factor.en) : key.replaceAll("_", " ")}
+                </span>
+                <div className="factor-track">
+                  <i />
+                  <b
+                    className={value < 0 ? "is-negative" : "is-positive"}
+                    style={{ left: (value >= 0 ? 50 : 50 - width) + "%", width: width + "%" }}
+                  />
+                </div>
+                <strong className={value < 0 ? "is-negative" : "is-positive"}>
+                  {value > 0 ? "+" : ""}
+                  {value.toFixed(0)}
+                </strong>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <NoEvidence
+          glyph="structure"
+          text={
+            ru
+              ? "Здесь появятся факторы текущего решения."
+              : "The current decision’s factors will appear here."
+          }
+        />
+      )}
+      <p className="panel-footnote">
+        {ru
+          ? "Исходные оценки движка. Итог учитывает веса факторов и ограничения риска."
+          : "Source engine scores. The final decision includes factor weights and risk gates."}
+      </p>
+    </section>
+  );
+}
+
+export function ReconsiderationPanel({ snapshot }: { snapshot: VetoLiveSnapshot }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const triggers = [...new Set(snapshot.decision.triggers)];
+  return (
+    <section className="intelligence-panel">
+      <PanelHeading
+        number="02"
+        title={ru ? "Что изменит решение" : "What changes the decision"}
+        glyph="counterfactual"
+      />
+      {triggers.length ? (
+        <ol className="reconsideration-list">
+          {triggers.map((trigger, index) => (
+            <li key={trigger}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <p>{decisionReason(trigger, ru)}</p>
+              <Clock3 aria-label={ru ? "Ожидает проверки" : "Awaiting evaluation"} />
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <NoEvidence
+          glyph="counterfactual"
+          text={
+            ru
+              ? "Условия пересмотра появятся вместе с подтверждённым решением."
+              : "Reconsideration conditions arrive with a trusted decision."
+          }
+        />
+      )}
+      <p className="panel-footnote">
+        {ru
+          ? "Условия опубликованы движком. Их достижение требует нового наблюдения."
+          : "Engine-published conditions. A new observation is required to confirm a trigger."}
+      </p>
+    </section>
+  );
+}
+
+export function DataIntegrityPanel({ snapshot }: { snapshot: VetoLiveSnapshot }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const rows = [
+    [ru ? "Качество данных" : "Data quality", snapshot.dataIntegrity],
+    [ru ? "Целостность потока" : "Feed integrity", snapshot.integrity.feed],
+    [ru ? "Точность времени" : "Time integrity", snapshot.integrity.time],
+    [ru ? "Состояние площадок" : "Venue health", snapshot.integrity.venues],
+  ] as const;
+  return (
+    <section className="intelligence-panel">
+      <PanelHeading
+        number="03"
+        title={ru ? "Качество источников" : "Data integrity"}
+        glyph="quality"
+      />
+      <div className="integrity-list">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <span>{label}</span>
+            <div>
+              <i style={{ width: (value ?? 0) + "%" }} />
+            </div>
+            <strong>{scoreLabel(value)}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="integrity-state">
+        <VetoGlyph name="lineage" />
+        <span>
+          {snapshot.modelVersion ?? (ru ? "Ожидаем данные о модели" : "Model lineage not observed")}
+        </span>
+        <span>{snapshot.marketState ?? "—"}</span>
+      </div>
+      <p className="panel-footnote">
+        {ru
+          ? "Пропуск означает отсутствие подтверждённых данных."
+          : "A dash means verified evidence is unavailable."}
+      </p>
+    </section>
+  );
+}
+
+export function DecisionEvidence({ snapshot }: { snapshot: VetoLiveSnapshot }) {
+  return (
+    <div className="evidence-grid">
+      <FactorConsensus snapshot={snapshot} />
+      <ReconsiderationPanel snapshot={snapshot} />
+      <DataIntegrityPanel snapshot={snapshot} />
+    </div>
+  );
+}
+
+export function DecisionPulse({
+  events,
+  live,
+}: {
+  events: VetoLiveTimelineEvent[];
+  live: boolean;
+}) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  return (
+    <section className="intelligence-panel decision-pulse">
+      <div className="pulse-heading">
+        <div>
+          <div className="observatory-label">VETO PULSE</div>
+          <h2>{ru ? "Как меняется решение" : "A decision in motion"}</h2>
+        </div>
+        <span className={"pulse-status " + (live ? "is-observed" : "")}>
+          <i />
+          {live ? "OBSERVED" : "STANDBY"}
+        </span>
+      </div>
+      <p className="pulse-subtitle">
+        {ru
+          ? "Реальные изменения, наблюдаемые в этой сессии."
+          : "Actual changes observed during this session."}
+      </p>
+      {events.length ? (
+        <ol className="pulse-events">
+          {events
+            .slice(-6)
+            .reverse()
+            .map((event) => {
+              const before = events
+                .filter(
+                  (candidate) =>
+                    candidate.symbol === event.symbol &&
+                    Date.parse(candidate.observedAt) < Date.parse(event.observedAt),
+                )
+                .at(-1);
+              return (
+                <li key={event.id}>
+                  <div className="pulse-time">
+                    {new Date(event.observedAt).toLocaleTimeString("en-GB", {
+                      hour12: false,
+                      timeZone: "UTC",
+                    })}
+                    <span>UTC</span>
+                  </div>
+                  <div className="pulse-event-body">
+                    <div>
+                      <AssetMark symbol={event.symbol} size={22} />
+                      <strong>{event.symbol}</strong>
+                      <span>
+                        {before && before.state !== event.state
+                          ? before.state.replaceAll("_", " ") + " → "
+                          : ""}
+                        {event.state.replaceAll("_", " ")}
+                      </span>
+                    </div>
+                    <p>{decisionReason(event.summaryCode, ru)}</p>
+                    {before?.confidence != null &&
+                    event.confidence != null &&
+                    before.confidence !== event.confidence ? (
+                      <small>
+                        Evidence confidence {Math.round(before.confidence)} →{" "}
+                        {Math.round(event.confidence)}
+                      </small>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+        </ol>
+      ) : (
+        <div className="pulse-empty">
+          <div className="pulse-empty-orbit">
+            <VetoGlyph name="regime" />
+          </div>
+          <h3>{ru ? "Ждём первое наблюдение" : "Waiting for the first observation"}</h3>
+          <p>
+            {ru
+              ? "Лента начнётся, когда VETO опубликует подтверждённое решение."
+              : "The stream starts when VETO publishes a trusted decision."}
+          </p>
+        </div>
+      )}
+      <Link to="/alerts" className="pulse-footer">
+        {ru ? "Уведомления о решениях" : "Decision alerts"}
+        <ArrowUpRight />
+      </Link>
+    </section>
+  );
+}
+
+function PanelHeading({
+  number,
+  title,
+  glyph,
+}: {
+  number: string;
+  title: string;
+  glyph: VetoGlyphName;
+}) {
+  return (
+    <div className="intelligence-panel-heading">
+      <span>{number}</span>
+      <h2>{title}</h2>
+      <VetoGlyph name={glyph} />
+    </div>
+  );
+}
+function NoEvidence({ glyph, text }: { glyph: VetoGlyphName; text: string }) {
+  return (
+    <div className="no-evidence">
+      <VetoGlyph name={glyph} />
+      <p>{text}</p>
+    </div>
+  );
+}
+
+export function DecisionWorkspace() {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const [symbol, setSymbol] = useState("BTC");
+  const radar = useDecisionRadar();
+  const events = useDecisionPulse(radar.snapshots);
+  const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
+  return (
+    <div className="veto-observatory">
+      <header className="workspace-intro">
+        <div>
+          <div className="observatory-label">VETO / DECISION INTELLIGENCE</div>
+          <h1>{ru ? "Ясность. До решения." : "Clarity. Before the decision."}</h1>
+          <p>
+            {ru
+              ? "Рынок, доказательства и риск — в одной картине."
+              : "Market state, evidence and risk. One clear view."}
+          </p>
+        </div>
+        <Link to="/markets">
+          {ru ? "Все рынки" : "All markets"}
+          <ArrowRight />
+        </Link>
+      </header>
+      <div
+        className="workspace-asset-tabs"
+        role="group"
+        aria-label={ru ? "Выбор актива" : "Select an asset"}
+      >
+        {radar.snapshots.map((item) => (
+          <button
+            key={item.symbol}
+            type="button"
+            aria-pressed={symbol === item.symbol}
+            onClick={() => setSymbol(item.symbol)}
+          >
+            <AssetMark symbol={item.symbol} size={24} />
+            <strong>{item.symbol}</strong>
+            <span>{priceLabel(item.price, ru)}</span>
+          </button>
+        ))}
+      </div>
+      <div className="decision-workspace-grid">
+        <DecisionHero snapshot={snapshot} />
+        <DecisionPulse events={events} live={radar.snapshots.some((item) => item.isLive)} />
+      </div>
+      <DecisionEvidence snapshot={snapshot} />
+      <DecisionContext symbol={snapshot.symbol} />
+    </div>
+  );
+}

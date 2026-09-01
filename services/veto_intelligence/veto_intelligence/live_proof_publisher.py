@@ -5,12 +5,13 @@ import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping, Sequence
+from math import isfinite
 
 import asyncpg
 
 from .kronos_market_data import veto_instrument_id
 
-LIVE_PROOF_VERSION = "veto-live-proof-v1"
+LIVE_PROOF_VERSION = "veto-live-proof-v2"
 MAX_ADMISSION_AGE_SECONDS = 20.0
 MAX_SAFETY_AGE_SECONDS = 15.0
 MAX_MARKET_STATE_AGE_SECONDS = 15.0
@@ -91,20 +92,23 @@ def _text_array(value: Any) -> tuple[str, ...]:
     return ()
 
 
-def _confidence_pct(value: Any) -> float | None:
-    if value is None:
+def _percentage(value: Any, maximum: float) -> float | None:
+    if isinstance(value, bool) or value is None:
         return None
     try:
         number = float(value)
     except (TypeError, ValueError):
         return None
-    if 0.0 <= number <= 1.0:
-        number *= 100.0
-    return max(0.0, min(100.0, number))
+    return number if isfinite(number) and 0 <= number <= maximum else None
+
+
+def _confidence_pct(value: Any) -> float | None:
+    number = _percentage(value, 1.0)
+    return None if number is None else number * 100.0
 
 
 def _coverage_pct(value: Any) -> float | None:
-    return _confidence_pct(value)
+    return _percentage(value, 100.0)
 
 
 def _utc(value: datetime) -> datetime:
@@ -114,7 +118,7 @@ def _utc(value: datetime) -> datetime:
 def _fresh(ts: datetime | None, now: datetime, max_age_seconds: float) -> bool:
     if ts is None:
         return False
-    return 0.0 <= (now - _utc(ts)).total_seconds() <= max_age_seconds
+    return -1.0 <= (now - _utc(ts)).total_seconds() <= max_age_seconds
 
 
 def resolve_canonical_action(
@@ -228,7 +232,8 @@ def _bounded_factor_impacts(value: Any) -> dict[str, float]:
             number = float(source[key])
         except (KeyError, TypeError, ValueError):
             continue
-        result[key] = max(-100.0, min(100.0, number))
+        if isfinite(number):
+            result[key] = max(-100.0, min(100.0, number))
     return result
 
 
@@ -266,7 +271,7 @@ async def _load_model_context(conn: asyncpg.Connection, symbol: str, now: dateti
             "observed_at": _utc(row["observed_at"]).isoformat(),
             "model_version": str(row.get("model_version") or ""),
             "direction_score": None if row.get("direction_score") is None else float(row["direction_score"]),
-            "confidence": _confidence_pct(row.get("confidence")),
+            "confidence": _coverage_pct(row.get("confidence")),
             "uncertainty": None if row.get("uncertainty") is None else float(row["uncertainty"]),
             "horizon": str(row.get("horizon") or ""),
         }
@@ -288,17 +293,46 @@ async def load_canonical_live_snapshot(
             order by event_ts desc""",
         symbol,
     )
-    trusted_rows: list[dict[str, Any]] = []
+    latest_by_direction: dict[str, dict[str, Any]] = {}
     for raw in raw_admission_rows:
         row = _dict_row(raw)
-        event_ts = row.get("event_ts")
-        expires_at = row.get("expires_at")
+        if str(row.get("symbol") or "").upper() != symbol.upper():
+            continue
+        direction = str(row.get("direction") or "").lower()
+        if direction in {"long", "short"}:
+            latest_by_direction.setdefault(direction, row)
+    trusted_rows: list[dict[str, Any]] = []
+    for direction, row in latest_by_direction.items():
+        event_ts, expires_at = row.get("event_ts"), row.get("expires_at")
         if not isinstance(event_ts, datetime) or not isinstance(expires_at, datetime):
             continue
-        if _fresh(event_ts, observed_now, MAX_ADMISSION_AGE_SECONDS) and _utc(expires_at) > observed_now:
-            trusted_rows.append(row)
-    if not trusted_rows:
-        return None
+        action = row.get("action")
+        if (not _fresh(event_ts, observed_now, MAX_ADMISSION_AGE_SECONDS)
+                or _utc(expires_at) <= max(observed_now, _utc(event_ts))
+                or _confidence_pct(row.get("confidence")) is None
+                or _coverage_pct(row.get("evidence_coverage")) is None
+                or _coverage_pct(row.get("score")) is None
+                or not row.get("model_version")
+                or action not in {"ENTER_LONG", "ENTER_SHORT", "WAIT", "VETO"}):
+            continue
+        if any(not isinstance(row.get(name), (list, tuple))
+               or any(not isinstance(value, str) for value in row[name])
+               for name in ("hard_vetoes", "review_reasons", "reevaluate_when")):
+            continue
+        factors = row.get("factors")
+        if isinstance(factors, str):
+            try:
+                factors = json.loads(factors)
+            except (TypeError, ValueError):
+                continue
+        if not isinstance(factors, Mapping):
+            continue
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) for value in factors.values()):
+            continue
+        if action.startswith("ENTER") and (action != "ENTER_" + direction.upper()
+                or row.get("hard_vetoes") or row.get("review_reasons")):
+            continue
+        trusted_rows.append(row)
 
     raw_safety = await conn.fetchrow(
         """select symbol,event_ts,safety_score,verdict,reasons,reevaluate_when,model_version
@@ -308,7 +342,7 @@ async def load_canonical_live_snapshot(
         symbol,
     )
     raw_market_state = await conn.fetchrow(
-        """select symbol,event_ts,market_state,safety_verdict,confidence,reasons,reevaluate_when
+        """select symbol,event_ts,market_state,safety_verdict,confidence,data_quality_score,data_quality_status,reasons,reevaluate_when
              from public.veto_market_state_latest
             where upper(symbol)=upper($1)
             limit 1""",
@@ -316,7 +350,9 @@ async def load_canonical_live_snapshot(
     )
     safety = _dict_row(raw_safety)
     market_state = _dict_row(raw_market_state)
-    if not safety or not market_state:
+    if (not safety or not market_state
+            or str(safety.get("symbol") or "").upper() != symbol.upper()
+            or str(market_state.get("symbol") or "").upper() != symbol.upper()):
         return None
     if not isinstance(safety.get("event_ts"), datetime) or not _fresh(safety["event_ts"], observed_now, MAX_SAFETY_AGE_SECONDS):
         return None
@@ -324,51 +360,57 @@ async def load_canonical_live_snapshot(
         return None
 
     state_name = str(market_state.get("market_state") or "NO_DATA").upper()
-    effective_safety = _effective_safety_verdict(str(safety.get("verdict") or ""), state_name)
-    decision, representative, conflict = resolve_canonical_action(trusted_rows, effective_safety)
-    if representative is None:
+    raw_verdict = str(safety.get("verdict") or "").upper()
+    if (state_name not in {"READY", "WAIT", "OBSERVE", "VETO"}
+            or raw_verdict not in {"CLEAN", "CAUTION", "HIGH_RISK", "VETO"}
+            or _coverage_pct(safety.get("safety_score")) is None
+            or _coverage_pct(market_state.get("data_quality_score")) is None
+            or market_state.get("data_quality_status") not in {"GOOD", "DEGRADED"}):
         return None
-
-    representative = _dict_row(representative)
-    hard = _text_array(representative.get("hard_vetoes"))
-    reviews = _text_array(representative.get("review_reasons"))
-    reason_codes = tuple(dict.fromkeys((*hard, *reviews)))
-    if conflict:
-        reason_codes = ("CANONICAL_DIRECTION_CONFLICT", *reason_codes)
-    next_triggers = _text_array(representative.get("reevaluate_when")) or _text_array(safety.get("reevaluate_when"))
-
+    blocked = raw_verdict in {"VETO", "HIGH_RISK"} or state_name == "VETO"
+    waiting = state_name in {"WAIT", "OBSERVE"}
+    representative: Mapping[str, Any] = {}
+    effective_safety = _effective_safety_verdict(raw_verdict, state_name)
+    if blocked or waiting:
+        decision = "VETO" if blocked else "WAIT"
+        summary = "MARKET_SAFETY_BLOCK" if blocked else "MARKET_STATE_" + state_name
+        source_ts = safety["event_ts"] if raw_verdict in {"VETO", "HIGH_RISK"} else market_state["event_ts"]
+        gate_source = safety if raw_verdict in {"VETO", "HIGH_RISK"} else market_state
+        reason_codes = tuple(dict.fromkeys((summary, *_text_array(gate_source.get("reasons")))))
+        next_triggers = _text_array(gate_source.get("reevaluate_when"))
+        model_version = str(gate_source.get("model_version") or "") or None
+    else:
+        if not trusted_rows:
+            return None
+        decision, representative, conflict = resolve_canonical_action(trusted_rows, raw_verdict)
+        # The ledger only accepts actual engine states. A conflicting observation
+        # is unavailable, so do not publish an invented WAIT or retain its confidence.
+        if conflict or representative is None:
+            return None
+        summary = derive_summary_code(decision, representative, raw_verdict, conflict=False)
+        reason_codes = tuple(dict.fromkeys((*_text_array(representative.get("hard_vetoes")),
+                                           *_text_array(representative.get("review_reasons")))))
+        next_triggers = _text_array(representative.get("reevaluate_when"))
+        source_ts = representative["event_ts"]
+        model_version = str(representative.get("model_version") or "") or None
     row_by_direction = {str(row.get("direction") or "").lower(): row for row in trusted_rows}
-    long_row = row_by_direction.get("long")
-    short_row = row_by_direction.get("short")
-    long_ts = long_row.get("event_ts") if long_row else None
-    short_ts = short_row.get("event_ts") if short_row else None
-    rep_ts = representative.get("event_ts")
-    if not isinstance(rep_ts, datetime):
-        return None
-
-    source_times = [_utc(rep_ts), _utc(safety["event_ts"]), _utc(market_state["event_ts"])]
-    source_reference = "|".join(
-        [
-            f"admission:{symbol.upper()}:{_utc(rep_ts).isoformat()}:{decision}",
-            f"safety:{_utc(safety['event_ts']).isoformat()}:{effective_safety}",
-            f"state:{_utc(market_state['event_ts']).isoformat()}:{state_name}",
-        ]
-    )
+    long_ts = row_by_direction.get("long", {}).get("event_ts")
+    short_ts = row_by_direction.get("short", {}).get("event_ts")
+    source_reference = "|".join([
+        f"decision:{symbol.upper()}:{_utc(source_ts).isoformat()}:{decision}",
+        f"safety:{_utc(safety['event_ts']).isoformat()}:{effective_safety}",
+        f"state:{_utc(market_state['event_ts']).isoformat()}:{state_name}",
+    ])
     model_context = await _load_model_context(conn, symbol, observed_now)
     return CanonicalLiveSnapshot(
-        symbol=symbol.upper(),
-        observed_at=max(source_times),
-        decision=decision,
+        symbol=symbol.upper(), observed_at=_utc(source_ts), decision=decision,
         confidence=_confidence_pct(representative.get("confidence")),
-        summary_code=derive_summary_code(decision, representative, effective_safety, conflict=conflict),
-        reason_codes=reason_codes,
+        summary_code=summary, reason_codes=reason_codes,
         next_trigger=next_triggers[0] if next_triggers else None,
         evidence_coverage=_coverage_pct(representative.get("evidence_coverage")),
-        safety_verdict=effective_safety,
-        market_state=state_name,
+        safety_verdict=effective_safety, market_state=state_name,
         factor_impacts=_bounded_factor_impacts(representative.get("factors")),
-        model_context=model_context,
-        model_version=str(representative.get("model_version") or "") or None,
+        model_context=model_context, model_version=model_version,
         source_long_event_ts=_utc(long_ts) if isinstance(long_ts, datetime) else None,
         source_short_event_ts=_utc(short_ts) if isinstance(short_ts, datetime) else None,
         source_reference=source_reference,

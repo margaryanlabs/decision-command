@@ -5,7 +5,7 @@ export type ReleaseReadinessCheck = {
   label: string;
   state: ReadinessState;
   detail: string;
-  requiredAction?: string;
+  requiredAction?: string | undefined;
 };
 
 export type ReleaseReadinessInput = {

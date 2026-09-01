@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Panel, Tag } from "@/components/shared/primitives";
 import { type RemediationRecommendation, useRemediationRecommendations } from "@/data/operator/use-remediation-recommendations";
 
-const tone=(s:RemediationRecommendation["severity"])=>s==="CRITICAL"?"neg":s==="HIGH"?"warn":s==="MEDIUM"?"info":"default";
+const tone=(s:RemediationRecommendation["severity"])=>s==="CRITICAL"?"neg":s==="HIGH"?"warn":s==="MEDIUM"?"info":"neutral";
 
 export function RemediationRecommendationsPanel({contractId}:{contractId:string}){
  const {items,loading,error,review}=useRemediationRecommendations(contractId);const [busy,setBusy]=useState<string|null>(null);const [notes,setNotes]=useState<Record<string,string>>({});

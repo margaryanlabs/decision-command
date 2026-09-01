@@ -4,12 +4,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 from statistics import median
+from math import isfinite
 from typing import Iterable, Mapping
 
 from .decision_object import DecisionState, Direction, TradeProposal
 
 
-OUTCOME_CALCULATION_VERSION = "outcome-path-v1"
+OUTCOME_CALCULATION_VERSION = "outcome-path-v2"
 DEFAULT_HORIZONS: dict[str, timedelta] = {
     "5m": timedelta(minutes=5),
     "15m": timedelta(minutes=15),
@@ -91,7 +92,7 @@ def _utc(value: datetime) -> datetime:
 
 def _signed_move(entry: float, price: float, direction: Direction) -> float:
     raw = (price - entry) / entry * 10_000
-    return raw if direction is Direction.LONG else -raw
+    return raw if direction == Direction.LONG else -raw
 
 
 def _first_hit(
@@ -102,7 +103,7 @@ def _first_hit(
 ) -> datetime | None:
     level = proposal.target if target else proposal.stop
     for point in points:
-        if proposal.direction is Direction.LONG:
+        if proposal.direction == Direction.LONG:
             hit = point.price >= level if target else point.price <= level
         else:
             hit = point.price <= level if target else point.price >= level
@@ -120,23 +121,38 @@ def measure_horizon(
     duration: timedelta,
     maximum_delay: timedelta = timedelta(minutes=2),
 ) -> HorizonOutcome | None:
+    # Sampling tolerance controls the latest usable observation BEFORE the
+    # horizon. Later prices can prove completeness but never leak into the path.
+    if duration <= timedelta(0) or maximum_delay < timedelta(0):
+        raise ValueError("Outcome duration must be positive and tolerance nonnegative")
+    if any(not isfinite(value) or value <= 0 for value in (proposal.entry, proposal.stop, proposal.target)):
+        raise ValueError("Outcome proposal prices must be finite and positive")
+    direction = Direction(proposal.direction)
+    if not (proposal.stop < proposal.entry < proposal.target if direction is Direction.LONG
+            else proposal.target < proposal.entry < proposal.stop):
+        raise ValueError("Stop and target must match the proposed direction")
     decision_at = _utc(decision_at)
     target_at = decision_at + duration
     end_at = target_at + maximum_delay
-    ordered = sorted(
-        (
-            PricePoint(_utc(point.observed_at), point.price)
-            for point in points
-            if point.price > 0 and decision_at <= _utc(point.observed_at) <= end_at
-        ),
-        key=lambda point: point.observed_at,
-    )
+    unique: dict[datetime, PricePoint] = {}
+    for point in points:
+        observed = _utc(point.observed_at)
+        if not decision_at <= observed <= end_at:
+            continue
+        if not isfinite(point.price) or point.price <= 0:
+            return None
+        previous = unique.get(observed)
+        if previous is not None and previous.price != point.price:
+            # Two different prices at one instant do not establish barrier order.
+            return None
+        unique[observed] = PricePoint(observed, point.price)
+    ordered = sorted(unique.values(), key=lambda point: point.observed_at)
     path = [point for point in ordered if point.observed_at <= target_at]
-    terminal = next((point for point in ordered if point.observed_at >= target_at), None)
-    if terminal is None:
+    if not path or not any(point.observed_at >= target_at for point in ordered):
         return None
-    if terminal not in path:
-        path.append(terminal)
+    terminal = path[-1]
+    if target_at - terminal.observed_at > maximum_delay:
+        return None
     moves = [_signed_move(proposal.entry, point.price, proposal.direction) for point in path]
     if not moves:
         return None
@@ -172,18 +188,19 @@ def classify_counterfactual(
     *,
     materiality_bps: float = 0.0,
 ) -> CounterfactualClass:
-    if decision in {
-        DecisionState.UNAVAILABLE,
-        DecisionState.REDUCE,
-        DecisionState.EXIT,
-    }:
+    if not isfinite(materiality_bps) or materiality_bps < 0:
+        raise ValueError("Materiality must be finite and nonnegative")
+    if not isfinite(outcome.signed_return_bps):
+        return CounterfactualClass.INDETERMINATE
+    if decision not in {DecisionState.ENTER, DecisionState.WAIT, DecisionState.VETO}:
         return CounterfactualClass.INDETERMINATE
     if outcome.target_hit and outcome.stop_hit:
-        target_first = (
-            outcome.time_to_target_seconds is not None
-            and outcome.time_to_stop_seconds is not None
-            and outcome.time_to_target_seconds < outcome.time_to_stop_seconds
-        )
+        if (outcome.time_to_target_seconds is None or outcome.time_to_stop_seconds is None
+                or not isfinite(outcome.time_to_target_seconds) or not isfinite(outcome.time_to_stop_seconds)
+                or min(outcome.time_to_target_seconds, outcome.time_to_stop_seconds) < 0
+                or outcome.time_to_target_seconds == outcome.time_to_stop_seconds):
+            return CounterfactualClass.INDETERMINATE
+        target_first = outcome.time_to_target_seconds < outcome.time_to_stop_seconds
         positive, negative = target_first, not target_first
     elif outcome.target_hit:
         positive, negative = True, False

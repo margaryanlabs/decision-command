@@ -18,14 +18,18 @@ export async function fetchPublicReadModelRows<T>(
   if (!config) throw new Error("SUPABASE_ENV_MISSING");
   const path = pathAndQuery.startsWith("/") ? pathAndQuery : `/${pathAndQuery}`;
   const response = await fetch(`${config.url}/rest/v1${path}`, {
-    signal,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     headers: {
       apikey: config.key,
       Authorization: `Bearer ${config.key}`,
     },
   });
   if (!response.ok) throw new Error(`READ_MODEL_HTTP_${response.status}`);
-  return await response.json() as T[];
+  const data: unknown = await response.json();
+  if (!Array.isArray(data) || data.some((row) => !row || typeof row !== "object" || Array.isArray(row))) {
+    throw new Error("READ_MODEL_INVALID_PAYLOAD");
+  }
+  return data as T[];
 }
 
 export function readModelTransportReason(transport: PublicReadModelTransport): string {
