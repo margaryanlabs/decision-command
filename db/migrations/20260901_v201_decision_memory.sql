@@ -28,8 +28,10 @@ create table if not exists public.veto_decision_memory (
   confidence text not null check (confidence in ('MODERATE','HIGH')),
   data_periods text[] not null check (cardinality(data_periods) >= 2),
   analogues jsonb not null check (jsonb_typeof(analogues) = 'array' and jsonb_array_length(analogues) >= 3),
-  similarity_methodology_version text not null,
-  methodology_version text not null,
+  similarity_methodology_version text not null
+    check (similarity_methodology_version = 'regime-similarity-v2'),
+  methodology_version text not null
+    check (methodology_version = 'veto-decision-memory-v1'),
   semantic_scope text not null default 'DESCRIPTIVE_ONLY' check (semantic_scope = 'DESCRIPTIVE_ONLY'),
   source_reference text not null,
   grants_decision_authority boolean not null default false check (not grants_decision_authority),
@@ -66,7 +68,9 @@ $runtime_access$;
 comment on table public.veto_decision_memory is
   'Descriptive historical analogues for public/VETO-derived decisions after point-in-time, sample, period-diversity and lineage gates. Never a probability of profit or execution authority.';
 comment on column public.veto_decision_memory.positive_outcome_share is
-  'Observed share of positive signed outcomes in the gated comparison sample. Descriptive only; not a forecast or probability of profit.';
+  'Similarity-weighted observed share of positive signed outcomes in the gated comparison sample. Descriptive only; not a forecast or probability of profit.';
+comment on column public.veto_decision_memory.negative_outcome_share is
+  'Similarity-weighted observed share of non-positive signed outcomes in the gated comparison sample. Descriptive only; not a forecast or probability of loss.';
 comment on column public.veto_decision_memory.analogues is
   'Top ranked comparable historical states with outcome methodology and opaque lineage fingerprints. Raw internal lineage is never exposed through this public table.';
 comment on column public.veto_decision_memory.valid_until is
