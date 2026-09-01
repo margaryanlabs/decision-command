@@ -1,4 +1,4 @@
-import { parseDecisionMemory, type DecisionMemory } from "@/domain/decision-memory-presentation";
+import { parseDecisionMemory } from "@/domain/decision-memory-presentation";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { usePublicEvidence } from "./use-public-evidence";
 
@@ -6,19 +6,21 @@ export function useDecisionMemory(symbol = "BTC") {
   const upper = symbol.toUpperCase();
   const filter = "?symbol=eq." + encodeURIComponent(upper);
   const source = usePublicEvidence<Record<string, unknown>>(
-    "/veto_decision_memory" + filter + "&select=*&order=observed_at.desc&limit=5",
+    "/veto_decision_memory" + filter + "&select=*&order=observed_at.desc&limit=1",
     10_000,
   );
   const now = useEvidenceClock();
-  const snapshots = source.rows
-    .map((row) => parseDecisionMemory(row, upper, now))
-    .filter((row): row is DecisionMemory => row !== null);
+  const latest = source.rows[0] ?? null;
+  const rawExpiry = typeof latest?.valid_until === "string" ? Date.parse(latest.valid_until) : Number.NaN;
+  const expired = latest !== null && Number.isFinite(rawExpiry) && rawExpiry <= now;
+  const memory = latest ? parseDecisionMemory(latest, upper, now) : null;
 
   return {
-    memory: snapshots[0] ?? null,
-    snapshots,
+    memory,
+    snapshots: memory ? [memory] : [],
     transport: source.transport,
-    integrityRejected: source.rows.length > 0 && snapshots.length === 0,
+    expired,
+    integrityRejected: latest !== null && memory === null && !expired,
     error: source.error,
   };
 }
