@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from typing import Sequence
+
+import asyncpg
+
+from .adversarial_council import CouncilAssessment
+from .multimodel_evidence import DisagreementAssessment, ModelEvidence
+
+
+async def persist_multimodel_evidence(
+    conn: asyncpg.Connection,
+    *,
+    instrument_id: str,
+    observed_at: datetime,
+    evidence: Sequence[ModelEvidence],
+) -> dict[str, str]:
+    """Persist specialized-model evidence and return provider->evidence_id lineage."""
+    if not instrument_id.strip():
+        raise ValueError("instrument_id is required")
+    lineage: dict[str, str] = {}
+    for row in evidence:
+        evidence_id = await conn.fetchval(
+            """insert into veto.multimodel_evidence(
+                   instrument_id,observed_at,provider,model_version,signal_name,
+                   direction_score,confidence,uncertainty,horizon,evidence_reference,
+                   metadata,grants_decision_authority,grants_risk_authority,
+                   grants_execution_authority,methodology_version)
+               values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,false,false,false,$12)
+               on conflict(instrument_id,observed_at,provider,signal_name,evidence_reference)
+               do update set confidence=excluded.confidence,
+                             uncertainty=excluded.uncertainty,
+                             direction_score=excluded.direction_score,
+                             metadata=excluded.metadata
+               returning evidence_id::text""",
+            instrument_id,
+            observed_at,
+            row.provider,
+            row.model_version,
+            row.signal_name,
+            row.direction_score,
+            row.confidence,
+            row.uncertainty,
+            row.horizon,
+            row.evidence_reference,
+            json.dumps(dict(row.metadata), default=str),
+            "multimodel-evidence-v1",
+        )
+        lineage[row.provider] = str(evidence_id)
+    return lineage
+
+
+async def persist_disagreement_assessment(
+    conn: asyncpg.Connection,
+    *,
+    instrument_id: str,
+    observed_at: datetime,
+    assessment: DisagreementAssessment,
+    source_evidence_ids: Sequence[str],
+) -> None:
+    await conn.execute(
+        """insert into veto.multimodel_disagreement_assessments(
+               assessment_key,instrument_id,observed_at,state,disagreement_score,
+               consensus_direction,active_providers,missing_providers,reason_codes,
+               source_evidence_ids,grants_decision_authority,grants_risk_authority,
+               grants_execution_authority,methodology_version)
+           values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::uuid[],false,false,false,$11)
+           on conflict(assessment_key) do nothing""",
+        assessment.assessment_key,
+        instrument_id,
+        observed_at,
+        assessment.state.value,
+        assessment.disagreement_score,
+        assessment.consensus_direction,
+        list(assessment.active_providers),
+        list(assessment.missing_providers),
+        list(assessment.reason_codes),
+        list(source_evidence_ids),
+        assessment.methodology_version,
+    )
+
+
+async def persist_council_assessment(
+    conn: asyncpg.Connection,
+    *,
+    instrument_id: str,
+    observed_at: datetime,
+    assessment: CouncilAssessment,
+) -> None:
+    await conn.execute(
+        """insert into veto.adversarial_council_assessments(
+               assessment_key,instrument_id,observed_at,state,consensus_direction,
+               directional_spread,blocking_roles,role_scores,reason_codes,
+               grants_decision_authority,grants_risk_authority,grants_execution_authority,
+               methodology_version)
+           values($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,false,false,false,$10)
+           on conflict(assessment_key) do nothing""",
+        assessment.assessment_key,
+        instrument_id,
+        observed_at,
+        assessment.state.value,
+        assessment.consensus_direction,
+        assessment.directional_spread,
+        list(assessment.blocking_roles),
+        json.dumps(dict(assessment.role_scores)),
+        list(assessment.reason_codes),
+        assessment.methodology_version,
+    )
