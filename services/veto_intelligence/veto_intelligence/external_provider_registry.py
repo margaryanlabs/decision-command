@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+EXTERNAL_PROVIDER_REGISTRY_VERSION = "external-provider-registry-v1"
+
+
+@dataclass(frozen=True, slots=True)
+class ExternalProviderConfig:
+    provider: str
+    enabled: bool
+    model_id: str | None
+    endpoint: str | None
+    runtime_class: str
+    grants_decision_authority: bool = False
+    grants_risk_authority: bool = False
+    grants_execution_authority: bool = False
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def load_external_provider_registry() -> tuple[ExternalProviderConfig, ...]:
+    """Load optional specialized-model providers without making them hard deps.
+
+    VETO core remains healthy when Kronos/FinGPT/FinRL runtimes are absent. Enabling
+    a provider only makes evidence available; it never grants decision/risk/execution
+    authority.
+    """
+    return (
+        ExternalProviderConfig(
+            provider="KRONOS",
+            enabled=_env_bool("VETO_KRONOS_ENABLED"),
+            model_id=os.getenv("VETO_KRONOS_MODEL_ID", "NeoQuasar/Kronos-small"),
+            endpoint=os.getenv("VETO_KRONOS_ENDPOINT"),
+            runtime_class="MARKET_FOUNDATION_MODEL",
+        ),
+        ExternalProviderConfig(
+            provider="FINGPT",
+            enabled=_env_bool("VETO_FINGPT_ENABLED"),
+            model_id=os.getenv("VETO_FINGPT_MODEL_ID"),
+            endpoint=os.getenv("VETO_FINGPT_ENDPOINT"),
+            runtime_class="FINANCIAL_NARRATIVE_MODEL",
+        ),
+        ExternalProviderConfig(
+            provider="FINRL_POLICY",
+            enabled=_env_bool("VETO_FINRL_ENABLED"),
+            model_id=os.getenv("VETO_FINRL_POLICY_ID"),
+            endpoint=os.getenv("VETO_FINRL_ENDPOINT"),
+            runtime_class="SHADOW_RESEARCH_POLICY",
+        ),
+        ExternalProviderConfig(
+            provider="TRADING_AGENTS",
+            enabled=_env_bool("VETO_TRADING_AGENTS_ENABLED"),
+            model_id=os.getenv("VETO_TRADING_AGENTS_MODEL_ID"),
+            endpoint=os.getenv("VETO_TRADING_AGENTS_ENDPOINT"),
+            runtime_class="ADVERSARIAL_RESEARCH_COUNCIL",
+        ),
+    )
