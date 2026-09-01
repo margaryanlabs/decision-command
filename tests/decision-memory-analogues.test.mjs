@@ -24,7 +24,8 @@ const memory = (changes = {}) => ({
   valid_until: "2026-09-01T12:09:00Z",
   decision: "VETO",
   direction: "LONG",
-  horizon: "4h",
+  trade_horizon: "4h",
+  outcome_horizon: "4h",
   sample_size: 42,
   positive_outcome_share: 57.1,
   negative_outcome_share: 42.9,
@@ -51,7 +52,33 @@ test("verified decision memory is accepted while its source decision is valid", 
   assert.ok(parsed);
   assert.equal(parsed.sample_size, 42);
   assert.equal(parsed.analogues.length, 3);
+  assert.equal(parsed.trade_horizon, "4h");
+  assert.equal(parsed.outcome_horizon, "4h");
   assert.equal(parsed.semantic_scope, "DESCRIPTIVE_ONLY");
+});
+
+test("semantic trade horizons map only to explicit measured outcome horizons", () => {
+  const swingAnalogues = [1, 2, 3].map((rank) =>
+    analogue(rank, {
+      outcome_horizon: "24h",
+      lineage_reference: `decision:state-${rank}|outcome:24h:outcome-path-v2|price:test-${rank}`,
+    }),
+  );
+  assert.ok(
+    parseDecisionMemory(
+      memory({ trade_horizon: "swing", outcome_horizon: "24h", analogues: swingAnalogues }),
+      "BTC",
+      now,
+    ),
+  );
+  assert.equal(
+    parseDecisionMemory(
+      memory({ trade_horizon: "swing", outcome_horizon: "4h" }),
+      "BTC",
+      now,
+    ),
+    null,
+  );
 });
 
 test("memory disappears when its source decision expires", () => {
