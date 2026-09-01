@@ -70,6 +70,10 @@ def _symbol_from_instrument_id(instrument_id: str) -> str:
     return base.split("-", 1)[0].upper()
 
 
+def _digest(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
 def _fingerprint(snapshot: DecisionMemorySnapshot) -> str:
     payload = "|".join(
         (
@@ -83,13 +87,14 @@ def _fingerprint(snapshot: DecisionMemorySnapshot) -> str:
             ",".join(analogue.state_id for analogue in snapshot.analogues),
         )
     )
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return _digest(payload)
 
 
 def _analogue_payload(snapshot: DecisionMemorySnapshot) -> list[dict[str, object]]:
+    """Return a public-safe analogue projection without raw internal lineage references."""
     return [
         {
-            "state_id": row.state_id,
+            "state_id": f"analogue:{_digest(row.state_id)[:20]}",
             "rank": row.rank,
             "similarity": row.similarity,
             "period": row.period,
@@ -99,7 +104,7 @@ def _analogue_payload(snapshot: DecisionMemorySnapshot) -> list[dict[str, object
             "observed_at": row.observed_at.isoformat(),
             "outcome_horizon": row.outcome_horizon,
             "calculation_version": row.calculation_version,
-            "lineage_reference": row.lineage_reference,
+            "lineage_reference": f"sha256:{_digest(row.lineage_reference)}",
         }
         for row in snapshot.analogues
     ]
