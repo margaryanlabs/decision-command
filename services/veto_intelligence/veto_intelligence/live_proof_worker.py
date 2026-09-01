@@ -7,6 +7,7 @@ import asyncpg
 
 from .health_server import HealthState, serve_health
 from .live_proof_publisher import publish_live_proof_once
+from .live_regime_publisher import publish_live_regime_once
 
 REQUIRED_TABLES = (
     "public.veto_trade_admission_latest",
@@ -15,6 +16,9 @@ REQUIRED_TABLES = (
     "public.veto_live_decision_history",
     "public.veto_live_watch_events",
     "public.veto_live_monitoring_status",
+    "public.veto_live_regime_latest",
+    "veto.regime_snapshots",
+    "veto.regime_stability_assessments",
 )
 
 
@@ -41,7 +45,7 @@ async def _preflight(pool: asyncpg.Pool) -> None:
     async with pool.acquire() as conn:
         missing = [name for name in REQUIRED_TABLES if not await conn.fetchval("select to_regclass($1)", name)]
     if missing:
-        raise RuntimeError(f"V194 LIVE proof dependencies missing: {', '.join(missing)}")
+        raise RuntimeError(f"V195 LIVE proof dependencies missing: {', '.join(missing)}")
 
 
 async def run() -> None:
@@ -61,10 +65,11 @@ async def run() -> None:
         await _preflight(pool)
         state.mark_ready(f"VETO LIVE proof publisher ready · {','.join(symbols)}")
         print(
-            "VETO LIVE proof publisher enabled: canonical Admission -> immutable proof history; "
-            "no decision/risk/execution authority"
+            "VETO LIVE publisher enabled: canonical Admission + canonical regime -> public proof; "
+            "no decision/regime-override/risk/execution authority"
         )
         while True:
+            await publish_live_regime_once(pool, symbols)
             await publish_live_proof_once(pool, symbols)
             await asyncio.sleep(interval_seconds)
     finally:
