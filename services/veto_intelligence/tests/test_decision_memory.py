@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+
+from veto_intelligence.decision_memory import build_decision_memory_snapshot
+from veto_intelligence.similarity import HistoricalState, find_similar_states
+
+
+NOW = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
+
+
+def _state(
+    index: int,
+    *,
+    state_id: str | None = None,
+    observed_at: datetime | None = None,
+    outcome_available_at: datetime | None = None,
+) -> HistoricalState:
+    observed = observed_at or NOW - timedelta(days=3, minutes=index)
+    available = outcome_available_at or observed + timedelta(hours=4)
+    return HistoricalState(
+        state_id=state_id or f"state-{index:03d}",
+        features={"structure": 0.8, "liquidity": -0.2},
+        regime_probabilities={"trend": 0.7, "risk_off": 0.3},
+        signed_outcome_bps=20.0 + index,
+        mfe_bps=45.0 + index,
+        mae_bps=12.0 + index / 10,
+        period="2026-08-29" if index % 2 == 0 else "2026-08-30",
+        observed_at=observed,
+        outcome_available_at=available,
+        outcome_horizon="4h",
+        calculation_version="outcome-path-v2",
+        lineage_reference=f"decision:state-{index:03d}|outcome:4h:outcome-path-v2|price:test-{index}",
+    )
+
+
+def _similarity(history, **kwargs):
+    return find_similar_states(
+        {"structure": 0.8, "liquidity": -0.2},
+        {"trend": 0.7, "risk_off": 0.3},
+        history,
+        feature_keys=("structure", "liquidity"),
+        regime_keys=("trend", "risk_off"),
+        as_of=NOW,
+        minimum_unique_periods=2,
+        **kwargs,
+    )
+
+
+def test_duplicate_state_ids_are_quarantined_instead_of_inflating_sample():
+    history = [_state(index) for index in range(30)]
+    history.extend((_state(90, state_id="duplicate"), _state(91, state_id="duplicate")))
+
+    result = _similarity(history, minimum_sample=31)
+
+    assert result.available is False
+    assert result.sample_size == 30
+    assert result.suppression_reason == "INSUFFICIENT_SAMPLE"
+    assert result.analogues == ()
+
+
+def test_point_in_time_gate_excludes_outcome_not_available_at_decision_time():
+    history = [_state(index) for index in range(30)]
+    history.append(
+        _state(
+            99,
+            observed_at=NOW - timedelta(hours=2),
+            outcome_available_at=NOW + timedelta(seconds=1),
+        )
+    )
+
+    result = _similarity(history, minimum_sample=31)
+
+    assert result.available is False
+    assert result.sample_size == 30
+    assert result.suppression_reason == "INSUFFICIENT_SAMPLE"
+
+
+def test_ranked_analogues_are_deterministic_and_descriptive_only():
+    result = _similarity([_state(index) for index in range(35)], minimum_sample=30, analogue_limit=3)
+
+    assert result.available is True
+    assert result.descriptive_only is True
+    assert result.sample_size == 35
+    assert result.unique_periods == 2
+    assert len(result.analogues) == 3
+    assert [row.rank for row in result.analogues] == [1, 2, 3]
+    assert [row.state_id for row in result.analogues] == ["state-000", "state-001", "state-002"]
+    assert all(row.lineage_reference for row in result.analogues)
+
+
+def test_public_memory_snapshot_requires_lineage_for_enough_displayed_analogues():
+    result = _similarity([_state(index) for index in range(35)], minimum_sample=30, analogue_limit=3)
+    valid = build_decision_memory_snapshot(
+        decision_id="11111111-1111-1111-1111-111111111111",
+        symbol="BTC",
+        observed_at=NOW,
+        decision="VETO",
+        direction="LONG",
+        horizon="4h",
+        similarity=result,
+    )
+    assert valid is not None
+    assert valid.semantic_scope == "DESCRIPTIVE_ONLY"
+    assert valid.positive_outcome_share == result.positive_rate
+    assert len(valid.analogues) == 3
+
+    broken_analogue = replace(result.analogues[0], lineage_reference=None)
+    broken = replace(result, analogues=(broken_analogue, *result.analogues[1:]))
+    suppressed = build_decision_memory_snapshot(
+        decision_id="11111111-1111-1111-1111-111111111111",
+        symbol="BTC",
+        observed_at=NOW,
+        decision="VETO",
+        direction="LONG",
+        horizon="4h",
+        similarity=broken,
+    )
+    assert suppressed is None
+
+
+def test_insufficient_period_diversity_suppresses_memory():
+    history = [replace(_state(index), period="2026-08-30") for index in range(35)]
+
+    result = _similarity(history, minimum_sample=30)
+
+    assert result.available is False
+    assert result.sample_size == 35
+    assert result.unique_periods == 1
+    assert result.suppression_reason == "INSUFFICIENT_PERIOD_DIVERSITY"
