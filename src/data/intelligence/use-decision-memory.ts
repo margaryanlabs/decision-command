@@ -11,7 +11,10 @@ export function useDecisionMemory(symbol = "BTC") {
   );
   const now = useEvidenceClock();
   const latest = source.rows[0] ?? null;
-  const rawExpiry = typeof latest?.valid_until === "string" ? Date.parse(latest.valid_until) : Number.NaN;
+  const rawExpiry =
+    typeof latest?.["valid_until"] === "string"
+      ? Date.parse(latest["valid_until"])
+      : Number.NaN;
   const expired = latest !== null && Number.isFinite(rawExpiry) && rawExpiry <= now;
   const memory = latest ? parseDecisionMemory(latest, upper, now) : null;
 
