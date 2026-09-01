@@ -22,5 +22,12 @@ declare namespace NodeJS {
     readonly VETO_OKX_API_KEY?: string;
     readonly VETO_OKX_API_SECRET?: string;
     readonly VETO_OKX_PASSPHRASE?: string;
+    readonly NOWPAYMENTS_API_KEY?: string;
+    readonly NOWPAYMENTS_IPN_SECRET?: string;
+    readonly SUPABASE_URL?: string;
+    readonly SUPABASE_PUBLISHABLE_KEY?: string;
+    readonly SUPABASE_SERVICE_ROLE_KEY?: string;
+    readonly VITE_SUPABASE_URL?: string;
+    readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   }
 }
