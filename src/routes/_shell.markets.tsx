@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_shell/markets")({
       {
         name: "description",
         content:
-          "One VETO decision language across crypto, stocks, indices, real assets, currencies, rates and RWA — with explicit coverage and no fabricated signals.",
+          "One VETO decision language across crypto, stocks, indices, commodities, currencies, rates and RWA — with explicit coverage and no fabricated signals.",
       },
       { property: "og:title", content: "VETO Markets — One intelligence layer across global markets" },
     ],
@@ -108,7 +108,7 @@ const CLASS_META: Array<{
   { id: "crypto", en: "Crypto", ru: "Крипто", icon: Bitcoin },
   { id: "stocks", en: "Stocks", ru: "Акции", icon: Building2 },
   { id: "indices", en: "Indices", ru: "Индексы", icon: LineChart },
-  { id: "real", en: "Real assets", ru: "Реальные активы", icon: Factory },
+  { id: "real", en: "Commodities", ru: "Товары", icon: Factory },
   { id: "fx", en: "Currencies", ru: "Валюты", icon: Banknote },
   { id: "rates", en: "Rates & bonds", ru: "Ставки и облигации", icon: Landmark },
   { id: "rwa", en: "RWA", ru: "RWA", icon: Coins },
@@ -135,11 +135,12 @@ function canonicalDecision(
   const trustedLong = Boolean(admission.trustedByKey[longKey] && long);
   const trustedShort = Boolean(admission.trustedByKey[shortKey] && short);
   const trusted = [trustedLong ? long : undefined, trustedShort ? short : undefined].filter(Boolean) as TradeAdmissionSnapshot[];
-  if (!trusted.length) return null;
+  const first = trusted[0];
+  if (!first) return null;
 
   const longEnter = trustedLong && long?.action === "ENTER_LONG";
   const shortEnter = trustedShort && short?.action === "ENTER_SHORT";
-  const observedAt = trusted.reduce((latest, row) => (row.event_ts > latest ? row.event_ts : latest), trusted[0].event_ts);
+  const observedAt = trusted.reduce((latest, row) => (row.event_ts > latest ? row.event_ts : latest), first.event_ts);
 
   if (longEnter && shortEnter) {
     return { action: "WAIT", confidence: Math.max(long?.confidence || 0, short?.confidence || 0), observedAt };
@@ -180,8 +181,8 @@ function MarketsPage() {
             </h1>
             <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground md:text-base">
               {ru
-                ? "Crypto, акции, индексы, реальные активы, валюты, ставки и RWA собраны в одну карту. VETO показывает решение только там, где evidence действительно готов; roadmap никогда не маскируется под live-сигнал."
-                : "Crypto, stocks, indices, real assets, currencies, rates and RWA live on one map. VETO shows a decision only where evidence is actually ready; roadmap coverage is never disguised as a live signal."}
+                ? "Крипто, акции, индексы, товары, валюты, ставки и RWA собраны в одну карту. VETO показывает решение только там, где evidence действительно готов; roadmap никогда не маскируется под live-сигнал."
+                : "Crypto, stocks, indices, commodities, currencies, rates and RWA live on one map. VETO shows a decision only where evidence is actually ready; roadmap coverage is never disguised as a live signal."}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Tag tone="pos">{liveDecisionCount} LIVE DECISION{liveDecisionCount === 1 ? "" : "S"}</Tag>
@@ -283,7 +284,7 @@ function MarketsPage() {
           <div className="mt-5 space-y-2">
             <FactorRow icon={Bitcoin} label="Crypto" text="microstructure · derivatives · on-chain · Kronos" />
             <FactorRow icon={Building2} label={ru ? "Акции" : "Stocks"} text="earnings · valuation · options · sector · macro" />
-            <FactorRow icon={Factory} label={ru ? "Реальные активы" : "Real assets"} text="curve · inventory · USD · rates · positioning" />
+            <FactorRow icon={Factory} label={ru ? "Товары" : "Commodities"} text="curve · inventory · USD · rates · positioning" />
             <FactorRow icon={Banknote} label={ru ? "Валюты / ставки" : "FX / rates"} text="policy · differentials · carry · inflation · liquidity" />
             <FactorRow icon={Coins} label="RWA" text="reserve · liquidity · counterparty · legal · redemption" />
           </div>
@@ -308,7 +309,7 @@ function MarketsPage() {
   );
 }
 
-function MarketCard({ item, ru, price, change24h, decision }: { item: MarketItem; ru: boolean; price?: number; change24h?: number; decision: DecisionView | null }) {
+function MarketCard({ item, ru, price, change24h, decision }: { item: MarketItem; ru: boolean; price: number | undefined; change24h: number | undefined; decision: DecisionView | null }) {
   const classMeta = CLASS_META.find((entry) => entry.id === item.marketClass)!;
   const Icon = classMeta.icon;
   const status = decision ? decision.action : item.coverage;
