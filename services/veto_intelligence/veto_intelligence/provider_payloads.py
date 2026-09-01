@@ -8,7 +8,13 @@ from .narrative_provider import FinancialNarrativeAssessment, normalize_financia
 
 def kronos_response_to_evidence(raw: Mapping[str, Any], *, evidence_reference: str):
     trajectory_raw = raw.get("trajectory")
-    trajectory: Sequence[float] = trajectory_raw if isinstance(trajectory_raw, Sequence) and not isinstance(trajectory_raw, (str, bytes)) else ()
+    trajectory: Sequence[float] = (
+        trajectory_raw
+        if isinstance(trajectory_raw, Sequence) and not isinstance(trajectory_raw, (str, bytes))
+        else ()
+    )
+    diagnostics_raw = raw.get("diagnostics")
+    diagnostics = dict(diagnostics_raw) if isinstance(diagnostics_raw, Mapping) else {}
     return normalize_kronos_forecast(
         KronosForecast(
             direction_score=float(raw["direction_score"]),
@@ -17,6 +23,7 @@ def kronos_response_to_evidence(raw: Mapping[str, Any], *, evidence_reference: s
             horizon=str(raw["horizon"]),
             trajectory=tuple(float(value) for value in trajectory),
             model_version=str(raw["model_version"]),
+            diagnostics=diagnostics,
         ),
         evidence_reference=evidence_reference,
     )
@@ -25,8 +32,16 @@ def kronos_response_to_evidence(raw: Mapping[str, Any], *, evidence_reference: s
 def fingpt_response_to_evidence(raw: Mapping[str, Any], *, source_reference: str):
     assets_raw = raw.get("affected_assets")
     rationale_raw = raw.get("rationale")
-    assets = tuple(str(value) for value in assets_raw) if isinstance(assets_raw, Sequence) and not isinstance(assets_raw, (str, bytes)) else ()
-    rationale = tuple(str(value) for value in rationale_raw) if isinstance(rationale_raw, Sequence) and not isinstance(rationale_raw, (str, bytes)) else ()
+    assets = (
+        tuple(str(value) for value in assets_raw)
+        if isinstance(assets_raw, Sequence) and not isinstance(assets_raw, (str, bytes))
+        else ()
+    )
+    rationale = (
+        tuple(str(value) for value in rationale_raw)
+        if isinstance(rationale_raw, Sequence) and not isinstance(rationale_raw, (str, bytes))
+        else ()
+    )
     return normalize_financial_narrative(
         FinancialNarrativeAssessment(
             provider_model=str(raw["model_version"]),
