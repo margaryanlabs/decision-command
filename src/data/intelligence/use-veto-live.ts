@@ -41,20 +41,57 @@ const asPercent = (value: number | null | undefined) => {
 const newest = (rows: TradeAdmissionSnapshot[]) =>
   [...rows].sort((a, b) => new Date(b.event_ts).getTime() - new Date(a.event_ts).getTime())[0];
 
-function deriveState(rows: TradeAdmissionSnapshot[], safetyVerdict: string | undefined): VetoLiveDecisionState {
-  if (safetyVerdict === "VETO" || safetyVerdict === "HIGH_RISK") return "VETO";
-  if (!rows.length) return "UNAVAILABLE";
-  const entries = rows
-    .filter((row) => row.candidate_action === "ENTER_LONG" || row.candidate_action === "ENTER_SHORT")
-    .sort((a, b) => (asPercent(b.confidence) ?? 0) - (asPercent(a.confidence) ?? 0));
-  if (entries[0]) return entries[0].candidate_action;
-  if (rows.every((row) => row.candidate_action === "VETO")) return "VETO";
-  return "WAIT";
+type ResolvedLiveDecision = {
+  state: VetoLiveDecisionState;
+  representative?: TradeAdmissionSnapshot;
+  conflict: boolean;
+};
+
+function resolveCanonicalDecision(
+  rows: TradeAdmissionSnapshot[],
+  safetyVerdict: string | undefined,
+): ResolvedLiveDecision {
+  if (safetyVerdict === "VETO" || safetyVerdict === "HIGH_RISK") {
+    return { state: "VETO", representative: newest(rows), conflict: false };
+  }
+  if (!rows.length) return { state: "UNAVAILABLE", conflict: false };
+
+  // LIVE must expose the canonical Admission action, never the pre-governor candidate_action.
+  const longEnter = rows.find((row) => row.action === "ENTER_LONG");
+  const shortEnter = rows.find((row) => row.action === "ENTER_SHORT");
+  if (longEnter && shortEnter) {
+    // Conflicting canonical entries are not a public ENTER state. Fail closed to WAIT.
+    return {
+      state: "WAIT",
+      representative: newest([longEnter, shortEnter]),
+      conflict: true,
+    };
+  }
+  if (longEnter) return { state: "ENTER_LONG", representative: longEnter, conflict: false };
+  if (shortEnter) return { state: "ENTER_SHORT", representative: shortEnter, conflict: false };
+
+  const vetoRows = rows.filter((row) => row.action === "VETO");
+  if (vetoRows.length === rows.length) {
+    return { state: "VETO", representative: newest(vetoRows), conflict: false };
+  }
+
+  const waitRows = rows.filter((row) => row.action === "WAIT");
+  return {
+    state: "WAIT",
+    representative: newest(waitRows.length ? waitRows : rows),
+    conflict: false,
+  };
 }
 
-function deriveSummaryCode(state: VetoLiveDecisionState, row: TradeAdmissionSnapshot | undefined, safetyVerdict: string | undefined) {
+function deriveSummaryCode(
+  state: VetoLiveDecisionState,
+  row: TradeAdmissionSnapshot | undefined,
+  safetyVerdict: string | undefined,
+  conflict: boolean,
+) {
   if (state === "UNAVAILABLE") return "LIVE_DATA_UNAVAILABLE";
   if (safetyVerdict === "VETO" || safetyVerdict === "HIGH_RISK") return "MARKET_SAFETY_BLOCK";
+  if (conflict) return "CANONICAL_DIRECTION_CONFLICT";
   if (row?.hard_vetoes?.length) return row.hard_vetoes[0];
   if (row?.review_reasons?.length) return row.review_reasons[0];
   if (state === "ENTER_LONG" || state === "ENTER_SHORT") return "ADMISSION_CONFIRMED";
@@ -74,27 +111,31 @@ export function useVetoLive(symbol = "BTC") {
     const rows = admission.rows.filter((row) => row.symbol.toUpperCase() === upper);
     const trustedRows = rows.filter((row) => admission.trustedByKey[admission.keyFor(row.symbol, row.direction)]);
     const selectedRows = trustedRows.length ? trustedRows : [];
-    const representative = newest(selectedRows);
-    const state = safety.trusted && markets.isLive ? deriveState(selectedRows, safetyRow?.verdict) : "UNAVAILABLE";
-    const confidence = state === "UNAVAILABLE" ? null : asPercent(representative?.confidence ?? null);
+    const resolved = safety.trusted && markets.isLive
+      ? resolveCanonicalDecision(selectedRows, safetyRow?.verdict)
+      : { state: "UNAVAILABLE" as const, representative: undefined, conflict: false };
+    const representative = resolved.representative;
+    const confidence = resolved.state === "UNAVAILABLE" ? null : asPercent(representative?.confidence ?? null);
     const updatedAtCandidates = [
       markets.updatedAt || 0,
       safety.updatedAt || 0,
       admission.updatedAt || 0,
     ].filter(Boolean);
-    const summaryCode = deriveSummaryCode(state, representative, safetyRow?.verdict);
-    const reasonCodes = representative
-      ? [...representative.hard_vetoes, ...representative.review_reasons].slice(0, 4)
-      : safetyRow?.reasons?.slice(0, 4) ?? [];
+    const summaryCode = deriveSummaryCode(resolved.state, representative, safetyRow?.verdict, resolved.conflict);
+    const reasonCodes = resolved.conflict
+      ? ["CANONICAL_DIRECTION_CONFLICT"]
+      : representative
+        ? [...representative.hard_vetoes, ...representative.review_reasons].slice(0, 4)
+        : safetyRow?.reasons?.slice(0, 4) ?? [];
     const nextTrigger = representative?.reevaluate_when?.[0] ?? safetyRow?.reevaluate_when?.[0] ?? null;
 
     return {
       symbol: upper,
-      state,
+      state: resolved.state,
       confidence,
       price: market?.price && market.price > 0 ? market.price : null,
       updatedAt: updatedAtCandidates.length ? Math.max(...updatedAtCandidates) : 0,
-      isLive: state !== "UNAVAILABLE" && markets.isLive && safety.trusted && trustedRows.length > 0,
+      isLive: resolved.state !== "UNAVAILABLE" && markets.isLive && safety.trusted && trustedRows.length > 0,
       evidenceCoverage: representative ? asPercent(representative.evidence_coverage) : null,
       safetyScore: safetyRow?.safety_score ?? null,
       safetyVerdict: safetyRow?.verdict ?? null,
