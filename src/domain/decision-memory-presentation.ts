@@ -84,17 +84,17 @@ function timestamp(value: unknown): number | null {
 function parseAnalogue(value: unknown, expectedOutcomeHorizon: string): DecisionMemoryAnalogue | null {
   const row = object(value);
   if (!row) return null;
-  const stateId = text(row.state_id);
-  const period = text(row.period);
-  const observedAt = text(row.observed_at);
-  const outcomeHorizon = text(row.outcome_horizon);
-  const calculationVersion = text(row.calculation_version);
-  const lineageReference = text(row.lineage_reference);
-  const rank = finite(row.rank);
-  const similarity = finite(row.similarity);
-  const signedOutcome = finite(row.signed_outcome_bps);
-  const mfe = finite(row.mfe_bps);
-  const mae = finite(row.mae_bps);
+  const stateId = text(row["state_id"]);
+  const period = text(row["period"]);
+  const observedAt = text(row["observed_at"]);
+  const outcomeHorizon = text(row["outcome_horizon"]);
+  const calculationVersion = text(row["calculation_version"]);
+  const lineageReference = text(row["lineage_reference"]);
+  const rank = finite(row["rank"]);
+  const similarity = finite(row["similarity"]);
+  const signedOutcome = finite(row["signed_outcome_bps"]);
+  const mfe = finite(row["mfe_bps"]);
+  const mae = finite(row["mae_bps"]);
   if (
     !stateId ||
     !PUBLIC_ANALOGUE_ID.test(stateId) ||
@@ -142,31 +142,35 @@ export function parseDecisionMemory(
 ): DecisionMemory | null {
   const row = object(value);
   if (!row) return null;
-  const decisionId = text(row.decision_id);
-  const symbol = text(row.symbol)?.toUpperCase() ?? null;
-  const observedAt = text(row.observed_at);
-  const validUntil = text(row.valid_until);
+  const decisionId = text(row["decision_id"]);
+  const symbol = text(row["symbol"])?.toUpperCase() ?? null;
+  const observedAt = text(row["observed_at"]);
+  const validUntil = text(row["valid_until"]);
   const observedMs = timestamp(observedAt);
   const expiryMs = timestamp(validUntil);
-  const decision = text(row.decision);
-  const direction = text(row.direction);
-  const tradeHorizon = text(row.trade_horizon);
-  const outcomeHorizon = text(row.outcome_horizon);
-  const sampleSize = finite(row.sample_size);
-  const positive = finite(row.positive_outcome_share);
-  const negative = finite(row.negative_outcome_share);
-  const medianOutcome = finite(row.median_outcome_bps);
-  const medianMfe = finite(row.median_mfe_bps);
-  const medianMae = finite(row.median_mae_bps);
-  const expected = row.expected_outcome_bps === null ? null : finite(row.expected_outcome_bps);
-  const averageSimilarity = finite(row.average_similarity);
-  const confidence = text(row.confidence);
-  const periods = Array.isArray(row.data_periods)
-    ? row.data_periods.filter((item): item is string => typeof item === "string" && item.length > 0)
+  const decision = text(row["decision"]);
+  const direction = text(row["direction"]);
+  const tradeHorizon = text(row["trade_horizon"]);
+  const outcomeHorizon = text(row["outcome_horizon"]);
+  const sampleSize = finite(row["sample_size"]);
+  const positive = finite(row["positive_outcome_share"]);
+  const negative = finite(row["negative_outcome_share"]);
+  const medianOutcome = finite(row["median_outcome_bps"]);
+  const medianMfe = finite(row["median_mfe_bps"]);
+  const medianMae = finite(row["median_mae_bps"]);
+  const expected =
+    row["expected_outcome_bps"] === null ? null : finite(row["expected_outcome_bps"]);
+  const averageSimilarity = finite(row["average_similarity"]);
+  const confidence = text(row["confidence"]);
+  const periods = Array.isArray(row["data_periods"])
+    ? row["data_periods"].filter(
+        (item): item is string => typeof item === "string" && item.length > 0,
+      )
     : [];
-  const similarityVersion = text(row.similarity_methodology_version);
-  const methodologyVersion = text(row.methodology_version);
-  const sourceReference = text(row.source_reference);
+  const similarityVersion = text(row["similarity_methodology_version"]);
+  const methodologyVersion = text(row["methodology_version"]);
+  const sourceReference = text(row["source_reference"]);
+  const analogueRows = row["analogues"];
   if (
     !decisionId ||
     !symbol ||
@@ -201,37 +205,39 @@ export function parseDecisionMemory(
     medianMfe < 0 ||
     medianMae === null ||
     medianMae < 0 ||
-    (row.expected_outcome_bps !== null && expected === null) ||
+    (row["expected_outcome_bps"] !== null && expected === null) ||
     averageSimilarity === null ||
     averageSimilarity < 0 ||
     averageSimilarity > 1 ||
     !confidence ||
     !CONFIDENCE.has(confidence) ||
     new Set(periods).size < 2 ||
-    row.semantic_scope !== "DESCRIPTIVE_ONLY" ||
-    row.grants_decision_authority !== false ||
-    row.grants_risk_authority !== false ||
-    row.grants_execution_authority !== false ||
+    row["semantic_scope"] !== "DESCRIPTIVE_ONLY" ||
+    row["grants_decision_authority"] !== false ||
+    row["grants_risk_authority"] !== false ||
+    row["grants_execution_authority"] !== false ||
     similarityVersion !== SIMILARITY_METHODOLOGY_VERSION ||
     methodologyVersion !== MEMORY_METHODOLOGY_VERSION ||
     !sourceReference ||
-    !Array.isArray(row.analogues) ||
-    row.analogues.length < 3 ||
-    row.analogues.length > 5
+    !Array.isArray(analogueRows) ||
+    analogueRows.length < 3 ||
+    analogueRows.length > 5
   ) {
     return null;
   }
 
-  const analogues = row.analogues
+  const analogues = analogueRows
     .map((item) => parseAnalogue(item, outcomeHorizon))
     .filter((item): item is DecisionMemoryAnalogue => item !== null)
     .sort((a, b) => a.rank - b.rank || a.state_id.localeCompare(b.state_id));
   if (
-    analogues.length !== row.analogues.length ||
+    analogues.length !== analogueRows.length ||
     new Set(analogues.map((item) => item.state_id)).size !== analogues.length ||
     new Set(analogues.map((item) => item.lineage_reference)).size !== analogues.length ||
     analogues.some((item, index) => item.rank !== index + 1) ||
-    analogues.some((item) => (timestamp(item.observed_at) ?? Number.POSITIVE_INFINITY) >= observedMs)
+    analogues.some(
+      (item) => (timestamp(item.observed_at) ?? Number.POSITIVE_INFINITY) >= observedMs,
+    )
   ) {
     return null;
   }
