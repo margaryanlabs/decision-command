@@ -68,9 +68,11 @@ $runtime_access$;
 comment on table public.veto_decision_memory is
   'Descriptive historical analogues for public/VETO-derived decisions after point-in-time, sample, period-diversity and lineage gates. Never a probability of profit or execution authority.';
 comment on column public.veto_decision_memory.positive_outcome_share is
-  'Similarity-weighted observed share of positive signed outcomes in the gated comparison sample. Descriptive only; not a forecast or probability of profit.';
+  'Observed share of strictly positive signed outcomes in the gated comparison sample. Descriptive frequency only; not a forecast or probability of profit.';
 comment on column public.veto_decision_memory.negative_outcome_share is
-  'Similarity-weighted observed share of non-positive signed outcomes in the gated comparison sample. Descriptive only; not a forecast or probability of loss.';
+  'Observed share of strictly negative signed outcomes in the gated comparison sample. Descriptive frequency only; zero outcomes are neither positive nor negative.';
+comment on column public.veto_decision_memory.expected_outcome_bps is
+  'Similarity-weighted mean signed outcome in basis points. Descriptive historical statistic only; not a forecast.';
 comment on column public.veto_decision_memory.analogues is
   'Top ranked comparable historical states with outcome methodology and opaque lineage fingerprints. Raw internal lineage is never exposed through this public table.';
 comment on column public.veto_decision_memory.valid_until is
