@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping, Sequence
 
 import asyncpg
@@ -60,6 +60,17 @@ class WatchEvent:
     current_value: float
 
 
+def _dict_row(value: Any) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, Mapping):
+        return dict(value)
+    try:
+        return dict(value)
+    except (TypeError, ValueError):
+        return {}
+
+
 def _json_object(value: Any) -> Mapping[str, Any]:
     if isinstance(value, Mapping):
         return value
@@ -106,12 +117,11 @@ def _fresh(ts: datetime | None, now: datetime, max_age_seconds: float) -> bool:
     return 0.0 <= (now - _utc(ts)).total_seconds() <= max_age_seconds
 
 
-def resolve_canonical_action(rows: Sequence[Mapping[str, Any]], effective_safety_verdict: str | None) -> tuple[Decision, Mapping[str, Any] | None, bool]:
-    """Resolve exactly the public canonical Admission action.
-
-    `candidate_action` is intentionally ignored. If contradictory canonical ENTER
-    rows appear, the public proof surface fails closed to WAIT.
-    """
+def resolve_canonical_action(
+    rows: Sequence[Mapping[str, Any]],
+    effective_safety_verdict: str | None,
+) -> tuple[Decision, Mapping[str, Any] | None, bool]:
+    """Resolve the public decision strictly from canonical Admission `action` rows."""
     ordered = sorted(rows, key=lambda row: _utc(row["event_ts"]), reverse=True)
     if effective_safety_verdict in {"VETO", "HIGH_RISK"}:
         return "VETO", ordered[0] if ordered else None, False
@@ -184,26 +194,22 @@ def derive_watch_events(current: Mapping[str, float], previous: Mapping[str, flo
         "liquidity_penalty": ("LIQUIDITY_RISK_RISING", "LIQUIDITY_RISK_EASING"),
         "event_penalty": ("EVENT_RISK_RISING", "EVENT_RISK_EASING"),
     }
-    rows: list[WatchEvent] = []
-    for family, (positive_code, negative_code) in codes.items():
+    events: list[WatchEvent] = []
+    for family, (up_code, down_code) in codes.items():
         if family not in current or family not in previous:
             continue
         delta = float(current[family]) - float(previous[family])
         if abs(delta) < WATCH_DELTA_THRESHOLD:
             continue
-        if family.endswith("_penalty"):
-            event_code = positive_code if delta > 0 else negative_code
-        else:
-            event_code = positive_code if delta > 0 else negative_code
-        rows.append(
+        events.append(
             WatchEvent(
                 family=family,
-                event_code=event_code,
+                event_code=up_code if delta > 0 else down_code,
                 impact_delta=round(delta, 3),
                 current_value=round(float(current[family]), 3),
             )
         )
-    return tuple(sorted(rows, key=lambda row: abs(row.impact_delta), reverse=True))
+    return tuple(sorted(events, key=lambda row: abs(row.impact_delta), reverse=True))
 
 
 def _bounded_factor_impacts(value: Any) -> dict[str, float]:
@@ -248,24 +254,33 @@ async def _load_model_context(conn: asyncpg.Connection, symbol: str, now: dateti
             where instrument_id=$1 and observed_at >= $2
             order by provider,observed_at desc""",
         veto_instrument_id(symbol),
-        now.replace(microsecond=0) - __import__("datetime").timedelta(seconds=120),
+        now.replace(microsecond=0) - timedelta(seconds=120),
     )
     providers: dict[str, object] = {}
-    for row in rows:
-        providers[str(row["provider"]).upper()] = {
+    for raw in rows:
+        row = _dict_row(raw)
+        provider = str(row.get("provider") or "").upper()
+        if not provider:
+            continue
+        providers[provider] = {
             "observed_at": _utc(row["observed_at"]).isoformat(),
-            "model_version": str(row["model_version"]),
-            "direction_score": None if row["direction_score"] is None else float(row["direction_score"]),
-            "confidence": _confidence_pct(row["confidence"]),
-            "uncertainty": None if row["uncertainty"] is None else float(row["uncertainty"]),
-            "horizon": str(row["horizon"]),
+            "model_version": str(row.get("model_version") or ""),
+            "direction_score": None if row.get("direction_score") is None else float(row["direction_score"]),
+            "confidence": _confidence_pct(row.get("confidence")),
+            "uncertainty": None if row.get("uncertainty") is None else float(row["uncertainty"]),
+            "horizon": str(row.get("horizon") or ""),
         }
     return {"providers": providers, "provider_count": len(providers), "authority": "EVIDENCE_ONLY"}
 
 
-async def load_canonical_live_snapshot(conn: asyncpg.Connection, symbol: str, *, now: datetime | None = None) -> CanonicalLiveSnapshot | None:
+async def load_canonical_live_snapshot(
+    conn: asyncpg.Connection,
+    symbol: str,
+    *,
+    now: datetime | None = None,
+) -> CanonicalLiveSnapshot | None:
     observed_now = _utc(now or datetime.now(timezone.utc))
-    admission_rows = await conn.fetch(
+    raw_admission_rows = await conn.fetch(
         """select symbol,direction,event_ts,action,candidate_action,score,confidence,evidence_coverage,
                   hard_vetoes,review_reasons,factors,reevaluate_when,model_version,expires_at
              from public.veto_trade_admission_latest
@@ -273,61 +288,68 @@ async def load_canonical_live_snapshot(conn: asyncpg.Connection, symbol: str, *,
             order by event_ts desc""",
         symbol,
     )
-    trusted_rows: list[Mapping[str, Any]] = []
-    for row in admission_rows:
-        expires_at = _utc(row["expires_at"])
-        if _fresh(row["event_ts"], observed_now, MAX_ADMISSION_AGE_SECONDS) and expires_at > observed_now:
+    trusted_rows: list[dict[str, Any]] = []
+    for raw in raw_admission_rows:
+        row = _dict_row(raw)
+        event_ts = row.get("event_ts")
+        expires_at = row.get("expires_at")
+        if not isinstance(event_ts, datetime) or not isinstance(expires_at, datetime):
+            continue
+        if _fresh(event_ts, observed_now, MAX_ADMISSION_AGE_SECONDS) and _utc(expires_at) > observed_now:
             trusted_rows.append(row)
     if not trusted_rows:
         return None
 
-    safety = await conn.fetchrow(
+    raw_safety = await conn.fetchrow(
         """select symbol,event_ts,safety_score,verdict,reasons,reevaluate_when,model_version
              from public.veto_market_safety_latest
             where upper(symbol)=upper($1)
             limit 1""",
         symbol,
     )
-    market_state = await conn.fetchrow(
+    raw_market_state = await conn.fetchrow(
         """select symbol,event_ts,market_state,safety_verdict,confidence,reasons,reevaluate_when
              from public.veto_market_state_latest
             where upper(symbol)=upper($1)
             limit 1""",
         symbol,
     )
-    if safety is None or market_state is None:
+    safety = _dict_row(raw_safety)
+    market_state = _dict_row(raw_market_state)
+    if not safety or not market_state:
         return None
-    if not _fresh(safety["event_ts"], observed_now, MAX_SAFETY_AGE_SECONDS):
+    if not isinstance(safety.get("event_ts"), datetime) or not _fresh(safety["event_ts"], observed_now, MAX_SAFETY_AGE_SECONDS):
         return None
-    if not _fresh(market_state["event_ts"], observed_now, MAX_MARKET_STATE_AGE_SECONDS):
+    if not isinstance(market_state.get("event_ts"), datetime) or not _fresh(market_state["event_ts"], observed_now, MAX_MARKET_STATE_AGE_SECONDS):
         return None
 
-    state_name = str(market_state["market_state"] or "NO_DATA").upper()
-    effective_safety = _effective_safety_verdict(str(safety["verdict"] or ""), state_name)
+    state_name = str(market_state.get("market_state") or "NO_DATA").upper()
+    effective_safety = _effective_safety_verdict(str(safety.get("verdict") or ""), state_name)
     decision, representative, conflict = resolve_canonical_action(trusted_rows, effective_safety)
     if representative is None:
         return None
 
+    representative = _dict_row(representative)
     hard = _text_array(representative.get("hard_vetoes"))
     reviews = _text_array(representative.get("review_reasons"))
     reason_codes = tuple(dict.fromkeys((*hard, *reviews)))
     if conflict:
         reason_codes = ("CANONICAL_DIRECTION_CONFLICT", *reason_codes)
-    next_triggers = _text_array(representative.get("reevaluate_when"))
-    if not next_triggers:
-        next_triggers = _text_array(safety["reevaluate_when"])
+    next_triggers = _text_array(representative.get("reevaluate_when")) or _text_array(safety.get("reevaluate_when"))
 
-    row_by_direction = {str(row["direction"]).lower(): row for row in trusted_rows}
-    long_ts = row_by_direction.get("long", {}).get("event_ts") if isinstance(row_by_direction.get("long"), Mapping) else None
-    short_ts = row_by_direction.get("short", {}).get("event_ts") if isinstance(row_by_direction.get("short"), Mapping) else None
-    source_times = [
-        _utc(representative["event_ts"]),
-        _utc(safety["event_ts"]),
-        _utc(market_state["event_ts"]),
-    ]
+    row_by_direction = {str(row.get("direction") or "").lower(): row for row in trusted_rows}
+    long_row = row_by_direction.get("long")
+    short_row = row_by_direction.get("short")
+    long_ts = long_row.get("event_ts") if long_row else None
+    short_ts = short_row.get("event_ts") if short_row else None
+    rep_ts = representative.get("event_ts")
+    if not isinstance(rep_ts, datetime):
+        return None
+
+    source_times = [_utc(rep_ts), _utc(safety["event_ts"]), _utc(market_state["event_ts"])]
     source_reference = "|".join(
         [
-            f"admission:{symbol.upper()}:{_utc(representative['event_ts']).isoformat()}:{decision}",
+            f"admission:{symbol.upper()}:{_utc(rep_ts).isoformat()}:{decision}",
             f"safety:{_utc(safety['event_ts']).isoformat()}:{effective_safety}",
             f"state:{_utc(market_state['event_ts']).isoformat()}:{state_name}",
         ]
@@ -347,31 +369,32 @@ async def load_canonical_live_snapshot(conn: asyncpg.Connection, symbol: str, *,
         factor_impacts=_bounded_factor_impacts(representative.get("factors")),
         model_context=model_context,
         model_version=str(representative.get("model_version") or "") or None,
-        source_long_event_ts=None if long_ts is None else _utc(long_ts),
-        source_short_event_ts=None if short_ts is None else _utc(short_ts),
+        source_long_event_ts=_utc(long_ts) if isinstance(long_ts, datetime) else None,
+        source_short_event_ts=_utc(short_ts) if isinstance(short_ts, datetime) else None,
         source_reference=source_reference,
     )
 
 
 async def _load_prior_state(conn: asyncpg.Connection, symbol: str) -> PriorMonitoringState | None:
-    row = await conn.fetchrow(
+    raw = await conn.fetchrow(
         """select last_source_reference,last_decision,last_confidence,last_summary_code,last_reason_codes,
                   last_next_trigger,last_factor_impacts,last_proof_slug
              from public.veto_live_monitoring_status
             where symbol=$1""",
         symbol.upper(),
     )
-    if row is None:
+    row = _dict_row(raw)
+    if not row:
         return None
     return PriorMonitoringState(
-        source_reference=str(row["last_source_reference"] or "") or None,
-        decision=None if row["last_decision"] is None else str(row["last_decision"]),
-        confidence=None if row["last_confidence"] is None else float(row["last_confidence"]),
-        summary_code=None if row["last_summary_code"] is None else str(row["last_summary_code"]),
-        reason_codes=_text_array(row["last_reason_codes"]),
-        next_trigger=None if row["last_next_trigger"] is None else str(row["last_next_trigger"]),
-        factor_impacts={key: float(value) for key, value in _json_object(row["last_factor_impacts"]).items()},
-        proof_slug=None if row["last_proof_slug"] is None else str(row["last_proof_slug"]),
+        source_reference=str(row.get("last_source_reference") or "") or None,
+        decision=None if row.get("last_decision") is None else str(row["last_decision"]),
+        confidence=None if row.get("last_confidence") is None else float(row["last_confidence"]),
+        summary_code=None if row.get("last_summary_code") is None else str(row["last_summary_code"]),
+        reason_codes=_text_array(row.get("last_reason_codes")),
+        next_trigger=None if row.get("last_next_trigger") is None else str(row["last_next_trigger"]),
+        factor_impacts={key: float(value) for key, value in _json_object(row.get("last_factor_impacts")).items()},
+        proof_slug=None if row.get("last_proof_slug") is None else str(row["last_proof_slug"]),
     )
 
 
@@ -397,19 +420,21 @@ async def publish_symbol_snapshot(pool: asyncpg.Pool, symbol: str) -> CanonicalL
 
             event_kind = classify_proof_event(snapshot, prior)
             watch_events = derive_watch_events(snapshot.factor_impacts, prior.factor_impacts if prior else {})
-            proof_slug = prior.proof_slug if prior else None
+            previous_proof_slug = prior.proof_slug if prior else None
+            current_event_proof_slug: str | None = None
 
             if event_kind is not None:
+                confidence_key = -1.0 if snapshot.confidence is None else round(snapshot.confidence, 3)
                 event_fingerprint = _fingerprint(
                     LIVE_PROOF_VERSION,
                     snapshot.symbol,
                     snapshot.source_reference,
                     event_kind,
                     snapshot.decision,
-                    round(snapshot.confidence or -1.0, 3),
+                    confidence_key,
                     snapshot.summary_code,
                 )
-                proof_slug = _proof_slug(snapshot, event_fingerprint)
+                current_event_proof_slug = _proof_slug(snapshot, event_fingerprint)
                 await conn.execute(
                     """insert into public.veto_live_decision_history(
                          proof_slug,event_fingerprint,symbol,observed_at,event_kind,decision,previous_decision,
@@ -418,7 +443,7 @@ async def publish_symbol_snapshot(pool: asyncpg.Pool, symbol: str) -> CanonicalL
                          source_long_event_ts,source_short_event_ts,source_reference
                        ) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17::jsonb,$18,$19,$20,$21)
                        on conflict(event_fingerprint) do nothing""",
-                    proof_slug,
+                    current_event_proof_slug,
                     event_fingerprint,
                     snapshot.symbol,
                     snapshot.observed_at,
@@ -462,10 +487,11 @@ async def publish_symbol_snapshot(pool: asyncpg.Pool, symbol: str) -> CanonicalL
                     watch.event_code,
                     watch.impact_delta,
                     watch.current_value,
-                    proof_slug,
+                    current_event_proof_slug,
                     snapshot.source_reference,
                 )
 
+            last_proof_slug = current_event_proof_slug or previous_proof_slug
             await conn.execute(
                 """insert into public.veto_live_monitoring_status(
                      symbol,monitoring_started_at,last_observed_at,last_source_reference,evaluations_seen,proof_events_seen,
@@ -495,12 +521,15 @@ async def publish_symbol_snapshot(pool: asyncpg.Pool, symbol: str) -> CanonicalL
                 list(snapshot.reason_codes),
                 snapshot.next_trigger,
                 json.dumps(dict(snapshot.factor_impacts), separators=(",", ":")),
-                proof_slug,
+                last_proof_slug,
             )
             return snapshot
 
 
-async def publish_live_proof_once(pool: asyncpg.Pool, symbols: Sequence[str]) -> tuple[CanonicalLiveSnapshot, ...]:
+async def publish_live_proof_once(
+    pool: asyncpg.Pool,
+    symbols: Sequence[str],
+) -> tuple[CanonicalLiveSnapshot, ...]:
     rows: list[CanonicalLiveSnapshot] = []
     for symbol in symbols:
         try:
