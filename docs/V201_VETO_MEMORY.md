@@ -28,6 +28,7 @@ committed StructuredDecision
         `--> post-commit historical-memory publisher
                   |
                   +--> PUBLIC_MARKET / VETO_DERIVED only
+                  +--> user_id IS NULL on source + candidates
                   +--> prior decisions for same instrument/direction/trade horizon
                   +--> matching decision model + calculation contract
                   +--> exact factor -> feature_version schema match
@@ -72,14 +73,15 @@ The default public-memory gates are:
 
 - at least 30 comparable states;
 - at least 2 UTC historical periods;
-- at least 3 lineage-complete displayed analogues;
+- at least 3 and at most 5 lineage-complete displayed analogues;
 - current outcome calculation version only (`outcome-path-v2`);
 - same instrument, direction and trade horizon;
 - mapped outcome horizon (`scalp -> 5m`, `swing -> 24h`, fixed horizons map to themselves);
 - matching decision model/calculation version;
 - matching factor names and `feature_version` values;
 - matching regime-key schema;
-- `PUBLIC_MARKET` or `VETO_DERIVED` history only.
+- `PUBLIC_MARKET` or `VETO_DERIVED` history only;
+- source decision and historical candidates must be non-user-linked (`user_id IS NULL`).
 
 Positive and negative outcome shares are raw observed frequencies inside the gated comparable sample: strictly positive and strictly negative signed outcomes respectively. A zero outcome belongs to neither share, so the two percentages are not required to sum to 100%. They are descriptive frequencies, not calibrated probabilities. `expected_outcome_bps` is the separate similarity-weighted historical mean.
 
@@ -105,7 +107,7 @@ Historical-memory publication happens only after that transaction has completed.
 
 - a missing V201 migration is a no-op;
 - insufficient or incompatible history is a no-op;
-- private decisions are a no-op;
+- private or user-linked decisions are a no-op;
 - publication failure is logged but cannot roll back the source decision.
 
 This preserves the established fail-closed decision boundary while making Historical Analogues opportunistically available when evidence is strong enough.
@@ -126,7 +128,10 @@ The browser validates the row again before display:
 - source decision must not be expired;
 - trade and outcome horizons must form an allowed mapping;
 - sample and period gates must still be present;
-- analogue ids must be unique and opaque;
+- positive and negative frequencies cannot jointly exceed 100%;
+- analogue count must remain between 3 and 5;
+- analogue ids and lineage fingerprints must be unique;
+- analogue ranks must be contiguous from 1 and every analogue must predate the source decision;
 - analogue outcome calculation version must be `outcome-path-v2`;
 - analogue lineage must be a SHA-256 public fingerprint;
 - memory/similarity methodology versions must match the supported V201 contract;
@@ -161,12 +166,13 @@ V201 code can be merged while Vercel/Supabase are unavailable. Do not report the
 3. Verify RLS, expiry behavior and `veto_intelligence_runtime` insert permissions.
 4. Confirm `veto.decision_outcomes` contains `outcome-path-v2` history with explicit source-price references.
 5. Confirm comparable historical rows use the intended decision model/calculation, factor-version and regime-key schema.
-6. Start the long-running VETO worker and persist a `PUBLIC_MARKET` or `VETO_DERIVED` structured decision.
-7. Confirm thin or schema-incompatible samples publish nothing.
-8. Once the gates are met, confirm the latest memory row is created, exposes only opaque public lineage, and contains no private-user data.
-9. Confirm the public read policy and browser both suppress the row after the source decision expires.
-10. Restore a reachable Vercel preview and visually review desktop/mobile layouts.
-11. Verify authenticated and anonymous read behavior against the intended product policy.
+6. Confirm public-memory source/candidate decisions have `user_id IS NULL`.
+7. Start the long-running VETO worker and persist a non-user-linked `PUBLIC_MARKET` or `VETO_DERIVED` structured decision.
+8. Confirm thin or schema-incompatible samples publish nothing.
+9. Once the gates are met, confirm the latest memory row is created, exposes only opaque public lineage, and contains no private-user data.
+10. Confirm the public read policy and browser both suppress the row after the source decision expires.
+11. Restore a reachable Vercel preview and visually review desktop/mobile layouts.
+12. Verify authenticated and anonymous read behavior against the intended product policy.
 
 ## Historical backfill
 
@@ -178,6 +184,7 @@ Any future backfill must:
 - preserve decision-time and outcome-resolution timestamps;
 - preserve internal source-price lineage;
 - preserve the decision model/calculation, factor-version and regime-key contract used for comparison;
+- exclude user-linked rows from this public memory product;
 - remain separated from user-private history unless a separate explicit consented private-memory product is designed.
 
 ## Follow-on work
