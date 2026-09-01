@@ -48,6 +48,21 @@ def _similarity(history, **kwargs):
     )
 
 
+def _memory(result, **changes):
+    args = {
+        "decision_id": "11111111-1111-1111-1111-111111111111",
+        "symbol": "BTC",
+        "observed_at": NOW,
+        "valid_until": NOW + timedelta(minutes=10),
+        "decision": "VETO",
+        "direction": "LONG",
+        "horizon": "4h",
+        "similarity": result,
+    }
+    args.update(changes)
+    return build_decision_memory_snapshot(**args)
+
+
 def test_duplicate_state_ids_are_quarantined_instead_of_inflating_sample():
     history = [_state(index) for index in range(30)]
     history.extend((_state(90, state_id="duplicate"), _state(91, state_id="duplicate")))
@@ -92,32 +107,23 @@ def test_ranked_analogues_are_deterministic_and_descriptive_only():
 
 def test_public_memory_snapshot_requires_lineage_for_enough_displayed_analogues():
     result = _similarity([_state(index) for index in range(35)], minimum_sample=30, analogue_limit=3)
-    valid = build_decision_memory_snapshot(
-        decision_id="11111111-1111-1111-1111-111111111111",
-        symbol="BTC",
-        observed_at=NOW,
-        decision="VETO",
-        direction="LONG",
-        horizon="4h",
-        similarity=result,
-    )
+    valid = _memory(result)
     assert valid is not None
     assert valid.semantic_scope == "DESCRIPTIVE_ONLY"
     assert valid.positive_outcome_share == result.positive_rate
     assert len(valid.analogues) == 3
+    assert valid.valid_until == NOW + timedelta(minutes=10)
 
     broken_analogue = replace(result.analogues[0], lineage_reference=None)
     broken = replace(result, analogues=(broken_analogue, *result.analogues[1:]))
-    suppressed = build_decision_memory_snapshot(
-        decision_id="11111111-1111-1111-1111-111111111111",
-        symbol="BTC",
-        observed_at=NOW,
-        decision="VETO",
-        direction="LONG",
-        horizon="4h",
-        similarity=broken,
-    )
-    assert suppressed is None
+    assert _memory(broken) is None
+
+
+def test_memory_cannot_outlive_an_invalid_source_decision_window():
+    result = _similarity([_state(index) for index in range(35)], minimum_sample=30, analogue_limit=3)
+
+    assert _memory(result, valid_until=NOW) is None
+    assert _memory(result, valid_until=NOW - timedelta(seconds=1)) is None
 
 
 def test_insufficient_period_diversity_suppresses_memory():
