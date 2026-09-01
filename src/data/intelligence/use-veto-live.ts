@@ -56,7 +56,7 @@ function resolveCanonicalDecision(
   }
   if (!rows.length) return { state: "UNAVAILABLE", conflict: false };
 
-  // LIVE must expose the canonical Admission action, never the pre-governor candidate_action.
+  // LIVE exposes the canonical Admission action, never the pre-governor candidate_action.
   const longEnter = rows.find((row) => row.action === "ENTER_LONG");
   const shortEnter = rows.find((row) => row.action === "ENTER_SHORT");
   if (longEnter && shortEnter) {
@@ -91,7 +91,7 @@ function deriveSummaryCode(
 ) {
   if (state === "UNAVAILABLE") return "LIVE_DATA_UNAVAILABLE";
   if (safetyVerdict === "VETO" || safetyVerdict === "HIGH_RISK") return "MARKET_SAFETY_BLOCK";
-  if (conflict) return "CANONICAL_DIRECTION_CONFLICT";
+  if (conflict) return "WAIT_FOR_CONFIRMATION";
   if (row?.hard_vetoes?.length) return row.hard_vetoes[0];
   if (row?.review_reasons?.length) return row.review_reasons[0];
   if (state === "ENTER_LONG" || state === "ENTER_SHORT") return "ADMISSION_CONFIRMED";
@@ -123,7 +123,7 @@ export function useVetoLive(symbol = "BTC") {
     ].filter(Boolean);
     const summaryCode = deriveSummaryCode(resolved.state, representative, safetyRow?.verdict, resolved.conflict);
     const reasonCodes = resolved.conflict
-      ? ["CANONICAL_DIRECTION_CONFLICT"]
+      ? ["INCOMPLETE_INDEPENDENT_EVIDENCE"]
       : representative
         ? [...representative.hard_vetoes, ...representative.review_reasons].slice(0, 4)
         : safetyRow?.reasons?.slice(0, 4) ?? [];
