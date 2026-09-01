@@ -195,6 +195,7 @@ export function parseDecisionMemory(
     negative === null ||
     negative < 0 ||
     negative > 100 ||
+    positive + negative > 100.0001 ||
     medianOutcome === null ||
     medianMfe === null ||
     medianMfe < 0 ||
@@ -214,7 +215,9 @@ export function parseDecisionMemory(
     similarityVersion !== SIMILARITY_METHODOLOGY_VERSION ||
     methodologyVersion !== MEMORY_METHODOLOGY_VERSION ||
     !sourceReference ||
-    !Array.isArray(row.analogues)
+    !Array.isArray(row.analogues) ||
+    row.analogues.length < 3 ||
+    row.analogues.length > 5
   ) {
     return null;
   }
@@ -223,7 +226,13 @@ export function parseDecisionMemory(
     .map((item) => parseAnalogue(item, outcomeHorizon))
     .filter((item): item is DecisionMemoryAnalogue => item !== null)
     .sort((a, b) => a.rank - b.rank || a.state_id.localeCompare(b.state_id));
-  if (analogues.length < 3 || new Set(analogues.map((item) => item.state_id)).size !== analogues.length) {
+  if (
+    analogues.length !== row.analogues.length ||
+    new Set(analogues.map((item) => item.state_id)).size !== analogues.length ||
+    new Set(analogues.map((item) => item.lineage_reference)).size !== analogues.length ||
+    analogues.some((item, index) => item.rank !== index + 1) ||
+    analogues.some((item) => (timestamp(item.observed_at) ?? Number.POSITIVE_INFINITY) >= observedMs)
+  ) {
     return null;
   }
 
