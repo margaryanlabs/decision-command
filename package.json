@@ -13,7 +13,8 @@
     "test:runtime": "node tests/runtime-smoke.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:decision-experience": "node --experimental-strip-types --test tests/decision-presentation.test.mjs tests/decision-memory.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

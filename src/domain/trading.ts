@@ -19,6 +19,7 @@ export type MarketSnapshot = {
     observed: string[];
     derived: string[];
     observedAt: number | null;
+    priceObservedAt?: number;
   };
 };
 

@@ -16,4 +16,10 @@ def test_router_prefers_real_depth_over_pretty_top_quote():
     plan=route_with_depth(venues,books,side="BUY",requested_notional_usd=50_000,expected_edge_bps=30.0,maximum_slippage_bps=15)
     assert plan.state=="ROUTE"
     assert plan.slices
-    assert plan.slices[0].venue=="okx"
+    # Slices are allocated by cost, so a tiny cheaper clip can appear first.
+    # Available depth must determine where the bulk of the order can execute.
+    primary = max(plan.slices, key=lambda item: item.notional_usd)
+    assert primary.venue == "okx"
+    assert primary.notional_usd > 49_900
+    assert sum(item.notional_usd for item in plan.slices if item.venue == "binance") <= 20.01
+    assert abs(sum(item.notional_usd for item in plan.slices) - 50_000) < .01

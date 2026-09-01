@@ -10,7 +10,8 @@ def book():
 
 
 def test_small_buy_stays_near_top_of_book():
-    fill=estimate_fill(book(),side="BUY",notional_usd=20_000)
+    # Quantities are base units: this fixture has only $3,504.55 of ask depth.
+    fill=estimate_fill(book(),side="BUY",notional_usd=1_000)
     assert fill.fill_ratio==1.0
     assert fill.slippage_bps is not None
     assert fill.slippage_bps < 5
@@ -19,6 +20,8 @@ def test_small_buy_stays_near_top_of_book():
 def test_large_order_consumes_multiple_levels():
     fill=estimate_fill(book(),side="BUY",notional_usd=120_000)
     assert fill.levels_consumed>=2
+    assert fill.filled_notional_usd == 3504.55
+    assert fill.fill_ratio < 1.0
     assert fill.slippage_bps is not None and fill.slippage_bps>0
 
 

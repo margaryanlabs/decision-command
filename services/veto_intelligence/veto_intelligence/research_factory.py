@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import exp
+from math import exp, isfinite
 from statistics import mean
 from typing import Iterable
 
@@ -27,6 +27,8 @@ class CostModel:
 
     @property
     def round_trip_bps(self) -> float:
+        if any(not isfinite(v) or v < 0 for v in (self.taker_fee_bps, self.slippage_bps, self.adverse_selection_bps)):
+            raise ValueError("Research costs must be finite and nonnegative")
         return 2.0 * (self.taker_fee_bps + self.slippage_bps) + self.adverse_selection_bps
 
 
@@ -46,7 +48,9 @@ class ResearchCandidate:
 
 
 def benjamini_hochberg(p_values: Iterable[float]) -> list[float]:
-    values=[min(1.0,max(0.0,float(p))) for p in p_values]
+    values = [float(p) for p in p_values]
+    if any(not isfinite(p) or not 0 <= p <= 1 for p in values):
+        raise ValueError("P-values must be finite and between zero and one")
     m=len(values)
     if not m:
         return []
@@ -79,6 +83,10 @@ def purged_embargo_splits(n: int, *, train: int=240, test: int=60, purge: int=10
     The train set always ends before the purge window; the next test starts after
     purge. Embargo is applied after test before another fold may use later data.
     """
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in (n, train, test, purge, embargo)):
+        raise ValueError("Fold sizes must be integers")
+    if n < 0 or train <= 0 or test <= 0 or purge < 0 or embargo < 0:
+        raise ValueError("Train/test must be positive; sample count and gaps nonnegative")
     out=[]
     cursor=train
     while cursor+purge+test <= n:
@@ -132,6 +140,10 @@ def _candidate_params(parent: TacticalSpec, evidence: InteractionEvidence) -> di
 
 
 def generate_candidates(parent: TacticalSpec, interactions: list[InteractionEvidence], *, cost: CostModel|None=None, max_candidates: int=3, fdr_alpha: float=.10) -> list[ResearchCandidate]:
+    if not isfinite(fdr_alpha) or not 0 < fdr_alpha <= 1:
+        raise ValueError("FDR alpha must be finite and in (0, 1]")
+    if any(not isfinite(item.spread_bps) or item.n < 0 for item in interactions):
+        raise ValueError("Interaction evidence must have finite spread and nonnegative sample size")
     if not interactions or max_candidates <= 0:
         return []
     cost=cost or CostModel()

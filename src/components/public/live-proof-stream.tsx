@@ -168,7 +168,7 @@ export function LiveProofStream() {
                   <span>•</span>
                   <span>{changed.previous_confidence == null ? "—" : Math.round(changed.previous_confidence)} → {changed.confidence == null ? "—" : Math.round(changed.confidence)}</span>
                   <span>•</span>
-                  <span>{changed.model_context?.providers?.KRONOS ? "Kronos evidence attached" : (ru ? "Kronos пока не приложен" : "Kronos not attached yet")}</span>
+                  <span>{changed.model_context?.providers?.["KRONOS"] ? "Kronos evidence attached" : (ru ? "Kronos пока не приложен" : "Kronos not attached yet")}</span>
                 </div>
                 <a href={`/live/${changed.proof_slug}`} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-semibold text-primary-foreground">{ru ? "Открыть доказательство" : "Open proof"} <ArrowRight className="size-4" /></a>
               </>

@@ -42,8 +42,8 @@ function GrowthDashboard() {
   const events = useMemo(() => readLocalProductEvents(), [revision]);
   const sessions = useMemo(() => new Set(events.map((e) => e.sessionId)), [events]);
   const counts = useMemo(() => Object.fromEntries(FUNNEL.map((step) => [step.name, uniqueSessions(events, step.name)])), [events]);
-  const first = counts.page_view || Math.max(1, sessions.size);
-  const final = counts.first_decision_start || 0;
+  const first = counts["page_view"] || Math.max(1, sessions.size);
+  const final = counts["first_decision_start"] || 0;
   const localConversion = first ? (final / first) * 100 : 0;
   const configured = productAnalyticsEndpointConfigured();
   const recent = [...events].sort((a,b)=>b.timestamp.localeCompare(a.timestamp)).slice(0,30);

@@ -35,13 +35,13 @@ jobs:
           cache: "pip"
           cache-dependency-path: "services/veto_intelligence/pyproject.toml"
       - name: Install intelligence package and test dependencies
-        run: python -m pip install --disable-pip-version-check -e "services/veto_intelligence[test]"
+        run: python -m pip install --disable-pip-version-check -e "services/veto_intelligence[test,research]"
       - name: Compile Python
         run: python -m compileall services/veto_intelligence/veto_intelligence
       - name: Run Python test suite
         env:
           PYTHONPATH: services/veto_intelligence
-        run: python -m pytest services/veto_intelligence/tests -q
+        run: python -m pytest services/veto_intelligence/tests tests -q
 
   kronos-contract:
     runs-on: ubuntu-latest

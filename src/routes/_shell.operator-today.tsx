@@ -33,17 +33,17 @@ function OperatorTodayPage() {
       <div className="veto-eyebrow">VETO / ENTERPRISE OPERATIONS / TODAY</div>
       <div className="mt-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div><h1 className="veto-section-title text-4xl font-semibold md:text-5xl">What needs attention today.</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">Cross-client command queue ordered by health, SLA, renewal and verified value evidence. Advisory only — no contract or entitlement mutations happen from this workspace.</p></div>
-        <Tag tone={(s.critical_today ?? 0) > 0 ? "neg" : "pos"}>{s.critical_today ?? 0} CRITICAL TODAY</Tag>
+        <Tag tone={(s["critical_today"] ?? 0) > 0 ? "neg" : "pos"}>{s["critical_today"] ?? 0} CRITICAL TODAY</Tag>
       </div>
     </section>
 
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-      <Panel bodyClassName="p-4"><Stat label="Critical today" value={s.critical_today ?? 0} tone={(s.critical_today ?? 0) ? "text-neg" : undefined}/></Panel>
-      <Panel bodyClassName="p-4"><Stat label="SLA breach" value={s.sla_breach ?? 0} tone={(s.sla_breach ?? 0) ? "text-neg" : undefined}/></Panel>
-      <Panel bodyClassName="p-4"><Stat label="At risk" value={s.at_risk ?? 0} tone={(s.at_risk ?? 0) ? "text-warn" : undefined}/></Panel>
-      <Panel bodyClassName="p-4"><Stat label="Renewal due" value={s.renewal_due ?? 0}/></Panel>
-      <Panel bodyClassName="p-4"><Stat label="Expansion ready" value={s.expansion_ready ?? 0} tone={(s.expansion_ready ?? 0) ? "text-pos" : undefined}/></Panel>
-      <Panel bodyClassName="p-4"><Stat label="Monitor" value={s.monitor ?? 0}/></Panel>
+      <Panel bodyClassName="p-4"><Stat label="Critical today" value={s["critical_today"] ?? 0} tone={(s["critical_today"] ?? 0) ? "text-neg" : undefined}/></Panel>
+      <Panel bodyClassName="p-4"><Stat label="SLA breach" value={s["sla_breach"] ?? 0} tone={(s["sla_breach"] ?? 0) ? "text-neg" : undefined}/></Panel>
+      <Panel bodyClassName="p-4"><Stat label="At risk" value={s["at_risk"] ?? 0} tone={(s["at_risk"] ?? 0) ? "text-warn" : undefined}/></Panel>
+      <Panel bodyClassName="p-4"><Stat label="Renewal due" value={s["renewal_due"] ?? 0}/></Panel>
+      <Panel bodyClassName="p-4"><Stat label="Expansion ready" value={s["expansion_ready"] ?? 0} tone={(s["expansion_ready"] ?? 0) ? "text-pos" : undefined}/></Panel>
+      <Panel bodyClassName="p-4"><Stat label="Monitor" value={s["monitor"] ?? 0}/></Panel>
     </section>
 
     <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">

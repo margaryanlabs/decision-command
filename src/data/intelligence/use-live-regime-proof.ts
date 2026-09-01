@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
+import { usePublicEvidence } from "./use-public-evidence";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
+import { evidenceFresh, finiteRange } from "@/domain/evidence-freshness";
+import { normalizeAssetSymbol } from "@/domain/asset-catalog";
 
 export type LiveRegimeContext = {
   instrument_id: string;
@@ -40,66 +42,36 @@ export type ProofOfEdgeContext = {
   updated_at: string;
 };
 
-type State = {
-  regime: LiveRegimeContext | null;
-  proof: ProofOfEdgeContext | null;
-  transport: PublicReadModelTransport;
-};
-
-const initialState: State = {
-  regime: null,
-  proof: null,
-  transport: publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV",
-};
-
-function instrumentId(symbol: string) {
-  const base = symbol.trim().toUpperCase().replace(/[-/]/g, "").replace(/USDT$/, "");
-  return `${base}-USDT:perpetual`;
-}
-
 export function useLiveRegimeProof(symbol = "BTC") {
-  const instrument = instrumentId(symbol);
-  const [state, setState] = useState<State>(initialState);
-
-  useEffect(() => {
-    if (!publicReadModelConfigured) return;
-    let alive = true;
-    let timer: number | undefined;
-    let controller: AbortController | undefined;
-
-    const refresh = async () => {
-      controller = new AbortController();
-      try {
-        const [regimeRows, proofRows] = await Promise.all([
-          fetchPublicReadModelRows<LiveRegimeContext>(
-            `/veto_live_regime_latest?instrument_id=eq.${encodeURIComponent(instrument)}&select=*&limit=1`,
-            controller.signal,
-          ),
-          fetchPublicReadModelRows<ProofOfEdgeContext>(
-            `/veto_proof_edge_latest?select=*&order=generated_at.desc&limit=1`,
-            controller.signal,
-          ),
-        ]);
-        if (!alive) return;
-        setState({ regime: regimeRows[0] ?? null, proof: proofRows[0] ?? null, transport: "LIVE" });
-      } catch {
-        if (!alive) return;
-        setState((current) => ({ ...current, transport: "DEGRADED" }));
-      } finally {
-        if (alive) timer = window.setTimeout(refresh, 10_000);
-      }
-    };
-
-    void refresh();
-    return () => {
-      alive = false;
-      controller?.abort();
-      if (timer) window.clearTimeout(timer);
-    };
-  }, [instrument]);
-
-  return useMemo(() => ({
-    ...state,
-    isLive: state.transport === "LIVE" && Boolean(state.regime),
-  }), [state]);
+  const instrument = normalizeAssetSymbol(symbol) + "-USDT:perpetual";
+  const current = usePublicEvidence<LiveRegimeContext>(
+    "/veto_live_regime_latest?instrument_id=eq." +
+      encodeURIComponent(instrument) +
+      "&select=*&limit=1",
+    10_000,
+  );
+  const history = usePublicEvidence<ProofOfEdgeContext>(
+    "/veto_proof_edge_latest?select=*&order=generated_at.desc&limit=1",
+    30_000,
+  );
+  const now = useEvidenceClock();
+  const row = current.rows[0];
+  const isLive = Boolean(
+    row &&
+    current.transport === "LIVE" &&
+    row.instrument_id === instrument &&
+    evidenceFresh(row.observed_at, now, 45_000) &&
+    finiteRange(row.regime_confidence, 0, 100) &&
+    finiteRange(row.data_quality_score, 0, 100) &&
+    row.stability_state !== "DATA_GAP" &&
+    row.probabilities &&
+    Object.values(row.probabilities).every((value) => finiteRange(value, 0, 100)) &&
+    finiteRange(row.probabilities[row.primary_regime], 0, 100),
+  );
+  return {
+    regime: isLive ? (row ?? null) : null,
+    proof: history.rows[0] ?? null,
+    transport: current.transport,
+    isLive,
+  };
 }

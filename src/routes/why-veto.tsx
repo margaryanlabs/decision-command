@@ -10,7 +10,7 @@ export const Route = createFileRoute("/why-veto")({
   component: WhyVeto,
 });
 
-const rows = [
+const rows: [string, string | boolean, string | boolean, string | boolean, string | boolean][] = [
   ["Shows market data", true, true, "Sometimes", true],
   ["Explains a thesis", false, "Sometimes", true, true],
   ["Uses explicit risk policy", false, false, false, true],

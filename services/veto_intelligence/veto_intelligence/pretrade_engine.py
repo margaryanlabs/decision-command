@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime, timezone
+from math import isfinite
 from typing import Mapping
 
 from .admission import AdmissionContext, AdmissionPolicy, evaluate_trade_admission
@@ -13,12 +15,12 @@ from .decision_object import (
     build_structured_decision,
 )
 from .event_risk import EventRiskAssessment
-from .execution_engine import ExecutionAssessment
+from .execution_engine import ExecutionAssessment, ExecutionSide
 from .portfolio_risk import PortfolioImpact
 from .regime import RegimeSnapshot
 
 
-PRETRADE_ENGINE_VERSION = "pretrade-decision-v1"
+PRETRADE_ENGINE_VERSION = "pretrade-decision-v2"
 
 
 @dataclass(slots=True, frozen=True)
@@ -140,11 +142,48 @@ def analyze_pretrade(
     portfolio: PortfolioImpact | None = None,
     policy: AdmissionPolicy | None = None,
     thesis_invalidated: bool = False,
+    now: datetime | None = None,
 ) -> StructuredDecision:
     policy = policy or AdmissionPolicy()
+    now = now or datetime.now(timezone.utc)
+    if now.utcoffset() is None:
+        raise ValueError("Decision time must be timezone-aware")
+    market_result = evaluate_trade_admission(admission_context, proposal.direction.value, policy)
+    execution_reason = None
+    execution_caution = False
+    if execution:
+        expected_side = ExecutionSide.BUY if proposal.direction.value == "LONG" else ExecutionSide.SELL
+        if execution.instrument_id != proposal.instrument_id or execution.side != expected_side:
+            execution_reason = "EXECUTION_IDENTITY_MISMATCH"
+        elif not isfinite(execution.requested_notional_usd) or abs(execution.requested_notional_usd - proposal.position_size) > 0.01:
+            execution_reason = "EXECUTION_SIZE_MISMATCH"
+        elif execution.observed_at.utcoffset() is None or not 0 <= (now - execution.observed_at).total_seconds() <= 5:
+            execution_reason = "EXECUTION_STALE"
+        elif not isfinite(execution.quality) or not 50 <= execution.quality <= 100 or execution.total_execution_cost_bps is None or not isfinite(execution.total_execution_cost_bps) or execution.total_execution_cost_bps < 0:
+            execution_reason = "EXECUTION_UNAVAILABLE"
+        elif not isfinite(execution.fill_ratio) or not 0.999999 <= execution.fill_ratio <= 1:
+            execution_reason = "EXECUTION_INSUFFICIENT_LIQUIDITY"
+        elif not isfinite(execution.filled_notional_usd) or abs(execution.filled_notional_usd - execution.requested_notional_usd * execution.fill_ratio) > 0.01:
+            execution_reason = "EXECUTION_INVALID_FILL"
+        elif execution.state not in {"EXECUTABLE", "CAUTION"}:
+            execution_reason = "EXECUTION_" + execution.state
+        elif execution.total_execution_cost_bps > 25:
+            execution_reason = "EXECUTION_HIGH_IMPACT"
+        else:
+            # Re-evaluate the existing admission formula using observed costs.
+            admission_context = replace(admission_context, expected_slippage_bps=max(
+                admission_context.expected_slippage_bps, execution.total_execution_cost_bps))
+            execution_caution = execution.state == "CAUTION" or execution.total_execution_cost_bps > 10
     result = evaluate_trade_admission(
         admission_context, proposal.direction.value, policy
     )
+    market_action = market_result.decision
+    hard_vetoes = list(result.hard_vetoes)
+    review_reasons = list(result.review_reasons)
+    if execution_reason:
+        hard_vetoes.append(execution_reason)
+    elif execution_caution:
+        review_reasons.append("EXECUTION_CAUTION")
     factors = _decomposition(result.factors, result.confidence, evidence)
     conditions = _reconsideration_conditions(
         proposal=proposal,
@@ -155,9 +194,20 @@ def analyze_pretrade(
         event=event,
         evidence=evidence,
     )
+    if execution_reason or execution_caution:
+        conditions.append(_condition("execution-recovered", "execution_state", TriggerOperator.EQ,
+            "EXECUTABLE", execution_reason or execution.state,
+            "Fresh execution evidence for this instrument, direction and size clears the cost and liquidity gate", evidence))
     execution_payload = (
         {
             "state": execution.state,
+            "market_decision": market_action,
+            "gate": "VETO" if execution_reason else "WAIT" if execution_caution else "PASS",
+            "gate_reason": execution_reason,
+            "instrument_id": execution.instrument_id,
+            "side": str(execution.side) if execution.side else None,
+            "observed_at": execution.observed_at.isoformat(),
+            "quality": execution.quality,
             "requested_notional_usd": execution.requested_notional_usd,
             "fill_ratio": execution.fill_ratio,
             "slippage_bps": execution.slippage_bps,
@@ -202,7 +252,7 @@ def analyze_pretrade(
         if event
         else {"severity": "UNOBSERVED"}
     )
-    risks = [*result.hard_vetoes, *result.review_reasons]
+    risks = [*hard_vetoes, *review_reasons]
     if execution and execution.state != "EXECUTABLE":
         risks.append(f"EXECUTION_{execution.state}")
     if portfolio:
@@ -226,8 +276,8 @@ def analyze_pretrade(
         proposal=proposal,
         regime_probabilities=regime.probabilities,
         factors=factors,
-        hard_vetoes=result.hard_vetoes,
-        review_reasons=result.review_reasons,
+        hard_vetoes=hard_vetoes,
+        review_reasons=review_reasons,
         risks=risks,
         counter_evidence=counter_evidence,
         conditions=conditions,
@@ -257,4 +307,5 @@ def analyze_pretrade(
         evidence=structured_evidence,
         expected_value=None,
         thesis_invalidated=thesis_invalidated,
+        now=now,
     )

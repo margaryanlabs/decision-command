@@ -24,21 +24,21 @@ type Status = "UNAVAILABLE" | "LOADING" | "LIVE" | "ERROR";
 
 function normalize(row: Record<string, unknown>): ServerPaperPortfolio {
   return {
-    paper_portfolio_id: String(row.paper_portfolio_id),
-    name: String(row.name ?? "Paper Portfolio"),
-    starting_equity_usd: Number(row.starting_equity_usd ?? 0),
-    cash_usd: Number(row.cash_usd ?? 0),
-    realized_pnl_usd: Number(row.realized_pnl_usd ?? 0),
-    fees_usd: Number(row.fees_usd ?? 0),
-    funding_usd: Number(row.funding_usd ?? 0),
+    paper_portfolio_id: String(row["paper_portfolio_id"]),
+    name: String(row["name"] ?? "Paper Portfolio"),
+    starting_equity_usd: Number(row["starting_equity_usd"] ?? 0),
+    cash_usd: Number(row["cash_usd"] ?? 0),
+    realized_pnl_usd: Number(row["realized_pnl_usd"] ?? 0),
+    fees_usd: Number(row["fees_usd"] ?? 0),
+    funding_usd: Number(row["funding_usd"] ?? 0),
     status: "ACTIVE",
     source_class: "PAPER_SIMULATED",
     capital_authority: "PAPER_ONLY",
     observed_equity_eligible: false,
     grants_execution_authority: false,
     eligible_for_proof_edge: false,
-    created_at: String(row.created_at ?? ""),
-    updated_at: String(row.updated_at ?? ""),
+    created_at: String(row["created_at"] ?? ""),
+    updated_at: String(row["updated_at"] ?? ""),
   };
 }
 

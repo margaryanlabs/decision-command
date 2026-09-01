@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
+import { usePublicEvidence } from "./use-public-evidence";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
+import { evidenceFresh, timestampMs } from "@/domain/evidence-freshness";
+import type { PublicReadModelTransport } from "@/lib/public-read-model";
 
 export type LiveProofEvent = {
   proof_slug: string;
@@ -18,14 +20,17 @@ export type LiveProofEvent = {
   market_state: string | null;
   factor_impacts: Record<string, number>;
   model_context: {
-    providers?: Record<string, {
-      observed_at?: string;
-      model_version?: string;
-      direction_score?: number | null;
-      confidence?: number | null;
-      uncertainty?: number | null;
-      horizon?: string;
-    }>;
+    providers?: Record<
+      string,
+      {
+        observed_at?: string;
+        model_version?: string;
+        direction_score?: number | null;
+        confidence?: number | null;
+        uncertainty?: number | null;
+        horizon?: string;
+      }
+    >;
     provider_count?: number;
     authority?: string;
   };
@@ -57,73 +62,49 @@ export type LiveMonitoringStatus = {
   last_proof_slug: string | null;
 };
 
-type State = {
-  proofs: LiveProofEvent[];
-  watch: LiveWatchEvent[];
-  monitoring: LiveMonitoringStatus | null;
-  transport: PublicReadModelTransport;
-};
-
-const initialState: State = {
-  proofs: [],
-  watch: [],
-  monitoring: null,
-  transport: publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV",
-};
-
 export function useLiveProof(symbol = "BTC") {
   const upper = symbol.toUpperCase();
-  const [state, setState] = useState<State>(initialState);
-
-  useEffect(() => {
-    if (!publicReadModelConfigured) return;
-    let alive = true;
-    let timer: number | undefined;
-    let controller: AbortController | undefined;
-
-    const refresh = async () => {
-      controller = new AbortController();
-      try {
-        const [proofs, watch, monitoring] = await Promise.all([
-          fetchPublicReadModelRows<LiveProofEvent>(
-            `/veto_live_decision_history?symbol=eq.${encodeURIComponent(upper)}&select=*&order=observed_at.desc&limit=20`,
-            controller.signal,
-          ),
-          fetchPublicReadModelRows<LiveWatchEvent>(
-            `/veto_live_watch_events?symbol=eq.${encodeURIComponent(upper)}&select=*&order=observed_at.desc&limit=24`,
-            controller.signal,
-          ),
-          fetchPublicReadModelRows<LiveMonitoringStatus>(
-            `/veto_live_monitoring_status?symbol=eq.${encodeURIComponent(upper)}&select=*&limit=1`,
-            controller.signal,
-          ),
-        ]);
-        if (!alive) return;
-        setState({ proofs, watch, monitoring: monitoring[0] ?? null, transport: "LIVE" });
-      } catch {
-        if (!alive) return;
-        setState((current) => ({ ...current, transport: "DEGRADED" }));
-      } finally {
-        if (alive) timer = window.setTimeout(refresh, 4000);
-      }
-    };
-
-    void refresh();
-    return () => {
-      alive = false;
-      controller?.abort();
-      if (timer) window.clearTimeout(timer);
-    };
-  }, [upper]);
-
-  return useMemo(() => {
-    const latest = state.proofs[0] ?? null;
-    const latestDecisionChange = state.proofs.find((row) => row.event_kind === "DECISION_CHANGED") ?? null;
-    return {
-      ...state,
-      latest,
-      latestDecisionChange,
-      isLive: state.transport === "LIVE" && Boolean(state.monitoring),
-    } as const;
-  }, [state]);
+  const filter = "?symbol=eq." + encodeURIComponent(upper);
+  const history = usePublicEvidence<LiveProofEvent>(
+    "/veto_live_decision_history" + filter + "&select=*&order=observed_at.desc&limit=20",
+    4_000,
+  );
+  const changes = usePublicEvidence<LiveWatchEvent>(
+    "/veto_live_watch_events" + filter + "&select=*&order=observed_at.desc&limit=24",
+    4_000,
+  );
+  const status = usePublicEvidence<LiveMonitoringStatus>(
+    "/veto_live_monitoring_status" + filter + "&select=*&limit=1",
+    4_000,
+  );
+  const now = useEvidenceClock();
+  const valid = (row: { symbol: string; observed_at: string }) =>
+    row.symbol === upper &&
+    timestampMs(row.observed_at) !== null &&
+    (timestampMs(row.observed_at) ?? Infinity) <= now + 1_000;
+  const proofs = history.rows.filter(valid);
+  const watch = changes.rows.filter(valid).filter((row) => Number.isFinite(row.impact_delta));
+  const monitoring = status.rows.find((row) => row.symbol === upper) ?? null;
+  const transports = [history.transport, changes.transport, status.transport];
+  const transport: PublicReadModelTransport = transports.includes("MISSING_ENV")
+    ? "MISSING_ENV"
+    : transports.includes("DEGRADED")
+      ? "DEGRADED"
+      : transports.includes("CONNECTING")
+        ? "CONNECTING"
+        : proofs.length || watch.length || monitoring
+          ? "LIVE"
+          : "EMPTY";
+  return {
+    proofs,
+    watch,
+    monitoring,
+    transport,
+    latest: proofs[0] ?? null,
+    latestDecisionChange: proofs.find((row) => row.event_kind === "DECISION_CHANGED") ?? null,
+    isLive:
+      status.transport === "LIVE" &&
+      monitoring !== null &&
+      evidenceFresh(monitoring.last_observed_at, now, 45_000),
+  };
 }

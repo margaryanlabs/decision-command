@@ -39,7 +39,7 @@ export function FioMissionControl(){
  async function submit(){
   if(!objective.trim())return;
   setSubmitError(undefined);
-  try{await createMission({target,objective,horizon,priority,userThesis:thesis||undefined})}
+  try{await createMission({target,objective,horizon,priority,...(thesis.trim() ? {userThesis:thesis.trim()} : {})})}
   catch(e){setSubmitError(e instanceof Error?e.message:String(e))}
  }
  return <Panel title="Financial Intelligence Officer" subtitle={ru?"Миссия → гипотезы → evidence → red team → decision impact":"Mission → hypotheses → evidence → red team → decision impact"} action={<div className="flex gap-2"><Tag tone={status==="LIVE"?"pos":status==="DEGRADED"?"warn":"neutral"}>FIO {status}</Tag><button onClick={()=>void refresh()} className="grid size-7 place-items-center rounded-lg border border-hairline text-muted-foreground transition hover:text-foreground" aria-label="Refresh FIO"><RefreshCw className="size-3.5"/></button></div>} bodyClassName="space-y-5 p-4 md:p-5">

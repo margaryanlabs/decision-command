@@ -1,3 +1,5 @@
+import { AssetIdentity } from "@/components/shared/asset-identity";
+import { normalizeAssetSymbol } from "@/domain/asset-catalog";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -77,7 +79,8 @@ const reviewedTargetR = (entry: number, stop: number, target: number) => {
 };
 
 function Terminal() {
-  const { symbol } = Route.useParams(),
+  const params = Route.useParams(),
+    symbol = normalizeAssetSymbol(params.symbol),
     { locale } = useI18n(),
     ru = locale === "ru",
     live = useLiveMarkets(),
@@ -88,7 +91,7 @@ function Terminal() {
   const reviewed = useMemo(() => loadReviewedTrade(symbol), [symbol]);
   const intent = useMemo(() => loadDecisionIntent(symbol), [symbol]);
   const market = live.markets.find((m) => m.symbol === symbol) ??
-    live.markets[0] ?? { ...FALLBACK, symbol };
+    { ...FALLBACK, symbol };
   const safety = marketSafety.bySymbol[market.symbol];
   const intel = useMarketIntelligence(market.symbol, market.fundingRate),
     closes = intel.candles.map((c) => c.close),
@@ -163,7 +166,7 @@ function Terminal() {
     admissionTrusted = Boolean(tradeAdmission.trustedByKey[admissionKey]),
     safetyBlocks = safety?.verdict === "VETO",
     noAccount = equity <= 0,
-    marketObserved = live.isLive && market.provenance?.source === "HYPERLIQUID",
+    marketObserved = live.trustedBySymbol[market.symbol] === true,
     healthyVenueCount = routing.health.filter((row) => row.status === "HEALTHY").length,
     thesisContract = evaluateThesisContract({
       side,
@@ -184,7 +187,7 @@ function Terminal() {
       preflight,
       violations,
       safety,
-      safetyTrusted: marketSafety.trusted && Boolean(safety),
+      safetyTrusted: marketSafety.trustedBySymbol[market.symbol] === true,
       admission,
       admissionTrusted,
       marketObserved,
@@ -378,7 +381,7 @@ function Terminal() {
                 params={{ symbol: m.symbol }}
                 className={`flex items-center justify-between px-3 py-3 text-xs hover:bg-surface-2 ${m.symbol === market.symbol ? "bg-primary/[.05]" : ""}`}
               >
-                <span className="font-semibold">{m.symbol}</span>
+                <AssetIdentity symbol={m.symbol} size={26} compact />
                 <span className={m.change24h >= 0 ? "num text-pos" : "num text-neg"}>
                   {m.change24h >= 0 ? "+" : ""}
                   {m.change24h.toFixed(2)}%
@@ -391,7 +394,7 @@ function Terminal() {
           <Panel>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="num text-xl font-semibold">{market.symbol}/USD</h2>
+                <h2><AssetIdentity symbol={market.symbol} size={38} /></h2>
                 <div className="num mt-2 text-4xl font-semibold">
                   {entry ? usd(entry, entry < 1000 ? 2 : 0) : "—"}
                 </div>
@@ -485,7 +488,7 @@ function Terminal() {
                   {paper.slice(0, 8).map((o) => (
                     <tr key={o.id} className="border-t border-hairline">
                       <td className="p-3">{new Date(o.createdAt).toLocaleTimeString()}</td>
-                      <td>{o.symbol}</td>
+                      <td><AssetIdentity symbol={o.symbol} size={24} compact /></td>
                       <td>{o.side}</td>
                       <td>{usd(o.notionalUsd)}</td>
                       <td>{o.recommendedVenue ?? "—"}</td>

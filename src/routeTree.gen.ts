@@ -9,24 +9,43 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WhyVetoRouteImport } from './routes/why-veto'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as LiveRouteImport } from './routes/live'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as CommandRouteImport } from './routes/command'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as BotRouteImport } from './routes/bot'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LiveProofSlugRouteImport } from './routes/live/$proofSlug'
+import { Route as ApiEntitlementsRouteImport } from './routes/api.entitlements'
 import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
 import { Route as ShellRuntimeRouteImport } from './routes/_shell.runtime'
 import { Route as ShellRiskRouteImport } from './routes/_shell.risk'
 import { Route as ShellProfileRouteImport } from './routes/_shell.profile'
 import { Route as ShellPortfolioRouteImport } from './routes/_shell.portfolio'
 import { Route as ShellPlaybooksRouteImport } from './routes/_shell.playbooks'
+import { Route as ShellPilotReportRouteImport } from './routes/_shell.pilot-report'
+import { Route as ShellPilotCommercialRouteImport } from './routes/_shell.pilot-commercial'
+import { Route as ShellPilotRouteImport } from './routes/_shell.pilot'
+import { Route as ShellOperatorTodayRouteImport } from './routes/_shell.operator-today'
+import { Route as ShellOperatorPolicyLabRouteImport } from './routes/_shell.operator-policy-lab'
+import { Route as ShellOperatorExperimentsRouteImport } from './routes/_shell.operator-experiments'
+import { Route as ShellOperatorCasesRouteImport } from './routes/_shell.operator-cases'
 import { Route as ShellNetworkRouteImport } from './routes/_shell.network'
 import { Route as ShellModelsRouteImport } from './routes/_shell.models'
 import { Route as ShellMarketsRouteImport } from './routes/_shell.markets'
+import { Route as ShellGrowthRouteImport } from './routes/_shell.growth'
 import { Route as ShellFlowRouteImport } from './routes/_shell.flow'
+import { Route as ShellFioRouteImport } from './routes/_shell.fio'
+import { Route as ShellEnterpriseContractRouteImport } from './routes/_shell.enterprise-contract'
 import { Route as ShellEdgeLabRouteImport } from './routes/_shell.edge-lab'
 import { Route as ShellDiscoverRouteImport } from './routes/_shell.discover'
 import { Route as ShellConnectionsRouteImport } from './routes/_shell.connections'
+import { Route as ShellBotsRouteImport } from './routes/_shell.bots'
 import { Route as ShellBehaviorMemoryRouteImport } from './routes/_shell.behavior-memory'
 import { Route as ShellBehaviorRouteImport } from './routes/_shell.behavior'
 import { Route as ShellAutomationsRouteImport } from './routes/_shell.automations'
@@ -38,16 +57,50 @@ import { Route as ShellAccountRouteImport } from './routes/_shell.account'
 import { Route as ShellTerminalIndexRouteImport } from './routes/_shell.terminal.index'
 import { Route as ShellJournalIndexRouteImport } from './routes/_shell.journal.index'
 import { Route as ShellTerminalSymbolRouteImport } from './routes/_shell.terminal.$symbol'
+import { Route as ShellOperatorAccountContractIdRouteImport } from './routes/_shell.operator-account.$contractId'
 import { Route as ShellJournalTradeRouteImport } from './routes/_shell.journal.$trade'
+import { Route as ShellAssetSymbolRouteImport } from './routes/_shell.asset.$symbol'
+import { Route as ApiPaymentsNowIpnRouteImport } from './routes/api.payments.now.ipn'
+import { Route as ApiPaymentsNowCreateRouteImport } from './routes/api.payments.now.create'
 
+const WhyVetoRoute = WhyVetoRouteImport.update({
+  id: '/why-veto',
+  path: '/why-veto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CommandRoute = CommandRouteImport.update({
   id: '/command',
   path: '/command',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BotRoute = BotRouteImport.update({
+  id: '/bot',
+  path: '/bot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -62,6 +115,16 @@ const ShellRoute = ShellRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveProofSlugRoute = LiveProofSlugRouteImport.update({
+  id: '/$proofSlug',
+  path: '/$proofSlug',
+  getParentRoute: () => LiveRoute,
+} as any)
+const ApiEntitlementsRoute = ApiEntitlementsRouteImport.update({
+  id: '/api/entitlements',
+  path: '/api/entitlements',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShellSettingsRoute = ShellSettingsRouteImport.update({
@@ -94,6 +157,42 @@ const ShellPlaybooksRoute = ShellPlaybooksRouteImport.update({
   path: '/playbooks',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellPilotReportRoute = ShellPilotReportRouteImport.update({
+  id: '/pilot-report',
+  path: '/pilot-report',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPilotCommercialRoute = ShellPilotCommercialRouteImport.update({
+  id: '/pilot-commercial',
+  path: '/pilot-commercial',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPilotRoute = ShellPilotRouteImport.update({
+  id: '/pilot',
+  path: '/pilot',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellOperatorTodayRoute = ShellOperatorTodayRouteImport.update({
+  id: '/operator-today',
+  path: '/operator-today',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellOperatorPolicyLabRoute = ShellOperatorPolicyLabRouteImport.update({
+  id: '/operator-policy-lab',
+  path: '/operator-policy-lab',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellOperatorExperimentsRoute =
+  ShellOperatorExperimentsRouteImport.update({
+    id: '/operator-experiments',
+    path: '/operator-experiments',
+    getParentRoute: () => ShellRoute,
+  } as any)
+const ShellOperatorCasesRoute = ShellOperatorCasesRouteImport.update({
+  id: '/operator-cases',
+  path: '/operator-cases',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellNetworkRoute = ShellNetworkRouteImport.update({
   id: '/network',
   path: '/network',
@@ -109,9 +208,24 @@ const ShellMarketsRoute = ShellMarketsRouteImport.update({
   path: '/markets',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellGrowthRoute = ShellGrowthRouteImport.update({
+  id: '/growth',
+  path: '/growth',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellFlowRoute = ShellFlowRouteImport.update({
   id: '/flow',
   path: '/flow',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellFioRoute = ShellFioRouteImport.update({
+  id: '/fio',
+  path: '/fio',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellEnterpriseContractRoute = ShellEnterpriseContractRouteImport.update({
+  id: '/enterprise-contract',
+  path: '/enterprise-contract',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellEdgeLabRoute = ShellEdgeLabRouteImport.update({
@@ -127,6 +241,11 @@ const ShellDiscoverRoute = ShellDiscoverRouteImport.update({
 const ShellConnectionsRoute = ShellConnectionsRouteImport.update({
   id: '/connections',
   path: '/connections',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellBotsRoute = ShellBotsRouteImport.update({
+  id: '/bots',
+  path: '/bots',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellBehaviorMemoryRoute = ShellBehaviorMemoryRouteImport.update({
@@ -184,17 +303,44 @@ const ShellTerminalSymbolRoute = ShellTerminalSymbolRouteImport.update({
   path: '/terminal/$symbol',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellOperatorAccountContractIdRoute =
+  ShellOperatorAccountContractIdRouteImport.update({
+    id: '/operator-account/$contractId',
+    path: '/operator-account/$contractId',
+    getParentRoute: () => ShellRoute,
+  } as any)
 const ShellJournalTradeRoute = ShellJournalTradeRouteImport.update({
   id: '/journal/$trade',
   path: '/journal/$trade',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellAssetSymbolRoute = ShellAssetSymbolRouteImport.update({
+  id: '/asset/$symbol',
+  path: '/asset/$symbol',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ApiPaymentsNowIpnRoute = ApiPaymentsNowIpnRouteImport.update({
+  id: '/api/payments/now/ipn',
+  path: '/api/payments/now/ipn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaymentsNowCreateRoute = ApiPaymentsNowCreateRouteImport.update({
+  id: '/api/payments/now/create',
+  path: '/api/payments/now/create',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/bot': typeof BotRoute
+  '/checkout': typeof CheckoutRoute
   '/command': typeof CommandRoute
+  '/faq': typeof FaqRoute
+  '/live': typeof LiveRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/why-veto': typeof WhyVetoRoute
   '/account': typeof ShellAccountRoute
   '/ai': typeof ShellAiRoute
   '/alerts': typeof ShellAlertsRoute
@@ -203,29 +349,52 @@ export interface FileRoutesByFullPath {
   '/automations': typeof ShellAutomationsRoute
   '/behavior': typeof ShellBehaviorRoute
   '/behavior-memory': typeof ShellBehaviorMemoryRoute
+  '/bots': typeof ShellBotsRoute
   '/connections': typeof ShellConnectionsRoute
   '/discover': typeof ShellDiscoverRoute
   '/edge-lab': typeof ShellEdgeLabRoute
+  '/enterprise-contract': typeof ShellEnterpriseContractRoute
+  '/fio': typeof ShellFioRoute
   '/flow': typeof ShellFlowRoute
+  '/growth': typeof ShellGrowthRoute
   '/markets': typeof ShellMarketsRoute
   '/models': typeof ShellModelsRoute
   '/network': typeof ShellNetworkRoute
+  '/operator-cases': typeof ShellOperatorCasesRoute
+  '/operator-experiments': typeof ShellOperatorExperimentsRoute
+  '/operator-policy-lab': typeof ShellOperatorPolicyLabRoute
+  '/operator-today': typeof ShellOperatorTodayRoute
+  '/pilot': typeof ShellPilotRoute
+  '/pilot-commercial': typeof ShellPilotCommercialRoute
+  '/pilot-report': typeof ShellPilotReportRoute
   '/playbooks': typeof ShellPlaybooksRoute
   '/portfolio': typeof ShellPortfolioRoute
   '/profile': typeof ShellProfileRoute
   '/risk': typeof ShellRiskRoute
   '/runtime': typeof ShellRuntimeRoute
   '/settings': typeof ShellSettingsRoute
+  '/api/entitlements': typeof ApiEntitlementsRoute
+  '/live/$proofSlug': typeof LiveProofSlugRoute
+  '/asset/$symbol': typeof ShellAssetSymbolRoute
   '/journal/$trade': typeof ShellJournalTradeRoute
+  '/operator-account/$contractId': typeof ShellOperatorAccountContractIdRoute
   '/terminal/$symbol': typeof ShellTerminalSymbolRoute
   '/journal/': typeof ShellJournalIndexRoute
   '/terminal/': typeof ShellTerminalIndexRoute
+  '/api/payments/now/create': typeof ApiPaymentsNowCreateRoute
+  '/api/payments/now/ipn': typeof ApiPaymentsNowIpnRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/bot': typeof BotRoute
+  '/checkout': typeof CheckoutRoute
   '/command': typeof CommandRoute
+  '/faq': typeof FaqRoute
+  '/live': typeof LiveRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/why-veto': typeof WhyVetoRoute
   '/account': typeof ShellAccountRoute
   '/ai': typeof ShellAiRoute
   '/alerts': typeof ShellAlertsRoute
@@ -234,31 +403,54 @@ export interface FileRoutesByTo {
   '/automations': typeof ShellAutomationsRoute
   '/behavior': typeof ShellBehaviorRoute
   '/behavior-memory': typeof ShellBehaviorMemoryRoute
+  '/bots': typeof ShellBotsRoute
   '/connections': typeof ShellConnectionsRoute
   '/discover': typeof ShellDiscoverRoute
   '/edge-lab': typeof ShellEdgeLabRoute
+  '/enterprise-contract': typeof ShellEnterpriseContractRoute
+  '/fio': typeof ShellFioRoute
   '/flow': typeof ShellFlowRoute
+  '/growth': typeof ShellGrowthRoute
   '/markets': typeof ShellMarketsRoute
   '/models': typeof ShellModelsRoute
   '/network': typeof ShellNetworkRoute
+  '/operator-cases': typeof ShellOperatorCasesRoute
+  '/operator-experiments': typeof ShellOperatorExperimentsRoute
+  '/operator-policy-lab': typeof ShellOperatorPolicyLabRoute
+  '/operator-today': typeof ShellOperatorTodayRoute
+  '/pilot': typeof ShellPilotRoute
+  '/pilot-commercial': typeof ShellPilotCommercialRoute
+  '/pilot-report': typeof ShellPilotReportRoute
   '/playbooks': typeof ShellPlaybooksRoute
   '/portfolio': typeof ShellPortfolioRoute
   '/profile': typeof ShellProfileRoute
   '/risk': typeof ShellRiskRoute
   '/runtime': typeof ShellRuntimeRoute
   '/settings': typeof ShellSettingsRoute
+  '/api/entitlements': typeof ApiEntitlementsRoute
+  '/live/$proofSlug': typeof LiveProofSlugRoute
+  '/asset/$symbol': typeof ShellAssetSymbolRoute
   '/journal/$trade': typeof ShellJournalTradeRoute
+  '/operator-account/$contractId': typeof ShellOperatorAccountContractIdRoute
   '/terminal/$symbol': typeof ShellTerminalSymbolRoute
   '/journal': typeof ShellJournalIndexRoute
   '/terminal': typeof ShellTerminalIndexRoute
+  '/api/payments/now/create': typeof ApiPaymentsNowCreateRoute
+  '/api/payments/now/ipn': typeof ApiPaymentsNowIpnRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_shell': typeof ShellRouteWithChildren
   '/auth': typeof AuthRoute
+  '/bot': typeof BotRoute
+  '/checkout': typeof CheckoutRoute
   '/command': typeof CommandRoute
+  '/faq': typeof FaqRoute
+  '/live': typeof LiveRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/why-veto': typeof WhyVetoRoute
   '/_shell/account': typeof ShellAccountRoute
   '/_shell/ai': typeof ShellAiRoute
   '/_shell/alerts': typeof ShellAlertsRoute
@@ -267,31 +459,54 @@ export interface FileRoutesById {
   '/_shell/automations': typeof ShellAutomationsRoute
   '/_shell/behavior': typeof ShellBehaviorRoute
   '/_shell/behavior-memory': typeof ShellBehaviorMemoryRoute
+  '/_shell/bots': typeof ShellBotsRoute
   '/_shell/connections': typeof ShellConnectionsRoute
   '/_shell/discover': typeof ShellDiscoverRoute
   '/_shell/edge-lab': typeof ShellEdgeLabRoute
+  '/_shell/enterprise-contract': typeof ShellEnterpriseContractRoute
+  '/_shell/fio': typeof ShellFioRoute
   '/_shell/flow': typeof ShellFlowRoute
+  '/_shell/growth': typeof ShellGrowthRoute
   '/_shell/markets': typeof ShellMarketsRoute
   '/_shell/models': typeof ShellModelsRoute
   '/_shell/network': typeof ShellNetworkRoute
+  '/_shell/operator-cases': typeof ShellOperatorCasesRoute
+  '/_shell/operator-experiments': typeof ShellOperatorExperimentsRoute
+  '/_shell/operator-policy-lab': typeof ShellOperatorPolicyLabRoute
+  '/_shell/operator-today': typeof ShellOperatorTodayRoute
+  '/_shell/pilot': typeof ShellPilotRoute
+  '/_shell/pilot-commercial': typeof ShellPilotCommercialRoute
+  '/_shell/pilot-report': typeof ShellPilotReportRoute
   '/_shell/playbooks': typeof ShellPlaybooksRoute
   '/_shell/portfolio': typeof ShellPortfolioRoute
   '/_shell/profile': typeof ShellProfileRoute
   '/_shell/risk': typeof ShellRiskRoute
   '/_shell/runtime': typeof ShellRuntimeRoute
   '/_shell/settings': typeof ShellSettingsRoute
+  '/api/entitlements': typeof ApiEntitlementsRoute
+  '/live/$proofSlug': typeof LiveProofSlugRoute
+  '/_shell/asset/$symbol': typeof ShellAssetSymbolRoute
   '/_shell/journal/$trade': typeof ShellJournalTradeRoute
+  '/_shell/operator-account/$contractId': typeof ShellOperatorAccountContractIdRoute
   '/_shell/terminal/$symbol': typeof ShellTerminalSymbolRoute
   '/_shell/journal/': typeof ShellJournalIndexRoute
   '/_shell/terminal/': typeof ShellTerminalIndexRoute
+  '/api/payments/now/create': typeof ApiPaymentsNowCreateRoute
+  '/api/payments/now/ipn': typeof ApiPaymentsNowIpnRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/bot'
+    | '/checkout'
     | '/command'
+    | '/faq'
+    | '/live'
     | '/onboarding'
+    | '/pricing'
+    | '/why-veto'
     | '/account'
     | '/ai'
     | '/alerts'
@@ -300,29 +515,52 @@ export interface FileRouteTypes {
     | '/automations'
     | '/behavior'
     | '/behavior-memory'
+    | '/bots'
     | '/connections'
     | '/discover'
     | '/edge-lab'
+    | '/enterprise-contract'
+    | '/fio'
     | '/flow'
+    | '/growth'
     | '/markets'
     | '/models'
     | '/network'
+    | '/operator-cases'
+    | '/operator-experiments'
+    | '/operator-policy-lab'
+    | '/operator-today'
+    | '/pilot'
+    | '/pilot-commercial'
+    | '/pilot-report'
     | '/playbooks'
     | '/portfolio'
     | '/profile'
     | '/risk'
     | '/runtime'
     | '/settings'
+    | '/api/entitlements'
+    | '/live/$proofSlug'
+    | '/asset/$symbol'
     | '/journal/$trade'
+    | '/operator-account/$contractId'
     | '/terminal/$symbol'
     | '/journal/'
     | '/terminal/'
+    | '/api/payments/now/create'
+    | '/api/payments/now/ipn'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/bot'
+    | '/checkout'
     | '/command'
+    | '/faq'
+    | '/live'
     | '/onboarding'
+    | '/pricing'
+    | '/why-veto'
     | '/account'
     | '/ai'
     | '/alerts'
@@ -331,30 +569,53 @@ export interface FileRouteTypes {
     | '/automations'
     | '/behavior'
     | '/behavior-memory'
+    | '/bots'
     | '/connections'
     | '/discover'
     | '/edge-lab'
+    | '/enterprise-contract'
+    | '/fio'
     | '/flow'
+    | '/growth'
     | '/markets'
     | '/models'
     | '/network'
+    | '/operator-cases'
+    | '/operator-experiments'
+    | '/operator-policy-lab'
+    | '/operator-today'
+    | '/pilot'
+    | '/pilot-commercial'
+    | '/pilot-report'
     | '/playbooks'
     | '/portfolio'
     | '/profile'
     | '/risk'
     | '/runtime'
     | '/settings'
+    | '/api/entitlements'
+    | '/live/$proofSlug'
+    | '/asset/$symbol'
     | '/journal/$trade'
+    | '/operator-account/$contractId'
     | '/terminal/$symbol'
     | '/journal'
     | '/terminal'
+    | '/api/payments/now/create'
+    | '/api/payments/now/ipn'
   id:
     | '__root__'
     | '/'
     | '/_shell'
     | '/auth'
+    | '/bot'
+    | '/checkout'
     | '/command'
+    | '/faq'
+    | '/live'
     | '/onboarding'
+    | '/pricing'
+    | '/why-veto'
     | '/_shell/account'
     | '/_shell/ai'
     | '/_shell/alerts'
@@ -363,35 +624,75 @@ export interface FileRouteTypes {
     | '/_shell/automations'
     | '/_shell/behavior'
     | '/_shell/behavior-memory'
+    | '/_shell/bots'
     | '/_shell/connections'
     | '/_shell/discover'
     | '/_shell/edge-lab'
+    | '/_shell/enterprise-contract'
+    | '/_shell/fio'
     | '/_shell/flow'
+    | '/_shell/growth'
     | '/_shell/markets'
     | '/_shell/models'
     | '/_shell/network'
+    | '/_shell/operator-cases'
+    | '/_shell/operator-experiments'
+    | '/_shell/operator-policy-lab'
+    | '/_shell/operator-today'
+    | '/_shell/pilot'
+    | '/_shell/pilot-commercial'
+    | '/_shell/pilot-report'
     | '/_shell/playbooks'
     | '/_shell/portfolio'
     | '/_shell/profile'
     | '/_shell/risk'
     | '/_shell/runtime'
     | '/_shell/settings'
+    | '/api/entitlements'
+    | '/live/$proofSlug'
+    | '/_shell/asset/$symbol'
     | '/_shell/journal/$trade'
+    | '/_shell/operator-account/$contractId'
     | '/_shell/terminal/$symbol'
     | '/_shell/journal/'
     | '/_shell/terminal/'
+    | '/api/payments/now/create'
+    | '/api/payments/now/ipn'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ShellRoute: typeof ShellRouteWithChildren
   AuthRoute: typeof AuthRoute
+  BotRoute: typeof BotRoute
+  CheckoutRoute: typeof CheckoutRoute
   CommandRoute: typeof CommandRoute
+  FaqRoute: typeof FaqRoute
+  LiveRoute: typeof LiveRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
+  PricingRoute: typeof PricingRoute
+  WhyVetoRoute: typeof WhyVetoRoute
+  ApiEntitlementsRoute: typeof ApiEntitlementsRoute
+  ApiPaymentsNowCreateRoute: typeof ApiPaymentsNowCreateRoute
+  ApiPaymentsNowIpnRoute: typeof ApiPaymentsNowIpnRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/why-veto': {
+      id: '/why-veto'
+      path: '/why-veto'
+      fullPath: '/why-veto'
+      preLoaderRoute: typeof WhyVetoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding': {
       id: '/onboarding'
       path: '/onboarding'
@@ -399,11 +700,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/command': {
       id: '/command'
       path: '/command'
       fullPath: '/command'
       preLoaderRoute: typeof CommandRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bot': {
+      id: '/bot'
+      path: '/bot'
+      fullPath: '/bot'
+      preLoaderRoute: typeof BotRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -425,6 +754,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live/$proofSlug': {
+      id: '/live/$proofSlug'
+      path: '/$proofSlug'
+      fullPath: '/live/$proofSlug'
+      preLoaderRoute: typeof LiveProofSlugRouteImport
+      parentRoute: typeof LiveRoute
+    }
+    '/api/entitlements': {
+      id: '/api/entitlements'
+      path: '/api/entitlements'
+      fullPath: '/api/entitlements'
+      preLoaderRoute: typeof ApiEntitlementsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_shell/settings': {
@@ -469,6 +812,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellPlaybooksRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/pilot-report': {
+      id: '/_shell/pilot-report'
+      path: '/pilot-report'
+      fullPath: '/pilot-report'
+      preLoaderRoute: typeof ShellPilotReportRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/pilot-commercial': {
+      id: '/_shell/pilot-commercial'
+      path: '/pilot-commercial'
+      fullPath: '/pilot-commercial'
+      preLoaderRoute: typeof ShellPilotCommercialRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/pilot': {
+      id: '/_shell/pilot'
+      path: '/pilot'
+      fullPath: '/pilot'
+      preLoaderRoute: typeof ShellPilotRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/operator-today': {
+      id: '/_shell/operator-today'
+      path: '/operator-today'
+      fullPath: '/operator-today'
+      preLoaderRoute: typeof ShellOperatorTodayRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/operator-policy-lab': {
+      id: '/_shell/operator-policy-lab'
+      path: '/operator-policy-lab'
+      fullPath: '/operator-policy-lab'
+      preLoaderRoute: typeof ShellOperatorPolicyLabRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/operator-experiments': {
+      id: '/_shell/operator-experiments'
+      path: '/operator-experiments'
+      fullPath: '/operator-experiments'
+      preLoaderRoute: typeof ShellOperatorExperimentsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/operator-cases': {
+      id: '/_shell/operator-cases'
+      path: '/operator-cases'
+      fullPath: '/operator-cases'
+      preLoaderRoute: typeof ShellOperatorCasesRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/network': {
       id: '/_shell/network'
       path: '/network'
@@ -490,11 +882,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellMarketsRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/growth': {
+      id: '/_shell/growth'
+      path: '/growth'
+      fullPath: '/growth'
+      preLoaderRoute: typeof ShellGrowthRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/flow': {
       id: '/_shell/flow'
       path: '/flow'
       fullPath: '/flow'
       preLoaderRoute: typeof ShellFlowRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/fio': {
+      id: '/_shell/fio'
+      path: '/fio'
+      fullPath: '/fio'
+      preLoaderRoute: typeof ShellFioRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/enterprise-contract': {
+      id: '/_shell/enterprise-contract'
+      path: '/enterprise-contract'
+      fullPath: '/enterprise-contract'
+      preLoaderRoute: typeof ShellEnterpriseContractRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/edge-lab': {
@@ -516,6 +929,13 @@ declare module '@tanstack/react-router' {
       path: '/connections'
       fullPath: '/connections'
       preLoaderRoute: typeof ShellConnectionsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/bots': {
+      id: '/_shell/bots'
+      path: '/bots'
+      fullPath: '/bots'
+      preLoaderRoute: typeof ShellBotsRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/behavior-memory': {
@@ -595,12 +1015,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellTerminalSymbolRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/operator-account/$contractId': {
+      id: '/_shell/operator-account/$contractId'
+      path: '/operator-account/$contractId'
+      fullPath: '/operator-account/$contractId'
+      preLoaderRoute: typeof ShellOperatorAccountContractIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/journal/$trade': {
       id: '/_shell/journal/$trade'
       path: '/journal/$trade'
       fullPath: '/journal/$trade'
       preLoaderRoute: typeof ShellJournalTradeRouteImport
       parentRoute: typeof ShellRoute
+    }
+    '/_shell/asset/$symbol': {
+      id: '/_shell/asset/$symbol'
+      path: '/asset/$symbol'
+      fullPath: '/asset/$symbol'
+      preLoaderRoute: typeof ShellAssetSymbolRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/api/payments/now/ipn': {
+      id: '/api/payments/now/ipn'
+      path: '/api/payments/now/ipn'
+      fullPath: '/api/payments/now/ipn'
+      preLoaderRoute: typeof ApiPaymentsNowIpnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/now/create': {
+      id: '/api/payments/now/create'
+      path: '/api/payments/now/create'
+      fullPath: '/api/payments/now/create'
+      preLoaderRoute: typeof ApiPaymentsNowCreateRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -614,20 +1062,33 @@ interface ShellRouteChildren {
   ShellAutomationsRoute: typeof ShellAutomationsRoute
   ShellBehaviorRoute: typeof ShellBehaviorRoute
   ShellBehaviorMemoryRoute: typeof ShellBehaviorMemoryRoute
+  ShellBotsRoute: typeof ShellBotsRoute
   ShellConnectionsRoute: typeof ShellConnectionsRoute
   ShellDiscoverRoute: typeof ShellDiscoverRoute
   ShellEdgeLabRoute: typeof ShellEdgeLabRoute
+  ShellEnterpriseContractRoute: typeof ShellEnterpriseContractRoute
+  ShellFioRoute: typeof ShellFioRoute
   ShellFlowRoute: typeof ShellFlowRoute
+  ShellGrowthRoute: typeof ShellGrowthRoute
   ShellMarketsRoute: typeof ShellMarketsRoute
   ShellModelsRoute: typeof ShellModelsRoute
   ShellNetworkRoute: typeof ShellNetworkRoute
+  ShellOperatorCasesRoute: typeof ShellOperatorCasesRoute
+  ShellOperatorExperimentsRoute: typeof ShellOperatorExperimentsRoute
+  ShellOperatorPolicyLabRoute: typeof ShellOperatorPolicyLabRoute
+  ShellOperatorTodayRoute: typeof ShellOperatorTodayRoute
+  ShellPilotRoute: typeof ShellPilotRoute
+  ShellPilotCommercialRoute: typeof ShellPilotCommercialRoute
+  ShellPilotReportRoute: typeof ShellPilotReportRoute
   ShellPlaybooksRoute: typeof ShellPlaybooksRoute
   ShellPortfolioRoute: typeof ShellPortfolioRoute
   ShellProfileRoute: typeof ShellProfileRoute
   ShellRiskRoute: typeof ShellRiskRoute
   ShellRuntimeRoute: typeof ShellRuntimeRoute
   ShellSettingsRoute: typeof ShellSettingsRoute
+  ShellAssetSymbolRoute: typeof ShellAssetSymbolRoute
   ShellJournalTradeRoute: typeof ShellJournalTradeRoute
+  ShellOperatorAccountContractIdRoute: typeof ShellOperatorAccountContractIdRoute
   ShellTerminalSymbolRoute: typeof ShellTerminalSymbolRoute
   ShellJournalIndexRoute: typeof ShellJournalIndexRoute
   ShellTerminalIndexRoute: typeof ShellTerminalIndexRoute
@@ -642,20 +1103,33 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellAutomationsRoute: ShellAutomationsRoute,
   ShellBehaviorRoute: ShellBehaviorRoute,
   ShellBehaviorMemoryRoute: ShellBehaviorMemoryRoute,
+  ShellBotsRoute: ShellBotsRoute,
   ShellConnectionsRoute: ShellConnectionsRoute,
   ShellDiscoverRoute: ShellDiscoverRoute,
   ShellEdgeLabRoute: ShellEdgeLabRoute,
+  ShellEnterpriseContractRoute: ShellEnterpriseContractRoute,
+  ShellFioRoute: ShellFioRoute,
   ShellFlowRoute: ShellFlowRoute,
+  ShellGrowthRoute: ShellGrowthRoute,
   ShellMarketsRoute: ShellMarketsRoute,
   ShellModelsRoute: ShellModelsRoute,
   ShellNetworkRoute: ShellNetworkRoute,
+  ShellOperatorCasesRoute: ShellOperatorCasesRoute,
+  ShellOperatorExperimentsRoute: ShellOperatorExperimentsRoute,
+  ShellOperatorPolicyLabRoute: ShellOperatorPolicyLabRoute,
+  ShellOperatorTodayRoute: ShellOperatorTodayRoute,
+  ShellPilotRoute: ShellPilotRoute,
+  ShellPilotCommercialRoute: ShellPilotCommercialRoute,
+  ShellPilotReportRoute: ShellPilotReportRoute,
   ShellPlaybooksRoute: ShellPlaybooksRoute,
   ShellPortfolioRoute: ShellPortfolioRoute,
   ShellProfileRoute: ShellProfileRoute,
   ShellRiskRoute: ShellRiskRoute,
   ShellRuntimeRoute: ShellRuntimeRoute,
   ShellSettingsRoute: ShellSettingsRoute,
+  ShellAssetSymbolRoute: ShellAssetSymbolRoute,
   ShellJournalTradeRoute: ShellJournalTradeRoute,
+  ShellOperatorAccountContractIdRoute: ShellOperatorAccountContractIdRoute,
   ShellTerminalSymbolRoute: ShellTerminalSymbolRoute,
   ShellJournalIndexRoute: ShellJournalIndexRoute,
   ShellTerminalIndexRoute: ShellTerminalIndexRoute,
@@ -663,12 +1137,31 @@ const ShellRouteChildren: ShellRouteChildren = {
 
 const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 
+interface LiveRouteChildren {
+  LiveProofSlugRoute: typeof LiveProofSlugRoute
+}
+
+const LiveRouteChildren: LiveRouteChildren = {
+  LiveProofSlugRoute: LiveProofSlugRoute,
+}
+
+const LiveRouteWithChildren = LiveRoute._addFileChildren(LiveRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ShellRoute: ShellRouteWithChildren,
   AuthRoute: AuthRoute,
+  BotRoute: BotRoute,
+  CheckoutRoute: CheckoutRoute,
   CommandRoute: CommandRoute,
+  FaqRoute: FaqRoute,
+  LiveRoute: LiveRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
+  PricingRoute: PricingRoute,
+  WhyVetoRoute: WhyVetoRoute,
+  ApiEntitlementsRoute: ApiEntitlementsRoute,
+  ApiPaymentsNowCreateRoute: ApiPaymentsNowCreateRoute,
+  ApiPaymentsNowIpnRoute: ApiPaymentsNowIpnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

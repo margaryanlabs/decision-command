@@ -60,7 +60,11 @@ async function waitUntilReady() {
 const routeChecks = [
   ["/", /PRE-TRADE|DECISION FIREWALL/i],
   ["/terminal/BTC", /ALLOW|WAIT|MODIFY|VETO/i],
-  ["/markets", /market/i],
+  ["/markets", /GLOBAL DECISION RADAR/i],
+  ["/asset/BTC", /BITCOIN|Bitcoin/i],
+  ["/asset/NVDA", /NVIDIA/i],
+  ["/live", /VETO PULSE/i],
+  ["/live/unpublished-proof", /Decision Receipt|Decision Proof|proof/i],
   ["/app", /portfolio|command|decision/i],
   ["/network", /Decision Intelligence Network|Canonical data-to-decision pipeline/i],
 ];

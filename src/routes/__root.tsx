@@ -7,6 +7,7 @@ import workspaceModesCss from "../portfolio-workspace.css?url";
 import opsWorkspacesCss from "../ops-workspaces.css?url";
 import finalClientPolishCss from "../final-client-polish.css?url";
 import responsiveSafetyCss from "../responsive-safety.css?url";
+import decisionExperienceCss from "../decision-experience.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -49,6 +50,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: opsWorkspacesCss },
       { rel: "stylesheet", href: finalClientPolishCss },
       { rel: "stylesheet", href: responsiveSafetyCss },
+      { rel: "stylesheet", href: decisionExperienceCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
