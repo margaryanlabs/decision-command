@@ -1,9 +1,10 @@
 [build]
 builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"
+dockerfilePath = "Dockerfile.multimodel"
 watchPatterns = ["services/veto_intelligence/**"]
 
 [deploy]
+preDeployCommand = "python -m veto_intelligence.v191_migrate"
 startCommand = "python -m veto_intelligence.multimodel_worker"
 healthcheckPath = "/readyz"
 healthcheckTimeout = 120
