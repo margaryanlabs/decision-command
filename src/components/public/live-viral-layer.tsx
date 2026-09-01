@@ -18,6 +18,7 @@ export function LiveViralLayer() {
   const { snapshot } = useVetoLive("BTC");
   const models = useMultimodelLive("BTC");
   const [copied, setCopied] = useState(false);
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const kronosText = useMemo(() => {
     const k = models.kronos;
@@ -30,9 +31,10 @@ export function LiveViralLayer() {
   const shareText = `${ru ? "VETO LIVE сейчас" : "VETO LIVE now"}: BTC ${stateLabel[snapshot.state] || snapshot.state}${snapshot.confidence != null ? ` · ${Math.round(snapshot.confidence)}%` : ""}. ${ru ? "Смотри решение, а не рекламное обещание." : "Watch the decision, not the pitch."}`;
 
   async function share() {
+    if (typeof navigator === "undefined") return;
     const url = typeof window !== "undefined" ? window.location.href.split("?")[0] : "";
     try {
-      if (navigator.share) await navigator.share({ title: "VETO LIVE", text: shareText, url });
+      if (canShare) await navigator.share({ title: "VETO LIVE", text: shareText, url });
       else await navigator.clipboard.writeText(`${shareText} ${url}`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -57,7 +59,7 @@ export function LiveViralLayer() {
           <div className="mt-1 truncate text-xs text-foreground/85 sm:text-sm">{shareText}</div>
         </div>
         <button type="button" onClick={share} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:-translate-y-px">
-          {copied ? <Check className="size-4"/> : navigator.share ? <Share2 className="size-4"/> : <Copy className="size-4"/>}
+          {copied ? <Check className="size-4"/> : canShare ? <Share2 className="size-4"/> : <Copy className="size-4"/>}
           {copied ? (ru ? "Скопировано" : "Copied") : (ru ? "Поделиться решением" : "Share this decision")}
         </button>
       </div>
