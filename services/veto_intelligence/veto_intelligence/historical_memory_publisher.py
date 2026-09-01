@@ -119,16 +119,20 @@ async def build_memory_snapshot_from_db(
     minimum_periods: int = MEMORY_MINIMUM_PERIODS,
     analogue_limit: int = MEMORY_ANALOGUE_LIMIT,
 ) -> DecisionMemorySnapshot | None:
-    """Build memory only from public/VETO-derived decisions known at decision time."""
+    """Build public memory only from non-user-linked VETO/public decisions known at decision time."""
     current_raw = await conn.fetchrow(
-        """select decision_id::text,instrument_id,direction,horizon,decision,created_at,expires_at,
+        """select decision_id::text,user_id,instrument_id,direction,horizon,decision,created_at,expires_at,
                   regime_probabilities,privacy_scope,model_version,calculation_version
              from veto.decision_records
             where decision_id=$1::uuid""",
         decision_id,
     )
     current = _dict_row(current_raw)
-    if not current or current.get("privacy_scope") not in {"PUBLIC_MARKET", "VETO_DERIVED"}:
+    if (
+        not current
+        or current.get("user_id") is not None
+        or current.get("privacy_scope") not in {"PUBLIC_MARKET", "VETO_DERIVED"}
+    ):
         return None
     if current.get("decision") == "DECISION_UNAVAILABLE":
         return None
@@ -187,6 +191,7 @@ async def build_memory_snapshot_from_db(
               and d.direction=$2
               and d.horizon=$3
               and d.decision <> 'DECISION_UNAVAILABLE'
+              and d.user_id is null
               and d.privacy_scope in ('PUBLIC_MARKET','VETO_DERIVED')
               and d.created_at < $4
               and o.horizon=$5
