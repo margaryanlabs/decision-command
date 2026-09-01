@@ -81,10 +81,18 @@ def _finite_mapping(value: Mapping[str, float], keys: tuple[str, ...]) -> bool:
 
 
 def _finite_outcome(row: HistoricalState) -> bool:
-    return all(
-        not isinstance(value, bool) and isfinite(float(value))
-        for value in (row.signed_outcome_bps, row.mfe_bps, row.mae_bps)
-    ) and row.mfe_bps >= 0 and row.mae_bps >= 0
+    values: list[float] = []
+    for raw in (row.signed_outcome_bps, row.mfe_bps, row.mae_bps):
+        if isinstance(raw, bool):
+            return False
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            return False
+        if not isfinite(value):
+            return False
+        values.append(value)
+    return values[1] >= 0 and values[2] >= 0
 
 
 def _cosine(left: Mapping[str, float], right: Mapping[str, float], keys: tuple[str, ...]) -> float:
@@ -137,9 +145,9 @@ def find_similar_states(
 ) -> SimilarityResult:
     """Return descriptive comparable-state statistics without granting decision authority.
 
-    Duplicate state identifiers are quarantined instead of deduplicated arbitrarily.  When
+    Duplicate state identifiers are quarantined instead of deduplicated arbitrarily. When
     ``as_of`` is supplied, both the state observation and its outcome must have been available
-    by that timestamp.  Individual analogues are disclosed only after the aggregate sample and
+    by that timestamp. Individual analogues are disclosed only after the aggregate sample and
     period-diversity gates pass, preventing a handful of attractive examples from being shown
     as evidence when the supporting history is too thin.
     """
