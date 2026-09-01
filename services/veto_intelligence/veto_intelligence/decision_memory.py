@@ -34,7 +34,8 @@ class DecisionMemorySnapshot:
     valid_until: datetime
     decision: str
     direction: str
-    horizon: str
+    trade_horizon: str
+    outcome_horizon: str
     sample_size: int
     positive_outcome_share: float
     negative_outcome_share: float
@@ -59,11 +60,28 @@ def _finite(value: float | None) -> bool:
     return value is not None and not isinstance(value, bool) and isfinite(float(value))
 
 
-def _publishable_analogue(analogue: HistoricalAnalogue, *, horizon: str) -> PublishedAnalogue | None:
+def resolve_memory_outcome_horizon(trade_horizon: str) -> str | None:
+    """Choose one already-measured outcome horizon for a trade horizon.
+
+    A semantic trade horizon such as ``swing`` must never be compared with an outcome row
+    just because their labels look similar; the mapping to the measured horizon is explicit.
+    """
+    return {
+        "scalp": "5m",
+        "5m": "5m",
+        "15m": "15m",
+        "1h": "1h",
+        "4h": "4h",
+        "24h": "24h",
+        "swing": "24h",
+    }.get(trade_horizon.strip().lower())
+
+
+def _publishable_analogue(analogue: HistoricalAnalogue, *, outcome_horizon: str) -> PublishedAnalogue | None:
     if (
         analogue.observed_at is None
         or not analogue.outcome_horizon
-        or analogue.outcome_horizon != horizon
+        or analogue.outcome_horizon != outcome_horizon
         or not analogue.calculation_version
         or not analogue.lineage_reference
         or not analogue.period
@@ -97,7 +115,8 @@ def build_decision_memory_snapshot(
     valid_until: datetime,
     decision: str,
     direction: str,
-    horizon: str,
+    trade_horizon: str,
+    outcome_horizon: str,
     similarity: SimilarityResult,
     minimum_unique_periods: int = 2,
     minimum_published_analogues: int = 3,
@@ -111,9 +130,10 @@ def build_decision_memory_snapshot(
     """
     observed = _utc(observed_at)
     expires = _utc(valid_until)
-    if expires <= observed:
+    expected_outcome_horizon = resolve_memory_outcome_horizon(trade_horizon)
+    if expires <= observed or expected_outcome_horizon is None or expected_outcome_horizon != outcome_horizon:
         return None
-    if not decision_id.strip() or not symbol.strip() or not horizon.strip():
+    if not decision_id.strip() or not symbol.strip() or not trade_horizon.strip():
         return None
     if decision not in {"ENTER", "WAIT", "REDUCE", "EXIT", "VETO"}:
         return None
@@ -147,7 +167,7 @@ def build_decision_memory_snapshot(
     analogues = tuple(
         published
         for analogue in similarity.analogues
-        if (published := _publishable_analogue(analogue, horizon=horizon)) is not None
+        if (published := _publishable_analogue(analogue, outcome_horizon=outcome_horizon)) is not None
     )
     if len(analogues) < minimum_published_analogues:
         return None
@@ -159,7 +179,8 @@ def build_decision_memory_snapshot(
         valid_until=expires,
         decision=decision,
         direction=direction,
-        horizon=horizon,
+        trade_horizon=trade_horizon,
+        outcome_horizon=outcome_horizon,
         sample_size=similarity.sample_size,
         positive_outcome_share=float(similarity.positive_rate),
         negative_outcome_share=float(similarity.negative_rate),
