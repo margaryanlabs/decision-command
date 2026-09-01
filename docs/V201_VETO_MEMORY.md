@@ -81,7 +81,7 @@ The default public-memory gates are:
 - matching regime-key schema;
 - `PUBLIC_MARKET` or `VETO_DERIVED` history only.
 
-Aggregate positive/negative shares are **similarity-weighted descriptive shares**, not raw win/loss frequencies and not calibrated probabilities. More similar historical states contribute more weight to those percentages.
+Positive and negative outcome shares are raw observed frequencies inside the gated comparable sample: strictly positive and strictly negative signed outcomes respectively. A zero outcome belongs to neither share, so the two percentages are not required to sum to 100%. They are descriptive frequencies, not calibrated probabilities. `expected_outcome_bps` is the separate similarity-weighted historical mean.
 
 ## Point-in-time integrity
 
@@ -142,13 +142,13 @@ The Decision Context adds `VETO MEMORY · HISTORICAL ANALOGUES` below Regime Map
 It may show:
 
 - comparable sample size;
-- similarity-weighted positive-outcome share;
+- observed positive-outcome share;
 - median MFE and MAE;
 - average similarity;
 - period coverage;
 - up to five ranked historical analogues with signed outcome, MFE, MAE, timestamp/horizon.
 
-It deliberately does not show a `win probability`, raw win rate, synthetic price path or fake sparkline. Full historical path visualization can be added only when a server-verified path contract is available.
+It deliberately does not show a `win probability`, synthetic price path or fake sparkline. The positive-outcome share is explicitly an observed historical frequency in the gated sample, not a probability of future profit. Full historical path visualization can be added only when a server-verified path contract is available.
 
 The snapshot expires with the source decision and disappears from the public/current-decision surface when `valid_until` is reached.
 
