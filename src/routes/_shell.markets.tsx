@@ -1,24 +1,17 @@
 import { useMemo, useState, type ComponentType } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Activity,
   ArrowRight,
   Banknote,
   Bitcoin,
   Building2,
-  ChartCandlestick,
-  CircleDollarSign,
   Coins,
-  DatabaseZap,
   Factory,
   Globe2,
   Landmark,
   LineChart,
   Radar,
-  ShieldCheck,
   Sparkles,
-  TrendingUp,
-  Waves,
 } from "lucide-react";
 import { Tag } from "@/components/shared/primitives";
 import { LiveMarkets } from "@/components/markets/live-markets";
@@ -171,7 +164,7 @@ function MarketsPage() {
   const decisions = useMemo(
     () => Object.fromEntries(["BTC", "ETH", "SOL"].map((symbol) => [symbol, canonicalDecision(symbol, admission)])),
     [admission.byKey, admission.trustedByKey, admission.status],
-  );
+  ) as Record<string, DecisionView | null>;
 
   const visible = activeClass === "all" ? MARKET_ITEMS : MARKET_ITEMS.filter((item) => item.marketClass === activeClass);
   const liveDecisionCount = Object.values(decisions).filter(Boolean).length;
@@ -278,7 +271,7 @@ function MarketsPage() {
           <div className="flex items-center gap-2 text-primary"><Sparkles className="size-4" /><span className="veto-eyebrow">ONE VETO LANGUAGE</span></div>
           <h2 className="mt-4 text-2xl font-semibold">{ru ? "Сложность меняется. Интерфейс решения — нет." : "The factors change. The decision surface does not."}</h2>
           <div className="mt-5 grid gap-2 md:grid-cols-2">
-            <Principle title="1 · DECISION" text={ru ? "ENTER / WAIT / REDUCE / EXIT / VETO" : "ENTER / WAIT / REDUCE / EXIT / VETO"} />
+            <Principle title="1 · DECISION" text="ENTER / WAIT / REDUCE / EXIT / VETO" />
             <Principle title="2 · CURRENT THESIS" text={ru ? "Одна человеческая формулировка состояния." : "One human-readable statement of the current state."} />
             <Principle title="3 · WHAT CHANGED" text={ru ? "Только наблюдения, которые реально сдвинули evidence." : "Only observations that actually moved the evidence."} />
             <Principle title="4 · NEXT TRIGGER" text={ru ? "Что заставит VETO пересмотреть решение." : "What would make VETO reconsider the decision."} />
@@ -288,11 +281,11 @@ function MarketsPage() {
         <div className="veto-glass-panel rounded-2xl p-5 md:p-6">
           <div className="flex items-center gap-2 text-primary"><Radar className="size-4" /><span className="veto-eyebrow">SPECIALIZED FACTORS</span></div>
           <div className="mt-5 space-y-2">
-            <FactorRow icon={Bitcoin} label="Crypto" text={ru ? "microstructure · derivatives · on-chain · Kronos" : "microstructure · derivatives · on-chain · Kronos"} />
-            <FactorRow icon={Building2} label={ru ? "Акции" : "Stocks"} text={ru ? "earnings · valuation · options · sector · macro" : "earnings · valuation · options · sector · macro"} />
-            <FactorRow icon={Factory} label={ru ? "Реальные активы" : "Real assets"} text={ru ? "curve · inventory · USD · rates · positioning" : "curve · inventory · USD · rates · positioning"} />
-            <FactorRow icon={Banknote} label={ru ? "Валюты / ставки" : "FX / rates"} text={ru ? "policy · differentials · carry · inflation · liquidity" : "policy · differentials · carry · inflation · liquidity"} />
-            <FactorRow icon={Coins} label="RWA" text={ru ? "reserve · liquidity · counterparty · legal · redemption" : "reserve · liquidity · counterparty · legal · redemption"} />
+            <FactorRow icon={Bitcoin} label="Crypto" text="microstructure · derivatives · on-chain · Kronos" />
+            <FactorRow icon={Building2} label={ru ? "Акции" : "Stocks"} text="earnings · valuation · options · sector · macro" />
+            <FactorRow icon={Factory} label={ru ? "Реальные активы" : "Real assets"} text="curve · inventory · USD · rates · positioning" />
+            <FactorRow icon={Banknote} label={ru ? "Валюты / ставки" : "FX / rates"} text="policy · differentials · carry · inflation · liquidity" />
+            <FactorRow icon={Coins} label="RWA" text="reserve · liquidity · counterparty · legal · redemption" />
           </div>
         </div>
       </section>
