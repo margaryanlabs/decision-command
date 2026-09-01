@@ -13,7 +13,7 @@ def test_kronos_payload_parses_and_preserves_diagnostics() -> None:
     }, evidence_reference="k:1")
     assert row.provider == "KRONOS"
     assert row.metadata["diagnostics"]["sample_count"] == 4
-    assert row.grants_execution_authority if hasattr(row, "grants_execution_authority") else True
+    assert row.metadata["grants_decision_authority"] is False
     assert row.metadata["grants_execution_authority"] is False
 
 
