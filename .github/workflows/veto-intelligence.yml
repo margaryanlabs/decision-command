@@ -5,12 +5,14 @@ on:
     paths:
       - "services/veto_intelligence/**"
       - "services/kronos_inference/**"
+      - "db/migrations/**"
       - ".github/workflows/veto-intelligence.yml"
   push:
     branches: [main]
     paths:
       - "services/veto_intelligence/**"
       - "services/kronos_inference/**"
+      - "db/migrations/**"
       - ".github/workflows/veto-intelligence.yml"
   workflow_dispatch:
 
@@ -67,6 +69,8 @@ jobs:
         run: docker build -t veto-intelligence:ci services/veto_intelligence
       - name: Build isolated multimodel worker image
         run: docker build -f services/veto_intelligence/Dockerfile.multimodel -t veto-multimodel:ci services/veto_intelligence
+      - name: Build LIVE proof publisher image
+        run: docker build -f services/veto_intelligence/Dockerfile.liveproof -t veto-liveproof:ci services/veto_intelligence
 
   kronos-docker-build:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
