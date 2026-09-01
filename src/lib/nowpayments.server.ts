@@ -29,12 +29,32 @@ function ipnSecret() {
   return (process.env.NOWPAYMENTS_IPN_SECRET || "").trim();
 }
 
+function configuredPublicOrigin() {
+  const raw = (process.env.VETO_PUBLIC_ORIGIN || process.env.PUBLIC_APP_ORIGIN || "").trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    if (parsed.protocol !== "https:" && !(local && parsed.protocol === "http:")) return null;
+    if (parsed.username || parsed.password) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function nowPaymentsConfigured() {
-  return Boolean(apiKey());
+  return Boolean(apiKey() && ipnSecret() && configuredPublicOrigin());
 }
 
 export function nowPaymentsIpnConfigured() {
   return Boolean(ipnSecret());
+}
+
+export function paymentCallbackUrl() {
+  const origin = configuredPublicOrigin();
+  if (!origin) throw new Error("VETO_PUBLIC_ORIGIN_NOT_CONFIGURED");
+  return `${origin}/api/payments/now/ipn`;
 }
 
 export function createOrderId(planId: VetoPlanId) {
@@ -46,6 +66,7 @@ async function nowFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (!key) throw new Error("NOWPAYMENTS_NOT_CONFIGURED");
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
+    cache: "no-store",
     headers: {
       "content-type": "application/json",
       "x-api-key": key,
@@ -108,17 +129,32 @@ export function verifyNowPaymentsIpn(payload: unknown, signature: string | null)
   return timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
 }
 
+export async function verifyNowPaymentWithProvider(payload: Record<string, unknown>) {
+  const paymentId = String(payload.payment_id || "").trim();
+  const orderId = String(payload.order_id || "").trim();
+  if (!paymentId || !orderId) throw new Error("NOWPAYMENTS_IPN_MISSING_IDENTIFIERS");
+
+  const remote = await getNowPayment(paymentId);
+  const remotePaymentId = String(remote.payment_id || "").trim();
+  const remoteOrderId = String(remote.order_id || "").trim();
+  if (remotePaymentId !== paymentId) throw new Error("NOWPAYMENTS_PAYMENT_ID_MISMATCH");
+  if (!remoteOrderId || remoteOrderId !== orderId) throw new Error("NOWPAYMENTS_ORDER_ID_MISMATCH");
+  if (!remote.payment_status) throw new Error("NOWPAYMENTS_PROVIDER_STATUS_MISSING");
+  return remote;
+}
+
 function supabaseConfig() {
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   return { url, key };
 }
 
-async function supabaseWrite(path: string, init: RequestInit) {
+async function supabaseWrite(path: string, init: RequestInit, requireAffected = false) {
   const { url, key } = supabaseConfig();
   if (!url || !key) return { persisted: false as const, reason: "SUPABASE_SERVER_ENV_MISSING" };
   const response = await fetch(`${url}/rest/v1/${path}`, {
     ...init,
+    cache: "no-store",
     headers: {
       apikey: key,
       authorization: `Bearer ${key}`,
@@ -127,7 +163,13 @@ async function supabaseWrite(path: string, init: RequestInit) {
       ...(init.headers || {}),
     },
   });
-  if (!response.ok) throw new Error(`SUPABASE_COMMERCE_WRITE_FAILED:${response.status}:${await response.text()}`);
+  const responseBody = await response.text();
+  if (!response.ok) throw new Error(`SUPABASE_COMMERCE_WRITE_FAILED:${response.status}:${responseBody}`);
+  if (requireAffected) {
+    let rows: unknown = [];
+    try { rows = responseBody ? JSON.parse(responseBody) : []; } catch { rows = []; }
+    if (!Array.isArray(rows) || rows.length === 0) throw new Error("PAYMENT_ORDER_PROVIDER_ID_MISMATCH");
+  }
   return { persisted: true as const };
 }
 
@@ -152,20 +194,29 @@ export async function persistPaymentCreated(input: { orderId: string; planId: Ve
   });
 }
 
-export async function persistPaymentIpn(payload: Record<string, unknown>) {
-  const paymentId = String(payload.payment_id || "");
-  const orderId = String(payload.order_id || "");
-  const status = String(payload.payment_status || "");
+export async function persistPaymentIpn(payment: NowPayment) {
+  const paymentId = String(payment.payment_id || "").trim();
+  const orderId = String(payment.order_id || "").trim();
+  const status = String(payment.payment_status || "").trim().toLowerCase();
   if (!paymentId || !orderId || !status) throw new Error("NOWPAYMENTS_IPN_MISSING_IDENTIFIERS");
-  await supabaseWrite(`veto_payment_orders?order_id=eq.${encodeURIComponent(orderId)}`, {
-    method: "PATCH",
-    body: JSON.stringify({
-      provider_payment_id: paymentId,
-      payment_status: status,
-      provider_payload: payload,
-      updated_at: new Date().toISOString(),
-      finished_at: status === "finished" ? new Date().toISOString() : null,
-    }),
-  });
+
+  const patch: Record<string, unknown> = {
+    payment_status: status,
+    provider_payload: payment,
+    pay_address: payment.pay_address || null,
+    pay_amount: payment.pay_amount ?? null,
+    updated_at: new Date().toISOString(),
+  };
+  if (status === "finished") patch.finished_at = new Date().toISOString();
+
+  await supabaseWrite(
+    `veto_payment_orders?order_id=eq.${encodeURIComponent(orderId)}&provider_payment_id=eq.${encodeURIComponent(paymentId)}`,
+    {
+      method: "PATCH",
+      headers: { prefer: "return=representation" },
+      body: JSON.stringify(patch),
+    },
+    true,
+  );
   return { paymentId, orderId, status };
 }
