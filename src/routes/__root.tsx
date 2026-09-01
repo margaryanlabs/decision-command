@@ -12,6 +12,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
 import { FunnelAnalytics } from "@/components/system/funnel-analytics";
 import { PublicNav } from "@/components/public/public-nav";
+import { LiveProofStream } from "@/components/public/live-proof-stream";
 import { LiveViralLayer } from "@/components/public/live-viral-layer";
 import { I18nProvider } from "@/lib/i18n";
 
@@ -61,5 +62,5 @@ function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const landing = pathname === "/";
   const live = pathname === "/live";
-  return <QueryClientProvider client={queryClient}><I18nProvider><CloudMemoryHydrator /><FunnelAnalytics />{landing ? <div className="landing-public-nav-wrap"><PublicNav /></div> : null}<Outlet />{live ? <LiveViralLayer /> : null}<Toaster position="bottom-right" /></I18nProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><CloudMemoryHydrator /><FunnelAnalytics />{landing ? <div className="landing-public-nav-wrap"><PublicNav /></div> : null}<Outlet />{live ? <LiveProofStream /> : null}{live ? <LiveViralLayer /> : null}<Toaster position="bottom-right" /></I18nProvider></QueryClientProvider>;
 }
