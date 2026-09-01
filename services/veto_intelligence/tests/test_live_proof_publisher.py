@@ -1,0 +1,107 @@
+from datetime import datetime, timezone
+
+from veto_intelligence.live_proof_publisher import (
+    CanonicalLiveSnapshot,
+    PriorMonitoringState,
+    classify_proof_event,
+    derive_watch_events,
+    resolve_canonical_action,
+)
+
+NOW = datetime(2026, 9, 1, 10, 0, tzinfo=timezone.utc)
+
+
+def row(action: str, *, candidate_action: str = "ENTER_LONG", seconds: int = 0):
+    return {
+        "event_ts": NOW.replace(second=seconds),
+        "action": action,
+        "candidate_action": candidate_action,
+        "hard_vetoes": [],
+        "review_reasons": [],
+    }
+
+
+def snapshot(decision: str = "WAIT", confidence: float = 70.0, summary: str = "WAIT_FOR_CONFIRMATION"):
+    return CanonicalLiveSnapshot(
+        symbol="BTC",
+        observed_at=NOW,
+        decision=decision,
+        confidence=confidence,
+        summary_code=summary,
+        reason_codes=(summary,),
+        next_trigger="Wait for confirmation",
+        evidence_coverage=90.0,
+        safety_verdict="CLEAN",
+        market_state="READY",
+        factor_impacts={"microstructure": 12.0},
+        model_context={"authority": "EVIDENCE_ONLY"},
+        model_version="admission-v0.2",
+        source_long_event_ts=NOW,
+        source_short_event_ts=NOW,
+        source_reference=f"source:{decision}:{confidence}:{summary}",
+    )
+
+
+def prior(decision: str = "WAIT", confidence: float = 70.0, summary: str = "WAIT_FOR_CONFIRMATION"):
+    return PriorMonitoringState(
+        source_reference="old",
+        decision=decision,
+        confidence=confidence,
+        summary_code=summary,
+        reason_codes=(summary,),
+        next_trigger="Wait for confirmation",
+        factor_impacts={"microstructure": 12.0},
+        proof_slug="btc-old",
+    )
+
+
+def test_live_ignores_candidate_action_and_uses_canonical_action():
+    decision, representative, conflict = resolve_canonical_action(
+        [row("WAIT", candidate_action="ENTER_LONG")],
+        "CLEAN",
+    )
+    assert decision == "WAIT"
+    assert representative is not None
+    assert conflict is False
+
+
+def test_conflicting_canonical_entries_fail_closed_to_wait():
+    decision, _, conflict = resolve_canonical_action(
+        [row("ENTER_LONG", seconds=1), row("ENTER_SHORT", seconds=2)],
+        "CLEAN",
+    )
+    assert decision == "WAIT"
+    assert conflict is True
+
+
+def test_market_safety_overrides_directional_entry():
+    decision, _, conflict = resolve_canonical_action([row("ENTER_LONG")], "VETO")
+    assert decision == "VETO"
+    assert conflict is False
+
+
+def test_decision_change_is_a_proof_event():
+    assert classify_proof_event(snapshot("ENTER_LONG", 82.0, "ADMISSION_CONFIRMED"), prior()) == "DECISION_CHANGED"
+
+
+def test_small_confidence_noise_does_not_create_proof_event():
+    current = snapshot("WAIT", 72.0)
+    old = prior("WAIT", 70.0)
+    assert classify_proof_event(current, old) is None
+
+
+def test_material_confidence_shift_is_recorded():
+    current = snapshot("WAIT", 77.0)
+    old = prior("WAIT", 70.0)
+    assert classify_proof_event(current, old) == "CONFIDENCE_SHIFT"
+
+
+def test_live_watch_only_publishes_material_factor_changes():
+    events = derive_watch_events(
+        {"microstructure": 18.0, "liquidity_penalty": 7.0, "macro": 3.0},
+        {"microstructure": 10.0, "liquidity_penalty": 15.0, "macro": 1.0},
+    )
+    codes = {event.event_code for event in events}
+    assert "MARKET_STRUCTURE_SUPPORT_UP" in codes
+    assert "LIQUIDITY_RISK_EASING" in codes
+    assert not any(event.family == "macro" for event in events)
