@@ -73,6 +73,7 @@ def _fingerprint(snapshot: DecisionMemorySnapshot) -> str:
             snapshot.similarity_methodology_version,
             snapshot.decision_id,
             snapshot.horizon,
+            snapshot.valid_until.isoformat(),
             str(snapshot.sample_size),
             ",".join(analogue.state_id for analogue in snapshot.analogues),
         )
@@ -110,7 +111,7 @@ async def build_memory_snapshot_from_db(
 ) -> DecisionMemorySnapshot | None:
     """Build memory only from public/VETO-derived decisions known at decision time."""
     current_raw = await conn.fetchrow(
-        """select decision_id::text,instrument_id,direction,horizon,decision,created_at,
+        """select decision_id::text,instrument_id,direction,horizon,decision,created_at,expires_at,
                   regime_probabilities,privacy_scope
              from veto.decision_records
             where decision_id=$1::uuid""",
@@ -122,7 +123,10 @@ async def build_memory_snapshot_from_db(
     if current.get("decision") == "DECISION_UNAVAILABLE":
         return None
     created_at = current.get("created_at")
-    if not isinstance(created_at, datetime):
+    expires_at = current.get("expires_at")
+    if not isinstance(created_at, datetime) or not isinstance(expires_at, datetime):
+        return None
+    if _utc(expires_at) <= _utc(created_at):
         return None
 
     current_factor_rows = await conn.fetch(
@@ -189,6 +193,7 @@ async def build_memory_snapshot_from_db(
             decision_id=str(current["decision_id"]),
             symbol=_symbol_from_instrument_id(str(current["instrument_id"])),
             observed_at=_utc(created_at),
+            valid_until=_utc(expires_at),
             decision=str(current["decision"]),
             direction=str(current["direction"]),
             horizon=str(current["horizon"]),
@@ -274,6 +279,7 @@ async def build_memory_snapshot_from_db(
         decision_id=str(current["decision_id"]),
         symbol=_symbol_from_instrument_id(str(current["instrument_id"])),
         observed_at=_utc(created_at),
+        valid_until=_utc(expires_at),
         decision=str(current["decision"]),
         direction=str(current["direction"]),
         horizon=str(current["horizon"]),
@@ -299,18 +305,19 @@ async def publish_decision_memory(
         )
         await conn.execute(
             """insert into public.veto_decision_memory(
-                 memory_fingerprint,decision_id,symbol,observed_at,decision,direction,horizon,
+                 memory_fingerprint,decision_id,symbol,observed_at,valid_until,decision,direction,horizon,
                  sample_size,positive_outcome_share,negative_outcome_share,median_outcome_bps,
                  median_mfe_bps,median_mae_bps,expected_outcome_bps,average_similarity,confidence,
                  data_periods,analogues,similarity_methodology_version,methodology_version,
                  semantic_scope,source_reference
                ) values(
-                 $1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20,$21,$22
+                 $1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb,$20,$21,$22,$23
                ) on conflict(memory_fingerprint) do nothing""",
             fingerprint,
             snapshot.decision_id,
             snapshot.symbol,
             snapshot.observed_at,
+            snapshot.valid_until,
             snapshot.decision,
             snapshot.direction,
             snapshot.horizon,
