@@ -31,6 +31,7 @@ class DecisionMemorySnapshot:
     decision_id: str
     symbol: str
     observed_at: datetime
+    valid_until: datetime
     decision: str
     direction: str
     horizon: str
@@ -93,6 +94,7 @@ def build_decision_memory_snapshot(
     decision_id: str,
     symbol: str,
     observed_at: datetime,
+    valid_until: datetime,
     decision: str,
     direction: str,
     horizon: str,
@@ -102,10 +104,15 @@ def build_decision_memory_snapshot(
 ) -> DecisionMemorySnapshot | None:
     """Create a public-safe, descriptive memory snapshot or suppress it.
 
-    The snapshot never grants trading, risk or execution authority.  It is publishable only
+    The snapshot never grants trading, risk or execution authority. It is publishable only
     after similarity sample gates pass and the displayed analogues carry explicit historical
-    timestamp, outcome methodology, horizon and lineage metadata.
+    timestamp, outcome methodology, horizon and lineage metadata. Its UI validity cannot
+    outlive the source decision.
     """
+    observed = _utc(observed_at)
+    expires = _utc(valid_until)
+    if expires <= observed:
+        return None
     if not decision_id.strip() or not symbol.strip() or not horizon.strip():
         return None
     if decision not in {"ENTER", "WAIT", "REDUCE", "EXIT", "VETO"}:
@@ -148,7 +155,8 @@ def build_decision_memory_snapshot(
     return DecisionMemorySnapshot(
         decision_id=decision_id,
         symbol=symbol.upper(),
-        observed_at=_utc(observed_at),
+        observed_at=observed,
+        valid_until=expires,
         decision=decision,
         direction=direction,
         horizon=horizon,
