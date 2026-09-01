@@ -7,6 +7,7 @@ from veto_intelligence.decision_memory import (
     build_decision_memory_snapshot,
     resolve_memory_outcome_horizon,
 )
+from veto_intelligence.historical_memory_publisher import _analogue_payload
 from veto_intelligence.similarity import HistoricalState, find_similar_states
 
 
@@ -117,6 +118,21 @@ def test_public_memory_snapshot_requires_lineage_for_enough_displayed_analogues(
     broken_analogue = replace(result.analogues[0], lineage_reference=None)
     broken = replace(result, analogues=(broken_analogue, *result.analogues[1:]))
     assert _memory(broken) is None
+
+
+def test_public_analogue_projection_never_exposes_raw_internal_lineage_or_state_ids():
+    result = _similarity([_state(index) for index in range(35)], minimum_sample=30, analogue_limit=3)
+    snapshot = _memory(result)
+    assert snapshot is not None
+
+    payload = _analogue_payload(snapshot)
+    assert len(payload) == 3
+    for public_row, internal_row in zip(payload, snapshot.analogues, strict=True):
+        assert public_row["state_id"].startswith("analogue:")
+        assert public_row["state_id"] != internal_row.state_id
+        assert public_row["lineage_reference"].startswith("sha256:")
+        assert internal_row.lineage_reference not in public_row["lineage_reference"]
+        assert "|price:" not in public_row["lineage_reference"]
 
 
 def test_trade_horizon_maps_explicitly_to_measured_outcome_horizon():
