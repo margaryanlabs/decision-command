@@ -64,6 +64,13 @@ create table if not exists public.veto_live_monitoring_status (
   last_source_reference text not null,
   evaluations_seen bigint not null default 0 check (evaluations_seen >= 0),
   proof_events_seen bigint not null default 0 check (proof_events_seen >= 0),
+  last_decision text check (last_decision is null or last_decision in ('ENTER_LONG','ENTER_SHORT','WAIT','VETO')),
+  last_confidence numeric check (last_confidence is null or (last_confidence >= 0 and last_confidence <= 100)),
+  last_summary_code text,
+  last_reason_codes text[] not null default '{}',
+  last_next_trigger text,
+  last_factor_impacts jsonb not null default '{}'::jsonb check (jsonb_typeof(last_factor_impacts)='object'),
+  last_proof_slug text,
   updated_at timestamptz not null default now()
 );
 
@@ -110,6 +117,6 @@ comment on table public.veto_live_decision_history is
 comment on table public.veto_live_watch_events is
   'Public bounded market-factor changes derived from canonical Admission evidence. These are explanations, not standalone trade signals.';
 comment on table public.veto_live_monitoring_status is
-  'Public truthful monitoring uptime/evaluation counters for VETO LIVE. Counts canonical evaluations, not fabricated raw-signal totals.';
+  'Public truthful monitoring uptime/evaluation counters and the last canonical comparison state for VETO LIVE.';
 
 commit;
