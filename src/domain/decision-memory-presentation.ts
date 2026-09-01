@@ -46,6 +46,9 @@ const DECISIONS = new Set(["ENTER", "WAIT", "REDUCE", "EXIT", "VETO"]);
 const DIRECTIONS = new Set(["LONG", "SHORT"]);
 const CONFIDENCE = new Set(["MODERATE", "HIGH"]);
 const OUTCOME_HORIZONS = new Set(["5m", "15m", "1h", "4h", "24h"]);
+const MEMORY_METHODOLOGY_VERSION = "veto-decision-memory-v1";
+const SIMILARITY_METHODOLOGY_VERSION = "regime-similarity-v2";
+const OUTCOME_CALCULATION_VERSION = "outcome-path-v2";
 const PUBLIC_ANALOGUE_ID = /^analogue:[0-9a-f]{20}$/;
 const PUBLIC_LINEAGE = /^sha256:[0-9a-f]{64}$/;
 const OUTCOME_FOR_TRADE: Record<string, string> = {
@@ -100,7 +103,7 @@ function parseAnalogue(value: unknown, expectedOutcomeHorizon: string): Decision
     timestamp(observedAt) === null ||
     !outcomeHorizon ||
     outcomeHorizon !== expectedOutcomeHorizon ||
-    !calculationVersion ||
+    calculationVersion !== OUTCOME_CALCULATION_VERSION ||
     !lineageReference ||
     !PUBLIC_LINEAGE.test(lineageReference) ||
     rank === null ||
@@ -208,8 +211,8 @@ export function parseDecisionMemory(
     row.grants_decision_authority !== false ||
     row.grants_risk_authority !== false ||
     row.grants_execution_authority !== false ||
-    !similarityVersion ||
-    !methodologyVersion ||
+    similarityVersion !== SIMILARITY_METHODOLOGY_VERSION ||
+    methodologyVersion !== MEMORY_METHODOLOGY_VERSION ||
     !sourceReference ||
     !Array.isArray(row.analogues)
   ) {
