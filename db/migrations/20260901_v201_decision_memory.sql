@@ -20,6 +20,7 @@ create table if not exists public.veto_decision_memory (
   sample_size integer not null check (sample_size >= 30),
   positive_outcome_share numeric not null check (positive_outcome_share between 0 and 100),
   negative_outcome_share numeric not null check (negative_outcome_share between 0 and 100),
+  check (positive_outcome_share + negative_outcome_share <= 100),
   median_outcome_bps numeric not null,
   median_mfe_bps numeric not null check (median_mfe_bps >= 0),
   median_mae_bps numeric not null check (median_mae_bps >= 0),
@@ -27,7 +28,10 @@ create table if not exists public.veto_decision_memory (
   average_similarity numeric not null check (average_similarity between 0 and 1),
   confidence text not null check (confidence in ('MODERATE','HIGH')),
   data_periods text[] not null check (cardinality(data_periods) >= 2),
-  analogues jsonb not null check (jsonb_typeof(analogues) = 'array' and jsonb_array_length(analogues) >= 3),
+  analogues jsonb not null check (
+    jsonb_typeof(analogues) = 'array'
+    and jsonb_array_length(analogues) between 3 and 5
+  ),
   similarity_methodology_version text not null
     check (similarity_methodology_version = 'regime-similarity-v2'),
   methodology_version text not null
@@ -74,7 +78,7 @@ comment on column public.veto_decision_memory.negative_outcome_share is
 comment on column public.veto_decision_memory.expected_outcome_bps is
   'Similarity-weighted mean signed outcome in basis points. Descriptive historical statistic only; not a forecast.';
 comment on column public.veto_decision_memory.analogues is
-  'Top ranked comparable historical states with outcome methodology and opaque lineage fingerprints. Raw internal lineage is never exposed through this public table.';
+  'Three to five top-ranked comparable historical states with outcome methodology and opaque lineage fingerprints. Raw internal lineage is never exposed through this public table.';
 comment on column public.veto_decision_memory.valid_until is
   'The source decision expiry. Public RLS and clients suppress this memory snapshot after this timestamp.';
 comment on column public.veto_decision_memory.trade_horizon is
