@@ -15,7 +15,8 @@ create table if not exists public.veto_decision_memory (
   valid_until timestamptz not null check (valid_until > observed_at),
   decision text not null check (decision in ('ENTER','WAIT','REDUCE','EXIT','VETO')),
   direction text not null check (direction in ('LONG','SHORT')),
-  horizon text not null,
+  trade_horizon text not null,
+  outcome_horizon text not null check (outcome_horizon in ('5m','15m','1h','4h','24h')),
   sample_size integer not null check (sample_size >= 30),
   positive_outcome_share numeric not null check (positive_outcome_share between 0 and 100),
   negative_outcome_share numeric not null check (negative_outcome_share between 0 and 100),
@@ -69,5 +70,9 @@ comment on column public.veto_decision_memory.analogues is
   'Top ranked comparable historical states with explicit outcome methodology and lineage. Individual examples are suppressed until aggregate publication gates pass.';
 comment on column public.veto_decision_memory.valid_until is
   'The source decision expiry. Clients must suppress this memory snapshot after this timestamp.';
+comment on column public.veto_decision_memory.trade_horizon is
+  'The semantic horizon of the source TradeProposal.';
+comment on column public.veto_decision_memory.outcome_horizon is
+  'The explicit measured outcome horizon selected for historical comparison.';
 
 commit;
