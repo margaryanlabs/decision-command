@@ -27,10 +27,7 @@ export const Route = createFileRoute("/api/payments/now/ipn")({
           const verifiedPayment = await verifyNowPaymentWithProvider(payload);
           const event = await persistPaymentIpn(verifiedPayment);
 
-          let entitlement: { granted?: false; revoked?: true; reason?: string; expiresAt?: string } = {
-            granted: false,
-            reason: "PAYMENT_NOT_FINISHED",
-          };
+          let entitlement: unknown = { granted: false as const, reason: "PAYMENT_NOT_FINISHED" };
           if (event.status === "finished") {
             entitlement = await grantFinishedNowPaymentEntitlement(verifiedPayment);
           } else if (event.status === "refunded") {
