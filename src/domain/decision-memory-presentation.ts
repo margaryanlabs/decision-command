@@ -46,6 +46,8 @@ const DECISIONS = new Set(["ENTER", "WAIT", "REDUCE", "EXIT", "VETO"]);
 const DIRECTIONS = new Set(["LONG", "SHORT"]);
 const CONFIDENCE = new Set(["MODERATE", "HIGH"]);
 const OUTCOME_HORIZONS = new Set(["5m", "15m", "1h", "4h", "24h"]);
+const PUBLIC_ANALOGUE_ID = /^analogue:[0-9a-f]{20}$/;
+const PUBLIC_LINEAGE = /^sha256:[0-9a-f]{64}$/;
 const OUTCOME_FOR_TRADE: Record<string, string> = {
   scalp: "5m",
   "5m": "5m",
@@ -90,11 +92,31 @@ function parseAnalogue(value: unknown, expectedOutcomeHorizon: string): Decision
   const signedOutcome = finite(row.signed_outcome_bps);
   const mfe = finite(row.mfe_bps);
   const mae = finite(row.mae_bps);
-  if (!stateId || !period || !observedAt || timestamp(observedAt) === null ||
-      !outcomeHorizon || outcomeHorizon !== expectedOutcomeHorizon || !calculationVersion ||
-      !lineageReference || rank === null || !Number.isInteger(rank) || rank < 1 ||
-      similarity === null || similarity < 0 || similarity > 1 || signedOutcome === null ||
-      mfe === null || mfe < 0 || mae === null || mae < 0) return null;
+  if (
+    !stateId ||
+    !PUBLIC_ANALOGUE_ID.test(stateId) ||
+    !period ||
+    !observedAt ||
+    timestamp(observedAt) === null ||
+    !outcomeHorizon ||
+    outcomeHorizon !== expectedOutcomeHorizon ||
+    !calculationVersion ||
+    !lineageReference ||
+    !PUBLIC_LINEAGE.test(lineageReference) ||
+    rank === null ||
+    !Number.isInteger(rank) ||
+    rank < 1 ||
+    similarity === null ||
+    similarity < 0 ||
+    similarity > 1 ||
+    signedOutcome === null ||
+    mfe === null ||
+    mfe < 0 ||
+    mae === null ||
+    mae < 0
+  ) {
+    return null;
+  }
   return {
     state_id: stateId,
     rank,
@@ -142,26 +164,65 @@ export function parseDecisionMemory(
   const similarityVersion = text(row.similarity_methodology_version);
   const methodologyVersion = text(row.methodology_version);
   const sourceReference = text(row.source_reference);
-  if (!decisionId || !symbol || symbol !== expectedSymbol.toUpperCase() || !observedAt ||
-      observedMs === null || observedMs > nowMs + 1000 || !validUntil || expiryMs === null ||
-      expiryMs <= observedMs || expiryMs <= nowMs || !decision || !DECISIONS.has(decision) ||
-      !direction || !DIRECTIONS.has(direction) || !tradeHorizon || !outcomeHorizon ||
-      !OUTCOME_HORIZONS.has(outcomeHorizon) || OUTCOME_FOR_TRADE[tradeHorizon.toLowerCase()] !== outcomeHorizon ||
-      sampleSize === null || !Number.isInteger(sampleSize) || sampleSize < 30 ||
-      positive === null || positive < 0 || positive > 100 || negative === null || negative < 0 || negative > 100 ||
-      medianOutcome === null || medianMfe === null || medianMfe < 0 || medianMae === null || medianMae < 0 ||
-      (row.expected_outcome_bps !== null && expected === null) || averageSimilarity === null ||
-      averageSimilarity < 0 || averageSimilarity > 1 || !confidence || !CONFIDENCE.has(confidence) ||
-      new Set(periods).size < 2 || row.semantic_scope !== "DESCRIPTIVE_ONLY" ||
-      row.grants_decision_authority !== false || row.grants_risk_authority !== false ||
-      row.grants_execution_authority !== false || !similarityVersion || !methodologyVersion ||
-      !sourceReference || !Array.isArray(row.analogues)) return null;
+  if (
+    !decisionId ||
+    !symbol ||
+    symbol !== expectedSymbol.toUpperCase() ||
+    !observedAt ||
+    observedMs === null ||
+    observedMs > nowMs + 1000 ||
+    !validUntil ||
+    expiryMs === null ||
+    expiryMs <= observedMs ||
+    expiryMs <= nowMs ||
+    !decision ||
+    !DECISIONS.has(decision) ||
+    !direction ||
+    !DIRECTIONS.has(direction) ||
+    !tradeHorizon ||
+    !outcomeHorizon ||
+    !OUTCOME_HORIZONS.has(outcomeHorizon) ||
+    OUTCOME_FOR_TRADE[tradeHorizon.toLowerCase()] !== outcomeHorizon ||
+    sampleSize === null ||
+    !Number.isInteger(sampleSize) ||
+    sampleSize < 30 ||
+    positive === null ||
+    positive < 0 ||
+    positive > 100 ||
+    negative === null ||
+    negative < 0 ||
+    negative > 100 ||
+    medianOutcome === null ||
+    medianMfe === null ||
+    medianMfe < 0 ||
+    medianMae === null ||
+    medianMae < 0 ||
+    (row.expected_outcome_bps !== null && expected === null) ||
+    averageSimilarity === null ||
+    averageSimilarity < 0 ||
+    averageSimilarity > 1 ||
+    !confidence ||
+    !CONFIDENCE.has(confidence) ||
+    new Set(periods).size < 2 ||
+    row.semantic_scope !== "DESCRIPTIVE_ONLY" ||
+    row.grants_decision_authority !== false ||
+    row.grants_risk_authority !== false ||
+    row.grants_execution_authority !== false ||
+    !similarityVersion ||
+    !methodologyVersion ||
+    !sourceReference ||
+    !Array.isArray(row.analogues)
+  ) {
+    return null;
+  }
 
   const analogues = row.analogues
     .map((item) => parseAnalogue(item, outcomeHorizon))
     .filter((item): item is DecisionMemoryAnalogue => item !== null)
     .sort((a, b) => a.rank - b.rank || a.state_id.localeCompare(b.state_id));
-  if (analogues.length < 3 || new Set(analogues.map((item) => item.state_id)).size !== analogues.length) return null;
+  if (analogues.length < 3 || new Set(analogues.map((item) => item.state_id)).size !== analogues.length) {
+    return null;
+  }
 
   return {
     decision_id: decisionId,
