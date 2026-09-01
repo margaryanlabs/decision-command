@@ -1,0 +1,513 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Mapping, Sequence
+
+import asyncpg
+
+from .kronos_market_data import veto_instrument_id
+
+LIVE_PROOF_VERSION = "veto-live-proof-v1"
+MAX_ADMISSION_AGE_SECONDS = 20.0
+MAX_SAFETY_AGE_SECONDS = 15.0
+MAX_MARKET_STATE_AGE_SECONDS = 15.0
+CONFIDENCE_SHIFT_THRESHOLD = 5.0
+WATCH_DELTA_THRESHOLD = 5.0
+
+Decision = str
+
+
+@dataclass(frozen=True, slots=True)
+class CanonicalLiveSnapshot:
+    symbol: str
+    observed_at: datetime
+    decision: Decision
+    confidence: float | None
+    summary_code: str
+    reason_codes: tuple[str, ...]
+    next_trigger: str | None
+    evidence_coverage: float | None
+    safety_verdict: str | None
+    market_state: str | None
+    factor_impacts: Mapping[str, float]
+    model_context: Mapping[str, object]
+    model_version: str | None
+    source_long_event_ts: datetime | None
+    source_short_event_ts: datetime | None
+    source_reference: str
+
+
+@dataclass(frozen=True, slots=True)
+class PriorMonitoringState:
+    source_reference: str | None
+    decision: Decision | None
+    confidence: float | None
+    summary_code: str | None
+    reason_codes: tuple[str, ...]
+    next_trigger: str | None
+    factor_impacts: Mapping[str, float]
+    proof_slug: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class WatchEvent:
+    family: str
+    event_code: str
+    impact_delta: float
+    current_value: float
+
+
+def _json_object(value: Any) -> Mapping[str, Any]:
+    if isinstance(value, Mapping):
+        return value
+    if isinstance(value, str):
+        try:
+            decoded = json.loads(value)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return {}
+        return decoded if isinstance(decoded, Mapping) else {}
+    return {}
+
+
+def _text_array(value: Any) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if isinstance(value, (list, tuple)):
+        return tuple(str(item) for item in value if str(item).strip())
+    return ()
+
+
+def _confidence_pct(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if 0.0 <= number <= 1.0:
+        number *= 100.0
+    return max(0.0, min(100.0, number))
+
+
+def _coverage_pct(value: Any) -> float | None:
+    return _confidence_pct(value)
+
+
+def _utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def _fresh(ts: datetime | None, now: datetime, max_age_seconds: float) -> bool:
+    if ts is None:
+        return False
+    return 0.0 <= (now - _utc(ts)).total_seconds() <= max_age_seconds
+
+
+def resolve_canonical_action(rows: Sequence[Mapping[str, Any]], effective_safety_verdict: str | None) -> tuple[Decision, Mapping[str, Any] | None, bool]:
+    """Resolve exactly the public canonical Admission action.
+
+    `candidate_action` is intentionally ignored. If contradictory canonical ENTER
+    rows appear, the public proof surface fails closed to WAIT.
+    """
+    ordered = sorted(rows, key=lambda row: _utc(row["event_ts"]), reverse=True)
+    if effective_safety_verdict in {"VETO", "HIGH_RISK"}:
+        return "VETO", ordered[0] if ordered else None, False
+    if not ordered:
+        raise ValueError("at least one trusted Admission row is required")
+
+    long_enter = next((row for row in ordered if str(row.get("action") or "").upper() == "ENTER_LONG"), None)
+    short_enter = next((row for row in ordered if str(row.get("action") or "").upper() == "ENTER_SHORT"), None)
+    if long_enter is not None and short_enter is not None:
+        representative = max((long_enter, short_enter), key=lambda row: _utc(row["event_ts"]))
+        return "WAIT", representative, True
+    if long_enter is not None:
+        return "ENTER_LONG", long_enter, False
+    if short_enter is not None:
+        return "ENTER_SHORT", short_enter, False
+
+    veto_rows = [row for row in ordered if str(row.get("action") or "").upper() == "VETO"]
+    if len(veto_rows) == len(ordered):
+        return "VETO", veto_rows[0], False
+    wait_rows = [row for row in ordered if str(row.get("action") or "").upper() == "WAIT"]
+    return "WAIT", (wait_rows[0] if wait_rows else ordered[0]), False
+
+
+def derive_summary_code(
+    decision: Decision,
+    representative: Mapping[str, Any] | None,
+    effective_safety_verdict: str | None,
+    *,
+    conflict: bool,
+) -> str:
+    if effective_safety_verdict in {"VETO", "HIGH_RISK"}:
+        return "MARKET_SAFETY_BLOCK"
+    if conflict:
+        return "CANONICAL_DIRECTION_CONFLICT"
+    if representative is not None:
+        hard = _text_array(representative.get("hard_vetoes"))
+        reviews = _text_array(representative.get("review_reasons"))
+        if hard:
+            return hard[0]
+        if reviews:
+            return reviews[0]
+    if decision in {"ENTER_LONG", "ENTER_SHORT"}:
+        return "ADMISSION_CONFIRMED"
+    return "WAIT_FOR_CONFIRMATION"
+
+
+def classify_proof_event(snapshot: CanonicalLiveSnapshot, prior: PriorMonitoringState | None) -> str | None:
+    if prior is None or prior.decision is None:
+        return "SNAPSHOT_INITIAL"
+    if snapshot.decision != prior.decision:
+        return "DECISION_CHANGED"
+    if snapshot.confidence is not None and prior.confidence is not None:
+        if abs(snapshot.confidence - prior.confidence) >= CONFIDENCE_SHIFT_THRESHOLD:
+            return "CONFIDENCE_SHIFT"
+    if (
+        snapshot.summary_code != prior.summary_code
+        or snapshot.reason_codes != prior.reason_codes
+        or snapshot.next_trigger != prior.next_trigger
+    ):
+        return "THESIS_UPDATED"
+    return None
+
+
+def derive_watch_events(current: Mapping[str, float], previous: Mapping[str, float]) -> tuple[WatchEvent, ...]:
+    codes = {
+        "microstructure": ("MARKET_STRUCTURE_SUPPORT_UP", "MARKET_STRUCTURE_SUPPORT_DOWN"),
+        "crowding": ("DERIVATIVES_SUPPORT_UP", "DERIVATIVES_SUPPORT_DOWN"),
+        "macro": ("MACRO_SUPPORT_UP", "MACRO_SUPPORT_DOWN"),
+        "positioning": ("POSITIONING_SUPPORT_UP", "POSITIONING_SUPPORT_DOWN"),
+        "liquidity_penalty": ("LIQUIDITY_RISK_RISING", "LIQUIDITY_RISK_EASING"),
+        "event_penalty": ("EVENT_RISK_RISING", "EVENT_RISK_EASING"),
+    }
+    rows: list[WatchEvent] = []
+    for family, (positive_code, negative_code) in codes.items():
+        if family not in current or family not in previous:
+            continue
+        delta = float(current[family]) - float(previous[family])
+        if abs(delta) < WATCH_DELTA_THRESHOLD:
+            continue
+        if family.endswith("_penalty"):
+            event_code = positive_code if delta > 0 else negative_code
+        else:
+            event_code = positive_code if delta > 0 else negative_code
+        rows.append(
+            WatchEvent(
+                family=family,
+                event_code=event_code,
+                impact_delta=round(delta, 3),
+                current_value=round(float(current[family]), 3),
+            )
+        )
+    return tuple(sorted(rows, key=lambda row: abs(row.impact_delta), reverse=True))
+
+
+def _bounded_factor_impacts(value: Any) -> dict[str, float]:
+    source = _json_object(value)
+    allowed = {
+        "microstructure",
+        "crowding",
+        "macro",
+        "positioning",
+        "liquidity_penalty",
+        "event_penalty",
+    }
+    result: dict[str, float] = {}
+    for key in allowed:
+        try:
+            number = float(source[key])
+        except (KeyError, TypeError, ValueError):
+            continue
+        result[key] = max(-100.0, min(100.0, number))
+    return result
+
+
+def _effective_safety_verdict(raw_verdict: str | None, market_state: str | None) -> str | None:
+    verdict = (raw_verdict or "").upper() or None
+    state = (market_state or "").upper() or None
+    if state == "READY":
+        return verdict
+    if state == "OBSERVE" and verdict not in {"VETO", "HIGH_RISK"}:
+        return "CAUTION"
+    if state in {"NO_DATA", "VETO", "WAIT"}:
+        return "VETO"
+    return verdict
+
+
+async def _load_model_context(conn: asyncpg.Connection, symbol: str, now: datetime) -> dict[str, object]:
+    if not await conn.fetchval("select to_regclass('public.veto_multimodel_latest')"):
+        return {}
+    rows = await conn.fetch(
+        """select distinct on (provider)
+                  provider,observed_at,model_version,direction_score,confidence,uncertainty,horizon
+             from public.veto_multimodel_latest
+            where instrument_id=$1 and observed_at >= $2
+            order by provider,observed_at desc""",
+        veto_instrument_id(symbol),
+        now.replace(microsecond=0) - __import__("datetime").timedelta(seconds=120),
+    )
+    providers: dict[str, object] = {}
+    for row in rows:
+        providers[str(row["provider"]).upper()] = {
+            "observed_at": _utc(row["observed_at"]).isoformat(),
+            "model_version": str(row["model_version"]),
+            "direction_score": None if row["direction_score"] is None else float(row["direction_score"]),
+            "confidence": _confidence_pct(row["confidence"]),
+            "uncertainty": None if row["uncertainty"] is None else float(row["uncertainty"]),
+            "horizon": str(row["horizon"]),
+        }
+    return {"providers": providers, "provider_count": len(providers), "authority": "EVIDENCE_ONLY"}
+
+
+async def load_canonical_live_snapshot(conn: asyncpg.Connection, symbol: str, *, now: datetime | None = None) -> CanonicalLiveSnapshot | None:
+    observed_now = _utc(now or datetime.now(timezone.utc))
+    admission_rows = await conn.fetch(
+        """select symbol,direction,event_ts,action,candidate_action,score,confidence,evidence_coverage,
+                  hard_vetoes,review_reasons,factors,reevaluate_when,model_version,expires_at
+             from public.veto_trade_admission_latest
+            where upper(symbol)=upper($1)
+            order by event_ts desc""",
+        symbol,
+    )
+    trusted_rows: list[Mapping[str, Any]] = []
+    for row in admission_rows:
+        expires_at = _utc(row["expires_at"])
+        if _fresh(row["event_ts"], observed_now, MAX_ADMISSION_AGE_SECONDS) and expires_at > observed_now:
+            trusted_rows.append(row)
+    if not trusted_rows:
+        return None
+
+    safety = await conn.fetchrow(
+        """select symbol,event_ts,safety_score,verdict,reasons,reevaluate_when,model_version
+             from public.veto_market_safety_latest
+            where upper(symbol)=upper($1)
+            limit 1""",
+        symbol,
+    )
+    market_state = await conn.fetchrow(
+        """select symbol,event_ts,market_state,safety_verdict,confidence,reasons,reevaluate_when
+             from public.veto_market_state_latest
+            where upper(symbol)=upper($1)
+            limit 1""",
+        symbol,
+    )
+    if safety is None or market_state is None:
+        return None
+    if not _fresh(safety["event_ts"], observed_now, MAX_SAFETY_AGE_SECONDS):
+        return None
+    if not _fresh(market_state["event_ts"], observed_now, MAX_MARKET_STATE_AGE_SECONDS):
+        return None
+
+    state_name = str(market_state["market_state"] or "NO_DATA").upper()
+    effective_safety = _effective_safety_verdict(str(safety["verdict"] or ""), state_name)
+    decision, representative, conflict = resolve_canonical_action(trusted_rows, effective_safety)
+    if representative is None:
+        return None
+
+    hard = _text_array(representative.get("hard_vetoes"))
+    reviews = _text_array(representative.get("review_reasons"))
+    reason_codes = tuple(dict.fromkeys((*hard, *reviews)))
+    if conflict:
+        reason_codes = ("CANONICAL_DIRECTION_CONFLICT", *reason_codes)
+    next_triggers = _text_array(representative.get("reevaluate_when"))
+    if not next_triggers:
+        next_triggers = _text_array(safety["reevaluate_when"])
+
+    row_by_direction = {str(row["direction"]).lower(): row for row in trusted_rows}
+    long_ts = row_by_direction.get("long", {}).get("event_ts") if isinstance(row_by_direction.get("long"), Mapping) else None
+    short_ts = row_by_direction.get("short", {}).get("event_ts") if isinstance(row_by_direction.get("short"), Mapping) else None
+    source_times = [
+        _utc(representative["event_ts"]),
+        _utc(safety["event_ts"]),
+        _utc(market_state["event_ts"]),
+    ]
+    source_reference = "|".join(
+        [
+            f"admission:{symbol.upper()}:{_utc(representative['event_ts']).isoformat()}:{decision}",
+            f"safety:{_utc(safety['event_ts']).isoformat()}:{effective_safety}",
+            f"state:{_utc(market_state['event_ts']).isoformat()}:{state_name}",
+        ]
+    )
+    model_context = await _load_model_context(conn, symbol, observed_now)
+    return CanonicalLiveSnapshot(
+        symbol=symbol.upper(),
+        observed_at=max(source_times),
+        decision=decision,
+        confidence=_confidence_pct(representative.get("confidence")),
+        summary_code=derive_summary_code(decision, representative, effective_safety, conflict=conflict),
+        reason_codes=reason_codes,
+        next_trigger=next_triggers[0] if next_triggers else None,
+        evidence_coverage=_coverage_pct(representative.get("evidence_coverage")),
+        safety_verdict=effective_safety,
+        market_state=state_name,
+        factor_impacts=_bounded_factor_impacts(representative.get("factors")),
+        model_context=model_context,
+        model_version=str(representative.get("model_version") or "") or None,
+        source_long_event_ts=None if long_ts is None else _utc(long_ts),
+        source_short_event_ts=None if short_ts is None else _utc(short_ts),
+        source_reference=source_reference,
+    )
+
+
+async def _load_prior_state(conn: asyncpg.Connection, symbol: str) -> PriorMonitoringState | None:
+    row = await conn.fetchrow(
+        """select last_source_reference,last_decision,last_confidence,last_summary_code,last_reason_codes,
+                  last_next_trigger,last_factor_impacts,last_proof_slug
+             from public.veto_live_monitoring_status
+            where symbol=$1""",
+        symbol.upper(),
+    )
+    if row is None:
+        return None
+    return PriorMonitoringState(
+        source_reference=str(row["last_source_reference"] or "") or None,
+        decision=None if row["last_decision"] is None else str(row["last_decision"]),
+        confidence=None if row["last_confidence"] is None else float(row["last_confidence"]),
+        summary_code=None if row["last_summary_code"] is None else str(row["last_summary_code"]),
+        reason_codes=_text_array(row["last_reason_codes"]),
+        next_trigger=None if row["last_next_trigger"] is None else str(row["last_next_trigger"]),
+        factor_impacts={key: float(value) for key, value in _json_object(row["last_factor_impacts"]).items()},
+        proof_slug=None if row["last_proof_slug"] is None else str(row["last_proof_slug"]),
+    )
+
+
+def _fingerprint(*parts: object) -> str:
+    payload = "|".join(str(part) for part in parts)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _proof_slug(snapshot: CanonicalLiveSnapshot, fingerprint: str) -> str:
+    stamp = snapshot.observed_at.strftime("%Y%m%d-%H%M%S")
+    return f"{snapshot.symbol.lower()}-{stamp}-{fingerprint[:10]}"
+
+
+async def publish_symbol_snapshot(pool: asyncpg.Pool, symbol: str) -> CanonicalLiveSnapshot | None:
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            snapshot = await load_canonical_live_snapshot(conn, symbol)
+            if snapshot is None:
+                return None
+            prior = await _load_prior_state(conn, snapshot.symbol)
+            if prior is not None and prior.source_reference == snapshot.source_reference:
+                return snapshot
+
+            event_kind = classify_proof_event(snapshot, prior)
+            watch_events = derive_watch_events(snapshot.factor_impacts, prior.factor_impacts if prior else {})
+            proof_slug = prior.proof_slug if prior else None
+
+            if event_kind is not None:
+                event_fingerprint = _fingerprint(
+                    LIVE_PROOF_VERSION,
+                    snapshot.symbol,
+                    snapshot.source_reference,
+                    event_kind,
+                    snapshot.decision,
+                    round(snapshot.confidence or -1.0, 3),
+                    snapshot.summary_code,
+                )
+                proof_slug = _proof_slug(snapshot, event_fingerprint)
+                await conn.execute(
+                    """insert into public.veto_live_decision_history(
+                         proof_slug,event_fingerprint,symbol,observed_at,event_kind,decision,previous_decision,
+                         confidence,previous_confidence,summary_code,reason_codes,next_trigger,evidence_coverage,
+                         safety_verdict,market_state,factor_impacts,model_context,model_version,
+                         source_long_event_ts,source_short_event_ts,source_reference
+                       ) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17::jsonb,$18,$19,$20,$21)
+                       on conflict(event_fingerprint) do nothing""",
+                    proof_slug,
+                    event_fingerprint,
+                    snapshot.symbol,
+                    snapshot.observed_at,
+                    event_kind,
+                    snapshot.decision,
+                    None if prior is None else prior.decision,
+                    snapshot.confidence,
+                    None if prior is None else prior.confidence,
+                    snapshot.summary_code,
+                    list(snapshot.reason_codes),
+                    snapshot.next_trigger,
+                    snapshot.evidence_coverage,
+                    snapshot.safety_verdict,
+                    snapshot.market_state,
+                    json.dumps(dict(snapshot.factor_impacts), separators=(",", ":")),
+                    json.dumps(dict(snapshot.model_context), separators=(",", ":")),
+                    snapshot.model_version,
+                    snapshot.source_long_event_ts,
+                    snapshot.source_short_event_ts,
+                    snapshot.source_reference,
+                )
+
+            for watch in watch_events[:6]:
+                watch_fingerprint = _fingerprint(
+                    LIVE_PROOF_VERSION,
+                    snapshot.symbol,
+                    snapshot.source_reference,
+                    watch.family,
+                    watch.event_code,
+                    watch.impact_delta,
+                )
+                await conn.execute(
+                    """insert into public.veto_live_watch_events(
+                         watch_fingerprint,symbol,observed_at,family,event_code,impact_delta,current_value,proof_slug,source_reference
+                       ) values($1,$2,$3,$4,$5,$6,$7,$8,$9)
+                       on conflict(watch_fingerprint) do nothing""",
+                    watch_fingerprint,
+                    snapshot.symbol,
+                    snapshot.observed_at,
+                    watch.family,
+                    watch.event_code,
+                    watch.impact_delta,
+                    watch.current_value,
+                    proof_slug,
+                    snapshot.source_reference,
+                )
+
+            await conn.execute(
+                """insert into public.veto_live_monitoring_status(
+                     symbol,monitoring_started_at,last_observed_at,last_source_reference,evaluations_seen,proof_events_seen,
+                     last_decision,last_confidence,last_summary_code,last_reason_codes,last_next_trigger,last_factor_impacts,
+                     last_proof_slug,updated_at
+                   ) values($1,$2,$2,$3,1,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,now())
+                   on conflict(symbol) do update set
+                     last_observed_at=excluded.last_observed_at,
+                     last_source_reference=excluded.last_source_reference,
+                     evaluations_seen=public.veto_live_monitoring_status.evaluations_seen + 1,
+                     proof_events_seen=public.veto_live_monitoring_status.proof_events_seen + excluded.proof_events_seen,
+                     last_decision=excluded.last_decision,
+                     last_confidence=excluded.last_confidence,
+                     last_summary_code=excluded.last_summary_code,
+                     last_reason_codes=excluded.last_reason_codes,
+                     last_next_trigger=excluded.last_next_trigger,
+                     last_factor_impacts=excluded.last_factor_impacts,
+                     last_proof_slug=coalesce(excluded.last_proof_slug,public.veto_live_monitoring_status.last_proof_slug),
+                     updated_at=now()""",
+                snapshot.symbol,
+                snapshot.observed_at,
+                snapshot.source_reference,
+                1 if event_kind is not None else 0,
+                snapshot.decision,
+                snapshot.confidence,
+                snapshot.summary_code,
+                list(snapshot.reason_codes),
+                snapshot.next_trigger,
+                json.dumps(dict(snapshot.factor_impacts), separators=(",", ":")),
+                proof_slug,
+            )
+            return snapshot
+
+
+async def publish_live_proof_once(pool: asyncpg.Pool, symbols: Sequence[str]) -> tuple[CanonicalLiveSnapshot, ...]:
+    rows: list[CanonicalLiveSnapshot] = []
+    for symbol in symbols:
+        try:
+            snapshot = await publish_symbol_snapshot(pool, symbol)
+        except Exception as exc:
+            print(f"live-proof {symbol} error: {type(exc).__name__}: {exc}")
+            continue
+        if snapshot is not None:
+            rows.append(snapshot)
+    return tuple(rows)
