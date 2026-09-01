@@ -31,6 +31,7 @@ committed StructuredDecision
                   +--> prior decisions for same instrument/direction/trade horizon
                   +--> matching decision model + calculation contract
                   +--> exact factor -> feature_version schema match
+                  +--> exact regime-key schema match
                   +--> explicit mapped outcome horizon
                   +--> outcome-path-v2 only
                   +--> outcome resolved before current decision time
@@ -42,6 +43,7 @@ committed StructuredDecision
                   `--> public.veto_decision_memory
                               +--> opaque analogue ids
                               +--> hashed public lineage fingerprints
+                              +--> pinned methodology versions
                               +--> RLS expiry at valid_until
                               |
                               `--> fail-closed browser parser
@@ -58,6 +60,7 @@ A candidate historical state is excluded when:
 - the state id is duplicated;
 - its decision model/calculation contract differs from the current decision;
 - its factor set or any `feature_version` differs from the current comparison schema;
+- its regime-key schema differs from the current decision;
 - a comparison feature/regime value is missing, non-finite or malformed;
 - the outcome is malformed;
 - the state or its resolved outcome was not available by the current decision timestamp;
@@ -75,7 +78,10 @@ The default public-memory gates are:
 - mapped outcome horizon (`scalp -> 5m`, `swing -> 24h`, fixed horizons map to themselves);
 - matching decision model/calculation version;
 - matching factor names and `feature_version` values;
+- matching regime-key schema;
 - `PUBLIC_MARKET` or `VETO_DERIVED` history only.
+
+Aggregate positive/negative shares are **similarity-weighted descriptive shares**, not raw win/loss frequencies and not calibrated probabilities. More similar historical states contribute more weight to those percentages.
 
 ## Point-in-time integrity
 
@@ -86,7 +92,7 @@ A historical decision may be used only when:
 1. the historical decision existed before the current decision;
 2. its selected outcome had already been resolved before the current decision;
 3. its factor and regime values are the values persisted for that historical decision;
-4. the factor/version schema remains comparable to the current decision;
+4. the factor/version and regime-key schemas remain comparable to the current decision;
 5. the selected outcome uses the required versioned calculation methodology.
 
 A later price, later-resolved outcome or future-known label cannot enter the current analogue set.
@@ -108,7 +114,7 @@ This preserves the established fail-closed decision boundary while making Histor
 
 Migration: `db/migrations/20260901_v201_decision_memory.sql`
 
-`public.veto_decision_memory` stores only gated descriptive snapshots. The table contains explicit database constraints that prevent it from granting decision, risk or execution authority.
+`public.veto_decision_memory` stores only gated descriptive snapshots. The table contains explicit database constraints that prevent it from granting decision, risk or execution authority and pins V201 to `regime-similarity-v2` / `veto-decision-memory-v1` until a deliberate future migration changes the contract.
 
 Raw internal price/source lineage is not published. Public analogue ids are opaque and lineage is represented by deterministic SHA-256 fingerprints, while the authoritative full lineage remains in internal VETO decision/outcome storage.
 
@@ -120,8 +126,10 @@ The browser validates the row again before display:
 - source decision must not be expired;
 - trade and outcome horizons must form an allowed mapping;
 - sample and period gates must still be present;
-- analogue ids must be unique;
-- analogue outcome horizon and lineage fingerprint must match the snapshot contract;
+- analogue ids must be unique and opaque;
+- analogue outcome calculation version must be `outcome-path-v2`;
+- analogue lineage must be a SHA-256 public fingerprint;
+- memory/similarity methodology versions must match the supported V201 contract;
 - all three authority fields must be `false`;
 - semantic scope must be `DESCRIPTIVE_ONLY`.
 
@@ -134,13 +142,13 @@ The Decision Context adds `VETO MEMORY · HISTORICAL ANALOGUES` below Regime Map
 It may show:
 
 - comparable sample size;
-- observed positive-outcome share;
+- similarity-weighted positive-outcome share;
 - median MFE and MAE;
 - average similarity;
 - period coverage;
 - up to five ranked historical analogues with signed outcome, MFE, MAE, timestamp/horizon.
 
-It deliberately does not show a `win probability`, synthetic price path or fake sparkline. Full historical path visualization can be added only when a server-verified path contract is available.
+It deliberately does not show a `win probability`, raw win rate, synthetic price path or fake sparkline. Full historical path visualization can be added only when a server-verified path contract is available.
 
 The snapshot expires with the source decision and disappears from the public/current-decision surface when `valid_until` is reached.
 
@@ -152,7 +160,7 @@ V201 code can be merged while Vercel/Supabase are unavailable. Do not report the
 2. Apply `db/migrations/20260901_v201_decision_memory.sql` after all earlier migrations.
 3. Verify RLS, expiry behavior and `veto_intelligence_runtime` insert permissions.
 4. Confirm `veto.decision_outcomes` contains `outcome-path-v2` history with explicit source-price references.
-5. Confirm comparable historical rows use the intended decision model/calculation and feature-version schema.
+5. Confirm comparable historical rows use the intended decision model/calculation, factor-version and regime-key schema.
 6. Start the long-running VETO worker and persist a `PUBLIC_MARKET` or `VETO_DERIVED` structured decision.
 7. Confirm thin or schema-incompatible samples publish nothing.
 8. Once the gates are met, confirm the latest memory row is created, exposes only opaque public lineage, and contains no private-user data.
@@ -169,7 +177,7 @@ Any future backfill must:
 - use the versioned outcome path methodology;
 - preserve decision-time and outcome-resolution timestamps;
 - preserve internal source-price lineage;
-- preserve the decision model/calculation and factor-version contract used for comparison;
+- preserve the decision model/calculation, factor-version and regime-key contract used for comparison;
 - remain separated from user-private history unless a separate explicit consented private-memory product is designed.
 
 ## Follow-on work
