@@ -242,7 +242,7 @@ function HistoricalAnalogues({ symbol }: { symbol: string }) {
             </div>
             <div className="rounded-xl border border-white/6 bg-white/[.018] p-3">
               <span className="block text-[10px] uppercase tracking-[.14em] text-white/35">
-                {ru ? "Положительные (взвеш.)" : "Similarity-weighted positive"}
+                {ru ? "Положительные исходы" : "Observed positive outcomes"}
               </span>
               <strong className="mt-2 block font-mono text-xl tabular-nums text-white/90">
                 {memory.positive_outcome_share.toFixed(1)}%
@@ -321,8 +321,8 @@ function HistoricalAnalogues({ symbol }: { symbol: string }) {
       )}
       <p className="panel-footnote">
         {ru
-          ? "Это описательное сравнение прошлых состояний, а не прогноз и не вероятность прибыли. Процент положительных исходов взвешен по сходству. Память автоматически исчезает после истечения исходного решения."
-          : "This is a descriptive comparison of past states, not a forecast or probability of profit. The positive-outcome percentage is similarity-weighted. Memory expires with its source decision."}
+          ? "Это описательное сравнение прошлых состояний, а не прогноз и не вероятность прибыли. Доля положительных исходов — наблюдаемая историческая частота в отфильтрованной выборке. Память автоматически исчезает после истечения исходного решения."
+          : "This is a descriptive comparison of past states, not a forecast or probability of profit. Positive-outcome share is an observed historical frequency in the gated sample. Memory expires with its source decision."}
       </p>
     </section>
   );
