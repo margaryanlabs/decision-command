@@ -103,6 +103,10 @@ test("thin, mismatched or untraceable analogue sets are rejected", () => {
     null,
   );
   assert.equal(
+    parseDecisionMemory(memory({ analogues: [1, 2, 3, 4, 5, 6].map((rank) => analogue(rank)) }), "BTC", now),
+    null,
+  );
+  assert.equal(
     parseDecisionMemory(
       memory({ analogues: [analogue(1), analogue(2), analogue(3, { lineage_reference: "" })] }),
       "BTC",
@@ -138,6 +142,57 @@ test("raw internal analogue ids and lineage references are rejected", () => {
       now,
     ),
     null,
+  );
+});
+
+test("analogue rank, lineage and point-in-time invariants fail closed", () => {
+  assert.equal(
+    parseDecisionMemory(
+      memory({ analogues: [analogue(1), analogue(2, { rank: 1 }), analogue(3)] }),
+      "BTC",
+      now,
+    ),
+    null,
+  );
+  assert.equal(
+    parseDecisionMemory(
+      memory({
+        analogues: [
+          analogue(1),
+          analogue(2, { lineage_reference: analogue(1).lineage_reference }),
+          analogue(3),
+        ],
+      }),
+      "BTC",
+      now,
+    ),
+    null,
+  );
+  assert.equal(
+    parseDecisionMemory(
+      memory({ analogues: [analogue(1), analogue(2), analogue(3, { observed_at: "2026-09-01T11:59:00Z" })] }),
+      "BTC",
+      now,
+    ),
+    null,
+  );
+});
+
+test("observed positive and negative frequencies cannot exceed the sample", () => {
+  assert.equal(
+    parseDecisionMemory(
+      memory({ positive_outcome_share: 60.1, negative_outcome_share: 40.0 }),
+      "BTC",
+      now,
+    ),
+    null,
+  );
+  assert.ok(
+    parseDecisionMemory(
+      memory({ positive_outcome_share: 50.0, negative_outcome_share: 45.0 }),
+      "BTC",
+      now,
+    ),
   );
 });
 
