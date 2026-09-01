@@ -1,0 +1,75 @@
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CheckCircle2, Copy, Loader2, ShieldCheck } from "lucide-react";
+import { PublicNav } from "@/components/public/public-nav";
+import { useI18n } from "@/lib/i18n";
+import { supabase } from "@/lib/supabase";
+
+export const Route = createFileRoute("/checkout")({
+  head: () => ({ meta: [{ title: "VETO PRO — Crypto checkout" }] }),
+  component: CheckoutPage,
+});
+
+type PaymentResponse = {
+  ok: boolean;
+  code?: string;
+  orderId?: string;
+  plan?: { priceUsd: number; label: string };
+  payment?: { payment_id: string | number; payment_status: string; pay_address?: string; pay_amount?: number; pay_currency?: string };
+};
+
+function CheckoutPage() {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const [currency, setCurrency] = useState("usdttrc20");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string>();
+  const [result, setResult] = useState<PaymentResponse>();
+
+  async function createPayment() {
+    setLoading(true); setError(undefined);
+    try {
+      const session = await supabase?.auth.getSession();
+      const token = session?.data.session?.access_token;
+      if (!token) { window.location.href = "/auth"; return; }
+      const response = await fetch("/api/payments/now/create", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({ planId: "pro_monthly", payCurrency: currency }),
+      });
+      const data = await response.json() as PaymentResponse;
+      if (!response.ok || !data.ok) throw new Error(data.code || "PAYMENT_CREATE_FAILED");
+      setResult(data);
+    } catch (cause) {
+      const code = cause instanceof Error ? cause.message : String(cause);
+      setError(code === "NOWPAYMENTS_NOT_CONFIGURED" ? (ru ? "NOWPayments ещё не подключён. Добавьте API key на сервер." : "NOWPayments is not configured yet. Add the server API key.") : code);
+    } finally { setLoading(false); }
+  }
+
+  const p = result?.payment;
+  return <main className="min-h-screen bg-[#050608] text-foreground"><PublicNav/><section className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
+    <div className="veto-eyebrow">VETO / NOWPAYMENTS</div>
+    <h1 className="mt-5 text-4xl font-semibold tracking-[-.05em] sm:text-6xl">{ru ? "Первый платёж VETO — криптой." : "VETO’s first payment rail — crypto."}</h1>
+    <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground">{ru ? "VETO PRO: $99 за 30 дней. Доступ включается только после подтверждённого finished IPN от NOWPayments." : "VETO PRO: $99 for 30 days. Access activates only after a verified finished IPN from NOWPayments."}</p>
+
+    <div className="mt-10 rounded-3xl border border-white/[.08] bg-white/[.025] p-6 sm:p-8">
+      {!p ? <>
+        <div className="flex items-center justify-between gap-4"><div><div className="text-xs text-muted-foreground">VETO PRO · 30 DAYS</div><div className="mt-2 text-4xl font-semibold">$99</div></div><ShieldCheck className="size-8 text-primary"/></div>
+        <label className="mt-7 block text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">{ru ? "Валюта оплаты" : "Pay currency"}</label>
+        <select value={currency} onChange={(e)=>setCurrency(e.target.value)} className="mt-2 w-full rounded-xl border border-white/[.09] bg-[#0b0d10] px-4 py-3 text-sm">
+          <option value="usdttrc20">USDT · TRC20</option><option value="usdterc20">USDT · ERC20</option><option value="usdc">USDC</option><option value="btc">BTC</option><option value="eth">ETH</option>
+        </select>
+        {error ? <div className="mt-4 rounded-xl border border-neg/20 bg-neg/[.05] p-3 text-xs text-neg">{error}</div> : null}
+        <button onClick={createPayment} disabled={loading} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground disabled:opacity-60">{loading ? <Loader2 className="size-4 animate-spin"/> : null}{ru ? "Создать крипто-платёж" : "Create crypto payment"}</button>
+      </> : <>
+        <div className="flex items-center gap-2 text-pos"><CheckCircle2 className="size-5"/><span className="text-sm font-semibold">{ru ? "Платёж создан" : "Payment created"}</span></div>
+        <div className="mt-7 grid gap-4 sm:grid-cols-2"><Info label={ru?"Отправить":"Send"} value={`${p.pay_amount ?? "—"} ${(p.pay_currency || "").toUpperCase()}`}/><Info label={ru?"Статус":"Status"} value={p.payment_status}/></div>
+        <div className="mt-4 rounded-2xl border border-white/[.08] bg-black/20 p-4"><div className="text-[10px] uppercase tracking-[.12em] text-muted-foreground">{ru?"Адрес оплаты":"Payment address"}</div><div className="mt-2 break-all font-mono text-xs">{p.pay_address || "—"}</div>{p.pay_address ? <button onClick={()=>navigator.clipboard.writeText(p.pay_address!)} className="mt-3 inline-flex items-center gap-2 text-xs text-primary"><Copy className="size-3"/>{ru?"Скопировать":"Copy"}</button> : null}</div>
+        <p className="mt-5 text-xs leading-6 text-muted-foreground">{ru ? "Не закрывайте этот экран до отправки платежа. После подтверждения сети NOWPayments пришлёт подписанный IPN, и VETO выдаст entitlement автоматически." : "Keep this page until you send the payment. After network confirmation, NOWPayments sends a signed IPN and VETO grants the entitlement automatically."}</p>
+      </>}
+    </div>
+    <Link to="/live" className="mt-6 inline-flex text-sm font-semibold text-primary">← VETO LIVE</Link>
+  </section></main>;
+}
+
+function Info({label,value}:{label:string;value:string}) { return <div className="rounded-xl border border-white/[.07] bg-black/15 p-4"><div className="text-[10px] uppercase tracking-[.12em] text-muted-foreground">{label}</div><div className="mt-2 text-lg font-semibold">{value}</div></div>; }
