@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createNowPayment, nowPaymentsConfigured, persistPaymentCreated, VETO_PLANS, type VetoPlanId } from "@/lib/nowpayments.server";
+import { createNowPayment, nowPaymentsConfigured, paymentCallbackUrl, persistPaymentCreated, VETO_PLANS, type VetoPlanId } from "@/lib/nowpayments.server";
 import { verifySupabaseUser } from "@/lib/supabase-auth.server";
 
 const ALLOWED_PAY_CURRENCIES = new Set(["usdttrc20", "usdterc20", "usdc", "btc", "eth"]);
+const MAX_CHECKOUT_BODY_BYTES = 8_192;
 
 export const Route = createFileRoute("/api/payments/now/create")({
   server: {
@@ -11,6 +12,11 @@ export const Route = createFileRoute("/api/payments/now/create")({
         if (!nowPaymentsConfigured()) {
           return Response.json({ ok: false, code: "NOWPAYMENTS_NOT_CONFIGURED" }, { status: 503 });
         }
+        const contentLength = Number(request.headers.get("content-length") || "0");
+        if (Number.isFinite(contentLength) && contentLength > MAX_CHECKOUT_BODY_BYTES) {
+          return Response.json({ ok: false, code: "REQUEST_TOO_LARGE" }, { status: 413 });
+        }
+
         const user = await verifySupabaseUser(request);
         if (!user) return Response.json({ ok: false, code: "AUTH_REQUIRED" }, { status: 401 });
 
@@ -21,12 +27,11 @@ export const Route = createFileRoute("/api/payments/now/create")({
         const payCurrency = (body.payCurrency || "usdttrc20").toLowerCase();
         if (!ALLOWED_PAY_CURRENCIES.has(payCurrency)) return Response.json({ ok: false, code: "UNSUPPORTED_PAY_CURRENCY" }, { status: 400 });
 
-        const origin = new URL(request.url).origin;
         try {
           const created = await createNowPayment({
             planId,
             payCurrency,
-            callbackUrl: `${origin}/api/payments/now/ipn`,
+            callbackUrl: paymentCallbackUrl(),
           });
           const persistence = await persistPaymentCreated({
             orderId: created.orderId,

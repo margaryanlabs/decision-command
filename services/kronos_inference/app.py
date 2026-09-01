@@ -24,7 +24,7 @@ from model import Kronos, KronosPredictor, KronosTokenizer  # noqa: E402
 MODEL_ID = (os.getenv("KRONOS_MODEL_ID") or "NeoQuasar/Kronos-small").strip()
 TOKENIZER_ID = (os.getenv("KRONOS_TOKENIZER_ID") or "NeoQuasar/Kronos-Tokenizer-base").strip()
 REPO_COMMIT = (os.getenv("KRONOS_REPO_COMMIT") or "67b630e67f6a18c9e9be918d9b4337c960db1e9a").strip()
-API_TOKEN = os.getenv("KRONOS_API_TOKEN") or ""
+API_TOKEN = (os.getenv("KRONOS_API_TOKEN") or "").strip()
 MAX_CONTEXT = int(os.getenv("KRONOS_MAX_CONTEXT", "512"))
 DEVICE_REQUEST = (os.getenv("KRONOS_DEVICE") or "auto").strip().lower()
 
@@ -82,6 +82,8 @@ def _resolve_device() -> str:
 
 
 def _load_models() -> None:
+    if not API_TOKEN:
+        raise RuntimeError("KRONOS_API_TOKEN must be configured; public inference is forbidden")
     device = _resolve_device()
     tokenizer = KronosTokenizer.from_pretrained(TOKENIZER_ID)
     model = Kronos.from_pretrained(MODEL_ID)
@@ -109,7 +111,7 @@ async def startup() -> None:
 
 def _authorized(authorization: str | None) -> bool:
     if not API_TOKEN:
-        return True
+        return False
     if not authorization or not authorization.startswith("Bearer "):
         return False
     supplied = authorization.removeprefix("Bearer ").strip()

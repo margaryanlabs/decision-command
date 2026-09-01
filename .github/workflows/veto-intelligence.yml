@@ -53,11 +53,12 @@ jobs:
           python-version: "3.12"
       - name: Compile isolated Kronos API
         run: python -m py_compile services/kronos_inference/app.py
-      - name: Verify pinned upstream and authenticated forecast contract
+      - name: Verify pinned upstream and fail-closed forecast auth contract
         run: |
           grep -q "67b630e67f6a18c9e9be918d9b4337c960db1e9a" services/kronos_inference/Dockerfile
           grep -q "KRONOS_API_TOKEN" services/kronos_inference/app.py
           grep -q "Bearer" services/kronos_inference/app.py
+          grep -q "KRONOS_API_TOKEN must be configured; public inference is forbidden" services/kronos_inference/app.py
 
   docker-build:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'

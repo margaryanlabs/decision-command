@@ -34,5 +34,7 @@ jobs:
         run: npm run test:firewall
       - name: Institutional governance tests
         run: npm run test:institutional
+      - name: NOWPayments security contract tests
+        run: node --experimental-strip-types --test tests/nowpayments-security.test.mjs
       - name: Production runtime smoke test
         run: npm run test:runtime
