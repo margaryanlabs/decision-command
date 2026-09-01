@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Sequence
+from dataclasses import dataclass, field
+from typing import Mapping, Sequence
 
 from .multimodel_evidence import ModelEvidence
 
-KRONOS_PROVIDER_VERSION = "kronos-provider-v1"
+KRONOS_PROVIDER_VERSION = "kronos-provider-v2-diagnostics"
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +25,7 @@ class KronosForecast:
     horizon: str
     trajectory: tuple[float, ...]
     model_version: str
+    diagnostics: Mapping[str, object] = field(default_factory=dict)
 
 
 def normalize_kronos_forecast(
@@ -36,6 +37,8 @@ def normalize_kronos_forecast(
 
     The concrete Kronos runtime is intentionally injected outside this module so
     VETO remains deployable when optional model weights/GPU dependencies are absent.
+    Diagnostics are preserved as evidence metadata, but never become decision,
+    risk or execution authority.
     """
     if not -1.0 <= float(forecast.direction_score) <= 1.0:
         raise ValueError("Kronos direction_score must be within -1..1")
@@ -59,6 +62,7 @@ def normalize_kronos_forecast(
         evidence_reference=evidence_reference,
         metadata={
             "trajectory": list(forecast.trajectory),
+            "diagnostics": dict(forecast.diagnostics),
             "provider_contract": KRONOS_PROVIDER_VERSION,
             "grants_decision_authority": False,
             "grants_execution_authority": False,
