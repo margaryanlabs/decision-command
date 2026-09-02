@@ -1,4 +1,5 @@
 import { DecisionContext } from "@/components/command/decision-context";
+import { DecisionPersonalContext } from "@/components/intelligence/decision-personal-context";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Clock3, Info } from "lucide-react";
@@ -598,6 +599,7 @@ export function DecisionWorkspace() {
       </div>
       <DecisionEvidence snapshot={snapshot} />
       <DecisionContext symbol={snapshot.symbol} />
+      <DecisionPersonalContext key={snapshot.symbol} symbol={snapshot.symbol} marketState={snapshot.state} />
     </div>
   );
 }

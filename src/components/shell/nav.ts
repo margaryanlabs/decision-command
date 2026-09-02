@@ -43,6 +43,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "command", fallback: "Command", to: "/app", icon: LayoutDashboard },
   { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
+  { labelKey: "intelligenceAtlas", fallback: "Intelligence Atlas", to: "/intelligence", icon: Network },
   { labelKey: "orderFlow", fallback: "Order Flow", to: "/flow", icon: RadioTower },
   { labelKey: "riskGate", fallback: "Risk Gate", to: "/risk", icon: ShieldAlert },
   { labelKey: "execution", fallback: "Execution", to: "/terminal", icon: Terminal },

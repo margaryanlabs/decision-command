@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from hashlib import sha256
 from typing import Any
 
 import asyncpg
@@ -31,6 +32,13 @@ async def persist_structured_decision(
     """Append a complete decision graph and idempotent outcome jobs atomically."""
     if privacy_scope == "PRIVATE_USER" and not user_id:
         raise ValueError("Private decisions require a user id")
+    user_gate = decision.portfolio_effect.get("user_risk_gate", {})
+    if user_gate.get("state", "NOT_CONFIGURED") != "NOT_CONFIGURED":
+        if privacy_scope != "PRIVATE_USER" or not user_id:
+            raise ValueError("User-risk decisions cannot enter public market history")
+        binding = user_gate.get("owner_binding")
+        if binding is not None and binding != sha256(user_id.encode()).hexdigest():
+            raise ValueError("User-risk decision owner mismatch")
     proposal = decision.proposal
     async with connection.transaction():
         await connection.execute(
