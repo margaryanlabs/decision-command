@@ -168,12 +168,22 @@ def publish_once(inbox: Path, policy: Path, output: Path, *, now: datetime) -> d
     if len(set(paths)) != 3 or output.is_symlink():
         raise ValueError("Distinct input, policy and regular output paths required")
     context = compile_context(_read(inbox), _read(policy), now=now)
+    return write_public_context(context, output)
+
+
+def write_public_context(context: dict, output: Path) -> dict:
+    """Write a compiled context; callers must keep output separate from inputs."""
+    if output.is_symlink():
+        raise ValueError("Regular output path required")
+    data = encode(context)
+    if len(data) > OUTPUT_LIMIT:
+        raise ValueError("Public context exceeds proxy bound")
     # Keep the previous file on validation/write failure; its TTL is not extended.
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(dir=output.parent, prefix=".context-", delete=False) as stream:
             temporary = Path(stream.name)
-            stream.write(encode(context))
+            stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, output)
