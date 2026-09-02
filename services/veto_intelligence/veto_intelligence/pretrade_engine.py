@@ -18,9 +18,10 @@ from .event_risk import EventRiskAssessment
 from .execution_engine import ExecutionAssessment, ExecutionSide
 from .portfolio_risk import PortfolioImpact
 from .regime import RegimeSnapshot
+from .user_risk import UserRiskContext, assess_user_risk
 
 
-PRETRADE_ENGINE_VERSION = "pretrade-decision-v2"
+PRETRADE_ENGINE_VERSION = "pretrade-decision-v3-user-risk"
 
 
 @dataclass(slots=True, frozen=True)
@@ -142,6 +143,9 @@ def analyze_pretrade(
     portfolio: PortfolioImpact | None = None,
     policy: AdmissionPolicy | None = None,
     thesis_invalidated: bool = False,
+    user_risk: UserRiskContext | None = None,
+    principal_id: str | None = None,
+    require_user_risk: bool = False,
     now: datetime | None = None,
 ) -> StructuredDecision:
     policy = policy or AdmissionPolicy()
@@ -180,6 +184,12 @@ def analyze_pretrade(
     market_action = market_result.decision
     hard_vetoes = list(result.hard_vetoes)
     review_reasons = list(result.review_reasons)
+    user_gate = assess_user_risk(user_risk, principal_id=principal_id, proposal=proposal,
+                                now=now, required=require_user_risk)
+    if user_gate["state"] in {"VETO", "UNAVAILABLE"}:
+        hard_vetoes.extend(user_gate["reasons"])
+    if event and event.wait_required:
+        hard_vetoes.append("VERIFIED_EVENT_RISK_WINDOW")
     if execution_reason:
         hard_vetoes.append(execution_reason)
     elif execution_caution:
@@ -232,6 +242,8 @@ def analyze_pretrade(
             "gross_leverage_before": portfolio.gross_leverage_before,
             "gross_leverage_after": portfolio.gross_leverage_after,
             "asset_concentration_after": portfolio.asset_concentration_after,
+            "asset_concentration_before": portfolio.asset_concentration_before,
+            "asset_net_concentration_after": portfolio.asset_net_concentration_after,
             "incremental_factor_exposure": portfolio.incremental_factor_exposure,
             "warnings": list(portfolio.warnings),
             "calculation_version": portfolio.calculation_version,
@@ -252,6 +264,10 @@ def analyze_pretrade(
         if event
         else {"severity": "UNOBSERVED"}
     )
+    # Private callers must persist this decision through their owner-scoped path.
+    # No account identifiers or raw behavior history enter this payload.
+    portfolio_payload["user_risk_gate"] = user_gate
+    portfolio_payload["market_decision"] = market_action
     risks = [*hard_vetoes, *review_reasons]
     if execution and execution.state != "EXECUTABLE":
         risks.append(f"EXECUTION_{execution.state}")

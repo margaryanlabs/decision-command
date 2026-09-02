@@ -22,6 +22,7 @@ import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LiveProofSlugRouteImport } from './routes/live/$proofSlug'
 import { Route as ApiEntitlementsRouteImport } from './routes/api.entitlements'
+import { Route as ApiContextRouteImport } from './routes/api.context'
 import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
 import { Route as ShellRuntimeRouteImport } from './routes/_shell.runtime'
 import { Route as ShellRiskRouteImport } from './routes/_shell.risk'
@@ -38,6 +39,7 @@ import { Route as ShellOperatorCasesRouteImport } from './routes/_shell.operator
 import { Route as ShellNetworkRouteImport } from './routes/_shell.network'
 import { Route as ShellModelsRouteImport } from './routes/_shell.models'
 import { Route as ShellMarketsRouteImport } from './routes/_shell.markets'
+import { Route as ShellIntelligenceRouteImport } from './routes/_shell.intelligence'
 import { Route as ShellGrowthRouteImport } from './routes/_shell.growth'
 import { Route as ShellFlowRouteImport } from './routes/_shell.flow'
 import { Route as ShellFioRouteImport } from './routes/_shell.fio'
@@ -127,6 +129,11 @@ const ApiEntitlementsRoute = ApiEntitlementsRouteImport.update({
   path: '/api/entitlements',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiContextRoute = ApiContextRouteImport.update({
+  id: '/api/context',
+  path: '/api/context',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShellSettingsRoute = ShellSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -206,6 +213,11 @@ const ShellModelsRoute = ShellModelsRouteImport.update({
 const ShellMarketsRoute = ShellMarketsRouteImport.update({
   id: '/markets',
   path: '/markets',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellIntelligenceRoute = ShellIntelligenceRouteImport.update({
+  id: '/intelligence',
+  path: '/intelligence',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellGrowthRoute = ShellGrowthRouteImport.update({
@@ -357,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/fio': typeof ShellFioRoute
   '/flow': typeof ShellFlowRoute
   '/growth': typeof ShellGrowthRoute
+  '/intelligence': typeof ShellIntelligenceRoute
   '/markets': typeof ShellMarketsRoute
   '/models': typeof ShellModelsRoute
   '/network': typeof ShellNetworkRoute
@@ -373,6 +386,7 @@ export interface FileRoutesByFullPath {
   '/risk': typeof ShellRiskRoute
   '/runtime': typeof ShellRuntimeRoute
   '/settings': typeof ShellSettingsRoute
+  '/api/context': typeof ApiContextRoute
   '/api/entitlements': typeof ApiEntitlementsRoute
   '/live/$proofSlug': typeof LiveProofSlugRoute
   '/asset/$symbol': typeof ShellAssetSymbolRoute
@@ -411,6 +425,7 @@ export interface FileRoutesByTo {
   '/fio': typeof ShellFioRoute
   '/flow': typeof ShellFlowRoute
   '/growth': typeof ShellGrowthRoute
+  '/intelligence': typeof ShellIntelligenceRoute
   '/markets': typeof ShellMarketsRoute
   '/models': typeof ShellModelsRoute
   '/network': typeof ShellNetworkRoute
@@ -427,6 +442,7 @@ export interface FileRoutesByTo {
   '/risk': typeof ShellRiskRoute
   '/runtime': typeof ShellRuntimeRoute
   '/settings': typeof ShellSettingsRoute
+  '/api/context': typeof ApiContextRoute
   '/api/entitlements': typeof ApiEntitlementsRoute
   '/live/$proofSlug': typeof LiveProofSlugRoute
   '/asset/$symbol': typeof ShellAssetSymbolRoute
@@ -467,6 +483,7 @@ export interface FileRoutesById {
   '/_shell/fio': typeof ShellFioRoute
   '/_shell/flow': typeof ShellFlowRoute
   '/_shell/growth': typeof ShellGrowthRoute
+  '/_shell/intelligence': typeof ShellIntelligenceRoute
   '/_shell/markets': typeof ShellMarketsRoute
   '/_shell/models': typeof ShellModelsRoute
   '/_shell/network': typeof ShellNetworkRoute
@@ -483,6 +500,7 @@ export interface FileRoutesById {
   '/_shell/risk': typeof ShellRiskRoute
   '/_shell/runtime': typeof ShellRuntimeRoute
   '/_shell/settings': typeof ShellSettingsRoute
+  '/api/context': typeof ApiContextRoute
   '/api/entitlements': typeof ApiEntitlementsRoute
   '/live/$proofSlug': typeof LiveProofSlugRoute
   '/_shell/asset/$symbol': typeof ShellAssetSymbolRoute
@@ -523,6 +541,7 @@ export interface FileRouteTypes {
     | '/fio'
     | '/flow'
     | '/growth'
+    | '/intelligence'
     | '/markets'
     | '/models'
     | '/network'
@@ -539,6 +558,7 @@ export interface FileRouteTypes {
     | '/risk'
     | '/runtime'
     | '/settings'
+    | '/api/context'
     | '/api/entitlements'
     | '/live/$proofSlug'
     | '/asset/$symbol'
@@ -577,6 +597,7 @@ export interface FileRouteTypes {
     | '/fio'
     | '/flow'
     | '/growth'
+    | '/intelligence'
     | '/markets'
     | '/models'
     | '/network'
@@ -593,6 +614,7 @@ export interface FileRouteTypes {
     | '/risk'
     | '/runtime'
     | '/settings'
+    | '/api/context'
     | '/api/entitlements'
     | '/live/$proofSlug'
     | '/asset/$symbol'
@@ -632,6 +654,7 @@ export interface FileRouteTypes {
     | '/_shell/fio'
     | '/_shell/flow'
     | '/_shell/growth'
+    | '/_shell/intelligence'
     | '/_shell/markets'
     | '/_shell/models'
     | '/_shell/network'
@@ -648,6 +671,7 @@ export interface FileRouteTypes {
     | '/_shell/risk'
     | '/_shell/runtime'
     | '/_shell/settings'
+    | '/api/context'
     | '/api/entitlements'
     | '/live/$proofSlug'
     | '/_shell/asset/$symbol'
@@ -672,6 +696,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   PricingRoute: typeof PricingRoute
   WhyVetoRoute: typeof WhyVetoRoute
+  ApiContextRoute: typeof ApiContextRoute
   ApiEntitlementsRoute: typeof ApiEntitlementsRoute
   ApiPaymentsNowCreateRoute: typeof ApiPaymentsNowCreateRoute
   ApiPaymentsNowIpnRoute: typeof ApiPaymentsNowIpnRoute
@@ -768,6 +793,13 @@ declare module '@tanstack/react-router' {
       path: '/api/entitlements'
       fullPath: '/api/entitlements'
       preLoaderRoute: typeof ApiEntitlementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/context': {
+      id: '/api/context'
+      path: '/api/context'
+      fullPath: '/api/context'
+      preLoaderRoute: typeof ApiContextRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_shell/settings': {
@@ -880,6 +912,13 @@ declare module '@tanstack/react-router' {
       path: '/markets'
       fullPath: '/markets'
       preLoaderRoute: typeof ShellMarketsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/intelligence': {
+      id: '/_shell/intelligence'
+      path: '/intelligence'
+      fullPath: '/intelligence'
+      preLoaderRoute: typeof ShellIntelligenceRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/growth': {
@@ -1070,6 +1109,7 @@ interface ShellRouteChildren {
   ShellFioRoute: typeof ShellFioRoute
   ShellFlowRoute: typeof ShellFlowRoute
   ShellGrowthRoute: typeof ShellGrowthRoute
+  ShellIntelligenceRoute: typeof ShellIntelligenceRoute
   ShellMarketsRoute: typeof ShellMarketsRoute
   ShellModelsRoute: typeof ShellModelsRoute
   ShellNetworkRoute: typeof ShellNetworkRoute
@@ -1111,6 +1151,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellFioRoute: ShellFioRoute,
   ShellFlowRoute: ShellFlowRoute,
   ShellGrowthRoute: ShellGrowthRoute,
+  ShellIntelligenceRoute: ShellIntelligenceRoute,
   ShellMarketsRoute: ShellMarketsRoute,
   ShellModelsRoute: ShellModelsRoute,
   ShellNetworkRoute: ShellNetworkRoute,
@@ -1159,6 +1200,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   PricingRoute: PricingRoute,
   WhyVetoRoute: WhyVetoRoute,
+  ApiContextRoute: ApiContextRoute,
   ApiEntitlementsRoute: ApiEntitlementsRoute,
   ApiPaymentsNowCreateRoute: ApiPaymentsNowCreateRoute,
   ApiPaymentsNowIpnRoute: ApiPaymentsNowIpnRoute,
@@ -1166,13 +1208,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

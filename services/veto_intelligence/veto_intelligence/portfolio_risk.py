@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Mapping
 
 
@@ -33,6 +34,8 @@ class PortfolioImpact:
     limit_breached: bool
     warnings: tuple[str, ...]
     calculation_version: str = PORTFOLIO_RISK_VERSION
+    asset_concentration_before: float = 0.0
+    asset_net_concentration_after: float = 0.0
 
 
 def assess_portfolio_impact(
@@ -42,14 +45,21 @@ def assess_portfolio_impact(
     signed_notional_usd: float,
     factor_exposures: Mapping[str, float],
 ) -> PortfolioImpact:
-    if portfolio.account_equity_usd <= 0:
+    values = [portfolio.account_equity_usd, signed_notional_usd,
+              portfolio.maximum_gross_leverage, portfolio.maximum_asset_concentration,
+              *factor_exposures.values(), *[p.signed_notional_usd for p in portfolio.positions],
+              *[v for p in portfolio.positions for v in p.factor_exposures.values()]]
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) for v in values):
+        raise ValueError("Finite portfolio observations and limits required")
+    if portfolio.account_equity_usd <= 0 or portfolio.maximum_gross_leverage <= 0 or portfolio.maximum_asset_concentration <= 0:
         raise ValueError("Portfolio equity must be positive")
     gross_before = sum(abs(row.signed_notional_usd) for row in portfolio.positions)
     gross_after = gross_before + abs(signed_notional_usd)
     same_asset = sum(
         row.signed_notional_usd for row in portfolio.positions if row.asset == asset
     ) + signed_notional_usd
-    concentration = abs(same_asset) / portfolio.account_equity_usd
+    asset_gross_before = sum(abs(row.signed_notional_usd) for row in portfolio.positions if row.asset == asset)
+    concentration = (asset_gross_before + abs(signed_notional_usd)) / portfolio.account_equity_usd
     incremental = {
         factor: signed_notional_usd * loading / portfolio.account_equity_usd
         for factor, loading in factor_exposures.items()
@@ -80,4 +90,7 @@ def assess_portfolio_impact(
         {key: round(value, 4) for key, value in incremental.items()},
         breached,
         tuple(warnings),
+        calculation_version="portfolio-incremental-risk-v2-gross",
+        asset_concentration_before=round(asset_gross_before / portfolio.account_equity_usd, 4),
+        asset_net_concentration_after=round(abs(same_asset) / portfolio.account_equity_usd, 4),
     )
