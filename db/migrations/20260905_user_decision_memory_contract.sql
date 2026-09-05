@@ -11,7 +11,9 @@ begin
 end $bridge$;
 
 alter table if exists public.veto_user_decision_memory enable row level security;
-revoke all on public.veto_user_decision_memory from anon;
+-- Renames preserve existing ACLs, so reset both browser roles before granting only the
+-- CRUD surface required by the owner-scoped client. Never leave TRUNCATE/REFERENCES/TRIGGER.
+revoke all on public.veto_user_decision_memory from anon, authenticated;
 grant select, insert, update, delete on public.veto_user_decision_memory to authenticated;
 
 drop policy if exists veto_decision_memory_select_own on public.veto_user_decision_memory;
