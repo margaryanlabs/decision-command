@@ -3,7 +3,7 @@ builder = "DOCKERFILE"
 
 [deploy]
 startCommand = "veto-intelligence"
-healthcheckPath = "/healthz"
+healthcheckPath = "/readyz"
 healthcheckTimeout = 120
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 5
