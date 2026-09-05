@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -125,10 +126,51 @@ for (const required of [
   if (!perfHardening.includes(required)) fail(`Supabase performance hardening invariant missing: ${required}`);
 }
 
+const expectedSupabaseUrl = "https://iabqsmenoiksrnyoxabz.supabase.co";
+const expectedPublishableKeySha256 = "0e6812e1b230f694869274d90827b43f351c07d6a401327a0e8e5cf9aa1a9228";
+const publicConfig = read("src/lib/supabase-public-config.ts");
+const browserClient = read("src/lib/supabase.ts");
+const serverAuth = read("src/lib/supabase-auth.server.ts");
+const vercelGuard = read("scripts/validate-vercel-production-env.mjs");
+
+if (!publicConfig.includes(expectedSupabaseUrl)) {
+  fail("verified public Supabase fallback must target the VETO Supabase Pro project");
+}
+const publishableKeyMatch = publicConfig.match(/"(sb_publishable_[^"]+)"/);
+if (!publishableKeyMatch) {
+  fail("verified public Supabase fallback must use a modern sb_publishable_ key");
+} else {
+  const actualFingerprint = createHash("sha256").update(publishableKeyMatch[1]).digest("hex");
+  if (actualFingerprint !== expectedPublishableKeySha256) {
+    fail("verified public Supabase fallback publishable-key fingerprint does not match production");
+  }
+}
+
+if (!browserClient.includes("resolvePublicSupabaseConfig")) {
+  fail("browser Supabase client must resolve through the verified public production fallback");
+}
+if (!serverAuth.includes("resolvePublicSupabaseConfig")) {
+  fail("server Supabase auth must resolve through the same verified public production fallback");
+}
+for (const required of [
+  expectedSupabaseUrl,
+  expectedPublishableKeySha256,
+  "VITE_SUPABASE_URL",
+  "SUPABASE_URL",
+  "VITE_SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_PUBLISHABLE_KEY",
+]) {
+  if (!vercelGuard.includes(required)) fail(`Vercel production guard invariant missing: ${required}`);
+}
+if (!vercelGuard.includes("if (!value) continue")) {
+  fail("Vercel production guard must permit missing public env overrides so the verified fallback can be used");
+}
+
 if (!process.exitCode) {
   console.log(`SUPABASE_CONTRACT_OK migrations=${migrations.length} latest=${migrations.at(-1)}`);
   console.log("Greenfield bootstrap V1-V32 and all known collision bridges are present in filename order.");
   console.log("User cloud memory and V201 descriptive memory are separate contracts.");
   console.log("Verified Supabase security/performance hardening remains part of the deploy chain.");
+  console.log("Browser and server auth share the verified Supabase Pro public fallback; env values are optional validated overrides.");
   console.log("Browser contract is publishable-key only; worker execution remains DISABLED with kill switch engaged.");
 }
