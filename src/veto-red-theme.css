@@ -1,0 +1,122 @@
+:root {
+  --veto-red: #ff553d;
+  --veto-red-bright: #ff6a55;
+  --veto-red-soft: rgba(255, 85, 61, 0.12);
+  --veto-red-hairline: rgba(255, 85, 61, 0.22);
+
+  /* Canonical VETO brand system. Keep semantic state colors independent. */
+  --background: #050607;
+  --surface: #0a0c0e;
+  --surface-2: #101316;
+  --surface-3: #171b1f;
+  --card: #0a0c0e;
+  --card-foreground: #f4f2ed;
+  --popover: #0c0f12;
+  --popover-foreground: #f4f2ed;
+  --foreground: #f4f2ed;
+  --muted: #14171a;
+  --muted-foreground: #9aa0a6;
+  --primary: #ff553d;
+  --primary-foreground: #140503;
+  --secondary: #15191d;
+  --secondary-foreground: #f4f2ed;
+  --accent: #181d21;
+  --accent-foreground: #f4f2ed;
+  --ring: rgba(255, 85, 61, 0.52);
+  --border: rgba(234, 238, 242, 0.09);
+  --input: rgba(234, 238, 242, 0.12);
+  --hairline: rgba(234, 238, 242, 0.085);
+  --sidebar: #07090b;
+  --sidebar-foreground: #cfd3d5;
+  --sidebar-primary: #ff553d;
+  --sidebar-primary-foreground: #140503;
+  --sidebar-accent: #101418;
+  --sidebar-accent-foreground: #fff;
+  --sidebar-border: rgba(234, 238, 242, 0.07);
+  --sidebar-ring: rgba(255, 85, 61, 0.45);
+}
+
+body,
+.veto-client-shell {
+  background: #050607;
+  background-image:
+    radial-gradient(circle at 74% -12%, rgba(255, 85, 61, 0.12), transparent 29rem),
+    radial-gradient(circle at 12% 88%, rgba(255, 85, 61, 0.025), transparent 31rem),
+    linear-gradient(180deg, #050607 0%, #060708 48%, #050607 100%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(255, 85, 61, 0.32);
+  color: #fff;
+}
+
+.veto-sidebar {
+  background: #07090b !important;
+}
+
+.veto-topbar {
+  background: rgba(7, 9, 11, 0.94) !important;
+  border-color: rgba(255, 85, 61, 0.08) !important;
+}
+
+.veto-observatory {
+  --signal: var(--veto-red-bright);
+}
+
+.workspace-intro > a {
+  color: #ff8b79;
+}
+
+.workspace-asset-tabs button[aria-pressed="true"] {
+  border-color: rgba(255, 85, 61, 0.36);
+  background: rgba(255, 85, 61, 0.065);
+  box-shadow: inset 0 0 0 1px rgba(255, 85, 61, 0.035);
+}
+
+.workspace-asset-tabs button[aria-pressed="true"] strong {
+  color: #fff5f2;
+}
+
+.decision-hero {
+  background:
+    radial-gradient(
+      ellipse at 92% 30%,
+      color-mix(in srgb, var(--signal) 6%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(circle at 10% 0%, rgba(255, 85, 61, 0.055), transparent 34%),
+    linear-gradient(125deg, #15191d 0%, #0b0e11 60%, #0d1013 100%);
+  border-color: rgba(234, 238, 242, 0.1);
+}
+
+/* Brand red is the interface accent; action semantics remain green/amber/red. */
+.decision-hero--veto {
+  --signal: #ff645d;
+}
+
+.decision-hero--enter {
+  --signal: #65e5a2;
+}
+
+.decision-hero--wait {
+  --signal: #f0b85c;
+}
+
+.decision-hero--unavailable {
+  --signal: #8c969d;
+}
+
+.veto-accent-line {
+  background: linear-gradient(90deg, #ff553d, rgba(255, 85, 61, 0.08), transparent);
+}
+
+.veto-glow {
+  box-shadow:
+    0 0 0 1px rgba(255, 85, 61, 0.1),
+    0 0 48px rgba(255, 85, 61, 0.075);
+}
+
+:where(a, button, input, textarea, select):focus-visible {
+  outline-color: rgba(255, 85, 61, 0.72);
+}
