@@ -1,6 +1,8 @@
 import type { DecisionMemoryRecord } from "@/domain/decision-memory";
 import { supabase } from "@/lib/supabase";
 
+const USER_DECISION_MEMORY_TABLE = "veto_user_decision_memory";
+
 function toIso(value?: number) {
   return typeof value === "number" ? new Date(value).toISOString() : null;
 }
@@ -36,7 +38,7 @@ export async function mirrorDecisionMemoryToCloud(records: DecisionMemoryRecord[
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { synced: 0, reason: "SIGNED_OUT" as const };
   const { error } = await supabase
-    .from("veto_decision_memory")
+    .from(USER_DECISION_MEMORY_TABLE)
     .upsert(records.map((record) => toRow(user.id, record)), { onConflict: "user_id,decision_id" });
   if (error) throw error;
   return { synced: records.length, reason: "SYNCED" as const };
@@ -47,7 +49,7 @@ export async function loadDecisionMemoryFromCloud(): Promise<DecisionMemoryRecor
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
   const { data, error } = await supabase
-    .from("veto_decision_memory")
+    .from(USER_DECISION_MEMORY_TABLE)
     .select("decision_id,created_at,symbol,side,verdict,decision_score,planned_notional_usd,planned_risk_usd,primary_venue,backup_venue,route_score,reasons,evidence,executed_at,closed_at,realized_pnl_usd,fees_usd,funding_usd,outcome")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true })
