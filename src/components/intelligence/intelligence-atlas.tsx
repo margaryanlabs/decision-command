@@ -22,6 +22,19 @@ const labels: Record<string, string> = {
   EQUITIES: "Equities",
   COMMODITIES: "Commodities",
 };
+
+function contextStatusMessage(status: string, reasonCode: string | null, ru: boolean) {
+  if (status === "OBSERVED") return null;
+  if (status === "CONNECTING")
+    return ru ? "Контекст подключается. Пустая карта сейчас не означает отсутствие событий или потоков." : "Context is connecting. An empty map does not mean there are no events or flows.";
+  if (status === "NOT_CONFIGURED")
+    return ru ? "Публичный источник контекста не настроен. Укажите VETO_PUBLIC_CONTEXT_URL; до этого карта остаётся fail-closed." : "The public context source is not configured. Set VETO_PUBLIC_CONTEXT_URL; until then the atlas remains fail-closed.";
+  if (status === "INVALID_OR_STALE")
+    return ru ? "Источник отвечает, но контекст не прошёл проверку схемы или свежести. Нулевые значения не интерпретируются как рыночный сигнал." : "The source responds, but context failed schema or freshness validation. Zero values are not interpreted as a market signal.";
+  const reason = reasonCode ? ` · ${reasonCode}` : "";
+  return ru ? `Источник контекста деградировал${reason}. VETO не подменяет отсутствующие наблюдения нулевыми значениями.` : `The context source is degraded${reason}. VETO does not replace missing observations with zero values.`;
+}
+
 function position(index: number) {
   const angle = (index * 2 * Math.PI) / CAPITAL_NODES.length - Math.PI / 2;
   return { x: 300 + 210 * Math.cos(angle), y: 230 + 170 * Math.sin(angle) };
@@ -373,6 +386,7 @@ export function IntelligenceAtlas() {
     source = useProductContext(),
     radar = useDecisionRadar();
   const [symbol, setSymbol] = useState("BTC");
+  const contextMessage = contextStatusMessage(source.status, source.reasonCode, ru);
   return (
     <div className="product-workspace">
       <header className="product-hero">
@@ -402,6 +416,7 @@ export function IntelligenceAtlas() {
           </Link>
           <Link to="/ai">{ru ? "Спросить VETO" : "Ask VETO"} ↗</Link>
         </div>
+        {contextMessage ? <p className="product-warning">{contextMessage}</p> : null}
       </header>
       <WorldMap
         events={source.context?.world ?? []}
