@@ -110,18 +110,19 @@ export function verifyNowPaymentsIpn(payload: unknown, signature: string | null)
 
 function supabaseConfig() {
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   return { url, key };
 }
 
 async function supabaseWrite(path: string, init: RequestInit) {
   const { url, key } = supabaseConfig();
   if (!url || !key) return { persisted: false as const, reason: "SUPABASE_SERVER_ENV_MISSING" };
+  const legacyAuthorization = key.startsWith("eyJ") ? { authorization: `Bearer ${key}` } : {};
   const response = await fetch(`${url}/rest/v1/${path}`, {
     ...init,
     headers: {
       apikey: key,
-      authorization: `Bearer ${key}`,
+      ...legacyAuthorization,
       "content-type": "application/json",
       prefer: "return=minimal,resolution=merge-duplicates",
       ...(init.headers || {}),
