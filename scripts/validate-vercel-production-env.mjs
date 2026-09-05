@@ -10,25 +10,37 @@ if (!isVercelProduction) {
 const expectedUrl = "https://iabqsmenoiksrnyoxabz.supabase.co";
 const expectedPublishableKeySha256 = "0e6812e1b230f694869274d90827b43f351c07d6a401327a0e8e5cf9aa1a9228";
 
-const actualUrl = String(process.env.VITE_SUPABASE_URL ?? "").replace(/\/+$/, "");
-const publishableKey = String(process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "");
-
 const fail = (message) => {
   console.error(`VERCEL_PRODUCTION_ENV_FAIL: ${message}`);
   process.exit(1);
 };
 
-if (actualUrl !== expectedUrl) {
-  fail(`VITE_SUPABASE_URL must target the verified VETO Supabase Pro project (${expectedUrl})`);
+const normalizeUrl = (value) => String(value ?? "").trim().replace(/\/+$/, "");
+const normalizeKey = (value) => String(value ?? "").trim();
+
+for (const [name, rawValue] of [
+  ["VITE_SUPABASE_URL", process.env.VITE_SUPABASE_URL],
+  ["SUPABASE_URL", process.env.SUPABASE_URL],
+]) {
+  const value = normalizeUrl(rawValue);
+  if (value && value !== expectedUrl) {
+    fail(`${name} must target the verified VETO Supabase Pro project (${expectedUrl})`);
+  }
 }
 
-if (!publishableKey.startsWith("sb_publishable_")) {
-  fail("VITE_SUPABASE_PUBLISHABLE_KEY must be the modern browser-safe publishable key");
-}
-
-const actualKeySha256 = createHash("sha256").update(publishableKey).digest("hex");
-if (actualKeySha256 !== expectedPublishableKeySha256) {
-  fail("VITE_SUPABASE_PUBLISHABLE_KEY does not match the verified VETO Supabase Pro project key");
+for (const [name, rawValue] of [
+  ["VITE_SUPABASE_PUBLISHABLE_KEY", process.env.VITE_SUPABASE_PUBLISHABLE_KEY],
+  ["SUPABASE_PUBLISHABLE_KEY", process.env.SUPABASE_PUBLISHABLE_KEY],
+]) {
+  const value = normalizeKey(rawValue);
+  if (!value) continue;
+  if (!value.startsWith("sb_publishable_")) {
+    fail(`${name} must be a modern browser-safe Supabase publishable key`);
+  }
+  const actualSha256 = createHash("sha256").update(value).digest("hex");
+  if (actualSha256 !== expectedPublishableKeySha256) {
+    fail(`${name} does not match the verified VETO Supabase Pro project key`);
+  }
 }
 
 for (const forbidden of [
@@ -39,4 +51,11 @@ for (const forbidden of [
   if (process.env[forbidden]) fail(`${forbidden} must never be exposed to a browser build`);
 }
 
-console.log("VERCEL_PRODUCTION_ENV_OK: verified VETO Supabase Pro URL and publishable-key fingerprint");
+const hasUrlOverride = Boolean(normalizeUrl(process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL));
+const hasKeyOverride = Boolean(
+  normalizeKey(process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY),
+);
+
+console.log(
+  `VERCEL_PRODUCTION_ENV_OK: verified public Supabase config; url=${hasUrlOverride ? "env-override" : "built-in-fallback"} key=${hasKeyOverride ? "env-override" : "built-in-fallback"}`,
+);
