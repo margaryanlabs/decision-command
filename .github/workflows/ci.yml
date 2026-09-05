@@ -26,6 +26,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Validate Supabase production contract
+        run: node scripts/validate-supabase-contract.mjs
       - name: Build and generate route tree
         run: npm run build
       - name: Typecheck
