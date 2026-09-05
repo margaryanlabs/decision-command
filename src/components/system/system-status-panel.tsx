@@ -4,17 +4,26 @@ import { ReleaseReadinessPanel } from "@/components/system/release-readiness-pan
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { usePaperSandbox } from "@/data/account/use-paper-sandbox";
 import { useServerPaperPortfolio } from "@/data/account/use-server-paper-portfolio";
+import { useDataHealth, type DataHealthStatus } from "@/data/intelligence/use-data-health";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 import { capitalAuthorityReason, resolveCapitalAuthority } from "@/domain/capital-authority";
 import { dependencyDiagnostic } from "@/domain/dependency-diagnostics";
 import { getReleaseMeta } from "@/lib/release-meta";
 import { useI18n } from "@/lib/i18n";
 
+function dataHealthTone(status: DataHealthStatus) {
+  if (status === "LIVE") return "pos" as const;
+  if (status === "PENDING") return "info" as const;
+  if (status === "DEGRADED") return "warn" as const;
+  return "neg" as const;
+}
+
 export function SystemStatusPanel() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const release = getReleaseMeta();
   const runtime = useRuntimeHealth();
+  const dataHealth = useDataHealth();
   const portfolio = useConsolidatedAccounts();
   const localPaper = usePaperSandbox();
   const serverPaper = useServerPaperPortfolio();
@@ -61,6 +70,39 @@ export function SystemStatusPanel() {
           <Stat label="Built at" value={release.builtAt ? new Date(release.builtAt).toLocaleString() : "not embedded"}/>
         </div>
       </Panel>
+
+      <Panel
+        title={ru ? "Здоровье данных" : "Dataset Health"}
+        subtitle={ru ? "Свежесть и доступность каждого канонического слоя данных — из persisted evidence, а не из UI-догадок" : "Freshness and availability of each canonical dataset from persisted evidence, not UI inference"}
+      >
+        {dataHealth.transport !== "LIVE" ? (
+          <div className="rounded-xl border border-hairline bg-[#09090b] p-4 text-xs leading-5 text-muted-foreground">
+            <div className="flex items-center gap-2"><Tag tone={dataHealth.transport === "CONNECTING" ? "info" : "neg"}>{dataHealth.transport}</Tag><span className="font-semibold text-foreground">veto_data_health_latest</span></div>
+            <p className="mt-2">{dataHealth.error ?? (ru ? "Read model пока не вернул dataset health." : "The read model has not returned dataset health yet.")}</p>
+          </div>
+        ) : (
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+            {dataHealth.datasets.map((dataset) => {
+              const instruments = dataset.rows.map((row) => `${row.instrument_id} ${row.effectiveStatus}`).join(" · ");
+              const detail = dataset.rows.find((row) => row.detail)?.detail;
+              const sourceCount = new Set(dataset.rows.map((row) => row.source)).size;
+              return (
+                <div key={dataset.dataset} className="rounded-xl border border-hairline bg-[#09090b] p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="label-xs uppercase">{dataset.dataset}</span>
+                    <Tag tone={dataHealthTone(dataset.status)}>{dataset.status}</Tag>
+                  </div>
+                  <p className="mt-3 font-mono text-[10px] leading-4 text-foreground/80">{dataset.liveCount}/{dataset.totalCount} LIVE</p>
+                  <p className="mt-2 break-words text-[10px] leading-4 text-muted-foreground">{instruments}</p>
+                  {detail ? <p className="mt-2 break-words text-[10px] leading-4 text-muted-foreground">{detail}</p> : null}
+                  <p className="mt-2 text-[9px] uppercase tracking-[.08em] text-muted-foreground/70">{sourceCount} source{sourceCount === 1 ? "" : "s"}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Panel>
+
       <ReleaseReadinessPanel />
     </div>
   );
