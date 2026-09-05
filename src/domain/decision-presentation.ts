@@ -33,6 +33,14 @@ export const admissionKey = (symbol: unknown, direction: unknown) =>
 const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
+const unavailableTriggers = (summaryCode: string): string[] => {
+  if (summaryCode === "CONFLICTING_DIRECTIONS")
+    return ["Re-evaluate when one fresh directional admission supersedes the conflict."];
+  if (summaryCode === "TRADE_ADMISSION_UNAVAILABLE")
+    return ["Re-evaluate on the next fresh Trade Admission snapshot."];
+  return ["Re-evaluate when a fresh market quote and Market Safety snapshot are both observed."];
+};
+
 export function trustedAdmission(row: TradeAdmissionSnapshot, now: number): boolean {
   if (!row || typeof row !== "object" || timestampMs(row.expires_at) === null) return false;
   if (
@@ -86,7 +94,7 @@ export function unavailableDecision(
     source: "NONE",
     summaryCode,
     reasonCodes: [summaryCode],
-    triggers: [],
+    triggers: unavailableTriggers(summaryCode),
     admission: null,
     conflict: false,
   };
@@ -129,6 +137,9 @@ export function projectDecision(input: {
     const gateReasons = stateGate ? (safety.market_state_reasons ?? []) : safety.reasons;
     const gateTriggers = stateGate ? (safety.market_state_triggers ?? []) : safety.reevaluate_when;
     const summaryCode = safetyBlock ? "MARKET_SAFETY_BLOCK" : "MARKET_STATE_" + safety.market_state;
+    const triggers = strings(gateTriggers) && gateTriggers.length
+      ? gateTriggers
+      : ["Re-evaluate on the next fresh Market Safety snapshot."];
     return {
       symbol,
       state,
@@ -139,7 +150,7 @@ export function projectDecision(input: {
       source: "MARKET_SAFETY",
       summaryCode,
       reasonCodes: [summaryCode, ...(strings(gateReasons) ? gateReasons : [])],
-      triggers: strings(gateTriggers) ? gateTriggers : [],
+      triggers,
       admission: null,
       conflict: false,
     };
@@ -170,6 +181,9 @@ export function projectDecision(input: {
   const summaryCode =
     reasons[0] ??
     (row.action.startsWith("ENTER") ? "ADMISSION_CONFIRMED" : "WAIT_FOR_CONFIRMATION");
+  const triggers = row.reevaluate_when.length
+    ? row.reevaluate_when
+    : ["Re-evaluate on the next fresh Trade Admission snapshot."];
   return {
     symbol,
     state: row.action,
@@ -180,7 +194,7 @@ export function projectDecision(input: {
     source: "ADMISSION",
     summaryCode,
     reasonCodes: reasons,
-    triggers: row.reevaluate_when,
+    triggers,
     admission: row,
     conflict: false,
   };

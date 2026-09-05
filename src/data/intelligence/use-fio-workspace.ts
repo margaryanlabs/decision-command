@@ -127,9 +127,11 @@ export function useFioWorkspace(){
 
   const refresh=useCallback(async()=>{
     if(!supabase){
+      const message="Intelligence backend is not configured. FIO is in SAFE MODE and cannot issue new conclusions or missions.";
       setStatus("SAFE_MODE");
-      setError(undefined);
-      setDiagnostic("Intelligence backend is not configured. FIO cannot issue new conclusions or missions.");
+      setRows([]);
+      setError(message);
+      setDiagnostic(message);
       return;
     }
     const{data,error:queryError}=await supabase
@@ -137,9 +139,10 @@ export function useFioWorkspace(){
       .select("*")
       .order("updated_at",{ascending:false});
     if(queryError){
-      setStatus("SAFE_MODE");
-      setError(undefined);
-      setDiagnostic(queryError.message);
+      const message=`FIO workspace read model is degraded: ${queryError.message}`;
+      setStatus("DEGRADED");
+      setError(message);
+      setDiagnostic(message);
       return;
     }
     const next=(data??[]) as FioWorkspaceRow[];
@@ -186,14 +189,19 @@ export function useFioInvestigation(missionId:string|null){
       supabase.rpc("veto_fio_source_independence",{p_mission_id:missionId}),
       supabase.rpc("veto_fio_collection_tasks",{p_mission_id:missionId}),
     ]);
-    if(workspaceResult.error){setError(workspaceResult.error.message);setLoading(false);return;}
+    if(workspaceResult.error){setError(`Investigation read model degraded: ${workspaceResult.error.message}`);setLoading(false);return;}
     const base=workspaceResult.data as Omit<FioInvestigationWorkspace,"source_independence"|"collection_tasks">;
+    const supplementalErrors=[
+      independenceResult.error?`source independence: ${independenceResult.error.message}`:null,
+      collectionResult.error?`collection tasks: ${collectionResult.error.message}`:null,
+    ].filter(Boolean);
     setData({
       ...base,
       source_independence:independenceResult.error?null:(independenceResult.data as FioSourceIndependence|null),
       collection_tasks:collectionResult.error?[]:(collectionResult.data as FioCollectionTask[]),
     });
-    setError(undefined);setLoading(false);
+    setError(supplementalErrors.length?`Supplemental FIO data degraded · ${supplementalErrors.join(" · ")}`:undefined);
+    setLoading(false);
   },[missionId]);
   useEffect(()=>{void refresh();if(!missionId)return;const timer=window.setInterval(()=>void refresh(),15000);return()=>window.clearInterval(timer)},[missionId,refresh]);
   return{data,loading,error,refresh};

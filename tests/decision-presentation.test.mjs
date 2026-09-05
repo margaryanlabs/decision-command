@@ -37,6 +37,7 @@ const admission = (changes = {}) => ({
 const safety = (changes = {}) => ({
   symbol: "BTC",
   event_ts: iso(-3_000),
+  expires_at: iso(15_000),
   verdict: "CLEAN",
   safety_score: 94,
   market_state: "READY",
@@ -96,6 +97,7 @@ test("market safety cannot borrow directional confidence or factors", () => {
   assert.equal(result.admission, null);
   assert.equal(result.observedAt, now - 3_000);
   assert.equal(result.source, "MARKET_SAFETY");
+  assert.equal(result.triggers.length, 1);
 });
 
 test("market WAIT is displayed as WAIT using the state observation time", () => {
@@ -105,11 +107,34 @@ test("market WAIT is displayed as WAIT using the state observation time", () => 
   assert.equal(result.state, "WAIT");
   assert.equal(result.confidence, null);
   assert.equal(result.observedAt, now - 1_000);
+  assert.equal(result.triggers[0], "Re-evaluate on the next fresh Market Safety snapshot.");
 });
 
 test("safety gates are observable even when no admission has been published", () => {
   assert.equal(project({ rows: [], safety: safety({ verdict: "VETO" }) }).state, "VETO");
-  assert.equal(project({ rows: [] }).state, "UNAVAILABLE");
+  const unavailable = project({ rows: [] });
+  assert.equal(unavailable.state, "UNAVAILABLE");
+  assert.equal(unavailable.triggers[0], "Re-evaluate on the next fresh Trade Admission snapshot.");
+});
+
+test("every fail-closed unavailable projection publishes a next reevaluation trigger", () => {
+  const noMarket = project({ marketLive: false });
+  assert.equal(noMarket.state, "UNAVAILABLE");
+  assert.equal(noMarket.triggers.length, 1);
+  assert.match(noMarket.triggers[0], /fresh market quote/i);
+
+  const conflict = project({
+    rows: [admission(), admission({ direction: "short", action: "ENTER_SHORT" })],
+  });
+  assert.equal(conflict.state, "UNAVAILABLE");
+  assert.equal(conflict.conflict, true);
+  assert.match(conflict.triggers[0], /supersedes the conflict/i);
+});
+
+test("directional WAIT without a provider trigger gets a deterministic fallback trigger", () => {
+  const result = project({ rows: [admission({ action: "WAIT", reevaluate_when: [] })] });
+  assert.equal(result.state, "WAIT");
+  assert.equal(result.triggers[0], "Re-evaluate on the next fresh Trade Admission snapshot.");
 });
 
 test("stale, missing, mismatched and conflicting evidence never grants entry", () => {

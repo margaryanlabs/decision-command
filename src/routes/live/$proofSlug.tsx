@@ -34,6 +34,25 @@ const reasonText: Record<string, { en: string; ru: string }> = {
   INCOMPLETE_INDEPENDENT_EVIDENCE: { en: "Independent evidence coverage was incomplete.", ru: "Покрытие независимых evidence было неполным." },
 };
 
+function explicitConfidence(proof: LiveProofEvent, ru: boolean) {
+  if (proof.confidence != null && Number.isFinite(proof.confidence)) return `${Math.round(proof.confidence)} / 100`;
+  if (proof.decision === "WAIT" || proof.decision === "VETO") return ru ? "N/A · FAIL-CLOSED" : "N/A · FAIL-CLOSED";
+  return ru ? "N/A · НЕ ОЦЕНЕНО" : "N/A · NOT EVALUATED";
+}
+
+function explicitNextTrigger(proof: LiveProofEvent, ru: boolean) {
+  const published = proof.next_trigger?.trim();
+  if (published) return published;
+  if (proof.decision === "WAIT" || proof.decision === "VETO") {
+    return ru
+      ? "Переоценить на следующем свежем Market Safety / Trade Admission snapshot или после устранения текущего блокирующего evidence-gap."
+      : "Re-evaluate on the next fresh Market Safety / Trade Admission snapshot or after the current blocking evidence gap clears.";
+  }
+  return ru
+    ? "Переоценить на следующем свежем canonical evidence snapshot."
+    : "Re-evaluate on the next fresh canonical evidence snapshot.";
+}
+
 function DecisionProofPage() {
   const { proofSlug } = Route.useParams();
   const { locale } = useI18n();
@@ -75,7 +94,7 @@ function DecisionProofPage() {
         {status !== "READY" || !proof ? (
           <div className="mt-12 rounded-[1.8rem] border border-white/[.08] bg-white/[.018] p-8 text-center sm:p-12">
             <Radio className="mx-auto size-6 text-white/22" />
-            <h1 className="mt-5 text-3xl font-semibold tracking-[-.04em]">{status === "NOT_FOUND" ? (ru ? "Proof не найден" : "Proof not found") : status === "UNAVAILABLE" ? (ru ? "Proof ledger недоступен" : "Proof ledger unavailable") : (ru ? "Загружаем proof" : "Loading proof")}</h1>
+            <h1 className="mt-5 text-3xl font-semibold tracking-[-.04em]">{status === "NOT_FOUND" ? (ru ? "Proof не найден" : "Proof not found") : status === "UNAVAILABLE" ? (ru ? "Proof ledger не подключён или временно недоступен" : "Proof ledger not configured or temporarily unreachable") : (ru ? "Загружаем proof" : "Loading proof")}</h1>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-white/38">{ru ? "VETO не подставляет демонстрационные решения. Эта страница показывает только запись, существующую в immutable LIVE ledger." : "VETO does not substitute demo decisions. This page renders only a record that exists in the immutable LIVE ledger."}</p>
           </div>
         ) : (
@@ -94,23 +113,23 @@ function DecisionProofPage() {
                 </div>
                 <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs text-white/38">
                   <span>{new Date(proof.observed_at).toLocaleString(ru ? "ru-RU" : "en-US")}</span>
-                  <span>{proof.previous_confidence == null ? "" : `${Math.round(proof.previous_confidence)} → `}{proof.confidence == null ? "—" : Math.round(proof.confidence)} / 100</span>
-                  <span>{proof.market_state ?? "—"}</span>
+                  <span>{proof.previous_confidence == null ? "" : `${Math.round(proof.previous_confidence)} → `}{explicitConfidence(proof, ru)}</span>
+                  <span>{proof.market_state ?? (ru ? "MARKET STATE · НЕ ОПУБЛИКОВАН" : "MARKET STATE · NOT PUBLISHED")}</span>
                 </div>
                 <p className="mt-8 max-w-3xl text-base leading-8 text-white/62">{reasonText[proof.summary_code]?.[ru ? "ru" : "en"] ?? proof.summary_code.toLowerCase().replaceAll("_", " ")}</p>
-                {proof.next_trigger ? <div className="mt-7 rounded-2xl border border-primary/12 bg-primary/[.025] p-5"><div className="text-[9px] font-bold tracking-[.13em] text-primary">{ru ? "ЧТО ДОЛЖНО ИЗМЕНИТЬСЯ ДАЛЬШЕ" : "NEXT RE-EVALUATION TRIGGER"}</div><p className="mt-3 text-sm leading-6 text-white/55">{proof.next_trigger}</p></div> : null}
+                <div className="mt-7 rounded-2xl border border-primary/12 bg-primary/[.025] p-5"><div className="text-[9px] font-bold tracking-[.13em] text-primary">{ru ? "ЧТО ДОЛЖНО ИЗМЕНИТЬСЯ ДАЛЬШЕ" : "NEXT RE-EVALUATION TRIGGER"}</div><p className="mt-3 text-sm leading-6 text-white/55">{explicitNextTrigger(proof, ru)}</p></div>
               </article>
 
               <div className="grid gap-5">
-                <InfoCard icon={ShieldCheck} label="MARKET SAFETY" value={proof.safety_verdict ?? "—"} />
-                <InfoCard icon={Eye} label="EVIDENCE COVERAGE" value={proof.evidence_coverage == null ? "—" : `${Math.round(proof.evidence_coverage)}%`} />
+                <InfoCard icon={ShieldCheck} label="MARKET SAFETY" value={proof.safety_verdict ?? (ru ? "N/A · НЕ ПРИЛОЖЕНО" : "N/A · NOT ATTACHED")} />
+                <InfoCard icon={Eye} label="EVIDENCE COVERAGE" value={proof.evidence_coverage == null ? (ru ? "N/A · НЕ ИЗМЕРЕНО" : "N/A · NOT MEASURED") : `${Math.round(proof.evidence_coverage)}%`} />
                 <InfoCard icon={Clock3} label={ru ? "ЗАПИСАНО" : "RECORDED"} value={new Date(proof.observed_at).toLocaleTimeString(ru ? "ru-RU" : "en-US")} />
                 <article className="rounded-[1.5rem] border border-white/[.075] bg-white/[.018] p-5">
                   <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[.13em] text-white/30"><Sparkles className="size-4" /> MODEL EVIDENCE</div>
                   <div className="mt-4 space-y-3">
                     {Object.entries(proof.model_context?.providers ?? {}).length ? Object.entries(proof.model_context.providers ?? {}).map(([provider, model]) => (
-                      <div key={provider} className="flex items-center justify-between gap-3 border-b border-white/[.05] pb-3 text-xs last:border-0 last:pb-0"><span className="font-semibold text-white/62">{provider}</span><span className="font-mono text-white/35">{model.direction_score == null ? "—" : model.direction_score > .12 ? "BULL" : model.direction_score < -.12 ? "BEAR" : "NEUTRAL"}{model.confidence == null ? "" : ` · ${Math.round(model.confidence)}%`}</span></div>
-                    )) : <div className="text-xs leading-5 text-white/30">{ru ? "Multimodel evidence не было приложено к этой записи." : "No multimodel evidence was attached to this record."}</div>}
+                      <div key={provider} className="flex items-center justify-between gap-3 border-b border-white/[.05] pb-3 text-xs last:border-0 last:pb-0"><span className="font-semibold text-white/62">{provider}</span><span className="font-mono text-right text-white/35">{model.direction_score == null ? (ru ? "N/A · НЕТ DIRECTION SCORE" : "N/A · NO DIRECTION SCORE") : model.direction_score > .12 ? "BULL" : model.direction_score < -.12 ? "BEAR" : "NEUTRAL"}{model.confidence == null ? " · CONF N/A" : ` · ${Math.round(model.confidence)}%`}</span></div>
+                    )) : <div className="rounded-xl border border-white/[.06] bg-white/[.012] p-3 text-xs leading-5 text-white/34">{ru ? "NO MULTIMODEL EVIDENCE · к этой proof-записи multimodel snapshot не был приложен; решение остаётся canonical, но не помечается как multimodel-confirmed." : "NO MULTIMODEL EVIDENCE · no multimodel snapshot was attached to this proof; the decision remains canonical but is not marked as multimodel-confirmed."}</div>}
                   </div>
                 </article>
               </div>
@@ -118,7 +137,7 @@ function DecisionProofPage() {
 
             <section className="mt-5 rounded-[1.8rem] border border-white/[.075] bg-[#080a0c] p-6 sm:p-8">
               <div className="flex items-center gap-2 text-[10px] font-semibold tracking-[.14em] text-white/34"><Radio className="size-4" /> {ru ? "ИЗМЕНЕНИЯ EVIDENCE, ПРИВЯЗАННЫЕ К ЭТОМУ PROOF" : "EVIDENCE CHANGES ATTACHED TO THIS PROOF"}</div>
-              {watch.length ? <div className="mt-5 grid gap-3 md:grid-cols-2">{watch.map((event) => <div key={`${event.event_code}-${event.observed_at}`} className="rounded-xl border border-white/[.06] bg-white/[.015] p-4"><div className="text-xs font-semibold text-white/62">{event.event_code.toLowerCase().replaceAll("_", " ")}</div><div className="mt-2 font-mono text-[10px] text-white/30">impact Δ {event.impact_delta > 0 ? "+" : ""}{Math.round(event.impact_delta)}</div></div>)}</div> : <p className="mt-5 text-sm text-white/32">{ru ? "Для этого proof не было factor-change событий выше порога." : "No factor-change events crossed the publishing threshold for this proof."}</p>}
+              {watch.length ? <div className="mt-5 grid gap-3 md:grid-cols-2">{watch.map((event) => <div key={`${event.event_code}-${event.observed_at}`} className="rounded-xl border border-white/[.06] bg-white/[.015] p-4"><div className="text-xs font-semibold text-white/62">{event.event_code.toLowerCase().replaceAll("_", " ")}</div><div className="mt-2 font-mono text-[10px] text-white/30">impact Δ {event.impact_delta > 0 ? "+" : ""}{Math.round(event.impact_delta)}</div></div>)}</div> : <p className="mt-5 text-sm text-white/32">{ru ? "NO FACTOR-CHANGE EVENTS · для этого proof ни одно изменение evidence не пересекло publishing threshold." : "NO FACTOR-CHANGE EVENTS · no evidence change crossed the publishing threshold for this proof."}</p>}
             </section>
 
             <p className="mx-auto mt-8 max-w-3xl text-center text-[10px] leading-5 text-white/24">{ru ? "Эта страница фиксирует market-level решение VETO в указанный момент. Она не является обещанием доходности, персональной инвестиционной рекомендацией или разрешением на исполнение сделки." : "This page records VETO’s market-level decision at the stated timestamp. It is not a return promise, personalized investment recommendation, or execution authorization."}</p>

@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_GIT_SHA?: string;
   readonly VITE_DEPLOY_ENV?: string;
   readonly VITE_BUILD_AT?: string;
+  readonly VITE_PRODUCT_ANALYTICS_ENDPOINT?: string;
 }
 
 interface ImportMeta {
@@ -15,6 +16,11 @@ interface ImportMeta {
 
 declare namespace NodeJS {
   interface ProcessEnv {
+    readonly VETO_FRED_API_KEY?: string;
+    readonly COINGECKO_API_KEY?: string;
+    readonly NEWSAPI_KEY?: string;
+    readonly VETO_EXTERNAL_CONTEXT_URL?: string;
+    readonly VETO_PUBLIC_CONTEXT_URL?: string;
     readonly VETO_BINANCE_API_KEY?: string;
     readonly VETO_BINANCE_API_SECRET?: string;
     readonly VETO_BYBIT_API_KEY?: string;
