@@ -32,6 +32,7 @@ declare namespace NodeJS {
     readonly NOWPAYMENTS_IPN_SECRET?: string;
     readonly SUPABASE_URL?: string;
     readonly SUPABASE_PUBLISHABLE_KEY?: string;
+    readonly SUPABASE_SECRET_KEY?: string;
     readonly SUPABASE_SERVICE_ROLE_KEY?: string;
     readonly VITE_SUPABASE_URL?: string;
     readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
