@@ -117,11 +117,12 @@ function supabaseConfig() {
 async function supabaseWrite(path: string, init: RequestInit) {
   const { url, key } = supabaseConfig();
   if (!url || !key) return { persisted: false as const, reason: "SUPABASE_SERVER_ENV_MISSING" };
+  const legacyAuthorization = key.startsWith("eyJ") ? { authorization: `Bearer ${key}` } : {};
   const response = await fetch(`${url}/rest/v1/${path}`, {
     ...init,
     headers: {
       apikey: key,
-      authorization: `Bearer ${key}`,
+      ...legacyAuthorization,
       "content-type": "application/json",
       prefer: "return=minimal,resolution=merge-duplicates",
       ...(init.headers || {}),
