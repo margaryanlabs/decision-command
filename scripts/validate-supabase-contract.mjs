@@ -63,6 +63,7 @@ const requiredMigrationFiles = [
   "20260829_v175_capital_governor.sql",
   "20260901_v200_decision_memory_legacy_bridge.sql",
   "20260901_v201_decision_memory.sql",
+  "20260905_supabase_pro_performance_hardening.sql",
   "20260905_supabase_pro_security_hardening.sql",
   "20260905_user_decision_memory_contract.sql",
 ];
@@ -84,7 +85,9 @@ assertBefore("20260827_v111_fund_behavioral_intelligence.sql", "20260827_v111_fu
 assertBefore("20260827_v111_fund_m_behavioral_risk_bridge.sql", "20260827_v111_fund_risk.sql");
 assertBefore("20260829_v174_observed_capital_legacy_bridge.sql", "20260829_v175_capital_governor.sql");
 assertBefore("20260901_v200_decision_memory_legacy_bridge.sql", "20260901_v201_decision_memory.sql");
+assertBefore("20260901_v201_decision_memory.sql", "20260905_supabase_pro_performance_hardening.sql");
 assertBefore("20260901_v201_decision_memory.sql", "20260905_supabase_pro_security_hardening.sql");
+assertBefore("20260905_supabase_pro_performance_hardening.sql", "20260905_user_decision_memory_contract.sql");
 assertBefore("20260901_v201_decision_memory.sql", "20260905_user_decision_memory_contract.sql");
 
 const duplicateNames = migrations.filter((name, index) => migrations.indexOf(name) !== index);
@@ -112,9 +115,20 @@ if (!cloudMemoryClient.includes('USER_DECISION_MEMORY_TABLE = "veto_user_decisio
   fail("frontend cloud memory must target veto_user_decision_memory, never the V201 descriptive-memory table");
 }
 
+const perfHardening = read("db/migrations/20260905_supabase_pro_performance_hardening.sql");
+for (const required of [
+  "drop index if exists public.veto_decision_memory_user_created_idx",
+  "user_id = (select auth.uid())",
+  'drop policy if exists "authenticated can read research candidate projection"',
+  "drop policy if exists runtime_all on veto.regime_snapshots",
+]) {
+  if (!perfHardening.includes(required)) fail(`Supabase performance hardening invariant missing: ${required}`);
+}
+
 if (!process.exitCode) {
   console.log(`SUPABASE_CONTRACT_OK migrations=${migrations.length} latest=${migrations.at(-1)}`);
   console.log("Greenfield bootstrap V1-V32 and all known collision bridges are present in filename order.");
   console.log("User cloud memory and V201 descriptive memory are separate contracts.");
+  console.log("Verified Supabase security/performance hardening remains part of the deploy chain.");
   console.log("Browser contract is publishable-key only; worker execution remains DISABLED with kill switch engaged.");
 }
