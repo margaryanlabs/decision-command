@@ -64,6 +64,7 @@ const requiredMigrationFiles = [
   "20260901_v200_decision_memory_legacy_bridge.sql",
   "20260901_v201_decision_memory.sql",
   "20260905_supabase_pro_security_hardening.sql",
+  "20260905_user_decision_memory_contract.sql",
 ];
 
 for (const name of requiredMigrationFiles) {
@@ -84,6 +85,7 @@ assertBefore("20260827_v111_fund_m_behavioral_risk_bridge.sql", "20260827_v111_f
 assertBefore("20260829_v174_observed_capital_legacy_bridge.sql", "20260829_v175_capital_governor.sql");
 assertBefore("20260901_v200_decision_memory_legacy_bridge.sql", "20260901_v201_decision_memory.sql");
 assertBefore("20260901_v201_decision_memory.sql", "20260905_supabase_pro_security_hardening.sql");
+assertBefore("20260901_v201_decision_memory.sql", "20260905_user_decision_memory_contract.sql");
 
 const duplicateNames = migrations.filter((name, index) => migrations.indexOf(name) !== index);
 if (duplicateNames.length) fail(`duplicate migration names: ${duplicateNames.join(", ")}`);
@@ -101,8 +103,18 @@ for (const view of [
   if (!v33.includes(`drop view if exists ${view}`)) fail(`V33 must drop legacy view before table transition: ${view}`);
 }
 
+const v200 = read("db/migrations/20260901_v200_decision_memory_legacy_bridge.sql");
+if (!v200.includes("veto_user_decision_memory")) {
+  fail("V200 must preserve user-scoped cloud memory under veto_user_decision_memory");
+}
+const cloudMemoryClient = read("src/lib/decision-memory-cloud.ts");
+if (!cloudMemoryClient.includes('USER_DECISION_MEMORY_TABLE = "veto_user_decision_memory"')) {
+  fail("frontend cloud memory must target veto_user_decision_memory, never the V201 descriptive-memory table");
+}
+
 if (!process.exitCode) {
   console.log(`SUPABASE_CONTRACT_OK migrations=${migrations.length} latest=${migrations.at(-1)}`);
   console.log("Greenfield bootstrap V1-V32 and all known collision bridges are present in filename order.");
+  console.log("User cloud memory and V201 descriptive memory are separate contracts.");
   console.log("Browser contract is publishable-key only; worker execution remains DISABLED with kill switch engaged.");
 }
