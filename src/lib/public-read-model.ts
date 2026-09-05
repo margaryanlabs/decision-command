@@ -1,7 +1,11 @@
+import { resolvePublicSupabaseConfig } from "./supabase-public-config";
+
 export type PublicReadModelTransport = "MISSING_ENV" | "CONNECTING" | "LIVE" | "EMPTY" | "DEGRADED";
 
-const rawUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-const rawKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+const { url: rawUrl, publishableKey: rawKey } = resolvePublicSupabaseConfig(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+);
 
 export const publicReadModelConfigured = Boolean(rawUrl && rawKey);
 
@@ -21,7 +25,8 @@ export async function fetchPublicReadModelRows<T>(
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     headers: {
       apikey: config.key,
-      Authorization: `Bearer ${config.key}`,
+      // A publishable key is an API key, not a user access-token JWT.
+      ...(config.key.startsWith("eyJ") ? { Authorization: `Bearer ${config.key}` } : {}),
     },
   });
   if (!response.ok) throw new Error(`READ_MODEL_HTTP_${response.status}`);

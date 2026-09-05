@@ -42,6 +42,7 @@ from .pilot_conversion_runner import pilot_conversion_loop
 from .pilot_outcome_runner import pilot_outcome_loop
 from .pretrade_runtime_runner import pretrade_runtime_loop
 from .proof_runner import proof_loop
+from .public_projection_runner import public_projection_loop
 from .renewal_intelligence_runner import renewal_intelligence_loop
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
@@ -159,6 +160,7 @@ async def run():
         if restored: print(f"restored {restored} persisted venue-health states")
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[asyncio.create_task(context_loop(store,engine,symbols)),asyncio.create_task(institutional_context_loop(engine,60)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(comparison_loop(store.background_pool,interval_seconds=60)),asyncio.create_task(champion_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(proof_loop(store.dsn,interval_seconds=300)),asyncio.create_task(runtime_health_loop(store.pool,symbols,wid=wid,interval_seconds=15)),asyncio.create_task(readiness_loop(store,state,lease_acquired_at,2))]
+        tasks.append(asyncio.create_task(public_projection_loop(store.background_pool, symbols)))
         derived_reader=None; outcome_prices=None
         if config.raw_store_mode == "clickhouse":
             derived_reader=ClickHouseIntelligenceReader(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password); outcome_prices=ClickHousePricePathProvider(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password)
