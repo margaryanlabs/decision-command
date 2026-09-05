@@ -41,10 +41,49 @@ const versions = new Set(
     .map(Number),
 );
 
-// These are architecture checkpoints, not a replacement for applying every migration.
-for (const version of [33, 80, 81, 82, 83, 101, 191, 194, 195, 201]) {
+// Architecture checkpoints. Every migration still has to be applied in filename order.
+for (const version of [1, 2, 7, 17, 33, 80, 81, 82, 83, 101, 191, 194, 195, 200, 201]) {
   if (!versions.has(version)) fail(`critical migration checkpoint V${version} is missing`);
 }
+
+const requiredMigrationFiles = [
+  "20260810_v1_core_foundation_recovered.sql",
+  "20260811_v2_v6_research_core_recovered.sql",
+  "20260811_v7_v16_governed_research_runtime_recovered.sql",
+  "20260811_v17_v32_incidents_market_state_trust_recovered.sql",
+  "20260812_v33_governance_readmodels.sql",
+  "20260812_v39_user_workspace_cloud_memory_recovered.sql",
+  "20260814_v80_data_plane_split.sql",
+  "20260814_v80zz_legacy_name_bridge.sql",
+  "20260814_v81_decision_data_core.sql",
+  "20260827_v111_fund_behavioral_intelligence.sql",
+  "20260827_v111_fund_m_behavioral_risk_bridge.sql",
+  "20260827_v111_fund_risk.sql",
+  "20260829_v174_observed_capital_legacy_bridge.sql",
+  "20260829_v175_capital_governor.sql",
+  "20260901_v200_decision_memory_legacy_bridge.sql",
+  "20260901_v201_decision_memory.sql",
+  "20260905_supabase_pro_security_hardening.sql",
+];
+
+for (const name of requiredMigrationFiles) {
+  if (!migrations.includes(name)) fail(`required greenfield migration is missing: ${name}`);
+}
+
+const assertBefore = (a, b) => {
+  const ai = migrations.indexOf(a);
+  const bi = migrations.indexOf(b);
+  if (ai < 0 || bi < 0 || ai >= bi) fail(`migration order invariant failed: ${a} must precede ${b}`);
+};
+
+assertBefore("20260811_v17_v32_incidents_market_state_trust_recovered.sql", "20260812_v33_governance_readmodels.sql");
+assertBefore("20260814_v80_data_plane_split.sql", "20260814_v80zz_legacy_name_bridge.sql");
+assertBefore("20260814_v80zz_legacy_name_bridge.sql", "20260814_v81_decision_data_core.sql");
+assertBefore("20260827_v111_fund_behavioral_intelligence.sql", "20260827_v111_fund_m_behavioral_risk_bridge.sql");
+assertBefore("20260827_v111_fund_m_behavioral_risk_bridge.sql", "20260827_v111_fund_risk.sql");
+assertBefore("20260829_v174_observed_capital_legacy_bridge.sql", "20260829_v175_capital_governor.sql");
+assertBefore("20260901_v200_decision_memory_legacy_bridge.sql", "20260901_v201_decision_memory.sql");
+assertBefore("20260901_v201_decision_memory.sql", "20260905_supabase_pro_security_hardening.sql");
 
 const duplicateNames = migrations.filter((name, index) => migrations.indexOf(name) !== index);
 if (duplicateNames.length) fail(`duplicate migration names: ${duplicateNames.join(", ")}`);
@@ -52,8 +91,18 @@ if (duplicateNames.length) fail(`duplicate migration names: ${duplicateNames.joi
 const decisionMemory = migrations.find((name) => /_v201_decision_memory\.sql$/i.test(name));
 if (!decisionMemory) fail("V201 decision-memory migration is missing");
 
+const v33 = read("db/migrations/20260812_v33_governance_readmodels.sql");
+for (const view of [
+  "public.veto_shadow_enrollments_latest",
+  "public.veto_shadow_review_packs_latest",
+  "public.veto_promotion_reviews_latest",
+  "public.veto_comparison_sessions_latest",
+]) {
+  if (!v33.includes(`drop view if exists ${view}`)) fail(`V33 must drop legacy view before table transition: ${view}`);
+}
+
 if (!process.exitCode) {
   console.log(`SUPABASE_CONTRACT_OK migrations=${migrations.length} latest=${migrations.at(-1)}`);
-  console.log("All repository migrations remain the source of truth; deploy them in filename order to a new Supabase project.");
+  console.log("Greenfield bootstrap V1-V32 and all known collision bridges are present in filename order.");
   console.log("Browser contract is publishable-key only; worker execution remains DISABLED with kill switch engaged.");
 }
