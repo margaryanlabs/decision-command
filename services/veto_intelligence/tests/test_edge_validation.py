@@ -5,8 +5,8 @@ def test_validation_scores_enter_and_veto_quality():
         ReplayObservation("ENTER_LONG", 18, 82, 0.8, 2, "TREND"),
         ReplayObservation("ENTER_SHORT", -14, 79, 0.76, 2, "HIGH_VOL"),
         ReplayObservation("ENTER_SHORT", 5, 66, 0.58, 2, "RANGE"),
-        ReplayObservation("VETO", -30, 25, 0.2, 0, "EVENT"),
-        ReplayObservation("VETO", 8, 40, 0.3, 0, "RANGE"),
+        ReplayObservation("VETO", -30, 25, 0.2, 0, "EVENT", candidate_direction="long"),
+        ReplayObservation("VETO", 8, 40, 0.3, 0, "RANGE", candidate_direction="long"),
         ReplayObservation("WAIT", 4, 55, 0.45),
     ])
     assert report.enter.n == 3

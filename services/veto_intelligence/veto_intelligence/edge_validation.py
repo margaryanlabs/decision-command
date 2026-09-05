@@ -18,6 +18,14 @@ class ReplayObservation:
     estimated_cost_bps: float = 0.0
     regime: Regime = "UNKNOWN"
     symbol: str = ""
+    candidate_direction: str | None = None
+
+    @property
+    def counterfactual_return_bps(self) -> float | None:
+        if self.candidate_direction not in ("long", "short"):
+            return None
+        sign = 1 if self.candidate_direction == "long" else -1
+        return sign * self.forward_return_bps - self.estimated_cost_bps
 
     @property
     def directional_return_bps(self) -> float | None:
@@ -125,8 +133,10 @@ def validate_edge(observations: Iterable[ReplayObservation]) -> EdgeValidationRe
     entered = [r.directional_return_bps for r in entered_rows if r.directional_return_bps is not None]
     veto = [r for r in rows if r.decision == "VETO"]
     wait = [r for r in rows if r.decision == "WAIT"]
-    veto_losses = [abs(r.forward_return_bps) for r in veto if r.forward_return_bps < 0]
-    veto_winners = [r.forward_return_bps for r in veto if r.forward_return_bps > 0]
+    # An unsigned price move cannot tell whether a vetoed long/short was right.
+    veto_returns = [r.counterfactual_return_bps for r in veto if r.counterfactual_return_bps is not None]
+    veto_losses = [abs(value) for value in veto_returns if value < 0]
+    veto_winners = [value for value in veto_returns if value > 0]
     gross_profit = sum(x for x in entered if x > 0)
     gross_loss = abs(sum(x for x in entered if x < 0))
     regimes = {
@@ -135,9 +145,9 @@ def validate_edge(observations: Iterable[ReplayObservation]) -> EdgeValidationRe
     }
     return EdgeValidationReport(
         total_observations=len(rows), enter=_metrics(entered), veto_count=len(veto), wait_count=len(wait),
-        veto_loss_avoidance_rate=round(len(veto_losses) / len(veto), 4) if veto else None,
+        veto_loss_avoidance_rate=round(len(veto_losses) / len(veto_returns), 4) if veto_returns else None,
         veto_mean_avoided_loss_bps=round(mean(veto_losses), 4) if veto_losses else None,
-        false_veto_rate=round(len(veto_winners) / len(veto), 4) if veto else None,
+        false_veto_rate=round(len(veto_winners) / len(veto_returns), 4) if veto_returns else None,
         false_veto_mean_opportunity_bps=round(mean(veto_winners), 4) if veto_winners else None,
         wait_mean_abs_move_bps=round(mean(abs(r.forward_return_bps) for r in wait), 4) if wait else None,
         max_drawdown_bps=_max_drawdown(entered),

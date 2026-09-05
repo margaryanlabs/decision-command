@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
 from .admission import AdmissionContext, evaluate_trade_admission
+from .admission_replay import classify_regime as classify_replay_regime
 from .data_quality import assess_data_quality
 from .db import VetoStore
 from .external_context import ExternalContextSnapshot
@@ -33,6 +35,7 @@ class MarketSafetyEngine:
         self.last_book_depth: dict[str, float] = {}
         self.quote_churn: dict[str, float] = {}
         self.last_emit: dict[str, datetime] = {}
+        self._score_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self.last_signal_emit: dict[str, datetime] = {}
         self.last_persisted_market_state: dict[str, str] = {}
         self.enrolled_shadow_specs: tuple[TacticalSpec, ...] = ()
@@ -75,6 +78,10 @@ class MarketSafetyEngine:
             self.last_book_depth[payload.symbol]=depth; self.books[payload.symbol]=payload; await self.store.write_book(payload,metrics); await self._maybe_score(payload.symbol)
 
     async def _maybe_score(self, symbol: str):
+        async with self._score_locks[symbol]:
+            await self._score_locked(symbol)
+
+    async def _score_locked(self, symbol: str):
         now=datetime.now(timezone.utc)
         if (now-self.last_emit.get(symbol,datetime.min.replace(tzinfo=timezone.utc))).total_seconds()<1: return
         book=self.books.get(symbol)
@@ -166,20 +173,21 @@ class MarketSafetyEngine:
         )
         await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
         signal_last=self.last_signal_emit.get(symbol,datetime.min.replace(tzinfo=timezone.utc))
-        persist_signals=(now-signal_last).total_seconds()>=15 or self.last_persisted_market_state.get(symbol)!=market_state
+        persist_signals=(now-signal_last).total_seconds()>=10 or self.last_persisted_market_state.get(symbol)!=market_state
         if self.store.pool and persist_signals:
             trust={"data_quality_score":data_quality.score,"data_quality_status":data_quality.status,"time_integrity_score":data_quality.time_integrity_score,"feed_integrity_score":consensus["feed_integrity_score"],"venue_health_score":consensus.get("venue_health_score",100.0),"excluded_venues":rejected_venues}
-            async with self.store.pool.acquire() as conn:
+            async with self.store.pool.acquire() as conn, conn.transaction():
                 await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"market_state":market_state,"reasons":safety.reasons,"venues":source_venues,"trust":trust,"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate},"external_context":{"coverage":ext.evidence_coverage,"sources":ext.sources,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
                 for tactical in tactical_signals:
                     direction="long" if tactical.bias=="LONG_LEAN" else "short" if tactical.bias=="SHORT_LEAN" else "neutral"
                     await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'tactical_shadow',$2,$3,$4,$5,$6::jsonb,now()+interval '30 minutes',$7)""",symbol,direction,tactical.setup_quality,tactical.action,tactical.confidence,json.dumps({"environment":tactical.environment,"market_state":market_state,"regime":regime,"bias":tactical.bias,"evidence":tactical.evidence,"invalidation":tactical.invalidation,"features":{"order_flow_imbalance":features.get("order_flow_imbalance"),"microprice_edge_bps":features.get("microprice_edge_bps"),"depth_imbalance":features.get("depth_imbalance"),"cvd_price_divergence":features.get("cvd_price_divergence"),"venue_dislocation_bps":features.get("venue_dislocation_bps"),"funding_z":features.get("funding_z"),"oi_shock_z":features.get("oi_shock_z"),"liquidity_vacuum_z":features.get("liquidity_vacuum_z"),"quote_churn_z":features.get("quote_churn_z"),"volatility_shock_z":features.get("volatility_shock_z"),"data_quality_score":features.get("data_quality_score"),"time_integrity_score":features.get("time_integrity_score"),"feed_integrity_score":features.get("feed_integrity_score"),"venue_health_score":features.get("venue_health_score")},"trust":trust,"venues":source_venues,"research_champion":tactical.model_version==self.research_champion_spec.version}),tactical.model_version)
 
-                if champion_signal and champion_signal.bias in ("LONG_LEAN","SHORT_LEAN"):
-                    admission_direction="LONG" if champion_signal.bias=="LONG_LEAN" else "SHORT"
+                # Evaluate both sides even when the directional model is neutral.
+                # Every WAIT/VETO therefore has fresh evidence and a review reason.
+                for admission_direction in ("LONG", "SHORT"):
                     spread_bps=max(0.0,float(features.get("spread_bps") or 0.0))
                     structural_edge=float(features.get("microprice_edge_bps") or 0.0)
-                    admission=evaluate_trade_admission(AdmissionContext(
+                    admission_context=AdmissionContext(
                         data_quality=data_quality.status,
                         data_quality_score=data_quality.score,
                         venue_health_score=float(consensus.get("venue_health_score",100.0)),
@@ -206,10 +214,11 @@ class MarketSafetyEngine:
                         event_confidence=ext.event_confidence,
                         portfolio_observed=False,
                         forecast_edge_bps=structural_edge,
-                        model_confidence=champion_signal.confidence,
-                        calibration_error=max(0.08,1.0-champion_signal.confidence),
+                        model_confidence=champion_signal.confidence if champion_signal else 0.0,
+                        calibration_error=max(0.08,1.0-champion_signal.confidence) if champion_signal else 1.0,
                         evidence_age_seconds=max(0.0,(now-book.ts).total_seconds()),
-                    ),admission_direction)
+                    )
+                    admission=evaluate_trade_admission(admission_context,admission_direction)
                     candidate_decision=admission.decision
                     # Public intelligence does not know the user's consolidated book. It may
                     # veto bad market conditions, but it cannot issue ENTER without private
@@ -218,7 +227,7 @@ class MarketSafetyEngine:
                         admission.decision="WAIT"
                     if "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED" not in admission.review_reasons:
                         admission.review_reasons.append("PRIVATE_PORTFOLIO_CONTEXT_REQUIRED")
-                    await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'trade_admission',$2,$3,$4,$5,$6::jsonb,now()+interval '15 seconds','admission-v0.2')""",symbol,admission_direction.lower(),admission.score,admission.decision,admission.confidence,json.dumps({"candidate_decision":candidate_decision,"net_edge_bps":admission.net_edge_bps,"required_edge_bps":admission.required_edge_bps,"coverage":admission.evidence_coverage,"hard_vetoes":admission.hard_vetoes,"review_reasons":admission.review_reasons,"factors":admission.factors,"reevaluate_when":admission.reevaluate_when,"external_context":{"coverage":ext.evidence_coverage,"source_count":ext.source_count,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
+                    await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'trade_admission',$2,$3,$4,$5,$6::jsonb,now()+interval '15 seconds','admission-v0.2')""",symbol,admission_direction.lower(),admission.score,admission.decision,admission.confidence,json.dumps({"candidate_decision":candidate_decision,"candidate_direction":admission_direction.lower(),"regime":classify_replay_regime(admission_context),"canonical_regime":regime_snapshot.primary,"feature_schema_version":"feature-store-v1","regime_model_version":"regime-prob-v1","source_feature_snapshot":f"{symbol}:{now.isoformat()}","estimated_cost_bps":spread_bps/2+max(0.35,spread_bps*0.35),"net_edge_bps":admission.net_edge_bps,"required_edge_bps":admission.required_edge_bps,"coverage":admission.evidence_coverage,"hard_vetoes":admission.hard_vetoes,"review_reasons":admission.review_reasons,"factors":admission.factors,"reevaluate_when":admission.reevaluate_when,"external_context":{"coverage":ext.evidence_coverage,"source_count":ext.source_count,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
             self.last_signal_emit[symbol]=now
             self.last_persisted_market_state[symbol]=market_state
         self.last_mid[symbol]=book.mid

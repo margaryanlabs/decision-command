@@ -27,6 +27,8 @@ async def resolve_snapshot_outcome(
     """
     if horizon_seconds <= 0:
         raise ValueError("horizon_seconds must be positive")
+    if max_delay_seconds < 0:
+        raise ValueError("max_delay_seconds must be non-negative")
     event_ts = datetime.fromisoformat(snapshot.event_ts.replace("Z", "+00:00"))
     if event_ts.tzinfo is None:
         event_ts = event_ts.replace(tzinfo=timezone.utc)
@@ -38,7 +40,8 @@ async def resolve_snapshot_outcome(
         entry = await conn.fetchrow(
             """
             select mid_price from veto.feature_snapshots
-            where symbol=$1 and event_ts <= $2 and mid_price is not null
+            where symbol=$1 and event_ts <= $2
+              and event_ts >= $2 - interval '30 seconds' and mid_price > 0
             order by event_ts desc limit 1
             """,
             snapshot.symbol,

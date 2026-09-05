@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from math import isfinite
 from typing import Literal
 
 from .admission import AdmissionContext, AdmissionResult
@@ -21,8 +22,18 @@ class AdmissionSnapshot:
     estimated_cost_bps: float
     regime: Regime
     forward_return_bps: float | None = None
+    candidate_direction: str | None = None
 
     def __post_init__(self) -> None:
+        # asyncpg returns NUMERIC columns as Decimal; all math downstream uses float.
+        for name in ("score", "confidence", "estimated_cost_bps", "forward_return_bps"):
+            value = getattr(self, name)
+            if value is None and name == "forward_return_bps":
+                continue
+            number = float(value)
+            if not isfinite(number):
+                raise ValueError(f"{name} must be finite")
+            object.__setattr__(self, name, number)
         if isinstance(self.event_ts, datetime):
             value = self.event_ts
             if value.tzinfo is None:
@@ -83,4 +94,5 @@ def to_replay_observation(snapshot: AdmissionSnapshot) -> ReplayObservation:
         estimated_cost_bps=snapshot.estimated_cost_bps,
         regime=snapshot.regime,
         symbol=snapshot.symbol,
+        candidate_direction=snapshot.candidate_direction,
     )
