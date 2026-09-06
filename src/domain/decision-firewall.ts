@@ -109,9 +109,11 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
       ? `Reduce venue concentration below 60% (currently ${preflight.projectedVenueExposurePct.toFixed(1)}%).`
       : undefined,
     ...confirmViolations.map((violation) => violation.detail),
-    input.thesisContract?.state === "BROKEN"
-      ? `Repair the thesis contract: ${input.thesisContract.brokenAssumptions[0] ?? "one or more pre-trade assumptions are broken."}`
-      : undefined,
+    input.thesisContract?.state === "NOT_DEFINED"
+      ? "Define and freeze a thesis plus invalidation contract before execution."
+      : input.thesisContract?.state === "BROKEN"
+        ? `Repair the thesis contract: ${input.thesisContract.brokenAssumptions[0] ?? "one or more pre-trade assumptions are broken."}`
+        : undefined,
     reviewedVerdict === "REVIEW" ? "Resolve the open Risk Gate review before approval." : undefined,
   ]);
 
@@ -135,7 +137,9 @@ export function evaluateDecisionFirewall(input: DecisionFirewallInput): Decision
   } else if (structureChanges.length) {
     state = "MODIFY";
     summary =
-      "The idea survives, but its size, leverage or trade geometry must change before approval.";
+      input.thesisContract?.state === "NOT_DEFINED"
+        ? "The trade cannot be approved until its thesis and invalidation contract are explicitly defined."
+        : "The idea survives, but its size, leverage or trade geometry must change before approval.";
   } else {
     state = "ALLOW";
     summary =

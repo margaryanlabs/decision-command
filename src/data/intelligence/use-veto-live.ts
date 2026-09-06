@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMarketSafety } from "./use-market-safety";
 import { useTradeAdmission } from "./use-trade-admission";
+import { useLiveDecisionHistory } from "./use-live-decision-history";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { scorePercent } from "@/domain/evidence-freshness";
+import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import {
   appendDecisionEvent,
   projectDecision,
@@ -38,7 +40,7 @@ export type VetoLiveSnapshot = {
   marketState: string | null;
 };
 
-export function useDecisionRadar(symbols: string[] = ["BTC", "ETH", "SOL"]) {
+export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYMBOLS]) {
   const markets = useLiveMarkets(symbols);
   const admission = useTradeAdmission();
   const safety = useMarketSafety();
@@ -105,15 +107,15 @@ export function useDecisionRadar(symbols: string[] = ["BTC", "ETH", "SOL"]) {
 }
 
 export function useDecisionPulse(snapshots: VetoLiveSnapshot[]) {
-  const symbols = snapshots
-    .map((snapshot) => snapshot.symbol)
-    .sort()
-    .join(",");
+  const symbolList = snapshots.map((snapshot) => snapshot.symbol);
+  const symbols = [...symbolList].sort().join(",");
+  const serverHistory = useLiveDecisionHistory(symbolList);
   const [history, setHistory] = useState<Record<string, DecisionSessionEvent[]>>({});
   const [loaded, setLoaded] = useState("");
+
   useEffect(() => {
     const next: Record<string, DecisionSessionEvent[]> = {};
-    for (const symbol of symbols.split(",")) {
+    for (const symbol of symbols.split(",").filter(Boolean)) {
       try {
         next[symbol] = readSessionEvents(
           JSON.parse(sessionStorage.getItem("veto:decision-pulse:v2:" + symbol) ?? "[]"),
@@ -127,6 +129,7 @@ export function useDecisionPulse(snapshots: VetoLiveSnapshot[]) {
     setHistory(next);
     setLoaded(symbols);
   }, [symbols]);
+
   // The evidence identity comes from the engine observation, never from a quote refresh.
   useEffect(() => {
     if (loaded !== symbols) return;
@@ -144,9 +147,10 @@ export function useDecisionPulse(snapshots: VetoLiveSnapshot[]) {
       return changed ? next : current;
     });
   }, [snapshots, loaded, symbols]);
+
   useEffect(() => {
     if (loaded !== symbols) return;
-    for (const symbol of symbols.split(",")) {
+    for (const symbol of symbols.split(",").filter(Boolean)) {
       try {
         sessionStorage.setItem(
           "veto:decision-pulse:v2:" + symbol,
@@ -157,13 +161,15 @@ export function useDecisionPulse(snapshots: VetoLiveSnapshot[]) {
       }
     }
   }, [history, loaded, symbols]);
-  return useMemo(
-    () =>
-      Object.values(history)
-        .flat()
-        .sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt)),
-    [history],
-  );
+
+  return useMemo(() => {
+    const merged = new Map<string, DecisionSessionEvent>();
+    for (const event of serverHistory.events) merged.set(event.id, event);
+    for (const event of Object.values(history).flat()) merged.set(event.id, event);
+    return [...merged.values()]
+      .sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt))
+      .slice(-160);
+  }, [history, serverHistory.events]);
 }
 
 export function useVetoLive(symbol = "BTC") {

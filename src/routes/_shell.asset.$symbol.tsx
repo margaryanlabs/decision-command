@@ -1,4 +1,5 @@
 import { DecisionContext } from "@/components/command/decision-context";
+import { DecisionMemoryPanel } from "@/components/intelligence/decision-memory-panel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import {
@@ -81,6 +82,7 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
         <DecisionPulse events={events} live={snapshot.isLive} />
       </div>
       <DecisionEvidence snapshot={snapshot} />
+      <DecisionMemoryPanel symbol={snapshot.symbol} />
       <DecisionContext symbol={snapshot.symbol} />
       <div className="context-explanation">
         <section className="intelligence-panel">

@@ -1,63 +1,80 @@
 :root {
   --veto-red: #ff553d;
   --veto-red-bright: #ff6a55;
-  --veto-red-soft: rgba(255, 85, 61, 0.12);
-  --veto-red-hairline: rgba(255, 85, 61, 0.22);
+  --veto-red-soft: rgba(255, 85, 61, 0.1);
+  --veto-red-hairline: rgba(255, 85, 61, 0.24);
 
-  /* Canonical VETO brand system. Keep semantic state colors independent. */
-  --background: #050607;
-  --surface: #0a0c0e;
-  --surface-2: #101316;
-  --surface-3: #171b1f;
-  --card: #0a0c0e;
-  --card-foreground: #f4f2ed;
-  --popover: #0c0f12;
-  --popover-foreground: #f4f2ed;
-  --foreground: #f4f2ed;
-  --muted: #14171a;
-  --muted-foreground: #9aa0a6;
+  /* Canonical VETO client palette: true black, white hierarchy, red authority accent. */
+  --background: #000000;
+  --surface: #030303;
+  --surface-2: #070707;
+  --surface-3: #0b0b0b;
+  --card: #030303;
+  --card-foreground: #ffffff;
+  --popover: #050505;
+  --popover-foreground: #ffffff;
+  --foreground: #ffffff;
+  --muted: #090909;
+  --muted-foreground: rgba(255, 255, 255, 0.58);
   --primary: #ff553d;
-  --primary-foreground: #140503;
-  --secondary: #15191d;
-  --secondary-foreground: #f4f2ed;
-  --accent: #181d21;
-  --accent-foreground: #f4f2ed;
-  --ring: rgba(255, 85, 61, 0.52);
-  --border: rgba(234, 238, 242, 0.09);
-  --input: rgba(234, 238, 242, 0.12);
-  --hairline: rgba(234, 238, 242, 0.085);
-  --sidebar: #07090b;
-  --sidebar-foreground: #cfd3d5;
+  --primary-foreground: #130402;
+  --secondary: #080808;
+  --secondary-foreground: #ffffff;
+  --accent: #0a0a0a;
+  --accent-foreground: #ffffff;
+  --ring: rgba(255, 85, 61, 0.58);
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.13);
+  --hairline: rgba(255, 255, 255, 0.085);
+  --sidebar: #000000;
+  --sidebar-foreground: rgba(255, 255, 255, 0.78);
   --sidebar-primary: #ff553d;
-  --sidebar-primary-foreground: #140503;
-  --sidebar-accent: #101418;
-  --sidebar-accent-foreground: #fff;
-  --sidebar-border: rgba(234, 238, 242, 0.07);
-  --sidebar-ring: rgba(255, 85, 61, 0.45);
+  --sidebar-primary-foreground: #130402;
+  --sidebar-accent: #080808;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.075);
+  --sidebar-ring: rgba(255, 85, 61, 0.5);
 }
 
 body,
-.veto-client-shell {
-  background: #050607;
-  background-image:
-    radial-gradient(circle at 74% -12%, rgba(255, 85, 61, 0.12), transparent 29rem),
-    radial-gradient(circle at 12% 88%, rgba(255, 85, 61, 0.025), transparent 31rem),
-    linear-gradient(180deg, #050607 0%, #060708 48%, #050607 100%);
+.veto-client-shell,
+.public-observatory {
+  background: #000;
+  background-image: radial-gradient(circle at 76% -14%, rgba(255, 85, 61, 0.075), transparent 30rem);
   background-attachment: fixed;
+  color: #fff;
 }
 
 ::selection {
-  background: rgba(255, 85, 61, 0.32);
+  background: rgba(255, 85, 61, 0.34);
   color: #fff;
 }
 
 .veto-sidebar {
-  background: #07090b !important;
+  background: #000 !important;
 }
 
 .veto-topbar {
-  background: rgba(7, 9, 11, 0.94) !important;
-  border-color: rgba(255, 85, 61, 0.08) !important;
+  background: rgba(0, 0, 0, 0.95) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.veto-client-shell .panel,
+.veto-client-shell [class*="bg-[#08090b]"],
+.veto-client-shell [class*="bg-[#09090b]"] {
+  background-color: #030303 !important;
+  background-image: none !important;
+}
+
+.veto-client-shell .text-muted-foreground,
+.public-observatory .text-muted-foreground {
+  color: rgba(255, 255, 255, 0.58) !important;
+}
+
+.veto-client-shell .label-xs,
+.veto-client-shell .veto-kicker,
+.public-observatory .observatory-label {
+  color: rgba(255, 255, 255, 0.52);
 }
 
 .veto-observatory {
@@ -65,32 +82,33 @@ body,
 }
 
 .workspace-intro > a {
-  color: #ff8b79;
+  color: #ff806d;
+}
+
+.workspace-asset-tabs button {
+  background: #020202;
+  border-color: rgba(255, 255, 255, 0.09);
 }
 
 .workspace-asset-tabs button[aria-pressed="true"] {
-  border-color: rgba(255, 85, 61, 0.36);
-  background: rgba(255, 85, 61, 0.065);
-  box-shadow: inset 0 0 0 1px rgba(255, 85, 61, 0.035);
+  border-color: rgba(255, 85, 61, 0.4);
+  background: rgba(255, 85, 61, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 85, 61, 0.04);
 }
 
 .workspace-asset-tabs button[aria-pressed="true"] strong {
-  color: #fff5f2;
+  color: #fff;
 }
 
 .decision-hero {
   background:
-    radial-gradient(
-      ellipse at 92% 30%,
-      color-mix(in srgb, var(--signal) 6%, transparent),
-      transparent 55%
-    ),
-    radial-gradient(circle at 10% 0%, rgba(255, 85, 61, 0.055), transparent 34%),
-    linear-gradient(125deg, #15191d 0%, #0b0e11 60%, #0d1013 100%);
-  border-color: rgba(234, 238, 242, 0.1);
+    radial-gradient(ellipse at 92% 30%, color-mix(in srgb, var(--signal) 5%, transparent), transparent 55%),
+    radial-gradient(circle at 10% 0%, rgba(255, 85, 61, 0.04), transparent 34%),
+    #020202;
+  border-color: rgba(255, 255, 255, 0.11);
 }
 
-/* Brand red is the interface accent; action semantics remain green/amber/red. */
+/* Brand red is the interface authority accent; trading semantics remain independent. */
 .decision-hero--veto {
   --signal: #ff645d;
 }
@@ -104,7 +122,7 @@ body,
 }
 
 .decision-hero--unavailable {
-  --signal: #8c969d;
+  --signal: rgba(255, 255, 255, 0.42);
 }
 
 .veto-accent-line {
@@ -114,9 +132,9 @@ body,
 .veto-glow {
   box-shadow:
     0 0 0 1px rgba(255, 85, 61, 0.1),
-    0 0 48px rgba(255, 85, 61, 0.075);
+    0 0 48px rgba(255, 85, 61, 0.07);
 }
 
 :where(a, button, input, textarea, select):focus-visible {
-  outline-color: rgba(255, 85, 61, 0.72);
+  outline-color: rgba(255, 85, 61, 0.76);
 }

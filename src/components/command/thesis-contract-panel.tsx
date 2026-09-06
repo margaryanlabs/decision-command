@@ -35,6 +35,7 @@ export function ThesisContractPanel({
   onThesisChange: (value: string) => void;
   onInvalidationChange: (value: string) => void;
 }) {
+  const defined = contract.state !== "NOT_DEFINED";
   return (
     <Panel
       title={ru ? "Контракт торгового тезиса" : "Thesis contract"}
@@ -43,7 +44,7 @@ export function ThesisContractPanel({
           ? "Причина входа фиксируется до результата и не может меняться задним числом"
           : "The reason for entry is frozen before the outcome and cannot be rewritten afterward"
       }
-      action={<Tag tone={toneForState(contract.state)}>{contract.state}</Tag>}
+      action={<Tag tone={toneForState(contract.state)}>{contract.state.replaceAll("_", " ")}</Tag>}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
@@ -53,7 +54,8 @@ export function ThesisContractPanel({
           <textarea
             value={thesis}
             onChange={(event) => onThesisChange(event.target.value)}
-            className="mt-2 min-h-24 w-full resize-y rounded-xl border border-hairline bg-[#09090b] p-3 text-xs leading-5 outline-none transition focus:border-primary/35"
+            placeholder={ru ? "Сформулируйте проверяемую причину риска…" : "State a falsifiable reason for taking risk…"}
+            className="mt-2 min-h-24 w-full resize-y rounded-xl border border-white/[.09] bg-black p-3 text-xs leading-5 outline-none transition focus:border-primary/40"
           />
         </label>
         <label>
@@ -63,16 +65,19 @@ export function ThesisContractPanel({
           <textarea
             value={invalidation}
             onChange={(event) => onInvalidationChange(event.target.value)}
-            className="mt-2 min-h-24 w-full resize-y rounded-xl border border-hairline bg-[#09090b] p-3 text-xs leading-5 outline-none transition focus:border-primary/35"
+            placeholder={ru ? "Опишите условие и ценовую границу отмены тезиса…" : "Define the condition and price boundary that invalidates it…"}
+            className="mt-2 min-h-24 w-full resize-y rounded-xl border border-white/[.09] bg-black p-3 text-xs leading-5 outline-none transition focus:border-primary/40"
           />
         </label>
       </div>
 
-      <div className="mt-4 rounded-xl border border-white/[.075] bg-black/20 p-3">
+      <div className="mt-4 rounded-xl border border-white/[.085] bg-black p-3">
         <div className="flex items-end justify-between gap-4">
           <div>
             <div className="label-xs">{ru ? "ДЕГРАДАЦИЯ ТЕЗИСА" : "THESIS DEGRADATION"}</div>
-            <div className="num mt-2 text-3xl font-semibold">{contract.degradationPct}%</div>
+            <div className="num mt-2 text-3xl font-semibold">
+              {defined ? `${contract.degradationPct}%` : ru ? "НЕ ОЦЕНЕН" : "NOT EVALUATED"}
+            </div>
           </div>
           <div className="text-right text-[10px] leading-4 text-muted-foreground">
             {ru ? "Наблюдаемое покрытие" : "Observed coverage"}
@@ -81,26 +86,34 @@ export function ThesisContractPanel({
             </div>
           </div>
         </div>
-        <Meter
-          value={contract.degradationPct}
-          tone={
-            contract.degradationPct >= 50 ? "neg" : contract.degradationPct > 0 ? "warn" : "pos"
-          }
-          className="mt-3"
-        />
+        {defined ? (
+          <Meter
+            value={contract.degradationPct}
+            tone={
+              contract.degradationPct >= 50 ? "neg" : contract.degradationPct > 0 ? "warn" : "pos"
+            }
+            className="mt-3"
+          />
+        ) : (
+          <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
+            {ru
+              ? "Сначала зафиксируйте thesis и invalidation. VETO не называет отсутствующую гипотезу сломанной."
+              : "Define thesis and invalidation first. VETO does not label a hypothesis that never existed as broken."}
+          </p>
+        )}
       </div>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         {contract.clauses.map((item) => (
-          <div key={item.id} className="rounded-xl border border-hairline bg-[#09090b] p-3">
+          <div key={item.id} className="rounded-xl border border-white/[.08] bg-black p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold">{item.label}</span>
               <Tag tone={toneForClause(item.status)}>{item.status}</Tag>
             </div>
             <div className="mt-2 text-[10px] leading-4 text-muted-foreground">{item.observed}</div>
             {item.status !== "PASS" ? (
-              <div className="mt-2 flex gap-2 border-t border-hairline pt-2 text-[9px] leading-4 text-foreground/60">
-                <ShieldAlert className="mt-0.5 size-3 shrink-0 text-warn" />
+              <div className="mt-2 flex gap-2 border-t border-white/[.07] pt-2 text-[10px] leading-4 text-foreground/70">
+                <ShieldAlert className="mt-0.5 size-3 shrink-0 text-primary" />
                 {item.required}
               </div>
             ) : null}
@@ -108,8 +121,8 @@ export function ThesisContractPanel({
         ))}
       </div>
 
-      <div className="mt-4 flex gap-2 border-t border-hairline pt-3 text-[9px] leading-4 text-muted-foreground">
-        <FileCheck2 className="mt-0.5 size-3.5 shrink-0 text-info" />
+      <div className="mt-4 flex gap-2 border-t border-white/[.08] pt-3 text-[10px] leading-4 text-muted-foreground">
+        <FileCheck2 className="mt-0.5 size-3.5 shrink-0 text-foreground" />
         <span>
           {ru
             ? "Это детерминированный контракт наблюдаемых условий, а не LLM-интерпретация и не прогноз доходности."

@@ -91,6 +91,23 @@ function BotControlPage() {
     liveArmed: false,
   });
 
+  const effectiveAuthority = killSwitch
+    ? "NO EXECUTION AUTHORITY"
+    : readiness.canLiveExecute
+      ? "LIVE AUTHORITY"
+      : readiness.canPaperExecute
+        ? "PAPER AUTHORITY"
+        : readiness.canSignal
+          ? "SIGNAL ONLY"
+          : "NO EXECUTION AUTHORITY";
+  const authorityTone: "pos" | "warn" | "neg" | "neutral" = readiness.canLiveExecute
+    ? "pos"
+    : readiness.canPaperExecute
+      ? "warn"
+      : effectiveAuthority === "SIGNAL ONLY"
+        ? "neutral"
+        : "neg";
+
   const chooseMode = (next: BotMode) => {
     setMode(next);
     saveBotMode(next);
@@ -103,6 +120,15 @@ function BotControlPage() {
     const next = !killSwitch;
     setKillSwitch(next);
     saveBotKillSwitch(next);
+  };
+
+  const modeLabel = (itemId: BotMode) => {
+    if (itemId !== mode) return BOT_MODES.find((item) => item.id === itemId)?.authority ?? "AVAILABLE";
+    if (itemId === "GUARDED_LIVE") return "SELECTED · LOCKED";
+    if (killSwitch) return "SELECTED · BLOCKED";
+    if (itemId === "SIGNAL_ONLY") return "SELECTED · SIGNAL ONLY";
+    if (readiness.canPaperExecute) return "SELECTED · PAPER READY";
+    return "SELECTED · NO AUTHORITY";
   };
 
   const gates = [
@@ -126,17 +152,17 @@ function BotControlPage() {
             </h1>
             <p className="mt-4 max-w-4xl text-sm leading-6 text-muted-foreground">
               {ru
-                ? "Четыре режима определяют, как VETO действует; отдельный профиль риска определяет, насколько активно система использует разрешённый капитал. Aggressive повышает темп и допустимую execution-фрикцию, но не может обойти Safety, Admission, Portfolio, Stress, Reconciliation или Kill Switch."
-                : "Four modes determine how VETO acts; a separate risk profile determines how actively it uses permitted capital. Aggressive increases capital velocity and execution tolerance, but cannot bypass Safety, Admission, Portfolio, Stress, Reconciliation or the Kill Switch."}
+                ? "Режим показывает намерение, но Effective Authority показывает фактическое право системы. Kill Switch, Safety, Admission, Portfolio и transport всегда имеют приоритет над выбранным режимом."
+                : "Mode expresses intent; Effective Authority shows what the system can actually do. Kill Switch, Safety, Admission, Portfolio and transport always override the selected mode."}
             </p>
           </div>
-          <div className="rounded-2xl border border-white/[.09] bg-black/20 p-4">
+          <div className="rounded-2xl border border-white/[.09] bg-black p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="label-xs">CONTROL STATE</div>
+                <div className="label-xs">EFFECTIVE AUTHORITY</div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Tag tone={authorityTone}>{effectiveAuthority}</Tag>
                   <Tag tone={stateTone(readiness.state)}>{readiness.state}</Tag>
-                  <Tag tone={readiness.signal === "LONG" ? "pos" : readiness.signal === "SHORT" || readiness.signal === "VETO" ? "neg" : "warn"}>{readiness.signal}</Tag>
                   <Tag tone={serverRiskProfile === "AGGRESSIVE" ? "warn" : "neutral"}>{serverRiskProfile}</Tag>
                 </div>
               </div>
@@ -146,13 +172,13 @@ function BotControlPage() {
               type="button"
               onClick={toggleKill}
               disabled={mode === "GUARDED_LIVE"}
-              className={`mt-5 flex min-h-12 w-full items-center justify-between rounded-xl border px-4 text-left transition ${killSwitch ? "border-neg/30 bg-neg/[.06] text-neg" : "border-pos/25 bg-pos/[.05] text-pos"} disabled:cursor-not-allowed`}
+              className={`mt-5 flex min-h-12 w-full items-center justify-between rounded-xl border px-4 text-left transition ${killSwitch ? "border-primary/35 bg-primary/[.07] text-primary" : "border-white/[.12] bg-white/[.03] text-foreground"} disabled:cursor-not-allowed`}
             >
               <span className="flex items-center gap-2 text-xs font-semibold"><Power className="size-4" />GLOBAL KILL SWITCH</span>
               <span className="text-[10px] font-bold tracking-[.16em]">{killSwitch ? "ENGAGED" : "PAPER ARMED"}</span>
             </button>
             <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
-              {ru ? "Локальный interlock не заменяет серверную policy. Профиль риска ниже читается из server control plane и не меняется браузерной кнопкой." : "The local interlock does not replace server policy. The risk profile below is read from the server control plane and cannot be raised by a browser-only button."}
+              {ru ? "Выбранный режим никогда не означает execution authority сам по себе." : "A selected mode never implies execution authority by itself."}
             </p>
           </div>
         </div>
@@ -160,20 +186,21 @@ function BotControlPage() {
 
       <section className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
         {BOT_MODES.map((item) => {
-          const active = item.id === mode;
-          const liveLocked = item.id === "GUARDED_LIVE";
+          const selected = item.id === mode;
+          const label = modeLabel(item.id);
+          const blocked = selected && (killSwitch || item.id === "GUARDED_LIVE" || (!readiness.canPaperExecute && item.id !== "SIGNAL_ONLY"));
           return (
             <button
               type="button"
               key={item.id}
               onClick={() => chooseMode(item.id)}
-              className={`veto-control-cell min-h-52 rounded-2xl p-4 text-left ${active ? "border-primary/35 bg-primary/[.045]" : "border-hairline"}`}
+              className={`veto-control-cell min-h-52 rounded-2xl p-4 text-left ${selected ? "border-primary/35 bg-primary/[.045]" : "border-white/[.08] bg-black"}`}
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="grid size-10 place-items-center rounded-xl border border-white/[.08] bg-black/20">
-                  {item.id === "SIGNAL_ONLY" ? <BrainCircuit className="size-4" /> : item.id === "ALGORITHMIC_PAPER" ? <Cpu className="size-4" /> : item.id === "EXECUTION_AGENT" ? <RouteIcon className="size-4" /> : <LockKeyhole className="size-4 text-neg" />}
+                <span className="grid size-10 place-items-center rounded-xl border border-white/[.08] bg-black">
+                  {item.id === "SIGNAL_ONLY" ? <BrainCircuit className="size-4" /> : item.id === "ALGORITHMIC_PAPER" ? <Cpu className="size-4" /> : item.id === "EXECUTION_AGENT" ? <RouteIcon className="size-4" /> : <LockKeyhole className="size-4 text-primary" />}
                 </span>
-                <Tag tone={active ? "info" : liveLocked ? "neg" : "neutral"}>{active ? "ACTIVE" : item.authority}</Tag>
+                <Tag tone={blocked ? "neg" : selected ? "warn" : "neutral"}>{label}</Tag>
               </div>
               <div className="mt-5 text-lg font-semibold">{item.title}</div>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.short}</p>
@@ -194,7 +221,7 @@ function BotControlPage() {
           {TRADING_RISK_PROFILES.map((item) => {
             const active = item.id === serverRiskProfile;
             return (
-              <div key={item.id} className={`rounded-2xl border p-4 ${active ? item.id === "AGGRESSIVE" ? "border-warn/35 bg-warn/[.035]" : "border-primary/30 bg-primary/[.035]" : "border-hairline bg-black/10"}`}>
+              <div key={item.id} className={`rounded-2xl border p-4 ${active ? item.id === "AGGRESSIVE" ? "border-warn/35 bg-warn/[.035]" : "border-primary/30 bg-primary/[.035]" : "border-white/[.08] bg-black"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="text-lg font-semibold">{item.title}</div>
@@ -213,7 +240,7 @@ function BotControlPage() {
             );
           })}
         </div>
-        <div className={`mt-4 rounded-xl border p-4 text-xs leading-5 ${serverRiskProfile === "AGGRESSIVE" ? "border-warn/25 bg-warn/[.025] text-muted-foreground" : "border-hairline bg-black/10 text-muted-foreground"}`}>
+        <div className={`mt-4 rounded-xl border p-4 text-xs leading-5 ${serverRiskProfile === "AGGRESSIVE" ? "border-warn/25 bg-warn/[.025] text-muted-foreground" : "border-white/[.08] bg-black text-muted-foreground"}`}>
           <span className="font-semibold text-foreground">{activeProfile.title}:</span>{" "}
           {ru
             ? "это профиль размера и execution-порогов, а не разрешение торговать. Жёсткие portfolio/factor/stress ограничения, Trade Admission, Market Safety, reconciliation и оба kill switch остаются обязательными. Guarded Live остаётся физически заблокирован без live transport."
@@ -226,7 +253,7 @@ function BotControlPage() {
         <Panel title="EXECUTION GATES" subtitle={`${symbol} · fail closed`} action={<ShieldCheck className="size-4 text-primary" />}>
           <div className="grid gap-2 sm:grid-cols-2">
             {gates.map(([label, ok, detail]) => (
-              <div key={label} className={`rounded-xl border p-3 ${ok ? "border-pos/15 bg-pos/[.025]" : "border-warn/20 bg-warn/[.025]"}`}>
+              <div key={label} className={`rounded-xl border p-3 ${ok ? "border-white/[.1] bg-white/[.02]" : "border-warn/20 bg-warn/[.025]"}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold">{label}</span>
                   <Tag tone={ok ? "pos" : "warn"}>{ok ? "PASS" : "WAIT"}</Tag>
@@ -243,20 +270,24 @@ function BotControlPage() {
               </div>
             </div>
           ) : (
-            <div className="mt-4 rounded-xl border border-pos/20 bg-pos/[.035] p-4 text-xs text-pos">All current {mode === "GUARDED_LIVE" ? "live" : "paper"} authority gates pass.</div>
+            <div className="mt-4 rounded-xl border border-white/[.1] bg-white/[.02] p-4 text-xs text-foreground">All current {mode === "GUARDED_LIVE" ? "live" : "paper"} authority gates pass.</div>
           )}
         </Panel>
 
         <div className="space-y-3">
-          <Panel title="AUTHORITY BOUNDARY" action={<LockKeyhole className="size-4 text-neg" />}>
+          <Panel title="AUTHORITY BOUNDARY" action={<LockKeyhole className="size-4 text-primary" />}>
+            <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[.04] p-4">
+              <div className="label-xs">EFFECTIVE AUTHORITY</div>
+              <div className="mt-2 text-lg font-semibold">{effectiveAuthority}</div>
+            </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
-              <Stat label="Signal" value={readiness.canSignal ? "YES" : "WAIT"} tone={readiness.canSignal ? "text-pos" : "text-warn"} />
-              <Stat label="Paper" value={readiness.canPaperExecute ? "READY" : "NO"} tone={readiness.canPaperExecute ? "text-pos" : "text-muted-foreground"} />
-              <Stat label="Live" value={readiness.canLiveExecute ? "READY" : "LOCKED"} tone={readiness.canLiveExecute ? "text-pos" : "text-neg"} />
+              <Stat label="Signal" value={readiness.canSignal ? "YES" : "WAIT"} tone={readiness.canSignal ? "text-foreground" : "text-warn"} />
+              <Stat label="Paper" value={readiness.canPaperExecute ? "READY" : "NO"} tone={readiness.canPaperExecute ? "text-foreground" : "text-muted-foreground"} />
+              <Stat label="Live" value={readiness.canLiveExecute ? "READY" : "LOCKED"} tone={readiness.canLiveExecute ? "text-foreground" : "text-primary"} />
               <Stat label="Trading adapters" value={tradingAdapters.length} sub="withdrawals always disabled" />
             </div>
-            <div className="mt-4 rounded-xl border border-neg/20 bg-neg/[.035] p-4 text-xs leading-5 text-muted-foreground">
-              <span className="font-semibold text-neg">Guarded Live cannot place money today.</span> Current exchange adapters expose no trading authority and no live order transport is installed. Selecting the mode does not bypass that physical boundary.
+            <div className="mt-4 rounded-xl border border-primary/20 bg-primary/[.035] p-4 text-xs leading-5 text-muted-foreground">
+              <span className="font-semibold text-primary">Guarded Live cannot place money today.</span> Current exchange adapters expose no trading authority and no live order transport is installed. Selecting the mode does not bypass that physical boundary.
             </div>
           </Panel>
           <Panel title="NEXT EXECUTION SURFACE" subtitle="review remains visible before any paper action">
@@ -264,7 +295,7 @@ function BotControlPage() {
               <Link to="/terminal/$symbol" params={{ symbol }} className="veto-primary-button inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold text-primary-foreground">
                 <Terminal className="size-4" />{ru ? "Открыть Execution Terminal" : "Open Execution Terminal"}
               </Link>
-              <Link to="/risk" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-hairline px-4 text-xs font-semibold">
+              <Link to="/risk" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/[.1] px-4 text-xs font-semibold">
                 <ShieldCheck className="size-4" />Risk Gate
               </Link>
             </div>

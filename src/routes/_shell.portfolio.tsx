@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ConsolidatedPortfolio } from "@/components/portfolio/consolidated-portfolio";
 import { PortfolioObservationBanner } from "@/components/portfolio/portfolio-observation-banner";
+import { UnobservedPortfolio } from "@/components/portfolio/unobserved-portfolio";
+import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import "@/portfolio-workspace.css";
 
 export const Route = createFileRoute("/_shell/portfolio")({
@@ -13,5 +15,11 @@ export const Route = createFileRoute("/_shell/portfolio")({
 });
 
 function PortfolioWorkspace() {
-  return <div className="veto-portfolio-workspace space-y-4"><PortfolioObservationBanner /><ConsolidatedPortfolio /></div>;
+  const observed = useConsolidatedAccounts();
+  return (
+    <div className="veto-portfolio-workspace space-y-4">
+      <PortfolioObservationBanner />
+      {observed.accounts.length ? <ConsolidatedPortfolio /> : <UnobservedPortfolio />}
+    </div>
+  );
 }

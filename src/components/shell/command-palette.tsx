@@ -9,8 +9,8 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { PRIMARY_NAV, SECONDARY_NAV } from "@/components/shell/nav";
-import { marketData, aiProvider } from "@/lib/providers";
+import { ADVANCED_NAV, PRIMARY_NAV, SECONDARY_NAV } from "@/components/shell/nav";
+import { aiProvider } from "@/lib/providers";
 import { useI18n } from "@/lib/i18n";
 import { ASSET_CATALOG } from "@/domain/asset-catalog";
 import { AssetIdentity } from "@/components/shared/asset-identity";
@@ -58,7 +58,7 @@ export function CommandPalette({
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading={locale === "ru" ? "Навигация" : "Navigate"}>
-          {[...PRIMARY_NAV, ...SECONDARY_NAV].map((n) => {
+          {[...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV].map((n) => {
             const label = t(n.labelKey) || n.fallback;
             return (
               <CommandItem key={n.to} value={label} onSelect={() => go(n.to)}>

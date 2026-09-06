@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { parseProductContext } from "@/domain/product-intelligence";
+import { useDataHealth } from "./use-data-health";
 
 type ProductContextResponse = {
   status: string;
@@ -8,8 +9,12 @@ type ProductContextResponse = {
   reason_code?: string;
 };
 
-export function useProductContext() {
+export function useProductContext(symbol = "BTC") {
   const now = useEvidenceClock();
+  const health = useDataHealth();
+  const upper = symbol.toUpperCase();
+  const canonicalContext =
+    health.rows.find((row) => row.dataset === "context" && row.instrument_id === upper) ?? null;
   const query = useQuery({
     queryKey: ["product-context-v1"],
     queryFn: async ({ signal }) => {
@@ -22,7 +27,11 @@ export function useProductContext() {
         reason_code: "CONTEXT_INVALID_RESPONSE",
       }))) as ProductContextResponse;
       if (!response.ok && !payload.status) {
-        return { status: "DEGRADED", context: null, reason_code: "CONTEXT_UNAVAILABLE" } satisfies ProductContextResponse;
+        return {
+          status: "DEGRADED",
+          context: null,
+          reason_code: "CONTEXT_UNAVAILABLE",
+        } satisfies ProductContextResponse;
       }
       return payload;
     },
@@ -30,21 +39,32 @@ export function useProductContext() {
     staleTime: 10_000,
     refetchInterval: 30_000,
   });
-  const context = query.isError
+  const context = query.isError ? null : parseProductContext(query.data?.context, now);
+  const canonicalLive = canonicalContext?.effectiveStatus === "LIVE";
+
+  // The canonical production context health is authoritative for whether context exists.
+  // The richer geographic/capital Atlas projection is optional and may still be empty.
+  const status = context
+    ? "OBSERVED"
+    : canonicalLive
+      ? "OBSERVED"
+      : query.isPending
+        ? "CONNECTING"
+        : query.isError
+          ? "DEGRADED"
+          : (query.data?.status ?? "DEGRADED");
+  const reasonCode = context || canonicalLive
     ? null
-    : parseProductContext(query.data?.context, now);
+    : query.isError
+      ? "CONTEXT_FETCH_FAILED"
+      : (query.data?.reason_code ?? null);
+
   return {
     context,
+    canonicalContext,
+    canonicalLive,
     now,
-    status: query.isPending
-      ? "CONNECTING"
-      : query.isError
-        ? "DEGRADED"
-        : context
-          ? "OBSERVED"
-          : (query.data?.status ?? "DEGRADED"),
-    reasonCode: query.isError
-      ? "CONTEXT_FETCH_FAILED"
-      : (query.data?.reason_code ?? null),
+    status,
+    reasonCode,
   };
 }
