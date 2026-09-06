@@ -1,7 +1,7 @@
 import type { TradeSide } from "@/domain/trading";
 
 export type ThesisClauseStatus = "PASS" | "AT_RISK" | "BROKEN" | "UNOBSERVED";
-export type ThesisContractState = "INTACT" | "DEGRADED" | "BROKEN" | "UNOBSERVED";
+export type ThesisContractState = "NOT_DEFINED" | "INTACT" | "DEGRADED" | "BROKEN" | "UNOBSERVED";
 
 export type ThesisClause = {
   id: "THESIS" | "INVALIDATION" | "MARKET_DATA" | "SAFETY" | "EVIDENCE" | "ROUTING";
@@ -46,8 +46,13 @@ const clause = (
 ): ThesisClause => ({ id, label, status, observed, required, weight });
 
 export function evaluateThesisContract(input: ThesisContractInput): ThesisContract {
-  const thesisReady = input.thesis.trim().length >= 24;
-  const invalidationReady = input.invalidation.trim().length >= 18;
+  const thesisText = input.thesis.trim();
+  const invalidationText = input.invalidation.trim();
+  const thesisDefined = thesisText.length > 0;
+  const invalidationDefined = invalidationText.length > 0;
+  const contractDefined = thesisDefined || invalidationDefined;
+  const thesisReady = thesisText.length >= 24;
+  const invalidationReady = invalidationText.length >= 18;
   const geometryValid =
     input.entry > 0 &&
     input.stop > 0 &&
@@ -79,16 +84,24 @@ export function evaluateThesisContract(input: ThesisContractInput): ThesisContra
     clause(
       "THESIS",
       "Reason for risk",
-      thesisReady ? "PASS" : "BROKEN",
-      thesisReady ? "Specific thesis frozen" : "Thesis is too vague",
+      !thesisDefined ? "UNOBSERVED" : thesisReady ? "PASS" : "AT_RISK",
+      !thesisDefined ? "Not defined" : thesisReady ? "Specific thesis frozen" : "Thesis is too vague",
       "State a falsifiable reason for taking risk",
       10,
     ),
     clause(
       "INVALIDATION",
       "Invalidation contract",
-      invalidationReady && geometryValid ? "PASS" : "BROKEN",
-      geometryValid ? `${stopDistancePct.toFixed(2)}% to invalidation` : "Invalid stop geometry",
+      !invalidationDefined
+        ? "UNOBSERVED"
+        : invalidationReady && geometryValid
+          ? "PASS"
+          : "AT_RISK",
+      !invalidationDefined
+        ? "Not defined"
+        : geometryValid
+          ? `${stopDistancePct.toFixed(2)}% to invalidation`
+          : "Invalid stop geometry",
       "Define a reason and price boundary before entry",
       15,
     ),
@@ -133,10 +146,11 @@ export function evaluateThesisContract(input: ThesisContractInput): ThesisContra
   const observedWeight = clauses
     .filter((item) => item.status !== "UNOBSERVED")
     .reduce((sum, item) => sum + item.weight, 0);
+  // Missing evidence is represented by observedCoveragePct. It must not masquerade as a
+  // measured deterioration of a thesis that was never defined or never observed.
   const loss = clauses.reduce((sum, item) => {
     if (item.status === "BROKEN") return sum + item.weight;
     if (item.status === "AT_RISK") return sum + item.weight * 0.5;
-    if (item.status === "UNOBSERVED") return sum + item.weight;
     return sum;
   }, 0);
   const degradationPct = Math.round(loss);
@@ -145,13 +159,15 @@ export function evaluateThesisContract(input: ThesisContractInput): ThesisContra
     .filter((item) => item.status === "BROKEN" || item.status === "AT_RISK")
     .map((item) => `${item.label}: ${item.observed}`);
   const restoreWhen = clauses.filter((item) => item.status !== "PASS").map((item) => item.required);
-  const state: ThesisContractState = clauses.some((item) => item.status === "BROKEN")
-    ? "BROKEN"
-    : clauses.some((item) => item.status === "UNOBSERVED")
-      ? "UNOBSERVED"
-      : clauses.some((item) => item.status === "AT_RISK")
-        ? "DEGRADED"
-        : "INTACT";
+  const state: ThesisContractState = !contractDefined
+    ? "NOT_DEFINED"
+    : clauses.some((item) => item.status === "BROKEN")
+      ? "BROKEN"
+      : clauses.some((item) => item.status === "UNOBSERVED")
+        ? "UNOBSERVED"
+        : clauses.some((item) => item.status === "AT_RISK")
+          ? "DEGRADED"
+          : "INTACT";
 
   return {
     version: "thesis-contract-v0.1",
