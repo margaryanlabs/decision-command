@@ -2,9 +2,17 @@ from __future__ import annotations
 
 import os
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
-from veto_intelligence.institutional_feeds import _headline_event_score, _robust_impulse, fetch_fred_context
+from veto_intelligence.institutional_feeds import (
+    FRED_SERIES,
+    _articles_to_event_context,
+    _cftc_positioning_from_rows,
+    _headline_event_score,
+    _robust_impulse,
+    fetch_fred_context,
+)
 
 
 class InstitutionalFeedTests(unittest.IsolatedAsyncioTestCase):
@@ -18,6 +26,10 @@ class InstitutionalFeedTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, {}, clear=True):
             rows = await fetch_fred_context()
         self.assertEqual(rows, [])
+
+    def test_dollar_series_uses_release_aware_half_life(self):
+        _, _, half_life = FRED_SERIES["dollar"]
+        self.assertGreaterEqual(half_life, 14 * 24 * 60 * 60)
 
     def test_headline_classifier_only_detects_explicit_high_impact_events(self):
         scored = _headline_event_score("Major exchange halts withdrawals after exchange hack")
@@ -35,6 +47,64 @@ class InstitutionalFeedTests(unittest.IsolatedAsyncioTestCase):
         assert scored is not None
         self.assertEqual(scored[1], "systemic")
         self.assertGreater(scored[0], 0.9)
+
+    def test_cftc_asset_manager_history_produces_positioning_score(self):
+        rows = [
+            {
+                "report_date_as_yyyy_mm_dd": f"2026-07-{7 + i:02d}T00:00:00.000",
+                "open_interest_all": "1000",
+                "asset_mgr_positions_long": str(320 + i * 18),
+                "asset_mgr_positions_short": str(360 - i * 8),
+            }
+            for i in range(6)
+        ]
+        result = _cftc_positioning_from_rows(rows)
+        self.assertIsNotNone(result)
+        assert result is not None
+        score, observed_at = result
+        self.assertGreater(score, 0.0)
+        self.assertLessEqual(abs(score), 6.0)
+        self.assertEqual(observed_at.tzinfo, timezone.utc)
+
+    def test_event_fallback_requires_two_publishers(self):
+        articles = [
+            {
+                "title": "Missile strike raises market risk",
+                "seendate": "20260906T090000Z",
+                "domain": "publisher-one.example",
+            },
+            {
+                "title": "Markets react after missile strike",
+                "seendate": "20260906T091500Z",
+                "domain": "publisher-two.example",
+            },
+        ]
+        rows = _articles_to_event_context(
+            articles,
+            source_prefix="GDELT",
+            time_fields=("seendate",),
+            publisher_fields=("domain",),
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].category, "geopolitical_event")
+        self.assertGreater(rows[0].value, 0.0)
+        self.assertIsInstance(rows[0].observed_at, datetime)
+
+    def test_event_fallback_rejects_single_publisher(self):
+        articles = [
+            {
+                "title": "Missile strike raises market risk",
+                "seendate": "20260906T090000Z",
+                "domain": "publisher-one.example",
+            }
+        ]
+        rows = _articles_to_event_context(
+            articles,
+            source_prefix="GDELT",
+            time_fields=("seendate",),
+            publisher_fields=("domain",),
+        )
+        self.assertEqual(rows, [])
 
 
 if __name__ == "__main__":
