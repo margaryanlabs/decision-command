@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 from datetime import datetime, timezone
 from typing import Any
 
@@ -13,7 +12,7 @@ from .multimodel_runtime import MultimodelRuntimeInput
 from .provider_payloads import kronos_response_to_evidence
 from .veto_core_provider import VetoCoreSignal, normalize_veto_core_signal
 
-MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v2-admission-schema"
+MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v3-sequential-kronos"
 MAX_VETO_CORE_AGE_SECONDS = 120.0
 
 
@@ -202,5 +201,13 @@ class KronosMultimodelInputLoader:
         )
 
     async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
-        rows = await asyncio.gather(*(self._load_symbol(symbol) for symbol in self.symbols))
-        return tuple(row for row in rows if row is not None)
+        # Kronos inference is intentionally serialized on CPU. Requesting all
+        # symbols concurrently makes later requests spend their timeout waiting
+        # on the model lock, so process symbols sequentially and let each request
+        # use its full provider timeout.
+        rows: list[MultimodelRuntimeInput] = []
+        for symbol in self.symbols:
+            row = await self._load_symbol(symbol)
+            if row is not None:
+                rows.append(row)
+        return tuple(rows)
