@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
+import { canonicalInstrumentId, confidencePoints } from "@/domain/instrument-identity";
 
 export type MultimodelLiveRow = {
   instrument_id: string;
@@ -13,6 +14,12 @@ export type MultimodelLiveRow = {
   horizon: string;
   evidence_reference: string;
   metadata: Record<string, unknown>;
+};
+
+export type NormalizedMultimodelLiveRow = MultimodelLiveRow & {
+  ageMs: number;
+  fresh: boolean;
+  confidencePoints: number | null;
 };
 
 export type EvidenceProviderStatus = "LIVE" | "DEGRADED" | "STALE" | "OFFLINE";
@@ -30,17 +37,18 @@ function maxAgeForProvider(provider: string) {
 
 function providerStatus(
   provider: string,
-  rows: Array<MultimodelLiveRow & { ageMs: number; fresh: boolean }>,
+  rows: NormalizedMultimodelLiveRow[],
   transport: PublicReadModelTransport,
 ): EvidenceProviderStatus {
   if (transport === "DEGRADED") return "DEGRADED";
-  const row = rows.find((item) => item.provider.toUpperCase() === provider);
+  const row = rows.find((item) => item.provider.toUpperCase() === provider.toUpperCase());
   if (!row) return "OFFLINE";
   return row.fresh ? "LIVE" : "STALE";
 }
 
 export function useMultimodelLive(symbol = "BTC") {
   const upper = symbol.toUpperCase();
+  const instrumentId = canonicalInstrumentId(upper);
   const [rows, setRows] = useState<MultimodelLiveRow[]>([]);
   const [transport, setTransport] = useState<PublicReadModelTransport>(publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV");
 
@@ -53,7 +61,7 @@ export function useMultimodelLive(symbol = "BTC") {
       controller = new AbortController();
       try {
         const next = await fetchPublicReadModelRows<MultimodelLiveRow>(
-          `/veto_multimodel_latest?instrument_id=eq.${encodeURIComponent(upper)}&select=*&order=observed_at.desc`,
+          `/veto_multimodel_latest?instrument_id=eq.${encodeURIComponent(instrumentId)}&select=*&order=observed_at.desc`,
           controller.signal,
         );
         if (!alive) return;
@@ -72,23 +80,25 @@ export function useMultimodelLive(symbol = "BTC") {
       controller?.abort();
       if (timer) window.clearTimeout(timer);
     };
-  }, [upper]);
+  }, [instrumentId]);
 
   return useMemo(() => {
     const now = Date.now();
-    const normalized = rows.map((row) => {
-      const ageMs = Math.max(0, now - new Date(row.observed_at).getTime());
+    const normalized: NormalizedMultimodelLiveRow[] = rows.map((row) => {
+      const observedMs = new Date(row.observed_at).getTime();
+      const ageMs = Number.isFinite(observedMs) ? Math.max(0, now - observedMs) : Number.POSITIVE_INFINITY;
       return {
         ...row,
         ageMs,
         fresh: ageMs <= maxAgeForProvider(row.provider),
+        confidencePoints: confidencePoints(row.confidence),
       };
     });
     const kronos = normalized.find((row) => row.provider.toUpperCase() === "KRONOS") ?? null;
     const fingpt = normalized.find((row) => row.provider.toUpperCase() === "FINGPT") ?? null;
     const vetoCore = normalized.find((row) => row.provider.toUpperCase() === "VETO_CORE") ?? null;
     const active = normalized.filter((row) => row.fresh);
-    const directional = active.filter((row) => typeof row.direction_score === "number");
+    const directional = active.filter((row) => typeof row.direction_score === "number" && Number.isFinite(row.direction_score));
     const positive = directional.filter((row) => (row.direction_score ?? 0) > 0.12).length;
     const negative = directional.filter((row) => (row.direction_score ?? 0) < -0.12).length;
     const agreement = directional.length < 2 ? "INSUFFICIENT" : positive === directional.length || negative === directional.length ? "HIGH" : Math.abs(positive - negative) >= 2 ? "MODERATE" : "SPLIT";
@@ -105,6 +115,7 @@ export function useMultimodelLive(symbol = "BTC") {
           ? "DEGRADED"
           : "OFFLINE";
     return {
+      instrumentId,
       rows: normalized,
       active,
       kronos,
@@ -117,5 +128,5 @@ export function useMultimodelLive(symbol = "BTC") {
       transport,
       isLive: transport === "LIVE" && active.length > 0,
     } as const;
-  }, [rows, transport]);
+  }, [rows, transport, instrumentId]);
 }
