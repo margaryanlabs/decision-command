@@ -50,6 +50,11 @@ async def load_runtime_instruments(
                and lower(venue) = lower($1)
                and lower(market_type) = lower($2)
              order by
+               case coalesce(metadata->>'universe_tier', '')
+                 when 'core' then 0
+                 when 'expanded' then 1
+                 else 2
+               end,
                case asset_class
                  when 'crypto' then 0
                  when 'commodity' then 1
