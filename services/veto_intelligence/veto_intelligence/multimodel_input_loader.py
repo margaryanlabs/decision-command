@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import asyncio
-import json
 from datetime import datetime, timezone
-from typing import Any, Mapping
+from typing import Any
 
 import asyncpg
 
@@ -14,20 +12,8 @@ from .multimodel_runtime import MultimodelRuntimeInput
 from .provider_payloads import kronos_response_to_evidence
 from .veto_core_provider import VetoCoreSignal, normalize_veto_core_signal
 
-MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v1"
+MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v3-sequential-kronos"
 MAX_VETO_CORE_AGE_SECONDS = 120.0
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    if isinstance(value, Mapping):
-        return value
-    if isinstance(value, str):
-        try:
-            decoded = json.loads(value)
-        except (TypeError, ValueError, json.JSONDecodeError):
-            return {}
-        return decoded if isinstance(decoded, Mapping) else {}
-    return {}
 
 
 def _confidence_pct(value: Any) -> float:
@@ -77,7 +63,7 @@ async def load_veto_core_evidence(
     observed_now = now or datetime.now(timezone.utc)
     async with pool.acquire() as conn:
         row = await conn.fetchrow(
-            """select symbol,direction,event_ts,action,score,confidence,evidence,model_version,expires_at
+            """select symbol,direction,event_ts,action,candidate_action,score,confidence,model_version,expires_at
                  from public.veto_trade_admission_latest
                 where upper(symbol)=upper($1)
                 order by event_ts desc limit 1""",
@@ -102,8 +88,7 @@ async def load_veto_core_evidence(
     if age > MAX_VETO_CORE_AGE_SECONDS:
         return None
 
-    evidence = _mapping(row["evidence"])
-    candidate = str(evidence.get("candidate_decision") or row["action"] or "")
+    candidate = str(row["candidate_action"] or row["action"] or "")
     direction_score = veto_core_direction_score(
         direction=str(row["direction"]) if row["direction"] is not None else None,
         score=row["score"],
@@ -124,7 +109,7 @@ async def load_veto_core_evidence(
 
 
 class KronosMultimodelInputLoader:
-    """Load aligned VETO Core + Kronos evidence once per newly closed Bybit candle."""
+    """Load aligned VETO Core + Kronos evidence once per newly closed research candle."""
 
     def __init__(
         self,
@@ -182,7 +167,7 @@ class KronosMultimodelInputLoader:
             sample_count=self.sample_count,
         )
         evidence_reference = (
-            f"bybit-linear-kline:{symbol}:{latest_ts}:{self.interval_minutes}m:{len(candles)}"
+            f"public-closed-kline:{symbol}:{latest_ts}:{self.interval_minutes}m:{len(candles)}"
         )
         try:
             response = await call_external_inference(
@@ -216,5 +201,13 @@ class KronosMultimodelInputLoader:
         )
 
     async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
-        rows = await asyncio.gather(*(self._load_symbol(symbol) for symbol in self.symbols))
-        return tuple(row for row in rows if row is not None)
+        # Kronos inference is intentionally serialized on CPU. Requesting all
+        # symbols concurrently makes later requests spend their timeout waiting
+        # on the model lock, so process symbols sequentially and let each request
+        # use its full provider timeout.
+        rows: list[MultimodelRuntimeInput] = []
+        for symbol in self.symbols:
+            row = await self._load_symbol(symbol)
+            if row is not None:
+                rows.append(row)
+        return tuple(rows)
