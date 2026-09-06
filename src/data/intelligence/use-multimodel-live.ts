@@ -15,7 +15,29 @@ export type MultimodelLiveRow = {
   metadata: Record<string, unknown>;
 };
 
-const MAX_AGE_MS = 120_000;
+export type EvidenceProviderStatus = "LIVE" | "DEGRADED" | "STALE" | "OFFLINE";
+
+const DEFAULT_MAX_AGE_MS = 120_000;
+const PROVIDER_MAX_AGE_MS: Record<string, number> = {
+  VETO_CORE: 120_000,
+  KRONOS: 7 * 60_000,
+  FINGPT: 30 * 60_000,
+};
+
+function maxAgeForProvider(provider: string) {
+  return PROVIDER_MAX_AGE_MS[provider.toUpperCase()] ?? DEFAULT_MAX_AGE_MS;
+}
+
+function providerStatus(
+  provider: string,
+  rows: Array<MultimodelLiveRow & { ageMs: number; fresh: boolean }>,
+  transport: PublicReadModelTransport,
+): EvidenceProviderStatus {
+  if (transport === "DEGRADED") return "DEGRADED";
+  const row = rows.find((item) => item.provider.toUpperCase() === provider);
+  if (!row) return "OFFLINE";
+  return row.fresh ? "LIVE" : "STALE";
+}
 
 export function useMultimodelLive(symbol = "BTC") {
   const upper = symbol.toUpperCase();
@@ -54,22 +76,43 @@ export function useMultimodelLive(symbol = "BTC") {
 
   return useMemo(() => {
     const now = Date.now();
-    const normalized = rows.map((row) => ({
-      ...row,
-      ageMs: Math.max(0, now - new Date(row.observed_at).getTime()),
-      fresh: now - new Date(row.observed_at).getTime() <= MAX_AGE_MS,
-    }));
+    const normalized = rows.map((row) => {
+      const ageMs = Math.max(0, now - new Date(row.observed_at).getTime());
+      return {
+        ...row,
+        ageMs,
+        fresh: ageMs <= maxAgeForProvider(row.provider),
+      };
+    });
     const kronos = normalized.find((row) => row.provider.toUpperCase() === "KRONOS") ?? null;
+    const fingpt = normalized.find((row) => row.provider.toUpperCase() === "FINGPT") ?? null;
+    const vetoCore = normalized.find((row) => row.provider.toUpperCase() === "VETO_CORE") ?? null;
     const active = normalized.filter((row) => row.fresh);
     const directional = active.filter((row) => typeof row.direction_score === "number");
     const positive = directional.filter((row) => (row.direction_score ?? 0) > 0.12).length;
     const negative = directional.filter((row) => (row.direction_score ?? 0) < -0.12).length;
     const agreement = directional.length < 2 ? "INSUFFICIENT" : positive === directional.length || negative === directional.length ? "HIGH" : Math.abs(positive - negative) >= 2 ? "MODERATE" : "SPLIT";
+    const providerStatuses = {
+      VETO_CORE: providerStatus("VETO_CORE", normalized, transport),
+      KRONOS: providerStatus("KRONOS", normalized, transport),
+      FINGPT: providerStatus("FINGPT", normalized, transport),
+    } as const;
+    const consensusStatus: EvidenceProviderStatus = transport === "DEGRADED"
+      ? "DEGRADED"
+      : directional.length >= 2
+        ? "LIVE"
+        : directional.length === 1
+          ? "DEGRADED"
+          : "OFFLINE";
     return {
       rows: normalized,
       active,
       kronos,
-      providerCount: active.length,
+      fingpt,
+      vetoCore,
+      providerCount: new Set(active.map((row) => row.provider.toUpperCase())).size,
+      providerStatuses,
+      consensusStatus,
       agreement,
       transport,
       isLive: transport === "LIVE" && active.length > 0,
