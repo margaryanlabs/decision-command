@@ -139,7 +139,7 @@ def readyz() -> dict[str, Any]:
     }
 
 
-def _validate_and_frame(req: ForecastRequest) -> tuple[pd.DataFrame, pd.DatetimeIndex, pd.DatetimeIndex]:
+def _validate_and_frame(req: ForecastRequest) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
     rows = req.candles[-MAX_CONTEXT:]
     timestamps = [row.timestamp_ms for row in rows]
     if timestamps != sorted(timestamps) or len(set(timestamps)) != len(timestamps):
@@ -175,14 +175,20 @@ def _validate_and_frame(req: ForecastRequest) -> tuple[pd.DataFrame, pd.Datetime
             }
         )
 
-    x_timestamp = pd.DatetimeIndex(pd.to_datetime(timestamps, unit="ms", utc=True))
+    # Upstream Kronos calls calc_time_stamps(timestamp) and accesses timestamp.dt.
+    # A DatetimeIndex has no `.dt` accessor, while a pandas Series does. Keep the
+    # frame indexed by the same UTC timestamps but pass Series objects to Kronos.
+    x_timestamp = pd.Series(pd.to_datetime(timestamps, unit="ms", utc=True), name="timestamp")
     step = pd.to_timedelta(req.interval_seconds, unit="s")
-    y_timestamp = pd.date_range(
-        start=x_timestamp[-1] + step,
-        periods=req.pred_len,
-        freq=step,
+    y_timestamp = pd.Series(
+        pd.date_range(
+            start=x_timestamp.iloc[-1] + step,
+            periods=req.pred_len,
+            freq=step,
+        ),
+        name="timestamp",
     )
-    frame = pd.DataFrame(records, index=x_timestamp)
+    frame = pd.DataFrame(records, index=pd.DatetimeIndex(x_timestamp))
     return frame, x_timestamp, y_timestamp
 
 
@@ -302,4 +308,6 @@ async def forecast(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
+        # Keep the public response non-sensitive while making Railway logs useful.
+        print(f"kronos-forecast error: {type(exc).__name__}: {exc}")
         raise HTTPException(status_code=500, detail=f"Kronos inference failed: {type(exc).__name__}") from exc
