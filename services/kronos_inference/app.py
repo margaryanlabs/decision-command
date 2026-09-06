@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+import logging
 import math
 import os
 import sys
@@ -32,7 +33,8 @@ MIN_CONTEXT = 64
 MAX_PRED_LEN = 96
 MAX_SAMPLE_COUNT = 12
 
-app = FastAPI(title="VETO Kronos Inference", version="1.0.0")
+app = FastAPI(title="VETO Kronos Inference", version="1.0.1")
+logger = logging.getLogger("veto.kronos")
 _inference_lock = asyncio.Lock()
 
 
@@ -139,7 +141,7 @@ def readyz() -> dict[str, Any]:
     }
 
 
-def _validate_and_frame(req: ForecastRequest) -> tuple[pd.DataFrame, pd.DatetimeIndex, pd.DatetimeIndex]:
+def _validate_and_frame(req: ForecastRequest) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
     rows = req.candles[-MAX_CONTEXT:]
     timestamps = [row.timestamp_ms for row in rows]
     if timestamps != sorted(timestamps) or len(set(timestamps)) != len(timestamps):
@@ -175,14 +177,19 @@ def _validate_and_frame(req: ForecastRequest) -> tuple[pd.DataFrame, pd.Datetime
             }
         )
 
-    x_timestamp = pd.DatetimeIndex(pd.to_datetime(timestamps, unit="ms", utc=True))
+    # Upstream Kronos timestamp features use the pandas `.dt` accessor, which is
+    # available on Series but not DatetimeIndex. Keep the DataFrame index for our
+    # diagnostics while passing Series to KronosPredictor.
+    x_index = pd.DatetimeIndex(pd.to_datetime(timestamps, unit="ms", utc=True))
     step = pd.to_timedelta(req.interval_seconds, unit="s")
-    y_timestamp = pd.date_range(
-        start=x_timestamp[-1] + step,
+    y_index = pd.date_range(
+        start=x_index[-1] + step,
         periods=req.pred_len,
         freq=step,
     )
-    frame = pd.DataFrame(records, index=x_timestamp)
+    x_timestamp = pd.Series(x_index, name="timestamps")
+    y_timestamp = pd.Series(y_index, name="timestamps")
+    frame = pd.DataFrame(records, index=x_index)
     return frame, x_timestamp, y_timestamp
 
 
@@ -302,4 +309,5 @@ async def forecast(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
+        logger.exception("Kronos inference failed for %s", req.instrument_id)
         raise HTTPException(status_code=500, detail=f"Kronos inference failed: {type(exc).__name__}") from exc
