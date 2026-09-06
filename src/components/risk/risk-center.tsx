@@ -28,6 +28,7 @@ import {
   type TradeSide,
 } from "@/domain/trading";
 import { useI18n } from "@/lib/i18n";
+import { RiskGateWaterfall } from "./risk-gate-waterfall";
 import { UnobservedRiskLab } from "./unobserved-risk-lab";
 
 const FALLBACK: MarketSnapshot = {
@@ -261,6 +262,16 @@ export function RiskCenter() {
           </div>
         </div>
       </section>
+
+      <RiskGateWaterfall
+        ru={ru}
+        riskDelta={impact.riskDelta}
+        projectedRiskScore={projectedRisk.riskScore}
+        violations={violations}
+        playbookStatus={playbookFit?.status ?? null}
+        playbookName={preferredPlaybook?.name ?? null}
+        verdict={verdict}
+      />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <Panel bodyClassName="p-4">
