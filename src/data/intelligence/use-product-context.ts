@@ -41,22 +41,24 @@ export function useProductContext(symbol = "BTC") {
   });
   const context = query.isError ? null : parseProductContext(query.data?.context, now);
   const canonicalLive = canonicalContext?.effectiveStatus === "LIVE";
+
+  // The canonical production context health is authoritative for whether context exists.
+  // The richer geographic/capital Atlas projection is optional and may still be empty.
   const status = context
     ? "OBSERVED"
     : canonicalLive
-      ? "CANONICAL_LIVE"
+      ? "OBSERVED"
       : query.isPending
         ? "CONNECTING"
         : query.isError
           ? "DEGRADED"
           : (query.data?.status ?? "DEGRADED");
-  const reasonCode = context
+  const reasonCode = context || canonicalLive
     ? null
-    : canonicalLive
-      ? "ATLAS_LAYERS_NOT_PUBLISHED"
-      : query.isError
-        ? "CONTEXT_FETCH_FAILED"
-        : (query.data?.reason_code ?? null);
+    : query.isError
+      ? "CONTEXT_FETCH_FAILED"
+      : (query.data?.reason_code ?? null);
+
   return {
     context,
     canonicalContext,
