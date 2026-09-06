@@ -40,22 +40,36 @@ export interface NavItem {
   icon: typeof Gauge;
 }
 
+/** Client decision loop. These are the surfaces a normal VETO user should see first. */
 export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "command", fallback: "Command", to: "/app", icon: LayoutDashboard },
-  { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
-  { labelKey: "intelligenceAtlas", fallback: "Intelligence Atlas", to: "/intelligence", icon: Network },
   { labelKey: "godsEye", fallback: "God’s Eye", to: "/gods-eye", icon: Eye },
-  { labelKey: "orderFlow", fallback: "Order Flow", to: "/flow", icon: RadioTower },
+  { labelKey: "intelligenceAtlas", fallback: "Intelligence Atlas", to: "/intelligence", icon: Network },
   { labelKey: "riskGate", fallback: "Risk Gate", to: "/risk", icon: ShieldAlert },
   { labelKey: "execution", fallback: "Execution", to: "/terminal", icon: Terminal },
-  { labelKey: "botControl", fallback: "Bot Control", to: "/bots", icon: Bot },
   { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
+  { labelKey: "botControl", fallback: "Bot Control", to: "/bots", icon: Bot },
   { labelKey: "vetoAi", fallback: "VETO Intelligence", to: "/ai", icon: Sparkles },
   { labelKey: "fio", fallback: "Financial Intelligence Officer", to: "/fio", icon: BrainCircuit },
 ];
 
+/** Frequently used evidence, account and operating surfaces. */
 export const SECONDARY_NAV: NavItem[] = [
+  { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
+  { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
+  { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
+  { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
+  { labelKey: "alerts", fallback: "Alerts", to: "/alerts", icon: Bell },
+  { labelKey: "account", fallback: "Exchange Account", to: "/account", icon: Link2 },
+  { labelKey: "dataSources", fallback: "Data Sources", to: "/connections", icon: Plug },
+  { labelKey: "runtime", fallback: "Runtime", to: "/runtime", icon: RadioTower },
+  { labelKey: "modelGovernance", fallback: "Model Governance", to: "/models", icon: FlaskConical },
+];
+
+/** Operator, research and enterprise surfaces remain accessible without dominating client navigation. */
+export const ADVANCED_NAV: NavItem[] = [
+  { labelKey: "orderFlow", fallback: "Order Flow", to: "/flow", icon: RadioTower },
   { labelKey: "operatorToday", fallback: "TODAY", to: "/operator-today", icon: ListTodo },
   { labelKey: "operatorCases", fallback: "Cases", to: "/operator-cases", icon: ClipboardList },
   { labelKey: "operatorPolicyLab", fallback: "Policy Lab", to: "/operator-policy-lab", icon: FlaskConical },
@@ -67,18 +81,10 @@ export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "decisionNetwork", fallback: "Decision Network", to: "/network", icon: Network },
   { labelKey: "strategyPlaybooks", fallback: "Strategy Playbooks", to: "/playbooks", icon: BookOpenCheck },
   { labelKey: "opportunity", fallback: "Opportunity", to: "/discover", icon: Compass },
-  { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
-  { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
   { labelKey: "behavior", fallback: "Behavior", to: "/behavior", icon: Brain },
-  { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
   { labelKey: "growth", fallback: "Growth Funnel", to: "/growth", icon: ChartNoAxesCombined },
   { labelKey: "edgeLab", fallback: "Edge Lab", to: "/edge-lab", icon: Gauge },
-  { labelKey: "alerts", fallback: "Alerts", to: "/alerts", icon: Bell },
-  { labelKey: "account", fallback: "Exchange Account", to: "/account", icon: Link2 },
-  { labelKey: "runtime", fallback: "Runtime", to: "/runtime", icon: RadioTower },
   { labelKey: "rules", fallback: "Rules", to: "/automations", icon: Workflow },
-  { labelKey: "modelGovernance", fallback: "Model Governance", to: "/models", icon: FlaskConical },
-  { labelKey: "dataSources", fallback: "Data Sources", to: "/connections", icon: Plug },
 ];
 
 export const FOOTER_NAV: NavItem[] = [
