@@ -146,11 +146,12 @@ export function evaluateThesisContract(input: ThesisContractInput): ThesisContra
   const observedWeight = clauses
     .filter((item) => item.status !== "UNOBSERVED")
     .reduce((sum, item) => sum + item.weight, 0);
-  // Missing evidence is represented by observedCoveragePct. It must not masquerade as a
-  // measured deterioration of a thesis that was never defined or never observed.
+  // A contract that was never defined has no thesis to degrade. Once a thesis contract exists,
+  // however, missing evidence is itself a fail-closed loss of support and must carry its weight.
   const loss = clauses.reduce((sum, item) => {
     if (item.status === "BROKEN") return sum + item.weight;
     if (item.status === "AT_RISK") return sum + item.weight * 0.5;
+    if (item.status === "UNOBSERVED" && contractDefined) return sum + item.weight;
     return sum;
   }, 0);
   const degradationPct = Math.round(loss);
