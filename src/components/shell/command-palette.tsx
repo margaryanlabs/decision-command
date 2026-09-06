@@ -10,7 +10,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { ADVANCED_NAV, PRIMARY_NAV, SECONDARY_NAV } from "@/components/shell/nav";
-import { marketData, aiProvider } from "@/lib/providers";
+import { aiProvider } from "@/lib/providers";
 import { useI18n } from "@/lib/i18n";
 import { ASSET_CATALOG } from "@/domain/asset-catalog";
 import { AssetIdentity } from "@/components/shared/asset-identity";
