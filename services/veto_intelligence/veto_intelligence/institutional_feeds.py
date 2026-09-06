@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from statistics import mean, pstdev
 
@@ -13,11 +15,16 @@ from .external_context import ContextObservation
 FRED_URL = "https://api.stlouisfed.org/fred/series/observations"
 COINGECKO_DEMO_URL = "https://api.coingecko.com/api/v3"
 NEWSAPI_URL = "https://newsapi.org/v2/everything"
+GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
+CFTC_TFF_URL = "https://publicreporting.cftc.gov/resource/gpe5-46if.json"
 
 # Slow-moving macro inputs are deliberately separated from market microstructure.
 # A missing API key means missing evidence, never a fabricated neutral value.
+# DTWEXBGS is a daily series but the H.10 publication can lag the observation date
+# by more than a week. Give it a release-aware half-life rather than falsely marking
+# an officially current release stale. Freshness decay still shrinks older prints.
 FRED_SERIES = {
-    "dollar": ("DTWEXBGS", -1.0, 172800.0),
+    "dollar": ("DTWEXBGS", -1.0, 1209600.0),
     "real_yield": ("DFII10", -1.0, 172800.0),
     "financial_conditions": ("NFCI", -1.0, 604800.0),
     "macro": ("DFF", -1.0, 172800.0),
@@ -31,6 +38,8 @@ _EVENT_TERMS: dict[str, tuple[float, tuple[str, ...]]] = {
     "regulatory": (0.72, ("trading ban", "asset freeze", "new sanctions", "emergency sanctions", "sec lawsuit")),
     "crypto": (0.82, ("stablecoin depeg", "exchange hack", "bridge exploit", "withdrawals halted", "liquidation cascade")),
 }
+
+_PROVIDER_CACHE: dict[str, tuple[float, list[ContextObservation]]] = {}
 
 
 def _clamp(value: float, lo: float, hi: float) -> float:
@@ -49,6 +58,23 @@ def _robust_impulse(values: list[float]) -> float | None:
         return 0.0
     z = (clean[-1] - mean(history)) / sigma
     return _clamp(z, -6.0, 6.0)
+
+
+async def _cached_provider(
+    name: str,
+    ttl_seconds: float,
+    loader: Callable[[], Awaitable[list[ContextObservation]]],
+) -> list[ContextObservation]:
+    now = time.monotonic()
+    cached = _PROVIDER_CACHE.get(name)
+    if cached is not None and now - cached[0] < ttl_seconds:
+        return list(cached[1])
+    rows = await loader()
+    # Do not pin a transient provider failure for the full TTL. Empty results are
+    # retried on the next canonical context poll.
+    if rows:
+        _PROVIDER_CACHE[name] = (now, list(rows))
+    return rows
 
 
 async def _fetch_fred_series(client: httpx.AsyncClient, api_key: str, series_id: str) -> tuple[list[float], datetime] | None:
@@ -100,7 +126,7 @@ async def fetch_fred_context(*, api_key: str | None = None) -> list[ContextObser
             impulse = _robust_impulse(values)
             if impulse is None:
                 return None
-            source=f"FRED:{series_id}"
+            source = f"FRED:{series_id}"
             return ContextObservation(
                 category=category,  # type: ignore[arg-type]
                 value=impulse * direction,
@@ -156,6 +182,70 @@ async def fetch_coingecko_context(*, api_key: str | None = None) -> list[Context
     )]
 
 
+def _cftc_positioning_from_rows(rows: list[dict]) -> tuple[float, datetime] | None:
+    """Convert weekly CFTC TFF BTC asset-manager positioning into a bounded z-score."""
+    points: list[tuple[datetime, float]] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        try:
+            observed_at = datetime.fromisoformat(str(row["report_date_as_yyyy_mm_dd"]).replace("Z", "+00:00"))
+            if observed_at.tzinfo is None:
+                observed_at = observed_at.replace(tzinfo=timezone.utc)
+            open_interest = float(row["open_interest_all"])
+            long_positions = float(row["asset_mgr_positions_long"])
+            short_positions = float(row["asset_mgr_positions_short"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if open_interest <= 0:
+            continue
+        points.append((observed_at, (long_positions - short_positions) / open_interest))
+    points.sort(key=lambda item: item[0])
+    if len(points) < 5:
+        return None
+    impulse = _robust_impulse([value for _, value in points])
+    if impulse is None:
+        return None
+    return impulse, points[-1][0]
+
+
+async def fetch_cftc_positioning_context() -> list[ContextObservation]:
+    """Official CFTC TFF asset-manager positioning for CME Bitcoin futures.
+
+    The public CFTC/Socrata dataset can be queried without an app token at lower
+    throttling limits. We poll it very slowly because COT is a weekly release.
+    """
+    params = {
+        "$select": "report_date_as_yyyy_mm_dd,open_interest_all,asset_mgr_positions_long,asset_mgr_positions_short",
+        "$where": "market_and_exchange_names like 'BITCOIN%'",
+        "$order": "report_date_as_yyyy_mm_dd DESC",
+        "$limit": "26",
+    }
+    try:
+        async with httpx.AsyncClient(headers={"User-Agent": "VETO-Intelligence/0.1"}) as client:
+            response = await client.get(CFTC_TFF_URL, params=params, timeout=10.0)
+            response.raise_for_status()
+            payload = response.json()
+    except (httpx.HTTPError, ValueError, TypeError):
+        return []
+    if not isinstance(payload, list):
+        return []
+    result = _cftc_positioning_from_rows(payload)
+    if result is None:
+        return []
+    impulse, observed_at = result
+    return [ContextObservation(
+        category="positioning",
+        value=impulse,
+        observed_at=observed_at,
+        source="CFTC:TFF:BTC:asset-manager",
+        confidence=0.86,
+        reliability=0.97,
+        half_life_seconds=1209600.0,
+        source_lineage="CFTC:TFF:BTC:asset-manager",
+    )]
+
+
 def _headline_event_score(text: str) -> tuple[float, str] | None:
     lowered = text.lower()
     best: tuple[float, str] | None = None
@@ -165,6 +255,75 @@ def _headline_event_score(text: str) -> tuple[float, str] | None:
             if best is None or candidate[0] > best[0]:
                 best = candidate
     return best
+
+
+def _event_category(event_class: str) -> str:
+    # `scheduled_event` is reserved for policy-window style events. Systemic,
+    # geopolitical, regulatory and crypto incidents are unscheduled event risk.
+    return "scheduled_event" if event_class == "policy" else "geopolitical_event"
+
+
+def _parse_gdelt_time(raw: object) -> datetime | None:
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    candidates = (text, text.replace("Z", "+00:00"))
+    for candidate in candidates:
+        try:
+            parsed = datetime.fromisoformat(candidate)
+            return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    for fmt in ("%Y%m%dT%H%M%SZ", "%Y%m%d%H%M%S"):
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return None
+
+
+def _articles_to_event_context(
+    articles: list[dict],
+    *,
+    source_prefix: str,
+    time_fields: tuple[str, ...],
+    publisher_fields: tuple[str, ...],
+) -> list[ContextObservation]:
+    grouped: dict[str, list[tuple[float, datetime, str]]] = defaultdict(list)
+    for article in articles:
+        if not isinstance(article, dict):
+            continue
+        text = " ".join(str(article.get(k) or "") for k in ("title", "description"))
+        scored = _headline_event_score(text)
+        if scored is None:
+            continue
+        severity, event_class = scored
+        published = next((_parse_gdelt_time(article.get(field)) for field in time_fields if article.get(field)), None)
+        if published is None:
+            continue
+        publisher = next((str(article.get(field) or "").strip() for field in publisher_fields if article.get(field)), "unknown")
+        grouped[event_class].append((severity, published, publisher))
+
+    observations: list[ContextObservation] = []
+    for event_class, rows in grouped.items():
+        publishers = {source for _, _, source in rows if source and source != "unknown"}
+        if len(publishers) < 2:
+            continue
+        severity = max(row[0] for row in rows)
+        observed_at = max(row[1] for row in rows)
+        confidence = _clamp(0.50 + 0.05 * min(4, len(publishers) - 1), 0.0, 0.72)
+        lineage = f"{source_prefix}:{event_class}"
+        observations.append(ContextObservation(
+            category=_event_category(event_class),  # type: ignore[arg-type]
+            value=severity,
+            observed_at=observed_at,
+            source=f"{source_prefix}:{event_class}:{len(publishers)}publishers",
+            confidence=confidence,
+            reliability=0.74,
+            half_life_seconds=7200.0,
+            source_lineage=lineage,
+        ))
+    return observations
 
 
 async def fetch_news_event_context(*, api_key: str | None = None, now: datetime | None = None) -> list[ContextObservation]:
@@ -195,45 +354,67 @@ async def fetch_news_event_context(*, api_key: str | None = None, now: datetime 
             articles = (response.json() or {}).get("articles") or []
     except (httpx.HTTPError, ValueError, TypeError):
         return []
+    if not isinstance(articles, list):
+        return []
+    return _articles_to_event_context(
+        articles,
+        source_prefix="NewsAPI",
+        time_fields=("publishedAt",),
+        publisher_fields=("source_name", "domain"),
+    ) if all(not isinstance(row.get("source"), dict) for row in articles if isinstance(row, dict)) else _newsapi_articles_to_event_context(articles)
 
-    grouped: dict[str, list[tuple[float, datetime, str]]] = defaultdict(list)
+
+def _newsapi_articles_to_event_context(articles: list[dict]) -> list[ContextObservation]:
+    normalized: list[dict] = []
     for article in articles:
         if not isinstance(article, dict):
             continue
-        text = " ".join(str(article.get(k) or "") for k in ("title", "description"))
-        scored = _headline_event_score(text)
-        if scored is None:
-            continue
-        severity, event_class = scored
-        try:
-            published = datetime.fromisoformat(str(article.get("publishedAt") or "").replace("Z", "+00:00"))
-        except ValueError:
-            continue
-        source = str(((article.get("source") or {}).get("name")) or "unknown")
-        grouped[event_class].append((severity, published, source))
+        normalized.append({
+            **article,
+            "source_name": str(((article.get("source") or {}).get("name")) or "unknown") if isinstance(article.get("source"), dict) else "unknown",
+        })
+    return _articles_to_event_context(
+        normalized,
+        source_prefix="NewsAPI",
+        time_fields=("publishedAt",),
+        publisher_fields=("source_name",),
+    )
 
-    observations: list[ContextObservation] = []
-    for event_class, rows in grouped.items():
-        publishers = {source for _, _, source in rows}
-        # One publisher remains insufficient. Two publishers establish a credible
-        # event window, but do not prove upstream independence.
-        if len(publishers) < 2:
-            continue
-        severity = max(row[0] for row in rows)
-        observed_at = max(row[1] for row in rows)
-        confidence = _clamp(0.52 + 0.05 * min(4, len(publishers) - 1), 0.0, 0.76)
-        lineage=f"NewsAPI:{event_class}"
-        observations.append(ContextObservation(
-            category="geopolitical_event" if event_class in {"war", "regulatory", "systemic"} else "scheduled_event",
-            value=severity,
-            observed_at=observed_at,
-            source=f"NewsAPI:{event_class}:{len(publishers)}publishers",
-            confidence=confidence,
-            reliability=0.76,
-            half_life_seconds=7200.0,
-            source_lineage=lineage,
-        ))
-    return observations
+
+async def fetch_gdelt_event_context() -> list[ContextObservation]:
+    """Free event-risk fallback using GDELT DOC 2.0; no provider key required."""
+    params = {
+        "query": '(bitcoin OR ethereum OR crypto OR markets OR "Federal Reserve" OR sanctions OR war OR dollar)',
+        "mode": "artlist",
+        "format": "json",
+        "maxrecords": "75",
+        "timespan": "6h",
+    }
+    try:
+        async with httpx.AsyncClient(headers={"User-Agent": "VETO-Intelligence/0.1"}) as client:
+            response = await client.get(GDELT_DOC_URL, params=params, timeout=10.0)
+            response.raise_for_status()
+            payload = response.json() or {}
+    except (httpx.HTTPError, ValueError, TypeError):
+        return []
+    articles = payload.get("articles") if isinstance(payload, dict) else None
+    if not isinstance(articles, list):
+        return []
+    return _articles_to_event_context(
+        articles,
+        source_prefix="GDELT",
+        time_fields=("seendate", "date", "publishedAt"),
+        publisher_fields=("domain", "source", "sourcecountry"),
+    )
+
+
+async def fetch_event_context() -> list[ContextObservation]:
+    # Prefer the configured licensed/news provider. If it is missing or yields no
+    # corroborated event, fall back to GDELT instead of turning event risk into zero.
+    rows = await fetch_news_event_context()
+    if rows:
+        return rows
+    return await fetch_gdelt_event_context()
 
 
 async def fetch_json_context(url: str | None = None) -> list[ContextObservation]:
@@ -258,8 +439,8 @@ async def fetch_json_context(url: str | None = None) -> list[ContextObservation]
             continue
         try:
             observed_at = datetime.fromisoformat(str(row["observed_at"]).replace("Z", "+00:00"))
-            raw_lineage=row.get("source_lineage") or row.get("primary_source") or row.get("origin_source")
-            source_lineage=str(raw_lineage).strip() if raw_lineage is not None and str(raw_lineage).strip() else None
+            raw_lineage = row.get("source_lineage") or row.get("primary_source") or row.get("origin_source")
+            source_lineage = str(raw_lineage).strip() if raw_lineage is not None and str(raw_lineage).strip() else None
             out.append(ContextObservation(
                 category=row["category"],
                 value=float(row["value"]),
@@ -276,10 +457,13 @@ async def fetch_json_context(url: str | None = None) -> list[ContextObservation]
 
 
 async def fetch_institutional_context() -> list[ContextObservation]:
+    # Provider-aware cache intervals keep the 24/7 worker inside free/demo quotas
+    # while preserving appropriate refresh cadence for each source.
     results = await asyncio.gather(
-        fetch_fred_context(),
-        fetch_coingecko_context(),
-        fetch_news_event_context(),
+        _cached_provider("fred", 3600.0, fetch_fred_context),
+        _cached_provider("coingecko", 600.0, fetch_coingecko_context),
+        _cached_provider("cftc", 21600.0, fetch_cftc_positioning_context),
+        _cached_provider("events", 600.0, fetch_event_context),
         fetch_json_context(),
         return_exceptions=True,
     )
