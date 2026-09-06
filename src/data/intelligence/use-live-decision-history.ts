@@ -21,10 +21,8 @@ function validDecisionState(value: string): value is DecisionState {
 }
 
 export function useLiveDecisionHistory(symbols: string[]) {
-  const stableSymbols = useMemo(
-    () => [...new Set(symbols.map((symbol) => symbol.toUpperCase()))].sort(),
-    [symbols.join(",")],
-  );
+  const symbolKey = [...new Set(symbols.map((symbol) => symbol.toUpperCase()))].sort().join(",");
+  const stableSymbols = useMemo(() => (symbolKey ? symbolKey.split(",") : []), [symbolKey]);
   const filter = stableSymbols.length ? `&symbol=in.(${stableSymbols.join(",")})` : "";
   const source = usePublicEvidence<LiveDecisionHistoryRow>(
     `/veto_live_decision_history?select=proof_id,symbol,observed_at,decision,confidence,summary_code,model_version,source_reference${filter}&order=observed_at.desc&limit=160`,
