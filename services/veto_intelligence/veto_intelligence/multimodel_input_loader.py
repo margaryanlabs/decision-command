@@ -7,12 +7,17 @@ import asyncpg
 
 from .external_inference import ExternalInferenceError, call_external_inference
 from .external_provider_registry import ExternalProviderConfig, load_external_provider_registry
+from .financial_narrative_feed import (
+    build_fingpt_request_payload,
+    fetch_gdelt_narrative_documents,
+    fingpt_batch_response_to_evidence,
+)
 from .kronos_market_data import build_kronos_request_payload, fetch_closed_bybit_klines, veto_instrument_id
 from .multimodel_runtime import MultimodelRuntimeInput
 from .provider_payloads import kronos_response_to_evidence
 from .veto_core_provider import VetoCoreSignal, normalize_veto_core_signal
 
-MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v3-sequential-kronos"
+MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v4-fingpt"
 MAX_VETO_CORE_AGE_SECONDS = 120.0
 
 
@@ -109,7 +114,12 @@ async def load_veto_core_evidence(
 
 
 class KronosMultimodelInputLoader:
-    """Load aligned VETO Core + Kronos evidence once per newly closed research candle."""
+    """Load aligned VETO Core + Kronos and optional real FinGPT evidence.
+
+    FinGPT is evidence-only and fail-open with respect to the canonical VETO/Kronos
+    path: a missing feed, endpoint or inference response creates no FinGPT row.
+    It never creates synthetic neutral evidence and never gets decision authority.
+    """
 
     def __init__(
         self,
@@ -120,20 +130,26 @@ class KronosMultimodelInputLoader:
         lookback: int = 400,
         pred_len: int = 12,
         sample_count: int = 4,
+        fingpt_max_documents: int = 8,
     ) -> None:
         if not symbols:
             raise ValueError("symbols are required")
         if interval_minutes <= 0 or lookback < 64 or pred_len <= 0 or sample_count <= 0:
             raise ValueError("invalid Kronos loader configuration")
+        if not 1 <= fingpt_max_documents <= 20:
+            raise ValueError("fingpt_max_documents must be within 1..20")
         self.pool = pool
         self.symbols = tuple(symbol.strip().upper() for symbol in symbols if symbol.strip())
         self.interval_minutes = interval_minutes
         self.lookback = lookback
         self.pred_len = pred_len
         self.sample_count = sample_count
+        self.fingpt_max_documents = fingpt_max_documents
         self._last_processed_candle: dict[str, int] = {}
+        self._last_fingpt_batch: dict[str, tuple[str, ...]] = {}
         registry = load_external_provider_registry()
         self.kronos = next(row for row in registry if row.provider == "KRONOS")
+        self.fingpt = next(row for row in registry if row.provider == "FINGPT")
         self.horizon = _horizon_label(interval_minutes, pred_len)
 
     def _validate_provider(self) -> ExternalProviderConfig:
@@ -143,6 +159,50 @@ class KronosMultimodelInputLoader:
         if not (row.endpoint or "").strip():
             raise RuntimeError("VETO_KRONOS_ENDPOINT is required")
         return row
+
+    async def _load_fingpt_evidence(self, symbol: str):
+        provider = self.fingpt
+        if not provider.enabled:
+            return None
+        endpoint = (provider.endpoint or "").strip()
+        model_id = (provider.model_id or "").strip()
+        if not endpoint or not model_id:
+            print(
+                f"multimodel-fingpt {symbol} disabled: "
+                "VETO_FINGPT_ENDPOINT and VETO_FINGPT_MODEL_ID are required"
+            )
+            return None
+
+        documents = await fetch_gdelt_narrative_documents(
+            symbol,
+            max_documents=self.fingpt_max_documents,
+        )
+        if not documents:
+            return None
+        batch_key = tuple(sorted(row.source_reference for row in documents))
+        if self._last_fingpt_batch.get(symbol) == batch_key:
+            return None
+
+        payload = build_fingpt_request_payload(symbol, documents, model_id=model_id)
+        try:
+            response = await call_external_inference(
+                provider="FINGPT",
+                endpoint=endpoint,
+                payload=payload,
+                timeout_seconds=provider.timeout_seconds,
+                bearer_token=provider.api_token,
+            )
+            evidence = fingpt_batch_response_to_evidence(
+                response.payload,
+                symbol=symbol,
+                documents=documents,
+                horizon="6h",
+            )
+        except (ExternalInferenceError, KeyError, TypeError, ValueError) as exc:
+            print(f"multimodel-fingpt {symbol} error: {type(exc).__name__}: {exc}")
+            return None
+        self._last_fingpt_batch[symbol] = batch_key
+        return evidence
 
     async def _load_symbol(self, symbol: str) -> MultimodelRuntimeInput | None:
         provider = self._validate_provider()
@@ -192,12 +252,20 @@ class KronosMultimodelInputLoader:
             horizon=self.horizon,
             now=now,
         )
-        evidence_rows = (kronos_evidence,) if veto_evidence is None else (veto_evidence, kronos_evidence)
+        fingpt_evidence = await self._load_fingpt_evidence(symbol)
+
+        evidence_rows = []
+        if veto_evidence is not None:
+            evidence_rows.append(veto_evidence)
+        evidence_rows.append(kronos_evidence)
+        if fingpt_evidence is not None:
+            evidence_rows.append(fingpt_evidence)
+
         self._last_processed_candle[symbol] = latest_ts
         return MultimodelRuntimeInput(
             instrument_id=veto_instrument_id(symbol),
             observed_at=now,
-            evidence=evidence_rows,
+            evidence=tuple(evidence_rows),
         )
 
     async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
