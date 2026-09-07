@@ -127,6 +127,13 @@ def _fresh(ts: datetime | None, now: datetime, max_age_seconds: float) -> bool:
     return -1.0 <= (now - _utc(ts)).total_seconds() <= max_age_seconds
 
 
+def _market_state_publishable(state_name: str, data_quality_status: str) -> bool:
+    if state_name not in {"READY", "WAIT", "OBSERVE", "VETO", "NO_DATA"}:
+        return False
+    allowed_quality = {"GOOD", "DEGRADED", "INVALID"} if state_name == "NO_DATA" else {"GOOD", "DEGRADED"}
+    return data_quality_status in allowed_quality
+
+
 def resolve_canonical_action(
     rows: Sequence[Mapping[str, Any]],
     effective_safety_verdict: str | None,
@@ -367,19 +374,24 @@ async def load_canonical_live_snapshot(
 
     state_name = str(market_state.get("market_state") or "NO_DATA").upper()
     raw_verdict = str(safety.get("verdict") or "").upper()
-    if (state_name not in {"READY", "WAIT", "OBSERVE", "VETO"}
+    data_quality_status = str(market_state.get("data_quality_status") or "").upper()
+    if (not _market_state_publishable(state_name, data_quality_status)
             or raw_verdict not in {"CLEAN", "CAUTION", "HIGH_RISK", "VETO"}
             or _coverage_pct(safety.get("safety_score")) is None
-            or _coverage_pct(market_state.get("data_quality_score")) is None
-            or market_state.get("data_quality_status") not in {"GOOD", "DEGRADED"}):
+            or _coverage_pct(market_state.get("data_quality_score")) is None):
         return None
-    blocked = raw_verdict in {"VETO", "HIGH_RISK"} or state_name == "VETO"
+    blocked = raw_verdict in {"VETO", "HIGH_RISK"} or state_name in {"VETO", "NO_DATA"}
     waiting = state_name in {"WAIT", "OBSERVE"}
     representative: Mapping[str, Any] = {}
     effective_safety = _effective_safety_verdict(raw_verdict, state_name)
     if blocked or waiting:
         decision = "VETO" if blocked else "WAIT"
-        summary = "MARKET_SAFETY_BLOCK" if blocked else "MARKET_STATE_" + state_name
+        if state_name == "NO_DATA":
+            summary = "MARKET_STATE_NO_DATA"
+        elif raw_verdict in {"VETO", "HIGH_RISK"}:
+            summary = "MARKET_SAFETY_BLOCK"
+        else:
+            summary = "MARKET_STATE_" + state_name
         source_ts = safety["event_ts"] if raw_verdict in {"VETO", "HIGH_RISK"} else market_state["event_ts"]
         gate_source = safety if raw_verdict in {"VETO", "HIGH_RISK"} else market_state
         reason_codes = tuple(dict.fromkeys((summary, *_text_array(gate_source.get("reasons")))))
