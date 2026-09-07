@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+from veto_intelligence import public_projection_runner as runner
+
+
+def test_public_loop_sleep_maintains_start_to_start_cadence() -> None:
+    assert runner._loop_sleep_seconds(interval_seconds=3.0, elapsed_seconds=0.5) == pytest.approx(2.5)
+    assert runner._loop_sleep_seconds(interval_seconds=3.0, elapsed_seconds=8.0) == pytest.approx(
+        runner.PUBLIC_LOOP_MIN_SLEEP_SECONDS
+    )
+    with pytest.raises(ValueError):
+        runner._loop_sleep_seconds(interval_seconds=0.0, elapsed_seconds=0.0)
+
+
+def test_data_health_loop_is_not_blocked_by_slow_regime_projection(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scenario() -> None:
+        health_calls = 0
+        regime_started = asyncio.Event()
+        release_regime = asyncio.Event()
+        health_reached_target = asyncio.Event()
+
+        async def fake_health(pool: object, symbols: list[str]) -> None:
+            nonlocal health_calls
+            health_calls += 1
+            if health_calls >= 3:
+                health_reached_target.set()
+
+        async def fake_regime(pool: object, symbols: object) -> tuple[str, ...]:
+            regime_started.set()
+            await release_regime.wait()
+            return ()
+
+        async def fake_proof(pool: object, symbols: object) -> tuple[str, ...]:
+            return ()
+
+        monkeypatch.setattr(runner, "publish_data_health", fake_health)
+        monkeypatch.setattr(runner, "publish_live_regime_once", fake_regime)
+        monkeypatch.setattr(runner, "publish_live_proof_once", fake_proof)
+
+        pool = object()
+        health_task = asyncio.create_task(
+            runner.data_health_projection_loop(pool, ["BTC"], interval_seconds=0.02)  # type: ignore[arg-type]
+        )
+        descriptive_task = asyncio.create_task(
+            runner.public_projection_loop(pool, ["BTC"], interval_seconds=0.02)  # type: ignore[arg-type]
+        )
+        try:
+            await asyncio.wait_for(regime_started.wait(), timeout=1.0)
+            await asyncio.wait_for(health_reached_target.wait(), timeout=1.0)
+            assert health_calls >= 3
+            assert not descriptive_task.done()
+        finally:
+            release_regime.set()
+            health_task.cancel()
+            descriptive_task.cancel()
+            await asyncio.gather(health_task, descriptive_task, return_exceptions=True)
+
+    asyncio.run(scenario())
