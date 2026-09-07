@@ -22,7 +22,7 @@ export type NormalizedMultimodelLiveRow = MultimodelLiveRow & {
   confidencePoints: number | null;
 };
 
-export type EvidenceProviderStatus = "LIVE" | "DEGRADED" | "STALE" | "OFFLINE";
+export type EvidenceProviderStatus = "LIVE" | "DEGRADED" | "STALE" | "OFFLINE" | "NOT_CONNECTED";
 
 const DEFAULT_MAX_AGE_MS = 120_000;
 const PROVIDER_MAX_AGE_MS: Record<string, number> = {
@@ -30,6 +30,13 @@ const PROVIDER_MAX_AGE_MS: Record<string, number> = {
   KRONOS: 7 * 60_000,
   FINGPT: 30 * 60_000,
 };
+
+// The production multimodel worker currently requires VETO Core + Kronos.
+// FinGPT is an optional external sensor and is not configured with a production
+// inference endpoint yet. Absence of evidence from an optional sensor must not be
+// presented as a runtime outage. Once a provider has published a row, freshness
+// still determines LIVE vs STALE normally.
+const CONNECTED_PROVIDERS = new Set(["VETO_CORE", "KRONOS"]);
 
 function maxAgeForProvider(provider: string) {
   return PROVIDER_MAX_AGE_MS[provider.toUpperCase()] ?? DEFAULT_MAX_AGE_MS;
@@ -40,10 +47,11 @@ function providerStatus(
   rows: NormalizedMultimodelLiveRow[],
   transport: PublicReadModelTransport,
 ): EvidenceProviderStatus {
+  const normalizedProvider = provider.toUpperCase();
+  const row = rows.find((item) => item.provider.toUpperCase() === normalizedProvider);
+  if (row) return row.fresh ? "LIVE" : "STALE";
   if (transport === "DEGRADED") return "DEGRADED";
-  const row = rows.find((item) => item.provider.toUpperCase() === provider.toUpperCase());
-  if (!row) return "OFFLINE";
-  return row.fresh ? "LIVE" : "STALE";
+  return CONNECTED_PROVIDERS.has(normalizedProvider) ? "OFFLINE" : "NOT_CONNECTED";
 }
 
 export function useMultimodelLive(symbol = "BTC") {
