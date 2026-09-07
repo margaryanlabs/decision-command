@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from collections import defaultdict
 from contextlib import nullcontext
 from statistics import mean, median
@@ -15,6 +16,17 @@ INTERACTIONS=(
     ("liquidation_pressure_z","liquidity_vacuum_z"),
     ("cvd_price_divergence","order_flow_imbalance"),
 )
+RESEARCH_QUERY_TIMEOUT_SECONDS=90.0
+VALIDATION_MIN_INTERVAL_SECONDS=900
+VALIDATION_STARTUP_BASE_SECONDS=90
+VALIDATION_STARTUP_SPREAD_SECONDS=120
+
+
+def _startup_delay(model_version:str)->int:
+    digest=hashlib.sha256(model_version.encode()).digest()
+    offset=int.from_bytes(digest[:2],"big")%VALIDATION_STARTUP_SPREAD_SECONDS
+    return VALIDATION_STARTUP_BASE_SECONDS+offset
+
 
 async def recompute_validation(dsn:str, *, model_version:str="tactical-v0.1") -> dict:
     conn=await open_connection(dsn)
@@ -27,17 +39,60 @@ async def recompute_validation(dsn:str, *, model_version:str="tactical-v0.1") ->
             join veto.signal_outcomes o on o.signal_id=s.id
             where s.model_version=$1 and s.direction in ('long','short')
             order by s.action,s.direction,o.horizon,s.created_at
-            """, model_version,
+            """, model_version, timeout=RESEARCH_QUERY_TIMEOUT_SECONDS,
         )
         grouped=defaultdict(list)
         for r in rows:
             grouped[(r["action"],r["direction"],r["horizon"])].append(r)
 
+        # MFE/MAE only depend on the path extrema for each direction. Fetch those extrema
+        # once for the latest 250 observations per validation group instead of issuing up
+        # to thousands of feature-path round trips from Python.
+        path_rows=await conn.fetch(
+            """
+            with sampled as (
+                select s.id,s.symbol,s.action,s.direction,s.created_at,
+                       o.horizon,o.entry_price,o.observed_at,
+                       row_number() over(
+                           partition by s.action,s.direction,o.horizon
+                           order by s.created_at desc,s.id desc
+                       ) as rn
+                from veto.signal_observations s
+                join veto.signal_outcomes o on o.signal_id=s.id
+                where s.model_version=$1 and s.direction in ('long','short')
+            )
+            select sampled.id::text as id,sampled.horizon,sampled.direction,
+                   sampled.entry_price::float8 as entry_price,
+                   min(f.mid_price)::float8 as minimum_price,
+                   max(f.mid_price)::float8 as maximum_price
+            from sampled
+            join veto.feature_snapshots f
+              on f.symbol=sampled.symbol
+             and f.event_ts between sampled.created_at and sampled.observed_at
+             and f.mid_price is not null
+            where sampled.rn<=250
+            group by sampled.id,sampled.horizon,sampled.direction,sampled.entry_price
+            """, model_version, timeout=RESEARCH_QUERY_TIMEOUT_SECONDS,
+        )
+        excursions={}
+        for r in path_rows:
+            entry=float(r["entry_price"] or 0)
+            minimum=float(r["minimum_price"] or 0)
+            maximum=float(r["maximum_price"] or 0)
+            if min(entry,minimum,maximum)<=0:
+                continue
+            try:
+                excursions[(str(r["id"]),str(r["horizon"]))]=path_excursion(
+                    entry,[minimum,maximum],str(r["direction"]),
+                )
+            except ValueError:
+                continue
+
         summaries=[]
         interaction_rows=[]
         # These derived research writes are idempotent and recomputed periodically.
-        # Keep the expensive path reads in autocommit mode so they do not pin one
-        # database transaction (and its locks) for tens of seconds.
+        # Keep the expensive reads in autocommit mode so they never hold a long DB
+        # transaction or lock realtime persistence.
         with nullcontext():
             for (action,direction,horizon), items in grouped.items():
                 edges=[float(r["directional_edge_bps"]) for r in items if r["directional_edge_bps"] is not None]
@@ -48,19 +103,9 @@ async def recompute_validation(dsn:str, *, model_version:str="tactical-v0.1") ->
                 decay=detect_edge_decay(edges,window=80) if edges else detect_edge_decay([],window=80)
                 mfes=[]; maes=[]
                 for r in items[-250:]:
-                    path=await conn.fetch(
-                        """select mid_price from veto.feature_snapshots
-                           where symbol=$1 and event_ts between $2 and $3 and mid_price is not null
-                           order by event_ts""",
-                        r["symbol"],r["created_at"],r["observed_at"],
-                    )
-                    prices=[float(x["mid_price"]) for x in path if x["mid_price"]]
-                    if prices and float(r["entry_price"] or 0)>0:
-                        try:
-                            ex=path_excursion(float(r["entry_price"]),prices,direction)
-                            mfes.append(ex.mfe_bps); maes.append(ex.mae_bps)
-                        except ValueError:
-                            pass
+                    ex=excursions.get((str(r["id"]),str(r["horizon"])))
+                    if ex is not None:
+                        mfes.append(ex.mfe_bps); maes.append(ex.mae_bps)
                 median_mfe=median(mfes) if mfes else None; median_mae=median(maes) if maes else None
                 await conn.execute(
                     """insert into veto.validation_summaries(model_version,action,direction,horizon,computed_at,walk_forward_folds,walk_forward_mean_edge_bps,walk_forward_hit_rate,decay_status,recent_edge_bps,prior_edge_bps,retention_ratio,median_mfe_bps,median_mae_bps)
@@ -70,16 +115,13 @@ async def recompute_validation(dsn:str, *, model_version:str="tactical-v0.1") ->
                 )
                 summaries.append({"action":action,"direction":direction,"horizon":horizon,"folds":len(folds),"walk_forward_edge_bps":wf_edge,"walk_forward_hit_rate":wf_hit,"decay_status":decay.status,"median_mfe_bps":median_mfe,"median_mae_bps":median_mae})
 
-            base_rows=await conn.fetch(
-                """
-                select s.direction,o.horizon,s.evidence,o.directional_edge_bps
-                from veto.signal_observations s join veto.signal_outcomes o on o.signal_id=s.id
-                where s.model_version=$1 and s.direction in ('long','short') and o.directional_edge_bps is not null
-                """,model_version,
-            )
+            # Reuse the already loaded outcome rows for interaction analysis. The previous
+            # implementation repeated the same full signal/outcome join a second time.
             buckets=defaultdict(list)
             import json
-            for r in base_rows:
+            for r in rows:
+                if r["directional_edge_bps"] is None:
+                    continue
                 ev=r["evidence"] or {}
                 if isinstance(ev,str):
                     try: ev=json.loads(ev)
@@ -102,9 +144,12 @@ async def recompute_validation(dsn:str, *, model_version:str="tactical-v0.1") ->
     finally:
         await conn.close()
 
+
 async def validation_loop(dsn:str, *, model_version:str="tactical-v0.1", interval_seconds:int=180):
+    await asyncio.sleep(_startup_delay(model_version))
+    effective_interval=max(interval_seconds,VALIDATION_MIN_INTERVAL_SECONDS)
     while True:
         try: await recompute_validation(dsn,model_version=model_version)
         except asyncio.CancelledError: raise
-        except Exception as exc: print(f"validation-runner error: {exc}")
-        await asyncio.sleep(interval_seconds)
+        except Exception as exc: print(f"validation-runner error: {type(exc).__name__}: {exc}")
+        await asyncio.sleep(effective_interval)
