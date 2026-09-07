@@ -72,8 +72,18 @@ async def run() -> None:
     lookback = _positive_int("VETO_KRONOS_LOOKBACK", 400, minimum=64, maximum=1000)
     pred_len = _positive_int("VETO_KRONOS_PRED_LEN", 12, minimum=1, maximum=96)
     sample_count = _positive_int("VETO_KRONOS_SAMPLE_COUNT", 4, minimum=1, maximum=12)
+    fingpt_max_documents = _positive_int(
+        "VETO_FINGPT_MAX_DOCUMENTS",
+        8,
+        minimum=1,
+        maximum=20,
+    )
     health_host = (os.getenv("VETO_HEALTH_HOST") or "0.0.0.0").strip()
     health_port = _positive_int("VETO_HEALTH_PORT", 8080, minimum=1024, maximum=65535)
+
+    registry = load_external_provider_registry()
+    fingpt = next(row for row in registry if row.provider == "FINGPT")
+    fingpt_ready = bool(fingpt.enabled and (fingpt.endpoint or "").strip() and (fingpt.model_id or "").strip())
 
     state = HealthState()
     health_task = asyncio.create_task(serve_health(state, health_host, health_port))
@@ -88,14 +98,22 @@ async def run() -> None:
             lookback=lookback,
             pred_len=pred_len,
             sample_count=sample_count,
+            fingpt_max_documents=fingpt_max_documents,
         )
+        provider_summary = "VETO_CORE+KRONOS+FINGPT" if fingpt_ready else "VETO_CORE+KRONOS"
         state.mark_ready(
-            f"Kronos multimodel research ready · {','.join(symbols)} · {interval_minutes}m candles"
+            f"{provider_summary} multimodel research ready · {','.join(symbols)} · "
+            f"{interval_minutes}m candles"
         )
         print(
-            "VETO multimodel worker enabled: VETO_CORE + KRONOS evidence; "
-            "no decision/risk/execution authority"
+            f"VETO multimodel worker enabled: {provider_summary} evidence; "
+            "no external provider has decision/risk/execution authority"
         )
+        if fingpt.enabled and not fingpt_ready:
+            print(
+                "FinGPT requested but not configured: "
+                "VETO_FINGPT_ENDPOINT and VETO_FINGPT_MODEL_ID are required"
+            )
         await multimodel_runtime_loop(
             pool,
             loader,
