@@ -36,7 +36,13 @@ async def publish_data_health(pool: asyncpg.Pool, symbols: list[str]) -> None:
           union all
           select 'context',symbol,max(event_ts),'institutional providers',
                  case when min(coalesce((external_context->>'coverage')::numeric,0))>=80 then 'LIVE' else 'UNAVAILABLE' end,
-                 'Macro, positioning and event coverage: ' || min(coalesce(external_context->>'coverage','0')) || '%',60
+                 'Macro, positioning and event coverage: '
+                   || min(coalesce(external_context->>'coverage','0')) || '%'
+                   || ' · sources: ' || max(coalesce(external_context->>'source_count','0'))
+                   || ' · missing: '
+                   || coalesce(nullif(regexp_replace(max(coalesce(external_context->>'missing','[]')), '[\\[\\]"]', '', 'g'),''),'none')
+                   || ' · stale: '
+                   || coalesce(nullif(regexp_replace(max(coalesce(external_context->>'stale','[]')), '[\\[\\]"]', '', 'g'),''),'none'),60
             from public.veto_trade_admission_latest where symbol=any($1::text[]) group by symbol
           union all
           select 'worker','SYSTEM',max(heartbeat_at),'canonical intelligence worker','LIVE',null,45
