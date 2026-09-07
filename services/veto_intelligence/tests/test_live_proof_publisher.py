@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from veto_intelligence.live_proof_publisher import (
     CanonicalLiveSnapshot,
     PriorMonitoringState,
+    _market_state_publishable,
     _text_array,
     classify_proof_event,
     derive_watch_events,
@@ -118,3 +119,14 @@ def test_text_array_decodes_asyncpg_jsonb_text_arrays():
 def test_text_array_fails_closed_for_malformed_or_non_text_json():
     assert _text_array("not-json") == ()
     assert _text_array('["GOOD", 42, null]') == ("GOOD",)
+
+
+def test_no_data_is_publishable_even_when_quality_is_invalid():
+    assert _market_state_publishable("NO_DATA", "GOOD") is True
+    assert _market_state_publishable("NO_DATA", "DEGRADED") is True
+    assert _market_state_publishable("NO_DATA", "INVALID") is True
+
+
+def test_invalid_quality_cannot_publish_non_no_data_states():
+    assert _market_state_publishable("READY", "INVALID") is False
+    assert _market_state_publishable("WAIT", "INVALID") is False
