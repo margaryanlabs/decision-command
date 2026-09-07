@@ -50,6 +50,12 @@ function GodsEyePage() {
     health.rows.find((row) => row.dataset === "context" && row.instrument_id === symbol) ?? null;
   const contextStatus =
     context?.effectiveStatus ?? (health.transport === "DEGRADED" ? "DEGRADED" : "PENDING");
+  const fingptStatus = models.providerStatuses.FINGPT;
+  const fingptDetail = models.fingpt
+    ? `${models.fingpt.model_version} · ${models.fingpt.horizon}`
+    : fingptStatus === "NOT_CONNECTED"
+      ? (ru ? "Production inference endpoint не подключён" : "Production inference endpoint not connected")
+      : (ru ? "Нет свежего FinGPT evidence" : "No fresh FinGPT evidence");
 
   return (
     <div className="space-y-4">
@@ -63,8 +69,8 @@ function GodsEyePage() {
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
               {ru
-                ? "В консенсус входят только свежие producer observations. Отсутствующий provider не считается нейтральным голосом."
-                : "Only fresh producer observations enter consensus. A missing provider is never counted as a neutral vote."}
+                ? "В консенсус входят только свежие producer observations. Неподключённый или устаревший provider не считается нейтральным голосом."
+                : "Only fresh producer observations enter consensus. An unconnected or stale provider is never counted as a neutral vote."}
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
@@ -113,9 +119,9 @@ function GodsEyePage() {
         <Panel bodyClassName="p-4">
           <Stat
             label="FinGPT"
-            value={models.providerStatuses.FINGPT}
-            sub={models.fingpt ? `${models.fingpt.model_version} · ${models.fingpt.horizon}` : "No FinGPT producer evidence"}
-            tone={models.providerStatuses.FINGPT === "LIVE" ? "text-pos" : undefined}
+            value={fingptStatus === "NOT_CONNECTED" ? "NOT CONNECTED" : fingptStatus}
+            sub={fingptDetail}
+            tone={fingptStatus === "LIVE" ? "text-pos" : fingptStatus === "STALE" ? "text-warn" : undefined}
           />
         </Panel>
         <Panel bodyClassName="p-4">
@@ -181,11 +187,11 @@ function GodsEyePage() {
               <div className="flex gap-3"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-foreground" /><p><b className="text-foreground">Consensus</b> · LIVE only with at least two fresh directional providers.</p></div>
             </div>
           </Panel>
-          <Panel title={ru ? "Fail-closed" : "Fail-closed"} action={<TriangleAlert className="size-4 text-primary" />}>
+          <Panel title={ru ? "Дисциплина evidence" : "Evidence discipline"} action={<TriangleAlert className="size-4 text-primary" />}>
             <p className="text-xs leading-5 text-muted-foreground">
               {ru
-                ? "STALE/OFFLINE provider исключается из консенсуса. VETO Core остаётся каноническим decision/risk authority."
-                : "STALE/OFFLINE providers are excluded from consensus. VETO Core remains the canonical decision/risk authority."}
+                ? "Неподключённые и STALE external providers исключаются из consensus. Сбой внешней модели не получает ложный нейтральный голос; VETO Core и downstream risk/execution authority продолжают работать по своим fail-closed правилам."
+                : "Unconnected and STALE external providers are excluded from consensus. External-model failure never becomes a fake neutral vote; VETO Core and downstream risk/execution authority continue under their own fail-closed rules."}
             </p>
           </Panel>
         </div>
