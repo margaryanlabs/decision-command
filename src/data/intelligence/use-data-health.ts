@@ -22,7 +22,24 @@ const severity: Record<DataHealthStatus, number> = {
   UNAVAILABLE: 3,
 };
 
+// public_projection_loop targets a 3-second cadence. A projection older than 15s
+// is operationally stale even when its underlying source observation is still valid.
+export const DATA_HEALTH_PROJECTION_STALE_MS = 15_000;
+
+export function dataHealthAges(row: DataHealthRow, now: number) {
+  const observed = row.observed_at ? timestampMs(row.observed_at) : null;
+  const projected = timestampMs(row.updated_at);
+  return {
+    evidenceAgeMs: observed === null ? null : Math.max(0, now - observed),
+    projectionAgeMs: projected === null ? null : Math.max(0, now - projected),
+  };
+}
+
 export function effectiveDataHealthStatus(row: DataHealthRow, now: number): DataHealthStatus {
+  const projected = timestampMs(row.updated_at);
+  if (projected === null || projected > now + 1_000 || now - projected > DATA_HEALTH_PROJECTION_STALE_MS) {
+    return "DEGRADED";
+  }
   if (!row.observed_at) return row.status === "UNAVAILABLE" ? "UNAVAILABLE" : "PENDING";
   const observed = timestampMs(row.observed_at);
   if (observed === null || observed > now + 1_000) return "DEGRADED";
@@ -38,6 +55,7 @@ export function useDataHealth() {
   const now = useEvidenceClock();
   const rows = evidence.rows.map((row) => ({
     ...row,
+    ...dataHealthAges(row, now),
     effectiveStatus: effectiveDataHealthStatus(row, now),
   }));
 
