@@ -32,8 +32,8 @@ function RuntimePage() {
   const ru = locale === "ru";
   const slo = useRuntimeSlo();
   const healthy = slo.currentStatus === "LIVE";
-  const statusPressure = slo.currentStatus === "OFFLINE" ? 80 : slo.currentStatus === "DEGRADED" ? 45 : 0;
-  const incidentPressure = slo.unresolved ? 20 : 0;
+  const statusPressure = slo.currentStatus === "OFFLINE" ? 80 : slo.currentStatus === "DEGRADED" ? 35 : 0;
+  const incidentPressure = slo.unresolved && healthy ? 20 : 0;
   const degradationPressure = Math.min(20, slo.degradedCount * 4);
   const heartbeatPressure =
     slo.heartbeatAgeSeconds == null
