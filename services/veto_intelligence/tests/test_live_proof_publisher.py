@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from veto_intelligence.live_proof_publisher import (
     CanonicalLiveSnapshot,
     PriorMonitoringState,
+    _text_array,
     classify_proof_event,
     derive_watch_events,
     resolve_canonical_action,
@@ -105,3 +106,15 @@ def test_live_watch_only_publishes_material_factor_changes():
     assert "MARKET_STRUCTURE_SUPPORT_UP" in codes
     assert "LIQUIDITY_RISK_EASING" in codes
     assert not any(event.family == "macro" for event in events)
+
+
+def test_text_array_decodes_asyncpg_jsonb_text_arrays():
+    assert _text_array('["VENUE_RECOVERY", "WAIT_FOR_CONSENSUS"]') == (
+        "VENUE_RECOVERY",
+        "WAIT_FOR_CONSENSUS",
+    )
+
+
+def test_text_array_fails_closed_for_malformed_or_non_text_json():
+    assert _text_array("not-json") == ()
+    assert _text_array('["GOOD", 42, null]') == ("GOOD",)
