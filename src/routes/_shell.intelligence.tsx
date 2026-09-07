@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AtlasCanonicalFallback } from "@/components/intelligence/atlas-canonical-fallback";
-import { IntelligenceAtlas } from "@/components/intelligence/intelligence-atlas";
+import { AtlasGateway } from "@/components/intelligence/atlas-gateway";
 
 export const Route = createFileRoute("/_shell/intelligence")({
   head: () => ({ meta: [{ title: "Intelligence Atlas — VETO" }] }),
@@ -8,10 +7,5 @@ export const Route = createFileRoute("/_shell/intelligence")({
 });
 
 function IntelligencePage() {
-  return (
-    <>
-      <AtlasCanonicalFallback />
-      <IntelligenceAtlas />
-    </>
-  );
+  return <AtlasGateway />;
 }
