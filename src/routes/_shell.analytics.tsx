@@ -1,24 +1,240 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Activity, ArrowUpRight, DatabaseZap, Gauge, ReceiptText, TrendingUp } from "lucide-react";
+import { Activity, ArrowUpRight, DatabaseZap, Gauge, Link2, ReceiptText, TrendingUp } from "lucide-react";
 import { FactorIntelligencePanel } from "@/components/analytics/factor-intelligence-panel";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedLedger } from "@/data/account/use-consolidated-ledger";
-import { calculateFeeDrag, calculateObservedWinRate, performanceByAsset, performanceByDay, performanceByVenue } from "@/domain/consolidated-performance";
+import {
+  calculateFeeDrag,
+  calculateObservedWinRate,
+  performanceByAsset,
+  performanceByDay,
+  performanceByVenue,
+} from "@/domain/consolidated-performance";
 import { reconstructTrades, summarizeReconstructedTrades } from "@/domain/trade-reconstruction";
 import { useI18n } from "@/lib/i18n";
 import { fmtSigned, fmtUsd, toneFor } from "@/lib/format";
 
-export const Route=createFileRoute("/_shell/analytics")({head:()=>({meta:[{title:"Observed Performance — VETO"},{name:"description",content:"Observed cross-venue P&L, fees, funding and account performance inside VETO."}]}),component:AnalyticsPage});
-function AnalyticsPage(){
- const {locale}=useI18n(),ru=locale==="ru",state=useConsolidatedLedger(),byAsset=performanceByAsset(state.events),byVenue=performanceByVenue(state.events),byDay=performanceByDay(state.events),feeDrag=calculateFeeDrag(state.events),observedWinRate=calculateObservedWinRate(state.events),hyper=summarizeReconstructedTrades(reconstructTrades(state.hyper.snapshot?.fills??[])),recentDays=byDay.slice(-14),best=byAsset[0],worst=[...byAsset].sort((a,b)=>a.netPnlUsd-b.netPnlUsd)[0];
- const confidence=Math.min(100,Math.round(Math.min(60,state.summary.eventCount*2)+Math.min(40,byVenue.length*10)));
- return <div className="veto-analytics-workspace space-y-4">
-  <section className="veto-outcome-hero relative overflow-hidden rounded-[1.7rem] border p-5 md:p-8"><div className="relative grid gap-8 xl:grid-cols-[1fr_370px] xl:items-center"><div><div className="veto-eyebrow">VETO / OUTCOME AUDIT</div><h1 className="veto-section-title mt-5 max-w-4xl text-4xl font-semibold md:text-5xl">{ru?"Результат — это доказательство. Но не оправдание плохого решения.":"Outcome is evidence. It is not an excuse for a bad decision."}</h1><p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">{ru?"Здесь только наблюдаемый P&L, fees, funding и execution history. Decision quality хранится отдельно и не переписывается победой или убытком.":"Only observed P&L, fees, funding and execution history live here. Decision quality is stored separately and cannot be rewritten by a win or loss."}</p><div className="mt-6 flex flex-wrap gap-2"><Tag tone="pos">READ ONLY</Tag><Tag tone={state.ledgerStatus==="ERROR"?"neg":state.ledgerStatus==="LOADING"?"warn":"pos"}>{state.ledgerStatus}</Tag><Tag tone="info">{byVenue.length} VENUES OBSERVED</Tag></div></div><div className="veto-audit-card rounded-2xl p-5"><div className="flex items-center justify-between"><span className="veto-eyebrow">OUTCOME CONFIDENCE</span><TrendingUp className="size-4 text-pos"/></div><div className="mt-5 flex items-end justify-between"><div><div className="num text-6xl font-semibold tracking-[-.06em]">{confidence}</div><div className="text-xs text-muted-foreground">/100 data coverage</div></div><Tag tone={confidence>=75?"pos":confidence>=40?"warn":"neutral"}>{confidence>=75?"STRONG":confidence>=40?"PARTIAL":"EARLY"}</Tag></div><Meter value={confidence} tone={confidence>=75?"pos":confidence>=40?"warn":"info"} className="mt-5"/><div className="mt-5 grid grid-cols-2 gap-3"><Stat label="Events" value={state.summary.eventCount}/><Stat label="Net P&L" value={fmtSigned(state.summary.netPnlUsd)} tone={toneFor(state.summary.netPnlUsd)}/></div></div></div></section>
-  <section className="veto-audit-metrics grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"><Panel bodyClassName="p-4"><Stat label="Net P&L" value={fmtSigned(state.summary.netPnlUsd)} tone={toneFor(state.summary.netPnlUsd)}/></Panel><Panel bodyClassName="p-4"><Stat label="Realized" value={fmtSigned(state.summary.realizedPnlUsd)} tone={toneFor(state.summary.realizedPnlUsd)}/></Panel><Panel bodyClassName="p-4"><Stat label="Funding" value={fmtSigned(state.summary.fundingUsd)} tone={toneFor(state.summary.fundingUsd)}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Комиссии":"Fees"} value={fmtUsd(state.summary.feesUsd)} tone={state.summary.feesUsd>0?"text-warn":undefined}/></Panel><Panel bodyClassName="p-4"><Stat label="Fee drag" value={`${feeDrag.toFixed(1)}%`}/></Panel><Panel bodyClassName="p-4"><Stat label={ru?"Наблюд. win rate":"Observed win rate"} value={observedWinRate==null?"—":`${observedWinRate.toFixed(0)}%`}/></Panel></section>
-  <FactorIntelligencePanel/>
-  <section className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]"><Panel title={ru?"Результат по площадкам":"Performance by venue"} subtitle="Realized + funding − fees" bodyClassName="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b border-hairline text-left">{(ru?["Площадка","Events","Realized","Fees","Funding","Net"]:["Venue","Events","Realized","Fees","Funding","Net"]).map(h=><th key={h} className="label-xs px-4 py-3 font-normal">{h}</th>)}</tr></thead><tbody>{byVenue.map(row=><tr key={row.key} className="border-b border-hairline last:border-0"><td className="px-4 py-3 capitalize font-medium">{row.key}</td><td className="num px-4 py-3 text-muted-foreground">{row.events}</td><td className={`num px-4 py-3 ${toneFor(row.realizedPnlUsd)}`}>{fmtSigned(row.realizedPnlUsd)}</td><td className="num px-4 py-3 text-warn">{fmtUsd(row.feesUsd)}</td><td className={`num px-4 py-3 ${toneFor(row.fundingUsd)}`}>{fmtSigned(row.fundingUsd)}</td><td className={`num px-4 py-3 font-semibold ${toneFor(row.netPnlUsd)}`}>{fmtSigned(row.netPnlUsd)}</td></tr>)}</tbody></table></div></Panel><Panel title={ru?"Граница уверенности":"Confidence boundary"} subtitle={ru?"Что VETO имеет право утверждать":"What VETO is allowed to claim"}><div className="space-y-2"><div className="rounded-xl border border-pos/20 bg-pos/[.04] p-3"><div className="flex items-center gap-2 text-sm font-semibold text-pos"><ReceiptText className="size-4"/>{ru?"Наблюдается напрямую":"Directly observed"}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">P&L ledger · fees · funding · venue exposure · account equity</p></div><div className="rounded-xl border border-info/20 bg-info/[.04] p-3"><div className="flex items-center gap-2 text-sm font-semibold text-info"><Gauge className="size-4"/>{ru?"Частично наблюдается":"Partially observed"}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">{ru?"Round-trip статистика пока наиболее надёжна для Hyperliquid fills.":"Round-trip statistics are currently most reliable for Hyperliquid fills."}</p></div><div className="rounded-xl border border-hairline bg-[#09090b] p-3"><div className="flex items-center gap-2 text-sm font-semibold"><DatabaseZap className="size-4 text-muted-foreground"/>{ru?"Не придумываем":"Not fabricated"}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">Sharpe · R distribution · strategy expectancy · edge decay</p></div></div></Panel></section>
-  <section className="veto-audit-highlights grid gap-3 lg:grid-cols-3"><Panel title={ru?"Лучший наблюдаемый актив":"Best observed asset"}><Activity className="size-4 text-pos"/><div className="mt-4 num text-4xl font-semibold">{best?.key??"—"}</div><div className={`num mt-1 text-sm ${toneFor(best?.netPnlUsd??0)}`}>{best?fmtSigned(best.netPnlUsd):"—"}</div></Panel><Panel title={ru?"Слабейший наблюдаемый актив":"Weakest observed asset"}><Activity className="size-4 text-neg"/><div className="mt-4 num text-4xl font-semibold">{worst?.key??"—"}</div><div className={`num mt-1 text-sm ${toneFor(worst?.netPnlUsd??0)}`}>{worst?fmtSigned(worst.netPnlUsd):"—"}</div></Panel><Panel title="Hyperliquid reconstruction"><div className="num text-4xl font-semibold">{hyper.total}</div><div className="mt-1 text-xs text-muted-foreground">{ru?"закрытых round-trip сделок":"closed round-trip trades"}</div><div className="mt-4 grid grid-cols-2 gap-3"><Stat label="Win rate" value={hyper.total?`${hyper.winRate.toFixed(0)}%`:"—"}/><Stat label="Expectancy" value={hyper.total?fmtSigned(hyper.expectancy):"—"} tone={toneFor(hyper.expectancy)}/></div></Panel></section>
-  <section className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]"><Panel title={ru?"Результат по активам":"Observed performance by asset"} bodyClassName="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr className="border-b border-hairline text-left">{(ru?["Актив","Events","Realized","Fees","Funding","Net"]:["Asset","Events","Realized","Fees","Funding","Net"]).map(h=><th key={h} className="label-xs px-4 py-3 font-normal">{h}</th>)}</tr></thead><tbody>{byAsset.slice(0,20).map(row=><tr key={row.key} className="border-b border-hairline last:border-0"><td className="num px-4 py-3 font-semibold">{row.key}</td><td className="num px-4 py-3 text-muted-foreground">{row.events}</td><td className={`num px-4 py-3 ${toneFor(row.realizedPnlUsd)}`}>{fmtSigned(row.realizedPnlUsd)}</td><td className="num px-4 py-3 text-warn">{fmtUsd(row.feesUsd)}</td><td className={`num px-4 py-3 ${toneFor(row.fundingUsd)}`}>{fmtSigned(row.fundingUsd)}</td><td className={`num px-4 py-3 font-semibold ${toneFor(row.netPnlUsd)}`}>{fmtSigned(row.netPnlUsd)}</td></tr>)}</tbody></table></div></Panel><Panel title={ru?"Последние дни":"Recent observed days"}><div className="veto-audit-timeline space-y-2">{recentDays.length?recentDays.map(day=><div key={day.key} className="flex items-center justify-between rounded-lg border border-hairline px-3 py-2 text-xs"><span className="num text-muted-foreground">{day.key}</span><div className="text-right"><div className={`num font-semibold ${toneFor(day.netPnlUsd)}`}>{fmtSigned(day.netPnlUsd)}</div><div className="text-[10px] text-muted-foreground">{day.events} events</div></div></div>):<div className="text-xs text-muted-foreground">{ru?"Пока нет observed history.":"No observed history yet."}</div>}</div></Panel></section>
-  <Panel title="Decision ≠ Outcome"><div className="flex flex-wrap items-center justify-between gap-3"><p className="max-w-3xl text-xs leading-5 text-muted-foreground">{ru?"Performance отвечает, что произошло. Decision Memory отвечает, насколько качественным было решение до того, как стал известен результат.":"Performance answers what happened. Decision Memory answers how good the decision was before the outcome became known."}</p><Link to="/behavior-memory" className="inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2">Decision Memory<ArrowUpRight className="size-3"/></Link></div></Panel>
- </div>;
+export const Route = createFileRoute("/_shell/analytics")({
+  head: () => ({
+    meta: [
+      { title: "Observed Performance — VETO" },
+      {
+        name: "description",
+        content: "Observed cross-venue P&L, fees, funding and account performance inside VETO.",
+      },
+    ],
+  }),
+  component: AnalyticsPage,
+});
+
+function AnalyticsPage() {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const state = useConsolidatedLedger();
+  const hasObservedLedger = state.events.length > 0;
+
+  if (!hasObservedLedger) {
+    const transportTone = state.ledgerStatus === "ERROR" ? "neg" : state.ledgerStatus === "LOADING" ? "warn" : "neutral";
+    return (
+      <div className="veto-analytics-workspace space-y-4">
+        <section className="veto-outcome-hero relative overflow-hidden rounded-[1.7rem] border p-5 md:p-8">
+          <div className="relative grid gap-8 xl:grid-cols-[1fr_370px] xl:items-center">
+            <div>
+              <div className="veto-eyebrow">VETO / OUTCOME AUDIT</div>
+              <h1 className="veto-section-title mt-5 max-w-4xl text-4xl font-semibold md:text-5xl">
+                {ru ? "Результаты пока не наблюдаются." : "Performance is not observed yet."}
+              </h1>
+              <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">
+                {ru
+                  ? "VETO не превращает отсутствие account/ledger evidence в $0 P&L. Метрики появятся только после реального наблюдаемого события: fill, fee, funding, realized P&L или account snapshot."
+                  : "VETO does not turn missing account/ledger evidence into $0 P&L. Metrics appear only after a real observed event: fill, fee, funding, realized P&L or an account snapshot."}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <Tag tone="pos">READ ONLY</Tag>
+                <Tag tone={transportTone}>{state.ledgerStatus}</Tag>
+                <Tag tone="neutral">NOT OBSERVED</Tag>
+              </div>
+            </div>
+            <div className="veto-audit-card rounded-2xl p-5">
+              <div className="flex items-center justify-between">
+                <span className="veto-eyebrow">OUTCOME EVIDENCE</span>
+                <DatabaseZap className="size-4 text-muted-foreground" />
+              </div>
+              <div className="mt-5 text-3xl font-semibold tracking-[-.04em]">NOT OBSERVED</div>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                {ru
+                  ? "Transport может быть LIVE даже при пустом ledger. Это означает, что канал работает, а не что P&L равен нулю."
+                  : "Transport can be LIVE while the ledger is empty. That means the channel works, not that P&L equals zero."}
+              </p>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <Stat label={ru ? "Подключено площадок" : "Configured venues"} value={state.configuredVenues} />
+                <Stat label={ru ? "Площадок LIVE" : "Live venues"} value={state.liveVenues} />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Panel bodyClassName="p-4"><Stat label="Net P&L" value="NOT OBSERVED" /></Panel>
+          <Panel bodyClassName="p-4"><Stat label="Realized" value="NOT OBSERVED" /></Panel>
+          <Panel bodyClassName="p-4"><Stat label="Fees / Funding" value="NOT OBSERVED" /></Panel>
+          <Panel bodyClassName="p-4"><Stat label={ru ? "Ledger events" : "Ledger events"} value="0 observed" /></Panel>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
+          <Panel
+            title={ru ? "Что требуется для Outcome Audit" : "What Outcome Audit needs"}
+            subtitle={ru ? "Только фактически наблюдаемые account events" : "Only actually observed account events"}
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
+                <ReceiptText className="size-4 text-info" />
+                <div className="mt-3 text-sm font-semibold">Fills / realized P&amp;L</div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  {ru ? "Закрытые сделки, комиссии и фактический realized result." : "Closed trades, fees and actual realized results."}
+                </p>
+              </div>
+              <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
+                <Gauge className="size-4 text-pos" />
+                <div className="mt-3 text-sm font-semibold">Funding / account snapshots</div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  {ru ? "Фактические funding-платежи и read-only состояние счёта." : "Actual funding payments and read-only account state."}
+                </p>
+              </div>
+            </div>
+          </Panel>
+          <Panel title={ru ? "Следующее действие" : "Next action"} action={<Link2 className="size-4 text-primary" />}>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {ru
+                ? "Подключите read-only аккаунт. VETO не требует торговых прав для Outcome Audit."
+                : "Connect a read-only account. VETO does not require trading authority for Outcome Audit."}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to="/connections" className="inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2">
+                {ru ? "Подключения" : "Connections"}<ArrowUpRight className="size-3" />
+              </Link>
+              <Link to="/portfolio" className="inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2">
+                {ru ? "Портфель" : "Portfolio"}<ArrowUpRight className="size-3" />
+              </Link>
+            </div>
+          </Panel>
+        </section>
+
+        <Panel title="Decision ≠ Outcome">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-3xl text-xs leading-5 text-muted-foreground">
+              {ru
+                ? "Decision Memory может существовать без личного P&L. Outcome Audit появляется только после наблюдаемого account evidence."
+                : "Decision Memory can exist without personal P&L. Outcome Audit appears only after observed account evidence exists."}
+            </p>
+            <Link to="/behavior-memory" className="inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2">
+              Decision Memory<ArrowUpRight className="size-3" />
+            </Link>
+          </div>
+        </Panel>
+      </div>
+    );
+  }
+
+  const byAsset = performanceByAsset(state.events);
+  const byVenue = performanceByVenue(state.events);
+  const byDay = performanceByDay(state.events);
+  const feeDrag = calculateFeeDrag(state.events);
+  const observedWinRate = calculateObservedWinRate(state.events);
+  const hyper = summarizeReconstructedTrades(reconstructTrades(state.hyper.snapshot?.fills ?? []));
+  const recentDays = byDay.slice(-14);
+  const best = byAsset[0];
+  const worst = [...byAsset].sort((a, b) => a.netPnlUsd - b.netPnlUsd)[0];
+  const confidence = Math.min(
+    100,
+    Math.round(Math.min(60, state.summary.eventCount * 2) + Math.min(40, byVenue.length * 10)),
+  );
+
+  return (
+    <div className="veto-analytics-workspace space-y-4">
+      <section className="veto-outcome-hero relative overflow-hidden rounded-[1.7rem] border p-5 md:p-8">
+        <div className="relative grid gap-8 xl:grid-cols-[1fr_370px] xl:items-center">
+          <div>
+            <div className="veto-eyebrow">VETO / OUTCOME AUDIT</div>
+            <h1 className="veto-section-title mt-5 max-w-4xl text-4xl font-semibold md:text-5xl">
+              {ru ? "Результат — это доказательство. Но не оправдание плохого решения." : "Outcome is evidence. It is not an excuse for a bad decision."}
+            </h1>
+            <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">
+              {ru
+                ? "Здесь только наблюдаемый P&L, fees, funding и execution history. Decision quality хранится отдельно и не переписывается победой или убытком."
+                : "Only observed P&L, fees, funding and execution history live here. Decision quality is stored separately and cannot be rewritten by a win or loss."}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Tag tone="pos">READ ONLY</Tag>
+              <Tag tone={state.ledgerStatus === "ERROR" ? "neg" : state.ledgerStatus === "LOADING" ? "warn" : "pos"}>{state.ledgerStatus}</Tag>
+              <Tag tone="info">{byVenue.length} VENUES OBSERVED</Tag>
+            </div>
+          </div>
+          <div className="veto-audit-card rounded-2xl p-5">
+            <div className="flex items-center justify-between"><span className="veto-eyebrow">OUTCOME CONFIDENCE</span><TrendingUp className="size-4 text-pos" /></div>
+            <div className="mt-5 flex items-end justify-between">
+              <div><div className="num text-6xl font-semibold tracking-[-.06em]">{confidence}</div><div className="text-xs text-muted-foreground">/100 data coverage</div></div>
+              <Tag tone={confidence >= 75 ? "pos" : confidence >= 40 ? "warn" : "neutral"}>{confidence >= 75 ? "STRONG" : confidence >= 40 ? "PARTIAL" : "EARLY"}</Tag>
+            </div>
+            <Meter value={confidence} tone={confidence >= 75 ? "pos" : confidence >= 40 ? "warn" : "info"} className="mt-5" />
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Stat label="Events" value={state.summary.eventCount} />
+              <Stat label="Net P&L" value={fmtSigned(state.summary.netPnlUsd)} tone={toneFor(state.summary.netPnlUsd)} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="veto-audit-metrics grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <Panel bodyClassName="p-4"><Stat label="Net P&L" value={fmtSigned(state.summary.netPnlUsd)} tone={toneFor(state.summary.netPnlUsd)} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Realized" value={fmtSigned(state.summary.realizedPnlUsd)} tone={toneFor(state.summary.realizedPnlUsd)} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Funding" value={fmtSigned(state.summary.fundingUsd)} tone={toneFor(state.summary.fundingUsd)} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Комиссии" : "Fees"} value={fmtUsd(state.summary.feesUsd)} tone={state.summary.feesUsd > 0 ? "text-warn" : undefined} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label="Fee drag" value={`${feeDrag.toFixed(1)}%`} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Наблюд. win rate" : "Observed win rate"} value={observedWinRate == null ? "—" : `${observedWinRate.toFixed(0)}%`} /></Panel>
+      </section>
+
+      <FactorIntelligencePanel />
+
+      <section className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]">
+        <Panel title={ru ? "Результат по площадкам" : "Performance by venue"} subtitle="Realized + funding − fees" bodyClassName="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-sm">
+              <thead><tr className="border-b border-hairline text-left">{(ru ? ["Площадка", "Events", "Realized", "Fees", "Funding", "Net"] : ["Venue", "Events", "Realized", "Fees", "Funding", "Net"]).map((h) => <th key={h} className="label-xs px-4 py-3 font-normal">{h}</th>)}</tr></thead>
+              <tbody>{byVenue.map((row) => <tr key={row.key} className="border-b border-hairline last:border-0"><td className="px-4 py-3 font-medium capitalize">{row.key}</td><td className="num px-4 py-3 text-muted-foreground">{row.events}</td><td className={`num px-4 py-3 ${toneFor(row.realizedPnlUsd)}`}>{fmtSigned(row.realizedPnlUsd)}</td><td className="num px-4 py-3 text-warn">{fmtUsd(row.feesUsd)}</td><td className={`num px-4 py-3 ${toneFor(row.fundingUsd)}`}>{fmtSigned(row.fundingUsd)}</td><td className={`num px-4 py-3 font-semibold ${toneFor(row.netPnlUsd)}`}>{fmtSigned(row.netPnlUsd)}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </Panel>
+        <Panel title={ru ? "Граница уверенности" : "Confidence boundary"} subtitle={ru ? "Что VETO имеет право утверждать" : "What VETO is allowed to claim"}>
+          <div className="space-y-2">
+            <div className="rounded-xl border border-pos/20 bg-pos/[.04] p-3"><div className="flex items-center gap-2 text-sm font-semibold text-pos"><ReceiptText className="size-4" />{ru ? "Наблюдается напрямую" : "Directly observed"}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">P&L ledger · fees · funding · venue exposure · account equity</p></div>
+            <div className="rounded-xl border border-info/20 bg-info/[.04] p-3"><div className="flex items-center gap-2 text-sm font-semibold text-info"><Gauge className="size-4" />{ru ? "Частично наблюдается" : "Partially observed"}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">{ru ? "Round-trip статистика пока наиболее надёжна для Hyperliquid fills." : "Round-trip statistics are currently most reliable for Hyperliquid fills."}</p></div>
+            <div className="rounded-xl border border-hairline bg-[#09090b] p-3"><div className="flex items-center gap-2 text-sm font-semibold"><DatabaseZap className="size-4 text-muted-foreground" />{ru ? "Не придумываем" : "Not fabricated"}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">Sharpe · R distribution · strategy expectancy · edge decay</p></div>
+          </div>
+        </Panel>
+      </section>
+
+      <section className="veto-audit-highlights grid gap-3 lg:grid-cols-3">
+        <Panel title={ru ? "Лучший наблюдаемый актив" : "Best observed asset"}><Activity className="size-4 text-pos" /><div className="mt-4 num text-4xl font-semibold">{best?.key ?? "—"}</div><div className={`num mt-1 text-sm ${toneFor(best?.netPnlUsd ?? 0)}`}>{best ? fmtSigned(best.netPnlUsd) : "—"}</div></Panel>
+        <Panel title={ru ? "Слабейший наблюдаемый актив" : "Weakest observed asset"}><Activity className="size-4 text-neg" /><div className="mt-4 num text-4xl font-semibold">{worst?.key ?? "—"}</div><div className={`num mt-1 text-sm ${toneFor(worst?.netPnlUsd ?? 0)}`}>{worst ? fmtSigned(worst.netPnlUsd) : "—"}</div></Panel>
+        <Panel title="Hyperliquid reconstruction"><div className="num text-4xl font-semibold">{hyper.total}</div><div className="mt-1 text-xs text-muted-foreground">{ru ? "закрытых round-trip сделок" : "closed round-trip trades"}</div><div className="mt-4 grid grid-cols-2 gap-3"><Stat label="Win rate" value={hyper.total ? `${hyper.winRate.toFixed(0)}%` : "—"} /><Stat label="Expectancy" value={hyper.total ? fmtSigned(hyper.expectancy) : "—"} tone={toneFor(hyper.expectancy)} /></div></Panel>
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]">
+        <Panel title={ru ? "Результат по активам" : "Observed performance by asset"} bodyClassName="p-0">
+          <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr className="border-b border-hairline text-left">{(ru ? ["Актив", "Events", "Realized", "Fees", "Funding", "Net"] : ["Asset", "Events", "Realized", "Fees", "Funding", "Net"]).map((h) => <th key={h} className="label-xs px-4 py-3 font-normal">{h}</th>)}</tr></thead><tbody>{byAsset.slice(0, 20).map((row) => <tr key={row.key} className="border-b border-hairline last:border-0"><td className="num px-4 py-3 font-semibold">{row.key}</td><td className="num px-4 py-3 text-muted-foreground">{row.events}</td><td className={`num px-4 py-3 ${toneFor(row.realizedPnlUsd)}`}>{fmtSigned(row.realizedPnlUsd)}</td><td className="num px-4 py-3 text-warn">{fmtUsd(row.feesUsd)}</td><td className={`num px-4 py-3 ${toneFor(row.fundingUsd)}`}>{fmtSigned(row.fundingUsd)}</td><td className={`num px-4 py-3 font-semibold ${toneFor(row.netPnlUsd)}`}>{fmtSigned(row.netPnlUsd)}</td></tr>)}</tbody></table></div>
+        </Panel>
+        <Panel title={ru ? "Последние дни" : "Recent observed days"}>
+          <div className="veto-audit-timeline space-y-2">{recentDays.map((day) => <div key={day.key} className="flex items-center justify-between rounded-lg border border-hairline px-3 py-2 text-xs"><span className="num text-muted-foreground">{day.key}</span><div className="text-right"><div className={`num font-semibold ${toneFor(day.netPnlUsd)}`}>{fmtSigned(day.netPnlUsd)}</div><div className="text-[10px] text-muted-foreground">{day.events} events</div></div></div>)}</div>
+        </Panel>
+      </section>
+
+      <Panel title="Decision ≠ Outcome">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-3xl text-xs leading-5 text-muted-foreground">{ru ? "Performance отвечает, что произошло. Decision Memory отвечает, насколько качественным было решение до того, как стал известен результат." : "Performance answers what happened. Decision Memory answers how good the decision was before the outcome became known."}</p>
+          <Link to="/behavior-memory" className="inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2">Decision Memory<ArrowUpRight className="size-3" /></Link>
+        </div>
+      </Panel>
+    </div>
+  );
 }
