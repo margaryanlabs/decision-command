@@ -31,6 +31,7 @@ class RecordingConnection:
     def __init__(self) -> None:
         self.executed: list[tuple[str, tuple[object, ...]]] = []
         self.many: list[tuple[str, list[tuple[object, ...]]]] = []
+        self.fetchvals: list[tuple[str, tuple[object, ...]]] = []
 
     def transaction(self):
         return _Transaction()
@@ -38,6 +39,14 @@ class RecordingConnection:
     async def execute(self, sql: str, *args):
         self.executed.append((sql, args))
         return "INSERT 0 1"
+
+    async def fetchval(self, sql: str, *args):
+        self.fetchvals.append((sql, args))
+        if "from veto.trade_hypotheses" in sql:
+            return str(args[0])
+        if "from veto.decision_records" in sql:
+            return str(args[0])
+        raise AssertionError(f"unexpected fetchval query: {sql}")
 
     async def executemany(self, sql: str, args):
         self.many.append((sql, list(args)))
@@ -114,6 +123,16 @@ class OutcomeWorkerTests(unittest.IsolatedAsyncioTestCase):
             user_id="00000000-0000-0000-0000-000000000001",
             feature_snapshot_reference="clickhouse:snapshot:1",
         )
+        hypothesis_calls = [
+            args for sql, args in connection.executed if "insert into veto.trade_hypotheses" in sql
+        ]
+        decision_calls = [
+            args for sql, args in connection.executed if "insert into veto.decision_records" in sql
+        ]
+        self.assertEqual(len(hypothesis_calls), 1)
+        self.assertEqual(len(decision_calls), 1)
+        self.assertEqual(decision_calls[0][2], hypothesis_calls[0][0])
+
         job_calls = [rows for sql, rows in connection.many if "background_jobs" in sql]
         self.assertEqual(len(job_calls), 1)
         self.assertEqual(len(job_calls[0]), 5)
