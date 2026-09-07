@@ -22,11 +22,9 @@ function statusTone(status: MatrixStatus) {
   return "neg" as const;
 }
 
-function ageLabel(observedAt: string | null) {
-  if (!observedAt) return "no timestamp";
-  const observed = Date.parse(observedAt);
-  if (!Number.isFinite(observed)) return "invalid time";
-  const seconds = Math.max(0, Math.round((Date.now() - observed) / 1_000));
+function durationLabel(ageMs: number | null) {
+  if (ageMs == null || !Number.isFinite(ageMs)) return "—";
+  const seconds = Math.max(0, Math.round(ageMs / 1_000));
   if (seconds < 60) return `${seconds}s`;
   if (seconds < 3_600) return `${(seconds / 60).toFixed(1)}m`;
   return `${(seconds / 3_600).toFixed(1)}h`;
@@ -54,11 +52,11 @@ export function DataPlaneMatrix() {
 
   return (
     <Panel
-      title={ru ? "Data Plane Matrix" : "Data Plane Matrix"}
+      title="Data Plane Matrix"
       subtitle={
         ru
-          ? "Каждый production-инструмент × каждый канонический слой. Пустая ячейка означает MISSING, а не нулевой сигнал."
-          : "Every production instrument × every canonical layer. An empty cell means MISSING, never a zero signal."
+          ? "Каждый production-инструмент × каждый канонический слой. EVID — возраст исходного evidence, PROJ — возраст health-проекции."
+          : "Every production instrument × canonical layer. EVID is source-evidence age; PROJ is health-projection age."
       }
       action={
         <div className="flex items-center gap-2">
@@ -80,7 +78,7 @@ export function DataPlaneMatrix() {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-xs">
+          <table className="w-full min-w-[980px] text-xs">
             <thead>
               <tr className="border-b border-hairline text-left">
                 <th className="label-xs px-4 py-3 font-normal">{ru ? "Актив" : "Asset"}</th>
@@ -100,18 +98,27 @@ export function DataPlaneMatrix() {
                       (item) => item.instrument_id.toUpperCase() === symbol && item.dataset === dataset.id,
                     );
                     const status: MatrixStatus = row?.effectiveStatus ?? "MISSING";
+                    const evidenceAge = row ? durationLabel(row.evidenceAgeMs) : "—";
+                    const projectionAge = row ? durationLabel(row.projectionAgeMs) : "—";
                     const detail = row
-                      ? [row.source, row.detail, `observed ${ageLabel(row.observed_at)} ago`].filter(Boolean).join(" · ")
+                      ? [
+                          row.source,
+                          row.detail,
+                          `evidence ${evidenceAge} ago`,
+                          `projection ${projectionAge} ago`,
+                          `evidence SLA ${row.stale_after_seconds}s`,
+                        ].filter(Boolean).join(" · ")
                       : ru
                         ? "Persisted health row отсутствует"
                         : "Persisted health row is absent";
                     return (
                       <td key={dataset.id} className="px-3 py-3" title={detail}>
-                        <div className="flex min-w-[96px] flex-col items-start gap-1.5">
+                        <div className="flex min-w-[108px] flex-col items-start gap-1.5">
                           <Tag tone={statusTone(status)}>{status}</Tag>
-                          <span className="font-mono text-[9px] text-muted-foreground">
-                            {row ? ageLabel(row.observed_at) : "—"}
-                          </span>
+                          <div className="font-mono text-[9px] leading-4 text-muted-foreground">
+                            <div>EVID {evidenceAge}</div>
+                            <div>PROJ {projectionAge}</div>
+                          </div>
                         </div>
                       </td>
                     );
@@ -123,10 +130,14 @@ export function DataPlaneMatrix() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-4 py-3 text-[10px] text-muted-foreground">
             <span>
               {ru
-                ? `${liveCells} из ${expectedCells} ожидаемых canonical data cells подтверждены LIVE.`
-                : `${liveCells} of ${expectedCells} expected canonical data cells are confirmed LIVE.`}
+                ? `${liveCells} из ${expectedCells} canonical data cells подтверждены LIVE.`
+                : `${liveCells} of ${expectedCells} canonical data cells are confirmed LIVE.`}
             </span>
-            <span>{ru ? "Наведи на ячейку → источник и detail" : "Hover a cell → source and detail"}</span>
+            <span>
+              {ru
+                ? "MISSING = нет persisted row · DEGRADED = stale evidence или health projection"
+                : "MISSING = no persisted row · DEGRADED = stale evidence or health projection"}
+            </span>
           </div>
         </div>
       )}
