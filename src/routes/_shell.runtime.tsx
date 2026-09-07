@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Activity, Clock3, DatabaseZap, Radio, ShieldCheck } from "lucide-react";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { DataPlaneMatrix } from "@/components/system/data-plane-matrix";
 import { SystemStatusPanel } from "@/components/system/system-status-panel";
 import { useRuntimeSlo } from "@/data/intelligence/use-runtime-slo";
 import { useI18n } from "@/lib/i18n";
@@ -105,6 +106,7 @@ function RuntimePage() {
       </section>
 
       <SystemStatusPanel />
+      <DataPlaneMatrix />
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
         <Panel bodyClassName="p-4"><Stat label="Heartbeat age" value={fmtAge(slo.heartbeatAgeSeconds)} tone={healthy ? "text-pos" : "text-neg"} /></Panel>
