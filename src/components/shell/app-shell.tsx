@@ -22,6 +22,23 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 import { useI18n } from "@/lib/i18n";
 
+const BUILD_SHA = import.meta.env.VITE_GIT_SHA?.trim().slice(0, 7) ?? "";
+const RELEASE = import.meta.env.VITE_VETO_RELEASE?.trim() ?? "";
+const DEPLOY_ENV = import.meta.env.VITE_DEPLOY_ENV?.trim() ?? "";
+const BUILD_AT = import.meta.env.VITE_BUILD_AT?.trim() ?? "";
+
+function BuildStamp() {
+  const parts = [RELEASE, BUILD_SHA ? `build ${BUILD_SHA}` : "local build", DEPLOY_ENV].filter(Boolean);
+  return (
+    <span
+      className="mt-1 block truncate font-mono text-[9px] uppercase tracking-[.09em] text-muted-foreground/65"
+      title={BUILD_AT ? `${parts.join(" · ")} · ${BUILD_AT}` : parts.join(" · ")}
+    >
+      {parts.join(" · ")}
+    </span>
+  );
+}
+
 function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: (() => void) | undefined }) {
   const { t } = useI18n();
   const label = t(item.labelKey) || item.fallback;
@@ -125,7 +142,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <aside className={cn("veto-sidebar sticky top-0 z-20 hidden h-screen shrink-0 flex-col border-r border-white/[.07] bg-black/95 backdrop-blur-2xl transition-[width] duration-300 lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}>
         <div className={cn("flex h-[76px] items-center border-b border-white/[.07] px-4", collapsed && "justify-center px-0")}>
-          <Link to="/app" className="transition-opacity hover:opacity-85">{collapsed ? <VetoMark /> : <Wordmark size="sm" />}</Link>
+          <Link to="/app" className="min-w-0 transition-opacity hover:opacity-85">
+            {collapsed ? <VetoMark /> : <span className="block min-w-0"><Wordmark size="sm" /><BuildStamp /></span>}
+          </Link>
         </div>
         <SidebarBody collapsed={collapsed} />
         <button onClick={() => setCollapsed((c) => !c)} className="flex h-12 items-center justify-center gap-2 border-t border-white/[.07] text-[10px] uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.025] hover:text-foreground">
@@ -139,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SheetTrigger className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden"><Menu className="size-4" /></SheetTrigger>
             <SheetContent side="left" className="w-72 border-white/[.07] bg-black p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <div className="flex h-[76px] items-center border-b border-white/[.07] px-4"><Wordmark size="sm" /></div>
+              <div className="flex h-[76px] items-center border-b border-white/[.07] px-4"><span className="min-w-0"><Wordmark size="sm" /><BuildStamp /></span></div>
               <SidebarBody collapsed={false} onNavigate={() => setMobileNav(false)} />
             </SheetContent>
           </Sheet>
