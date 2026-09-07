@@ -47,7 +47,10 @@ const DIRECTIONS = new Set(["LONG", "SHORT"]);
 const CONFIDENCE = new Set(["MODERATE", "HIGH"]);
 const OUTCOME_HORIZONS = new Set(["5m", "15m", "1h", "4h", "24h"]);
 const MEMORY_METHODOLOGY_VERSION = "veto-decision-memory-v1";
-const SIMILARITY_METHODOLOGY_VERSION = "regime-similarity-v2";
+const SIMILARITY_METHODOLOGY_VERSIONS = new Set([
+  "regime-similarity-v2",
+  "admission-replay-similarity-v1",
+]);
 const OUTCOME_CALCULATION_VERSION = "outcome-path-v2";
 const PUBLIC_ANALOGUE_ID = /^analogue:[0-9a-f]{20}$/;
 const PUBLIC_LINEAGE = /^sha256:[0-9a-f]{64}$/;
@@ -216,7 +219,8 @@ export function parseDecisionMemory(
     row["grants_decision_authority"] !== false ||
     row["grants_risk_authority"] !== false ||
     row["grants_execution_authority"] !== false ||
-    similarityVersion !== SIMILARITY_METHODOLOGY_VERSION ||
+    !similarityVersion ||
+    !SIMILARITY_METHODOLOGY_VERSIONS.has(similarityVersion) ||
     methodologyVersion !== MEMORY_METHODOLOGY_VERSION ||
     !sourceReference ||
     !Array.isArray(analogueRows) ||

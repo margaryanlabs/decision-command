@@ -1,4 +1,4 @@
-"""Publish persisted engine evidence using the canonical worker's existing pool."""
+"""Publish persisted engine evidence without queueing historical work behind LIVE freshness."""
 from __future__ import annotations
 
 import asyncio
@@ -8,9 +8,10 @@ from typing import Sequence
 
 import asyncpg
 
+from .data_health import publish_data_health
 from .live_proof_publisher import publish_live_proof_once
 from .live_regime_publisher import publish_live_regime_once
-from .data_health import publish_data_health
+from .replay_memory_publisher import replay_memory_projection_worker
 
 
 async def public_projection_loop(
@@ -35,15 +36,26 @@ async def public_projection_loop(
 
 
 async def public_projection_worker(dsn: str, symbols: Sequence[str]) -> None:
-    # Historical calibration performs long query batches. Its single background
-    # connection must not queue public freshness behind research work.
-    while True:
-        try:
-            async with asyncpg.create_pool(dsn, min_size=1, max_size=1, command_timeout=10) as pool:
-                await public_projection_loop(pool, symbols)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            print(json.dumps({"pipeline": "public_projections", "state": "UNAVAILABLE",
-                              "error": type(exc).__name__, "retry_seconds": 5}))
-            await asyncio.sleep(5)
+    # Decision Memory deliberately owns a separate database pool. Historical comparison
+    # can be slower than the 3-second LIVE contract and must never queue regime/proof/health.
+    memory_task = asyncio.create_task(replay_memory_projection_worker(dsn, symbols))
+    try:
+        while True:
+            try:
+                async with asyncpg.create_pool(
+                    dsn, min_size=1, max_size=1, command_timeout=10,
+                ) as pool:
+                    await public_projection_loop(pool, symbols)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                print(json.dumps({
+                    "pipeline": "public_projections",
+                    "state": "UNAVAILABLE",
+                    "error": type(exc).__name__,
+                    "retry_seconds": 5,
+                }))
+                await asyncio.sleep(5)
+    finally:
+        memory_task.cancel()
+        await asyncio.gather(memory_task, return_exceptions=True)
