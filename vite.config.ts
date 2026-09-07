@@ -5,13 +5,17 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
-const gitSha = process.env.VITE_GIT_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? "";
+const gitSha =
+  process.env["VITE_GIT_SHA"] ??
+  process.env["VERCEL_GIT_COMMIT_SHA"] ??
+  process.env["GITHUB_SHA"] ??
+  "";
 const deployEnv =
-  process.env.VITE_DEPLOY_ENV ??
-  process.env.VERCEL_ENV ??
-  (process.env.NODE_ENV === "production" ? "production" : "development");
-const release = process.env.VITE_VETO_RELEASE ?? "";
-const buildAt = process.env.VITE_BUILD_AT ?? new Date().toISOString();
+  process.env["VITE_DEPLOY_ENV"] ??
+  process.env["VERCEL_ENV"] ??
+  (process.env["NODE_ENV"] === "production" ? "production" : "development");
+const release = process.env["VITE_VETO_RELEASE"] ?? "";
+const buildAt = process.env["VITE_BUILD_AT"] ?? new Date().toISOString();
 
 export default defineConfig({
   plugins: [tanstackStart(), nitro(), viteReact(), tailwindcss(), tsConfigPaths()],
