@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from veto_intelligence.runtime_health import (
     acquire_worker_lease,
     fetch_latest_observed_market_ts,
+    fetch_latest_signal_ts,
     release_worker_lease,
 )
 
@@ -45,6 +46,15 @@ class RuntimeLeaseTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("veto.market_events", conn.query)
         self.assertNotIn("veto.orderbook_snapshots", conn.query)
         self.assertEqual(conn.args, (since,))
+
+    async def test_latest_signal_observation_uses_compact_public_projection(self):
+        conn = RecordingConnection()
+
+        await fetch_latest_signal_ts(conn)
+
+        self.assertIn("public.veto_trade_admission_latest", conn.query)
+        self.assertNotIn("veto.signal_observations", conn.query)
+        self.assertNotIn("count(", conn.query.lower())
 
 if __name__ == "__main__":
     unittest.main()
