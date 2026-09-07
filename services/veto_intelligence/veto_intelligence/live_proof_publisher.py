@@ -87,8 +87,14 @@ def _json_object(value: Any) -> Mapping[str, Any]:
 def _text_array(value: Any) -> tuple[str, ...]:
     if value is None:
         return ()
+    if isinstance(value, str):
+        try:
+            decoded = json.loads(value)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return ()
+        value = decoded
     if isinstance(value, (list, tuple)):
-        return tuple(str(item) for item in value if str(item).strip())
+        return tuple(item for item in value if isinstance(item, str) and item.strip())
     return ()
 
 
