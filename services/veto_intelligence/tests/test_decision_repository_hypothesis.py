@@ -17,8 +17,14 @@ class _Transaction:
 
 
 class _FakeConnection:
-    def __init__(self, *, hypothesis_matches: bool = True):
+    def __init__(
+        self,
+        *,
+        hypothesis_matches: bool = True,
+        decision_matches: bool = True,
+    ):
         self.hypothesis_matches = hypothesis_matches
+        self.decision_matches = decision_matches
         self.calls: list[tuple[str, str, tuple[object, ...]]] = []
 
     def transaction(self):
@@ -32,6 +38,8 @@ class _FakeConnection:
         self.calls.append(("fetchval", sql, args))
         if "from veto.trade_hypotheses" in sql:
             return str(args[0]) if self.hypothesis_matches else None
+        if "from veto.decision_records" in sql:
+            return str(args[0]) if self.decision_matches else None
         raise AssertionError(f"unexpected fetchval query: {sql}")
 
     async def executemany(self, sql: str, args):
@@ -164,6 +172,21 @@ class DecisionRepositoryHypothesisTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(any("insert into veto.trade_hypotheses" in call[1] for call in conn.calls))
         self.assertFalse(any("insert into veto.decision_records" in call[1] for call in conn.calls))
+
+    async def test_decision_id_conflict_fails_before_child_graph_writes(self) -> None:
+        conn = _FakeConnection(decision_matches=False)
+        decision = _decision()
+
+        with self.assertRaisesRegex(ValueError, "different canonical V100 graph"):
+            await persist_structured_decision(
+                conn,
+                decision,
+                user_id="22222222-2222-4222-8222-222222222222",
+                feature_snapshot_reference="feature:btc:1",
+            )
+
+        self.assertTrue(any("insert into veto.decision_records" in call[1] for call in conn.calls))
+        self.assertFalse(any(call[0] == "executemany" for call in conn.calls))
 
     async def test_non_private_decision_cannot_bind_private_hypothesis(self) -> None:
         conn = _FakeConnection()
