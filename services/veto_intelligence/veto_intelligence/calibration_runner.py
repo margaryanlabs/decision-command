@@ -1,5 +1,5 @@
 from __future__ import annotations
-import asyncio,json,os
+import asyncio,hashlib,json,os
 from collections import defaultdict
 from contextlib import nullcontext
 from .attribution import summarize_attribution
@@ -8,11 +8,22 @@ from .connection import open_connection
 from .promotion import evaluate_promotion
 
 FEATURES=("order_flow_imbalance","microprice_edge_bps","depth_imbalance","cvd_price_divergence","venue_dislocation_bps","funding_z","oi_shock_z","liquidity_vacuum_z","quote_churn_z","volatility_shock_z")
+RESEARCH_QUERY_TIMEOUT_SECONDS=90.0
+CALIBRATION_MIN_INTERVAL_SECONDS=300
+CALIBRATION_STARTUP_BASE_SECONDS=20
+CALIBRATION_STARTUP_SPREAD_SECONDS=60
+
+
+def _startup_delay(model_version:str)->int:
+    digest=hashlib.sha256(model_version.encode()).digest()
+    offset=int.from_bytes(digest[:2],"big")%CALIBRATION_STARTUP_SPREAD_SECONDS
+    return CALIBRATION_STARTUP_BASE_SECONDS+offset
+
 
 async def recompute_calibration(dsn:str,*,model_version:str="tactical-v0.1")->dict:
     conn=await open_connection(dsn)
     try:
-        rows=await conn.fetch("""select s.action,s.direction,s.evidence,o.horizon,o.abs_move_bps,o.directional_edge_bps,o.direction_correct from veto.signal_observations s join veto.signal_outcomes o on o.signal_id=s.id where s.model_version=$1 order by s.action,s.direction,o.horizon,o.observed_at""",model_version)
+        rows=await conn.fetch("""select s.action,s.direction,s.evidence,o.horizon,o.abs_move_bps,o.directional_edge_bps,o.direction_correct from veto.signal_observations s join veto.signal_outcomes o on o.signal_id=s.id where s.model_version=$1 order by s.action,s.direction,o.horizon,o.observed_at""",model_version,timeout=RESEARCH_QUERY_TIMEOUT_SECONDS)
         groups=defaultdict(lambda:{"edges":[],"abs":[],"correct":[]}); regimes=defaultdict(lambda:{"edges":[],"abs":[],"correct":[]}); features=defaultdict(lambda:{"values":[],"edges":[]})
         for r in rows:
             direction=r["direction"] or "neutral"; ev=r["evidence"] or {}
@@ -50,12 +61,16 @@ async def recompute_calibration(dsn:str,*,model_version:str="tactical-v0.1")->di
         return {"model_version":model_version,"groups":payload,"regimes":regime_payload,"attribution":attribution_payload,"promotion":{"status":promotion.status,"review_required":promotion.review_required,"reasons":promotion.reasons}}
     finally: await conn.close()
 
+
 async def calibration_loop(dsn:str,*,model_version:str="tactical-v0.1",interval_seconds:int=60):
+    await asyncio.sleep(_startup_delay(model_version))
+    effective_interval=max(interval_seconds,CALIBRATION_MIN_INTERVAL_SECONDS)
     while True:
         try: await recompute_calibration(dsn,model_version=model_version)
         except asyncio.CancelledError: raise
-        except Exception as exc: print(f"calibration-runner error: {exc}")
-        await asyncio.sleep(interval_seconds)
+        except Exception as exc: print(f"calibration-runner error: {type(exc).__name__}: {exc}")
+        await asyncio.sleep(effective_interval)
+
 
 async def _main():
     result=await recompute_calibration(os.environ["VETO_DB_URL"]); print({"groups":len(result["groups"]),"regimes":len(result["regimes"]),"attribution":len(result["attribution"]),"promotion":result["promotion"]})
