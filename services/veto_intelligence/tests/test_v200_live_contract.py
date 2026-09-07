@@ -56,6 +56,37 @@ def test_market_wait_does_not_borrow_admission_confidence_or_safety_timestamp():
     assert result.next_trigger == "State recovers"
 
 
+def test_no_data_publishes_fail_closed_instead_of_retaining_stale_decision():
+    result = snapshot(state={
+        "market_state": "NO_DATA",
+        "reasons": ["Runtime state is stabilizing"],
+        "reevaluate_when": ["Wait for a confirmed market state"],
+    })
+    assert result is not None
+    assert result.decision == "VETO"
+    assert result.summary_code == "MARKET_STATE_NO_DATA"
+    assert result.market_state == "NO_DATA"
+    assert result.confidence is None
+    assert result.factor_impacts == {}
+    assert result.reason_codes == ("MARKET_STATE_NO_DATA", "Runtime state is stabilizing")
+    assert result.next_trigger == "Wait for a confirmed market state"
+
+
+def test_no_data_with_invalid_quality_still_publishes_fail_closed():
+    result = snapshot(state={
+        "market_state": "NO_DATA",
+        "data_quality_status": "INVALID",
+        "reasons": ["Market data is not trustworthy"],
+        "reevaluate_when": ["Wait for trusted market data"],
+    })
+    assert result is not None
+    assert result.decision == "VETO"
+    assert result.summary_code == "MARKET_STATE_NO_DATA"
+    assert result.confidence is None
+    assert result.factor_impacts == {}
+    assert result.next_trigger == "Wait for trusted market data"
+
+
 def test_safety_veto_exists_without_directional_admission():
     result = snapshot(rows=[], safety={"verdict": "VETO"})
     assert result.decision == "VETO"
@@ -68,7 +99,7 @@ def test_conflicting_entries_do_not_generate_false_wait_proof():
 
 
 @pytest.mark.parametrize("changes", [
-    {"state": {"market_state": "NO_DATA"}}, {"state": {"data_quality_status": "INVALID"}},
+    {"state": {"data_quality_status": "INVALID"}},
     {"safety": {"event_ts": NOW + timedelta(seconds=5)}},
     {"safety": {"symbol": "ETH"}}, {"rows": [admission(symbol="ETH")]},
     {"rows": [admission(confidence=73)]}, {"rows": [admission(expires_at=NOW)]},
