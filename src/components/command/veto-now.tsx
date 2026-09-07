@@ -20,11 +20,11 @@ function stateLabel(state: DecisionState, ru: boolean) {
   return state.replaceAll("_", " ");
 }
 
-function utcTime(value: string | number | null, locale: "ru" | "en") {
+function utcTime(value: string | number | null, ru: boolean) {
   if (value === null) return null;
   const parsed = typeof value === "number" ? value : Date.parse(value);
   if (!Number.isFinite(parsed)) return null;
-  return new Date(parsed).toLocaleTimeString(locale === "ru" ? "ru-RU" : "en-GB", {
+  return new Date(parsed).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -37,7 +37,7 @@ export function VetoNow() {
   const ru = locale === "ru";
   const radar = useDecisionRadar();
   const events = useDecisionPulse(radar.snapshots);
-  const snapshot = radar.bySymbol.BTC ?? radar.snapshots[0];
+  const snapshot = radar.bySymbol["BTC"] ?? radar.snapshots[0];
 
   if (!snapshot) return null;
 
@@ -65,7 +65,7 @@ export function VetoNow() {
     changeText = decisionReason(latest.summaryCode, ru);
   }
 
-  const changeTime = latest ? utcTime(latest.observedAt, locale) : null;
+  const changeTime = latest ? utcTime(latest.observedAt, ru) : null;
   const triggers = [...new Set(snapshot.decision.triggers)].slice(0, 2);
   const watching = triggers.length
     ? triggers.map((trigger) => decisionReason(trigger, ru)).join(" · ")
@@ -73,7 +73,7 @@ export function VetoNow() {
       ? "Ждём новые подтверждённые данные."
       : "Waiting for new trusted evidence.";
 
-  const reassessmentTime = utcTime(snapshot.decision.expiresAt, locale);
+  const reassessmentTime = utcTime(snapshot.decision.expiresAt, ru);
   const reassessment = reassessmentTime
     ? ru
       ? `${reassessmentTime} UTC или раньше при новом evidence`
@@ -133,12 +133,12 @@ export function VetoNow() {
         <article>
           <span>{ru ? "СЛЕДУЮЩАЯ ПЕРЕОЦЕНКА" : "NEXT REASSESSMENT"}</span>
           <p>{reassessment}</p>
-          <small className="veto-now__clock"><Clock3 /> {ru ? "live evidence loop" : "live evidence loop"}</small>
+          <small className="veto-now__clock"><Clock3 /> live evidence loop</small>
         </article>
       </div>
 
       <div className="veto-now__pulse-head">
-        <span>{ru ? "PRODUCTION UNIVERSE" : "PRODUCTION UNIVERSE"}</span>
+        <span>PRODUCTION UNIVERSE</span>
         <Link to="/markets">
           {ru ? "Все рынки" : "All markets"}
           <ArrowUpRight />
