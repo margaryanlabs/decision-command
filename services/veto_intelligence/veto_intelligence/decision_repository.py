@@ -95,6 +95,58 @@ async def _ensure_canonical_trade_hypothesis(
     return str(matched_id)
 
 
+async def _verify_persisted_decision_identity(
+    connection: asyncpg.Connection,
+    decision: StructuredDecision,
+    *,
+    user_id: str | None,
+    hypothesis_id: str | None,
+    privacy_scope: str,
+) -> None:
+    """Reject idempotency conflicts instead of silently accepting a different graph."""
+    proposal = decision.proposal
+    matched_decision_id = await connection.fetchval(
+        """select decision_id::text
+           from veto.decision_records
+           where decision_id=$1::uuid
+             and user_id is not distinct from $2::uuid
+             and hypothesis_id is not distinct from $3::uuid
+             and instrument_id=$4
+             and direction=$5
+             and entry=$6
+             and stop=$7
+             and target=$8
+             and position_size=$9
+             and account_size is not distinct from $10
+             and horizon=$11
+             and strategy_tag is not distinct from $12
+             and decision=$13
+             and schema_version=$14
+             and model_version=$15
+             and calculation_version=$16
+             and privacy_scope=$17""",
+        decision.decision_id,
+        user_id,
+        hypothesis_id,
+        proposal.instrument_id,
+        proposal.direction.value,
+        proposal.entry,
+        proposal.stop,
+        proposal.target,
+        proposal.position_size,
+        proposal.account_size,
+        proposal.horizon,
+        proposal.strategy_tag,
+        decision.decision.value,
+        decision.schema_version,
+        decision.model_version,
+        decision.calculation_version,
+        privacy_scope,
+    )
+    if matched_decision_id is None:
+        raise ValueError("Decision id is already bound to a different canonical V100 graph")
+
+
 async def persist_structured_decision(
     connection: asyncpg.Connection,
     decision: StructuredDecision,
@@ -189,6 +241,13 @@ async def persist_structured_decision(
             decision.created_at,
             decision.expires_at,
             decision.market_change_indicator,
+        )
+        await _verify_persisted_decision_identity(
+            connection,
+            decision,
+            user_id=user_id,
+            hypothesis_id=resolved_hypothesis_id,
+            privacy_scope=privacy_scope,
         )
         await connection.executemany(
             """insert into veto.decision_factors(
