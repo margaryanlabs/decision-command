@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMarketSafety } from "./use-market-safety";
-import { useTradeAdmission } from "./use-trade-admission";
+import { useTradeAdmission, type TradeAdmissionSnapshot } from "./use-trade-admission";
 import { useLiveDecisionHistory } from "./use-live-decision-history";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
-import { scorePercent } from "@/domain/evidence-freshness";
+import { scorePercent, timestampMs } from "@/domain/evidence-freshness";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import {
   appendDecisionEvent,
@@ -26,7 +26,11 @@ export type VetoLiveSnapshot = {
   updatedAt: number;
   priceUpdatedAt: number | null;
   isLive: boolean;
+  hydrating: boolean;
   evidenceCoverage: number | null;
+  contextCoverage: number | null;
+  contextSourceCount: number | null;
+  contextMissing: string[];
   safetyScore: number | null;
   safetyVerdict: string | null;
   summaryCode: string;
@@ -35,16 +39,28 @@ export type VetoLiveSnapshot = {
   modelVersion: string | null;
   dataStatus: string;
   decision: DecisionProjection;
+  descriptiveAdmission: TradeAdmissionSnapshot | null;
   dataIntegrity: number | null;
   integrity: { feed: number | null; time: number | null; venues: number | null };
   marketState: string | null;
 };
+
+const newestAdmission = (rows: TradeAdmissionSnapshot[], symbol: string) =>
+  rows
+    .filter((row) => row.symbol.toUpperCase() === symbol)
+    .slice()
+    .sort((a, b) => (timestampMs(b.event_ts) ?? 0) - (timestampMs(a.event_ts) ?? 0))[0] ?? null;
 
 export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYMBOLS]) {
   const markets = useLiveMarkets(symbols);
   const admission = useTradeAdmission();
   const safety = useMarketSafety();
   const now = useEvidenceClock();
+  const hydrating =
+    markets.connection === "CONNECTING" || safety.status === "CONNECTING" || admission.status === "CONNECTING";
+  const trustedAdmissionRows = admission.rows.filter(
+    (row) => admission.trustedByKey[admission.keyFor(row.symbol, row.direction)],
+  );
   const snapshots: VetoLiveSnapshot[] = symbols.map((symbol) => {
     const upper = symbol.toUpperCase();
     const market = markets.bySymbol[upper];
@@ -52,19 +68,39 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
     const stateRow = safety.marketState.find((row) => row.symbol.toUpperCase() === upper);
     const safetyTrusted = safety.trustedBySymbol[upper] === true;
     const marketLive = markets.trustedBySymbol[upper] === true;
-    const rows = admission.rows.filter(
-      (row) => admission.trustedByKey[admission.keyFor(row.symbol, row.direction)],
-    );
-    const decision = projectDecision({
+    const descriptiveAdmission = newestAdmission(trustedAdmissionRows, upper);
+    const projected = projectDecision({
       symbol: upper,
-      rows,
+      rows: trustedAdmissionRows,
       safety: safetyRow,
       safetyTrusted,
       marketLive,
       now,
     });
-    const row = decision.admission;
+    // A fresh NO_DATA observation is not a missing frontend state. It is the
+    // engine's explicit warm-up/fail-closed state and must remain visible as VETO.
+    const decision: DecisionProjection =
+      safetyTrusted && marketLive && stateRow?.market_state === "NO_DATA"
+        ? {
+            symbol: upper,
+            state: "VETO",
+            confidence: null,
+            observedAt: timestampMs(stateRow.event_ts) ?? 0,
+            expiresAt: null,
+            evidenceId: [upper, "MARKET_STATE", stateRow.event_ts, "NO_DATA"].join(":"),
+            source: "MARKET_SAFETY",
+            summaryCode: "MARKET_STATE_NO_DATA",
+            reasonCodes: ["MARKET_STATE_NO_DATA", ...(stateRow.reasons ?? [])],
+            triggers:
+              stateRow.reevaluate_when?.length
+                ? stateRow.reevaluate_when
+                : ["Re-evaluate when fresh market evidence completes warm-up."],
+            admission: null,
+            conflict: false,
+          }
+        : projected;
     const integrityAvailable = safetyTrusted && stateRow && stateRow.market_state !== "NO_DATA";
+    const context = descriptiveAdmission?.external_context;
     return {
       symbol: upper,
       state: decision.state,
@@ -74,7 +110,11 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       updatedAt: decision.observedAt,
       priceUpdatedAt: marketLive ? (market?.provenance?.priceObservedAt ?? null) : null,
       isLive: decision.state !== "UNAVAILABLE",
-      evidenceCoverage: row ? scorePercent(row.evidence_coverage) : null,
+      hydrating,
+      evidenceCoverage: descriptiveAdmission ? scorePercent(descriptiveAdmission.evidence_coverage) : null,
+      contextCoverage: typeof context?.coverage === "number" ? scorePercent(context.coverage) : null,
+      contextSourceCount: typeof context?.source_count === "number" ? context.source_count : null,
+      contextMissing: Array.isArray(context?.missing) ? context.missing : [],
       safetyScore: safetyTrusted ? scorePercent(safetyRow?.safety_score) : null,
       safetyVerdict: safetyTrusted
         ? (safetyRow?.observed_verdict ?? safetyRow?.verdict ?? null)
@@ -83,10 +123,11 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       reasonCodes: decision.reasonCodes,
       nextTrigger: decision.triggers[0] ?? null,
       modelVersion:
-        row?.model_version ??
+        decision.admission?.model_version ??
         (decision.source === "MARKET_SAFETY" ? (safetyRow?.model_version ?? null) : null),
       dataStatus: [markets.connection, safety.status, admission.status].join("/"),
       decision,
+      descriptiveAdmission,
       dataIntegrity: integrityAvailable ? scorePercent(stateRow.data_quality_score) : null,
       integrity: {
         feed: integrityAvailable ? scorePercent(stateRow.feed_integrity_score) : null,
@@ -130,7 +171,6 @@ export function useDecisionPulse(snapshots: VetoLiveSnapshot[]) {
     setLoaded(symbols);
   }, [symbols]);
 
-  // The evidence identity comes from the engine observation, never from a quote refresh.
   useEffect(() => {
     if (loaded !== symbols) return;
     setHistory((current) => {
