@@ -4,7 +4,6 @@ import { ArrowUpRight, Search, Star } from "lucide-react";
 import {
   ASSET_CATALOG,
   ASSET_CLASSES,
-  coverageLabel,
   type AssetClass,
   type AssetDefinition,
 } from "@/domain/asset-catalog";
@@ -18,6 +17,7 @@ import {
   scoreLabel,
 } from "@/components/command/decision-experience";
 import { useDecisionRadar, useDecisionPulse } from "@/data/intelligence/use-veto-live";
+import { useAssetObservations, type AssetObservation } from "@/data/market/use-asset-observations";
 import { MarketStateStrip } from "@/components/markets/market-state-strip";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
@@ -37,6 +37,37 @@ export const Route = createFileRoute("/_shell/markets")({
   component: MarketsPage,
 });
 
+function observationStateLabel(state: AssetObservation["state"], ru: boolean) {
+  if (state === "LOADING") return ru ? "ЗАГРУЗКА" : "LOADING";
+  if (state === "LIVE") return "LIVE";
+  if (state === "STALE") return "STALE";
+  if (state === "ERROR") return "ERROR";
+  return ru ? "НУЖЕН ИСТОЧНИК" : "SOURCE REQUIRED";
+}
+
+function observationValueLabel(observation: AssetObservation, ru: boolean) {
+  const value = observation.value;
+  if (value === null || !Number.isFinite(value)) return observationStateLabel(observation.state, ru);
+  if (observation.unit === "usd") return priceLabel(value, ru);
+  if (observation.unit === "percent") return `${value.toFixed(2)}%`;
+  if (observation.unit === "usd_per_barrel") {
+    return `${new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 2,
+    }).format(value)}${ru ? " / барр." : " / bbl"}`;
+  }
+  return new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 }).format(value);
+}
+
+function observationEvidenceLabel(observation: AssetObservation, ru: boolean) {
+  if (!observation.provider) return observationStateLabel(observation.state, ru);
+  const lineage = observation.seriesId
+    ? `${observation.provider.toUpperCase()} · ${observation.seriesId}`
+    : observation.provider.toUpperCase();
+  return `${observationStateLabel(observation.state, ru)} · ${lineage}`;
+}
+
 function MarketsPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -47,6 +78,7 @@ function MarketsPage() {
   const [onlyWatched, setOnlyWatched] = useState(false);
   const [infrastructure, setInfrastructure] = useState(false);
   const radar = useDecisionRadar();
+  const observations = useAssetObservations();
   const events = useDecisionPulse(radar.snapshots);
   const selectedSnapshot = radar.bySymbol[selected] ?? radar.snapshots[0]!;
   const liveCount = radar.snapshots.filter((snapshot) => snapshot.isLive).length;
@@ -143,7 +175,7 @@ function MarketsPage() {
           >
             <AssetMark symbol={item.symbol} size={24} />
             <strong>{item.symbol}</strong>
-            <span>{priceLabel(item.price, ru)}</span>
+            <span>{item.price === null ? item.priceState : priceLabel(item.price, ru)}</span>
           </button>
         ))}
       </div>
@@ -155,11 +187,7 @@ function MarketsPage() {
         <div className="radar-toolbar">
           <div>
             <h2>Global Decision Radar</h2>
-            <p>
-              {ru
-                ? "Найдите актив. Посмотрите, что известно."
-                : "Find an asset. See what is known."}
-            </p>
+            <p>{ru ? "Найдите актив. Посмотрите, что известно." : "Find an asset. See what is known."}</p>
           </div>
           <label className="radar-search">
             <Search />
@@ -171,11 +199,7 @@ function MarketsPage() {
             />
           </label>
         </div>
-        <div
-          className="radar-filters"
-          role="group"
-          aria-label={ru ? "Класс активов" : "Asset class"}
-        >
+        <div className="radar-filters" role="group" aria-label={ru ? "Класс активов" : "Asset class"}>
           <button
             type="button"
             aria-pressed={activeClass === "all"}
@@ -209,19 +233,24 @@ function MarketsPage() {
             <thead>
               <tr>
                 <th>{ru ? "Актив" : "Asset"}</th>
-                <th>{ru ? "Цена / 24ч" : "Price / 24h"}</th>
+                <th>{ru ? "Цена / состояние" : "Price / state"}</th>
                 <th>{ru ? "Решение" : "Decision"}</th>
                 <th className="radar-hide-mobile">Evidence</th>
                 <th className="radar-hide-mobile radar-hide-medium">{ru ? "Класс" : "Class"}</th>
-                <th
-                  className="radar-hide-mobile"
-                  aria-label={ru ? "Открыть актив" : "Open asset"}
-                />
+                <th className="radar-hide-mobile" aria-label={ru ? "Открыть актив" : "Open asset"} />
               </tr>
             </thead>
             <tbody>
               {visible.map((item) => {
                 const snapshot = radar.bySymbol[item.symbol];
+                const observation = snapshot ? null : observations.forAsset(item);
+                const price = snapshot
+                  ? snapshot.price === null
+                    ? snapshot.priceState
+                    : priceLabel(snapshot.price, ru)
+                  : observationValueLabel(observation!, ru);
+                const state = snapshot?.priceState ?? observation!.state;
+                const change = snapshot?.change24h ?? observation?.change24h ?? null;
                 return (
                   <tr key={item.symbol} className={item.symbol === selected ? "is-selected" : ""}>
                     <td>
@@ -249,32 +278,38 @@ function MarketsPage() {
                       </div>
                     </td>
                     <td>
-                      <div className="radar-price">{priceLabel(snapshot?.price ?? null, ru)}</div>
+                      <div className="radar-price">{price}</div>
                       <div
                         className={
                           "radar-change " +
-                          ((snapshot?.change24h ?? 0) < 0 ? "is-negative" : "is-positive")
+                          (change === null ? "" : change < 0 ? "is-negative" : "is-positive")
                         }
                       >
-                        {snapshot?.change24h == null ? (
-                          <span className="text-muted-foreground">—</span>
-                        ) : (
-                          (snapshot.change24h > 0 ? "+" : "") + snapshot.change24h.toFixed(2) + "%"
-                        )}
+                        {change === null
+                          ? state
+                          : `${change > 0 ? "+" : ""}${change.toFixed(2)}% · ${state}`}
                       </div>
                     </td>
                     <td>
                       {snapshot ? (
                         <DecisionStatus state={snapshot.state} small />
                       ) : (
-                        <span className="radar-coverage">{coverageLabel(item.coverage, ru)}</span>
+                        <span className="radar-coverage">
+                          {observation!.kind === "context" || observation!.kind === "market"
+                            ? `${observationStateLabel(observation!.state, ru)} ${observation!.kind.toUpperCase()}`
+                            : observationStateLabel(observation!.state, ru)}
+                        </span>
                       )}
                     </td>
                     <td className="radar-hide-mobile">
-                      <span className="radar-confidence">
-                        {scoreLabel(snapshot?.confidence ?? null)}
-                        {snapshot?.confidence != null ? <small>/100</small> : null}
-                      </span>
+                      {snapshot ? (
+                        <span className="radar-confidence">
+                          {snapshot.confidence == null ? snapshot.dataStatus : scoreLabel(snapshot.confidence)}
+                          {snapshot.confidence != null ? <small>/100</small> : null}
+                        </span>
+                      ) : (
+                        <span className="radar-confidence">{observationEvidenceLabel(observation!, ru)}</span>
+                      )}
                     </td>
                     <td className="radar-hide-mobile radar-hide-medium">
                       <span className="radar-class">{classLabel(item, ru)}</span>
@@ -317,9 +352,7 @@ function MarketsPage() {
         onToggle={(event) => setInfrastructure(event.currentTarget.open)}
       >
         <summary>
-          {ru
-            ? "Источники, состояние рынка и инфраструктура"
-            : "Sources, market state & infrastructure"}
+          {ru ? "Источники, состояние рынка и инфраструктура" : "Sources, market state & infrastructure"}
         </summary>
         {infrastructure ? (
           <div>
