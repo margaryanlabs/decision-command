@@ -17,6 +17,11 @@ import {
   DecisionPulse,
 } from "@/components/command/decision-experience";
 import { useDecisionRadar, useDecisionPulse } from "@/data/intelligence/use-veto-live";
+import {
+  useCrossAssetContext,
+  type CrossAssetContextRow,
+  type CrossAssetContextState,
+} from "@/data/intelligence/use-cross-asset-context";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/asset/$symbol")({
@@ -42,9 +47,7 @@ function AssetIntelligencePage() {
         <div className="intelligence-panel">
           <h1>{ru ? "Актив не найден" : "Asset not found"}</h1>
           <p className="panel-footnote">
-            {ru
-              ? "Выберите инструмент из каталога VETO."
-              : "Choose an instrument from the VETO catalog."}
+            {ru ? "Выберите инструмент из каталога VETO." : "Choose an instrument from the VETO catalog."}
           </p>
         </div>
       </div>
@@ -61,11 +64,7 @@ function AssetIntelligencePage() {
           {asset.symbol}
         </span>
       </div>
-      {asset.coverage === "LIVE_DECISION" ? (
-        <LiveAsset asset={asset} />
-      ) : (
-        <ContextAsset asset={asset} />
-      )}
+      {asset.coverage === "LIVE_DECISION" ? <LiveAsset asset={asset} /> : <ContextAsset asset={asset} />}
     </div>
   );
 }
@@ -133,11 +132,7 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
               ? "Проверьте размер, корреляции портфеля и условия исполнения перед сделкой."
               : "Review size, portfolio correlations and execution conditions before a trade."}
           </p>
-          <Link
-            className="radar-open mt-4"
-            to="/terminal/$symbol"
-            params={{ symbol: asset.symbol }}
-          >
+          <Link className="radar-open mt-4" to="/terminal/$symbol" params={{ symbol: asset.symbol }}>
             {ru ? "Открыть проверку сделки" : "Open trade review"}
             <ArrowUpRight />
           </Link>
@@ -159,9 +154,41 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
     </>
   );
 }
+
+function contextValue(row: CrossAssetContextRow | undefined, ru: boolean) {
+  if (!row) return null;
+  const value = Number(row.value);
+  if (!Number.isFinite(value)) return null;
+  if (row.unit === "percent") return `${value.toFixed(2)}%`;
+  if (row.unit === "usd_per_barrel")
+    return new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 2,
+    }).format(value) + (ru ? " / барр." : " / bbl");
+  return new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 }).format(value);
+}
+
+function contextStateLabel(state: CrossAssetContextState, ru: boolean) {
+  if (state === "LOADING") return ru ? "ЗАГРУЗКА" : "LOADING";
+  if (state === "LIVE") return "LIVE";
+  if (state === "STALE") return "STALE";
+  if (state === "ERROR") return "ERROR";
+  return ru ? "НУЖЕН ИСТОЧНИК" : "SOURCE REQUIRED";
+}
+
 function ContextAsset({ asset }: { asset: AssetDefinition }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const context = useCrossAssetContext();
+  const row = context.bySymbol[asset.symbol];
+  const state = context.stateFor(asset.symbol);
+  const observedValue = contextValue(row, ru);
+  const observedAt = row
+    ? new Date(row.observed_at).toLocaleDateString(ru ? "ru-RU" : "en-GB", { timeZone: "UTC" })
+    : null;
+  const hasObservedContext = Boolean(row && observedValue);
+  const stateLabel = contextStateLabel(state, ru);
   return (
     <>
       <section className="asset-context-hero">
@@ -171,16 +198,61 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
             {asset.name}
             <span>{asset.symbol}</span>
           </h1>
-          <span className="radar-coverage">{coverageLabel(asset.coverage, ru)}</span>
+          <span className="radar-coverage">{stateLabel}</span>
           <p className="mt-5">
-            {ru
-              ? "Актив включён в карту VETO. Цена и торговое решение появятся после подключения и проверки специализированных источников."
-              : "This asset is part of the VETO universe. Price and a trading decision become available after specialized sources are connected and validated."}
+            {hasObservedContext
+              ? ru
+                ? "Ниже показано реально наблюдаемое cross-asset значение. Это context-only evidence и не выдаётся за самостоятельный торговый допуск."
+                : "A real observed cross-asset value is shown below. It is context-only evidence and is not presented as standalone trade admission."
+              : state === "LOADING"
+                ? ru
+                  ? "Загружаем доступный подтверждённый cross-asset context."
+                  : "Loading available verified cross-asset context."
+                : state === "ERROR"
+                  ? ru
+                    ? "Источник не ответил. UI показывает ошибку явно и не подменяет её пустыми значениями."
+                    : "The source request failed. The UI exposes the error instead of hiding it behind empty values."
+                  : ru
+                    ? "Для этого инструмента пока нет разрешённого production market-data source. VETO не подставляет proxy, mock или чужую цену."
+                    : "No permitted production market-data source is configured for this instrument yet. VETO does not substitute a proxy, mock, or unrelated price."}
           </p>
         </div>
         <div className="asset-context-emblem">
           <AssetMark symbol={asset.symbol} size={94} />
         </div>
+      </section>
+      <section className="intelligence-panel mt-5">
+        <div className="intelligence-panel-heading">
+          <span>00</span>
+          <h2>{ru ? "Наблюдаемое значение" : "Observed context"}</h2>
+          <VetoGlyph name="lineage" />
+        </div>
+        {hasObservedContext ? (
+          <div className="asset-factor-grid">
+            <div className="asset-factor-card">
+              <VetoGlyph name="evidence" />
+              <span>{ru ? "Значение" : "Value"}</span>
+              <strong>{observedValue}</strong>
+            </div>
+            <div className="asset-factor-card">
+              <VetoGlyph name="quality" />
+              <span>{ru ? "Состояние" : "State"}</span>
+              <strong>{stateLabel}</strong>
+            </div>
+            <div className="asset-factor-card">
+              <VetoGlyph name="lineage" />
+              <span>{ru ? "Источник" : "Source"}</span>
+              <strong>{row.provider.toUpperCase()} · {row.series_id}</strong>
+            </div>
+            <div className="asset-factor-card">
+              <VetoGlyph name="regime" />
+              <span>AS OF</span>
+              <strong>{observedAt}</strong>
+            </div>
+          </div>
+        ) : (
+          <p className="panel-footnote">{stateLabel}</p>
+        )}
       </section>
       <section className="intelligence-panel mt-5">
         <div className="intelligence-panel-heading">
@@ -193,7 +265,7 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
             <div key={factor} className="asset-factor-card">
               <VetoGlyph name="evidence" />
               <span>{factor}</span>
-              <span>—</span>
+              <span>{hasObservedContext ? (ru ? "КОНТЕКСТ" : "CONTEXT") : stateLabel}</span>
             </div>
           ))}
         </div>
@@ -203,17 +275,9 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
           <div className="observatory-label">ACTIVATION PATH</div>
           <h2>{ru ? "От источника к решению" : "From source to decision"}</h2>
           <ol>
-            <li>
-              {ru ? "Подтверждённый источник и права на данные" : "Verified source and data rights"}
-            </li>
-            <li>
-              {ru
-                ? "Идентичность инструмента и торговая сессия"
-                : "Instrument identity and market session"}
-            </li>
-            <li>
-              {ru ? "Проверка на исторических данных" : "Asset-specific historical validation"}
-            </li>
+            <li>{ru ? "Подтверждённый источник и права на данные" : "Verified source and data rights"}</li>
+            <li>{ru ? "Идентичность инструмента и торговая сессия" : "Instrument identity and market session"}</li>
+            <li>{ru ? "Проверка на исторических данных" : "Asset-specific historical validation"}</li>
             <li>{ru ? "Свежие данные и допуск VETO" : "Fresh evidence and VETO admission"}</li>
           </ol>
         </section>
@@ -222,8 +286,8 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
           <h2>{ru ? "У каждого рынка — своя модель" : "Every market has its own model"}</h2>
           <p>
             {ru
-              ? "VETO учитывает устройство конкретного рынка: отчётность компаний, кривую ставок, запасы сырья или денежную политику. Наличие актива в каталоге не открывает торговый допуск."
-              : "VETO respects each market’s structure: company fundamentals, yield curves, commodity inventories or monetary policy. A catalog entry does not open trading admission."}
+              ? "VETO учитывает устройство конкретного рынка: отчётность компаний, кривую ставок, запасы сырья или денежную политику. Наличие context-значения не открывает торговый допуск."
+              : "VETO respects each market’s structure: company fundamentals, yield curves, commodity inventories or monetary policy. An observed context value does not open trading admission."}
           </p>
           <Link className="radar-open mt-4" to="/markets">
             {ru ? "Вернуться к карте рынков" : "Back to the market radar"}
