@@ -15,8 +15,11 @@ const STATE_GLYPH: Record<DecisionState, VetoGlyphName> = {
   UNAVAILABLE: "unavailable",
 };
 
-function stateLabel(state: DecisionState, ru: boolean) {
-  if (state === "UNAVAILABLE") return ru ? "НЕТ ДАННЫХ" : "NO DATA";
+function stateLabel(state: DecisionState, ru: boolean, hydrating = false) {
+  if (state === "UNAVAILABLE") {
+    if (hydrating) return ru ? "СИНХРОНИЗАЦИЯ" : "SYNCING";
+    return ru ? "НЕТ ПОДТВЕРЖДЁННЫХ ДАННЫХ" : "NO VERIFIED DATA";
+  }
   return state.replaceAll("_", " ");
 }
 
@@ -72,6 +75,13 @@ export function VetoNow() {
     : ru
       ? "Ждём новые подтверждённые данные."
       : "Waiting for new trusted evidence.";
+  const detailedReasons = [...new Set(snapshot.reasonCodes)]
+    .filter((code) => code && code !== snapshot.summaryCode)
+    .slice(0, 2);
+  const why = [
+    decisionReason(snapshot.summaryCode, ru),
+    ...detailedReasons.map((code) => decisionReason(code, ru)),
+  ].join(" · ");
 
   const reassessmentTime = utcTime(snapshot.decision.expiresAt, ru);
   const reassessment = reassessmentTime
@@ -82,9 +92,13 @@ export function VetoNow() {
       ? ru
         ? "При следующем подтверждённом изменении evidence"
         : "On the next trusted evidence change"
-      : ru
-        ? "После восстановления подтверждённых источников"
-        : "After trusted sources recover";
+      : snapshot.hydrating
+        ? ru
+          ? "После загрузки persisted evidence"
+          : "After persisted evidence finishes syncing"
+        : ru
+          ? "После восстановления подтверждённых источников"
+          : "After trusted sources recover";
 
   return (
     <section className="veto-now" data-state={snapshot.state}>
@@ -99,24 +113,44 @@ export function VetoNow() {
         </div>
         <div className={`veto-now__live ${snapshot.isLive ? "is-live" : ""}`}>
           <i />
-          {snapshot.isLive ? (ru ? "НАБЛЮДАЕТСЯ" : "OBSERVED") : ru ? "ОЖИДАНИЕ" : "STANDBY"}
+          {snapshot.isLive
+            ? ru
+              ? "НАБЛЮДАЕТСЯ"
+              : "OBSERVED"
+            : snapshot.hydrating
+              ? ru
+                ? "СИНХРОНИЗАЦИЯ"
+                : "SYNCING"
+              : ru
+                ? "ОЖИДАНИЕ"
+                : "STANDBY"}
         </div>
       </div>
 
       <div className="veto-now__decision">
         <div className="veto-now__verdict-wrap">
           <VetoGlyph name={STATE_GLYPH[snapshot.state]} />
-          <div className="veto-now__verdict">{stateLabel(snapshot.state, ru)}</div>
+          <div className="veto-now__verdict">{stateLabel(snapshot.state, ru, snapshot.hydrating)}</div>
         </div>
         <div className="veto-now__why">
           <span>{ru ? "ПОЧЕМУ" : "WHY"}</span>
-          <p>{decisionReason(snapshot.summaryCode, ru)}</p>
+          <p>{why}</p>
           <div className="veto-now__confidence">
             <b>{snapshot.confidence == null ? "—" : Math.round(snapshot.confidence)}</b>
             <small>/100 {ru ? "доверие к evidence" : "evidence confidence"}</small>
             <b>{snapshot.evidenceCoverage == null ? "—" : Math.round(snapshot.evidenceCoverage)}</b>
-            <small>/100 {ru ? "покрытие" : "coverage"}</small>
+            <small>/100 {ru ? "независимое evidence" : "independent evidence"}</small>
+            <b>{snapshot.safetyScore == null ? "—" : Math.round(snapshot.safetyScore)}</b>
+            <small>/100 {ru ? "market safety" : "market safety"}</small>
+            <b>{snapshot.contextCoverage == null ? "—" : Math.round(snapshot.contextCoverage)}</b>
+            <small>/100 {ru ? "institutional context" : "institutional context"}</small>
           </div>
+          {snapshot.contextMissing.length ? (
+            <small>
+              {ru ? "Не наблюдается в context: " : "Context not observed: "}
+              {snapshot.contextMissing.join(", ")}
+            </small>
+          ) : null}
         </div>
       </div>
 
@@ -151,11 +185,11 @@ export function VetoNow() {
             to="/terminal/$symbol"
             params={{ symbol: item.symbol }}
             data-state={item.state}
-            title={`${item.symbol} · ${stateLabel(item.state, ru)}`}
+            title={`${item.symbol} · ${stateLabel(item.state, ru, item.hydrating)}`}
           >
             <AssetMark symbol={item.symbol} size={22} />
             <strong>{item.symbol}</strong>
-            <span>{stateLabel(item.state, ru)}</span>
+            <span>{stateLabel(item.state, ru, item.hydrating)}</span>
           </Link>
         ))}
       </div>
