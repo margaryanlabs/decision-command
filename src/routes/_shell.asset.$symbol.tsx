@@ -1,4 +1,5 @@
 import { DecisionContext } from "@/components/command/decision-context";
+import { DecisionPayloadDetails } from "@/components/command/decision-payload-details";
 import { DecisionMemoryPanel } from "@/components/intelligence/decision-memory-panel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -120,7 +121,12 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
         {unresolvedHydration ? <DecisionHydration symbol={asset.symbol} /> : <DecisionHero snapshot={snapshot} />}
         <DecisionPulse events={events} live={snapshot.isLive} />
       </div>
-      {unresolvedHydration ? null : <DecisionEvidence snapshot={snapshot} />}
+      {unresolvedHydration ? null : (
+        <>
+          <DecisionEvidence snapshot={snapshot} />
+          <DecisionPayloadDetails snapshot={snapshot} />
+        </>
+      )}
       <DecisionMemoryPanel symbol={snapshot.symbol} />
       <DecisionContext symbol={snapshot.symbol} />
       <div className="context-explanation">
