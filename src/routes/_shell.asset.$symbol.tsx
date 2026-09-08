@@ -69,19 +69,59 @@ function AssetIntelligencePage() {
     </div>
   );
 }
+function DecisionHydration({ symbol }: { symbol: string }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  return (
+    <section
+      className="decision-hero decision-hero--unavailable"
+      aria-busy="true"
+      aria-live="polite"
+      aria-label={ru ? "Синхронизация решения VETO" : "Syncing VETO decision"}
+    >
+      <header className="decision-hero-top">
+        <AssetIdentity symbol={symbol} size={42} />
+        <div className="observation-state">
+          <i />
+          {ru ? "Синхронизация" : "Syncing"}
+        </div>
+      </header>
+      <div className="decision-hero-body">
+        <div className="decision-verdict">
+          <div className="observatory-label">{ru ? "ТЕКУЩЕЕ РЕШЕНИЕ" : "CURRENT DECISION"}</div>
+          <div className="decision-verdict-line">
+            <span className="decision-verdict-word">{ru ? "ЗАГРУЗКА" : "LOADING"}</span>
+          </div>
+          <p className="decision-thesis">
+            {ru
+              ? "Загружаем последнее подтверждённое evidence. Отсутствие данных ещё не зафиксировано."
+              : "Loading the latest trusted evidence. Data has not been declared unavailable."}
+          </p>
+        </div>
+        <div className="decision-orbit" aria-hidden="true">
+          <span className="decision-orbit-inner" />
+          <span className="decision-orbit-axis" />
+          <VetoGlyph name="evidence" />
+          <small>VETO / SYNC</small>
+        </div>
+      </div>
+    </section>
+  );
+}
 function LiveAsset({ asset }: { asset: AssetDefinition }) {
   const radar = useDecisionRadar([asset.symbol]);
   const snapshot = radar.snapshots[0]!;
   const events = useDecisionPulse(radar.snapshots);
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const unresolvedHydration = snapshot.hydrating && snapshot.state === "UNAVAILABLE";
   return (
     <>
       <div className="decision-workspace-grid">
-        <DecisionHero snapshot={snapshot} />
+        {unresolvedHydration ? <DecisionHydration symbol={asset.symbol} /> : <DecisionHero snapshot={snapshot} />}
         <DecisionPulse events={events} live={snapshot.isLive} />
       </div>
-      <DecisionEvidence snapshot={snapshot} />
+      {unresolvedHydration ? null : <DecisionEvidence snapshot={snapshot} />}
       <DecisionMemoryPanel symbol={snapshot.symbol} />
       <DecisionContext symbol={snapshot.symbol} />
       <div className="context-explanation">
