@@ -18,6 +18,7 @@ import {
   scoreLabel,
 } from "@/components/command/decision-experience";
 import { useDecisionRadar, useDecisionPulse } from "@/data/intelligence/use-veto-live";
+import { useCrossAssetQuotes } from "@/data/market/use-cross-asset-quotes";
 import { MarketStateStrip } from "@/components/markets/market-state-strip";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
@@ -47,9 +48,14 @@ function MarketsPage() {
   const [onlyWatched, setOnlyWatched] = useState(false);
   const [infrastructure, setInfrastructure] = useState(false);
   const radar = useDecisionRadar();
+  const referenceQuotes = useCrossAssetQuotes();
   const events = useDecisionPulse(radar.snapshots);
   const selectedSnapshot = radar.bySymbol[selected] ?? radar.snapshots[0]!;
   const liveCount = radar.snapshots.filter((snapshot) => snapshot.isLive).length;
+  const pricedCount = new Set([
+    ...radar.snapshots.filter((snapshot) => snapshot.price != null).map((snapshot) => snapshot.symbol),
+    ...referenceQuotes.rows.map((quote) => quote.symbol),
+  ]).size;
   useEffect(() => {
     try {
       const stored: unknown = JSON.parse(localStorage.getItem("veto:asset-watchlist:v1") ?? "[]");
@@ -115,11 +121,15 @@ function MarketsPage() {
           <div className="market-scope">
             <span>
               <strong>{ASSET_CATALOG.length}</strong>
-              {ru ? "актив в каталоге" : "assets in the catalog"}
+              {ru ? "активов в каталоге" : "assets in the catalog"}
             </span>
             <span>
               <strong>{ASSET_CLASSES.length}</strong>
               {ru ? "классов активов" : "asset classes"}
+            </span>
+            <span>
+              <strong>{pricedCount.toString().padStart(2, "0")}</strong>
+              {ru ? "активов с ценой" : "assets with a quote"}
             </span>
             <span>
               <strong>{liveCount.toString().padStart(2, "0")}</strong>
@@ -157,8 +167,8 @@ function MarketsPage() {
             <h2>Global Decision Radar</h2>
             <p>
               {ru
-                ? "Найдите актив. Посмотрите, что известно."
-                : "Find an asset. See what is known."}
+                ? "Найдите актив. Цена может быть доступна раньше, чем VETO decision authority."
+                : "Find an asset. A reference quote may be available before VETO decision authority."}
             </p>
           </div>
           <label className="radar-search">
@@ -209,8 +219,8 @@ function MarketsPage() {
             <thead>
               <tr>
                 <th>{ru ? "Актив" : "Asset"}</th>
-                <th>{ru ? "Цена / 24ч" : "Price / 24h"}</th>
-                <th>{ru ? "Решение" : "Decision"}</th>
+                <th>{ru ? "Цена / изменение" : "Price / change"}</th>
+                <th>{ru ? "Статус" : "Status"}</th>
                 <th className="radar-hide-mobile">Evidence</th>
                 <th className="radar-hide-mobile radar-hide-medium">{ru ? "Класс" : "Class"}</th>
                 <th
@@ -222,6 +232,9 @@ function MarketsPage() {
             <tbody>
               {visible.map((item) => {
                 const snapshot = radar.bySymbol[item.symbol];
+                const reference = referenceQuotes.bySymbol[item.symbol];
+                const price = snapshot?.price ?? reference?.price ?? null;
+                const change = snapshot?.change24h ?? reference?.changePercent ?? null;
                 return (
                   <tr key={item.symbol} className={item.symbol === selected ? "is-selected" : ""}>
                     <td>
@@ -249,32 +262,47 @@ function MarketsPage() {
                       </div>
                     </td>
                     <td>
-                      <div className="radar-price">{priceLabel(snapshot?.price ?? null, ru)}</div>
+                      <div className="radar-price">{priceLabel(price, ru)}</div>
                       <div
                         className={
-                          "radar-change " +
-                          ((snapshot?.change24h ?? 0) < 0 ? "is-negative" : "is-positive")
+                          "radar-change " + ((change ?? 0) < 0 ? "is-negative" : "is-positive")
                         }
                       >
-                        {snapshot?.change24h == null ? (
+                        {change == null ? (
                           <span className="text-muted-foreground">—</span>
                         ) : (
-                          (snapshot.change24h > 0 ? "+" : "") + snapshot.change24h.toFixed(2) + "%"
+                          (change > 0 ? "+" : "") + change.toFixed(2) + "%"
                         )}
                       </div>
+                      {reference && !snapshot ? (
+                        <small className="radar-coverage" title={`${reference.providerDate ?? ""} ${reference.providerTime ?? ""}`.trim()}>
+                          STOOQ · {ru ? "reference quote" : "reference quote"}
+                        </small>
+                      ) : null}
                     </td>
                     <td>
                       {snapshot ? (
                         <DecisionStatus state={snapshot.state} small />
+                      ) : reference ? (
+                        <span className="radar-coverage">MARKET DATA ONLY</span>
                       ) : (
                         <span className="radar-coverage">{coverageLabel(item.coverage, ru)}</span>
                       )}
                     </td>
                     <td className="radar-hide-mobile">
-                      <span className="radar-confidence">
-                        {scoreLabel(snapshot?.confidence ?? null)}
-                        {snapshot?.confidence != null ? <small>/100</small> : null}
-                      </span>
+                      {snapshot ? (
+                        <span className="radar-confidence">
+                          {scoreLabel(snapshot.confidence)}
+                          {snapshot.confidence != null ? <small>/100</small> : null}
+                        </span>
+                      ) : reference ? (
+                        <span className="radar-confidence">
+                          {ru ? "ЦЕНА" : "QUOTE"}
+                          <small> · NO AUTHORITY</small>
+                        </span>
+                      ) : (
+                        <span className="radar-confidence">—</span>
+                      )}
                     </td>
                     <td className="radar-hide-mobile radar-hide-medium">
                       <span className="radar-class">{classLabel(item, ru)}</span>
@@ -309,7 +337,18 @@ function MarketsPage() {
           <span>
             {visible.length} / {ASSET_CATALOG.length} {ru ? "активов" : "assets"}
           </span>
-          <span>{ru ? "Обзор рынка ≠ активное решение" : "Market coverage ≠ live decision"}</span>
+          <span>
+            {referenceQuotes.transport === "LIVE"
+              ? `STOOQ MARKET DATA ONLY · ${referenceQuotes.rows.length} observed`
+              : referenceQuotes.transport === "CONNECTING"
+                ? ru
+                  ? "Cross-asset quotes синхронизируются"
+                  : "Cross-asset quotes syncing"
+                : ru
+                  ? "Cross-asset quote source недоступен — decision data не затронуты"
+                  : "Cross-asset quote source unavailable — decision data is unaffected"}
+          </span>
+          <span>{ru ? "Цена ≠ активное решение" : "A quote ≠ a live decision"}</span>
         </footer>
       </section>
       <details
