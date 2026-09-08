@@ -5,6 +5,7 @@ import os
 
 import asyncpg
 
+from .cross_asset_context import cross_asset_context_worker
 from .instrument_universe import load_runtime_symbols
 from .main import run as run_veto
 
@@ -40,7 +41,13 @@ async def _configure_runtime_universe() -> tuple[str, ...]:
 
 async def run() -> None:
     await _configure_runtime_universe()
-    await run_veto()
+    dsn = (os.getenv("VETO_DB_URL") or "").strip()
+    context_task = asyncio.create_task(cross_asset_context_worker(dsn))
+    try:
+        await run_veto()
+    finally:
+        context_task.cancel()
+        await asyncio.gather(context_task, return_exceptions=True)
 
 
 def main() -> None:
