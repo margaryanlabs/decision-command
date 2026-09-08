@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMarketSafety } from "./use-market-safety";
 import { useTradeAdmission, type TradeAdmissionSnapshot } from "./use-trade-admission";
 import { useLiveDecisionHistory } from "./use-live-decision-history";
-import { useLiveMarkets } from "@/data/market/use-live-markets";
+import { useLiveMarkets, type MarketDisplayState } from "@/data/market/use-live-markets";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { scorePercent, timestampMs } from "@/domain/evidence-freshness";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
@@ -25,6 +25,7 @@ export type VetoLiveSnapshot = {
   change24h: number | null;
   updatedAt: number;
   priceUpdatedAt: number | null;
+  priceState: MarketDisplayState;
   isLive: boolean;
   hydrating: boolean;
   evidenceCoverage: number | null;
@@ -64,6 +65,8 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
   const snapshots: VetoLiveSnapshot[] = symbols.map((symbol) => {
     const upper = symbol.toUpperCase();
     const market = markets.bySymbol[upper];
+    const priceState = markets.statusBySymbol[upper] ?? (hydrating ? "LOADING" : "UNAVAILABLE");
+    const displayMarket = priceState === "LIVE" || priceState === "STALE";
     const safetyRow = safety.bySymbol[upper];
     const stateRow = safety.marketState.find((row) => row.symbol.toUpperCase() === upper);
     const safetyTrusted = safety.trustedBySymbol[upper] === true;
@@ -105,10 +108,11 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       symbol: upper,
       state: decision.state,
       confidence: decision.confidence,
-      price: marketLive ? (market?.price ?? null) : null,
-      change24h: marketLive ? (market?.change24h ?? null) : null,
+      price: displayMarket ? (market?.price ?? null) : null,
+      change24h: displayMarket ? (market?.change24h ?? null) : null,
       updatedAt: decision.observedAt,
-      priceUpdatedAt: marketLive ? (market?.provenance?.priceObservedAt ?? null) : null,
+      priceUpdatedAt: displayMarket ? (market?.provenance?.priceObservedAt ?? null) : null,
+      priceState,
       isLive: decision.state !== "UNAVAILABLE",
       hydrating,
       evidenceCoverage: descriptiveAdmission ? scorePercent(descriptiveAdmission.evidence_coverage) : null,
@@ -125,7 +129,7 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       modelVersion:
         decision.admission?.model_version ??
         (decision.source === "MARKET_SAFETY" ? (safetyRow?.model_version ?? null) : null),
-      dataStatus: [markets.connection, safety.status, admission.status].join("/"),
+      dataStatus: [priceState, safety.status, admission.status].join("/"),
       decision,
       descriptiveAdmission,
       dataIntegrity: integrityAvailable ? scorePercent(stateRow.data_quality_score) : null,
