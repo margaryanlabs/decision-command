@@ -15,7 +15,7 @@ export type AssetObservation = {
   kind: "market" | "context" | "none";
 };
 
-const CONTEXT_CRYPTO_SYMBOLS = ASSET_CATALOG.filter(
+export const CONTEXT_CRYPTO_SYMBOLS = ASSET_CATALOG.filter(
   (asset) => asset.assetClass === "crypto" && asset.coverage !== "LIVE_DECISION",
 ).map((asset) => asset.symbol);
 
@@ -32,8 +32,8 @@ function crossState(state: CrossAssetContextState): AssetObservationState {
   return state;
 }
 
-export function useAssetObservations() {
-  const crypto = useLiveMarkets(CONTEXT_CRYPTO_SYMBOLS);
+export function useAssetObservations(cryptoSymbols: string[] = CONTEXT_CRYPTO_SYMBOLS) {
+  const crypto = useLiveMarkets(cryptoSymbols);
   const crossAsset = useCrossAssetContext();
 
   const forAsset = (asset: AssetDefinition): AssetObservation => {
