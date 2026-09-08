@@ -45,15 +45,22 @@ export function useMarketState() {
   );
   const rawRows = useMemo(() => Object.values(rawBySymbol), [rawBySymbol]);
   const trustedBySymbol = Object.fromEntries(
-    rawRows.map((row) => [
-      row.symbol.toUpperCase(),
-      runtime.effective === "LIVE" &&
+    rawRows.map((row) => {
+      const transportTrusted =
+        runtime.effective === "LIVE" &&
         transport === "LIVE" &&
-        evidenceFresh(row.event_ts, now, SAFETY_MAX_AGE_MS) &&
-        finiteRange(row.data_quality_score, 0, 100) &&
-        ["GOOD", "DEGRADED"].includes(row.data_quality_status) &&
-        ["VETO", "WAIT", "OBSERVE", "READY"].includes(row.market_state),
-    ]),
+        evidenceFresh(row.event_ts, now, SAFETY_MAX_AGE_MS);
+      // NO_DATA is itself an observed fail-closed engine state. It must remain
+      // visible even when the underlying quality is INVALID during warm-up.
+      // Other states still require valid quality before they can be trusted.
+      const stateTrusted =
+        row.market_state === "NO_DATA"
+          ? true
+          : finiteRange(row.data_quality_score, 0, 100) &&
+            ["GOOD", "DEGRADED"].includes(row.data_quality_status) &&
+            ["VETO", "WAIT", "OBSERVE", "READY"].includes(row.market_state);
+      return [row.symbol.toUpperCase(), transportTrusted && stateTrusted];
+    }),
   );
   const trusted = Object.values(trustedBySymbol).some(Boolean);
   const updatedAt = newestTimestamp(rawRows.map((row) => row.event_ts));
