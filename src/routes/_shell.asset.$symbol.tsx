@@ -209,7 +209,7 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
   const lineage = observation.provider
     ? `${observation.provider.toUpperCase()}${observation.seriesId ? ` · ${observation.seriesId}` : ""}`
     : null;
-  const evidenceKind = observation.kind === "market" ? (ru ? "РЫНОК" : "MARKET") : (ru ? "КОНТЕКСТ" : "CONTEXT");
+  const factorState = hasObservedValue ? "UNOBSERVED" : stateLabel;
 
   return (
     <>
@@ -236,8 +236,8 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
                   : "Loading the available verified observation."
                 : observation.state === "ERROR"
                   ? ru
-                    ? "Источник не ответил. UI показывает ошибку явно и не подменяет её пустыми значениями."
-                    : "The source request failed. The UI exposes the error instead of hiding it behind empty values."
+                    ? "Источник не ответил или вернул невалидное наблюдение. UI показывает ошибку явно и не подменяет её пустыми значениями."
+                    : "The source request failed or returned an invalid observation. The UI exposes the error instead of hiding it behind empty values."
                   : ru
                     ? "Для этого инструмента пока нет разрешённого production market-data source. VETO не подставляет proxy, mock или чужую цену."
                     : "No permitted production market-data source is configured for this instrument yet. VETO does not substitute a proxy, mock, or unrelated price."}
@@ -298,10 +298,19 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
             <div key={factor} className="asset-factor-card">
               <VetoGlyph name="evidence" />
               <span>{factor}</span>
-              <span>{hasObservedValue ? evidenceKind : stateLabel}</span>
+              <span>{factorState}</span>
             </div>
           ))}
         </div>
+        <p className="panel-footnote">
+          {hasObservedValue
+            ? ru
+              ? "Наблюдаемое значение выше не означает, что отдельные factor inputs уже опубликованы. Каждый factor остаётся UNOBSERVED, пока backend не отдаст его собственное evidence."
+              : "The observed value above does not imply that individual factor inputs are published. Each factor remains UNOBSERVED until the backend provides its own evidence."
+            : ru
+              ? "Factor inputs появятся только после подключения разрешённых источников и их отдельной проверки."
+              : "Factor inputs appear only after permitted sources are connected and independently verified."}
+        </p>
       </section>
       <div className="context-explanation">
         <section className="intelligence-panel">
