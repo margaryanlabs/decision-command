@@ -14,6 +14,7 @@ Handler = Callable[[str, object], Awaitable[None]]
 FLUSH_INTERVAL_SECONDS = 0.25
 BOOK_FLUSH_INTERVAL_SECONDS = 1.0
 MAX_PENDING_EVENTS = 50_000
+MAX_CONCURRENT_BOOK_DELIVERIES = 3
 
 
 def dt(ms: int | float) -> datetime:
@@ -28,6 +29,7 @@ class PublicMarketCollector:
         self.pending_trades: list[TradeEvent] = []
         self.pending_liquidations: list[LiquidationEvent] = []
         self.pending_books: dict[str, BookTop] = {}
+        self._book_delivery_slots = asyncio.Semaphore(MAX_CONCURRENT_BOOK_DELIVERIES)
 
     async def run_bybit(self):
         trade_topics = [f"publicTrade.{symbol}USDT" for symbol in self.symbols]
@@ -66,6 +68,16 @@ class PublicMarketCollector:
                 next_book_flush = now + BOOK_FLUSH_INTERVAL_SECONDS
             await self._flush_once(include_books=include_books)
 
+    async def _deliver(self, kind: str, payload: object) -> None:
+        # Order-book snapshots can trigger raw ClickHouse persistence and downstream
+        # scoring. Bound only book concurrency so depth bursts cannot exhaust shared
+        # storage/DB capacity; trades and liquidations remain completely ungated.
+        if kind != "book":
+            await self.handler(kind, payload)
+            return
+        async with self._book_delivery_slots:
+            await self.handler(kind, payload)
+
     async def _flush_once(self, *, include_books: bool = True):
         trades, self.pending_trades = self.pending_trades, []
         liquidations, self.pending_liquidations = self.pending_liquidations, []
@@ -83,7 +95,7 @@ class PublicMarketCollector:
             return
 
         results = await asyncio.gather(
-            *(self.handler(kind, payload) for kind, payload, _ in deliveries),
+            *(self._deliver(kind, payload) for kind, payload, _ in deliveries),
             return_exceptions=True,
         )
         for (kind, payload, symbol), result in zip(deliveries, results):
