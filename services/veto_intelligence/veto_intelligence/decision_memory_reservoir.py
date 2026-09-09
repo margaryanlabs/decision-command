@@ -30,6 +30,7 @@ RESERVOIR_INTERVAL_SECONDS = 8.0
 RESERVOIR_QUERY_TIMEOUT_SECONDS = 20.0
 RESERVOIR_DAYS = 3
 RESERVOIR_ROWS_PER_DAY_DIRECTION = 4
+RESERVOIR_ANCHOR_MULTIPLIER = 6
 RESERVOIR_MAX_CANDIDATES = RESERVOIR_DAYS * RESERVOIR_ROWS_PER_DAY_DIRECTION * 2
 
 
@@ -42,55 +43,79 @@ async def _load_reservoir_candidates(
 ) -> tuple[SignalState, ...]:
     """Return a small, temporally diverse set of unmaterialized admission states.
 
-    ``veto_live_decision_history`` is intentionally used only as a compact anchor index.
-    Exact LONG/SHORT source timestamps are joined back to immutable trade-admission
-    observations before any state becomes eligible for the reservoir.
+    ``veto_live_decision_history`` is intentionally used only as a compact timestamp
+    anchor index. The public history row's ``model_version`` is not authoritative and
+    can be null in production, so model/schema/regime are always taken from the exact
+    immutable ``trade_admission`` observation resolved by symbol + direction + source
+    timestamp.
+
+    Anchor selection is bounded per calendar day before joining ``signal_observations``.
+    This preserves the indexed ``(symbol, observed_at desc)`` and ``(symbol, created_at
+    desc)`` access paths and avoids the previous wide history join.
     """
     if days < 1 or rows_per_day_direction < 1:
         raise ValueError("reservoir sampling bounds must be positive")
+    anchor_limit = rows_per_day_direction * RESERVOIR_ANCHOR_MULTIPLIER
     rows = await conn.fetch(
-        """with raw as (
+        """with days as (
+             select gs as day_no,
+                    date_trunc('day', now()) - (gs * interval '1 day') as day_start
+               from generate_series(0,$2::int - 1) gs
+           ), anchors as (
+             select h.symbol,
+                    h.observed_at,
+                    d.direction,
+                    case when d.direction='long'
+                         then h.source_long_event_ts
+                         else h.source_short_event_ts end as source_ts
+               from days x
+               cross join (values ('long'),('short')) as d(direction)
+               cross join lateral (
+                 select h.symbol,h.observed_at,
+                        h.source_long_event_ts,h.source_short_event_ts
+                   from public.veto_live_decision_history h
+                  where h.symbol=$1
+                    and h.observed_at >= x.day_start
+                    and h.observed_at < x.day_start + interval '1 day'
+                    and h.observed_at <= now() - interval '5 minutes 20 seconds'
+                    and (case when d.direction='long'
+                              then h.source_long_event_ts
+                              else h.source_short_event_ts end) is not null
+                  order by h.observed_at desc
+                  limit $4
+               ) h
+           ), matched as (
              select distinct on (s.id)
                     s.id,s.symbol,s.created_at as event_ts,s.action as decision,
                     s.score,s.confidence,s.model_version,s.direction,s.evidence
-               from public.veto_live_decision_history h
-               cross join (values ('long'),('short')) as d(direction)
+               from anchors a
                join veto.signal_observations s
-                 on s.symbol=h.symbol
+                 on s.symbol=a.symbol
                 and s.signal_type='trade_admission'
-                and s.direction=d.direction
-                and s.created_at=(case when d.direction='long'
-                                      then h.source_long_event_ts
-                                      else h.source_short_event_ts end)
-                and s.model_version=h.model_version
+                and s.direction=a.direction
+                and s.created_at=a.source_ts
                left join veto.decision_memory_outcome_states r
                  on r.source_signal_id=s.id
-              where h.symbol=$1
-                and h.model_version is not null
-                and h.observed_at <= now() - interval '5 minutes 20 seconds'
-                and (case when d.direction='long'
-                          then h.source_long_event_ts
-                          else h.source_short_event_ts end) is not null
-                and s.action in ('WAIT','VETO')
+              where s.action in ('WAIT','VETO')
                 and r.source_signal_id is null
-              order by s.id,h.observed_at desc
+              order by s.id,a.observed_at desc
            ), ranked as (
-             select raw.*,
-                    dense_rank() over(order by event_ts::date desc) as day_rank,
+             select matched.*,
                     row_number() over(
                       partition by direction,event_ts::date
                       order by event_ts desc,id desc
                     ) as day_row
-               from raw
+               from matched
            )
            select id,symbol,event_ts,decision,score,confidence,model_version,direction,evidence
              from ranked
-            where day_rank <= $2 and day_row <= $3
+            where day_row <= $3
             order by event_ts desc,id desc
-            limit $4""",
+            limit $5""",
         symbol.upper(),
         days,
         rows_per_day_direction,
+        anchor_limit,
         days * rows_per_day_direction * 2,
     )
     parsed = (_parse_signal_state(dict(row), historical=True) for row in rows)
