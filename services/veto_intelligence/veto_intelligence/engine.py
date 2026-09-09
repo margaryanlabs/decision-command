@@ -21,6 +21,9 @@ from .tactical import build_tactical_signal
 from .venue_context import VenueContext, consensus_metrics, integrity_filter
 
 
+MAX_CONCURRENT_SCORE_TASKS = 2
+
+
 class MarketSafetyEngine:
     def __init__(self, store: VetoStore):
         self.store = store
@@ -36,6 +39,10 @@ class MarketSafetyEngine:
         self.quote_churn: dict[str, float] = {}
         self.last_emit: dict[str, datetime] = {}
         self._score_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self._score_slots = asyncio.Semaphore(MAX_CONCURRENT_SCORE_TASKS)
+        self._score_tasks: dict[str, asyncio.Task[None]] = {}
+        self._score_pending: set[str] = set()
+        self._closing = False
         self.last_signal_emit: dict[str, datetime] = {}
         self.last_persisted_market_state: dict[str, str] = {}
         self.enrolled_shadow_specs: tuple[TacticalSpec, ...] = ()
@@ -59,6 +66,51 @@ class MarketSafetyEngine:
     def update_external_context(self, snapshot: ExternalContextSnapshot):
         self.external_context = snapshot
 
+    async def close(self) -> None:
+        """Cancel bounded scoring work before the store is closed."""
+        self._closing = True
+        self._score_pending.clear()
+        tasks = tuple(self._score_tasks.values())
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self._score_tasks.clear()
+
+    def _schedule_score(self, symbol: str) -> None:
+        if self._closing:
+            return
+        self._score_pending.add(symbol)
+        task = self._score_tasks.get(symbol)
+        if task is not None and not task.done():
+            return
+        self._score_tasks[symbol] = asyncio.create_task(
+            self._score_worker(symbol),
+            name=f"veto-score-{symbol}",
+        )
+
+    async def _score_worker(self, symbol: str) -> None:
+        try:
+            while not self._closing:
+                self._score_pending.discard(symbol)
+                try:
+                    async with self._score_slots:
+                        await self._maybe_score(symbol)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    print(f"market-score error [{symbol}]: {type(exc).__name__}: {exc}")
+                if symbol not in self._score_pending:
+                    return
+        finally:
+            current = asyncio.current_task()
+            if self._score_tasks.get(symbol) is current:
+                self._score_tasks.pop(symbol, None)
+            # Close the narrow race where a fresh book arrives after the worker's
+            # final pending check but before the task unregisters itself.
+            if not self._closing and symbol in self._score_pending:
+                self._schedule_score(symbol)
+
     async def handle(self, kind: str, payload: object):
         if kind == "trade" and isinstance(payload, TradeEvent):
             self.trades[payload.symbol].append(payload); await self.store.write_trade(payload)
@@ -75,7 +127,12 @@ class MarketSafetyEngine:
         elif kind == "book" and isinstance(payload, BookTop):
             metrics=book_metrics(payload); depth=metrics["bid_depth_usd_10bps"]+metrics["ask_depth_usd_10bps"]
             prior_depth=self.last_book_depth.get(payload.symbol,depth); self.quote_churn[payload.symbol]=0.0 if prior_depth<=0 else abs(depth-prior_depth)/prior_depth
-            self.last_book_depth[payload.symbol]=depth; self.books[payload.symbol]=payload; await self.store.write_book(payload,metrics); await self._maybe_score(payload.symbol)
+            self.last_book_depth[payload.symbol]=depth; self.books[payload.symbol]=payload
+            # Raw persistence/checkpoint is the ingestion ACK boundary. Scoring is
+            # deliberately downstream so a slow research/projection query cannot make
+            # an already accepted order-book snapshot look like an ingestion failure.
+            await self.store.write_book(payload,metrics)
+            self._schedule_score(payload.symbol)
 
     async def _maybe_score(self, symbol: str):
         async with self._score_locks[symbol]:
