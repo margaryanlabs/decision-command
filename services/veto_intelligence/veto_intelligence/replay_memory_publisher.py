@@ -413,7 +413,7 @@ async def _load_paths(
         """select a.id,
                   (select f0.mid_price::float8
                      from veto.feature_snapshots f0
-                    where upper(f0.symbol)=upper(a.symbol)
+                    where f0.symbol=a.symbol
                       and f0.event_ts between a.event_ts - interval '20 seconds'
                                           and a.event_ts + interval '20 seconds'
                       and f0.mid_price > 0
@@ -423,7 +423,7 @@ async def _load_paths(
                   max(f.mid_price)::float8 as maximum_price
              from veto.admission_replay_snapshots a
              join veto.feature_snapshots f
-               on upper(f.symbol)=upper(a.symbol)
+               on f.symbol=a.symbol
               and f.event_ts between a.event_ts and a.resolved_at
               and f.mid_price > 0
             where a.id=any($1::bigint[])
