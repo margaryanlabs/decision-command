@@ -6,10 +6,11 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
-from veto_intelligence.canonical import NormalizationState
+from veto_intelligence.canonical import AssetClass, NormalizationState
 from veto_intelligence.massive_market_data import (
     MASSIVE_API_BASE,
     MASSIVE_INSTRUMENTS,
+    MassiveMarketDataClient,
     MassivePayloadError,
     load_massive_runtime_config,
     normalize_index_snapshot,
@@ -88,6 +89,7 @@ def test_stock_snapshot_uses_provider_trade_timestamp_and_rejects_bad_price() ->
     )
     assert row.provider == "massive"
     assert row.provider_timestamp == observed
+    assert row.instrument.asset_class is AssetClass.EQUITY
     assert row.values["price"] == 188.25
     assert row.values["price_source"] == "last_trade"
     assert row.raw_reference is not None and "apiKey" not in row.raw_reference
@@ -133,9 +135,49 @@ def test_index_snapshot_marks_non_realtime_provider_state() -> None:
         normalizer=NormalizationState(stale_after_seconds=120),
         ingested_at=observed,
     )
+    assert row.instrument.asset_class is AssetClass.INDEX
     assert row.values["price"] == 6500.25
     assert row.values["timeframe"] == "DELAYED"
     assert "NON_REALTIME_PROVIDER_STATE" in row.quality_flags
+
+
+def test_non_realtime_index_degrades_provider_quality() -> None:
+    observed = datetime(2026, 9, 9, 12, 0, tzinfo=timezone.utc)
+    timestamp_ns = int(observed.timestamp() * 1_000_000_000)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers.get("Authorization") == "Bearer server-only-test-key"
+        assert "apiKey" not in request.url.params
+        return httpx.Response(
+            200,
+            json={
+                "status": "OK",
+                "results": [
+                    {
+                        "ticker": "I:SPX",
+                        "value": 6500.25,
+                        "last_updated": timestamp_ns,
+                        "timeframe": "DELAYED",
+                        "market_status": "open",
+                    }
+                ],
+            },
+        )
+
+    async def exercise() -> None:
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(base_url=MASSIVE_API_BASE, transport=transport) as client:
+            rows, issues = await MassiveMarketDataClient(
+                "server-only-test-key", client=client
+            ).fetch(
+                (MASSIVE_INSTRUMENTS["SPX"],),
+                normalizer=NormalizationState(stale_after_seconds=120),
+                ingested_at=observed,
+            )
+        assert len(rows) == 1
+        assert any("NON_REALTIME_PROVIDER_STATE" in issue for issue in issues)
+
+    asyncio.run(exercise())
 
 
 class _RecordingSink:
@@ -191,6 +233,8 @@ def test_public_projection_happens_only_after_raw_lineage_write() -> None:
     timestamp_ns = int(observed.timestamp() * 1_000_000_000)
 
     def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers.get("Authorization") == "Bearer server-only-test-key"
+        assert "apiKey" not in request.url.params
         if request.url.path.endswith("/stocks/tickers"):
             return httpx.Response(
                 200,
