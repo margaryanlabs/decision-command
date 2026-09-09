@@ -11,13 +11,13 @@ import asyncpg
 from .data_health import publish_data_health
 from .live_proof_publisher import publish_live_proof_once
 from .live_regime_publisher import publish_live_regime_once
-from .replay_memory_publisher import publish_replay_memory_for_symbol
+from .signal_memory_publisher import publish_signal_memory_for_symbol
 
 
 DECISION_MEMORY_INTERVAL_SECONDS = 180.0
 DECISION_MEMORY_MIN_SLEEP_SECONDS = 5.0
 DECISION_MEMORY_STARTUP_DELAY_SECONDS = 60.0
-DECISION_MEMORY_MAX_BURST_SECONDS = 45.0
+DECISION_MEMORY_MAX_BURST_SECONDS = 60.0
 PUBLIC_HEALTH_INTERVAL_SECONDS = 3.0
 PUBLIC_PROJECTION_INTERVAL_SECONDS = 3.0
 PUBLIC_PROJECTION_STARTUP_DELAY_SECONDS = 20.0
@@ -132,7 +132,7 @@ async def decision_memory_burst_worker(
                 ) as pool:
                     async with pool.acquire() as conn:
                         for symbol in symbols:
-                            if await publish_replay_memory_for_symbol(conn, symbol):
+                            if await publish_signal_memory_for_symbol(conn, symbol):
                                 written += 1
             elapsed = time.monotonic() - started
             print(json.dumps({
@@ -141,6 +141,7 @@ async def decision_memory_burst_worker(
                 "written": written,
                 "latency_ms": round(elapsed * 1000),
                 "db_session_released": True,
+                "source": "signal_history_v2",
             }))
         except asyncio.CancelledError:
             raise
@@ -153,6 +154,7 @@ async def decision_memory_burst_worker(
                 "detail": str(exc),
                 "latency_ms": round(elapsed * 1000),
                 "db_session_released": True,
+                "source": "signal_history_v2",
             }))
         elapsed = time.monotonic() - started
         await asyncio.sleep(_decision_memory_sleep_seconds(
