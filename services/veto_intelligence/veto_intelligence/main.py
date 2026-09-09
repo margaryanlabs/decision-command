@@ -151,7 +151,7 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
 async def run():
     config=load_config(); massive_config=load_massive_runtime_config(raw_store_mode=config.raw_store_mode); symbols=list(config.symbols); wid=worker_id(); state=HealthState(); health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
     raw_sink=build_raw_market_sink(config.raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
@@ -249,6 +249,9 @@ async def run():
         state.mark_not_ready("worker stopping")
         for task in tasks: task.cancel()
         if tasks: await asyncio.gather(*tasks,return_exceptions=True)
+        if engine is not None:
+            try: await engine.close()
+            except Exception as exc: print(f"market-score shutdown error: {exc}")
         if store.background_pool:
             try: await persist_venue_health(store.background_pool,snapshot_venue_health())
             except Exception as exc: print(f"venue-health shutdown persistence error: {exc}")
