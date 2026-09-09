@@ -20,7 +20,7 @@ const STATE: Record<DecisionState, { glyph: VetoGlyphName; title: string; classN
   ENTER_SHORT: { glyph: "enter", title: "ENTER", className: "enter" },
   WAIT: { glyph: "wait", title: "WAIT", className: "wait" },
   VETO: { glyph: "veto", title: "VETO", className: "veto" },
-  UNAVAILABLE: { glyph: "unavailable", title: "NO DATA", className: "unavailable" },
+  UNAVAILABLE: { glyph: "unavailable", title: "UNAVAILABLE", className: "unavailable" },
 };
 const REASONS: Record<string, [string, string]> = {
   LIVE_DATA_UNAVAILABLE: [
@@ -88,7 +88,7 @@ export function decisionReason(code: string, ru: boolean) {
   );
 }
 export function scoreLabel(value: number | null) {
-  return value === null ? "—" : Math.round(value).toString();
+  return value === null ? "UNOBSERVED" : Math.round(value).toString();
 }
 export function priceLabel(value: number | null, ru = false) {
   return value === null
@@ -119,8 +119,8 @@ export function DecisionStatus({
       <VetoGlyph name={meta.glyph} />
       {state === "UNAVAILABLE"
         ? locale === "ru"
-          ? "Нет данных"
-          : "No data"
+          ? "Недоступно"
+          : "Unavailable"
         : state.replaceAll("_", " ")}
     </span>
   );
@@ -166,7 +166,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
           <div className="observatory-label">{ru ? "ТЕКУЩЕЕ РЕШЕНИЕ" : "CURRENT DECISION"}</div>
           <div className="decision-verdict-line" aria-live="polite" aria-atomic="true">
             <span key={snapshot.state} className="decision-verdict-word">
-              {snapshot.state === "UNAVAILABLE" ? (ru ? "НЕТ ДАННЫХ" : "NO DATA") : meta.title}
+              {snapshot.state === "UNAVAILABLE" ? (ru ? "НЕДОСТУПНО" : "UNAVAILABLE") : meta.title}
             </span>
             {snapshot.state.startsWith("ENTER") ? (
               <span className="decision-direction">
@@ -249,7 +249,7 @@ function EvidenceMetric({
   return (
     <div className="evidence-metric">
       <div className="observatory-label">{label}</div>
-      <div className="evidence-metric-value">
+      <div className={`evidence-metric-value ${value === null ? "is-unobserved" : ""}`}>
         {scoreLabel(value)}
         {value !== null ? <span>/100</span> : null}
       </div>
@@ -401,21 +401,21 @@ export function DataIntegrityPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
             <div>
               <i style={{ width: (value ?? 0) + "%" }} />
             </div>
-            <strong>{scoreLabel(value)}</strong>
+            <strong className={value === null ? "is-unobserved" : ""}>{scoreLabel(value)}</strong>
           </div>
         ))}
       </div>
       <div className="integrity-state">
         <VetoGlyph name="lineage" />
         <span>
-          {snapshot.modelVersion ?? (ru ? "Ожидаем данные о модели" : "Model lineage not observed")}
+          {snapshot.modelVersion ?? (ru ? "Модель не наблюдалась" : "Model lineage unobserved")}
         </span>
-        <span>{snapshot.marketState ?? "—"}</span>
+        <span>{snapshot.marketState ?? "UNOBSERVED"}</span>
       </div>
       <p className="panel-footnote">
         {ru
-          ? "Пропуск означает отсутствие подтверждённых данных."
-          : "A dash means verified evidence is unavailable."}
+          ? "UNOBSERVED означает, что подтверждённого измерения сейчас нет."
+          : "UNOBSERVED means a verified measurement is not currently available."}
       </p>
     </section>
   );

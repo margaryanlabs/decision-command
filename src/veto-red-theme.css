@@ -135,6 +135,25 @@ body,
   --signal: rgba(255, 255, 255, 0.42);
 }
 
+.decision-hero--unavailable .decision-verdict-word {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.evidence-metric-value.is-unobserved {
+  margin-top: 12px;
+  color: var(--veto-ink-muted) !important;
+  font-size: 11px !important;
+  font-weight: 650;
+  letter-spacing: 0.1em !important;
+}
+
+.integrity-list strong.is-unobserved {
+  color: var(--veto-ink-muted) !important;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
 .veto-accent-line {
   background: linear-gradient(90deg, #ff553d, rgba(255, 85, 61, 0.08), transparent);
 }
