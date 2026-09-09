@@ -3,6 +3,10 @@
   --veto-red-bright: #ff6a55;
   --veto-red-soft: rgba(255, 85, 61, 0.1);
   --veto-red-hairline: rgba(255, 85, 61, 0.24);
+  --veto-ink: #ffffff;
+  --veto-ink-soft: rgba(255, 255, 255, 0.72);
+  --veto-ink-muted: rgba(255, 255, 255, 0.54);
+  --veto-ink-faint: rgba(255, 255, 255, 0.38);
 
   /* Canonical VETO client palette: true black, white hierarchy, red authority accent. */
   --background: #000000;
@@ -34,6 +38,11 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgba(255, 255, 255, 0.075);
   --sidebar-ring: rgba(255, 85, 61, 0.5);
+
+  /* Semantic market colors are reserved for state, never for ambient chrome. */
+  --pos: #65e5a2;
+  --neg: #ff645d;
+  --warn: #f0b85c;
 }
 
 body,
@@ -79,6 +88,7 @@ body,
 
 .veto-observatory {
   --signal: var(--veto-red-bright);
+  color: #fff;
 }
 
 .workspace-intro > a {
@@ -135,6 +145,134 @@ body,
     0 0 48px rgba(255, 85, 61, 0.07);
 }
 
+/* Authority pass: remove the older blue/green ambient chrome. */
+.veto-command-hero,
+.veto-memory-hero,
+.veto-mode-card {
+  background:
+    radial-gradient(circle at 88% 0%, rgba(255, 85, 61, 0.09), transparent 26rem),
+    linear-gradient(145deg, #050505 0%, #010101 68%) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.035),
+    0 26px 80px rgba(0, 0, 0, 0.36) !important;
+}
+
+.veto-command-hero::after,
+.veto-memory-hero::after {
+  border-color: rgba(255, 85, 61, 0.08) !important;
+  box-shadow:
+    inset 0 0 80px rgba(255, 85, 61, 0.025),
+    0 0 110px rgba(255, 85, 61, 0.02) !important;
+}
+
+.veto-glass-panel,
+.veto-client-shell .panel {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent 34%),
+    #020202 !important;
+  border-color: rgba(255, 255, 255, 0.085) !important;
+}
+
+.veto-client-shell .panel:hover {
+  border-color: rgba(255, 85, 61, 0.17) !important;
+}
+
+.veto-client-shell .workspace-intro p,
+.veto-client-shell .asset-identity-copy > span,
+.veto-client-shell .workspace-asset-tabs button > span:last-child,
+.veto-client-shell .decision-thesis,
+.veto-client-shell .decision-observation-meta,
+.veto-client-shell .decision-orbit > small,
+.veto-client-shell .observation-state {
+  color: var(--veto-ink-muted) !important;
+}
+
+.veto-client-shell .asset-identity-copy strong,
+.veto-client-shell .decision-observation-meta b {
+  color: #fff !important;
+}
+
+.asset-mark--stocks,
+.asset-mark--commodities {
+  background: #050505 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.76) !important;
+}
+
+.asset-monogram {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Markets: make the radar feel like the same product instead of a grey admin table. */
+.markets-masthead,
+.radar-section,
+.workspace-disclosure {
+  background:
+    radial-gradient(circle at 88% -8%, rgba(255, 85, 61, 0.045), transparent 22rem),
+    #010101 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+.markets-masthead h1 span,
+.radar-toolbar h2,
+.radar-price {
+  color: #fff !important;
+}
+
+.markets-masthead p,
+.market-scope span,
+.radar-toolbar p,
+.radar-change,
+.radar-confidence,
+.radar-class,
+.radar-footer,
+.radar-coverage {
+  color: var(--veto-ink-muted) !important;
+}
+
+.radar-search,
+.radar-filters button,
+.watch-star,
+.radar-open {
+  background: #020202 !important;
+  border-color: rgba(255, 255, 255, 0.085) !important;
+}
+
+.radar-filters button[aria-pressed="true"],
+.watch-star[aria-pressed="true"] {
+  border-color: rgba(255, 85, 61, 0.34) !important;
+  background: rgba(255, 85, 61, 0.065) !important;
+  color: #fff !important;
+}
+
+.radar-table thead th {
+  color: rgba(255, 255, 255, 0.46) !important;
+}
+
+.radar-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.018) !important;
+}
+
+.radar-table tbody tr.is-selected {
+  background: linear-gradient(90deg, rgba(255, 85, 61, 0.065), rgba(255, 85, 61, 0.012)) !important;
+  box-shadow: inset 2px 0 rgba(255, 85, 61, 0.72);
+}
+
+.workspace-disclosure[open] > summary {
+  color: #fff;
+}
+
 :where(a, button, input, textarea, select):focus-visible {
   outline-color: rgba(255, 85, 61, 0.76);
+}
+
+@media (max-width: 640px) {
+  .veto-command-hero,
+  .veto-memory-hero,
+  .decision-hero,
+  .markets-masthead,
+  .radar-section {
+    box-shadow: none !important;
+  }
 }
