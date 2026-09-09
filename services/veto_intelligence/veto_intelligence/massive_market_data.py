@@ -29,6 +29,9 @@ INTRADAY_STALE_AFTER_SECONDS = 120.0
 
 _STOCK_SNAPSHOT_PATH = "/v2/snapshot/locale/us/markets/stocks/tickers"
 _INDEX_SNAPSHOT_PATH = "/v3/snapshot/indices"
+_BLOCKING_QUALITY_FLAGS = frozenset(
+    {"STALE_EVENT", "FUTURE_TIMESTAMP", "OUT_OF_ORDER", "NON_REALTIME_PROVIDER_STATE"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +53,9 @@ class MassiveInstrumentSpec:
             canonical_id=f"{self.symbol}-USD:{self.market_type.value}",
             asset=self.symbol,
             quote_currency="USD",
-            asset_class=AssetClass.EQUITY,
+            asset_class=(
+                AssetClass.INDEX if self.public_asset_class == "index" else AssetClass.EQUITY
+            ),
             market_type=self.market_type,
             venue=MASSIVE_PROVIDER_ID,
             provider_symbol=self.provider_symbol,
@@ -327,7 +332,11 @@ class MassiveMarketDataClient:
     async def _request(
         self, client: httpx.AsyncClient, path: str, *, params: dict[str, str]
     ) -> dict[str, object]:
-        response = await client.get(path, params={**params, "apiKey": self.api_key})
+        response = await client.get(
+            path,
+            params=params,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+        )
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, dict):
@@ -422,6 +431,13 @@ class MassiveMarketDataClient:
                 headers={"User-Agent": "VETO-Intelligence/0.2"},
             ) as client:
                 await perform(client)
+
+        for observation in observations:
+            blocking = sorted(_BLOCKING_QUALITY_FLAGS.intersection(observation.quality_flags))
+            if blocking:
+                issues.append(
+                    f"{observation.instrument.asset}:QUALITY:{','.join(blocking)}"
+                )
         return observations, issues
 
 
