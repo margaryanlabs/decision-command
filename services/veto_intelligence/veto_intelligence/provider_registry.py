@@ -57,6 +57,14 @@ OPERATOR_GATEWAY_LICENSE = ProviderLicense(
     attribution="contract_dependent",
 )
 
+MASSIVE_LICENSE = ProviderLicense(
+    commercial_use="contract_dependent",
+    storage="contract_dependent",
+    redistribution="restricted",
+    attribution="provider_required",
+    terms_url="https://massive.com/terms",
+)
+
 
 PROVIDERS: tuple[ProviderDefinition, ...] = (
     ProviderDefinition("bybit", "Bybit V5", "cex_derivatives", IntegrationState.LIVE, ("trades", "order_book", "liquidations", "funding", "open_interest"), ("websocket", "rest"), ("crypto",), PUBLIC_API_LICENSE, adapter="PublicMarketCollector"),
@@ -67,13 +75,31 @@ PROVIDERS: tuple[ProviderDefinition, ...] = (
     ProviderDefinition("hyperliquid", "Hyperliquid", "perp_dex", IntegrationState.LIVE, ("funding", "positions", "fills", "liquidations", "open_interest", "spot"), ("websocket", "rest"), ("crypto",), PUBLIC_API_LICENSE, adapter="HyperliquidAdapter"),
     ProviderDefinition("uniswap", "Uniswap", "dex_spot", IntegrationState.ADAPTER_READY, ("swaps", "pool_liquidity", "concentrated_liquidity", "price_impact", "lp_migration"), ("subgraph", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("aerodrome", "Aerodrome", "dex_spot", IntegrationState.ADAPTER_READY, ("swaps", "pool_liquidity", "lp_migration"), ("subgraph", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
-    ProviderDefinition("curve", "Curve", "dex_spot", IntegrationState.ADAPTER_READY, ("stablecoin_swaps", "pool_liquidity", "imbalance", "price_impact"), ("api", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
+    ProviderDefinition("curve", "Curve", "dex_spot", IntegrationState.ADAPTER_READY, ("stablecoin_swaps", "pool_liquidity", "imbalance", "price_impact"), ("api", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="CreditGatewayAdapter", notes="Official GraphQL endpoint verified; VETO normalization contract is ready, production reserve/entity queries are not yet activated."),
     ProviderDefinition("pancakeswap", "PancakeSwap", "dex_spot", IntegrationState.ADAPTER_READY, ("swaps", "pool_liquidity", "price_impact"), ("subgraph", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("jupiter", "Jupiter", "dex_aggregator", IntegrationState.ADAPTER_READY, ("routes", "quotes", "price_impact", "solana_liquidity"), ("api",), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("dydx", "dYdX", "perp_dex", IntegrationState.ADAPTER_READY, ("funding", "fills", "liquidations", "open_interest", "order_book"), ("indexer", "websocket"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("aave", "Aave", "defi_credit", IntegrationState.ADAPTER_READY, ("utilization", "supply_rate", "borrow_rate", "health_factor", "liquidations"), ("graphql",), ("crypto",), PUBLIC_API_LICENSE, adapter="CreditGatewayAdapter", notes="Official GraphQL endpoint verified; VETO normalization contract is ready, production reserve/entity queries are not yet activated."),
     ProviderDefinition("morpho", "Morpho", "defi_credit", IntegrationState.ADAPTER_READY, ("utilization", "rates", "collateral", "liquidations"), ("graphql",), ("crypto",), PUBLIC_API_LICENSE, adapter="CreditGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("fred", "Federal Reserve Economic Data", "macro", IntegrationState.KEY_REQUIRED, ("rates", "real_yields", "dollar", "inflation", "financial_conditions"), ("rest",), ("macro", "rates", "fx", "commodity"), PUBLIC_API_LICENSE, adapter="fetch_fred_context", required_env=("VETO_FRED_API_KEY",)),
+    ProviderDefinition(
+        "massive",
+        "Massive",
+        "licensed_market_data",
+        IntegrationState.IMPLEMENTED,
+        ("us_equity_snapshots", "us_index_snapshots", "provider_timestamps", "raw_lineage"),
+        ("rest",),
+        ("equity", "index"),
+        MASSIVE_LICENSE,
+        quality_tier="licensed",
+        adapter="MassiveMarketDataClient",
+        required_env=(
+            "MASSIVE_API_KEY",
+            "VETO_MASSIVE_COMMERCIAL_RIGHTS_ACKNOWLEDGED",
+            "VETO_MASSIVE_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
+        ),
+        notes="Adapter is implemented but disabled by default. Runtime activation additionally requires explicit commercial/realtime entitlement acknowledgement and ClickHouse raw retention.",
+    ),
     ProviderDefinition("gold_gateway", "Licensed Gold Context Gateway", "gold", IntegrationState.ADAPTER_READY, ("gc_curve", "options", "cot", "etf_flows", "physical_demand", "central_bank_demand"), ("gateway",), ("commodity",), OPERATOR_GATEWAY_LICENSE, adapter="GoldGatewayAdapter", required_env=("VETO_GOLD_CONTEXT_URL",)),
     ProviderDefinition("onchain_gateway", "VETO On-chain Gateway", "onchain", IntegrationState.ADAPTER_READY, ("large_transfers", "stablecoins", "bridges", "dex_activity", "entity_labels"), ("rpc", "gateway"), ("crypto",), OPERATOR_GATEWAY_LICENSE, adapter="OnchainGatewayAdapter", required_env=("VETO_ONCHAIN_GATEWAY_URL",)),
     ProviderDefinition("licensed_market_data", "Institutional Market Data Adapter", "premium_market_data", IntegrationState.CONTRACT_REQUIRED, ("historical_ticks", "full_depth", "reference_data", "sla"), ("gateway",), ("crypto", "equity", "fx", "rates", "commodity"), OPERATOR_GATEWAY_LICENSE, adapter="LicensedProviderAdapter"),
