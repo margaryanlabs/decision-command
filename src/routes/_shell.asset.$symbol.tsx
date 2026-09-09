@@ -6,7 +6,6 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import {
   ASSETS,
   ASSET_CLASSES,
-  coverageLabel,
   normalizeAssetSymbol,
   type AssetDefinition,
 } from "@/domain/asset-catalog";
@@ -16,13 +15,14 @@ import {
   DecisionHero,
   DecisionEvidence,
   DecisionPulse,
+  priceLabel,
 } from "@/components/command/decision-experience";
 import { useDecisionRadar, useDecisionPulse } from "@/data/intelligence/use-veto-live";
 import {
-  useCrossAssetContext,
-  type CrossAssetContextRow,
-  type CrossAssetContextState,
-} from "@/data/intelligence/use-cross-asset-context";
+  useAssetObservations,
+  type AssetObservation,
+  type AssetObservationState,
+} from "@/data/market/use-asset-observations";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/asset/$symbol")({
@@ -31,6 +31,7 @@ export const Route = createFileRoute("/_shell/asset/$symbol")({
   }),
   component: AssetIntelligencePage,
 });
+
 function AssetIntelligencePage() {
   const { symbol } = Route.useParams();
   const { locale } = useI18n();
@@ -69,6 +70,7 @@ function AssetIntelligencePage() {
     </div>
   );
 }
+
 function DecisionHydration({ symbol }: { symbol: string }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -108,6 +110,7 @@ function DecisionHydration({ symbol }: { symbol: string }) {
     </section>
   );
 }
+
 function LiveAsset({ asset }: { asset: AssetDefinition }) {
   const radar = useDecisionRadar([asset.symbol]);
   const snapshot = radar.snapshots[0]!;
@@ -161,21 +164,22 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
   );
 }
 
-function contextValue(row: CrossAssetContextRow | undefined, ru: boolean) {
-  if (!row) return null;
-  const value = Number(row.value);
-  if (!Number.isFinite(value)) return null;
-  if (row.unit === "percent") return `${value.toFixed(2)}%`;
-  if (row.unit === "usd_per_barrel")
-    return new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
+function observationValue(observation: AssetObservation, ru: boolean) {
+  const value = observation.value;
+  if (value === null || !Number.isFinite(value)) return null;
+  if (observation.unit === "usd") return priceLabel(value, ru);
+  if (observation.unit === "percent") return `${value.toFixed(2)}%`;
+  if (observation.unit === "usd_per_barrel") {
+    return `${new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
       style: "currency",
       currency: "USD",
       maximumFractionDigits: 2,
-    }).format(value) + (ru ? " / барр." : " / bbl");
+    }).format(value)}${ru ? " / барр." : " / bbl"}`;
+  }
   return new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 }).format(value);
 }
 
-function contextStateLabel(state: CrossAssetContextState, ru: boolean) {
+function observationStateLabel(state: AssetObservationState, ru: boolean) {
   if (state === "LOADING") return ru ? "ЗАГРУЗКА" : "LOADING";
   if (state === "LIVE") return "LIVE";
   if (state === "STALE") return "STALE";
@@ -183,18 +187,30 @@ function contextStateLabel(state: CrossAssetContextState, ru: boolean) {
   return ru ? "НУЖЕН ИСТОЧНИК" : "SOURCE REQUIRED";
 }
 
+function observationTime(observation: AssetObservation, ru: boolean) {
+  if (observation.observedAt === null) return null;
+  const date = new Date(observation.observedAt);
+  if (!Number.isFinite(date.getTime())) return null;
+  return date.toLocaleString(ru ? "ru-RU" : "en-GB", {
+    timeZone: "UTC",
+    hour12: false,
+  }) + " UTC";
+}
+
 function ContextAsset({ asset }: { asset: AssetDefinition }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const context = useCrossAssetContext();
-  const row = context.bySymbol[asset.symbol];
-  const state = context.stateFor(asset.symbol);
-  const observedValue = contextValue(row, ru);
-  const observedAt = row
-    ? new Date(row.observed_at).toLocaleDateString(ru ? "ru-RU" : "en-GB", { timeZone: "UTC" })
+  const observations = useAssetObservations(asset.assetClass === "crypto" ? [asset.symbol] : []);
+  const observation = observations.forAsset(asset);
+  const observedValue = observationValue(observation, ru);
+  const observedAt = observationTime(observation, ru);
+  const hasObservedValue = Boolean(observedValue);
+  const stateLabel = observationStateLabel(observation.state, ru);
+  const lineage = observation.provider
+    ? `${observation.provider.toUpperCase()}${observation.seriesId ? ` · ${observation.seriesId}` : ""}`
     : null;
-  const hasObservedContext = Boolean(row && observedValue);
-  const stateLabel = contextStateLabel(state, ru);
+  const evidenceKind = observation.kind === "market" ? (ru ? "РЫНОК" : "MARKET") : (ru ? "КОНТЕКСТ" : "CONTEXT");
+
   return (
     <>
       <section className="asset-context-hero">
@@ -206,15 +222,19 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
           </h1>
           <span className="radar-coverage">{stateLabel}</span>
           <p className="mt-5">
-            {hasObservedContext
-              ? ru
-                ? "Ниже показано реально наблюдаемое cross-asset значение. Это context-only evidence и не выдаётся за самостоятельный торговый допуск."
-                : "A real observed cross-asset value is shown below. It is context-only evidence and is not presented as standalone trade admission."
-              : state === "LOADING"
+            {hasObservedValue
+              ? observation.kind === "market"
                 ? ru
-                  ? "Загружаем доступный подтверждённый cross-asset context."
-                  : "Loading available verified cross-asset context."
-                : state === "ERROR"
+                  ? "Ниже показана реально наблюдаемая рыночная котировка. Она доступна как market evidence, но отдельный VETO decision admission для этого актива ещё не активирован."
+                  : "A real observed market quote is shown below. It is available as market evidence, but standalone VETO decision admission for this asset is not active yet."
+                : ru
+                  ? "Ниже показано реально наблюдаемое cross-asset значение. Это context-only evidence и не выдаётся за самостоятельный торговый допуск."
+                  : "A real observed cross-asset value is shown below. It is context-only evidence and is not presented as standalone trade admission."
+              : observation.state === "LOADING"
+                ? ru
+                  ? "Загружаем доступное подтверждённое наблюдение."
+                  : "Loading the available verified observation."
+                : observation.state === "ERROR"
                   ? ru
                     ? "Источник не ответил. UI показывает ошибку явно и не подменяет её пустыми значениями."
                     : "The source request failed. The UI exposes the error instead of hiding it behind empty values."
@@ -230,10 +250,10 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
       <section className="intelligence-panel mt-5">
         <div className="intelligence-panel-heading">
           <span>00</span>
-          <h2>{ru ? "Наблюдаемое значение" : "Observed context"}</h2>
+          <h2>{ru ? "Наблюдаемое значение" : "Observed value"}</h2>
           <VetoGlyph name="lineage" />
         </div>
-        {hasObservedContext ? (
+        {hasObservedValue ? (
           <div className="asset-factor-grid">
             <div className="asset-factor-card">
               <VetoGlyph name="evidence" />
@@ -248,13 +268,20 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
             <div className="asset-factor-card">
               <VetoGlyph name="lineage" />
               <span>{ru ? "Источник" : "Source"}</span>
-              <strong>{row.provider.toUpperCase()} · {row.series_id}</strong>
+              <strong>{lineage ?? stateLabel}</strong>
             </div>
             <div className="asset-factor-card">
               <VetoGlyph name="regime" />
               <span>AS OF</span>
-              <strong>{observedAt}</strong>
+              <strong>{observedAt ?? stateLabel}</strong>
             </div>
+            {observation.change24h !== null ? (
+              <div className="asset-factor-card">
+                <VetoGlyph name="flow" />
+                <span>24H</span>
+                <strong>{`${observation.change24h > 0 ? "+" : ""}${observation.change24h.toFixed(2)}%`}</strong>
+              </div>
+            ) : null}
           </div>
         ) : (
           <p className="panel-footnote">{stateLabel}</p>
@@ -271,7 +298,7 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
             <div key={factor} className="asset-factor-card">
               <VetoGlyph name="evidence" />
               <span>{factor}</span>
-              <span>{hasObservedContext ? (ru ? "КОНТЕКСТ" : "CONTEXT") : stateLabel}</span>
+              <span>{hasObservedValue ? evidenceKind : stateLabel}</span>
             </div>
           ))}
         </div>
@@ -292,8 +319,8 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
           <h2>{ru ? "У каждого рынка — своя модель" : "Every market has its own model"}</h2>
           <p>
             {ru
-              ? "VETO учитывает устройство конкретного рынка: отчётность компаний, кривую ставок, запасы сырья или денежную политику. Наличие context-значения не открывает торговый допуск."
-              : "VETO respects each market’s structure: company fundamentals, yield curves, commodity inventories or monetary policy. An observed context value does not open trading admission."}
+              ? "VETO учитывает устройство конкретного рынка. Наличие наблюдаемой цены или context-значения само по себе не открывает торговый допуск."
+              : "VETO respects each market’s structure. An observed price or context value alone does not open trading admission."}
           </p>
           <Link className="radar-open mt-4" to="/markets">
             {ru ? "Вернуться к карте рынков" : "Back to the market radar"}
