@@ -28,6 +28,8 @@ from .signal_memory_publisher import (
 RESERVOIR_STARTUP_DELAY_SECONDS = 150.0
 RESERVOIR_INTERVAL_SECONDS = 8.0
 RESERVOIR_QUERY_TIMEOUT_SECONDS = 20.0
+RESERVOIR_BURST_TIMEOUT_SECONDS = 35.0
+RESERVOIR_PATH_CHUNK_SIZE = 12
 RESERVOIR_DAYS = 3
 RESERVOIR_ROWS_PER_DAY_DIRECTION = 4
 RESERVOIR_ANCHOR_MULTIPLIER = 6
@@ -138,13 +140,21 @@ async def materialize_reservoir_for_symbol(
     if not states:
         return 0
 
-    paths = await _load_paths(conn, states)
+    # Keep each feature-path statement below the existing command timeout. Production
+    # profiling showed one 24-state path lookup was borderline (~20-23s); two bounded
+    # 12-state reads preserve the same one-session architecture without inflating the
+    # per-statement timeout.
+    paths: dict[str, object] = {}
+    for offset in range(0, len(states), RESERVOIR_PATH_CHUNK_SIZE):
+        chunk = states[offset:offset + RESERVOIR_PATH_CHUNK_SIZE]
+        paths.update(await _load_paths(conn, chunk))
+
     written = 0
     for state in states:
         path = paths.get(state.source_id)
         if path is None or state.resolved_at is None:
             continue
-        directional = _directional_path(direction=state.direction, path=path)
+        directional = _directional_path(direction=state.direction, path=path)  # type: ignore[arg-type]
         if directional is None:
             continue
         signed_outcome_bps, mfe_bps, mae_bps = directional
@@ -171,8 +181,8 @@ async def materialize_reservoir_for_symbol(
             state.feature_schema_version,
             state.canonical_regime,
             json.dumps(dict(state.factors), separators=(",", ":")),
-            path.entry_price,
-            path.exit_price,
+            path.entry_price,  # type: ignore[union-attr]
+            path.exit_price,  # type: ignore[union-attr]
             signed_outcome_bps,
             mfe_bps,
             mae_bps,
@@ -192,16 +202,23 @@ async def decision_memory_reservoir_worker(
     startup_delay_seconds: float = RESERVOIR_STARTUP_DELAY_SECONDS,
     interval_seconds: float = RESERVOIR_INTERVAL_SECONDS,
     query_timeout_seconds: float = RESERVOIR_QUERY_TIMEOUT_SECONDS,
+    burst_timeout_seconds: float = RESERVOIR_BURST_TIMEOUT_SECONDS,
 ) -> None:
     """Backfill one symbol at a time after rolling-deploy handoff.
 
-    The worker owns at most one Supavisor session and one bounded materialization query at
-    a time. It deliberately starts after the first Decision Memory burst so it cannot
-    recreate the rolling-deploy connection spike fixed earlier.
+    The worker owns at most one Supavisor session and keeps every individual SQL statement
+    under ``query_timeout_seconds``. A slightly larger outer burst budget allows multiple
+    bounded path chunks plus inserts without converting the live worker back into an
+    unbounded historical scan.
     """
     if not symbols:
         return
-    if startup_delay_seconds < 0 or interval_seconds <= 0 or query_timeout_seconds <= 0:
+    if (
+        startup_delay_seconds < 0
+        or interval_seconds <= 0
+        or query_timeout_seconds <= 0
+        or burst_timeout_seconds <= query_timeout_seconds
+    ):
         raise ValueError("reservoir worker timing bounds are invalid")
     if startup_delay_seconds:
         await asyncio.sleep(startup_delay_seconds)
@@ -220,7 +237,7 @@ async def decision_memory_reservoir_worker(
             cursor += 1
             started = time.monotonic()
             try:
-                async with asyncio.timeout(query_timeout_seconds + 2):
+                async with asyncio.timeout(burst_timeout_seconds):
                     async with pool.acquire() as conn:
                         written = await materialize_reservoir_for_symbol(conn, symbol)
                 print(json.dumps({
