@@ -9,6 +9,7 @@ from typing import Sequence
 import asyncpg
 
 from .data_health import publish_data_health
+from .decision_memory_reservoir import decision_memory_reservoir_worker
 from .live_proof_publisher import publish_live_proof_once
 from .live_regime_publisher import publish_live_regime_once
 from .signal_memory_publisher import publish_signal_memory_for_symbol
@@ -171,7 +172,14 @@ async def public_projection_worker(
 ) -> None:
     if startup_delay_seconds < 0:
         raise ValueError("startup_delay_seconds must be non-negative")
-    memory_task = asyncio.create_task(decision_memory_burst_worker(dsn, symbols))
+    memory_task = asyncio.create_task(
+        decision_memory_burst_worker(dsn, symbols),
+        name="decision-memory-publisher",
+    )
+    reservoir_task = asyncio.create_task(
+        decision_memory_reservoir_worker(dsn, symbols),
+        name="decision-memory-reservoir",
+    )
     try:
         if startup_delay_seconds:
             await asyncio.sleep(startup_delay_seconds)
@@ -208,4 +216,5 @@ async def public_projection_worker(
                 await asyncio.sleep(5)
     finally:
         memory_task.cancel()
-        await asyncio.gather(memory_task, return_exceptions=True)
+        reservoir_task.cancel()
+        await asyncio.gather(memory_task, reservoir_task, return_exceptions=True)
