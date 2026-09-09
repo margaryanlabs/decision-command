@@ -152,34 +152,64 @@ async def _load_reservoir_history(
     *,
     limit: int = RESERVOIR_HISTORY_LIMIT,
 ) -> tuple[ReservoirOutcomeState, ...]:
-    if limit < 1:
-        raise ValueError("reservoir history limit must be positive")
+    """Load a point-in-time reservoir sample without crowding out older periods.
+
+    A global ``ORDER BY event_ts DESC LIMIT 300`` eventually fills with only the newest
+    one or two calendar days as the reservoir grows. Decision Memory requires three
+    independent calendar periods, so the live read is explicitly stratified by day:
+    up to one third of the requested history from each of the current calendar day and
+    the two preceding days. Similarity gates remain unchanged and still fail closed when
+    any period lacks enough comparable evidence.
+    """
+    if limit < MINIMUM_PERIODS:
+        raise ValueError("reservoir history limit must cover all required periods")
+    rows_per_period = max(1, limit // MINIMUM_PERIODS)
     rows = await conn.fetch(
-        """select source_signal_id,symbol,event_ts,outcome_available_at,decision,direction,
-                  model_version,feature_schema_version,canonical_regime,factors,
-                  signed_outcome_bps,mfe_bps,mae_bps,calculation_version,
-                  source_feature_snapshot,lineage_reference
-             from veto.decision_memory_outcome_states
-            where symbol=$1
-              and direction=$2
-              and decision=$3
-              and model_version=$4
-              and feature_schema_version=$5
-              and outcome_horizon='5m'
-              and semantic_scope='DESCRIPTIVE_ONLY'
-              and grants_decision_authority=false
-              and grants_risk_authority=false
-              and grants_execution_authority=false
-              and event_ts < $6
-              and outcome_available_at <= $6
-            order by event_ts desc,source_signal_id desc
-            limit $7""",
+        """with periods as (
+             select gs as period_no,
+                    date_trunc('day',$6::timestamptz) - (gs * interval '1 day') as period_start
+               from generate_series(0,$7::int - 1) gs
+           )
+           select picked.source_signal_id,picked.symbol,picked.event_ts,
+                  picked.outcome_available_at,picked.decision,picked.direction,
+                  picked.model_version,picked.feature_schema_version,
+                  picked.canonical_regime,picked.factors,picked.signed_outcome_bps,
+                  picked.mfe_bps,picked.mae_bps,picked.calculation_version,
+                  picked.source_feature_snapshot,picked.lineage_reference
+             from periods p
+             cross join lateral (
+               select source_signal_id,symbol,event_ts,outcome_available_at,decision,direction,
+                      model_version,feature_schema_version,canonical_regime,factors,
+                      signed_outcome_bps,mfe_bps,mae_bps,calculation_version,
+                      source_feature_snapshot,lineage_reference
+                 from veto.decision_memory_outcome_states
+                where symbol=$1
+                  and direction=$2
+                  and decision=$3
+                  and model_version=$4
+                  and feature_schema_version=$5
+                  and outcome_horizon='5m'
+                  and semantic_scope='DESCRIPTIVE_ONLY'
+                  and grants_decision_authority=false
+                  and grants_risk_authority=false
+                  and grants_execution_authority=false
+                  and event_ts >= p.period_start
+                  and event_ts < p.period_start + interval '1 day'
+                  and event_ts < $6
+                  and outcome_available_at <= $6
+                order by event_ts desc,source_signal_id desc
+                limit $8
+             ) picked
+            order by picked.event_ts desc,picked.source_signal_id desc
+            limit $9""",
         current.symbol,
         current.direction,
         current.decision,
         current.model_version,
         current.feature_schema_version,
         current.event_ts,
+        MINIMUM_PERIODS,
+        rows_per_period,
         limit,
     )
     parsed = (_parse_reservoir_row(dict(row)) for row in rows)
