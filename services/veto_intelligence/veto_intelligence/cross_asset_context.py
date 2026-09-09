@@ -12,6 +12,7 @@ import httpx
 
 FRED_URL = "https://api.stlouisfed.org/fred/series/observations"
 CROSS_ASSET_CONTEXT_INTERVAL_SECONDS = 900.0
+CROSS_ASSET_CONTEXT_STARTUP_DELAY_SECONDS = 30.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,8 +24,6 @@ class FredContextSeries:
     frequency: str = "daily"
 
 
-# Context-only observations from official/public macro sources. These rows never
-# become standalone trade admission or execution authority.
 FRED_CROSS_ASSET_SERIES: tuple[FredContextSeries, ...] = (
     FredContextSeries("US2Y", "rates", "DGS2", "percent"),
     FredContextSeries("US10Y", "rates", "DGS10", "percent"),
@@ -142,7 +141,14 @@ async def cross_asset_context_worker(
     dsn: str,
     *,
     interval_seconds: float = CROSS_ASSET_CONTEXT_INTERVAL_SECONDS,
+    startup_delay_seconds: float = CROSS_ASSET_CONTEXT_STARTUP_DELAY_SECONDS,
 ) -> None:
+    if interval_seconds <= 0:
+        raise ValueError("interval_seconds must be positive")
+    if startup_delay_seconds < 0:
+        raise ValueError("startup_delay_seconds must be non-negative")
+    if startup_delay_seconds:
+        await asyncio.sleep(startup_delay_seconds)
     while True:
         try:
             async with asyncpg.create_pool(
