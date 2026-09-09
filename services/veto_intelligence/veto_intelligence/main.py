@@ -31,6 +31,7 @@ from .intelligence_mission_runner import intelligence_mission_loop
 from .intelligence_outcome_runner import intelligence_outcome_loop
 from .locked_comparison import comparison_loop
 from .market_storage import build_raw_market_sink
+from .massive_market_data import load_massive_runtime_config, massive_market_data_worker
 from .auxiliary_collector import AuxiliaryMarketCollector
 from .outcome_worker import ClickHousePricePathProvider, outcome_loop
 from .metadata_sync import sync_metadata
@@ -117,7 +118,6 @@ async def shadow_loop(store:VetoStore):
         await asyncio.sleep(5)
 
 async def enrolled_research_loop(store:VetoStore):
-    assert store.background_pool
     while True:
         try:
             versions=await _research_versions(store); dynamic=[v for v in versions if v not in STATIC_MODELS]
@@ -148,7 +148,7 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
         await asyncio.sleep(interval_seconds)
 
 async def run():
-    config=load_config(); symbols=list(config.symbols); wid=worker_id(); state=HealthState(); health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
+    config=load_config(); massive_config=load_massive_runtime_config(raw_store_mode=config.raw_store_mode); symbols=list(config.symbols); wid=worker_id(); state=HealthState(); health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
     raw_sink=build_raw_market_sink(config.raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
     store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False
     try:
@@ -161,6 +161,9 @@ async def run():
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[asyncio.create_task(context_loop(store,engine,symbols)),asyncio.create_task(institutional_context_loop(engine,60)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(comparison_loop(store.background_pool,interval_seconds=60)),asyncio.create_task(champion_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(proof_loop(store.dsn,interval_seconds=300)),asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15)),asyncio.create_task(readiness_loop(store,state,lease_acquired_at,2))]
         tasks.append(asyncio.create_task(public_projection_worker(store.dsn, symbols)))
+        if massive_config.enabled:
+            tasks.append(asyncio.create_task(massive_market_data_worker(store.background_pool,raw_sink,config=massive_config),name="massive-market-data"))
+            print("VETO Massive licensed US equity/index market-data context enabled; no decision or execution authority")
         derived_reader=None; outcome_prices=None
         if config.raw_store_mode == "clickhouse":
             derived_reader=ClickHouseIntelligenceReader(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password); outcome_prices=ClickHousePricePathProvider(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password)
@@ -258,4 +261,3 @@ async def run():
         health_task.cancel(); await asyncio.gather(health_task,return_exceptions=True)
 
 def main(): asyncio.run(run())
-if __name__=="__main__": main()
