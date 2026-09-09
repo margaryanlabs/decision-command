@@ -16,8 +16,11 @@ from .replay_memory_publisher import publish_replay_memory_for_symbol
 
 DECISION_MEMORY_INTERVAL_SECONDS = 180.0
 DECISION_MEMORY_MIN_SLEEP_SECONDS = 5.0
+DECISION_MEMORY_STARTUP_DELAY_SECONDS = 60.0
+DECISION_MEMORY_MAX_BURST_SECONDS = 45.0
 PUBLIC_HEALTH_INTERVAL_SECONDS = 3.0
 PUBLIC_PROJECTION_INTERVAL_SECONDS = 3.0
+PUBLIC_PROJECTION_STARTUP_DELAY_SECONDS = 20.0
 PUBLIC_LOOP_MIN_SLEEP_SECONDS = 0.1
 
 
@@ -97,32 +100,40 @@ async def decision_memory_burst_worker(
     symbols: Sequence[str],
     *,
     interval_seconds: float = DECISION_MEMORY_INTERVAL_SECONDS,
+    startup_delay_seconds: float = DECISION_MEMORY_STARTUP_DELAY_SECONDS,
+    max_burst_seconds: float = DECISION_MEMORY_MAX_BURST_SECONDS,
 ) -> None:
     """Run Decision Memory as a bounded historical burst, then release its DB session.
 
-    Decision Memory is descriptive-only. It must not permanently consume a Supavisor
-    session between cycles or compete with the 3-second LIVE projection contract.
+    The first burst is deliberately delayed so a rolling deployment can hand off
+    the primary container before descriptive research consumes another Supavisor
+    session. Each burst is hard-bounded and releases its session before sleeping.
     """
     if interval_seconds <= 0:
         raise ValueError("interval_seconds must be positive")
+    if startup_delay_seconds < 0:
+        raise ValueError("startup_delay_seconds must be non-negative")
+    if max_burst_seconds <= 0:
+        raise ValueError("max_burst_seconds must be positive")
+    if startup_delay_seconds:
+        await asyncio.sleep(startup_delay_seconds)
     while True:
         started = time.monotonic()
         written = 0
         try:
-            # min_size=0 avoids reserving an idle session. The pool exists only for this
-            # historical burst and is closed before the quiet interval begins.
-            async with asyncpg.create_pool(
-                dsn,
-                min_size=0,
-                max_size=1,
-                command_timeout=30,
-                max_inactive_connection_lifetime=15,
-                server_settings={"application_name": "veto-decision-memory"},
-            ) as pool:
-                async with pool.acquire() as conn:
-                    for symbol in symbols:
-                        if await publish_replay_memory_for_symbol(conn, symbol):
-                            written += 1
+            async with asyncio.timeout(max_burst_seconds):
+                async with asyncpg.create_pool(
+                    dsn,
+                    min_size=0,
+                    max_size=1,
+                    command_timeout=30,
+                    max_inactive_connection_lifetime=15,
+                    server_settings={"application_name": "veto-decision-memory"},
+                ) as pool:
+                    async with pool.acquire() as conn:
+                        for symbol in symbols:
+                            if await publish_replay_memory_for_symbol(conn, symbol):
+                                written += 1
             elapsed = time.monotonic() - started
             print(json.dumps({
                 "pipeline": "decision_memory_replay",
@@ -150,20 +161,26 @@ async def decision_memory_burst_worker(
         ))
 
 
-async def public_projection_worker(dsn: str, symbols: Sequence[str]) -> None:
-    # Decision Memory owns a short-lived historical session. It releases that session
-    # between bursts so historical comparison can never reserve scarce LIVE capacity.
+async def public_projection_worker(
+    dsn: str,
+    symbols: Sequence[str],
+    *,
+    startup_delay_seconds: float = PUBLIC_PROJECTION_STARTUP_DELAY_SECONDS,
+) -> None:
+    if startup_delay_seconds < 0:
+        raise ValueError("startup_delay_seconds must be non-negative")
     memory_task = asyncio.create_task(decision_memory_burst_worker(dsn, symbols))
     try:
+        if startup_delay_seconds:
+            await asyncio.sleep(startup_delay_seconds)
         while True:
             try:
-                # Two connections are the strict upper bound for the LIVE projection
-                # surface: one can be occupied by regime/proof while data-health keeps
-                # its 3-second contract on the other. This prevents a slow descriptive
-                # projection from making healthy canonical data look stale.
+                # Keep two logical lanes for LIVE health vs descriptive projections,
+                # but reserve zero sessions until the worker actually starts after
+                # rolling-deploy handoff.
                 async with asyncpg.create_pool(
                     dsn,
-                    min_size=1,
+                    min_size=0,
                     max_size=2,
                     command_timeout=10,
                     max_inactive_connection_lifetime=30,
