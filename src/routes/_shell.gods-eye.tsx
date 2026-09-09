@@ -30,12 +30,12 @@ const providerLabel = (provider: string) =>
 function tone(status: string): "pos" | "warn" | "neg" | "neutral" | "info" {
   if (["LIVE", "OBSERVED", "HIGH"].includes(status)) return "pos";
   if (["DEGRADED", "STALE", "MODERATE", "SPLIT", "INSUFFICIENT", "PENDING"].includes(status)) return "warn";
-  if (["OFFLINE", "UNAVAILABLE"].includes(status)) return "neg";
+  if (["OFFLINE", "UNAVAILABLE", "NOT_CONNECTED"].includes(status)) return "neg";
   return "neutral";
 }
 
 function directionalLabel(value: number | null, compact = false) {
-  if (value == null || !Number.isFinite(value)) return "N/A";
+  if (value == null || !Number.isFinite(value)) return "UNOBSERVED";
   const label = value > 0.12 ? "BULLISH" : value < -0.12 ? "BEARISH" : "NEUTRAL";
   return compact ? label : `${label} ${value >= 0 ? "+" : ""}${value.toFixed(3)}`;
 }
@@ -96,12 +96,12 @@ function Sensor({ row, status }: { row: NormalizedMultimodelLiveRow | null; stat
   return (
     <article className="gods-eye-sensor" data-status={status}>
       <div className="gods-eye-sensor__top">
-        <strong>{row ? providerLabel(row.provider) : "—"}</strong>
+        <strong>{row ? providerLabel(row.provider) : "UNOBSERVED"}</strong>
         <Tag tone={tone(status)}>{status === "NOT_CONNECTED" ? "NOT CONNECTED" : status}</Tag>
       </div>
       <div className="gods-eye-sensor__direction">{directionalLabel(row?.direction_score ?? null)}</div>
       <div className="gods-eye-sensor__meta">
-        <span>{row?.confidencePoints == null ? "—" : `${row.confidencePoints.toFixed(0)}% confidence`}</span>
+        <span>{row?.confidencePoints == null ? "Confidence not observed" : `${row.confidencePoints.toFixed(0)}% confidence`}</span>
         <span>{row ? `${row.model_version} · ${row.horizon}` : "No fresh evidence"}</span>
       </div>
     </article>
@@ -117,7 +117,7 @@ function EmptySensor({ provider, status, detail }: { provider: string; status: s
       </div>
       <div className="gods-eye-sensor__direction is-empty">UNAVAILABLE</div>
       <div className="gods-eye-sensor__meta">
-        <span>—</span>
+        <span>No fresh observation</span>
         <span>{detail}</span>
       </div>
     </article>
@@ -144,7 +144,7 @@ function GodsEyePage() {
 
   const metrics = consensusMetrics(models.active);
   const consensusLabel = models.providerCount < 2 ? "INSUFFICIENT" : directionalLabel(metrics.score, true);
-  const consensusValue = metrics.score == null ? "—" : `${metrics.score >= 0 ? "+" : ""}${metrics.score.toFixed(3)}`;
+  const consensusValue = metrics.score == null ? "UNOBSERVED" : `${metrics.score >= 0 ? "+" : ""}${metrics.score.toFixed(3)}`;
 
   return (
     <div className="gods-eye-page">
@@ -175,17 +175,17 @@ function GodsEyePage() {
             <div>
               <span>{ru ? "РАЗНОГЛАСИЕ" : "DISAGREEMENT"}</span>
               <strong>{metrics.disagreement == null ? "—" : Math.round(metrics.disagreement)}</strong>
-              <small>/100</small>
+              <small>{metrics.disagreement == null ? "not observed" : "/100"}</small>
             </div>
             <div>
               <span>{ru ? "НЕОПРЕДЕЛЁННОСТЬ" : "UNCERTAINTY"}</span>
               <strong>{metrics.uncertainty == null ? "—" : Math.round(metrics.uncertainty)}</strong>
-              <small>/100</small>
+              <small>{metrics.uncertainty == null ? "not observed" : "/100"}</small>
             </div>
             <div>
               <span>{ru ? "КОНТЕКСТ" : "CONTEXT"}</span>
               <strong>{contextCoverage == null ? "—" : Math.round(contextCoverage)}</strong>
-              <small>% coverage</small>
+              <small>{contextCoverage == null ? "not observed" : "% coverage"}</small>
             </div>
           </div>
         </div>
@@ -245,8 +245,8 @@ function GodsEyePage() {
                       <td className="px-4 py-3"><Tag tone={tone(row.fresh ? "LIVE" : "STALE")}>{row.fresh ? "LIVE" : "STALE"}</Tag></td>
                       <td className="px-4 py-3">{row.signal_name}</td>
                       <td className="num px-4 py-3">{directionalLabel(row.direction_score)}</td>
-                      <td className="num px-4 py-3">{row.confidencePoints == null ? "N/A" : `${row.confidencePoints.toFixed(1)}%`}</td>
-                      <td className="num px-4 py-3">{row.uncertainty == null ? "N/A" : row.uncertainty.toFixed(3)}</td>
+                      <td className="num px-4 py-3">{row.confidencePoints == null ? "UNOBSERVED" : `${row.confidencePoints.toFixed(1)}%`}</td>
+                      <td className="num px-4 py-3">{row.uncertainty == null ? "UNOBSERVED" : row.uncertainty.toFixed(3)}</td>
                       <td className="num px-4 py-3 text-xs text-muted-foreground">{new Date(row.observed_at).toLocaleTimeString()}</td>
                     </tr>
                   ))

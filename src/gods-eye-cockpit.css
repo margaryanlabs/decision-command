@@ -4,32 +4,45 @@
 }
 
 .gods-eye-cockpit {
-  --cockpit-signal: #9aa7b2;
+  --cockpit-signal: rgba(255, 255, 255, .48);
   position: relative;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--cockpit-signal) 16%, transparent);
+  border: 1px solid rgba(255, 255, 255, .10);
   border-radius: 22px;
   background:
-    radial-gradient(circle at 88% 2%, color-mix(in srgb, var(--cockpit-signal) 9%, transparent), transparent 30%),
-    linear-gradient(150deg, #10151b 0%, #090d12 68%);
+    radial-gradient(circle at 88% 2%, color-mix(in srgb, var(--cockpit-signal) 7%, transparent), transparent 30%),
+    radial-gradient(circle at 12% -8%, rgba(255, 85, 61, .055), transparent 24rem),
+    #010101;
   padding: 22px;
-  box-shadow: inset 0 1px #ffffff06, 0 24px 70px #00000024;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .035), 0 24px 70px rgba(0, 0, 0, .32);
 }
 
 .gods-eye-cockpit[data-consensus="BULLISH"] { --cockpit-signal: var(--pos); }
-.gods-eye-cockpit[data-consensus="BEARISH"] { --cockpit-signal: var(--primary); }
+.gods-eye-cockpit[data-consensus="BEARISH"] { --cockpit-signal: var(--neg); }
 .gods-eye-cockpit[data-consensus="NEUTRAL"] { --cockpit-signal: var(--warn); }
-.gods-eye-cockpit[data-consensus="INSUFFICIENT"] { --cockpit-signal: #7e8993; }
+.gods-eye-cockpit[data-consensus="INSUFFICIENT"] { --cockpit-signal: rgba(255, 255, 255, .46); }
+
+.gods-eye-cockpit::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22px;
+  width: min(160px, 32%);
+  height: 1px;
+  background: linear-gradient(90deg, var(--veto-red), rgba(255, 85, 61, .18), transparent);
+  box-shadow: 0 0 18px rgba(255, 85, 61, .16);
+  pointer-events: none;
+}
 
 .gods-eye-cockpit::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: .16;
+  opacity: .12;
   background-image:
-    linear-gradient(#ffffff05 1px, transparent 1px),
-    linear-gradient(90deg, #ffffff05 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px);
   background-size: 38px 38px;
   mask-image: linear-gradient(to bottom, #000, transparent 76%);
 }
@@ -48,6 +61,7 @@
 
 .gods-eye-cockpit__header h1 {
   margin-top: 7px;
+  color: #fff;
   font-size: clamp(24px, 3vw, 38px);
   font-weight: 580;
   letter-spacing: -.045em;
@@ -64,7 +78,7 @@
 .gods-eye-consensus__metrics span,
 .gods-eye-sensor__meta,
 .gods-eye-context-strip p {
-  color: #7f8b95;
+  color: rgba(255, 255, 255, .50);
   font-size: 10px;
 }
 
@@ -77,17 +91,22 @@
 
 .gods-eye-selector select {
   min-width: 116px;
-  border: 1px solid #ffffff14;
+  border: 1px solid rgba(255, 255, 255, .10);
   border-radius: 10px;
-  background: #05080b;
+  background: #020202;
   padding: 8px 30px 8px 11px;
-  color: #e8edf0;
+  color: #fff;
   font-size: 12px;
   font-weight: 650;
 }
 
+.gods-eye-selector select:focus {
+  border-color: rgba(255, 85, 61, .44);
+  box-shadow: 0 0 0 3px rgba(255, 85, 61, .06);
+}
+
 .gods-eye-selector small {
-  color: #69747d;
+  color: rgba(255, 255, 255, .38);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 9px;
 }
@@ -112,7 +131,7 @@
 .gods-eye-consensus__verdict small {
   display: block;
   margin-top: 13px;
-  color: #9ca7b0;
+  color: rgba(255, 255, 255, .60);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -120,8 +139,8 @@
 .gods-eye-consensus__metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid #ffffff0c;
-  border-bottom: 1px solid #ffffff0c;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
 }
 
 .gods-eye-consensus__metrics > div {
@@ -132,12 +151,12 @@
 }
 
 .gods-eye-consensus__metrics > div + div {
-  border-left: 1px solid #ffffff0c;
+  border-left: 1px solid rgba(255, 255, 255, .08);
 }
 
 .gods-eye-consensus__metrics strong {
   margin-top: 5px;
-  color: #edf1f3;
+  color: #fff;
   font-size: 31px;
   font-weight: 520;
   letter-spacing: -.04em;
@@ -145,7 +164,7 @@
 }
 
 .gods-eye-consensus__metrics small {
-  color: #7c8892;
+  color: rgba(255, 255, 255, .42);
   font-size: 9px;
 }
 
@@ -154,8 +173,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-top: 1px solid #ffffff0a;
-  border-bottom: 1px solid #ffffff0a;
+  border-top: 1px solid rgba(255, 255, 255, .075);
+  border-bottom: 1px solid rgba(255, 255, 255, .075);
   padding: 12px 0;
 }
 
@@ -169,10 +188,11 @@
 .gods-eye-context-strip svg {
   width: 15px;
   height: 15px;
-  color: #aab4bd;
+  color: var(--veto-red-bright);
 }
 
 .gods-eye-context-strip span {
+  color: #fff;
   font-size: 11px;
   font-weight: 650;
 }
@@ -191,23 +211,29 @@
 
 .gods-eye-sensor {
   min-width: 0;
-  border: 1px solid #ffffff0b;
+  border: 1px solid rgba(255, 255, 255, .08);
   border-radius: 13px;
-  background: #ffffff03;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .018), transparent 46%),
+    #020202;
   padding: 15px;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .02);
 }
 
 .gods-eye-sensor[data-status="LIVE"] {
-  border-color: color-mix(in srgb, var(--pos) 18%, transparent);
+  border-color: color-mix(in srgb, var(--pos) 25%, transparent);
 }
 
 .gods-eye-sensor[data-status="STALE"],
-.gods-eye-sensor[data-status="DEGRADED"] {
-  border-color: color-mix(in srgb, var(--warn) 18%, transparent);
+.gods-eye-sensor[data-status="DEGRADED"],
+.gods-eye-sensor[data-status="PENDING"] {
+  border-color: color-mix(in srgb, var(--warn) 24%, transparent);
 }
 
-.gods-eye-sensor[data-status="OFFLINE"] {
-  border-color: color-mix(in srgb, var(--primary) 18%, transparent);
+.gods-eye-sensor[data-status="OFFLINE"],
+.gods-eye-sensor[data-status="UNAVAILABLE"],
+.gods-eye-sensor[data-status="NOT_CONNECTED"] {
+  border-color: color-mix(in srgb, var(--neg) 22%, transparent);
 }
 
 .gods-eye-sensor__top {
@@ -218,20 +244,21 @@
 }
 
 .gods-eye-sensor__top strong {
+  color: #fff;
   font-size: 11px;
   letter-spacing: .05em;
 }
 
 .gods-eye-sensor__direction {
   margin-top: 18px;
-  color: #e7ecef;
+  color: #fff;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: clamp(20px, 2.4vw, 32px);
   letter-spacing: -.04em;
 }
 
 .gods-eye-sensor__direction.is-empty {
-  color: #69757e;
+  color: rgba(255, 255, 255, .42);
   font-size: 17px;
 }
 
@@ -249,9 +276,10 @@
 }
 
 .gods-eye-detail {
-  border: 1px solid #ffffff0b;
+  border: 1px solid rgba(255, 255, 255, .08);
   border-radius: 14px;
-  background: #090d11;
+  background: #010101;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .018);
 }
 
 .gods-eye-detail summary {
@@ -265,6 +293,10 @@
   list-style: none;
 }
 
+.gods-eye-detail summary:hover {
+  background: rgba(255, 255, 255, .015);
+}
+
 .gods-eye-detail summary::-webkit-details-marker { display: none; }
 
 .gods-eye-detail summary > div {
@@ -276,7 +308,11 @@
 .gods-eye-detail summary svg {
   width: 15px;
   height: 15px;
-  color: #8d99a3;
+  color: rgba(255, 255, 255, .54);
+}
+
+.gods-eye-detail summary > div > svg:first-child {
+  color: var(--veto-red-bright);
 }
 
 .gods-eye-detail summary > svg {
@@ -288,27 +324,28 @@
 }
 
 .gods-eye-detail summary span {
+  color: #fff;
   font-size: 11px;
   font-weight: 650;
 }
 
 .gods-eye-detail__body {
-  border-top: 1px solid #ffffff0a;
+  border-top: 1px solid rgba(255, 255, 255, .075);
 }
 
 .gods-eye-methodology {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
-  border-top: 1px solid #ffffff0a;
-  background: #ffffff08;
+  border-top: 1px solid rgba(255, 255, 255, .075);
+  background: rgba(255, 255, 255, .07);
 }
 
 .gods-eye-methodology > div {
   display: flex;
   gap: 10px;
   min-height: 96px;
-  background: #090d11;
+  background: #010101;
   padding: 16px;
 }
 
@@ -317,17 +354,17 @@
   height: 16px;
   flex: 0 0 16px;
   margin-top: 2px;
-  color: #9da9b2;
+  color: var(--veto-red-bright);
 }
 
 .gods-eye-methodology p {
   margin: 0;
-  color: #8b97a0;
+  color: rgba(255, 255, 255, .55);
   font-size: 11px;
   line-height: 1.65;
 }
 
-.gods-eye-methodology b { color: #e3e8eb; }
+.gods-eye-methodology b { color: #fff; }
 
 @media (max-width: 1050px) {
   .gods-eye-consensus {
@@ -340,6 +377,7 @@
   .gods-eye-cockpit {
     border-radius: 17px;
     padding: 16px;
+    box-shadow: none;
   }
 
   .gods-eye-cockpit__header {
