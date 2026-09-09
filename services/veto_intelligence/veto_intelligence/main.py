@@ -118,6 +118,7 @@ async def shadow_loop(store:VetoStore):
         await asyncio.sleep(5)
 
 async def enrolled_research_loop(store:VetoStore):
+    assert store.background_pool
     while True:
         try:
             versions=await _research_versions(store); dynamic=[v for v in versions if v not in STATIC_MODELS]
@@ -261,3 +262,5 @@ async def run():
         health_task.cancel(); await asyncio.gather(health_task,return_exceptions=True)
 
 def main(): asyncio.run(run())
+
+if __name__=="__main__": main()
