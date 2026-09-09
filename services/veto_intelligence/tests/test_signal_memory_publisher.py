@@ -18,7 +18,7 @@ from veto_intelligence.signal_memory_publisher import (
 )
 
 
-NOW = datetime(2026, 9, 9, 17, 30, tzinfo=timezone.utc)
+NOW = datetime(2026, 9, 9, 17, 59, tzinfo=timezone.utc)
 FACTORS = {
     "microstructure": 30.0,
     "crowding": -10.0,
