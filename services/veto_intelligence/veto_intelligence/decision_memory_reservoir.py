@@ -28,8 +28,8 @@ from .signal_memory_publisher import (
 RESERVOIR_STARTUP_DELAY_SECONDS = 150.0
 RESERVOIR_INTERVAL_SECONDS = 8.0
 RESERVOIR_QUERY_TIMEOUT_SECONDS = 20.0
-RESERVOIR_BURST_TIMEOUT_SECONDS = 35.0
-RESERVOIR_PATH_CHUNK_SIZE = 12
+RESERVOIR_BURST_TIMEOUT_SECONDS = 45.0
+RESERVOIR_PATH_CHUNK_SIZE = 8
 RESERVOIR_DAYS = 3
 RESERVOIR_ROWS_PER_DAY_DIRECTION = 4
 RESERVOIR_ANCHOR_MULTIPLIER = 6
@@ -140,10 +140,10 @@ async def materialize_reservoir_for_symbol(
     if not states:
         return 0
 
-    # Keep each feature-path statement below the existing command timeout. Production
-    # profiling showed one 24-state path lookup was borderline (~20-23s); two bounded
-    # 12-state reads preserve the same one-session architecture without inflating the
-    # per-statement timeout.
+    # Keep each feature-path statement comfortably below the existing command timeout.
+    # Production profiling showed 12-state cold BTC reads could still cross 20 seconds;
+    # 8-state chunks preserve one-session execution while retaining the same per-statement
+    # timeout and outcome methodology.
     paths: dict[str, object] = {}
     for offset in range(0, len(states), RESERVOIR_PATH_CHUNK_SIZE):
         chunk = states[offset:offset + RESERVOIR_PATH_CHUNK_SIZE]
@@ -207,9 +207,9 @@ async def decision_memory_reservoir_worker(
     """Backfill one symbol at a time after rolling-deploy handoff.
 
     The worker owns at most one Supavisor session and keeps every individual SQL statement
-    under ``query_timeout_seconds``. A slightly larger outer burst budget allows multiple
-    bounded path chunks plus inserts without converting the live worker back into an
-    unbounded historical scan.
+    under ``query_timeout_seconds``. The larger outer burst budget only permits several
+    small sequential path chunks plus inserts; it does not increase query timeout,
+    concurrency, or historical scan width.
     """
     if not symbols:
         return
