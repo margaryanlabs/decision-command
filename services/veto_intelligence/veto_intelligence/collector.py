@@ -30,6 +30,8 @@ class PublicMarketCollector:
         self.pending_liquidations: list[LiquidationEvent] = []
         self.pending_books: dict[str, BookTop] = {}
         self._book_delivery_slots = asyncio.Semaphore(MAX_CONCURRENT_BOOK_DELIVERIES)
+        self._book_delivery_tasks: set[asyncio.Task[None]] = set()
+        self._inflight_book_symbols: set[str] = set()
 
     async def run_bybit(self):
         trade_topics = [f"publicTrade.{symbol}USDT" for symbol in self.symbols]
@@ -38,11 +40,23 @@ class PublicMarketCollector:
             for symbol in self.symbols
             for topic in (f"orderbook.50.{symbol}USDT", f"allLiquidation.{symbol}USDT")
         ]
-        await asyncio.gather(
-            self._run_stream("trades", trade_topics),
-            self._run_stream("market", market_topics),
-            self._flush_loop(),
-        )
+        try:
+            await asyncio.gather(
+                self._run_stream("trades", trade_topics),
+                self._run_stream("market", market_topics),
+                self._flush_loop(),
+            )
+        finally:
+            await self.close()
+
+    async def close(self) -> None:
+        tasks = tuple(self._book_delivery_tasks)
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self._book_delivery_tasks.clear()
+        self._inflight_book_symbols.clear()
 
     async def _run_stream(self, name: str, topics: list[str]):
         url = "wss://stream.bybit.com/v5/public/linear"
@@ -68,15 +82,36 @@ class PublicMarketCollector:
                 next_book_flush = now + BOOK_FLUSH_INTERVAL_SECONDS
             await self._flush_once(include_books=include_books)
 
-    async def _deliver(self, kind: str, payload: object) -> None:
-        # Order-book snapshots can trigger raw ClickHouse persistence and downstream
-        # scoring. Bound only book concurrency so depth bursts cannot exhaust shared
-        # storage/DB capacity; trades and liquidations remain completely ungated.
-        if kind != "book":
-            await self.handler(kind, payload)
+    def _schedule_book_delivery(self, symbol: str, book: BookTop) -> None:
+        # Never queue more than one delivery per symbol. If a prior snapshot is still
+        # being persisted/scored, retain only the newest coalesced snapshot for the
+        # next flush rather than growing an unbounded depth backlog.
+        if symbol in self._inflight_book_symbols:
+            self.pending_books.setdefault(symbol, book)
             return
-        async with self._book_delivery_slots:
-            await self.handler(kind, payload)
+        self._inflight_book_symbols.add(symbol)
+        task = asyncio.create_task(
+            self._deliver_book(symbol, book),
+            name=f"bybit-book-{symbol}",
+        )
+        self._book_delivery_tasks.add(task)
+        task.add_done_callback(self._book_delivery_tasks.discard)
+
+    async def _deliver_book(self, symbol: str, book: BookTop) -> None:
+        try:
+            # Bound only depth work. Trade/liquidation persistence never enters this
+            # semaphore and therefore keeps the 250ms flush cadence under DB pressure.
+            async with self._book_delivery_slots:
+                await self.handler("book", book)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"bybit-book-flush error: {type(exc).__name__}: {exc}")
+            # Preserve a newer snapshot that may already have arrived. Requeue the
+            # failed snapshot only when there is no fresher one waiting.
+            self.pending_books.setdefault(symbol, book)
+        finally:
+            self._inflight_book_symbols.discard(symbol)
 
     async def _flush_once(self, *, include_books: bool = True):
         trades, self.pending_trades = self.pending_trades, []
@@ -85,20 +120,23 @@ class PublicMarketCollector:
         if include_books:
             self.pending_books = {}
 
-        deliveries: list[tuple[str, object, str | None]] = []
+        if include_books:
+            for symbol, book in books.items():
+                self._schedule_book_delivery(symbol, book)
+
+        deliveries: list[tuple[str, object]] = []
         if trades:
-            deliveries.append(("trades", trades, None))
+            deliveries.append(("trades", trades))
         if liquidations:
-            deliveries.append(("liquidations", liquidations, None))
-        deliveries.extend(("book", book, symbol) for symbol, book in books.items())
+            deliveries.append(("liquidations", liquidations))
         if not deliveries:
             return
 
         results = await asyncio.gather(
-            *(self._deliver(kind, payload) for kind, payload, _ in deliveries),
+            *(self.handler(kind, payload) for kind, payload in deliveries),
             return_exceptions=True,
         )
-        for (kind, payload, symbol), result in zip(deliveries, results):
+        for (kind, payload), result in zip(deliveries, results):
             if not isinstance(result, BaseException):
                 continue
             print(f"bybit-{kind}-flush error: {type(result).__name__}: {result}")
@@ -106,8 +144,6 @@ class PublicMarketCollector:
                 self.pending_trades = (payload + self.pending_trades)[-MAX_PENDING_EVENTS:]
             elif kind == "liquidations":
                 self.pending_liquidations = (payload + self.pending_liquidations)[-MAX_PENDING_EVENTS:]
-            elif symbol is not None and symbol not in self.pending_books:
-                self.pending_books[symbol] = payload
 
     async def _handle(self, msg: dict):
         topic = str(msg.get("topic", ""))
