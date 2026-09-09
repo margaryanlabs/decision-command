@@ -452,15 +452,20 @@ async def run_massive_xau_if_enabled(config: MassiveXauRuntimeConfig) -> None:
         clickhouse_username=worker_config.clickhouse_username,
         clickhouse_password=worker_config.clickhouse_password,
     )
-    pool = await asyncpg.create_pool(
-        worker_config.db_url,
-        min_size=1,
-        max_size=2,
-        command_timeout=30,
-    )
+    pool: asyncpg.Pool | None = None
     lease_conn: asyncpg.Connection | None = None
     acquired = False
     try:
+        # This collector owns a distinct raw sink, so it must own that sink's
+        # connection lifecycle as well. Never allow public projection without
+        # a live raw-history plane.
+        await raw_sink.connect()
+        pool = await asyncpg.create_pool(
+            worker_config.db_url,
+            min_size=1,
+            max_size=2,
+            command_timeout=30,
+        )
         lease_conn = await pool.acquire()
         acquired = bool(
             await lease_conn.fetchval(
@@ -488,7 +493,7 @@ async def run_massive_xau_if_enabled(config: MassiveXauRuntimeConfig) -> None:
         )
         await massive_xau_worker(pool, raw_sink, config=config)
     finally:
-        if lease_conn is not None:
+        if pool is not None and lease_conn is not None:
             if acquired:
                 try:
                     await lease_conn.execute(
@@ -498,4 +503,6 @@ async def run_massive_xau_if_enabled(config: MassiveXauRuntimeConfig) -> None:
                 except Exception:
                     pass
             await pool.release(lease_conn)
-        await pool.close()
+        if pool is not None:
+            await pool.close()
+        await raw_sink.close()
