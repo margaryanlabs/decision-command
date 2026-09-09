@@ -22,7 +22,24 @@ export type CrossAssetContextState = "LOADING" | "LIVE" | "STALE" | "UNAVAILABLE
 // Four calendar days preserves that grace period without presenting a
 // five-to-seven-day-old observation as LIVE market context.
 export const DAILY_CONTEXT_MAX_AGE_MS = 4 * 24 * 60 * 60 * 1_000;
+export const REALTIME_CONTEXT_MAX_AGE_MS = 2 * 60 * 1_000;
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1_000;
+
+function metadataStringArray(metadata: Record<string, unknown> | null, key: string): string[] {
+  const value = metadata?.[key];
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+export function crossAssetMaxAgeMs(row: CrossAssetContextRow): number {
+  const configured = Number(row.metadata?.max_age_seconds);
+  if (Number.isFinite(configured) && configured > 0) return configured * 1_000;
+
+  const frequency = row.frequency.trim().toLowerCase();
+  if (["realtime", "real-time", "intraday", "streaming"].includes(frequency)) {
+    return REALTIME_CONTEXT_MAX_AGE_MS;
+  }
+  return DAILY_CONTEXT_MAX_AGE_MS;
+}
 
 export function classifyCrossAssetContext(
   row: CrossAssetContextRow | undefined,
@@ -35,10 +52,14 @@ export function classifyCrossAssetContext(
 
   const observedAt = Date.parse(row.observed_at);
   const value = Number(row.value);
-  if (!Number.isFinite(observedAt) || !Number.isFinite(value)) return "ERROR";
+  if (!Number.isFinite(observedAt) || !Number.isFinite(value) || value <= 0) return "ERROR";
   if (observedAt > now + MAX_FUTURE_SKEW_MS) return "ERROR";
   if (transport === "DEGRADED") return "STALE";
-  return now - observedAt <= DAILY_CONTEXT_MAX_AGE_MS ? "LIVE" : "STALE";
+
+  const qualityFlags = metadataStringArray(row.metadata, "quality_flags");
+  if (qualityFlags.includes("NON_REALTIME_PROVIDER_STATE")) return "STALE";
+
+  return now - observedAt <= crossAssetMaxAgeMs(row) ? "LIVE" : "STALE";
 }
 
 export function useCrossAssetContext() {

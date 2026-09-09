@@ -57,6 +57,27 @@ OPERATOR_GATEWAY_LICENSE = ProviderLicense(
     attribution="contract_dependent",
 )
 
+MASSIVE_LICENSE = ProviderLicense(
+    commercial_use="contract_dependent",
+    storage="contract_dependent",
+    redistribution="restricted",
+    attribution="provider_required",
+    terms_url="https://massive.com/terms",
+)
+
+_BOOLEAN_ENV_REQUIREMENTS = {
+    "VETO_MASSIVE_ENABLED",
+    "VETO_MASSIVE_COMMERCIAL_RIGHTS_ACKNOWLEDGED",
+    "VETO_MASSIVE_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
+}
+
+
+def _environment_requirement_satisfied(environment: dict[str, str], name: str) -> bool:
+    value = environment.get(name, "").strip()
+    if name in _BOOLEAN_ENV_REQUIREMENTS:
+        return value.lower() in {"1", "true", "yes", "on"}
+    return bool(value)
+
 
 PROVIDERS: tuple[ProviderDefinition, ...] = (
     ProviderDefinition("bybit", "Bybit V5", "cex_derivatives", IntegrationState.LIVE, ("trades", "order_book", "liquidations", "funding", "open_interest"), ("websocket", "rest"), ("crypto",), PUBLIC_API_LICENSE, adapter="PublicMarketCollector"),
@@ -74,6 +95,25 @@ PROVIDERS: tuple[ProviderDefinition, ...] = (
     ProviderDefinition("aave", "Aave", "defi_credit", IntegrationState.ADAPTER_READY, ("utilization", "supply_rate", "borrow_rate", "health_factor", "liquidations"), ("graphql",), ("crypto",), PUBLIC_API_LICENSE, adapter="CreditGatewayAdapter", notes="Official GraphQL endpoint verified; VETO normalization contract is ready, production reserve/entity queries are not yet activated."),
     ProviderDefinition("morpho", "Morpho", "defi_credit", IntegrationState.ADAPTER_READY, ("utilization", "rates", "collateral", "liquidations"), ("graphql",), ("crypto",), PUBLIC_API_LICENSE, adapter="CreditGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("fred", "Federal Reserve Economic Data", "macro", IntegrationState.KEY_REQUIRED, ("rates", "real_yields", "dollar", "inflation", "financial_conditions"), ("rest",), ("macro", "rates", "fx", "commodity"), PUBLIC_API_LICENSE, adapter="fetch_fred_context", required_env=("VETO_FRED_API_KEY",)),
+    ProviderDefinition(
+        "massive",
+        "Massive",
+        "licensed_market_data",
+        IntegrationState.IMPLEMENTED,
+        ("us_equity_snapshots", "us_index_snapshots", "provider_timestamps", "raw_lineage"),
+        ("rest",),
+        ("equity", "index"),
+        MASSIVE_LICENSE,
+        quality_tier="licensed",
+        adapter="MassiveMarketDataClient",
+        required_env=(
+            "VETO_MASSIVE_ENABLED",
+            "MASSIVE_API_KEY",
+            "VETO_MASSIVE_COMMERCIAL_RIGHTS_ACKNOWLEDGED",
+            "VETO_MASSIVE_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
+        ),
+        notes="Adapter is implemented but disabled by default. Runtime activation additionally requires explicit commercial/realtime entitlement acknowledgement and ClickHouse raw retention.",
+    ),
     ProviderDefinition("gold_gateway", "Licensed Gold Context Gateway", "gold", IntegrationState.ADAPTER_READY, ("gc_curve", "options", "cot", "etf_flows", "physical_demand", "central_bank_demand"), ("gateway",), ("commodity",), OPERATOR_GATEWAY_LICENSE, adapter="GoldGatewayAdapter", required_env=("VETO_GOLD_CONTEXT_URL",)),
     ProviderDefinition("onchain_gateway", "VETO On-chain Gateway", "onchain", IntegrationState.ADAPTER_READY, ("large_transfers", "stablecoins", "bridges", "dex_activity", "entity_labels"), ("rpc", "gateway"), ("crypto",), OPERATOR_GATEWAY_LICENSE, adapter="OnchainGatewayAdapter", required_env=("VETO_ONCHAIN_GATEWAY_URL",)),
     ProviderDefinition("licensed_market_data", "Institutional Market Data Adapter", "premium_market_data", IntegrationState.CONTRACT_REQUIRED, ("historical_ticks", "full_depth", "reference_data", "sla"), ("gateway",), ("crypto", "equity", "fx", "rates", "commodity"), OPERATOR_GATEWAY_LICENSE, adapter="LicensedProviderAdapter"),
@@ -99,7 +139,7 @@ class ProviderRegistry:
             row
             for row in self._definitions.values()
             if row.state in {IntegrationState.LIVE, IntegrationState.IMPLEMENTED}
-            and all(environment.get(name, "").strip() for name in row.required_env)
+            and all(_environment_requirement_satisfied(environment, name) for name in row.required_env)
         )
 
     def all(self) -> tuple[ProviderDefinition, ...]:

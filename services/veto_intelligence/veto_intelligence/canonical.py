@@ -15,6 +15,7 @@ SCHEMA_VERSION = "market-observation-v1"
 class AssetClass(StrEnum):
     CRYPTO = "crypto"
     EQUITY = "equity"
+    INDEX = "index"
     FX = "fx"
     RATE = "rate"
     COMMODITY = "commodity"
