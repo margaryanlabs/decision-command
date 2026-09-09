@@ -8,6 +8,11 @@ import asyncpg
 from .cross_asset_context import cross_asset_context_worker
 from .instrument_universe import load_runtime_symbols
 from .main import run as run_veto
+from .massive_xau_market_data import (
+    MassiveXauRuntimeConfig,
+    load_massive_xau_runtime_config,
+    run_massive_xau_if_enabled,
+)
 
 
 async def _configure_runtime_universe() -> tuple[str, ...]:
@@ -39,15 +44,43 @@ async def _configure_runtime_universe() -> tuple[str, ...]:
     return symbols
 
 
+async def _massive_xau_supervisor(config: MassiveXauRuntimeConfig) -> None:
+    """Keep retrying lease handoff during rolling deploys.
+
+    Configuration/entitlement validation happens synchronously before this task
+    is created. Returning here therefore only means the dedicated collector
+    lease was held by another deployment; retry until handoff completes.
+    """
+
+    while True:
+        await run_massive_xau_if_enabled(config)
+        if not config.enabled:
+            return
+        await asyncio.sleep(2)
+
+
 async def run() -> None:
     await _configure_runtime_universe()
     dsn = (os.getenv("VETO_DB_URL") or "").strip()
+    raw_store_mode = (os.getenv("VETO_RAW_STORE_MODE") or "none").strip().lower()
+    xau_config = load_massive_xau_runtime_config(raw_store_mode=raw_store_mode)
+
     context_task = asyncio.create_task(cross_asset_context_worker(dsn))
+    xau_task = (
+        asyncio.create_task(_massive_xau_supervisor(xau_config), name="massive-xau-market-data")
+        if xau_config.enabled
+        else None
+    )
     try:
         await run_veto()
     finally:
         context_task.cancel()
-        await asyncio.gather(context_task, return_exceptions=True)
+        if xau_task is not None:
+            xau_task.cancel()
+        await asyncio.gather(
+            *([context_task, xau_task] if xau_task is not None else [context_task]),
+            return_exceptions=True,
+        )
 
 
 def main() -> None:
