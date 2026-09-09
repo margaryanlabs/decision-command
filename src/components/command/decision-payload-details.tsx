@@ -1,3 +1,4 @@
+import type { TradeAdmissionSnapshot } from "@/data/intelligence/use-trade-admission";
 import type { VetoLiveSnapshot } from "@/data/intelligence/use-veto-live";
 import { useLiveRegimeProof } from "@/data/intelligence/use-live-regime-proof";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
@@ -11,6 +12,10 @@ function numberLabel(value: number | null | undefined, digits = 2) {
 function pctLabel(value: number | null | undefined) {
   const number = numberLabel(value, 0);
   return number === null ? null : `${number}%`;
+}
+
+function confidenceLabel(value: number | null | undefined) {
+  return typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(0)}%` : null;
 }
 
 function utcLabel(value: string | number | null | undefined, ru: boolean) {
@@ -58,6 +63,116 @@ function EvidenceList({
         </li>
       ))}
     </ol>
+  );
+}
+
+function DirectionalAdmissionPanel({
+  admission,
+  ru,
+}: {
+  admission: TradeAdmissionSnapshot;
+  ru: boolean;
+}) {
+  const context = admission.external_context ?? {};
+  const factors = Object.entries(admission.factors ?? {}).filter(([, value]) => Number.isFinite(value));
+  const riskFactors = factors.filter(
+    ([key]) => key.includes("risk") || key.endsWith("_penalty") || key.includes("event"),
+  );
+  const missingContext = Array.isArray(context.missing) ? context.missing : [];
+  const staleContext = Array.isArray(context.stale) ? context.stale : [];
+
+  return (
+    <section className="intelligence-panel" key={admission.direction}>
+      <div className="intelligence-panel-heading">
+        <span>{admission.direction === "long" ? "L" : "S"}</span>
+        <h2>{admission.direction.toUpperCase()} {ru ? "направление" : "direction"}</h2>
+        <VetoGlyph name="lineage" />
+      </div>
+      <div className="asset-factor-grid">
+        <div className="asset-factor-card">
+          <span>{ru ? "Действие" : "Action"}</span>
+          <strong>{admission.action}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>{ru ? "Кандидат" : "Candidate"}</span>
+          <strong>{admission.candidate_action}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>SCORE</span>
+          <strong>{numberLabel(admission.score, 1) ?? "UNOBSERVED"}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>CONFIDENCE</span>
+          <strong>{confidenceLabel(admission.confidence) ?? "UNOBSERVED"}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>NET EDGE</span>
+          <strong>
+            {admission.net_edge_bps == null ? "UNOBSERVED" : `${numberLabel(admission.net_edge_bps, 1)} bps`}
+          </strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>REQUIRED EDGE</span>
+          <strong>{`${numberLabel(admission.required_edge_bps, 1) ?? "UNOBSERVED"} bps`}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>{ru ? "Покрытие evidence" : "Evidence coverage"}</span>
+          <strong>{pctLabel(admission.evidence_coverage) ?? "UNOBSERVED"}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>{ru ? "Опубликован" : "Published"}</span>
+          <strong>{utcLabel(admission.event_ts, ru) ?? "UNOBSERVED"}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>{ru ? "Истекает" : "Expires"}</span>
+          <strong>{utcLabel(admission.expires_at, ru) ?? "UNOBSERVED"}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>{ru ? "Модель" : "Model"}</span>
+          <strong>{admission.model_version}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>{ru ? "Контекст" : "Context coverage"}</span>
+          <strong>{typeof context.coverage === "number" ? pctLabel(context.coverage) : "UNOBSERVED"}</strong>
+        </div>
+        <div className="asset-factor-card">
+          <span>{ru ? "Источники контекста" : "Context sources"}</span>
+          <strong>{typeof context.source_count === "number" ? String(context.source_count) : "UNOBSERVED"}</strong>
+        </div>
+        {riskFactors.map(([key, value]) => (
+          <div className="asset-factor-card" key={`${admission.direction}-${key}`}>
+            <span>{codeLabel(key)}</span>
+            <strong>{numberLabel(value, 1)}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="mt-5">
+        <div className="observatory-label">HARD VETOES / REVIEW</div>
+        <EvidenceList
+          items={[...(admission.hard_vetoes ?? []), ...(admission.review_reasons ?? [])]}
+          empty={ru ? "Для этого направления блокировки/review не опубликованы." : "No veto or review reasons are published for this direction."}
+        />
+      </div>
+      <div className="mt-5">
+        <div className="observatory-label">RE-EVALUATE WHEN</div>
+        <EvidenceList
+          items={admission.reevaluate_when ?? []}
+          empty={ru ? "Условия пересмотра для направления не опубликованы." : "No directional re-evaluation conditions are published."}
+        />
+      </div>
+      {missingContext.length || staleContext.length ? (
+        <div className="mt-5">
+          <div className="observatory-label">CONTEXT GAPS</div>
+          <EvidenceList
+            items={[
+              ...missingContext.map((item) => `MISSING ${item}`),
+              ...staleContext.map((item) => `STALE ${item}`),
+            ]}
+            empty=""
+          />
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -158,53 +273,61 @@ export function DecisionPayloadDetails({ snapshot }: { snapshot: VetoLiveSnapsho
         <section className="intelligence-panel">
           <div className="intelligence-panel-heading">
             <span>05</span>
-            <h2>{ru ? "Допуск и исполнение" : "Admission & execution readiness"}</h2>
+            <h2>{ru ? "Выбранный допуск" : "Selected admission"}</h2>
             <VetoGlyph name="liquidity" />
           </div>
           <div className="asset-factor-grid">
             <div className="asset-factor-card">
               <span>{ru ? "Опубликованное действие" : "Published action"}</span>
-              <StateValue value={admission?.action} fallback="UNAVAILABLE" />
+              <StateValue value={admission?.action} fallback="NOT SELECTED" />
+            </div>
+            <div className="asset-factor-card">
+              <span>{ru ? "Направление" : "Direction"}</span>
+              <StateValue value={admission?.direction?.toUpperCase()} fallback="NOT SELECTED" />
             </div>
             <div className="asset-factor-card">
               <span>{ru ? "Кандидат" : "Candidate"}</span>
-              <StateValue value={admission?.candidate_action} fallback="UNAVAILABLE" />
+              <StateValue value={admission?.candidate_action} fallback="NOT SELECTED" />
             </div>
             <div className="asset-factor-card">
               <span>SCORE</span>
-              <StateValue value={numberLabel(admission?.score, 1)} fallback="UNAVAILABLE" />
+              <StateValue value={numberLabel(admission?.score, 1)} fallback="NOT SELECTED" />
             </div>
             <div className="asset-factor-card">
               <span>NET EDGE</span>
               <StateValue
                 value={admission?.net_edge_bps == null ? null : `${numberLabel(admission.net_edge_bps, 1)} bps`}
-                fallback={ru ? "НЕ НАБЛЮДАЕТСЯ" : "NOT OBSERVED"}
+                fallback="NOT SELECTED"
               />
             </div>
             <div className="asset-factor-card">
               <span>REQUIRED EDGE</span>
               <StateValue
                 value={admission?.required_edge_bps == null ? null : `${numberLabel(admission.required_edge_bps, 1)} bps`}
-                fallback="UNAVAILABLE"
+                fallback="NOT SELECTED"
               />
             </div>
             <div className="asset-factor-card">
               <span>{ru ? "Покрытие evidence" : "Evidence coverage"}</span>
-              <StateValue value={pctLabel(snapshot.evidenceCoverage)} fallback="UNAVAILABLE" />
+              <StateValue value={pctLabel(snapshot.evidenceCoverage)} fallback="NOT SELECTED" />
             </div>
             <div className="asset-factor-card">
               <span>{ru ? "Опубликован" : "Published"}</span>
-              <StateValue value={admissionObservedAt} fallback="UNAVAILABLE" />
+              <StateValue value={admissionObservedAt} fallback="NOT SELECTED" />
             </div>
             <div className="asset-factor-card">
               <span>{ru ? "Истекает" : "Expires"}</span>
-              <StateValue value={admissionExpiresAt} fallback="UNAVAILABLE" />
+              <StateValue value={admissionExpiresAt} fallback="NOT SELECTED" />
             </div>
           </div>
           <p className="panel-footnote">
-            {ru
-              ? "Это backend-поля trade admission. Они описывают готовность решения, но не являются брокерским исполнением или обещанием сделки."
-              : "These are backend trade-admission fields. They describe decision readiness, not brokerage execution or a promise of a trade."}
+            {admission
+              ? ru
+                ? "Здесь показывается только та directional admission, которая реально владеет текущей projection."
+                : "Only the directional admission that actually owns the current projection is shown here."
+              : ru
+                ? "Текущее решение задано Market Safety или другим gate. LONG/SHORT backend evidence показано отдельно ниже и не присваивается решению искусственно."
+                : "The current decision is owned by Market Safety or another gate. LONG/SHORT backend evidence is shown separately below and is not artificially assigned to the decision."}
           </p>
         </section>
 
@@ -216,7 +339,7 @@ export function DecisionPayloadDetails({ snapshot }: { snapshot: VetoLiveSnapsho
           </div>
           <div className="asset-factor-grid">
             <div className="asset-factor-card">
-              <span>{ru ? "Safety verdict" : "Safety verdict"}</span>
+              <span>SAFETY VERDICT</span>
               <StateValue value={snapshot.safetyVerdict} fallback="UNAVAILABLE" />
             </div>
             <div className="asset-factor-card">
@@ -227,7 +350,7 @@ export function DecisionPayloadDetails({ snapshot }: { snapshot: VetoLiveSnapsho
               <span>{ru ? "Событийный риск" : "Event risk"}</span>
               <StateValue
                 value={eventFactor ? `${eventFactor[0]} ${numberLabel(eventFactor[1], 1)}` : null}
-                fallback={ru ? "НЕ ОПУБЛИКОВАН" : "NOT PUBLISHED"}
+                fallback={admission ? (ru ? "НЕ ОПУБЛИКОВАН" : "NOT PUBLISHED") : "NOT SELECTED"}
               />
             </div>
             {riskFactors.map(([key, value]) => (
@@ -239,14 +362,44 @@ export function DecisionPayloadDetails({ snapshot }: { snapshot: VetoLiveSnapsho
           </div>
           <div className="mt-5">
             <div className="observatory-label">HARD VETOES</div>
-            <EvidenceList items={hardVetoes} empty={ru ? "Жёстких veto в payload нет." : "No hard veto is published in this payload."} />
+            <EvidenceList items={hardVetoes} empty={admission ? (ru ? "Жёстких veto в выбранном payload нет." : "No hard veto is published in the selected payload.") : "NOT SELECTED"} />
           </div>
           <div className="mt-5">
-            <div className="observatory-label">REVIEW REASONS</div>
-            <EvidenceList items={[...snapshot.reasonCodes, ...reviewReasons]} empty={ru ? "Причины review не опубликованы." : "No review reasons are published."} />
+            <div className="observatory-label">DECISION / REVIEW REASONS</div>
+            <EvidenceList items={[...snapshot.reasonCodes, ...reviewReasons]} empty={ru ? "Причины не опубликованы." : "No reasons are published."} />
           </div>
         </section>
       </div>
+
+      {snapshot.directionalAdmissions.length ? (
+        <>
+          <div className="mt-5 observatory-label">DIRECTIONAL TRADE ADMISSIONS</div>
+          <div className="context-explanation mt-3">
+            {snapshot.directionalAdmissions.map((row) => (
+              <DirectionalAdmissionPanel
+                key={`${row.symbol}-${row.direction}-${row.event_ts}`}
+                admission={row}
+                ru={ru}
+              />
+            ))}
+          </div>
+        </>
+      ) : (
+        <section className="intelligence-panel mt-5">
+          <div className="intelligence-panel-heading">
+            <span>05A</span>
+            <h2>{ru ? "Directional admissions" : "Directional admissions"}</h2>
+            <VetoGlyph name="lineage" />
+          </div>
+          <p className="panel-footnote">
+            {snapshot.hydrating
+              ? "LOADING"
+              : ru
+                ? "Свежие LONG/SHORT admission rows сейчас не опубликованы."
+                : "No fresh LONG/SHORT admission rows are currently published."}
+          </p>
+        </section>
+      )}
 
       <div className="context-explanation mt-5">
         <section className="intelligence-panel">
@@ -261,14 +414,14 @@ export function DecisionPayloadDetails({ snapshot }: { snapshot: VetoLiveSnapsho
           />
           <div className="asset-factor-grid mt-5">
             <div className="asset-factor-card">
-              <span>{ru ? "Контекст" : "Context coverage"}</span>
-              <StateValue value={pctLabel(snapshot.contextCoverage)} fallback="UNAVAILABLE" />
+              <span>{ru ? "Контекст решения" : "Decision context coverage"}</span>
+              <StateValue value={pctLabel(snapshot.contextCoverage)} fallback={admission ? "UNAVAILABLE" : "NOT SELECTED"} />
             </div>
             <div className="asset-factor-card">
-              <span>{ru ? "Источники контекста" : "Context sources"}</span>
+              <span>{ru ? "Источники контекста" : "Decision context sources"}</span>
               <StateValue
                 value={snapshot.contextSourceCount == null ? null : String(snapshot.contextSourceCount)}
-                fallback="UNAVAILABLE"
+                fallback={admission ? "UNAVAILABLE" : "NOT SELECTED"}
               />
             </div>
           </div>
@@ -288,14 +441,14 @@ export function DecisionPayloadDetails({ snapshot }: { snapshot: VetoLiveSnapsho
           </div>
           <div className="asset-factor-grid">
             <div className="asset-factor-card">
-              <span>{ru ? "Regime state" : "Regime state"}</span>
+              <span>REGIME STATE</span>
               <StateValue
                 value={currentRegime?.stability_state ?? null}
                 fallback={regime.transport === "CONNECTING" ? "LOADING" : "UNAVAILABLE"}
               />
             </div>
             <div className="asset-factor-card">
-              <span>{ru ? "Regime confidence" : "Regime confidence"}</span>
+              <span>REGIME CONFIDENCE</span>
               <StateValue value={pctLabel(currentRegime?.regime_confidence)} fallback="UNAVAILABLE" />
             </div>
             <div className="asset-factor-card">

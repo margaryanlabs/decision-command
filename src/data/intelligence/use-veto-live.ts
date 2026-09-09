@@ -41,16 +41,21 @@ export type VetoLiveSnapshot = {
   dataStatus: string;
   decision: DecisionProjection;
   descriptiveAdmission: TradeAdmissionSnapshot | null;
+  directionalAdmissions: TradeAdmissionSnapshot[];
   dataIntegrity: number | null;
   integrity: { feed: number | null; time: number | null; venues: number | null };
   marketState: string | null;
 };
 
-const newestAdmission = (rows: TradeAdmissionSnapshot[], symbol: string) =>
+const admissionsForSymbol = (rows: TradeAdmissionSnapshot[], symbol: string) =>
   rows
     .filter((row) => row.symbol.toUpperCase() === symbol)
     .slice()
-    .sort((a, b) => (timestampMs(b.event_ts) ?? 0) - (timestampMs(a.event_ts) ?? 0))[0] ?? null;
+    .sort((a, b) => {
+      const timeDelta = (timestampMs(b.event_ts) ?? 0) - (timestampMs(a.event_ts) ?? 0);
+      if (timeDelta !== 0) return timeDelta;
+      return a.direction.localeCompare(b.direction);
+    });
 
 export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYMBOLS]) {
   const markets = useLiveMarkets(symbols);
@@ -71,7 +76,7 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
     const stateRow = safety.marketState.find((row) => row.symbol.toUpperCase() === upper);
     const safetyTrusted = safety.trustedBySymbol[upper] === true;
     const marketLive = markets.trustedBySymbol[upper] === true;
-    const descriptiveAdmission = newestAdmission(trustedAdmissionRows, upper);
+    const directionalAdmissions = admissionsForSymbol(trustedAdmissionRows, upper);
     const projected = projectDecision({
       symbol: upper,
       rows: trustedAdmissionRows,
@@ -102,6 +107,10 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
             conflict: false,
           }
         : projected;
+    // Only the admission that actually owns the projected decision is allowed
+    // to populate singular decision fields. Directional evidence remains
+    // available separately and is never collapsed by timestamp ties.
+    const descriptiveAdmission = decision.admission ?? null;
     const integrityAvailable = safetyTrusted && stateRow && stateRow.market_state !== "NO_DATA";
     const context = descriptiveAdmission?.external_context;
     return {
@@ -132,6 +141,7 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       dataStatus: [priceState, safety.status, admission.status].join("/"),
       decision,
       descriptiveAdmission,
+      directionalAdmissions,
       dataIntegrity: integrityAvailable ? scorePercent(stateRow.data_quality_score) : null,
       integrity: {
         feed: integrityAvailable ? scorePercent(stateRow.feed_integrity_score) : null,
