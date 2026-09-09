@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 from veto_intelligence.replay_memory_publisher import (
@@ -7,6 +8,7 @@ from veto_intelligence.replay_memory_publisher import (
     REPLAY_SIMILARITY_VERSION,
     ReplayState,
     _directional_path,
+    _load_paths,
     build_replay_similarity,
 )
 
@@ -115,3 +117,35 @@ def test_replay_similarity_suppresses_single_period_even_with_enough_rows() -> N
     assert result.available is False
     assert result.sample_size == 40
     assert result.suppression_reason == "INSUFFICIENT_PERIOD_DIVERSITY"
+
+
+def test_path_lookup_keeps_canonical_symbol_equality_indexable() -> None:
+    class RecordingConnection:
+        def __init__(self) -> None:
+            self.query = ""
+            self.ids: list[int] = []
+
+        async def fetch(self, query: str, ids: list[int]):
+            self.query = query
+            self.ids = ids
+            return [
+                {
+                    "id": ids[0],
+                    "entry_price": 100.0,
+                    "minimum_price": 99.0,
+                    "maximum_price": 102.0,
+                }
+            ]
+
+    row = _state(1, day_offset=1)
+    conn = RecordingConnection()
+
+    paths = asyncio.run(_load_paths(conn, (row,)))  # type: ignore[arg-type]
+    sql = " ".join(conn.query.lower().split())
+
+    assert conn.ids == [row.replay_id]
+    assert "upper(f.symbol)" not in sql
+    assert "upper(f0.symbol)" not in sql
+    assert "f.symbol=a.symbol" in sql
+    assert "f0.symbol=a.symbol" in sql
+    assert paths[row.replay_id] == PathStats(100.0, 99.0, 102.0)
