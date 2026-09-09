@@ -61,11 +61,14 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     const indexBySymbol = new Map(meta.universe.map((asset, index) => [asset.name, index]));
     const observedAt = Date.now();
 
-    return symbols.map((symbol) => {
+    // An unsupported/delisted symbol is an asset-availability fact, not a
+    // provider transport outage. Return the supported subset and let connect()
+    // publish the missing symbols explicitly as UNAVAILABLE.
+    return symbols.flatMap((symbol) => {
       const base = emptyMarket(symbol);
       const index = indexBySymbol.get(symbol);
       const ctx = index === undefined ? undefined : contexts[index];
-      if (!ctx) throw new Error(`Hyperliquid context missing for ${symbol}`);
+      if (!ctx) return [];
 
       const price = requiredFinite(ctx.midPx ?? ctx.markPx, `${symbol} price`);
       const previous = requiredFinite(ctx.prevDayPx, `${symbol} previous price`);
@@ -95,7 +98,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
         ),
       );
 
-      return {
+      return [{
         ...base,
         price,
         change24h,
@@ -120,7 +123,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
           observedAt,
           priceObservedAt: observedAt,
         },
-      };
+      }];
     });
   }
 
@@ -136,12 +139,14 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     let attempts = 0;
     let contextHealthy = false;
     let streamObserved = false;
+    let supportedSymbols = new Set<string>();
     let state: NormalizedMarketState = {
       provider: this.id,
       connection: "CONNECTING",
       updatedAt: Date.now(),
       contextObservedAt: null,
       markets: {},
+      unavailableSymbols: [],
     };
 
     const emit = (next: Partial<NormalizedMarketState>) => {
@@ -154,6 +159,8 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
         const markets = await this.getSnapshot(symbols);
         if (stopped) return;
         const contextObservedAt = Date.now();
+        supportedSymbols = new Set(markets.map((market) => market.symbol));
+        const unavailableSymbols = symbols.filter((symbol) => !supportedSymbols.has(symbol));
         const nextMarkets = Object.fromEntries(
           markets.map((market) => {
             const current = state.markets[market.symbol];
@@ -170,6 +177,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
         emit({
           provider: this.id,
           markets: nextMarkets,
+          unavailableSymbols,
           contextObservedAt,
           connection: streamObserved ? "LIVE" : "CONNECTING",
         });
@@ -202,7 +210,9 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
             data?: { mids?: Record<string, string> };
           };
           if (message.channel !== "allMids" || !message.data?.mids) return;
-          streamObserved = symbols.some((symbol) =>
+          // If none of the requested symbols are supported, the provider can still
+          // be healthy; that is UNAVAILABLE for the assets, not ERROR for transport.
+          streamObserved = supportedSymbols.size === 0 || [...supportedSymbols].some((symbol) =>
             Number.isFinite(Number(message.data?.mids?.[symbol])) && Number(message.data?.mids?.[symbol]) > 0,
           );
           if (!contextHealthy || !streamObserved) {
@@ -210,7 +220,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
             return;
           }
           const nextMarkets = { ...state.markets };
-          for (const symbol of symbols) {
+          for (const symbol of supportedSymbols) {
             const price = Number(message.data.mids[symbol]);
             const base = nextMarkets[symbol];
             if (base?.provenance?.source === "HYPERLIQUID" && Number.isFinite(price) && price > 0) {
