@@ -14,6 +14,20 @@ class MarketDecisionState:
 
     def update(self, *, data_status:str, safety_verdict:str, confidence:float, tactical_action:str)->str:
         target=derive_target_state(data_status=data_status,safety_verdict=safety_verdict,confidence=confidence,tactical_action=tactical_action)
+
+        # NO_DATA means required market evidence is actually unavailable or invalid.
+        # Once a scorer has a valid snapshot, keeping NO_DATA for generic improvement
+        # hysteresis is semantically wrong and creates a false empty state after every
+        # process restart. Leave NO_DATA immediately, but do not jump straight from a
+        # cold start to READY: a clean/strong first observation begins at OBSERVE and
+        # still needs the normal persistence confirmations before full readiness.
+        if self.state == "NO_DATA" and data_status != "INVALID":
+            if target == "READY":
+                self.state="OBSERVE"; self.candidate="READY"; self.confirmations=1
+            else:
+                self.state=target; self.candidate=target; self.confirmations=0
+            return self.state
+
         # Deterioration is immediate. Improvement needs persistence to avoid flicker.
         if ORDER[target] < ORDER[self.state]:
             self.state=target; self.candidate=target; self.confirmations=0; return self.state
