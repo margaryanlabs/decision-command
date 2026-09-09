@@ -50,18 +50,23 @@ export const Route = createFileRoute("/_shell/terminal/$symbol")({
   }),
   component: Terminal,
 });
-const FALLBACK: MarketSnapshot = {
+
+const TERMINAL_MARKET_SYMBOLS = ["BTC", "ETH", "SOL", "HYPE", "AAVE"];
+
+// Internal-only conservative placeholder used to keep pure calculation functions typed
+// while the firewall waits for an observed market. It is never presented as evidence.
+const UNOBSERVED_MARKET_PLACEHOLDER: MarketSnapshot = {
   symbol: "BTC",
   price: 0,
   change24h: 0,
   volume24h: 0,
   openInterest: 0,
   fundingRate: 0,
-  volatilityScore: 50,
-  liquidityScore: 50,
-  momentumScore: 50,
-  smartMoneyScore: 50,
-  opportunityScore: 50,
+  volatilityScore: 100,
+  liquidityScore: 0,
+  momentumScore: 0,
+  smartMoneyScore: 0,
+  opportunityScore: 0,
 };
 const usd = (v: number, d = 0) =>
   new Intl.NumberFormat("en-US", {
@@ -83,15 +88,15 @@ function Terminal() {
     symbol = normalizeAssetSymbol(params.symbol),
     { locale } = useI18n(),
     ru = locale === "ru",
-    live = useLiveMarkets(),
+    live = useLiveMarkets([...new Set([symbol, ...TERMINAL_MARKET_SYMBOLS])]),
     accounts = useConsolidatedAccounts(),
     routing = useVenueComparison(symbol),
     marketSafety = useMarketSafety(),
     tradeAdmission = useTradeAdmission();
   const reviewed = useMemo(() => loadReviewedTrade(symbol), [symbol]);
   const intent = useMemo(() => loadDecisionIntent(symbol), [symbol]);
-  const market = live.markets.find((m) => m.symbol === symbol) ??
-    { ...FALLBACK, symbol };
+  const market =
+    live.markets.find((m) => m.symbol === symbol) ?? { ...UNOBSERVED_MARKET_PLACEHOLDER, symbol };
   const safety = marketSafety.bySymbol[market.symbol];
   const intel = useMarketIntelligence(market.symbol, market.fundingRate),
     closes = intel.candles.map((c) => c.close),
@@ -167,6 +172,10 @@ function Terminal() {
     safetyBlocks = safety?.verdict === "VETO",
     noAccount = equity <= 0,
     marketObserved = live.trustedBySymbol[market.symbol] === true,
+    marketDisplayState =
+      live.statusBySymbol[market.symbol] ??
+      (live.connection === "CONNECTING" ? "LOADING" : "UNAVAILABLE"),
+    safetyTrusted = marketSafety.trustedBySymbol[market.symbol] === true,
     healthyVenueCount = routing.health.filter((row) => row.status === "HEALTHY").length,
     thesisContract = evaluateThesisContract({
       side,
@@ -187,7 +196,7 @@ function Terminal() {
       preflight,
       violations,
       safety,
-      safetyTrusted: marketSafety.trustedBySymbol[market.symbol] === true,
+      safetyTrusted,
       admission,
       admissionTrusted,
       marketObserved,
@@ -287,8 +296,8 @@ function Terminal() {
       />
     );
   return (
-    <div className="space-y-3">
-      <section className="rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
+    <div className="veto-terminal space-y-3">
+      <section className="rounded-2xl border border-hairline bg-black p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="veto-kicker">VETO / PRE-TRADE DECISION FIREWALL</div>
@@ -303,18 +312,31 @@ function Terminal() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Tag tone={live.connection === "LIVE" ? "pos" : "warn"}>
-              {live.provider.toUpperCase()} ·{" "}
-              {live.connection === "LIVE"
-                ? "OBSERVED"
-                : live.connection === "CONNECTING"
-                  ? "WARMING"
-                  : "UNOBSERVED"}
+            <Tag
+              tone={
+                marketObserved
+                  ? "pos"
+                  : marketDisplayState === "ERROR"
+                    ? "neg"
+                    : "warn"
+              }
+            >
+              {live.provider.toUpperCase()} · {marketObserved ? "OBSERVED" : marketDisplayState}
             </Tag>
-            <Tag tone={safety?.verdict === "CLEAN" ? "pos" : safety ? "warn" : "neutral"}>
-              {safety
+            <Tag
+              tone={
+                safetyTrusted && safety?.verdict === "CLEAN"
+                  ? "pos"
+                  : safetyTrusted && safety
+                    ? "warn"
+                    : "neutral"
+              }
+            >
+              {safetyTrusted && safety
                 ? `SAFETY ${Math.round(safety.safety_score)} · ${safety.verdict}`
-                : "SAFETY WAITING"}
+                : safety
+                  ? "SAFETY STALE"
+                  : "SAFETY UNOBSERVED"}
             </Tag>
             <Tag tone={routing.routing.degraded ? "warn" : "pos"}>
               {routing.routing.degraded ? "ROUTING DEGRADED" : "ROUTING READY"}
@@ -341,6 +363,19 @@ function Terminal() {
           {intent.symbol} · {usd(intent.sizeUsd)}
         </div>
       )}
+      {!marketObserved && (
+        <div className="rounded-xl border border-white/[.11] bg-white/[.018] p-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <ShieldAlert className="size-4 text-primary" />
+            {ru ? "РЫНОЧНЫЕ ДАННЫЕ НЕ ПОДТВЕРЖДЕНЫ" : "MARKET EVIDENCE UNOBSERVED"}
+          </div>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            {ru
+              ? `Состояние ${marketDisplayState}. VETO скрывает производные market-метрики и блокирует paper approval, пока для выбранного актива не появится свежая подтверждённая цена.`
+              : `${marketDisplayState} state. VETO hides derived market metrics and blocks paper approval until a fresh trusted price is observed for the selected asset.`}
+          </p>
+        </div>
+      )}
       {noAccount && (
         <div className="rounded-xl border border-warn/25 bg-warn/[.04] px-4 py-3 text-xs text-warn">
           {ru
@@ -348,7 +383,7 @@ function Terminal() {
             : "Paper approval blocked: no observed consolidated equity."}
         </div>
       )}
-      {safetyBlocks && (
+      {safetyBlocks && safetyTrusted && (
         <div className="rounded-xl border border-neg/30 bg-neg/[.05] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-neg">
             <ShieldX className="size-4" />
@@ -394,26 +429,44 @@ function Terminal() {
           <Panel>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2><AssetIdentity symbol={market.symbol} size={38} /></h2>
+                <h2>
+                  <AssetIdentity symbol={market.symbol} size={38} />
+                </h2>
                 <div className="num mt-2 text-4xl font-semibold">
-                  {entry ? usd(entry, entry < 1000 ? 2 : 0) : "—"}
+                  {marketObserved && entry > 0 ? usd(entry, entry < 1000 ? 2 : 0) : "UNOBSERVED"}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
                 <Stat
                   label="24h"
-                  value={`${market.change24h >= 0 ? "+" : ""}${market.change24h.toFixed(2)}%`}
+                  value={
+                    marketObserved
+                      ? `${market.change24h >= 0 ? "+" : ""}${market.change24h.toFixed(2)}%`
+                      : "UNOBSERVED"
+                  }
                 />
-                <Stat label="Funding" value={`${(market.fundingRate * 100).toFixed(4)}%`} />
-                <Stat label="OI" value={usd(market.openInterest)} />
-                <Stat label="Opportunity" value={`${market.opportunityScore}/100`} />
+                <Stat
+                  label="Funding"
+                  value={marketObserved ? `${(market.fundingRate * 100).toFixed(4)}%` : "UNOBSERVED"}
+                />
+                <Stat label="OI" value={marketObserved ? usd(market.openInterest) : "UNOBSERVED"} />
+                <Stat
+                  label="Opportunity"
+                  value={marketObserved ? `${market.opportunityScore}/100` : "UNOBSERVED"}
+                />
                 <Stat
                   label="Market Safety"
-                  value={safety ? `${Math.round(safety.safety_score)}/100` : "—"}
+                  value={
+                    safetyTrusted && safety
+                      ? `${Math.round(safety.safety_score)}/100`
+                      : safety
+                        ? "STALE"
+                        : "UNOBSERVED"
+                  }
                   tone={
-                    safety?.verdict === "VETO"
+                    safetyTrusted && safety?.verdict === "VETO"
                       ? "text-neg"
-                      : safety?.verdict === "HIGH_RISK"
+                      : safetyTrusted && safety?.verdict === "HIGH_RISK"
                         ? "text-warn"
                         : undefined
                   }
@@ -422,8 +475,8 @@ function Terminal() {
             </div>
           </Panel>
           <Panel title={ru ? "Структура цены" : "Price structure"}>
-            <div className="h-[330px] rounded-xl border border-hairline bg-[#09090b] p-4">
-              {closes.length > 1 ? (
+            <div className="h-[330px] rounded-xl border border-hairline bg-black p-4">
+              {marketObserved && closes.length > 1 ? (
                 <Sparkline
                   data={closes}
                   tone={(closes.at(-1) ?? 0) >= (closes[0] ?? 0) ? "pos" : "neg"}
@@ -431,8 +484,14 @@ function Terminal() {
                   className="h-full"
                 />
               ) : (
-                <div className="grid h-full place-items-center text-xs text-muted-foreground">
-                  Loading candles…
+                <div className="grid h-full place-items-center text-center text-xs text-muted-foreground">
+                  {marketObserved
+                    ? ru
+                      ? "Загрузка подтверждённой истории цены…"
+                      : "Loading observed price history…"
+                    : ru
+                      ? "Ожидание подтверждённой рыночной цены."
+                      : "Waiting for a trusted market observation."}
                 </div>
               )}
             </div>
@@ -442,7 +501,7 @@ function Terminal() {
               {routing.routing.ranked.slice(0, 4).map((row, index) => (
                 <div
                   key={row.venue}
-                  className={`rounded-xl border p-3 ${index === 0 ? "border-primary/25 bg-primary/[.04]" : "border-hairline bg-[#09090b]"}`}
+                  className={`rounded-xl border p-3 ${index === 0 ? "border-primary/25 bg-primary/[.04]" : "border-hairline bg-black"}`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-semibold capitalize">{row.venue}</span>
@@ -488,10 +547,12 @@ function Terminal() {
                   {paper.slice(0, 8).map((o) => (
                     <tr key={o.id} className="border-t border-hairline">
                       <td className="p-3">{new Date(o.createdAt).toLocaleTimeString()}</td>
-                      <td><AssetIdentity symbol={o.symbol} size={24} compact /></td>
+                      <td>
+                        <AssetIdentity symbol={o.symbol} size={24} compact />
+                      </td>
                       <td>{o.side}</td>
                       <td>{usd(o.notionalUsd)}</td>
-                      <td>{o.recommendedVenue ?? "—"}</td>
+                      <td>{o.recommendedVenue ?? "NO ROUTE"}</td>
                       <td>{o.decisionScore}</td>
                       <td>
                         {o.portfolioRiskBefore}→{o.portfolioRiskAfter}
@@ -532,7 +593,7 @@ function Terminal() {
                   type="number"
                   value={Number(value)}
                   onChange={(e) => (setter as (n: number) => void)(Number(e.target.value))}
-                  className="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-[#09090b] px-3 text-sm"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-black px-3 text-sm"
                 />
               </label>
             ))}
@@ -576,18 +637,28 @@ function Terminal() {
               <Stat
                 label="Market Safety"
                 value={
-                  safety ? `${Math.round(safety.safety_score)}/100 · ${safety.verdict}` : "NO SCORE"
+                  safetyTrusted && safety
+                    ? `${Math.round(safety.safety_score)}/100 · ${safety.verdict}`
+                    : safety
+                      ? "STALE"
+                      : "UNOBSERVED"
                 }
               />
-              <Stat label="Decision quality" value={`${assessment.decisionScore}/100`} />
-              <Stat label="Risk / Reward" value={`1:${assessment.riskReward.toFixed(2)}`} />
+              <Stat
+                label="Decision quality"
+                value={marketObserved ? `${assessment.decisionScore}/100` : "UNOBSERVED"}
+              />
+              <Stat
+                label="Risk / Reward"
+                value={marketObserved ? `1:${assessment.riskReward.toFixed(2)}` : "UNOBSERVED"}
+              />
               <Stat
                 label="Consolidated risk"
-                value={`${preflight.beforeScore} → ${preflight.afterScore}`}
+                value={marketObserved ? `${preflight.beforeScore} → ${preflight.afterScore}` : "WAITING"}
               />
             </div>
-            {safety && (
-              <div className="mt-4 rounded-xl border border-hairline bg-[#09090b] p-3">
+            {safetyTrusted && safety && (
+              <div className="mt-4 rounded-xl border border-hairline bg-black p-3">
                 <div className="text-xs font-semibold">
                   {ru ? "Условия пересмотра" : "Re-evaluate when"}
                 </div>
@@ -607,45 +678,62 @@ function Terminal() {
                 </div>
               </div>
             )}
-            <div className="mt-4 rounded-xl border border-hairline bg-[#09090b] p-3">
+            <div className="mt-4 rounded-xl border border-hairline bg-black p-3">
               <div className="flex items-center gap-2">
                 <RouteIcon className="size-4 text-primary" />
                 <div className="text-xs font-semibold">Venue recommendation</div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <Stat label="Primary" value={preflight.proposedVenue ?? "—"} />
-                <Stat label="Backup" value={preflight.backupVenue ?? "—"} />
+                <Stat
+                  label="Primary"
+                  value={marketObserved ? (preflight.proposedVenue ?? "NO ROUTE") : "WAITING"}
+                />
+                <Stat
+                  label="Backup"
+                  value={marketObserved ? (preflight.backupVenue ?? "NO ROUTE") : "WAITING"}
+                />
                 <Stat
                   label="Route score"
-                  value={preflight.routingScore == null ? "—" : `${preflight.routingScore}/100`}
+                  value={
+                    marketObserved
+                      ? preflight.routingScore == null
+                        ? "UNOBSERVED"
+                        : `${preflight.routingScore}/100`
+                      : "WAITING"
+                  }
                 />
                 <Stat
                   label="Venue concentration"
-                  value={`${preflight.projectedVenueExposurePct.toFixed(1)}%`}
+                  value={
+                    marketObserved
+                      ? `${preflight.projectedVenueExposurePct.toFixed(1)}%`
+                      : "WAITING"
+                  }
                 />
               </div>
             </div>
-            {preflight.duplicateSameDirection && (
+            {preflight.duplicateSameDirection && marketObserved && (
               <div className="mt-3 rounded-xl border border-warn/25 bg-warn/[.04] p-3 text-xs text-warn">
                 <DatabaseZap className="mr-2 inline size-4" />
                 Same-direction exposure already exists.
               </div>
             )}
-            {preflight.veto && (
+            {preflight.veto && marketObserved && (
               <div className="mt-3 rounded-xl border border-neg/25 bg-neg/[.05] p-3 text-xs text-neg">
                 <ShieldAlert className="mr-2 inline size-4" />
                 Infrastructure or consolidated portfolio boundary breached.
               </div>
             )}
             <div className="mt-3 space-y-2">
-              {preflight.warnings.map((w, i) => (
-                <div
-                  key={i}
-                  className="rounded-lg border border-warn/15 px-3 py-2 text-[10px] text-muted-foreground"
-                >
-                  {w}
-                </div>
-              ))}
+              {marketObserved &&
+                preflight.warnings.map((w, i) => (
+                  <div
+                    key={i}
+                    className="rounded-lg border border-warn/15 px-3 py-2 text-[10px] text-muted-foreground"
+                  >
+                    {w}
+                  </div>
+                ))}
               {violations.map((v) => (
                 <div key={v.key} className="rounded-xl border border-hairline p-3">
                   <div className="text-xs font-semibold">
