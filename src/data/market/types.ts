@@ -8,6 +8,8 @@ export type NormalizedMarketState = {
   updatedAt: number;
   contextObservedAt: number | null;
   markets: Record<string, MarketSnapshot>;
+  /** Symbols the provider responded for successfully but does not list/support. */
+  unavailableSymbols: string[];
 };
 
 export type MarketDataListener = (state: NormalizedMarketState) => void;
