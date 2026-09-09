@@ -21,6 +21,9 @@ from .outcome_core import (
 )
 
 
+OUTCOME_WORKER_STARTUP_DELAY_SECONDS = 45
+
+
 class PricePathProvider(Protocol):
     async def path(
         self, instrument_id: str, start: datetime, end: datetime
@@ -289,8 +292,13 @@ async def outcome_loop(
     *,
     worker_id: str,
     interval_seconds: int = 15,
+    startup_delay_seconds: int = OUTCOME_WORKER_STARTUP_DELAY_SECONDS,
 ) -> None:
-    pool = await asyncpg.create_pool(dsn, min_size=1, max_size=1, command_timeout=30)
+    if startup_delay_seconds < 0:
+        raise ValueError("startup_delay_seconds must be non-negative")
+    if startup_delay_seconds:
+        await asyncio.sleep(startup_delay_seconds)
+    pool = await asyncpg.create_pool(dsn, min_size=0, max_size=1, command_timeout=30)
     try:
         while True:
             try:
