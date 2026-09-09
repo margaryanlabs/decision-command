@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 from veto_intelligence.decision_memory_reservoir import (
+    RESERVOIR_ANCHOR_MULTIPLIER,
     RESERVOIR_DAYS,
     RESERVOIR_ROWS_PER_DAY_DIRECTION,
     _load_reservoir_candidates,
@@ -66,7 +67,7 @@ class RecordingConnection:
 
 
 class DecisionMemoryReservoirTests(unittest.IsolatedAsyncioTestCase):
-    async def test_candidate_lookup_uses_compact_history_and_exact_directional_source(self):
+    async def test_candidate_lookup_bounds_history_before_exact_directional_source_lookup(self):
         conn = RecordingConnection([_row()])
 
         rows = await _load_reservoir_candidates(conn, "btc")  # type: ignore[arg-type]
@@ -76,10 +77,14 @@ class DecisionMemoryReservoirTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[0].symbol, "BTC")
         self.assertEqual(rows[0].direction, "LONG")
         self.assertIn("public.veto_live_decision_history", sql)
+        self.assertIn("cross join lateral", sql)
+        self.assertIn("date_trunc('day', now())", sql)
         self.assertIn("join veto.signal_observations", sql)
         self.assertIn("left join veto.decision_memory_outcome_states", sql)
         self.assertIn("h.source_long_event_ts", sql)
         self.assertIn("h.source_short_event_ts", sql)
+        self.assertNotIn("h.model_version is not null", sql)
+        self.assertNotIn("s.model_version=h.model_version", sql)
         self.assertNotIn("admission_replay_snapshots", sql)
         self.assertEqual(
             conn.fetch_args,
@@ -87,6 +92,7 @@ class DecisionMemoryReservoirTests(unittest.IsolatedAsyncioTestCase):
                 "BTC",
                 RESERVOIR_DAYS,
                 RESERVOIR_ROWS_PER_DAY_DIRECTION,
+                RESERVOIR_ROWS_PER_DAY_DIRECTION * RESERVOIR_ANCHOR_MULTIPLIER,
                 RESERVOIR_DAYS * RESERVOIR_ROWS_PER_DAY_DIRECTION * 2,
             ),
         )
