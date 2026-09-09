@@ -30,7 +30,7 @@ MASSIVE_XAU_SOURCE_REFERENCE = f"{MASSIVE_API_BASE}{MASSIVE_XAU_API_PATH}"
 MASSIVE_XAU_ADAPTER_VERSION = "massive-xau-v1"
 MASSIVE_XAU_DEFAULT_POLL_SECONDS = 15.0
 MASSIVE_XAU_STALE_AFTER_SECONDS = 120.0
-# Dedicated lease so rolling deployments cannot publish duplicate XAU collectors.
+# Dedicated signed BIGINT advisory lease for rolling-deploy collector handoff.
 MASSIVE_XAU_ADVISORY_LOCK_ID = 8_703_641_221_947_011_337
 _BLOCKING_FLAGS = frozenset(
     {"STALE_EVENT", "FUTURE_TIMESTAMP", "OUT_OF_ORDER", "CROSSED_MARKET"}
@@ -73,6 +73,12 @@ def _env_bool(name: str, default: bool = False) -> bool:
 
 
 def load_massive_xau_runtime_config(*, raw_store_mode: str) -> MassiveXauRuntimeConfig:
+    """Load the independently gated Massive Currencies/XAU collector config.
+
+    XAU activation is deliberately separate from the US stocks/indices Massive
+    switch because Gold is delivered through Massive's forex/currencies product.
+    """
+
     enabled = _env_bool("VETO_MASSIVE_XAU_ENABLED", False)
     try:
         poll_seconds = float(
@@ -100,6 +106,7 @@ def load_massive_xau_runtime_config(*, raw_store_mode: str) -> MassiveXauRuntime
                 "Massive XAU market data requires VETO_RAW_STORE_MODE=clickhouse so raw observations "
                 "are retained before public projection"
             )
+
     return MassiveXauRuntimeConfig(
         enabled=enabled,
         api_key=api_key,
@@ -160,11 +167,13 @@ def _append_day_values(values: dict[str, object], payload: dict[str, object]) ->
             value = _optional_finite(day.get(source))
             if value is not None:
                 values[target] = value
+
     previous = payload.get("prevDay")
     if isinstance(previous, dict):
         previous_close = _optional_finite(previous.get("c"))
         if previous_close is not None:
             values["previous_close"] = previous_close
+
     change = _optional_finite(payload.get("todaysChange"))
     change_pct = _optional_finite(payload.get("todaysChangePerc"))
     if change is not None:
@@ -261,7 +270,9 @@ class MassiveXauClient:
         normalizer: NormalizationState,
         ingested_at: datetime | None = None,
     ) -> tuple[NormalizedObservation | None, list[str]]:
-        async def perform(client: httpx.AsyncClient) -> tuple[NormalizedObservation | None, list[str]]:
+        async def perform(
+            client: httpx.AsyncClient,
+        ) -> tuple[NormalizedObservation | None, list[str]]:
             try:
                 payload = await self._fetch_payload(client)
                 row = normalize_xau_snapshot(
@@ -271,6 +282,7 @@ class MassiveXauClient:
                 )
             except (httpx.HTTPError, MassiveXauPayloadError, ValueError) as exc:
                 return None, [f"XAU:{type(exc).__name__}:{exc}"]
+
             blocking = sorted(_BLOCKING_FLAGS.intersection(row.quality_flags))
             issues = [f"XAU:QUALITY:{','.join(blocking)}"] if blocking else []
             return row, issues
@@ -296,11 +308,13 @@ def _projection_metadata(row: NormalizedObservation) -> dict[str, object]:
         "price_source": row.values.get("price_source"),
         "quality_flags": list(row.quality_flags),
         "provider_market": "forex",
+        "provider_plan_family": "currencies",
         "provider_symbol": MASSIVE_XAU_PROVIDER_SYMBOL,
         "max_age_seconds": MASSIVE_XAU_STALE_AFTER_SECONDS,
         "raw_storage_required": True,
+        "commercial_rights_required": True,
+        "realtime_entitlement_required": True,
         "adapter_version": MASSIVE_XAU_ADAPTER_VERSION,
-        "realtime_entitlement_asserted": True,
     }
 
 
@@ -324,8 +338,14 @@ async def publish_xau_once(
     if row is None:
         return 0, issues
 
-    # Raw lineage must exist before the public/latest projection can advance.
+    # Preserve every normalized provider observation in raw storage first.
     await raw_sink.write_observations((row,))
+
+    # A blocking quality condition is auditable in raw history but must never
+    # advance the public/latest context used by the application.
+    if issues:
+        return 0, issues
+
     price = _positive_finite(row.values.get("price"), field="normalized.price")
     async with pool.acquire() as conn:
         async with conn.transaction():
@@ -356,7 +376,7 @@ async def publish_xau_once(
                 MASSIVE_XAU_SOURCE_REFERENCE,
                 json.dumps(_projection_metadata(row), separators=(",", ":")),
             )
-    return 1, issues
+    return 1, []
 
 
 async def massive_xau_worker(
@@ -412,6 +432,7 @@ async def massive_xau_worker(
                             "error": type(exc).__name__,
                             "detail": str(exc),
                             "decision_authority": False,
+                            "risk_authority": False,
                             "execution_authority": False,
                         }
                     )
@@ -460,6 +481,7 @@ async def run_massive_xau_if_enabled(config: MassiveXauRuntimeConfig) -> None:
                 )
             )
             return
+
         print(
             "VETO Massive official XAU/USD context enabled; "
             "raw-first lineage active; no decision, risk or execution authority"
