@@ -23,8 +23,9 @@ function marketState(
   state: MarketDisplayState | undefined,
   connection: string,
 ): AssetObservationState {
-  if (state === "LIVE" || state === "STALE" || state === "LOADING") return state;
-  if (connection === "DEGRADED") return "ERROR";
+  if (state === "LIVE" || state === "STALE" || state === "LOADING" || state === "UNAVAILABLE" || state === "ERROR") return state;
+  if (connection === "DEGRADED" || connection === "OFFLINE") return "ERROR";
+  if (connection === "CONNECTING") return "LOADING";
   return "UNAVAILABLE";
 }
 
