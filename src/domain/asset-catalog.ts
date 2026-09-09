@@ -1,4 +1,4 @@
-export type AssetClass = "crypto" | "stocks" | "indices" | "commodities" | "fx" | "rates" | "rwa";
+export type AssetClass = "crypto" | "stocks" | "indices" | "commodities" | "fx" | "rates" | "macro" | "rwa";
 export type AssetCoverage = "LIVE_DECISION" | "MODULE_READY" | "CONTEXT_ONLY" | "RESEARCH";
 export type AssetDefinition = {
   symbol: string;
@@ -271,10 +271,10 @@ export const ASSET_CATALOG: AssetDefinition[] = [
     "GBPUSD",
     "GBP / USD",
     "fx",
-    "RESEARCH",
+    "CONTEXT_ONLY",
     ["Rate differential", "BoE", "Fed", "Inflation", "Growth", "Positioning"],
-    "FX feed integration is queued.",
-    "Интеграция FX feed находится в очереди.",
+    "Official FRED FX context is active; standalone decision admission is not active.",
+    "Официальный FX-контекст FRED активен; отдельный decision admission ещё не активирован.",
   ),
 
   asset(
@@ -299,10 +299,38 @@ export const ASSET_CATALOG: AssetDefinition[] = [
     "US30Y",
     "US Treasury 30Y",
     "rates",
-    "RESEARCH",
+    "CONTEXT_ONLY",
     ["Term premium", "Inflation", "Supply", "Curve", "Positioning"],
-    "Curve-intelligence expansion is queued.",
-    "Расширение curve intelligence находится в очереди.",
+    "Official FRED curve context is active; standalone admission is not active.",
+    "Официальный FRED-контекст кривой активен; отдельный admission ещё не активирован.",
+  ),
+
+  asset(
+    "FEDFUNDS",
+    "Federal Funds Effective Rate",
+    "macro",
+    "CONTEXT_ONLY",
+    ["Fed policy", "Policy transmission", "Front-end rates", "Liquidity", "Inflation", "Growth"],
+    "Official FRED policy-rate context is active; this row is context-only.",
+    "Официальный контекст ставки ФРС из FRED активен; эта строка используется только как context.",
+  ),
+  asset(
+    "DFII10",
+    "US 10Y Real Yield",
+    "macro",
+    "CONTEXT_ONLY",
+    ["Real rates", "Inflation expectations", "Gold", "USD", "Growth", "Financial conditions"],
+    "Official FRED real-yield context is active; this row is context-only.",
+    "Официальный контекст реальной доходности FRED активен; эта строка используется только как context.",
+  ),
+  asset(
+    "USD_BROAD",
+    "Broad U.S. Dollar Index",
+    "macro",
+    "CONTEXT_ONLY",
+    ["Dollar liquidity", "Global financial conditions", "FX", "Commodities", "Rates", "Risk appetite"],
+    "Official FRED broad-dollar context is active; this row is context-only.",
+    "Официальный broad-dollar контекст FRED активен; эта строка используется только как context.",
   ),
 
   asset(
@@ -378,6 +406,7 @@ export const ASSET_CLASSES: { id: AssetClass; en: string; ru: string }[] = [
   { id: "commodities", en: "Commodities", ru: "Товары" },
   { id: "fx", en: "Currencies", ru: "Валюты" },
   { id: "rates", en: "Rates", ru: "Ставки" },
+  { id: "macro", en: "Macro", ru: "Макро" },
   { id: "rwa", en: "RWA", ru: "RWA" },
 ];
 export function normalizeAssetSymbol(input: string): string {
