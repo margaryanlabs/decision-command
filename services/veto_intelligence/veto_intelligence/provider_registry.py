@@ -65,6 +65,19 @@ MASSIVE_LICENSE = ProviderLicense(
     terms_url="https://massive.com/terms",
 )
 
+_BOOLEAN_ENV_REQUIREMENTS = {
+    "VETO_MASSIVE_ENABLED",
+    "VETO_MASSIVE_COMMERCIAL_RIGHTS_ACKNOWLEDGED",
+    "VETO_MASSIVE_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
+}
+
+
+def _environment_requirement_satisfied(environment: dict[str, str], name: str) -> bool:
+    value = environment.get(name, "").strip()
+    if name in _BOOLEAN_ENV_REQUIREMENTS:
+        return value.lower() in {"1", "true", "yes", "on"}
+    return bool(value)
+
 
 PROVIDERS: tuple[ProviderDefinition, ...] = (
     ProviderDefinition("bybit", "Bybit V5", "cex_derivatives", IntegrationState.LIVE, ("trades", "order_book", "liquidations", "funding", "open_interest"), ("websocket", "rest"), ("crypto",), PUBLIC_API_LICENSE, adapter="PublicMarketCollector"),
@@ -75,7 +88,7 @@ PROVIDERS: tuple[ProviderDefinition, ...] = (
     ProviderDefinition("hyperliquid", "Hyperliquid", "perp_dex", IntegrationState.LIVE, ("funding", "positions", "fills", "liquidations", "open_interest", "spot"), ("websocket", "rest"), ("crypto",), PUBLIC_API_LICENSE, adapter="HyperliquidAdapter"),
     ProviderDefinition("uniswap", "Uniswap", "dex_spot", IntegrationState.ADAPTER_READY, ("swaps", "pool_liquidity", "concentrated_liquidity", "price_impact", "lp_migration"), ("subgraph", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("aerodrome", "Aerodrome", "dex_spot", IntegrationState.ADAPTER_READY, ("swaps", "pool_liquidity", "lp_migration"), ("subgraph", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
-    ProviderDefinition("curve", "Curve", "dex_spot", IntegrationState.ADAPTER_READY, ("stablecoin_swaps", "pool_liquidity", "imbalance", "price_impact"), ("api", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="CreditGatewayAdapter", notes="Official GraphQL endpoint verified; VETO normalization contract is ready, production reserve/entity queries are not yet activated."),
+    ProviderDefinition("curve", "Curve", "dex_spot", IntegrationState.ADAPTER_READY, ("stablecoin_swaps", "pool_liquidity", "imbalance", "price_impact"), ("api", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("pancakeswap", "PancakeSwap", "dex_spot", IntegrationState.ADAPTER_READY, ("swaps", "pool_liquidity", "price_impact"), ("subgraph", "rpc"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("jupiter", "Jupiter", "dex_aggregator", IntegrationState.ADAPTER_READY, ("routes", "quotes", "price_impact", "solana_liquidity"), ("api",), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("dydx", "dYdX", "perp_dex", IntegrationState.ADAPTER_READY, ("funding", "fills", "liquidations", "open_interest", "order_book"), ("indexer", "websocket"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
@@ -94,6 +107,7 @@ PROVIDERS: tuple[ProviderDefinition, ...] = (
         quality_tier="licensed",
         adapter="MassiveMarketDataClient",
         required_env=(
+            "VETO_MASSIVE_ENABLED",
             "MASSIVE_API_KEY",
             "VETO_MASSIVE_COMMERCIAL_RIGHTS_ACKNOWLEDGED",
             "VETO_MASSIVE_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
@@ -125,7 +139,7 @@ class ProviderRegistry:
             row
             for row in self._definitions.values()
             if row.state in {IntegrationState.LIVE, IntegrationState.IMPLEMENTED}
-            and all(environment.get(name, "").strip() for name in row.required_env)
+            and all(_environment_requirement_satisfied(environment, name) for name in row.required_env)
         )
 
     def all(self) -> tuple[ProviderDefinition, ...]:
