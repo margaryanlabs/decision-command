@@ -253,7 +253,7 @@ function EvidenceMetric({
         {scoreLabel(value)}
         {value !== null ? <span>/100</span> : null}
       </div>
-      <small>{value === null ? "No verified measurement" : note}</small>
+      <small>{note}</small>
     </div>
   );
 }
