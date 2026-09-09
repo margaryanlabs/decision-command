@@ -63,13 +63,17 @@ function writeCachedMarkets(state: NormalizedMarketState) {
   }
 }
 
-export function marketDisplayStateFor(
-  *,
-  trusted: boolean,
-  hasObservedMarket: boolean,
-  providerUnavailable: boolean,
-  connection: MarketConnectionState,
-): MarketDisplayState {
+export function marketDisplayStateFor({
+  trusted,
+  hasObservedMarket,
+  providerUnavailable,
+  connection,
+}: {
+  trusted: boolean;
+  hasObservedMarket: boolean;
+  providerUnavailable: boolean;
+  connection: MarketConnectionState;
+}): MarketDisplayState {
   if (trusted) return "LIVE";
   // Preserve the last real observation during a reconnect/outage. It remains
   // explicitly STALE and never becomes fresh decision evidence.
