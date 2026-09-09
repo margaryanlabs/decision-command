@@ -69,6 +69,9 @@ _BOOLEAN_ENV_REQUIREMENTS = {
     "VETO_MASSIVE_ENABLED",
     "VETO_MASSIVE_COMMERCIAL_RIGHTS_ACKNOWLEDGED",
     "VETO_MASSIVE_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
+    "VETO_MASSIVE_XAU_ENABLED",
+    "VETO_MASSIVE_XAU_COMMERCIAL_RIGHTS_ACKNOWLEDGED",
+    "VETO_MASSIVE_XAU_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
 }
 
 
@@ -113,6 +116,25 @@ PROVIDERS: tuple[ProviderDefinition, ...] = (
             "VETO_MASSIVE_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
         ),
         notes="Adapter is implemented but disabled by default. Runtime activation additionally requires explicit commercial/realtime entitlement acknowledgement and ClickHouse raw retention.",
+    ),
+    ProviderDefinition(
+        "massive_xau",
+        "Massive XAU/USD",
+        "licensed_gold_market_data",
+        IntegrationState.IMPLEMENTED,
+        ("xauusd_snapshot", "bid_ask", "provider_timestamps", "raw_lineage"),
+        ("rest",),
+        ("commodity",),
+        MASSIVE_LICENSE,
+        quality_tier="licensed",
+        adapter="MassiveXauClient",
+        required_env=(
+            "VETO_MASSIVE_XAU_ENABLED",
+            "MASSIVE_API_KEY",
+            "VETO_MASSIVE_XAU_COMMERCIAL_RIGHTS_ACKNOWLEDGED",
+            "VETO_MASSIVE_XAU_REALTIME_ENTITLEMENT_ACKNOWLEDGED",
+        ),
+        notes="Official C:XAUUSD adapter through Massive forex data. Separate entitlement gate from stocks/indices; disabled by default; ClickHouse raw retention required before activation.",
     ),
     ProviderDefinition("gold_gateway", "Licensed Gold Context Gateway", "gold", IntegrationState.ADAPTER_READY, ("gc_curve", "options", "cot", "etf_flows", "physical_demand", "central_bank_demand"), ("gateway",), ("commodity",), OPERATOR_GATEWAY_LICENSE, adapter="GoldGatewayAdapter", required_env=("VETO_GOLD_CONTEXT_URL",)),
     ProviderDefinition("onchain_gateway", "VETO On-chain Gateway", "onchain", IntegrationState.ADAPTER_READY, ("large_transfers", "stablecoins", "bridges", "dex_activity", "entity_labels"), ("rpc", "gateway"), ("crypto",), OPERATOR_GATEWAY_LICENSE, adapter="OnchainGatewayAdapter", required_env=("VETO_ONCHAIN_GATEWAY_URL",)),
