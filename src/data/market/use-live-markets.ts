@@ -8,7 +8,7 @@ import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 const DEFAULT_SYMBOLS = ["BTC", "ETH", "SOL", "HYPE", "AAVE"];
 const MARKET_CACHE_KEY = "veto:last-valid-market-snapshot:v1";
 
-export type MarketDisplayState = "LOADING" | "LIVE" | "STALE" | "UNAVAILABLE";
+export type MarketDisplayState = "LOADING" | "LIVE" | "STALE" | "UNAVAILABLE" | "ERROR";
 
 type CachedMarketState = {
   savedAt: number;
@@ -35,6 +35,7 @@ function readCachedMarkets(symbols: string[]): NormalizedMarketState | null {
       updatedAt: parsed.savedAt,
       contextObservedAt: parsed.contextObservedAt ?? null,
       markets,
+      unavailableSymbols: [],
     };
   } catch {
     return null;
@@ -62,6 +63,23 @@ function writeCachedMarkets(state: NormalizedMarketState) {
   }
 }
 
+export function marketDisplayStateFor(
+  *,
+  trusted: boolean,
+  hasObservedMarket: boolean,
+  providerUnavailable: boolean,
+  connection: MarketConnectionState,
+): MarketDisplayState {
+  if (trusted) return "LIVE";
+  // Preserve the last real observation during a reconnect/outage. It remains
+  // explicitly STALE and never becomes fresh decision evidence.
+  if (hasObservedMarket) return "STALE";
+  if (providerUnavailable) return "UNAVAILABLE";
+  if (connection === "CONNECTING") return "LOADING";
+  if (connection === "DEGRADED" || connection === "OFFLINE") return "ERROR";
+  return "UNAVAILABLE";
+}
+
 export function useLiveMarkets(symbols: string[] = DEFAULT_SYMBOLS) {
   const now = useEvidenceClock();
   const stableSymbols = useMemo(() => symbols.join(","), [symbols]);
@@ -71,6 +89,7 @@ export function useLiveMarkets(symbols: string[] = DEFAULT_SYMBOLS) {
     updatedAt: Date.now(),
     contextObservedAt: null,
     markets: {},
+    unavailableSymbols: [],
   });
 
   useEffect(() => {
@@ -93,15 +112,18 @@ export function useLiveMarkets(symbols: string[] = DEFAULT_SYMBOLS) {
     markets.map((market) => [market.symbol, marketEvidenceFresh(market, state.connection, now)]),
   );
   const isLive = state.provider === "hyperliquid" && Object.values(trustedBySymbol).some(Boolean);
-  const connection = (state.connection === "LIVE" && !isLive ? "DEGRADED" : state.connection) as MarketConnectionState;
+  const connection = (state.connection === "LIVE" && markets.length > 0 && !isLive ? "DEGRADED" : state.connection) as MarketConnectionState;
+  const unavailable = new Set(state.unavailableSymbols.map((symbol) => symbol.toUpperCase()));
   const statusBySymbol: Record<string, MarketDisplayState> = Object.fromEntries(
-    requestedSymbols.map((symbol) => {
-      const market = state.markets[symbol];
-      if (trustedBySymbol[symbol]) return [symbol, "LIVE"];
-      if (market) return [symbol, "STALE"];
-      if (connection === "CONNECTING") return [symbol, "LOADING"];
-      return [symbol, "UNAVAILABLE"];
-    }),
+    requestedSymbols.map((symbol) => [
+      symbol,
+      marketDisplayStateFor({
+        trusted: trustedBySymbol[symbol] === true,
+        hasObservedMarket: Boolean(state.markets[symbol]),
+        providerUnavailable: unavailable.has(symbol.toUpperCase()),
+        connection,
+      }),
+    ]),
   );
 
   return {
@@ -114,5 +136,6 @@ export function useLiveMarkets(symbols: string[] = DEFAULT_SYMBOLS) {
     isLive,
     trustedBySymbol,
     statusBySymbol,
+    unavailableSymbols: state.unavailableSymbols,
   };
 }
