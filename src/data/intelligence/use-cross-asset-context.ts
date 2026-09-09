@@ -18,7 +18,28 @@ export type CrossAssetContextRow = {
 
 export type CrossAssetContextState = "LOADING" | "LIVE" | "STALE" | "UNAVAILABLE" | "ERROR";
 
-const DAILY_CONTEXT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1_000;
+// Daily official market/macro series can legitimately pause over a weekend.
+// Four calendar days preserves that grace period without presenting a
+// five-to-seven-day-old observation as LIVE market context.
+export const DAILY_CONTEXT_MAX_AGE_MS = 4 * 24 * 60 * 60 * 1_000;
+const MAX_FUTURE_SKEW_MS = 5 * 60 * 1_000;
+
+export function classifyCrossAssetContext(
+  row: CrossAssetContextRow | undefined,
+  now: number,
+  transport: string,
+): CrossAssetContextState {
+  if (transport === "CONNECTING" && !row) return "LOADING";
+  if (transport === "DEGRADED" && !row) return "ERROR";
+  if (!row) return "UNAVAILABLE";
+
+  const observedAt = Date.parse(row.observed_at);
+  const value = Number(row.value);
+  if (!Number.isFinite(observedAt) || !Number.isFinite(value)) return "ERROR";
+  if (observedAt > now + MAX_FUTURE_SKEW_MS) return "ERROR";
+  if (transport === "DEGRADED") return "STALE";
+  return now - observedAt <= DAILY_CONTEXT_MAX_AGE_MS ? "LIVE" : "STALE";
+}
 
 export function useCrossAssetContext() {
   const source = usePublicEvidence<CrossAssetContextRow>(
@@ -37,16 +58,8 @@ export function useCrossAssetContext() {
     [rows],
   );
 
-  const stateFor = (symbol: string): CrossAssetContextState => {
-    const row = bySymbol[symbol.toUpperCase()];
-    if (source.transport === "CONNECTING" && !row) return "LOADING";
-    if (source.transport === "DEGRADED" && !row) return "ERROR";
-    if (!row) return "UNAVAILABLE";
-    const observedAt = Date.parse(row.observed_at);
-    if (!Number.isFinite(observedAt)) return "ERROR";
-    if (source.transport === "DEGRADED") return "STALE";
-    return now - observedAt <= DAILY_CONTEXT_MAX_AGE_MS ? "LIVE" : "STALE";
-  };
+  const stateFor = (symbol: string): CrossAssetContextState =>
+    classifyCrossAssetContext(bySymbol[symbol.toUpperCase()], now, source.transport);
 
   return {
     rows,
