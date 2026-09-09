@@ -12,7 +12,7 @@ from .data_health import publish_data_health
 from .decision_memory_reservoir import decision_memory_reservoir_worker
 from .live_proof_publisher import publish_live_proof_once
 from .live_regime_publisher import publish_live_regime_once
-from .signal_memory_publisher import publish_signal_memory_for_symbol
+from .reservoir_memory_publisher import publish_reservoir_memory_for_symbol
 
 
 DECISION_MEMORY_INTERVAL_SECONDS = 180.0
@@ -104,11 +104,11 @@ async def decision_memory_burst_worker(
     startup_delay_seconds: float = DECISION_MEMORY_STARTUP_DELAY_SECONDS,
     max_burst_seconds: float = DECISION_MEMORY_MAX_BURST_SECONDS,
 ) -> None:
-    """Run Decision Memory as a bounded historical burst, then release its DB session.
+    """Run bounded reservoir-backed Decision Memory and release its DB session.
 
-    The first burst is deliberately delayed so a rolling deployment can hand off
-    the primary container before descriptive research consumes another Supavisor
-    session. Each burst is hard-bounded and releases its session before sleeping.
+    Historical path measurement is performed separately by the one-session reservoir
+    materializer. The live publisher only reads pre-measured states, scores similarity and
+    writes public-safe descriptive snapshots, so it no longer scans feature/replay history.
     """
     if interval_seconds <= 0:
         raise ValueError("interval_seconds must be positive")
@@ -133,7 +133,7 @@ async def decision_memory_burst_worker(
                 ) as pool:
                     async with pool.acquire() as conn:
                         for symbol in symbols:
-                            if await publish_signal_memory_for_symbol(conn, symbol):
+                            if await publish_reservoir_memory_for_symbol(conn, symbol):
                                 written += 1
             elapsed = time.monotonic() - started
             print(json.dumps({
@@ -142,7 +142,7 @@ async def decision_memory_burst_worker(
                 "written": written,
                 "latency_ms": round(elapsed * 1000),
                 "db_session_released": True,
-                "source": "signal_history_v2",
+                "source": "outcome_reservoir_v3",
             }))
         except asyncio.CancelledError:
             raise
@@ -155,7 +155,7 @@ async def decision_memory_burst_worker(
                 "detail": str(exc),
                 "latency_ms": round(elapsed * 1000),
                 "db_session_released": True,
-                "source": "signal_history_v2",
+                "source": "outcome_reservoir_v3",
             }))
         elapsed = time.monotonic() - started
         await asyncio.sleep(_decision_memory_sleep_seconds(
