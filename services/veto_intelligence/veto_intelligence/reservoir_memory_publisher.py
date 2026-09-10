@@ -12,6 +12,7 @@ import json
 import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from statistics import median
 from typing import Any, Mapping, Sequence
 
@@ -63,6 +64,18 @@ def _finite_number(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _db_numeric(value: float) -> Decimal:
+    """Encode display-rate floats as exact PostgreSQL NUMERIC values.
+
+    Outcome shares are rounded to one decimal before publication. Passing those values to
+    asyncpg as binary floats can expand e.g. ``16.1``/``83.9`` into NUMERIC values whose
+    exact sum is microscopically above 100 and trips the database invariant. Converting
+    through the canonical decimal string preserves the intended published percentage
+    without weakening the constraint or changing the statistics.
+    """
+    return Decimal(str(value))
 
 
 def _json_mapping(value: Any) -> Mapping[str, Any]:
@@ -402,8 +415,8 @@ async def publish_reservoir_memory_for_symbol(
         snapshot.trade_horizon,
         snapshot.outcome_horizon,
         snapshot.sample_size,
-        snapshot.positive_outcome_share,
-        snapshot.negative_outcome_share,
+        _db_numeric(snapshot.positive_outcome_share),
+        _db_numeric(snapshot.negative_outcome_share),
         snapshot.median_outcome_bps,
         snapshot.median_mfe_bps,
         snapshot.median_mae_bps,
