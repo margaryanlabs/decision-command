@@ -155,6 +155,10 @@ async def emit_strategy_shadow_signals(pool: asyncpg.Pool, symbols: tuple[str, .
                 """select primary_regime,confidence,observed_at
                    from veto.regime_snapshots
                    where upper(coalesce(instrument_id,''))=upper($1)
+                      or instrument_id in (
+                        select canonical_id from veto.instruments
+                        where upper(canonical_asset)=upper($1)
+                      )
                    order by observed_at desc limit 1""",
                 symbol,
             )
