@@ -102,15 +102,29 @@ create index if not exists paper_execution_intents_portfolio_idx
   where paper_portfolio_id is not null;
 
 -- The runtime role is optional in local/test databases. Production veto_worker
--- inherits it. Browser roles receive no direct access to the binding.
-do $$
+-- inherits it. Browser roles receive no direct access to any underlying table.
+-- GRANT alone is insufficient under RLS, so runtime-only policies are installed
+-- dynamically only when the role exists.
+do $runtime_access$
 begin
   if exists (select 1 from pg_roles where rolname = 'veto_intelligence_runtime') then
     grant select on veto.paper_autonomy_binding to veto_intelligence_runtime;
     grant select on veto.paper_portfolios, veto.paper_portfolio_positions to veto_intelligence_runtime;
+
+    drop policy if exists runtime_read on veto.paper_autonomy_binding;
+    create policy runtime_read on veto.paper_autonomy_binding
+      for select to veto_intelligence_runtime using (true);
+
+    drop policy if exists runtime_read on veto.paper_portfolios;
+    create policy runtime_read on veto.paper_portfolios
+      for select to veto_intelligence_runtime using (true);
+
+    drop policy if exists runtime_read on veto.paper_portfolio_positions;
+    create policy runtime_read on veto.paper_portfolio_positions
+      for select to veto_intelligence_runtime using (true);
   end if;
 end
-$$;
+$runtime_access$;
 
 comment on table veto.paper_autonomy_binding is
   'Explicit server-only binding from global PAPER autonomy to exactly one user paper-capital epoch. Disabled by default; grants no LIVE or observed-capital authority.';
