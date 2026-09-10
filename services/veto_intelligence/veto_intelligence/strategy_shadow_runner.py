@@ -212,53 +212,70 @@ async def resolve_strategy_shadow_outcomes(
     horizons: tuple[int, ...] = SHADOW_HORIZONS_SECONDS,
     limit: int = 300,
 ) -> int:
-    now = datetime.now(timezone.utc)
+    """Resolve matured prospective signals in one bounded statement per horizon.
+
+    The previous implementation performed one future-price lookup and one insert for
+    every signal. With two horizons and a 300-row frontier that meant up to 1,200 DB
+    round trips per 15-second Strategy Lab cycle. The set-based path keeps the same
+    prospective semantics while using the `(symbol,event_ts)` market-history index and
+    at most one database round trip per horizon.
+    """
     written = 0
     async with pool.acquire() as conn:
         for horizon in horizons:
-            rows = await conn.fetch(
-                """select s.shadow_signal_id,s.symbol,s.signal,s.feature_event_ts,s.reference_price
-                   from veto.strategy_shadow_signals s
-                   left join veto.strategy_shadow_outcomes o
-                     on o.shadow_signal_id=s.shadow_signal_id and o.horizon_seconds=$1
-                   where s.signal in ('LONG','SHORT') and o.outcome_id is null
-                     and s.reference_price is not null
-                     and s.feature_event_ts <= $2
-                   order by s.feature_event_ts
-                   limit $3""",
+            inserted = await conn.fetchval(
+                """with due as (
+                     select s.shadow_signal_id,s.symbol,s.signal,s.feature_event_ts,s.reference_price
+                       from veto.strategy_shadow_signals s
+                       left join veto.strategy_shadow_outcomes o
+                         on o.shadow_signal_id=s.shadow_signal_id
+                        and o.horizon_seconds=$1::int
+                      where s.signal in ('LONG','SHORT')
+                        and o.outcome_id is null
+                        and s.reference_price is not null
+                        and s.reference_price > 0
+                        and s.feature_event_ts <= now()-($1::int * interval '1 second')
+                      order by s.feature_event_ts
+                      limit $2::int
+                   ), matched as (
+                     select d.shadow_signal_id,d.signal,d.reference_price,
+                            f.event_ts as future_event_ts,f.mid_price as future_price
+                       from due d
+                       cross join lateral (
+                         select fs.event_ts,fs.mid_price
+                           from veto.feature_snapshots fs
+                          where fs.symbol=d.symbol
+                            and fs.mid_price is not null
+                            and fs.mid_price > 0
+                            and fs.event_ts >= d.feature_event_ts+($1::int * interval '1 second')
+                            and fs.event_ts <= d.feature_event_ts+($1::int * interval '1 second')+interval '10 minutes'
+                          order by fs.event_ts asc
+                          limit 1
+                       ) f
+                   ), inserted as (
+                     insert into veto.strategy_shadow_outcomes(
+                       shadow_signal_id,horizon_seconds,observed_at,future_price,
+                       directional_edge_bps,direction_correct,methodology_version
+                     )
+                     select shadow_signal_id,$1::int,future_event_ts,future_price,
+                            case when signal='LONG'
+                              then (future_price/reference_price-1.0)*10000.0
+                              else -(future_price/reference_price-1.0)*10000.0
+                            end as directional_edge_bps,
+                            case when signal='LONG'
+                              then (future_price/reference_price-1.0)>0
+                              else (future_price/reference_price-1.0)<0
+                            end as direction_correct,
+                            'strategy-shadow-outcome-v1'
+                       from matched
+                     on conflict(shadow_signal_id,horizon_seconds) do nothing
+                     returning 1
+                   )
+                   select count(*)::int from inserted""",
                 horizon,
-                now - timedelta(seconds=horizon),
                 limit,
             )
-            for row in rows:
-                target = row["feature_event_ts"] + timedelta(seconds=horizon)
-                future = await conn.fetchrow(
-                    """select event_ts,mid_price from veto.feature_snapshots
-                       where upper(symbol)=upper($1) and mid_price is not null
-                         and event_ts between $2 and $3
-                       order by abs(extract(epoch from (event_ts-$2)))
-                       limit 1""",
-                    row["symbol"],
-                    target,
-                    target + timedelta(minutes=10),
-                )
-                if future is None:
-                    continue
-                entry = _number(row["reference_price"])
-                future_price = _number(future["mid_price"])
-                if entry is None or entry <= 0 or future_price is None or future_price <= 0:
-                    continue
-                raw = (future_price / entry - 1.0) * 10_000.0
-                edge = raw if row["signal"] == "LONG" else -raw
-                result = await conn.execute(
-                    """insert into veto.strategy_shadow_outcomes(
-                         shadow_signal_id,horizon_seconds,observed_at,future_price,
-                         directional_edge_bps,direction_correct,methodology_version)
-                       values($1,$2,$3,$4,$5,$6,'strategy-shadow-outcome-v1')
-                       on conflict(shadow_signal_id,horizon_seconds) do nothing""",
-                    row["shadow_signal_id"], horizon, future["event_ts"], future_price, edge, edge > 0,
-                )
-                written += int(result.endswith("1"))
+            written += int(inserted or 0)
     return written
 
 
