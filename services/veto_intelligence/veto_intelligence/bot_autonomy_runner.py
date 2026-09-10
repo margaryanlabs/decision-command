@@ -5,6 +5,7 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timezone
+from decimal import Decimal
 from enum import Enum
 from typing import Any
 
@@ -64,6 +65,8 @@ def _jsonable(value: Any) -> Any:
     if isinstance(value, datetime):
         ts = value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
         return ts.astimezone(timezone.utc).isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
     if is_dataclass(value):
         return {key: _jsonable(item) for key, item in asdict(value).items()}
     if isinstance(value, dict):
