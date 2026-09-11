@@ -37,6 +37,7 @@ from .outcome_worker import ClickHousePricePathProvider, outcome_loop
 from .metadata_sync import sync_metadata
 from .model_passport_runner import model_passport_loop
 from .model_specs import CHALLENGERS, CHAMPION
+from .paper_closed_loop_runner import paper_closed_loop_loop
 from .paper_lifecycle_runner import paper_lifecycle_loop
 from .personal_edge_runner import personal_edge_learning_loop
 from .pilot_conversion_runner import pilot_conversion_loop
@@ -182,6 +183,7 @@ async def run():
         if config.bot_autonomy_enabled:
             tasks.append(asyncio.create_task(pretrade_runtime_loop(store.background_pool,config.symbols,interval_seconds=5)))
             tasks.append(asyncio.create_task(bot_autonomy_loop(store.background_pool,config.symbols,interval_seconds=5)))
+            tasks.append(asyncio.create_task(paper_closed_loop_loop(store.background_pool,config.symbols,interval_seconds=2)))
             tasks.append(asyncio.create_task(autonomy_paper_loop(store.background_pool,interval_seconds=2)))
             tasks.append(asyncio.create_task(paper_lifecycle_loop(store.background_pool,interval_seconds=5)))
             print("VETO autonomous pipeline enabled: pretrade -> autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
