@@ -2,7 +2,8 @@
 --
 -- This migration expands simulated execution evidence only. It does not add LIVE
 -- order transport or exchange authority. Existing one-fill PAPER rows are
--- backfilled as sequence 1 and remain valid.
+-- backfilled as sequence 1 and remain valid. Defaults keep a rolling old worker
+-- compatible until the new route-slice materializer is healthy.
 
 alter table veto.paper_execution_fills
   drop constraint if exists paper_execution_fills_intent_id_key;
@@ -17,7 +18,9 @@ update veto.paper_execution_fills
  where fill_sequence is null or venue is null or venue = '';
 
 alter table veto.paper_execution_fills
+  alter column fill_sequence set default 1,
   alter column fill_sequence set not null,
+  alter column venue set default 'PAPER_COMPOSITE',
   alter column venue set not null;
 
 alter table veto.paper_execution_fills
