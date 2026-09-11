@@ -17,13 +17,13 @@ from .execution_control import (
     ExecutionPolicy,
     evaluate_execution_intent,
     load_execution_policy,
-    paper_fill_price,
 )
+from .paper_partial_fill import build_modeled_slice_fills
 from .protective_orders import PROTECTIVE_ORDERS_VERSION, build_protective_bundle
 
 
-AUTONOMY_PAPER_RUNTIME_VERSION = "autonomy-paper-runtime-v4-portfolio-lineage"
-PAPER_FILL_MODEL_VERSION = "autonomy-paper-fill-v4-portfolio-lineage"
+AUTONOMY_PAPER_RUNTIME_VERSION = "autonomy-paper-runtime-v5-partial-fills"
+PAPER_FILL_MODEL_VERSION = "autonomy-paper-fill-v5-route-slices"
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +111,7 @@ def effective_execution_policy(
     current_bot_mode: str,
     bot_kill_switch: bool,
 ) -> ExecutionPolicy:
-    """Combine independent environment and DB authority without ever upgrading it."""
+    """Combine independent environment and DB authority without upgrading it."""
     authority_blocked = (
         bot_kill_switch
         or cycle_mode not in {"ALGORITHMIC_PAPER", "EXECUTION_AGENT"}
@@ -142,10 +142,7 @@ def build_persisted_cycle_intent(
     side = str(order.get("side") or "").upper()
     requested_notional = _number(order.get("notional_usd")) or 0.0
     order_leverage = _number(order.get("leverage")) or planned_leverage or 1.0
-    leverage_consistent = (
-        planned_leverage is None or abs(order_leverage - planned_leverage) <= 1e-9
-    )
-
+    leverage_consistent = planned_leverage is None or abs(order_leverage - planned_leverage) <= 1e-9
     upstream_ready = (
         final_state == "READY"
         and str(order.get("state") or "").upper() == "READY"
@@ -162,13 +159,11 @@ def build_persisted_cycle_intent(
     fill_ratio = 0.0
     if requested_notional > 0:
         fill_ratio = max(0.0, min(1.0, routable_notional_usd / requested_notional))
-
-    safe_notional = max(requested_notional, 1e-9)
     return ExecutionIntent(
         decision_id=autonomy_cycle_id,
         instrument_id=symbol,
         side=side if side in {"BUY", "SELL"} else "BUY",
-        requested_notional_usd=safe_notional,
+        requested_notional_usd=max(requested_notional, 1e-9),
         decision_state="ENTER" if upstream_ready else "WAIT",
         confidence=_confidence_percent(admission_confidence),
         decision_created_at=admission_event_ts,
@@ -198,7 +193,7 @@ async def materialize_autonomy_paper(
     *,
     limit: int = 100,
 ) -> PaperMaterializationStats:
-    """Materialize only fail-closed derivatives-aware SHADOW/PAPER authority."""
+    """Materialize fail-closed SHADOW/PAPER intents and route-slice PAPER fills."""
     if limit <= 0:
         raise ValueError("limit must be positive")
 
@@ -210,7 +205,6 @@ async def materialize_autonomy_paper(
     now = datetime.now(timezone.utc)
     intents_written = 0
     fills_written = 0
-
     async with pool.acquire() as conn:
         control = await conn.fetchrow(
             """select mode,risk_profile,kill_switch,control_version,updated_at
@@ -227,7 +221,7 @@ async def materialize_autonomy_paper(
                       a.allocation_id::text allocation_id,a.state allocation_state,
                       e.execution_plan_id::text execution_plan_id,e.state execution_state,
                       e.routable_notional_usd::float routable_notional_usd,
-                      e.weighted_cost_bps::float weighted_cost_bps,e.venue_snapshot,
+                      e.weighted_cost_bps::float weighted_cost_bps,e.venue_snapshot,e.venue_slices,
                       e.instrument_mode,e.margin_mode,e.position_mode,
                       e.leverage::float planned_leverage,e.maximum_leverage::float maximum_leverage,
                       e.required_initial_margin_usd::float required_initial_margin_usd,
@@ -240,25 +234,21 @@ async def materialize_autonomy_paper(
                  from veto.capital_allocation_assessments a
                  where upper(a.instrument_id)=upper(c.symbol)
                    and a.source_admission_event_ts=c.admission_event_ts
-                   and (
-                     (c.paper_portfolio_id is null and a.paper_portfolio_id is null)
-                     or a.paper_portfolio_id=c.paper_portfolio_id
-                   )
+                   and ((c.paper_portfolio_id is null and a.paper_portfolio_id is null)
+                        or a.paper_portfolio_id=c.paper_portfolio_id)
                  order by a.assessed_at desc limit 1
                ) a on true
                join lateral (
                  select execution_plan_id,allocation_id,state,routable_notional_usd,weighted_cost_bps,
-                        venue_snapshot,instrument_mode,margin_mode,position_mode,leverage,
+                        venue_snapshot,venue_slices,instrument_mode,margin_mode,position_mode,leverage,
                         maximum_leverage,required_initial_margin_usd,estimated_liquidation_buffer_pct,
                         maximum_abs_funding_rate_bps,reduce_only_exits_required
                  from veto.execution_plans e
                  where upper(e.instrument_id)=upper(c.symbol)
                    and e.source_admission_event_ts=c.admission_event_ts
                    and e.allocation_id=a.allocation_id
-                   and (
-                     (c.paper_portfolio_id is null and e.paper_portfolio_id is null)
-                     or e.paper_portfolio_id=c.paper_portfolio_id
-                   )
+                   and ((c.paper_portfolio_id is null and e.paper_portfolio_id is null)
+                        or e.paper_portfolio_id=c.paper_portfolio_id)
                  order by e.created_at desc limit 1
                ) e on true
                where c.final_state='READY'
@@ -283,13 +273,10 @@ async def materialize_autonomy_paper(
                 bot_control_updated_at=control["updated_at"],
                 bot_mode=str(control["mode"]),
             )
-
             existing = await conn.fetchval(
                 """select intent_id from veto.paper_execution_intents
                    where autonomy_cycle_id=$1::uuid and mode=$2 and control_version=$3""",
-                row["autonomy_cycle_id"],
-                policy.mode.value,
-                control_identity,
+                row["autonomy_cycle_id"], policy.mode.value, control_identity,
             )
             if existing is not None:
                 continue
@@ -298,13 +285,10 @@ async def materialize_autonomy_paper(
                 """select confidence::float,expires_at
                    from veto.signal_observations
                    where signal_type='trade_admission'
-                     and upper(symbol)=upper($1)
-                     and created_at=$2
+                     and upper(symbol)=upper($1) and created_at=$2
                      and upper(direction)=upper($3)
                    order by created_at desc limit 1""",
-                row["symbol"],
-                row["admission_event_ts"],
-                row["direction"],
+                row["symbol"], row["admission_event_ts"], row["direction"],
             )
             if admission is None or admission["expires_at"] is None:
                 continue
@@ -313,17 +297,13 @@ async def materialize_autonomy_paper(
             admission_snapshot = _json_object(input_snapshot.get("admission"))
             snapshot_confidence = admission_snapshot.get("confidence") if admission_snapshot else None
             confidence = snapshot_confidence if snapshot_confidence is not None else admission["confidence"]
-
             order = _json_object(row["algorithmic_order"])
             agent = _json_object(row["execution_agent"])
             observed_funding_bps = _maximum_abs_funding_bps(row["venue_snapshot"])
             intent = build_persisted_cycle_intent(
-                autonomy_cycle_id=row["autonomy_cycle_id"],
-                symbol=row["symbol"],
-                final_state=row["final_state"],
-                cycle_mode=cycle_mode,
-                algorithmic_order=order,
-                execution_agent=agent,
+                autonomy_cycle_id=row["autonomy_cycle_id"], symbol=row["symbol"],
+                final_state=row["final_state"], cycle_mode=cycle_mode,
+                algorithmic_order=order, execution_agent=agent,
                 admission_confidence=confidence,
                 admission_event_ts=row["admission_event_ts"],
                 admission_expires_at=admission["expires_at"],
@@ -347,8 +327,7 @@ async def materialize_autonomy_paper(
                          instrument_mode,margin_mode,position_mode,leverage,required_initial_margin_usd,
                          estimated_liquidation_buffer_pct,reduce_only_exits_required,paper_portfolio_id)
                        values(null,$1::uuid,$2::uuid,$3::uuid,$4,null,$5,$6,$7,$8,$9,$10,
-                              $11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-                              $21,$22,$23,$24,$25,$26,$27,$28::uuid)
+                              $11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28::uuid)
                        on conflict do nothing returning intent_id::text""",
                     row["autonomy_cycle_id"], row["allocation_id"], row["execution_plan_id"],
                     row["admission_event_ts"], row["symbol"], intent.side,
@@ -366,96 +345,96 @@ async def materialize_autonomy_paper(
                     continue
                 intents_written += 1
 
-                if gate.decision is ExecutionDecision.ACCEPT and gate.mode is ExecutionMode.PAPER:
-                    reference_price = _number(order.get("entry"))
-                    stop_price = _number(order.get("stop"))
-                    target_price = _number(order.get("target"))
-                    execution_cost = intent.execution_cost_bps
-                    if (
-                        reference_price is None
-                        or reference_price <= 0
-                        or stop_price is None
-                        or target_price is None
-                        or execution_cost is None
-                    ):
-                        raise RuntimeError(
-                            "accepted PAPER intent lacks entry/stop/target or execution cost"
-                        )
-                    fill_price = paper_fill_price(
-                        reference_price=reference_price,
-                        side=intent.side,
-                        execution_cost_bps=execution_cost,
-                    )
-                    quantity = gate.approved_notional_usd / fill_price
-                    reduce_only_required = (
-                        bool(row["reduce_only_exits_required"])
-                        if row["reduce_only_exits_required"] is not None
-                        else False
-                    )
+                if gate.decision is not ExecutionDecision.ACCEPT or gate.mode is not ExecutionMode.PAPER:
+                    continue
+
+                reference_price = _number(order.get("entry"))
+                stop_price = _number(order.get("stop"))
+                target_price = _number(order.get("target"))
+                execution_cost = intent.execution_cost_bps
+                if (
+                    reference_price is None or reference_price <= 0
+                    or stop_price is None or target_price is None
+                    or execution_cost is None
+                ):
+                    raise RuntimeError("accepted PAPER intent lacks entry/stop/target or execution cost")
+
+                modeled_fills = build_modeled_slice_fills(
+                    approved_notional_usd=gate.approved_notional_usd,
+                    reference_price=reference_price,
+                    side=intent.side,
+                    venue_slices=tuple(
+                        item for item in _json_array(row["venue_slices"])
+                        if isinstance(item, dict)
+                    ),
+                    fallback_execution_cost_bps=execution_cost,
+                )
+                if not modeled_fills:
+                    raise RuntimeError("accepted PAPER intent has no valid execution route slices")
+
+                reduce_only_required = (
+                    bool(row["reduce_only_exits_required"])
+                    if row["reduce_only_exits_required"] is not None else False
+                )
+                for modeled in modeled_fills:
                     protection = build_protective_bundle(
                         entry_side=intent.side,
                         planned_entry_price_usd=reference_price,
-                        observed_fill_price_usd=fill_price,
-                        filled_quantity=quantity,
+                        observed_fill_price_usd=modeled.fill_price,
+                        filled_quantity=modeled.filled_quantity,
                         stop_price_usd=stop_price,
                         target_price_usd=target_price,
                         reduce_only_required=reduce_only_required,
                     )
-
                     fill_id = await conn.fetchval(
                         """insert into veto.paper_execution_fills(
-                             intent_id,reference_price,modeled_execution_cost_bps,fill_price,
-                             filled_notional_usd,filled_quantity,filled_at,model_version)
-                           values($1::uuid,$2,$3,$4,$5,$6,$7,$8)
-                           on conflict(intent_id) do nothing returning fill_id::text""",
-                        intent_id, reference_price, execution_cost, fill_price,
-                        gate.approved_notional_usd, quantity, gate.evaluated_at,
-                        PAPER_FILL_MODEL_VERSION,
+                             intent_id,fill_sequence,venue,reference_price,
+                             modeled_execution_cost_bps,fill_price,filled_notional_usd,
+                             filled_quantity,filled_at,model_version)
+                           values($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+                           on conflict(intent_id,fill_sequence) do nothing returning fill_id::text""",
+                        intent_id, modeled.sequence, modeled.venue, reference_price,
+                        modeled.modeled_execution_cost_bps, modeled.fill_price,
+                        modeled.filled_notional_usd, modeled.filled_quantity,
+                        gate.evaluated_at, PAPER_FILL_MODEL_VERSION,
                     )
-                    if fill_id is not None:
-                        evidence = {
-                            "runtime_version": AUTONOMY_PAPER_RUNTIME_VERSION,
-                            "fill_model_version": PAPER_FILL_MODEL_VERSION,
-                            "protection_version": protection.version,
-                            "algorithmic_order_version": order.get("version"),
-                            "reduce_only_policy_observed": reduce_only_required,
-                            "coverage": protection.coverage.value,
-                            "grants_execution_authority": protection.grants_execution_authority,
-                            "paper_portfolio_id": row["paper_portfolio_id"],
-                        }
-                        inserted_protection = await conn.execute(
-                            """insert into veto.paper_protective_requirements(
-                                 fill_id,intent_id,autonomy_cycle_id,instrument_id,entry_side,exit_side,
-                                 planned_entry_price_usd,observed_fill_price_usd,filled_quantity,
-                                 stop_trigger_price_usd,target_trigger_price_usd,
-                                 stop_coverage_quantity,target_coverage_quantity,reduce_only_required,
-                                 coverage_state,grants_execution_authority,evidence,methodology_version)
-                               values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
-                                      true,$14,false,$15::jsonb,$16)
-                               on conflict(fill_id) do nothing""",
-                            fill_id,
-                            intent_id,
-                            row["autonomy_cycle_id"],
-                            row["symbol"],
-                            protection.entry_side,
-                            protection.stop.exit_side,
-                            protection.planned_entry_price_usd,
-                            protection.observed_fill_price_usd,
-                            protection.filled_quantity,
-                            protection.stop.trigger_price_usd,
-                            protection.target.trigger_price_usd,
-                            protection.stop.quantity,
-                            protection.target.quantity,
-                            protection.coverage.value,
-                            json.dumps(evidence),
-                            PROTECTIVE_ORDERS_VERSION,
-                        )
-                        if not inserted_protection.endswith("1"):
-                            raise RuntimeError(
-                                "PAPER fill was not atomically paired with protective evidence"
-                            )
-                        fills_written += 1
-                        daily_used += gate.approved_notional_usd
+                    if fill_id is None:
+                        continue
+                    evidence = {
+                        "runtime_version": AUTONOMY_PAPER_RUNTIME_VERSION,
+                        "fill_model_version": PAPER_FILL_MODEL_VERSION,
+                        "fill_sequence": modeled.sequence,
+                        "venue": modeled.venue,
+                        "route_slice_notional_usd": modeled.filled_notional_usd,
+                        "protection_version": protection.version,
+                        "algorithmic_order_version": order.get("version"),
+                        "reduce_only_policy_observed": reduce_only_required,
+                        "coverage": protection.coverage.value,
+                        "grants_execution_authority": protection.grants_execution_authority,
+                        "paper_portfolio_id": row["paper_portfolio_id"],
+                    }
+                    inserted = await conn.execute(
+                        """insert into veto.paper_protective_requirements(
+                             fill_id,intent_id,autonomy_cycle_id,instrument_id,entry_side,exit_side,
+                             planned_entry_price_usd,observed_fill_price_usd,filled_quantity,
+                             stop_trigger_price_usd,target_trigger_price_usd,
+                             stop_coverage_quantity,target_coverage_quantity,reduce_only_required,
+                             coverage_state,grants_execution_authority,evidence,methodology_version)
+                           values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
+                                  true,$14,false,$15::jsonb,$16)
+                           on conflict(fill_id) do nothing""",
+                        fill_id, intent_id, row["autonomy_cycle_id"], row["symbol"],
+                        protection.entry_side, protection.stop.exit_side,
+                        protection.planned_entry_price_usd, protection.observed_fill_price_usd,
+                        protection.filled_quantity, protection.stop.trigger_price_usd,
+                        protection.target.trigger_price_usd, protection.stop.quantity,
+                        protection.target.quantity, protection.coverage.value,
+                        json.dumps(evidence), PROTECTIVE_ORDERS_VERSION,
+                    )
+                    if not inserted.endswith("1"):
+                        raise RuntimeError("PAPER fill was not atomically paired with protective evidence")
+                    fills_written += 1
+                daily_used += gate.approved_notional_usd
 
     return PaperMaterializationStats(intents_written, fills_written)
 
