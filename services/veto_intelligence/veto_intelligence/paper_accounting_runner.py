@@ -155,8 +155,14 @@ async def apply_pending_paper_fills(pool: asyncpg.Pool, *, limit: int = 100) -> 
         row = dict(pending_row)
         async with pool.acquire() as conn:
             async with conn.transaction():
+                locked_fill = await conn.fetchval(
+                    "select fill_id from veto.paper_execution_fills where fill_id=$1::uuid for update",
+                    row["fill_id"],
+                )
+                if locked_fill is None:
+                    continue
                 already = await conn.fetchval(
-                    "select fill_id from veto.paper_fill_applications where fill_id=$1::uuid for update",
+                    "select fill_id from veto.paper_fill_applications where fill_id=$1::uuid",
                     row["fill_id"],
                 )
                 if already is not None:
@@ -211,7 +217,7 @@ async def apply_pending_paper_fills(pool: asyncpg.Pool, *, limit: int = 100) -> 
                               size_base::float size_base,notional_usd::float notional_usd,
                               entry_price::float entry_price,mark_price::float mark_price,
                               unrealized_pnl_usd::float unrealized_pnl_usd,leverage::float leverage,
-                              instrument_mode,margin_mode
+                              instrument_mode,margin_mode,opened_at
                          from veto.paper_portfolio_positions
                         where paper_portfolio_id=$1::uuid and upper(symbol)=upper($2) and size_base>0
                         order by side
@@ -243,6 +249,32 @@ async def apply_pending_paper_fills(pool: asyncpg.Pool, *, limit: int = 100) -> 
                 result = apply_perpetual_fill(existing, fill)
                 before = _position_payload(existing_row)
 
+                cash_after = float(portfolio["cash_usd"]) + result.realized_pnl_delta_usd
+                realized_after = float(portfolio["realized_pnl_usd"]) + result.realized_pnl_delta_usd
+                other_unrealized = await conn.fetchval(
+                    """select coalesce(sum(unrealized_pnl_usd),0)::float
+                         from veto.paper_portfolio_positions
+                        where paper_portfolio_id=$1::uuid
+                          and upper(symbol)<>upper($2)""",
+                    context.paper_portfolio_id,row["instrument_id"],
+                )
+                next_symbol_unrealized = result.position.unrealized_pnl_usd if result.position is not None else 0.0
+                predicted_equity = cash_after + float(other_unrealized or 0.0) + next_symbol_unrealized
+                if cash_after <= 0 or predicted_equity <= 0:
+                    await _halt_reconciliation(
+                        conn,
+                        paper_portfolio_id=context.paper_portfolio_id,
+                        intent_id=row["intent_id"],
+                        fill_id=row["fill_id"],
+                        code="PAPER_EQUITY_EXHAUSTED",
+                        detail={
+                            "cash_after_usd": cash_after,
+                            "predicted_equity_after_usd": predicted_equity,
+                        },
+                    )
+                    continue
+
+                opened_at = existing_row["opened_at"] if existing_row is not None and not result.flipped else None
                 if existing_row is not None:
                     await conn.execute(
                         "delete from veto.paper_portfolio_positions where paper_position_id=$1::uuid",
@@ -255,24 +287,12 @@ async def apply_pending_paper_fills(pool: asyncpg.Pool, *, limit: int = 100) -> 
                              paper_portfolio_id,symbol,side,size_base,notional_usd,entry_price,
                              mark_price,unrealized_pnl_usd,leverage,liquidation_price,
                              instrument_mode,margin_mode,opened_at,updated_at)
-                           values($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,null,$10,$11,now(),now())""",
+                           values($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,null,$10,$11,coalesce($12,now()),now())""",
                         context.paper_portfolio_id,p.symbol,p.side,p.size_base,p.notional_usd,
                         p.entry_price,p.mark_price,p.unrealized_pnl_usd,p.leverage,
-                        p.instrument_mode,p.margin_mode,
+                        p.instrument_mode,p.margin_mode,opened_at,
                     )
 
-                cash_after = float(portfolio["cash_usd"]) + result.realized_pnl_delta_usd
-                realized_after = float(portfolio["realized_pnl_usd"]) + result.realized_pnl_delta_usd
-                if cash_after <= 0:
-                    await _halt_reconciliation(
-                        conn,
-                        paper_portfolio_id=context.paper_portfolio_id,
-                        intent_id=row["intent_id"],
-                        fill_id=row["fill_id"],
-                        code="PAPER_EQUITY_EXHAUSTED",
-                        detail={"cash_after_usd": cash_after},
-                    )
-                    raise RuntimeError("PAPER_EQUITY_EXHAUSTED")
                 await conn.execute(
                     """update veto.paper_portfolios
                           set cash_usd=$2,realized_pnl_usd=$3,updated_at=now()
@@ -286,16 +306,8 @@ async def apply_pending_paper_fills(pool: asyncpg.Pool, *, limit: int = 100) -> 
                     context.paper_portfolio_id,
                 )
                 equity_after = cash_after + float(total_unrealized or 0.0)
-                if equity_after <= 0:
-                    await _halt_reconciliation(
-                        conn,
-                        paper_portfolio_id=context.paper_portfolio_id,
-                        intent_id=row["intent_id"],
-                        fill_id=row["fill_id"],
-                        code="PAPER_EQUITY_EXHAUSTED",
-                        detail={"equity_after_usd": equity_after},
-                    )
-                    raise RuntimeError("PAPER_EQUITY_EXHAUSTED")
+                if abs(equity_after - predicted_equity) > max(0.01, abs(predicted_equity) * 1e-8):
+                    raise RuntimeError("PAPER_ACCOUNTING_PREDICTION_MISMATCH")
 
                 risk = await conn.fetchrow(
                     """select session_date,session_start_equity_usd::float session_start_equity_usd,
