@@ -22,8 +22,8 @@ from .execution_control import (
 from .protective_orders import PROTECTIVE_ORDERS_VERSION, build_protective_bundle
 
 
-AUTONOMY_PAPER_RUNTIME_VERSION = "autonomy-paper-runtime-v3-protective-evidence"
-PAPER_FILL_MODEL_VERSION = "autonomy-paper-fill-v3-protective-evidence"
+AUTONOMY_PAPER_RUNTIME_VERSION = "autonomy-paper-runtime-v4-portfolio-lineage"
+PAPER_FILL_MODEL_VERSION = "autonomy-paper-fill-v4-portfolio-lineage"
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,6 +223,7 @@ async def materialize_autonomy_paper(
             """select c.autonomy_cycle_id::text autonomy_cycle_id,c.symbol,c.direction,
                       c.admission_event_ts,c.mode,c.final_state,c.algorithmic_order,
                       c.execution_agent,c.input_snapshot,c.created_at,
+                      c.paper_portfolio_id::text paper_portfolio_id,
                       a.allocation_id::text allocation_id,a.state allocation_state,
                       e.execution_plan_id::text execution_plan_id,e.state execution_state,
                       e.routable_notional_usd::float routable_notional_usd,
@@ -239,6 +240,10 @@ async def materialize_autonomy_paper(
                  from veto.capital_allocation_assessments a
                  where upper(a.instrument_id)=upper(c.symbol)
                    and a.source_admission_event_ts=c.admission_event_ts
+                   and (
+                     (c.paper_portfolio_id is null and a.paper_portfolio_id is null)
+                     or a.paper_portfolio_id=c.paper_portfolio_id
+                   )
                  order by a.assessed_at desc limit 1
                ) a on true
                join lateral (
@@ -250,6 +255,10 @@ async def materialize_autonomy_paper(
                  where upper(e.instrument_id)=upper(c.symbol)
                    and e.source_admission_event_ts=c.admission_event_ts
                    and e.allocation_id=a.allocation_id
+                   and (
+                     (c.paper_portfolio_id is null and e.paper_portfolio_id is null)
+                     or e.paper_portfolio_id=c.paper_portfolio_id
+                   )
                  order by e.created_at desc limit 1
                ) e on true
                where c.final_state='READY'
@@ -336,10 +345,10 @@ async def materialize_autonomy_paper(
                          estimated_execution_cost_bps,portfolio_limit_breached,control_version,
                          decision_created_at,decision_expires_at,evaluated_at,
                          instrument_mode,margin_mode,position_mode,leverage,required_initial_margin_usd,
-                         estimated_liquidation_buffer_pct,reduce_only_exits_required)
+                         estimated_liquidation_buffer_pct,reduce_only_exits_required,paper_portfolio_id)
                        values(null,$1::uuid,$2::uuid,$3::uuid,$4,null,$5,$6,$7,$8,$9,$10,
                               $11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-                              $21,$22,$23,$24,$25,$26,$27)
+                              $21,$22,$23,$24,$25,$26,$27,$28::uuid)
                        on conflict do nothing returning intent_id::text""",
                     row["autonomy_cycle_id"], row["allocation_id"], row["execution_plan_id"],
                     row["admission_event_ts"], row["symbol"], intent.side,
@@ -351,6 +360,7 @@ async def materialize_autonomy_paper(
                     row["instrument_mode"], row["margin_mode"], row["position_mode"], intent.leverage,
                     row["required_initial_margin_usd"], row["estimated_liquidation_buffer_pct"],
                     bool(row["reduce_only_exits_required"]) if row["reduce_only_exits_required"] is not None else True,
+                    row["paper_portfolio_id"],
                 )
                 if intent_id is None:
                     continue
@@ -411,6 +421,7 @@ async def materialize_autonomy_paper(
                             "reduce_only_policy_observed": reduce_only_required,
                             "coverage": protection.coverage.value,
                             "grants_execution_authority": protection.grants_execution_authority,
+                            "paper_portfolio_id": row["paper_portfolio_id"],
                         }
                         inserted_protection = await conn.execute(
                             """insert into veto.paper_protective_requirements(
