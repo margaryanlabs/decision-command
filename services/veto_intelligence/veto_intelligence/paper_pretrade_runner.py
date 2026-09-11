@@ -172,9 +172,9 @@ async def produce_paper_pretrade_evidence(
     pool: asyncpg.Pool,
     symbols: tuple[str, ...],
 ) -> int:
+    # Environment supplies bounded numeric/profile configuration only. The
+    # current execution authority is the server-side DB control state.
     bot_policy = load_bot_policy()
-    if bot_policy.mode is not BotMode.ALGORITHMIC_PAPER:
-        return 0
     derivatives = load_derivatives_policy(bot_policy.risk_profile)
     if derivatives.instrument_mode is not InstrumentMode.PERPETUAL:
         return 0
@@ -182,7 +182,16 @@ async def produce_paper_pretrade_evidence(
     now = datetime.now(timezone.utc)
     async with pool.acquire() as conn:
         async with conn.transaction():
-            context, gap = await load_bound_paper_capital_context(conn)
+            control = await conn.fetchrow(
+                "select mode,risk_profile from veto.bot_control_state where singleton=true"
+            )
+            if (
+                control is None
+                or str(control["mode"]) != BotMode.ALGORITHMIC_PAPER.value
+                or str(control["risk_profile"]) != bot_policy.risk_profile.value
+            ):
+                return 0
+            context, _ = await load_bound_paper_capital_context(conn)
             if context is None:
                 return 0
             risk_state = await _load_or_initialize_risk_state(conn, context, today=now.date())
