@@ -11,7 +11,6 @@ import asyncpg
 from .algorithmic_bot import StrategyContract
 from .autonomy_orchestrator import AUTONOMY_ORCHESTRATOR_VERSION, AutonomyInputs, evaluate_autonomy
 from .bot_autonomy_runner import (
-    BOT_AUTONOMY_RUNTIME_VERSION,
     RuntimeBundle,
     _admission,
     _allocation,
@@ -31,7 +30,6 @@ from .fund_factor_map import normalize_instrument_id
 from .market_simulator import stress_authority
 from .paper_capital_context import PaperCapitalContext, load_bound_paper_capital_context
 from .portfolio_correlation import load_empirical_correlations
-from .strategy_lab import StrategyContract as _UnusedStrategyContract  # type: ignore[attr-defined]
 
 
 PAPER_AUTONOMY_BRIDGE_VERSION = "paper-autonomy-bridge-v1"
@@ -200,9 +198,6 @@ async def evaluate_paper_autonomy_cycles(
                 correlation_observed_at=correlation_observed_at,
             )
             raw_gaps = required_data_gaps(bundle, now=now)
-            # PAPER ledger state is read transactionally from VETO itself, not an
-            # external observed account snapshot. Age alone cannot make unchanged
-            # simulated cash stale; market/correlation evidence still has freshness gates.
             gaps = tuple(gap for gap in raw_gaps if gap != "PORTFOLIO_STALE")
             if gaps:
                 written += int(await _persist_paper_cycle(
