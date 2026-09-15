@@ -65,14 +65,14 @@ class VenueProviderTests(unittest.IsolatedAsyncioTestCase):
             if request_type == "metaAndAssetCtxs":
                 return (
                     {"universe": [{"name": "BTC"}]},
-                    [{"markPx": "100.5", "funding": "0.0001", "openInterest": "10"}],
+                    [{"markPx": "100.05", "funding": "0.0001", "openInterest": "10"}],
                 )
             if request_type == "l2Book":
                 return {
                     "coin": "BTC",
                     "levels": [
                         [{"px": "100.0", "sz": "2", "n": 1}],
-                        [{"px": "101.0", "sz": "3", "n": 1}],
+                        [{"px": "100.1", "sz": "3", "n": 1}],
                     ],
                 }
             raise AssertionError(f"unexpected request type: {request_type}")
@@ -81,7 +81,7 @@ class VenueProviderTests(unittest.IsolatedAsyncioTestCase):
             row = await fetch_hyperliquid(object(), "BTC")
 
         self.assertEqual(row.bid, 100.0)
-        self.assertEqual(row.ask, 101.0)
+        self.assertEqual(row.ask, 100.1)
         self.assertTrue(row.sane)
 
     async def test_deribit_capability_absence_is_not_a_health_failure(self):
@@ -98,7 +98,7 @@ class VenueProviderTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_fetch_all_forgets_unsupported_provider_instead_of_quarantining(self):
         async def fetch_supported(_client, symbol):
-            return VenueContext("supported", symbol, 99.0, 101.0, 100.0, 0.0, 1_000.0)
+            return VenueContext("supported", symbol, 99.9, 100.1, 100.0, 0.0, 1_000.0)
 
         async def fetch_unsupported(_client, symbol):
             raise UnsupportedVenueSymbol(f"unsupported {symbol}")
