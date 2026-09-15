@@ -6,6 +6,7 @@ import os
 import asyncpg
 
 from .cross_asset_context import cross_asset_context_worker
+from .db import VetoStore
 from .instrument_universe import load_runtime_symbols
 from .main import run as run_veto
 from .massive_xau_market_data import (
@@ -13,6 +14,19 @@ from .massive_xau_market_data import (
     load_massive_xau_runtime_config,
     run_massive_xau_if_enabled,
 )
+
+
+def _configure_background_pool_capacity() -> int:
+    raw = (os.getenv("VETO_BACKGROUND_POOL_MAX_SIZE") or "4").strip()
+    try:
+        maximum = int(raw)
+    except ValueError as exc:
+        raise RuntimeError("VETO_BACKGROUND_POOL_MAX_SIZE must be an integer") from exc
+    if not 1 <= maximum <= 8:
+        raise RuntimeError("VETO_BACKGROUND_POOL_MAX_SIZE must be between 1 and 8")
+    VetoStore.BACKGROUND_POOL_MAX_SIZE = maximum
+    print(f"VETO background DB pool capacity: {maximum}")
+    return maximum
 
 
 async def _configure_runtime_universe() -> tuple[str, ...]:
@@ -61,6 +75,7 @@ async def _massive_xau_supervisor(config: MassiveXauRuntimeConfig) -> None:
 
 async def run() -> None:
     await _configure_runtime_universe()
+    _configure_background_pool_capacity()
     dsn = (os.getenv("VETO_DB_URL") or "").strip()
     raw_store_mode = (os.getenv("VETO_RAW_STORE_MODE") or "none").strip().lower()
     xau_config = load_massive_xau_runtime_config(raw_store_mode=raw_store_mode)
