@@ -17,9 +17,15 @@ async def plan_pending_missions(pool: asyncpg.Pool, *, limit: int = 20) -> int:
                       m.capital_context,m.user_thesis,m.created_at
                from veto.intelligence_missions m
                where m.status='ACTIVE'
-                 and not exists(
-                   select 1 from veto.intelligence_requirements r
-                   where r.mission_id=m.mission_id
+                 and (
+                   not exists(
+                     select 1 from veto.intelligence_requirements r
+                     where r.mission_id=m.mission_id
+                   )
+                   or not exists(
+                     select 1 from veto.intelligence_hypotheses h
+                     where h.mission_id=m.mission_id and h.retired_at is null
+                   )
                  )
                order by m.created_at
                limit $1""",
