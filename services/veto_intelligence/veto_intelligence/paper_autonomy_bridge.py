@@ -197,6 +197,17 @@ async def evaluate_paper_autonomy_cycles(
                 portfolio_observed_at=context.updated_at,
                 correlation_observed_at=correlation_observed_at,
             )
+            admission_action = str((bundle.admission or {}).get("action") or "WAIT").upper()
+            if admission_action not in {"ENTER_LONG", "ENTER_SHORT"}:
+                written += int(await _persist_paper_cycle(
+                    conn,
+                    bundle,
+                    context,
+                    final_state="WAIT",
+                    gaps=(),
+                    reasons=(f"TRADE_ADMISSION:{admission_action}",),
+                ))
+                continue
             raw_gaps = required_data_gaps(bundle, now=now)
             gaps = tuple(gap for gap in raw_gaps if gap != "PORTFOLIO_STALE")
             if gaps:
