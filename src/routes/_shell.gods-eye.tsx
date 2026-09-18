@@ -41,39 +41,11 @@ function directionalLabel(value: number | null, compact = false) {
   return compact ? label : `${label} ${value >= 0 ? "+" : ""}${value.toFixed(3)}`;
 }
 
-function consensusMetrics(rows: readonly NormalizedMultimodelLiveRow[]) {
-  const directional = rows.filter(
-    (row) => typeof row.direction_score === "number" && Number.isFinite(row.direction_score),
-  );
-  if (!directional.length) {
-    return { score: null, disagreement: null, uncertainty: null };
-  }
-
-  let weighted = 0;
-  let weightTotal = 0;
-  for (const row of directional) {
-    const weight = Math.max(0.05, (row.confidencePoints ?? 50) / 100);
-    weighted += (row.direction_score ?? 0) * weight;
-    weightTotal += weight;
-  }
-  const score = weightTotal ? weighted / weightTotal : null;
-
-  let pairwise = 0;
-  let pairCount = 0;
-  for (let left = 0; left < directional.length; left += 1) {
-    for (let right = left + 1; right < directional.length; right += 1) {
-      pairwise += Math.abs(
-        (directional[left]?.direction_score ?? 0) - (directional[right]?.direction_score ?? 0),
-      );
-      pairCount += 1;
-    }
-  }
-  const disagreement = pairCount ? Math.min(100, (pairwise / pairCount / 2) * 100) : null;
-
+function modelUncertainty(rows: readonly NormalizedMultimodelLiveRow[]) {
   const uncertaintyRows = rows.filter(
     (row) => typeof row.uncertainty === "number" && Number.isFinite(row.uncertainty),
   );
-  const uncertainty = uncertaintyRows.length
+  return uncertaintyRows.length
     ? Math.min(
         100,
         Math.max(
@@ -84,10 +56,7 @@ function consensusMetrics(rows: readonly NormalizedMultimodelLiveRow[]) {
         ),
       )
     : null;
-
-  return { score, disagreement, uncertainty };
 }
-
 function coverageFromDetail(detail: string | null | undefined) {
   const match = detail?.match(/([0-9]+(?:\.[0-9]+)?)%/);
   return match?.[1] ? Number(match[1]) : null;
@@ -143,9 +112,20 @@ function GodsEyePage() {
       ? (ru ? "Production inference endpoint не подключён" : "Production inference endpoint not connected")
       : (ru ? "Нет свежего FinGPT evidence" : "No fresh FinGPT evidence");
 
-  const metrics = consensusMetrics(models.active);
-  const consensusLabel = models.providerCount < 2 ? "INSUFFICIENT" : directionalLabel(metrics.score, true);
-  const consensusValue = metrics.score == null ? "UNOBSERVED" : `${metrics.score >= 0 ? "+" : ""}${metrics.score.toFixed(3)}`;
+  const uncertainty = modelUncertainty(models.active);
+  const canonicalConsensus = models.consensus && models.consensusFresh ? models.consensus : null;
+  const consensusLabel =
+    canonicalConsensus?.state === "READY"
+      ? directionalLabel(canonicalConsensus.consensus_direction, true)
+      : "INSUFFICIENT";
+  const consensusValue =
+    canonicalConsensus?.consensus_direction == null
+      ? "UNOBSERVED"
+      : `${canonicalConsensus.consensus_direction >= 0 ? "+" : ""}${canonicalConsensus.consensus_direction.toFixed(3)}`;
+  const disagreement =
+    canonicalConsensus?.disagreement_score == null
+      ? null
+      : Math.max(0, Math.min(100, canonicalConsensus.disagreement_score));
 
   return (
     <div className="gods-eye-page">
@@ -170,18 +150,21 @@ function GodsEyePage() {
           <div className="gods-eye-consensus__verdict">
             <span>{ru ? "КОНСЕНСУС" : "CONSENSUS"}</span>
             <div>{consensusLabel}</div>
-            <small>{consensusValue} · {models.agreement} agreement · {models.providerCount} fresh provider(s)</small>
+            <small>
+              {consensusValue} · {models.consensusStatus} · {models.providerCount} fresh provider(s)
+              {canonicalConsensus?.active_providers?.length ? ` · ${canonicalConsensus.active_providers.join(" + ")}` : ""}
+            </small>
           </div>
           <div className="gods-eye-consensus__metrics">
             <div>
               <span>{ru ? "РАЗНОГЛАСИЕ" : "DISAGREEMENT"}</span>
-              <strong>{metrics.disagreement == null ? "—" : Math.round(metrics.disagreement)}</strong>
-              <small>{metrics.disagreement == null ? "not observed" : "/100"}</small>
+              <strong>{disagreement == null ? "—" : Math.round(disagreement)}</strong>
+              <small>{disagreement == null ? "not observed" : "/100 canonical"}</small>
             </div>
             <div>
               <span>{ru ? "НЕОПРЕДЕЛЁННОСТЬ" : "UNCERTAINTY"}</span>
-              <strong>{metrics.uncertainty == null ? "—" : Math.round(metrics.uncertainty)}</strong>
-              <small>{metrics.uncertainty == null ? "not observed" : "/100"}</small>
+              <strong>{uncertainty == null ? "—" : Math.round(uncertainty)}</strong>
+              <small>{uncertainty == null ? "not observed" : "/100"}</small>
             </div>
             <div>
               <span>{ru ? "КОНТЕКСТ" : "CONTEXT"}</span>
@@ -198,6 +181,22 @@ function GodsEyePage() {
             <Tag tone={tone(contextStatus)}>{contextStatus}</Tag>
           </div>
           <p>{context?.detail ?? (ru ? "Ожидание canonical context health" : "Waiting for canonical context health")}</p>
+        </div>
+
+        <div className="gods-eye-authority-strip">
+          <div>
+            <ShieldCheck />
+            <span>{ru ? "КАНОНИЧЕСКИЙ КОНСЕНСУС" : "CANONICAL CONSENSUS"}</span>
+            <Tag tone={tone(models.consensusStatus)}>{models.consensusStatus}</Tag>
+          </div>
+          <p>
+            {canonicalConsensus
+              ? canonicalConsensus.reason_codes.join(" · ")
+              : ru
+                ? "Недостаточно свежих независимых моделей для канонического consensus."
+                : "Not enough fresh independent models for canonical consensus."}
+          </p>
+          <small>{ru ? "Модели дают evidence. Торговое решение формирует только VETO Decision Engine." : "Models provide evidence. Only the VETO Decision Engine forms trade decisions."}</small>
         </div>
 
         <div className="gods-eye-sensors">
@@ -277,7 +276,7 @@ function GodsEyePage() {
         <div className="gods-eye-methodology">
           <div><RadioTower /><p><b>Context</b> · macro, positioning, flows and verified events stay separate from model votes.</p></div>
           <div><BrainCircuit /><p><b>Models</b> · independent research sensors have no decision or execution authority.</p></div>
-          <div><ShieldCheck /><p><b>Consensus</b> · requires at least two fresh directional providers; stale/unconnected sensors are excluded.</p></div>
+          <div><ShieldCheck /><p><b>Consensus</b> · rendered from the canonical backend disagreement assessment; stale/unconnected sensors are excluded rather than recomputed in the browser.</p></div>
           <div><TriangleAlert /><p><b>Disagreement</b> · mean pairwise distance between fresh direction scores, normalized to 0–100. It is descriptive only.</p></div>
         </div>
       </details>
