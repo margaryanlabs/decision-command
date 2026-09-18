@@ -1,0 +1,21 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PORT=8080 \
+    CMAKE_ARGS="-DGGML_NATIVE=OFF"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements.cpu.txt ./requirements.cpu.txt
+RUN pip install --upgrade pip && \
+    pip install --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements.cpu.txt
+
+COPY app_cpu.py ./app_cpu.py
+
+EXPOSE 8080
+CMD ["bash","-lc","uvicorn app_cpu:app --host 0.0.0.0 --port ${PORT}"]
