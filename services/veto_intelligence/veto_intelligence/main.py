@@ -162,7 +162,7 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
 async def run():
     config=load_config(); massive_config=load_massive_runtime_config(raw_store_mode=config.raw_store_mode); symbols=list(config.symbols); wid=worker_id(); state=HealthState(); health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
     raw_sink=build_raw_market_sink(config.raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
@@ -181,12 +181,23 @@ async def run():
             derived_reader=ClickHouseIntelligenceReader(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password); outcome_prices=ClickHousePricePathProvider(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password)
             tasks.append(asyncio.create_task(outcome_loop(store.dsn,outcome_prices,worker_id=wid,interval_seconds=15)))
         if config.fio_enabled:
-            tasks.extend([asyncio.create_task(intelligence_mission_loop(store.background_pool,interval_seconds=10)),asyncio.create_task(intelligence_assessment_loop(store.background_pool,derived_reader=derived_reader,interval_seconds=30,minimum_reassessment_seconds=300)),asyncio.create_task(intelligence_learning_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(hypothesis_learning_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(unknown_unknown_loop(store.background_pool,config.symbols,interval_seconds=60))])
-            if outcome_prices is not None: tasks.append(asyncio.create_task(intelligence_outcome_loop(store.background_pool,outcome_prices,interval_seconds=60)))
+            fio_pool_max=int((os.getenv("VETO_FIO_POOL_MAX_SIZE") or "2").strip())
+            if not 1 <= fio_pool_max <= 4:
+                raise RuntimeError("VETO_FIO_POOL_MAX_SIZE must be within 1..4")
+            fio_dsn,fio_transaction_mode=_paper_pool_dsn(store.dsn)
+            fio_pool=await asyncpg.create_pool(
+                fio_dsn,
+                min_size=1,
+                max_size=fio_pool_max,
+                command_timeout=60,
+                statement_cache_size=0 if fio_transaction_mode else 100,
+            )
+            tasks.extend([asyncio.create_task(intelligence_mission_loop(fio_pool,interval_seconds=10)),asyncio.create_task(intelligence_assessment_loop(fio_pool,derived_reader=derived_reader,interval_seconds=30,minimum_reassessment_seconds=300)),asyncio.create_task(intelligence_learning_loop(fio_pool,interval_seconds=900)),asyncio.create_task(hypothesis_learning_loop(fio_pool,interval_seconds=900)),asyncio.create_task(unknown_unknown_loop(fio_pool,config.symbols,interval_seconds=60))])
+            if outcome_prices is not None: tasks.append(asyncio.create_task(intelligence_outcome_loop(fio_pool,outcome_prices,interval_seconds=60)))
             else: print("VETO FIO outcome learning disabled: ClickHouse history is unavailable")
-            if derived_reader is not None: tasks.append(asyncio.create_task(hypothesis_regime_shadow_loop(store.background_pool,derived_reader,interval_seconds=900)))
+            if derived_reader is not None: tasks.append(asyncio.create_task(hypothesis_regime_shadow_loop(fio_pool,derived_reader,interval_seconds=900)))
             else: print("VETO FIO regime shadow research disabled: ClickHouse regimes are unavailable")
-            print("VETO Financial Intelligence Officer runtime enabled")
+            print(f"VETO Financial Intelligence Officer runtime enabled with dedicated DB pool ({fio_pool_max} connections, transaction_pooler={'on' if fio_transaction_mode else 'off'})")
         if config.strategy_lab_enabled:
             tasks.append(asyncio.create_task(strategy_lab_loop(store.background_pool,config.symbols,interval_seconds=15)))
             print("VETO Strategy Lab prospective shadow track record enabled; no execution authority")
@@ -280,6 +291,9 @@ async def run():
         if paper_pool is not None:
             try: await paper_pool.close()
             except Exception as exc: print(f"paper-pool shutdown error: {exc}")
+        if fio_pool is not None:
+            try: await fio_pool.close()
+            except Exception as exc: print(f"fio-pool shutdown error: {exc}")
         if lease_acquired:
             try: await mark_stopping(store.dsn,wid)
             except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
