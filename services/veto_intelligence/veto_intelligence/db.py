@@ -55,21 +55,21 @@ class VetoStore:
         if not self.dsn:
             raise RuntimeError("VETO_DB_URL is required for the Python intelligence worker")
         runtime_dsn, transaction_pooler = _transaction_pool_dsn(self.dsn)
-        pool_kwargs = {
-            "min_size": 1,
-            "command_timeout": 20,
-            "statement_cache_size": 0 if transaction_pooler else 100,
-        }
+        statement_cache_size = 0 if transaction_pooler else 100
         self.pool = await asyncpg.create_pool(
             runtime_dsn,
+            min_size=1,
             max_size=self.CRITICAL_POOL_MAX_SIZE,
-            **pool_kwargs,
+            command_timeout=20,
+            statement_cache_size=statement_cache_size,
         )
         try:
             self.background_pool = await asyncpg.create_pool(
                 runtime_dsn,
+                min_size=1,
                 max_size=self.BACKGROUND_POOL_MAX_SIZE,
-                **pool_kwargs,
+                command_timeout=60,
+                statement_cache_size=statement_cache_size,
             )
             await self.raw_sink.connect()
         except BaseException:
