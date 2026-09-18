@@ -113,13 +113,17 @@ async def decision_quality_loop(
     interval_seconds: int = 900,
 ) -> None:
     while True:
-        try:
-            await recompute_decision_quality(pool,model_version=model_version)
-            await recompute_factor_attribution(pool)
-            await recompute_factor_drift(pool)
-            await recompute_factor_influence_proposals(pool)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            print(f"decision-quality error: {type(exc).__name__}: {exc}")
+        stages = (
+            ("scorecard", lambda: recompute_decision_quality(pool, model_version=model_version)),
+            ("factor-attribution", lambda: recompute_factor_attribution(pool)),
+            ("factor-drift", lambda: recompute_factor_drift(pool)),
+            ("factor-influence", lambda: recompute_factor_influence_proposals(pool)),
+        )
+        for stage_name, stage in stages:
+            try:
+                await stage()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                print(f"decision-quality {stage_name} error: {type(exc).__name__}: {exc}")
         await asyncio.sleep(interval_seconds)
