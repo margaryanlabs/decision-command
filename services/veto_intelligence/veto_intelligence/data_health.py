@@ -44,7 +44,11 @@ async def publish_data_health(pool: asyncpg.Pool, symbols: list[str]) -> None:
                 from veto.backtest_runs where config->>'type'='proof_of_edge_v2' and status='completed'
               union all
               select 'context',symbol,max(event_ts),'institutional providers',
-                     case when min(coalesce((external_context->>'coverage')::numeric,0))>=80 then 'LIVE' else 'UNAVAILABLE' end,
+                     case
+                       when min(coalesce((external_context->>'coverage')::numeric,0))>=80 then 'LIVE'
+                       when min(coalesce((external_context->>'coverage')::numeric,0))>0 then 'DEGRADED'
+                       else 'UNAVAILABLE'
+                     end,
                      'Macro, positioning and event coverage: '
                        || min(coalesce(external_context->>'coverage','0')) || '%'
                        || ' · sources: ' || max(coalesce(external_context->>'source_count','0'))
