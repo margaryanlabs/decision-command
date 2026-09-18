@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from datetime import datetime, timezone
+
+import asyncpg
 
 from .autonomy_dispatch_runner import observed_autonomy_loop
 from .autonomy_paper_runner import autonomy_paper_loop
@@ -151,7 +154,7 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
 async def run():
     config=load_config(); massive_config=load_massive_runtime_config(raw_store_mode=config.raw_store_mode); symbols=list(config.symbols); wid=worker_id(); state=HealthState(); health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
     raw_sink=build_raw_market_sink(config.raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
@@ -180,11 +183,20 @@ async def run():
             tasks.append(asyncio.create_task(strategy_lab_loop(store.background_pool,config.symbols,interval_seconds=15)))
             print("VETO Strategy Lab prospective shadow track record enabled; no execution authority")
         if config.bot_autonomy_enabled:
-            tasks.append(asyncio.create_task(observed_autonomy_loop(store.background_pool,config.symbols,interval_seconds=5)))
-            tasks.append(asyncio.create_task(paper_closed_loop_loop(store.background_pool,config.symbols,interval_seconds=2)))
-            tasks.append(asyncio.create_task(autonomy_paper_loop(store.background_pool,interval_seconds=2)))
-            tasks.append(asyncio.create_task(paper_lifecycle_loop(store.background_pool,interval_seconds=5)))
-            print("VETO autonomous pipeline enabled: authority-dispatched pretrade/autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
+            paper_pool_max=int((os.getenv("VETO_PAPER_POOL_MAX_SIZE") or "4").strip())
+            if not 2 <= paper_pool_max <= 8:
+                raise RuntimeError("VETO_PAPER_POOL_MAX_SIZE must be within 2..8")
+            paper_pool=await asyncpg.create_pool(
+                store.dsn,
+                min_size=1,
+                max_size=paper_pool_max,
+                command_timeout=20,
+            )
+            tasks.append(asyncio.create_task(observed_autonomy_loop(paper_pool,config.symbols,interval_seconds=5)))
+            tasks.append(asyncio.create_task(paper_closed_loop_loop(paper_pool,config.symbols,interval_seconds=2)))
+            tasks.append(asyncio.create_task(autonomy_paper_loop(paper_pool,interval_seconds=2)))
+            tasks.append(asyncio.create_task(paper_lifecycle_loop(paper_pool,interval_seconds=5)))
+            print(f"VETO autonomous pipeline enabled with dedicated PAPER DB pool ({paper_pool_max} connections): authority-dispatched pretrade/autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
@@ -255,6 +267,9 @@ async def run():
         if store.background_pool:
             try: await persist_venue_health(store.background_pool,snapshot_venue_health())
             except Exception as exc: print(f"venue-health shutdown persistence error: {exc}")
+        if paper_pool is not None:
+            try: await paper_pool.close()
+            except Exception as exc: print(f"paper-pool shutdown error: {exc}")
         if lease_acquired:
             try: await mark_stopping(store.dsn,wid)
             except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
