@@ -29,22 +29,26 @@ export function useRuntimeHealth() {
   const heartbeatFresh =
     current != null && (now <= 0 || evidenceFresh(current.heartbeat_at, now, HEARTBEAT_MAX_AGE_MS));
   const effective =
-    !current || !heartbeatFresh
-      ? ("OFFLINE" as const)
-      : transport !== "LIVE" || current.status !== "HEALTHY"
-        ? ("DEGRADED" as const)
-        : ("LIVE" as const);
+    transport === "CONNECTING"
+      ? ("DEGRADED" as const)
+      : !current || !heartbeatFresh
+        ? ("OFFLINE" as const)
+        : transport !== "LIVE" || current.status !== "HEALTHY"
+          ? ("DEGRADED" as const)
+          : ("LIVE" as const);
   const reasonCode = !publicReadModelConfigured
     ? "SUPABASE_ENV_MISSING"
-    : transport === "DEGRADED"
-      ? "RUNTIME_READ_MODEL_UNREACHABLE"
-      : transport === "EMPTY"
-        ? "WORKER_HEARTBEAT_MISSING"
-        : effective === "OFFLINE"
-          ? "WORKER_HEARTBEAT_STALE"
-          : effective === "DEGRADED"
-            ? "WORKER_REPORTED_DEGRADED"
-            : "RUNTIME_HEALTHY";
+    : transport === "CONNECTING"
+      ? "READ_MODEL_CONNECTING"
+      : transport === "DEGRADED"
+        ? "RUNTIME_READ_MODEL_UNREACHABLE"
+        : transport === "EMPTY"
+          ? "WORKER_HEARTBEAT_MISSING"
+          : effective === "OFFLINE"
+            ? "WORKER_HEARTBEAT_STALE"
+            : effective === "DEGRADED"
+              ? "WORKER_REPORTED_DEGRADED"
+              : "RUNTIME_HEALTHY";
   return {
     current,
     effective,
