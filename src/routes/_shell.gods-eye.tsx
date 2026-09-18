@@ -5,6 +5,7 @@ import { Tag } from "@/components/shared/primitives";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
+import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import "@/gods-eye-cockpit.css";
 
 export const Route = createFileRoute("/_shell/gods-eye")({
@@ -157,9 +158,9 @@ function GodsEyePage() {
           <div className="gods-eye-selector">
             <span>{ru ? "MULTIMODEL UNIVERSE" : "MULTIMODEL UNIVERSE"}</span>
             <select value={symbol} onChange={(event) => setSymbol(event.target.value)}>
-              <option>BTC</option>
-              <option>ETH</option>
-              <option>SOL</option>
+              {PRODUCTION_DECISION_SYMBOLS.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
             </select>
             <small>{models.instrumentId}</small>
           </div>
