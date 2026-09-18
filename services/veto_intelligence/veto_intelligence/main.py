@@ -64,6 +64,14 @@ from .venue_health_persistence import load_venue_health, persist_venue_health, r
 
 STATIC_MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
 
+def _paper_pool_dsn(dsn:str)->tuple[str,bool]:
+    # Supabase Supavisor uses port 5432 for session mode (low client cap) and
+    # 6543 for transaction mode. PAPER is short-lived transactional work and
+    # should not consume scarce persistent session slots.
+    if ".pooler.supabase.com" in dsn and ":5432/" in dsn:
+        return dsn.replace(":5432/",":6543/",1),True
+    return dsn,False
+
 async def context_loop(store:VetoStore,engine:MarketSafetyEngine,symbols:list[str]):
     assert store.background_pool
     while True:
@@ -186,17 +194,19 @@ async def run():
             paper_pool_max=int((os.getenv("VETO_PAPER_POOL_MAX_SIZE") or "4").strip())
             if not 2 <= paper_pool_max <= 8:
                 raise RuntimeError("VETO_PAPER_POOL_MAX_SIZE must be within 2..8")
+            paper_dsn,paper_transaction_mode=_paper_pool_dsn(store.dsn)
             paper_pool=await asyncpg.create_pool(
-                store.dsn,
+                paper_dsn,
                 min_size=1,
                 max_size=paper_pool_max,
                 command_timeout=20,
+                statement_cache_size=0 if paper_transaction_mode else 100,
             )
             tasks.append(asyncio.create_task(observed_autonomy_loop(paper_pool,config.symbols,interval_seconds=5)))
             tasks.append(asyncio.create_task(paper_closed_loop_loop(paper_pool,config.symbols,interval_seconds=2)))
             tasks.append(asyncio.create_task(autonomy_paper_loop(paper_pool,interval_seconds=2)))
             tasks.append(asyncio.create_task(paper_lifecycle_loop(paper_pool,interval_seconds=5)))
-            print(f"VETO autonomous pipeline enabled with dedicated PAPER DB pool ({paper_pool_max} connections): authority-dispatched pretrade/autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
+            print(f"VETO autonomous pipeline enabled with dedicated PAPER DB pool ({paper_pool_max} connections, transaction_pooler={'on' if paper_transaction_mode else 'off'}): authority-dispatched pretrade/autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
