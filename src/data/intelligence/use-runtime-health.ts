@@ -26,8 +26,10 @@ export function useRuntimeHealth() {
     [...rows].sort(
       (a, b) => (timestampMs(b.heartbeat_at) ?? 0) - (timestampMs(a.heartbeat_at) ?? 0),
     )[0] ?? null;
+  const heartbeatFresh =
+    current != null && (now <= 0 || evidenceFresh(current.heartbeat_at, now, HEARTBEAT_MAX_AGE_MS));
   const effective =
-    !current || !evidenceFresh(current.heartbeat_at, now, HEARTBEAT_MAX_AGE_MS)
+    !current || !heartbeatFresh
       ? ("OFFLINE" as const)
       : transport !== "LIVE" || current.status !== "HEALTHY"
         ? ("DEGRADED" as const)
