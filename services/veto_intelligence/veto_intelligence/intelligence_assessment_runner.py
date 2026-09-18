@@ -25,7 +25,7 @@ from .intelligence_repository import IntelligenceRepository
 ASSESSMENT_MODEL_VERSION = "fio-deterministic-v3"
 ASSESSMENT_METHODOLOGY_VERSION = "fio-assessment-v3-source-lineage-tasking"
 OPTIONS_FEATURES=("atm_iv","iv_term_slope","risk_reversal_25d")
-CRYPTO_TARGETS={"BTC","ETH","SOL"}
+CRYPTO_TARGETS={"BTC","ETH","SOL","BNB","XRP","DOGE","AVAX","LINK","SUI","AAVE"}
 
 
 def _as_float(value: object) -> float | None:
