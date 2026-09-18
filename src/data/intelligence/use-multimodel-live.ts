@@ -22,6 +22,19 @@ export type NormalizedMultimodelLiveRow = MultimodelLiveRow & {
   confidencePoints: number | null;
 };
 
+export type MultimodelConsensusRow = {
+  instrument_id: string;
+  observed_at: string;
+  state: "READY" | "INSUFFICIENT" | string;
+  disagreement_score: number;
+  consensus_direction: number | null;
+  active_providers: string[];
+  missing_providers: string[];
+  reason_codes: string[];
+  methodology_version: string;
+  created_at: string;
+};
+
 export type EvidenceProviderStatus = "LIVE" | "DEGRADED" | "STALE" | "OFFLINE" | "NOT_CONNECTED";
 
 const DEFAULT_MAX_AGE_MS = 120_000;
@@ -39,7 +52,7 @@ const PROVIDER_MAX_AGE_MS: Record<string, number> = {
 // inference endpoint yet. Absence of evidence from an optional sensor must not be
 // presented as a runtime outage. Once a provider has published a row, freshness
 // still determines LIVE vs STALE normally.
-const CONNECTED_PROVIDERS = new Set(["VETO_CORE", "KRONOS"]);
+const CONNECTED_PROVIDERS = new Set(["VETO_CORE", "KRONOS", "FINGPT"]);
 
 function maxAgeForProvider(provider: string) {
   return PROVIDER_MAX_AGE_MS[provider.toUpperCase()] ?? DEFAULT_MAX_AGE_MS;
@@ -61,6 +74,7 @@ export function useMultimodelLive(symbol = "BTC") {
   const upper = symbol.toUpperCase();
   const instrumentId = canonicalInstrumentId(upper);
   const [rows, setRows] = useState<MultimodelLiveRow[]>([]);
+  const [consensusRows, setConsensusRows] = useState<MultimodelConsensusRow[]>([]);
   const [transport, setTransport] = useState<PublicReadModelTransport>(publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV");
 
   useEffect(() => {
@@ -71,13 +85,20 @@ export function useMultimodelLive(symbol = "BTC") {
     const refresh = async () => {
       controller = new AbortController();
       try {
-        const next = await fetchPublicReadModelRows<MultimodelLiveRow>(
-          `/veto_multimodel_latest?instrument_id=eq.${encodeURIComponent(instrumentId)}&select=*&order=observed_at.desc`,
-          controller.signal,
-        );
+        const [next, nextConsensus] = await Promise.all([
+          fetchPublicReadModelRows<MultimodelLiveRow>(
+            `/veto_multimodel_latest?instrument_id=eq.${encodeURIComponent(instrumentId)}&select=*&order=observed_at.desc`,
+            controller.signal,
+          ),
+          fetchPublicReadModelRows<MultimodelConsensusRow>(
+            `/veto_multimodel_consensus_latest?instrument_id=eq.${encodeURIComponent(instrumentId)}&select=*&limit=1`,
+            controller.signal,
+          ),
+        ]);
         if (!alive) return;
         setRows(next);
-        setTransport(next.length ? "LIVE" : "EMPTY");
+        setConsensusRows(nextConsensus);
+        setTransport(next.length || nextConsensus.length ? "LIVE" : "EMPTY");
       } catch {
         if (!alive) return;
         setTransport("DEGRADED");
@@ -105,6 +126,13 @@ export function useMultimodelLive(symbol = "BTC") {
         confidencePoints: confidencePoints(row.confidence),
       };
     });
+    const consensus = consensusRows[0] ?? null;
+    const consensusObservedMs = consensus ? new Date(consensus.observed_at).getTime() : Number.NaN;
+    const consensusAgeMs = Number.isFinite(consensusObservedMs)
+      ? Math.max(0, now - consensusObservedMs)
+      : Number.POSITIVE_INFINITY;
+    const consensusFresh = consensusAgeMs <= PROVIDER_MAX_AGE_MS.KRONOS;
+
     const kronos = normalized.find((row) => row.provider.toUpperCase() === "KRONOS") ?? null;
     const fingpt = normalized.find((row) => row.provider.toUpperCase() === "FINGPT") ?? null;
     const vetoCore = normalized.find((row) => row.provider.toUpperCase() === "VETO_CORE") ?? null;
@@ -120,10 +148,10 @@ export function useMultimodelLive(symbol = "BTC") {
     } as const;
     const consensusStatus: EvidenceProviderStatus = transport === "DEGRADED"
       ? "DEGRADED"
-      : directional.length >= 2
-        ? "LIVE"
-        : directional.length === 1
-          ? "DEGRADED"
+      : consensus && consensusFresh
+        ? consensus.state === "READY" ? "LIVE" : "DEGRADED"
+        : consensus
+          ? "STALE"
           : "OFFLINE";
     return {
       instrumentId,
@@ -134,10 +162,13 @@ export function useMultimodelLive(symbol = "BTC") {
       vetoCore,
       providerCount: new Set(active.map((row) => row.provider.toUpperCase())).size,
       providerStatuses,
+      consensus,
+      consensusFresh,
+      consensusAgeMs,
       consensusStatus,
       agreement,
       transport,
       isLive: transport === "LIVE" && active.length > 0,
     } as const;
-  }, [rows, transport, instrumentId]);
+  }, [rows, consensusRows, transport, instrumentId]);
 }
