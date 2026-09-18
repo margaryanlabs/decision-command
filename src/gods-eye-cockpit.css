@@ -202,11 +202,62 @@
   text-align: right;
 }
 
+.gods-eye-authority-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  border: 1px solid rgba(255, 255, 255, .075);
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255, 85, 61, .035), rgba(255, 255, 255, .012));
+  padding: 11px 13px;
+}
+
+.gods-eye-authority-strip > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.gods-eye-authority-strip svg {
+  width: 14px;
+  height: 14px;
+  color: var(--veto-red-bright);
+}
+
+.gods-eye-authority-strip span {
+  color: #fff;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .13em;
+}
+
+.gods-eye-authority-strip p,
+.gods-eye-authority-strip small {
+  margin: 0;
+  color: rgba(255, 255, 255, .48);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.gods-eye-authority-strip p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gods-eye-authority-strip small {
+  max-width: 260px;
+  text-align: right;
+}
+
 .gods-eye-sensors {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 9px;
 }
 
 .gods-eye-sensor {
@@ -417,6 +468,20 @@
   }
 
   .gods-eye-context-strip p {
+    text-align: left;
+  }
+
+  .gods-eye-authority-strip {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .gods-eye-authority-strip p {
+    white-space: normal;
+  }
+
+  .gods-eye-authority-strip small {
+    max-width: none;
     text-align: left;
   }
 
