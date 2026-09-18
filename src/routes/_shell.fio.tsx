@@ -47,6 +47,13 @@ function FioPage(){
   const satisfied=(data?.requirements??[]).filter(row=>row.status==="SATISFIED").length;
   const collectionOpen=(data?.collection_tasks??[]).filter(row=>row.state==="OPEN").length;
   const collectionBlocked=(data?.collection_tasks??[]).filter(row=>row.state==="BLOCKED").length;
+  const assessedMissions=rows.filter(row=>row.generated_at).length;
+  const failClosedMissions=rows.filter(row=>row.fail_closed).length;
+  const elevatedMissions=rows.filter(row=>["PRE_CRISIS","EVENT","BUILDING_PRESSURE","ANOMALY"].includes(row.warning_state??"")).length;
+  const coverageRows=rows.filter(row=>row.overall_coverage!=null);
+  const meanCoverage=coverageRows.length
+    ? coverageRows.reduce((sum,row)=>sum+Number(row.overall_coverage??0),0)/coverageRows.length
+    : null;
 
   async function submitMission(){
     const cleanTarget=target.trim().toUpperCase();
@@ -75,6 +82,34 @@ function FioPage(){
       </div>
     </section>
 
+    <section className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Active missions</div>
+        <div className="mt-2 text-3xl font-semibold tracking-[-.05em]">{rows.length}</div>
+        <div className="mt-1 text-[10px] text-muted-foreground">{assessedMissions} assessed · {Math.max(0,rows.length-assessedMissions)} collecting</div>
+      </div>
+      <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Evidence coverage</div>
+        <div className="mt-2 text-3xl font-semibold tracking-[-.05em]">{pct(meanCoverage)}</div>
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-primary" style={{width:`${Math.max(0,Math.min(100,(meanCoverage??0)*100))}%`}}/></div>
+      </div>
+      <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Elevated intelligence</div>
+        <div className="mt-2 text-3xl font-semibold tracking-[-.05em]">{elevatedMissions}</div>
+        <div className="mt-1 text-[10px] text-muted-foreground">pre-crisis / event / anomaly</div>
+      </div>
+      <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Fail-closed missions</div>
+        <div className={`mt-2 text-3xl font-semibold tracking-[-.05em] ${failClosedMissions?"text-warn":""}`}>{failClosedMissions}</div>
+        <div className="mt-1 text-[10px] text-muted-foreground">capital stays blocked on missing proof</div>
+      </div>
+      <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Authority boundary</div>
+        <div className="mt-2"><Tag tone="pos">RESEARCH ONLY</Tag></div>
+        <div className="mt-2 text-[10px] leading-4 text-muted-foreground">FIO can challenge a trade. It cannot place one.</div>
+      </div>
+    </section>
+
     {showCreate?<Panel title="New intelligence mission" action={<Crosshair className="size-4 text-primary"/>}>
       <div className="grid gap-3 lg:grid-cols-[130px_1fr_130px_220px]">
         <input value={target} onChange={e=>setTarget(e.target.value)} placeholder="BTC" className="rounded-lg border border-hairline bg-transparent px-3 py-2 text-sm"/>
@@ -91,7 +126,7 @@ function FioPage(){
 
     <div className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
       <Panel title="Mission queue" action={<Radar className="size-4 text-primary"/>} bodyClassName="p-2">
-        {rows.length?<div className="space-y-2">{rows.map(row=><button key={row.mission_id} onClick={()=>setSelected(row.mission_id)} className={`w-full rounded-xl border p-3 text-left transition ${selected===row.mission_id?"border-primary/35 bg-primary/[.05]":"border-hairline hover:bg-white/[.02]"}`}><div className="flex items-start justify-between gap-2"><div className="text-sm font-semibold">{row.target}</div><Tag tone={warningTone(row.warning_state)}>{row.warning_state??"AWAITING"}</Tag></div><div className="mt-2 line-clamp-2 text-[11px] leading-5 text-muted-foreground">{row.objective}</div><div className="mt-2 flex flex-wrap gap-1 text-[9px] text-muted-foreground"><span>{row.horizon}</span><span>·</span><span>{row.priority.replaceAll("_"," ")}</span>{row.decision_impact?<><span>·</span><span>{row.decision_impact}</span></>:null}</div></button>)}</div>:<div className="p-5 text-xs leading-5 text-muted-foreground">No intelligence missions yet. Create one with a target, mission and horizon.</div>}
+        {rows.length?<div className="space-y-2">{rows.map(row=><button key={row.mission_id} onClick={()=>setSelected(row.mission_id)} className={`w-full rounded-xl border p-3 text-left transition ${selected===row.mission_id?"border-primary/35 bg-primary/[.05]":"border-hairline hover:bg-white/[.02]"}`}><div className="flex items-start justify-between gap-2"><div className="text-sm font-semibold">{row.target}</div><Tag tone={warningTone(row.warning_state)}>{row.warning_state??"AWAITING"}</Tag></div><div className="mt-2 line-clamp-2 text-[11px] leading-5 text-muted-foreground">{row.objective}</div><div className="mt-2 flex flex-wrap gap-1 text-[9px] text-muted-foreground"><span>{row.horizon}</span><span>·</span><span>{row.priority.replaceAll("_"," ")}</span>{row.decision_impact?<><span>·</span><span>{row.decision_impact}</span></>:null}</div><div className="mt-3 h-1 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-primary/80" style={{width:`${Math.max(0,Math.min(100,(row.overall_coverage??0)*100))}%`}}/></div><div className="mt-1 text-[9px] text-muted-foreground">coverage {pct(row.overall_coverage)} · confidence {pct(row.confidence)}</div></button>)}</div>:<div className="p-5 text-xs leading-5 text-muted-foreground">No intelligence missions yet. Create one with a target, mission and horizon.</div>}
       </Panel>
 
       <div className="min-w-0 space-y-4">
