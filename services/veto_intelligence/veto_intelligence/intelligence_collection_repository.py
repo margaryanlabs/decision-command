@@ -24,8 +24,8 @@ async def _persist_v160_task(
              fresh_evidence_count,last_evaluated_at,satisfied_at,task_origin,research_version,
              stop_condition,details
            ) values(
-             $1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
-             case when $7='SATISFIED' then $14 else null end,$15,$16,$17,$18::jsonb
+             $1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::timestamptz,
+             case when $7='SATISFIED' then $14::timestamptz else null end,$15,$16,$17,$18::jsonb
            )
            on conflict(task_key) do update set
              assessment_id=excluded.assessment_id,
@@ -82,8 +82,8 @@ async def _persist_legacy_collection_task(
              objective,reason,priority,desired_independent_lineages,current_independent_lineages,
              fresh_evidence_count,last_evaluated_at,satisfied_at
            ) values(
-             $1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
-             case when $7='SATISFIED' then $14 else null end
+             $1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::timestamptz,
+             case when $7='SATISFIED' then $14::timestamptz else null end
            )
            on conflict(task_key) do update set
              assessment_id=excluded.assessment_id,
