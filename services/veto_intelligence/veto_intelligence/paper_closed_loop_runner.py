@@ -57,7 +57,7 @@ async def paper_closed_loop_tick(pool: asyncpg.Pool, symbols: tuple[str, ...]) -
     await _run_stage(
         "paper-autonomy-bridge",
         evaluate_paper_autonomy_cycles(pool, symbols),
-        timeout_seconds=15,
+        timeout_seconds=60,
     )
     await _run_stage(
         "paper-accounting",
