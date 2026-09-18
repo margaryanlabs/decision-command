@@ -33,7 +33,7 @@ MIN_CONTEXT = 64
 MAX_PRED_LEN = 96
 MAX_SAMPLE_COUNT = 12
 
-app = FastAPI(title="VETO Kronos Inference", version="1.0.1")
+app = FastAPI(title="VETO Kronos Inference", version="1.0.2")
 logger = logging.getLogger("veto.kronos")
 _inference_lock = asyncio.Lock()
 
