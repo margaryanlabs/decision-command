@@ -258,6 +258,13 @@ def _forecast_sync(req: ForecastRequest) -> dict[str, Any]:
     uncertainty = min(1.0, 0.65 * dispersion_ratio + 0.35 * disagreement_component)
     signal_strength = min(1.0, abs(mean_return) / max(0.75 * horizon_sigma, 1e-9))
     confidence = 100.0 * (1.0 - uncertainty) * signal_strength
+    sample_adequacy = "OBSERVED"
+    if len(return_array) < 2:
+        # One stochastic path cannot estimate dispersion/agreement. Fail closed
+        # instead of presenting zero uncertainty and an artificially high score.
+        uncertainty = 1.0
+        confidence = 0.0
+        sample_adequacy = "INSUFFICIENT"
 
     mean_path = np.mean(np.stack(close_paths, axis=0), axis=0)
     normalized_trajectory = mean_path / last_close - 1.0
@@ -274,6 +281,7 @@ def _forecast_sync(req: ForecastRequest) -> dict[str, Any]:
             "instrument_id": req.instrument_id,
             "sample_count": len(close_paths),
             "requested_sample_count": req.sample_count,
+            "sample_adequacy": sample_adequacy,
             "context_candles": len(frame),
             "pred_len": req.pred_len,
             "interval_seconds": req.interval_seconds,
