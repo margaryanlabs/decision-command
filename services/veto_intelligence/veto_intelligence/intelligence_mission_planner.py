@@ -7,6 +7,7 @@ from .intelligence_officer import Hypothesis, IntelligenceMission, IntelligenceR
 
 
 MISSION_PLANNER_NAMESPACE = UUID("42b478c0-2f0c-4d1e-ae9b-30fd9e07a516")
+PRODUCTION_CRYPTO_TARGETS = {"BTC","ETH","SOL","BNB","XRP","DOGE","AVAX","LINK","SUI","AAVE"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,7 +155,7 @@ def plan_crypto_equity_mission(mission: IntelligenceMission) -> MissionPlan:
 def plan_mission(mission: IntelligenceMission, *, target_type: str | None = None) -> MissionPlan:
     kind = (target_type or "").strip().lower()
     target = mission.target.upper()
-    if kind == "crypto" or target in {"BTC", "ETH", "SOL"}:
+    if kind == "crypto" or target in PRODUCTION_CRYPTO_TARGETS:
         return plan_crypto_mission(mission)
     if kind in {"crypto_equity", "equity"} or target in {"MSTR", "COIN", "MARA", "RIOT", "CLSK"}:
         return plan_crypto_equity_mission(mission)
