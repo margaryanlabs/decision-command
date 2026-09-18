@@ -27,10 +27,13 @@ export type EvidenceProviderStatus = "LIVE" | "DEGRADED" | "STALE" | "OFFLINE" |
 const DEFAULT_MAX_AGE_MS = 120_000;
 const PROVIDER_MAX_AGE_MS: Record<string, number> = {
   VETO_CORE: 120_000,
-  KRONOS: 7 * 60_000,
+  KRONOS: 15 * 60_000,
   FINGPT: 30 * 60_000,
 };
 
+// Kronos runs on closed 5m bars and the production CPU worker sweeps the full
+// canonical universe serially. Keep freshness aligned with that model cadence,
+ // while the second-level market/decision feed remains independently fail-closed.
 // The production multimodel worker currently requires VETO Core + Kronos.
 // FinGPT is an optional external sensor and is not configured with a production
 // inference endpoint yet. Absence of evidence from an optional sensor must not be
