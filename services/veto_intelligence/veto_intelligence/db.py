@@ -16,6 +16,16 @@ from .regime_projection import build_regime_projection
 from .capital_regime import CapitalRegimeSnapshot
 
 
+def _transaction_pool_dsn(dsn: str) -> tuple[str, bool]:
+    # Supabase Supavisor session mode (5432) has a small persistent-client cap.
+    # The worker does not use LISTEN/session state, so transaction mode (6543)
+    # is the safer fit and survives rolling deployments without exhausting
+    # session slots. Prepared-statement caching is disabled in transaction mode.
+    if ".pooler.supabase.com" in dsn and ":5432/" in dsn:
+        return dsn.replace(":5432/", ":6543/", 1), True
+    return dsn, False
+
+
 class VetoStore:
     CRITICAL_POOL_MAX_SIZE = 3
     BACKGROUND_POOL_MAX_SIZE = 1
@@ -44,18 +54,22 @@ class VetoStore:
     async def connect(self):
         if not self.dsn:
             raise RuntimeError("VETO_DB_URL is required for the Python intelligence worker")
+        runtime_dsn, transaction_pooler = _transaction_pool_dsn(self.dsn)
+        pool_kwargs = {
+            "min_size": 1,
+            "command_timeout": 20,
+            "statement_cache_size": 0 if transaction_pooler else 100,
+        }
         self.pool = await asyncpg.create_pool(
-            self.dsn,
-            min_size=1,
+            runtime_dsn,
             max_size=self.CRITICAL_POOL_MAX_SIZE,
-            command_timeout=20,
+            **pool_kwargs,
         )
         try:
             self.background_pool = await asyncpg.create_pool(
-                self.dsn,
-                min_size=1,
+                runtime_dsn,
                 max_size=self.BACKGROUND_POOL_MAX_SIZE,
-                command_timeout=20,
+                **pool_kwargs,
             )
             await self.raw_sink.connect()
         except BaseException:
