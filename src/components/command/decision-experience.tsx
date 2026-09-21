@@ -12,6 +12,8 @@ import {
   type VetoLiveTimelineEvent,
 } from "@/data/intelligence/use-veto-live";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
+import { useDataHealth } from "@/data/intelligence/use-data-health";
+import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
 import type { DecisionState } from "@/domain/decision-presentation";
 
@@ -551,11 +553,106 @@ function NoEvidence({ glyph, text }: { glyph: VetoGlyphName; text: string }) {
   );
 }
 
+function modelDirection(value: number | null | undefined, ru: boolean) {
+  if (value == null || !Number.isFinite(value)) return ru ? "нет сигнала" : "unobserved";
+  if (value > 0.12) return ru ? "бычий" : "bullish";
+  if (value < -0.12) return ru ? "медвежий" : "bearish";
+  return ru ? "нейтральный" : "neutral";
+}
+
+function sourceTone(status: string) {
+  if (status === "LIVE" || status === "READY" || status === "OBSERVED") return "live";
+  if (status === "DEGRADED" || status === "STALE" || status === "INSUFFICIENT" || status === "PENDING") return "warn";
+  return "off";
+}
+
+function LiveEvidenceRail({ symbol }: { symbol: string }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const health = useDataHealth();
+  const models = useMultimodelLive(symbol);
+  const context =
+    health.rows.find((row) => row.dataset === "context" && row.instrument_id === symbol) ?? null;
+  const featureHealth =
+    health.rows.find((row) => row.dataset === "features" && row.instrument_id === symbol) ?? null;
+  const regimeHealth =
+    health.rows.find((row) => row.dataset === "regime" && row.instrument_id === symbol) ?? null;
+  const consensus = models.consensus && models.consensusFresh ? models.consensus : null;
+
+  const cells = [
+    {
+      label: "VETO CORE",
+      status: models.providerStatuses.VETO_CORE,
+      value: modelDirection(models.vetoCore?.direction_score, ru),
+      detail: featureHealth?.effectiveStatus
+        ? `${ru ? "features" : "features"} · ${featureHealth.effectiveStatus}`
+        : ru ? "канонический decision engine" : "canonical decision engine",
+    },
+    {
+      label: "KRONOS",
+      status: models.providerStatuses.KRONOS,
+      value: modelDirection(models.kronos?.direction_score, ru),
+      detail: models.kronos?.model_version ?? (ru ? "ожидает evidence" : "awaiting evidence"),
+    },
+    {
+      label: "FinGPT",
+      status: models.providerStatuses.FINGPT,
+      value: modelDirection(models.fingpt?.direction_score, ru),
+      detail: models.fingpt?.model_version ?? (ru ? "сенсор не подтверждён" : "sensor not observed"),
+    },
+    {
+      label: ru ? "РЕЖИМ" : "REGIME",
+      status: regimeHealth?.effectiveStatus ?? "PENDING",
+      value: regimeHealth?.effectiveStatus ?? (ru ? "ожидание" : "pending"),
+      detail: regimeHealth?.detail ?? (ru ? "режим рынка" : "market regime"),
+    },
+    {
+      label: ru ? "КОНТЕКСТ" : "CONTEXT",
+      status: context?.effectiveStatus ?? "PENDING",
+      value: context?.effectiveStatus ?? (ru ? "ожидание" : "pending"),
+      detail: context?.detail ?? (ru ? "macro / flow / events" : "macro / flow / events"),
+    },
+  ];
+
+  const consensusState = consensus?.state ?? models.consensusStatus;
+  const consensusDirection = consensus
+    ? modelDirection(consensus.consensus_direction, ru)
+    : ru ? "недостаточно данных" : "insufficient evidence";
+
+  return (
+    <section className="live-evidence-rail" aria-label={ru ? "Живые источники решения" : "Live decision evidence"}>
+      <div className="live-evidence-rail__head">
+        <div>
+          <span>LIVE EVIDENCE</span>
+          <strong>{ru ? "Что реально видит VETO сейчас" : "What VETO actually sees now"}</strong>
+        </div>
+        <div className="live-evidence-rail__consensus" data-tone={sourceTone(consensusState)}>
+          <span>{ru ? "МОДЕЛЬНЫЙ КОНСЕНСУС" : "MODEL CONSENSUS"}</span>
+          <strong>{consensusDirection}</strong>
+          <small>{consensusState} · {models.providerCount} fresh</small>
+        </div>
+      </div>
+      <div className="live-evidence-rail__grid">
+        {cells.map((cell) => (
+          <article key={cell.label} data-tone={sourceTone(cell.status)}>
+            <div>
+              <span>{cell.label}</span>
+              <i />
+            </div>
+            <strong>{cell.value}</strong>
+            <small>{cell.status} · {cell.detail}</small>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function DecisionWorkspace() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const [symbol, setSymbol] = useState("BTC");
-  const radar = useDecisionRadar();
+  const radar = useDecisionRadar(["BTC", "ETH", "SOL"]);
   const events = useDecisionPulse(radar.snapshots);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
   return (
@@ -593,13 +690,22 @@ export function DecisionWorkspace() {
           </button>
         ))}
       </div>
+      <LiveEvidenceRail symbol={snapshot.symbol} />
       <div className="decision-workspace-grid">
         <DecisionHero snapshot={snapshot} />
         <DecisionPulse events={events} live={radar.snapshots.some((item) => item.isLive)} />
       </div>
       <DecisionEvidence snapshot={snapshot} />
-      <DecisionContext symbol={snapshot.symbol} />
-      <DecisionPersonalContext key={snapshot.symbol} symbol={snapshot.symbol} marketState={snapshot.state} />
+      <details className="deep-evidence-disclosure">
+        <summary>
+          <span>{ru ? "Глубокий evidence и персональный риск" : "Deep evidence & personal risk"}</span>
+          <small>{ru ? "Открыть детали" : "Open details"}</small>
+        </summary>
+        <div>
+          <DecisionContext symbol={snapshot.symbol} />
+          <DecisionPersonalContext key={snapshot.symbol} symbol={snapshot.symbol} marketState={snapshot.state} />
+        </div>
+      </details>
     </div>
   );
 }
