@@ -161,14 +161,15 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
         await asyncio.sleep(interval_seconds)
 
 async def run():
-    config=load_config(); massive_config=load_massive_runtime_config(raw_store_mode=config.raw_store_mode); symbols=list(config.symbols); wid=worker_id(); state=HealthState(); health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
-    raw_sink=build_raw_market_sink(config.raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None
-    try:
-        lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
-        if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
-        lease_acquired_at=datetime.now(timezone.utc)
-        if config.raw_store_mode == "clickhouse":
+    config=load_config()
+    symbols=list(config.symbols)
+    wid=worker_id()
+    state=HealthState()
+    health_task=asyncio.create_task(serve_health(state,config.health_host,config.health_port))
+    effective_raw_store_mode=config.raw_store_mode
+    if effective_raw_store_mode == "clickhouse":
+        state.mark_not_ready("preparing ClickHouse raw-history plane")
+        try:
             applied = await ensure_clickhouse_schema(
                 config.clickhouse_url,
                 config.clickhouse_database,
@@ -176,6 +177,19 @@ async def run():
                 config.clickhouse_password,
             )
             print(f"VETO ClickHouse schema ready: {applied} statements")
+        except Exception as exc:
+            effective_raw_store_mode="none"
+            print(
+                "VETO ClickHouse raw-history plane DEGRADED; "
+                f"continuing canonical decision loop without raw history: {type(exc).__name__}: {exc}"
+            )
+    massive_config=load_massive_runtime_config(raw_store_mode=effective_raw_store_mode)
+    raw_sink=build_raw_market_sink(effective_raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None
+    try:
+        lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
+        if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
+        lease_acquired_at=datetime.now(timezone.utc)
         await store.connect(); assert store.pool; assert store.background_pool
         async with store.pool.acquire() as metadata_connection: await sync_metadata(metadata_connection)
         restored=restore_venue_health(await load_venue_health(store.pool))
@@ -187,7 +201,7 @@ async def run():
             tasks.append(asyncio.create_task(massive_market_data_worker(store.background_pool,raw_sink,config=massive_config),name="massive-market-data"))
             print("VETO Massive licensed US equity/index market-data context enabled; no decision or execution authority")
         derived_reader=None; outcome_prices=None
-        if config.raw_store_mode == "clickhouse":
+        if effective_raw_store_mode == "clickhouse":
             derived_reader=ClickHouseIntelligenceReader(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password); outcome_prices=ClickHousePricePathProvider(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password)
             tasks.append(asyncio.create_task(outcome_loop(store.dsn,outcome_prices,worker_id=wid,interval_seconds=15)))
         if config.fio_enabled:
@@ -284,8 +298,10 @@ async def run():
             else:
                 tasks.append(asyncio.create_task(customer_health_loop(store.background_pool,interval_seconds=1800)))
                 print("VETO Enterprise Customer Health enabled; health scores are operator-prioritization only")
-        if config.auxiliary_stream_venues:
+        if config.auxiliary_stream_venues and effective_raw_store_mode == "clickhouse":
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
+        elif config.auxiliary_stream_venues:
+            print("VETO auxiliary raw streams disabled: ClickHouse raw-history plane is degraded")
         for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
         state.mark_not_ready("waiting for first post-lease market event"); await collector.run_bybit()
     finally:

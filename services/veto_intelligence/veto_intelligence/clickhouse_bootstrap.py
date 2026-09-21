@@ -32,6 +32,12 @@ async def ensure_clickhouse_schema(
                 content=statement.encode("utf-8"),
                 headers={"Content-Type": "text/plain; charset=utf-8"},
             )
-            response.raise_for_status()
+            if response.is_error:
+                detail = response.text.strip().replace("\\n", " ")[:1200]
+                headline = statement.splitlines()[0][:160]
+                raise RuntimeError(
+                    f"ClickHouse schema statement {applied + 1} failed "
+                    f"({response.status_code}) [{headline}]: {detail}"
+                )
             applied += 1
     return applied

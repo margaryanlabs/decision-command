@@ -32,6 +32,20 @@ class WorkerConfigTests(unittest.TestCase):
             cfg=load_config()
             self.assertEqual(cfg.raw_store_mode,"none")
 
+    def test_no_history_mode_preserves_configured_aux_streams_for_runtime_degradation(self):
+        with patch.dict(
+            os.environ,
+            {
+                "VETO_DB_URL":"postgresql://localhost/db",
+                "VETO_RAW_STORE_MODE":"none",
+                "VETO_AUX_STREAM_VENUES":"binance,okx",
+            },
+            clear=False,
+        ):
+            cfg=load_config()
+            self.assertEqual(cfg.raw_store_mode,"none")
+            self.assertEqual(cfg.auxiliary_stream_venues,("binance","okx"))
+
     def test_fio_is_fail_closed_disabled_by_default(self):
         with patch.dict(os.environ,{"VETO_DB_URL":"postgresql://localhost/db","VETO_FIO_ENABLED":""},clear=False):
             cfg=load_config()

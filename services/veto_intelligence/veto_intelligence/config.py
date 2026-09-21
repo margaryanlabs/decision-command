@@ -76,7 +76,6 @@ def load_config() -> WorkerConfig:
     raw_aux=(os.getenv("VETO_AUX_STREAM_VENUES") or "").strip(); auxiliary_stream_venues=tuple(dict.fromkeys(value.strip().lower() for value in raw_aux.split(",") if value.strip()))
     allowed_aux={"binance","okx","coinbase","deribit","hyperliquid"}; unknown_aux=set(auxiliary_stream_venues)-allowed_aux
     if unknown_aux: raise RuntimeError(f"Unknown VETO_AUX_STREAM_VENUES: {', '.join(sorted(unknown_aux))}")
-    if auxiliary_stream_venues and raw_store_mode!="clickhouse": raise RuntimeError("Auxiliary streams require VETO_RAW_STORE_MODE=clickhouse to preserve raw observations.")
     return WorkerConfig(
         db_url=db_url,symbols=symbols,health_host=health_host,health_port=health_port,lease_wait_seconds=lease_wait_seconds,
         raw_store_mode=raw_store_mode,clickhouse_url=clickhouse_url,clickhouse_database=clickhouse_database,clickhouse_username=clickhouse_username,clickhouse_password=clickhouse_password,
