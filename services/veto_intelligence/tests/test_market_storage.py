@@ -54,6 +54,8 @@ class RawMarketStorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row["symbol"], "BTC")
         self.assertEqual(row["notional_usd"], 25_000)
         self.assertEqual(row["side"], "buy")
+        self.assertEqual(row["event_ts"], "2026-08-14 12:00:00.000")
+        self.assertRegex(row["received_ts"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$")
 
     def test_clickhouse_database_identifier_is_validated(self):
         with self.assertRaises(ValueError):

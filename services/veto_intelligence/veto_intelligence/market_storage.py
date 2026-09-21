@@ -107,7 +107,9 @@ class NullMarketSink:
 def _timestamp(value: datetime) -> str:
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).isoformat(timespec="milliseconds")
+    # ClickHouse 24.8 JSONEachRow DateTime64 parser does not accept ISO +00:00 offsets.
+    # Emit an explicit UTC wall-clock value matching DateTime64(3, 'UTC').
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
 
 
 def _json_safe(value: object) -> object:
