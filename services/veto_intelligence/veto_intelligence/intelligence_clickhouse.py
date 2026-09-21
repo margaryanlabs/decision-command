@@ -46,15 +46,15 @@ class ClickHouseIntelligenceReader:
         quoted=",".join(f"'{name}'" for name in feature_names)
         query=f"""
           select
-            feature_name,
-            argMax(feature_value, observed_at) as feature_value,
-            argMax(quality, observed_at) as quality,
-            max(observed_at) as observed_at
-          from versioned_feature_values
+            vf.feature_name,
+            argMax(vf.feature_value, vf.observed_at) as feature_value,
+            argMax(vf.quality, vf.observed_at) as quality,
+            max(vf.observed_at) as observed_at
+          from versioned_feature_values as vf
           where startsWith(upper(instrument_id), upper({{symbol:String}}))
-            and feature_name in ({quoted})
-            and feature_value is not null
-          group by feature_name
+            and vf.feature_name in ({quoted})
+            and vf.feature_value is not null
+          group by vf.feature_name
           format JSONEachRow
         """
         async with httpx.AsyncClient(auth=(self.username,self.password),timeout=12.0) as client:
@@ -93,7 +93,7 @@ class ClickHouseIntelligenceReader:
         query="""
           select observed_at,primary_regime,confidence,model_version
           from regime_history
-          where startsWith(upper(instrument_id), upper({symbol:String}))
+          where startsWith(upper(vf.instrument_id), upper({symbol:String}))
             and observed_at <= parseDateTime64BestEffort({asof:String},3,'UTC')
           order by observed_at desc
           limit 1
