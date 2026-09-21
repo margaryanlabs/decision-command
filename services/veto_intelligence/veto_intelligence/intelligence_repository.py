@@ -102,9 +102,11 @@ class IntelligenceRepository:
                         evidence_id,mission_id,family,claim,source,source_reference,
                         observed_at,known_at,polarity,confidence,reliability,half_life_seconds,provenance
                     ) values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
-                    on conflict(evidence_id) do update set
-                        claim=excluded.claim,confidence=excluded.confidence,
-                        reliability=excluded.reliability,provenance=excluded.provenance
+                    on conflict(mission_id,source,source_reference,observed_at,claim) do update set
+                        confidence=excluded.confidence,
+                        reliability=excluded.reliability,
+                        provenance=excluded.provenance,
+                        known_at=least(veto.intelligence_evidence.known_at,excluded.known_at)
                     returning evidence_id::text""",
                     evidence.evidence_id,
                     evidence.mission_id,
@@ -124,7 +126,7 @@ class IntelligenceRepository:
                     await conn.execute(
                         """insert into veto.intelligence_evidence_edges(evidence_id,hypothesis_id,relationship)
                         values($1::uuid,$2::uuid,'SUPPORTS') on conflict do nothing""",
-                        evidence.evidence_id,
+                        evidence_id,
                         hypothesis_id,
                     )
                 for hypothesis_id in evidence.contradicts_hypothesis_ids:
