@@ -91,11 +91,11 @@ class ClickHouseIntelligenceReader:
         if not self.endpoint:
             return RegimeAtTime(None,None,None,None)
         query="""
-          select observed_at,primary_regime,confidence,model_version
-          from regime_history
-          where startsWith(upper(vf.instrument_id), upper({symbol:String}))
-            and observed_at <= parseDateTime64BestEffort({asof:String},3,'UTC')
-          order by observed_at desc
+          select rh.observed_at,rh.primary_regime,rh.confidence,rh.model_version
+          from regime_history as rh
+          where startsWith(upper(rh.instrument_id), upper({symbol:String}))
+            and rh.observed_at <= parseDateTime64BestEffort({asof:String},3,'UTC')
+          order by rh.observed_at desc
           limit 1
           format JSONEachRow
         """
