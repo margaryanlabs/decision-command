@@ -3,9 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { DecisionWorkspace } from "@/components/command/decision-experience";
-import { VetoNow } from "@/components/command/veto-now";
 import { useI18n } from "@/lib/i18n";
-import "@/veto-now.css";
 
 export const Route = createFileRoute("/_shell/app")({
   head: () => ({
@@ -26,7 +24,6 @@ function CommandDashboard() {
   const [contextOpen, setContextOpen] = useState(false);
   return (
     <div className="space-y-5">
-      <VetoNow />
       <DecisionWorkspace />
       <details
         className="workspace-disclosure"

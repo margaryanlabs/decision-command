@@ -2009,3 +2009,187 @@ body {
     flex-wrap: wrap;
   }
 }
+
+
+/* Primary decision cockpit: keep live evidence visible and move specialist depth behind disclosure. */
+.live-evidence-rail {
+  margin: 12px 0 16px;
+  overflow: hidden;
+  border: 1px solid #ffffff10;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #11171d 0%, #0a0e12 100%);
+  box-shadow: inset 0 1px #ffffff05;
+}
+.live-evidence-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid #ffffff0a;
+  padding: 15px 17px;
+}
+.live-evidence-rail__head > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.live-evidence-rail__head span,
+.live-evidence-rail__grid article > div > span {
+  color: #738693;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+.live-evidence-rail__head > div:first-child strong {
+  color: #d5dde2;
+  font-size: 12px;
+  font-weight: 520;
+}
+.live-evidence-rail__consensus {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 2px 10px;
+  text-align: right;
+}
+.live-evidence-rail__consensus > span {
+  grid-column: 1 / -1;
+}
+.live-evidence-rail__consensus > strong {
+  color: #dbe3e7;
+  font-size: 15px;
+  font-weight: 620;
+  text-transform: uppercase;
+}
+.live-evidence-rail__consensus > small {
+  color: #768894;
+  font-size: 9px;
+}
+.live-evidence-rail__consensus[data-tone="live"] > strong { color: var(--pos); }
+.live-evidence-rail__consensus[data-tone="warn"] > strong { color: var(--warn); }
+.live-evidence-rail__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.live-evidence-rail__grid article {
+  min-width: 0;
+  padding: 14px 16px 15px;
+}
+.live-evidence-rail__grid article + article {
+  border-left: 1px solid #ffffff09;
+}
+.live-evidence-rail__grid article > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.live-evidence-rail__grid article i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 999px;
+  background: #59646c;
+}
+.live-evidence-rail__grid article[data-tone="live"] i {
+  background: var(--pos);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pos) 42%, transparent);
+}
+.live-evidence-rail__grid article[data-tone="warn"] i {
+  background: var(--warn);
+}
+.live-evidence-rail__grid article[data-tone="off"] i {
+  background: var(--primary);
+}
+.live-evidence-rail__grid article > strong {
+  display: block;
+  overflow: hidden;
+  margin-top: 9px;
+  color: #dce3e7;
+  font-size: 13px;
+  font-weight: 580;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.live-evidence-rail__grid article > small {
+  display: block;
+  overflow: hidden;
+  margin-top: 5px;
+  color: #6f818e;
+  font-size: 8px;
+  line-height: 1.55;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deep-evidence-disclosure {
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid #ffffff0d;
+  border-radius: 13px;
+  background: #0b0f13;
+}
+.deep-evidence-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  cursor: pointer;
+  list-style: none;
+  color: #b9c6cd;
+  font-size: 11px;
+  font-weight: 560;
+}
+.deep-evidence-disclosure > summary::-webkit-details-marker { display: none; }
+.deep-evidence-disclosure > summary small {
+  color: #70818d;
+  font-size: 9px;
+  font-weight: 500;
+}
+.deep-evidence-disclosure[open] > summary {
+  border-bottom: 1px solid #ffffff0a;
+}
+.deep-evidence-disclosure > div {
+  padding: 2px 14px 14px;
+}
+
+@media (max-width: 1050px) {
+  .live-evidence-rail__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .live-evidence-rail__grid article:nth-child(4) {
+    border-left: 0;
+    border-top: 1px solid #ffffff09;
+  }
+  .live-evidence-rail__grid article:nth-child(5) {
+    border-top: 1px solid #ffffff09;
+  }
+}
+@media (max-width: 700px) {
+  .live-evidence-rail__head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .live-evidence-rail__consensus {
+    width: 100%;
+    text-align: left;
+  }
+  .live-evidence-rail__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .live-evidence-rail__grid article:nth-child(odd) {
+    border-left: 0;
+  }
+  .live-evidence-rail__grid article:nth-child(n+3) {
+    border-top: 1px solid #ffffff09;
+  }
+  .live-evidence-rail__grid article:last-child {
+    grid-column: 1 / -1;
+  }
+  .deep-evidence-disclosure > summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
