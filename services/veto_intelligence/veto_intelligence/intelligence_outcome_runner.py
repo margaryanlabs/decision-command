@@ -78,7 +78,7 @@ async def measure_due_intelligence_outcomes(
                       a.decision_impact,a.fail_closed,a.decision_id::text,m.target
                from veto.intelligence_assessments a
                join veto.intelligence_missions m on m.mission_id=a.mission_id
-               where a.generated_at <= $1 - interval '1 hour'
+               where a.generated_at <= $1::timestamptz - interval '1 hour'
                  and exists (
                    select 1
                    from (values ('1h'),('4h'),('24h'),('7d')) as h(horizon)
