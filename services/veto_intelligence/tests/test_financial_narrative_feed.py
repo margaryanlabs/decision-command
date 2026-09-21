@@ -85,3 +85,22 @@ def test_fingpt_response_rejects_unknown_sentiment():
             symbol="BTC",
             documents=_documents(),
         )
+
+
+def test_production_narrative_feed_uses_bounded_24h_window():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "veto_intelligence"
+        / "financial_narrative_feed.py"
+    ).read_text(encoding="utf-8")
+    loader = (
+        Path(__file__).resolve().parents[1]
+        / "veto_intelligence"
+        / "multimodel_input_loader.py"
+    ).read_text(encoding="utf-8")
+    assert '"timespan": "24h"' in source
+    assert "timedelta(hours=24)" in source
+    assert 'horizon="24h"' in loader
+    assert "skipped: no verified narrative documents" in loader
