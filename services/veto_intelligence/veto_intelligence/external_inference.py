@@ -47,8 +47,14 @@ async def call_external_inference(
             response = await client.post(endpoint, json=dict(payload), headers=headers)
             response.raise_for_status()
             decoded = response.json()
+    except httpx.HTTPStatusError as exc:
+        raise ExternalInferenceError(
+            f"{provider} inference failed: HTTP {exc.response.status_code}"
+        ) from exc
     except (httpx.HTTPError, ValueError) as exc:
-        raise ExternalInferenceError(f"{provider} inference failed") from exc
+        raise ExternalInferenceError(
+            f"{provider} inference failed: {type(exc).__name__}"
+        ) from exc
 
     if not isinstance(decoded, dict):
         raise ExternalInferenceError(f"{provider} inference response must be an object")
