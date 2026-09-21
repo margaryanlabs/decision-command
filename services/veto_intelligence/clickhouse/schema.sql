@@ -11,7 +11,7 @@ create table if not exists raw_trades (
 engine = MergeTree
 partition by toYYYYMM(event_ts)
 order by (symbol, venue, event_ts)
-ttl event_ts + interval 90 day delete;
+ttl toDateTime(event_ts) + interval 90 day delete;
 
 create table if not exists raw_liquidations (
   venue LowCardinality(String),
@@ -26,7 +26,7 @@ create table if not exists raw_liquidations (
 engine = MergeTree
 partition by toYYYYMM(event_ts)
 order by (symbol, venue, event_ts)
-ttl event_ts + interval 90 day delete;
+ttl toDateTime(event_ts) + interval 90 day delete;
 
 create table if not exists raw_orderbooks (
   venue LowCardinality(String),
@@ -45,7 +45,7 @@ create table if not exists raw_orderbooks (
 engine = MergeTree
 partition by toYYYYMM(event_ts)
 order by (symbol, venue, event_ts)
-ttl event_ts + interval 30 day delete;
+ttl toDateTime(event_ts) + interval 30 day delete;
 
 create table if not exists feature_snapshots (
   symbol LowCardinality(String),
@@ -60,7 +60,7 @@ create table if not exists feature_snapshots (
 engine = MergeTree
 partition by toYYYYMM(event_ts)
 order by (symbol, horizon, event_ts)
-ttl event_ts + interval 180 day delete;
+ttl toDateTime(event_ts) + interval 180 day delete;
 
 -- Provider-native payloads are kept out of Postgres.  Retention can be replaced
 -- with object-storage export for licensed sources whose terms allow it.
@@ -85,7 +85,7 @@ create table if not exists raw_observations (
 engine = ReplacingMergeTree
 partition by toYYYYMM(provider_ts)
 order by (instrument_id, observation_type, provider, provider_ts, fingerprint)
-ttl provider_ts + interval 30 day delete;
+ttl toDateTime(provider_ts) + interval 30 day delete;
 
 create table if not exists normalized_observations (
   provider LowCardinality(String),
@@ -103,7 +103,7 @@ create table if not exists normalized_observations (
 engine = ReplacingMergeTree
 partition by toYYYYMM(provider_ts)
 order by (instrument_id, observation_type, provider_ts, provider, fingerprint)
-ttl provider_ts + interval 180 day delete;
+ttl toDateTime(provider_ts) + interval 180 day delete;
 
 create table if not exists versioned_feature_values (
   instrument_id LowCardinality(String),
@@ -121,7 +121,7 @@ create table if not exists versioned_feature_values (
 engine = ReplacingMergeTree
 partition by toYYYYMM(observed_at)
 order by (instrument_id, feature_name, calculation_version, observed_at)
-ttl observed_at + interval 730 day delete;
+ttl toDateTime(observed_at) + interval 730 day delete;
 
 create table if not exists regime_history (
   instrument_id LowCardinality(String),
@@ -136,7 +136,7 @@ create table if not exists regime_history (
 engine = ReplacingMergeTree
 partition by toYYYYMM(observed_at)
 order by (instrument_id, model_version, observed_at)
-ttl observed_at + interval 730 day delete;
+ttl toDateTime(observed_at) + interval 730 day delete;
 
 create table if not exists capital_regime_history (
   observed_at DateTime64(3, 'UTC'),
@@ -150,4 +150,4 @@ create table if not exists capital_regime_history (
 engine = ReplacingMergeTree
 partition by toYYYYMM(observed_at)
 order by (model_version, observed_at)
-ttl observed_at + interval 730 day delete;
+ttl toDateTime(observed_at) + interval 730 day delete;
