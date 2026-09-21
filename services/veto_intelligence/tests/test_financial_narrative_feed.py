@@ -4,6 +4,7 @@ import pytest
 
 from veto_intelligence.financial_narrative_feed import (
     NarrativeDocument,
+    _rss_documents_from_xml,
     build_fingpt_request_payload,
     fingpt_batch_response_to_evidence,
 )
@@ -54,7 +55,7 @@ def test_fingpt_batch_response_becomes_evidence_without_decision_authority():
     assert evidence.provider == "FINGPT"
     assert evidence.signal_name == "financial_narrative"
     assert 0 < evidence.direction_score <= 1
-    assert evidence.metadata["source_kind"] == "GDELT_DOC_2_0"
+    assert evidence.metadata["source_kind"] == "PUBLIC_NEWS_MULTISOURCE"
     assert evidence.metadata["raw_headlines_persisted"] is False
     assert evidence.metadata["grants_decision_authority"] is False
     assert evidence.metadata["grants_execution_authority"] is False
@@ -104,3 +105,43 @@ def test_production_narrative_feed_uses_bounded_24h_window():
     assert "timedelta(hours=24)" in source
     assert 'horizon="24h"' in loader
     assert "skipped: no verified narrative documents" in loader
+
+
+def test_rss_fallback_filters_by_symbol_and_time_window():
+    xml = """<?xml version="1.0"?>
+    <rss><channel>
+      <item>
+        <title>Bitcoin liquidity improves as spot demand returns</title>
+        <link>https://example.org/btc</link>
+        <pubDate>Mon, 21 Sep 2026 22:30:00 +0000</pubDate>
+      </item>
+      <item>
+        <title>Ethereum validators prepare for an upgrade</title>
+        <link>https://example.org/eth</link>
+        <pubDate>Mon, 21 Sep 2026 22:35:00 +0000</pubDate>
+      </item>
+    </channel></rss>"""
+    rows = _rss_documents_from_xml(
+        xml,
+        publisher="Example",
+        symbol="BTC",
+        now=datetime(2026, 9, 21, 23, 0, tzinfo=timezone.utc),
+    )
+    assert len(rows) == 1
+    assert rows[0].title.startswith("Bitcoin")
+    assert rows[0].publisher == "Example"
+
+
+def test_production_feed_has_independent_rss_fallbacks():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "veto_intelligence"
+        / "financial_narrative_feed.py"
+    ).read_text(encoding="utf-8")
+    assert "https://cointelegraph.com/rss" in source
+    assert "https://www.coindesk.com/arc/outboundfeeds/rss/" in source
+    assert "https://decrypt.co/feed" in source
+    assert "fetch_rss_narrative_documents" in source
+    assert "PUBLIC_NEWS_MULTISOURCE" in source

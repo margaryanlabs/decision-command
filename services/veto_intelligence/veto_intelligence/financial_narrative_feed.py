@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import re
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from email.utils import parsedate_to_datetime
 from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping, Sequence
 from urllib.parse import urlparse
@@ -12,14 +16,25 @@ from .multimodel_evidence import ModelEvidence
 from .narrative_provider import FinancialNarrativeAssessment, normalize_financial_narrative
 
 GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
-FINGPT_NEWS_FEED_VERSION = "fingpt-gdelt-feed-v2-24h"
+FINGPT_NEWS_FEED_VERSION = "fingpt-multisource-feed-v3-24h"
 MAX_DOCUMENTS = 8
+RSS_FEEDS = (
+    ("Cointelegraph", "https://cointelegraph.com/rss"),
+    ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
+    ("Decrypt", "https://decrypt.co/feed"),
+)
 MAX_HEADLINE_CHARS = 600
 
 _SYMBOL_QUERY = {
     "BTC": '(bitcoin OR "BTC crypto")',
     "ETH": '(ethereum OR ether OR "ETH crypto")',
     "SOL": '(solana OR "SOL crypto")',
+}
+
+_SYMBOL_KEYWORDS = {
+    "BTC": ("bitcoin", "btc"),
+    "ETH": ("ethereum", "ether", "eth"),
+    "SOL": ("solana", "sol"),
 }
 
 _SENTIMENT_SCORE = {
@@ -67,6 +82,127 @@ def _publisher(article: Mapping[str, Any], url: str) -> str:
     return (urlparse(url).hostname or "unknown")[:200]
 
 
+def _rss_time(raw: object) -> datetime | None:
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = parsedate_to_datetime(text)
+        return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return _parse_gdelt_time(text)
+
+
+def _local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].lower()
+
+
+def _matches_symbol(title: str, symbol: str) -> bool:
+    lowered = title.lower()
+    return any(
+        re.search(rf"\b{re.escape(keyword)}\b", lowered)
+        for keyword in _SYMBOL_KEYWORDS.get(symbol, ())
+    )
+
+
+def _rss_documents_from_xml(
+    xml_text: str,
+    *,
+    publisher: str,
+    symbol: str,
+    now: datetime,
+) -> tuple[NarrativeDocument, ...]:
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return ()
+    floor = now - timedelta(hours=24)
+    ceiling = now + timedelta(minutes=5)
+    rows: list[NarrativeDocument] = []
+    for node in root.iter():
+        if _local_name(str(node.tag)) not in {"item", "entry"}:
+            continue
+        title = ""
+        url = ""
+        observed_at: datetime | None = None
+        for child in list(node):
+            name = _local_name(str(child.tag))
+            if name == "title" and not title:
+                title = " ".join("".join(child.itertext()).split())[:MAX_HEADLINE_CHARS]
+            elif name == "link" and not url:
+                url = str(child.attrib.get("href") or child.text or "").strip()
+            elif name in {"pubdate", "published", "updated", "date"} and observed_at is None:
+                observed_at = _rss_time("".join(child.itertext()))
+        if (
+            not title
+            or not _matches_symbol(title, symbol)
+            or observed_at is None
+            or not floor <= observed_at.astimezone(timezone.utc) <= ceiling
+        ):
+            continue
+        rows.append(
+            NarrativeDocument(
+                title=title,
+                url=url,
+                publisher=publisher,
+                observed_at=observed_at.astimezone(timezone.utc),
+            )
+        )
+    return tuple(rows)
+
+
+async def fetch_rss_narrative_documents(
+    symbol: str,
+    *,
+    max_documents: int = MAX_DOCUMENTS,
+    now: datetime | None = None,
+) -> tuple[NarrativeDocument, ...]:
+    symbol = symbol.strip().upper()
+    if symbol not in _SYMBOL_KEYWORDS:
+        return ()
+    observed_now = now or datetime.now(timezone.utc)
+    headers = {"User-Agent": "VETO-Intelligence/0.3"}
+    timeout = httpx.Timeout(8.0, connect=5.0)
+    async with httpx.AsyncClient(headers=headers, follow_redirects=True, timeout=timeout) as client:
+        async def fetch_one(publisher: str, url: str):
+            try:
+                response = await client.get(url)
+                response.raise_for_status()
+                return _rss_documents_from_xml(
+                    response.text,
+                    publisher=publisher,
+                    symbol=symbol,
+                    now=observed_now,
+                )
+            except (httpx.HTTPError, ValueError, TypeError) as exc:
+                print(
+                    f"multimodel-fingpt {symbol} RSS {publisher} error: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+                return ()
+
+        batches = await asyncio.gather(
+            *(fetch_one(publisher, url) for publisher, url in RSS_FEEDS)
+        )
+    seen: set[str] = set()
+    documents: list[NarrativeDocument] = []
+    for batch in batches:
+        for row in batch:
+            key = (row.url or row.title).lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            documents.append(row)
+    documents.sort(key=lambda row: row.observed_at, reverse=True)
+    selected = tuple(documents[:max_documents])
+    if selected:
+        print(
+            f"multimodel-fingpt {symbol} RSS fallback selected "
+            f"{len(selected)} verified headline(s)"
+        )
+    return selected
+
+
 async def fetch_gdelt_narrative_documents(
     symbol: str,
     *,
@@ -100,12 +236,20 @@ async def fetch_gdelt_narrative_documents(
             payload = response.json() or {}
     except (httpx.HTTPError, ValueError, TypeError) as exc:
         print(f"multimodel-fingpt {symbol} GDELT fetch error: {type(exc).__name__}: {exc}")
-        return ()
+        return await fetch_rss_narrative_documents(
+            symbol,
+            max_documents=max_documents,
+            now=observed_now,
+        )
 
     articles = payload.get("articles") if isinstance(payload, Mapping) else None
     if not isinstance(articles, list):
         print(f"multimodel-fingpt {symbol} GDELT payload missing articles")
-        return ()
+        return await fetch_rss_narrative_documents(
+            symbol,
+            max_documents=max_documents,
+            now=observed_now,
+        )
 
     floor = observed_now - timedelta(hours=24)
     ceiling = observed_now + timedelta(minutes=5)
@@ -144,6 +288,11 @@ async def fetch_gdelt_narrative_documents(
         print(
             f"multimodel-fingpt {symbol} GDELT returned {len(articles)} article(s) "
             "but none passed title/time/dedup filters"
+        )
+        return await fetch_rss_narrative_documents(
+            symbol,
+            max_documents=max_documents,
+            now=observed_now,
         )
     return selected
 
@@ -229,7 +378,7 @@ def fingpt_batch_response_to_evidence(
         raise ValueError("FinGPT response missing model_version")
 
     rationale = (
-        f"FinGPT sentiment over {len(documents)} real GDELT headlines",
+        f"FinGPT sentiment over {len(documents)} verified public-news headlines",
         (
             f"positive={sentiment_counts['positive']} neutral={sentiment_counts['neutral']} "
             f"negative={sentiment_counts['negative']}"
@@ -246,7 +395,7 @@ def fingpt_batch_response_to_evidence(
             novelty="fresh",
             priced_state="unknown",
             affected_assets=(symbol.strip().upper(),),
-            source_reference=f"GDELT:FinGPT:{symbol.strip().upper()}:{latest.isoformat()}:{digest}",
+            source_reference=f"NEWS:FinGPT:{symbol.strip().upper()}:{latest.isoformat()}:{digest}",
             rationale=rationale,
         ),
         metadata={
@@ -254,7 +403,7 @@ def fingpt_batch_response_to_evidence(
             "document_count": len(documents),
             "publisher_count": len(publishers),
             "sentiment_counts": sentiment_counts,
-            "source_kind": "GDELT_DOC_2_0",
+            "source_kind": "PUBLIC_NEWS_MULTISOURCE",
             "raw_headlines_persisted": False,
         },
     )
