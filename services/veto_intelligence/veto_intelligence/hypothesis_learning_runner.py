@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import datetime, timezone
 
 import asyncpg
@@ -11,6 +12,30 @@ from .hypothesis_memory import (
     classify_hypothesis_association,
     summarize_hypothesis_performance,
 )
+
+def _json_rows(value: object) -> tuple[dict, ...]:
+    if value is None:
+        return ()
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            return ()
+    if isinstance(value, dict):
+        value = [value]
+    if not isinstance(value, (list, tuple)):
+        return ()
+    rows: list[dict] = []
+    for item in value:
+        if isinstance(item, str):
+            try:
+                item = json.loads(item)
+            except json.JSONDecodeError:
+                continue
+        if isinstance(item, dict):
+            rows.append(item)
+    return tuple(rows)
+
 
 
 async def materialize_hypothesis_outcomes(pool: asyncpg.Pool, *, limit: int = 200) -> int:
@@ -37,7 +62,7 @@ async def materialize_hypothesis_outcomes(pool: asyncpg.Pool, *, limit: int = 20
             limit,
         )
         for row in rows:
-            for item in row["hypothesis_assessments"] or []:
+            for item in _json_rows(row["hypothesis_assessments"]):
                 association=classify_hypothesis_association(
                     hypothesis_id=str(item.get("hypothesis_id")),
                     status=str(item.get("status","UNRESOLVED")),
@@ -83,7 +108,7 @@ async def recompute_hypothesis_performance(pool: asyncpg.Pool, *, minimum_sample
         )
         for row in hypotheses:
             observations=[]
-            for item in row["observations"] or []:
+            for item in _json_rows(row["observations"]):
                 observations.append(HypothesisOutcomeAssociation(
                     hypothesis_id=str(item["hypothesis_id"]),status=str(item["status"]),
                     posterior_score=float(item["posterior_score"]),coverage=float(item["coverage"]),
