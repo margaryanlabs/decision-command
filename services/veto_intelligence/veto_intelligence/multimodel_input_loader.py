@@ -178,6 +178,7 @@ class KronosMultimodelInputLoader:
             max_documents=self.fingpt_max_documents,
         )
         if not documents:
+            print(f"multimodel-fingpt {symbol} skipped: no verified narrative documents")
             return None
         batch_key = tuple(sorted(row.source_reference for row in documents))
         if self._last_fingpt_batch.get(symbol) == batch_key:
@@ -196,7 +197,7 @@ class KronosMultimodelInputLoader:
                 response.payload,
                 symbol=symbol,
                 documents=documents,
-                horizon="6h",
+                horizon="24h",
             )
         except (ExternalInferenceError, KeyError, TypeError, ValueError) as exc:
             print(f"multimodel-fingpt {symbol} error: {type(exc).__name__}: {exc}")
