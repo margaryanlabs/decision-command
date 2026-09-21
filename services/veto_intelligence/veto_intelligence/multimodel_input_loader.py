@@ -17,7 +17,7 @@ from .multimodel_runtime import MultimodelRuntimeInput
 from .provider_payloads import kronos_response_to_evidence
 from .veto_core_provider import VetoCoreSignal, normalize_veto_core_signal
 
-MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v4-fingpt"
+MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v5-isolated-sensors"
 MAX_VETO_CORE_AGE_SECONDS = 120.0
 
 
@@ -145,8 +145,10 @@ class KronosMultimodelInputLoader:
         self.pred_len = pred_len
         self.sample_count = sample_count
         self.fingpt_max_documents = fingpt_max_documents
-        self._last_processed_candle: dict[str, int] = {}
+        self._last_fast_candle: dict[str, int] = {}
+        self._last_kronos_candle: dict[str, int] = {}
         self._last_fingpt_batch: dict[str, tuple[str, ...]] = {}
+        self._kronos_cursor = 0
         registry = load_external_provider_registry()
         self.kronos = next(row for row in registry if row.provider == "KRONOS")
         self.fingpt = next(row for row in registry if row.provider == "FINGPT")
@@ -205,21 +207,46 @@ class KronosMultimodelInputLoader:
         self._last_fingpt_batch[symbol] = batch_key
         return evidence
 
-    async def _load_symbol(self, symbol: str) -> MultimodelRuntimeInput | None:
-        provider = self._validate_provider()
-        try:
-            candles = await fetch_closed_bybit_klines(
-                symbol,
-                interval_minutes=self.interval_minutes,
-                limit=self.lookback,
-            )
-        except Exception as exc:
-            print(f"multimodel-kline {symbol} error: {type(exc).__name__}: {exc}")
+    async def _fast_evidence_row(
+        self,
+        symbol: str,
+        *,
+        latest_ts: int,
+    ) -> MultimodelRuntimeInput | None:
+        if self._last_fast_candle.get(symbol) == latest_ts:
             return None
-        latest_ts = candles[-1].timestamp_ms
-        if self._last_processed_candle.get(symbol) == latest_ts:
+        now = datetime.now(timezone.utc)
+        veto_evidence = await load_veto_core_evidence(
+            self.pool,
+            symbol,
+            horizon=self.horizon,
+            now=now,
+        )
+        fingpt_evidence = await self._load_fingpt_evidence(symbol)
+        evidence_rows = []
+        if veto_evidence is not None:
+            evidence_rows.append(veto_evidence)
+        if fingpt_evidence is not None:
+            evidence_rows.append(fingpt_evidence)
+        self._last_fast_candle[symbol] = latest_ts
+        if not evidence_rows:
             return None
+        return MultimodelRuntimeInput(
+            instrument_id=veto_instrument_id(symbol),
+            observed_at=now,
+            evidence=tuple(evidence_rows),
+        )
 
+    async def _kronos_evidence_row(
+        self,
+        symbol: str,
+        candles,
+        *,
+        latest_ts: int,
+    ) -> MultimodelRuntimeInput | None:
+        if self._last_kronos_candle.get(symbol) == latest_ts:
+            return None
+        provider = self._validate_provider()
         payload = build_kronos_request_payload(
             symbol,
             candles,
@@ -230,6 +257,7 @@ class KronosMultimodelInputLoader:
         evidence_reference = (
             f"public-closed-kline:{symbol}:{latest_ts}:{self.interval_minutes}m:{len(candles)}"
         )
+        now = datetime.now(timezone.utc)
         try:
             response = await call_external_inference(
                 provider="KRONOS",
@@ -244,25 +272,20 @@ class KronosMultimodelInputLoader:
             )
         except (ExternalInferenceError, KeyError, TypeError, ValueError) as exc:
             print(f"multimodel-kronos {symbol} error: {type(exc).__name__}: {exc}")
+            self._last_kronos_candle[symbol] = latest_ts
             return None
 
-        now = datetime.now(timezone.utc)
         veto_evidence = await load_veto_core_evidence(
             self.pool,
             symbol,
             horizon=self.horizon,
             now=now,
         )
-        fingpt_evidence = await self._load_fingpt_evidence(symbol)
-
         evidence_rows = []
         if veto_evidence is not None:
             evidence_rows.append(veto_evidence)
         evidence_rows.append(kronos_evidence)
-        if fingpt_evidence is not None:
-            evidence_rows.append(fingpt_evidence)
-
-        self._last_processed_candle[symbol] = latest_ts
+        self._last_kronos_candle[symbol] = latest_ts
         return MultimodelRuntimeInput(
             instrument_id=veto_instrument_id(symbol),
             observed_at=now,
@@ -270,13 +293,42 @@ class KronosMultimodelInputLoader:
         )
 
     async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
-        # Kronos inference is intentionally serialized on CPU. Requesting all
-        # symbols concurrently makes later requests spend their timeout waiting
-        # on the model lock, so process symbols sequentially and let each request
-        # use its full provider timeout.
+        # Fast sensors (canonical VETO + narrative FinGPT) must never be blocked
+        # by a slow CPU foundation model. Refresh them for the whole universe
+        # first, then run at most one Kronos symbol per iteration in round-robin.
         rows: list[MultimodelRuntimeInput] = []
+        prepared: list[tuple[str, object, int]] = []
         for symbol in self.symbols:
-            row = await self._load_symbol(symbol)
-            if row is not None:
-                rows.append(row)
+            try:
+                candles = await fetch_closed_bybit_klines(
+                    symbol,
+                    interval_minutes=self.interval_minutes,
+                    limit=self.lookback,
+                )
+            except Exception as exc:
+                print(f"multimodel-kline {symbol} error: {type(exc).__name__}: {exc}")
+                continue
+            latest_ts = candles[-1].timestamp_ms
+            prepared.append((symbol, candles, latest_ts))
+            fast_row = await self._fast_evidence_row(symbol, latest_ts=latest_ts)
+            if fast_row is not None:
+                rows.append(fast_row)
+
+        if prepared:
+            count = len(prepared)
+            for offset in range(count):
+                index = (self._kronos_cursor + offset) % count
+                symbol, candles, latest_ts = prepared[index]
+                if self._last_kronos_candle.get(symbol) == latest_ts:
+                    continue
+                self._kronos_cursor = (index + 1) % count
+                kronos_row = await self._kronos_evidence_row(
+                    symbol,
+                    candles,
+                    latest_ts=latest_ts,
+                )
+                if kronos_row is not None:
+                    rows.append(kronos_row)
+                break
+
         return tuple(rows)
