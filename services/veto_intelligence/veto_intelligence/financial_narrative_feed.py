@@ -12,7 +12,7 @@ from .multimodel_evidence import ModelEvidence
 from .narrative_provider import FinancialNarrativeAssessment, normalize_financial_narrative
 
 GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
-FINGPT_NEWS_FEED_VERSION = "fingpt-gdelt-feed-v1"
+FINGPT_NEWS_FEED_VERSION = "fingpt-gdelt-feed-v2-24h"
 MAX_DOCUMENTS = 8
 MAX_HEADLINE_CHARS = 600
 
@@ -86,11 +86,11 @@ async def fetch_gdelt_narrative_documents(
 
     observed_now = now or datetime.now(timezone.utc)
     params = {
-        "query": f'{_SYMBOL_QUERY[symbol]} AND (market OR price OR ETF OR regulation OR macro OR liquidity)',
+        "query": _SYMBOL_QUERY[symbol],
         "mode": "artlist",
         "format": "json",
-        "maxrecords": str(max(25, max_documents * 4)),
-        "timespan": "6h",
+        "maxrecords": str(max(50, max_documents * 6)),
+        "timespan": "24h",
         "sort": "datedesc",
     }
     try:
@@ -98,14 +98,16 @@ async def fetch_gdelt_narrative_documents(
             response = await client.get(GDELT_DOC_URL, params=params, timeout=10.0)
             response.raise_for_status()
             payload = response.json() or {}
-    except (httpx.HTTPError, ValueError, TypeError):
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        print(f"multimodel-fingpt {symbol} GDELT fetch error: {type(exc).__name__}: {exc}")
         return ()
 
     articles = payload.get("articles") if isinstance(payload, Mapping) else None
     if not isinstance(articles, list):
+        print(f"multimodel-fingpt {symbol} GDELT payload missing articles")
         return ()
 
-    floor = observed_now - timedelta(hours=8)
+    floor = observed_now - timedelta(hours=24)
     ceiling = observed_now + timedelta(minutes=5)
     seen: set[str] = set()
     documents: list[NarrativeDocument] = []
@@ -137,7 +139,13 @@ async def fetch_gdelt_narrative_documents(
             )
         )
     documents.sort(key=lambda row: row.observed_at, reverse=True)
-    return tuple(documents[:max_documents])
+    selected = tuple(documents[:max_documents])
+    if not selected:
+        print(
+            f"multimodel-fingpt {symbol} GDELT returned {len(articles)} article(s) "
+            "but none passed title/time/dedup filters"
+        )
+    return selected
 
 
 def build_fingpt_request_payload(
