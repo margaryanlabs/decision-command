@@ -1,13 +1,69 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
-from typing import Sequence
+from datetime import datetime, timedelta
+from typing import Mapping, Sequence
 
 import asyncpg
 
 from .adversarial_council import CouncilAssessment
 from .multimodel_evidence import DisagreementAssessment, ModelEvidence
+
+
+async def load_recent_multimodel_evidence(
+    conn: asyncpg.Connection,
+    *,
+    instrument_id: str,
+    as_of: datetime,
+    max_age_seconds_by_provider: Mapping[str, int],
+) -> tuple[tuple[ModelEvidence, ...], tuple[str, ...]]:
+    """Load one still-fresh persisted reading per provider without rewriting timestamps."""
+    rows: list[ModelEvidence] = []
+    evidence_ids: list[str] = []
+    for provider, max_age_seconds in max_age_seconds_by_provider.items():
+        if max_age_seconds <= 0:
+            continue
+        cutoff = as_of - timedelta(seconds=max_age_seconds)
+        row = await conn.fetchrow(
+            """select evidence_id::text as evidence_id,provider,model_version,signal_name,
+                      direction_score,confidence,uncertainty,horizon,evidence_reference,metadata
+                 from veto.multimodel_evidence
+                where instrument_id=$1
+                  and upper(provider)=upper($2)
+                  and observed_at >= $3
+                  and observed_at <= $4
+                order by observed_at desc
+                limit 1""",
+            instrument_id,
+            provider,
+            cutoff,
+            as_of,
+        )
+        if row is None:
+            continue
+        metadata = row["metadata"]
+        if isinstance(metadata, str):
+            try:
+                metadata = json.loads(metadata)
+            except json.JSONDecodeError:
+                metadata = {}
+        if not isinstance(metadata, dict):
+            metadata = {}
+        rows.append(
+            ModelEvidence(
+                provider=str(row["provider"]),
+                model_version=str(row["model_version"]),
+                signal_name=str(row["signal_name"]),
+                direction_score=None if row["direction_score"] is None else float(row["direction_score"]),
+                confidence=float(row["confidence"]),
+                uncertainty=None if row["uncertainty"] is None else float(row["uncertainty"]),
+                horizon=str(row["horizon"]),
+                evidence_reference=str(row["evidence_reference"]),
+                metadata=metadata,
+            )
+        )
+        evidence_ids.append(str(row["evidence_id"]))
+    return tuple(rows), tuple(evidence_ids)
 
 
 async def persist_multimodel_evidence(
