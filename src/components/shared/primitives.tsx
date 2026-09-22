@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
+import { CircleDotDashed, Radio, TriangleAlert } from "lucide-react";
 
 export function Panel({
   title,
@@ -184,14 +185,70 @@ export function DemoBadge({ label = "Simulated data" }: { label?: string }) {
     </span>
   );
 }
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+export function EmptyState({
+  title,
+  hint,
+  action,
+}: {
+  title: string;
+  hint?: string;
+  action?: ReactNode;
+}) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[.09] bg-white/[.015] px-6 py-14 text-center">
-      <div className="mb-4 size-9 rounded-full border border-white/[.08] bg-white/[.025]" />
-      <p className="text-sm font-medium">{title}</p>
+    <div className="veto-empty-state flex flex-col items-center justify-center rounded-2xl border border-white/[.08] bg-white/[.015] px-6 py-12 text-center">
+      <div className="veto-empty-state__icon mb-4 grid size-11 place-items-center rounded-2xl border border-white/[.09] bg-white/[.025]">
+        <CircleDotDashed className="size-4 text-muted-foreground" />
+      </div>
+      <p className="text-sm font-medium text-foreground/90">{title}</p>
       {hint ? (
-        <p className="mt-1.5 max-w-sm text-xs leading-5 text-muted-foreground">{hint}</p>
+        <p className="mt-1.5 max-w-md text-xs leading-5 text-muted-foreground">{hint}</p>
       ) : null}
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}
+
+export function SurfaceState({
+  state,
+  title,
+  detail,
+  action,
+  compact = false,
+}: {
+  state: "loading" | "empty" | "degraded" | "offline";
+  title: string;
+  detail?: string;
+  action?: ReactNode;
+  compact?: boolean;
+}) {
+  const meta = {
+    loading: { icon: Radio, tone: "text-info", label: "LIVE CHECK" },
+    empty: { icon: CircleDotDashed, tone: "text-muted-foreground", label: "WAITING" },
+    degraded: { icon: TriangleAlert, tone: "text-warn", label: "PARTIAL" },
+    offline: { icon: TriangleAlert, tone: "text-neg", label: "OFFLINE" },
+  }[state];
+  const Icon = meta.icon;
+  return (
+    <div
+      className={cn(
+        "veto-surface-state relative overflow-hidden rounded-2xl border border-white/[.08] bg-white/[.015]",
+        compact ? "p-4" : "px-5 py-7",
+      )}
+      data-state={state}
+    >
+      <div className="flex items-start gap-3">
+        <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/[.08] bg-black/25">
+          <Icon className={cn("size-4", meta.tone, state === "loading" && "veto-state-pulse")} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">
+            {meta.label}
+          </span>
+          <p className="mt-1 text-sm font-medium text-foreground/90">{title}</p>
+          {detail ? <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted-foreground">{detail}</p> : null}
+          {action ? <div className="mt-3">{action}</div> : null}
+        </div>
+      </div>
     </div>
   );
 }
