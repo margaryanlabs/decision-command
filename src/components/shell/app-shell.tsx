@@ -7,12 +7,14 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Languages,
+  Eye,
   LayoutDashboard,
   LineChart,
   Menu,
   Search,
   ShieldAlert,
   Terminal as TerminalIcon,
+  Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Wordmark, VetoMark } from "@/components/shared/logo";
@@ -67,11 +69,11 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   return (
     <nav className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 py-5">
       <div className="space-y-1">
-        {!collapsed && <p className="label-xs px-3 pb-1.5">DECIDE</p>}
+        {!collapsed && <p className="label-xs px-3 pb-1.5">{locale === "ru" ? "ГЛАВНОЕ" : "CORE"}</p>}
         {PRIMARY_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
       </div>
       <div className="space-y-1">
-        {!collapsed && <p className="label-xs px-3 pb-1.5">EVIDENCE & CONTROL</p>}
+        {!collapsed && <p className="label-xs px-3 pb-1.5">{locale === "ru" ? "РАБОЧИЕ РАЗДЕЛЫ" : "WORKSPACES"}</p>}
         {SECONDARY_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
       </div>
       {!collapsed ? (
@@ -82,7 +84,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.03] hover:text-foreground"
             aria-expanded={advancedOpen}
           >
-            <span>{locale === "ru" ? "Расширенные операции" : "Advanced operations"}</span>
+            <span>{locale === "ru" ? "Система и лаборатории" : "System & labs"}</span>
             <ChevronDown className={cn("size-3.5 transition-transform", advancedOpen && "rotate-180")} />
           </button>
           {advancedOpen ? (
@@ -91,7 +93,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
             </div>
           ) : (
             <p className="px-3 py-1 text-[10px] leading-4 text-muted-foreground/70">
-              {locale === "ru" ? "Operator, research и enterprise инструменты доступны здесь или через поиск." : "Operator, research and enterprise tools stay available here or through search."}
+              {locale === "ru" ? "Источники, модели, operator и research — здесь. Основной путь остаётся чистым." : "Sources, models, operator and research live here. The main path stays focused."}
             </p>
           )}
         </div>
@@ -103,7 +105,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
             <span className="relative grid size-8 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-[10px] font-bold text-primary shadow-[0_0_24px_rgba(255,85,61,.055)]">
               <span className="absolute inset-1 rounded-full border border-primary/10 veto-breathe" />V
             </span>
-            {!collapsed && <span className="min-w-0"><span className="flex items-center gap-1.5 text-xs font-medium"><span className="size-1.5 rounded-full bg-foreground" />Evidence mode</span><span className="mt-0.5 block truncate text-[10px] text-muted-foreground">multi-venue · observed data only</span></span>}
+            {!collapsed && <span className="min-w-0"><span className="flex items-center gap-1.5 text-xs font-medium"><span className="size-1.5 rounded-full bg-pos" />{locale === "ru" ? "Проверенные источники" : "Verified evidence"}</span><span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{locale === "ru" ? "живые данные · без симуляции" : "live sources · no simulation"}</span></span>}
           </div>
         </div>
         {!collapsed && (
@@ -119,11 +121,11 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
 
 const MOBILE_TABS = [
   { key: "command", to: "/app", icon: LayoutDashboard },
+  { key: "godsEye", to: "/gods-eye", icon: Eye },
   { key: "markets", to: "/markets", icon: LineChart },
-  { key: "execution", to: "/terminal", icon: TerminalIcon },
-  { key: "riskGate", to: "/risk", icon: ShieldAlert },
   { key: "vetoAi", to: "/ai", icon: Brain },
-];
+  { key: "portfolio", to: "/portfolio", icon: Wallet },
+]
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -131,6 +133,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNav, setMobileNav] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { t, locale, setLocale } = useI18n();
+  const currentNav = [...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV, ...FOOTER_NAV]
+    .filter((item) => pathname === item.to || (item.to !== "/app" && pathname.startsWith(item.to)))
+    .sort((a, b) => b.to.length - a.to.length)[0];
+  const currentLabel = currentNav ? (t(currentNav.labelKey) || currentNav.fallback) : "VETO";
   const runtime = useRuntimeHealth();
   const runtimeClass = runtime.effective === "LIVE"
     ? "border-white/[.12] bg-white/[.025] text-foreground"
@@ -163,12 +169,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
           <Link to="/app" className="lg:hidden"><VetoMark /></Link>
+          <div className="hidden min-w-[132px] flex-col lg:flex">
+            <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">{locale === "ru" ? "РАЗДЕЛ" : "WORKSPACE"}</span>
+            <strong className="mt-0.5 truncate text-[12px] font-medium text-foreground/90">{currentLabel}</strong>
+          </div>
           <button onClick={() => setPaletteOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/[.09] bg-black px-3 text-left text-sm text-muted-foreground transition hover:border-white/[.16] hover:text-foreground sm:max-w-2xl">
             <Search className="size-4" /><span className="truncate">{t("search")}</span><kbd className="num ml-auto hidden rounded-md border border-white/[.08] bg-black px-1.5 py-0.5 text-[9px] sm:block">⌘K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
             <button onClick={() => setLocale(locale === "en" ? "ru" : "en")} className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/[.09] bg-black px-2.5 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:text-foreground sm:flex"><Languages className="size-3.5" />{locale.toUpperCase()}</button>
-            <span title={runtime.current?.detail ?? `Research champion: ${runtime.current?.research_champion_version ?? "—"}`} className={cn("hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.12em] md:flex", runtimeClass)}><span className="size-1.5 rounded-full bg-current shadow-[0_0_10px_currentColor]" />INTELLIGENCE {runtime.effective}</span>
+            <Link to="/runtime" title={runtime.current?.detail ?? `System: ${runtime.effective}`} className={cn("hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.12em] md:flex", runtimeClass)}><span className="size-1.5 rounded-full bg-current shadow-[0_0_10px_currentColor]" />VETO {runtime.effective}</Link>
             <Link to="/alerts" aria-label="Observed alerts" className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16]"><Bell className="size-4" /></Link>
             <Link to="/ai" className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]"><Brain className="size-4" /></Link>
           </div>
