@@ -1,9 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BrainCircuit, ChevronDown, Eye, RadioTower, ShieldCheck, TriangleAlert } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, BrainCircuit, ChevronDown, Eye, RadioTower, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Tag } from "@/components/shared/primitives";
+import { AssetMark } from "@/components/shared/asset-identity";
+import { decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
+import { useVetoLive } from "@/data/intelligence/use-veto-live";
 import { useI18n } from "@/lib/i18n";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import "@/gods-eye-cockpit.css";
@@ -35,6 +38,31 @@ function tone(status: string): "pos" | "warn" | "neg" | "neutral" | "info" {
   return "neutral";
 }
 
+function humanStatus(status: string, ru: boolean) {
+  const labels: Record<string, [string, string]> = {
+    LIVE: ["Live", "Живые данные"],
+    OBSERVED: ["Observed", "Подтверждено"],
+    READY: ["Ready", "Готово"],
+    DEGRADED: ["Partial", "Частично"],
+    STALE: ["Refreshing", "Обновляется"],
+    INSUFFICIENT: ["Forming", "Формируется"],
+    PENDING: ["Connecting", "Подключается"],
+    OFFLINE: ["Temporarily offline", "Временно недоступно"],
+    UNAVAILABLE: ["Waiting for evidence", "Ожидаем данные"],
+    NOT_CONNECTED: ["Not active", "Не активно"],
+    EMPTY: ["Waiting for evidence", "Ожидаем данные"],
+  };
+  return labels[status]?.[ru ? 1 : 0] ?? status.replaceAll("_", " ");
+}
+
+function freshAge(observedAt: string | null | undefined, ru: boolean) {
+  if (!observedAt) return ru ? "ещё нет наблюдения" : "no observation yet";
+  const age = Math.max(0, Date.now() - Date.parse(observedAt));
+  if (age < 60_000) return ru ? "только что" : "just now";
+  const minutes = Math.round(age / 60_000);
+  return ru ? `${minutes} мин назад` : `${minutes}m ago`;
+}
+
 function directionalLabel(value: number | null, compact = false) {
   if (value == null || !Number.isFinite(value)) return "UNOBSERVED";
   const label = value > 0.12 ? "BULLISH" : value < -0.12 ? "BEARISH" : "NEUTRAL";
@@ -62,32 +90,61 @@ function coverageFromDetail(detail: string | null | undefined) {
   return match?.[1] ? Number(match[1]) : null;
 }
 
-function Sensor({ row, status }: { row: NormalizedMultimodelLiveRow | null; status: string }) {
+function Sensor({
+  row,
+  status,
+  ru,
+}: {
+  row: NormalizedMultimodelLiveRow | null;
+  status: string;
+  ru: boolean;
+}) {
+  const direction = directionalLabel(row?.direction_score ?? null, true);
   return (
     <article className="gods-eye-sensor" data-status={status}>
       <div className="gods-eye-sensor__top">
-        <strong>{row ? providerLabel(row.provider) : "UNOBSERVED"}</strong>
-        <Tag tone={tone(status)}>{status === "NOT_CONNECTED" ? "NOT CONNECTED" : status}</Tag>
+        <strong>{row ? providerLabel(row.provider) : "VETO SENSOR"}</strong>
+        <Tag tone={tone(status)}>{humanStatus(status, ru)}</Tag>
       </div>
-      <div className="gods-eye-sensor__direction">{directionalLabel(row?.direction_score ?? null)}</div>
+      <div className={"gods-eye-sensor__direction " + (!row ? "is-empty" : "")}>
+        {row ? direction : (ru ? "Ожидаем" : "Waiting")}
+      </div>
       <div className="gods-eye-sensor__meta">
-        <span>{row?.confidencePoints == null ? "Confidence not observed" : `${row.confidencePoints.toFixed(0)}% confidence`}</span>
-        <span>{row ? `${row.model_version} · ${row.horizon}` : "No fresh evidence"}</span>
+        <span>
+          {row?.confidencePoints == null
+            ? (ru ? "Уверенность ещё не подтверждена" : "Confidence is still forming")
+            : `${row.confidencePoints.toFixed(0)}% ${ru ? "уверенность" : "confidence"}`}
+        </span>
+        <span>
+          {row
+            ? `${row.horizon} · ${freshAge(row.observed_at, ru)}`
+            : (ru ? "Сенсор появится автоматически после свежего наблюдения" : "The sensor will appear automatically after fresh evidence")}
+        </span>
       </div>
     </article>
   );
 }
 
-function EmptySensor({ provider, status, detail }: { provider: string; status: string; detail: string }) {
+function EmptySensor({
+  provider,
+  status,
+  detail,
+  ru,
+}: {
+  provider: string;
+  status: string;
+  detail: string;
+  ru: boolean;
+}) {
   return (
     <article className="gods-eye-sensor" data-status={status}>
       <div className="gods-eye-sensor__top">
         <strong>{provider}</strong>
-        <Tag tone={tone(status)}>{status === "NOT_CONNECTED" ? "NOT CONNECTED" : status}</Tag>
+        <Tag tone={tone(status)}>{humanStatus(status, ru)}</Tag>
       </div>
-      <div className="gods-eye-sensor__direction is-empty">UNAVAILABLE</div>
+      <div className="gods-eye-sensor__direction is-empty">{ru ? "Подключается" : "Connecting"}</div>
       <div className="gods-eye-sensor__meta">
-        <span>No fresh observation</span>
+        <span>{ru ? "VETO не подменяет отсутствие данных нулём" : "VETO never replaces missing evidence with a zero signal"}</span>
         <span>{detail}</span>
       </div>
     </article>
@@ -100,6 +157,7 @@ function GodsEyePage() {
   const [symbol, setSymbol] = useState("BTC");
   const health = useDataHealth();
   const models = useMultimodelLive(symbol);
+  const { snapshot } = useVetoLive(symbol);
   const context =
     health.rows.find((row) => row.dataset === "context" && row.instrument_id === symbol) ?? null;
   const contextStatus =
@@ -109,15 +167,15 @@ function GodsEyePage() {
   const fingptDetail = models.fingpt
     ? `${models.fingpt.model_version} · ${models.fingpt.horizon}`
     : fingptStatus === "NOT_CONNECTED"
-      ? (ru ? "Production inference endpoint не подключён" : "Production inference endpoint not connected")
-      : (ru ? "Нет свежего FinGPT evidence" : "No fresh FinGPT evidence");
+      ? (ru ? "Сенсор пока не активирован в production" : "Sensor is not active in production yet")
+      : (ru ? "Ожидаем свежую новостную оценку" : "Waiting for a fresh narrative reading");
 
   const uncertainty = modelUncertainty(models.active);
   const canonicalConsensus = models.consensus && models.consensusFresh ? models.consensus : null;
   const consensusLabel =
     canonicalConsensus?.state === "READY"
       ? directionalLabel(canonicalConsensus.consensus_direction, true)
-      : "INSUFFICIENT";
+      : (ru ? "ФОРМИРУЕТСЯ" : "FORMING");
   const consensusValue =
     canonicalConsensus?.consensus_direction == null
       ? "UNOBSERVED"
@@ -127,22 +185,59 @@ function GodsEyePage() {
       ? null
       : Math.max(0, Math.min(100, canonicalConsensus.disagreement_score));
 
+  const focusSymbols = ["BTC", "ETH", "SOL"];
+  const primaryReason = snapshot.summaryCode ? decisionReason(snapshot.summaryCode, ru) : null;
+
   return (
     <div className="gods-eye-page">
       <section className="gods-eye-cockpit" data-consensus={consensusLabel}>
         <div className="gods-eye-cockpit__header">
           <div>
             <div className="veto-kicker">VETO / GOD’S EYE</div>
-            <h1>{ru ? "Контекст. Модели. Консенсус." : "Context. Models. Consensus."}</h1>
+            <h1>{ru ? "Весь рынок — в одной ясной картине." : "The market, resolved into one clear picture."}</h1>
+            <p className="gods-eye-cockpit__lede">
+              {ru
+                ? "Решение VETO, независимые модели и качество данных — без инженерного шума."
+                : "VETO decision, independent models and data quality — without engineering noise."}
+            </p>
           </div>
           <div className="gods-eye-selector">
-            <span>{ru ? "MULTIMODEL UNIVERSE" : "MULTIMODEL UNIVERSE"}</span>
-            <select value={symbol} onChange={(event) => setSymbol(event.target.value)}>
-              {PRODUCTION_DECISION_SYMBOLS.map((item) => (
-                <option key={item} value={item}>{item}</option>
+            <span>{ru ? "АКТИВ" : "ASSET"}</span>
+            <div className="gods-eye-selector__quick">
+              {focusSymbols.map((item) => (
+                <button key={item} type="button" data-active={symbol === item} onClick={() => setSymbol(item)}>
+                  {item}
+                </button>
               ))}
-            </select>
-            <small>{models.instrumentId}</small>
+              <select value={symbol} onChange={(event) => setSymbol(event.target.value)} aria-label={ru ? "Другой актив" : "Other asset"}>
+                {PRODUCTION_DECISION_SYMBOLS.map((item) => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
+            </div>
+            <small>{ru ? "BTC / ETH / SOL — основной live universe" : "BTC / ETH / SOL — primary live universe"}</small>
+          </div>
+        </div>
+
+        <div className="gods-eye-decision-strip" data-state={snapshot.state}>
+          <div className="gods-eye-decision-strip__asset">
+            <AssetMark symbol={snapshot.symbol} size={36} />
+            <div>
+              <span>{snapshot.symbol}</span>
+              <strong>{priceLabel(snapshot.price, ru)}</strong>
+            </div>
+          </div>
+          <div className="gods-eye-decision-strip__verdict">
+            <span>{ru ? "РЕШЕНИЕ VETO" : "VETO DECISION"}</span>
+            <strong>{snapshot.state.replaceAll("_", " ")}</strong>
+            <small>{primaryReason ?? (ru ? "Ожидаем следующее подтверждённое решение" : "Waiting for the next verified decision")}</small>
+          </div>
+          <div className="gods-eye-decision-strip__actions">
+            <span className={snapshot.isLive ? "is-live" : ""}>
+              <i />
+              {snapshot.isLive ? (ru ? "свежее" : "fresh") : (ru ? "обновляем" : "refreshing")}
+            </span>
+            <Link to="/app">{ru ? "Открыть решение" : "Open decision"} <ArrowRight /></Link>
           </div>
         </div>
 
@@ -151,25 +246,25 @@ function GodsEyePage() {
             <span>{ru ? "КОНСЕНСУС" : "CONSENSUS"}</span>
             <div>{consensusLabel}</div>
             <small>
-              {consensusValue} · {models.consensusStatus} · {models.providerCount} fresh provider(s)
-              {canonicalConsensus?.active_providers?.length ? ` · ${canonicalConsensus.active_providers.join(" + ")}` : ""}
+              {consensusValue} · {models.providerCount} {ru ? "свежих сенсора" : "fresh sensor(s)"}
+              {canonicalConsensus?.active_providers?.length ? ` · ${canonicalConsensus.active_providers.map(providerLabel).join(" + ")}` : ""}
             </small>
           </div>
           <div className="gods-eye-consensus__metrics">
             <div>
               <span>{ru ? "РАЗНОГЛАСИЕ" : "DISAGREEMENT"}</span>
               <strong>{disagreement == null ? "—" : Math.round(disagreement)}</strong>
-              <small>{disagreement == null ? "not observed" : "/100 canonical"}</small>
+              <small>{disagreement == null ? (ru ? "формируется" : "forming") : (ru ? "/100 расхождение" : "/100 divergence")}</small>
             </div>
             <div>
               <span>{ru ? "НЕОПРЕДЕЛЁННОСТЬ" : "UNCERTAINTY"}</span>
               <strong>{uncertainty == null ? "—" : Math.round(uncertainty)}</strong>
-              <small>{uncertainty == null ? "not observed" : "/100"}</small>
+              <small>{uncertainty == null ? (ru ? "формируется" : "forming") : "/100"}</small>
             </div>
             <div>
               <span>{ru ? "КОНТЕКСТ" : "CONTEXT"}</span>
               <strong>{contextCoverage == null ? "—" : Math.round(contextCoverage)}</strong>
-              <small>{contextCoverage == null ? "not observed" : "% coverage"}</small>
+              <small>{contextCoverage == null ? (ru ? "подключается" : "connecting") : (ru ? "% покрытия" : "% coverage")}</small>
             </div>
           </div>
         </div>
@@ -177,43 +272,43 @@ function GodsEyePage() {
         <div className="gods-eye-context-strip">
           <div>
             <RadioTower />
-            <span>Institutional Context</span>
-            <Tag tone={tone(contextStatus)}>{contextStatus}</Tag>
+            <span>{ru ? "Рыночный контекст" : "Market context"}</span>
+            <Tag tone={tone(contextStatus)}>{humanStatus(contextStatus, ru)}</Tag>
           </div>
-          <p>{context?.detail ?? (ru ? "Ожидание canonical context health" : "Waiting for canonical context health")}</p>
+          <p>{context?.detail ?? (ru ? "Подключаем макро, flow и event context." : "Connecting macro, flow and event context.")}</p>
         </div>
 
         <div className="gods-eye-authority-strip">
           <div>
             <ShieldCheck />
             <span>{ru ? "КАНОНИЧЕСКИЙ КОНСЕНСУС" : "CANONICAL CONSENSUS"}</span>
-            <Tag tone={tone(models.consensusStatus)}>{models.consensusStatus}</Tag>
+            <Tag tone={tone(models.consensusStatus)}>{humanStatus(models.consensusStatus, ru)}</Tag>
           </div>
           <p>
             {canonicalConsensus
-              ? canonicalConsensus.reason_codes.join(" · ")
+              ? canonicalConsensus.reason_codes.slice(0, 3).map((code) => decisionReason(code, ru)).join(" · ")
               : ru
-                ? "Недостаточно свежих независимых моделей для канонического consensus."
-                : "Not enough fresh independent models for canonical consensus."}
+                ? "Независимые сенсоры ещё собирают достаточно свежих подтверждений."
+                : "Independent sensors are still collecting enough fresh confirmation."}
           </p>
           <small>{ru ? "Модели дают evidence. Торговое решение формирует только VETO Decision Engine." : "Models provide evidence. Only the VETO Decision Engine forms trade decisions."}</small>
         </div>
 
         <div className="gods-eye-sensors">
           {models.vetoCore ? (
-            <Sensor row={models.vetoCore} status={models.providerStatuses.VETO_CORE} />
+            <Sensor row={models.vetoCore} status={models.providerStatuses.VETO_CORE} ru={ru} />
           ) : (
-            <EmptySensor provider="VETO CORE" status={models.providerStatuses.VETO_CORE} detail="No fresh core evidence" />
+            <EmptySensor provider="VETO CORE" status={models.providerStatuses.VETO_CORE} detail={ru ? "Ждём свежий canonical snapshot" : "Waiting for a fresh canonical snapshot"} ru={ru} />
           )}
           {models.kronos ? (
-            <Sensor row={models.kronos} status={models.providerStatuses.KRONOS} />
+            <Sensor row={models.kronos} status={models.providerStatuses.KRONOS} ru={ru} />
           ) : (
-            <EmptySensor provider="KRONOS" status={models.providerStatuses.KRONOS} detail="Awaiting Kronos producer" />
+            <EmptySensor provider="KRONOS" status={models.providerStatuses.KRONOS} detail={ru ? "Модель обновляет прогноз" : "Model forecast is refreshing"} ru={ru} />
           )}
           {models.fingpt ? (
-            <Sensor row={models.fingpt} status={fingptStatus} />
+            <Sensor row={models.fingpt} status={fingptStatus} ru={ru} />
           ) : (
-            <EmptySensor provider="FinGPT" status={fingptStatus} detail={fingptDetail} />
+            <EmptySensor provider="FinGPT" status={fingptStatus} detail={fingptDetail} ru={ru} />
           )}
         </div>
       </section>
@@ -222,8 +317,8 @@ function GodsEyePage() {
         <summary>
           <div>
             <Eye />
-            <span>{ru ? "Raw model evidence" : "Raw model evidence"}</span>
-            <Tag tone={tone(models.transport)}>{models.transport}</Tag>
+            <span>{ru ? "Детали моделей" : "Model details"}</span>
+            <Tag tone={tone(models.transport)}>{humanStatus(models.transport, ru)}</Tag>
           </div>
           <ChevronDown />
         </summary>
@@ -253,9 +348,9 @@ function GodsEyePage() {
                 ) : (
                   <tr>
                     <td colSpan={7} className="px-4 py-10 text-center text-xs text-muted-foreground">
-                      <strong className="text-foreground">NO MODEL EVIDENCE YET</strong> · {ru
-                        ? "Producer evidence отсутствует; это не нулевой сигнал."
-                        : "Producer evidence is absent; this is not a zero signal."}
+                      <strong className="text-foreground">{ru ? "Собираем свежие модельные оценки" : "Collecting fresh model readings"}</strong> · {ru
+                        ? "Как только независимый сенсор подтвердит наблюдение, оно появится здесь."
+                        : "A verified reading will appear here as soon as an independent sensor publishes it."}
                     </td>
                   </tr>
                 )}
