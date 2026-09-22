@@ -151,7 +151,18 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
       aria-label={ru ? "Текущее решение VETO" : "Current VETO decision"}
     >
       <header className="decision-hero-top">
-        <AssetIdentity symbol={snapshot.symbol} size={42} />
+        <div className="decision-hero-asset">
+          <AssetIdentity symbol={snapshot.symbol} size={42} />
+          <div className="decision-hero-quote">
+            <strong>{priceLabel(snapshot.price, ru)}</strong>
+            {snapshot.change24h !== null ? (
+              <span className={snapshot.change24h >= 0 ? "is-positive" : "is-negative"}>
+                {snapshot.change24h >= 0 ? "+" : ""}
+                {snapshot.change24h.toFixed(2)}%
+              </span>
+            ) : null}
+          </div>
+        </div>
         <div className={"observation-state " + (snapshot.isLive ? "is-observed" : "")}>
           <i />
           {snapshot.isLive
@@ -566,6 +577,113 @@ function sourceTone(status: string) {
   return "off";
 }
 
+function formatBps(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return `${value > 0 ? "+" : ""}${value.toFixed(2)} bps`;
+}
+
+function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const admission = snapshot.descriptiveAdmission;
+  const edge = admission?.net_edge_bps ?? null;
+  const hurdle = admission?.required_edge_bps ?? null;
+  const coverage = snapshot.evidenceCoverage;
+  const quality = snapshot.dataIntegrity;
+  const reasons = snapshot.reasonCodes
+    .filter((reason) => reason !== snapshot.summaryCode)
+    .slice(0, 3);
+  const edgePass = edge !== null && hurdle !== null && edge >= hurdle;
+  const coveragePass = coverage !== null && coverage >= 80;
+  const qualityPass = quality !== null && quality >= 80;
+
+  const nextConditions: string[] = [];
+  if (coverage !== null && coverage < 80) {
+    nextConditions.push(
+      ru
+        ? `Независимое покрытие должно вырасти с ${Math.round(coverage)}% до 80%+`
+        : `Independent coverage must rise from ${Math.round(coverage)}% to 80%+`,
+    );
+  }
+  if (edge !== null && hurdle !== null && edge < hurdle) {
+    nextConditions.push(
+      ru
+        ? `Чистый edge должен стать не ниже ${hurdle.toFixed(2)} bps`
+        : `Net edge must clear ${hurdle.toFixed(2)} bps`,
+    );
+  }
+  if (snapshot.reasonCodes.includes("PRIVATE_PORTFOLIO_CONTEXT_REQUIRED")) {
+    nextConditions.push(
+      ru
+        ? "Подключить портфель для персонального risk-check"
+        : "Connect portfolio context for the personal risk check",
+    );
+  }
+
+  return (
+    <aside className="decision-proof" aria-label={ru ? "Доказательство решения" : "Decision proof"}>
+      <div className="decision-proof__head">
+        <div>
+          <span>{ru ? "ПОЧЕМУ СЕЙЧАС" : "WHY NOW"}</span>
+          <strong>{snapshot.state.replaceAll("_", " ")}</strong>
+        </div>
+        <small>{ru ? "живые пороги движка" : "live engine thresholds"}</small>
+      </div>
+
+      <div className="decision-proof__checks">
+        <article data-tone={edgePass ? "good" : "warn"}>
+          <span>{ru ? "EDGE ПОСЛЕ ИЗДЕРЖЕК" : "EDGE AFTER COSTS"}</span>
+          <strong>{formatBps(edge)}</strong>
+          <small>
+            {hurdle !== null
+              ? (ru ? `нужно ≥ ${hurdle.toFixed(2)} bps` : `needs ≥ ${hurdle.toFixed(2)} bps`)
+              : (ru ? "порог не наблюдался" : "hurdle unobserved")}
+          </small>
+        </article>
+        <article data-tone={coveragePass ? "good" : "warn"}>
+          <span>{ru ? "НЕЗАВИСИМОЕ ПОКРЫТИЕ" : "INDEPENDENT COVERAGE"}</span>
+          <strong>{coverage === null ? "—" : `${Math.round(coverage)}%`}</strong>
+          <small>{ru ? "цель ≥ 80%" : "target ≥ 80%"}</small>
+        </article>
+        <article data-tone={qualityPass ? "good" : "warn"}>
+          <span>{ru ? "КАЧЕСТВО ДАННЫХ" : "DATA QUALITY"}</span>
+          <strong>{quality === null ? "—" : `${Math.round(quality)}/100`}</strong>
+          <small>
+            {snapshot.integrity.feed !== null && snapshot.integrity.time !== null
+              ? `feed ${Math.round(snapshot.integrity.feed)} · time ${Math.round(snapshot.integrity.time)}`
+              : (ru ? "проверка источников" : "source verification")}
+          </small>
+        </article>
+      </div>
+
+      <div className="decision-proof__reason">
+        <span>{ru ? "ГЛАВНАЯ ПРИЧИНА" : "PRIMARY REASON"}</span>
+        <p>{decisionReason(snapshot.summaryCode, ru)}</p>
+        {reasons.length ? (
+          <ul>
+            {reasons.map((reason) => (
+              <li key={reason}>{decisionReason(reason, ru)}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      <div className="decision-proof__next">
+        <span>{ru ? "ЧТО ДОЛЖНО ИЗМЕНИТЬСЯ" : "WHAT MUST CHANGE"}</span>
+        {nextConditions.length ? (
+          <ol>
+            {nextConditions.slice(0, 3).map((condition) => (
+              <li key={condition}>{condition}</li>
+            ))}
+          </ol>
+        ) : (
+          <p>{ru ? "Следующий fresh snapshot пересчитает решение." : "The next fresh snapshot will re-evaluate the decision."}</p>
+        )}
+      </div>
+    </aside>
+  );
+}
+
 function LiveEvidenceRail({ symbol }: { symbol: string }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -660,11 +778,11 @@ export function DecisionWorkspace() {
       <header className="workspace-intro">
         <div>
           <div className="observatory-label">VETO / DECISION INTELLIGENCE</div>
-          <h1>{ru ? "Ясность. До решения." : "Clarity. Before the decision."}</h1>
+          <h1>{ru ? "Решение. Причина. Условие пересмотра." : "Decision. Reason. Re-evaluation."}</h1>
           <p>
             {ru
-              ? "Рынок, доказательства и риск — в одной картине."
-              : "Market state, evidence and risk. One clear view."}
+              ? "Без терминала из сотни виджетов: только то, что влияет на решение сейчас."
+              : "No wall of widgets: only what materially changes the decision now."}
           </p>
         </div>
         <Link to="/markets">
@@ -690,18 +808,19 @@ export function DecisionWorkspace() {
           </button>
         ))}
       </div>
-      <LiveEvidenceRail symbol={snapshot.symbol} />
       <div className="decision-workspace-grid">
         <DecisionHero snapshot={snapshot} />
-        <DecisionPulse events={events} live={radar.snapshots.some((item) => item.isLive)} />
+        <DecisionProofPanel snapshot={snapshot} />
       </div>
-      <DecisionEvidence snapshot={snapshot} />
+      <LiveEvidenceRail symbol={snapshot.symbol} />
       <details className="deep-evidence-disclosure">
         <summary>
-          <span>{ru ? "Глубокий evidence и персональный риск" : "Deep evidence & personal risk"}</span>
+          <span>{ru ? "Полный разбор: факторы, история, источники и персональный риск" : "Full analysis: factors, history, sources & personal risk"}</span>
           <small>{ru ? "Открыть детали" : "Open details"}</small>
         </summary>
-        <div>
+        <div className="deep-evidence-stack">
+          <DecisionEvidence snapshot={snapshot} />
+          <DecisionPulse events={events} live={radar.snapshots.some((item) => item.isLive)} />
           <DecisionContext symbol={snapshot.symbol} />
           <DecisionPersonalContext key={snapshot.symbol} symbol={snapshot.symbol} marketState={snapshot.state} />
         </div>
