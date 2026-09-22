@@ -48,7 +48,7 @@ def _load_model():
             from llama_cpp import Llama
             base_path=hf_hub_download(repo_id=BASE_REPO,filename=BASE_FILE,token=HF_TOKEN,cache_dir=CACHE_DIR)
             lora_path=hf_hub_download(repo_id=LORA_REPO,filename=LORA_FILE,token=HF_TOKEN,cache_dir=CACHE_DIR)
-            _model=Llama(model_path=base_path,lora_path=lora_path,n_ctx=N_CTX,n_threads=N_THREADS,n_threads_batch=N_THREADS,n_gpu_layers=0,logits_all=False,verbose=False)
+            _model=Llama(model_path=base_path,lora_path=lora_path,n_ctx=N_CTX,n_threads=N_THREADS,n_threads_batch=N_THREADS,n_gpu_layers=0,logits_all=True,verbose=False)
             return _model
         except Exception as exc:
             _model_error=f"{type(exc).__name__}: {exc}"
@@ -65,9 +65,15 @@ def _startup():
     Thread(target=_warm_model,name="fingpt-model-warmup",daemon=True).start()
 
 def _sentiment_from_text(text):
-    normalized=text.strip().lower()
-    for label in ("negative","neutral","positive"):
-        if normalized.startswith(label) or f" {label}" in normalized: return label
+    normalized=" ".join(str(text or "").strip().lower().split())
+    aliases={
+        "negative":("negative","bearish"),
+        "neutral":("neutral","mixed"),
+        "positive":("positive","bullish"),
+    }
+    for label,values in aliases.items():
+        if any(normalized.startswith(value) or f" {value}" in normalized for value in values):
+            return label
     raise RuntimeError(f"FinGPT returned an unrecognized sentiment label: {text[:80]!r}")
 
 def _infer_one(text):
@@ -99,5 +105,6 @@ def infer(request:InferenceRequest,authorization:str|None=Header(default=None)):
     try:
         predictions=[{"sentiment":s,"confidence":c} for s,c in (_infer_one(d.text) for d in request.documents)]
     except Exception as exc:
+        print(f"fingpt-infer-error {type(exc).__name__}: {exc}",flush=True)
         raise HTTPException(status_code=503,detail=f"{type(exc).__name__}: {exc}") from exc
     return {"model_version":MODEL_ID,"base_model":BASE_REPO,"runtime":"llama.cpp-cpu","task":request.task,"asset":request.asset.upper(),"predictions":predictions,"grants_decision_authority":False,"grants_risk_authority":False,"grants_execution_authority":False}
