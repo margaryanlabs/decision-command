@@ -65,6 +65,10 @@ const REASONS: Record<string, [string, string]> = {
     "Expected edge does not cover execution costs and the risk threshold.",
     "Ожидаемое преимущество не покрывает издержки исполнения и порог риска.",
   ],
+  EDGE_DOES_NOT_CLEAR_COSTS_AND_RISK_HURDLE: [
+    "Expected edge does not cover execution costs and the risk threshold.",
+    "Ожидаемое преимущество не покрывает издержки исполнения и порог риска.",
+  ],
   INCOMPLETE_INDEPENDENT_EVIDENCE: [
     "Independent evidence coverage is incomplete.",
     "Покрытие независимыми источниками пока неполное.",
@@ -80,7 +84,15 @@ const REASONS: Record<string, [string, string]> = {
   DEGRADED_MARKET_DATA: ["Market data is degraded.", "Качество рыночных данных снижено."],
   PRIVATE_PORTFOLIO_CONTEXT_REQUIRED: [
     "Personal portfolio context is required for the next review.",
-    "Для следующей проверки требуется контекст вашего портфеля.",
+    "Для персональной проверки позиции нужен контекст портфеля. Рыночное решение VETO работает и без него.",
+  ],
+  "Restore independent evidence coverage to at least 80% before admission.": [
+    "Wait until independent evidence coverage returns to at least 80%.",
+    "Дождаться покрытия независимыми источниками не ниже 80%.",
+  ],
+  "Require forecast edge to clear spread, slippage and the policy risk premium.": [
+    "The forecast edge must exceed spread, slippage and the required risk premium.",
+    "Прогнозный edge должен перекрыть спред, проскальзывание и требуемую премию за риск.",
   ],
 };
 export function decisionReason(code: string, ru: boolean) {
@@ -89,6 +101,25 @@ export function decisionReason(code: string, ru: boolean) {
     (code.includes(" ") ? code : code.toLowerCase().replaceAll("_", " "))
   );
 }
+function bpsLabel(value: number | null | undefined) {
+  return value == null || !Number.isFinite(value) ? null : value.toFixed(2);
+}
+
+export function decisionThesis(snapshot: VetoLiveSnapshot, ru: boolean) {
+  const admission = snapshot.descriptiveAdmission;
+  if (snapshot.state === "WAIT" && admission) {
+    const edge = bpsLabel(admission.net_edge_bps);
+    const hurdle = bpsLabel(admission.required_edge_bps);
+    const coverage = Math.round(admission.evidence_coverage);
+    if (edge !== null && hurdle !== null) {
+      return ru
+        ? `Сейчас вход не оправдан: edge ${edge} б.п. против требуемых ${hurdle} б.п.; независимое покрытие ${coverage}%. VETO ждёт улучшения соотношения доходность/риск, а не просто «ещё данных».`
+        : `No entry yet: edge is ${edge} bps versus ${hurdle} bps required, with ${coverage}% independent evidence coverage. VETO is waiting for a better reward/risk setup, not merely more data.`;
+    }
+  }
+  return decisionReason(snapshot.summaryCode, ru);
+}
+
 export function scoreLabel(value: number | null) {
   return value === null ? "UNOBSERVED" : Math.round(value).toString();
 }
@@ -176,7 +207,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
               </span>
             ) : null}
           </div>
-          <p className="decision-thesis">{decisionReason(snapshot.summaryCode, ru)}</p>
+          <p className="decision-thesis">{decisionThesis(snapshot, ru)}</p>
           <div className="decision-observation-meta">
             <span>
               <Clock3 />
