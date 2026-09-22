@@ -2,7 +2,6 @@ name: VETO Intelligence
 
 on:
   push:
-    branches: [main]
     paths:
       - "services/veto_intelligence/**"
       - "services/kronos_inference/**"
