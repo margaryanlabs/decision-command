@@ -41,17 +41,17 @@ const DEFAULT_MAX_AGE_MS = 120_000;
 const PROVIDER_MAX_AGE_MS: Record<string, number> = {
   VETO_CORE: 120_000,
   KRONOS: 15 * 60_000,
-  FINGPT: 30 * 60_000,
+  // Narrative evidence is built from a bounded 24h public-news window. Treat the
+  // latest verified batch as usable for two hours unless a newer batch replaces it.
+  FINGPT: 2 * 60 * 60_000,
 };
 
 // Kronos runs on closed 5m bars and the production CPU worker sweeps the full
 // canonical universe serially. Keep freshness aligned with that model cadence,
  // while the second-level market/decision feed remains independently fail-closed.
-// The production multimodel worker currently requires VETO Core + Kronos.
-// FinGPT is an optional external sensor and is not configured with a production
-// inference endpoint yet. Absence of evidence from an optional sensor must not be
-// presented as a runtime outage. Once a provider has published a row, freshness
-// still determines LIVE vs STALE normally.
+// The production multimodel worker requires VETO Core + Kronos. FinGPT is an
+// optional narrative sensor. Absence of optional evidence must not be presented
+// as a system outage; once published, provider-specific freshness applies.
 const CONNECTED_PROVIDERS = new Set(["VETO_CORE", "KRONOS", "FINGPT"]);
 
 function maxAgeForProvider(provider: string) {

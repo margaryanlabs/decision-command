@@ -11,12 +11,18 @@ from .adversarial_council import CouncilOpinion
 from .multimodel_evidence import ModelEvidence
 from .multimodel_pipeline import MultimodelPipelineResult, evaluate_multimodel_pipeline
 from .multimodel_store import (
+    load_recent_multimodel_evidence,
     persist_council_assessment,
     persist_disagreement_assessment,
     persist_multimodel_evidence,
 )
 
-MULTIMODEL_RUNTIME_VERSION = "multimodel-runtime-v1"
+MULTIMODEL_RUNTIME_VERSION = "multimodel-runtime-v2-rolling-consensus"
+PROVIDER_MAX_AGE_SECONDS = {
+    "VETO_CORE": 120,
+    "KRONOS": 15 * 60,
+    "FINGPT": 2 * 60 * 60,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,28 +39,36 @@ async def evaluate_and_persist_multimodel_runtime(
     *,
     required_providers: Sequence[str] = ("VETO_CORE",),
 ) -> MultimodelPipelineResult:
-    """One safe runtime transaction for multimodel evidence + assessments."""
+    """Persist current evidence, then assess the rolling set of still-fresh provider readings."""
     if not row.instrument_id.strip():
         raise ValueError("instrument_id is required")
-    result = evaluate_multimodel_pipeline(
-        row.evidence,
-        council_opinions=row.council_opinions,
-        required_providers=required_providers,
-    )
+
     async with pool.acquire() as conn:
         async with conn.transaction():
-            lineage = await persist_multimodel_evidence(
+            await persist_multimodel_evidence(
                 conn,
                 instrument_id=row.instrument_id,
                 observed_at=row.observed_at,
                 evidence=row.evidence,
+            )
+            rolling_evidence, source_evidence_ids = await load_recent_multimodel_evidence(
+                conn,
+                instrument_id=row.instrument_id,
+                as_of=row.observed_at,
+                max_age_seconds_by_provider=PROVIDER_MAX_AGE_SECONDS,
+            )
+            evidence_for_assessment = rolling_evidence or row.evidence
+            result = evaluate_multimodel_pipeline(
+                evidence_for_assessment,
+                council_opinions=row.council_opinions,
+                required_providers=required_providers,
             )
             await persist_disagreement_assessment(
                 conn,
                 instrument_id=row.instrument_id,
                 observed_at=row.observed_at,
                 assessment=result.disagreement,
-                source_evidence_ids=tuple(lineage.values()),
+                source_evidence_ids=source_evidence_ids,
             )
             if result.council is not None:
                 await persist_council_assessment(

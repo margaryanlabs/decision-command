@@ -19,6 +19,7 @@ from .veto_core_provider import VetoCoreSignal, normalize_veto_core_signal
 
 MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v5-isolated-sensors"
 MAX_VETO_CORE_AGE_SECONDS = 120.0
+FAST_SENSOR_REFRESH_SECONDS = 60
 
 
 def _confidence_pct(value: Any) -> float:
@@ -145,7 +146,7 @@ class KronosMultimodelInputLoader:
         self.pred_len = pred_len
         self.sample_count = sample_count
         self.fingpt_max_documents = fingpt_max_documents
-        self._last_fast_candle: dict[str, int] = {}
+        self._last_fast_cycle: dict[str, int] = {}
         self._last_kronos_candle: dict[str, int] = {}
         self._last_fingpt_batch: dict[str, tuple[str, ...]] = {}
         self._kronos_cursor = 0
@@ -211,9 +212,9 @@ class KronosMultimodelInputLoader:
         self,
         symbol: str,
         *,
-        latest_ts: int,
+        cycle_key: int,
     ) -> MultimodelRuntimeInput | None:
-        if self._last_fast_candle.get(symbol) == latest_ts:
+        if self._last_fast_cycle.get(symbol) == cycle_key:
             return None
         now = datetime.now(timezone.utc)
         veto_evidence = await load_veto_core_evidence(
@@ -228,7 +229,7 @@ class KronosMultimodelInputLoader:
             evidence_rows.append(veto_evidence)
         if fingpt_evidence is not None:
             evidence_rows.append(fingpt_evidence)
-        self._last_fast_candle[symbol] = latest_ts
+        self._last_fast_cycle[symbol] = cycle_key
         if not evidence_rows:
             return None
         return MultimodelRuntimeInput(
@@ -293,10 +294,20 @@ class KronosMultimodelInputLoader:
         )
 
     async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
-        # Fast sensors (canonical VETO + narrative FinGPT) must never be blocked
-        # by a slow CPU foundation model. Refresh them for the whole universe
-        # first, then run at most one Kronos symbol per iteration in round-robin.
+        # Fast sensors must not depend on candle transport or Kronos latency.
+        # Restore Core/FinGPT plus the most recent still-fresh Kronos reading first.
         rows: list[MultimodelRuntimeInput] = []
+        cycle_key = int(datetime.now(timezone.utc).timestamp() // FAST_SENSOR_REFRESH_SECONDS)
+        for symbol in self.symbols:
+            try:
+                fast_row = await self._fast_evidence_row(symbol, cycle_key=cycle_key)
+                if fast_row is not None:
+                    rows.append(fast_row)
+            except Exception as exc:
+                print(f"multimodel-fast {symbol} error: {type(exc).__name__}: {exc}")
+
+        # Kronos has an independent candle/inference path. A transport failure here
+        # never suppresses the canonical fast evidence rows above.
         prepared: list[tuple[str, object, int]] = []
         for symbol in self.symbols:
             try:
@@ -310,9 +321,6 @@ class KronosMultimodelInputLoader:
                 continue
             latest_ts = candles[-1].timestamp_ms
             prepared.append((symbol, candles, latest_ts))
-            fast_row = await self._fast_evidence_row(symbol, latest_ts=latest_ts)
-            if fast_row is not None:
-                rows.append(fast_row)
 
         if prepared:
             count = len(prepared)
@@ -332,3 +340,4 @@ class KronosMultimodelInputLoader:
                 break
 
         return tuple(rows)
+

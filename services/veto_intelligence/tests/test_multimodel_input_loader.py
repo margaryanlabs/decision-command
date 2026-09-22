@@ -38,8 +38,9 @@ def test_loader_keeps_fast_and_kronos_sensor_cursors_separate() -> None:
         / "veto_intelligence"
         / "multimodel_input_loader.py"
     ).read_text(encoding="utf-8")
-    assert "self._last_fast_candle" in source
+    assert "self._last_fast_cycle" in source
     assert "self._last_kronos_candle" in source
+    assert "cycle_key = int(datetime.now(timezone.utc).timestamp() // FAST_SENSOR_REFRESH_SECONDS)" in source
     assert "fast_row = await self._fast_evidence_row" in source
-    assert "then run at most one Kronos symbol per iteration" in source
+    assert source.index("fast_row = await self._fast_evidence_row") < source.index("fetch_closed_bybit_klines")
     assert "self._last_kronos_candle[symbol] = latest_ts" in source
