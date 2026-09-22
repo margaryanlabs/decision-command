@@ -43,3 +43,48 @@ body::before {content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;b
 @media(max-width:640px){.veto-client-shell input,.veto-client-shell textarea,.veto-client-shell select{font-size:16px}.veto-command-hero{border-radius:1.05rem}.veto-section-title{letter-spacing:-.042em;line-height:1.02}.veto-eyebrow{font-size:.54rem;letter-spacing:.16em}.veto-eyebrow::before{width:14px}.veto-command-hero::after,.veto-command-hero::before,.veto-memory-hero::after{opacity:.28}.veto-client-shell .panel{border-radius:.85rem}.veto-client-shell table th,.veto-client-shell table td{padding-top:.7rem;padding-bottom:.7rem}.veto-client-shell [class*="overflow-x-auto"]{margin-inline:-.15rem;padding-bottom:.25rem}.veto-client-shell button,.veto-client-shell a{touch-action:manipulation}}
 @media(prefers-reduced-motion:reduce){.veto-client-shell *,.veto-client-shell *::before,.veto-client-shell *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.veto-primary-button::after{display:none}}
 @media(prefers-contrast:more){.veto-client-shell .panel,.veto-glass-panel,.veto-command-hero{border-color:rgba(255,255,255,.22)}.veto-eyebrow{color:rgba(255,255,255,.72)}}
+
+/* Unified product states used across client, research and system modules. */
+.veto-surface-state {
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+.veto-surface-state::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: rgba(255,255,255,.12);
+}
+.veto-surface-state[data-state="loading"]::after { background: var(--info); }
+.veto-surface-state[data-state="degraded"]::after { background: var(--warn); }
+.veto-surface-state[data-state="offline"]::after { background: var(--neg); }
+.veto-surface-state[data-state="empty"]::after { background: rgba(255,255,255,.18); }
+.veto-empty-state {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255,255,255,.025), transparent 18rem),
+    rgba(255,255,255,.012);
+}
+.veto-empty-state__icon {
+  box-shadow: inset 0 1px rgba(255,255,255,.03), 0 14px 32px rgba(0,0,0,.12);
+}
+.veto-state-pulse {
+  animation: veto-state-pulse 1.8s ease-in-out infinite;
+}
+@keyframes veto-state-pulse {
+  0%,100% { opacity: .55; transform: scale(.94); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+/* Keep the shell calm: navigation communicates hierarchy without looking like an admin console. */
+.veto-sidebar nav {
+  scrollbar-gutter: stable;
+}
+.veto-nav-item[aria-current="page"] {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 7%, transparent), transparent 80%),
+    rgba(255,255,255,.025);
+}
+.veto-nav-item[aria-current="page"] > span:first-child {
+  border-color: color-mix(in srgb, var(--primary) 16%, transparent);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
