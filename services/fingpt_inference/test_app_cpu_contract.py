@@ -21,3 +21,10 @@ def test_infer_failures_are_observable_and_sentiment_aliases_are_bounded():
     assert '"bearish"' in source
     assert '"bullish"' in source
     assert '"mixed"' in source
+
+
+def test_inference_grammar_allows_only_canonical_sentiment_labels():
+    source = _source()
+    assert "LlamaGrammar" in source
+    assert 'root ::= "negative" | "neutral" | "positive"' in source
+    assert "grammar=grammar" in source
