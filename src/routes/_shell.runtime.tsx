@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Activity, Clock3, DatabaseZap, Radio, ShieldCheck } from "lucide-react";
-import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { Meter, Panel, Stat, SurfaceState, Tag } from "@/components/shared/primitives";
 import { DataPlaneMatrix } from "@/components/system/data-plane-matrix";
 import { SystemStatusPanel } from "@/components/system/system-status-panel";
 import { useRuntimeSlo } from "@/data/intelligence/use-runtime-slo";
@@ -46,40 +46,46 @@ function RuntimePage() {
     100,
     Math.round(statusPressure + incidentPressure + degradationPressure + heartbeatPressure),
   );
-  const pressureState = pressure >= 60 ? "FAIL CLOSED" : pressure >= 25 ? "WATCH" : "HEALTHY";
+  const pressureState = pressure >= 60
+    ? (ru ? "Защита" : "Protected")
+    : pressure >= 25
+      ? (ru ? "Наблюдение" : "Watch")
+      : (ru ? "Стабильно" : "Stable");
 
   return (
     <div className="veto-runtime-workspace space-y-4">
       <section className="veto-runtime-hero relative overflow-hidden rounded-[1.7rem] border border-hairline p-5 md:p-7">
         <div className="relative grid gap-7 xl:grid-cols-[1fr_360px] xl:items-end">
           <div>
-            <div className="veto-eyebrow">VETO / INTELLIGENCE OPERATIONS</div>
+            <div className="veto-eyebrow">VETO / SYSTEM HEALTH</div>
             <h1 className="veto-section-title mt-5 max-w-4xl text-4xl font-semibold md:text-5xl">
               {ru
-                ? "Сигнал не может быть сильнее инфраструктуры, которая его произвела."
-                : "A signal cannot be stronger than the runtime that produced it."}
+                ? "Видно сразу: VETO стабилен или работает с ограничениями."
+                : "Know immediately whether VETO is stable or operating with constraints."}
             </h1>
             <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">
               {ru
-                ? "Release identity, heartbeat, freshness, incidents, recovery и research champion — один operational surface. Если зависимость не наблюдается, VETO показывает это прямо, а не маскирует прочерками."
-                : "Release identity, heartbeat, freshness, incidents, recovery and the research champion in one operational surface. If a dependency is not observed, VETO says so instead of hiding it behind dashes."}
+                ? "Главное состояние системы — наверху. Heartbeat, инциденты, data plane и release detail остаются ниже для диагностики."
+                : "The system verdict comes first. Heartbeat, incidents, data plane and release detail stay below for diagnosis when you need them."}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Tag tone={healthy ? "pos" : "neg"}>{slo.currentStatus}</Tag>
+              <Tag tone={healthy ? "pos" : slo.currentStatus === "DEGRADED" ? "warn" : "neg"}>
+                {healthy ? (ru ? "Система в норме" : "System stable") : slo.currentStatus === "DEGRADED" ? (ru ? "Частичный режим" : "Partial mode") : (ru ? "Защитный режим" : "Protected mode")}
+              </Tag>
               <Tag tone={slo.incidentTransport === "LIVE" ? "pos" : "warn"}>
-                INCIDENT FEED {slo.incidentTransport}
+                {slo.incidentTransport === "LIVE" ? (ru ? "Инциденты отслеживаются" : "Incidents monitored") : (ru ? "Лента инцидентов обновляется" : "Incident feed refreshing")}
               </Tag>
             </div>
           </div>
           <div className="veto-runtime-pressure rounded-2xl border border-white/[.08] p-5">
             <div className="flex items-center justify-between">
-              <span className="veto-eyebrow">OPERATIONAL PRESSURE</span>
+              <span className="veto-eyebrow">{ru ? "НАГРУЗКА СИСТЕМЫ" : "SYSTEM PRESSURE"}</span>
               <Radio className={healthy ? "size-4 text-pos" : "size-4 text-neg"} />
             </div>
             <div className="mt-6 flex items-end justify-between">
               <div>
                 <div className="num text-5xl font-semibold">{pressure}</div>
-                <div className="text-xs text-muted-foreground">/100 runtime pressure</div>
+                <div className="text-xs text-muted-foreground">{ru ? "/100 нагрузка" : "/100 pressure"}</div>
               </div>
               <Tag tone={pressure >= 60 ? "neg" : pressure >= 25 ? "warn" : "pos"}>
                 {pressureState}
@@ -95,18 +101,31 @@ function RuntimePage() {
               <Stat label="24h incidents" value={slo.incidentCount} />
             </div>
             {!healthy ? (
-              <div className="mt-4 rounded-xl border border-neg/20 bg-neg/[.035] p-3 text-[10px] leading-4 text-muted-foreground">
-                <span className="font-semibold text-neg">{slo.reasonCode}</span> · {ru
-                  ? "runtime pressure не может считаться HEALTHY без свежего подтверждённого heartbeat."
-                  : "runtime pressure cannot be HEALTHY without a fresh confirmed heartbeat."}
+              <div className="mt-4">
+                <SurfaceState
+                  state={slo.currentStatus === "OFFLINE" ? "offline" : "degraded"}
+                  compact
+                  title={ru ? "VETO автоматически ограничивает доверие к сигналам" : "VETO is automatically limiting signal trust"}
+                  detail={ru
+                    ? "Свежесть или часть инфраструктуры сейчас ниже нормы. Решения остаются fail-safe до восстановления подтверждения."
+                    : "Freshness or part of the infrastructure is below target. Decisions remain fail-safe until verification recovers."}
+                />
               </div>
             ) : null}
           </div>
         </div>
       </section>
 
-      <SystemStatusPanel />
-      <DataPlaneMatrix />
+      <details className="deep-evidence-disclosure runtime-infrastructure-detail">
+        <summary>
+          <span>{ru ? "Техническая диагностика" : "Infrastructure diagnostics"}</span>
+          <small>{ru ? "Heartbeat, data plane, release и источники" : "Heartbeat, data plane, release and sources"}</small>
+        </summary>
+        <div className="deep-evidence-stack">
+          <SystemStatusPanel />
+          <DataPlaneMatrix />
+        </div>
+      </details>
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
         <Panel bodyClassName="p-4"><Stat label="Heartbeat age" value={fmtAge(slo.heartbeatAgeSeconds)} tone={healthy ? "text-pos" : "text-neg"} /></Panel>
