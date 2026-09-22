@@ -22,16 +22,16 @@ export function UnobservedPortfolio() {
                 : "VETO does not substitute zero positions, zero leverage or zero concentration when no read-only account is connected. Unknown remains unknown."}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Tag tone="neutral">OBSERVATION REQUIRED</Tag>
-              <Tag tone="neutral">NO LIVE AUTHORITY</Tag>
+              <Tag tone="neutral">{ru?"НУЖНО ПОДКЛЮЧЕНИЕ":"CONNECTION NEEDED"}</Tag>
+              <Tag tone="neutral">{ru?"РИСК НЕ НАБЛЮДАЕТСЯ":"RISK UNOBSERVED"}</Tag>
             </div>
           </div>
           <div className="rounded-2xl border border-white/[.09] bg-black p-5">
             <div className="flex items-center gap-2">
               <EyeOff className="size-4 text-primary" />
-              <span className="veto-kicker">OBSERVED PORTFOLIO</span>
+              <span className="veto-kicker">{ru?"ПОРТФЕЛЬ":"PORTFOLIO"}</span>
             </div>
-            <div className="mt-5 text-3xl font-semibold">NOT OBSERVED</div>
+            <div className="mt-5 text-3xl font-semibold">{ru?"Не подключён":"Not connected"}</div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               {ru
                 ? "Подключите read-only источник. До этого portfolio-dependent gates остаются fail-closed."
@@ -51,7 +51,7 @@ export function UnobservedPortfolio() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         {["Equity", "Gross exposure", "Net exposure", "Gross leverage", "Venue concentration", "Unrealized P&L"].map((label) => (
           <Panel key={label} bodyClassName="p-4">
-            <Stat label={label} value="NOT OBSERVED" />
+            <Stat label={label} value="—" />
           </Panel>
         ))}
       </section>

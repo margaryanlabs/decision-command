@@ -2390,3 +2390,69 @@ body {
     border-top: 1px solid #ffffff09;
   }
 }
+
+
+/* Live restore: last verified decisions stay visible while fresh evidence reconnects. */
+.live-signal-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 14px;
+  border: 1px solid #ffffff0d;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #11171d, #0d1115);
+  padding: 10px 13px;
+  color: #9baab4;
+}
+.live-signal-banner > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.live-signal-banner svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+.live-signal-banner span {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-signal-banner small {
+  color: #70818d;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.live-signal-banner.is-live {
+  border-color: color-mix(in srgb, var(--pos) 24%, transparent);
+}
+.live-signal-banner.is-live svg { color: var(--pos); }
+.live-signal-banner.is-restoring {
+  border-color: color-mix(in srgb, var(--warn) 24%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--warn) 5%, #10151a), #0d1115);
+}
+.live-signal-banner.is-restoring svg { color: var(--warn); }
+.live-signal-banner.is-connecting svg { color: #8fa2af; }
+
+.public-live-details,
+.markets-live-detail,
+.fio-deep-analysis,
+.runtime-infrastructure-detail {
+  margin-top: 16px;
+}
+
+@media (max-width: 700px) {
+  .live-signal-banner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .live-signal-banner span {
+    white-space: normal;
+  }
+}

@@ -17,6 +17,70 @@ import {
 
 export type VetoLiveDecisionState = DecisionState;
 export type VetoLiveTimelineEvent = DecisionSessionEvent;
+type CachedDecisionSnapshot = Pick<
+  VetoLiveSnapshot,
+  | "symbol"
+  | "state"
+  | "confidence"
+  | "price"
+  | "change24h"
+  | "updatedAt"
+  | "priceUpdatedAt"
+  | "priceState"
+  | "evidenceCoverage"
+  | "contextCoverage"
+  | "contextSourceCount"
+  | "contextMissing"
+  | "safetyScore"
+  | "safetyVerdict"
+  | "summaryCode"
+  | "reasonCodes"
+  | "nextTrigger"
+  | "modelVersion"
+  | "dataStatus"
+  | "decision"
+  | "descriptiveAdmission"
+  | "directionalAdmissions"
+  | "dataIntegrity"
+  | "integrity"
+  | "marketState"
+>;
+
+const DECISION_CACHE_PREFIX = "veto:last-verified:v3:";
+
+function readCachedDecision(symbol: string): CachedDecisionSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(DECISION_CACHE_PREFIX + symbol.toUpperCase());
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedDecisionSnapshot;
+    if (!parsed || parsed.symbol?.toUpperCase() !== symbol.toUpperCase()) return null;
+    if (!parsed.updatedAt || parsed.state === "UNAVAILABLE") return null;
+    // Never resurrect very old decisions as if they still matter.
+    if (Date.now() - parsed.updatedAt > 6 * 60 * 60 * 1000) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedDecision(snapshot: VetoLiveSnapshot) {
+  if (typeof window === "undefined" || !snapshot.isLive || !snapshot.updatedAt) return;
+  try {
+    const {
+      hydrating: _hydrating,
+      isLive: _isLive,
+      ...persisted
+    } = snapshot;
+    window.localStorage.setItem(
+      DECISION_CACHE_PREFIX + snapshot.symbol.toUpperCase(),
+      JSON.stringify(persisted satisfies CachedDecisionSnapshot),
+    );
+  } catch {
+    /* Cache is presentation-only. It never authorizes a decision. */
+  }
+}
+
 export type VetoLiveSnapshot = {
   symbol: string;
   state: DecisionState;
@@ -58,6 +122,12 @@ const admissionsForSymbol = (rows: TradeAdmissionSnapshot[], symbol: string) =>
     });
 
 export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYMBOLS]) {
+  const symbolKey = symbols.map((symbol) => symbol.toUpperCase()).sort().join(",");
+  const [cachedBySymbol, setCachedBySymbol] = useState<Record<string, CachedDecisionSnapshot | null>>(
+    () => Object.fromEntries(
+      symbols.map((symbol) => [symbol.toUpperCase(), readCachedDecision(symbol)]),
+    ),
+  );
   const markets = useLiveMarkets(symbols);
   const admission = useTradeAdmission();
   const safety = useMarketSafety();
@@ -67,7 +137,7 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
   const trustedAdmissionRows = admission.rows.filter(
     (row) => admission.trustedByKey[admission.keyFor(row.symbol, row.direction)],
   );
-  const snapshots: VetoLiveSnapshot[] = symbols.map((symbol) => {
+  const liveSnapshots: VetoLiveSnapshot[] = symbols.map((symbol) => {
     const upper = symbol.toUpperCase();
     const market = markets.bySymbol[upper];
     const priceState = markets.statusBySymbol[upper] ?? (hydrating ? "LOADING" : "UNAVAILABLE");
@@ -151,6 +221,35 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       marketState: safetyTrusted ? (stateRow?.market_state ?? null) : null,
     };
   });
+  useEffect(() => {
+    setCachedBySymbol(
+      Object.fromEntries(symbols.map((symbol) => [symbol.toUpperCase(), readCachedDecision(symbol)])),
+    );
+  }, [symbolKey]);
+
+  useEffect(() => {
+    for (const snapshot of liveSnapshots) {
+      if (snapshot.isLive) writeCachedDecision(snapshot);
+    }
+  }, [liveSnapshots]);
+
+  const snapshots: VetoLiveSnapshot[] = liveSnapshots.map((snapshot) => {
+    if (snapshot.isLive || !snapshot.hydrating) return snapshot;
+    const cached = cachedBySymbol[snapshot.symbol];
+    if (!cached) return snapshot;
+    return {
+      ...cached,
+      symbol: snapshot.symbol,
+      isLive: false,
+      hydrating: true,
+      dataStatus: "RESTORING_LAST_VERIFIED",
+      price: snapshot.price ?? cached.price,
+      change24h: snapshot.change24h ?? cached.change24h,
+      priceUpdatedAt: snapshot.priceUpdatedAt ?? cached.priceUpdatedAt,
+      priceState: snapshot.priceState === "LIVE" ? "LIVE" : cached.priceState,
+    };
+  });
+
   return {
     snapshots,
     bySymbol: Object.fromEntries(snapshots.map((snapshot) => [snapshot.symbol, snapshot])),

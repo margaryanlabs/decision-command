@@ -1,10 +1,11 @@
 import { DecisionContext } from "@/components/command/decision-context";
 import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, RadioTower } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import {
   DecisionHero,
   DecisionEvidence,
+  DecisionProofPanel,
   DecisionPulse,
 } from "@/components/command/decision-experience";
 import { useVetoLive } from "@/data/intelligence/use-veto-live";
@@ -40,11 +41,11 @@ function VetoLivePage() {
         <header className="workspace-intro">
           <div>
             <div className="observatory-label">VETO / LIVE INTELLIGENCE</div>
-            <h1>{ru ? "Доказательства становятся решением." : "Evidence becomes a decision."}</h1>
+            <h1>{ru ? "Сигнал появляется сразу. Доказательства приходят следом." : "The signal appears immediately. Fresh evidence replaces it in place."}</h1>
             <p>
               {ru
-                ? "Наблюдайте за Bitcoin: текущее решение, его причины и условия пересмотра."
-                : "Observe Bitcoin: the current decision, its reasoning and what could change it."}
+                ? "VETO показывает последнее подтверждённое решение мгновенно, затем тихо обновляет его свежими рыночными данными."
+                : "VETO restores the last verified decision instantly, then refreshes it with live market evidence without blank states."}
             </p>
           </div>
           <Link to="/markets">
@@ -52,12 +53,38 @@ function VetoLivePage() {
             <ArrowUpRight />
           </Link>
         </header>
+        <div className={"live-signal-banner " + (snapshot.isLive ? "is-live" : snapshot.hydrating && snapshot.updatedAt ? "is-restoring" : "is-connecting")}>
+          <div>
+            <RadioTower />
+            <span>
+              {snapshot.isLive
+                ? (ru ? "LIVE · решение подтверждено свежими источниками" : "LIVE · decision verified by fresh sources")
+                : snapshot.hydrating && snapshot.updatedAt
+                  ? (ru ? "Показываем последнее подтверждённое решение и обновляем источники" : "Showing the last verified decision while fresh sources reconnect")
+                  : (ru ? "Подключаем проверенные источники" : "Connecting verified sources")}
+            </span>
+          </div>
+          <small>
+            {snapshot.updatedAt
+              ? new Date(snapshot.updatedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", { hour12: false, timeZone: "UTC" }) + " UTC"
+              : (ru ? "первое наблюдение" : "first observation")}
+          </small>
+        </div>
         <div className="decision-workspace-grid">
           <DecisionHero snapshot={snapshot} />
-          <DecisionPulse events={timeline} live={snapshot.isLive} />
+          <DecisionProofPanel snapshot={snapshot} />
         </div>
-        <DecisionEvidence snapshot={snapshot} />
-        <DecisionContext symbol={snapshot.symbol} />
+        <details className="deep-evidence-disclosure public-live-details">
+          <summary>
+            <span>{ru ? "Полный разбор решения" : "Full decision analysis"}</span>
+            <small>{ru ? "Факторы, история и контекст" : "Factors, history and context"}</small>
+          </summary>
+          <div className="deep-evidence-stack">
+            <DecisionEvidence snapshot={snapshot} />
+            <DecisionPulse events={timeline} live={snapshot.isLive} />
+            <DecisionContext symbol={snapshot.symbol} />
+          </div>
+        </details>
         <footer className="public-observatory-footer">
           <p>
             {ru

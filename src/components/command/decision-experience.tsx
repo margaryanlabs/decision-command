@@ -167,11 +167,15 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
           <i />
           {snapshot.isLive
             ? ru
-              ? "Данные подтверждены"
-              : "Evidence observed"
-            : ru
-              ? "Ожидание источников"
-              : "Awaiting sources"}
+              ? "Свежие данные подтверждены"
+              : "Fresh evidence verified"
+            : snapshot.hydrating && snapshot.updatedAt
+              ? ru
+                ? "Последнее решение · обновляем"
+                : "Last verified · refreshing"
+              : ru
+                ? "Подключаем источники"
+                : "Connecting sources"}
         </div>
       </header>
       <div className="decision-hero-body">
@@ -582,7 +586,7 @@ function formatBps(value: number | null | undefined) {
   return `${value > 0 ? "+" : ""}${value.toFixed(2)} bps`;
 }
 
-function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot }) {
+export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const admission = snapshot.descriptiveAdmission;

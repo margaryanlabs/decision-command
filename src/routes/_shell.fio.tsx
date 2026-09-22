@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BrainCircuit, Crosshair, Eye, ListTodo, Network, Plus, Radar, RefreshCw, ShieldAlert, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { Panel, Stat, SurfaceState, Tag } from "@/components/shared/primitives";
+import { useI18n } from "@/lib/i18n";
 import { useFioInvestigation, useFioWorkspace } from "@/data/intelligence/use-fio-workspace";
 
 export const Route=createFileRoute("/_shell/fio")({
@@ -21,6 +22,8 @@ const independenceTone=(s:string|null|undefined):Tone=>s==="DIVERSE"?"pos":s==="
 const collectionTone=(s:string):Tone=>s==="SATISFIED"?"pos":s==="BLOCKED"?"neg":"warn";
 
 function FioPage(){
+  const { locale } = useI18n();
+  const ru = locale === "ru";
   const{rows,status,error,creating,createMission,refresh}=useFioWorkspace();
   const[selected,setSelected]=useState<string|null>(null);
   const[showCreate,setShowCreate]=useState(false);
@@ -68,44 +71,44 @@ function FioPage(){
 
   return <div className="space-y-4">
     <section className="rounded-[1.7rem] border border-hairline bg-surface p-5 md:p-7">
-      <div className="veto-eyebrow">VETO / FINANCIAL INTELLIGENCE OFFICER</div>
+      <div className="veto-eyebrow">VETO / FIO</div>
       <div className="mt-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 className="veto-section-title text-4xl font-semibold md:text-5xl">Investigate what the market is missing.</h1>
-          <p className="mt-3 max-w-4xl text-sm leading-6 text-muted-foreground">Mission-driven intelligence: collection tasking, competing hypotheses, contradiction hunting, source-lineage corroboration, red-team analysis, relationship-break detection and bounded evidence memory. Missing data stays a collection gap — never fake certainty.</p>
+          <h1 className="veto-section-title text-4xl font-semibold md:text-5xl">{ru ? "Что рынок может не замечать?" : "What could the market be missing?"}</h1>
+          <p className="mt-3 max-w-4xl text-sm leading-6 text-muted-foreground">{ru ? "FIO собирает доказательства, спорит с исходной гипотезой и показывает, где информации ещё недостаточно. Сначала вывод — затем глубокая аналитика." : "FIO gathers evidence, challenges the starting thesis and shows where information is still insufficient. The conclusion comes first; deep analysis stays one layer below."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Tag tone={status==="LIVE"?"pos":status==="DEGRADED"?"warn":"info"}>{status}</Tag>
-          <button onClick={()=>void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-hairline px-3 py-2 text-xs font-semibold"><RefreshCw className="size-3.5"/>Refresh</button>
-          <button onClick={()=>setShowCreate(v=>!v)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"><Plus className="size-3.5"/>New mission</button>
+          <Tag tone={status==="LIVE"?"pos":status==="DEGRADED"?"warn":"info"}>{status==="LIVE"?(ru?"Готово":"Live"):status==="DEGRADED"?(ru?"Частично":"Partial"):(ru?"Подключается":"Connecting")}</Tag>
+          <button onClick={()=>void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-hairline px-3 py-2 text-xs font-semibold"><RefreshCw className="size-3.5"/>{ru?"Обновить":"Refresh"}</button>
+          <button onClick={()=>setShowCreate(v=>!v)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"><Plus className="size-3.5"/>{ru?"Новая миссия":"New mission"}</button>
         </div>
       </div>
     </section>
 
     <section className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
       <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
-        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Active missions</div>
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">{ru?"Активные миссии":"Active missions"}</div>
         <div className="mt-2 text-3xl font-semibold tracking-[-.05em]">{rows.length}</div>
         <div className="mt-1 text-[10px] text-muted-foreground">{assessedMissions} assessed · {Math.max(0,rows.length-assessedMissions)} collecting</div>
       </div>
       <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
-        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Evidence coverage</div>
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">{ru?"Покрытие evidence":"Evidence coverage"}</div>
         <div className="mt-2 text-3xl font-semibold tracking-[-.05em]">{pct(meanCoverage)}</div>
         <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-primary" style={{width:`${Math.max(0,Math.min(100,(meanCoverage??0)*100))}%`}}/></div>
       </div>
       <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
-        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Elevated intelligence</div>
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">{ru?"Риск-сигналы":"Risk signals"}</div>
         <div className="mt-2 text-3xl font-semibold tracking-[-.05em]">{elevatedMissions}</div>
         <div className="mt-1 text-[10px] text-muted-foreground">pre-crisis / event / anomaly</div>
       </div>
       <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
-        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Fail-closed missions</div>
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">{ru?"Защищённые миссии":"Protected missions"}</div>
         <div className={`mt-2 text-3xl font-semibold tracking-[-.05em] ${failClosedMissions?"text-warn":""}`}>{failClosedMissions}</div>
         <div className="mt-1 text-[10px] text-muted-foreground">capital stays blocked on missing proof</div>
       </div>
       <div className="rounded-2xl border border-hairline bg-[#030303] p-4">
-        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Authority boundary</div>
-        <div className="mt-2"><Tag tone="pos">RESEARCH ONLY</Tag></div>
+        <div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted-foreground">{ru?"Граница полномочий":"Authority boundary"}</div>
+        <div className="mt-2"><Tag tone="pos">{ru?"ТОЛЬКО АНАЛИЗ":"RESEARCH ONLY"}</Tag></div>
         <div className="mt-2 text-[10px] leading-4 text-muted-foreground">FIO can challenge a trade. It cannot place one.</div>
       </div>
     </section>
@@ -122,21 +125,27 @@ function FioPage(){
       <button disabled={creating||!target.trim()||objective.trim().length<8} onClick={()=>void submitMission()} className="mt-3 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40">{creating?"Creating mission…":"Deploy intelligence mission"}</button>
     </Panel>:null}
 
-    {error?<Panel title="FIO workspace degraded"><p className="text-xs text-neg">{error}</p></Panel>:null}
+    {error?<Panel title={ru?"FIO работает частично":"FIO is partially available"}><SurfaceState state="degraded" compact title={ru?"Часть intelligence workspace временно недоступна":"Part of the intelligence workspace is temporarily unavailable"} detail={ru?"Существующие миссии и опубликованные выводы остаются видимыми. Источник обновится автоматически после восстановления.":"Existing missions and published conclusions remain visible. The source will refresh automatically after recovery."}/></Panel>:null}
 
     <div className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
-      <Panel title="Mission queue" action={<Radar className="size-4 text-primary"/>} bodyClassName="p-2">
-        {rows.length?<div className="space-y-2">{rows.map(row=><button key={row.mission_id} onClick={()=>setSelected(row.mission_id)} className={`w-full rounded-xl border p-3 text-left transition ${selected===row.mission_id?"border-primary/35 bg-primary/[.05]":"border-hairline hover:bg-white/[.02]"}`}><div className="flex items-start justify-between gap-2"><div className="text-sm font-semibold">{row.target}</div><Tag tone={warningTone(row.warning_state)}>{row.warning_state??"AWAITING"}</Tag></div><div className="mt-2 line-clamp-2 text-[11px] leading-5 text-muted-foreground">{row.objective}</div><div className="mt-2 flex flex-wrap gap-1 text-[9px] text-muted-foreground"><span>{row.horizon}</span><span>·</span><span>{row.priority.replaceAll("_"," ")}</span>{row.decision_impact?<><span>·</span><span>{row.decision_impact}</span></>:null}</div><div className="mt-3 h-1 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-primary/80" style={{width:`${Math.max(0,Math.min(100,(row.overall_coverage??0)*100))}%`}}/></div><div className="mt-1 text-[9px] text-muted-foreground">coverage {pct(row.overall_coverage)} · confidence {pct(row.confidence)}</div></button>)}</div>:<div className="p-5 text-xs leading-5 text-muted-foreground">No intelligence missions yet. Create one with a target, mission and horizon.</div>}
+      <Panel title={ru?"Миссии":"Mission queue"} action={<Radar className="size-4 text-primary"/>} bodyClassName="p-2">
+        {rows.length?<div className="space-y-2">{rows.map(row=><button key={row.mission_id} onClick={()=>setSelected(row.mission_id)} className={`w-full rounded-xl border p-3 text-left transition ${selected===row.mission_id?"border-primary/35 bg-primary/[.05]":"border-hairline hover:bg-white/[.02]"}`}><div className="flex items-start justify-between gap-2"><div className="text-sm font-semibold">{row.target}</div><Tag tone={warningTone(row.warning_state)}>{row.warning_state??"AWAITING"}</Tag></div><div className="mt-2 line-clamp-2 text-[11px] leading-5 text-muted-foreground">{row.objective}</div><div className="mt-2 flex flex-wrap gap-1 text-[9px] text-muted-foreground"><span>{row.horizon}</span><span>·</span><span>{row.priority.replaceAll("_"," ")}</span>{row.decision_impact?<><span>·</span><span>{row.decision_impact}</span></>:null}</div><div className="mt-3 h-1 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-primary/80" style={{width:`${Math.max(0,Math.min(100,(row.overall_coverage??0)*100))}%`}}/></div><div className="mt-1 text-[9px] text-muted-foreground">coverage {pct(row.overall_coverage)} · confidence {pct(row.confidence)}</div></button>)}</div>:<SurfaceState state="empty" compact title={ru?"Миссий пока нет":"No intelligence mission yet"} detail={ru?"Создайте миссию: актив, вопрос и горизонт. FIO сам соберёт структуру расследования.":"Create a mission with an asset, question and horizon. FIO will build the investigation structure."}/>}
       </Panel>
 
       <div className="min-w-0 space-y-4">
-        {!current?<Panel title="No mission selected"><p className="text-xs text-muted-foreground">Create or select an intelligence mission.</p></Panel>:investigation.loading&&!data?<Panel title="Loading investigation"><p className="text-xs text-muted-foreground">Rehydrating mission evidence and intelligence state…</p></Panel>:investigation.error&&!data?<Panel title="Investigation unavailable"><p className="text-xs text-neg">{investigation.error}</p></Panel>:data?<>
+        {!current?<Panel><SurfaceState state="empty" title={ru?"Выберите миссию":"Select a mission"} detail={ru?"Слева выберите существующую миссию или создайте новую.":"Choose an existing mission on the left or create a new one."}/></Panel>:investigation.loading&&!data?<Panel><SurfaceState state="loading" title={ru?"Собираем intelligence state":"Restoring intelligence state"} detail={ru?"Подтягиваем последнее evidence и свежие оценки без очистки предыдущего вывода.":"Loading the latest evidence and fresh assessments without clearing the previous conclusion."}/></Panel>:investigation.error&&!data?<Panel><SurfaceState state="degraded" title={ru?"Расследование временно недоступно":"Investigation is temporarily unavailable"} detail={ru?"FIO сохранит миссию и обновит её, когда источник восстановится.":"FIO keeps the mission and will refresh it when the source recovers."}/></Panel>:data?<>
           <Panel title={`${data.mission.target} · Intelligence assessment`} action={<BrainCircuit className="size-4 text-primary"/>}>
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between"><div><div className="text-xl font-semibold">{data.mission.objective}</div><div className="mt-2 flex flex-wrap gap-2"><Tag tone="info">{data.mission.horizon}</Tag><Tag tone="neutral">{data.mission.priority.replaceAll("_"," ")}</Tag>{assessment?<><Tag tone={warningTone(assessment.warning_state)}>{assessment.warning_state.replaceAll("_"," ")}</Tag><Tag tone={impactTone(assessment.decision_impact)}>{assessment.decision_impact.replaceAll("_"," ")}</Tag>{assessment.fail_closed?<Tag tone="warn">FAIL CLOSED</Tag>:null}</>:<Tag tone="info">COLLECTING</Tag>}{independence?<Tag tone={independenceTone(independence.status)}>SOURCE {independence.status.replaceAll("_"," ")}</Tag>:null}</div>{data.mission.user_thesis?<div className="mt-3 rounded-lg border border-hairline p-3 text-xs"><span className="text-muted-foreground">Thesis under attack:</span> {data.mission.user_thesis}</div>:null}</div></div>
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between"><div><div className="text-xl font-semibold">{data.mission.objective}</div><div className="mt-2 flex flex-wrap gap-2"><Tag tone="info">{data.mission.horizon}</Tag><Tag tone="neutral">{data.mission.priority.replaceAll("_"," ")}</Tag>{assessment?<><Tag tone={warningTone(assessment.warning_state)}>{assessment.warning_state.replaceAll("_"," ")}</Tag><Tag tone={impactTone(assessment.decision_impact)}>{assessment.decision_impact.replaceAll("_"," ")}</Tag>{assessment.fail_closed?<Tag tone="warn">{ru?"КАПИТАЛ ЗАЩИЩЁН":"CAPITAL PROTECTED"}</Tag>:null}</>:<Tag tone="info">{ru?"СОБИРАЕМ ДАННЫЕ":"COLLECTING"}</Tag>}{independence?<Tag tone={independenceTone(independence.status)}>SOURCE {independence.status.replaceAll("_"," ")}</Tag>:null}</div>{data.mission.user_thesis?<div className="mt-3 rounded-lg border border-hairline p-3 text-xs"><span className="text-muted-foreground">Thesis under attack:</span> {data.mission.user_thesis}</div>:null}</div></div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-10"><Stat label="Coverage" value={pct(assessment?.overall_coverage)}/><Stat label="Confidence" value={pct(assessment?.confidence)}/><Stat label="PIR satisfied" value={satisfied}/><Stat label="PIR open" value={open}/><Stat label="PIR blocked" value={blocked} tone={blocked?"text-neg":undefined}/><Stat label="Collection open" value={collectionOpen}/><Stat label="Collection blocked" value={collectionBlocked} tone={collectionBlocked?"text-neg":undefined}/><Stat label="Evidence memory" value={data.evidence_memory.length}/><Stat label="Independent lineages" value={independence?.independent_lineages??"—"}/><Stat label="Independence" value={pct(independence?.independence_score)}/></div>
             {assessment?.critical_findings?.length?<div className="mt-4 rounded-xl border border-hairline p-4"><div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Critical findings</div><div className="mt-2 space-y-1 text-xs">{assessment.critical_findings.map((v,i)=><div key={`${v}-${i}`}>• {v}</div>)}</div></div>:null}
           </Panel>
 
+          <details className="deep-evidence-disclosure fio-deep-analysis">
+            <summary>
+              <span>{ru?"Глубокое расследование":"Deep investigation"}</span>
+              <small>{ru?"PIR, hypotheses, source lineage, red team и evidence memory":"PIR, hypotheses, source lineage, red team and evidence memory"}</small>
+            </summary>
+            <div className="deep-evidence-stack">
           <Panel title="Priority Intelligence Requirements" action={<Crosshair className="size-4 text-primary"/>}>
             <div className="grid gap-3 lg:grid-cols-2">{data.requirements.map(r=><div key={r.requirement_id} className={`rounded-xl border p-4 ${r.status==="BLOCKED"?"border-neg/25 bg-neg/[.025]":"border-hairline"}`}><div className="flex items-start justify-between gap-3"><div className="text-xs font-semibold leading-5">{r.question}</div><Tag tone={requirementTone(r.status)}>{r.status}</Tag></div><div className="mt-2 text-[10px] leading-5 text-muted-foreground">{r.collection_note??"Collection state has not been evaluated yet."}</div><div className="mt-3 flex flex-wrap gap-1">{r.evidence_families.map(f=><Tag key={f} tone={r.observed_families.includes(f)?"pos":"neutral"}>{f}</Tag>)}</div><div className="mt-2 text-[9px] text-muted-foreground">fresh evidence {r.fresh_evidence_count} · materiality {Math.round(r.materiality*100)}%</div></div>)}</div>
             {blocked?<div className="mt-3 rounded-lg border border-neg/25 bg-neg/[.04] p-3 text-[10px] leading-5 text-neg"><TriangleAlert className="mr-2 inline size-3.5"/>BLOCKED means the configured system cannot currently collect a required family. It is an intelligence gap, not bearish evidence.</div>:null}
@@ -175,6 +184,8 @@ function FioPage(){
             {data.evidence_memory.length?<div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-xs"><thead><tr><th>Observed</th><th>Family</th><th>Source</th><th>Claim</th><th>Polarity</th><th>Confidence</th><th>Reliability</th><th>Links</th></tr></thead><tbody>{data.evidence_memory.map(e=><tr key={e.evidence_id} className="border-t border-hairline"><td className="p-3 text-[10px] text-muted-foreground">{new Date(e.observed_at).toLocaleString()}</td><td><Tag tone="info">{e.family}</Tag></td><td>{e.source}</td><td className="max-w-md p-3 text-[11px] leading-5">{e.claim}</td><td className={e.polarity<0?"text-neg":e.polarity>0?"text-pos":""}>{e.polarity.toFixed(2)}</td><td>{pct(e.confidence)}</td><td>{pct(e.reliability)}</td><td className="text-[10px] text-muted-foreground">+{e.supports.length} / −{e.contradicts.length}</td></tr>)}</tbody></table></div>:<p className="text-xs text-muted-foreground">Evidence has not been collected for this mission yet.</p>}
             <div className="mt-3 rounded-lg border border-hairline p-3 text-[10px] leading-5 text-muted-foreground">Evidence memory is bounded and decays through per-item half-life in the assessment engine. Source-lineage corroboration collapses duplicated upstream reporting before hypothesis scoring. Collection tasking tells the officer what to unblock, freshen or independently corroborate next. This workspace is owner-scoped and read-only. It has no automatic trade authority.</div>
           </Panel>
+            </div>
+          </details>
         </>:null}
       </div>
     </div>

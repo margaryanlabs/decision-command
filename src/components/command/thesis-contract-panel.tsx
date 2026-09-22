@@ -19,6 +19,9 @@ const toneForClause = (status: ThesisClauseStatus): "pos" | "warn" | "neg" | "ne
       : status === "BROKEN"
         ? "neg"
         : "neutral";
+const stateLabel=(state:ThesisContract["state"],ru:boolean)=>state==="INTACT"?(ru?"Тезис держится":"Thesis intact"):state==="DEGRADED"?(ru?"Тезис ослаблен":"Thesis weakening"):state==="BROKEN"?(ru?"Тезис сломан":"Thesis broken"):(ru?"Сначала задайте тезис":"Define thesis");
+const clauseLabel=(status:ThesisClauseStatus,ru:boolean)=>status==="PASS"?(ru?"Подтверждено":"Confirmed"):status==="AT_RISK"?(ru?"Под риском":"At risk"):status==="BROKEN"?(ru?"Нарушено":"Broken"):(ru?"Ожидаем данные":"Waiting");
+
 
 export function ThesisContractPanel({
   contract,
@@ -44,7 +47,7 @@ export function ThesisContractPanel({
           ? "Причина входа фиксируется до результата и не может меняться задним числом"
           : "The reason for entry is frozen before the outcome and cannot be rewritten afterward"
       }
-      action={<Tag tone={toneForState(contract.state)}>{contract.state.replaceAll("_", " ")}</Tag>}
+      action={<Tag tone={toneForState(contract.state)}>{stateLabel(contract.state,ru)}</Tag>}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
@@ -76,7 +79,7 @@ export function ThesisContractPanel({
           <div>
             <div className="label-xs">{ru ? "ДЕГРАДАЦИЯ ТЕЗИСА" : "THESIS DEGRADATION"}</div>
             <div className="num mt-2 text-3xl font-semibold">
-              {defined ? `${contract.degradationPct}%` : ru ? "НЕ ОЦЕНЕН" : "NOT EVALUATED"}
+              {defined ? `${contract.degradationPct}%` : "—"}
             </div>
           </div>
           <div className="text-right text-[10px] leading-4 text-muted-foreground">
@@ -108,7 +111,7 @@ export function ThesisContractPanel({
           <div key={item.id} className="rounded-xl border border-white/[.08] bg-black p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold">{item.label}</span>
-              <Tag tone={toneForClause(item.status)}>{item.status}</Tag>
+              <Tag tone={toneForClause(item.status)}>{clauseLabel(item.status,ru)}</Tag>
             </div>
             <div className="mt-2 text-[10px] leading-4 text-muted-foreground">{item.observed}</div>
             {item.status !== "PASS" ? (
