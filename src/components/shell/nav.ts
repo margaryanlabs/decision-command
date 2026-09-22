@@ -40,35 +40,35 @@ export interface NavItem {
   icon: typeof Gauge;
 }
 
-/** Client decision loop. These are the surfaces a normal VETO user should see first. */
+/** Core navigation: the normal user should understand this in one glance. */
 export const PRIMARY_NAV: NavItem[] = [
-  { labelKey: "command", fallback: "Command", to: "/app", icon: LayoutDashboard },
-  { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
+  { labelKey: "command", fallback: "Decision", to: "/app", icon: LayoutDashboard },
   { labelKey: "godsEye", fallback: "God’s Eye", to: "/gods-eye", icon: Eye },
-  { labelKey: "intelligenceAtlas", fallback: "Intelligence Atlas", to: "/intelligence", icon: Network },
-  { labelKey: "riskGate", fallback: "Risk Gate", to: "/risk", icon: ShieldAlert },
-  { labelKey: "execution", fallback: "Execution", to: "/terminal", icon: Terminal },
+  { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
+  { labelKey: "vetoAi", fallback: "VETO AI", to: "/ai", icon: Sparkles },
   { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
-  { labelKey: "botControl", fallback: "Bot Control", to: "/bots", icon: Bot },
-  { labelKey: "vetoAi", fallback: "VETO Intelligence", to: "/ai", icon: Sparkles },
-  { labelKey: "fio", fallback: "Financial Intelligence Officer", to: "/fio", icon: BrainCircuit },
+  { labelKey: "riskGate", fallback: "Risk", to: "/risk", icon: ShieldAlert },
 ];
 
-/** Frequently used evidence, account and operating surfaces. */
+/** Workspaces used to move from a market decision into action and review. */
 export const SECONDARY_NAV: NavItem[] = [
-  { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
+  { labelKey: "execution", fallback: "Trade Review", to: "/terminal", icon: Terminal },
+  { labelKey: "fio", fallback: "FIO", to: "/fio", icon: BrainCircuit },
   { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
-  { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
-  { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
   { labelKey: "alerts", fallback: "Alerts", to: "/alerts", icon: Bell },
-  { labelKey: "account", fallback: "Exchange Account", to: "/account", icon: Link2 },
-  { labelKey: "dataSources", fallback: "Data Sources", to: "/connections", icon: Plug },
-  { labelKey: "runtime", fallback: "Runtime", to: "/runtime", icon: RadioTower },
-  { labelKey: "modelGovernance", fallback: "Model Governance", to: "/models", icon: FlaskConical },
+  { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
+  { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
 ];
 
-/** Operator, research and enterprise surfaces remain accessible without dominating client navigation. */
+/** Specialist evidence, configuration, operator and enterprise surfaces stay available without cluttering the client path. */
 export const ADVANCED_NAV: NavItem[] = [
+  { labelKey: "intelligenceAtlas", fallback: "Intelligence Atlas", to: "/intelligence", icon: Network },
+  { labelKey: "dataSources", fallback: "Data Sources", to: "/connections", icon: Plug },
+  { labelKey: "runtime", fallback: "System Health", to: "/runtime", icon: RadioTower },
+  { labelKey: "modelGovernance", fallback: "Models", to: "/models", icon: FlaskConical },
+  { labelKey: "account", fallback: "Exchange Account", to: "/account", icon: Link2 },
+  { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
+  { labelKey: "botControl", fallback: "Bot Control", to: "/bots", icon: Bot },
   { labelKey: "orderFlow", fallback: "Order Flow", to: "/flow", icon: RadioTower },
   { labelKey: "operatorToday", fallback: "TODAY", to: "/operator-today", icon: ListTodo },
   { labelKey: "operatorCases", fallback: "Cases", to: "/operator-cases", icon: ClipboardList },
