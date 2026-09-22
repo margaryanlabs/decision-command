@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import json
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import asyncpg
@@ -13,12 +14,16 @@ from .financial_narrative_feed import (
     fingpt_batch_response_to_evidence,
 )
 from .kronos_market_data import build_kronos_request_payload, fetch_closed_bybit_klines, veto_instrument_id
+from .multimodel_evidence import ModelEvidence
 from .multimodel_runtime import MultimodelRuntimeInput
 from .provider_payloads import kronos_response_to_evidence
 from .veto_core_provider import VetoCoreSignal, normalize_veto_core_signal
 
 MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v5-isolated-sensors"
 MAX_VETO_CORE_AGE_SECONDS = 120.0
+FAST_SENSOR_REFRESH_SECONDS = 60
+RECENT_KRONOS_AGE_SECONDS = 15 * 60
+RECENT_FINGPT_AGE_SECONDS = 2 * 60 * 60
 
 
 def _confidence_pct(value: Any) -> float:
@@ -56,6 +61,52 @@ def _horizon_label(interval_minutes: int, pred_len: int) -> str:
     if total_minutes % 60 == 0:
         return f"{total_minutes // 60}h"
     return f"{total_minutes}m"
+
+
+async def load_recent_provider_evidence(
+    pool: asyncpg.Pool,
+    instrument_id: str,
+    provider: str,
+    *,
+    now: datetime,
+    max_age_seconds: int,
+) -> ModelEvidence | None:
+    cutoff = now - timedelta(seconds=max_age_seconds)
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """select provider,model_version,signal_name,direction_score,confidence,
+                      uncertainty,horizon,evidence_reference,metadata,observed_at
+                 from veto.multimodel_evidence
+                where instrument_id=$1
+                  and upper(provider)=upper($2)
+                  and observed_at >= $3
+                order by observed_at desc
+                limit 1""",
+            instrument_id,
+            provider,
+            cutoff,
+        )
+    if row is None:
+        return None
+    metadata = row["metadata"]
+    if isinstance(metadata, str):
+        try:
+            metadata = json.loads(metadata)
+        except json.JSONDecodeError:
+            metadata = {}
+    if not isinstance(metadata, dict):
+        metadata = {}
+    return ModelEvidence(
+        provider=str(row["provider"]),
+        model_version=str(row["model_version"]),
+        signal_name=str(row["signal_name"]),
+        direction_score=None if row["direction_score"] is None else float(row["direction_score"]),
+        confidence=_confidence_pct(row["confidence"]),
+        uncertainty=None if row["uncertainty"] is None else float(row["uncertainty"]),
+        horizon=str(row["horizon"]),
+        evidence_reference=str(row["evidence_reference"]),
+        metadata=metadata,
+    )
 
 
 async def load_veto_core_evidence(
@@ -145,7 +196,7 @@ class KronosMultimodelInputLoader:
         self.pred_len = pred_len
         self.sample_count = sample_count
         self.fingpt_max_documents = fingpt_max_documents
-        self._last_fast_candle: dict[str, int] = {}
+        self._last_fast_cycle: dict[str, int] = {}
         self._last_kronos_candle: dict[str, int] = {}
         self._last_fingpt_batch: dict[str, tuple[str, ...]] = {}
         self._kronos_cursor = 0
@@ -211,11 +262,12 @@ class KronosMultimodelInputLoader:
         self,
         symbol: str,
         *,
-        latest_ts: int,
+        cycle_key: int,
     ) -> MultimodelRuntimeInput | None:
-        if self._last_fast_candle.get(symbol) == latest_ts:
+        if self._last_fast_cycle.get(symbol) == cycle_key:
             return None
         now = datetime.now(timezone.utc)
+        instrument_id = veto_instrument_id(symbol)
         veto_evidence = await load_veto_core_evidence(
             self.pool,
             symbol,
@@ -223,16 +275,34 @@ class KronosMultimodelInputLoader:
             now=now,
         )
         fingpt_evidence = await self._load_fingpt_evidence(symbol)
-        evidence_rows = []
+        recent_kronos = await load_recent_provider_evidence(
+            self.pool,
+            instrument_id,
+            "KRONOS",
+            now=now,
+            max_age_seconds=RECENT_KRONOS_AGE_SECONDS,
+        )
+        if fingpt_evidence is None:
+            fingpt_evidence = await load_recent_provider_evidence(
+                self.pool,
+                instrument_id,
+                "FINGPT",
+                now=now,
+                max_age_seconds=RECENT_FINGPT_AGE_SECONDS,
+            )
+
+        evidence_rows: list[ModelEvidence] = []
         if veto_evidence is not None:
             evidence_rows.append(veto_evidence)
+        if recent_kronos is not None:
+            evidence_rows.append(recent_kronos)
         if fingpt_evidence is not None:
             evidence_rows.append(fingpt_evidence)
-        self._last_fast_candle[symbol] = latest_ts
+        self._last_fast_cycle[symbol] = cycle_key
         if not evidence_rows:
             return None
         return MultimodelRuntimeInput(
-            instrument_id=veto_instrument_id(symbol),
+            instrument_id=instrument_id,
             observed_at=now,
             evidence=tuple(evidence_rows),
         )
@@ -281,10 +351,19 @@ class KronosMultimodelInputLoader:
             horizon=self.horizon,
             now=now,
         )
-        evidence_rows = []
+        fingpt_evidence = await load_recent_provider_evidence(
+            self.pool,
+            veto_instrument_id(symbol),
+            "FINGPT",
+            now=now,
+            max_age_seconds=RECENT_FINGPT_AGE_SECONDS,
+        )
+        evidence_rows: list[ModelEvidence] = []
         if veto_evidence is not None:
             evidence_rows.append(veto_evidence)
         evidence_rows.append(kronos_evidence)
+        if fingpt_evidence is not None:
+            evidence_rows.append(fingpt_evidence)
         self._last_kronos_candle[symbol] = latest_ts
         return MultimodelRuntimeInput(
             instrument_id=veto_instrument_id(symbol),
@@ -293,10 +372,20 @@ class KronosMultimodelInputLoader:
         )
 
     async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
-        # Fast sensors (canonical VETO + narrative FinGPT) must never be blocked
-        # by a slow CPU foundation model. Refresh them for the whole universe
-        # first, then run at most one Kronos symbol per iteration in round-robin.
+        # Fast sensors must not depend on candle transport or Kronos latency.
+        # Restore Core/FinGPT plus the most recent still-fresh Kronos reading first.
         rows: list[MultimodelRuntimeInput] = []
+        cycle_key = int(datetime.now(timezone.utc).timestamp() // FAST_SENSOR_REFRESH_SECONDS)
+        for symbol in self.symbols:
+            try:
+                fast_row = await self._fast_evidence_row(symbol, cycle_key=cycle_key)
+                if fast_row is not None:
+                    rows.append(fast_row)
+            except Exception as exc:
+                print(f"multimodel-fast {symbol} error: {type(exc).__name__}: {exc}")
+
+        # Kronos has an independent candle/inference path. A transport failure here
+        # never suppresses the canonical fast evidence rows above.
         prepared: list[tuple[str, object, int]] = []
         for symbol in self.symbols:
             try:
@@ -310,9 +399,6 @@ class KronosMultimodelInputLoader:
                 continue
             latest_ts = candles[-1].timestamp_ms
             prepared.append((symbol, candles, latest_ts))
-            fast_row = await self._fast_evidence_row(symbol, latest_ts=latest_ts)
-            if fast_row is not None:
-                rows.append(fast_row)
 
         if prepared:
             count = len(prepared)
@@ -332,3 +418,4 @@ class KronosMultimodelInputLoader:
                 break
 
         return tuple(rows)
+
