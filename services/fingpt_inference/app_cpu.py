@@ -77,9 +77,20 @@ def _sentiment_from_text(text):
     raise RuntimeError(f"FinGPT returned an unrecognized sentiment label: {text[:80]!r}")
 
 def _infer_one(text):
+    from llama_cpp import LlamaGrammar
     model=_load_model()
-    prompt="Instruction: What is the sentiment of this financial news? Choose exactly one answer from {negative/neutral/positive}.\nInput: "+text+"\nAnswer:"
-    result=model(prompt,max_tokens=4,temperature=0.0,top_p=1.0,logprobs=5,echo=False,stop=["\n"])
+    prompt="Instruction: What is the sentiment of this news? Please choose an answer from {negative/neutral/positive}.\nInput: "+text+"\nAnswer:"
+    grammar=LlamaGrammar.from_string('root ::= "negative" | "neutral" | "positive"')
+    result=model(
+        prompt,
+        max_tokens=6,
+        temperature=0.0,
+        top_p=1.0,
+        logprobs=5,
+        echo=False,
+        stop=["\n"],
+        grammar=grammar,
+    )
     choice=result["choices"][0]
     sentiment=_sentiment_from_text(str(choice.get("text") or ""))
     confidence=0.5
