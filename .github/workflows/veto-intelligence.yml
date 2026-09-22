@@ -1,7 +1,14 @@
 name: VETO Intelligence
 
 on:
+  pull_request:
+    paths:
+      - "services/veto_intelligence/**"
+      - "services/kronos_inference/**"
+      - "db/migrations/**"
+      - ".github/workflows/veto-intelligence.yml"
   push:
+    branches: [main]
     paths:
       - "services/veto_intelligence/**"
       - "services/kronos_inference/**"
