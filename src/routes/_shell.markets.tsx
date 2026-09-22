@@ -11,6 +11,7 @@ import { AssetIdentity, AssetMark } from "@/components/shared/asset-identity";
 import { VetoGlyph } from "@/components/shared/veto-glyph";
 import {
   DecisionHero,
+  DecisionProofPanel,
   DecisionPulse,
   DecisionStatus,
   priceLabel,
@@ -120,7 +121,7 @@ function MarketsPage() {
     [activeClass, query, onlyWatched, watchlist],
   );
   return (
-    <div className="veto-observatory">
+    <div className="veto-observatory markets-workspace">
       <section className="markets-masthead">
         <div>
           <div className="observatory-label">VETO / GLOBAL MARKETS</div>
@@ -181,8 +182,17 @@ function MarketsPage() {
       </div>
       <div className="decision-workspace-grid">
         <DecisionHero snapshot={selectedSnapshot} />
-        <DecisionPulse events={events} live={liveCount > 0} />
+        <DecisionProofPanel snapshot={selectedSnapshot} />
       </div>
+      <details className="deep-evidence-disclosure markets-live-detail">
+        <summary>
+          <span>{ru ? "Как меняется решение" : "Decision history"}</span>
+          <small>{ru ? "Открыть live pulse" : "Open live pulse"}</small>
+        </summary>
+        <div className="deep-evidence-stack">
+          <DecisionPulse events={events} live={liveCount > 0} />
+        </div>
+      </details>
       <section className="radar-section" aria-label="Global Decision Radar">
         <div className="radar-toolbar">
           <div>
