@@ -17,6 +17,12 @@ type SandboxVerdict = "STRUCTURE CLEAR" | "REVIEW INPUTS" | "BLOCK STRUCTURE";
 
 const verdictTone = (verdict: SandboxVerdict): "pos" | "warn" | "neg" =>
   verdict === "STRUCTURE CLEAR" ? "pos" : verdict === "REVIEW INPUTS" ? "warn" : "neg";
+const verdictLabel = (verdict: SandboxVerdict, ru: boolean) =>
+  verdict === "STRUCTURE CLEAR"
+    ? (ru ? "Структура выглядит безопасно" : "Structure looks controlled")
+    : verdict === "REVIEW INPUTS"
+      ? (ru ? "Проверьте параметры" : "Review the inputs")
+      : (ru ? "Структура слишком рискованна" : "Structure is too aggressive");
 
 function NumericInput({
   label,
@@ -74,7 +80,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
         ? "REVIEW INPUTS"
         : "STRUCTURE CLEAR";
   const observed = live.connection === "LIVE";
-  const providerLabel = `${live.provider.toUpperCase()} · ${observed ? "OBSERVED" : live.connection === "CONNECTING" ? "WARMING" : "UNOBSERVED"}`;
+  const providerLabel = `${live.provider.toUpperCase()} · ${observed ? (ru ? "живые данные" : "live") : live.connection === "CONNECTING" ? (ru ? "подключается" : "connecting") : (ru ? "ожидаем данные" : "waiting")}`;
   const missingLayers = [
     ru ? "Текущая экспозиция и portfolio heat" : "Current exposure and portfolio heat",
     ru ? "Корреляционные кластеры" : "Correlation clusters",
@@ -91,7 +97,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
           <div className="p-5 sm:p-6 lg:p-7">
             <div className="flex flex-wrap items-center gap-2">
               <span className="veto-kicker">VETO / RISK LAB</span>
-              <Tag tone="info">MANUAL SANDBOX</Tag>
+              <Tag tone="info">{ru?"РУЧНОЙ СЦЕНАРИЙ":"MANUAL SCENARIO"}</Tag>
               <Tag tone={observed ? "pos" : "warn"}>{providerLabel}</Tag>
             </div>
             <h1 className="mt-5 max-w-4xl text-3xl font-semibold leading-tight tracking-[-.045em] sm:text-4xl">
@@ -115,10 +121,10 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
           <div className="border-t border-white/[.07] bg-white/[.018] p-5 sm:p-6 xl:border-l xl:border-t-0">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="label-xs">{ru ? "SANDBOX VERDICT" : "SANDBOX VERDICT"}</div>
-                <div className="mt-3 text-2xl font-semibold tracking-[-.035em]">{verdict}</div>
+                <div className="label-xs">{ru ? "ОЦЕНКА СЦЕНАРИЯ" : "SCENARIO CHECK"}</div>
+                <div className="mt-3 text-2xl font-semibold tracking-[-.035em]">{verdictLabel(verdict,ru)}</div>
               </div>
-              <Tag tone={verdictTone(verdict)}>{riskPct.toFixed(2)}% RISK</Tag>
+              <Tag tone={verdictTone(verdict)}>{riskPct.toFixed(2)}% {ru?"риск":"risk"}</Tag>
             </div>
             <Meter
               value={Math.min(100, riskPct * 50)}
@@ -146,7 +152,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
           <Stat
             label={ru ? "Ручной капитал" : "Manual equity"}
             value={fmtCompact(safeEquity)}
-            sub="SANDBOX INPUT"
+            sub={ru?"ручной ввод":"manual input"}
           />
         </Panel>
         <Panel bodyClassName="p-4">
@@ -251,7 +257,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
 
         <div className="space-y-3">
           <Panel
-            title={ru ? "ПУБЛИЧНЫЙ MARKET FEED" : "PUBLIC MARKET FEED"}
+            title={ru ? "РЫНОЧНЫЙ ОРИЕНТИР" : "MARKET REFERENCE"}
             subtitle={`${providerLabel} · ${new Date(live.updatedAt).toLocaleTimeString()}`}
             action={<Radio className={`size-4 ${observed ? "text-pos" : "text-warn"}`} />}
             bodyClassName="p-0"
@@ -287,7 +293,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
                       <td className="num px-4 py-3">{(market.fundingRate * 100).toFixed(4)}%</td>
                       <td className="px-4 py-3">
                         <Tag tone={observed ? "pos" : "warn"}>
-                          {observed ? "OBSERVED" : "UNOBSERVED"}
+                          {observed ? (ru?"Live":"Live") : (ru?"Обновляется":"Refreshing")}
                         </Tag>
                       </td>
                     </tr>
@@ -298,7 +304,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
           </Panel>
 
           <Panel
-            title={ru ? "ЗАБЛОКИРОВАННЫЕ СЛОИ" : "LOCKED EVIDENCE LAYERS"}
+            title={ru ? "ЧТО СТАНЕТ ДОСТУПНО ПОСЛЕ ПОДКЛЮЧЕНИЯ" : "WHAT UNLOCKS AFTER CONNECTION"}
             subtitle={
               ru
                 ? "Откроются только из наблюдаемого портфеля"
