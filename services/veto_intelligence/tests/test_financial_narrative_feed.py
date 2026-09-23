@@ -193,3 +193,17 @@ def test_expanded_crypto_titles_match_symbol_specific_terms():
         </item></channel></rss>"""
         rows = _rss_documents_from_xml(xml, publisher="Example", symbol=symbol, now=now)
         assert len(rows) == 1, symbol
+
+
+def test_gdelt_failure_uses_process_cooldown_instead_of_retrying_every_symbol():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "veto_intelligence"
+        / "financial_narrative_feed.py"
+    ).read_text(encoding="utf-8")
+    assert "GDELT_FAILURE_COOLDOWN_SECONDS = 15 * 60" in source
+    assert "_GDELT_COOLDOWN_UNTIL" in source
+    assert "observed_now < _GDELT_COOLDOWN_UNTIL" in source
+    assert "_GDELT_COOLDOWN_UNTIL = observed_now + timedelta" in source

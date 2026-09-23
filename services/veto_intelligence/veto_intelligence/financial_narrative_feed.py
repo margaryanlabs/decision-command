@@ -19,6 +19,7 @@ GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 FINGPT_NEWS_FEED_VERSION = "fingpt-multisource-feed-v4-rss-first"
 MAX_DOCUMENTS = 8
 RSS_CACHE_SECONDS = 60
+GDELT_FAILURE_COOLDOWN_SECONDS = 15 * 60
 RSS_FEEDS = (
     ("Cointelegraph", "https://cointelegraph.com/rss"),
     ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
@@ -28,6 +29,7 @@ MAX_HEADLINE_CHARS = 600
 
 _RSS_CACHE: dict[str, tuple[datetime, str]] = {}
 _RSS_FETCH_LOCK = asyncio.Lock()
+_GDELT_COOLDOWN_UNTIL: datetime | None = None
 
 _SYMBOL_QUERY = {
     "BTC": '(bitcoin OR "BTC crypto")',
@@ -273,6 +275,10 @@ async def fetch_gdelt_narrative_documents(
     if rss_documents:
         return rss_documents
 
+    global _GDELT_COOLDOWN_UNTIL
+    if _GDELT_COOLDOWN_UNTIL is not None and observed_now < _GDELT_COOLDOWN_UNTIL:
+        return ()
+
     params = {
         "query": _SYMBOL_QUERY[symbol],
         "mode": "artlist",
@@ -287,7 +293,11 @@ async def fetch_gdelt_narrative_documents(
             response.raise_for_status()
             payload = response.json() or {}
     except (httpx.HTTPError, ValueError, TypeError) as exc:
-        print(f"multimodel-fingpt {symbol} GDELT fallback error: {type(exc).__name__}: {exc}")
+        _GDELT_COOLDOWN_UNTIL = observed_now + timedelta(seconds=GDELT_FAILURE_COOLDOWN_SECONDS)
+        print(
+            f"multimodel-fingpt {symbol} GDELT fallback error: "
+            f"{type(exc).__name__}; cooldown={GDELT_FAILURE_COOLDOWN_SECONDS}s"
+        )
         return ()
 
     articles = payload.get("articles") if isinstance(payload, Mapping) else None
