@@ -16,14 +16,18 @@ from .multimodel_evidence import ModelEvidence
 from .narrative_provider import FinancialNarrativeAssessment, normalize_financial_narrative
 
 GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
-FINGPT_NEWS_FEED_VERSION = "fingpt-multisource-feed-v3-24h"
+FINGPT_NEWS_FEED_VERSION = "fingpt-multisource-feed-v4-rss-first"
 MAX_DOCUMENTS = 8
+RSS_CACHE_SECONDS = 60
 RSS_FEEDS = (
     ("Cointelegraph", "https://cointelegraph.com/rss"),
     ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
     ("Decrypt", "https://decrypt.co/feed"),
 )
 MAX_HEADLINE_CHARS = 600
+
+_RSS_CACHE: dict[str, tuple[datetime, str]] = {}
+_RSS_FETCH_LOCK = asyncio.Lock()
 
 _SYMBOL_QUERY = {
     "BTC": '(bitcoin OR "BTC crypto")',
@@ -151,6 +155,48 @@ def _rss_documents_from_xml(
     return tuple(rows)
 
 
+async def _rss_snapshots(now: datetime) -> tuple[tuple[str, str], ...]:
+    async with _RSS_FETCH_LOCK:
+        snapshots: dict[str, str] = {}
+        missing: list[tuple[str, str]] = []
+        for publisher, url in RSS_FEEDS:
+            cached = _RSS_CACHE.get(url)
+            if cached is not None and (now - cached[0]).total_seconds() <= RSS_CACHE_SECONDS:
+                snapshots[publisher] = cached[1]
+            else:
+                missing.append((publisher, url))
+
+        if missing:
+            headers = {"User-Agent": "VETO-Intelligence/0.4"}
+            timeout = httpx.Timeout(6.0, connect=3.0)
+            async with httpx.AsyncClient(headers=headers, follow_redirects=True, timeout=timeout) as client:
+                async def fetch_one(publisher: str, url: str):
+                    try:
+                        response = await client.get(url)
+                        response.raise_for_status()
+                        return publisher, url, response.text
+                    except (httpx.HTTPError, ValueError, TypeError) as exc:
+                        print(
+                            f"multimodel-fingpt RSS {publisher} error: "
+                            f"{type(exc).__name__}: {exc}"
+                        )
+                        return publisher, url, None
+
+                fetched = await asyncio.gather(
+                    *(fetch_one(publisher, url) for publisher, url in missing)
+                )
+            for publisher, url, xml_text in fetched:
+                if xml_text:
+                    _RSS_CACHE[url] = (now, xml_text)
+                    snapshots[publisher] = xml_text
+
+        return tuple(
+            (publisher, snapshots[publisher])
+            for publisher, _ in RSS_FEEDS
+            if publisher in snapshots
+        )
+
+
 async def fetch_rss_narrative_documents(
     symbol: str,
     *,
@@ -161,33 +207,17 @@ async def fetch_rss_narrative_documents(
     if symbol not in _SYMBOL_KEYWORDS:
         return ()
     observed_now = now or datetime.now(timezone.utc)
-    headers = {"User-Agent": "VETO-Intelligence/0.3"}
-    timeout = httpx.Timeout(8.0, connect=5.0)
-    async with httpx.AsyncClient(headers=headers, follow_redirects=True, timeout=timeout) as client:
-        async def fetch_one(publisher: str, url: str):
-            try:
-                response = await client.get(url)
-                response.raise_for_status()
-                return _rss_documents_from_xml(
-                    response.text,
-                    publisher=publisher,
-                    symbol=symbol,
-                    now=observed_now,
-                )
-            except (httpx.HTTPError, ValueError, TypeError) as exc:
-                print(
-                    f"multimodel-fingpt {symbol} RSS {publisher} error: "
-                    f"{type(exc).__name__}: {exc}"
-                )
-                return ()
+    snapshots = await _rss_snapshots(observed_now)
 
-        batches = await asyncio.gather(
-            *(fetch_one(publisher, url) for publisher, url in RSS_FEEDS)
-        )
     seen: set[str] = set()
     documents: list[NarrativeDocument] = []
-    for batch in batches:
-        for row in batch:
+    for publisher, xml_text in snapshots:
+        for row in _rss_documents_from_xml(
+            xml_text,
+            publisher=publisher,
+            symbol=symbol,
+            now=observed_now,
+        ):
             key = (row.url or row.title).lower()
             if key in seen:
                 continue
@@ -197,7 +227,7 @@ async def fetch_rss_narrative_documents(
     selected = tuple(documents[:max_documents])
     if selected:
         print(
-            f"multimodel-fingpt {symbol} RSS fallback selected "
+            f"multimodel-fingpt {symbol} RSS selected "
             f"{len(selected)} verified headline(s)"
         )
     return selected
@@ -221,6 +251,14 @@ async def fetch_gdelt_narrative_documents(
         raise ValueError("max_documents must be within 1..20")
 
     observed_now = now or datetime.now(timezone.utc)
+    rss_documents = await fetch_rss_narrative_documents(
+        symbol,
+        max_documents=max_documents,
+        now=observed_now,
+    )
+    if rss_documents:
+        return rss_documents
+
     params = {
         "query": _SYMBOL_QUERY[symbol],
         "mode": "artlist",
@@ -235,21 +273,13 @@ async def fetch_gdelt_narrative_documents(
             response.raise_for_status()
             payload = response.json() or {}
     except (httpx.HTTPError, ValueError, TypeError) as exc:
-        print(f"multimodel-fingpt {symbol} GDELT fetch error: {type(exc).__name__}: {exc}")
-        return await fetch_rss_narrative_documents(
-            symbol,
-            max_documents=max_documents,
-            now=observed_now,
-        )
+        print(f"multimodel-fingpt {symbol} GDELT fallback error: {type(exc).__name__}: {exc}")
+        return ()
 
     articles = payload.get("articles") if isinstance(payload, Mapping) else None
     if not isinstance(articles, list):
-        print(f"multimodel-fingpt {symbol} GDELT payload missing articles")
-        return await fetch_rss_narrative_documents(
-            symbol,
-            max_documents=max_documents,
-            now=observed_now,
-        )
+        print(f"multimodel-fingpt {symbol} GDELT fallback payload missing articles")
+        return ()
 
     floor = observed_now - timedelta(hours=24)
     ceiling = observed_now + timedelta(minutes=5)
@@ -289,11 +319,7 @@ async def fetch_gdelt_narrative_documents(
             f"multimodel-fingpt {symbol} GDELT returned {len(articles)} article(s) "
             "but none passed title/time/dedup filters"
         )
-        return await fetch_rss_narrative_documents(
-            symbol,
-            max_documents=max_documents,
-            now=observed_now,
-        )
+        return ()
     return selected
 
 
