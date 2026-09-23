@@ -40,7 +40,22 @@ def test_loader_keeps_fast_and_kronos_sensor_cursors_separate() -> None:
     ).read_text(encoding="utf-8")
     assert "self._last_fast_cycle" in source
     assert "self._last_kronos_candle" in source
-    assert "cycle_key = int(datetime.now(timezone.utc).timestamp() // FAST_SENSOR_REFRESH_SECONDS)" in source
-    assert "fast_row = await self._fast_evidence_row" in source
-    assert source.index("fast_row = await self._fast_evidence_row") < source.index("fetch_closed_bybit_klines")
+    assert "async def load_fast_rows" in source
+    assert "async def load_next_kronos_rows" in source
+    assert "await asyncio.gather(*(load_one(symbol) for symbol in self.symbols))" in source
+    assert "await asyncio.gather(*(prepare(symbol) for symbol in self.symbols))" in source
     assert "self._last_kronos_candle[symbol] = latest_ts" in source
+
+
+def test_production_worker_runs_fast_and_kronos_loops_independently() -> None:
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "veto_intelligence"
+        / "multimodel_worker.py"
+    ).read_text(encoding="utf-8")
+    assert '"VETO_MULTIMODEL_FAST_INTERVAL_SECONDS"' in source
+    assert "loader.load_fast_rows" in source
+    assert "loader.load_next_kronos_rows" in source
+    assert "await asyncio.gather(" in source
