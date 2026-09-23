@@ -29,6 +29,22 @@ export const Route = createFileRoute("/_shell/settings")({
   component: SettingsPage,
 });
 
+function venueStateLabel(live: boolean, configured: boolean, ru: boolean) {
+  if (live) return ru ? "Подключено" : "Connected";
+  if (configured) return ru ? "Требует проверки" : "Needs attention";
+  return ru ? "Не подключено" : "Not connected";
+}
+function derivativesStateLabel(status: string, ru: boolean) {
+  return status === "LIVE"
+    ? (ru ? "Политика подтверждена" : "Policy verified")
+    : (ru ? "Политика обновляется" : "Policy refreshing");
+}
+function ruleModeLabel(mode: string, ru: boolean) {
+  if (mode === "BLOCK") return ru ? "Блокирует" : "Blocks";
+  if (mode === "CONFIRM") return ru ? "Нужно подтверждение" : "Needs confirmation";
+  return ru ? "Предупреждает" : "Warns";
+}
+
 function SettingsPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -66,12 +82,14 @@ function SettingsPage() {
                 : "See what is connected, which futures/leverage policy is active, and which boundaries the UI cannot bypass."}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Tag tone="pos">READ-ONLY FIRST</Tag>
+              <Tag tone="pos">{ru ? "Сначала read-only" : "Read-only first"}</Tag>
               <Tag tone={LIVE_EXECUTION_ENABLED ? "warn" : "pos"}>
-                {LIVE_EXECUTION_ENABLED ? "LIVE EXECUTION ON" : "LIVE EXECUTION LOCKED"}
+                {LIVE_EXECUTION_ENABLED
+                  ? (ru ? "Реальное исполнение включено" : "Live execution enabled")
+                  : (ru ? "Реальное исполнение закрыто" : "Live execution locked")}
               </Tag>
               <Tag tone={derivatives.status === "LIVE" ? "pos" : "warn"}>
-                DERIVATIVES {derivatives.status}
+                {derivativesStateLabel(derivatives.status, ru)}
               </Tag>
             </div>
           </div>
@@ -91,10 +109,10 @@ function SettingsPage() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Panel bodyClassName="p-4"><Stat label="Live accounts" value={`${state.liveVenues}/4`} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Configured" value={`${state.configuredVenues}/4`} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Подключённые аккаунты" : "Connected accounts"} value={`${state.liveVenues}/4`} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Настроено" : "Configured"} value={`${state.configuredVenues}/4`} /></Panel>
         <Panel bodyClassName="p-4"><Stat label={ru ? "Активные правила" : "Active rules"} value={activeRules.length} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="BLOCK rules" value={blockingRules.length} tone={blockingRules.length ? "text-neg" : "text-pos"} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Жёсткие лимиты" : "Hard limits"} value={blockingRules.length} tone={blockingRules.length ? "text-neg" : "text-pos"} /></Panel>
       </section>
 
       <Panel
@@ -153,7 +171,7 @@ function SettingsPage() {
               <div key={row.venue} className="rounded-xl border border-hairline bg-[#09090b] p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2"><Database className="size-4 text-primary" /><span className="text-sm font-semibold capitalize">{row.venue}</span></div>
-                  <Tag tone={row.live ? "pos" : row.configured ? "warn" : "neutral"}>{row.live ? "LIVE" : row.configured ? "DEGRADED" : "NOT CONFIGURED"}</Tag>
+                  <Tag tone={row.live ? "pos" : row.configured ? "warn" : "neutral"}>{venueStateLabel(row.live, row.configured, ru)}</Tag>
                 </div>
                 {row.error && <p className="mt-2 text-[10px] leading-4 text-muted-foreground">{row.error}</p>}
               </div>
@@ -167,7 +185,7 @@ function SettingsPage() {
             {activeRules.map((rule) => (
               <div key={rule.key} className="flex items-center justify-between rounded-lg border border-hairline px-3 py-2 text-xs">
                 <span>{rule.key}</span>
-                <div className="flex items-center gap-2"><span className="num text-muted-foreground">{rule.value}</span><Tag tone={rule.mode === "BLOCK" ? "neg" : rule.mode === "CONFIRM" ? "warn" : "info"}>{rule.mode}</Tag></div>
+                <div className="flex items-center gap-2"><span className="num text-muted-foreground">{rule.value}</span><Tag tone={rule.mode === "BLOCK" ? "neg" : rule.mode === "CONFIRM" ? "warn" : "info"}>{ruleModeLabel(rule.mode, ru)}</Tag></div>
               </div>
             ))}
           </div>

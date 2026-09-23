@@ -8,6 +8,7 @@ import { loadRiskRules } from "@/domain/risk-rules";
 import { STRATEGY_PLAYBOOKS } from "@/domain/strategy-playbooks";
 import { fmtUsd } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/profile")({
   head: () => ({ meta: [
@@ -27,9 +28,29 @@ type Profile = {
 type Connection = { venue:string; status:string; connection_mode:string };
 type WorkspaceRoute = "/risk" | "/playbooks" | "/connections" | "/onboarding" | "/behavior-memory" | "/terminal";
 
+function baselineLabel(confidence: string, ru: boolean) {
+  if (confidence === "INSUFFICIENT") return ru ? "Формируется" : "Forming";
+  if (confidence === "ESTABLISHED") return ru ? "Подтверждён" : "Established";
+  return confidence.replaceAll("_", " ").toLowerCase();
+}
+function syncLabel(state: "IDLE"|"SYNCING"|"SYNCED"|"ERROR", ru: boolean) {
+  if (state === "SYNCING") return ru ? "Синхронизация" : "Syncing";
+  if (state === "SYNCED") return ru ? "Синхронизировано" : "Synced";
+  if (state === "ERROR") return ru ? "Нужна повторная попытка" : "Retry needed";
+  return ru ? "Готово к синхронизации" : "Ready to sync";
+}
+function saveLabel(state: "IDLE"|"SAVING"|"SAVED"|"ERROR", ru: boolean) {
+  if (state === "SAVING") return ru ? "Сохраняем" : "Saving";
+  if (state === "SAVED") return ru ? "Сохранено" : "Saved";
+  if (state === "ERROR") return ru ? "Не сохранено" : "Not saved";
+  return ru ? "Выберите стратегию" : "Choose strategy";
+}
+
 function ProfilePage() {
   const navigate = useNavigate();
   const auth = useVetoSession();
+  const { locale } = useI18n();
+  const ru = locale === "ru";
   const [profile, setProfile] = useState<Profile | null>(null);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [syncState, setSyncState] = useState<"IDLE"|"SYNCING"|"SYNCED"|"ERROR">("IDLE");
@@ -119,7 +140,7 @@ function ProfilePage() {
   if (!auth.loading && !auth.authenticated) return <div className="grid min-h-[65vh] place-items-center"><div className="max-w-lg text-center"><UserRound className="mx-auto size-8 text-primary"/><h1 className="mt-4 text-3xl font-semibold tracking-[-.04em]">Your trader workspace starts with an account.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Public market intelligence works without registration. Sign in when you want VETO to remember your risk policy, strategy and private workspace across devices.</p><Link to="/auth" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">Create / sign in<ArrowRight className="size-4"/></Link></div></div>;
 
   return <div className="space-y-4 rise">
-    <section className="relative overflow-hidden rounded-[1.7rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7"><div className="absolute -right-24 -top-32 size-80 rounded-full border border-primary/10"/><div className="relative flex flex-wrap items-end justify-between gap-5"><div><div className="veto-kicker">MY VETO / TRADER WORKSPACE</div><h1 className="mt-3 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">Your decision operating system.</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">Identity, risk policy, strategy context, decision memory and read-only exchange coverage in one private workspace.</p></div><div className="flex gap-2"><Tag tone="pos">PRIVATE WORKSPACE</Tag><Tag tone="info">{setupScore}% READY</Tag></div></div>
+    <section className="relative overflow-hidden rounded-[1.7rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7"><div className="absolute -right-24 -top-32 size-80 rounded-full border border-primary/10"/><div className="relative flex flex-wrap items-end justify-between gap-5"><div><div className="veto-kicker">MY VETO / TRADER WORKSPACE</div><h1 className="mt-3 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">Your decision operating system.</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">Identity, risk policy, strategy context, decision memory and read-only exchange coverage in one private workspace.</p></div><div className="flex gap-2"><Tag tone="pos">{ru ? "Личный workspace" : "Private workspace"}</Tag><Tag tone="info">{setupScore}% {ru ? "готово" : "ready"}</Tag></div></div>
       <div className="relative mt-6 grid gap-3 lg:grid-cols-[1fr_auto]"><div className="rounded-2xl border border-primary/20 bg-primary/[.045] p-4"><div className="flex items-center gap-2 text-primary"><Gauge className="size-4"/><span className="text-[10px] font-semibold uppercase tracking-[.16em]">NEXT BEST ACTION</span></div><div className="mt-3 text-lg font-semibold">{nextStep.title}</div><p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">{nextStep.text}</p></div><Link to={nextStep.to} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-sm font-semibold text-primary-foreground">Continue<ArrowRight className="size-4"/></Link></div>
     </section>
 
@@ -129,29 +150,31 @@ function ProfilePage() {
       <Panel bodyClassName="p-4"><Stat label="Risk policy" value={profile?.risk_preset ?? "Not set"}/></Panel>
       <Panel bodyClassName="p-4"><Stat label="Read-only venues" value={activeConnections.length}/></Panel>
       <Panel bodyClassName="p-4"><Stat label="Decisions" value={baseline.sampleSize}/></Panel>
-      <Panel bodyClassName="p-4"><Stat label="Baseline" value={baseline.confidence}/></Panel>
+      <Panel bodyClassName="p-4"><Stat label={ru ? "Персональная база" : "Baseline"} value={baselineLabel(baseline.confidence, ru)}/></Panel>
     </section>
 
     <div className="grid gap-3 xl:grid-cols-[1.05fr_.95fr]">
       <Panel title="Workspace readiness" subtitle="Finish the evidence layers VETO needs before it can personalize decisions.">
         <div className="mb-4 h-2 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${setupScore}%`}}/></div>
-        <div className="grid gap-2 sm:grid-cols-2"><Readiness label="Trader profile" ok={Boolean(profile?.trading_style)}/><Readiness label="Risk policy" ok={Boolean(profile?.risk_preset)}/><Readiness label="Strategy playbook" ok={Boolean(activePlaybook)}/><Readiness label="Read-only account" ok={activeConnections.length>0}/><Readiness label="Decision Memory started" ok={baseline.sampleSize>0}/><Readiness label="Personal baseline established" ok={baseline.confidence!=="INSUFFICIENT"}/></div>
+        <div className="grid gap-2 sm:grid-cols-2"><Readiness label={ru ? "Профиль трейдера" : "Trader profile"} ok={Boolean(profile?.trading_style)} ru={ru}/><Readiness label={ru ? "Risk policy" : "Risk policy"} ok={Boolean(profile?.risk_preset)} ru={ru}/><Readiness label={ru ? "Стратегия" : "Strategy playbook"} ok={Boolean(activePlaybook)} ru={ru}/><Readiness label={ru ? "Read-only аккаунт" : "Read-only account"} ok={activeConnections.length>0} ru={ru}/><Readiness label={ru ? "Decision Memory запущена" : "Decision Memory started"} ok={baseline.sampleSize>0} ru={ru}/><Readiness label={ru ? "Персональная база сформирована" : "Personal baseline established"} ok={baseline.confidence!=="INSUFFICIENT"} ru={ru}/></div>
       </Panel>
       <Panel title="Decision Memory snapshot" subtitle="What VETO has actually learned from your resolved decisions." action={<Link to="/behavior-memory" className="text-[10px] font-semibold text-primary">OPEN MEMORY →</Link>}>
         <div className="grid grid-cols-2 gap-3"><Stat label="Resolved" value={baseline.resolvedDecisions}/><Stat label="VETOs" value={baseline.vetoCount}/><Stat label="Overrides" value={baseline.overrideCount}/><Stat label="Net realized" value={baseline.netRealizedPnlUsd == null ? "—" : fmtUsd(baseline.netRealizedPnlUsd)}/></div>
-        <div className="mt-4 rounded-xl border border-white/[.07] bg-black/15 p-3 text-[11px] leading-5 text-muted-foreground">{baseline.confidence==="INSUFFICIENT"?"VETO will not claim a personal edge yet. Resolve at least 10 decisions before an early behavioral baseline is shown.":`Personal baseline confidence is ${baseline.confidence}. Future trade reviews can use this evidence layer.`}</div>
+        <div className="mt-4 rounded-xl border border-white/[.07] bg-black/15 p-3 text-[11px] leading-5 text-muted-foreground">{baseline.confidence==="INSUFFICIENT"
+  ? (ru ? "VETO пока не заявляет персональный edge. Сначала нужно накопить минимум 10 завершённых решений." : "VETO will not claim a personal edge yet. Resolve at least 10 decisions before an early behavioral baseline is shown.")
+  : (ru ? `Персональная база: ${baselineLabel(baseline.confidence, ru)}. Следующие проверки сделок уже могут учитывать этот слой evidence.` : `Personal baseline: ${baselineLabel(baseline.confidence, ru)}. Future trade reviews can use this evidence layer.`)}</div>
       </Panel>
     </div>
 
     <div className="grid gap-3 xl:grid-cols-[1.05fr_.95fr]">
-      <Panel title="Workspace continuity" subtitle="Move useful state out of one browser and into your private account." action={<Tag tone={syncState==="SYNCED"?"pos":syncState==="ERROR"?"neg":"neutral"}>{syncState}</Tag>}>
+      <Panel title="Workspace continuity" subtitle="Move useful state out of one browser and into your private account." action={<Tag tone={syncState==="SYNCED"?"pos":syncState==="ERROR"?"neg":"neutral"}>{syncLabel(syncState, ru)}</Tag>}>
         <div className="grid gap-3 sm:grid-cols-2"><Action icon={<ShieldCheck className="size-4"/>} title="Risk policy" text={`${riskRules.length} local rules ready to sync.`} to="/risk"/><Action icon={<BookOpenCheck className="size-4"/>} title="Strategy playbook" text={activePlaybook?.name ?? "Choose a playbook before your next decision."} to="/playbooks"/><Action icon={<PlugZap className="size-4"/>} title="Exchange coverage" text={`${connections.length} saved venue records.`} to="/connections"/><Action icon={<History className="size-4"/>} title="Decision memory" text={`${baseline.sampleSize} decisions · ${baseline.resolvedDecisions} resolved.`} to="/behavior-memory"/></div>
         <button onClick={()=>void syncLocalWorkspace()} disabled={syncState==="SYNCING"} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground disabled:opacity-40">{syncState==="SYNCING"?"Syncing…":"Sync this device to My VETO"}<ArrowRight className="size-3.5"/></button>
       </Panel>
       <Panel title="Account security" subtitle="VETO account identity is separate from exchange permissions."><div className="space-y-2 text-xs"><div className="rounded-xl border border-pos/20 bg-pos/[.04] p-3"><div className="font-semibold text-pos">Supabase Auth session</div><p className="mt-1 leading-5 text-muted-foreground">Recoverable login and private user-scoped rows.</p></div><div className="rounded-xl border border-info/20 bg-info/[.04] p-3"><div className="font-semibold text-info">Exchange access remains read-only</div><p className="mt-1 leading-5 text-muted-foreground">Registration does not grant VETO trading or withdrawal permission.</p></div></div><button onClick={async()=>{await auth.signOut(); await navigate({to:"/"});}} className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground"><LogOut className="size-4"/>Sign out</button></Panel>
     </div>
 
-    <Panel title="Active strategy contract" subtitle="Select the playbook VETO should use as your default pre-trade strategy context." action={<Tag tone={playbookState==="ERROR"?"neg":playbookState==="SAVED"?"pos":"neutral"}>{playbookState}</Tag>}>
+    <Panel title="Active strategy contract" subtitle="Select the playbook VETO should use as your default pre-trade strategy context." action={<Tag tone={playbookState==="ERROR"?"neg":playbookState==="SAVED"?"pos":"neutral"}>{saveLabel(playbookState, ru)}</Tag>}>
       <div className="grid gap-3 lg:grid-cols-3">
         {STRATEGY_PLAYBOOKS.map(playbook=>{
           const active = playbook.id === profile?.preferred_playbook_id;
@@ -166,5 +189,5 @@ function ProfilePage() {
   </div>;
 }
 
-function Readiness({label,ok}:{label:string;ok:boolean}) { return <div className="flex items-center justify-between rounded-xl border border-white/[.07] bg-black/15 px-3 py-2.5 text-xs"><span className="text-muted-foreground">{label}</span><span className={ok?"text-pos":"text-warn"}>{ok?<CheckCircle2 className="size-4"/>:"SET UP"}</span></div>; }
+function Readiness({label,ok,ru}:{label:string;ok:boolean;ru:boolean}) { return <div className="flex items-center justify-between rounded-xl border border-white/[.07] bg-black/15 px-3 py-2.5 text-xs"><span className="text-muted-foreground">{label}</span><span className={ok?"text-pos":"text-warn"}>{ok?<CheckCircle2 className="size-4"/>:(ru ? "Настроить" : "Set up")}</span></div>; }
 function Action({icon,title,text,to}:{icon:React.ReactNode;title:string;text:string;to:WorkspaceRoute}) { return <Link to={to} className="rounded-xl border border-white/[.07] bg-black/15 p-3 transition hover:border-white/[.13] hover:bg-white/[.025]"><div className="text-primary">{icon}</div><div className="mt-3 text-xs font-semibold">{title}</div><p className="mt-1 text-[10px] leading-5 text-muted-foreground">{text}</p></Link>; }
