@@ -4,8 +4,9 @@ import { Panel, Tag } from "@/components/shared/primitives";
 import { useVetoSession } from "@/data/auth/use-veto-session";
 import { useFioWorkspace } from "@/data/intelligence/use-fio-workspace";
 import { useI18n } from "@/lib/i18n";
+import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 
-const targets=["BTC","ETH","SOL","MSTR","COIN","MARA","RIOT","CLSK"] as const;
+const targets=[...PRODUCTION_DECISION_SYMBOLS,"MSTR","COIN","MARA","RIOT","CLSK"] as const;
 const priorities=["CAPITAL_PRESERVATION","ASYMMETRIC_OPPORTUNITY","REGIME_CHANGE","THESIS_BREAK","UNKNOWN_UNKNOWN"] as const;
 const horizons=["1h","4h","24h","7d","30d"] as const;
 
@@ -22,6 +23,13 @@ function toneForWarning(value:string|null){
  if(value==="BUILDING_PRESSURE"||value==="ANOMALY")return "warn" as const;
  if(value==="NORMAL")return "pos" as const;
  return "neutral" as const;
+}
+function statusLabel(value:string,ru:boolean){
+ const key=value.toUpperCase();
+ if(key==="LIVE") return ru?"Готово":"Ready";
+ if(key==="DEGRADED") return ru?"Частично":"Partial";
+ if(key==="CONNECTING") return ru?"Подключается":"Connecting";
+ return value.replaceAll("_"," ");
 }
 function toneForOutcome(value:string|null){
  if(value==="USEFUL_EARLY_SIGNAL"||value==="PREVENTED_LOSS"||value==="DECISION_CHANGING")return "pos" as const;
@@ -42,14 +50,14 @@ export function FioMissionControl(){
   try{await createMission({target,objective,horizon,priority,...(thesis.trim() ? {userThesis:thesis.trim()} : {})})}
   catch(e){setSubmitError(e instanceof Error?e.message:String(e))}
  }
- return <Panel title="Financial Intelligence Officer" subtitle={ru?"Миссия → гипотезы → evidence → red team → decision impact":"Mission → hypotheses → evidence → red team → decision impact"} action={<div className="flex gap-2"><Tag tone={status==="LIVE"?"pos":status==="DEGRADED"?"warn":"neutral"}>FIO {status}</Tag><button onClick={()=>void refresh()} className="grid size-7 place-items-center rounded-lg border border-hairline text-muted-foreground transition hover:text-foreground" aria-label="Refresh FIO"><RefreshCw className="size-3.5"/></button></div>} bodyClassName="space-y-5 p-4 md:p-5">
+ return <Panel title="Financial Intelligence Officer" subtitle={ru?"Миссия → гипотезы → evidence → red team → decision impact":"Mission → hypotheses → evidence → red team → decision impact"} action={<div className="flex gap-2"><Tag tone={status==="LIVE"?"pos":status==="DEGRADED"?"warn":"neutral"}>FIO · {statusLabel(status,ru)}</Tag><button onClick={()=>void refresh()} className="grid size-7 place-items-center rounded-lg border border-hairline text-muted-foreground transition hover:text-foreground" aria-label="Refresh FIO"><RefreshCw className="size-3.5"/></button></div>} bodyClassName="space-y-5 p-4 md:p-5">
   <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
    <div className="rounded-2xl border border-hairline bg-background/35 p-4">
     <div className="flex items-center gap-2"><Target className="size-4 text-info"/><span className="veto-eyebrow">INTELLIGENCE MISSION</span></div>
     <div className="mt-4 grid gap-3 sm:grid-cols-3">
-     <label className="space-y-1.5 text-xs text-muted-foreground"><span>Target</span><select value={target} onChange={e=>setTarget(e.target.value as typeof target)} className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-sm text-foreground">{targets.map(v=><option key={v}>{v}</option>)}</select></label>
-     <label className="space-y-1.5 text-xs text-muted-foreground"><span>Horizon</span><select value={horizon} onChange={e=>setHorizon(e.target.value as Horizon)} className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-sm text-foreground">{horizons.map(v=><option key={v}>{v}</option>)}</select></label>
-     <label className="space-y-1.5 text-xs text-muted-foreground"><span>Priority</span><select value={priority} onChange={e=>setPriority(e.target.value as Priority)} className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-xs text-foreground">{priorities.map(v=><option key={v}>{v.replaceAll("_"," ")}</option>)}</select></label>
+     <label className="space-y-1.5 text-xs text-muted-foreground"><span>{ru?"Актив / цель":"Asset / target"}</span><select value={target} onChange={e=>setTarget(e.target.value as typeof target)} className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-sm text-foreground">{targets.map(v=><option key={v}>{v}</option>)}</select></label>
+     <label className="space-y-1.5 text-xs text-muted-foreground"><span>{ru?"Горизонт":"Horizon"}</span><select value={horizon} onChange={e=>setHorizon(e.target.value as Horizon)} className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-sm text-foreground">{horizons.map(v=><option key={v}>{v}</option>)}</select></label>
+     <label className="space-y-1.5 text-xs text-muted-foreground"><span>{ru?"Приоритет":"Priority"}</span><select value={priority} onChange={e=>setPriority(e.target.value as Priority)} className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-xs text-foreground">{priorities.map(v=><option key={v}>{v.replaceAll("_"," ")}</option>)}</select></label>
     </div>
     <label className="mt-3 block space-y-1.5 text-xs text-muted-foreground"><span>{ru?"Задача":"Objective"}</span><textarea value={objective} onChange={e=>setObjective(e.target.value)} rows={3} className="w-full resize-none rounded-xl border border-hairline bg-background p-3 text-sm leading-5 text-foreground outline-none focus:border-info/40"/></label>
     <label className="mt-3 block space-y-1.5 text-xs text-muted-foreground"><span>{ru?"Твоя гипотеза — необязательно":"Your thesis — optional"}</span><input value={thesis} onChange={e=>setThesis(e.target.value)} placeholder={ru?"Напр.: думаю открыть long, найди что заставит отказаться":"e.g. I want to go long; find what should make me walk away"} className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-sm text-foreground outline-none focus:border-info/40"/></label>
