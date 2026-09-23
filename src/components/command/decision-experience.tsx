@@ -82,6 +82,18 @@ const REASONS: Record<string, [string, string]> = {
     "Personal portfolio context is required for the next review.",
     "Для следующей проверки требуется контекст вашего портфеля.",
   ],
+  REQUIRED_PROVIDER_MISSING: [
+    "A required model sensor has not published fresh evidence yet.",
+    "Один из обязательных модельных сенсоров ещё не опубликовал свежие данные.",
+  ],
+  REQUIRED_PROVIDER_LOW_CONFIDENCE: [
+    "The required model sensors are present, but confidence is still below the consensus threshold.",
+    "Обязательные модельные сенсоры работают, но уверенность пока ниже порога консенсуса.",
+  ],
+  INSUFFICIENT_DIRECTIONAL_PROVIDERS: [
+    "There are not enough high-confidence directional readings for a stable model consensus.",
+    "Пока недостаточно направленных оценок с высокой уверенностью для устойчивого консенсуса.",
+  ],
 };
 export function decisionReason(code: string, ru: boolean) {
   return (
@@ -90,7 +102,7 @@ export function decisionReason(code: string, ru: boolean) {
   );
 }
 export function scoreLabel(value: number | null) {
-  return value === null ? "UNOBSERVED" : Math.round(value).toString();
+  return value === null ? "—" : Math.round(value).toString();
 }
 export function priceLabel(value: number | null, ru = false) {
   return value === null
@@ -427,12 +439,12 @@ export function DataIntegrityPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
         <span>
           {snapshot.modelVersion ?? (ru ? "Модель не наблюдалась" : "Model lineage unobserved")}
         </span>
-        <span>{snapshot.marketState ?? "UNOBSERVED"}</span>
+        <span>{snapshot.marketState ?? (ru ? "Ожидаем данные" : "Waiting for data")}</span>
       </div>
       <p className="panel-footnote">
         {ru
-          ? "UNOBSERVED означает, что подтверждённого измерения сейчас нет."
-          : "UNOBSERVED means a verified measurement is not currently available."}
+          ? "Пустое значение означает, что подтверждённого измерения сейчас нет."
+          : "An empty value means a verified measurement is not currently available."}
       </p>
     </section>
   );
@@ -466,7 +478,7 @@ export function DecisionPulse({
         </div>
         <span className={"pulse-status " + (live ? "is-observed" : "")}>
           <i />
-          {live ? "OBSERVED" : "STANDBY"}
+          {live ? (ru ? "LIVE" : "LIVE") : (ru ? "Ожидаем" : "Waiting")}
         </span>
       </div>
       <p className="pulse-subtitle">
@@ -573,6 +585,17 @@ function modelDirection(value: number | null | undefined, ru: boolean) {
   if (value > 0.12) return ru ? "бычий" : "bullish";
   if (value < -0.12) return ru ? "медвежий" : "bearish";
   return ru ? "нейтральный" : "neutral";
+}
+
+function humanEvidenceState(value: string, ru: boolean) {
+  const key = value.toUpperCase();
+  if (key === "LIVE" || key === "READY" || key === "OBSERVED") return ru ? "Подтверждено" : "Verified";
+  if (key === "INSUFFICIENT") return ru ? "Уверенность формируется" : "Confidence forming";
+  if (key === "DEGRADED") return ru ? "Частичный сигнал" : "Partial signal";
+  if (key === "STALE") return ru ? "Обновляется" : "Refreshing";
+  if (key === "PENDING" || key === "CONNECTING") return ru ? "Подключается" : "Connecting";
+  if (key === "OFFLINE" || key === "UNAVAILABLE") return ru ? "Ожидаем данные" : "Waiting for data";
+  return value.replaceAll("_", " ");
 }
 
 function sourceTone(status: string) {
@@ -739,7 +762,7 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
   const consensusState = consensus?.state ?? models.consensusStatus;
   const consensusDirection = consensus
     ? modelDirection(consensus.consensus_direction, ru)
-    : ru ? "недостаточно данных" : "insufficient evidence";
+    : ru ? "консенсус формируется" : "consensus forming";
 
   return (
     <section className="live-evidence-rail" aria-label={ru ? "Живые источники решения" : "Live decision evidence"}>
@@ -751,7 +774,7 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
         <div className="live-evidence-rail__consensus" data-tone={sourceTone(consensusState)}>
           <span>{ru ? "МОДЕЛЬНЫЙ КОНСЕНСУС" : "MODEL CONSENSUS"}</span>
           <strong>{consensusDirection}</strong>
-          <small>{consensusState} · {models.providerCount} fresh</small>
+          <small>{humanEvidenceState(consensusState, ru)} · {models.providerCount} {ru ? "свежих сенсора" : "fresh sensor(s)"}</small>
         </div>
       </div>
       <div className="live-evidence-rail__grid">
@@ -762,7 +785,7 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
               <i />
             </div>
             <strong>{cell.value}</strong>
-            <small>{cell.status} · {cell.detail}</small>
+            <small>{humanEvidenceState(cell.status, ru)} · {cell.detail}</small>
           </article>
         ))}
       </div>
