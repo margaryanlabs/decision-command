@@ -33,12 +33,26 @@ _SYMBOL_QUERY = {
     "BTC": '(bitcoin OR "BTC crypto")',
     "ETH": '(ethereum OR ether OR "ETH crypto")',
     "SOL": '(solana OR "SOL crypto")',
+    "BNB": '("BNB Chain" OR binance OR "BNB crypto")',
+    "XRP": '(xrp OR ripple)',
+    "DOGE": '(dogecoin OR doge)',
+    "AVAX": '(avalanche OR "AVAX crypto")',
+    "LINK": '(chainlink OR "LINK crypto")',
+    "SUI": '("Sui blockchain" OR "SUI crypto")',
+    "AAVE": '(aave OR "AAVE crypto")',
 }
 
 _SYMBOL_KEYWORDS = {
     "BTC": ("bitcoin", "btc"),
     "ETH": ("ethereum", "ether", "eth"),
     "SOL": ("solana", "sol"),
+    "BNB": ("bnb", "bnb chain", "binance"),
+    "XRP": ("xrp", "ripple"),
+    "DOGE": ("dogecoin", "doge"),
+    "AVAX": ("avalanche", "avax"),
+    "LINK": ("chainlink", "link"),
+    "SUI": ("sui", "sui blockchain"),
+    "AAVE": ("aave",),
 }
 
 _SENTIMENT_SCORE = {
