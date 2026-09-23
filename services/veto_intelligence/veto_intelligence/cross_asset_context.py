@@ -31,6 +31,7 @@ FRED_CROSS_ASSET_SERIES: tuple[FredContextSeries, ...] = (
     FredContextSeries("DFII10", "macro", "DFII10", "percent"),
     FredContextSeries("FEDFUNDS", "macro", "DFF", "percent"),
     FredContextSeries("USD_BROAD", "macro", "DTWEXBGS", "index"),
+    FredContextSeries("SPX", "index", "SP500", "index_points"),
     FredContextSeries("EURUSD", "fx", "DEXUSEU", "usd_per_eur"),
     FredContextSeries("USDJPY", "fx", "DEXJPUS", "jpy_per_usd"),
     FredContextSeries("GBPUSD", "fx", "DEXUSUK", "usd_per_gbp"),
