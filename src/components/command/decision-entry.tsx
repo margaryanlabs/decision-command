@@ -2,11 +2,11 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Crosshair, ShieldCheck, Activity, Layers3, Zap } from "lucide-react";
 import { Tag } from "@/components/shared/primitives";
+import { AssetIdentity } from "@/components/shared/asset-identity";
+import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { saveDecisionIntent } from "@/domain/decision-intent";
 import type { TradeSide } from "@/domain/trading";
 import { useI18n } from "@/lib/i18n";
-
-const SYMBOLS = ["BTC", "ETH", "SOL", "HYPE"];
 
 export function DecisionEntry() {
   const navigate = useNavigate();
@@ -63,14 +63,14 @@ export function DecisionEntry() {
               <div>
                 <div className="label-xs">{ru ? "ИНСТРУМЕНТ" : "INSTRUMENT"}</div>
                 <div className="veto-command-input mt-2 grid grid-cols-4 gap-1 rounded-xl p-1">
-                  {SYMBOLS.map((item) => (
+                  {PRODUCTION_DECISION_SYMBOLS.map((item) => (
                     <button
                       key={item}
                       type="button"
                       onClick={() => setSymbol(item)}
                       className={`rounded-lg px-2 py-2.5 text-xs font-semibold transition ${symbol === item ? "bg-white/[.095] text-foreground shadow-[inset_0_1px_rgba(255,255,255,.04)]" : "text-muted-foreground hover:bg-white/[.03] hover:text-foreground"}`}
                     >
-                      {item}
+                      <AssetIdentity symbol={item} size={22} compact />
                     </button>
                   ))}
                 </div>
