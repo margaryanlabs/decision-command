@@ -234,7 +234,7 @@ export const ASSET_MODULES: AssetModule[] = [
     label: "BTC · ETH · SOL",
     className: "CRYPTO CORE",
     state: "LIVE_CODE",
-    role: "Production-first decision universe",
+    role: "Core production decision tier",
     evidence: ["CEX + perp DEX", "Spot/perp divergence", "Funding, OI, flow and liquidity"],
   },
   {
@@ -265,9 +265,9 @@ export const ASSET_MODULES: AssetModule[] = [
     id: "liquid-alt",
     label: "Liquid crypto expansion",
     className: "LIQUIDITY-GATED",
-    state: "STAGED",
-    role: "BNB · XRP · DOGE · AVAX · LINK · SUI · AAVE",
-    evidence: ["Minimum venue count", "Depth and spread gates", "Supply / unlock evidence"],
+    state: "LIVE_CODE",
+    role: "Expanded production decision tier · BNB · XRP · DOGE · AVAX · LINK · SUI · AAVE",
+    evidence: ["Live VETO Core decisions", "Kronos multimodel coverage", "Liquidity and evidence quality gates"],
   },
   {
     id: "macro",
