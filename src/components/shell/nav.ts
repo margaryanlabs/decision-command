@@ -43,11 +43,11 @@ export interface NavItem {
 /** Core navigation: the normal user should understand this in one glance. */
 export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "command", fallback: "Decision", to: "/app", icon: LayoutDashboard },
-  { labelKey: "godsEye", fallback: "God’s Eye", to: "/gods-eye", icon: Eye },
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
-  { labelKey: "vetoAi", fallback: "VETO AI", to: "/ai", icon: Sparkles },
-  { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
+  { labelKey: "godsEye", fallback: "God’s Eye", to: "/gods-eye", icon: Eye },
   { labelKey: "riskGate", fallback: "Risk", to: "/risk", icon: ShieldAlert },
+  { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
+  { labelKey: "vetoAi", fallback: "VETO AI", to: "/ai", icon: Sparkles },
 ];
 
 /** Workspaces used to move from a market decision into action and review. */
