@@ -11,6 +11,25 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { fmtPrice, fmtSigned, fmtUsd, toneFor } from "@/lib/format";
 
+const riskLabel = (risk: string, ru: boolean) =>
+  risk === "CRITICAL"
+    ? (ru ? "Критический" : "Critical")
+    : risk === "HIGH" || risk === "ELEVATED"
+      ? (ru ? "Повышенный" : "Elevated")
+      : (ru ? "Контролируемый" : "Controlled");
+const venueStateLabel = (connected: boolean, configured: boolean, ru: boolean) =>
+  connected
+    ? (ru ? "Подключено" : "Connected")
+    : configured
+      ? (ru ? "Требует проверки" : "Needs attention")
+      : (ru ? "Не подключено" : "Not connected");
+const exposureStateLabel = (duplicate: boolean, hedged: boolean, ru: boolean) =>
+  duplicate
+    ? (ru ? "Повторная экспозиция" : "Repeated exposure")
+    : hedged
+      ? (ru ? "Хеджировано" : "Hedged")
+      : (ru ? "Одна позиция" : "Single position");
+
 const riskTone = (risk: string): "pos" | "warn" | "neg" =>
   risk === "CRITICAL" ? "neg" : risk === "HIGH" || risk === "ELEVATED" ? "warn" : "pos";
 export function ConsolidatedPortfolio() {
@@ -56,25 +75,29 @@ export function ConsolidatedPortfolio() {
                 : "VETO collapses duplicate assets and exposes infrastructure concentration before the next decision."}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Tag tone={riskTone(risk.riskLevel)}>{risk.riskLevel} RISK</Tag>
-              <Tag tone={duplicates.length ? "warn" : "pos"}>{duplicates.length} DUPLICATES</Tag>
-              <Tag tone={state.liveVenues ? "pos" : "neutral"}>{state.liveVenues}/4 LIVE</Tag>
+              <Tag tone={riskTone(risk.riskLevel)}>{riskLabel(risk.riskLevel, ru)}</Tag>
+              <Tag tone={duplicates.length ? "warn" : "pos"}>{duplicates.length} {ru ? "повторных экспозиций" : "repeated exposures"}</Tag>
+              <Tag tone={state.liveVenues ? "pos" : "neutral"}>{state.liveVenues}/4 {ru ? "площадок подключено" : "venues connected"}</Tag>
             </div>
           </div>
           <div className="rounded-2xl border border-hairline bg-background/60 p-5 backdrop-blur-xl">
             <div className="flex items-center justify-between">
-              <span className="veto-kicker">PORTFOLIO PRESSURE</span>
+              <span className="veto-kicker">{ru ? "НАГРУЗКА ПОРТФЕЛЯ" : "PORTFOLIO PRESSURE"}</span>
               <Waves className="size-4 text-primary" />
             </div>
             <div className="mt-5 flex items-end justify-between">
               <div>
                 <div className="num text-5xl font-semibold tracking-[-.06em]">{pressure}</div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  /100 composite exposure pressure
+                  {ru ? "/100 совокупная нагрузка" : "/100 composite exposure pressure"}
                 </div>
               </div>
               <Tag tone={pressure >= 70 ? "neg" : pressure >= 45 ? "warn" : "pos"}>
-                {pressure >= 70 ? "DEFENSIVE" : pressure >= 45 ? "REVIEW" : "CONTROLLED"}
+                {pressure >= 70
+                  ? (ru ? "Снизить риск" : "Reduce risk")
+                  : pressure >= 45
+                    ? (ru ? "Проверить" : "Review")
+                    : (ru ? "Под контролем" : "Controlled")}
               </Tag>
             </div>
             <Meter
@@ -190,11 +213,7 @@ export function ConsolidatedPortfolio() {
                                 : "neutral"
                           }
                         >
-                          {a.sameDirectionDuplicate
-                            ? "DUPLICATED"
-                            : a.duplicateExposure
-                              ? "HEDGED"
-                              : "SINGLE"}
+                          {exposureStateLabel(a.sameDirectionDuplicate, a.duplicateExposure, ru)}
                         </Tag>
                       </td>
                     </tr>
@@ -227,7 +246,7 @@ export function ConsolidatedPortfolio() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-semibold capitalize">{o.venue}</span>
-                    <Tag tone={riskTone(o.severity)}>{o.severity}</Tag>
+                    <Tag tone={riskTone(o.severity)}>{riskLabel(o.severity, ru)}</Tag>
                   </div>
                   <div className="mt-3 flex items-end justify-between">
                     <div>
@@ -247,7 +266,7 @@ export function ConsolidatedPortfolio() {
               ))
             ) : (
               <div className="text-xs text-muted-foreground">
-                {ru ? "Нет live venue для симуляции." : "No live venue to simulate."}
+                {ru ? "Нет подключённой площадки для такой проверки." : "No connected venue is available for this check."}
               </div>
             )}
           </div>
@@ -255,7 +274,7 @@ export function ConsolidatedPortfolio() {
       </section>
       <section className="grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
         <Panel
-          title="Venue fabric"
+          title={ru ? "Подключения площадок" : "Venue connections"}
           subtitle={
             ru ? "Состояние read-only источников" : "State of every read-only account source"
           }
@@ -271,7 +290,7 @@ export function ConsolidatedPortfolio() {
                     <span className="text-sm font-semibold capitalize">{v.venue}</span>
                   </div>
                   <Tag tone={v.account ? "pos" : v.configured ? "warn" : "neutral"}>
-                    {v.account ? "LIVE" : v.configured ? "DEGRADED" : "NOT CONFIGURED"}
+                    {venueStateLabel(Boolean(v.account), v.configured, ru)}
                   </Tag>
                 </div>
                 {v.account ? (
@@ -297,7 +316,7 @@ export function ConsolidatedPortfolio() {
             className="mt-3 flex items-center gap-2 rounded-xl border border-hairline bg-surface px-3 py-2 text-xs hover:bg-surface-2"
           >
             <RefreshCw className="size-3.5" />
-            {ru ? "Обновить server accounts" : "Refresh server accounts"}
+            {ru ? "Обновить подключения" : "Refresh connections"}
           </button>
         </Panel>
         <Panel
