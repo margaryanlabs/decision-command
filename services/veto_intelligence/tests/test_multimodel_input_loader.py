@@ -84,3 +84,14 @@ def test_fingpt_loop_is_serial_and_cannot_backpressure_core() -> None:
     assert "asyncio.gather" not in fingpt_body
     assert "loader.load_core_rows" in worker
     assert "loader.load_fingpt_rows" in worker
+
+
+def test_core_publication_bucket_matches_the_15_second_worker_loop() -> None:
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "veto_intelligence"
+        / "multimodel_input_loader.py"
+    ).read_text(encoding="utf-8")
+    assert "FAST_SENSOR_REFRESH_SECONDS = 15" in source
