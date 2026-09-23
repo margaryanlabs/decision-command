@@ -35,7 +35,7 @@ export type MultimodelConsensusRow = {
   created_at: string;
 };
 
-export type EvidenceProviderStatus = "LIVE" | "DEGRADED" | "STALE" | "OFFLINE" | "NOT_CONNECTED";
+export type EvidenceProviderStatus = "LIVE" | "DEGRADED" | "STALE" | "QUIET" | "OFFLINE" | "NOT_CONNECTED";
 
 const DEFAULT_MAX_AGE_MS = 120_000;
 const PROVIDER_MAX_AGE_MS: Record<string, number> = {
@@ -67,6 +67,7 @@ function providerStatus(
   const row = rows.find((item) => item.provider.toUpperCase() === normalizedProvider);
   if (row) return row.fresh ? "LIVE" : "STALE";
   if (transport === "DEGRADED") return "DEGRADED";
+  if (normalizedProvider === "FINGPT" && CONNECTED_PROVIDERS.has(normalizedProvider)) return "QUIET";
   return CONNECTED_PROVIDERS.has(normalizedProvider) ? "OFFLINE" : "NOT_CONNECTED";
 }
 
