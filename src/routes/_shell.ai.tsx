@@ -31,7 +31,9 @@ const portfolioRiskLabel=(value:string,ru:boolean)=>{
  return ru?"Не рассчитан":"Not calculated";
 };
 function AiPage(){
- const {locale}=useI18n(),ru=locale==="ru",ledger=useConsolidatedLedger(),venue=useVenueComparison("BTC"),radar=useDecisionRadar(),multimodel=useMultimodelConsensusUniverse(),[input,setInput]=useState(""),[focusSymbol,setFocusSymbol]=useState("BTC");
+ const {locale}=useI18n(),ru=locale==="ru";
+ const [input,setInput]=useState(""),[focusSymbol,setFocusSymbol]=useState("BTC");
+ const ledger=useConsolidatedLedger(),venue=useVenueComparison(focusSymbol),radar=useDecisionRadar(),multimodel=useMultimodelConsensusUniverse();
  const memory=useMemo(()=>reconcileDecisionMemory(loadDecisionMemory(),ledger.events),[ledger.events]),baseline=useMemo(()=>calculateDecisionBaseline(memory),[memory]),prompts=useMemo(()=>groundedSuggestions(locale),[locale]);
  const [messages,setMessages]=useState<Msg[]>([{role:"assistant",text:ru?"Я отвечаю только из подтверждённого состояния VETO. Если evidence недостаточно, я скажу это прямо.":"I answer only from confirmed VETO state. If evidence is insufficient, I will say so explicitly.",sources:["Observed state only","Decision Memory"],confidence:"HIGH"}]);
  const context=useMemo(()=>({
