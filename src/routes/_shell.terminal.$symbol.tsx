@@ -1,5 +1,6 @@
 import { AssetIdentity } from "@/components/shared/asset-identity";
 import { normalizeAssetSymbol } from "@/domain/asset-catalog";
+import { isProductionDecisionSymbol, PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -51,8 +52,6 @@ export const Route = createFileRoute("/_shell/terminal/$symbol")({
   component: Terminal,
 });
 
-const TERMINAL_MARKET_SYMBOLS = ["BTC", "ETH", "SOL", "HYPE", "AAVE"];
-
 // Internal-only conservative placeholder used to keep pure calculation functions typed
 // while the firewall waits for an observed market. It is never presented as evidence.
 const UNOBSERVED_MARKET_PLACEHOLDER: MarketSnapshot = {
@@ -68,6 +67,20 @@ const UNOBSERVED_MARKET_PLACEHOLDER: MarketSnapshot = {
   smartMoneyScore: 0,
   opportunityScore: 0,
 };
+const humanMarketState = (state: string, ru: boolean) => {
+  if (state === "LIVE") return ru ? "Свежая цена" : "Fresh price";
+  if (state === "STALE") return ru ? "Обновляется" : "Refreshing";
+  if (state === "LOADING") return ru ? "Подключается" : "Connecting";
+  if (state === "ERROR") return ru ? "Источник недоступен" : "Source unavailable";
+  return ru ? "Ожидаем цену" : "Waiting for price";
+};
+const humanAdmissionState = (trusted: boolean, status: string, ru: boolean) =>
+  trusted
+    ? (ru ? "Admission подтверждён" : "Admission verified")
+    : status === "CONNECTING"
+      ? (ru ? "Admission подключается" : "Admission connecting")
+      : (ru ? "Admission обновляется" : "Admission refreshing");
+
 const usd = (v: number, d = 0) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -85,10 +98,11 @@ const reviewedTargetR = (entry: number, stop: number, target: number) => {
 
 function Terminal() {
   const params = Route.useParams(),
-    symbol = normalizeAssetSymbol(params.symbol),
+    requestedSymbol = normalizeAssetSymbol(params.symbol),
+    symbol = isProductionDecisionSymbol(requestedSymbol) ? requestedSymbol : "BTC",
     { locale } = useI18n(),
     ru = locale === "ru",
-    live = useLiveMarkets([...new Set([symbol, ...TERMINAL_MARKET_SYMBOLS])]),
+    live = useLiveMarkets([...new Set([symbol, ...PRODUCTION_DECISION_SYMBOLS])]),
     accounts = useConsolidatedAccounts(),
     routing = useVenueComparison(symbol),
     marketSafety = useMarketSafety(),
@@ -321,7 +335,7 @@ function Terminal() {
                     : "warn"
               }
             >
-              {live.provider.toUpperCase()} · {marketObserved ? "OBSERVED" : marketDisplayState}
+              {humanMarketState(marketObserved ? "LIVE" : marketDisplayState, ru)}
             </Tag>
             <Tag
               tone={
@@ -333,18 +347,20 @@ function Terminal() {
               }
             >
               {safetyTrusted && safety
-                ? `SAFETY ${Math.round(safety.safety_score)} · ${safety.verdict}`
+                ? `${ru ? "Рыночная безопасность" : "Market safety"} ${Math.round(safety.safety_score)}/100`
                 : safety
-                  ? "SAFETY STALE"
-                  : "SAFETY UNOBSERVED"}
+                  ? (ru ? "Безопасность обновляется" : "Safety refreshing")
+                  : (ru ? "Ждём safety evidence" : "Waiting for safety evidence")}
             </Tag>
             <Tag tone={routing.routing.degraded ? "warn" : "pos"}>
-              {routing.routing.degraded ? "ROUTING DEGRADED" : "ROUTING READY"}
+              {routing.routing.degraded
+                ? (ru ? "Маршрутизация частичная" : "Routing partial")
+                : (ru ? "Маршрутизация готова" : "Routing ready")}
             </Tag>
             <Tag tone={admissionTrusted ? "pos" : "warn"}>
-              ADMISSION {admissionTrusted ? "FRESH" : tradeAdmission.status}
+              {humanAdmissionState(admissionTrusted, tradeAdmission.status, ru)}
             </Tag>
-            <Tag tone="info">PAPER ONLY</Tag>
+            <Tag tone="info">{ru ? "Только Paper" : "Paper only"}</Tag>
           </div>
         </div>
       </section>
@@ -367,12 +383,12 @@ function Terminal() {
         <div className="rounded-xl border border-white/[.11] bg-white/[.018] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <ShieldAlert className="size-4 text-primary" />
-            {ru ? "РЫНОЧНЫЕ ДАННЫЕ НЕ ПОДТВЕРЖДЕНЫ" : "MARKET EVIDENCE UNOBSERVED"}
+            {ru ? "Цена пока не подтверждена" : "Price is not verified yet"}
           </div>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {ru
-              ? `Состояние ${marketDisplayState}. VETO скрывает производные market-метрики и блокирует paper approval, пока для выбранного актива не появится свежая подтверждённая цена.`
-              : `${marketDisplayState} state. VETO hides derived market metrics and blocks paper approval until a fresh trusted price is observed for the selected asset.`}
+              ? `VETO ждёт свежую подтверждённую цену для ${market.symbol}. Производные метрики и Paper approval остаются закрыты до обновления источника.`
+              : `VETO is waiting for a fresh verified price for ${market.symbol}. Derived metrics and Paper approval remain locked until the source refreshes.`}
           </p>
         </div>
       )}
@@ -387,7 +403,7 @@ function Terminal() {
         <div className="rounded-xl border border-neg/30 bg-neg/[.05] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-neg">
             <ShieldX className="size-4" />
-            MARKET SAFETY VETO
+            {ru ? "Рыночная безопасность блокирует сделку" : "Market safety blocks this trade"}
           </div>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {ru
