@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Activity, BarChart3, Crosshair, Radio, Scale, Waves } from "lucide-react";
 import { EmptyState, Meter, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
+import { AssetIdentity } from "@/components/shared/asset-identity";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useMarketIntelligence } from "@/data/market/use-market-intelligence";
 import { type MarketSnapshot } from "@/domain/trading";
@@ -27,6 +28,13 @@ function money(value: number) {
     maximumFractionDigits: Math.abs(value) < 1000 ? 2 : 0,
   }).format(value || 0);
 }
+function marketConnectionLabel(value:string,ru:boolean){
+  if(value==="LIVE") return ru?"Рынок обновляется":"Market live";
+  if(value==="CONNECTING") return ru?"Подключаем рынок":"Connecting market";
+  if(value==="DEGRADED") return ru?"Рынок обновляется частично":"Market partially available";
+  if(value==="OFFLINE") return ru?"Рынок временно недоступен":"Market temporarily unavailable";
+  return ru?"Ожидаем данные":"Waiting for data";
+}
 function tone(score: number): "pos" | "info" | "warn" | "neg" {
   return score >= 75 ? "pos" : score >= 58 ? "info" : score >= 40 ? "warn" : "neg";
 }
@@ -35,7 +43,7 @@ export function MarketIntelligence() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const live = useLiveMarkets();
-  const [symbol, setSymbol] = useState("SOL");
+  const [symbol, setSymbol] = useState("BTC");
   const selected = live.markets.find((m) => m.symbol === symbol) ?? live.markets[0] ?? FALLBACK;
   const intel = useMarketIntelligence(selected.symbol, selected.fundingRate);
   const metrics = intel.metrics;
@@ -63,7 +71,7 @@ export function MarketIntelligence() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Tag tone={live.isLive ? "pos" : "warn"}>{live.connection}</Tag>
+            <Tag tone={live.isLive ? "pos" : "warn"}>{marketConnectionLabel(live.connection,ru)}</Tag>
             <Tag tone="info">Hyperliquid</Tag>
           </div>
         </div>
@@ -77,7 +85,7 @@ export function MarketIntelligence() {
               onClick={() => setSymbol(m.symbol)}
               className={`rounded-lg px-3 py-2 text-xs transition ${m.symbol === selected.symbol ? "bg-surface-3 text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
-              {m.symbol}
+              <AssetIdentity symbol={m.symbol} size={22} compact />
             </button>
           ))}
         </div>
@@ -305,13 +313,17 @@ export function MarketIntelligence() {
       </div>
 
       {intel.error ? (
-        <div className="rounded-xl border border-warn/30 bg-warn/[.06] px-3 py-2 text-xs text-warn">
-          {ru ? "Microstructure работает в degraded mode" : "Microstructure refresh degraded"}:{" "}
-          {intel.error}.{" "}
-          {ru
-            ? "Базовый live market context остаётся доступен."
-            : "Base live market context remains available."}
-        </div>
+        <details className="rounded-xl border border-warn/30 bg-warn/[.06] px-3 py-2 text-xs text-warn">
+          <summary className="cursor-pointer font-medium">
+            {ru ? "Микроструктура обновляется с ограничениями" : "Microstructure is refreshing with constraints"}
+          </summary>
+          <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
+            {ru
+              ? "Базовая цена и market context остаются доступны. Техническая причина скрыта здесь, чтобы не перегружать основной экран."
+              : "Base price and market context remain available. The technical reason stays here so the primary screen remains clear."}
+          </p>
+          <code className="mt-2 block break-all text-[9px] text-muted-foreground">{intel.error}</code>
+        </details>
       ) : null}
     </div>
   );

@@ -14,6 +14,14 @@ import { reconstructTrades, summarizeReconstructedTrades } from "@/domain/trade-
 import { useI18n } from "@/lib/i18n";
 import { fmtSigned, fmtUsd, toneFor } from "@/lib/format";
 
+const ledgerStatusLabel=(status:string,ru:boolean)=>{
+ if(status==="LIVE") return ru?"Ledger подключён":"Ledger live";
+ if(status==="LOADING") return ru?"Ledger подключается":"Ledger connecting";
+ if(status==="ERROR") return ru?"Ledger временно недоступен":"Ledger temporarily unavailable";
+ return ru?"Ожидаем события":"Waiting for events";
+};
+const outcomeEmptyLabel=(ru:boolean)=>ru?"Пока нет подтверждённых результатов":"No verified outcomes yet";
+
 export const Route = createFileRoute("/_shell/analytics")({
   head: () => ({
     meta: [
@@ -50,9 +58,9 @@ function AnalyticsPage() {
                   : "VETO does not turn missing account/ledger evidence into $0 P&L. Metrics appear only after a real observed event: fill, fee, funding, realized P&L or an account snapshot."}
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
-                <Tag tone="pos">READ ONLY</Tag>
-                <Tag tone={transportTone}>{state.ledgerStatus}</Tag>
-                <Tag tone="neutral">NOT OBSERVED</Tag>
+                <Tag tone="pos">{ru?"READ-ONLY":"READ-ONLY"}</Tag>
+                <Tag tone={transportTone}>{ledgerStatusLabel(state.ledgerStatus,ru)}</Tag>
+                <Tag tone="neutral">{outcomeEmptyLabel(ru)}</Tag>
               </div>
             </div>
             <div className="veto-audit-card rounded-2xl p-5">
@@ -60,7 +68,7 @@ function AnalyticsPage() {
                 <span className="veto-eyebrow">OUTCOME EVIDENCE</span>
                 <DatabaseZap className="size-4 text-muted-foreground" />
               </div>
-              <div className="mt-5 text-3xl font-semibold tracking-[-.04em]">NOT OBSERVED</div>
+              <div className="mt-5 text-3xl font-semibold tracking-[-.04em]">{outcomeEmptyLabel(ru)}</div>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
                 {ru
                   ? "Transport может быть LIVE даже при пустом ledger. Это означает, что канал работает, а не что P&L равен нулю."
@@ -75,10 +83,10 @@ function AnalyticsPage() {
         </section>
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Panel bodyClassName="p-4"><Stat label="Net P&L" value="NOT OBSERVED" /></Panel>
-          <Panel bodyClassName="p-4"><Stat label="Realized" value="NOT OBSERVED" /></Panel>
-          <Panel bodyClassName="p-4"><Stat label="Fees / Funding" value="NOT OBSERVED" /></Panel>
-          <Panel bodyClassName="p-4"><Stat label={ru ? "Ledger events" : "Ledger events"} value="0 observed" /></Panel>
+          <Panel bodyClassName="p-4"><Stat label="Net P&L" value="—" sub={outcomeEmptyLabel(ru)} /></Panel>
+          <Panel bodyClassName="p-4"><Stat label={ru?"Реализованный результат":"Realized"} value="—" sub={outcomeEmptyLabel(ru)} /></Panel>
+          <Panel bodyClassName="p-4"><Stat label={ru?"Комиссии / funding":"Fees / Funding"} value="—" sub={outcomeEmptyLabel(ru)} /></Panel>
+          <Panel bodyClassName="p-4"><Stat label={ru ? "События ledger" : "Ledger events"} value="0" sub={ru?"подтверждённых событий":"verified events"} /></Panel>
         </section>
 
         <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
@@ -165,9 +173,9 @@ function AnalyticsPage() {
                 : "Only observed P&L, fees, funding and execution history live here. Decision quality is stored separately and cannot be rewritten by a win or loss."}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Tag tone="pos">READ ONLY</Tag>
-              <Tag tone={state.ledgerStatus === "ERROR" ? "neg" : state.ledgerStatus === "LOADING" ? "warn" : "pos"}>{state.ledgerStatus}</Tag>
-              <Tag tone="info">{byVenue.length} VENUES OBSERVED</Tag>
+              <Tag tone="pos">{ru?"READ-ONLY":"READ-ONLY"}</Tag>
+              <Tag tone={state.ledgerStatus === "ERROR" ? "neg" : state.ledgerStatus === "LOADING" ? "warn" : "pos"}>{ledgerStatusLabel(state.ledgerStatus,ru)}</Tag>
+              <Tag tone="info">{byVenue.length} {ru?"площадок с историей":"venues with history"}</Tag>
             </div>
           </div>
           <div className="veto-audit-card rounded-2xl p-5">

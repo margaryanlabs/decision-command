@@ -10,6 +10,22 @@ import { useI18n } from "@/lib/i18n";
 import { IntelligenceAtlas } from "./intelligence-atlas";
 import "./atlas-gateway.css";
 
+function statusLabel(status: string, ru: boolean) {
+  const key = status.toUpperCase();
+  if (key === "LIVE" || key === "OBSERVED") return ru ? "Живой контекст" : "Live context";
+  if (key === "DEGRADED" || key === "STALE") return ru ? "Обновляется" : "Refreshing";
+  if (key === "CONNECTING") return ru ? "Подключается" : "Connecting";
+  if (key === "OFFLINE" || key === "UNAVAILABLE") return ru ? "Пока недоступно" : "Not available yet";
+  return status.replaceAll("_", " ");
+}
+function decisionLabel(state: string, ru: boolean) {
+  if (state === "ENTER_LONG") return ru ? "Допуск Long" : "Long admitted";
+  if (state === "ENTER_SHORT") return ru ? "Допуск Short" : "Short admitted";
+  if (state === "WAIT") return ru ? "Ждать" : "Wait";
+  if (state === "VETO") return ru ? "Не входить" : "Do not enter";
+  return ru ? "Решение формируется" : "Decision forming";
+}
+
 function statusTone(status: string): "pos" | "warn" | "neg" | "neutral" {
   if (status === "LIVE" || status === "OBSERVED") return "pos";
   if (status === "DEGRADED" || status === "STALE" || status === "CONNECTING") return "warn";
@@ -72,9 +88,9 @@ export function AtlasGateway() {
         <div className="atlas-truth__hero-status">
           <span>{ru ? "CANONICAL CONTEXT" : "CANONICAL CONTEXT"}</span>
           <strong>{liveRows.length}/{contextRows.length || "—"}</strong>
-          <small>{ru ? "активов LIVE" : "assets LIVE"}</small>
+          <small>{ru ? "активов с живым контекстом" : "assets with live context"}</small>
           <Tag tone={liveRows.length && liveRows.length === contextRows.length ? "pos" : "warn"}>
-            {health.transport}
+            {statusLabel(health.transport,ru)}
           </Tag>
         </div>
       </section>
@@ -93,14 +109,14 @@ export function AtlasGateway() {
             <AssetMark symbol={symbol} size={34} />
             <div>
               <strong>{symbol}</strong>
-              <span>{selectedDecision.replaceAll("_", " ")}</span>
+              <span>{decisionLabel(selectedDecision,ru)}</span>
             </div>
           </div>
         </div>
         <div className="atlas-truth__selected-metrics">
           <div>
             <span>{ru ? "КОНТЕКСТ" : "CONTEXT"}</span>
-            <strong>{selected?.effectiveStatus ?? "UNAVAILABLE"}</strong>
+            <strong>{statusLabel(selected?.effectiveStatus ?? "UNAVAILABLE",ru)}</strong>
           </div>
           <div>
             <span>{ru ? "ПОКРЫТИЕ" : "COVERAGE"}</span>
@@ -124,9 +140,9 @@ export function AtlasGateway() {
             <Globe2 />
             <div>
               <span>WORLD EVENT MAP</span>
-              <strong>{ru ? "NOT OBSERVED" : "NOT OBSERVED"}</strong>
+              <strong>{ru ? "Проекция ещё не подключена" : "Projection not connected yet"}</strong>
             </div>
-            <Tag tone="neutral">PROJECTION</Tag>
+            <Tag tone="neutral">{ru ? "ОТДЕЛЬНЫЙ СЛОЙ" : "SEPARATE LAYER"}</Tag>
           </div>
           <p>
             {ru
@@ -136,7 +152,7 @@ export function AtlasGateway() {
           <dl>
             <div><dt>{ru ? "Последнее подтверждение" : "Last verified"}</dt><dd>—</dd></div>
             <div><dt>{ru ? "Наблюдаемые источники" : "Observed sources"}</dt><dd>0</dd></div>
-            <div><dt>{ru ? "Причина" : "Reason"}</dt><dd>GEOGRAPHIC_PROJECTION_NOT_CONNECTED</dd></div>
+            <div><dt>{ru ? "Состояние" : "State"}</dt><dd>{ru ? "Ждём verified producer с координатами" : "Waiting for a verified geospatial producer"}</dd></div>
           </dl>
         </article>
 
@@ -145,9 +161,9 @@ export function AtlasGateway() {
             <Network />
             <div>
               <span>CAPITAL FLOW GRAPH</span>
-              <strong>{ru ? "NOT OBSERVED" : "NOT OBSERVED"}</strong>
+              <strong>{ru ? "Проекция ещё не подключена" : "Projection not connected yet"}</strong>
             </div>
-            <Tag tone="neutral">PROJECTION</Tag>
+            <Tag tone="neutral">{ru ? "ОТДЕЛЬНЫЙ СЛОЙ" : "SEPARATE LAYER"}</Tag>
           </div>
           <p>
             {ru
@@ -157,7 +173,7 @@ export function AtlasGateway() {
           <dl>
             <div><dt>{ru ? "Последнее подтверждение" : "Last verified"}</dt><dd>—</dd></div>
             <div><dt>{ru ? "Наблюдаемые связи" : "Observed edges"}</dt><dd>0</dd></div>
-            <div><dt>{ru ? "Причина" : "Reason"}</dt><dd>CAPITAL_FLOW_PROJECTION_NOT_CONNECTED</dd></div>
+            <div><dt>{ru ? "Состояние" : "State"}</dt><dd>{ru ? "Ждём отдельный verified flow producer" : "Waiting for a verified capital-flow producer"}</dd></div>
           </dl>
         </article>
       </section>
@@ -188,8 +204,8 @@ export function AtlasGateway() {
               >
                 <AssetMark symbol={row.instrument_id} size={24} />
                 <strong>{row.instrument_id}</strong>
-                <Tag tone={statusTone(row.effectiveStatus)}>{row.effectiveStatus}</Tag>
-                <span>{decision.replaceAll("_", " ")}</span>
+                <Tag tone={statusTone(row.effectiveStatus)}>{statusLabel(row.effectiveStatus,ru)}</Tag>
+                <span>{decisionLabel(decision,ru)}</span>
                 <small>{compactTime(row.observed_at, ru)} UTC</small>
               </button>
             );
@@ -199,7 +215,7 @@ export function AtlasGateway() {
 
       <footer className="atlas-truth__footer">
         <Activity />
-        <span>{ru ? "CONTEXT ONLY · ни Atlas, ни его будущие проекции не дают торговых разрешений." : "CONTEXT ONLY · neither Atlas nor its future projections grant trading authority."}</span>
+        <span>{ru ? "Atlas добавляет контекст к решению, но сам не разрешает сделку." : "Atlas adds context to a decision but never authorizes a trade by itself."}</span>
       </footer>
     </div>
   );
