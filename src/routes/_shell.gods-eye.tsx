@@ -6,7 +6,7 @@ import { AssetMark } from "@/components/shared/asset-identity";
 import { decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
-import { useVetoLive } from "@/data/intelligence/use-veto-live";
+import { useDecisionRadar } from "@/data/intelligence/use-veto-live";
 import { useI18n } from "@/lib/i18n";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import "@/gods-eye-cockpit.css";
@@ -64,7 +64,7 @@ function freshAge(observedAt: string | null | undefined, ru: boolean) {
 }
 
 function directionalLabel(value: number | null, compact = false) {
-  if (value == null || !Number.isFinite(value)) return "UNOBSERVED";
+  if (value == null || !Number.isFinite(value)) return "—";
   const label = value > 0.12 ? "BULLISH" : value < -0.12 ? "BEARISH" : "NEUTRAL";
   return compact ? label : `${label} ${value >= 0 ? "+" : ""}${value.toFixed(3)}`;
 }
@@ -156,8 +156,9 @@ function GodsEyePage() {
   const ru = locale === "ru";
   const [symbol, setSymbol] = useState("BTC");
   const health = useDataHealth();
+  const radar = useDecisionRadar();
   const models = useMultimodelLive(symbol);
-  const { snapshot } = useVetoLive(symbol);
+  const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
   const context =
     health.rows.find((row) => row.dataset === "context" && row.instrument_id === symbol) ?? null;
   const contextStatus =
@@ -178,14 +179,13 @@ function GodsEyePage() {
       : (ru ? "ФОРМИРУЕТСЯ" : "FORMING");
   const consensusValue =
     canonicalConsensus?.consensus_direction == null
-      ? "UNOBSERVED"
+      ? "—"
       : `${canonicalConsensus.consensus_direction >= 0 ? "+" : ""}${canonicalConsensus.consensus_direction.toFixed(3)}`;
   const disagreement =
     canonicalConsensus?.disagreement_score == null
       ? null
       : Math.max(0, Math.min(100, canonicalConsensus.disagreement_score));
 
-  const focusSymbols = ["BTC", "ETH", "SOL"];
   const primaryReason = snapshot.summaryCode ? decisionReason(snapshot.summaryCode, ru) : null;
 
   return (
@@ -202,21 +202,35 @@ function GodsEyePage() {
             </p>
           </div>
           <div className="gods-eye-selector">
-            <span>{ru ? "АКТИВ" : "ASSET"}</span>
-            <div className="gods-eye-selector__quick">
-              {focusSymbols.map((item) => (
-                <button key={item} type="button" data-active={symbol === item} onClick={() => setSymbol(item)}>
-                  {item}
-                </button>
+            <span>{ru ? "LIVE UNIVERSE" : "LIVE UNIVERSE"}</span>
+            <select value={symbol} onChange={(event) => setSymbol(event.target.value)} aria-label={ru ? "Выбрать актив" : "Select asset"}>
+              {PRODUCTION_DECISION_SYMBOLS.map((item) => (
+                <option key={item} value={item}>{item}</option>
               ))}
-              <select value={symbol} onChange={(event) => setSymbol(event.target.value)} aria-label={ru ? "Другой актив" : "Other asset"}>
-                {PRODUCTION_DECISION_SYMBOLS.map((item) => (
-                  <option key={item} value={item}>{item}</option>
-                ))}
-              </select>
-            </div>
-            <small>{ru ? "BTC / ETH / SOL — основной live universe" : "BTC / ETH / SOL — primary live universe"}</small>
+            </select>
+            <small>{radar.snapshots.length} {ru ? "активов с VETO Decision Engine" : "assets on VETO Decision Engine"}</small>
           </div>
+        </div>
+
+        <div className="gods-eye-universe-rail" role="tablist" aria-label={ru ? "Live universe VETO" : "VETO live universe"}>
+          {radar.snapshots.map((item) => (
+            <button
+              key={item.symbol}
+              type="button"
+              role="tab"
+              aria-selected={symbol === item.symbol}
+              data-active={symbol === item.symbol}
+              data-live={item.isLive}
+              onClick={() => setSymbol(item.symbol)}
+            >
+              <AssetMark symbol={item.symbol} size={28} />
+              <span className="gods-eye-universe-rail__copy">
+                <strong>{item.symbol}</strong>
+                <small>{item.state.replaceAll("_", " ")}</small>
+              </span>
+              <i aria-hidden="true" />
+            </button>
+          ))}
         </div>
 
         <div className="gods-eye-decision-strip" data-state={snapshot.state}>
@@ -337,11 +351,11 @@ function GodsEyePage() {
                   models.rows.map((row) => (
                     <tr key={`${row.provider}-${row.observed_at}`} className="border-b border-hairline last:border-0">
                       <td className="px-4 py-3 font-semibold">{providerLabel(row.provider)}</td>
-                      <td className="px-4 py-3"><Tag tone={tone(row.fresh ? "LIVE" : "STALE")}>{row.fresh ? "LIVE" : "STALE"}</Tag></td>
+                      <td className="px-4 py-3"><Tag tone={tone(row.fresh ? "LIVE" : "STALE")}>{humanStatus(row.fresh ? "LIVE" : "STALE", ru)}</Tag></td>
                       <td className="px-4 py-3">{row.signal_name}</td>
                       <td className="num px-4 py-3">{directionalLabel(row.direction_score)}</td>
-                      <td className="num px-4 py-3">{row.confidencePoints == null ? "UNOBSERVED" : `${row.confidencePoints.toFixed(1)}%`}</td>
-                      <td className="num px-4 py-3">{row.uncertainty == null ? "UNOBSERVED" : row.uncertainty.toFixed(3)}</td>
+                      <td className="num px-4 py-3">{row.confidencePoints == null ? "—" : `${row.confidencePoints.toFixed(1)}%`}</td>
+                      <td className="num px-4 py-3">{row.uncertainty == null ? "—" : row.uncertainty.toFixed(3)}</td>
                       <td className="num px-4 py-3 text-xs text-muted-foreground">{new Date(row.observed_at).toLocaleTimeString()}</td>
                     </tr>
                   ))

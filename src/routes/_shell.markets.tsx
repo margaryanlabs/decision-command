@@ -4,6 +4,7 @@ import { ArrowUpRight, Search, Star } from "lucide-react";
 import {
   ASSET_CATALOG,
   ASSET_CLASSES,
+  ASSETS,
   type AssetClass,
   type AssetDefinition,
 } from "@/domain/asset-catalog";
@@ -39,11 +40,11 @@ export const Route = createFileRoute("/_shell/markets")({
 });
 
 function observationStateLabel(state: AssetObservation["state"], ru: boolean) {
-  if (state === "LOADING") return ru ? "ЗАГРУЗКА" : "LOADING";
-  if (state === "LIVE") return "LIVE";
-  if (state === "STALE") return "STALE";
-  if (state === "ERROR") return "ERROR";
-  return ru ? "НУЖЕН ИСТОЧНИК" : "SOURCE REQUIRED";
+  if (state === "LOADING") return ru ? "Подключаем" : "Connecting";
+  if (state === "LIVE") return ru ? "Живой контекст" : "Live context";
+  if (state === "STALE") return ru ? "Обновляется" : "Refreshing";
+  if (state === "ERROR") return ru ? "Источник недоступен" : "Source unavailable";
+  return ru ? "Источник не подключён" : "Source not connected";
 }
 
 function observationValueLabel(observation: AssetObservation, ru: boolean) {
@@ -110,6 +111,11 @@ function MarketsPage() {
       return next;
     });
   };
+  const contextHighlights = ["WTI", "US10Y", "EURUSD", "FEDFUNDS", "USD_BROAD"]
+    .map((symbol) => ASSETS[symbol])
+    .filter((asset): asset is AssetDefinition => Boolean(asset))
+    .map((asset) => ({ asset, observation: observations.forAsset(asset) }));
+
   const visible = useMemo(
     () =>
       ASSET_CATALOG.filter(
@@ -193,6 +199,30 @@ function MarketsPage() {
           <DecisionPulse events={events} live={liveCount > 0} />
         </div>
       </details>
+      <section className="market-context-ribbon" aria-label={ru ? "Cross-asset context" : "Cross-asset context"}>
+        <div className="market-context-ribbon__head">
+          <div>
+            <span>{ru ? "CROSS-ASSET CONTEXT" : "CROSS-ASSET CONTEXT"}</span>
+            <strong>{ru ? "Что сейчас влияет на риск" : "What is shaping risk now"}</strong>
+          </div>
+          <small>{ru ? "официальные наблюдения · не торговые сигналы" : "official observations · not trade signals"}</small>
+        </div>
+        <div className="market-context-ribbon__grid">
+          {contextHighlights.map(({ asset, observation }) => (
+            <Link key={asset.symbol} to="/asset/$symbol" params={{ symbol: asset.symbol }}>
+              <AssetMark symbol={asset.symbol} size={28} />
+              <span>
+                <strong>{asset.symbol}</strong>
+                <small>{asset.name}</small>
+              </span>
+              <div>
+                <b>{observationValueLabel(observation, ru)}</b>
+                <em data-state={observation.state}>{observationStateLabel(observation.state, ru)}</em>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
       <section className="radar-section" aria-label="Global Decision Radar">
         <div className="radar-toolbar">
           <div>
@@ -305,9 +335,7 @@ function MarketsPage() {
                         <DecisionStatus state={snapshot.state} small />
                       ) : (
                         <span className="radar-coverage">
-                          {observation!.kind === "context" || observation!.kind === "market"
-                            ? `${observationStateLabel(observation!.state, ru)} ${observation!.kind.toUpperCase()}`
-                            : observationStateLabel(observation!.state, ru)}
+                          {observationStateLabel(observation!.state, ru)}
                         </span>
                       )}
                     </td>
@@ -354,7 +382,7 @@ function MarketsPage() {
           <span>
             {visible.length} / {ASSET_CATALOG.length} {ru ? "активов" : "assets"}
           </span>
-          <span>{ru ? "Обзор рынка ≠ активное решение" : "Market coverage ≠ live decision"}</span>
+          <span>{ru ? "10 crypto — live decisions · остальные рынки — проверенный context" : "10 crypto assets — live decisions · other markets — verified context"}</span>
         </footer>
       </section>
       <details

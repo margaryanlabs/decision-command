@@ -14,6 +14,7 @@ import { VetoGlyph } from "@/components/shared/veto-glyph";
 import {
   DecisionHero,
   DecisionEvidence,
+  DecisionProofPanel,
   DecisionPulse,
   priceLabel,
 } from "@/components/command/decision-experience";
@@ -122,13 +123,20 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
     <>
       <div className="decision-workspace-grid">
         {unresolvedHydration ? <DecisionHydration symbol={asset.symbol} /> : <DecisionHero snapshot={snapshot} />}
-        <DecisionPulse events={events} live={snapshot.isLive} />
+        <DecisionProofPanel snapshot={snapshot} />
       </div>
       {unresolvedHydration ? null : (
-        <>
-          <DecisionEvidence snapshot={snapshot} />
-          <DecisionPayloadDetails snapshot={snapshot} />
-        </>
+        <details className="deep-evidence-disclosure asset-decision-details">
+          <summary>
+            <span>{ru ? "Полный разбор актива" : "Full asset analysis"}</span>
+            <small>{ru ? "Evidence, история и payload" : "Evidence, history and payload"}</small>
+          </summary>
+          <div className="deep-evidence-stack">
+            <DecisionEvidence snapshot={snapshot} />
+            <DecisionPulse events={events} live={snapshot.isLive} />
+            <DecisionPayloadDetails snapshot={snapshot} />
+          </div>
+        </details>
       )}
       <DecisionMemoryPanel symbol={snapshot.symbol} />
       <DecisionContext symbol={snapshot.symbol} />
@@ -180,11 +188,11 @@ function observationValue(observation: AssetObservation, ru: boolean) {
 }
 
 function observationStateLabel(state: AssetObservationState, ru: boolean) {
-  if (state === "LOADING") return ru ? "ЗАГРУЗКА" : "LOADING";
-  if (state === "LIVE") return "LIVE";
-  if (state === "STALE") return "STALE";
-  if (state === "ERROR") return "ERROR";
-  return ru ? "НУЖЕН ИСТОЧНИК" : "SOURCE REQUIRED";
+  if (state === "LOADING") return ru ? "Подключаем данные" : "Connecting data";
+  if (state === "LIVE") return ru ? "Живой контекст" : "Live context";
+  if (state === "STALE") return ru ? "Обновляется" : "Refreshing";
+  if (state === "ERROR") return ru ? "Источник временно недоступен" : "Source temporarily unavailable";
+  return ru ? "Источник ещё не подключён" : "Source not connected yet";
 }
 
 function observationTime(observation: AssetObservation, ru: boolean) {
@@ -209,7 +217,9 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
   const lineage = observation.provider
     ? `${observation.provider.toUpperCase()}${observation.seriesId ? ` · ${observation.seriesId}` : ""}`
     : null;
-  const factorState = hasObservedValue ? "UNOBSERVED" : stateLabel;
+  const factorState = hasObservedValue
+    ? (ru ? "Отдельное evidence ещё не опубликовано" : "Factor evidence not published yet")
+    : stateLabel;
 
   return (
     <>
@@ -305,8 +315,8 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
         <p className="panel-footnote">
           {hasObservedValue
             ? ru
-              ? "Наблюдаемое значение выше не означает, что отдельные factor inputs уже опубликованы. Каждый factor остаётся UNOBSERVED, пока backend не отдаст его собственное evidence."
-              : "The observed value above does not imply that individual factor inputs are published. Each factor remains UNOBSERVED until the backend provides its own evidence."
+              ? "Наблюдаемое значение выше не означает, что все отдельные факторы уже подтверждены. Каждый factor появляется только после собственного evidence."
+              : "The observed value above does not mean every individual factor is already verified. Each factor appears only after its own evidence is published."
             : ru
               ? "Factor inputs появятся только после подключения разрешённых источников и их отдельной проверки."
               : "Factor inputs appear only after permitted sources are connected and independently verified."}

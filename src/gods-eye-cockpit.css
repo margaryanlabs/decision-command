@@ -665,3 +665,82 @@
     white-space: normal;
   }
 }
+
+
+/* Full production crypto universe rail. */
+.gods-eye-universe-rail {
+  display: grid;
+  grid-auto-columns: minmax(112px, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  overflow-x: auto;
+  margin-top: 16px;
+  padding: 2px 1px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.12) transparent;
+}
+.gods-eye-universe-rail > button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 12px;
+  background: rgba(255,255,255,.018);
+  padding: 8px 10px;
+  color: rgba(255,255,255,.66);
+  text-align: left;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.gods-eye-universe-rail > button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255,255,255,.13);
+  background: rgba(255,255,255,.03);
+}
+.gods-eye-universe-rail > button[data-active="true"] {
+  border-color: color-mix(in srgb, var(--primary) 36%, rgba(255,255,255,.08));
+  background:
+    radial-gradient(circle at 0 0, color-mix(in srgb, var(--primary) 8%, transparent), transparent 75%),
+    rgba(255,255,255,.028);
+  color: #fff;
+}
+.gods-eye-universe-rail__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.gods-eye-universe-rail__copy strong {
+  font-size: 11px;
+  font-weight: 680;
+  letter-spacing: .05em;
+}
+.gods-eye-universe-rail__copy small {
+  overflow: hidden;
+  color: rgba(255,255,255,.38);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gods-eye-universe-rail > button > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 9%, transparent);
+}
+.gods-eye-universe-rail > button[data-live="true"] > i {
+  background: var(--pos);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--pos) 40%, transparent);
+}
+.gods-eye-selector > select {
+  min-width: 94px;
+}
+
+@media (max-width: 760px) {
+  .gods-eye-universe-rail {
+    grid-auto-columns: 108px;
+  }
+}

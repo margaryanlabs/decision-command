@@ -160,3 +160,36 @@ def test_rss_is_primary_and_gdelt_is_only_fallback():
     assert gdelt_fn.index("rss_documents = await fetch_rss_narrative_documents") < gdelt_fn.index("params = {")
     assert "RSS_CACHE_SECONDS = 60" in source
     assert "_RSS_FETCH_LOCK" in source
+
+
+def test_narrative_feed_covers_the_full_production_crypto_universe():
+    from veto_intelligence.financial_narrative_feed import _SYMBOL_KEYWORDS, _SYMBOL_QUERY
+
+    expected = {"BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "AVAX", "LINK", "SUI", "AAVE"}
+    assert expected <= set(_SYMBOL_KEYWORDS)
+    assert expected <= set(_SYMBOL_QUERY)
+
+
+def test_expanded_crypto_titles_match_symbol_specific_terms():
+    from datetime import datetime, timezone
+    from veto_intelligence.financial_narrative_feed import _rss_documents_from_xml
+
+    now = datetime(2026, 9, 23, 17, 0, tzinfo=timezone.utc)
+    cases = {
+        "BNB": "BNB Chain activity rises as liquidity improves",
+        "XRP": "XRP market reacts to new Ripple development",
+        "DOGE": "Dogecoin derivatives activity accelerates",
+        "AVAX": "Avalanche ecosystem sees renewed AVAX demand",
+        "LINK": "Chainlink adoption supports LINK market activity",
+        "SUI": "Sui blockchain liquidity expands across the ecosystem",
+        "AAVE": "Aave lending activity changes as DeFi liquidity shifts",
+    }
+    for symbol, title in cases.items():
+        xml = f"""<?xml version="1.0"?>
+        <rss><channel><item>
+          <title>{title}</title>
+          <link>https://example.org/{symbol.lower()}</link>
+          <pubDate>Wed, 23 Sep 2026 16:30:00 +0000</pubDate>
+        </item></channel></rss>"""
+        rows = _rss_documents_from_xml(xml, publisher="Example", symbol=symbol, now=now)
+        assert len(rows) == 1, symbol

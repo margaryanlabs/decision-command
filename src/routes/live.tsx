@@ -1,6 +1,8 @@
 import { DecisionContext } from "@/components/command/decision-context";
 import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router";
 import { ArrowUpRight, RadioTower } from "lucide-react";
+import { useState } from "react";
+import { AssetMark } from "@/components/shared/asset-identity";
 import { PublicNav } from "@/components/public/public-nav";
 import {
   DecisionHero,
@@ -8,7 +10,7 @@ import {
   DecisionProofPanel,
   DecisionPulse,
 } from "@/components/command/decision-experience";
-import { useVetoLive } from "@/data/intelligence/use-veto-live";
+import { useDecisionPulse, useDecisionRadar } from "@/data/intelligence/use-veto-live";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/live")({
@@ -18,7 +20,7 @@ export const Route = createFileRoute("/live")({
       {
         name: "description",
         content:
-          "Observe the current Bitcoin decision, evidence, reconsideration conditions and real changes from the VETO engine.",
+          "Observe live VETO decisions, evidence and reconsideration conditions across the production crypto universe.",
       },
     ],
   }),
@@ -33,7 +35,10 @@ function LivePageRoute() {
 function VetoLivePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const { snapshot, timeline } = useVetoLive("BTC");
+  const [symbol, setSymbol] = useState("BTC");
+  const radar = useDecisionRadar();
+  const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
+  const timeline = useDecisionPulse(radar.snapshots);
   return (
     <div className="public-observatory">
       <PublicNav />
@@ -53,6 +58,26 @@ function VetoLivePage() {
             <ArrowUpRight />
           </Link>
         </header>
+        <div className="public-live-universe" role="tablist" aria-label={ru ? "Live активы VETO" : "VETO live assets"}>
+          {radar.snapshots.map((item) => (
+            <button
+              key={item.symbol}
+              type="button"
+              role="tab"
+              aria-selected={symbol === item.symbol}
+              data-active={symbol === item.symbol}
+              data-live={item.isLive}
+              onClick={() => setSymbol(item.symbol)}
+            >
+              <AssetMark symbol={item.symbol} size={26} />
+              <span>
+                <strong>{item.symbol}</strong>
+                <small>{item.state.replaceAll("_", " ")}</small>
+              </span>
+              <i aria-hidden="true" />
+            </button>
+          ))}
+        </div>
         <div className={"live-signal-banner " + (snapshot.isLive ? "is-live" : snapshot.hydrating && snapshot.updatedAt ? "is-restoring" : "is-connecting")}>
           <div>
             <RadioTower />
