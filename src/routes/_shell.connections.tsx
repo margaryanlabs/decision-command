@@ -14,11 +14,13 @@ import {
   Workflow,
 } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { AssetIdentity } from "@/components/shared/asset-identity";
 import { DataEvidenceCatalog } from "@/components/account/data-evidence-catalog";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
 import { useVetoSession } from "@/data/auth/use-veto-session";
 import { useVenueComparison } from "@/data/venues/use-venue-comparison";
 import { VENUE_CAPABILITIES, type VenueId } from "@/domain/execution-infra";
+import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { LIVE_EXECUTION_ENABLED } from "@/security/credential-boundary";
 import { useI18n } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -37,7 +39,27 @@ export const Route = createFileRoute("/_shell/connections")({
   component: ConnectionsPage,
 });
 
-const SYMBOLS = ["BTC", "ETH", "SOL"];
+const marketStateLabel = (state: "CHECKING" | "OBSERVED" | "DEGRADED", ru: boolean) =>
+  state === "OBSERVED"
+    ? (ru ? "Публичные данные подтверждены" : "Public market data verified")
+    : state === "CHECKING"
+      ? (ru ? "Проверяем источники" : "Checking market sources")
+      : (ru ? "Часть источников обновляется" : "Some market sources are refreshing");
+const healthLabel = (status: string | undefined, ru: boolean) =>
+  status === "HEALTHY"
+    ? (ru ? "Стабильно" : "Healthy")
+    : status === "DEGRADED"
+      ? (ru ? "Медленный ответ" : "Slow response")
+      : status === "STALE"
+        ? (ru ? "Обновляется" : "Refreshing")
+        : (ru ? "Проверяем" : "Checking");
+const connectionStateLabel = (connected: boolean, readyNow: boolean, ru: boolean) =>
+  connected
+    ? (ru ? "Подключено" : "Connected")
+    : readyNow
+      ? (ru ? "Можно подключить" : "Ready to connect")
+      : (ru ? "Нужен защищённый vault" : "Secure vault required");
+
 const usd = (v: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -146,10 +168,12 @@ function ConnectionsPage() {
                     : "warn"
               }
             >
-              PUBLIC MARKET DATA {marketDataState}
+              {marketStateLabel(marketDataState, ru)}
             </Tag>
             <Tag tone={LIVE_EXECUTION_ENABLED ? "neg" : "info"}>
-              {LIVE_EXECUTION_ENABLED ? "LIVE EXECUTION ON" : "READ-ONLY FIRST"}
+              {LIVE_EXECUTION_ENABLED
+                ? (ru ? "Реальное исполнение включено" : "Live execution enabled")
+                : (ru ? "Сначала read-only" : "Read-only first")}
             </Tag>
           </div>
         </div>
@@ -177,7 +201,7 @@ function ConnectionsPage() {
           <Stat label="Primary public route" value={primary?.toUpperCase() || "—"} />
         </Panel>
         <Panel bodyClassName="p-4">
-          <Stat label="Live trading" value="LOCKED" sub="Paper / review-first" tone="text-warn" />
+          <Stat label={ru ? "Реальное исполнение" : "Live execution"} value={ru ? "ЗАКРЫТО" : "LOCKED"} sub={ru ? "Paper / сначала проверка" : "Paper / review-first"} tone="text-warn" />
         </Panel>
       </section>
 
@@ -240,7 +264,7 @@ function ConnectionsPage() {
                     </div>
                   </div>
                   <Tag tone={connected ? "pos" : readyNow ? "info" : "neutral"}>
-                    {connected ? "CONNECTED" : readyNow ? "READY" : "VAULT NEXT"}
+                    {connectionStateLabel(connected, readyNow, ru)}
                   </Tag>
                 </div>
                 <p className="mt-3 min-h-16 text-[11px] leading-5 text-muted-foreground">
@@ -249,19 +273,19 @@ function ConnectionsPage() {
                 <div className="mt-4 space-y-2 text-[10px]">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Market data</span>
-                    <span className="text-pos">PUBLIC</span>
+                    <span className="text-pos">{ru ? "Публично" : "Public"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Account read</span>
-                    <span>{venue.accountRead ? "WIRED" : "SERVER VAULT REQUIRED"}</span>
+                    <span>{venue.accountRead ? (ru ? "Готово" : "Ready") : (ru ? "Нужен server vault" : "Server vault required")}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Trading</span>
-                    <span className="text-warn">LOCKED</span>
+                    <span className="text-warn">{ru ? "Закрыто" : "Locked"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Withdrawals</span>
-                    <span className="text-pos">NEVER</span>
+                    <span className="text-pos">{ru ? "Никогда" : "Never"}</span>
                   </div>
                 </div>
                 {venue.id === "hyperliquid" ? (
@@ -287,19 +311,19 @@ function ConnectionsPage() {
         title={ru ? "Публичная venue comparison" : "Public venue comparison"}
         subtitle={
           ru
-            ? "Единый BTC/ETH/SOL snapshot через Hyperliquid, Binance, Bybit и OKX — без подключения аккаунта"
-            : "Normalized BTC/ETH/SOL snapshot across Hyperliquid, Binance, Bybit and OKX — no account connection required"
+            ? "Сравнение 10 production-активов через Hyperliquid, Binance, Bybit и OKX — без подключения аккаунта"
+            : "Compare the 10 production assets across Hyperliquid, Binance, Bybit and OKX — no account connection required"
         }
         action={
           <div className="flex gap-1">
-            {SYMBOLS.map((s) => (
+            {PRODUCTION_DECISION_SYMBOLS.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setSymbol(s)}
                 className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${symbol === s ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}
               >
-                {s}
+                <AssetIdentity symbol={s} size={20} compact />
               </button>
             ))}
           </div>
@@ -338,7 +362,7 @@ function ConnectionsPage() {
                               : "neg"
                         }
                       >
-                        {health?.status || "CHECKING"}
+                        {healthLabel(health?.status, ru)}
                       </Tag>
                     </td>
                     <td className="num">{quote ? usd(quote.last) : "—"}</td>
@@ -394,8 +418,12 @@ function ConnectionsPage() {
             </div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               {comparison.routing.degraded
-                ? "Independent source coverage is degraded. VETO should reduce confidence rather than fabricate certainty."
-                : "Independent primary and backup sources are available and quote consistency passes the base check."}
+                ? (ru
+                    ? "Часть независимых источников сейчас обновляется. VETO снижает уверенность, а не подменяет недостающие данные."
+                    : "Some independent sources are refreshing. VETO lowers confidence instead of fabricating missing data.")
+                : (ru
+                    ? "Основной и резервный источники доступны, а котировки проходят базовую проверку согласованности."
+                    : "Primary and backup sources are available and quotes pass the base consistency check.")}
             </p>
           </div>
           <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
