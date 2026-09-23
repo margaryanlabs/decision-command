@@ -22,19 +22,18 @@ class CrossAssetContextTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(symbols), len(set(symbols)))
         self.assertEqual(len(series), len(set(series)))
 
-    def test_registry_is_context_only_and_does_not_claim_equity_or_index_prices(self):
+    def test_registry_is_context_only_and_does_not_claim_equity_or_gold_prices(self):
         asset_classes = {row.asset_class for row in FRED_CROSS_ASSET_SERIES}
-        self.assertTrue({"macro", "rates", "fx", "commodity"}.issubset(asset_classes))
+        self.assertTrue({"macro", "rates", "fx", "commodity", "index"}.issubset(asset_classes))
         self.assertNotIn("equity", asset_classes)
-        self.assertNotIn("index", asset_classes)
         symbols = {row.symbol for row in FRED_CROSS_ASSET_SERIES}
+        self.assertIn("SPX", symbols)
         self.assertNotIn("XAU", symbols)
-        self.assertNotIn("SPX", symbols)
         self.assertNotIn("NVDA", symbols)
 
     def test_required_ui_context_symbols_are_covered_where_fred_is_authoritative(self):
         symbols = {row.symbol for row in FRED_CROSS_ASSET_SERIES}
-        self.assertTrue({"US2Y", "US10Y", "US30Y", "EURUSD", "USDJPY", "GBPUSD", "WTI", "BRENT"}.issubset(symbols))
+        self.assertTrue({"SPX", "US2Y", "US10Y", "US30Y", "EURUSD", "USDJPY", "GBPUSD", "WTI", "BRENT"}.issubset(symbols))
 
 
 if __name__ == "__main__":
