@@ -116,6 +116,39 @@ def test_missing_required_provider_degrades_evidence() -> None:
     assert "VETO_CORE" in result.missing_providers
 
 
+def test_low_confidence_required_provider_is_observed_not_missing() -> None:
+    low_core = ModelEvidence(
+        "VETO_CORE",
+        "admission-v0.2",
+        "trade_admission",
+        -0.4,
+        12.0,
+        None,
+        "5m",
+        "decision:low",
+        {},
+    )
+    low_kronos = ModelEvidence(
+        "KRONOS",
+        "k",
+        "forecast",
+        -0.2,
+        30.0,
+        0.7,
+        "5m",
+        "k:low",
+        {},
+    )
+    result = assess_multimodel_disagreement(
+        [low_core, low_kronos],
+        required_providers=("VETO_CORE", "KRONOS"),
+    )
+    assert result.state is EvidenceState.INSUFFICIENT
+    assert result.missing_providers == ()
+    assert "REQUIRED_PROVIDER_LOW_CONFIDENCE" in result.reason_codes
+    assert "REQUIRED_PROVIDER_MISSING" not in result.reason_codes
+
+
 def test_council_split_is_advisory_only() -> None:
     result = assess_adversarial_council(
         [

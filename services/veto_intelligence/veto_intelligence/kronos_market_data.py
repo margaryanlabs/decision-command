@@ -8,7 +8,8 @@ import httpx
 
 BYBIT_KLINE_URL = "https://api.bybit.com/v5/market/kline"
 BINANCE_US_KLINE_URL = "https://api.binance.us/api/v3/klines"
-KRONOS_MARKET_DATA_VERSION = "public-closed-klines-v2"
+KRAKEN_OHLC_URL = "https://api.kraken.com/0/public/OHLC"
+KRONOS_MARKET_DATA_VERSION = "public-closed-klines-v3-multisource"
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +94,52 @@ def closed_klines_from_bybit_rows(
     return _validate_and_dedupe(parsed, interval_ms=interval_ms, source="Bybit")
 
 
+def closed_klines_from_kraken_rows(
+    rows: Sequence[Sequence[Any]],
+    *,
+    interval_seconds: int,
+    now_ms: int | None = None,
+) -> tuple[ClosedKline, ...]:
+    """Normalize Kraken public OHLC rows as a read-only research fallback."""
+    if interval_seconds <= 0:
+        raise ValueError("interval_seconds must be positive")
+    current_ms = int(time() * 1000) if now_ms is None else int(now_ms)
+    interval_ms = interval_seconds * 1000
+    parsed: list[ClosedKline] = []
+    for raw in rows:
+        if len(raw) < 8:
+            continue
+        try:
+            start_ms = int(float(raw[0]) * 1000)
+            open_price = float(raw[1])
+            high = float(raw[2])
+            low = float(raw[3])
+            close = float(raw[4])
+            vwap = float(raw[5])
+            volume = float(raw[6])
+        except (TypeError, ValueError):
+            continue
+        if start_ms + interval_ms > current_ms:
+            continue
+        quote_amount = max(0.0, vwap * volume)
+        if min(open_price, high, low, close) <= 0 or volume < 0 or quote_amount < 0:
+            continue
+        if high < max(open_price, close, low) or low > min(open_price, close, high):
+            continue
+        parsed.append(
+            ClosedKline(
+                start_ms,
+                open_price,
+                high,
+                low,
+                close,
+                volume,
+                quote_amount,
+            )
+        )
+    return _validate_and_dedupe(parsed, interval_ms=interval_ms, source="Kraken")
+
+
 def closed_klines_from_binance_rows(
     rows: Sequence[Sequence[Any]],
     *,
@@ -133,6 +180,13 @@ def closed_klines_from_binance_rows(
             continue
         parsed.append(ClosedKline(start_ms, open_price, high, low, close, volume, quote_volume))
     return _validate_and_dedupe(parsed, interval_ms=interval_ms, source="Binance.US")
+
+
+def _kraken_pair(symbol: str) -> str:
+    base = canonical_base_symbol(symbol)
+    if base == "BTC":
+        return "XBTUSD"
+    return f"{base}USD"
 
 
 def _binance_interval(interval_minutes: int) -> str:
@@ -203,6 +257,41 @@ async def _fetch_binance_us_klines(
     return closed_klines_from_binance_rows(payload, interval_seconds=interval_minutes * 60)
 
 
+async def _fetch_kraken_klines(
+    client: httpx.AsyncClient,
+    symbol: str,
+    *,
+    interval_minutes: int,
+) -> tuple[ClosedKline, ...]:
+    response = await client.get(
+        KRAKEN_OHLC_URL,
+        params={
+            "pair": _kraken_pair(symbol),
+            "interval": str(interval_minutes),
+        },
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise RuntimeError("Kraken OHLC response is not an object")
+    errors = payload.get("error")
+    if isinstance(errors, list) and errors:
+        raise RuntimeError("Kraken OHLC request failed")
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        raise RuntimeError("Kraken OHLC response missing result")
+    raw_rows = next(
+        (value for key, value in result.items() if key != "last" and isinstance(value, list)),
+        None,
+    )
+    if not isinstance(raw_rows, list):
+        raise RuntimeError("Kraken OHLC response missing candle rows")
+    return closed_klines_from_kraken_rows(
+        raw_rows,
+        interval_seconds=interval_minutes * 60,
+    )
+
+
 async def fetch_closed_bybit_klines(
     symbol: str,
     *,
@@ -210,11 +299,12 @@ async def fetch_closed_bybit_klines(
     limit: int = 400,
     timeout_seconds: float = 8.0,
 ) -> tuple[ClosedKline, ...]:
-    """Fetch closed research candles, preferring Bybit and failing over read-only.
+    """Fetch closed research candles from independent public sources.
 
-    The public function name is retained for compatibility with the existing
-    multimodel input loader. Bybit linear remains preferred; Binance.US spot is
-    a declared fallback only when Bybit is unavailable from the deployment region.
+    Bybit linear is preferred for perpetual-market continuity. Binance.US and
+    Kraken USD spot are read-only research fallbacks used only when upstream
+    network availability prevents the preferred source from returning a valid,
+    contiguous closed-candle sequence.
     """
     _binance_interval(interval_minutes)
     if not 64 <= limit <= 999:
@@ -250,6 +340,18 @@ async def fetch_closed_bybit_klines(
             errors.append("Binance.US:insufficient_history")
         except (httpx.HTTPError, RuntimeError, ValueError, TypeError) as exc:
             errors.append(f"Binance.US:{type(exc).__name__}")
+
+        try:
+            closed = await _fetch_kraken_klines(
+                client,
+                symbol,
+                interval_minutes=interval_minutes,
+            )
+            if len(closed) >= 64:
+                return closed[-limit:]
+            errors.append("Kraken:insufficient_history")
+        except (httpx.HTTPError, RuntimeError, ValueError, TypeError) as exc:
+            errors.append(f"Kraken:{type(exc).__name__}")
 
     raise RuntimeError("public kline providers unavailable: " + ",".join(errors))
 

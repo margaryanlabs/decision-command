@@ -97,13 +97,26 @@ def assess_multimodel_disagreement(
     for row in evidence:
         _validate(row)
 
-    active = tuple(sorted(row.provider for row in evidence if row.direction_score is not None and row.confidence >= minimum_confidence))
-    missing = tuple(sorted(set(required_providers) - set(active)))
+    observed = {
+        row.provider
+        for row in evidence
+        if row.direction_score is not None
+    }
+    active = tuple(sorted(
+        row.provider
+        for row in evidence
+        if row.direction_score is not None and row.confidence >= minimum_confidence
+    ))
+    required = set(required_providers)
+    missing = tuple(sorted(required - observed))
+    low_confidence = tuple(sorted((required & observed) - set(active)))
     reason_codes: list[str] = []
 
     directional = [row for row in evidence if row.provider in active]
     if missing:
         reason_codes.append("REQUIRED_PROVIDER_MISSING")
+    if low_confidence:
+        reason_codes.append("REQUIRED_PROVIDER_LOW_CONFIDENCE")
     if len(directional) < 2:
         reason_codes.append("INSUFFICIENT_DIRECTIONAL_PROVIDERS")
         state = EvidenceState.INSUFFICIENT
