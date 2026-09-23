@@ -34,6 +34,48 @@ export const Route = createFileRoute("/_shell/bots")({
 const stateTone = (state: string): "pos" | "warn" | "neg" | "info" =>
   state === "READY" ? "pos" : state === "LOCKED" ? "neg" : state === "OBSERVE" ? "info" : "warn";
 
+const humanReadiness = (state: string, ru: boolean) =>
+  state === "READY"
+    ? (ru ? "Готово" : "Ready")
+    : state === "LOCKED"
+      ? (ru ? "Заблокировано" : "Locked")
+      : state === "OBSERVE"
+        ? (ru ? "Только наблюдение" : "Observe only")
+        : (ru ? "Нужна проверка" : "Review");
+const humanAuthority = (value: string, ru: boolean) =>
+  value === "LIVE AUTHORITY"
+    ? (ru ? "Реальное исполнение" : "Live execution")
+    : value === "PAPER AUTHORITY"
+      ? (ru ? "Paper исполнение" : "Paper execution")
+      : value === "SIGNAL ONLY"
+        ? (ru ? "Только сигналы" : "Signals only")
+        : (ru ? "Исполнение закрыто" : "Execution locked");
+const humanGateDetail = (value: unknown, ru: boolean) => {
+  const text = String(value ?? "");
+  if (text === "UNOBSERVED") return ru ? "Портфель не подключён" : "Portfolio not connected";
+  if (text === "WAIT") return ru ? "Ожидаем подтверждение" : "Waiting for confirmation";
+  if (text === "DEGRADED") return ru ? "Часть источников обновляется" : "Some sources are refreshing";
+  if (text === "LIVE TRANSPORT ABSENT") return ru ? "Live transport не подключён" : "Live transport not connected";
+  if (text === "PAPER LEDGER") return ru ? "Paper ledger готов" : "Paper ledger ready";
+  return text.replaceAll("_", " ");
+};
+const candidateLabel = (value: string | undefined, ru: boolean) => {
+  if (!value) return ru ? "Ожидаем" : "Waiting";
+  if (value === "ENTER_LONG") return ru ? "Рассмотреть Long" : "Consider long";
+  if (value === "ENTER_SHORT") return ru ? "Рассмотреть Short" : "Consider short";
+  if (value === "VETO") return ru ? "Заблокировано" : "Blocked";
+  if (value === "WAIT") return ru ? "Подождать" : "Wait";
+  return value.replaceAll("_", " ");
+};
+const safetyLabel = (value: string | undefined, ru: boolean) =>
+  value === "CLEAN"
+    ? (ru ? "Без блокировки" : "Clear")
+    : value === "VETO"
+      ? (ru ? "Блокировка риска" : "Risk block")
+      : value
+        ? value.replaceAll("_", " ")
+        : (ru ? "Ожидаем" : "Waiting");
+
 function BotControlPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -124,21 +166,21 @@ function BotControlPage() {
 
   const modeLabel = (itemId: BotMode) => {
     if (itemId !== mode) return BOT_MODES.find((item) => item.id === itemId)?.authority ?? "AVAILABLE";
-    if (itemId === "GUARDED_LIVE") return "SELECTED · LOCKED";
-    if (killSwitch) return "SELECTED · BLOCKED";
-    if (itemId === "SIGNAL_ONLY") return "SELECTED · SIGNAL ONLY";
-    if (readiness.canPaperExecute) return "SELECTED · PAPER READY";
-    return "SELECTED · NO AUTHORITY";
+    if (itemId === "GUARDED_LIVE") return ru ? "Выбрано · закрыто" : "Selected · locked";
+    if (killSwitch) return ru ? "Выбрано · kill switch" : "Selected · kill switch";
+    if (itemId === "SIGNAL_ONLY") return ru ? "Выбрано · только сигналы" : "Selected · signals only";
+    if (readiness.canPaperExecute) return ru ? "Выбрано · Paper готов" : "Selected · Paper ready";
+    return ru ? "Выбрано · ждём gates" : "Selected · waiting for gates";
   };
 
   const gates = [
     [ru ? "Рынок" : "Market", marketObserved, live.connection],
     ["Market Safety", safety.trusted && safetyRow?.verdict === "CLEAN", safetyRow?.verdict ?? safety.status],
     ["Trade Admission", admissionTrusted, focus?.candidate_action ?? admission.status],
-    [ru ? "Портфель" : "Portfolio", accountObserved, accountObserved ? `$${accounts.risk.equityUsd.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "UNOBSERVED"],
-    [ru ? "Модель" : "Model", modelEligible, focus ? `${focus.score.toFixed(0)} / ${Math.round(focus.confidence * 100)}%` : "WAIT"],
-    [ru ? "Маршрут" : "Route", routeHealthy, route.routing.degraded ? "DEGRADED" : route.routing.primary ?? "WAIT"],
-    [ru ? "Сверка" : "Reconciliation", mode !== "GUARDED_LIVE", mode === "GUARDED_LIVE" ? "LIVE TRANSPORT ABSENT" : "PAPER LEDGER"],
+    [ru ? "Портфель" : "Portfolio", accountObserved, accountObserved ? `${accounts.risk.equityUsd.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : (ru ? "Не подключён" : "Not connected")],
+    [ru ? "Модель" : "Model", modelEligible, focus ? `${focus.score.toFixed(0)} / ${Math.round(focus.confidence * 100)}%` : (ru ? "Ожидаем" : "Waiting")],
+    [ru ? "Маршрут" : "Route", routeHealthy, route.routing.degraded ? (ru ? "Частичные данные" : "Partial data") : route.routing.primary ?? (ru ? "Ожидаем" : "Waiting")],
+    [ru ? "Сверка" : "Reconciliation", mode !== "GUARDED_LIVE", mode === "GUARDED_LIVE" ? (ru ? "Live transport не подключён" : "Live transport not connected") : (ru ? "Paper ledger готов" : "Paper ledger ready")],
   ] as const;
 
   return (
@@ -161,8 +203,8 @@ function BotControlPage() {
               <div>
                 <div className="label-xs">EFFECTIVE AUTHORITY</div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <Tag tone={authorityTone}>{effectiveAuthority}</Tag>
-                  <Tag tone={stateTone(readiness.state)}>{readiness.state}</Tag>
+                  <Tag tone={authorityTone}>{humanAuthority(effectiveAuthority, ru)}</Tag>
+                  <Tag tone={stateTone(readiness.state)}>{humanReadiness(readiness.state, ru)}</Tag>
                   <Tag tone={serverRiskProfile === "AGGRESSIVE" ? "warn" : "neutral"}>{serverRiskProfile}</Tag>
                 </div>
               </div>
@@ -175,7 +217,7 @@ function BotControlPage() {
               className={`mt-5 flex min-h-12 w-full items-center justify-between rounded-xl border px-4 text-left transition ${killSwitch ? "border-primary/35 bg-primary/[.07] text-primary" : "border-white/[.12] bg-white/[.03] text-foreground"} disabled:cursor-not-allowed`}
             >
               <span className="flex items-center gap-2 text-xs font-semibold"><Power className="size-4" />GLOBAL KILL SWITCH</span>
-              <span className="text-[10px] font-bold tracking-[.16em]">{killSwitch ? "ENGAGED" : "PAPER ARMED"}</span>
+              <span className="text-[10px] font-bold tracking-[.16em]">{killSwitch ? (ru ? "Включён" : "Engaged") : (ru ? "Paper готов" : "Paper armed")}</span>
             </button>
             <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
               {ru ? "Выбранный режим никогда не означает execution authority сам по себе." : "A selected mode never implies execution authority by itself."}
@@ -256,9 +298,9 @@ function BotControlPage() {
               <div key={label} className={`rounded-xl border p-3 ${ok ? "border-white/[.1] bg-white/[.02]" : "border-warn/20 bg-warn/[.025]"}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold">{label}</span>
-                  <Tag tone={ok ? "pos" : "warn"}>{ok ? "PASS" : "WAIT"}</Tag>
+                  <Tag tone={ok ? "pos" : "warn"}>{ok ? (ru ? "Пройдено" : "Passed") : (ru ? "Ожидаем" : "Waiting")}</Tag>
                 </div>
-                <div className="mt-2 truncate text-[10px] text-muted-foreground">{String(detail)}</div>
+                <div className="mt-2 truncate text-[10px] text-muted-foreground">{humanGateDetail(detail, ru)}</div>
               </div>
             ))}
           </div>
@@ -278,7 +320,7 @@ function BotControlPage() {
           <Panel title="AUTHORITY BOUNDARY" action={<LockKeyhole className="size-4 text-primary" />}>
             <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[.04] p-4">
               <div className="label-xs">EFFECTIVE AUTHORITY</div>
-              <div className="mt-2 text-lg font-semibold">{effectiveAuthority}</div>
+              <div className="mt-2 text-lg font-semibold">{humanAuthority(effectiveAuthority, ru)}</div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
               <Stat label="Signal" value={readiness.canSignal ? "YES" : "WAIT"} tone={readiness.canSignal ? "text-foreground" : "text-warn"} />
@@ -315,11 +357,11 @@ function BotControlPage() {
                   <tr key={`${row.symbol}-${row.direction}`} className="border-b border-hairline">
                     <td className="num px-4 py-3 font-semibold">{row.symbol}</td>
                     <td className="px-4 py-3 uppercase">{row.direction}</td>
-                    <td className="px-4 py-3"><Tag tone={row.candidate_action.startsWith("ENTER") ? "pos" : row.candidate_action === "VETO" ? "neg" : "warn"}>{row.candidate_action}</Tag></td>
+                    <td className="px-4 py-3"><Tag tone={row.candidate_action.startsWith("ENTER") ? "pos" : row.candidate_action === "VETO" ? "neg" : "warn"}>{candidateLabel(row.candidate_action, ru)}</Tag></td>
                     <td className="num px-4 py-3">{row.score.toFixed(1)}</td>
                     <td className="num px-4 py-3">{Math.round(row.confidence * 100)}%</td>
-                    <td className="px-4 py-3"><Tag tone={safetyFor?.verdict === "CLEAN" && safety.trusted ? "pos" : safetyFor?.verdict === "VETO" ? "neg" : "warn"}>{safetyFor?.verdict ?? safety.status}</Tag></td>
-                    <td className="px-4 py-3"><Tag tone={trusted ? "pos" : "warn"}>{trusted ? `${row.evidence_coverage.toFixed(0)}% FRESH` : "STALE"}</Tag></td>
+                    <td className="px-4 py-3"><Tag tone={safetyFor?.verdict === "CLEAN" && safety.trusted ? "pos" : safetyFor?.verdict === "VETO" ? "neg" : "warn"}>{safetyLabel(safetyFor?.verdict ?? safety.status, ru)}</Tag></td>
+                    <td className="px-4 py-3"><Tag tone={trusted ? "pos" : "warn"}>{trusted ? `${row.evidence_coverage.toFixed(0)}% ${ru ? "свежие" : "fresh"}` : (ru ? "Обновляется" : "Refreshing")}</Tag></td>
                     <td className="num px-4 py-3 text-muted-foreground">{new Date(row.expires_at).toLocaleTimeString()}</td>
                   </tr>
                 );
