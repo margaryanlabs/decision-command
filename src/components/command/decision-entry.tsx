@@ -62,7 +62,7 @@ export function DecisionEntry() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <div className="label-xs">{ru ? "ИНСТРУМЕНТ" : "INSTRUMENT"}</div>
-                <div className="veto-command-input mt-2 grid grid-cols-4 gap-1 rounded-xl p-1">
+                <div className="veto-command-input mt-2 grid grid-cols-2 gap-1 rounded-xl p-1 sm:grid-cols-5">
                   {PRODUCTION_DECISION_SYMBOLS.map((item) => (
                     <button
                       key={item}
