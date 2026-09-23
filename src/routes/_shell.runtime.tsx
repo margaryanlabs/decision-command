@@ -19,6 +19,18 @@ export const Route = createFileRoute("/_shell/runtime")({
   component: RuntimePage,
 });
 
+const severityLabel=(value:string,ru:boolean)=>
+ value==="CRITICAL"?(ru?"Критично":"Critical"):
+ value==="WARN"?(ru?"Требует внимания":"Needs attention"):
+ (ru?"Информация":"Info");
+const runtimeStateLabel=(value:string|null|undefined,ru:boolean)=>{
+ const key=(value??"").toUpperCase();
+ if(key==="LIVE") return ru?"В норме":"Stable";
+ if(key==="DEGRADED") return ru?"С ограничениями":"Constrained";
+ if(key==="OFFLINE") return ru?"Защитный режим":"Protected";
+ return value?.replaceAll("_"," ") ?? "—";
+};
+
 const fmtAge = (value: number | null) =>
   value == null
     ? "—"
@@ -130,10 +142,10 @@ function RuntimePage() {
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
         <Panel bodyClassName="p-4"><Stat label="Heartbeat age" value={fmtAge(slo.heartbeatAgeSeconds)} tone={healthy ? "text-pos" : "text-neg"} /></Panel>
         <Panel bodyClassName="p-4"><Stat label="24h incidents" value={slo.incidentCount} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Degraded" value={slo.degradedCount} tone={slo.degradedCount ? "text-warn" : undefined} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Recoveries" value={slo.recoveryCount} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru?"Периоды ограничений":"Constrained periods"} value={slo.degradedCount} tone={slo.degradedCount ? "text-warn" : undefined} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru?"Восстановления":"Recoveries"} value={slo.recoveryCount} /></Panel>
         <Panel bodyClassName="p-4"><Stat label="Approx MTTR" value={fmtAge(slo.mttrSeconds)} /></Panel>
-        <Panel bodyClassName="p-4"><Stat label="Dynamic shadows" value={slo.activeShadows} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru?"Исследовательские тесты":"Research shadows"} value={slo.activeShadows} /></Panel>
       </section>
 
       <section className="grid gap-3 lg:grid-cols-[1.1fr_.9fr]">
@@ -154,10 +166,10 @@ function RuntimePage() {
         <Panel title={ru ? "Runtime boundaries" : "Runtime boundaries"}>
           <div className="space-y-2 text-xs text-muted-foreground">
             {([
-              [ShieldCheck, "Single primary worker lease"],
-              [Clock3, "Heartbeat stale >45s → OFFLINE"],
-              [DatabaseZap, "Market Safety stale >15s → execution fail-closed"],
-              [Activity, "Recovery and degradation are audit events"],
+              [ShieldCheck, ru ? "Одновременно активен только один основной worker" : "Only one primary worker is active at a time"],
+              [Clock3, ru ? "Если heartbeat старше 45 секунд, система переходит в защитный режим" : "Heartbeat older than 45 seconds moves the system into protected mode"],
+              [DatabaseZap, ru ? "Если Market Safety устарел более чем на 15 секунд, реальное исполнение остаётся закрытым" : "If Market Safety is older than 15 seconds, live execution remains locked"],
+              [Activity, ru ? "Ограничения и восстановление сохраняются в журнале" : "Constraints and recovery are retained in the audit log"],
             ] as const).map(([Icon, text]) => (
               <div key={String(text)} className="flex items-center gap-3 rounded-xl border border-hairline bg-[#09090b] p-3">
                 <Icon className="size-4 text-primary" />
@@ -179,10 +191,10 @@ function RuntimePage() {
                 slo.incidents.map((incident) => (
                   <tr key={incident.id} className="border-t border-hairline">
                     <td className="p-3 num">{new Date(incident.occurred_at).toLocaleTimeString()}</td>
-                    <td><Tag tone={incident.severity === "CRITICAL" ? "neg" : incident.severity === "WARN" ? "warn" : "info"}>{incident.severity}</Tag></td>
+                    <td><Tag tone={incident.severity === "CRITICAL" ? "neg" : incident.severity === "WARN" ? "warn" : "info"}>{severityLabel(incident.severity,ru)}</Tag></td>
                     <td className="font-medium">{incident.event_type}</td>
                     <td className="num text-muted-foreground">{incident.worker_id}</td>
-                    <td className="num">{incident.previous_status ?? "—"} → {incident.current_status ?? "—"}</td>
+                    <td className="num">{runtimeStateLabel(incident.previous_status,ru)} → {runtimeStateLabel(incident.current_status,ru)}</td>
                     <td className="max-w-md truncate text-muted-foreground">{incident.detail ?? "—"}</td>
                   </tr>
                 ))
