@@ -315,13 +315,13 @@ function ConnectionsPage() {
             : "Compare the 10 production assets across Hyperliquid, Binance, Bybit and OKX — no account connection required"
         }
         action={
-          <div className="flex gap-1">
+          <div className="flex max-w-[72vw] gap-1 overflow-x-auto pb-1 sm:max-w-[560px]">
             {PRODUCTION_DECISION_SYMBOLS.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setSymbol(s)}
-                className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${symbol === s ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${symbol === s ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}
               >
                 <AssetIdentity symbol={s} size={20} compact />
               </button>
