@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
-import { canonicalInstrumentId, confidencePoints } from "@/domain/instrument-identity";
+import { canonicalDisplaySymbol, canonicalInstrumentId, confidencePoints, PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 
 export type MultimodelLiveRow = {
   instrument_id: string;
@@ -172,4 +172,72 @@ export function useMultimodelLive(symbol = "BTC") {
       isLive: transport === "LIVE" && active.length > 0,
     } as const;
   }, [rows, consensusRows, transport, instrumentId]);
+}
+
+
+export type MultimodelConsensusUniverseRow = MultimodelConsensusRow & {
+  symbol: string;
+  ageMs: number;
+  fresh: boolean;
+};
+
+export function useMultimodelConsensusUniverse() {
+  const [rows, setRows] = useState<MultimodelConsensusRow[]>([]);
+  const [transport, setTransport] = useState<PublicReadModelTransport>(
+    publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV",
+  );
+
+  useEffect(() => {
+    if (!publicReadModelConfigured) return;
+    let alive = true;
+    let timer: number | undefined;
+    let controller: AbortController | undefined;
+    const instrumentIds = PRODUCTION_DECISION_SYMBOLS.map((symbol) => canonicalInstrumentId(symbol));
+    const filter = encodeURIComponent(instrumentIds.join(","));
+    const refresh = async () => {
+      controller = new AbortController();
+      try {
+        const next = await fetchPublicReadModelRows<MultimodelConsensusRow>(
+          `/veto_multimodel_consensus_latest?instrument_id=in.(${filter})&select=*&order=observed_at.desc`,
+          controller.signal,
+        );
+        if (!alive) return;
+        setRows(next);
+        setTransport(next.length ? "LIVE" : "EMPTY");
+      } catch {
+        if (!alive) return;
+        setTransport("DEGRADED");
+      } finally {
+        if (alive) timer = window.setTimeout(refresh, 5000);
+      }
+    };
+    void refresh();
+    return () => {
+      alive = false;
+      controller?.abort();
+      if (timer) window.clearTimeout(timer);
+    };
+  }, []);
+
+  return useMemo(() => {
+    const now = Date.now();
+    const normalized: MultimodelConsensusUniverseRow[] = rows.map((row) => {
+      const observedMs = new Date(row.observed_at).getTime();
+      const ageMs = Number.isFinite(observedMs)
+        ? Math.max(0, now - observedMs)
+        : Number.POSITIVE_INFINITY;
+      return {
+        ...row,
+        symbol: canonicalDisplaySymbol(row.instrument_id),
+        ageMs,
+        fresh: ageMs <= PROVIDER_MAX_AGE_MS.KRONOS,
+      };
+    });
+    return {
+      rows: normalized,
+      bySymbol: Object.fromEntries(normalized.map((row) => [row.symbol, row])),
+      transport,
+      isLive: transport === "LIVE" && normalized.some((row) => row.fresh),
+    } as const;
+  }, [rows, transport]);
 }
