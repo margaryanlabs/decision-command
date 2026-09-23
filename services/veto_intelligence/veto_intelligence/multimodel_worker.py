@@ -69,6 +69,12 @@ async def run() -> None:
         minimum=5,
         maximum=300,
     )
+    fingpt_interval_seconds = _positive_int(
+        "VETO_FINGPT_REFRESH_SECONDS",
+        60,
+        minimum=30,
+        maximum=3600,
+    )
     interval_minutes = _positive_int(
         "VETO_KRONOS_INTERVAL_MINUTES",
         5,
@@ -109,7 +115,8 @@ async def run() -> None:
         provider_summary = "VETO_CORE+KRONOS+FINGPT" if fingpt_ready else "VETO_CORE+KRONOS"
         state.mark_ready(
             f"{provider_summary} multimodel research ready · {','.join(symbols)} · "
-            f"fast={fast_interval_seconds}s · Kronos={interval_minutes}m candles"
+            f"Core={fast_interval_seconds}s · FinGPT={fingpt_interval_seconds}s · "
+            f"Kronos={interval_minutes}m candles"
         )
         print(
             f"VETO multimodel worker enabled: {provider_summary} evidence; "
@@ -123,8 +130,14 @@ async def run() -> None:
         await asyncio.gather(
             multimodel_runtime_loop(
                 pool,
-                loader.load_fast_rows,
+                loader.load_core_rows,
                 interval_seconds=fast_interval_seconds,
+                required_providers=("VETO_CORE", "KRONOS"),
+            ),
+            multimodel_runtime_loop(
+                pool,
+                loader.load_fingpt_rows,
+                interval_seconds=fingpt_interval_seconds,
                 required_providers=("VETO_CORE", "KRONOS"),
             ),
             multimodel_runtime_loop(

@@ -147,7 +147,7 @@ class KronosMultimodelInputLoader:
         self.pred_len = pred_len
         self.sample_count = sample_count
         self.fingpt_max_documents = fingpt_max_documents
-        self._last_fast_cycle: dict[str, int] = {}
+        self._last_core_cycle: dict[str, int] = {}
         self._last_kronos_candle: dict[str, int] = {}
         self._last_fingpt_batch: dict[str, tuple[str, ...]] = {}
         self._kronos_cursor = 0
@@ -209,13 +209,13 @@ class KronosMultimodelInputLoader:
         self._last_fingpt_batch[symbol] = batch_key
         return evidence
 
-    async def _fast_evidence_row(
+    async def _core_evidence_row(
         self,
         symbol: str,
         *,
         cycle_key: int,
     ) -> MultimodelRuntimeInput | None:
-        if self._last_fast_cycle.get(symbol) == cycle_key:
+        if self._last_core_cycle.get(symbol) == cycle_key:
             return None
         now = datetime.now(timezone.utc)
         veto_evidence = await load_veto_core_evidence(
@@ -224,19 +224,23 @@ class KronosMultimodelInputLoader:
             horizon=self.horizon,
             now=now,
         )
-        fingpt_evidence = await self._load_fingpt_evidence(symbol)
-        evidence_rows = []
-        if veto_evidence is not None:
-            evidence_rows.append(veto_evidence)
-        if fingpt_evidence is not None:
-            evidence_rows.append(fingpt_evidence)
-        self._last_fast_cycle[symbol] = cycle_key
-        if not evidence_rows:
+        self._last_core_cycle[symbol] = cycle_key
+        if veto_evidence is None:
             return None
         return MultimodelRuntimeInput(
             instrument_id=veto_instrument_id(symbol),
             observed_at=now,
-            evidence=tuple(evidence_rows),
+            evidence=(veto_evidence,),
+        )
+
+    async def _fingpt_evidence_row(self, symbol: str) -> MultimodelRuntimeInput | None:
+        evidence = await self._load_fingpt_evidence(symbol)
+        if evidence is None:
+            return None
+        return MultimodelRuntimeInput(
+            instrument_id=veto_instrument_id(symbol),
+            observed_at=datetime.now(timezone.utc),
+            evidence=(evidence,),
         )
 
     async def _kronos_evidence_row(
@@ -294,18 +298,32 @@ class KronosMultimodelInputLoader:
             evidence=tuple(evidence_rows),
         )
 
-    async def load_fast_rows(self) -> tuple[MultimodelRuntimeInput, ...]:
+    async def load_core_rows(self) -> tuple[MultimodelRuntimeInput, ...]:
         cycle_key = int(datetime.now(timezone.utc).timestamp() // FAST_SENSOR_REFRESH_SECONDS)
 
         async def load_one(symbol: str):
             try:
-                return await self._fast_evidence_row(symbol, cycle_key=cycle_key)
+                return await self._core_evidence_row(symbol, cycle_key=cycle_key)
             except Exception as exc:
-                print(f"multimodel-fast {symbol} error: {type(exc).__name__}: {exc}")
+                print(f"multimodel-core {symbol} error: {type(exc).__name__}: {exc}")
                 return None
 
         rows = await asyncio.gather(*(load_one(symbol) for symbol in self.symbols))
         return tuple(row for row in rows if row is not None)
+
+    async def load_fingpt_rows(self) -> tuple[MultimodelRuntimeInput, ...]:
+        rows: list[MultimodelRuntimeInput] = []
+        # FinGPT CPU inference is deliberately serialized. The narrative sensor is
+        # slower-moving and must never back-pressure the canonical Core loop.
+        for symbol in self.symbols:
+            try:
+                row = await self._fingpt_evidence_row(symbol)
+            except Exception as exc:
+                print(f"multimodel-fingpt-loop {symbol} error: {type(exc).__name__}: {exc}")
+                continue
+            if row is not None:
+                rows.append(row)
+        return tuple(rows)
 
     async def load_next_kronos_rows(self) -> tuple[MultimodelRuntimeInput, ...]:
         async def prepare(symbol: str):
@@ -341,9 +359,10 @@ class KronosMultimodelInputLoader:
         return ()
 
     async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
-        # Compatibility path for tests/manual use. Production runs fast and Kronos
-        # loaders in independent loops so slow model/candle work never delays Core.
-        fast_rows = await self.load_fast_rows()
+        # Compatibility path for tests/manual use. Production runs Core, FinGPT
+        # and Kronos in independent loops so no optional AI sensor can delay Core.
+        core_rows = await self.load_core_rows()
+        fingpt_rows = await self.load_fingpt_rows()
         kronos_rows = await self.load_next_kronos_rows()
-        return fast_rows + kronos_rows
+        return core_rows + fingpt_rows + kronos_rows
 
