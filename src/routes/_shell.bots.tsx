@@ -323,9 +323,9 @@ function BotControlPage() {
               <div className="mt-2 text-lg font-semibold">{humanAuthority(effectiveAuthority, ru)}</div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
-              <Stat label="Signal" value={readiness.canSignal ? "YES" : "WAIT"} tone={readiness.canSignal ? "text-foreground" : "text-warn"} />
-              <Stat label="Paper" value={readiness.canPaperExecute ? "READY" : "NO"} tone={readiness.canPaperExecute ? "text-foreground" : "text-muted-foreground"} />
-              <Stat label="Live" value={readiness.canLiveExecute ? "READY" : "LOCKED"} tone={readiness.canLiveExecute ? "text-foreground" : "text-primary"} />
+              <Stat label={ru ? "Сигнал" : "Signal"} value={readiness.canSignal ? (ru ? "Готов" : "Ready") : (ru ? "Ожидаем" : "Waiting")} tone={readiness.canSignal ? "text-foreground" : "text-warn"} />
+              <Stat label="Paper" value={readiness.canPaperExecute ? (ru ? "Готов" : "Ready") : (ru ? "Закрыто" : "Locked")} tone={readiness.canPaperExecute ? "text-foreground" : "text-muted-foreground"} />
+              <Stat label="Live" value={readiness.canLiveExecute ? (ru ? "Готов" : "Ready") : (ru ? "Закрыто" : "Locked")} tone={readiness.canLiveExecute ? "text-foreground" : "text-primary"} />
               <Stat label="Trading adapters" value={tradingAdapters.length} sub="withdrawals always disabled" />
             </div>
             <div className="mt-4 rounded-xl border border-primary/20 bg-primary/[.035] p-4 text-xs leading-5 text-muted-foreground">
