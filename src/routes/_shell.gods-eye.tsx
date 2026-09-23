@@ -57,6 +57,12 @@ function humanStatus(status: string, ru: boolean) {
   return labels[status]?.[ru ? 1 : 0] ?? status.replaceAll("_", " ");
 }
 
+function confidenceLabel(value: number | null, ru: boolean) {
+  if (value == null) return ru ? "Уверенность формируется" : "Confidence is forming";
+  if (value > 0 && value < 1) return ru ? "<1% уверенность" : "<1% confidence";
+  return `${value.toFixed(0)}% ${ru ? "уверенность" : "confidence"}`;
+}
+
 function freshAge(observedAt: string | null | undefined, ru: boolean) {
   if (!observedAt) return ru ? "ещё нет наблюдения" : "no observation yet";
   const age = Math.max(0, Date.now() - Date.parse(observedAt));
@@ -113,9 +119,7 @@ function Sensor({
       </div>
       <div className="gods-eye-sensor__meta">
         <span>
-          {row?.confidencePoints == null
-            ? (ru ? "Уверенность ещё не подтверждена" : "Confidence is still forming")
-            : `${row.confidencePoints.toFixed(0)}% ${ru ? "уверенность" : "confidence"}`}
+          {confidenceLabel(row?.confidencePoints ?? null, ru)}
         </span>
         <span>
           {row
