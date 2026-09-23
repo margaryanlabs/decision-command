@@ -1,11 +1,12 @@
 import { marketEvidenceFresh } from "@/domain/evidence-freshness";
+import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { useEffect, useMemo, useState } from "react";
 import type { MarketSnapshot } from "@/domain/trading";
 import { hyperliquidMarketProvider } from "./hyperliquid";
 import type { MarketConnectionState, NormalizedMarketState } from "./types";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 
-const DEFAULT_SYMBOLS = ["BTC", "ETH", "SOL", "HYPE", "AAVE"];
+const DEFAULT_SYMBOLS = [...PRODUCTION_DECISION_SYMBOLS];
 const MARKET_CACHE_KEY = "veto:last-valid-market-snapshot:v1";
 
 export type MarketDisplayState = "LOADING" | "LIVE" | "STALE" | "UNAVAILABLE" | "ERROR";
