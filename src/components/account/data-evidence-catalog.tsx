@@ -22,7 +22,15 @@ const tone = (state: EvidenceSourceState): "pos" | "info" | "warn" | "neutral" =
         ? "warn"
         : "neutral";
 
-const label = (state: EvidenceSourceState) => state.replaceAll("_", " ");
+const label = (state: EvidenceSourceState, ru: boolean) => {
+  if (state === "ACTIVE_PUBLIC") return ru ? "Подключено" : "Connected";
+  if (["KEY_OPTIONAL", "GATEWAY_READY", "OPT_IN_READY", "ADAPTER_READY"].includes(state)) return ru ? "Готово к подключению" : "Ready to connect";
+  if (state === "CONTRACT_REQUIRED") return ru ? "Нужен коммерческий доступ" : "Commercial access required";
+  if (state === "INFRA_REQUIRED") return ru ? "Нужна инфраструктура" : "Infrastructure required";
+  return ru ? "Планируется" : "Planned";
+};
+const costLabel = (value: string, ru: boolean) =>
+  value === "FREE" ? (ru ? "Бесплатно" : "Free") : value === "QUOTE" ? (ru ? "По запросу" : "Quote") : value;
 
 export function DataEvidenceCatalog({ ru }: { ru: boolean }) {
   const active = EVIDENCE_SOURCES.filter((source) => source.state === "ACTIVE_PUBLIC").length;
@@ -35,32 +43,32 @@ export function DataEvidenceCatalog({ ru }: { ru: boolean }) {
   const stages: Array<{ icon: LucideIcon; title: string; detail: string }> = [
     {
       icon: RadioTower,
-      title: ru ? "Прямые feeds" : "Direct feeds",
+      title: ru ? "Рыночные источники" : "Market sources",
       detail: ru ? "Сделки · стаканы · контекст" : "Trades · books · context",
     },
-    { icon: Database, title: "ClickHouse", detail: "Raw history + TTL" },
+    { icon: Database, title: ru ? "История рынка" : "Market history", detail: ru ? "Сырые данные хранятся отдельно" : "Raw data stays separate" },
     {
       icon: Cpu,
-      title: "VETO Engine",
-      detail: ru ? "Features · safety · admission" : "Features · safety · admission",
+      title: ru ? "Движок решений" : "Decision engine",
+      detail: ru ? "Сигналы · безопасность · допуск" : "Signals · safety · admission",
     },
     {
       icon: ShieldCheck,
-      title: "Supabase",
-      detail: ru ? "Identity · decisions · latest" : "Identity · decisions · latest",
+      title: ru ? "Личный workspace" : "Private workspace",
+      detail: ru ? "Аккаунт · решения · актуальное состояние" : "Identity · decisions · latest state",
     },
   ];
 
   return (
     <div className="space-y-3">
       <Panel
-        title={ru ? "Граница data plane" : "Data-plane boundary"}
+        title={ru ? "Как VETO обрабатывает данные" : "How VETO handles data"}
         subtitle={
           ru
-            ? "Потоковые данные больше не должны раздувать операционную базу продукта"
-            : "Streaming market data must not inflate the product's operational database"
+            ? "Рыночный поток отделён от личного workspace, чтобы интерфейс оставался быстрым, а решения — проверяемыми"
+            : "Market streams stay separate from the private workspace so the product remains fast and decisions remain auditable"
         }
-        action={<Tag tone="info">FAIL-CLOSED</Tag>}
+        action={<Tag tone="info">{ru ? "Без подмены данных" : "No fabricated fallback"}</Tag>}
       >
         <div className="grid gap-2 lg:grid-cols-4">
           {stages.map(({ icon: Icon, title, detail }, index) => (
@@ -79,29 +87,29 @@ export function DataEvidenceCatalog({ ru }: { ru: boolean }) {
         </div>
         <p className="mt-4 text-[10px] leading-5 text-muted-foreground">
           {ru
-            ? "Если raw-store не настроен, worker продолжает расчёт в памяти и публикует только компактные проекции. Он не возвращается к записи каждого тика в Supabase."
-            : "If the raw store is not configured, the worker continues in-memory computation and publishes compact projections only. It does not fall back to writing every tick into Supabase."}
+            ? "Если слой глубокой истории временно недоступен, VETO продолжает только те расчёты, которые можно подтвердить текущими источниками. Недостающие данные не подменяются."
+            : "If deep history is temporarily unavailable, VETO continues only calculations supported by current sources. Missing data is never fabricated."}
         </p>
       </Panel>
 
       <section className="grid gap-3 sm:grid-cols-3">
         <Panel bodyClassName="p-4">
-          <Stat label={ru ? "Активные public feeds" : "Active public feeds"} value={active} />
+          <Stat label={ru ? "Подключённые источники" : "Connected sources"} value={active} />
         </Panel>
         <Panel bodyClassName="p-4">
-          <Stat label={ru ? "Готово к ключу/шлюзу" : "Ready for key/gateway"} value={ready} />
+          <Stat label={ru ? "Готово к подключению" : "Ready to connect"} value={ready} />
         </Panel>
         <Panel bodyClassName="p-4">
-          <Stat label={ru ? "Коммерческие решения" : "Commercial candidates"} value={commercial} />
+          <Stat label={ru ? "Требуют коммерческого доступа" : "Commercial access required"} value={commercial} />
         </Panel>
       </section>
 
       <Panel
-        title={ru ? "Реестр доказательств" : "Evidence-source registry"}
+        title={ru ? "Источники evidence" : "Evidence sources"}
         subtitle={
           ru
-            ? "Что реально подключено, что уже написано и что нельзя выдавать за live"
-            : "What is active, what is code-ready and what must never be presented as live"
+            ? "Какие источники подключены сейчас и какие можно добавить позже"
+            : "Which sources are connected now and which can be added later"
         }
         bodyClassName="p-0"
       >
@@ -141,7 +149,7 @@ export function DataEvidenceCatalog({ ru }: { ru: boolean }) {
                   </td>
                   <td className="max-w-64 px-4 py-4 text-muted-foreground">{source.role}</td>
                   <td className="px-4 py-4">
-                    <Tag tone={tone(source.state)}>{label(source.state)}</Tag>
+                    <Tag tone={tone(source.state)}>{label(source.state, ru)}</Tag>
                   </td>
                   <td className="num px-4 py-4 text-muted-foreground">{source.cadence}</td>
                   <td className="px-4 py-4">
@@ -154,7 +162,7 @@ export function DataEvidenceCatalog({ ru }: { ru: boolean }) {
                             : "info"
                       }
                     >
-                      {source.costBand}
+                      {costLabel(source.costBand, ru)}
                     </Tag>
                   </td>
                   <td className="max-w-56 px-4 py-4 text-muted-foreground">{source.gate}</td>
