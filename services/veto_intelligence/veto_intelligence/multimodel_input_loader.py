@@ -20,7 +20,7 @@ from .veto_core_provider import VetoCoreSignal, normalize_veto_core_signal
 
 MULTIMODEL_INPUT_LOADER_VERSION = "multimodel-input-loader-v5-isolated-sensors"
 MAX_VETO_CORE_AGE_SECONDS = 120.0
-FAST_SENSOR_REFRESH_SECONDS = 60
+FAST_SENSOR_REFRESH_SECONDS = 15
 
 
 def _confidence_pct(value: Any) -> float:
