@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timezone
 from typing import Any
 
@@ -293,23 +294,21 @@ class KronosMultimodelInputLoader:
             evidence=tuple(evidence_rows),
         )
 
-    async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
-        # Fast sensors must not depend on candle transport or Kronos latency.
-        # Restore Core/FinGPT plus the most recent still-fresh Kronos reading first.
-        rows: list[MultimodelRuntimeInput] = []
+    async def load_fast_rows(self) -> tuple[MultimodelRuntimeInput, ...]:
         cycle_key = int(datetime.now(timezone.utc).timestamp() // FAST_SENSOR_REFRESH_SECONDS)
-        for symbol in self.symbols:
+
+        async def load_one(symbol: str):
             try:
-                fast_row = await self._fast_evidence_row(symbol, cycle_key=cycle_key)
-                if fast_row is not None:
-                    rows.append(fast_row)
+                return await self._fast_evidence_row(symbol, cycle_key=cycle_key)
             except Exception as exc:
                 print(f"multimodel-fast {symbol} error: {type(exc).__name__}: {exc}")
+                return None
 
-        # Kronos has an independent candle/inference path. A transport failure here
-        # never suppresses the canonical fast evidence rows above.
-        prepared: list[tuple[str, object, int]] = []
-        for symbol in self.symbols:
+        rows = await asyncio.gather(*(load_one(symbol) for symbol in self.symbols))
+        return tuple(row for row in rows if row is not None)
+
+    async def load_next_kronos_rows(self) -> tuple[MultimodelRuntimeInput, ...]:
+        async def prepare(symbol: str):
             try:
                 candles = await fetch_closed_bybit_klines(
                     symbol,
@@ -318,26 +317,33 @@ class KronosMultimodelInputLoader:
                 )
             except Exception as exc:
                 print(f"multimodel-kline {symbol} error: {type(exc).__name__}: {exc}")
+                return None
+            return symbol, candles, candles[-1].timestamp_ms
+
+        prepared_rows = await asyncio.gather(*(prepare(symbol) for symbol in self.symbols))
+        prepared = [row for row in prepared_rows if row is not None]
+        if not prepared:
+            return ()
+
+        count = len(prepared)
+        for offset in range(count):
+            index = (self._kronos_cursor + offset) % count
+            symbol, candles, latest_ts = prepared[index]
+            if self._last_kronos_candle.get(symbol) == latest_ts:
                 continue
-            latest_ts = candles[-1].timestamp_ms
-            prepared.append((symbol, candles, latest_ts))
+            self._kronos_cursor = (index + 1) % count
+            row = await self._kronos_evidence_row(
+                symbol,
+                candles,
+                latest_ts=latest_ts,
+            )
+            return () if row is None else (row,)
+        return ()
 
-        if prepared:
-            count = len(prepared)
-            for offset in range(count):
-                index = (self._kronos_cursor + offset) % count
-                symbol, candles, latest_ts = prepared[index]
-                if self._last_kronos_candle.get(symbol) == latest_ts:
-                    continue
-                self._kronos_cursor = (index + 1) % count
-                kronos_row = await self._kronos_evidence_row(
-                    symbol,
-                    candles,
-                    latest_ts=latest_ts,
-                )
-                if kronos_row is not None:
-                    rows.append(kronos_row)
-                break
-
-        return tuple(rows)
+    async def __call__(self) -> tuple[MultimodelRuntimeInput, ...]:
+        # Compatibility path for tests/manual use. Production runs fast and Kronos
+        # loaders in independent loops so slow model/candle work never delays Core.
+        fast_rows = await self.load_fast_rows()
+        kronos_rows = await self.load_next_kronos_rows()
+        return fast_rows + kronos_rows
 

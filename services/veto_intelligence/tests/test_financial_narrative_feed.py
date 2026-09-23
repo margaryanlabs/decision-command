@@ -145,3 +145,18 @@ def test_production_feed_has_independent_rss_fallbacks():
     assert "https://decrypt.co/feed" in source
     assert "fetch_rss_narrative_documents" in source
     assert "PUBLIC_NEWS_MULTISOURCE" in source
+
+
+def test_rss_is_primary_and_gdelt_is_only_fallback():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "veto_intelligence"
+        / "financial_narrative_feed.py"
+    ).read_text(encoding="utf-8")
+    gdelt_fn = source.split("async def fetch_gdelt_narrative_documents", 1)[1]
+    assert "rss_documents = await fetch_rss_narrative_documents" in gdelt_fn
+    assert gdelt_fn.index("rss_documents = await fetch_rss_narrative_documents") < gdelt_fn.index("params = {")
+    assert "RSS_CACHE_SECONDS = 60" in source
+    assert "_RSS_FETCH_LOCK" in source

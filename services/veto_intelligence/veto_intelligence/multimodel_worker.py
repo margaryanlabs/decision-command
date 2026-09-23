@@ -63,6 +63,12 @@ async def run() -> None:
         minimum=5,
         maximum=3600,
     )
+    fast_interval_seconds = _positive_int(
+        "VETO_MULTIMODEL_FAST_INTERVAL_SECONDS",
+        15,
+        minimum=5,
+        maximum=300,
+    )
     interval_minutes = _positive_int(
         "VETO_KRONOS_INTERVAL_MINUTES",
         5,
@@ -103,7 +109,7 @@ async def run() -> None:
         provider_summary = "VETO_CORE+KRONOS+FINGPT" if fingpt_ready else "VETO_CORE+KRONOS"
         state.mark_ready(
             f"{provider_summary} multimodel research ready · {','.join(symbols)} · "
-            f"{interval_minutes}m candles"
+            f"fast={fast_interval_seconds}s · Kronos={interval_minutes}m candles"
         )
         print(
             f"VETO multimodel worker enabled: {provider_summary} evidence; "
@@ -114,11 +120,19 @@ async def run() -> None:
                 "FinGPT requested but not configured: "
                 "VETO_FINGPT_ENDPOINT and VETO_FINGPT_MODEL_ID are required"
             )
-        await multimodel_runtime_loop(
-            pool,
-            loader,
-            interval_seconds=interval_seconds,
-            required_providers=("VETO_CORE", "KRONOS"),
+        await asyncio.gather(
+            multimodel_runtime_loop(
+                pool,
+                loader.load_fast_rows,
+                interval_seconds=fast_interval_seconds,
+                required_providers=("VETO_CORE", "KRONOS"),
+            ),
+            multimodel_runtime_loop(
+                pool,
+                loader.load_next_kronos_rows,
+                interval_seconds=interval_seconds,
+                required_providers=("VETO_CORE", "KRONOS"),
+            ),
         )
     finally:
         state.mark_not_ready("multimodel worker stopping")
