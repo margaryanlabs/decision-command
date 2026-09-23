@@ -153,8 +153,8 @@ export const ASSET_CATALOG: AssetDefinition[] = [
     "stocks",
     "MODULE_READY",
     ["Earnings", "Valuation", "Options", "Institutional flow", "Sector regime", "Macro"],
-    "Equity module contract exists; production equity feed is not active.",
-    "Контракт equity-модуля существует; production feed акций ещё не активен.",
+    "Equity adapter is production-ready; licensed Massive realtime access is required.",
+    "Equity adapter готов к production; требуется licensed Massive realtime access.",
   ),
   asset(
     "MSFT",
@@ -162,8 +162,8 @@ export const ASSET_CATALOG: AssetDefinition[] = [
     "stocks",
     "MODULE_READY",
     ["Earnings", "Valuation", "Options", "Institutional flow", "Sector regime", "Macro"],
-    "Equity module contract exists; production equity feed is not active.",
-    "Контракт equity-модуля существует; production feed акций ещё не активен.",
+    "Equity adapter is production-ready; licensed Massive realtime access is required.",
+    "Equity adapter готов к production; требуется licensed Massive realtime access.",
   ),
   asset(
     "AMZN",
@@ -171,8 +171,8 @@ export const ASSET_CATALOG: AssetDefinition[] = [
     "stocks",
     "MODULE_READY",
     ["Earnings", "Valuation", "Options", "Consumer regime", "Institutional flow", "Macro"],
-    "Equity module contract exists; production equity feed is not active.",
-    "Контракт equity-модуля существует; production feed акций ещё не активен.",
+    "Equity adapter is production-ready; licensed Massive realtime access is required.",
+    "Equity adapter готов к production; требуется licensed Massive realtime access.",
   ),
   asset(
     "META",
@@ -180,8 +180,8 @@ export const ASSET_CATALOG: AssetDefinition[] = [
     "stocks",
     "MODULE_READY",
     ["Earnings", "Valuation", "Options", "Ad cycle", "Institutional flow", "Macro"],
-    "Equity module contract exists; production equity feed is not active.",
-    "Контракт equity-модуля существует; production feed акций ещё не активен.",
+    "Equity adapter is production-ready; licensed Massive realtime access is required.",
+    "Equity adapter готов к production; требуется licensed Massive realtime access.",
   ),
   asset(
     "GOOGL",
@@ -189,8 +189,8 @@ export const ASSET_CATALOG: AssetDefinition[] = [
     "stocks",
     "MODULE_READY",
     ["Earnings", "Valuation", "Options", "Ad cycle", "Institutional flow", "Macro"],
-    "Equity module contract exists; production equity feed is not active.",
-    "Контракт equity-модуля существует; production feed акций ещё не активен.",
+    "Equity adapter is production-ready; licensed Massive realtime access is required.",
+    "Equity adapter готов к production; требуется licensed Massive realtime access.",
   ),
 
   asset(
