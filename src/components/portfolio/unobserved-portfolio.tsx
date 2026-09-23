@@ -23,7 +23,7 @@ export function UnobservedPortfolio() {
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Tag tone="neutral">{ru?"НУЖНО ПОДКЛЮЧЕНИЕ":"CONNECTION NEEDED"}</Tag>
-              <Tag tone="neutral">{ru?"РИСК НЕ НАБЛЮДАЕТСЯ":"RISK UNOBSERVED"}</Tag>
+              <Tag tone="neutral">{ru?"РИСК ПОКА НЕ РАССЧИТАН":"RISK NOT CALCULATED YET"}</Tag>
             </div>
           </div>
           <div className="rounded-2xl border border-white/[.09] bg-black p-5">
@@ -34,8 +34,8 @@ export function UnobservedPortfolio() {
             <div className="mt-5 text-3xl font-semibold">{ru?"Не подключён":"Not connected"}</div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               {ru
-                ? "Подключите read-only источник. До этого portfolio-dependent gates остаются fail-closed."
-                : "Connect a read-only source. Until then, portfolio-dependent gates remain fail-closed."}
+                ? "Подключите read-only источник. До этого VETO не использует неизвестный портфель для допуска капитала."
+                : "Connect a read-only source. Until then, VETO will not use an unknown portfolio for capital admission."}
             </p>
             <Link
               to="/connections"
@@ -68,7 +68,7 @@ export function UnobservedPortfolio() {
             <p>• {ru ? "Position sizing по реальному equity" : "Position sizing against observed equity"}</p>
             <p>• {ru ? "Gross/net leverage и концентрация venue" : "Gross/net leverage and venue concentration"}</p>
             <p>• {ru ? "Portfolio heat и существующая экспозиция" : "Portfolio heat and existing exposure"}</p>
-            <p>• {ru ? "Любая live execution authority" : "Any live execution authority"}</p>
+            <p>• {ru ? "Любое реальное исполнение сделки" : "Any live trade execution"}</p>
           </div>
         </Panel>
       </section>
