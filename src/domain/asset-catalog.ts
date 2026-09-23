@@ -454,8 +454,8 @@ export function normalizeAssetSymbol(input: string): string {
   return ASSETS[base] ? base : upper;
 }
 export function coverageLabel(coverage: AssetCoverage, ru: boolean): string {
-  if (coverage === "LIVE_DECISION") return ru ? "Ожидание данных" : "Awaiting evidence";
-  if (coverage === "MODULE_READY") return ru ? "Ожидание источника" : "Awaiting source";
-  if (coverage === "CONTEXT_ONLY") return ru ? "Обзор рынка" : "Context only";
+  if (coverage === "LIVE_DECISION") return ru ? "Live решение" : "Live decision";
+  if (coverage === "MODULE_READY") return ru ? "Модуль готов · нужен realtime feed" : "Module ready · realtime feed required";
+  if (coverage === "CONTEXT_ONLY") return ru ? "Живой контекст" : "Live context";
   return ru ? "В исследовании" : "In research";
 }

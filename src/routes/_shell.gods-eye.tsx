@@ -34,6 +34,7 @@ const providerLabel = (provider: string) =>
 function tone(status: string): "pos" | "warn" | "neg" | "neutral" | "info" {
   if (["LIVE", "OBSERVED", "HIGH"].includes(status)) return "pos";
   if (["DEGRADED", "STALE", "MODERATE", "SPLIT", "INSUFFICIENT", "PENDING"].includes(status)) return "warn";
+  if (status === "QUIET") return "neutral";
   if (["OFFLINE", "UNAVAILABLE", "NOT_CONNECTED"].includes(status)) return "neg";
   return "neutral";
 }
@@ -51,8 +52,15 @@ function humanStatus(status: string, ru: boolean) {
     UNAVAILABLE: ["Waiting for evidence", "Ожидаем данные"],
     NOT_CONNECTED: ["Not active", "Не активно"],
     EMPTY: ["Waiting for evidence", "Ожидаем данные"],
+    QUIET: ["No fresh catalyst", "Нет свежего катализатора"],
   };
   return labels[status]?.[ru ? 1 : 0] ?? status.replaceAll("_", " ");
+}
+
+function confidenceLabel(value: number | null, ru: boolean) {
+  if (value == null) return ru ? "Уверенность формируется" : "Confidence is forming";
+  if (value > 0 && value < 1) return ru ? "<1% уверенность" : "<1% confidence";
+  return `${value.toFixed(0)}% ${ru ? "уверенность" : "confidence"}`;
 }
 
 function freshAge(observedAt: string | null | undefined, ru: boolean) {
@@ -111,9 +119,7 @@ function Sensor({
       </div>
       <div className="gods-eye-sensor__meta">
         <span>
-          {row?.confidencePoints == null
-            ? (ru ? "Уверенность ещё не подтверждена" : "Confidence is still forming")
-            : `${row.confidencePoints.toFixed(0)}% ${ru ? "уверенность" : "confidence"}`}
+          {confidenceLabel(row?.confidencePoints ?? null, ru)}
         </span>
         <span>
           {row
@@ -142,7 +148,9 @@ function EmptySensor({
         <strong>{provider}</strong>
         <Tag tone={tone(status)}>{humanStatus(status, ru)}</Tag>
       </div>
-      <div className="gods-eye-sensor__direction is-empty">{ru ? "Подключается" : "Connecting"}</div>
+      <div className="gods-eye-sensor__direction is-empty">
+        {status === "QUIET" ? (ru ? "Спокойно" : "Quiet") : (ru ? "Подключается" : "Connecting")}
+      </div>
       <div className="gods-eye-sensor__meta">
         <span>{ru ? "VETO не подменяет отсутствие данных нулём" : "VETO never replaces missing evidence with a zero signal"}</span>
         <span>{detail}</span>
@@ -169,7 +177,9 @@ function GodsEyePage() {
     ? `${models.fingpt.model_version} · ${models.fingpt.horizon}`
     : fingptStatus === "NOT_CONNECTED"
       ? (ru ? "Сенсор пока не активирован в production" : "Sensor is not active in production yet")
-      : (ru ? "Ожидаем свежую новостную оценку" : "Waiting for a fresh narrative reading");
+      : fingptStatus === "QUIET"
+        ? (ru ? "В текущем окне нет подтверждённых новостей по активу — это не сбой." : "No verified asset-specific headline in the current window — this is not an outage.")
+        : (ru ? "Ожидаем свежую новостную оценку" : "Waiting for a fresh narrative reading");
 
   const uncertainty = modelUncertainty(models.active);
   const canonicalConsensus = models.consensus && models.consensusFresh ? models.consensus : null;

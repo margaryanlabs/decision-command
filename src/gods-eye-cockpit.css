@@ -744,3 +744,25 @@
     grid-auto-columns: 108px;
   }
 }
+
+
+/* Expanded-universe status semantics. */
+.gods-eye-sensor[data-status="QUIET"] {
+  border-color: rgba(255,255,255,.09);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,255,255,.025), transparent 12rem),
+    linear-gradient(180deg, rgba(255,255,255,.016), transparent 48%),
+    #020202;
+}
+.gods-eye-sensor[data-status="QUIET"] .gods-eye-sensor__direction {
+  color: rgba(255,255,255,.68);
+}
+.gods-eye-universe-rail {
+  scroll-snap-type: x proximity;
+}
+.gods-eye-universe-rail > button {
+  scroll-snap-align: start;
+}
+.gods-eye-universe-rail > button[data-live="true"][data-active="true"] > i {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--pos) 55%, transparent);
+}
