@@ -1,128 +1,165 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
-import { DemoBadge, Panel, Stat, Tag, EmptyState } from "@/components/shared/primitives";
-import { executionProvider } from "@/lib/providers";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft, ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
+import { AssetIdentity } from "@/components/shared/asset-identity";
+import { EmptyState, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { useConsolidatedLedger } from "@/data/account/use-consolidated-ledger";
+import { reconstructTrades } from "@/domain/trade-reconstruction";
 import { fmtPrice, fmtSigned, fmtUsd, toneFor } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/journal/$trade")({
   head: () => ({
     meta: [
-      { title: "Trade Replay — Moneyset.pro" },
-      { name: "description", content: "Replay a trade: idea, entry, management, exit and post-trade behavioral review." },
-      { property: "og:title", content: "Trade Replay — Moneyset.pro" },
-      { property: "og:description", content: "Replay a trade: idea, entry, management, exit and post-trade behavioral review." },
+      { title: "Trade Reconstruction — VETO" },
+      {
+        name: "description",
+        content: "Observed trade reconstruction from connected execution evidence.",
+      },
     ],
   }),
   component: TradeReplay,
-  notFoundComponent: () => <EmptyState title="Trade not found" hint="This trade is not part of the demo history." />,
 });
+
+function durationLabel(minutes: number, ru: boolean) {
+  if (minutes < 60) return `${Math.round(minutes)} ${ru ? "мин" : "min"}`;
+  if (minutes < 1440) return `${(minutes / 60).toFixed(1)} ${ru ? "ч" : "h"}`;
+  return `${(minutes / 1440).toFixed(1)} ${ru ? "д" : "d"}`;
+}
 
 function TradeReplay() {
   const { trade: id } = Route.useParams();
-  const t = executionProvider.getTrade(id);
-  if (!t) throw notFound();
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const ledger = useConsolidatedLedger();
+  const trades = reconstructTrades(ledger.hyper.snapshot?.fills ?? []);
+  const trade = trades.find((item) => item.id === id);
 
-  const steps = [
-    { label: "Idea", detail: `${t.strategy} setup identified on the 15m timeframe.` },
-    { label: "Setup detected", detail: t.marketContext },
-    { label: "Entry", detail: `${t.side.toUpperCase()} at ${fmtPrice(t.entry)} · size ${fmtUsd(t.size, 0)}` },
-    { label: "Position management", detail: t.rulesViolated.length ? "Stop adjusted after entry." : "Managed to plan, no stop adjustments." },
-    { label: "Exit", detail: `Closed at ${fmtPrice(t.exit)} after ${t.durationMin} minutes.` },
-    { label: "Post-trade analysis", detail: t.aiReview },
-  ];
+  if (!trade) {
+    const syncing = ledger.ledgerStatus === "LOADING";
+    return (
+      <div className="space-y-4">
+        <Link
+          to="/journal"
+          className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-3.5" />
+          {ru ? "Назад в журнал" : "Back to journal"}
+        </Link>
+        <EmptyState
+          title={
+            syncing
+              ? (ru ? "Синхронизируем исполнения" : "Syncing executions")
+              : (ru ? "Сделка не найдена в подключённых данных" : "Trade not found in connected data")
+          }
+          hint={
+            syncing
+              ? (ru ? "VETO собирает последние fills и восстанавливает закрытые циклы позиции." : "VETO is loading the latest fills and reconstructing closed position cycles.")
+              : (ru ? "Эта страница больше не использует demo history. Подключите Hyperliquid read-only evidence или откройте сделку из живого журнала." : "This page no longer uses demo history. Connect Hyperliquid read-only evidence or open a trade from the live journal.")
+          }
+        />
+      </div>
+    );
+  }
+
+  const entry = trade.averageEntry;
+  const exit = trade.averageExit;
+  const favorable = trade.side === "LONG" ? exit >= entry : exit <= entry;
+  const executionDeltaPct = entry > 0 ? ((exit - entry) / entry) * 100 : 0;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link to="/journal" className="grid size-9 place-items-center rounded-md border border-hairline hover:bg-surface-2" aria-label="Back to journal">
+          <Link
+            to="/journal"
+            className="grid size-9 place-items-center rounded-xl border border-hairline hover:bg-surface-2"
+            aria-label={ru ? "Назад в журнал" : "Back to journal"}
+          >
             <ArrowLeft className="size-4" />
           </Link>
+          <AssetIdentity symbol={trade.coin} size={38} />
           <div>
-            <h1 className="num text-xl font-semibold">
-              {t.symbol} <span className="uppercase">{t.side}</span>
-            </h1>
-            <p className="text-xs text-muted-foreground">{t.openedAt} · {t.strategy}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-semibold">{trade.coin}</h1>
+              <Tag tone={trade.side === "LONG" ? "pos" : "neg"}>{trade.side}</Tag>
+              <Tag tone="info">{ru ? "Восстановлено из fills" : "Reconstructed from fills"}</Tag>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {new Date(trade.openedAt).toLocaleString()} → {new Date(trade.closedAt).toLocaleString()}
+            </p>
           </div>
         </div>
-        <DemoBadge />
+        <button
+          type="button"
+          onClick={() => void ledger.refreshLedger()}
+          className="inline-flex items-center gap-2 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2"
+        >
+          <RefreshCw className={`size-3.5 ${ledger.ledgerStatus === "LOADING" ? "animate-spin" : ""}`} />
+          {ru ? "Обновить evidence" : "Refresh evidence"}
+        </button>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Panel title="Execution" className="lg:col-span-2">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Stat label="Entry" value={fmtPrice(t.entry)} />
-            <Stat label="Exit" value={fmtPrice(t.exit)} />
-            <Stat label="Size" value={fmtUsd(t.size, 0)} />
-            <Stat label="P&L" value={fmtSigned(t.pnl)} tone={toneFor(t.pnl)} />
-            <Stat label="R multiple" value={`${t.rMultiple}R`} tone={toneFor(t.rMultiple)} />
-            <Stat label="Duration" value={`${t.durationMin} min`} />
-            <Stat label="Strategy" value={t.strategy} />
-            <Stat label="Flag" value={t.emotionalFlag ? "Emotional" : "Clean"} tone={t.emotionalFlag ? "text-warn" : "text-pos"} />
-          </div>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Средний вход" : "Avg entry"} value={fmtPrice(entry)} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Средний выход" : "Avg exit"} value={fmtPrice(exit)} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Входной notional" : "Entry notional"} value={fmtUsd(trade.entryNotional, 0)} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Net P&L" : "Net P&L"} value={fmtSigned(trade.netPnl)} tone={toneFor(trade.netPnl)} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Доходность входа" : "Return on entry"} value={`${trade.returnOnEntryPct >= 0 ? "+" : ""}${trade.returnOnEntryPct.toFixed(2)}%`} tone={toneFor(trade.returnOnEntryPct)} /></Panel>
+        <Panel bodyClassName="p-4"><Stat label={ru ? "Длительность" : "Duration"} value={durationLabel(trade.durationMin, ru)} /></Panel>
+      </section>
 
-          <div className="relative mt-5 h-64 overflow-hidden rounded-md border border-hairline bg-surface-2 grid-noise">
-            <div className="absolute inset-x-0 top-1/4 border-t border-dashed border-pos/60">
-              <span className="num absolute right-2 -top-5 text-[10px] text-pos">TP</span>
-            </div>
-            <div className="absolute inset-x-0 top-1/2 border-t border-primary/70">
-              <span className="num absolute right-2 -top-5 text-[10px] text-primary">Entry {fmtPrice(t.entry)}</span>
-            </div>
-            <div className="absolute inset-x-0 top-3/4 border-t border-dashed border-neg/60">
-              <span className="num absolute right-2 -top-5 text-[10px] text-neg">Stop</span>
-            </div>
-            <div className="absolute inset-0 grid place-items-center">
-              <span className="label-xs">Chart replay placeholder · not live market data</span>
-            </div>
-          </div>
-        </Panel>
-
-        <Panel title="Timeline" bodyClassName="p-0">
-          <ol className="divide-y divide-hairline">
-            {steps.map((s, i) => (
-              <li key={s.label} className="flex gap-3 px-4 py-3">
-                <span className="num mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-hairline text-[10px] text-muted-foreground">
-                  {i + 1}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{s.label}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{s.detail}</p>
+      <div className="grid gap-3 xl:grid-cols-[1.25fr_.75fr]">
+        <Panel
+          title={ru ? "Наблюдаемое исполнение" : "Observed execution"}
+          subtitle={ru ? "Только факты из подключённых fills — без синтетического графика" : "Connected fills only — no synthetic market chart"}
+        >
+          <div className="rounded-2xl border border-hairline bg-black/20 p-5">
+            <div className="grid gap-5 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+              <div>
+                <div className="label-xs">{ru ? "ВХОД" : "ENTRY"}</div>
+                <div className="num mt-2 text-3xl font-semibold">{fmtPrice(entry)}</div>
+                <div className="mt-1 text-[11px] text-muted-foreground">
+                  {fmtUsd(trade.entryNotional, 0)} · {trade.scaleIns} {ru ? "добавлений" : "scale-ins"}
                 </div>
-              </li>
-            ))}
-          </ol>
+              </div>
+              <ArrowUpRight className={`hidden size-5 sm:block ${favorable ? "text-pos" : "text-neg"}`} />
+              <div className="sm:text-right">
+                <div className="label-xs">{ru ? "ВЫХОД" : "EXIT"}</div>
+                <div className={`num mt-2 text-3xl font-semibold ${favorable ? "text-pos" : "text-neg"}`}>{fmtPrice(exit)}</div>
+                <div className="mt-1 text-[11px] text-muted-foreground">
+                  {executionDeltaPct >= 0 ? "+" : ""}{executionDeltaPct.toFixed(2)}% price move · {trade.scaleOuts} {ru ? "частичных выходов" : "scale-outs"}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            <div className="rounded-xl border border-hairline p-3"><div className="label-xs">FILLS</div><div className="num mt-2 text-xl">{trade.fillCount}</div></div>
+            <div className="rounded-xl border border-hairline p-3"><div className="label-xs">{ru ? "КОМИССИИ" : "FEES"}</div><div className="num mt-2 text-xl">{fmtUsd(trade.fees)}</div></div>
+            <div className="rounded-xl border border-hairline p-3"><div className="label-xs">{ru ? "REALIZED P&L" : "REALIZED P&L"}</div><div className={`num mt-2 text-xl ${toneFor(trade.realizedPnl) ?? ""}`}>{fmtSigned(trade.realizedPnl)}</div></div>
+          </div>
         </Panel>
-      </div>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <Panel title="What went well">
-          <ul className="space-y-1.5 text-sm text-muted-foreground">
-            {t.rulesFollowed.map((r) => (
-              <li key={r} className="text-pos">✓ {r}</li>
+        <Panel
+          title={ru ? "Что VETO может доказать" : "What VETO can prove"}
+          subtitle={ru ? "Граница между наблюдаемым фактом и интерпретацией" : "Boundary between observed fact and interpretation"}
+        >
+          <div className="space-y-3 text-xs leading-5">
+            {[
+              ru ? "Время открытия и закрытия восстановлено из реальных fills." : "Open and close times are reconstructed from observed fills.",
+              ru ? "Средние цены учитывают scale-in и scale-out." : "Average prices account for scale-ins and scale-outs.",
+              ru ? "Realized P&L и комиссии приходят из execution evidence." : "Realized P&L and fees come from execution evidence.",
+            ].map((item) => (
+              <div key={item} className="flex gap-2 rounded-xl border border-pos/15 bg-pos/[.025] p-3">
+                <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-pos" />
+                <span>{item}</span>
+              </div>
             ))}
-          </ul>
-        </Panel>
-        <Panel title="What went wrong / rule violations">
-          {t.rulesViolated.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No rule violations detected on this trade.</p>
-          ) : (
-            <ul className="space-y-1.5 text-sm text-neg">
-              {t.rulesViolated.map((r) => (
-                <li key={r}>✕ {r}</li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <Panel title="Behavior">
-          <p className="text-sm text-muted-foreground">{t.behaviorContext}</p>
-          <div className="mt-3"><Tag tone={t.emotionalFlag ? "warn" : "pos"}>{t.emotionalFlag ? "Emotional entry" : "Within behavioral baseline"}</Tag></div>
-        </Panel>
-        <Panel title="Market context" className="xl:col-span-1">
-          <p className="text-sm text-muted-foreground">{t.marketContext}</p>
-        </Panel>
-        <Panel title="Moneyset AI review" className="xl:col-span-2">
-          <p className="text-sm">{t.aiReview}</p>
-          <p className="mt-2 text-xs text-muted-foreground">Generated from demo trade data. No live model inference in this environment.</p>
+            <div className="rounded-xl border border-hairline bg-white/[.015] p-3 text-muted-foreground">
+              {ru
+                ? "VETO не придумывает стратегию, эмоциональное состояние, stop/TP или AI-review, если эти данные не были зафиксированы во время сделки."
+                : "VETO does not invent strategy, emotional state, stop/TP or an AI review when those facts were not captured at trade time."}
+            </div>
+          </div>
         </Panel>
       </div>
     </div>
