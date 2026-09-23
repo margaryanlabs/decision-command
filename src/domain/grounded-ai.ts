@@ -18,6 +18,10 @@ export type GroundedDecisionSnapshot = {
   safetyScore: number | null;
   nextTrigger: string | null;
   modelVersion: string | null;
+  consensusState?: string | null;
+  consensusFresh?: boolean;
+  disagreementScore?: number | null;
+  activeProviders?: string[];
 };
 export type GroundedAIContext = {
   accounts: UnifiedAccountSnapshot[];
@@ -31,6 +35,20 @@ export type GroundedAIContext = {
 export type GroundedAIAnswer = { answer: string; sources: string[]; confidence: "HIGH" | "MEDIUM" | "LIMITED" };
 const usd=(v:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(v||0); const pct=(v:number)=>`${v.toFixed(1)}%`; const source=(...i:string[])=>[...new Set(i)].filter(Boolean); const ru=(c:GroundedAIContext)=>c.locale==="ru";
 const decisionLabel=(state:string,isRu:boolean)=>state==="ENTER_LONG"?(isRu?"Допуск Long":"Long admitted"):state==="ENTER_SHORT"?(isRu?"Допуск Short":"Short admitted"):state==="WAIT"?(isRu?"Ждать":"Wait"):state==="VETO"?(isRu?"Не входить":"Do not enter"):(isRu?"Решение формируется":"Decision forming");
+const consensusLabel=(decision:GroundedDecisionSnapshot,isRu:boolean)=>{
+ if(!decision.consensusFresh) return isRu?"модельный consensus обновляется":"model consensus is refreshing";
+ if(decision.consensusState!=="READY") return isRu?"уверенность моделей ещё формируется":"model confidence is still forming";
+ const score=decision.disagreementScore;
+ const disagreement=score==null
+   ? (isRu?"разногласие не оценено":"disagreement not scored")
+   : score<25
+     ? (isRu?"низкое разногласие":"low disagreement")
+     : score<50
+       ? (isRu?"умеренное разногласие":"moderate disagreement")
+       : (isRu?"высокое разногласие":"high disagreement");
+ const providers=(decision.activeProviders??[]).join(" + ");
+ return isRu?`consensus подтверждён (${providers||"активные модели"}, ${disagreement})`:`consensus verified (${providers||"active models"}, ${disagreement})`;
+};
 const mentionedDecisionSymbol=(question:string)=>{
  const upper=question.toUpperCase();
  return PRODUCTION_DECISION_SYMBOLS.find(symbol=>new RegExp(`(^|[^A-Z0-9])${symbol}([^A-Z0-9]|$)`).test(upper))??null;
@@ -41,7 +59,8 @@ export function answerGroundedQuestion(question:string,ctx:GroundedAIContext):Gr
  if(decisionSymbol&&!/venue|route|routing|бирж|маршрут|исполн/.test(q)){
   if(!decision)return{answer:isRu?`По ${decisionSymbol} текущий VETO decision ещё не загружен. Я не буду подменять его прогнозом.`:`The current VETO decision for ${decisionSymbol} is not loaded yet. I will not replace it with a forecast.`,sources:["VETO Decision Radar"],confidence:"LIMITED"};
   const confidence=decision.confidence==null?"—":`${decision.confidence.toFixed(0)}%`,coverage=decision.evidenceCoverage==null?"—":`${decision.evidenceCoverage.toFixed(0)}%`,safety=decision.safetyScore==null?"—":`${decision.safetyScore.toFixed(0)}/100`,price=decision.price==null?"—":usd(decision.price),freshness=decision.isLive?(isRu?"текущее":"current"):(isRu?"последнее подтверждённое, обновляется":"last verified, refreshing");
-  return{answer:isRu?`${decisionSymbol}: ${decisionLabel(decision.state,true)}. Цена ${price}; уверенность ${confidence}; покрытие evidence ${coverage}; Market Safety ${safety}. Это ${freshness} решение VETO.${decision.nextTrigger?` Пересмотр: ${decision.nextTrigger}`:""}`:`${decisionSymbol}: ${decisionLabel(decision.state,false)}. Price ${price}; confidence ${confidence}; evidence coverage ${coverage}; Market Safety ${safety}. This is the ${freshness} VETO decision.${decision.nextTrigger?` Re-evaluate when: ${decision.nextTrigger}`:""}`,sources:source("VETO Decision Radar","Trade Admission","Market Safety",decision.modelVersion?`Model ${decision.modelVersion}`:""),confidence:decision.isLive?"HIGH":"MEDIUM"};
+  const consensus=consensusLabel(decision,isRu);
+  return{answer:isRu?`${decisionSymbol}: ${decisionLabel(decision.state,true)}. Цена ${price}; уверенность ${confidence}; покрытие evidence ${coverage}; Market Safety ${safety}; ${consensus}. Это ${freshness} решение VETO.${decision.nextTrigger?` Пересмотр: ${decision.nextTrigger}`:""}`:`${decisionSymbol}: ${decisionLabel(decision.state,false)}. Price ${price}; confidence ${confidence}; evidence coverage ${coverage}; Market Safety ${safety}; ${consensus}. This is the ${freshness} VETO decision.${decision.nextTrigger?` Re-evaluate when: ${decision.nextTrigger}`:""}`,sources:source("VETO Decision Radar","Trade Admission","Market Safety",decision.consensusFresh?"God’s Eye multimodel consensus":"",decision.modelVersion?`Model ${decision.modelVersion}`:""),confidence:decision.isLive?"HIGH":"MEDIUM"};
  }
  if(/decision memory|baseline|решени|поведен|behavior|overtrad|override|veto/.test(q)){
   const evidence=decisionMemoryEvidence(memory);
