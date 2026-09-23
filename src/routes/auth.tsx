@@ -139,6 +139,24 @@ const LOCAL: Partial<Record<Locale, Partial<AuthCopy>>> = {
   id: { headline: "Keputusan pasar Anda, selalu terjaga.", sub: "Pantau BTC gratis. Buat VETO untuk riwayat keputusan, peringatan, dan ruang kerja pasar pribadi Anda.", publicLive: "BTC LIVE · PUBLIK", signupTitle: "Buat VETO Anda.", signinTitle: "Selamat datang kembali.", recoverTitle: "Pulihkan akses Anda.", resetTitle: "Atur kata sandi baru.", create: "Buat akun", signIn: "Masuk", email: "Email", password: "Kata sandi", newPassword: "Kata sandi baru", forgot: "Lupa kata sandi?", back: "Kembali ke masuk", signupCta: "Buat VETO saya", signinCta: "Masuk VETO", watchLive: "Lihat BTC Live", language: "Bahasa" },
 };
 
+function friendlyAuthError(value: unknown, locale: Locale) {
+  const ru = locale === "ru";
+  const code =
+    typeof value === "object" && value !== null && "code" in value
+      ? String((value as { code?: unknown }).code ?? "")
+      : "";
+  if (code === "invalid_credentials") return ru ? "Почта или пароль не совпадают." : "Email or password does not match.";
+  if (code === "email_not_confirmed") return ru ? "Сначала подтвердите почту. Можно отправить новую ссылку ниже." : "Confirm your email first. You can send a fresh link below.";
+  if (code === "user_already_exists" || code === "email_exists") return ru ? "Аккаунт с этой почтой уже существует. Попробуйте войти." : "An account with this email already exists. Try signing in.";
+  if (code === "weak_password") return ru ? "Пароль слишком простой. Используйте минимум 8 символов." : "That password is too weak. Use at least 8 characters.";
+  if (code === "over_email_send_rate_limit") return ru ? "Письма отправлялись слишком часто. Подождите немного и попробуйте снова." : "Too many emails were requested. Wait a little and try again.";
+  if (code === "email_address_invalid") return ru ? "Проверьте адрес электронной почты." : "Check the email address.";
+  if (code === "signup_disabled") return ru ? "Создание новых аккаунтов временно недоступно." : "New account creation is temporarily unavailable.";
+  if (code === "same_password") return ru ? "Новый пароль должен отличаться от текущего." : "Choose a password different from the current one.";
+  if (code === "session_not_found") return ru ? "Ссылка восстановления устарела. Запросите новую." : "The recovery link has expired. Request a new one.";
+  return ru ? "Не удалось завершить действие. Проверьте данные и попробуйте ещё раз." : "We could not complete that action. Check your details and try again.";
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const { locale, setLocale } = useI18n();
@@ -184,7 +202,7 @@ function AuthPage() {
       setConfirmationPending(true);
       setMessage(locale === "ru" ? "Новое письмо подтверждения отправлено. Используйте самую свежую ссылку." : "A fresh confirmation email was sent. Use the newest link in your inbox.");
     } catch (value) {
-      setError(value instanceof Error ? value.message : "Could not resend the confirmation email.");
+      setError(friendlyAuthError(value, locale));
     } finally {
       setBusy(false);
     }
@@ -195,7 +213,7 @@ function AuthPage() {
     setMessage(null);
     setError(null);
     if (!supabase) {
-      setError(locale === "ru" ? "Авторизация ещё не настроена на этом deployment." : "Auth is not configured on this deployment yet.");
+      setError(locale === "ru" ? "Сервис аккаунтов временно недоступен. VETO Live продолжает работать." : "Account service is temporarily unavailable. VETO Live is still available.");
       return;
     }
     setBusy(true);
@@ -241,7 +259,7 @@ function AuthPage() {
         await navigate({ to: "/app" });
       }
     } catch (value) {
-      setError(value instanceof Error ? value.message : locale === "ru" ? "Ошибка авторизации." : "Authentication failed.");
+      setError(friendlyAuthError(value, locale));
     } finally {
       setBusy(false);
     }
@@ -317,7 +335,7 @@ function AuthPage() {
                 {error ? <div className="rounded-2xl border border-neg/20 bg-neg/[.055] p-3.5 text-xs leading-5 text-neg">{error}</div> : null}
                 {message ? <div className="rounded-2xl border border-pos/20 bg-pos/[.055] p-3.5 text-xs leading-5 text-pos">{message}</div> : null}
                 {confirmationPending && mode !== "reset" && mode !== "recover" ? <button type="button" disabled={busy || !supabaseConfigured || !email} onClick={resendConfirmation} className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-primary/25 bg-primary/[.05] px-3 text-xs font-semibold text-primary transition hover:bg-primary/[.09] disabled:opacity-40">{locale === "ru" ? "Отправить письмо подтверждения снова" : "Resend confirmation email"}</button> : null}
-                {!supabaseConfigured ? <div className="rounded-2xl border border-warn/20 bg-warn/[.055] p-3.5 text-[11px] leading-5 text-warn">{locale === "ru" ? "В этом deployment пока нет Supabase env. Публичный VETO LIVE продолжает работать." : "This deployment is missing Supabase environment variables. Public VETO LIVE still works."}</div> : null}
+                {!supabaseConfigured ? <div className="rounded-2xl border border-warn/20 bg-warn/[.055] p-3.5 text-[11px] leading-5 text-warn">{locale === "ru" ? "Сервис аккаунтов временно недоступен. Публичный VETO Live продолжает работать." : "Account service is temporarily unavailable. Public VETO Live still works."}</div> : null}
 
                 <button disabled={busy || !supabaseConfigured} className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_18px_48px_rgba(255,85,61,.16)] transition hover:-translate-y-px hover:shadow-[0_22px_58px_rgba(255,85,61,.22)] disabled:translate-y-0 disabled:opacity-40">{submitLabel}<ArrowRight className="size-4" /></button>
               </form>
