@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { AssetIdentity } from "@/components/shared/asset-identity";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { usePortfolioCorrelations } from "@/data/market/use-portfolio-correlations";
@@ -51,6 +52,13 @@ const usd = (v: number) =>
     notation: Math.abs(v) >= 1_000_000 ? "compact" : "standard",
     maximumFractionDigits: 0,
   }).format(v || 0);
+const verdictLabel = (verdict: "BLOCK" | "REVIEW" | "PASS", ru: boolean) =>
+  verdict === "BLOCK"
+    ? (ru ? "Заблокировано" : "Blocked")
+    : verdict === "REVIEW"
+      ? (ru ? "Нужна проверка" : "Review")
+      : (ru ? "Допустимо" : "Within limits");
+
 const scoreTone = (n: number): "pos" | "warn" | "neg" =>
   n >= 66 ? "neg" : n >= 35 ? "warn" : "pos";
 
@@ -59,7 +67,7 @@ export function RiskCenter() {
     ru = locale === "ru",
     account = useHyperliquidAccount(),
     live = useLiveMarkets();
-  const [symbol, setSymbol] = useState("SOL"),
+  const [symbol, setSymbol] = useState("BTC"),
     [side, setSide] = useState<TradeSide>("LONG");
   const selected = live.markets.find((m) => m.symbol === symbol) ?? live.markets[0] ?? FALLBACK,
     equity = account.snapshot?.accountValue || 0,
@@ -76,7 +84,7 @@ export function RiskCenter() {
       [live.markets],
     );
   const [draft, setDraft] = useState<DecisionDraft>({
-    symbol: "SOL",
+    symbol: "BTC",
     side: "LONG",
     entry: 0,
     stop: 140,
@@ -224,15 +232,15 @@ export function RiskCenter() {
           </div>
           <div className="rounded-2xl border border-hairline bg-background/60 p-5">
             <div className="flex items-center justify-between">
-              <span className="veto-kicker">VETO VERDICT</span>
+              <span className="veto-kicker">{ru ? "РЕШЕНИЕ ПО РИСКУ" : "RISK VERDICT"}</span>
               <Tag tone={verdict === "BLOCK" ? "neg" : verdict === "REVIEW" ? "warn" : "pos"}>
-                {verdict}
+                {verdictLabel(verdict, ru)}
               </Tag>
             </div>
             <div className="mt-5 flex items-end justify-between">
               <div>
                 <div className="num text-5xl font-semibold">{projectedRisk.riskScore}</div>
-                <div className="text-xs text-muted-foreground">projected risk /100</div>
+                <div className="text-xs text-muted-foreground">{ru ? "риск после сделки /100" : "projected risk /100"}</div>
               </div>
               <div
                 className={`num text-2xl font-semibold ${impact.riskDelta > 0 ? "text-warn" : "text-pos"}`}
@@ -384,15 +392,18 @@ export function RiskCenter() {
         </div>
 
         <div className="space-y-3">
-          <Panel title="Next-trade simulator" subtitle="No order — modeled portfolio impact only">
-            <div className="flex gap-1 overflow-x-auto">
-              {live.markets.slice(0, 8).map((m) => (
+          <Panel
+            title={ru ? "Следующая сделка" : "Next-trade simulator"}
+            subtitle={ru ? "Только влияние на портфель — без отправки ордера" : "Modeled portfolio impact only — no order is sent"}
+          >
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {live.markets.map((m) => (
                 <button
                   key={m.symbol}
                   onClick={() => choose(m)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs ${m.symbol === selected.symbol ? "border-primary/35 bg-primary/[.08] text-primary" : "border-hairline"}`}
+                  className={`shrink-0 rounded-xl border px-2.5 py-2 text-xs ${m.symbol === selected.symbol ? "border-primary/35 bg-primary/[.08] text-primary" : "border-hairline bg-background/30"}`}
                 >
-                  {m.symbol}
+                  <AssetIdentity symbol={m.symbol} size={22} compact />
                 </button>
               ))}
             </div>
@@ -437,8 +448,8 @@ export function RiskCenter() {
               className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold ${verdict === "BLOCK" ? "border border-neg/20 bg-neg/[.04] text-neg" : "bg-primary text-primary-foreground"}`}
             >
               {verdict === "BLOCK"
-                ? "Open Terminal with blocked review"
-                : "Continue reviewed trade to Terminal"}
+                ? (ru ? "Открыть Terminal с блокировкой" : "Open Terminal with blocked review")
+                : (ru ? "Продолжить проверенную сделку" : "Continue reviewed trade to Terminal")}
               <ArrowRight className="size-3.5" />
             </Link>
           </Panel>
@@ -556,7 +567,7 @@ export function RiskCenter() {
             title="Risk Rules"
             action={
               <Tag tone={verdict === "BLOCK" ? "neg" : verdict === "REVIEW" ? "warn" : "pos"}>
-                {verdict}
+                {verdictLabel(verdict, ru)}
               </Tag>
             }
           >
