@@ -435,13 +435,13 @@ export function DecisionPayloadDetails({ snapshot }: { snapshot: VetoLiveSnapsho
           <div className="asset-factor-grid mt-5">
             <div className="asset-factor-card">
               <span>{ru ? "Контекст решения" : "Decision context coverage"}</span>
-              <StateValue value={pctLabel(snapshot.contextCoverage)} fallback={admission ? "UNAVAILABLE" : notSelectedLabel(ru)} />
+              <StateValue value={pctLabel(snapshot.contextCoverage)} fallback={admission ? missingLabel(ru) : notSelectedLabel(ru)} />
             </div>
             <div className="asset-factor-card">
               <span>{ru ? "Источники контекста" : "Decision context sources"}</span>
               <StateValue
                 value={snapshot.contextSourceCount == null ? null : String(snapshot.contextSourceCount)}
-                fallback={admission ? "UNAVAILABLE" : notSelectedLabel(ru)}
+                fallback={admission ? missingLabel(ru) : notSelectedLabel(ru)}
               />
             </div>
           </div>
