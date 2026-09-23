@@ -123,7 +123,7 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
     <>
       <div className="decision-workspace-grid">
         {unresolvedHydration ? <DecisionHydration symbol={asset.symbol} /> : <DecisionHero snapshot={snapshot} />}
-        {unresolvedHydration ? <DecisionHydration symbol={asset.symbol} /> : <DecisionProofPanel snapshot={snapshot} />}
+        <DecisionProofPanel snapshot={snapshot} />
       </div>
       {unresolvedHydration ? null : (
         <details className="deep-evidence-disclosure asset-decision-details">
