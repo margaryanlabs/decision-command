@@ -14,7 +14,6 @@ import {
   Search,
   ShieldAlert,
   Terminal as TerminalIcon,
-  Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Wordmark, VetoMark } from "@/components/shared/logo";
@@ -121,10 +120,10 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
 
 const MOBILE_TABS = [
   { key: "command", to: "/app", icon: LayoutDashboard },
-  { key: "godsEye", to: "/gods-eye", icon: Eye },
   { key: "markets", to: "/markets", icon: LineChart },
+  { key: "godsEye", to: "/gods-eye", icon: Eye },
+  { key: "riskGate", to: "/risk", icon: ShieldAlert },
   { key: "vetoAi", to: "/ai", icon: Brain },
-  { key: "portfolio", to: "/portfolio", icon: Wallet },
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
