@@ -111,7 +111,7 @@ function MarketsPage() {
       return next;
     });
   };
-  const contextHighlights = ["WTI", "US10Y", "EURUSD", "FEDFUNDS", "USD_BROAD"]
+  const contextHighlights = ["SPX", "WTI", "US10Y", "EURUSD", "FEDFUNDS", "USD_BROAD"]
     .map((symbol) => ASSETS[symbol])
     .filter((asset): asset is AssetDefinition => Boolean(asset))
     .map((asset) => ({ asset, observation: observations.forAsset(asset) }));
