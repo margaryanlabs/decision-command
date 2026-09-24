@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Brain, Database, Eye, Search, Sparkles, Target } from "lucide-react";
 import { AssetIdentity } from "@/components/shared/asset-identity";
@@ -54,6 +54,7 @@ export function GroundedAssistant({ compact = false }: { compact?: boolean }) {
   const ru = locale === "ru";
   const [input, setInput] = useState("");
   const [focusSymbol, setFocusSymbol] = useState("BTC");
+  const [pendingFocusedSymbol, setPendingFocusedSymbol] = useState<string | null>(null);
   const ledger = useConsolidatedLedger();
   const venue = useVenueComparison(focusSymbol);
   const radar = useDecisionRadar();
@@ -131,12 +132,30 @@ export function GroundedAssistant({ compact = false }: { compact?: boolean }) {
 
   function askFocused(symbol: string) {
     setFocusSymbol(symbol);
-    ask(
-      ru
-        ? `Что VETO говорит о ${symbol} прямо сейчас и что изменит решение?`
-        : `What is VETO saying about ${symbol} right now, and what would change the decision?`,
-    );
+    setPendingFocusedSymbol(symbol);
   }
+
+  useEffect(() => {
+    if (!pendingFocusedSymbol) return;
+    if (focusSymbol !== pendingFocusedSymbol) return;
+    if (venue.routing.symbol.toUpperCase() !== pendingFocusedSymbol) return;
+
+    const question = ru
+      ? `Что VETO говорит о ${pendingFocusedSymbol} прямо сейчас и что изменит решение?`
+      : `What is VETO saying about ${pendingFocusedSymbol} right now, and what would change the decision?`;
+    const response = answerGroundedQuestion(question, context);
+    setMessages((current) => [
+      ...current,
+      { role: "user", text: question },
+      {
+        role: "assistant",
+        text: response.answer,
+        sources: response.sources,
+        confidence: response.confidence,
+      },
+    ]);
+    setPendingFocusedSymbol(null);
+  }, [pendingFocusedSymbol, focusSymbol, venue.routing.symbol, context, ru]);
 
   const configured = Math.max(ledger.configuredVenues, ledger.liveVenues);
   const coverage = configured
