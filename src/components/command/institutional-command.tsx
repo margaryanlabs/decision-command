@@ -224,7 +224,7 @@ function AttentionRow({
   );
 }
 
-type PrimaryTarget = "ACCOUNT" | "MARKETS" | "TERMINAL";
+type PrimaryTarget = "ACCOUNT" | "CONNECTIONS" | "MARKETS" | "TERMINAL";
 
 function PrimaryDecisionLink({
   target,
@@ -245,6 +245,13 @@ function PrimaryDecisionLink({
   if (target === "MARKETS") {
     return (
       <Link to="/markets" className={className}>
+        {children}
+      </Link>
+    );
+  }
+  if (target === "CONNECTIONS") {
+    return (
+      <Link to="/connections" className={className}>
         {children}
       </Link>
     );
@@ -284,11 +291,13 @@ export function InstitutionalCommand() {
     live.contextObservedAt != null && Date.now() - live.contextObservedAt <= 90_000;
   const providerLabel = `${live.provider.toUpperCase()} · ${feedStateLabel(live.connection, contextFresh, ru)}`;
   const primaryTarget: PrimaryTarget =
-    gate.state === "OBSERVE_ONLY" || (accountObserved && ledger.risk.equityUsd <= 0)
-      ? "ACCOUNT"
-      : gate.state === "BLOCKED"
-        ? "MARKETS"
-        : "TERMINAL";
+    gate.state === "OBSERVE_ONLY"
+      ? "CONNECTIONS"
+      : accountObserved && ledger.risk.equityUsd <= 0
+        ? "ACCOUNT"
+        : gate.state === "BLOCKED"
+          ? "MARKETS"
+          : "TERMINAL";
   const primaryLabel =
     gate.state === "OBSERVE_ONLY"
       ? ru
