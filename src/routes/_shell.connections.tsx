@@ -277,7 +277,13 @@ function ConnectionsPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Account read</span>
-                    <span>{venue.accountRead ? (ru ? "Готово" : "Ready") : (ru ? "Нужен server vault" : "Server vault required")}</span>
+                    <span>
+                      {connected
+                        ? (ru ? "Подключено" : "Connected")
+                        : readyNow
+                          ? (ru ? "Можно подключить" : "Ready to connect")
+                          : (ru ? "После защищённого vault" : "After secure vault")}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Trading</span>
@@ -297,8 +303,10 @@ function ConnectionsPage() {
                     <ArrowRight className="size-3.5" />
                   </Link>
                 ) : (
-                  <div className="mt-4 rounded-xl border border-white/[.07] bg-white/[.02] px-3 py-2.5 text-center text-[10px] text-muted-foreground">
-                    Secure per-user credential vault required before enabling
+                  <div className="mt-4 rounded-xl border border-white/[.07] bg-white/[.02] px-3 py-2.5 text-center text-[10px] leading-4 text-muted-foreground">
+                    {ru
+                      ? "Пока недоступно в self-service. Не вводите API-ключи в браузере — CEX read-only будет включён только через защищённый server vault."
+                      : "Not self-service yet. Do not enter API keys in the browser — CEX read-only will ship only through the secure server vault."}
                   </div>
                 )}
               </article>
