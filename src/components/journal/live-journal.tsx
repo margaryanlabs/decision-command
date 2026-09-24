@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { AssetIdentity } from "@/components/shared/asset-identity";
-import { RefreshCw } from "lucide-react";
+import { ArrowRight, RefreshCw } from "lucide-react";
 import { EmptyState, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { DecisionAttributionPanel } from "@/components/journal/decision-attribution-panel";
 import { useConsolidatedLedger } from "@/data/account/use-consolidated-ledger";
@@ -26,7 +26,7 @@ export function LiveJournal() {
   const s = ledger.summary;
 
   if (!ledger.accounts.length && !ledger.events.length) {
-    return <div className="space-y-4"><div><div className="veto-kicker">VETO / CONSOLIDATED JOURNAL</div><h1 className="mt-2 text-xl font-semibold tracking-tight">{ru?"Журнал решений и исполнений":"Decision & execution journal"}</h1></div><EmptyState title={ru?"Подключите хотя бы один read-only account":"Connect at least one read-only account"} hint={ru?"Hyperliquid — публичный адрес. Binance, Bybit и OKX — server-side read-only credentials. VETO не требует торговых разрешений.":"Hyperliquid uses a public address. Binance, Bybit and OKX use server-side read-only credentials. VETO does not require trading permissions."}/></div>;
+    return <div className="space-y-4"><div><div className="veto-kicker">VETO / CONSOLIDATED JOURNAL</div><h1 className="mt-2 text-xl font-semibold tracking-tight">{ru?"Журнал решений и исполнений":"Decision & execution journal"}</h1></div><EmptyState title={ru?"Подключите хотя бы один read-only account":"Connect at least one read-only account"} hint={ru?"Hyperliquid — публичный адрес. Binance, Bybit и OKX — server-side read-only credentials. VETO не требует торговых разрешений.":"Hyperliquid uses a public address. Binance, Bybit and OKX use server-side read-only credentials. VETO does not require trading permissions."}/><div className="flex justify-center"><Link to="/connections" className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/[.08] px-4 py-2.5 text-xs font-semibold text-primary transition hover:bg-primary/[.13]">{ru?"Подключить read-only источник":"Connect read-only source"}<ArrowRight className="size-3.5"/></Link></div></div>;
   }
 
   return <div className="space-y-4">
