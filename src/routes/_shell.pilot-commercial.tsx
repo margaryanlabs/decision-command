@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BadgeCheck, CircleDollarSign, FileCheck2, Scale, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { RestrictedWorkspaceState } from "@/components/shared/restricted-workspace-state";
 import { usePilotCommercialRecommendation } from "@/data/intelligence/use-pilot-commercial-recommendation";
 import { useI18n } from "@/lib/i18n";
 
@@ -15,7 +16,7 @@ const num=(v:unknown)=>typeof v==="number"?v:Number(v);
 function PilotCommercialPage(){
   const{locale}=useI18n(),ru=locale==="ru",{row,loading,error}=usePilotCommercialRecommendation();
   if(loading)return <Panel><div className="py-10 text-center text-sm text-muted-foreground">{ru?"Загрузка commercial review…":"Loading commercial review…"}</div></Panel>;
-  if(!row)return <div className="space-y-4"><section className="veto-command-hero p-6 md:p-8"><div className="veto-eyebrow">VETO / PILOT CONVERSION</div><h1 className="veto-section-title mt-5 text-4xl font-semibold md:text-5xl">{ru?"Коммерческая рекомендация ещё не сформирована.":"No commercial recommendation yet."}</h1><p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">{ru?"VETO не предлагает контракт, пока pilot outcome report не прошёл attribution и success criteria.":"VETO does not propose a contract until the pilot outcome report clears attribution and success criteria."}</p><div className="mt-6 flex gap-2"><Tag tone="warn">HOLD</Tag><Tag tone="pos">HUMAN REVIEW REQUIRED</Tag></div></section>{error?<Panel><div className="text-xs text-neg">{error}</div></Panel>:null}</div>;
+  if(!row)return <div className="space-y-4"><section className="veto-command-hero p-6 md:p-8"><div className="veto-eyebrow">VETO / PILOT CONVERSION</div><h1 className="veto-section-title mt-5 text-4xl font-semibold md:text-5xl">{ru?"Коммерческая рекомендация ещё не сформирована.":"No commercial recommendation yet."}</h1><p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">{ru?"VETO не предлагает контракт, пока pilot outcome report не прошёл attribution и success criteria.":"VETO does not propose a contract until the pilot outcome report clears attribution and success criteria."}</p><div className="mt-6 flex gap-2"><Tag tone="warn">HOLD</Tag><Tag tone="pos">HUMAN REVIEW REQUIRED</Tag></div></section>{error?<RestrictedWorkspaceState title={ru?"Commercial review пока недоступен.":"Commercial review is not available yet."} message={ru?"Он появляется только после атрибутированного outcome report и проверки заранее зафиксированных success criteria.":"It appears only after an attributed outcome report and validation against pre-committed success criteria."} error={error} diagnosticsLabel={ru?"Техническая диагностика":"Technical diagnostics"}/>:null}</div>;
 
   const ready=row.status==="READY_FOR_COMMERCIAL_REVIEW",tone=ready?"pos" as const:"warn" as const,criteria=row.success_criteria??{},scope=row.requested_scope??{},evidence=row.evidence??{};
   const assets=Array.isArray(scope["assets"])?scope["assets"].map(String):[],modules=Array.isArray(scope["modules"])?scope["modules"].map(String):[];
