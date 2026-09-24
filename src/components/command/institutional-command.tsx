@@ -37,6 +37,69 @@ const gateTone: Record<DecisionGateState, "neg" | "warn" | "info" | "pos"> = {
 const statusTone = (status: DecisionCheck["status"]): "pos" | "warn" | "neg" | "neutral" =>
   status === "PASS" ? "pos" : status === "BLOCK" ? "neg" : status === "REVIEW" ? "warn" : "neutral";
 
+const gateStateLabel = (state: DecisionGateState, ru: boolean) =>
+  state === "BLOCKED"
+    ? (ru ? "Заблокировано" : "Blocked")
+    : state === "OBSERVE_ONLY"
+      ? (ru ? "Только наблюдение" : "Observe only")
+      : state === "REVIEW_REQUIRED"
+        ? (ru ? "Нужна проверка" : "Review required")
+        : (ru ? "Готово к pre-trade" : "Ready for pre-trade");
+
+const feedStateLabel = (connection: string, freshSnapshot: boolean, ru: boolean) =>
+  connection === "LIVE"
+    ? (ru ? "Подтверждено" : "Verified")
+    : freshSnapshot
+      ? (ru ? "Свежий снимок" : "Fresh snapshot")
+      : connection === "CONNECTING"
+        ? (ru ? "Подключается" : "Connecting")
+        : (ru ? "Источник недоступен" : "Source unavailable");
+
+const observationLabel = (observed: boolean, ru: boolean) =>
+  observed ? (ru ? "Наблюдается" : "Observed") : (ru ? "Не наблюдается" : "Not observed");
+
+const coverageLabel = (complete: boolean, ru: boolean) =>
+  complete ? (ru ? "Полное" : "Complete") : (ru ? "Неполное" : "Incomplete");
+
+const riskLevelLabel = (value: string, ru: boolean) =>
+  value === "CRITICAL"
+    ? (ru ? "Критический" : "Critical")
+    : value === "HIGH" || value === "ELEVATED"
+      ? (ru ? "Повышенный" : "Elevated")
+      : value === "MODERATE"
+        ? (ru ? "Средний" : "Moderate")
+        : value === "LOW"
+          ? (ru ? "Низкий" : "Low")
+          : (ru ? "Неизвестно" : "Unknown");
+
+function checkValue(check: DecisionCheck, ru: boolean) {
+  if (check.id === "market") {
+    const count = Number.parseInt(check.value, 10);
+    return Number.isFinite(count)
+      ? `${count} ${ru ? "публичных источника" : "public quotes"}`
+      : (ru ? "Нет reference price" : "No reference price");
+  }
+  if (check.id === "venue")
+    return check.value === "Independent"
+      ? (ru ? "Независимые источники" : "Independent")
+      : check.value === "Degraded"
+        ? (ru ? "Требует проверки" : "Needs review")
+        : (ru ? "Недоступно" : "Unavailable");
+  if (check.id === "portfolio")
+    return check.value === "Observed" ? observationLabel(true, ru) : (ru ? "Не подключён" : "Not connected");
+  if (check.id === "ledger")
+    return check.value === "LIVE"
+      ? (ru ? "Актуален" : "Current")
+      : check.value === "LOADING"
+        ? (ru ? "Синхронизация" : "Syncing")
+        : check.value === "ERROR"
+          ? (ru ? "Требует проверки" : "Needs attention")
+          : observationLabel(false, ru);
+  if (check.id === "risk") return riskLevelLabel(check.value, ru);
+  if (check.id === "execution") return ru ? "Только paper" : "Paper only";
+  return check.value;
+}
+
 function gateCopy(state: DecisionGateState, ru: boolean) {
   const copy = {
     BLOCKED: {
@@ -219,14 +282,7 @@ export function InstitutionalCommand() {
   const worstOutage = outages[0];
   const contextFresh =
     live.contextObservedAt != null && Date.now() - live.contextObservedAt <= 90_000;
-  const providerLabel =
-    live.connection === "LIVE"
-      ? `${live.provider.toUpperCase()} · OBSERVED`
-      : contextFresh
-        ? `${live.provider.toUpperCase()} · OBSERVED SNAPSHOT`
-        : live.connection === "CONNECTING"
-          ? `${live.provider.toUpperCase()} · WARMING`
-          : `${live.provider.toUpperCase()} · UNAVAILABLE`;
+  const providerLabel = `${live.provider.toUpperCase()} · ${feedStateLabel(live.connection, contextFresh, ru)}`;
   const primaryTarget: PrimaryTarget =
     gate.state === "OBSERVE_ONLY" || (accountObserved && ledger.risk.equityUsd <= 0)
       ? "ACCOUNT"
@@ -257,7 +313,7 @@ export function InstitutionalCommand() {
           <div className="p-5 sm:p-6 lg:p-7">
             <div className="flex flex-wrap items-center gap-2">
               <span className="veto-kicker">VETO / CAPITAL CONTROL PLANE</span>
-              <Tag tone={gateTone[gate.state]}>{gate.state.replaceAll("_", " ")}</Tag>
+              <Tag tone={gateTone[gate.state]}>{gateStateLabel(gate.state, ru)}</Tag>
               <Tag tone={live.connection === "LIVE" ? "pos" : contextFresh ? "info" : "warn"}>
                 {providerLabel}
               </Tag>
@@ -332,7 +388,7 @@ export function InstitutionalCommand() {
                       : "neg"
                 }
               >
-                {gate.evidenceCoveragePct === 100 ? "COMPLETE" : "INCOMPLETE"}
+                {coverageLabel(gate.evidenceCoveragePct === 100, ru)}
               </Tag>
             </div>
             <Meter
@@ -356,7 +412,7 @@ export function InstitutionalCommand() {
                     <span className="label-xs">{checkLabel(check.id, ru)}</span>
                     <CheckIcon status={check.status} />
                   </div>
-                  <div className="mt-2 text-xs font-semibold">{check.value}</div>
+                  <div className="mt-2 text-xs font-semibold">{checkValue(check, ru)}</div>
                 </div>
               ))}
             </div>
@@ -381,7 +437,7 @@ export function InstitutionalCommand() {
         <Panel bodyClassName="p-4">
           <Stat
             label={ru ? "Капитал" : "Equity"}
-            value={accountObserved ? fmtUsd(ledger.risk.equityUsd) : "NOT OBSERVED"}
+            value={accountObserved ? fmtUsd(ledger.risk.equityUsd) : observationLabel(false, ru)}
             sub={
               accountObserved
                 ? `${ledger.liveVenues} live venues`
@@ -396,7 +452,7 @@ export function InstitutionalCommand() {
             label="Gross leverage"
             value={accountObserved ? `${ledger.risk.grossLeverage.toFixed(2)}×` : "—"}
             sub={
-              accountObserved ? ledger.risk.riskLevel : ru ? "не рассчитывается" : "not computed"
+              accountObserved ? riskLevelLabel(ledger.risk.riskLevel, ru) : ru ? "не рассчитывается" : "not computed"
             }
             tone={accountObserved && ledger.risk.grossLeverage >= 3 ? "text-warn" : undefined}
           />
@@ -449,7 +505,7 @@ export function InstitutionalCommand() {
           }
           action={
             <Tag tone={docket.length ? (gate.state === "BLOCKED" ? "neg" : "warn") : "pos"}>
-              {docket.length ? `${docket.length} OPEN` : "CLEAR"}
+              {docket.length ? `${docket.length} ${ru ? "требуют внимания" : "need attention"}` : (ru ? "Чисто" : "Clear")}
             </Tag>
           }
         >
@@ -529,7 +585,7 @@ export function InstitutionalCommand() {
         <Panel
           title={ru ? "РЫНОЧНАЯ АПЕРТУРА" : "MARKET APERTURE"}
           subtitle={`${providerLabel} · ${new Date(live.updatedAt).toLocaleTimeString()}`}
-          action={<Tag tone={live.connection === "LIVE" ? "pos" : "warn"}>{live.connection}</Tag>}
+          action={<Tag tone={live.connection === "LIVE" ? "pos" : "warn"}>{feedStateLabel(live.connection, contextFresh, ru)}</Tag>}
           bodyClassName="p-0"
         >
           <div className="overflow-x-auto">
@@ -565,7 +621,7 @@ export function InstitutionalCommand() {
                     <td className="num px-4 py-3">{fmtCompact(market.openInterest)}</td>
                     <td className="px-4 py-3">
                       <Tag tone={live.connection === "LIVE" ? "pos" : "warn"}>
-                        {live.connection === "LIVE" ? "OBSERVED" : "UNOBSERVED"}
+                        {observationLabel(live.connection === "LIVE", ru)}
                       </Tag>
                     </td>
                   </tr>
@@ -583,7 +639,7 @@ export function InstitutionalCommand() {
           }
           action={
             <Tag tone={accountObserved ? "info" : "neutral"}>
-              {accountObserved ? "OBSERVED" : "UNAVAILABLE"}
+              {accountObserved ? observationLabel(true, ru) : (ru ? "Не подключён" : "Not connected")}
             </Tag>
           }
           bodyClassName={accountObserved && assets.length ? "p-0" : undefined}
