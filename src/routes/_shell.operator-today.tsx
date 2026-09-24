@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, Building2, Clock3, ShieldAlert, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { RestrictedWorkspaceState } from "@/components/shared/restricted-workspace-state";
 import { type OperatorAccount, useOperatorToday } from "@/data/operator/use-operator-today";
 
 export const Route = createFileRoute("/_shell/operator-today")({
@@ -26,7 +27,7 @@ function OperatorTodayPage() {
   const s = data?.summary ?? {};
 
   if (loading) return <div className="p-6 text-sm text-muted-foreground">Loading operator queue…</div>;
-  if (error) return <div className="p-6"><Panel title="Operator access required"><p className="text-sm text-muted-foreground">{error}</p><p className="mt-3 text-xs text-muted-foreground">Cross-client visibility is deny-by-default. Add this authenticated user to enterprise_operator_users before using TODAY.</p></Panel></div>;
+  if (error) return <div className="p-6"><RestrictedWorkspaceState title="Operator workspace unavailable" message="This account is not enabled for cross-client enterprise operations. Operator membership is explicit and deny-by-default." error={error} /></div>;
 
   return <div className="space-y-4">
     <section className="rounded-[1.7rem] border border-hairline bg-surface p-5 md:p-7">
