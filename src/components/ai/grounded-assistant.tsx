@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Brain, Database, Eye, Search, Sparkles, Target } from "lucide-react";
 import { AssetIdentity } from "@/components/shared/asset-identity";
@@ -49,10 +49,17 @@ const portfolioRiskLabel = (value: string, ru: boolean) => {
   return ru ? "Не рассчитан" : "Not calculated";
 };
 
-export function GroundedAssistant({ compact = false }: { compact?: boolean }) {
+export function GroundedAssistant({
+  compact = false,
+  initialQuestion,
+}: {
+  compact?: boolean;
+  initialQuestion?: string;
+}) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const [input, setInput] = useState("");
+  const initialQuestionAsked = useRef<string | null>(null);
   const [focusSymbol, setFocusSymbol] = useState("BTC");
   const [pendingFocusedSymbol, setPendingFocusedSymbol] = useState<string | null>(null);
   const ledger = useConsolidatedLedger();
@@ -129,6 +136,13 @@ export function GroundedAssistant({ compact = false }: { compact?: boolean }) {
     ]);
     setInput("");
   }
+
+  useEffect(() => {
+    const question = initialQuestion?.trim();
+    if (!question || initialQuestionAsked.current === question) return;
+    initialQuestionAsked.current = question;
+    ask(question);
+  }, [initialQuestion]);
 
   function askFocused(symbol: string) {
     setFocusSymbol(symbol);
