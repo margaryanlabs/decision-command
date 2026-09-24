@@ -7,17 +7,19 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Languages,
+  LogIn,
   Menu,
   Search,
   UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Wordmark, VetoMark } from "@/components/shared/logo";
-import { ADVANCED_NAV, FOOTER_NAV, PRIMARY_NAV, SECONDARY_NAV, type NavItem } from "@/components/shell/nav";
+import { ADVANCED_NAV, FOOTER_NAV, PRIMARY_NAV, PUBLIC_NAV, SECONDARY_NAV, type NavItem } from "@/components/shell/nav";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
+import { useVetoSession } from "@/data/auth/use-veto-session";
 import { useI18n } from "@/lib/i18n";
 
 const BUILD_SHA = import.meta.env.VITE_GIT_SHA?.trim().slice(0, 7) ?? "";
@@ -59,17 +61,26 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
   );
 }
 
-function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (() => void) | undefined }) {
-  const { t, locale, setLocale } = useI18n();
+function SidebarBody({
+  collapsed,
+  authenticated,
+  onNavigate,
+}: {
+  collapsed: boolean;
+  authenticated: boolean;
+  onNavigate?: (() => void) | undefined;
+}) {
+  const { locale, setLocale } = useI18n();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const primaryItems = authenticated ? PRIMARY_NAV : PUBLIC_NAV;
   return (
     <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 py-5">
       <div className="space-y-1">
-        {!collapsed && <p className="label-xs px-3 pb-1.5">{locale === "ru" ? "ОСНОВНОЕ" : "PRIMARY"}</p>}
-        {PRIMARY_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
+        {!collapsed && <p className="label-xs px-3 pb-1.5">{authenticated ? (locale === "ru" ? "ОСНОВНОЕ" : "PRIMARY") : (locale === "ru" ? "ПУБЛИЧНО" : "PUBLIC")}</p>}
+        {primaryItems.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
       </div>
 
-      {!collapsed ? (
+      {authenticated && !collapsed ? (
         <div className="space-y-1 border-t border-white/[.06] pt-3">
           <button
             type="button"
@@ -100,7 +111,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
       ) : null}
 
       <div className="mt-auto space-y-1">
-        {FOOTER_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
+        {authenticated ? FOOTER_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />) : null}
         <div className={cn("mt-4 rounded-2xl border border-white/[.075] bg-black p-3 shadow-[inset_0_1px_rgba(255,255,255,.03)]", collapsed && "p-2")}>
           <div className="flex items-center gap-2.5">
             <span className="relative grid size-8 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-[10px] font-bold text-primary shadow-[0_0_24px_rgba(255,85,61,.055)]">
@@ -120,7 +131,6 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   );
 }
 
-const MOBILE_TABS = PRIMARY_NAV;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -128,13 +138,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNav, setMobileNav] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const auth = useVetoSession();
+  const authenticated = auth.authenticated;
+  const homeTo = authenticated ? "/app" : "/markets";
+  const mobileTabs = authenticated ? PRIMARY_NAV : PUBLIC_NAV;
   const { t, locale, setLocale } = useI18n();
-  const currentNav = [...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV, ...FOOTER_NAV]
+  const currentNav = [...PRIMARY_NAV, ...PUBLIC_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV, ...FOOTER_NAV]
     .filter((item) => pathname === item.to || (item.to !== "/app" && pathname.startsWith(item.to)))
     .sort((a, b) => b.to.length - a.to.length)[0];
   const currentLabel = currentNav ? (t(currentNav.labelKey) || currentNav.fallback) : "VETO";
-  const mode =
-    pathname.startsWith("/operator-") || pathname.startsWith("/pilot") || pathname.startsWith("/enterprise-")
+  const mode = !authenticated
+    ? "public"
+    : pathname.startsWith("/operator-") || pathname.startsWith("/pilot") || pathname.startsWith("/enterprise-")
       ? "operations"
       : ["/intelligence", "/fio", "/gods-eye", "/models", "/edge-lab", "/network", "/discover"].some((route) => pathname.startsWith(route))
         ? "research"
@@ -142,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ? "account"
           : "decision";
   const modeLabel = locale === "ru"
-    ? ({ decision: "РЕШЕНИЕ", research: "ИССЛЕДОВАНИЕ", account: "АККАУНТ", operations: "ОПЕРАЦИИ" } as const)[mode]
+    ? ({ public: "ПУБЛИЧНО", decision: "РЕШЕНИЕ", research: "ИССЛЕДОВАНИЕ", account: "АККАУНТ", operations: "ОПЕРАЦИИ" } as const)[mode]
     : mode.toUpperCase();
   const runtime = useRuntimeHealth();
   const runtimeClass = runtime.effective === "LIVE"
@@ -152,14 +167,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       : "border-primary/25 bg-primary/[.055] text-primary";
   return (
     <div className="veto-client-shell relative flex min-h-screen w-full overflow-x-hidden bg-background" data-workspace-mode={mode}>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} authenticated={authenticated} />
       <aside className={cn("veto-sidebar sticky top-0 z-20 hidden h-screen shrink-0 flex-col border-r border-white/[.07] bg-black/95 backdrop-blur-2xl transition-[width] duration-300 lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}>
         <div className={cn("flex h-[76px] items-center border-b border-white/[.07] px-4", collapsed && "justify-center px-0")}>
-          <Link to="/app" className="min-w-0 transition-opacity hover:opacity-85">
+          <Link to={homeTo} className="min-w-0 transition-opacity hover:opacity-85">
             {collapsed ? <VetoMark /> : <span className="block min-w-0"><Wordmark size="sm" /><BuildStamp /></span>}
           </Link>
         </div>
-        <SidebarBody collapsed={collapsed} />
+        <SidebarBody collapsed={collapsed} authenticated={authenticated} />
         <button onClick={() => setCollapsed((c) => !c)} className="flex h-12 items-center justify-center gap-2 border-t border-white/[.07] text-[10px] uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.025] hover:text-foreground">
           {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" />{locale === "ru" ? "Свернуть" : "Collapse"}</>}
         </button>
@@ -172,10 +187,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SheetContent side="left" className="w-72 border-white/[.07] bg-black p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <div className="flex h-[76px] items-center border-b border-white/[.07] px-4"><span className="min-w-0"><Wordmark size="sm" /><BuildStamp /></span></div>
-              <SidebarBody collapsed={false} onNavigate={() => setMobileNav(false)} />
+              <SidebarBody collapsed={false} authenticated={authenticated} onNavigate={() => setMobileNav(false)} />
             </SheetContent>
           </Sheet>
-          <Link to="/app" className="lg:hidden"><VetoMark /></Link>
+          <Link to={homeTo} className="lg:hidden"><VetoMark /></Link>
           <div className="hidden min-w-[132px] flex-col lg:flex">
             <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">{modeLabel}</span>
             <strong className="mt-0.5 break-words text-[12px] font-medium leading-4 text-foreground/90">{currentLabel}</strong>
@@ -185,34 +200,43 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
           <div className="ml-auto flex items-center gap-2">
             <button onClick={() => setLocale(locale === "en" ? "ru" : "en")} className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/[.09] bg-black px-2.5 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:text-foreground sm:flex"><Languages className="size-3.5" />{locale.toUpperCase()}</button>
-            <Link to="/runtime" title={runtime.current?.detail ?? `System: ${runtime.effective}`} className={cn("hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.12em] md:flex", runtimeClass)}><span className="size-1.5 rounded-full bg-current shadow-[0_0_10px_currentColor]" />VETO {runtime.effective}</Link>
-            <Link to="/alerts" aria-label="Observed alerts" className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16]"><Bell className="size-4" /></Link>
-            <Sheet open={aiOpen} onOpenChange={setAiOpen}>
-              <SheetTrigger aria-label={locale === "ru" ? "Открыть VETO AI" : "Open VETO AI"} className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]">
-                <Brain className="size-4" />
-              </SheetTrigger>
-              <SheetContent side="right" className="flex w-[min(96vw,760px)] flex-col border-white/[.07] bg-black p-0 sm:max-w-[760px]">
-                <SheetTitle className="sr-only">VETO AI</SheetTitle>
-                <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] px-4 sm:px-5">
-                  <div>
-                    <div className="veto-eyebrow">VETO AI</div>
-                    <div className="mt-1 text-xs text-muted-foreground">{locale === "ru" ? "Grounded в текущем состоянии VETO" : "Grounded in current VETO state"}</div>
-                  </div>
-                  <Link to="/ai" onClick={() => setAiOpen(false)} className="text-[10px] font-semibold uppercase tracking-[.12em] text-primary hover:underline">
-                    {locale === "ru" ? "Полный экран" : "Full screen"}
-                  </Link>
-                </div>
-                <div className="min-h-0 flex-1 overflow-hidden p-3 sm:p-4">
-                  <GroundedAssistant compact />
-                </div>
-              </SheetContent>
-            </Sheet>
-            <Link to="/profile" aria-label={locale === "ru" ? "Открыть аккаунт" : "Open account"} className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black text-muted-foreground transition hover:border-white/[.16] hover:text-foreground"><UserRound className="size-4" /></Link>
+            {authenticated ? (
+              <>
+                <Link to="/runtime" title={runtime.current?.detail ?? `System: ${runtime.effective}`} className={cn("hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.12em] md:flex", runtimeClass)}><span className="size-1.5 rounded-full bg-current shadow-[0_0_10px_currentColor]" />VETO {runtime.effective}</Link>
+                <Link to="/alerts" aria-label="Observed alerts" className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16]"><Bell className="size-4" /></Link>
+                <Sheet open={aiOpen} onOpenChange={setAiOpen}>
+                  <SheetTrigger aria-label={locale === "ru" ? "Открыть VETO AI" : "Open VETO AI"} className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]">
+                    <Brain className="size-4" />
+                  </SheetTrigger>
+                  <SheetContent side="right" className="flex w-[min(96vw,760px)] flex-col border-white/[.07] bg-black p-0 sm:max-w-[760px]">
+                    <SheetTitle className="sr-only">VETO AI</SheetTitle>
+                    <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] px-4 sm:px-5">
+                      <div>
+                        <div className="veto-eyebrow">VETO AI</div>
+                        <div className="mt-1 text-xs text-muted-foreground">{locale === "ru" ? "Grounded в текущем состоянии VETO" : "Grounded in current VETO state"}</div>
+                      </div>
+                      <Link to="/ai" onClick={() => setAiOpen(false)} className="text-[10px] font-semibold uppercase tracking-[.12em] text-primary hover:underline">
+                        {locale === "ru" ? "Полный экран" : "Full screen"}
+                      </Link>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-hidden p-3 sm:p-4">
+                      <GroundedAssistant compact />
+                    </div>
+                  </SheetContent>
+                </Sheet>
+                <Link to="/profile" aria-label={locale === "ru" ? "Открыть аккаунт" : "Open account"} className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black text-muted-foreground transition hover:border-white/[.16] hover:text-foreground"><UserRound className="size-4" /></Link>
+              </>
+            ) : (
+              <Link to="/auth" className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary/25 bg-primary/[.08] px-3 text-[10px] font-semibold uppercase tracking-[.08em] text-primary transition hover:bg-primary/[.12]">
+                <LogIn className="size-3.5" />
+                <span className="hidden sm:inline">{locale === "ru" ? "Войти" : "Sign in"}</span>
+              </Link>
+            )}
           </div>
         </header>
         <main className="min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden" aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}>
-          {MOBILE_TABS.map((tab) => {
+        <nav className={cn("fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden", authenticated ? "grid-cols-5" : "grid-cols-2")} aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}>
+          {mobileTabs.map((tab) => {
             const active = pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(tab.to));
             const label = t(tab.labelKey) || tab.fallback;
             return <Link key={tab.to} to={tab.to} aria-label={label} className={cn("relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] uppercase tracking-[.06em]", active ? "text-primary" : "text-foreground/60")}>{active && <span className="absolute inset-x-5 top-0 h-px bg-primary shadow-[0_0_12px_var(--primary)]" />}<tab.icon className="size-5 shrink-0" /><span className="max-w-full truncate">{label}</span></Link>;
