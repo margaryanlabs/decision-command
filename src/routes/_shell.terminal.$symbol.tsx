@@ -204,7 +204,6 @@ function Terminal() {
     admission = tradeAdmission.byKey[admissionKey],
     admissionTrusted = Boolean(tradeAdmission.trustedByKey[admissionKey]),
     safetyBlocks = safety?.verdict === "VETO",
-    noAccount = equity <= 0,
     marketObserved = live.trustedBySymbol[market.symbol] === true,
     marketDisplayState =
       live.statusBySymbol[market.symbol] ??
@@ -234,7 +233,8 @@ function Terminal() {
       admission,
       admissionTrusted,
       marketObserved,
-      accountObserved: !noAccount && accounts.accounts.length > 0,
+      // A last-known portfolio may inform review, but cannot admit a new paper order.
+      accountObserved: accounts.portfolioEvidenceFresh && accounts.accounts.length > 0,
       reviewedVerdict: reviewed?.verdict,
       thesisContract,
     }),
@@ -690,7 +690,13 @@ function Terminal() {
               />
               <Stat
                 label="Consolidated risk"
-                value={marketObserved ? `${preflight.beforeScore} → ${preflight.afterScore}` : evidenceWaiting(ru)}
+                value={
+                  marketObserved && accounts.portfolioEvidenceFresh
+                    ? `${preflight.beforeScore} → ${preflight.afterScore}`
+                    : accounts.accounts.length
+                      ? (ru ? "Требуется свежий портфель" : "Fresh portfolio required")
+                      : evidenceWaiting(ru)
+                }
               />
             </div>
             {safetyTrusted && safety && (
@@ -799,8 +805,8 @@ function Terminal() {
             </button>
             <p className="mt-2 text-center text-[10px] text-muted-foreground">
               {ru
-                ? "Market Safety — часть Decision Memory. VETO не превращает safety score в прогноз направления."
-                : "Market Safety is stored as decision evidence. VETO does not turn the safety score into a directional forecast."}
+                ? "Market Safety хранится как evidence, а не прогноз направления. Если portfolio evidence устарел, VETO сохраняет last known risk для обзора, но не допускает новый paper order до обновления."
+                : "Market Safety is stored as evidence, not a directional forecast. If portfolio evidence is stale, VETO retains last-known risk for review but will not admit a new paper order until it refreshes."}
             </p>
           </Panel>
         </div>
