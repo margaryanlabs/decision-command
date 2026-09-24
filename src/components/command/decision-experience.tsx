@@ -839,17 +839,48 @@ export function DecisionWorkspace() {
         <DecisionHero snapshot={snapshot} />
         <DecisionProofPanel snapshot={snapshot} />
       </div>
-      <LiveEvidenceRail symbol={snapshot.symbol} />
+
+      <DecisionPersonalContext
+        key={snapshot.symbol}
+        symbol={snapshot.symbol}
+        marketState={snapshot.state}
+      />
+
+      <section className="rounded-2xl border border-primary/20 bg-primary/[.035] p-4 sm:p-5" aria-label={ru ? "Следующее действие" : "Next action"}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="veto-eyebrow">{ru ? "СЛЕДУЮЩИЙ ШАГ" : "NEXT STEP"}</div>
+            <h2 className="mt-2 text-base font-semibold tracking-[-.02em]">
+              {ru ? `Проверить сделку по ${snapshot.symbol} перед капиталом` : `Review the ${snapshot.symbol} trade before capital`}
+            </h2>
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted-foreground">
+              {ru
+                ? "Рыночный допуск — только первый слой. Проверьте размер, плечо, тезис, персональный риск и условия исполнения."
+                : "Market admission is only the first layer. Review size, leverage, thesis, personal risk and execution conditions."}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link to="/portfolio" className="inline-flex items-center justify-center rounded-xl border border-white/[.10] px-3.5 py-2.5 text-xs font-semibold text-foreground transition hover:bg-white/[.04]">
+              {ru ? "Портфель" : "Portfolio"}
+            </Link>
+            <Link to="/terminal" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
+              {ru ? "Открыть Trade Review" : "Open Trade Review"}
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       <details className="deep-evidence-disclosure">
         <summary>
-          <span>{ru ? "Полный разбор: факторы, история, источники и персональный риск" : "Full analysis: factors, history, sources & personal risk"}</span>
-          <small>{ru ? "Открыть детали" : "Open details"}</small>
+          <span>{ru ? "Evidence: модели, источники, факторы и история решения" : "Evidence: models, sources, factors & decision history"}</span>
+          <small>{ru ? "Открыть evidence" : "Open evidence"}</small>
         </summary>
         <div className="deep-evidence-stack">
+          <LiveEvidenceRail symbol={snapshot.symbol} />
           <DecisionEvidence snapshot={snapshot} />
           <DecisionPulse events={events} live={radar.snapshots.some((item) => item.isLive)} />
           <DecisionContext symbol={snapshot.symbol} />
-          <DecisionPersonalContext key={snapshot.symbol} symbol={snapshot.symbol} marketState={snapshot.state} />
         </div>
       </details>
     </div>

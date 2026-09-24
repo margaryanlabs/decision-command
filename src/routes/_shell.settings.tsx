@@ -7,6 +7,7 @@ import {
   LockKeyhole,
   ShieldCheck,
   SlidersHorizontal,
+  UserRound,
 } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
@@ -108,61 +109,32 @@ function SettingsPage() {
         </div>
       </section>
 
+      <section className="flex flex-col gap-3 rounded-2xl border border-white/[.08] bg-white/[.018] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/[.08] bg-black/30 text-primary">
+            <UserRound className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold">{ru ? "Аккаунт и персональный workspace" : "Account & personal workspace"}</div>
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+              {ru
+                ? "Профиль, стратегия, Decision Memory и подключённые аккаунты собраны в My VETO. Здесь остаются только действующие controls и security boundaries."
+                : "Profile, strategy, Decision Memory and connected accounts live in My VETO. This page keeps only active controls and security boundaries."}
+            </p>
+          </div>
+        </div>
+        <Link to="/profile" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/[.10] px-4 py-2.5 text-xs font-semibold transition hover:bg-white/[.04]">
+          {ru ? "Открыть My VETO" : "Open My VETO"}
+          <ArrowUpRight className="size-3.5" />
+        </Link>
+      </section>
+
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Panel bodyClassName="p-4"><Stat label={ru ? "Подключённые аккаунты" : "Connected accounts"} value={`${state.liveVenues}/4`} /></Panel>
         <Panel bodyClassName="p-4"><Stat label={ru ? "Настроено" : "Configured"} value={`${state.configuredVenues}/4`} /></Panel>
         <Panel bodyClassName="p-4"><Stat label={ru ? "Активные правила" : "Active rules"} value={activeRules.length} /></Panel>
         <Panel bodyClassName="p-4"><Stat label={ru ? "Жёсткие лимиты" : "Hard limits"} value={blockingRules.length} tone={blockingRules.length ? "text-neg" : "text-pos"} /></Panel>
       </section>
-
-      <Panel
-        title={ru ? "Futures & Leverage Policy" : "Futures & Leverage Policy"}
-        subtitle={
-          dp
-            ? `${dp.policy_version} · server authoritative · ${new Date(dp.updated_at).toLocaleString()}`
-            : derivatives.error ?? (ru ? "Ожидание server read model" : "Waiting for server read model")
-        }
-        action={<Gauge className="size-4 text-primary" />}
-      >
-        {dp ? (
-          <>
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
-                <div className="label-xs">INSTRUMENT</div>
-                <div className="mt-2 flex items-center gap-2"><Tag tone="info">{dp.instrument_mode}</Tag><span className="text-sm font-semibold">{dp.position_mode}</span></div>
-                <div className="mt-2 text-[10px] text-muted-foreground">Spot forces 1×. Perpetual routes only derivative venues.</div>
-              </div>
-              <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
-                <div className="label-xs">MARGIN</div>
-                <div className="mt-2 flex items-center gap-2"><Tag tone={dp.margin_mode === "CROSS" ? "warn" : "pos"}>{dp.margin_mode}</Tag><span className="text-sm font-semibold">max {dp.maximum_margin_utilization_pct}%</span></div>
-                <div className="mt-2 text-[10px] text-muted-foreground">Cross requires a separate server-side opt-in.</div>
-              </div>
-              <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
-                <div className="label-xs">LEVERAGE</div>
-                <div className="num mt-2 text-2xl font-semibold">{dp.target_leverage}× <span className="text-sm text-muted-foreground">/ max {dp.maximum_leverage}×</span></div>
-                <div className="mt-2 text-[10px] text-muted-foreground">Application hard ceiling: 20×.</div>
-              </div>
-              <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
-                <div className="label-xs">DERIVATIVES GUARDS</div>
-                <div className="mt-2 text-sm font-semibold">liq ≥ {dp.minimum_liquidation_buffer_pct}%</div>
-                <div className="mt-1 text-xs text-muted-foreground">|funding| ≤ {dp.maximum_abs_funding_rate_bps} bps</div>
-                <div className="mt-1 text-[10px] text-pos">reduce-only exits required</div>
-              </div>
-            </div>
-            <div className="mt-4 rounded-xl border border-info/20 bg-info/[.035] p-4 text-xs leading-5 text-muted-foreground">
-              {ru
-                ? "Эти значения управляют autonomous PAPER/SHADOW контуром. Конкретная paper-сделка может попросить меньшее плечо; больше server maximum — блокируется. Изменение production policy делается через защищённый server configuration, а не publishable browser key."
-                : "These values govern autonomous PAPER/SHADOW. A paper trade may request less leverage; anything above the server maximum is blocked. Production policy changes happen through protected server configuration, never a publishable browser key."}
-            </div>
-          </>
-        ) : (
-          <div className="rounded-xl border border-warn/20 bg-warn/[.03] p-4 text-sm text-warn">
-            {ru
-              ? "Derivatives policy read model недоступен. До его восстановления VETO не должен считать повышенное плечо разрешённым."
-              : "The derivatives policy read model is unavailable. VETO must not treat elevated leverage as authorized until it is restored."}
-          </div>
-        )}
-      </Panel>
 
       <section className="grid gap-3 lg:grid-cols-[1.1fr_.9fr]">
         <Panel title="Data connections" subtitle={ru ? "Что VETO реально видит сейчас" : "What VETO can actually observe right now"}>
@@ -193,36 +165,92 @@ function SettingsPage() {
         </Panel>
       </section>
 
-      <section className="grid gap-3 lg:grid-cols-3">
-        <Panel title={ru ? "Секреты" : "Credentials"}>
-          <div className="grid size-10 place-items-center rounded-xl border border-pos/20 bg-pos/[.04] text-pos"><KeyRound className="size-4" /></div>
-          <div className="mt-3 text-sm font-semibold">{ru ? "Только server-side" : "Server-side only"}</div>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">Binance, Bybit и OKX credentials остаются на сервере. React не получает raw API secrets.</p>
+      <details className="workspace-disclosure">
+        <summary>
+          <span>{ru ? "Расширенная security и execution диагностика" : "Advanced security & execution diagnostics"}</span>
+          <small>{ru ? "Server policy, credentials и production gates" : "Server policy, credentials and production gates"}</small>
+        </summary>
+        <div className="space-y-4 pt-4">
+        <Panel
+          title={ru ? "Futures & Leverage Policy" : "Futures & Leverage Policy"}
+          subtitle={
+            dp
+              ? `${dp.policy_version} · server authoritative · ${new Date(dp.updated_at).toLocaleString()}`
+              : derivatives.error ?? (ru ? "Ожидание server read model" : "Waiting for server read model")
+          }
+          action={<Gauge className="size-4 text-primary" />}
+        >
+          {dp ? (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
+                  <div className="label-xs">INSTRUMENT</div>
+                  <div className="mt-2 flex items-center gap-2"><Tag tone="info">{dp.instrument_mode}</Tag><span className="text-sm font-semibold">{dp.position_mode}</span></div>
+                  <div className="mt-2 text-[10px] text-muted-foreground">Spot forces 1×. Perpetual routes only derivative venues.</div>
+                </div>
+                <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
+                  <div className="label-xs">MARGIN</div>
+                  <div className="mt-2 flex items-center gap-2"><Tag tone={dp.margin_mode === "CROSS" ? "warn" : "pos"}>{dp.margin_mode}</Tag><span className="text-sm font-semibold">max {dp.maximum_margin_utilization_pct}%</span></div>
+                  <div className="mt-2 text-[10px] text-muted-foreground">Cross requires a separate server-side opt-in.</div>
+                </div>
+                <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
+                  <div className="label-xs">LEVERAGE</div>
+                  <div className="num mt-2 text-2xl font-semibold">{dp.target_leverage}× <span className="text-sm text-muted-foreground">/ max {dp.maximum_leverage}×</span></div>
+                  <div className="mt-2 text-[10px] text-muted-foreground">Application hard ceiling: 20×.</div>
+                </div>
+                <div className="rounded-xl border border-hairline bg-[#09090b] p-4">
+                  <div className="label-xs">DERIVATIVES GUARDS</div>
+                  <div className="mt-2 text-sm font-semibold">liq ≥ {dp.minimum_liquidation_buffer_pct}%</div>
+                  <div className="mt-1 text-xs text-muted-foreground">|funding| ≤ {dp.maximum_abs_funding_rate_bps} bps</div>
+                  <div className="mt-1 text-[10px] text-pos">reduce-only exits required</div>
+                </div>
+              </div>
+              <div className="mt-4 rounded-xl border border-info/20 bg-info/[.035] p-4 text-xs leading-5 text-muted-foreground">
+                {ru
+                  ? "Эти значения управляют autonomous PAPER/SHADOW контуром. Конкретная paper-сделка может попросить меньшее плечо; больше server maximum — блокируется. Изменение production policy делается через защищённый server configuration, а не publishable browser key."
+                  : "These values govern autonomous PAPER/SHADOW. A paper trade may request less leverage; anything above the server maximum is blocked. Production policy changes happen through protected server configuration, never a publishable browser key."}
+              </div>
+            </>
+          ) : (
+            <div className="rounded-xl border border-warn/20 bg-warn/[.03] p-4 text-sm text-warn">
+              {ru
+                ? "Derivatives policy read model недоступен. До его восстановления VETO не должен считать повышенное плечо разрешённым."
+                : "The derivatives policy read model is unavailable. VETO must not treat elevated leverage as authorized until it is restored."}
+            </div>
+          )}
         </Panel>
-        <Panel title={ru ? "Запрещённые права" : "Forbidden permissions"}>
-          <div className="grid size-10 place-items-center rounded-xl border border-neg/20 bg-neg/[.04] text-neg"><LockKeyhole className="size-4" /></div>
-          <div className="mt-3 text-sm font-semibold">Withdrawal — never</div>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">Live execution остаётся отдельным feature gate; futures policy сама по себе не даёт order authority.</p>
+        <section className="grid gap-3 lg:grid-cols-3">
+          <Panel title={ru ? "Секреты" : "Credentials"}>
+            <div className="grid size-10 place-items-center rounded-xl border border-pos/20 bg-pos/[.04] text-pos"><KeyRound className="size-4" /></div>
+            <div className="mt-3 text-sm font-semibold">{ru ? "Только server-side" : "Server-side only"}</div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">Binance, Bybit и OKX credentials остаются на сервере. React не получает raw API secrets.</p>
+          </Panel>
+          <Panel title={ru ? "Запрещённые права" : "Forbidden permissions"}>
+            <div className="grid size-10 place-items-center rounded-xl border border-neg/20 bg-neg/[.04] text-neg"><LockKeyhole className="size-4" /></div>
+            <div className="mt-3 text-sm font-semibold">Withdrawal — never</div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">Live execution остаётся отдельным feature gate; futures policy сама по себе не даёт order authority.</p>
+          </Panel>
+          <Panel title={ru ? "Клиентское хранение" : "Browser storage"}>
+            <div className="grid size-10 place-items-center rounded-xl border border-info/20 bg-info/[.04] text-info"><ShieldCheck className="size-4" /></div>
+            <div className="mt-3 text-sm font-semibold">No raw secrets</div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">Browser может хранить paper preferences/audit data, но не seed phrases, exchange secrets или server risk authority.</p>
+          </Panel>
+        </section>
+  
+        <Panel title="Production readiness" subtitle={ru ? "До controlled live execution" : "Before controlled live execution"}>
+          <div className="grid gap-2 md:grid-cols-4">
+            {[
+              ["01", "KMS-backed credential vault"],
+              ["02", "Venue-native leverage / liquidation reconciliation"],
+              ["03", "Idempotent order lifecycle + reduce-only exits"],
+              ["04", "Explicit live feature gate + operator arm"],
+            ].map(([n, label]) => (
+              <div key={n} className="rounded-xl border border-hairline bg-[#09090b] p-3"><div className="num text-xs text-primary">{n}</div><div className="mt-2 text-xs font-semibold">{label}</div></div>
+            ))}
+          </div>
         </Panel>
-        <Panel title={ru ? "Клиентское хранение" : "Browser storage"}>
-          <div className="grid size-10 place-items-center rounded-xl border border-info/20 bg-info/[.04] text-info"><ShieldCheck className="size-4" /></div>
-          <div className="mt-3 text-sm font-semibold">No raw secrets</div>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">Browser может хранить paper preferences/audit data, но не seed phrases, exchange secrets или server risk authority.</p>
-        </Panel>
-      </section>
-
-      <Panel title="Production readiness" subtitle={ru ? "До controlled live execution" : "Before controlled live execution"}>
-        <div className="grid gap-2 md:grid-cols-4">
-          {[
-            ["01", "KMS-backed credential vault"],
-            ["02", "Venue-native leverage / liquidation reconciliation"],
-            ["03", "Idempotent order lifecycle + reduce-only exits"],
-            ["04", "Explicit live feature gate + operator arm"],
-          ].map(([n, label]) => (
-            <div key={n} className="rounded-xl border border-hairline bg-[#09090b] p-3"><div className="num text-xs text-primary">{n}</div><div className="mt-2 text-xs font-semibold">{label}</div></div>
-          ))}
         </div>
-      </Panel>
+      </details>
     </div>
   );
 }

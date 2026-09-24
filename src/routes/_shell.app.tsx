@@ -30,7 +30,7 @@ function CommandDashboard() {
         onToggle={(event) => setContextOpen(event.currentTarget.open)}
       >
         <summary>
-          {locale === "ru" ? "Портфель и допуск капитала" : "Portfolio & capital admission"}
+          {locale === "ru" ? "Расширенные controls капитала" : "Advanced capital controls"}
         </summary>
         {contextOpen ? (
           <div>

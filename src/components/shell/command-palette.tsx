@@ -9,7 +9,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { ADVANCED_NAV, PRIMARY_NAV, SECONDARY_NAV } from "@/components/shell/nav";
+import { ADVANCED_NAV, PRIMARY_NAV, PUBLIC_NAV, SECONDARY_NAV } from "@/components/shell/nav";
 import { aiProvider } from "@/lib/providers";
 import { useI18n } from "@/lib/i18n";
 import { ASSET_CATALOG } from "@/domain/asset-catalog";
@@ -18,9 +18,11 @@ import { AssetIdentity } from "@/components/shared/asset-identity";
 export function CommandPalette({
   open,
   onOpenChange,
+  authenticated = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  authenticated?: boolean;
 }) {
   const navigate = useNavigate();
   const { t, locale } = useI18n();
@@ -58,7 +60,7 @@ export function CommandPalette({
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading={locale === "ru" ? "Навигация" : "Navigate"}>
-          {[...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV].map((n) => {
+          {(authenticated ? [...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV] : PUBLIC_NAV).map((n) => {
             const label = t(n.labelKey) || n.fallback;
             return (
               <CommandItem key={n.to} value={label} onSelect={() => go(n.to)}>
@@ -68,17 +70,21 @@ export function CommandPalette({
             );
           })}
         </CommandGroup>
-        <CommandSeparator />
-        <CommandGroup heading={locale === "ru" ? "Спросить VETO AI" : "Ask VETO AI"}>
-          {aiProvider
-            .suggestions()
-            .slice(0, 5)
-            .map((q) => (
-              <CommandItem key={q} value={q} onSelect={() => go("/ai")}>
-                {q}
-              </CommandItem>
-            ))}
-        </CommandGroup>
+        {authenticated ? (
+          <>
+            <CommandSeparator />
+            <CommandGroup heading={locale === "ru" ? "Спросить VETO AI" : "Ask VETO AI"}>
+              {aiProvider
+                .suggestions()
+                .slice(0, 5)
+                .map((q) => (
+                  <CommandItem key={q} value={q} onSelect={() => go("/ai")}>
+                    {q}
+                  </CommandItem>
+                ))}
+            </CommandGroup>
+          </>
+        ) : null}
       </CommandList>
     </CommandDialog>
   );
