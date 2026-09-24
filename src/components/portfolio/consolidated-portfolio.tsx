@@ -1,6 +1,6 @@
 import { AssetIdentity } from "@/components/shared/asset-identity";
 import { Activity, DatabaseZap, RefreshCw, ShieldAlert, Waves } from "lucide-react";
-import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { Meter, Panel, Stat, SurfaceState, Tag } from "@/components/shared/primitives";
 import { FactorExposurePanel } from "@/components/portfolio/factor-exposure-panel";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import {
@@ -32,6 +32,13 @@ const exposureStateLabel = (duplicate: boolean, hedged: boolean, ru: boolean) =>
 
 const riskTone = (risk: string): "pos" | "warn" | "neg" =>
   risk === "CRITICAL" ? "neg" : risk === "HIGH" || risk === "ELEVATED" ? "warn" : "pos";
+const portfolioEvidenceLabel = (status: string, ru: boolean) => {
+  if (status === "FRESH") return ru ? "Портфель подтверждён" : "Portfolio verified";
+  if (status === "REFRESHING") return ru ? "Портфель обновляется" : "Portfolio refreshing";
+  if (status === "DEGRADED") return ru ? "Часть портфеля требует обновления" : "Part of the portfolio needs refresh";
+  if (status === "STALE") return ru ? "Портфель требует обновления" : "Portfolio needs refresh";
+  return ru ? "Портфель не подтверждён" : "Portfolio not verified";
+};
 export function ConsolidatedPortfolio() {
   const { locale } = useI18n(),
     ru = locale === "ru",
@@ -78,6 +85,9 @@ export function ConsolidatedPortfolio() {
               <Tag tone={riskTone(risk.riskLevel)}>{riskLabel(risk.riskLevel, ru)}</Tag>
               <Tag tone={duplicates.length ? "warn" : "pos"}>{duplicates.length} {ru ? "повторных экспозиций" : "repeated exposures"}</Tag>
               <Tag tone={state.liveVenues ? "pos" : "neutral"}>{state.liveVenues}/4 {ru ? "площадок подключено" : "venues connected"}</Tag>
+              <Tag tone={state.portfolioEvidenceStatus === "FRESH" ? "pos" : state.portfolioEvidenceStatus === "REFRESHING" ? "info" : "warn"}>
+                {portfolioEvidenceLabel(state.portfolioEvidenceStatus, ru)}
+              </Tag>
             </div>
           </div>
           <div className="rounded-2xl border border-hairline bg-background/60 p-5 backdrop-blur-xl">
@@ -118,6 +128,29 @@ export function ConsolidatedPortfolio() {
           </div>
         </div>
       </section>
+      {state.portfolioEvidenceStatus !== "FRESH" ? (
+        <section className="space-y-3">
+          <SurfaceState
+            state={state.portfolioEvidenceStatus === "UNAVAILABLE" ? "empty" : "degraded"}
+            title={
+              state.portfolioEvidenceStatus === "UNAVAILABLE"
+                ? (ru ? "Нет подтверждённого portfolio evidence" : "No verified portfolio evidence yet")
+                : (ru ? "Показан последний подтверждённый снимок портфеля" : "Showing the last confirmed portfolio snapshot")
+            }
+            detail={
+              state.portfolioEvidenceStatus === "UNAVAILABLE"
+                ? (ru ? "VETO не подставляет нулевой balance или risk. Подключите read-only источник либо дождитесь его проверки." : "VETO does not substitute a zero balance or risk. Connect a read-only source or wait for verification.")
+                : (ru ? "Текущая свежесть одного или нескольких account sources временно не подтверждена. Значения ниже — last known evidence для обзора; новый paper order не будет допущен, пока портфель не обновится." : "Freshness of one or more account sources is temporarily unconfirmed. Values below are last-known evidence for review; a new paper order will not be admitted until the portfolio refreshes.")
+            }
+          />
+          {state.technicalErrors.length ? (
+            <details className="workspace-disclosure">
+              <summary>{ru ? "Техническая диагностика" : "Technical diagnostics"}</summary>
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-white/[.07] bg-black/30 p-3 text-[10px] leading-5 text-muted-foreground">{state.technicalErrors.join("\n")}</pre>
+            </details>
+          ) : null}
+        </section>
+      ) : null}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <Panel bodyClassName="p-4">
           <Stat label={ru ? "Капитал" : "Equity"} value={fmtUsd(risk.equityUsd)} />
@@ -302,10 +335,9 @@ export function ConsolidatedPortfolio() {
                   </div>
                 ) : (
                   <p className="mt-3 text-[11px] leading-4 text-muted-foreground">
-                    {v.error ||
-                      (ru
-                        ? "Добавьте read-only server credentials."
-                        : "Add read-only server credentials.")}
+                    {v.configured
+                      ? (ru ? "Источник требует обновления. Детали доступны в технической диагностике." : "This source needs refresh. Details are available in Technical diagnostics.")
+                      : (ru ? "Добавьте read-only server credentials." : "Add read-only server credentials.") }
                   </p>
                 )}
               </div>
