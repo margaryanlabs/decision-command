@@ -13,7 +13,7 @@ import {
   UserRound,
   Workflow,
 } from "lucide-react";
-import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { Panel, Stat, SurfaceState, Tag } from "@/components/shared/primitives";
 import { AssetIdentity } from "@/components/shared/asset-identity";
 import { DataEvidenceCatalog } from "@/components/account/data-evidence-catalog";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
@@ -104,6 +104,8 @@ function ConnectionsPage() {
   const hyperliquid = useHyperliquidAccount();
   const [symbol, setSymbol] = useState("BTC");
   const [saved, setSaved] = useState<SavedConnection[]>([]);
+  const [savedState, setSavedState] = useState<"IDLE" | "LOADING" | "READY" | "ERROR">("IDLE");
+  const [savedError, setSavedError] = useState<string | null>(null);
   const comparison = useVenueComparison(symbol);
   const healthy = comparison.health.filter((h) => h.status === "HEALTHY").length;
   const primary = comparison.routing.primary;
@@ -117,13 +119,31 @@ function ConnectionsPage() {
   useEffect(() => {
     if (!auth.user || !supabase) {
       setSaved([]);
+      setSavedState("IDLE");
+      setSavedError(null);
       return;
     }
+    let active = true;
+    setSavedState("LOADING");
+    setSavedError(null);
     void supabase
       .from("veto_connections")
       .select("venue,status,connection_mode,account_label,last_verified_at")
       .eq("user_id", auth.user.id)
-      .then(({ data }) => setSaved((data ?? []) as SavedConnection[]));
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setSaved([]);
+          setSavedError(error.message);
+          setSavedState("ERROR");
+          return;
+        }
+        setSaved((data ?? []) as SavedConnection[]);
+        setSavedState("READY");
+      });
+    return () => {
+      active = false;
+    };
   }, [auth.user]);
 
   const personalConnected = useMemo(() => {
@@ -193,8 +213,16 @@ function ConnectionsPage() {
         <Panel bodyClassName="p-4">
           <Stat
             label="Personal connections"
-            value={personalConnected}
-            sub={auth.authenticated ? "My VETO workspace" : "Sign in to sync"}
+            value={savedState === "ERROR" ? "—" : personalConnected}
+            sub={
+              !auth.authenticated
+                ? (ru ? "Войдите для синхронизации" : "Sign in to sync")
+                : savedState === "LOADING"
+                  ? (ru ? "Проверяем подключения" : "Checking connections")
+                  : savedState === "ERROR"
+                    ? (ru ? "Не удалось подтвердить" : "Could not verify")
+                    : "My VETO workspace"
+            }
           />
         </Panel>
         <Panel bodyClassName="p-4">
@@ -218,6 +246,26 @@ function ConnectionsPage() {
           auth.authenticated ? <Tag tone="pos">MY VETO</Tag> : <Tag tone="neutral">GUEST</Tag>
         }
       >
+        {savedState === "ERROR" ? (
+          <div className="mb-4 space-y-3">
+            <SurfaceState
+              state="degraded"
+              compact
+              title={ru ? "Не удалось подтвердить сохранённые подключения" : "Saved connections could not be verified"}
+              detail={ru
+                ? "VETO не будет считать ошибку чтения как ноль подключений. Публичные market data продолжают работать, а персональный connection state останется неопределённым до восстановления."
+                : "VETO will not treat a read failure as zero connections. Public market data keeps working while personal connection state remains unknown until recovery."}
+            />
+            {savedError ? (
+              <details className="workspace-disclosure">
+                <summary>{ru ? "Техническая диагностика" : "Technical diagnostics"}</summary>
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-white/[.07] bg-black/30 p-3 text-[10px] leading-5 text-muted-foreground">
+                  {savedError}
+                </pre>
+              </details>
+            ) : null}
+          </div>
+        ) : null}
         {!auth.authenticated ? (
           <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-info/20 bg-info/[.035] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-3">
