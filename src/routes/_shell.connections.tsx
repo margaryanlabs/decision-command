@@ -24,6 +24,7 @@ import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { LIVE_EXECUTION_ENABLED } from "@/security/credential-boundary";
 import { useI18n } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
+import { SecureCexConnector } from "@/components/account/secure-cex-connector";
 
 export const Route = createFileRoute("/_shell/connections")({
   head: () => ({
@@ -106,6 +107,7 @@ function ConnectionsPage() {
   const [saved, setSaved] = useState<SavedConnection[]>([]);
   const [savedState, setSavedState] = useState<"IDLE" | "LOADING" | "READY" | "ERROR">("IDLE");
   const [savedError, setSavedError] = useState<string | null>(null);
+  const [connectionRevision, setConnectionRevision] = useState(0);
   const comparison = useVenueComparison(symbol);
   const healthy = comparison.health.filter((h) => h.status === "HEALTHY").length;
   const primary = comparison.routing.primary;
@@ -144,7 +146,7 @@ function ConnectionsPage() {
     return () => {
       active = false;
     };
-  }, [auth.user]);
+  }, [auth.user, connectionRevision]);
 
   const personalConnected = useMemo(() => {
     const fromDb = saved.filter((item) => item.status !== "DISCONNECTED").length;
@@ -298,7 +300,7 @@ function ConnectionsPage() {
             const status = venueStatus(venue.id);
             const connected =
               status === "CONNECTED" || status === "HEALTHY" || status === "VERIFIED";
-            const readyNow = venue.id === "hyperliquid";
+            const readyNow = venue.id === "hyperliquid" || (auth.authenticated && (venue.id === "binance" || venue.id === "bybit"));
             return (
               <article
                 key={venue.id}
@@ -350,11 +352,19 @@ function ConnectionsPage() {
                     {connected ? "View portfolio evidence" : "Connect public address"}
                     <ArrowRight className="size-3.5" />
                   </Link>
+                ) : venue.id === "binance" || venue.id === "bybit" ? (
+                  <SecureCexConnector
+                    venue={venue.id}
+                    authenticated={auth.authenticated}
+                    connected={connected}
+                    ru={ru}
+                    onUpdated={() => setConnectionRevision((value) => value + 1)}
+                  />
                 ) : (
                   <div className="mt-4 rounded-xl border border-white/[.07] bg-white/[.02] px-3 py-2.5 text-center text-[10px] leading-4 text-muted-foreground">
                     {ru
-                      ? "Пока недоступно в self-service. Не вводите API-ключи в браузере — CEX read-only будет включён только через защищённый server vault."
-                      : "Not self-service yet. Do not enter API keys in the browser — CEX read-only will ship only through the secure server vault."}
+                      ? "OKX остаётся закрыт: VETO не может серверно подтвердить, что обычный ключ не имеет Trade или Withdraw прав. Не вводите ключ в браузере."
+                      : "OKX remains closed: VETO cannot server-verify that a standard key lacks Trade or Withdraw permission. Do not enter a key in the browser."}
                   </div>
                 )}
               </article>
