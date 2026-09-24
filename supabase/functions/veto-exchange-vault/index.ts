@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isBinanceStrictReadOnly, isBybitStrictReadOnly } from "./permission-policy.ts";
 
 type Venue = "binance" | "bybit";
 type Action = "connect" | "rotate" | "verify" | "refresh" | "status" | "revoke" | "disconnect";
@@ -51,13 +52,6 @@ async function fetchJson(url: string, headers: HeadersInit) {
   }
 }
 
-function containsSensitivePermission(value: unknown): boolean {
-  if (typeof value === "string") return /(trade|withdraw|transfer|order|position)/i.test(value);
-  if (Array.isArray(value)) return value.some(containsSensitivePermission);
-  if (value && typeof value === "object") return Object.values(value).some(containsSensitivePermission);
-  return false;
-}
-
 type Verification = { ok: true; accountLabel: string; providerAccountId: string | null } | { ok: false; code: string };
 
 async function verifyBinance(credentials: Credentials): Promise<Verification> {
@@ -71,18 +65,7 @@ async function verifyBinance(credentials: Credentials): Promise<Verification> {
   const data = result.payload;
   if (!result.ok || !data) return { ok: false, code: "INVALID_OR_UNAVAILABLE" };
 
-  const restricted = [
-    "enableWithdrawals",
-    "enableInternalTransfer",
-    "permitsUniversalTransfer",
-    "enableMargin",
-    "enableFutures",
-    "enableVanillaOptions",
-    "enableFixApiTrade",
-    "enableSpotAndMarginTrading",
-    "enablePortfolioMarginTrading",
-  ].some((field) => data[field] === true);
-  if (data.enableReading !== true || restricted) return { ok: false, code: "PERMISSION_REJECTED" };
+  if (!isBinanceStrictReadOnly(data)) return { ok: false, code: "PERMISSION_REJECTED" };
 
   return { ok: true, accountLabel: "Binance read-only", providerAccountId: null };
 }
@@ -100,9 +83,7 @@ async function verifyBybit(credentials: Credentials): Promise<Verification> {
   const data = result.payload;
   const account = data?.result && typeof data.result === "object" ? data.result as Record<string, unknown> : null;
   if (!result.ok || data?.retCode !== 0 || !account) return { ok: false, code: "INVALID_OR_UNAVAILABLE" };
-  if (Number(account.readOnly) !== 1 || containsSensitivePermission(account.permissions)) {
-    return { ok: false, code: "PERMISSION_REJECTED" };
-  }
+  if (!isBybitStrictReadOnly(account)) return { ok: false, code: "PERMISSION_REJECTED" };
 
   const accountId = clean(account.userID, 120) || null;
   return {
