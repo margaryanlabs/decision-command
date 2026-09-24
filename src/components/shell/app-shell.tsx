@@ -7,13 +7,9 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Languages,
-  Eye,
-  LayoutDashboard,
-  LineChart,
   Menu,
   Search,
-  ShieldAlert,
-  Terminal as TerminalIcon,
+  UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Wordmark, VetoMark } from "@/components/shared/logo";
@@ -64,39 +60,44 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
 
 function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (() => void) | undefined }) {
   const { t, locale, setLocale } = useI18n();
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   return (
-    <nav className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 py-5">
+    <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 py-5">
       <div className="space-y-1">
-        {!collapsed && <p className="label-xs px-3 pb-1.5">{locale === "ru" ? "ГЛАВНОЕ" : "CORE"}</p>}
+        {!collapsed && <p className="label-xs px-3 pb-1.5">{locale === "ru" ? "ОСНОВНОЕ" : "PRIMARY"}</p>}
         {PRIMARY_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
       </div>
-      <div className="space-y-1">
-        {!collapsed && <p className="label-xs px-3 pb-1.5">{locale === "ru" ? "РАБОЧИЕ РАЗДЕЛЫ" : "WORKSPACES"}</p>}
-        {SECONDARY_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
-      </div>
+
       {!collapsed ? (
         <div className="space-y-1 border-t border-white/[.06] pt-3">
           <button
             type="button"
-            onClick={() => setAdvancedOpen((value) => !value)}
+            onClick={() => setToolsOpen((value) => !value)}
             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.03] hover:text-foreground"
-            aria-expanded={advancedOpen}
+            aria-expanded={toolsOpen}
           >
-            <span>{locale === "ru" ? "Система и лаборатории" : "System & labs"}</span>
-            <ChevronDown className={cn("size-3.5 transition-transform", advancedOpen && "rotate-180")} />
+            <span>{locale === "ru" ? "Инструменты и система" : "Tools & system"}</span>
+            <ChevronDown className={cn("size-3.5 transition-transform", toolsOpen && "rotate-180")} />
           </button>
-          {advancedOpen ? (
-            <div className="mt-1 space-y-1 rounded-xl border border-white/[.06] bg-black/30 p-1.5">
-              {ADVANCED_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />)}
+          {toolsOpen ? (
+            <div className="mt-1 space-y-3 rounded-xl border border-white/[.06] bg-black/30 p-1.5">
+              <div className="space-y-1">
+                {SECONDARY_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />)}
+              </div>
+              <div className="space-y-1 border-t border-white/[.06] pt-2">
+                {ADVANCED_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />)}
+              </div>
             </div>
           ) : (
             <p className="px-3 py-1 text-[10px] leading-4 text-muted-foreground/70">
-              {locale === "ru" ? "Источники, модели, operator и research — здесь. Основной путь остаётся чистым." : "Sources, models, operator and research live here. The main path stays focused."}
+              {locale === "ru"
+                ? "Risk, God’s Eye, AI, модели и настройки остаются рядом, но не конкурируют с главным маршрутом."
+                : "Risk, God’s Eye, AI, models and settings stay close without competing with the primary journey."}
             </p>
           )}
         </div>
       ) : null}
+
       <div className="mt-auto space-y-1">
         {FOOTER_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
         <div className={cn("mt-4 rounded-2xl border border-white/[.075] bg-black p-3 shadow-[inset_0_1px_rgba(255,255,255,.03)]", collapsed && "p-2")}>
@@ -104,7 +105,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
             <span className="relative grid size-8 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-[10px] font-bold text-primary shadow-[0_0_24px_rgba(255,85,61,.055)]">
               <span className="absolute inset-1 rounded-full border border-primary/10 veto-breathe" />V
             </span>
-            {!collapsed && <span className="min-w-0"><span className="flex items-center gap-1.5 text-xs font-medium"><span className="size-1.5 rounded-full bg-pos" />{locale === "ru" ? "Проверенные источники" : "Verified evidence"}</span><span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{locale === "ru" ? "живые данные · без симуляции" : "live sources · no simulation"}</span></span>}
+            {!collapsed && <span className="min-w-0"><span className="flex items-center gap-1.5 text-xs font-medium"><span className="size-1.5 rounded-full bg-pos" />{locale === "ru" ? "Проверенные источники" : "Verified evidence"}</span><span className="mt-0.5 block text-[10px] leading-4 text-muted-foreground">{locale === "ru" ? "живые данные · без симуляции" : "live sources · no simulation"}</span></span>}
           </div>
         </div>
         {!collapsed && (
@@ -118,13 +119,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   );
 }
 
-const MOBILE_TABS = [
-  { key: "command", to: "/app", icon: LayoutDashboard },
-  { key: "markets", to: "/markets", icon: LineChart },
-  { key: "godsEye", to: "/gods-eye", icon: Eye },
-  { key: "riskGate", to: "/risk", icon: ShieldAlert },
-  { key: "vetoAi", to: "/ai", icon: Brain },
-]
+const MOBILE_TABS = PRIMARY_NAV;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -136,6 +131,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     .filter((item) => pathname === item.to || (item.to !== "/app" && pathname.startsWith(item.to)))
     .sort((a, b) => b.to.length - a.to.length)[0];
   const currentLabel = currentNav ? (t(currentNav.labelKey) || currentNav.fallback) : "VETO";
+  const mode =
+    pathname.startsWith("/operator-") || pathname.startsWith("/pilot") || pathname.startsWith("/enterprise-")
+      ? "operations"
+      : ["/intelligence", "/fio", "/gods-eye", "/models", "/edge-lab", "/network", "/discover"].some((route) => pathname.startsWith(route))
+        ? "research"
+        : ["/profile", "/account", "/settings", "/connections", "/automations", "/bots"].some((route) => pathname.startsWith(route))
+          ? "account"
+          : "decision";
+  const modeLabel = locale === "ru"
+    ? ({ decision: "РЕШЕНИЕ", research: "ИССЛЕДОВАНИЕ", account: "АККАУНТ", operations: "ОПЕРАЦИИ" } as const)[mode]
+    : mode.toUpperCase();
   const runtime = useRuntimeHealth();
   const runtimeClass = runtime.effective === "LIVE"
     ? "border-white/[.12] bg-white/[.025] text-foreground"
@@ -143,7 +149,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? "border-warn/20 bg-warn/[.035] text-warn"
       : "border-primary/25 bg-primary/[.055] text-primary";
   return (
-    <div className="veto-client-shell relative flex min-h-screen w-full overflow-x-hidden bg-background">
+    <div className="veto-client-shell relative flex min-h-screen w-full overflow-x-hidden bg-background" data-workspace-mode={mode}>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <aside className={cn("veto-sidebar sticky top-0 z-20 hidden h-screen shrink-0 flex-col border-r border-white/[.07] bg-black/95 backdrop-blur-2xl transition-[width] duration-300 lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}>
         <div className={cn("flex h-[76px] items-center border-b border-white/[.07] px-4", collapsed && "justify-center px-0")}>
@@ -169,8 +175,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Sheet>
           <Link to="/app" className="lg:hidden"><VetoMark /></Link>
           <div className="hidden min-w-[132px] flex-col lg:flex">
-            <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">{locale === "ru" ? "РАЗДЕЛ" : "WORKSPACE"}</span>
-            <strong className="mt-0.5 truncate text-[12px] font-medium text-foreground/90">{currentLabel}</strong>
+            <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">{modeLabel}</span>
+            <strong className="mt-0.5 break-words text-[12px] font-medium leading-4 text-foreground/90">{currentLabel}</strong>
           </div>
           <button onClick={() => setPaletteOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/[.09] bg-black px-3 text-left text-sm text-muted-foreground transition hover:border-white/[.16] hover:text-foreground sm:max-w-2xl">
             <Search className="size-4" /><span className="truncate">{t("search")}</span><kbd className="num ml-auto hidden rounded-md border border-white/[.08] bg-black px-1.5 py-0.5 text-[9px] sm:block">⌘K</kbd>
@@ -179,14 +185,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button onClick={() => setLocale(locale === "en" ? "ru" : "en")} className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/[.09] bg-black px-2.5 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:text-foreground sm:flex"><Languages className="size-3.5" />{locale.toUpperCase()}</button>
             <Link to="/runtime" title={runtime.current?.detail ?? `System: ${runtime.effective}`} className={cn("hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.12em] md:flex", runtimeClass)}><span className="size-1.5 rounded-full bg-current shadow-[0_0_10px_currentColor]" />VETO {runtime.effective}</Link>
             <Link to="/alerts" aria-label="Observed alerts" className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16]"><Bell className="size-4" /></Link>
-            <Link to="/ai" className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]"><Brain className="size-4" /></Link>
+            <Link to="/ai" aria-label={locale === "ru" ? "Открыть VETO AI" : "Open VETO AI"} className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]"><Brain className="size-4" /></Link>
+            <Link to="/profile" aria-label={locale === "ru" ? "Открыть аккаунт" : "Open account"} className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black text-muted-foreground transition hover:border-white/[.16] hover:text-foreground"><UserRound className="size-4" /></Link>
           </div>
         </header>
         <main className="min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden" aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}>
           {MOBILE_TABS.map((tab) => {
             const active = pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(tab.to));
-            return <Link key={tab.to} to={tab.to} className={cn("relative flex min-h-16 flex-col items-center justify-center gap-1 text-[9px] uppercase tracking-[.08em]", active ? "text-primary" : "text-foreground/60")}>{active && <span className="absolute inset-x-5 top-0 h-px bg-primary shadow-[0_0_12px_var(--primary)]" />}<tab.icon className="size-5" />{t(tab.key)}</Link>;
+            const label = t(tab.labelKey) || tab.fallback;
+            return <Link key={tab.to} to={tab.to} aria-label={label} className={cn("relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] uppercase tracking-[.06em]", active ? "text-primary" : "text-foreground/60")}>{active && <span className="absolute inset-x-5 top-0 h-px bg-primary shadow-[0_0_12px_var(--primary)]" />}<tab.icon className="size-5 shrink-0" /><span className="max-w-full truncate">{label}</span></Link>;
           })}
         </nav>
       </div>
