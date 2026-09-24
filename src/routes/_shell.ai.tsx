@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 
 export const Route = createFileRoute("/_shell/ai")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    q: typeof search.q === "string" ? search.q : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "VETO Intelligence — Evidence Grounded" },
@@ -15,5 +18,6 @@ export const Route = createFileRoute("/_shell/ai")({
 });
 
 function AiPage() {
-  return <GroundedAssistant />;
+  const { q } = Route.useSearch();
+  return <GroundedAssistant initialQuestion={q} />;
 }

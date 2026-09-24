@@ -40,6 +40,10 @@ export function CommandPalette({
     onOpenChange(false);
     void navigate({ to });
   };
+  const askAi = (question: string) => {
+    onOpenChange(false);
+    void navigate({ to: "/ai", search: { q: question } });
+  };
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput placeholder={t("search")} />
@@ -78,7 +82,7 @@ export function CommandPalette({
                 .suggestions()
                 .slice(0, 5)
                 .map((q) => (
-                  <CommandItem key={q} value={q} onSelect={() => go("/ai")}>
+                  <CommandItem key={q} value={q} onSelect={() => askAi(q)}>
                     {q}
                   </CommandItem>
                 ))}
