@@ -27,11 +27,11 @@ export function Panel({
       {title ? (
         <header className="flex items-center justify-between gap-3 border-b border-hairline/80 px-4 py-3.5">
           <div className="min-w-0">
-            <h2 className="truncate text-[10px] font-semibold uppercase tracking-[.17em] text-foreground/72">
+            <h2 className="break-words text-[10px] font-semibold uppercase tracking-[.17em] leading-4 text-foreground/72">
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-1 truncate text-[11px] text-muted-foreground">{subtitle}</p>
+              <p className="mt-1 break-words text-[11px] leading-4 text-muted-foreground">{subtitle}</p>
             ) : null}
           </div>
           {action}
@@ -58,10 +58,10 @@ export function Stat({
   return (
     <div className={cn("min-w-0", className)}>
       <div className="label-xs">{label}</div>
-      <div className={cn("num mt-1.5 truncate text-xl font-semibold tracking-tight", tone)}>
+      <div className={cn("num mt-1.5 break-words text-xl font-semibold leading-tight tracking-tight", tone)}>
         {value}
       </div>
-      {sub ? <div className="mt-1 truncate text-[11px] text-muted-foreground">{sub}</div> : null}
+      {sub ? <div className="mt-1 break-words text-[11px] leading-4 text-muted-foreground">{sub}</div> : null}
     </div>
   );
 }
