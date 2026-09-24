@@ -48,6 +48,12 @@ export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "research", fallback: "Research", to: "/intelligence", icon: Search },
 ];
 
+/** Public shell is intentionally smaller than the authenticated workspace. */
+export const PUBLIC_NAV: NavItem[] = [
+  { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
+  { labelKey: "live", fallback: "Public Live", to: "/live", icon: RadioTower },
+];
+
 /**
  * Contextual workspaces stay available, but they are no longer peers of the
  * five primary destinations.
