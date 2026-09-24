@@ -80,6 +80,26 @@ const humanAdmissionState = (trusted: boolean, status: string, ru: boolean) =>
     : status === "CONNECTING"
       ? (ru ? "Admission подключается" : "Admission connecting")
       : (ru ? "Admission обновляется" : "Admission refreshing");
+const humanFirewallState = (state: string, ru: boolean) =>
+  state === "ALLOW"
+    ? (ru ? "Готово к paper" : "Paper ready")
+    : state === "MODIFY"
+      ? (ru ? "Измените параметры" : "Adjust trade")
+      : state === "WAIT"
+        ? (ru ? "Ждём подтверждения" : "Waiting for evidence")
+        : (ru ? "Заблокировано" : "Blocked");
+const humanSafetyVerdict = (verdict: string, ru: boolean) =>
+  verdict === "CLEAN"
+    ? (ru ? "Условия приемлемы" : "Conditions clear")
+    : verdict === "HIGH_RISK"
+      ? (ru ? "Повышенный риск" : "Elevated risk")
+      : verdict === "VETO"
+        ? (ru ? "Блокировка" : "Blocked")
+        : verdict.replaceAll("_", " ");
+const evidencePending = (ru: boolean) => ru ? "Нет подтверждения" : "Not verified";
+const evidenceRefreshing = (ru: boolean) => ru ? "Обновляется" : "Refreshing";
+const evidenceWaiting = (ru: boolean) => ru ? "Ожидаем данные" : "Waiting for data";
+const noRoute = (ru: boolean) => ru ? "Нет маршрута" : "No route";
 
 const usd = (v: number, d = 0) =>
   new Intl.NumberFormat("en-US", {
@@ -645,7 +665,7 @@ function Terminal() {
                         : "neg"
                 }
               >
-                {firewall.state}
+                {humanFirewallState(firewall.state, ru)}
               </Tag>
             }
           >
@@ -654,23 +674,23 @@ function Terminal() {
                 label="Market Safety"
                 value={
                   safetyTrusted && safety
-                    ? `${Math.round(safety.safety_score)}/100 · ${safety.verdict}`
+                    ? `${Math.round(safety.safety_score)}/100 · ${humanSafetyVerdict(safety.verdict, ru)}`
                     : safety
-                      ? "STALE"
-                      : "UNOBSERVED"
+                      ? evidenceRefreshing(ru)
+                      : evidencePending(ru)
                 }
               />
               <Stat
                 label="Decision quality"
-                value={marketObserved ? `${assessment.decisionScore}/100` : "UNOBSERVED"}
+                value={marketObserved ? `${assessment.decisionScore}/100` : evidencePending(ru)}
               />
               <Stat
                 label="Risk / Reward"
-                value={marketObserved ? `1:${assessment.riskReward.toFixed(2)}` : "UNOBSERVED"}
+                value={marketObserved ? `1:${assessment.riskReward.toFixed(2)}` : evidencePending(ru)}
               />
               <Stat
                 label="Consolidated risk"
-                value={marketObserved ? `${preflight.beforeScore} → ${preflight.afterScore}` : "WAITING"}
+                value={marketObserved ? `${preflight.beforeScore} → ${preflight.afterScore}` : evidenceWaiting(ru)}
               />
             </div>
             {safetyTrusted && safety && (
@@ -702,20 +722,20 @@ function Terminal() {
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <Stat
                   label="Primary"
-                  value={marketObserved ? (preflight.proposedVenue ?? "NO ROUTE") : "WAITING"}
+                  value={marketObserved ? (preflight.proposedVenue ?? noRoute(ru)) : evidenceWaiting(ru)}
                 />
                 <Stat
                   label="Backup"
-                  value={marketObserved ? (preflight.backupVenue ?? "NO ROUTE") : "WAITING"}
+                  value={marketObserved ? (preflight.backupVenue ?? noRoute(ru)) : evidenceWaiting(ru)}
                 />
                 <Stat
                   label="Route score"
                   value={
                     marketObserved
                       ? preflight.routingScore == null
-                        ? "UNOBSERVED"
+                        ? evidencePending(ru)
                         : `${preflight.routingScore}/100`
-                      : "WAITING"
+                      : evidenceWaiting(ru)
                   }
                 />
                 <Stat
@@ -723,7 +743,7 @@ function Terminal() {
                   value={
                     marketObserved
                       ? `${preflight.projectedVenueExposurePct.toFixed(1)}%`
-                      : "WAITING"
+                      : evidenceWaiting(ru)
                   }
                 />
               </div>
@@ -769,12 +789,12 @@ function Terminal() {
               className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${blocked ? "cursor-not-allowed bg-surface-3 text-muted-foreground" : "bg-primary text-primary-foreground"}`}
             >
               {firewall.state === "ALLOW"
-                ? "APPROVE → PAPER EXECUTE"
+                ? (ru ? "Сохранить paper-решение" : "Save paper decision")
                 : firewall.state === "MODIFY"
-                  ? "MODIFY TRADE BEFORE APPROVAL"
+                  ? (ru ? "Измените параметры перед продолжением" : "Adjust trade before continuing")
                   : firewall.state === "WAIT"
-                    ? "WAIT FOR TRUSTED CONDITIONS"
-                    : "VETO / APPROVAL BLOCKED"}
+                    ? (ru ? "Дождитесь подтверждённых условий" : "Wait for verified conditions")
+                    : (ru ? "Решение заблокировано VETO" : "Decision blocked by VETO")}
               <ArrowRight size={14} />
             </button>
             <p className="mt-2 text-center text-[10px] text-muted-foreground">
