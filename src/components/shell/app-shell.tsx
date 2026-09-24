@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { Wordmark, VetoMark } from "@/components/shared/logo";
 import { ADVANCED_NAV, FOOTER_NAV, PRIMARY_NAV, SECONDARY_NAV, type NavItem } from "@/components/shell/nav";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 import { useI18n } from "@/lib/i18n";
@@ -125,6 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { t, locale, setLocale } = useI18n();
   const currentNav = [...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV, ...FOOTER_NAV]
@@ -185,7 +187,26 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button onClick={() => setLocale(locale === "en" ? "ru" : "en")} className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/[.09] bg-black px-2.5 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:text-foreground sm:flex"><Languages className="size-3.5" />{locale.toUpperCase()}</button>
             <Link to="/runtime" title={runtime.current?.detail ?? `System: ${runtime.effective}`} className={cn("hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.12em] md:flex", runtimeClass)}><span className="size-1.5 rounded-full bg-current shadow-[0_0_10px_currentColor]" />VETO {runtime.effective}</Link>
             <Link to="/alerts" aria-label="Observed alerts" className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16]"><Bell className="size-4" /></Link>
-            <Link to="/ai" aria-label={locale === "ru" ? "Открыть VETO AI" : "Open VETO AI"} className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]"><Brain className="size-4" /></Link>
+            <Sheet open={aiOpen} onOpenChange={setAiOpen}>
+              <SheetTrigger aria-label={locale === "ru" ? "Открыть VETO AI" : "Open VETO AI"} className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]">
+                <Brain className="size-4" />
+              </SheetTrigger>
+              <SheetContent side="right" className="flex w-[min(96vw,760px)] flex-col border-white/[.07] bg-black p-0 sm:max-w-[760px]">
+                <SheetTitle className="sr-only">VETO AI</SheetTitle>
+                <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] px-4 sm:px-5">
+                  <div>
+                    <div className="veto-eyebrow">VETO AI</div>
+                    <div className="mt-1 text-xs text-muted-foreground">{locale === "ru" ? "Grounded в текущем состоянии VETO" : "Grounded in current VETO state"}</div>
+                  </div>
+                  <Link to="/ai" onClick={() => setAiOpen(false)} className="text-[10px] font-semibold uppercase tracking-[.12em] text-primary hover:underline">
+                    {locale === "ru" ? "Полный экран" : "Full screen"}
+                  </Link>
+                </div>
+                <div className="min-h-0 flex-1 overflow-hidden p-3 sm:p-4">
+                  <GroundedAssistant compact />
+                </div>
+              </SheetContent>
+            </Sheet>
             <Link to="/profile" aria-label={locale === "ru" ? "Открыть аккаунт" : "Open account"} className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black text-muted-foreground transition hover:border-white/[.16] hover:text-foreground"><UserRound className="size-4" /></Link>
           </div>
         </header>
