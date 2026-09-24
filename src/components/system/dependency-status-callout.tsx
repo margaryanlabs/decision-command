@@ -19,17 +19,49 @@ export function DependencyStatusCallout({
   const item = dependencyDiagnostic(reasonCode);
   const tone = item.severity === "BLOCKED" ? "neg" as const : item.severity === "WARN" ? "warn" as const : "info" as const;
   const Icon = item.severity === "BLOCKED" ? AlertTriangle : item.severity === "WARN" ? Info : CheckCircle2;
+  const statusLabel =
+    item.severity === "BLOCKED"
+      ? (ru ? "Защитный режим" : "Protected")
+      : item.severity === "WARN"
+        ? (ru ? "Требует внимания" : "Needs attention")
+        : (ru ? "Подключение" : "Connecting");
+  const title =
+    item.severity === "BLOCKED"
+      ? (ru ? "VETO защищает этот рабочий процесс" : "VETO is protecting this workflow")
+      : item.severity === "WARN"
+        ? (ru ? "VETO ждёт подтверждённые данные" : "VETO is waiting for verified data")
+        : (ru ? "VETO подключает подтверждённые источники" : "VETO is connecting verified sources");
+  const explanation =
+    item.severity === "BLOCKED"
+      ? (ru
+          ? "Один из обязательных источников или сервисов сейчас не подтверждён как актуальный. Зависимые действия остаются ограниченными, пока проверка не восстановится."
+          : "A required source or service is not currently verified as fresh. Dependent actions stay constrained until verification recovers.")
+      : item.severity === "WARN"
+        ? (ru
+            ? "Система продолжает наблюдение, но пока не повышает доверие к этому слою данных."
+            : "The system is still observing this dependency and is not increasing trust until it is verified.")
+        : (ru
+            ? "Первое подтверждённое наблюдение ещё загружается."
+            : "The first verified observation is still loading.");
+  const action =
+    item.severity === "BLOCKED"
+      ? (ru
+          ? "Откройте состояние системы для точной диагностики и дождитесь восстановления подтверждённых данных."
+          : "Open System Status for exact diagnostics and wait for verified data to recover.")
+      : item.severity === "WARN"
+        ? (ru ? "Продолжайте наблюдение или откройте состояние системы." : "Keep monitoring or open System Status.")
+        : (ru ? "Дождитесь завершения проверки источников." : "Wait for source verification to complete.");
 
   return (
     <div className={`rounded-2xl border p-4 ${item.severity === "BLOCKED" ? "border-neg/25 bg-neg/[.035]" : "border-warn/20 bg-warn/[.025]"}`}>
       <div className="flex items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/[.07] bg-black/20"><Icon className={`size-4 ${item.severity === "BLOCKED" ? "text-neg" : "text-warn"}`}/></span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2"><span className="label-xs">{label}</span><Tag tone={tone}>{reasonCode}</Tag>{publicFeedLive === true && <Tag tone="pos">PUBLIC MARKET LIVE</Tag>}{publicFeedLive === false && <Tag tone="warn">PUBLIC MARKET WAIT</Tag>}</div>
-          <div className="mt-2 text-sm font-semibold">{item.title}</div>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.explanation}</p>
-          <div className="mt-3 rounded-xl border border-white/[.06] bg-black/20 p-3 text-[11px] leading-5 text-muted-foreground"><span className="font-semibold text-foreground">{ru ? "Что делать: " : "Required action: "}</span>{item.action}</div>
-          <Link to="/runtime" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">{ru ? "Открыть System Status" : "Open System Status"}<ArrowUpRight className="size-3"/></Link>
+          <div className="flex flex-wrap items-center gap-2"><span className="label-xs">{label}</span><Tag tone={tone}>{statusLabel}</Tag>{publicFeedLive === true && <Tag tone="pos">{ru ? "Публичный рынок работает" : "Public market live"}</Tag>}{publicFeedLive === false && <Tag tone="warn">{ru ? "Публичный рынок обновляется" : "Public market refreshing"}</Tag>}</div>
+          <div className="mt-2 text-sm font-semibold">{title}</div>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{explanation}</p>
+          <div className="mt-3 rounded-xl border border-white/[.06] bg-black/20 p-3 text-[11px] leading-5 text-muted-foreground"><span className="font-semibold text-foreground">{ru ? "Что делать: " : "Next step: "}</span>{action}</div>
+          <Link to="/runtime" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">{ru ? "Открыть состояние системы" : "Open System Status"}<ArrowUpRight className="size-3"/></Link>
         </div>
       </div>
     </div>
