@@ -274,6 +274,18 @@ class AuxiliaryMarketCollector:
                         for event in adapter.parse(payload, received_at):
                             row = self._normalize_event(event, received_at)
                             normalized.append(row)
+                            if event.observation_type == "order_book_snapshot":
+                                # Provider websocket snapshots are authoritative
+                                # reset points for the incremental book sequence.
+                                # Without this bridge, the next update is compared
+                                # with an older REST checkpoint and creates a false
+                                # SEQUENCE_GAP recovery loop.
+                                self.normalization.set_sequence_checkpoint(
+                                    provider=event.provider,
+                                    instrument_id=row.instrument.canonical_id,
+                                    observation_type="order_book_update",
+                                    sequence_id=event.sequence_id,
+                                )
                             state = self.quality.observe(row)
                             has_gap = (
                                 "SEQUENCE_GAP" in row.quality_flags
