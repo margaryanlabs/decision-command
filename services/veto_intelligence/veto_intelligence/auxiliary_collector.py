@@ -244,18 +244,19 @@ class AuxiliaryMarketCollector:
         backoff = 1.0
         while True:
             try:
-                # Do not subscribe first and then block websocket reads behind N
-                # snapshot HTTP calls. Establish the recovery baseline before the
-                # provider starts delivering the live subscription stream.
+                # Open the socket first, but do not subscribe until the REST
+                # snapshot baseline is ready. This avoids both failure modes:
+                # no market-data backlog accumulates during HTTP recovery, and
+                # the gap between baseline and first subscribed update is kept
+                # to only the subscription round trip.
                 await self._cancel_provider_recovery(adapter.provider_id)
-                snapshots_ready = await self._recover_snapshots(adapter)
-
                 async with websockets.connect(
                     adapter.websocket_url,
                     ping_interval=20,
                     ping_timeout=20,
                     max_size=8 * 1024 * 1024,
                 ) as socket:
+                    snapshots_ready = await self._recover_snapshots(adapter)
                     for subscription in adapter.subscriptions(self.symbols):
                         await socket.send(json.dumps(subscription, separators=(",", ":")))
                     await self._report(
