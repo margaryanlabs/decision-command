@@ -5,6 +5,7 @@ import { Wordmark } from "@/components/shared/logo";
 import { DEFAULT_RISK_RULES, saveRiskRules, type RiskRule } from "@/domain/risk-rules";
 import { cn } from "@/lib/utils";
 import { trackProductEvent } from "@/lib/product-analytics";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -71,6 +72,64 @@ const STEPS: Step[] = [
 
 const PROFILE_KEY = "veto:onboarding-profile:v2";
 
+const RU_STEPS: Step[] = [
+  {
+    key: "style",
+    kicker: "01 / СТИЛЬ ТОРГОВЛИ",
+    title: "Как вы обычно принимаете решения?",
+    hint: "Это только контекст профиля. VETO изучит реальное поведение по истории аккаунта после подключения.",
+    options: [
+      { id: "SCALPER", title: "Скальпинг", detail: "Секунды–минуты · важна точность исполнения" },
+      { id: "INTRADAY", title: "Интрадей", detail: "Минуты–часы · важен риск сессии" },
+      { id: "SWING", title: "Свинг", detail: "Часы–дни · важны структура и пересечение с портфелем" },
+      { id: "POSITION", title: "Позиционная", detail: "Дни–недели · важны концентрация и режим рынка" },
+    ],
+  },
+  {
+    key: "risk",
+    kicker: "02 / РИСК-ПОЛИТИКА",
+    title: "Выберите стартовую риск-политику.",
+    hint: "Эти лимиты сразу сохраняются в правила риска. Их можно изменить позже.",
+    options: [
+      { id: "CONSERVATIVE", title: "Консервативная", detail: "0,5% риска на позицию · плечо 3× · дневной лимит убытка 2%" },
+      { id: "BALANCED", title: "Сбалансированная", detail: "1,0% риска на позицию · плечо 5× · дневной лимит убытка 3%" },
+      { id: "ACTIVE", title: "Активная", detail: "2,0% риска на позицию · плечо 8× · дневной лимит убытка 5%" },
+    ],
+  },
+  {
+    key: "focus",
+    kicker: "03 / СЛАБОЕ МЕСТО В РЕШЕНИЯХ",
+    title: "Что VETO должен не дать вам проигнорировать?",
+    hint: "Это предпочтение профиля; реальное поведенческое evidence появится только из исполнений и результатов.",
+    options: [
+      { id: "OVERTRADING", title: "Избыточные сделки", detail: "Число сделок за сессию, серия убытков и повтор слабых решений" },
+      { id: "SIZING", title: "Размер позиции", detail: "Риск до стопа, рост плеча и нагрузка на портфель" },
+      { id: "STOPS", title: "Перенос стопов", detail: "Дисциплина отмены идеи и расширение риска" },
+      { id: "REVENGE", title: "Реванш-трейдинг", detail: "Серия убытков, просадка и изменение поведения" },
+      { id: "ASYMMETRY", title: "Слабые сетапы", detail: "Риск/доходность, покрытие evidence и условия исполнения" },
+    ],
+  },
+];
+
+function riskPresetLabel(value: RiskPreset, ru: boolean) {
+  if (!ru) return value;
+  return value === "CONSERVATIVE" ? "КОНСЕРВАТИВНАЯ" : value === "BALANCED" ? "СБАЛАНСИРОВАННАЯ" : "АКТИВНАЯ";
+}
+
+function riskRuleLabel(key: string, ru: boolean) {
+  if (!ru) return key.replace(/([A-Z])/g, " $1");
+  const labels: Record<string, string> = {
+    maxDailyDrawdown: "Дневной лимит убытка",
+    maxPositionRisk: "Риск на позицию",
+    maxLeverage: "Максимальное плечо",
+    maxPortfolioHeat: "Нагрузка на портфель",
+    maxTradesPerDay: "Сделок в день",
+    minRiskReward: "Мин. риск/доходность",
+  };
+  return labels[key] ?? key;
+}
+
+
 function riskPresetRules(preset: RiskPreset): RiskRule[] {
   const values = {
     CONSERVATIVE: { maxDailyDrawdown: 2, maxPositionRisk: 0.5, maxLeverage: 3, maxPortfolioHeat: 3, maxTradesPerDay: 6, minRiskReward: 2 },
@@ -95,9 +154,12 @@ function persistProfile(picks: Record<string, string>) {
 }
 
 function Onboarding() {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
   const [step, setStep] = useState(0);
   const [picks, setPicks] = useState<Record<string, string>>({ risk: "BALANCED" });
-  const current = STEPS[step]!;
+  const displaySteps = ru ? RU_STEPS : STEPS;
+  const current = displaySteps[step]!;
   const last = step === STEPS.length - 1;
   const selected = picks[current.key];
   const completion = Math.round(((step + 1) / STEPS.length) * 100);
@@ -120,7 +182,7 @@ function Onboarding() {
         <section className="flex min-w-0 flex-col p-5 sm:p-8 lg:p-10">
           <div className="flex items-center justify-between gap-4">
             <Wordmark />
-            <span className="rounded-full border border-white/[.08] bg-white/[.025] px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.14em] text-muted-foreground">Evidence-first setup</span>
+            <span className="rounded-full border border-white/[.08] bg-white/[.025] px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.14em] text-muted-foreground">{ru ? "Настройка на основе evidence" : "Evidence-first setup"}</span>
           </div>
 
           <div className="mt-10 flex gap-1.5" aria-label={`${completion}% complete`}>
@@ -147,39 +209,39 @@ function Onboarding() {
           </div>
 
           <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-9">
-            <button type="button" onClick={() => setStep((value) => Math.max(0, value - 1))} disabled={step === 0} className="text-xs font-medium text-muted-foreground transition hover:text-foreground disabled:opacity-30">Back</button>
+            <button type="button" onClick={() => setStep((value) => Math.max(0, value - 1))} disabled={step === 0} className="text-xs font-medium text-muted-foreground transition hover:text-foreground disabled:opacity-30">{ru ? "Назад" : "Back"}</button>
             {last ? (
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <Link to="/account" onClick={() => { commit("portfolio"); trackProductEvent("portfolio_connect_start", { source: "onboarding" }); }} className="inline-flex items-center gap-2 rounded-xl border border-white/[.09] bg-white/[.025] px-4 py-3 text-xs font-semibold text-muted-foreground transition hover:border-white/[.15] hover:text-foreground">Connect portfolio</Link>
+                <Link to="/account" onClick={() => { commit("portfolio"); trackProductEvent("portfolio_connect_start", { source: "onboarding" }); }} className="inline-flex items-center gap-2 rounded-xl border border-white/[.09] bg-white/[.025] px-4 py-3 text-xs font-semibold text-muted-foreground transition hover:border-white/[.15] hover:text-foreground">{ru ? "Подключить портфель" : "Connect portfolio"}</Link>
                 <Link to="/terminal/$symbol" params={{ symbol: "BTC" }} onClick={() => { commit("decision"); trackProductEvent("first_decision_start", { symbol: "BTC", source: "onboarding" }); }} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-semibold text-primary-foreground shadow-[0_14px_40px_rgba(255,85,61,.14)]">
-                  Run first BTC decision <Crosshair className="size-3.5" />
+                  {ru ? "Открыть первое решение BTC" : "Run first BTC decision"} <Crosshair className="size-3.5" />
                 </Link>
               </div>
             ) : (
-              <button type="button" disabled={!selected} onClick={() => setStep((value) => Math.min(STEPS.length - 1, value + 1))} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-35">Continue <ArrowRight className="size-3.5" /></button>
+              <button type="button" disabled={!selected} onClick={() => setStep((value) => Math.min(STEPS.length - 1, value + 1))} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-35">{ru ? "Продолжить" : "Continue"} <ArrowRight className="size-3.5" /></button>
             )}
           </div>
 
-          <Link to="/markets" onClick={() => { commit("markets"); trackProductEvent("public_market_continue", { source: "onboarding" }); }} className="mt-5 text-center text-[10px] text-muted-foreground transition hover:text-foreground">Continue with public market evidence only</Link>
+          <Link to="/markets" onClick={() => { commit("markets"); trackProductEvent("public_market_continue", { source: "onboarding" }); }} className="mt-5 text-center text-[10px] text-muted-foreground transition hover:text-foreground">{ru ? "Продолжить только с публичными рыночными данными" : "Continue with public market evidence only"}</Link>
         </section>
 
         <aside className="border-t border-white/[.07] bg-white/[.018] p-5 sm:p-7 lg:border-l lg:border-t-0">
-          <div className="veto-kicker">WHAT HAPPENS NEXT</div>
+          <div className="veto-kicker">{ru ? "ЧТО БУДЕТ ДАЛЬШЕ" : "WHAT HAPPENS NEXT"}</div>
           <div className="mt-5 space-y-3">
-            <Proof icon={<SlidersHorizontal className="size-4" />} title="1. Policy becomes real" detail="Your selected policy becomes the actual max-risk, leverage, heat, session and asymmetry rules." />
-            <Proof icon={<Crosshair className="size-4" />} title="2. See the first verdict" detail="Open BTC immediately and see how market evidence, uncertainty and your risk policy combine into capital admission." />
-            <Proof icon={<Eye className="size-4" />} title="3. Add private context later" detail="A read-only connection can add positions, fills, behavior baseline and portfolio-aware checks after you understand the core product." />
-            <Proof icon={<ShieldCheck className="size-4" />} title="Execution stays isolated" detail="VETO does not request a seed phrase, private key or withdrawal permission. Paper execution remains separated." />
+            <Proof icon={<SlidersHorizontal className="size-4" />} title={ru ? "1. Политика становится реальной" : "1. Policy becomes real"} detail={ru ? "Выбранная политика задаёт лимиты риска, плеча, нагрузки, сессии и асимметрии." : "Your selected policy becomes the actual max-risk, leverage, heat, session and asymmetry rules."} />
+            <Proof icon={<Crosshair className="size-4" />} title={ru ? "2. Увидите первый вердикт" : "2. See the first verdict"} detail={ru ? "Откройте BTC и увидите, как evidence рынка, неопределённость и риск-политика формируют допуск к капиталу." : "Open BTC immediately and see how market evidence, uncertainty and your risk policy combine into capital admission."} />
+            <Proof icon={<Eye className="size-4" />} title={ru ? "3. Добавите личный контекст позже" : "3. Add private context later"} detail={ru ? "Read-only подключение сможет добавить позиции, исполнения, базовую модель поведения и проверки портфеля — после знакомства с основным продуктом." : "A read-only connection can add positions, fills, behavior baseline and portfolio-aware checks after you understand the core product."} />
+            <Proof icon={<ShieldCheck className="size-4" />} title={ru ? "Исполнение остаётся изолированным" : "Execution stays isolated"} detail={ru ? "VETO не запрашивает seed-фразу, приватный ключ или разрешение на вывод. Paper-исполнение отделено." : "VETO does not request a seed phrase, private key or withdrawal permission. Paper execution remains separated."} />
           </div>
 
           <div className="mt-6 rounded-2xl border border-white/[.07] bg-black/20 p-4">
-            <div className="flex items-center justify-between gap-3"><div className="label-xs">POLICY PREVIEW</div><span className="text-[10px] font-semibold text-primary">{selectedRisk}</span></div>
+            <div className="flex items-center justify-between gap-3"><div className="label-xs">{ru ? "ПРЕДПРОСМОТР ПОЛИТИКИ" : "POLICY PREVIEW"}</div><span className="text-[10px] font-semibold text-primary">{riskPresetLabel(selectedRisk, ru)}</span></div>
             <div className="mt-4 space-y-3">
-              {previewRules.slice(0, 4).map((rule) => <div key={rule.key} className="flex items-center justify-between gap-4 text-xs"><span className="text-muted-foreground">{rule.key.replace(/([A-Z])/g, " $1")}</span><span className="num font-semibold">{rule.value}{rule.key === "maxLeverage" ? "×" : "%"}</span></div>)}
+              {previewRules.slice(0, 4).map((rule) => <div key={rule.key} className="flex items-center justify-between gap-4 text-xs"><span className="text-muted-foreground">{riskRuleLabel(rule.key, ru)}</span><span className="num font-semibold">{rule.value}{rule.key === "maxLeverage" ? "×" : "%"}</span></div>)}
             </div>
           </div>
 
-          <p className="mt-5 text-[10px] leading-5 text-muted-foreground">These are control boundaries, not profit targets or trading recommendations. You can edit or disable them later in Rules.</p>
+          <p className="mt-5 text-[10px] leading-5 text-muted-foreground">{ru ? "Это границы контроля, а не цели прибыли и не торговая рекомендация. Их можно изменить или отключить позже в «Риске»." : "These are control boundaries, not profit targets or trading recommendations. You can edit or disable them later in Rules."}</p>
         </aside>
       </div>
     </main>
