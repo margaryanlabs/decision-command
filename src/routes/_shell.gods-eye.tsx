@@ -3,7 +3,7 @@ import { ArrowRight, BrainCircuit, ChevronDown, Eye, RadioTower, ShieldCheck, Sp
 import { useState } from "react";
 import { Tag } from "@/components/shared/primitives";
 import { AssetMark } from "@/components/shared/asset-identity";
-import { decisionReason, priceLabel } from "@/components/command/decision-experience";
+import { decisionReason, decisionStateLabel, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
 import { useDecisionRadar } from "@/data/intelligence/use-veto-live";
@@ -236,7 +236,7 @@ function GodsEyePage() {
               <AssetMark symbol={item.symbol} size={28} />
               <span className="gods-eye-universe-rail__copy">
                 <strong>{item.symbol}</strong>
-                <small>{item.state.replaceAll("_", " ")}</small>
+                <small>{decisionStateLabel(item.state, ru)}</small>
               </span>
               <i aria-hidden="true" />
             </button>
@@ -253,7 +253,7 @@ function GodsEyePage() {
           </div>
           <div className="gods-eye-decision-strip__verdict">
             <span>{ru ? "РЕШЕНИЕ VETO" : "VETO DECISION"}</span>
-            <strong>{snapshot.state.replaceAll("_", " ")}</strong>
+            <strong>{decisionStateLabel(snapshot.state, ru)}</strong>
             <small>{primaryReason ?? (ru ? "Ожидаем следующее подтверждённое решение" : "Waiting for the next verified decision")}</small>
           </div>
           <div className="gods-eye-decision-strip__actions">

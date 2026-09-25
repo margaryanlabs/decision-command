@@ -24,6 +24,17 @@ const STATE: Record<DecisionState, { glyph: VetoGlyphName; title: string; classN
   VETO: { glyph: "veto", title: "VETO", className: "veto" },
   UNAVAILABLE: { glyph: "unavailable", title: "UNAVAILABLE", className: "unavailable" },
 };
+export function decisionStateLabel(state: DecisionState, ru: boolean) {
+  const labels: Record<DecisionState, [string, string]> = {
+    ENTER_LONG: ["ENTER LONG", "ВХОД В LONG"],
+    ENTER_SHORT: ["ENTER SHORT", "ВХОД В SHORT"],
+    WAIT: ["WAIT", "ОЖИДАТЬ"],
+    VETO: ["DO NOT ENTER", "НЕ ОТКРЫВАТЬ СДЕЛКУ"],
+    UNAVAILABLE: ["NO VERIFIED DATA", "НЕТ ПОДТВЕРЖДЁННЫХ ДАННЫХ"],
+  };
+  return labels[state][ru ? 1 : 0];
+}
+
 const REASONS: Record<string, [string, string]> = {
   LIVE_DATA_UNAVAILABLE: [
     "Trusted market evidence is not available. The decision will appear when sources recover.",
@@ -135,7 +146,7 @@ export function DecisionStatus({
         ? locale === "ru"
           ? "Недоступно"
           : "Unavailable"
-        : state.replaceAll("_", " ")}
+        : decisionStateLabel(state, locale === "ru")}
     </span>
   );
 }
@@ -195,7 +206,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
           <div className="observatory-label">{ru ? "ТЕКУЩЕЕ РЕШЕНИЕ" : "CURRENT DECISION"}</div>
           <div className="decision-verdict-line" aria-live="polite" aria-atomic="true">
             <span key={snapshot.state} className="decision-verdict-word">
-              {snapshot.state === "UNAVAILABLE" ? (ru ? "НЕДОСТУПНО" : "UNAVAILABLE") : meta.title}
+              {decisionStateLabel(snapshot.state, ru)}
             </span>
             {snapshot.state.startsWith("ENTER") ? (
               <span className="decision-direction">
@@ -224,6 +235,10 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
             {snapshot.decision.source === "MARKET_SAFETY" ? (
               <span>{ru ? "Ограничение рынка" : "Market safety gate"}</span>
             ) : null}
+          </div>
+          <div className="decision-next-watch">
+            <span>{ru ? "VETO ПЕРЕСМОТРИТ РЕШЕНИЕ, ЕСЛИ" : "VETO RE-EVALUATES WHEN"}</span>
+            <p>{decisionReason(snapshot.decision.triggers[0] ?? snapshot.summaryCode, ru)}</p>
           </div>
         </div>
         <div className="decision-orbit" aria-hidden="true">
@@ -652,7 +667,7 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
       <div className="decision-proof__head">
         <div>
           <span>{ru ? "ПОЧЕМУ СЕЙЧАС" : "WHY NOW"}</span>
-          <strong>{snapshot.state.replaceAll("_", " ")}</strong>
+          <strong>{decisionStateLabel(snapshot.state, ru)}</strong>
         </div>
         <small>{ru ? "живые пороги движка" : "live engine thresholds"}</small>
       </div>
@@ -748,13 +763,13 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
     {
       label: ru ? "РЕЖИМ" : "REGIME",
       status: regimeHealth?.effectiveStatus ?? "PENDING",
-      value: regimeHealth?.effectiveStatus ?? (ru ? "ожидание" : "pending"),
+      value: regimeHealth?.effectiveStatus ? humanEvidenceState(regimeHealth.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
       detail: regimeHealth?.detail ?? (ru ? "режим рынка" : "market regime"),
     },
     {
       label: ru ? "КОНТЕКСТ" : "CONTEXT",
       status: context?.effectiveStatus ?? "PENDING",
-      value: context?.effectiveStatus ?? (ru ? "ожидание" : "pending"),
+      value: context?.effectiveStatus ? humanEvidenceState(context.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
       detail: context?.detail ?? (ru ? "macro / flow / events" : "macro / flow / events"),
     },
   ];
@@ -840,6 +855,8 @@ export function DecisionWorkspace() {
         <DecisionProofPanel snapshot={snapshot} />
       </div>
 
+      <LiveEvidenceRail symbol={snapshot.symbol} />
+
       <DecisionPersonalContext
         key={snapshot.symbol}
         symbol={snapshot.symbol}
@@ -877,7 +894,6 @@ export function DecisionWorkspace() {
           <small>{ru ? "Открыть evidence" : "Open evidence"}</small>
         </summary>
         <div className="deep-evidence-stack">
-          <LiveEvidenceRail symbol={snapshot.symbol} />
           <DecisionEvidence snapshot={snapshot} />
           <DecisionPulse events={events} live={radar.snapshots.some((item) => item.isLive)} />
           <DecisionContext symbol={snapshot.symbol} />
