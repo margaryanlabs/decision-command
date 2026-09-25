@@ -165,7 +165,7 @@ async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,d
                    ) values(
                      $1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v2',
                      jsonb_build_object(
-                       'source_provider',$4,'occurrences',1,'last_seen_at',now()
+                       'source_provider',$4::text,'occurrences',1,'last_seen_at',now()
                      )
                    )""",
                 provider_id,
