@@ -4,10 +4,7 @@ import asyncio
 import hashlib
 import json
 import os
-from collections import defaultdict
-
-from .attribution import summarize_attribution
-from .calibration import as_payload, summarize_group
+from .calibration import CalibrationRow, as_payload, classify_calibration, wilson_interval
 from .calibration_facts import FEATURE_COLUMNS
 from .connection import ConnectionSource, open_connection
 from .promotion import evaluate_promotion
@@ -49,11 +46,13 @@ async def recompute_calibration(
     *,
     model_version: str = "tactical-v0.1",
 ) -> dict:
-    """Recompute tactical calibration from the narrow outcome-fact projection only.
+    """Recompute tactical calibration without exporting the full fact history.
 
-    The live research loop must never rescan the multi-gigabyte ``signal_observations``
-    heap. Until enough compact facts have accumulated, the function fails closed and
-    leaves previously verified calibration/governance summaries untouched.
+    The statistical contract is intentionally unchanged: the same full-history
+    groups, continuous median/p10 quantiles, Wilson interval, regime summaries
+    and feature-attribution quartiles are recomputed at the same cadence.  The
+    difference is locality: PostgreSQL performs the aggregation and only the
+    compact summaries cross the Supavisor/Railway boundary.
     """
     conn = await open_connection(source)
     try:
@@ -78,145 +77,216 @@ async def recompute_calibration(
                 "INSUFFICIENT_COMPACT_FACTS",
             )
 
-        rows = await conn.fetch(
-            """select action,direction,regime,horizon,abs_move_bps,
-                      directional_edge_bps,direction_correct,
-                      order_flow_imbalance,microprice_edge_bps,depth_imbalance,
-                      cvd_price_divergence,venue_dislocation_bps,funding_z,oi_shock_z,
-                      liquidity_vacuum_z,quote_churn_z,volatility_shock_z
+        # GROUPING SETS keeps the prior all-regime and per-regime calculations
+        # in one server-side scan. percentile_cont matches calibration._quantile
+        # for median and p10 (linear interpolation between adjacent observations).
+        aggregate_rows = await conn.fetch(
+            """select
+                     grouping(regime)::int as all_regimes,
+                     regime,action,direction,horizon,
+                     count(*)::bigint as n,
+                     count(*) filter(where direction_correct is true)::bigint as wins,
+                     count(direction_correct)::bigint as bool_n,
+                     avg(directional_edge_bps)::float8 as mean_edge_bps,
+                     percentile_cont(0.50) within group(order by directional_edge_bps)
+                       filter(where directional_edge_bps is not null)::float8 as median_edge_bps,
+                     percentile_cont(0.10) within group(order by directional_edge_bps)
+                       filter(where directional_edge_bps is not null)::float8 as p10_edge_bps,
+                     avg(abs_move_bps)::float8 as mean_abs_move_bps
                  from veto.calibration_outcome_facts
-                where model_version=$1""",
+                where model_version=$1
+                group by grouping sets(
+                    (action,direction,horizon),
+                    (regime,action,direction,horizon)
+                )""",
             model_version,
             timeout=CALIBRATION_FACT_QUERY_TIMEOUT_SECONDS,
         )
 
-        groups = defaultdict(lambda: {"edges": [], "abs": [], "correct": []})
-        regimes = defaultdict(lambda: {"edges": [], "abs": [], "correct": []})
-        features = defaultdict(lambda: {"values": [], "edges": []})
-        for row in rows:
-            direction = str(row["direction"] or "neutral")
-            regime = str(row["regime"] or "UNKNOWN")
-            key = (row["action"], direction, row["horizon"])
-            for target, value in (
-                ("edges", row["directional_edge_bps"]),
-                ("abs", row["abs_move_bps"]),
-                ("correct", row["direction_correct"]),
-            ):
-                groups[key][target].append(value)
-            rkey = (regime, row["action"], direction, row["horizon"])
-            for target, value in (
-                ("edges", row["directional_edge_bps"]),
-                ("abs", row["abs_move_bps"]),
-                ("correct", row["direction_correct"]),
-            ):
-                regimes[rkey][target].append(value)
-            if direction in {"long", "short"} and row["directional_edge_bps"] is not None:
-                for name in FEATURE_COLUMNS:
-                    value = row[name]
-                    if isinstance(value, (int, float)):
-                        features[(name, direction, row["horizon"])]["values"].append(
-                            float(value)
-                        )
-                        features[(name, direction, row["horizon"])]["edges"].append(
-                            float(row["directional_edge_bps"])
-                        )
+        # Preserve summarize_attribution semantics without returning every raw
+        # feature row to the worker.  q=max(1,n//4) and the first/last q rows are
+        # exactly the quartile slices used by attribution.quartile_edge_spread.
+        attribution_rows = await conn.fetch(
+            """with feature_rows as (
+                   select direction,horizon,f.feature_name,
+                          f.value::double precision as value,
+                          directional_edge_bps::double precision as edge
+                     from veto.calibration_outcome_facts
+                     cross join lateral (values
+                       ('order_flow_imbalance',order_flow_imbalance),
+                       ('microprice_edge_bps',microprice_edge_bps),
+                       ('depth_imbalance',depth_imbalance),
+                       ('cvd_price_divergence',cvd_price_divergence),
+                       ('venue_dislocation_bps',venue_dislocation_bps),
+                       ('funding_z',funding_z),
+                       ('oi_shock_z',oi_shock_z),
+                       ('liquidity_vacuum_z',liquidity_vacuum_z),
+                       ('quote_churn_z',quote_churn_z),
+                       ('volatility_shock_z',volatility_shock_z)
+                     ) f(feature_name,value)
+                    where model_version=$1
+                      and direction in ('long','short')
+                      and directional_edge_bps is not null
+               ),
+               ranked as (
+                   select *,
+                          row_number() over(
+                              partition by feature_name,direction,horizon
+                              order by value
+                          ) as rn,
+                          count(*) over(
+                              partition by feature_name,direction,horizon
+                          ) as n
+                     from feature_rows
+                    where value is not null
+               ),
+               bucketed as (
+                   select *, greatest(1,floor(n/4.0)::int) as q
+                     from ranked
+               )
+               select feature_name,direction,horizon,max(n)::bigint as n,
+                      corr(value,edge)::float8 as pearson_r,
+                      (
+                        avg(edge) filter(where rn > n-q)
+                        - avg(edge) filter(where rn <= q)
+                      )::float8 as top_bottom_edge_spread_bps
+                 from bucketed
+                group by feature_name,direction,horizon
+                order by feature_name,direction,horizon""",
+            model_version,
+            timeout=CALIBRATION_FACT_QUERY_TIMEOUT_SECONDS,
+        )
 
         payload: list[dict] = []
         regime_payload: list[dict] = []
         attribution_payload: list[dict] = []
-        for (action, direction, horizon), vals in groups.items():
-            summary = summarize_group(
-                action=action,
+
+        for row in aggregate_rows:
+            direction = str(row["direction"] or "neutral")
+            n = int(row["n"] or 0)
+            wins = int(row["wins"] or 0)
+            bool_n = int(row["bool_n"] or 0)
+            low, high = wilson_interval(wins, bool_n) if bool_n else (None, None)
+            mean_edge = (
+                None if row["mean_edge_bps"] is None else float(row["mean_edge_bps"])
+            )
+            median_edge = (
+                None if row["median_edge_bps"] is None else float(row["median_edge_bps"])
+            )
+            p10_edge = (
+                None if row["p10_edge_bps"] is None else float(row["p10_edge_bps"])
+            )
+            mean_abs = (
+                None if row["mean_abs_move_bps"] is None else float(row["mean_abs_move_bps"])
+            )
+            status, eligible = classify_calibration(
+                n=n,
                 direction=direction,
-                horizon=horizon,
-                edges=vals["edges"],
-                abs_moves=vals["abs"],
-                correctness=vals["correct"],
+                mean_edge_bps=mean_edge,
+                wilson_low=low,
+                p10_edge_bps=p10_edge,
+            )
+            summary = CalibrationRow(
+                action=str(row["action"]),
+                direction=direction,
+                horizon=str(row["horizon"]),
+                n=n,
+                wins=wins,
+                hit_rate=(wins / bool_n) if bool_n else None,
+                wilson_low=low,
+                wilson_high=high,
+                mean_edge_bps=mean_edge,
+                median_edge_bps=median_edge,
+                p10_edge_bps=p10_edge,
+                mean_abs_move_bps=mean_abs,
+                status=status,
+                eligible_for_review=eligible,
             )
             item = as_payload(summary)
-            payload.append(item)
-            await conn.execute(
-                """insert into veto.calibration_summaries(
-                     model_version,action,direction,horizon,computed_at,n,wins,hit_rate,
-                     wilson_low,wilson_high,mean_edge_bps,median_edge_bps,p10_edge_bps,
-                     mean_abs_move_bps,status,eligible_for_review
-                   ) values($1,$2,$3,$4,now(),$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
-                   on conflict(model_version,action,direction,horizon) do update set
-                     computed_at=excluded.computed_at,n=excluded.n,wins=excluded.wins,
-                     hit_rate=excluded.hit_rate,wilson_low=excluded.wilson_low,
-                     wilson_high=excluded.wilson_high,mean_edge_bps=excluded.mean_edge_bps,
-                     median_edge_bps=excluded.median_edge_bps,p10_edge_bps=excluded.p10_edge_bps,
-                     mean_abs_move_bps=excluded.mean_abs_move_bps,status=excluded.status,
-                     eligible_for_review=excluded.eligible_for_review""",
-                model_version,
-                action,
-                direction,
-                horizon,
-                summary.n,
-                summary.wins,
-                summary.hit_rate,
-                summary.wilson_low,
-                summary.wilson_high,
-                summary.mean_edge_bps,
-                summary.median_edge_bps,
-                summary.p10_edge_bps,
-                summary.mean_abs_move_bps,
-                summary.status,
-                summary.eligible_for_review,
-            )
+            if int(row["all_regimes"] or 0) == 1:
+                payload.append(item)
+                await conn.execute(
+                    """insert into veto.calibration_summaries(
+                         model_version,action,direction,horizon,computed_at,n,wins,hit_rate,
+                         wilson_low,wilson_high,mean_edge_bps,median_edge_bps,p10_edge_bps,
+                         mean_abs_move_bps,status,eligible_for_review
+                       ) values($1,$2,$3,$4,now(),$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+                       on conflict(model_version,action,direction,horizon) do update set
+                         computed_at=excluded.computed_at,n=excluded.n,wins=excluded.wins,
+                         hit_rate=excluded.hit_rate,wilson_low=excluded.wilson_low,
+                         wilson_high=excluded.wilson_high,mean_edge_bps=excluded.mean_edge_bps,
+                         median_edge_bps=excluded.median_edge_bps,p10_edge_bps=excluded.p10_edge_bps,
+                         mean_abs_move_bps=excluded.mean_abs_move_bps,status=excluded.status,
+                         eligible_for_review=excluded.eligible_for_review""",
+                    model_version,
+                    summary.action,
+                    summary.direction,
+                    summary.horizon,
+                    summary.n,
+                    summary.wins,
+                    summary.hit_rate,
+                    summary.wilson_low,
+                    summary.wilson_high,
+                    summary.mean_edge_bps,
+                    summary.median_edge_bps,
+                    summary.p10_edge_bps,
+                    summary.mean_abs_move_bps,
+                    summary.status,
+                    summary.eligible_for_review,
+                )
+            else:
+                regime = str(row["regime"] or "UNKNOWN")
+                regime_payload.append({"regime": regime, **item})
+                await conn.execute(
+                    """insert into veto.regime_calibration_summaries(
+                         model_version,regime,action,direction,horizon,computed_at,n,hit_rate,
+                         wilson_low,mean_edge_bps,p10_edge_bps,status
+                       ) values($1,$2,$3,$4,$5,now(),$6,$7,$8,$9,$10,$11)
+                       on conflict(model_version,regime,action,direction,horizon) do update set
+                         computed_at=excluded.computed_at,n=excluded.n,hit_rate=excluded.hit_rate,
+                         wilson_low=excluded.wilson_low,mean_edge_bps=excluded.mean_edge_bps,
+                         p10_edge_bps=excluded.p10_edge_bps,status=excluded.status""",
+                    model_version,
+                    regime,
+                    summary.action,
+                    summary.direction,
+                    summary.horizon,
+                    summary.n,
+                    summary.hit_rate,
+                    summary.wilson_low,
+                    summary.mean_edge_bps,
+                    summary.p10_edge_bps,
+                    summary.status,
+                )
 
-        for (regime, action, direction, horizon), vals in regimes.items():
-            summary = summarize_group(
-                action=action,
-                direction=direction,
-                horizon=horizon,
-                edges=vals["edges"],
-                abs_moves=vals["abs"],
-                correctness=vals["correct"],
+        for row in attribution_rows:
+            n = int(row["n"] or 0)
+            pearson_r = (
+                None if row["pearson_r"] is None else float(row["pearson_r"])
             )
-            item = {"regime": regime, **as_payload(summary)}
-            regime_payload.append(item)
-            await conn.execute(
-                """insert into veto.regime_calibration_summaries(
-                     model_version,regime,action,direction,horizon,computed_at,n,hit_rate,
-                     wilson_low,mean_edge_bps,p10_edge_bps,status
-                   ) values($1,$2,$3,$4,$5,now(),$6,$7,$8,$9,$10,$11)
-                   on conflict(model_version,regime,action,direction,horizon) do update set
-                     computed_at=excluded.computed_at,n=excluded.n,hit_rate=excluded.hit_rate,
-                     wilson_low=excluded.wilson_low,mean_edge_bps=excluded.mean_edge_bps,
-                     p10_edge_bps=excluded.p10_edge_bps,status=excluded.status""",
-                model_version,
-                regime,
-                action,
-                direction,
-                horizon,
-                summary.n,
-                summary.hit_rate,
-                summary.wilson_low,
-                summary.mean_edge_bps,
-                summary.p10_edge_bps,
-                summary.status,
+            spread = (
+                None
+                if row["top_bottom_edge_spread_bps"] is None
+                else float(row["top_bottom_edge_spread_bps"])
             )
-
-        for (name, direction, horizon), vals in features.items():
-            summary = summarize_attribution(
-                name,
-                direction,
-                horizon,
-                vals["values"],
-                vals["edges"],
-            )
-            attribution_payload.append(
-                {
-                    "feature_name": summary.feature_name,
-                    "direction": summary.direction,
-                    "horizon": summary.horizon,
-                    "n": summary.n,
-                    "pearson_r": summary.pearson_r,
-                    "top_bottom_edge_spread_bps": summary.top_bottom_edge_spread_bps,
-                    "status": summary.status,
-                }
-            )
+            if n < 30:
+                status = "INSUFFICIENT"
+            elif pearson_r is None or spread is None:
+                status = "UNSTABLE"
+            elif abs(pearson_r) >= 0.20 and abs(spread) >= 3:
+                status = "ASSOCIATED"
+            else:
+                status = "WEAK"
+            item = {
+                "feature_name": str(row["feature_name"]),
+                "direction": str(row["direction"]),
+                "horizon": str(row["horizon"]),
+                "n": n,
+                "pearson_r": pearson_r,
+                "top_bottom_edge_spread_bps": spread,
+                "status": status,
+            }
+            attribution_payload.append(item)
             await conn.execute(
                 """insert into veto.feature_attribution_summaries(
                      model_version,feature_name,direction,horizon,computed_at,n,pearson_r,
@@ -227,13 +297,13 @@ async def recompute_calibration(
                      top_bottom_edge_spread_bps=excluded.top_bottom_edge_spread_bps,
                      status=excluded.status""",
                 model_version,
-                summary.feature_name,
-                summary.direction,
-                summary.horizon,
-                summary.n,
-                summary.pearson_r,
-                summary.top_bottom_edge_spread_bps,
-                summary.status,
+                item["feature_name"],
+                item["direction"],
+                item["horizon"],
+                item["n"],
+                item["pearson_r"],
+                item["top_bottom_edge_spread_bps"],
+                item["status"],
             )
 
         validation = [
