@@ -217,7 +217,6 @@ class MarketSafetyEngine:
         features["market_decision_state"]=market_state
         source_venues=[row.venue for row in healthy_rows] or [row.venue for row in context_rows] or ["bybit"]
         rejected_venues=[row.venue for row in rejected_rows]
-        await self.store.write_feature_snapshot(symbol,features,source_venues,"1s")
         versioned=version_legacy_features(
             f"{symbol}-USDT:perpetual",
             features,
@@ -226,10 +225,16 @@ class MarketSafetyEngine:
             quality=data_quality.score,
             version="legacy-runtime-v80",
         )
-        await self.store.write_versioned_intelligence(
-            features=versioned,
-            regime=regime_snapshot,
-            source_feature_snapshot=f"{symbol}:{now.isoformat()}",
+        # These two durable projections are independent. Publish neither Market
+        # Safety nor trade admission until both are complete, but do not serialize
+        # their remote history writes behind each other.
+        await asyncio.gather(
+            self.store.write_feature_snapshot(symbol,features,source_venues,"1s"),
+            self.store.write_versioned_intelligence(
+                features=versioned,
+                regime=regime_snapshot,
+                source_feature_snapshot=f"{symbol}:{now.isoformat()}",
+            ),
         )
         await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
         signal_last=self.last_signal_emit.get(symbol,datetime.min.replace(tzinfo=timezone.utc))
