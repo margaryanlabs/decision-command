@@ -16,6 +16,7 @@ import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
 import type { DecisionState } from "@/domain/decision-presentation";
+import type { VetoEvidencePhase } from "@/data/intelligence/use-veto-live";
 
 const STATE: Record<DecisionState, { glyph: VetoGlyphName; title: string; className: string }> = {
   ENTER_LONG: { glyph: "enter", title: "ENTER", className: "enter" },
@@ -124,6 +125,28 @@ export function priceLabel(value: number | null, ru = false) {
         maximumFractionDigits: value >= 1_000 ? 0 : 2,
       }).format(value);
 }
+export function evidencePhaseLabel(phase: VetoEvidencePhase, ru: boolean) {
+  const labels: Record<VetoEvidencePhase, [string, string]> = {
+    LIVE: ["LIVE", "СВЕЖИЕ ДАННЫЕ"],
+    CONNECTING: ["CHECKING SOURCES", "ПРОВЕРЯЕМ ИСТОЧНИКИ"],
+    STALE: ["AWAITING REFRESH", "ЖДЁМ СВЕЖЕЕ ОБНОВЛЕНИЕ"],
+    DEGRADED: ["SOURCE DEGRADED", "ИСТОЧНИК НЕДОСТУПЕН"],
+    UNAVAILABLE: ["NO VERIFIED DECISION", "НЕТ ПОДТВЕРЖДЁННОГО РЕШЕНИЯ"],
+  };
+  return labels[phase][ru ? 1 : 0];
+}
+
+function evidencePhaseMessage(phase: VetoEvidencePhase, ru: boolean) {
+  const messages: Record<VetoEvidencePhase, [string, string]> = {
+    LIVE: ["Fresh evidence verified", "Свежие данные подтверждены"],
+    CONNECTING: ["Connecting verified sources", "Подключаем проверенные источники"],
+    STALE: ["The latest evidence has expired; awaiting a new observation", "Последнее доказательство устарело; ждём новое наблюдение"],
+    DEGRADED: ["Evidence transport is degraded; no new decision is available", "Канал доказательств временно недоступен; нового решения нет"],
+    UNAVAILABLE: ["No verified decision has been published yet", "Подтверждённое решение ещё не опубликовано"],
+  };
+  return messages[phase][ru ? 1 : 0];
+}
+
 export function DecisionStatus({
   state,
   small = false,
@@ -186,19 +209,18 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
             ) : null}
           </div>
         </div>
-        <div className={"observation-state " + (snapshot.isLive ? "is-observed" : "")}>
+        <div
+          className={
+            "observation-state " +
+            (snapshot.evidencePhase === "LIVE" ? "is-observed" : "is-" + snapshot.evidencePhase.toLowerCase())
+          }
+        >
           <i />
-          {snapshot.isLive
+          {snapshot.hydrating && snapshot.updatedAt
             ? ru
-              ? "Свежие данные подтверждены"
-              : "Fresh evidence verified"
-            : snapshot.hydrating && snapshot.updatedAt
-              ? ru
-                ? "Последнее решение · обновляем"
-                : "Last verified · refreshing"
-              : ru
-                ? "Подключаем источники"
-                : "Connecting sources"}
+              ? "Последнее решение · обновляем"
+              : "Last verified · refreshing"
+            : evidencePhaseMessage(snapshot.evidencePhase, ru)}
         </div>
       </header>
       <div className="decision-hero-body">
