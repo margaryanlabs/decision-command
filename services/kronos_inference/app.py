@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+import copy
+import hashlib
 import hmac
 import logging
 import math
 import os
 import sys
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 
@@ -28,6 +31,7 @@ REPO_COMMIT = (os.getenv("KRONOS_REPO_COMMIT") or "67b630e67f6a18c9e9be918d9b433
 API_TOKEN = os.getenv("KRONOS_API_TOKEN") or ""
 MAX_CONTEXT = int(os.getenv("KRONOS_MAX_CONTEXT", "512"))
 DEVICE_REQUEST = (os.getenv("KRONOS_DEVICE") or "auto").strip().lower()
+FORECAST_CACHE_MAX_ENTRIES = max(1, int(os.getenv("KRONOS_FORECAST_CACHE_MAX_ENTRIES", "256")))
 
 MIN_CONTEXT = 64
 MAX_PRED_LEN = 96
@@ -54,6 +58,9 @@ class ForecastRequest(BaseModel):
     pred_len: int = Field(default=12, ge=1, le=MAX_PRED_LEN)
     sample_count: int = Field(default=4, ge=1, le=MAX_SAMPLE_COUNT)
     candles: list[Candle] = Field(min_length=MIN_CONTEXT, max_length=4096)
+    # An event producer may supply a material-state hash to deliberately bypass
+    # the closed-candle cache. It must change only for evidence-worthy events.
+    event_refresh_key: str | None = Field(default=None, max_length=128)
 
 
 @dataclass(slots=True)
@@ -65,6 +72,64 @@ class RuntimeState:
 
 
 state = RuntimeState()
+_forecast_cache: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
+_forecast_cache_hits = 0
+_forecast_cache_misses = 0
+_forecast_cache_evictions = 0
+
+
+def _forecast_cache_key(req: ForecastRequest) -> str:
+    """Bind a result to immutable evidence plus every output-affecting setting."""
+    # A closed timestamp alone is not sufficient if a venue corrects historical
+    # candles. Fingerprint the exact bounded context without retaining it twice.
+    evidence = "|".join(
+        f"{row.timestamp_ms}:{row.open}:{row.high}:{row.low}:{row.close}:{row.volume}:{row.amount}"
+        for row in req.candles[-MAX_CONTEXT:]
+    )
+    evidence_hash = hashlib.sha256(evidence.encode("utf-8")).hexdigest()
+    configuration = "|".join(
+        (
+            req.instrument_id.strip().upper(),
+            str(req.interval_seconds),
+            str(req.pred_len),
+            str(req.sample_count),
+            str(req.candles[-1].timestamp_ms),
+            MODEL_ID,
+            TOKENIZER_ID,
+            REPO_COMMIT,
+            str(MAX_CONTEXT),
+            req.event_refresh_key or "",
+            evidence_hash,
+        )
+    )
+    return hashlib.sha256(configuration.encode("utf-8")).hexdigest()
+
+
+def _cache_get(key: str) -> dict[str, Any] | None:
+    global _forecast_cache_hits
+    cached = _forecast_cache.get(key)
+    if cached is None:
+        return None
+    generated_at, result = cached
+    _forecast_cache.move_to_end(key)
+    _forecast_cache_hits += 1
+    served = copy.deepcopy(result)
+    diagnostics = served.setdefault("diagnostics", {})
+    diagnostics["cache_status"] = "HIT"
+    diagnostics["cache_age_ms"] = round(max(0.0, (time.time() - generated_at) * 1000.0), 2)
+    return served
+
+
+def _cache_put(key: str, result: dict[str, Any]) -> dict[str, Any]:
+    global _forecast_cache_evictions
+    stored = copy.deepcopy(result)
+    stored.setdefault("diagnostics", {})["cache_status"] = "MISS"
+    _forecast_cache[key] = (time.time(), stored)
+    _forecast_cache.move_to_end(key)
+    while len(_forecast_cache) > FORECAST_CACHE_MAX_ENTRIES:
+        _forecast_cache.popitem(last=False)
+        _forecast_cache_evictions += 1
+    return copy.deepcopy(stored)
 
 
 def _resolve_device() -> str:
@@ -295,6 +360,7 @@ def _forecast_sync(req: ForecastRequest) -> dict[str, Any]:
             "device": state.device,
             "repo_commit": REPO_COMMIT,
             "inference_ms": round(elapsed_ms, 2),
+            "generated_at_unix_ms": int(time.time() * 1000),
             "grants_decision_authority": False,
             "grants_risk_authority": False,
             "grants_execution_authority": False,
@@ -313,7 +379,14 @@ async def forecast(
         raise HTTPException(status_code=503, detail=state.load_error or "model not loaded")
     try:
         async with _inference_lock:
-            return await asyncio.to_thread(_forecast_sync, req)
+            global _forecast_cache_misses
+            cache_key = _forecast_cache_key(req)
+            cached = _cache_get(cache_key)
+            if cached is not None:
+                return cached
+            _forecast_cache_misses += 1
+            result = await asyncio.to_thread(_forecast_sync, req)
+            return _cache_put(cache_key, result)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
