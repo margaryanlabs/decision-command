@@ -15,7 +15,7 @@ import {
   type DecisionState,
 } from "@/domain/decision-presentation";
 
-export type VetoLiveDecisionState = DecisionState;
+export type VetoLiveDecisionState = DecisionState;\nexport type VetoEvidencePhase = "LIVE" | "CONNECTING" | "STALE" | "DEGRADED" | "UNAVAILABLE";\n\n/** Presentation-only health of the evidence chain. It never changes admission authority. */\nexport function evidencePhaseFor({\n  isLive,\n  hydrating,\n  priceState,\n  safetyStatus,\n  admissionStatus,\n}: {\n  isLive: boolean;\n  hydrating: boolean;\n  priceState: MarketDisplayState;\n  safetyStatus: string;\n  admissionStatus: string;\n}): VetoEvidencePhase {\n  if (isLive) return "LIVE";\n  if (hydrating) return "CONNECTING";\n  const states = [priceState, safetyStatus, admissionStatus];\n  if (states.some((state) => ["ERROR", "DEGRADED", "OFFLINE", "MISSING_ENV"].includes(state)))\n    return "DEGRADED";\n  if (states.includes("STALE")) return "STALE";\n  return "UNAVAILABLE";\n}
 export type VetoLiveTimelineEvent = DecisionSessionEvent;
 type CachedDecisionSnapshot = Pick<
   VetoLiveSnapshot,
@@ -194,6 +194,13 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       priceState,
       isLive: decision.state !== "UNAVAILABLE",
       hydrating,
+      evidencePhase: evidencePhaseFor({
+        isLive: decision.state !== "UNAVAILABLE",
+        hydrating,
+        priceState,
+        safetyStatus: safety.status,
+        admissionStatus: admission.status,
+      }),
       evidenceCoverage: descriptiveAdmission ? scorePercent(descriptiveAdmission.evidence_coverage) : null,
       contextCoverage: typeof context?.coverage === "number" ? scorePercent(context.coverage) : null,
       contextSourceCount: typeof context?.source_count === "number" ? context.source_count : null,
@@ -242,6 +249,7 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       symbol: snapshot.symbol,
       isLive: false,
       hydrating: true,
+      evidencePhase: "CONNECTING",
       dataStatus: "RESTORING_LAST_VERIFIED",
       price: snapshot.price ?? cached.price,
       change24h: snapshot.change24h ?? cached.change24h,
