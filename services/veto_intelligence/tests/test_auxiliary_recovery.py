@@ -8,6 +8,7 @@ from veto_intelligence.market_storage import NullMarketSink
 from veto_intelligence.stream_adapters import (
     DERIBIT_PERPETUAL_ASSETS,
     DeribitStreamAdapter,
+    OkxStreamAdapter,
     RawProviderEvent,
 )
 
@@ -72,6 +73,89 @@ class AuxiliaryRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(channels)
         self.assertTrue(all(".BTC-PERPETUAL." in row or ".ETH-PERPETUAL." in row for row in channels))
         self.assertFalse(any("AAVE" in row or "SOL" in row for row in channels))
+
+    def test_okx_stream_snapshot_resets_incremental_sequence_baseline(self) -> None:
+        adapter = OkxStreamAdapter()
+        collector = AuxiliaryMarketCollector(
+            symbols=("BTC",),
+            providers=("okx",),
+            sink=NullMarketSink(),
+        )
+        now = datetime.now(timezone.utc)
+        snapshot_payload = {
+            "arg": {"channel": "books", "instId": "BTC-USDT-SWAP"},
+            "action": "snapshot",
+            "data": [{
+                "ts": str(int(now.timestamp() * 1000)),
+                "seqId": 101,
+                "prevSeqId": -1,
+                "bids": [["100", "1"]],
+                "asks": [["101", "1"]],
+            }],
+        }
+        snapshot = next(iter(adapter.parse(snapshot_payload, now)))
+        self.assertEqual(snapshot.observation_type, "order_book_snapshot")
+        collector._normalize_live_event(snapshot, now)
+
+        update_payload = {
+            "arg": {"channel": "books", "instId": "BTC-USDT-SWAP"},
+            "action": "update",
+            "data": [{
+                "ts": str(int(now.timestamp() * 1000)),
+                "seqId": 102,
+                "prevSeqId": 101,
+                "bids": [["100.5", "1"]],
+                "asks": [["101", "1"]],
+            }],
+        }
+        update = next(iter(adapter.parse(update_payload, now)))
+        normalized = collector._normalize_live_event(update, now)
+        self.assertEqual(update.observation_type, "order_book_update")
+        self.assertNotIn("SEQUENCE_GAP", normalized.quality_flags)
+
+    def test_deribit_stream_snapshot_resets_incremental_sequence_baseline(self) -> None:
+        adapter = DeribitStreamAdapter()
+        collector = AuxiliaryMarketCollector(
+            symbols=("BTC",),
+            providers=("deribit",),
+            sink=NullMarketSink(),
+        )
+        now = datetime.now(timezone.utc)
+        snapshot_payload = {
+            "params": {
+                "channel": "book.BTC-PERPETUAL.100ms",
+                "data": {
+                    "instrument_name": "BTC-PERPETUAL",
+                    "timestamp": int(now.timestamp() * 1000),
+                    "type": "snapshot",
+                    "change_id": 501,
+                    "bids": [["new", 100, 1]],
+                    "asks": [["new", 101, 1]],
+                },
+            },
+        }
+        snapshot = next(iter(adapter.parse(snapshot_payload, now)))
+        self.assertEqual(snapshot.observation_type, "order_book_snapshot")
+        collector._normalize_live_event(snapshot, now)
+
+        update_payload = {
+            "params": {
+                "channel": "book.BTC-PERPETUAL.100ms",
+                "data": {
+                    "instrument_name": "BTC-PERPETUAL",
+                    "timestamp": int(now.timestamp() * 1000),
+                    "type": "change",
+                    "change_id": 502,
+                    "prev_change_id": 501,
+                    "bids": [["change", 100, 2]],
+                    "asks": [],
+                },
+            },
+        }
+        update = next(iter(adapter.parse(update_payload, now)))
+        normalized = collector._normalize_live_event(update, now)
+        self.assertEqual(update.observation_type, "order_book_update")
+        self.assertNotIn("SEQUENCE_GAP", normalized.quality_flags)
 
     async def test_deribit_snapshot_recovery_skips_unlisted_assets(self) -> None:
         incidents: list[tuple[str, str, str]] = []

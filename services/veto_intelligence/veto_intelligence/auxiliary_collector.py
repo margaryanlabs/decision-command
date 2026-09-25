@@ -95,6 +95,23 @@ class AuxiliaryMarketCollector:
             raw_payload=event.raw_payload,
         )
 
+    def _normalize_live_event(
+        self,
+        event: RawProviderEvent,
+        received_at: datetime,
+    ) -> NormalizedObservation:
+        row = self._normalize_event(event, received_at)
+        if event.observation_type == "order_book_snapshot":
+            # Provider websocket snapshots are authoritative reset points for the
+            # incremental sequence that follows them.
+            self.normalization.set_sequence_checkpoint(
+                provider=event.provider,
+                instrument_id=row.instrument.canonical_id,
+                observation_type="order_book_update",
+                sequence_id=event.sequence_id,
+            )
+        return row
+
     async def _recover_snapshots(
         self, adapter: StreamAdapter, assets: tuple[str, ...] | None = None
     ) -> bool:
@@ -272,7 +289,7 @@ class AuxiliaryMarketCollector:
                         recover_assets: set[str] = set()
                         recovering = self._recovering_assets.get(adapter.provider_id, set())
                         for event in adapter.parse(payload, received_at):
-                            row = self._normalize_event(event, received_at)
+                            row = self._normalize_live_event(event, received_at)
                             normalized.append(row)
                             state = self.quality.observe(row)
                             has_gap = (

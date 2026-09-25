@@ -99,7 +99,9 @@ async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,d
     assert store.background_pool
     async with store.background_pool.acquire() as conn:
         provider_id=await conn.fetchval("select provider_id from veto.providers where provider_id=$1",provider)
-        if severity == "INFO" and detail in {"connected", "snapshot recovery complete"}:
+        if severity == "INFO" and (
+            detail == "connected" or detail.startswith("snapshot recovery complete")
+        ):
             if provider_id is not None:
                 await conn.execute(
                     "update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now() where provider_id=$1",
