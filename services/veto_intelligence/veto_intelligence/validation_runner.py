@@ -86,7 +86,8 @@ async def recompute_validation(
             """with base as (
                    select action,direction,horizon,
                           directional_edge_bps::double precision as edge,
-                          direction_correct,source_signal_created_at
+                          direction_correct,source_signal_created_at,
+                          ctid as source_ctid
                      from veto.calibration_outcome_facts
                     where model_version=$1
                       and direction in ('long','short')
@@ -100,7 +101,7 @@ async def recompute_validation(
                    select *,
                           row_number() over(
                               partition by action,direction,horizon
-                              order by source_signal_created_at
+                              order by source_signal_created_at,source_ctid
                           ) as paired_rn,
                           count(*) over(
                               partition by action,direction,horizon
@@ -135,7 +136,7 @@ async def recompute_validation(
                    select *,
                           row_number() over(
                               partition by action,direction,horizon
-                              order by source_signal_created_at
+                              order by source_signal_created_at,source_ctid
                           ) as edge_rn,
                           count(*) over(
                               partition by action,direction,horizon
@@ -280,11 +281,13 @@ async def recompute_validation(
         # without shipping the underlying feature triples to Railway.
         interaction_rows_raw = await conn.fetch(
             """with interaction_rows as (
-                   select direction,horizon,p.feature_a,p.feature_b,
+                   select facts.action,facts.direction,facts.horizon,p.feature_a,p.feature_b,
                           p.value_a::double precision as value_a,
                           p.value_b::double precision as value_b,
-                          directional_edge_bps::double precision as edge
-                     from veto.calibration_outcome_facts
+                          facts.directional_edge_bps::double precision as edge,
+                          facts.source_signal_created_at,
+                          facts.ctid as source_ctid
+                     from veto.calibration_outcome_facts facts
                      cross join lateral (values
                        ('oi_shock_z','funding_z',oi_shock_z,funding_z),
                        ('order_flow_imbalance','microprice_edge_bps',
@@ -294,19 +297,19 @@ async def recompute_validation(
                        ('cvd_price_divergence','order_flow_imbalance',
                            cvd_price_divergence,order_flow_imbalance)
                      ) p(feature_a,feature_b,value_a,value_b)
-                    where model_version=$1
-                      and direction in ('long','short')
-                      and directional_edge_bps is not null
+                    where facts.model_version=$1
+                      and facts.direction in ('long','short')
+                      and facts.directional_edge_bps is not null
                ),
                ranked as (
                    select *,
                           row_number() over(
                               partition by direction,horizon,feature_a,feature_b
-                              order by value_a
+                              order by value_a,action,source_signal_created_at,source_ctid
                           ) as rn_a,
                           row_number() over(
                               partition by direction,horizon,feature_a,feature_b
-                              order by value_b
+                              order by value_b,action,source_signal_created_at,source_ctid
                           ) as rn_b,
                           count(*) over(
                               partition by direction,horizon,feature_a,feature_b
