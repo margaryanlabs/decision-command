@@ -9,7 +9,7 @@ import websockets
 
 from .canonical import InstrumentRegistry, NormalizationState, NormalizedObservation
 from .market_storage import RawMarketSink
-from .stream_adapters import ADAPTERS, RawProviderEvent, StreamAdapter
+from .stream_adapters import ADAPTERS, DERIBIT_PERPETUAL_ASSETS, RawProviderEvent, StreamAdapter
 from .quality_monitor import DataQualityMonitor
 from .snapshot_recovery import PublicSnapshotRecovery
 
@@ -87,32 +87,52 @@ class AuxiliaryMarketCollector:
     async def _recover_snapshots(
         self, adapter: StreamAdapter, assets: tuple[str, ...] | None = None
     ) -> bool:
-        recovered = 0
-        requested = assets or self.symbols
-        for asset in requested:
+        requested = tuple(dict.fromkeys(asset.upper() for asset in (assets or self.symbols)))
+        if adapter.provider_id == "deribit":
+            requested = tuple(
+                asset for asset in requested if asset in DERIBIT_PERPETUAL_ASSETS
+            )
+        if not requested:
+            return True
+
+        # Network snapshot requests are independent. Fetch them concurrently so
+        # the websocket is not left unread for N sequential HTTP round-trips at
+        # connect/recovery time. Normalize/apply sequence checkpoints afterwards
+        # in deterministic asset order to keep NormalizationState single-threaded.
+        async def fetch_one(asset: str):
             try:
-                received_at = datetime.now(timezone.utc)
                 event = await self.snapshots.fetch(
-                    adapter.provider_id, asset, received_at=received_at
+                    adapter.provider_id,
+                    asset,
+                    received_at=datetime.now(timezone.utc),
                 )
-                row = self._normalize_event(event, received_at)
-                self.pending.append(row)
-                self.quality.observe(row)
-                self.normalization.set_sequence_checkpoint(
-                    provider=event.provider,
-                    instrument_id=row.instrument.canonical_id,
-                    observation_type="order_book_update",
-                    sequence_id=event.sequence_id,
-                )
-                recovered += 1
+                return asset, event, None
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
+                return asset, None, exc
+
+        results = await asyncio.gather(*(fetch_one(asset) for asset in requested))
+        recovered = 0
+        for asset, event, error in results:
+            if error is not None or event is None:
                 await self._report(
                     adapter.provider_id,
                     "WARN",
-                    f"snapshot recovery failed for {asset}: {type(exc).__name__}",
+                    f"snapshot recovery failed for {asset}: {type(error).__name__}",
                 )
+                continue
+            received_at = datetime.now(timezone.utc)
+            row = self._normalize_event(event, received_at)
+            self.pending.append(row)
+            self.quality.observe(row)
+            self.normalization.set_sequence_checkpoint(
+                provider=event.provider,
+                instrument_id=row.instrument.canonical_id,
+                observation_type="order_book_update",
+                sequence_id=event.sequence_id,
+            )
+            recovered += 1
         return recovered == len(requested)
 
     async def _report(self, provider: str, severity: str, detail: str) -> None:
