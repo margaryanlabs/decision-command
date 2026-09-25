@@ -9,6 +9,8 @@ import {
   DecisionEvidence,
   DecisionProofPanel,
   DecisionPulse,
+  decisionStateLabel,
+  evidencePhaseLabel,
 } from "@/components/command/decision-experience";
 import { useDecisionPulse, useDecisionRadar } from "@/data/intelligence/use-veto-live";
 import { useI18n } from "@/lib/i18n";
@@ -72,13 +74,13 @@ function VetoLivePage() {
               <AssetMark symbol={item.symbol} size={26} />
               <span>
                 <strong>{item.symbol}</strong>
-                <small>{item.state.replaceAll("_", " ")}</small>
+                <small>{item.isLive ? decisionStateLabel(item.state, ru) : evidencePhaseLabel(item.evidencePhase, ru)}</small>
               </span>
               <i aria-hidden="true" />
             </button>
           ))}
         </div>
-        <div className={"live-signal-banner " + (snapshot.isLive ? "is-live" : snapshot.hydrating && snapshot.updatedAt ? "is-restoring" : "is-connecting")}>
+        <div className={"live-signal-banner " + (snapshot.isLive ? "is-live" : snapshot.hydrating && snapshot.updatedAt ? "is-restoring" : snapshot.evidencePhase === "STALE" ? "is-restoring" : "is-connecting")}>
           <div>
             <RadioTower />
             <span>
@@ -86,7 +88,13 @@ function VetoLivePage() {
                 ? (ru ? "LIVE · решение подтверждено свежими источниками" : "LIVE · decision verified by fresh sources")
                 : snapshot.hydrating && snapshot.updatedAt
                   ? (ru ? "Показываем последнее подтверждённое решение и обновляем источники" : "Showing the last verified decision while fresh sources reconnect")
-                  : (ru ? "Подключаем проверенные источники" : "Connecting verified sources")}
+                  : snapshot.evidencePhase === "STALE"
+                    ? (ru ? "Последняя публикация устарела · VETO ждёт новое подтверждённое наблюдение" : "The latest publication expired · VETO is awaiting a new verified observation")
+                    : snapshot.evidencePhase === "DEGRADED"
+                      ? (ru ? "Канал доказательств временно недоступен · новое решение не публикуется" : "Evidence transport is degraded · no new decision is published")
+                      : snapshot.evidencePhase === "UNAVAILABLE"
+                        ? (ru ? "Подтверждённое решение ещё не опубликовано" : "No verified decision has been published yet")
+                        : (ru ? "Подключаем проверенные источники" : "Connecting verified sources")}
             </span>
           </div>
           <small>

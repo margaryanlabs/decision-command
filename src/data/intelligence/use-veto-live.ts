@@ -16,6 +16,30 @@ import {
 } from "@/domain/decision-presentation";
 
 export type VetoLiveDecisionState = DecisionState;
+export type VetoEvidencePhase = "LIVE" | "CONNECTING" | "STALE" | "DEGRADED" | "UNAVAILABLE";
+
+/** Presentation-only health of the evidence chain. It never changes admission authority. */
+export function evidencePhaseFor({
+  isLive,
+  hydrating,
+  priceState,
+  safetyStatus,
+  admissionStatus,
+}: {
+  isLive: boolean;
+  hydrating: boolean;
+  priceState: MarketDisplayState;
+  safetyStatus: string;
+  admissionStatus: string;
+}): VetoEvidencePhase {
+  if (isLive) return "LIVE";
+  if (hydrating) return "CONNECTING";
+  const states = [priceState, safetyStatus, admissionStatus];
+  if (states.some((state) => ["ERROR", "DEGRADED", "OFFLINE", "MISSING_ENV"].includes(state)))
+    return "DEGRADED";
+  if (states.includes("STALE")) return "STALE";
+  return "UNAVAILABLE";
+}
 export type VetoLiveTimelineEvent = DecisionSessionEvent;
 type CachedDecisionSnapshot = Pick<
   VetoLiveSnapshot,
@@ -194,6 +218,13 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       priceState,
       isLive: decision.state !== "UNAVAILABLE",
       hydrating,
+      evidencePhase: evidencePhaseFor({
+        isLive: decision.state !== "UNAVAILABLE",
+        hydrating,
+        priceState,
+        safetyStatus: safety.status,
+        admissionStatus: admission.status,
+      }),
       evidenceCoverage: descriptiveAdmission ? scorePercent(descriptiveAdmission.evidence_coverage) : null,
       contextCoverage: typeof context?.coverage === "number" ? scorePercent(context.coverage) : null,
       contextSourceCount: typeof context?.source_count === "number" ? context.source_count : null,
@@ -242,6 +273,7 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       symbol: snapshot.symbol,
       isLive: false,
       hydrating: true,
+      evidencePhase: "CONNECTING",
       dataStatus: "RESTORING_LAST_VERIFIED",
       price: snapshot.price ?? cached.price,
       change24h: snapshot.change24h ?? cached.change24h,
