@@ -1,3 +1,4 @@
+import asyncio
 import unittest
 from datetime import datetime, timezone
 
@@ -36,6 +37,32 @@ class _FakeSnapshots:
         return None
 
 
+class _BlockingSnapshots(_FakeSnapshots):
+    def __init__(self) -> None:
+        super().__init__()
+        self.started = asyncio.Event()
+        self.release = asyncio.Event()
+
+    async def fetch(self, provider: str, asset: str, *, received_at=None):
+        self.assets.append(asset)
+        self.started.set()
+        await self.release.wait()
+        now = received_at or datetime.now(timezone.utc)
+        return RawProviderEvent(
+            provider=provider,
+            venue=provider,
+            provider_symbol=f"{asset}-PERPETUAL",
+            market_type=MarketType.PERPETUAL,
+            contract_type=ContractType.INVERSE,
+            observation_type="order_book_snapshot",
+            provider_timestamp=now,
+            values={"bids": [[100.0, 1.0]], "asks": [[101.0, 1.0]]},
+            sequence_id=100,
+            raw_payload={"asset": asset},
+            quote_currency="USD",
+        )
+
+
 class AuxiliaryRecoveryTests(unittest.IsolatedAsyncioTestCase):
     def test_deribit_subscriptions_only_include_listed_perpetuals(self) -> None:
         adapter = DeribitStreamAdapter()
@@ -66,6 +93,29 @@ class AuxiliaryRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(set(snapshots.assets), {"BTC", "ETH"})
         self.assertEqual(len(collector.pending), 2)
         self.assertFalse(incidents)
+
+    async def test_gap_recovery_is_scheduled_without_blocking_receive_path(self) -> None:
+        collector = AuxiliaryMarketCollector(
+            symbols=("BTC",),
+            providers=("deribit",),
+            sink=NullMarketSink(),
+        )
+        snapshots = _BlockingSnapshots()
+        collector.snapshots = snapshots
+        adapter = DeribitStreamAdapter()
+
+        collector._schedule_snapshot_recovery(adapter, ("BTC",))
+        task = collector._recovery_tasks["deribit"]
+        self.assertFalse(task.done())
+        await asyncio.wait_for(snapshots.started.wait(), timeout=1.0)
+        self.assertFalse(task.done())
+        self.assertIn("BTC", collector._recovering_assets["deribit"])
+
+        snapshots.release.set()
+        await asyncio.wait_for(task, timeout=1.0)
+        self.assertEqual(snapshots.assets, ["BTC"])
+        self.assertNotIn("deribit", collector._recovery_tasks)
+        self.assertNotIn("deribit", collector._recovering_assets)
 
 
 if __name__ == "__main__":
