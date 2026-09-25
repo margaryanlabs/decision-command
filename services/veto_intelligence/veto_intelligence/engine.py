@@ -21,9 +21,10 @@ from .tactical import build_tactical_signal
 from .venue_context import VenueContext, consensus_metrics, integrity_filter
 
 
-# Score at most as many symbols as the critical pool can serve. This removes
-# artificial per-asset queueing without opening more concurrent DB sessions.
-MAX_CONCURRENT_SCORE_TASKS = VetoStore.CRITICAL_POOL_MAX_SIZE
+# Allow overlapping CPU/ClickHouse work across the live universe while the
+# PostgreSQL pool remains the hard cap on critical database sessions. A smaller
+# outer semaphore made the final assets wait behind otherwise non-DB I/O.
+MAX_CONCURRENT_SCORE_TASKS = VetoStore.CRITICAL_POOL_MAX_SIZE * 2
 
 
 class MarketSafetyEngine:
