@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from collections import defaultdict
@@ -169,9 +170,15 @@ class VetoStore:
         regime: RegimeSnapshot,
         source_feature_snapshot: str,
     ) -> None:
-        await self.raw_sink.write_versioned_features(features)
-        await self.raw_sink.write_regime_snapshot(
-            features.instrument_id, regime, source_feature_snapshot
+        # ClickHouse history writes are independent but both are required before
+        # the compact regime projection can advance. Keeping this fail-closed
+        # boundary while overlapping remote I/O prevents one asset's history
+        # latency from delaying the live decision window for the next asset.
+        await asyncio.gather(
+            self.raw_sink.write_versioned_features(features),
+            self.raw_sink.write_regime_snapshot(
+                features.instrument_id, regime, source_feature_snapshot
+            ),
         )
         await self._write_regime_projection(features, regime, source_feature_snapshot)
 
