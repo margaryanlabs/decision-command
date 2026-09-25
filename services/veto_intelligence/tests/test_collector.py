@@ -2,10 +2,7 @@ import asyncio
 import unittest
 from datetime import datetime, timezone
 
-from veto_intelligence.collector import (
-    MAX_CONCURRENT_BOOK_DELIVERIES,
-    PublicMarketCollector,
-)
+from veto_intelligence.collector import PublicMarketCollector
 from veto_intelligence.models import BookTop, TradeEvent
 
 
@@ -17,13 +14,10 @@ class RecordingHandler:
         self.calls.append((kind, payload))
 
 
-class BlockingBookHandler:
+class BlockingBookBatchHandler:
     def __init__(self):
         self.calls = []
-        self.active_books = 0
-        self.max_active_books = 0
         self.book_started = asyncio.Event()
-        self.capacity_reached = asyncio.Event()
         self.release_books = asyncio.Event()
         self.trade_delivered = asyncio.Event()
 
@@ -32,17 +26,10 @@ class BlockingBookHandler:
         if kind == "trades":
             self.trade_delivered.set()
             return
-        if kind != "book":
+        if kind != "books":
             return
-        self.active_books += 1
-        self.max_active_books = max(self.max_active_books, self.active_books)
         self.book_started.set()
-        if self.active_books >= MAX_CONCURRENT_BOOK_DELIVERIES:
-            self.capacity_reached.set()
-        try:
-            await self.release_books.wait()
-        finally:
-            self.active_books -= 1
+        await self.release_books.wait()
 
 
 class CollectorBatchingTests(unittest.IsolatedAsyncioTestCase):
@@ -87,18 +74,19 @@ class CollectorBatchingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(collector.pending_books), 1)
 
         await collector._flush_once(include_books=True)
-        tasks = tuple(collector._book_delivery_tasks)
-        if tasks:
-            await asyncio.gather(*tasks)
+        task = collector._book_batch_task
+        if task is not None:
+            await task
 
         self.assertEqual(len(handler.calls), 1)
-        kind, book = handler.calls[0]
-        self.assertEqual(kind, "book")
-        self.assertEqual(book.best_bid, 101)
+        kind, books = handler.calls[0]
+        self.assertEqual(kind, "books")
+        self.assertEqual(len(books), 1)
+        self.assertEqual(books[0].best_bid, 101)
         self.assertEqual(collector.pending_books, {})
 
-    async def test_slow_books_never_block_trade_flush_and_are_globally_bounded(self):
-        handler = BlockingBookHandler()
+    async def test_slow_book_batch_never_blocks_trade_flush(self):
+        handler = BlockingBookBatchHandler()
         symbols = ["BTC", "ETH", "SOL", "BNB", "XRP", "LINK"]
         collector = PublicMarketCollector(symbols, handler)
         now = datetime.now(timezone.utc)
@@ -113,19 +101,22 @@ class CollectorBatchingTests(unittest.IsolatedAsyncioTestCase):
 
         await asyncio.wait_for(collector._flush_once(include_books=True), timeout=0.5)
         await asyncio.wait_for(handler.trade_delivered.wait(), timeout=0.5)
-        await asyncio.wait_for(handler.capacity_reached.wait(), timeout=0.5)
+        await asyncio.wait_for(handler.book_started.wait(), timeout=0.5)
 
-        self.assertLessEqual(handler.max_active_books, MAX_CONCURRENT_BOOK_DELIVERIES)
         self.assertEqual(collector.pending_trades, [])
-        self.assertEqual(len(collector._inflight_book_symbols), len(symbols))
+        self.assertIsNotNone(collector._book_batch_task)
+        book_calls = [payload for kind, payload in handler.calls if kind == "books"]
+        self.assertEqual(len(book_calls), 1)
+        self.assertEqual(len(book_calls[0]), len(symbols))
 
-        tasks = tuple(collector._book_delivery_tasks)
+        task = collector._book_batch_task
         handler.release_books.set()
-        await asyncio.gather(*tasks)
-        self.assertEqual(collector._inflight_book_symbols, set())
+        if task is not None:
+            await task
+        self.assertIsNone(collector._book_batch_task)
 
     async def test_inflight_symbol_keeps_only_latest_pending_book(self):
-        handler = BlockingBookHandler()
+        handler = BlockingBookBatchHandler()
         collector = PublicMarketCollector(["BTC"], handler)
         now = datetime.now(timezone.utc)
         first = BookTop("bybit", "BTC", now, [(100.0, 2.0)], [(100.1, 3.0)])
@@ -142,17 +133,19 @@ class CollectorBatchingTests(unittest.IsolatedAsyncioTestCase):
         await collector._flush_once(include_books=True)
 
         self.assertEqual(collector.pending_books["BTC"].best_bid, 102.0)
-        self.assertEqual(len(collector._inflight_book_symbols), 1)
+        first_task = collector._book_batch_task
+        self.assertIsNotNone(first_task)
 
-        tasks = tuple(collector._book_delivery_tasks)
         handler.release_books.set()
-        await asyncio.gather(*tasks)
+        if first_task is not None:
+            await first_task
         await collector._flush_once(include_books=True)
-        remaining = tuple(collector._book_delivery_tasks)
-        if remaining:
-            await asyncio.gather(*remaining)
+        second_task = collector._book_batch_task
+        if second_task is not None:
+            await second_task
 
-        delivered_books = [payload for kind, payload in handler.calls if kind == "book"]
+        delivered_batches = [payload for kind, payload in handler.calls if kind == "books"]
+        delivered_books = [book for batch in delivered_batches for book in batch]
         self.assertEqual([book.best_bid for book in delivered_books], [100.0, 102.0])
 
 
