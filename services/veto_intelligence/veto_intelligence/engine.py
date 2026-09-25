@@ -136,6 +136,22 @@ class MarketSafetyEngine:
             # an already accepted order-book snapshot look like an ingestion failure.
             await self.store.write_book(payload,metrics)
             self._schedule_score(payload.symbol)
+        elif kind == "books" and isinstance(payload, list):
+            prepared: list[tuple[BookTop, dict[str, float]]] = []
+            for book in payload:
+                if not isinstance(book, BookTop):
+                    continue
+                metrics=book_metrics(book); depth=metrics["bid_depth_usd_10bps"]+metrics["ask_depth_usd_10bps"]
+                prior_depth=self.last_book_depth.get(book.symbol,depth); self.quote_churn[book.symbol]=0.0 if prior_depth<=0 else abs(depth-prior_depth)/prior_depth
+                self.last_book_depth[book.symbol]=depth; self.books[book.symbol]=book
+                prepared.append((book,metrics))
+            if not prepared:
+                return
+            # Preserve the same durability-before-scoring contract, but acknowledge
+            # the coalesced universe snapshot with one ClickHouse request.
+            await self.store.write_books(prepared)
+            for book, _ in prepared:
+                self._schedule_score(book.symbol)
 
     async def _maybe_score(self, symbol: str):
         async with self._score_locks[symbol]:
