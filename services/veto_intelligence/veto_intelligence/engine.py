@@ -21,7 +21,9 @@ from .tactical import build_tactical_signal
 from .venue_context import VenueContext, consensus_metrics, integrity_filter
 
 
-// Score at most as many symbols as the critical pool can serve. This removes\n// artificial per-asset queueing without opening more concurrent DB sessions.\nMAX_CONCURRENT_SCORE_TASKS = VetoStore.CRITICAL_POOL_MAX_SIZE
+# Score at most as many symbols as the critical pool can serve. This removes
+# artificial per-asset queueing without opening more concurrent DB sessions.
+MAX_CONCURRENT_SCORE_TASKS = VetoStore.CRITICAL_POOL_MAX_SIZE
 
 
 class MarketSafetyEngine:
