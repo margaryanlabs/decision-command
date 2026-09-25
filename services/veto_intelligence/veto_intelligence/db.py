@@ -131,8 +131,22 @@ class VetoStore:
             )
 
     async def write_book(self, book: BookTop, metrics: dict[str,float]):
-        await self.raw_sink.write_book(book, metrics)
-        await self._write_checkpoint(book.venue, book.symbol, "orderbook", book.ts, 1)
+        await self.write_books([(book, metrics)])
+
+    async def write_books(
+        self,
+        rows: list[tuple[BookTop, dict[str, float]]],
+    ) -> None:
+        if not rows:
+            return
+        # One ClickHouse request per coalesced universe snapshot instead of one
+        # request per symbol. The raw-history durability boundary remains intact,
+        # while checkpoint upserts may overlap across the small critical pool.
+        await self.raw_sink.write_books(rows)
+        await asyncio.gather(*(
+            self._write_checkpoint(book.venue, book.symbol, "orderbook", book.ts, 1)
+            for book, _ in rows
+        ))
 
     async def write_feature_snapshot(self, symbol: str, features: dict[str,object], source_venues: list[str], horizon: str = '1s'):
         assert self.pool
