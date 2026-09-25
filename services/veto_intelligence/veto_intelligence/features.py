@@ -62,11 +62,12 @@ class RollingFeatureState:
     oi_change_history: deque[float]
     funding_history: deque[float]
     return_history: deque[float]
+    signed_return_history: deque[float]
     churn_history: deque[float]
 
     @classmethod
     def create(cls, maxlen: int = 720) -> "RollingFeatureState":
-        return cls(*(deque(maxlen=maxlen) for _ in range(6)))
+        return cls(*(deque(maxlen=maxlen) for _ in range(7)))
 
 
 def build_features(book: BookTop, trades: list[TradeEvent], liquidations: list[LiquidationEvent], *, oi_change_pct: float = 0.0, funding_rate: float = 0.0, venue_dislocation_bps: float = 0.0, return_bps: float = 0.0, quote_churn: float = 0.0, state: RollingFeatureState) -> dict[str, float]:
@@ -80,9 +81,11 @@ def build_features(book: BookTop, trades: list[TradeEvent], liquidations: list[L
     funding_z = zscore(funding_rate, state.funding_history)
     vol_now = abs(return_bps)
     volatility_shock_z = zscore(vol_now, state.return_history)
+    signed_returns = [*state.signed_return_history, return_bps]
+    realized_vol_bps = pstdev(signed_returns) if len(signed_returns) >= 2 else abs(return_bps)
     quote_churn_z = zscore(quote_churn, state.churn_history)
     flow_divergence = abs(ofi) if abs(return_bps) >= 0.5 and return_bps * ofi < 0 else 0.0
     crowding = clamp(abs(funding_z) * 16 + max(0.0, oi_shock_z) * 14 + abs(liq_skew) * 20, 0, 100)
     integrity_risk = clamp(max(0.0, liquidity_vacuum_z) * 14 + max(0.0, volatility_shock_z) * 11 + max(0.0, quote_churn_z) * 14 + abs(venue_dislocation_bps) * 1.5 + abs(bm["depth_imbalance"]) * 18, 0, 100)
-    state.depth_history.append(total_depth); state.liquidation_history.append(liq_total); state.oi_change_history.append(oi_change_pct); state.funding_history.append(funding_rate); state.return_history.append(vol_now); state.churn_history.append(quote_churn)
-    return {**bm, "order_flow_imbalance": ofi, "cvd_usd": cvd, "cvd_price_divergence": flow_divergence, "liquidation_notional_usd": liq_total, "liquidation_skew": liq_skew, "liquidation_pressure_z": liquidation_z, "liquidity_vacuum_z": liquidity_vacuum_z, "oi_change_pct": oi_change_pct, "oi_shock_z": oi_shock_z, "funding_rate": funding_rate, "funding_z": funding_z, "crowding_score": crowding, "venue_dislocation_bps": venue_dislocation_bps, "volatility_shock_z": volatility_shock_z, "quote_churn": quote_churn, "quote_churn_z": quote_churn_z, "market_integrity_score": 100 - integrity_risk, "return_bps": return_bps}
+    state.depth_history.append(total_depth); state.liquidation_history.append(liq_total); state.oi_change_history.append(oi_change_pct); state.funding_history.append(funding_rate); state.return_history.append(vol_now); state.signed_return_history.append(return_bps); state.churn_history.append(quote_churn)
+    return {**bm, "order_flow_imbalance": ofi, "cvd_usd": cvd, "cvd_price_divergence": flow_divergence, "liquidation_notional_usd": liq_total, "liquidation_skew": liq_skew, "liquidation_pressure_z": liquidation_z, "liquidity_vacuum_z": liquidity_vacuum_z, "oi_change_pct": oi_change_pct, "oi_shock_z": oi_shock_z, "funding_rate": funding_rate, "funding_z": funding_z, "crowding_score": crowding, "venue_dislocation_bps": venue_dislocation_bps, "volatility_shock_z": volatility_shock_z, "realized_vol_bps": realized_vol_bps, "quote_churn": quote_churn, "quote_churn_z": quote_churn_z, "market_integrity_score": 100 - integrity_risk, "return_bps": return_bps}

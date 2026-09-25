@@ -15,6 +15,7 @@ from .config import load_config
 from .customer_health_runner import customer_health_loop
 from .db import VetoStore
 from .decision_quality_runner import decision_quality_loop
+from .data_asset_reconciler import data_asset_reconciliation_loop
 from .clickhouse_bootstrap import ensure_clickhouse_schema
 from .decision_trace_runner import decision_trace_loop
 from .due_diligence_runner import due_diligence_loop
@@ -94,14 +95,90 @@ async def institutional_context_loop(engine:MarketSafetyEngine,interval_seconds:
         await asyncio.sleep(interval_seconds)
 
 async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,detail:str):
+    """Persist one incident lifecycle instead of one row per repeated observation."""
     assert store.background_pool
     async with store.background_pool.acquire() as conn:
         provider_id=await conn.fetchval("select provider_id from veto.providers where provider_id=$1",provider)
         if severity == "INFO" and detail in {"connected", "snapshot recovery complete"}:
-            await conn.execute("update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now() where provider_id=$1",provider_id)
-            await conn.execute("update veto.data_quality_incidents set resolved_at=now(),quality_after=100,recovery_action=$2 where provider_id=$1 and incident_type='AUXILIARY_FEED' and resolved_at is null",provider_id,detail); return
-        await conn.execute("insert into veto.data_quality_incidents(provider_id,incident_type,severity,detected_at,detail,calculation_version) values($1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v1')",provider_id,severity,detail)
-        await conn.execute("update veto.providers set health_status=$2,updated_at=now() where provider_id=$1",provider_id,"DISCONNECTED" if "disconnect" in detail.lower() else "DEGRADED")
+            if provider_id is not None:
+                await conn.execute(
+                    "update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now() where provider_id=$1",
+                    provider_id,
+                )
+            await conn.execute(
+                """update veto.data_quality_incidents
+                      set resolved_at=now(),quality_after=100,recovery_action=$3,
+                          metadata=jsonb_set(
+                            coalesce(metadata,'{}'::jsonb),
+                            '{last_seen_at}',to_jsonb(now()::text),true
+                          )
+                    where incident_type='AUXILIARY_FEED'
+                      and resolved_at is null
+                      and (
+                        provider_id=$1
+                        or ($1 is null and coalesce(metadata->>'source_provider','')=$2)
+                      )""",
+                provider_id,
+                provider,
+                detail,
+            )
+            return
+
+        status = "DISCONNECTED" if "disconnect" in detail.lower() else "DEGRADED"
+        # Coalesce a repeated identical open condition. This preserves the first
+        # detection time while tracking occurrence count and last observation.
+        updated = await conn.fetchval(
+            """with candidate as (
+                 select id
+                   from veto.data_quality_incidents
+                  where incident_type='AUXILIARY_FEED'
+                    and severity=$3
+                    and detail=$4
+                    and resolved_at is null
+                    and (
+                      provider_id=$1
+                      or ($1 is null and coalesce(metadata->>'source_provider','')=$2)
+                    )
+                  order by detected_at desc
+                  limit 1
+               )
+               update veto.data_quality_incidents i
+                  set metadata = coalesce(i.metadata,'{}'::jsonb)
+                    || jsonb_build_object(
+                         'source_provider',$2,
+                         'occurrences',coalesce((i.metadata->>'occurrences')::bigint,1)+1,
+                         'last_seen_at',now()
+                       )
+                 from candidate c
+                where i.id=c.id
+                returning i.id::text""",
+            provider_id,
+            provider,
+            severity,
+            detail,
+        )
+        if updated is None:
+            await conn.execute(
+                """insert into veto.data_quality_incidents(
+                     provider_id,incident_type,severity,detected_at,detail,
+                     calculation_version,metadata
+                   ) values(
+                     $1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v2',
+                     jsonb_build_object(
+                       'source_provider',$4,'occurrences',1,'last_seen_at',now()
+                     )
+                   )""",
+                provider_id,
+                severity,
+                detail,
+                provider,
+            )
+        if provider_id is not None:
+            await conn.execute(
+                "update veto.providers set health_status=$2,updated_at=now() where provider_id=$1",
+                provider_id,
+                status,
+            )
 
 async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
     assert store.background_pool
@@ -204,6 +281,20 @@ async def run():
         if effective_raw_store_mode == "clickhouse":
             derived_reader=ClickHouseIntelligenceReader(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password); outcome_prices=ClickHousePricePathProvider(config.clickhouse_url,config.clickhouse_database,config.clickhouse_username,config.clickhouse_password)
             tasks.append(asyncio.create_task(outcome_loop(store.dsn,outcome_prices,worker_id=wid,interval_seconds=15)))
+            tasks.append(
+                asyncio.create_task(
+                    data_asset_reconciliation_loop(
+                        store.background_pool,
+                        clickhouse_url=config.clickhouse_url,
+                        clickhouse_database=config.clickhouse_database,
+                        clickhouse_username=config.clickhouse_username,
+                        clickhouse_password=config.clickhouse_password,
+                        configured_auxiliary_providers=config.auxiliary_stream_venues,
+                        interval_seconds=900,
+                    ),
+                    name="data-asset-reconciliation",
+                )
+            )
         if config.fio_enabled:
             fio_pool_max=int((os.getenv("VETO_FIO_POOL_MAX_SIZE") or "2").strip())
             if not 1 <= fio_pool_max <= 4:
