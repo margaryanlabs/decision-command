@@ -16,6 +16,9 @@ class FakeStore:
     async def write_book(self, book: BookTop, metrics: dict[str, float]) -> None:
         self.books.append((book, metrics))
 
+    async def write_books(self, rows: list[tuple[BookTop, dict[str, float]]]) -> None:
+        self.books.extend(rows)
+
 
 class ScoringProbe:
     def __init__(self):
@@ -66,6 +69,33 @@ class EngineIngestionBoundaryTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("BTC", engine._score_tasks)
 
         release.set()
+        await engine.close()
+
+    async def test_book_batch_has_one_durability_boundary_then_schedules_each_symbol(self):
+        store = FakeStore()
+        engine = MarketSafetyEngine(store)  # type: ignore[arg-type]
+        started: list[str] = []
+        release = asyncio.Event()
+
+        async def slow_score(symbol: str) -> None:
+            started.append(symbol)
+            await release.wait()
+
+        engine._maybe_score = slow_score  # type: ignore[method-assign]
+        books = [
+            self._book("BTC", 100.0),
+            self._book("ETH", 200.0),
+            self._book("SOL", 300.0),
+        ]
+        await asyncio.wait_for(engine.handle("books", books), timeout=0.2)
+        await asyncio.sleep(0)
+
+        self.assertEqual(len(store.books), 3)
+        self.assertEqual(set(engine.books), {"BTC", "ETH", "SOL"})
+        self.assertEqual(set(started), {"BTC", "ETH", "SOL"})
+
+        release.set()
+        await asyncio.gather(*tuple(engine._score_tasks.values()))
         await engine.close()
 
     async def test_scoring_is_globally_bounded_without_limiting_raw_book_writes(self):
