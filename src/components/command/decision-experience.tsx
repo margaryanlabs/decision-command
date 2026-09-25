@@ -28,8 +28,8 @@ export function decisionStateLabel(state: DecisionState, ru: boolean) {
   const labels: Record<DecisionState, [string, string]> = {
     ENTER_LONG: ["ENTER LONG", "ВХОД В LONG"],
     ENTER_SHORT: ["ENTER SHORT", "ВХОД В SHORT"],
-    WAIT: ["WAIT", "ЖДАТЬ"],
-    VETO: ["DO NOT ENTER", "НЕ ВХОДИТЬ"],
+    WAIT: ["WAIT", "ОЖИДАТЬ"],
+    VETO: ["DO NOT ENTER", "НЕ ОТКРЫВАТЬ СДЕЛКУ"],
     UNAVAILABLE: ["NO VERIFIED DATA", "НЕТ ПОДТВЕРЖДЁННЫХ ДАННЫХ"],
   };
   return labels[state][ru ? 1 : 0];
@@ -763,13 +763,13 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
     {
       label: ru ? "РЕЖИМ" : "REGIME",
       status: regimeHealth?.effectiveStatus ?? "PENDING",
-      value: regimeHealth?.effectiveStatus ?? (ru ? "ожидание" : "pending"),
+      value: regimeHealth?.effectiveStatus ? humanEvidenceState(regimeHealth.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
       detail: regimeHealth?.detail ?? (ru ? "режим рынка" : "market regime"),
     },
     {
       label: ru ? "КОНТЕКСТ" : "CONTEXT",
       status: context?.effectiveStatus ?? "PENDING",
-      value: context?.effectiveStatus ?? (ru ? "ожидание" : "pending"),
+      value: context?.effectiveStatus ? humanEvidenceState(context.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
       detail: context?.detail ?? (ru ? "macro / flow / events" : "macro / flow / events"),
     },
   ];
@@ -855,6 +855,8 @@ export function DecisionWorkspace() {
         <DecisionProofPanel snapshot={snapshot} />
       </div>
 
+      <LiveEvidenceRail symbol={snapshot.symbol} />
+
       <DecisionPersonalContext
         key={snapshot.symbol}
         symbol={snapshot.symbol}
@@ -892,7 +894,6 @@ export function DecisionWorkspace() {
           <small>{ru ? "Открыть evidence" : "Open evidence"}</small>
         </summary>
         <div className="deep-evidence-stack">
-          <LiveEvidenceRail symbol={snapshot.symbol} />
           <DecisionEvidence snapshot={snapshot} />
           <DecisionPulse events={events} live={radar.snapshots.some((item) => item.isLive)} />
           <DecisionContext symbol={snapshot.symbol} />
