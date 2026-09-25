@@ -132,7 +132,11 @@ class OkxStreamAdapter:
                 observation_type = "trade"
                 values = {"price": float(row["px"]), "size": float(row["sz"]), "side": row.get("side"), "trade_id": row.get("tradeId"), "sequence_contiguous": False}
             elif channel == "books":
-                observation_type = "order_book_snapshot" if row.get("prevSeqId") == -1 else "order_book_update"
+                is_snapshot = (
+                    str(payload.get("action") or "").lower() == "snapshot"
+                    or str(row.get("prevSeqId") or "") == "-1"
+                )
+                observation_type = "order_book_snapshot" if is_snapshot else "order_book_update"
                 values = {"bids": row.get("bids", []), "asks": row.get("asks", []), "checksum": row.get("checksum"), "previous_sequence": row.get("prevSeqId")}
             elif channel == "funding-rate":
                 observation_type = "funding"
