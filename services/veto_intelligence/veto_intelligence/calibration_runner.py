@@ -108,10 +108,11 @@ async def recompute_calibration(
         # exactly the quartile slices used by attribution.quartile_edge_spread.
         attribution_rows = await conn.fetch(
             """with feature_rows as (
-                   select direction,horizon,f.feature_name,
+                   select facts.action,facts.direction,facts.horizon,f.feature_name,
                           f.value::double precision as value,
-                          directional_edge_bps::double precision as edge
-                     from veto.calibration_outcome_facts
+                          facts.directional_edge_bps::double precision as edge,
+                          facts.ctid as source_ctid
+                     from veto.calibration_outcome_facts facts
                      cross join lateral (values
                        ('order_flow_imbalance',order_flow_imbalance),
                        ('microprice_edge_bps',microprice_edge_bps),
@@ -124,15 +125,15 @@ async def recompute_calibration(
                        ('quote_churn_z',quote_churn_z),
                        ('volatility_shock_z',volatility_shock_z)
                      ) f(feature_name,value)
-                    where model_version=$1
-                      and direction in ('long','short')
-                      and directional_edge_bps is not null
+                    where facts.model_version=$1
+                      and facts.direction in ('long','short')
+                      and facts.directional_edge_bps is not null
                ),
                ranked as (
                    select *,
                           row_number() over(
                               partition by feature_name,direction,horizon
-                              order by value
+                              order by value,action,source_ctid
                           ) as rn,
                           count(*) over(
                               partition by feature_name,direction,horizon
