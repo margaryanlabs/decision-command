@@ -50,6 +50,9 @@ class AuxiliaryMarketCollector:
         self.pending: list[NormalizedObservation] = []
         self.maximum_pending = 50_000
         self.snapshots = PublicSnapshotRecovery()
+        self._recovery_tasks: dict[str, asyncio.Task[None]] = {}
+        self._recovery_pending: dict[str, set[str]] = {}
+        self._recovering_assets: dict[str, set[str]] = {}
 
     async def run(self) -> None:
         if not self.adapters:
@@ -60,6 +63,14 @@ class AuxiliaryMarketCollector:
                 self._flush_loop(),
             )
         finally:
+            tasks = tuple(self._recovery_tasks.values())
+            for task in tasks:
+                task.cancel()
+            if tasks:
+                await asyncio.gather(*tasks, return_exceptions=True)
+            self._recovery_tasks.clear()
+            self._recovery_pending.clear()
+            self._recovering_assets.clear()
             await self.snapshots.close()
 
     def _normalize_event(
@@ -135,6 +146,68 @@ class AuxiliaryMarketCollector:
             recovered += 1
         return recovered == len(requested)
 
+    async def _cancel_provider_recovery(self, provider: str) -> None:
+        task = self._recovery_tasks.pop(provider, None)
+        self._recovery_pending.pop(provider, None)
+        self._recovering_assets.pop(provider, None)
+        if task is None:
+            return
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+    def _schedule_snapshot_recovery(
+        self,
+        adapter: StreamAdapter,
+        assets: tuple[str, ...],
+    ) -> None:
+        provider = adapter.provider_id
+        requested = {
+            asset.upper()
+            for asset in assets
+            if asset and (
+                provider != "deribit" or asset.upper() in DERIBIT_PERPETUAL_ASSETS
+            )
+        }
+        if not requested:
+            return
+        self._recovery_pending.setdefault(provider, set()).update(requested)
+        self._recovering_assets.setdefault(provider, set()).update(requested)
+        current = self._recovery_tasks.get(provider)
+        if current is not None and not current.done():
+            return
+
+        async def worker() -> None:
+            try:
+                while True:
+                    pending = self._recovery_pending.get(provider)
+                    if not pending:
+                        return
+                    batch = tuple(sorted(pending))
+                    pending.clear()
+                    recovered = await self._recover_snapshots(adapter, batch)
+                    for asset in batch:
+                        self._recovering_assets.get(provider, set()).discard(asset)
+                    if recovered:
+                        await self._report(
+                            provider,
+                            "INFO",
+                            f"snapshot recovery complete for {','.join(batch)}",
+                        )
+            except asyncio.CancelledError:
+                raise
+            finally:
+                self._recovery_tasks.pop(provider, None)
+                if not self._recovery_pending.get(provider):
+                    self._recovery_pending.pop(provider, None)
+                if not self._recovering_assets.get(provider):
+                    self._recovering_assets.pop(provider, None)
+
+        task = asyncio.create_task(
+            worker(),
+            name=f"aux-recovery-{provider}",
+        )
+        self._recovery_tasks[provider] = task
+
     async def _report(self, provider: str, severity: str, detail: str) -> None:
         try:
             await self.incident_handler(provider, severity, detail)
@@ -171,6 +244,12 @@ class AuxiliaryMarketCollector:
         backoff = 1.0
         while True:
             try:
+                # Do not subscribe first and then block websocket reads behind N
+                # snapshot HTTP calls. Establish the recovery baseline before the
+                # provider starts delivering the live subscription stream.
+                await self._cancel_provider_recovery(adapter.provider_id)
+                snapshots_ready = await self._recover_snapshots(adapter)
+
                 async with websockets.connect(
                     adapter.websocket_url,
                     ping_interval=20,
@@ -179,7 +258,6 @@ class AuxiliaryMarketCollector:
                 ) as socket:
                     for subscription in adapter.subscriptions(self.symbols):
                         await socket.send(json.dumps(subscription, separators=(",", ":")))
-                    snapshots_ready = await self._recover_snapshots(adapter)
                     await self._report(
                         adapter.provider_id,
                         "INFO" if snapshots_ready else "WARN",
@@ -191,24 +269,37 @@ class AuxiliaryMarketCollector:
                         payload = json.loads(raw)
                         normalized: list[NormalizedObservation] = []
                         recover_assets: set[str] = set()
+                        recovering = self._recovering_assets.get(adapter.provider_id, set())
                         for event in adapter.parse(payload, received_at):
                             row = self._normalize_event(event, received_at)
                             normalized.append(row)
                             state = self.quality.observe(row)
-                            if state.status == "DEGRADED" and any(
-                                flag in {"SEQUENCE_GAP", "NON_CANONICAL_VALUE"}
-                                for flag in row.quality_flags
+                            has_gap = (
+                                "SEQUENCE_GAP" in row.quality_flags
+                                and row.observation_type == "order_book_update"
+                            )
+                            if has_gap:
+                                # One recovery per provider/asset is enough. While
+                                # it is in flight, keep archiving raw updates but do
+                                # not recursively block the websocket on another
+                                # REST snapshot or emit duplicate incident storms.
+                                if row.instrument.asset not in recovering:
+                                    recover_assets.add(row.instrument.asset)
+                                    recovering.add(row.instrument.asset)
+                                    await self._report(
+                                        adapter.provider_id,
+                                        "WARN",
+                                        f"{row.observation_type} quality flags: {','.join(row.quality_flags)}",
+                                    )
+                            elif (
+                                state.status == "DEGRADED"
+                                and "NON_CANONICAL_VALUE" in row.quality_flags
                             ):
                                 await self._report(
                                     adapter.provider_id,
                                     "WARN",
                                     f"{row.observation_type} quality flags: {','.join(row.quality_flags)}",
                                 )
-                            if (
-                                "SEQUENCE_GAP" in row.quality_flags
-                                and row.observation_type == "order_book_update"
-                            ):
-                                recover_assets.add(row.instrument.asset)
                         if normalized:
                             self.pending.extend(normalized)
                             if len(self.pending) > self.maximum_pending:
@@ -220,15 +311,10 @@ class AuxiliaryMarketCollector:
                                     f"raw observation buffer overflow; dropped {dropped} oldest events",
                                 )
                         if recover_assets:
-                            recovered = await self._recover_snapshots(
-                                adapter, tuple(sorted(recover_assets))
+                            self._schedule_snapshot_recovery(
+                                adapter,
+                                tuple(sorted(recover_assets)),
                             )
-                            if recovered:
-                                await self._report(
-                                    adapter.provider_id,
-                                    "INFO",
-                                    "snapshot recovery complete",
-                                )
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -241,5 +327,6 @@ class AuxiliaryMarketCollector:
                     "WARN",
                     f"disconnect or parse failure: {type(exc).__name__}",
                 )
+                await self._cancel_provider_recovery(adapter.provider_id)
                 await asyncio.sleep(backoff)
                 backoff = min(60.0, backoff * 2.0)
