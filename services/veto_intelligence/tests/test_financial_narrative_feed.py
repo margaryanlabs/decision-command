@@ -5,6 +5,7 @@ import pytest
 from veto_intelligence.financial_narrative_feed import (
     NarrativeDocument,
     _rss_documents_from_xml,
+    _evidence_confidence,
     build_fingpt_request_payload,
     fingpt_batch_response_to_evidence,
 )
@@ -59,6 +60,50 @@ def test_fingpt_batch_response_becomes_evidence_without_decision_authority():
     assert evidence.metadata["raw_headlines_persisted"] is False
     assert evidence.metadata["grants_decision_authority"] is False
     assert evidence.metadata["grants_execution_authority"] is False
+
+
+def test_fingpt_evidence_confidence_uses_batch_agreement_not_raw_token_probability():
+    counts = {"negative": 0, "neutral": 0, "positive": 6}
+    confidence = _evidence_confidence(
+        counts,
+        document_count=6,
+        publisher_count=3,
+    )
+    assert confidence == 75.0
+
+    split = _evidence_confidence(
+        {"negative": 3, "neutral": 0, "positive": 3},
+        document_count=6,
+        publisher_count=3,
+    )
+    assert 0 < split < 35.0
+
+
+def test_fingpt_batch_confidence_is_not_collapsed_by_unconditional_token_logprobs():
+    documents = (
+        NarrativeDocument(
+            title=f"Bitcoin market headline {index}",
+            url=f"https://publisher{index % 3}.example/{index}",
+            publisher=f"publisher{index % 3}.example",
+            observed_at=datetime(2026, 9, 6, 18, 0, tzinfo=timezone.utc),
+        )
+        for index in range(6)
+    )
+    evidence = fingpt_batch_response_to_evidence(
+        {
+            "model_version": "FinGPT/fingpt-mt_llama2-7b_lora",
+            "predictions": [
+                {"sentiment": "positive", "confidence": 0.000004}
+                for _ in range(6)
+            ],
+        },
+        symbol="BTC",
+        documents=tuple(documents),
+    )
+    assert evidence.confidence == 75.0
+    assert evidence.metadata["confidence_contract"] == "empirical-label-agreement-v1"
+    assert evidence.metadata["raw_generation_confidence_interpretable_as_class_probability"] is False
+    assert evidence.metadata["raw_generation_confidence_mean"] < 0.001
 
 
 def test_fingpt_response_rejects_partial_prediction_batches():
