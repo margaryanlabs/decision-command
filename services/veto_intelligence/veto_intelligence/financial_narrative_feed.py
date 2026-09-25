@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import re
+from math import log, sqrt
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
@@ -16,7 +17,7 @@ from .multimodel_evidence import ModelEvidence
 from .narrative_provider import FinancialNarrativeAssessment, normalize_financial_narrative
 
 GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
-FINGPT_NEWS_FEED_VERSION = "fingpt-multisource-feed-v4-rss-first"
+FINGPT_NEWS_FEED_VERSION = "fingpt-multisource-feed-v5-evidence-confidence"
 MAX_DOCUMENTS = 8
 RSS_CACHE_SECONDS = 60
 GDELT_FAILURE_COOLDOWN_SECONDS = 15 * 60
@@ -384,6 +385,40 @@ def _prediction_confidence(raw: object) -> float:
     return value
 
 
+def _evidence_confidence(
+    sentiment_counts: Mapping[str, int],
+    *,
+    document_count: int,
+    publisher_count: int,
+) -> float:
+    """Conservative evidence confidence from batch agreement and source support.
+
+    llama.cpp token logprobs are computed from the raw model logits, while FinGPT
+    generation is grammar-constrained to three labels. Those token probabilities
+    are therefore not calibrated class probabilities and must not be promoted to
+    VETO provider confidence. Confidence here measures reproducible batch support:
+    label agreement, document support, and independent-publisher support.
+    """
+    if document_count <= 0:
+        return 0.0
+    proportions = [
+        count / document_count
+        for count in sentiment_counts.values()
+        if count > 0
+    ]
+    if not proportions:
+        return 0.0
+    entropy = -sum(p * log(p) for p in proportions)
+    normalized_entropy = entropy / log(3.0)
+    agreement = max(0.0, min(1.0, 1.0 - normalized_entropy))
+    document_support = min(1.0, document_count / 6.0)
+    publisher_support = min(1.0, max(0, publisher_count) / 3.0)
+    support = sqrt(document_support * publisher_support)
+    # Until outcome calibration exists, cap narrative evidence at 75 so it can
+    # participate as a sensor but cannot dominate Core/Kronos on confidence alone.
+    return round(min(75.0, 100.0 * agreement * support), 6)
+
+
 def fingpt_batch_response_to_evidence(
     raw: Mapping[str, Any],
     *,
@@ -397,9 +432,8 @@ def fingpt_batch_response_to_evidence(
     if len(predictions) != len(documents):
         raise ValueError("FinGPT prediction/document count mismatch")
 
-    weighted_sum = 0.0
-    weight_total = 0.0
-    confidences: list[float] = []
+    sentiment_sum = 0.0
+    raw_generation_confidences: list[float] = []
     sentiment_counts = {name: 0 for name in _SENTIMENT_SCORE}
     for prediction in predictions:
         if not isinstance(prediction, Mapping):
@@ -407,16 +441,20 @@ def fingpt_batch_response_to_evidence(
         sentiment = str(prediction.get("sentiment") or "").strip().lower()
         if sentiment not in _SENTIMENT_SCORE:
             raise ValueError("FinGPT sentiment must be negative, neutral, or positive")
-        confidence = _prediction_confidence(prediction.get("confidence"))
+        raw_generation_confidence = _prediction_confidence(prediction.get("confidence"))
         sentiment_counts[sentiment] += 1
-        confidences.append(confidence)
-        weighted_sum += _SENTIMENT_SCORE[sentiment] * max(confidence, 0.05)
-        weight_total += max(confidence, 0.05)
+        raw_generation_confidences.append(raw_generation_confidence)
+        # Grammar-constrained token logprobs are not calibrated class
+        # probabilities. Keep the model label, but aggregate labels equally.
+        sentiment_sum += _SENTIMENT_SCORE[sentiment]
 
-    direction_score = weighted_sum / weight_total if weight_total else 0.0
+    direction_score = sentiment_sum / len(predictions)
     publishers = {row.publisher.lower() for row in documents if row.publisher and row.publisher != "unknown"}
-    diversity_factor = min(1.0, 0.70 + 0.06 * len(publishers))
-    confidence_pct = 100.0 * (sum(confidences) / len(confidences)) * diversity_factor
+    confidence_pct = _evidence_confidence(
+        sentiment_counts,
+        document_count=len(documents),
+        publisher_count=len(publishers),
+    )
     absolute_direction = abs(direction_score)
     magnitude = "high" if absolute_direction >= 0.66 else "medium" if absolute_direction >= 0.30 else "low"
     latest = max(row.observed_at for row in documents)
@@ -455,5 +493,10 @@ def fingpt_batch_response_to_evidence(
             "sentiment_counts": sentiment_counts,
             "source_kind": "PUBLIC_NEWS_MULTISOURCE",
             "raw_headlines_persisted": False,
+            "confidence_contract": "empirical-label-agreement-v1",
+            "raw_generation_confidence_mean": round(
+                sum(raw_generation_confidences) / len(raw_generation_confidences), 8
+            ),
+            "raw_generation_confidence_interpretable_as_class_probability": False,
         },
     )
