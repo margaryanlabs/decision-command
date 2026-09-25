@@ -77,6 +77,16 @@ async def evaluate_and_persist_multimodel_runtime(
                     observed_at=row.observed_at,
                     assessment=result.council,
                 )
+            # Refresh all provider states from persisted evidence. Optional sensors
+            # remain visible as STALE/MISSING when their TTL expires; no synthetic
+            # inference is generated merely to make a provider look fresh.
+            if await conn.fetchval(
+                "select to_regprocedure('veto.refresh_multimodel_provider_freshness(text)')"
+            ):
+                await conn.execute(
+                    "select veto.refresh_multimodel_provider_freshness($1)",
+                    row.instrument_id,
+                )
     return result
 
 
