@@ -6,6 +6,8 @@ from typing import Any, Iterable, Protocol
 
 from .canonical import ContractType, MarketType
 
+DERIBIT_PERPETUAL_ASSETS = frozenset({"BTC", "ETH"})
+
 
 def _utc_ms(value: int | float | str | None, fallback: datetime) -> datetime:
     try:
@@ -214,9 +216,13 @@ class DeribitStreamAdapter:
     websocket_url = "wss://www.deribit.com/ws/api/v2"
 
     def subscriptions(self, symbols: tuple[str, ...]) -> tuple[dict[str, Any], ...]:
+        # Deribit perpetual contracts in this public collector are BTC/ETH only.
+        # Subscribing the full VETO universe creates invalid-channel noise and
+        # forces pointless snapshot recovery for assets Deribit does not list.
+        supported = tuple(symbol for symbol in symbols if symbol in DERIBIT_PERPETUAL_ASSETS)
         channels = [
             f"{prefix}.{symbol}-PERPETUAL.100ms"
-            for symbol in symbols
+            for symbol in supported
             for prefix in ("trades", "book", "ticker")
         ]
         return ({"jsonrpc": "2.0", "id": 1, "method": "public/subscribe", "params": {"channels": channels}},)
