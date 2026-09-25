@@ -312,8 +312,8 @@ async def persist_reconciliation(
         outcome_count = int(await conn.fetchval("select count(*) from veto.decision_outcomes") or 0)
         await conn.execute(
             """update public.veto_data_core_catalog
-                  set implementation_state=$2,
-                      truth=$3,
+                  set implementation_state=$1,
+                      truth=$2,
                       updated_at=now()
                 where component_id='outcome-core'""",
             "LIVE" if decision_count > 0 else "READY",
