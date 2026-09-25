@@ -158,6 +158,11 @@ class MarketSafetyEngine:
             await self._score_locked(symbol)
 
     async def _score_locked(self, symbol: str):
+        score_clock=asyncio.get_running_loop()
+        score_started=score_clock.time()
+        projection_elapsed=0.0
+        safety_elapsed=0.0
+        signal_elapsed=0.0
         now=datetime.now(timezone.utc)
         if (now-self.last_emit.get(symbol,datetime.min.replace(tzinfo=timezone.utc))).total_seconds()<1: return
         book=self.books.get(symbol)
@@ -244,6 +249,7 @@ class MarketSafetyEngine:
         # These two durable projections are independent. Publish neither Market
         # Safety nor trade admission until both are complete, but do not serialize
         # their remote history writes behind each other.
+        projection_started=score_clock.time()
         await asyncio.gather(
             self.store.write_feature_snapshot(symbol,features,source_venues,"1s"),
             self.store.write_versioned_intelligence(
@@ -252,10 +258,14 @@ class MarketSafetyEngine:
                 source_feature_snapshot=f"{symbol}:{now.isoformat()}",
             ),
         )
+        projection_elapsed=score_clock.time()-projection_started
+        safety_started=score_clock.time()
         await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
+        safety_elapsed=score_clock.time()-safety_started
         signal_last=self.last_signal_emit.get(symbol,datetime.min.replace(tzinfo=timezone.utc))
         persist_signals=(now-signal_last).total_seconds()>=10 or self.last_persisted_market_state.get(symbol)!=market_state
         if self.store.pool and persist_signals:
+            signal_started=score_clock.time()
             trust={"data_quality_score":data_quality.score,"data_quality_status":data_quality.status,"time_integrity_score":data_quality.time_integrity_score,"feed_integrity_score":consensus["feed_integrity_score"],"venue_health_score":consensus.get("venue_health_score",100.0),"excluded_venues":rejected_venues}
             async with self.store.pool.acquire() as conn, conn.transaction():
                 await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'market_safety','neutral',$2,$3,$4,$5::jsonb,now()+interval '15 seconds','safety-v0.2')""",symbol,safety.safety_score,safety_action,safety_confidence,json.dumps({"verdict":safety.verdict,"market_state":market_state,"reasons":safety.reasons,"reevaluate_when":safety.reevaluate_when,"venues":source_venues,"trust":trust,"regime":regime,"data_quality":{"score":data_quality.score,"status":data_quality.status,"reasons":data_quality.reasons,"execution_gate":data_quality.execution_gate},"external_context":{"coverage":ext.evidence_coverage,"sources":ext.sources,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
@@ -311,6 +321,16 @@ class MarketSafetyEngine:
                     await conn.execute("""insert into veto.signal_observations(symbol,signal_type,direction,score,action,confidence,evidence,expires_at,model_version) values($1,'trade_admission',$2,$3,$4,$5,$6::jsonb,now()+interval '15 seconds','admission-v0.2')""",symbol,admission_direction.lower(),admission.score,admission.decision,admission.confidence,json.dumps({"candidate_decision":candidate_decision,"candidate_direction":admission_direction.lower(),"regime":classify_replay_regime(admission_context),"canonical_regime":regime_snapshot.primary,"feature_schema_version":"feature-store-v1","regime_model_version":"regime-prob-v1","source_feature_snapshot":f"{symbol}:{now.isoformat()}","estimated_cost_bps":spread_bps/2+max(0.35,spread_bps*0.35),"net_edge_bps":admission.net_edge_bps,"required_edge_bps":admission.required_edge_bps,"coverage":admission.evidence_coverage,"hard_vetoes":admission.hard_vetoes,"review_reasons":admission.review_reasons,"factors":admission.factors,"reevaluate_when":admission.reevaluate_when,"external_context":{"coverage":ext.evidence_coverage,"source_count":ext.source_count,"missing":ext.missing_categories,"stale":ext.stale_categories}}))
             self.last_signal_emit[symbol]=now
             self.last_persisted_market_state[symbol]=market_state
+            signal_elapsed=score_clock.time()-signal_started
         self.last_mid[symbol]=book.mid
         if oi_total>0: self.last_oi[symbol]=oi_total
         self.last_emit[symbol]=now
+        total_elapsed=score_clock.time()-score_started
+        if total_elapsed >= 3.0:
+            print(
+                f"market-score latency [{symbol}]: "
+                f"projection={projection_elapsed:.3f}s "
+                f"safety={safety_elapsed:.3f}s "
+                f"signals={signal_elapsed:.3f}s "
+                f"total={total_elapsed:.3f}s"
+            )
