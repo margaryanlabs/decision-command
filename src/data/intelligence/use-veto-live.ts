@@ -15,7 +15,31 @@ import {
   type DecisionState,
 } from "@/domain/decision-presentation";
 
-export type VetoLiveDecisionState = DecisionState;\nexport type VetoEvidencePhase = "LIVE" | "CONNECTING" | "STALE" | "DEGRADED" | "UNAVAILABLE";\n\n/** Presentation-only health of the evidence chain. It never changes admission authority. */\nexport function evidencePhaseFor({\n  isLive,\n  hydrating,\n  priceState,\n  safetyStatus,\n  admissionStatus,\n}: {\n  isLive: boolean;\n  hydrating: boolean;\n  priceState: MarketDisplayState;\n  safetyStatus: string;\n  admissionStatus: string;\n}): VetoEvidencePhase {\n  if (isLive) return "LIVE";\n  if (hydrating) return "CONNECTING";\n  const states = [priceState, safetyStatus, admissionStatus];\n  if (states.some((state) => ["ERROR", "DEGRADED", "OFFLINE", "MISSING_ENV"].includes(state)))\n    return "DEGRADED";\n  if (states.includes("STALE")) return "STALE";\n  return "UNAVAILABLE";\n}
+export type VetoLiveDecisionState = DecisionState;
+export type VetoEvidencePhase = "LIVE" | "CONNECTING" | "STALE" | "DEGRADED" | "UNAVAILABLE";
+
+/** Presentation-only health of the evidence chain. It never changes admission authority. */
+export function evidencePhaseFor({
+  isLive,
+  hydrating,
+  priceState,
+  safetyStatus,
+  admissionStatus,
+}: {
+  isLive: boolean;
+  hydrating: boolean;
+  priceState: MarketDisplayState;
+  safetyStatus: string;
+  admissionStatus: string;
+}): VetoEvidencePhase {
+  if (isLive) return "LIVE";
+  if (hydrating) return "CONNECTING";
+  const states = [priceState, safetyStatus, admissionStatus];
+  if (states.some((state) => ["ERROR", "DEGRADED", "OFFLINE", "MISSING_ENV"].includes(state)))
+    return "DEGRADED";
+  if (states.includes("STALE")) return "STALE";
+  return "UNAVAILABLE";
+}
 export type VetoLiveTimelineEvent = DecisionSessionEvent;
 type CachedDecisionSnapshot = Pick<
   VetoLiveSnapshot,
