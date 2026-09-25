@@ -2,13 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from collections import defaultdict
-from statistics import mean
 from typing import Any
 
 from .calibration_facts import FEATURE_COLUMNS
 from .connection import ConnectionSource, open_connection
-from .validation import detect_edge_decay, interaction_spread, rolling_walk_forward
 
 INTERACTIONS = (
     ("oi_shock_z", "funding_z"),
@@ -24,7 +21,7 @@ COMPACT_INTERACTIONS = tuple(
     if feature_a in COMPACT_FEATURES and feature_b in COMPACT_FEATURES
 )
 VALIDATION_COMPACT_MIN_FACTS = 2_000
-VALIDATION_FACT_QUERY_TIMEOUT_SECONDS = 30.0
+VALIDATION_FACT_QUERY_TIMEOUT_SECONDS = 60.0
 VALIDATION_MIN_INTERVAL_SECONDS = 900
 VALIDATION_STARTUP_BASE_SECONDS = 90
 VALIDATION_STARTUP_SPREAD_SECONDS = 120
@@ -52,12 +49,12 @@ async def recompute_validation(
     *,
     model_version: str = "tactical-v0.1",
 ) -> dict[str, Any]:
-    """Recompute validation from the narrow tactical outcome-fact projection only.
+    """Recompute full-history validation while keeping raw facts inside Postgres.
 
-    The live worker must never rescan the multi-gigabyte signal-observation heap or join
-    feature history for periodic validation. Until enough compact facts exist, existing
-    validation summaries are left untouched. Historical MFE/MAE values are also preserved
-    because the compact terminal-outcome projection does not claim path-extrema evidence.
+    This preserves the existing walk-forward windows, 80/80 edge-decay test and
+    interaction quartile thresholds.  Only compact aggregate rows cross the
+    Supavisor/Railway boundary, eliminating the repeated export of hundreds of
+    thousands of calibration facts on every validation cycle.
     """
     conn = await open_connection(source)
     try:
@@ -80,15 +77,98 @@ async def recompute_validation(
                 "INSUFFICIENT_COMPACT_FACTS",
             )
 
-        rows = await conn.fetch(
-            """select action,direction,horizon,directional_edge_bps,direction_correct,
-                      source_signal_created_at,order_flow_imbalance,microprice_edge_bps,
-                      depth_imbalance,cvd_price_divergence,venue_dislocation_bps,
-                      funding_z,oi_shock_z,liquidity_vacuum_z,quote_churn_z,
-                      volatility_shock_z
-                 from veto.calibration_outcome_facts
-                where model_version=$1 and direction in ('long','short')
-                order by action,direction,horizon,source_signal_created_at""",
+        # rolling_walk_forward uses train=120, test=40, stride=40.  Because every
+        # test fold has the same size, the mean of fold means is exactly the mean
+        # across the contiguous test rows 121..(120 + folds*40).  Keep the edge
+        # decay path separate because it includes edge rows even when hit labels
+        # are missing, matching the previous Python implementation.
+        summary_rows = await conn.fetch(
+            """with base as (
+                   select action,direction,horizon,
+                          directional_edge_bps::double precision as edge,
+                          direction_correct,source_signal_created_at,
+                          ctid as source_ctid
+                     from veto.calibration_outcome_facts
+                    where model_version=$1
+                      and direction in ('long','short')
+               ),
+               groups as (
+                   select action,direction,horizon
+                     from base
+                    group by action,direction,horizon
+               ),
+               paired_ranked as (
+                   select *,
+                          row_number() over(
+                              partition by action,direction,horizon
+                              order by source_signal_created_at,source_ctid
+                          ) as paired_rn,
+                          count(*) over(
+                              partition by action,direction,horizon
+                          ) as paired_n
+                     from base
+                    where edge is not null
+                      and direction_correct is not null
+               ),
+               paired_window as (
+                   select *,
+                          greatest(0,floor((paired_n-120)/40.0)::int) as folds
+                     from paired_ranked
+               ),
+               paired_agg as (
+                   select action,direction,horizon,
+                          max(paired_n)::bigint as paired_n,
+                          max(folds)::int as folds,
+                          avg(edge) filter(
+                              where folds>0
+                                and paired_rn>120
+                                and paired_rn<=120+folds*40
+                          )::float8 as walk_forward_mean_edge_bps,
+                          avg((direction_correct::int)::double precision) filter(
+                              where folds>0
+                                and paired_rn>120
+                                and paired_rn<=120+folds*40
+                          )::float8 as walk_forward_hit_rate
+                     from paired_window
+                    group by action,direction,horizon
+               ),
+               edge_ranked as (
+                   select *,
+                          row_number() over(
+                              partition by action,direction,horizon
+                              order by source_signal_created_at,source_ctid
+                          ) as edge_rn,
+                          count(*) over(
+                              partition by action,direction,horizon
+                          ) as edge_n
+                     from base
+                    where edge is not null
+               ),
+               edge_agg as (
+                   select action,direction,horizon,
+                          max(edge_n)::bigint as edge_n,
+                          avg(edge) filter(
+                              where edge_n>=160
+                                and edge_rn>edge_n-160
+                                and edge_rn<=edge_n-80
+                          )::float8 as prior_edge_bps,
+                          avg(edge) filter(
+                              where edge_n>=160
+                                and edge_rn>edge_n-80
+                          )::float8 as recent_edge_bps
+                     from edge_ranked
+                    group by action,direction,horizon
+               )
+               select g.action,g.direction,g.horizon,
+                      coalesce(p.folds,0)::int as walk_forward_folds,
+                      p.walk_forward_mean_edge_bps,
+                      p.walk_forward_hit_rate,
+                      coalesce(e.edge_n,0)::bigint as edge_n,
+                      e.prior_edge_bps,e.recent_edge_bps
+                 from groups g
+                 left join paired_agg p using(action,direction,horizon)
+                 left join edge_agg e using(action,direction,horizon)
+                order by g.action,g.direction,g.horizon""",
             model_version,
             timeout=VALIDATION_FACT_QUERY_TIMEOUT_SECONDS,
         )
@@ -107,46 +187,43 @@ async def recompute_validation(
             for row in prior_rows
         }
 
-        grouped: dict[tuple[str, str, str], list[Any]] = defaultdict(list)
-        for row in rows:
-            grouped[(row["action"], row["direction"], row["horizon"])].append(row)
-
         summaries: list[dict[str, Any]] = []
-        for (action, direction, horizon), items in grouped.items():
-            edges = [
-                float(row["directional_edge_bps"])
-                for row in items
-                if row["directional_edge_bps"] is not None
-            ]
-            paired = [
-                (float(row["directional_edge_bps"]), bool(row["direction_correct"]))
-                for row in items
-                if row["directional_edge_bps"] is not None
-                and row["direction_correct"] is not None
-            ]
-            folds = (
-                rolling_walk_forward(
-                    [edge for edge, _ in paired],
-                    [hit for _, hit in paired],
-                    train_size=120,
-                    test_size=40,
-                )
-                if len(paired) >= 160
-                else []
+        for row in summary_rows:
+            action = str(row["action"])
+            direction = str(row["direction"])
+            horizon = str(row["horizon"])
+            folds = int(row["walk_forward_folds"] or 0)
+            wf_edge = (
+                None
+                if row["walk_forward_mean_edge_bps"] is None
+                else float(row["walk_forward_mean_edge_bps"])
             )
-            wf_edges = [
-                fold.test_mean_edge_bps
-                for fold in folds
-                if fold.test_mean_edge_bps is not None
-            ]
-            wf_hits = [
-                fold.test_hit_rate
-                for fold in folds
-                if fold.test_hit_rate is not None
-            ]
-            wf_edge = mean(wf_edges) if wf_edges else None
-            wf_hit = mean(wf_hits) if wf_hits else None
-            decay = detect_edge_decay(edges, window=80) if edges else detect_edge_decay([], window=80)
+            wf_hit = (
+                None
+                if row["walk_forward_hit_rate"] is None
+                else float(row["walk_forward_hit_rate"])
+            )
+            edge_n = int(row["edge_n"] or 0)
+            if edge_n < 160:
+                decay_status = "INSUFFICIENT"
+                recent_edge = None
+                prior_edge = None
+                retention = None
+            else:
+                prior_edge = float(row["prior_edge_bps"])
+                recent_edge = float(row["recent_edge_bps"])
+                if abs(prior_edge) < 1e-9:
+                    decay_status = "STABLE"
+                    retention = None
+                else:
+                    retention = recent_edge / prior_edge
+                    decay_status = (
+                        "DECAY"
+                        if prior_edge >= 2.0
+                        and (recent_edge <= 0 or retention < 0.45)
+                        else "STABLE"
+                    )
+
             median_mfe, median_mae = prior_path.get(
                 (action, direction, horizon),
                 (None, None),
@@ -173,13 +250,13 @@ async def recompute_validation(
                 action,
                 direction,
                 horizon,
-                len(folds),
+                folds,
                 wf_edge,
                 wf_hit,
-                decay.status,
-                decay.recent_mean_edge_bps,
-                decay.prior_mean_edge_bps,
-                decay.retention_ratio,
+                decay_status,
+                recent_edge,
+                prior_edge,
+                retention,
                 median_mfe,
                 median_mae,
             )
@@ -188,32 +265,106 @@ async def recompute_validation(
                     "action": action,
                     "direction": direction,
                     "horizon": horizon,
-                    "folds": len(folds),
+                    "folds": folds,
                     "walk_forward_edge_bps": wf_edge,
                     "walk_forward_hit_rate": wf_hit,
-                    "decay_status": decay.status,
+                    "decay_status": decay_status,
                     "median_mfe_bps": None if median_mfe is None else float(median_mfe),
                     "median_mae_bps": None if median_mae is None else float(median_mae),
                     "path_metrics_source": "PRESERVED_BASELINE",
                 }
             )
 
-        buckets: dict[tuple[str, str, str, str], list[tuple[float, float, float]]] = defaultdict(list)
-        for row in rows:
-            edge = row["directional_edge_bps"]
-            if edge is None:
-                continue
-            for feature_a, feature_b in COMPACT_INTERACTIONS:
-                value_a = row[feature_a]
-                value_b = row[feature_b]
-                if isinstance(value_a, (int, float)) and isinstance(value_b, (int, float)):
-                    buckets[(row["direction"], row["horizon"], feature_a, feature_b)].append(
-                        (float(value_a), float(value_b), float(edge))
-                    )
+        # interaction_spread chooses thresholds at zero-based
+        # floor((n-1)*q), q=.25/.75, then includes all rows beyond those
+        # thresholds (including ties).  The ranked CTE reproduces that contract
+        # without shipping the underlying feature triples to Railway.
+        interaction_rows_raw = await conn.fetch(
+            """with interaction_rows as (
+                   select facts.action,facts.direction,facts.horizon,p.feature_a,p.feature_b,
+                          p.value_a::double precision as value_a,
+                          p.value_b::double precision as value_b,
+                          facts.directional_edge_bps::double precision as edge,
+                          facts.source_signal_created_at,
+                          facts.ctid as source_ctid
+                     from veto.calibration_outcome_facts facts
+                     cross join lateral (values
+                       ('oi_shock_z','funding_z',oi_shock_z,funding_z),
+                       ('order_flow_imbalance','microprice_edge_bps',
+                           order_flow_imbalance,microprice_edge_bps),
+                       ('liquidity_vacuum_z','quote_churn_z',
+                           liquidity_vacuum_z,quote_churn_z),
+                       ('cvd_price_divergence','order_flow_imbalance',
+                           cvd_price_divergence,order_flow_imbalance)
+                     ) p(feature_a,feature_b,value_a,value_b)
+                    where facts.model_version=$1
+                      and facts.direction in ('long','short')
+                      and facts.directional_edge_bps is not null
+               ),
+               ranked as (
+                   select *,
+                          row_number() over(
+                              partition by direction,horizon,feature_a,feature_b
+                              order by value_a,action,source_signal_created_at,source_ctid
+                          ) as rn_a,
+                          row_number() over(
+                              partition by direction,horizon,feature_a,feature_b
+                              order by value_b,action,source_signal_created_at,source_ctid
+                          ) as rn_b,
+                          count(*) over(
+                              partition by direction,horizon,feature_a,feature_b
+                          ) as n
+                     from interaction_rows
+                    where value_a is not null and value_b is not null
+               ),
+               thresholds as (
+                   select direction,horizon,feature_a,feature_b,max(n)::bigint as n,
+                          max(value_a) filter(
+                              where rn_a=floor((n-1)*0.25)::bigint+1
+                          )::float8 as a_low,
+                          max(value_a) filter(
+                              where rn_a=floor((n-1)*0.75)::bigint+1
+                          )::float8 as a_high,
+                          max(value_b) filter(
+                              where rn_b=floor((n-1)*0.25)::bigint+1
+                          )::float8 as b_low,
+                          max(value_b) filter(
+                              where rn_b=floor((n-1)*0.75)::bigint+1
+                          )::float8 as b_high
+                     from ranked
+                    group by direction,horizon,feature_a,feature_b
+               )
+               select t.direction,t.horizon,t.feature_a,t.feature_b,t.n,
+                      case when t.n<40 then null
+                           else avg(r.edge) filter(
+                               where r.value_a>=t.a_high and r.value_b>=t.b_high
+                           ) end::float8 as high_high_edge_bps,
+                      case when t.n<40 then null
+                           else avg(r.edge) filter(
+                               where r.value_a<=t.a_low and r.value_b<=t.b_low
+                           ) end::float8 as low_low_edge_bps
+                 from thresholds t
+                 join ranked r using(direction,horizon,feature_a,feature_b)
+                group by t.direction,t.horizon,t.feature_a,t.feature_b,t.n
+                order by t.direction,t.horizon,t.feature_a,t.feature_b""",
+            model_version,
+            timeout=VALIDATION_FACT_QUERY_TIMEOUT_SECONDS,
+        )
 
         interaction_rows: list[dict[str, Any]] = []
-        for (direction, horizon, feature_a, feature_b), values in buckets.items():
-            result = interaction_spread(values)
+        for row in interaction_rows_raw:
+            n = int(row["n"] or 0)
+            hh = (
+                None
+                if row["high_high_edge_bps"] is None
+                else float(row["high_high_edge_bps"])
+            )
+            ll = (
+                None
+                if row["low_low_edge_bps"] is None
+                else float(row["low_low_edge_bps"])
+            )
+            spread = hh - ll if hh is not None and ll is not None else None
             await conn.execute(
                 """insert into veto.feature_interaction_summaries(
                      model_version,horizon,direction,feature_a,feature_b,computed_at,n,
@@ -225,22 +376,25 @@ async def recompute_validation(
                      low_low_edge_bps=excluded.low_low_edge_bps,
                      spread_bps=excluded.spread_bps""",
                 model_version,
-                horizon,
-                direction,
-                feature_a,
-                feature_b,
-                result["n"],
-                result["high_high_edge_bps"],
-                result["low_low_edge_bps"],
-                result["spread_bps"],
+                str(row["horizon"]),
+                str(row["direction"]),
+                str(row["feature_a"]),
+                str(row["feature_b"]),
+                n,
+                hh,
+                ll,
+                spread,
             )
             interaction_rows.append(
                 {
-                    "direction": direction,
-                    "horizon": horizon,
-                    "feature_a": feature_a,
-                    "feature_b": feature_b,
-                    **result,
+                    "direction": str(row["direction"]),
+                    "horizon": str(row["horizon"]),
+                    "feature_a": str(row["feature_a"]),
+                    "feature_b": str(row["feature_b"]),
+                    "n": n,
+                    "high_high_edge_bps": hh,
+                    "low_low_edge_bps": ll,
+                    "spread_bps": spread,
                 }
             )
 
