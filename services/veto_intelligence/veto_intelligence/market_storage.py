@@ -27,6 +27,10 @@ class RawMarketSink(Protocol):
 
     async def write_book(self, book: BookTop, metrics: dict[str, float]) -> None: ...
 
+    async def write_books(
+        self, rows: list[tuple[BookTop, dict[str, float]]]
+    ) -> None: ...
+
     async def write_feature_snapshot(
         self,
         symbol: str,
@@ -73,6 +77,11 @@ class NullMarketSink:
         return None
 
     async def write_book(self, book: BookTop, metrics: dict[str, float]) -> None:
+        return None
+
+    async def write_books(
+        self, rows: list[tuple[BookTop, dict[str, float]]]
+    ) -> None:
         return None
 
     async def write_feature_snapshot(
@@ -224,6 +233,11 @@ class ClickHouseMarketSink:
         )
 
     async def write_book(self, book: BookTop, metrics: dict[str, float]) -> None:
+        await self.write_books([(book, metrics)])
+
+    async def write_books(
+        self, rows: list[tuple[BookTop, dict[str, float]]]
+    ) -> None:
         await self._insert(
             "raw_orderbooks",
             [
@@ -244,6 +258,7 @@ class ClickHouseMarketSink:
                         separators=(",", ":"),
                     ),
                 }
+                for book, metrics in rows
             ],
         )
 

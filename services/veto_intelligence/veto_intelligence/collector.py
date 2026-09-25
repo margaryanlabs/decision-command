@@ -14,7 +14,6 @@ Handler = Callable[[str, object], Awaitable[None]]
 FLUSH_INTERVAL_SECONDS = 0.25
 BOOK_FLUSH_INTERVAL_SECONDS = 1.0
 MAX_PENDING_EVENTS = 50_000
-MAX_CONCURRENT_BOOK_DELIVERIES = 3
 
 
 def dt(ms: int | float) -> datetime:
@@ -29,9 +28,7 @@ class PublicMarketCollector:
         self.pending_trades: list[TradeEvent] = []
         self.pending_liquidations: list[LiquidationEvent] = []
         self.pending_books: dict[str, BookTop] = {}
-        self._book_delivery_slots = asyncio.Semaphore(MAX_CONCURRENT_BOOK_DELIVERIES)
-        self._book_delivery_tasks: set[asyncio.Task[None]] = set()
-        self._inflight_book_symbols: set[str] = set()
+        self._book_batch_task: asyncio.Task[None] | None = None
 
     async def run_bybit(self):
         trade_topics = [f"publicTrade.{symbol}USDT" for symbol in self.symbols]
@@ -50,13 +47,11 @@ class PublicMarketCollector:
             await self.close()
 
     async def close(self) -> None:
-        tasks = tuple(self._book_delivery_tasks)
-        for task in tasks:
+        task = self._book_batch_task
+        if task is not None and not task.done():
             task.cancel()
-        if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
-        self._book_delivery_tasks.clear()
-        self._inflight_book_symbols.clear()
+            await asyncio.gather(task, return_exceptions=True)
+        self._book_batch_task = None
 
     async def _run_stream(self, name: str, topics: list[str]):
         url = "wss://stream.bybit.com/v5/public/linear"
@@ -82,47 +77,52 @@ class PublicMarketCollector:
                 next_book_flush = now + BOOK_FLUSH_INTERVAL_SECONDS
             await self._flush_once(include_books=include_books)
 
-    def _schedule_book_delivery(self, symbol: str, book: BookTop) -> None:
-        # Never queue more than one delivery per symbol. If a prior snapshot is still
-        # being persisted/scored, retain only the newest coalesced snapshot for the
-        # next flush rather than growing an unbounded depth backlog.
-        if symbol in self._inflight_book_symbols:
-            self.pending_books.setdefault(symbol, book)
+    def _schedule_book_batch_delivery(
+        self,
+        books: dict[str, BookTop],
+    ) -> None:
+        if not books:
             return
-        self._inflight_book_symbols.add(symbol)
-        task = asyncio.create_task(
-            self._deliver_book(symbol, book),
-            name=f"bybit-book-{symbol}",
-        )
-        self._book_delivery_tasks.add(task)
-        task.add_done_callback(self._book_delivery_tasks.discard)
+        current = self._book_batch_task
+        if current is not None and not current.done():
+            # _flush_once never removes pending_books while a batch is in flight,
+            # so this is a defensive guard rather than a lossy queue.
+            for symbol, book in books.items():
+                self.pending_books.setdefault(symbol, book)
+            return
 
-    async def _deliver_book(self, symbol: str, book: BookTop) -> None:
-        try:
-            # Bound only depth work. Trade/liquidation persistence never enters this
-            # semaphore and therefore keeps the 250ms flush cadence under DB pressure.
-            async with self._book_delivery_slots:
-                await self.handler("book", book)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            print(f"bybit-book-flush error: {type(exc).__name__}: {exc}")
-            # Preserve a newer snapshot that may already have arrived. Requeue the
-            # failed snapshot only when there is no fresher one waiting.
-            self.pending_books.setdefault(symbol, book)
-        finally:
-            self._inflight_book_symbols.discard(symbol)
+        async def deliver() -> None:
+            try:
+                # The handler persists the full coalesced universe snapshot with
+                # one ClickHouse insert. Trades/liquidations are on a separate
+                # flush path and never wait for this task.
+                await self.handler("books", list(books.values()))
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                print(f"bybit-books-flush error: {type(exc).__name__}: {exc}")
+                # Preserve any newer snapshot that arrived during the failed batch.
+                for symbol, book in books.items():
+                    self.pending_books.setdefault(symbol, book)
+            finally:
+                if self._book_batch_task is asyncio.current_task():
+                    self._book_batch_task = None
+
+        self._book_batch_task = asyncio.create_task(
+            deliver(),
+            name="bybit-books-batch",
+        )
+
 
     async def _flush_once(self, *, include_books: bool = True):
         trades, self.pending_trades = self.pending_trades, []
         liquidations, self.pending_liquidations = self.pending_liquidations, []
-        books = self.pending_books if include_books else {}
-        if include_books:
-            self.pending_books = {}
 
-        if include_books:
-            for symbol, book in books.items():
-                self._schedule_book_delivery(symbol, book)
+        if include_books and self.pending_books:
+            current = self._book_batch_task
+            if current is None or current.done():
+                books, self.pending_books = self.pending_books, {}
+                self._schedule_book_batch_delivery(books)
 
         deliveries: list[tuple[str, object]] = []
         if trades:
