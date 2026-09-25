@@ -106,6 +106,18 @@ const REASONS: Record<string, [string, string]> = {
     "There are not enough high-confidence directional readings for a stable model consensus.",
     "Пока недостаточно направленных оценок с высокой уверенностью для устойчивого консенсуса.",
   ],
+  "Re-evaluate on the next fresh Market Safety snapshot.": [
+    "Re-evaluate on the next fresh Market Safety snapshot.",
+    "Пересчитать после следующего свежего снимка Market Safety.",
+  ],
+  "Re-evaluate on the next fresh Trade Admission snapshot.": [
+    "Re-evaluate on the next fresh Trade Admission snapshot.",
+    "Пересчитать после следующего свежего снимка Trade Admission.",
+  ],
+  "Re-evaluate when fresh market evidence completes warm-up.": [
+    "Re-evaluate when fresh market evidence completes warm-up.",
+    "Пересчитать после завершения прогрева свежих рыночных данных.",
+  ],
 };
 export function decisionReason(code: string, ru: boolean) {
   return (
@@ -272,7 +284,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
       </div>
       <div className="decision-metrics">
         <EvidenceMetric
-          label="EVIDENCE CONFIDENCE"
+          label={ru ? "УВЕРЕННОСТЬ ДАННЫХ" : "EVIDENCE CONFIDENCE"}
           value={snapshot.confidence}
           note={ru ? "Надёжность доказательств" : "Strength of evidence"}
         />
@@ -282,7 +294,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
           note={ru ? "Независимые источники" : "Independent evidence"}
         />
         <EvidenceMetric
-          label="DATA INTEGRITY"
+          label={ru ? "ЦЕЛОСТНОСТЬ ДАННЫХ" : "DATA INTEGRITY"}
           value={snapshot.dataIntegrity}
           note={ru ? "Качество наблюдений" : "Observation quality"}
         />
