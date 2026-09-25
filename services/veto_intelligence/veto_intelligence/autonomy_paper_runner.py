@@ -24,6 +24,7 @@ from .protective_orders import PROTECTIVE_ORDERS_VERSION, build_protective_bundl
 
 AUTONOMY_PAPER_RUNTIME_VERSION = "autonomy-paper-runtime-v5-partial-fills"
 PAPER_FILL_MODEL_VERSION = "autonomy-paper-fill-v5-route-slices"
+CANONICAL_PAPER_DECISION_VERSION = "autonomy-canonical-decision-v1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,6 +189,218 @@ async def _daily_paper_notional(conn: asyncpg.Connection, now: datetime) -> floa
     return float(value or 0.0)
 
 
+async def _persist_canonical_autonomy_decision(
+    conn: asyncpg.Connection,
+    *,
+    row: asyncpg.Record,
+    admission: asyncpg.Record,
+    order: dict[str, Any],
+    intent: ExecutionIntent,
+    gate: Any,
+    control_identity: str,
+) -> str | None:
+    """Persist a real READY autonomy proposal into the immutable decision graph.
+
+    No synthetic WAIT/VETO rows are manufactured. A canonical decision exists
+    only when the upstream autonomy layer produced a complete entry/stop/target
+    proposal with positive notional and a bound paper owner.
+    """
+    owner_user_id = row.get("owner_user_id")
+    if owner_user_id is None:
+        return None
+    entry = _number(order.get("entry"))
+    stop = _number(order.get("stop"))
+    target = _number(order.get("target"))
+    notional = _number(order.get("notional_usd"))
+    side = str(order.get("side") or "").upper()
+    if (
+        entry is None or entry <= 0
+        or stop is None or stop <= 0
+        or target is None or target <= 0
+        or notional is None or notional <= 0
+        or side not in {"BUY", "SELL"}
+    ):
+        return None
+
+    direction = "LONG" if side == "BUY" else "SHORT"
+    # Preserve the proposed trade geometry exactly. Invalid geometry must fail
+    # closed rather than creating a misleading outcome sample.
+    if direction == "LONG" and not (stop < entry < target):
+        return None
+    if direction == "SHORT" and not (target < entry < stop):
+        return None
+
+    feature = await conn.fetchrow(
+        """select event_ts,market_integrity_score,features
+             from veto.feature_snapshots
+            where upper(symbol)=upper($1) and event_ts <= $2
+            order by event_ts desc limit 1""",
+        row["symbol"],
+        row["admission_event_ts"],
+    )
+    regime = await conn.fetchrow(
+        """select observed_at,primary_regime,confidence,data_quality_score,probabilities
+             from veto.regime_snapshots
+            where (
+                upper(coalesce(instrument_id,''))=upper($1)
+                or instrument_id in (
+                  select canonical_id from veto.instruments
+                   where upper(canonical_asset)=upper($1)
+                )
+              )
+              and observed_at <= $2
+            order by observed_at desc limit 1""",
+        row["symbol"],
+        row["admission_event_ts"],
+    )
+
+    feature_payload = _json_object(feature["features"]) if feature is not None else {}
+    admission_evidence = _json_object(admission["evidence"])
+    external_context = _json_object(admission_evidence.get("external_context"))
+    data_quality_status = str(
+        feature_payload.get("data_quality_status")
+        or admission_evidence.get("data_quality_status")
+        or "UNKNOWN"
+    )
+    data_quality_score = (
+        _number(feature_payload.get("data_quality_score"))
+        or (_number(feature["market_integrity_score"]) if feature is not None else None)
+        or (_number(regime["data_quality_score"]) if regime is not None else None)
+        or 0.0
+    )
+    regime_probabilities = (
+        _json_object(regime["probabilities"]) if regime is not None else {}
+    )
+    feature_reference = (
+        f"{row['symbol']}:{feature['event_ts'].isoformat()}"
+        if feature is not None and feature["event_ts"] is not None
+        else f"{row['symbol']}:{row['admission_event_ts'].isoformat()}"
+    )
+    raw_lineage = [
+        f"autonomy_cycle:{row['autonomy_cycle_id']}",
+        f"admission:{row['admission_event_ts'].isoformat()}",
+        f"allocation:{row['allocation_id']}",
+        f"execution_plan:{row['execution_plan_id']}",
+    ]
+    confidence = max(0.0, min(100.0, float(intent.confidence)))
+    gate_reasons = [str(item) for item in getattr(gate, "reasons", ())]
+    input_snapshot = _json_object(row["input_snapshot"])
+
+    inserted = await conn.fetchval(
+        """insert into veto.decision_records(
+             decision_id,user_id,instrument_id,direction,entry,stop,target,position_size,
+             account_size,horizon,strategy_tag,decision,confidence,confidence_components,
+             expected_value,regime_probabilities,market_context,data_quality,event_risk,
+             execution_analysis,portfolio_effect,evidence,counter_evidence,risks,
+             feature_snapshot_reference,raw_lineage_references,schema_version,model_version,
+             calculation_version,privacy_scope,created_at,expires_at,market_change_indicator
+           ) values(
+             $1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,null,'multi_horizon',$9,'ENTER',$10,
+             $11::jsonb,null,$12::jsonb,$13::jsonb,$14::jsonb,$15::jsonb,$16::jsonb,
+             $17::jsonb,$18::jsonb,$19::jsonb,$20::jsonb,$21::jsonb,$22,$23,
+             'decision-object-v1',$24,$25,'PRIVATE_USER',$26,$27,0
+           )
+           on conflict(decision_id) do nothing
+           returning decision_id::text""",
+        row["autonomy_cycle_id"],
+        owner_user_id,
+        row["symbol"],
+        direction,
+        entry,
+        stop,
+        target,
+        notional,
+        row.get("selected_strategy_id") or "paper-autonomy",
+        confidence,
+        json.dumps({
+            "overall": confidence,
+            "admission_score": _number(admission["score"]),
+            "source": "trade_admission",
+            "execution_gate": str(getattr(gate, "decision", "")),
+            "execution_mode": str(getattr(gate, "mode", "")),
+        }),
+        json.dumps(regime_probabilities),
+        json.dumps({
+            "source_autonomy_cycle_id": str(row["autonomy_cycle_id"]),
+            "orchestrator_version": row.get("orchestrator_version"),
+            "selected_strategy_family": row.get("selected_strategy_family"),
+            "admission_action": admission["action"],
+            "canonical_regime": None if regime is None else regime["primary_regime"],
+            "regime_observed_at": None if regime is None else regime["observed_at"],
+            "input_snapshot": input_snapshot,
+        }, default=str),
+        json.dumps({
+            "status": data_quality_status,
+            "score": data_quality_score,
+            "feature_event_ts": None if feature is None else feature["event_ts"],
+        }, default=str),
+        json.dumps({
+            "external_context": external_context,
+        }, default=str),
+        json.dumps({
+            "mode": str(getattr(gate, "mode", "")),
+            "gate_decision": str(getattr(gate, "decision", "")),
+            "gate_reasons": gate_reasons,
+            "execution_state": intent.execution_state,
+            "estimated_fill_ratio": intent.fill_ratio,
+            "estimated_execution_cost_bps": intent.execution_cost_bps,
+            "execution_plan_id": str(row["execution_plan_id"]),
+            "control_version": control_identity,
+            "grants_live_execution_authority": False,
+        }),
+        json.dumps({
+            "paper_portfolio_id": str(row["paper_portfolio_id"]),
+            "capital_authority": "PAPER_ONLY",
+            "source_class": "PAPER_SIMULATED",
+            "grants_live_execution_authority": False,
+            "eligible_for_proof_edge": False,
+        }),
+        json.dumps([
+            {
+                "source": "trade_admission",
+                "event_ts": row["admission_event_ts"].isoformat(),
+                "model_version": admission["model_version"],
+                "evidence": admission_evidence,
+            },
+            {
+                "source": "autonomy_cycle",
+                "cycle_id": str(row["autonomy_cycle_id"]),
+                "order_version": order.get("version"),
+            },
+        ], default=str),
+        json.dumps(gate_reasons),
+        json.dumps([*list(row.get("reasons") or ()), *gate_reasons]),
+        feature_reference,
+        raw_lineage,
+        str(admission["model_version"] or "admission-unknown"),
+        CANONICAL_PAPER_DECISION_VERSION,
+        row["admission_event_ts"],
+        admission["expires_at"],
+    )
+    decision_id = inserted or str(row["autonomy_cycle_id"])
+
+    # The outcome worker consumes the same canonical graph. Jobs are idempotent
+    # and remain private because the source decision itself is PRIVATE_USER.
+    await conn.execute(
+        """insert into veto.background_jobs(queue,job_type,idempotency_key,payload,available_at)
+           select 'outcomes','MEASURE_DECISION_OUTCOME',
+                  $1||':'||h.label||':outcome-path-v2',
+                  jsonb_build_object('decision_id',$1::uuid,'horizon',h.label),
+                  $2::timestamptz+h.duration
+             from (values
+               ('5m',interval '5 minutes'),
+               ('15m',interval '15 minutes'),
+               ('1h',interval '1 hour'),
+               ('4h',interval '4 hours'),
+               ('24h',interval '24 hours')
+             ) as h(label,duration)
+           on conflict(queue,idempotency_key) do nothing""",
+        decision_id,
+        row["admission_event_ts"],
+    )
+    return decision_id
+
+
 async def materialize_autonomy_paper(
     pool: asyncpg.Pool,
     *,
@@ -216,8 +429,10 @@ async def materialize_autonomy_paper(
         rows = await conn.fetch(
             """select c.autonomy_cycle_id::text autonomy_cycle_id,c.symbol,c.direction,
                       c.admission_event_ts,c.mode,c.final_state,c.algorithmic_order,
-                      c.execution_agent,c.input_snapshot,c.created_at,
+                      c.execution_agent,c.input_snapshot,c.created_at,c.reasons,
+                      c.selected_strategy_id,c.selected_strategy_family,c.orchestrator_version,
                       c.paper_portfolio_id::text paper_portfolio_id,
+                      p.owner_user_id::text owner_user_id,
                       a.allocation_id::text allocation_id,a.state allocation_state,
                       e.execution_plan_id::text execution_plan_id,e.state execution_state,
                       e.routable_notional_usd::float routable_notional_usd,
@@ -229,6 +444,8 @@ async def materialize_autonomy_paper(
                       e.maximum_abs_funding_rate_bps::float maximum_abs_funding_rate_bps,
                       e.reduce_only_exits_required
                from veto.bot_autonomy_cycles c
+               left join veto.paper_portfolios p
+                 on p.paper_portfolio_id=c.paper_portfolio_id
                join lateral (
                  select allocation_id,state
                  from veto.capital_allocation_assessments a
@@ -282,7 +499,8 @@ async def materialize_autonomy_paper(
                 continue
 
             admission = await conn.fetchrow(
-                """select confidence::float,expires_at
+                """select confidence::float,expires_at,score::float,action,direction,
+                          evidence,model_version
                    from veto.signal_observations
                    where signal_type='trade_admission'
                      and upper(symbol)=upper($1) and created_at=$2
@@ -316,9 +534,18 @@ async def materialize_autonomy_paper(
             gate = evaluate_execution_intent(intent, policy, daily_notional_used_usd=daily_used, now=now)
 
             async with conn.transaction():
+                canonical_decision_id = await _persist_canonical_autonomy_decision(
+                    conn,
+                    row=row,
+                    admission=admission,
+                    order=order,
+                    intent=intent,
+                    gate=gate,
+                    control_identity=control_identity,
+                )
                 intent_id = await conn.fetchval(
                     """insert into veto.paper_execution_intents(
-                         decision_id,autonomy_cycle_id,allocation_id,execution_plan_id,
+                         decision_id,autonomy_cycle_id,canonical_decision_id,allocation_id,execution_plan_id,
                          source_admission_event_ts,user_id,instrument_id,side,
                          requested_notional_usd,approved_notional_usd,mode,gate_decision,
                          gate_reasons,decision_confidence,execution_state,estimated_fill_ratio,
@@ -326,11 +553,11 @@ async def materialize_autonomy_paper(
                          decision_created_at,decision_expires_at,evaluated_at,
                          instrument_mode,margin_mode,position_mode,leverage,required_initial_margin_usd,
                          estimated_liquidation_buffer_pct,reduce_only_exits_required,paper_portfolio_id)
-                       values(null,$1::uuid,$2::uuid,$3::uuid,$4,null,$5,$6,$7,$8,$9,$10,
-                              $11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28::uuid)
+                       values(null,$1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6::uuid,$7,$8,$9,$10,$11,$12,
+                              $13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30::uuid)
                        on conflict do nothing returning intent_id::text""",
-                    row["autonomy_cycle_id"], row["allocation_id"], row["execution_plan_id"],
-                    row["admission_event_ts"], row["symbol"], intent.side,
+                    row["autonomy_cycle_id"], canonical_decision_id, row["allocation_id"], row["execution_plan_id"],
+                    row["admission_event_ts"], row["owner_user_id"], row["symbol"], intent.side,
                     intent.requested_notional_usd, gate.approved_notional_usd,
                     gate.mode.value, gate.decision.value, list(gate.reasons), intent.confidence,
                     intent.execution_state, intent.fill_ratio, intent.execution_cost_bps,
