@@ -7,7 +7,7 @@ from veto_intelligence.market_storage import (
     NullMarketSink,
     build_raw_market_sink,
 )
-from veto_intelligence.models import TradeEvent
+from veto_intelligence.models import BookTop, TradeEvent
 
 
 class FakeResponse:
@@ -56,6 +56,43 @@ class RawMarketStorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row["side"], "buy")
         self.assertEqual(row["event_ts"], "2026-08-14 12:00:00.000")
         self.assertRegex(row["received_ts"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$")
+
+    async def test_clickhouse_orderbook_batch_uses_one_insert(self):
+        sink = ClickHouseMarketSink("https://clickhouse.example", "veto", "runtime", "secret")
+        client = RecordingClient()
+        sink.client = client  # type: ignore[assignment]
+        now = datetime(2026, 8, 14, 12, 0, tzinfo=timezone.utc)
+        rows = [
+            (
+                BookTop("bybit", "BTC", now, [(100.0, 2.0)], [(100.1, 3.0)]),
+                {
+                    "bid_depth_usd_10bps": 200.0,
+                    "ask_depth_usd_10bps": 300.3,
+                    "depth_imbalance": -0.2,
+                    "spread_bps": 10.0,
+                    "microprice": 100.05,
+                },
+            ),
+            (
+                BookTop("bybit", "ETH", now, [(200.0, 2.0)], [(200.2, 3.0)]),
+                {
+                    "bid_depth_usd_10bps": 400.0,
+                    "ask_depth_usd_10bps": 600.6,
+                    "depth_imbalance": -0.2,
+                    "spread_bps": 10.0,
+                    "microprice": 200.1,
+                },
+            ),
+        ]
+
+        await sink.write_books(rows)
+
+        self.assertEqual(len(client.calls), 1)
+        _, request = client.calls[0]
+        self.assertIn("INSERT INTO raw_orderbooks FORMAT JSONEachRow", request["params"]["query"])
+        payload = request["content"].decode("utf-8").splitlines()
+        self.assertEqual(len(payload), 2)
+        self.assertEqual([json.loads(row)["symbol"] for row in payload], ["BTC", "ETH"])
 
     def test_clickhouse_database_identifier_is_validated(self):
         with self.assertRaises(ValueError):
