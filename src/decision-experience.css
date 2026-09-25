@@ -2533,3 +2533,34 @@ body {
     grid-auto-columns: 105px;
   }
 }
+
+
+/* Decision clarity pass: the verdict must explain the next observable condition without making up evidence. */
+.decision-next-watch {
+  margin-top: 14px;
+  border-left: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+  padding: 8px 0 8px 12px;
+}
+.decision-next-watch > span {
+  display: block;
+  color: rgba(255,255,255,.42);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+.decision-next-watch p {
+  margin: 5px 0 0;
+  color: rgba(255,255,255,.78);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.decision-hero--unavailable .decision-next-watch {
+  border-left-color: color-mix(in srgb, var(--neg) 70%, transparent);
+}
+.decision-hero--wait .decision-next-watch {
+  border-left-color: color-mix(in srgb, var(--warn) 70%, transparent);
+}
+@media (max-width: 760px) {
+  .decision-next-watch { margin-top: 12px; }
+  .decision-next-watch p { font-size: 11px; }
+}
