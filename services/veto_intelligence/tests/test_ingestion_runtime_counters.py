@@ -50,6 +50,8 @@ class IngestionRuntimeCounterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(pool.connection.executed), 1)
         query, args = pool.connection.executed[0]
         self.assertIn("ingestion_runtime_counters", query)
+        self.assertIn("counter as", query)
+        self.assertIn("select 1 from checkpoint cross join counter", query)
         self.assertEqual(args[0:3], ("bybit", "BTCUSDT", "trades"))
         self.assertEqual(args[5], 7)
         self.assertEqual(store._checkpoint_pending, {})
