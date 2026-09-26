@@ -32,6 +32,10 @@ FRED_CROSS_ASSET_SERIES: tuple[FredContextSeries, ...] = (
     FredContextSeries("FEDFUNDS", "macro", "DFF", "percent"),
     FredContextSeries("USD_BROAD", "macro", "DTWEXBGS", "index"),
     FredContextSeries("SPX", "index", "SP500", "index_points"),
+    FredContextSeries("NASDAQ", "index", "NASDAQCOM", "index_points"),
+    FredContextSeries("VIX", "index", "VIXCLS", "index_points"),
+    FredContextSeries("GOLD", "commodity", "GOLDAMGBD228NLBM", "usd_per_troy_ounce"),
+    FredContextSeries("FED_BALANCE_SHEET", "macro", "WALCL", "millions_usd", "weekly"),
     FredContextSeries("EURUSD", "fx", "DEXUSEU", "usd_per_eur"),
     FredContextSeries("USDJPY", "fx", "DEXJPUS", "jpy_per_usd"),
     FredContextSeries("GBPUSD", "fx", "DEXUSUK", "usd_per_gbp"),
@@ -40,12 +44,13 @@ FRED_CROSS_ASSET_SERIES: tuple[FredContextSeries, ...] = (
 )
 
 
-async def _fetch_latest(
+async def _fetch_recent(
     client: httpx.AsyncClient,
     *,
     api_key: str,
     series: FredContextSeries,
-) -> tuple[float, datetime] | None:
+    limit: int = 16,
+) -> list[tuple[float, datetime]]:
     response = await client.get(
         FRED_URL,
         params={
@@ -53,12 +58,13 @@ async def _fetch_latest(
             "api_key": api_key,
             "file_type": "json",
             "sort_order": "desc",
-            "limit": 10,
+            "limit": max(2, limit),
         },
         timeout=10.0,
     )
     response.raise_for_status()
     payload = response.json() or {}
+    rows: list[tuple[float, datetime]] = []
     for row in payload.get("observations") or []:
         raw = row.get("value")
         if raw in (None, "."):
@@ -68,15 +74,16 @@ async def _fetch_latest(
             observed_at = datetime.fromisoformat(str(row["date"])).replace(tzinfo=timezone.utc)
         except (KeyError, TypeError, ValueError):
             continue
-        return value, observed_at
-    return None
+        rows.append((value, observed_at))
+    return rows
 
 
-async def fetch_fred_cross_asset_context(
+async def fetch_fred_cross_asset_history(
     *,
     api_key: str | None = None,
     series: Iterable[FredContextSeries] = FRED_CROSS_ASSET_SERIES,
-) -> list[tuple[FredContextSeries, float, datetime]]:
+    limit: int = 16,
+) -> list[tuple[FredContextSeries, list[tuple[float, datetime]]]]:
     key = (api_key or os.getenv("VETO_FRED_API_KEY") or "").strip()
     if not key:
         return []
@@ -84,25 +91,71 @@ async def fetch_fred_cross_asset_context(
     async with httpx.AsyncClient(headers={"User-Agent": "VETO-Intelligence/0.1"}) as client:
         async def one(spec: FredContextSeries):
             try:
-                result = await _fetch_latest(client, api_key=key, series=spec)
+                rows = await _fetch_recent(
+                    client,
+                    api_key=key,
+                    series=spec,
+                    limit=limit,
+                )
             except (httpx.HTTPError, ValueError, TypeError):
                 return None
-            if result is None:
-                return None
-            value, observed_at = result
-            return spec, value, observed_at
+            return (spec, rows) if rows else None
 
         rows = await asyncio.gather(*(one(spec) for spec in requested))
     return [row for row in rows if row is not None]
 
 
+async def fetch_fred_cross_asset_context(
+    *,
+    api_key: str | None = None,
+    series: Iterable[FredContextSeries] = FRED_CROSS_ASSET_SERIES,
+) -> list[tuple[FredContextSeries, float, datetime]]:
+    history = await fetch_fred_cross_asset_history(
+        api_key=api_key,
+        series=series,
+        limit=16,
+    )
+    return [
+        (spec, rows[0][0], rows[0][1])
+        for spec, rows in history
+        if rows
+    ]
+
+
 async def publish_fred_cross_asset_context_once(pool: asyncpg.Pool) -> int:
-    observations = await fetch_fred_cross_asset_context()
-    if not observations:
+    history = await fetch_fred_cross_asset_history(limit=16)
+    if not history:
         return 0
     async with pool.acquire() as conn:
         async with conn.transaction():
-            for spec, value, observed_at in observations:
+            for spec, rows in history:
+                source_reference = f"https://fred.stlouisfed.org/series/{spec.series_id}"
+                metadata = json.dumps({
+                    "decision_authority": False,
+                    "role": "cross_asset_context",
+                    "as_of_semantics": "observation_date",
+                })
+                for value, observed_at in rows:
+                    await conn.execute(
+                        """insert into veto.cross_asset_context_history(
+                             symbol,asset_class,provider,series_id,observed_at,
+                             ingested_at,value,unit,frequency,source_reference,metadata
+                           ) values($1,$2,'fred',$3,$4,now(),$5,$6,$7,$8,$9::jsonb)
+                           on conflict(symbol,observed_at) do update set
+                             value=excluded.value,
+                             ingested_at=excluded.ingested_at,
+                             metadata=excluded.metadata""",
+                        spec.symbol,
+                        spec.asset_class,
+                        spec.series_id,
+                        observed_at,
+                        value,
+                        spec.unit,
+                        spec.frequency,
+                        source_reference,
+                        metadata,
+                    )
+                value, observed_at = rows[0]
                 await conn.execute(
                     """
                     insert into public.veto_cross_asset_context_latest (
@@ -128,14 +181,10 @@ async def publish_fred_cross_asset_context_once(pool: asyncpg.Pool) -> int:
                     value,
                     spec.unit,
                     spec.frequency,
-                    f"https://fred.stlouisfed.org/series/{spec.series_id}",
-                    json.dumps({
-                        "decision_authority": False,
-                        "role": "cross_asset_context",
-                        "as_of_semantics": "observation_date",
-                    }),
+                    source_reference,
+                    metadata,
                 )
-    return len(observations)
+    return len(history)
 
 
 async def cross_asset_context_worker(
