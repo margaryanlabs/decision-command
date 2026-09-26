@@ -134,6 +134,17 @@ def _json_safe(value: object) -> object:
 class ClickHouseMarketSink:
     mode = "clickhouse"
 
+    # These tables receive many small derived-intelligence writes. ClickHouse
+    # async inserts batch compatible requests server-side while wait_for_async_insert=1
+    # preserves the existing durability/error boundary: the client is acknowledged
+    # only after the buffer has flushed successfully to storage.
+    ASYNC_DERIVED_TABLES = frozenset({
+        "feature_snapshots",
+        "versioned_feature_values",
+        "regime_history",
+        "capital_regime_history",
+    })
+
     def __init__(
         self,
         endpoint: str,
@@ -185,12 +196,23 @@ class ClickHouseMarketSink:
         payload = "\n".join(
             json.dumps(_json_safe(row), separators=(",", ":"), allow_nan=False) for row in rows
         )
+        params: dict[str, str] = {
+            "database": self.database,
+            "query": f"INSERT INTO {table} FORMAT JSONEachRow",
+        }
+        if table in self.ASYNC_DERIVED_TABLES:
+            params.update({
+                "async_insert": "1",
+                "wait_for_async_insert": "1",
+                # ClickHouse 24.2+ can shorten the flush wait adaptively under
+                # low traffic while still batching bursts from the 10-asset
+                # universe into fewer MergeTree parts.
+                "async_insert_use_adaptive_busy_timeout": "1",
+                "async_insert_busy_timeout_ms": "1000",
+            })
         response = await self.client.post(
             self.endpoint,
-            params={
-                "database": self.database,
-                "query": f"INSERT INTO {table} FORMAT JSONEachRow",
-            },
+            params=params,
             content=payload.encode("utf-8"),
             headers={"Content-Type": "application/x-ndjson"},
         )
