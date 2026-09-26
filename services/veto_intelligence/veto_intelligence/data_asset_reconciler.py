@@ -57,6 +57,42 @@ class ReconciliationRow:
     detail: dict[str, Any]
 
 
+CRITICAL_LIVE_FEEDS = frozenset({
+    "raw_trades",
+    "raw_orderbooks",
+    "feature_snapshots",
+})
+
+
+def clickhouse_catalog_state(rows: list[ReconciliationRow]) -> tuple[str, str]:
+    """Summarize only continuous critical feeds for the catalog status.
+
+    Historical parts prove that ClickHouse was used; they do not prove that the
+    active ingestion plane is healthy.  The catalog therefore remains LIVE only
+    when the continuously produced raw trades/orderbooks and derived feature
+    snapshots are fresh in the measured reconciliation snapshot.
+    """
+    critical = [
+        row
+        for row in rows
+        if row.component == f"clickhouse:{row.feed}"
+        and row.feed in CRITICAL_LIVE_FEEDS
+    ]
+    statuses = {row.feed: row.status for row in critical}
+    total_rows = sum(row.physical_rows for row in critical)
+    if critical and all(statuses.get(feed) == "LIVE" for feed in CRITICAL_LIVE_FEEDS):
+        state = "LIVE"
+    elif total_rows > 0:
+        state = "DEGRADED"
+    else:
+        state = "UNOBSERVED"
+    detail = ",".join(
+        f"{feed}={statuses.get(feed, 'UNOBSERVED')}"
+        for feed in sorted(CRITICAL_LIVE_FEEDS)
+    )
+    return state, detail
+
+
 class ClickHouseDataAssetReconciler:
     """Measure physical ClickHouse persistence without mutating the data plane."""
 
@@ -276,6 +312,7 @@ async def persist_reconciliation(
         else:
             aux_state = "DISABLED"
 
+        clickhouse_state, critical_feed_status = clickhouse_catalog_state(rows)
         await conn.execute(
             """update public.veto_data_core_catalog
                   set implementation_state=$2,
@@ -283,10 +320,11 @@ async def persist_reconciliation(
                       updated_at=now()
                 where component_id=$1""",
             "clickhouse",
-            "LIVE" if clickhouse_rows > 0 else "UNOBSERVED",
+            clickhouse_state,
             (
                 f"ClickHouse production data plane measured from active physical parts; "
-                f"{clickhouse_rows} active rows across raw/feature tables."
+                f"{clickhouse_rows} active rows across raw/feature tables; "
+                f"critical freshness: {critical_feed_status}."
                 if clickhouse_rows > 0
                 else "ClickHouse configured but no physical rows were measured by reconciliation."
             ),
