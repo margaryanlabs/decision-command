@@ -139,6 +139,29 @@ async def _load_decision(
     )
 
 
+async def mark_outcome_unavailable(
+    connection: asyncpg.Connection,
+    job: asyncpg.Record,
+    *,
+    reason: str,
+) -> None:
+    """Record a non-measurement without treating source coverage as a worker error.
+
+    A horizon can be unavailable when the immutable source path has no terminal
+    observation close enough to the decision horizon. This is distinct from a
+    failed computation and remains explicitly requeueable after a raw-data
+    backfill or source-methodology upgrade.
+    """
+    await connection.execute(
+        """update veto.background_jobs
+        set status='UNAVAILABLE',completed_at=now(),locked_at=null,locked_by=null,
+            last_error=$2
+        where id=$1""",
+        job["id"],
+        reason[:2_000],
+    )
+
+
 async def process_outcome_job(
     connection: asyncpg.Connection,
     provider: PricePathProvider,
@@ -196,7 +219,15 @@ async def process_outcome_job(
             duration=duration,
         )
     if measured is None:
-        raise RuntimeError("Price path is incomplete for the requested horizon")
+        await mark_outcome_unavailable(
+            connection,
+            job,
+            reason=(
+                "OUTCOME_UNAVAILABLE: immutable source path has insufficient "
+                f"terminal coverage for {horizon}"
+            ),
+        )
+        return
     counterfactual = classify_counterfactual(
         DecisionState(decision["decision"]), measured
     )
