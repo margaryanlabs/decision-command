@@ -19,6 +19,7 @@ from .feature_store import version_legacy_features
 from .safety import score_market, tactical_action
 from .tactical import build_tactical_signal
 from .venue_context import VenueContext, consensus_metrics, integrity_filter
+from .market_decision import MarketDirectionalDecision, persist_market_directional_decisions
 
 
 # Allow overlapping CPU/ClickHouse work across the live universe while the
@@ -51,6 +52,7 @@ class MarketSafetyEngine:
         self._closing = False
         self.last_signal_emit: dict[str, datetime] = {}
         self.last_persisted_market_state: dict[str, str] = {}
+        self.last_market_decision_fingerprint: dict[tuple[str, str], str] = {}
         self.enrolled_shadow_specs: tuple[TacticalSpec, ...] = ()
         self.research_champion_spec: TacticalSpec = CHAMPION
         self.external_context = ExternalContextSnapshot()
@@ -367,6 +369,11 @@ class MarketSafetyEngine:
 
             # Evaluate both sides in memory before acquiring a scarce critical DB
             # connection. Every WAIT/VETO retains fresh evidence and a review reason.
+            # Canonical public decisions are semantic state changes, not a new
+            # record for every score tick. They keep the actual reference price
+            # but deliberately have no invented stop, target, size or execution
+            # authority.
+            canonical_candidates: list[MarketDirectionalDecision] = []
             for admission_direction in ("LONG", "SHORT"):
                 spread_bps=max(0.0,float(features.get("spread_bps") or 0.0))
                 structural_edge=float(features.get("microprice_edge_bps") or 0.0)
@@ -410,6 +417,30 @@ class MarketSafetyEngine:
                     admission.decision="WAIT"
                 if "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED" not in admission.review_reasons:
                     admission.review_reasons.append("PRIVATE_PORTFOLIO_CONTEXT_REQUIRED")
+                estimated_cost_bps=spread_bps/2+max(0.35,spread_bps*0.35)
+                admission_evidence = {
+                    "candidate_decision": candidate_decision,
+                    "candidate_direction": admission_direction.lower(),
+                    "regime": classify_replay_regime(admission_context),
+                    "canonical_regime": regime_snapshot.primary,
+                    "feature_schema_version": "feature-store-v1",
+                    "regime_model_version": "regime-prob-v1",
+                    "source_feature_snapshot": f"{symbol}:{now.isoformat()}",
+                    "estimated_cost_bps": estimated_cost_bps,
+                    "net_edge_bps": admission.net_edge_bps,
+                    "required_edge_bps": admission.required_edge_bps,
+                    "coverage": admission.evidence_coverage,
+                    "hard_vetoes": admission.hard_vetoes,
+                    "review_reasons": admission.review_reasons,
+                    "factors": admission.factors,
+                    "reevaluate_when": admission.reevaluate_when,
+                    "external_context": {
+                        "coverage": ext.evidence_coverage,
+                        "source_count": ext.source_count,
+                        "missing": ext.missing_categories,
+                        "stale": ext.stale_categories,
+                    },
+                }
                 signal_rows.append((
                     symbol,
                     "trade_admission",
@@ -417,32 +448,84 @@ class MarketSafetyEngine:
                     admission.score,
                     admission.decision,
                     admission.confidence,
-                    json.dumps({
-                        "candidate_decision":candidate_decision,
-                        "candidate_direction":admission_direction.lower(),
-                        "regime":classify_replay_regime(admission_context),
-                        "canonical_regime":regime_snapshot.primary,
-                        "feature_schema_version":"feature-store-v1",
-                        "regime_model_version":"regime-prob-v1",
-                        "source_feature_snapshot":f"{symbol}:{now.isoformat()}",
-                        "estimated_cost_bps":spread_bps/2+max(0.35,spread_bps*0.35),
-                        "net_edge_bps":admission.net_edge_bps,
-                        "required_edge_bps":admission.required_edge_bps,
-                        "coverage":admission.evidence_coverage,
-                        "hard_vetoes":admission.hard_vetoes,
-                        "review_reasons":admission.review_reasons,
-                        "factors":admission.factors,
-                        "reevaluate_when":admission.reevaluate_when,
-                        "external_context":{
-                            "coverage":ext.evidence_coverage,
-                            "source_count":ext.source_count,
-                            "missing":ext.missing_categories,
-                            "stale":ext.stale_categories,
-                        },
-                    }),
+                    json.dumps(admission_evidence),
                     persisted_at+timedelta(seconds=15),
                     "admission-v0.2",
                 ))
+                canonical = MarketDirectionalDecision(
+                    instrument_id=symbol,
+                    direction=admission_direction,
+                    public_decision=admission.decision,
+                    candidate_decision=candidate_decision,
+                    reference_price=book.mid,
+                    confidence=admission.confidence * 100.0,
+                    valid_until=persisted_at + timedelta(seconds=15),
+                    model_version="admission-v0.2",
+                    feature_schema_version="feature-store-v1",
+                    market_type="perpetual",
+                    market_state=market_state,
+                    regime=regime_snapshot.primary,
+                    regime_probabilities=regime_snapshot.probabilities,
+                    market_safety={
+                        "score": safety.safety_score,
+                        "verdict": safety.verdict,
+                        "reasons": safety.reasons,
+                        "reevaluate_when": safety.reevaluate_when,
+                    },
+                    data_quality={
+                        "score": data_quality.score,
+                        "status": data_quality.status,
+                        "time_integrity_score": data_quality.time_integrity_score,
+                        "feed_integrity_score": consensus["feed_integrity_score"],
+                        "venue_health_score": consensus.get("venue_health_score", 100.0),
+                    },
+                    event_risk={
+                        "scheduled_event_risk": ext.scheduled_event_risk,
+                        "geopolitical_event_risk": ext.geopolitical_event_risk,
+                        "event_confidence": ext.event_confidence,
+                    },
+                    execution_analysis={
+                        "executionable": False,
+                        "reason": "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED",
+                        "estimated_cost_bps": estimated_cost_bps,
+                        "spread_bps": spread_bps,
+                        "expected_slippage_bps": max(0.35, spread_bps * 0.35),
+                    },
+                    evidence=[
+                        {
+                            "source": "trade_admission",
+                            "observed_at": persisted_at.isoformat(),
+                            "details": admission_evidence,
+                        }
+                    ],
+                    counter_evidence=list(admission.review_reasons),
+                    risks=list(admission.hard_vetoes),
+                    expected_value={
+                        "gross_edge_bps": structural_edge,
+                        "net_edge_bps": admission.net_edge_bps,
+                        "required_edge_bps": admission.required_edge_bps,
+                        "estimated_cost_bps": estimated_cost_bps,
+                    },
+                    portfolio_context={
+                        "scope": "PUBLIC_MARKET",
+                        "observed": False,
+                        "reason": "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED",
+                    },
+                    raw_lineage_references=tuple(
+                        f"venue:{venue}" for venue in source_venues
+                    ) + (
+                        f"clickhouse:feature_snapshots:{symbol}:{now.isoformat()}",
+                    ),
+                    feature_snapshot_reference=f"{symbol}:{now.isoformat()}",
+                    source_timestamps={
+                        "decision_at": persisted_at.isoformat(),
+                        "book_event_at": book.ts.isoformat(),
+                        "feature_event_at": now.isoformat(),
+                    },
+                )
+                key = (canonical.instrument_id, canonical.direction)
+                if self.last_market_decision_fingerprint.get(key) != canonical.fingerprint:
+                    canonical_candidates.append(canonical)
 
             async with self.store.pool.acquire() as conn, conn.transaction():
                 await conn.executemany(
@@ -452,6 +535,15 @@ class MarketSafetyEngine:
                        values($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9)""",
                     signal_rows,
                 )
+                await persist_market_directional_decisions(
+                    conn,
+                    canonical_candidates,
+                    created_at=persisted_at,
+                )
+            for canonical in canonical_candidates:
+                self.last_market_decision_fingerprint[
+                    (canonical.instrument_id, canonical.direction)
+                ] = canonical.fingerprint
             self.last_signal_emit[symbol]=now
             self.last_persisted_market_state[symbol]=market_state
             signal_elapsed=score_clock.time()-signal_started
