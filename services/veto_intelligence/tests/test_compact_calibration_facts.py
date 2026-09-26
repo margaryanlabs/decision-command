@@ -124,5 +124,39 @@ class CompactCalibrationFactsTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("signal_observations", all_sql)
 
 
+class CalibrationRefreshGateTests(unittest.IsolatedAsyncioTestCase):
+    async def test_small_delta_preserves_materialized_summary_without_full_scan(self):
+        class GateConnection(RecordingConnection):
+            async def fetchval(self, query: str, *args: object, **kwargs: object):
+                self.fetchval_calls.append((query, args, kwargs))
+                normalized = " ".join(query.lower().split())
+                if "to_regclass('veto.calibration_outcome_facts')" in normalized:
+                    return "veto.calibration_outcome_facts"
+                if "to_regclass('veto.calibration_summaries')" in normalized:
+                    return "veto.calibration_summaries"
+                if "max(computed_at) from veto.calibration_summaries" in normalized:
+                    return datetime.now(timezone.utc)
+                if "select count(*) from ( select 1 from veto.calibration_outcome_facts" in normalized:
+                    return 7
+                if "count(*) from veto.calibration_outcome_facts where model_version=$1" in normalized:
+                    raise AssertionError("full fact count must not run for a small pending delta")
+                return None
+
+        conn = GateConnection()
+        with patch(
+            "veto_intelligence.calibration_runner.open_connection",
+            new=AsyncMock(return_value=conn),
+        ):
+            result = await recompute_calibration("ignored", model_version="tactical-v0.1")
+
+        self.assertEqual(result["status"], "INCREMENTAL_BATCH_PENDING")
+        self.assertEqual(result["new_fact_count"], 7)
+        self.assertEqual(conn.fetch_calls, [])
+        self.assertEqual(conn.execute_calls, [])
+        self.assertTrue(conn.closed)
+        all_sql = " ".join(call[0].lower() for call in conn.fetchval_calls)
+        self.assertIn("limit $3", all_sql)
+
+
 if __name__ == "__main__":
     unittest.main()
