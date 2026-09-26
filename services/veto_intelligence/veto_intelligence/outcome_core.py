@@ -11,9 +11,13 @@ from .decision_object import DecisionState, Direction, TradeProposal
 
 
 OUTCOME_CALCULATION_VERSION = "outcome-path-v2"
+MARKET_DIRECTIONAL_OUTCOME_CALCULATION_VERSION = "market-directional-outcome-v1"
 DEFAULT_HORIZONS: dict[str, timedelta] = {
+    "5s": timedelta(seconds=5),
+    "30s": timedelta(seconds=30),
     "5m": timedelta(minutes=5),
     "15m": timedelta(minutes=15),
+    "30m": timedelta(minutes=30),
     "1h": timedelta(hours=1),
     "4h": timedelta(hours=4),
     "24h": timedelta(hours=24),
@@ -179,6 +183,73 @@ def measure_horizon(
         time_to_target_seconds=None if target_hit_at is None else (target_hit_at - decision_at).total_seconds(),
         realized_volatility_bps=round(realized_vol, 4),
         risk_adjusted_r=None if risk_distance <= 0 else round(signed_return / risk_distance, 4),
+    )
+
+
+def measure_directional_horizon(
+    *,
+    reference_price: float,
+    direction: Direction,
+    points: Iterable[PricePoint],
+    decision_at: datetime,
+    horizon: str,
+    duration: timedelta,
+    maximum_delay: timedelta = timedelta(minutes=2),
+) -> HorizonOutcome | None:
+    """Measure a non-executable directional assessment at a real reference price.
+
+    Unlike an execution proposal, this contract has no assumed stop, target,
+    position size or fill. It records only the observed reference-price path
+    available after the decision timestamp and never substitutes a trade plan.
+    """
+    if not isfinite(reference_price) or reference_price <= 0:
+        raise ValueError("Reference price must be finite and positive")
+    if duration <= timedelta(0) or maximum_delay < timedelta(0):
+        raise ValueError("Outcome duration must be positive and tolerance nonnegative")
+    decision_at = _utc(decision_at)
+    target_at = decision_at + duration
+    end_at = target_at + maximum_delay
+    unique: dict[datetime, PricePoint] = {}
+    for point in points:
+        observed = _utc(point.observed_at)
+        if not decision_at <= observed <= end_at:
+            continue
+        if not isfinite(point.price) or point.price <= 0:
+            return None
+        prior = unique.get(observed)
+        if prior is not None and prior.price != point.price:
+            return None
+        unique[observed] = PricePoint(observed, point.price)
+    ordered = sorted(unique.values(), key=lambda point: point.observed_at)
+    path = [point for point in ordered if point.observed_at <= target_at]
+    if not path or not any(point.observed_at >= target_at for point in ordered):
+        return None
+    terminal = path[-1]
+    if target_at - terminal.observed_at > maximum_delay:
+        return None
+    moves = [_signed_move(reference_price, point.price, direction) for point in path]
+    if not moves:
+        return None
+    changes = [
+        (b.price - a.price) / a.price * 10_000
+        for a, b in zip(path, path[1:])
+        if a.price > 0
+    ]
+    realized_vol = (sum(change * change for change in changes) ** 0.5) if changes else 0.0
+    return HorizonOutcome(
+        horizon=horizon,
+        observed_at=terminal.observed_at,
+        future_price=terminal.price,
+        signed_return_bps=round(_signed_move(reference_price, terminal.price, direction), 4),
+        maximum_favorable_excursion_bps=round(max(0.0, max(moves)), 4),
+        maximum_adverse_excursion_bps=round(max(0.0, -min(moves)), 4),
+        stop_hit=False,
+        target_hit=False,
+        time_to_stop_seconds=None,
+        time_to_target_seconds=None,
+        realized_volatility_bps=round(realized_vol, 4),
+        risk_adjusted_r=None,
+        calculation_version=MARKET_DIRECTIONAL_OUTCOME_CALCULATION_VERSION,
     )
 
 
