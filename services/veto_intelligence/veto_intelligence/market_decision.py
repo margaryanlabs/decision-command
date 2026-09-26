@@ -95,53 +95,59 @@ async def persist_market_directional_decisions(
     *,
     created_at: datetime,
 ) -> list[str]:
-    """Append public VETO market decisions without inventing an order plan.
+    """Append public VETO market decisions with bounded database round-trips.
 
     The caller owns the transaction containing the source trade-admission
     observation. Repeated identical states are intentionally skipped; a changed
-    semantic fingerprint creates a new immutable decision version that
-    supersedes the preceding record for the same instrument and direction.
+    semantic fingerprint creates a new immutable version that supersedes the
+    preceding record for that instrument/direction. Fetching, inserting records
+    and queuing outcomes are each batched so the public proof chain cannot
+    serialize the realtime scoring loop over inter-region latency.
     """
+    latest_by_key: dict[tuple[str, str], asyncpg.Record] = {}
+    unique_candidates: dict[tuple[str, str], MarketDirectionalDecision] = {
+        (candidate.instrument_id, candidate.direction): candidate
+        for candidate in candidates
+    }
+    if not unique_candidates:
+        return []
+
+    keys = tuple(unique_candidates)
+    latest_rows = await connection.fetch(
+        """with requested(instrument_id,direction) as (
+             select * from unnest($1::text[],$2::text[])
+           ), ranked as (
+             select d.decision_id::text,d.decision_version,d.decision_fingerprint,
+                    d.instrument_id,d.direction,
+                    row_number() over (
+                      partition by d.instrument_id,d.direction
+                      order by d.created_at desc
+                    ) as row_number
+               from veto.decision_records d
+               join requested r
+                 on r.instrument_id=d.instrument_id and r.direction=d.direction
+              where d.decision_kind='MARKET_DIRECTIONAL'
+           )
+           select * from ranked where row_number=1""",
+        [instrument_id for instrument_id, _ in keys],
+        [direction for _, direction in keys],
+    )
+    latest_by_key = {
+        (row["instrument_id"], row["direction"]): row for row in latest_rows
+    }
+
     inserted: list[str] = []
-    for candidate in candidates:
-        latest = await connection.fetchrow(
-            """select decision_id::text,decision_version,decision_fingerprint
-                 from veto.decision_records
-                where decision_kind='MARKET_DIRECTIONAL'
-                  and instrument_id=$1 and direction=$2
-                order by created_at desc
-                limit 1""",
-            candidate.instrument_id,
-            candidate.direction,
-        )
+    records: list[tuple[object, ...]] = []
+    job_rows: list[tuple[str, str, datetime]] = []
+    for key, candidate in unique_candidates.items():
+        latest = latest_by_key.get(key)
         fingerprint = candidate.fingerprint
         if latest is not None and latest["decision_fingerprint"] == fingerprint:
             continue
         decision_id = str(uuid.uuid4())
         supersedes = None if latest is None else str(latest["decision_id"])
         version = 1 if latest is None else int(latest["decision_version"]) + 1
-        await connection.execute(
-            """insert into veto.decision_records(
-                 decision_id,supersedes_decision_id,decision_version,
-                 instrument_id,direction,entry,stop,target,position_size,
-                 horizon,strategy_tag,decision,confidence,confidence_components,
-                 expected_value,regime_probabilities,market_context,data_quality,
-                 event_risk,execution_analysis,portfolio_effect,evidence,
-                 counter_evidence,risks,feature_snapshot_reference,
-                 raw_lineage_references,schema_version,model_version,
-                 calculation_version,privacy_scope,created_at,expires_at,
-                 decision_kind,decision_fingerprint,market_type,market_state,
-                 regime,market_safety,data_quality_score,feature_schema_version,
-                 multimodel_evidence_references,source_timestamps
-               ) values(
-                 $1::uuid,$2::uuid,$3,$4,$5,$6,null,null,null,
-                 'multi_horizon','public-market-admission',$7,$8,$9::jsonb,
-                 $10::jsonb,$11::jsonb,$12::jsonb,$13::jsonb,$14::jsonb,
-                 $15::jsonb,$16::jsonb,$17::jsonb,$18::jsonb,$19::jsonb,
-                 $20,$21,$22,$23,$24,'VETO_DERIVED',$25,$26,
-                 'MARKET_DIRECTIONAL',$27,$28,$29,$30,$31::jsonb,$32,
-                 $33,$34,$35::jsonb
-               )""",
+        records.append((
             decision_id,
             supersedes,
             version,
@@ -186,20 +192,48 @@ async def persist_market_directional_decisions(
             candidate.feature_schema_version,
             list(candidate.multimodel_evidence_references),
             _json(candidate.source_timestamps),
-        )
-        await connection.executemany(
-            """insert into veto.background_jobs(
-                 queue,job_type,idempotency_key,payload,available_at
-               ) values('outcomes','MEASURE_DECISION_OUTCOME',$1,$2::jsonb,$3)
-               on conflict(queue,idempotency_key) do nothing""",
-            [
-                (
-                    f"{decision_id}:{horizon}:{MARKET_DIRECTIONAL_CALCULATION_VERSION}",
-                    _json({"decision_id": decision_id, "horizon": horizon}),
-                    created_at + duration,
-                )
-                for horizon, duration in MARKET_DIRECTIONAL_HORIZONS
-            ],
+        ))
+        job_rows.extend(
+            (
+                f"{decision_id}:{horizon}:{MARKET_DIRECTIONAL_CALCULATION_VERSION}",
+                _json({"decision_id": decision_id, "horizon": horizon}),
+                created_at + duration,
+            )
+            for horizon, duration in MARKET_DIRECTIONAL_HORIZONS
         )
         inserted.append(decision_id)
+
+    if not records:
+        return []
+    await connection.executemany(
+        """insert into veto.decision_records(
+             decision_id,supersedes_decision_id,decision_version,
+             instrument_id,direction,entry,stop,target,position_size,
+             horizon,strategy_tag,decision,confidence,confidence_components,
+             expected_value,regime_probabilities,market_context,data_quality,
+             event_risk,execution_analysis,portfolio_effect,evidence,
+             counter_evidence,risks,feature_snapshot_reference,
+             raw_lineage_references,schema_version,model_version,
+             calculation_version,privacy_scope,created_at,expires_at,
+             decision_kind,decision_fingerprint,market_type,market_state,
+             regime,market_safety,data_quality_score,feature_schema_version,
+             multimodel_evidence_references,source_timestamps
+           ) values(
+             $1::uuid,$2::uuid,$3,$4,$5,$6,null,null,null,
+             'multi_horizon','public-market-admission',$7,$8,$9::jsonb,
+             $10::jsonb,$11::jsonb,$12::jsonb,$13::jsonb,$14::jsonb,
+             $15::jsonb,$16::jsonb,$17::jsonb,$18::jsonb,$19::jsonb,
+             $20,$21,$22,$23,$24,'VETO_DERIVED',$25,$26,
+             'MARKET_DIRECTIONAL',$27,$28,$29,$30,$31::jsonb,$32,
+             $33,$34,$35::jsonb
+           )""",
+        records,
+    )
+    await connection.executemany(
+        """insert into veto.background_jobs(
+             queue,job_type,idempotency_key,payload,available_at
+           ) values('outcomes','MEASURE_DECISION_OUTCOME',$1,$2::jsonb,$3)
+           on conflict(queue,idempotency_key) do nothing""",
+        job_rows,
+    )
     return inserted
