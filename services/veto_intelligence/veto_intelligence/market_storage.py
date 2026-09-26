@@ -71,79 +71,6 @@ class NullMarketSink:
     async def close(self) -> None:
         return None
 
-    async def _flush_derived_now(self, table: str) -> None:
-        entries = self._derived_pending.pop(table, [])
-        if not entries:
-            return
-        rows = [
-            row
-            for entry_rows, _ in entries
-            for row in entry_rows
-        ]
-        futures = [future for _, future in entries]
-        try:
-            await self._insert_direct(table, rows)
-        except BaseException as exc:
-            for future in futures:
-                if not future.done():
-                    future.set_exception(exc)
-            raise
-        else:
-            for future in futures:
-                if not future.done():
-                    future.set_result(None)
-
-    async def _derived_flush_loop(self, table: str) -> None:
-        current = asyncio.current_task()
-        try:
-            while True:
-                # A short client-side coalescing window lets simultaneous score
-                # tasks from the 10-asset universe share one durable ClickHouse
-                # INSERT per derived table. Every caller still waits for the
-                # actual HTTP insert to succeed before its score path advances.
-                await asyncio.sleep(0.04)
-                await self._flush_derived_now(table)
-                if not self._derived_pending.get(table):
-                    return
-        finally:
-            if self._derived_flush_tasks.get(table) is current:
-                self._derived_flush_tasks.pop(table, None)
-            if (
-                not self._closing
-                and self._derived_pending.get(table)
-                and table not in self._derived_flush_tasks
-            ):
-                self._derived_flush_tasks[table] = asyncio.create_task(
-                    self._derived_flush_loop(table),
-                    name=f"clickhouse-derived-{table}",
-                )
-
-    async def _batched_derived_insert(
-        self,
-        table: str,
-        rows: list[dict[str, object]],
-    ) -> None:
-        if not rows:
-            return
-        if self._closing:
-            raise RuntimeError("ClickHouse raw sink is closing.")
-        loop = asyncio.get_running_loop()
-        future: asyncio.Future[None] = loop.create_future()
-        self._derived_pending.setdefault(table, []).append((rows, future))
-        task = self._derived_flush_tasks.get(table)
-        if task is None or task.done():
-            self._derived_flush_tasks[table] = asyncio.create_task(
-                self._derived_flush_loop(table),
-                name=f"clickhouse-derived-{table}",
-            )
-        await future
-
-    async def _insert(self, table: str, rows: list[dict[str, object]]) -> None:
-        if table in self.BATCHED_DERIVED_TABLES:
-            await self._batched_derived_insert(table, rows)
-            return
-        await self._insert_direct(table, rows)
-
     async def write_trades(self, events: list[TradeEvent]) -> None:
         return None
 
@@ -295,6 +222,79 @@ class ClickHouseMarketSink:
             headers={"Content-Type": "application/x-ndjson"},
         )
         response.raise_for_status()
+
+    async def _flush_derived_now(self, table: str) -> None:
+        entries = self._derived_pending.pop(table, [])
+        if not entries:
+            return
+        rows = [
+            row
+            for entry_rows, _ in entries
+            for row in entry_rows
+        ]
+        futures = [future for _, future in entries]
+        try:
+            await self._insert_direct(table, rows)
+        except BaseException as exc:
+            for future in futures:
+                if not future.done():
+                    future.set_exception(exc)
+            raise
+        else:
+            for future in futures:
+                if not future.done():
+                    future.set_result(None)
+
+    async def _derived_flush_loop(self, table: str) -> None:
+        current = asyncio.current_task()
+        try:
+            while True:
+                # A short client-side coalescing window lets simultaneous score
+                # tasks from the 10-asset universe share one durable ClickHouse
+                # INSERT per derived table. Every caller still waits for the
+                # actual HTTP insert to succeed before its score path advances.
+                await asyncio.sleep(0.04)
+                await self._flush_derived_now(table)
+                if not self._derived_pending.get(table):
+                    return
+        finally:
+            if self._derived_flush_tasks.get(table) is current:
+                self._derived_flush_tasks.pop(table, None)
+            if (
+                not self._closing
+                and self._derived_pending.get(table)
+                and table not in self._derived_flush_tasks
+            ):
+                self._derived_flush_tasks[table] = asyncio.create_task(
+                    self._derived_flush_loop(table),
+                    name=f"clickhouse-derived-{table}",
+                )
+
+    async def _batched_derived_insert(
+        self,
+        table: str,
+        rows: list[dict[str, object]],
+    ) -> None:
+        if not rows:
+            return
+        if self._closing:
+            raise RuntimeError("ClickHouse raw sink is closing.")
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[None] = loop.create_future()
+        self._derived_pending.setdefault(table, []).append((rows, future))
+        task = self._derived_flush_tasks.get(table)
+        if task is None or task.done():
+            self._derived_flush_tasks[table] = asyncio.create_task(
+                self._derived_flush_loop(table),
+                name=f"clickhouse-derived-{table}",
+            )
+        await future
+
+    async def _insert(self, table: str, rows: list[dict[str, object]]) -> None:
+        if table in self.BATCHED_DERIVED_TABLES:
+            await self._batched_derived_insert(table, rows)
+            return
+        await self._insert_direct(table, rows)
 
     async def write_trades(self, events: list[TradeEvent]) -> None:
         await self._insert(
