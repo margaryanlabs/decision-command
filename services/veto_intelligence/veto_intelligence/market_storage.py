@@ -139,7 +139,7 @@ class NullMarketSink:
         await future
 
     async def _insert(self, table: str, rows: list[dict[str, object]]) -> None:
-        if table in self.ASYNC_DERIVED_TABLES:
+        if table in self.BATCHED_DERIVED_TABLES:
             await self._batched_derived_insert(table, rows)
             return
         await self._insert_direct(table, rows)
@@ -212,7 +212,7 @@ class ClickHouseMarketSink:
     # async inserts batch compatible requests server-side while wait_for_async_insert=1
     # preserves the existing durability/error boundary: the client is acknowledged
     # only after the buffer has flushed successfully to storage.
-    ASYNC_DERIVED_TABLES = frozenset({
+    BATCHED_DERIVED_TABLES = frozenset({
         "feature_snapshots",
         "versioned_feature_values",
         "regime_history",
