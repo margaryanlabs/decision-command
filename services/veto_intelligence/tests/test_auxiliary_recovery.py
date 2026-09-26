@@ -7,6 +7,7 @@ from veto_intelligence.canonical import ContractType, MarketType
 from veto_intelligence.market_storage import NullMarketSink
 from veto_intelligence.stream_adapters import (
     DERIBIT_PERPETUAL_ASSETS,
+    BinanceStreamAdapter,
     DeribitStreamAdapter,
     OkxStreamAdapter,
     RawProviderEvent,
@@ -65,6 +66,46 @@ class _BlockingSnapshots(_FakeSnapshots):
 
 
 class AuxiliaryRecoveryTests(unittest.IsolatedAsyncioTestCase):
+    def test_binance_uses_self_contained_top20_depth_stream(self) -> None:
+        adapter = BinanceStreamAdapter()
+        subscriptions = adapter.subscriptions(("BTC", "ETH"))
+        params = subscriptions[0]["params"]
+        self.assertIn("btcusdt@depth20@100ms", params)
+        self.assertIn("ethusdt@depth20@100ms", params)
+        self.assertNotIn("btcusdt@depth@100ms", params)
+
+        now = datetime.now(timezone.utc)
+        payload = {
+            "stream": "btcusdt@depth20@100ms",
+            "data": {
+                "e": "depthUpdate",
+                "E": int(now.timestamp() * 1000),
+                "s": "BTCUSDT",
+                "U": 10,
+                "u": 20,
+                "pu": 9,
+                "b": [["100", "1"]],
+                "a": [["101", "2"]],
+            },
+        }
+        row = next(iter(adapter.parse(payload, now)))
+        self.assertEqual(row.observation_type, "order_book_snapshot")
+        self.assertEqual(row.values["snapshot_depth_levels"], 20)
+        self.assertEqual(row.values["previous_sequence"], 9)
+
+    async def test_binance_self_contained_stream_skips_rest_snapshot_recovery(self) -> None:
+        collector = AuxiliaryMarketCollector(
+            symbols=("BTC", "ETH"),
+            providers=("binance",),
+            sink=NullMarketSink(),
+        )
+        snapshots = _FakeSnapshots()
+        collector.snapshots = snapshots
+        ok = await collector._recover_snapshots(BinanceStreamAdapter())
+
+        self.assertTrue(ok)
+        self.assertEqual(snapshots.assets, [])
+
     def test_deribit_subscriptions_only_include_listed_perpetuals(self) -> None:
         adapter = DeribitStreamAdapter()
         subscriptions = adapter.subscriptions(("BTC", "ETH", "AAVE", "SOL"))
