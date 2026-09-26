@@ -7,7 +7,17 @@ from typing import Mapping, Sequence
 import asyncpg
 
 from .adversarial_council import CouncilAssessment
-from .multimodel_evidence import DisagreementAssessment, ModelEvidence
+from .multimodel_evidence import DisagreementAssessment, ModelEvidence, freshness_weight
+
+
+def _freshness_state(*, age_seconds: float, ttl_seconds: int) -> str:
+    if age_seconds <= ttl_seconds / 2.0:
+        return "LIVE"
+    if age_seconds <= ttl_seconds:
+        return "AGING"
+    if age_seconds <= ttl_seconds * 3:
+        return "STALE"
+    return "EXPIRED"
 
 
 async def load_recent_multimodel_evidence(
@@ -17,7 +27,7 @@ async def load_recent_multimodel_evidence(
     as_of: datetime,
     max_age_seconds_by_provider: Mapping[str, int],
 ) -> tuple[tuple[ModelEvidence, ...], tuple[str, ...]]:
-    """Load one still-fresh persisted reading per provider without rewriting timestamps."""
+    """Load one in-TTL reading per provider with explicit freshness provenance."""
     rows: list[ModelEvidence] = []
     evidence_ids: list[str] = []
     for provider, max_age_seconds in max_age_seconds_by_provider.items():
@@ -26,7 +36,8 @@ async def load_recent_multimodel_evidence(
         cutoff = as_of - timedelta(seconds=max_age_seconds)
         row = await conn.fetchrow(
             """select evidence_id::text as evidence_id,provider,model_version,signal_name,
-                      direction_score,confidence,uncertainty,horizon,evidence_reference,metadata
+                      observed_at,generated_at,direction_score,confidence,uncertainty,horizon,
+                      evidence_reference,metadata
                  from veto.multimodel_evidence
                 where instrument_id=$1
                   and upper(provider)=upper($2)
@@ -49,6 +60,8 @@ async def load_recent_multimodel_evidence(
                 metadata = {}
         if not isinstance(metadata, dict):
             metadata = {}
+        observed_at = row["observed_at"]
+        age_seconds = max(0.0, (as_of - observed_at).total_seconds())
         rows.append(
             ModelEvidence(
                 provider=str(row["provider"]),
@@ -60,6 +73,17 @@ async def load_recent_multimodel_evidence(
                 horizon=str(row["horizon"]),
                 evidence_reference=str(row["evidence_reference"]),
                 metadata=metadata,
+                observed_at=observed_at,
+                generated_at=row["generated_at"],
+                ttl_seconds=max_age_seconds,
+                freshness_state=_freshness_state(
+                    age_seconds=age_seconds,
+                    ttl_seconds=max_age_seconds,
+                ),
+                freshness_weight=freshness_weight(
+                    age_seconds=age_seconds,
+                    ttl_seconds=max_age_seconds,
+                ),
             )
         )
         evidence_ids.append(str(row["evidence_id"]))
@@ -80,19 +104,22 @@ async def persist_multimodel_evidence(
     for row in evidence:
         evidence_id = await conn.fetchval(
             """insert into veto.multimodel_evidence(
-                   instrument_id,observed_at,provider,model_version,signal_name,
+                   instrument_id,observed_at,generated_at,provider,model_version,signal_name,
                    direction_score,confidence,uncertainty,horizon,evidence_reference,
                    metadata,grants_decision_authority,grants_risk_authority,
                    grants_execution_authority,methodology_version)
-               values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,false,false,false,$12)
+               values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,false,false,false,$13)
                on conflict(instrument_id,observed_at,provider,signal_name,evidence_reference)
                do update set confidence=excluded.confidence,
                              uncertainty=excluded.uncertainty,
                              direction_score=excluded.direction_score,
-                             metadata=excluded.metadata
+                             generated_at=excluded.generated_at,
+                             metadata=excluded.metadata,
+                             methodology_version=excluded.methodology_version
                returning evidence_id::text""",
             instrument_id,
             observed_at,
+            row.generated_at,
             row.provider,
             row.model_version,
             row.signal_name,
@@ -102,7 +129,7 @@ async def persist_multimodel_evidence(
             row.horizon,
             row.evidence_reference,
             json.dumps(dict(row.metadata), default=str),
-            "multimodel-evidence-v1",
+            "multimodel-evidence-v2-freshness-aware",
         )
         lineage[row.provider] = str(evidence_id)
     return lineage
