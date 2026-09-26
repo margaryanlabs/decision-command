@@ -67,16 +67,12 @@ class MarketDirectionalDecision:
             "direction": self.direction,
             "public_decision": self.public_decision,
             "candidate_decision": self.candidate_decision,
-            # Regime and market-state observations remain immutable evidence on
-            # each emitted decision, but can fluctuate faster than an actionable
-            # conclusion. They must not create a new decision version unless they
-            # change action, safety/data-quality gating, edge sign or reasons.
-            "safety_verdict": self.market_safety.get("verdict"),
-            "data_quality_status": self.data_quality.get("status"),
+            # Regime, safety and data-quality observations remain immutable
+            # evidence on each emitted decision. Transient CAUTION/DEGRADED
+            # telemetry must not manufacture new versions while the actual
+            # action and hard gate are unchanged. A material safety/data-quality
+            # block is represented in hard_vetoes and therefore does version.
             "hard_vetoes": sorted(str(item) for item in self.risks),
-            "review_reasons": sorted(
-                str(item) for item in self.counter_evidence
-            ),
             "required_edge_bps": self.expected_value.get("required_edge_bps"),
             "net_edge_sign": (
                 None
