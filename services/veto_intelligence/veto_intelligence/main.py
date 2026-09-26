@@ -9,6 +9,7 @@ import asyncpg
 from .autonomy_dispatch_runner import observed_autonomy_loop
 from .autonomy_paper_runner import autonomy_paper_loop
 from .calibration_runner import calibration_loop, recompute_calibration
+from .capital_regime_runtime import capital_regime_loop
 from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .config import load_config
@@ -276,6 +277,13 @@ async def run():
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[asyncio.create_task(context_loop(store,engine,symbols)),asyncio.create_task(institutional_context_loop(engine,60)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(comparison_loop(store.background_pool,interval_seconds=60)),asyncio.create_task(champion_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(proof_loop(store.dsn,interval_seconds=300)),asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15)),asyncio.create_task(readiness_loop(store,state,lease_acquired_at,2))]
         tasks.append(asyncio.create_task(public_projection_worker(store.dsn, symbols)))
+        tasks.append(
+            asyncio.create_task(
+                capital_regime_loop(store, interval_seconds=300),
+                name="capital-regime",
+            )
+        )
+        print("VETO Capital Regime runtime enabled; cross-asset regime is evidence-only and has no execution authority")
         if massive_config.enabled:
             tasks.append(asyncio.create_task(massive_market_data_worker(store.background_pool,raw_sink,config=massive_config),name="massive-market-data"))
             print("VETO Massive licensed US equity/index market-data context enabled; no decision or execution authority")
