@@ -103,7 +103,11 @@ class VetoStore:
     async def write_trades(self, events: list[TradeEvent]):
         if not events:
             return
-        await self.raw_sink.write_trades(events)
+        try:
+            await self.raw_sink.write_trades(events)
+        except Exception as exc:
+            await self._record_raw_rejections(events, "trades", exc)
+            raise
         grouped: dict[tuple[str, str], list[TradeEvent]] = defaultdict(list)
         for event in events:
             grouped[(event.venue, event.symbol)].append(event)
@@ -122,7 +126,11 @@ class VetoStore:
     async def write_liquidations(self, events: list[LiquidationEvent]):
         if not events:
             return
-        await self.raw_sink.write_liquidations(events)
+        try:
+            await self.raw_sink.write_liquidations(events)
+        except Exception as exc:
+            await self._record_raw_rejections(events, "liquidations", exc)
+            raise
         grouped: dict[tuple[str, str], list[LiquidationEvent]] = defaultdict(list)
         for event in events:
             grouped[(event.venue, event.symbol)].append(event)
@@ -147,7 +155,15 @@ class VetoStore:
         # One ClickHouse request per coalesced universe snapshot instead of one
         # request per symbol. The raw-history durability boundary remains intact,
         # while checkpoint upserts may overlap across the small critical pool.
-        await self.raw_sink.write_books(rows)
+        try:
+            await self.raw_sink.write_books(rows)
+        except Exception as exc:
+            await self._record_raw_rejections(
+                [book for book, _ in rows],
+                "orderbook",
+                exc,
+            )
+            raise
         await asyncio.gather(*(
             self._write_checkpoint(book.venue, book.symbol, "orderbook", book.ts, 1)
             for book, _ in rows
@@ -308,15 +324,114 @@ class VetoStore:
         last=self._checkpoint_last.get(key)
         if last and (now-last).total_seconds()<self.CHECKPOINT_INTERVAL_SECONDS:
             return
-        total,latest=self._checkpoint_pending.pop(key)
+        total,latest=self._checkpoint_pending[key]
+        # The same durable acknowledgement that advances the checkpoint also
+        # advances received/persisted counters. This adds no round-trip to the
+        # hot path and makes every successfully acknowledged raw batch
+        # reconcilable. Do not clear the pending delta until both writes commit.
         async with self.pool.acquire() as conn:
-            await conn.execute(
-                """insert into veto.ingestion_checkpoints(venue,symbol,feed,observed_at,received_at,events_observed,raw_store_mode)
-                values($1,$2,$3,$4,$5,$6,$7)
-                on conflict(venue,symbol,feed) do update set observed_at=greatest(veto.ingestion_checkpoints.observed_at,excluded.observed_at),received_at=excluded.received_at,events_observed=veto.ingestion_checkpoints.events_observed+excluded.events_observed,raw_store_mode=excluded.raw_store_mode""",
-                venue,symbol,feed,latest,now,total,self.raw_sink.mode,
-            )
+            async with conn.transaction():
+                await conn.execute(
+                    """with checkpoint as (
+                         insert into veto.ingestion_checkpoints(
+                           venue,symbol,feed,observed_at,received_at,events_observed,raw_store_mode
+                         ) values($1,$2,$3,$4,$5,$6,$7)
+                         on conflict(venue,symbol,feed) do update set
+                           observed_at=greatest(
+                             veto.ingestion_checkpoints.observed_at,excluded.observed_at
+                           ),
+                           received_at=excluded.received_at,
+                           events_observed=veto.ingestion_checkpoints.events_observed
+                             + excluded.events_observed,
+                           raw_store_mode=excluded.raw_store_mode
+                         returning 1
+                       )
+                       insert into veto.ingestion_runtime_counters(
+                         venue,symbol,feed,received_events,persisted_events,
+                         first_received_at,last_received_at,last_persisted_at,updated_at
+                       ) values($1,$2,$3,$6,$6,$5,$5,$5,now())
+                       on conflict(venue,symbol,feed) do update set
+                         received_events=veto.ingestion_runtime_counters.received_events
+                           + excluded.received_events,
+                         persisted_events=veto.ingestion_runtime_counters.persisted_events
+                           + excluded.persisted_events,
+                         first_received_at=coalesce(
+                           veto.ingestion_runtime_counters.first_received_at,
+                           excluded.first_received_at
+                         ),
+                         last_received_at=greatest(
+                           veto.ingestion_runtime_counters.last_received_at,
+                           excluded.last_received_at
+                         ),
+                         last_persisted_at=greatest(
+                           veto.ingestion_runtime_counters.last_persisted_at,
+                           excluded.last_persisted_at
+                         ),
+                         last_error=null,
+                         updated_at=now()
+                       select 1 from checkpoint""",
+                    venue,symbol,feed,latest,now,total,self.raw_sink.mode,
+                )
+        self._checkpoint_pending.pop(key, None)
         self._checkpoint_last[key]=now
+
+    async def _record_raw_rejections(
+        self,
+        events: list[TradeEvent] | list[LiquidationEvent] | list[BookTop],
+        feed: str,
+        error: Exception,
+    ) -> None:
+        """Persist rejected raw batches only on the failure path.
+
+        Successful batches are counted atomically with their existing
+        checkpoint. A failed raw write must be visible separately, but a
+        telemetry write failure must never conceal the original data-plane
+        failure from the collector.
+        """
+        if not self.pool or not events:
+            return
+        grouped: dict[tuple[str, str], int] = defaultdict(int)
+        for event in events:
+            grouped[(event.venue, event.symbol)] += 1
+        detail = f"{type(error).__name__}: {error}"[:2_000]
+        now = datetime.now(timezone.utc)
+        try:
+            async with self.pool.acquire() as conn:
+                await conn.executemany(
+                    """insert into veto.ingestion_runtime_counters(
+                         venue,symbol,feed,received_events,rejected_events,
+                         first_received_at,last_received_at,last_rejected_at,
+                         last_error,updated_at
+                       ) values($1,$2,$3,$4,$4,$5,$5,$5,$6,now())
+                       on conflict(venue,symbol,feed) do update set
+                         received_events=veto.ingestion_runtime_counters.received_events
+                           + excluded.received_events,
+                         rejected_events=veto.ingestion_runtime_counters.rejected_events
+                           + excluded.rejected_events,
+                         first_received_at=coalesce(
+                           veto.ingestion_runtime_counters.first_received_at,
+                           excluded.first_received_at
+                         ),
+                         last_received_at=greatest(
+                           veto.ingestion_runtime_counters.last_received_at,
+                           excluded.last_received_at
+                         ),
+                         last_rejected_at=greatest(
+                           veto.ingestion_runtime_counters.last_rejected_at,
+                           excluded.last_rejected_at
+                         ),
+                         last_error=excluded.last_error,
+                         updated_at=now()""",
+                    [
+                        (venue, symbol, feed, count, now, detail)
+                        for (venue, symbol), count in grouped.items()
+                    ],
+                )
+        except Exception as telemetry_error:
+            print(
+                "ingestion counter telemetry error "
+                f"[{feed}]: {type(telemetry_error).__name__}: {telemetry_error}"
+            )
 
     async def _maybe_enforce_retention(self, now: datetime):
         assert self.pool
