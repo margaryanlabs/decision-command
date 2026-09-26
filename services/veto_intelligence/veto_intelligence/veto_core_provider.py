@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from .multimodel_evidence import ModelEvidence
 
-VETO_CORE_PROVIDER_VERSION = "veto-core-provider-v1"
+VETO_CORE_PROVIDER_VERSION = "veto-core-provider-v2-freshness-provenance"
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,6 +17,7 @@ class VetoCoreSignal:
     evidence_reference: str
     regime: str | None = None
     admission_state: str | None = None
+    generated_at: datetime | None = None
 
 
 def normalize_veto_core_signal(signal: VetoCoreSignal) -> ModelEvidence:
@@ -47,4 +49,5 @@ def normalize_veto_core_signal(signal: VetoCoreSignal) -> ModelEvidence:
             "grants_decision_authority": False,
             "grants_execution_authority": False,
         },
+        generated_at=signal.generated_at,
     )
