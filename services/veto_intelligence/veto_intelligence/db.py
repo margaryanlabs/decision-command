@@ -346,30 +346,33 @@ class VetoStore:
                            raw_store_mode=excluded.raw_store_mode
                          returning 1
                        )
-                       insert into veto.ingestion_runtime_counters(
-                         venue,symbol,feed,received_events,persisted_events,
-                         first_received_at,last_received_at,last_persisted_at,updated_at
-                       ) values($1,$2,$3,$6,$6,$5,$5,$5,now())
-                       on conflict(venue,symbol,feed) do update set
-                         received_events=veto.ingestion_runtime_counters.received_events
-                           + excluded.received_events,
-                         persisted_events=veto.ingestion_runtime_counters.persisted_events
-                           + excluded.persisted_events,
-                         first_received_at=coalesce(
-                           veto.ingestion_runtime_counters.first_received_at,
-                           excluded.first_received_at
-                         ),
-                         last_received_at=greatest(
-                           veto.ingestion_runtime_counters.last_received_at,
-                           excluded.last_received_at
-                         ),
-                         last_persisted_at=greatest(
-                           veto.ingestion_runtime_counters.last_persisted_at,
-                           excluded.last_persisted_at
-                         ),
-                         last_error=null,
-                         updated_at=now()
-                       select 1 from checkpoint""",
+                       , counter as (
+                         insert into veto.ingestion_runtime_counters(
+                           venue,symbol,feed,received_events,persisted_events,
+                           first_received_at,last_received_at,last_persisted_at,updated_at
+                         ) values($1,$2,$3,$6,$6,$5,$5,$5,now())
+                         on conflict(venue,symbol,feed) do update set
+                           received_events=veto.ingestion_runtime_counters.received_events
+                             + excluded.received_events,
+                           persisted_events=veto.ingestion_runtime_counters.persisted_events
+                             + excluded.persisted_events,
+                           first_received_at=coalesce(
+                             veto.ingestion_runtime_counters.first_received_at,
+                             excluded.first_received_at
+                           ),
+                           last_received_at=greatest(
+                             veto.ingestion_runtime_counters.last_received_at,
+                             excluded.last_received_at
+                           ),
+                           last_persisted_at=greatest(
+                             veto.ingestion_runtime_counters.last_persisted_at,
+                             excluded.last_persisted_at
+                           ),
+                           last_error=null,
+                           updated_at=now()
+                         returning 1
+                       )
+                       select 1 from checkpoint cross join counter""",
                     venue,symbol,feed,latest,now,total,self.raw_sink.mode,
                 )
         self._checkpoint_pending.pop(key, None)
