@@ -62,6 +62,27 @@ def _age_seconds(ts: datetime | None, now: datetime) -> float | None:
     return max(0.0, (now - value.astimezone(timezone.utc)).total_seconds())
 
 
+def private_candidate_action(
+    public_action: Any,
+    candidate_action: Any,
+) -> str | None:
+    """Resolve an entry candidate for a private preflight.
+
+    Public admission intentionally downgrades ENTER to WAIT until private
+    portfolio context exists. The private pretrade layer is the place where
+    that context is supplied, so it must consume the preserved candidate
+    action rather than the public WAIT projection. A WAIT/VETO candidate is
+    never upgraded.
+    """
+    candidate = str(candidate_action or "").upper()
+    public = str(public_action or "").upper()
+    if candidate in {"ENTER_LONG", "ENTER_SHORT"}:
+        return candidate
+    if public in {"ENTER_LONG", "ENTER_SHORT"}:
+        return public
+    return None
+
+
 def _equity_matches(left: Any, right: Any) -> bool:
     left_value = _number(left)
     right_value = _number(right)
@@ -208,19 +229,25 @@ async def _latest_stress_envelope(
 
 async def _latest_entry_admission(conn: asyncpg.Connection, symbol: str, now: datetime) -> dict[str, Any] | None:
     row = await conn.fetchrow(
-        """select symbol,direction,event_ts,action,score,confidence,net_edge_bps,
-                  evidence_coverage,external_context,model_version,expires_at
+        """select symbol,direction,event_ts,action,candidate_action,score,confidence,
+                  net_edge_bps,evidence_coverage,external_context,model_version,expires_at
            from public.veto_trade_admission_latest
-           where upper(symbol)=upper($1) and action in ('ENTER_LONG','ENTER_SHORT')
+           where upper(symbol)=upper($1)
            order by event_ts desc limit 1""",
         symbol,
     )
     if row is None:
         return None
+    action = private_candidate_action(row["action"], row["candidate_action"])
+    if action is None:
+        return None
     age = _age_seconds(row["event_ts"], now)
     if age is None or age > MAX_ADMISSION_AGE_SECONDS or row["expires_at"] <= now:
         return None
-    return dict(row)
+    result = dict(row)
+    result["public_action"] = str(row["action"] or "WAIT").upper()
+    result["action"] = action
+    return result
 
 
 def _fund_snapshot_matches(left: dict[str, Any] | None, right: dict[str, Any] | None) -> bool:
