@@ -24,7 +24,10 @@ from .venue_context import VenueContext, consensus_metrics, integrity_filter
 # Allow overlapping CPU/ClickHouse work across the live universe while the
 # PostgreSQL pool remains the hard cap on critical database sessions. A smaller
 # outer semaphore made the final assets wait behind otherwise non-DB I/O.
-MAX_CONCURRENT_SCORE_TASKS = VetoStore.CRITICAL_POOL_MAX_SIZE * 2
+# Do not let score fan-out grow unbounded with pool tuning: eight concurrent
+# assets is enough to drain the 10-asset universe quickly without creating a
+# ClickHouse request storm.
+MAX_CONCURRENT_SCORE_TASKS = 8
 
 
 class MarketSafetyEngine:
@@ -246,22 +249,43 @@ class MarketSafetyEngine:
             quality=data_quality.score,
             version="legacy-runtime-v80",
         )
-        # These two durable projections are independent. Publish neither Market
-        # Safety nor trade admission until both are complete, but do not serialize
-        # their remote history writes behind each other.
+        # Feature/regime history and the Market Safety projection are derived
+        # from the same immutable in-memory snapshot and do not depend on one
+        # another. Persist them concurrently, but keep the existing fail-closed
+        # publication boundary: no trade-admission signal is emitted until all
+        # three durable writes have completed successfully.
         projection_started=score_clock.time()
-        await asyncio.gather(
-            self.store.write_feature_snapshot(symbol,features,source_venues,"1s"),
-            self.store.write_versioned_intelligence(
-                features=versioned,
-                regime=regime_snapshot,
-                source_feature_snapshot=f"{symbol}:{now.isoformat()}",
-            ),
+        safety_started=projection_started
+
+        async def persist_projection() -> None:
+            await asyncio.gather(
+                self.store.write_feature_snapshot(symbol,features,source_venues,"1s"),
+                self.store.write_versioned_intelligence(
+                    features=versioned,
+                    regime=regime_snapshot,
+                    source_feature_snapshot=f"{symbol}:{now.isoformat()}",
+                ),
+            )
+
+        projection_task=asyncio.create_task(
+            persist_projection(),
+            name=f"veto-projection-{symbol}",
         )
-        projection_elapsed=score_clock.time()-projection_started
-        safety_started=score_clock.time()
-        await self.store.write_safety(symbol,safety,model_version="safety-v0.2")
-        safety_elapsed=score_clock.time()-safety_started
+        safety_task=asyncio.create_task(
+            self.store.write_safety(symbol,safety,model_version="safety-v0.2"),
+            name=f"veto-safety-{symbol}",
+        )
+        try:
+            await asyncio.gather(projection_task,safety_task)
+        except BaseException:
+            for task in (projection_task,safety_task):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(projection_task,safety_task,return_exceptions=True)
+            raise
+        durable_elapsed=score_clock.time()-projection_started
+        projection_elapsed=durable_elapsed
+        safety_elapsed=durable_elapsed
         signal_last=self.last_signal_emit.get(symbol,datetime.min.replace(tzinfo=timezone.utc))
         persist_signals=(now-signal_last).total_seconds()>=10 or self.last_persisted_market_state.get(symbol)!=market_state
         if self.store.pool and persist_signals:
@@ -438,8 +462,7 @@ class MarketSafetyEngine:
         if total_elapsed >= 3.0:
             print(
                 f"market-score latency [{symbol}]: "
-                f"projection={projection_elapsed:.3f}s "
-                f"safety={safety_elapsed:.3f}s "
+                f"durable={projection_elapsed:.3f}s "
                 f"signals={signal_elapsed:.3f}s "
                 f"total={total_elapsed:.3f}s"
             )
