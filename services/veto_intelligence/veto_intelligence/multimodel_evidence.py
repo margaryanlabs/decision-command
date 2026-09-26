@@ -3,11 +3,13 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from math import fsum
 from typing import Mapping, Sequence
 
-MULTIMODEL_EVIDENCE_VERSION = "multimodel-evidence-v1"
+MULTIMODEL_EVIDENCE_VERSION = "multimodel-evidence-v2-freshness-aware"
+_FRESHNESS_EXCLUDED_STATES = frozenset({"STALE", "EXPIRED", "UNAVAILABLE", "MISSING"})
 
 
 class EvidenceState(StrEnum):
@@ -27,6 +29,11 @@ class ModelEvidence:
     horizon: str
     evidence_reference: str
     metadata: Mapping[str, object]
+    observed_at: datetime | None = None
+    generated_at: datetime | None = None
+    ttl_seconds: int | None = None
+    freshness_state: str | None = None
+    freshness_weight: float = 1.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +51,34 @@ class DisagreementAssessment:
     methodology_version: str = MULTIMODEL_EVIDENCE_VERSION
 
 
+def freshness_weight(*, age_seconds: float, ttl_seconds: int) -> float:
+    """Return the versioned evidence weight for a reading still inside its TTL.
+
+    Evidence remains fully weighted for the first half of its provider TTL, then
+    decays linearly to 0.25 at the TTL boundary. Readings outside the TTL are not
+    eligible for consensus at all; this function never revives stale evidence.
+    """
+    if ttl_seconds <= 0:
+        raise ValueError("ttl_seconds must be positive")
+    age = max(0.0, float(age_seconds))
+    if age >= ttl_seconds:
+        return 0.25
+    live_window = ttl_seconds / 2.0
+    if age <= live_window:
+        return 1.0
+    progress = (age - live_window) / live_window
+    return round(1.0 - (0.75 * progress), 6)
+
+
+def _is_consensus_eligible(row: ModelEvidence, minimum_confidence: float) -> bool:
+    return (
+        row.direction_score is not None
+        and row.confidence >= minimum_confidence
+        and row.freshness_weight > 0.0
+        and (row.freshness_state or "").upper() not in _FRESHNESS_EXCLUDED_STATES
+    )
+
+
 def _validate(row: ModelEvidence) -> None:
     if not row.provider.strip() or not row.model_version.strip() or not row.signal_name.strip():
         raise ValueError("provider, model_version and signal_name are required")
@@ -55,6 +90,10 @@ def _validate(row: ModelEvidence) -> None:
         raise ValueError("direction_score must be within -1..1")
     if row.uncertainty is not None and not 0.0 <= float(row.uncertainty) <= 1.0:
         raise ValueError("uncertainty must be within 0..1")
+    if row.ttl_seconds is not None and row.ttl_seconds <= 0:
+        raise ValueError("ttl_seconds must be positive when present")
+    if not 0.0 <= float(row.freshness_weight) <= 1.0:
+        raise ValueError("freshness_weight must be within 0..1")
 
 
 def _key(rows: Sequence[ModelEvidence], required_providers: Sequence[str]) -> str:
@@ -70,6 +109,11 @@ def _key(rows: Sequence[ModelEvidence], required_providers: Sequence[str]) -> st
                 "horizon": row.horizon,
                 "evidence_reference": row.evidence_reference,
                 "metadata": dict(row.metadata),
+                "observed_at": row.observed_at,
+                "generated_at": row.generated_at,
+                "ttl_seconds": row.ttl_seconds,
+                "freshness_state": row.freshness_state,
+                "freshness_weight": row.freshness_weight,
             }
             for row in sorted(rows, key=lambda item: (item.provider, item.signal_name))
         ],
@@ -85,10 +129,11 @@ def assess_multimodel_disagreement(
     required_providers: Sequence[str] = ("VETO_CORE",),
     minimum_confidence: float = 35.0,
 ) -> DisagreementAssessment:
-    """Measure cross-model disagreement without granting trading authority.
+    """Measure freshness-aware cross-model disagreement without trading authority.
 
-    Specialized models are sensors. This assessment never replaces VETO's regime,
-    admission, risk, portfolio, Bot Control or execution layers.
+    Specialized models are sensors. Expired or unavailable evidence is visible in
+    provenance, but excluded from consensus. This assessment never replaces VETO's
+    regime, admission, risk, portfolio, Bot Control or execution layers.
     """
     if not 0.0 <= minimum_confidence <= 100.0:
         raise ValueError("minimum_confidence must be within 0..100")
@@ -101,16 +146,24 @@ def assess_multimodel_disagreement(
         row.provider
         for row in evidence
         if row.direction_score is not None
+        and (row.freshness_state or "").upper() not in _FRESHNESS_EXCLUDED_STATES
     }
     active = tuple(sorted(
-        row.provider
-        for row in evidence
-        if row.direction_score is not None and row.confidence >= minimum_confidence
+        row.provider for row in evidence if _is_consensus_eligible(row, minimum_confidence)
     ))
     required = set(required_providers)
     missing = tuple(sorted(required - observed))
-    low_confidence = tuple(sorted((required & observed) - set(active)))
+    low_confidence = tuple(sorted(
+        row.provider
+        for row in evidence
+        if row.provider in required
+        and row.direction_score is not None
+        and (row.freshness_state or "").upper() not in _FRESHNESS_EXCLUDED_STATES
+        and not _is_consensus_eligible(row, minimum_confidence)
+    ))
     reason_codes: list[str] = []
+    if any((row.freshness_state or "").upper() in _FRESHNESS_EXCLUDED_STATES for row in evidence):
+        reason_codes.append("STALE_EVIDENCE_EXCLUDED")
 
     directional = [row for row in evidence if row.provider in active]
     if missing:
@@ -123,11 +176,17 @@ def assess_multimodel_disagreement(
         consensus = directional[0].direction_score if directional else None
         disagreement = 0.0
     else:
-        weights = [max(float(row.confidence), 1.0) / 100.0 for row in directional]
+        weights = [
+            (max(float(row.confidence), 1.0) / 100.0) * float(row.freshness_weight)
+            for row in directional
+        ]
         weighted_sum = fsum(float(row.direction_score) * weight for row, weight in zip(directional, weights))
         weight_sum = fsum(weights)
         consensus = weighted_sum / weight_sum
-        mean_abs_distance = fsum(abs(float(row.direction_score) - consensus) * weight for row, weight in zip(directional, weights)) / weight_sum
+        mean_abs_distance = (
+            fsum(abs(float(row.direction_score) - consensus) * weight for row, weight in zip(directional, weights))
+            / weight_sum
+        )
         disagreement = min(100.0, max(0.0, mean_abs_distance * 100.0))
         if disagreement >= 50.0:
             reason_codes.append("HIGH_CROSS_MODEL_DISAGREEMENT")
