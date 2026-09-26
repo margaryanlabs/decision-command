@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from .calibration import CalibrationRow, as_payload, classify_calibration, wilson_interval
 from .calibration_facts import FEATURE_COLUMNS
-from .connection import ConnectionSource, open_connection
+from .connection import ConnectionSource, ManagedConnection, open_connection
 from .promotion import evaluate_promotion
 
 CALIBRATION_COMPACT_MIN_FACTS = 2_000
@@ -32,7 +32,7 @@ class CalibrationRefreshGate:
 
 
 async def _refresh_gate(
-    conn: ConnectionSource,
+    conn: ManagedConnection,
     *,
     model_version: str,
 ) -> CalibrationRefreshGate:
