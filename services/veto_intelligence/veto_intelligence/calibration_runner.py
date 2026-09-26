@@ -123,9 +123,10 @@ async def recompute_calibration(
 
     The statistical contract is intentionally unchanged: the same full-history
     groups, continuous median/p10 quantiles, Wilson interval, regime summaries
-    and feature-attribution quartiles are recomputed at the same cadence.  The
-    difference is locality: PostgreSQL performs the aggregation and only the
-    compact summaries cross the Supavisor/Railway boundary.
+    and feature-attribution quartiles are retained.  They are recomputed only
+    when the bounded refresh gate admits a new batch, while PostgreSQL keeps
+    aggregation local and only compact summaries cross the Supavisor/Railway
+    boundary.
     """
     conn = await open_connection(source)
     try:
