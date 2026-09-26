@@ -1,7 +1,11 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 from veto_intelligence.decision_object import Direction
-from veto_intelligence.market_decision import MarketDirectionalDecision
+from veto_intelligence.market_decision import (
+    MarketDirectionalDecision,
+    persist_market_directional_decisions,
+)
 from veto_intelligence.outcome_core import PricePoint, measure_directional_horizon
 
 
@@ -88,3 +92,34 @@ def test_market_decision_fingerprint_is_semantic_not_tick_level():
     assert _decision(public_decision="WAIT").fingerprint != _decision(
         public_decision="VETO"
     ).fingerprint
+
+
+class _FakeConnection:
+    def __init__(self):
+        self.fetch_calls = []
+        self.executemany_calls = []
+
+    async def fetch(self, query, *args):
+        self.fetch_calls.append((query, args))
+        return []
+
+    async def executemany(self, query, args):
+        self.executemany_calls.append((query, list(args)))
+
+
+def test_directional_persistence_batches_database_round_trips():
+    connection = _FakeConnection()
+
+    inserted = asyncio.run(
+        persist_market_directional_decisions(
+            connection,
+            [_decision()],
+            created_at=NOW,
+        )
+    )
+
+    assert len(inserted) == 1
+    assert len(connection.fetch_calls) == 1
+    assert len(connection.executemany_calls) == 2
+    assert len(connection.executemany_calls[0][1]) == 1
+    assert len(connection.executemany_calls[1][1]) == 8
