@@ -245,7 +245,7 @@ async def _load_bundle(conn: asyncpg.Connection, symbol: str) -> RuntimeBundle:
     kill_switch = bool(control["kill_switch"]) if control else True
 
     admission_row = await conn.fetchrow(
-        """select symbol,direction,event_ts,action,score,confidence,net_edge_bps,
+        """select symbol,direction,event_ts,action,candidate_action,score,confidence,net_edge_bps,
                   required_edge_bps,evidence_coverage,hard_vetoes,review_reasons,factors,
                   reevaluate_when,external_context,model_version,expires_at
            from public.veto_trade_admission_latest
