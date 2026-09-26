@@ -57,6 +57,49 @@ class RawMarketStorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row["event_ts"], "2026-08-14 12:00:00.000")
         self.assertRegex(row["received_ts"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$")
 
+    async def test_derived_intelligence_insert_is_async_but_waits_for_durability(self):
+        sink = ClickHouseMarketSink("https://clickhouse.example", "veto", "runtime", "secret")
+        client = RecordingClient()
+        sink.client = client  # type: ignore[assignment]
+        now = datetime(2026, 8, 14, 12, 0, tzinfo=timezone.utc)
+
+        await sink.write_feature_snapshot(
+            "BTC",
+            now,
+            {
+                "mid": 100_000.0,
+                "data_quality_score": 95.0,
+                "market_integrity_score": 92.0,
+            },
+            ["bybit", "okx"],
+            "1s",
+        )
+
+        self.assertEqual(len(client.calls), 1)
+        _, request = client.calls[0]
+        params = request["params"]
+        self.assertEqual(params["async_insert"], "1")
+        self.assertEqual(params["wait_for_async_insert"], "1")
+        self.assertEqual(params["async_insert_use_adaptive_busy_timeout"], "1")
+        self.assertEqual(params["async_insert_busy_timeout_ms"], "1000")
+
+    async def test_raw_trade_insert_keeps_existing_synchronous_contract(self):
+        sink = ClickHouseMarketSink("https://clickhouse.example", "veto", "runtime", "secret")
+        client = RecordingClient()
+        sink.client = client  # type: ignore[assignment]
+        event = TradeEvent(
+            "bybit",
+            "BTC",
+            datetime(2026, 8, 14, 12, 0, tzinfo=timezone.utc),
+            100_000,
+            0.1,
+            "buy",
+        )
+        await sink.write_trades([event])
+        _, request = client.calls[0]
+        self.assertNotIn("async_insert", request["params"])
+        self.assertNotIn("wait_for_async_insert", request["params"])
+
     async def test_clickhouse_orderbook_batch_uses_one_insert(self):
         sink = ClickHouseMarketSink("https://clickhouse.example", "veto", "runtime", "secret")
         client = RecordingClient()
