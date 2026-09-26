@@ -7,6 +7,7 @@ from typing import Any, Iterable, Protocol
 from .canonical import ContractType, MarketType
 
 DERIBIT_PERPETUAL_ASSETS = frozenset({"BTC", "ETH"})
+SELF_CONTAINED_BOOK_STREAM_PROVIDERS = frozenset({"binance"})
 
 
 def _utc_ms(value: int | float | str | None, fallback: datetime) -> datetime:
@@ -52,10 +53,15 @@ class BinanceStreamAdapter:
     websocket_url = "wss://fstream.binance.com/stream"
 
     def subscriptions(self, symbols: tuple[str, ...]) -> tuple[dict[str, Any], ...]:
+        # Use the self-contained top-20 depth stream instead of the diff-depth
+        # stream. The Railway production region cannot rely on Binance Futures
+        # REST snapshots for book reconstruction, while depth20@100ms carries a
+        # complete top-of-book snapshot on every event. Trades/liquidations are
+        # unchanged.
         streams = [
             f"{symbol.lower()}usdt@{channel}"
             for symbol in symbols
-            for channel in ("aggTrade", "depth@100ms", "forceOrder")
+            for channel in ("aggTrade", "depth20@100ms", "forceOrder")
         ]
         return ({"method": "SUBSCRIBE", "params": streams, "id": 1},)
 
@@ -86,10 +92,23 @@ class BinanceStreamAdapter:
                 sequence_id=row.get("a"),
             )
         elif event == "depthUpdate":
+            stream_name = str(payload.get("stream") or "")
+            self_contained = "@depth20" in stream_name
             yield RawProviderEvent(
                 **base,
-                observation_type="order_book_update",
-                values={"bids": row.get("b", []), "asks": row.get("a", []), "first_update_id": row.get("U")},
+                observation_type=(
+                    "order_book_snapshot"
+                    if self_contained
+                    else "order_book_update"
+                ),
+                values={
+                    "bids": row.get("b", []),
+                    "asks": row.get("a", []),
+                    "first_update_id": row.get("U"),
+                    "previous_sequence": row.get("pu"),
+                    "sequence_contiguous": not self_contained,
+                    "snapshot_depth_levels": 20 if self_contained else None,
+                },
                 sequence_id=row.get("u"),
             )
         elif event == "forceOrder":
