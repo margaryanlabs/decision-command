@@ -4,6 +4,8 @@ import asyncio
 import hashlib
 import json
 import os
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from .calibration import CalibrationRow, as_payload, classify_calibration, wilson_interval
 from .calibration_facts import FEATURE_COLUMNS
 from .connection import ConnectionSource, open_connection
@@ -14,6 +16,77 @@ CALIBRATION_FACT_QUERY_TIMEOUT_SECONDS = 60.0
 CALIBRATION_MIN_INTERVAL_SECONDS = 300
 CALIBRATION_STARTUP_BASE_SECONDS = 20
 CALIBRATION_STARTUP_SPREAD_SECONDS = 60
+# Full-history percentile and attribution scans are intentionally retained for
+# statistical reproducibility, but must not run on every worker tick.  A batch
+# is refreshed after enough newly materialized facts, or at a bounded age.
+CALIBRATION_MIN_NEW_FACTS = 10_000
+CALIBRATION_MAX_REFRESH_AGE = timedelta(hours=2)
+
+
+@dataclass(frozen=True, slots=True)
+class CalibrationRefreshGate:
+    refresh: bool
+    status: str
+    new_fact_count: int
+    last_computed_at: datetime | None
+
+
+async def _refresh_gate(
+    conn: ConnectionSource,
+    *,
+    model_version: str,
+) -> CalibrationRefreshGate:
+    """Return whether a full calibration scan is justified.
+
+    `calibration_summaries` is the serving projection.  This guard preserves
+    it while a small delta accumulates and avoids sending a full-history scan
+    through Postgres every few minutes.  The limited delta query is supported
+    by the materialized-at index added with this contract.
+    """
+    summaries_available = await conn.fetchval(
+        "select to_regclass('veto.calibration_summaries')"
+    )
+    if not summaries_available:
+        return CalibrationRefreshGate(True, "SUMMARY_TABLE_UNAVAILABLE", 0, None)
+
+    last_computed_at = await conn.fetchval(
+        "select max(computed_at) from veto.calibration_summaries where model_version=$1",
+        model_version,
+    )
+    if last_computed_at is None:
+        return CalibrationRefreshGate(True, "INITIAL_REFRESH", 0, None)
+
+    new_fact_count = int(
+        await conn.fetchval(
+            """select count(*) from (
+                   select 1
+                     from veto.calibration_outcome_facts
+                    where model_version=$1 and materialized_at>$2
+                    order by materialized_at
+                    limit $3
+                 ) pending""",
+            model_version,
+            last_computed_at,
+            CALIBRATION_MIN_NEW_FACTS,
+            timeout=CALIBRATION_FACT_QUERY_TIMEOUT_SECONDS,
+        )
+        or 0
+    )
+    age = datetime.now(timezone.utc) - last_computed_at.astimezone(timezone.utc)
+    if new_fact_count >= CALIBRATION_MIN_NEW_FACTS:
+        return CalibrationRefreshGate(
+            True, "INCREMENTAL_BATCH_READY", new_fact_count, last_computed_at
+        )
+    if new_fact_count and age >= CALIBRATION_MAX_REFRESH_AGE:
+        return CalibrationRefreshGate(
+            True, "FRESHNESS_DEADLINE", new_fact_count, last_computed_at
+        )
+    return CalibrationRefreshGate(
+        False,
+        "NO_NEW_FACTS" if not new_fact_count else "INCREMENTAL_BATCH_PENDING",
+        new_fact_count,
+        last_computed_at,
+    )
 
 
 def _startup_delay(model_version: str) -> int:
@@ -61,6 +134,18 @@ async def recompute_calibration(
         )
         if not available:
             return _baseline_preserved(model_version, 0, "FACT_TABLE_UNAVAILABLE")
+
+        gate = await _refresh_gate(conn, model_version=model_version)
+        if not gate.refresh:
+            return {
+                **_baseline_preserved(model_version, 0, gate.status),
+                "new_fact_count": gate.new_fact_count,
+                "last_computed_at": (
+                    gate.last_computed_at.isoformat()
+                    if gate.last_computed_at is not None
+                    else None
+                ),
+            }
 
         fact_count = int(
             await conn.fetchval(
@@ -376,6 +461,7 @@ async def recompute_calibration(
         return {
             "model_version": model_version,
             "status": "LIVE",
+            "refresh_reason": gate.status,
             "fact_count": fact_count,
             "groups": payload,
             "regimes": regime_payload,
