@@ -21,6 +21,7 @@ from .bot_autonomy_runner import (
     _jsonable,
     _load_bundle,
     _number,
+    private_candidate_action,
     _unit_interval,
     required_data_gaps,
     strategy_regime,
@@ -186,8 +187,21 @@ async def evaluate_paper_autonomy_cycles(
                 except Exception as exc:
                     print(f"paper portfolio-correlation evidence error for {symbol}: {exc}")
 
+            private_admission = dict(base.admission) if base.admission else None
+            if private_admission is not None:
+                resolved_action = private_candidate_action(
+                    private_admission.get("action"),
+                    private_admission.get("candidate_action"),
+                )
+                private_admission["public_action"] = str(
+                    private_admission.get("action") or "WAIT"
+                ).upper()
+                if resolved_action is not None:
+                    private_admission["action"] = resolved_action
+
             bundle = replace(
                 base,
+                admission=private_admission,
                 allocation=allocation,
                 execution=execution,
                 fund_id=None,
