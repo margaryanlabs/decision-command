@@ -5,6 +5,7 @@ from veto_intelligence.fund_risk import FundPosition
 from veto_intelligence.pretrade_runtime_runner import (
     _admission_matches,
     _fund_snapshot_matches,
+    private_candidate_action,
 )
 
 
@@ -39,6 +40,27 @@ class PretradeRuntimeConcurrencyTests(unittest.TestCase):
         }
         value.update(changes)
         return value
+
+    def test_private_preflight_can_restore_preserved_entry_candidate(self) -> None:
+        self.assertEqual(
+            private_candidate_action("WAIT", "ENTER_LONG"),
+            "ENTER_LONG",
+        )
+        self.assertEqual(
+            private_candidate_action("WAIT", "ENTER_SHORT"),
+            "ENTER_SHORT",
+        )
+
+    def test_private_preflight_never_upgrades_wait_or_veto_candidate(self) -> None:
+        self.assertIsNone(private_candidate_action("WAIT", "WAIT"))
+        self.assertIsNone(private_candidate_action("WAIT", "VETO"))
+        self.assertIsNone(private_candidate_action("VETO", "WAIT"))
+
+    def test_existing_public_enter_remains_compatible(self) -> None:
+        self.assertEqual(
+            private_candidate_action("ENTER_LONG", None),
+            "ENTER_LONG",
+        )
 
     def test_identical_fund_snapshot_is_reusable_after_network_io(self) -> None:
         self.assertTrue(_fund_snapshot_matches(self._fund(), self._fund()))
