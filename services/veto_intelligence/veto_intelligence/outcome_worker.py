@@ -17,6 +17,7 @@ from .outcome_core import (
     classify_counterfactual,
     classify_failure,
     correction_hypothesis,
+    measure_directional_horizon,
     measure_horizon,
 )
 
@@ -103,23 +104,25 @@ def horizon_duration(horizon: str) -> timedelta:
 async def schedule_missing_outcomes(connection: asyncpg.Connection) -> int:
     result = await connection.execute(
         """with horizons(label,duration) as (values
+          ('5s',interval '5 seconds'),('30s',interval '30 seconds'),
           ('5m',interval '5 minutes'),('15m',interval '15 minutes'),
-          ('1h',interval '1 hour'),('4h',interval '4 hours'),('24h',interval '24 hours')
+          ('30m',interval '30 minutes'),('1h',interval '1 hour'),
+          ('4h',interval '4 hours'),('24h',interval '24 hours')
         ), due as (
-          select d.decision_id,h.label,d.created_at+h.duration as available_at
+          select d.decision_id,h.label,d.created_at+h.duration as available_at,
+                 d.calculation_version
           from veto.decision_records d cross join horizons h
           left join veto.decision_outcomes o
             on o.decision_id=d.decision_id and o.horizon=h.label
-              and o.calculation_version=$1
+              and o.calculation_version=d.calculation_version
           where o.outcome_id is null and d.created_at+h.duration <= now()
         )
         insert into veto.background_jobs(queue,job_type,idempotency_key,payload,available_at)
         select 'outcomes','MEASURE_DECISION_OUTCOME',
-          decision_id::text||':'||label||':'||$1,
+          decision_id::text||':'||label||':'||calculation_version,
           jsonb_build_object('decision_id',decision_id,'horizon',label),available_at
         from due
-        on conflict(queue,idempotency_key) do nothing""",
-        OUTCOME_CALCULATION_VERSION,
+        on conflict(queue,idempotency_key) do nothing"""
     )
     return int(result.rsplit(" ", 1)[-1]) if result.rsplit(" ", 1)[-1].isdigit() else 0
 
@@ -154,24 +157,44 @@ async def process_outcome_job(
     points, source_reference = await provider.path(
         decision["instrument_id"], created_at, created_at + duration + timedelta(minutes=2)
     )
-    proposal = TradeProposal(
-        decision["instrument_id"],
-        Direction(decision["direction"]),
-        float(decision["entry"]),
-        float(decision["stop"]),
-        float(decision["target"]),
-        float(decision["position_size"]),
-        None if decision["account_size"] is None else float(decision["account_size"]),
-        decision["horizon"],
-        decision["strategy_tag"],
-    )
-    measured = measure_horizon(
-        proposal,
-        points,
-        decision_at=created_at,
-        horizon=horizon,
-        duration=duration,
-    )
+    is_market_directional = decision["decision_kind"] == "MARKET_DIRECTIONAL"
+    direction = Direction(decision["direction"])
+    if is_market_directional:
+        # Short horizons must not silently borrow a two-minute terminal price.
+        # This tolerance proves coverage only; no price after the horizon enters
+        # the metric itself.
+        maximum_delay = max(
+            timedelta(seconds=2),
+            min(timedelta(minutes=2), duration / 3),
+        )
+        measured = measure_directional_horizon(
+            reference_price=float(decision["entry"]),
+            direction=direction,
+            points=points,
+            decision_at=created_at,
+            horizon=horizon,
+            duration=duration,
+            maximum_delay=maximum_delay,
+        )
+    else:
+        proposal = TradeProposal(
+            decision["instrument_id"],
+            direction,
+            float(decision["entry"]),
+            float(decision["stop"]),
+            float(decision["target"]),
+            float(decision["position_size"]),
+            None if decision["account_size"] is None else float(decision["account_size"]),
+            decision["horizon"],
+            decision["strategy_tag"],
+        )
+        measured = measure_horizon(
+            proposal,
+            points,
+            decision_at=created_at,
+            horizon=horizon,
+            duration=duration,
+        )
     if measured is None:
         raise RuntimeError("Price path is incomplete for the requested horizon")
     counterfactual = classify_counterfactual(
@@ -183,6 +206,27 @@ async def process_outcome_job(
     execution = decision["execution_analysis"]
     if isinstance(execution, str):
         execution = json.loads(execution)
+    expected_value = decision["expected_value"]
+    if isinstance(expected_value, str):
+        expected_value = json.loads(expected_value)
+    estimated_cost_bps = (
+        (expected_value or {}).get("estimated_cost_bps")
+        if is_market_directional
+        else None
+    )
+    if estimated_cost_bps is not None:
+        estimated_cost_bps = float(estimated_cost_bps)
+    market_regime_at_outcome = None
+    if is_market_directional:
+        market_regime_at_outcome = await connection.fetchval(
+            """select current_primary_regime
+                 from veto.regime_stability_assessments
+                where instrument_id=$1 and current_observed_at <= $2
+                order by current_observed_at desc
+                limit 1""",
+            decision["instrument_id"],
+            measured.observed_at,
+        )
     failure = classify_failure(
         outcome=measured,
         data_quality_status=str((data_quality or {}).get("status", "UNKNOWN")),
@@ -204,14 +248,27 @@ async def process_outcome_job(
         counterfactual=counterfactual,
     )
     async with connection.transaction():
+        entry_price = float(decision["entry"])
+        raw_return_bps = (measured.future_price - entry_price) / entry_price * 10_000
+        net_outcome_bps = (
+            None
+            if estimated_cost_bps is None
+            else measured.signed_return_bps - estimated_cost_bps
+        )
         outcome_id = await connection.fetchval(
             """insert into veto.decision_outcomes(
               decision_id,horizon,observed_at,future_price,signed_return_bps,
               maximum_favorable_excursion_bps,maximum_adverse_excursion_bps,
               stop_hit,target_hit,time_to_stop_seconds,time_to_target_seconds,
               realized_volatility_bps,risk_adjusted_r,source_price_reference,
-              calculation_version
-            ) values($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+              calculation_version,entry_reference_price,absolute_move_bps,
+              transaction_cost_adjusted_outcome_bps,benchmark_outcome_bps,
+              market_regime_at_decision,market_regime_at_outcome,outcome_kind,
+              target_stop_applicable
+            ) values(
+              $1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
+              $16,$17,$18,$19,$20,$21,$22,$23
+            )
             on conflict(decision_id,horizon,calculation_version) do nothing
             returning outcome_id""",
             decision_id,
@@ -229,6 +286,14 @@ async def process_outcome_job(
             measured.risk_adjusted_r,
             source_reference,
             measured.calculation_version,
+            entry_price if is_market_directional else None,
+            abs(raw_return_bps) if is_market_directional else None,
+            net_outcome_bps,
+            raw_return_bps if is_market_directional else None,
+            decision["regime"] if is_market_directional else None,
+            market_regime_at_outcome,
+            "MARKET_DIRECTIONAL" if is_market_directional else "EXECUTION_PATH",
+            not is_market_directional,
         )
         if outcome_id is None:
             outcome_id = await connection.fetchval(
@@ -238,16 +303,62 @@ async def process_outcome_job(
                 measured.horizon,
                 measured.calculation_version,
             )
-        await connection.execute(
-            """insert into veto.counterfactual_outcomes(
-              decision_id,outcome_id,classification,methodology_version
-            ) values($1::uuid,$2::uuid,$3,$4)
-            on conflict(decision_id,outcome_id,methodology_version) do nothing""",
-            decision_id,
-            outcome_id,
-            counterfactual.value,
-            measured.calculation_version,
-        )
+        if is_market_directional:
+            if direction is Direction.LONG:
+                long_return, long_mfe, long_mae = (
+                    measured.signed_return_bps,
+                    measured.maximum_favorable_excursion_bps,
+                    measured.maximum_adverse_excursion_bps,
+                )
+            else:
+                long_return, long_mfe, long_mae = (
+                    -measured.signed_return_bps,
+                    measured.maximum_adverse_excursion_bps,
+                    measured.maximum_favorable_excursion_bps,
+                )
+            alternatives = (
+                ("WAIT", 0.0, 0.0, 0.0, 0.0, 0.0, counterfactual.value),
+                ("LONG", long_return, estimated_cost_bps or 0.0, long_mae,
+                 long_mfe, long_mae, "HYPOTHETICAL"),
+                ("SHORT", -long_return, estimated_cost_bps or 0.0, long_mfe,
+                 long_mae, long_mfe, "HYPOTHETICAL"),
+            )
+            await connection.executemany(
+                """insert into veto.counterfactual_outcomes(
+                  decision_id,outcome_id,classification,methodology_version,
+                  alternative_action,horizon,hypothetical_return_bps,
+                  estimated_cost_bps,hypothetical_drawdown_bps,
+                  hypothetical_mfe_bps,hypothetical_mae_bps
+                ) values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+                on conflict(decision_id,outcome_id,methodology_version,alternative_action)
+                do nothing""",
+                [
+                    (
+                        decision_id, outcome_id, classification,
+                        "market-directional-counterfactual-v1", action,
+                        measured.horizon, gross_return, cost_bps, drawdown_bps,
+                        mfe_bps, mae_bps,
+                    )
+                    for (
+                        action, gross_return, cost_bps, drawdown_bps, mfe_bps,
+                        mae_bps, classification,
+                    ) in alternatives
+                ],
+            )
+        else:
+            await connection.execute(
+                """insert into veto.counterfactual_outcomes(
+                  decision_id,outcome_id,classification,methodology_version,
+                  alternative_action,horizon
+                ) values($1::uuid,$2::uuid,$3,$4,'SELECTED',$5)
+                on conflict(decision_id,outcome_id,methodology_version,alternative_action)
+                do nothing""",
+                decision_id,
+                outcome_id,
+                counterfactual.value,
+                measured.calculation_version,
+                measured.horizon,
+            )
         if failure.value != "NONE":
             await connection.execute(
                 """insert into veto.decision_corrections(
