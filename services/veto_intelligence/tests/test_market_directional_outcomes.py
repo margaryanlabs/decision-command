@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from veto_intelligence.decision_object import Direction
@@ -86,8 +87,12 @@ def _decision(*, public_decision: str = "WAIT", reference_price: float = 100.0):
 
 
 def test_market_decision_fingerprint_is_semantic_not_tick_level():
-    assert _decision(reference_price=100.0).fingerprint == _decision(
-        reference_price=100.01
+    original = _decision(reference_price=100.0)
+    assert original.fingerprint == _decision(reference_price=100.01).fingerprint
+    assert original.fingerprint == replace(
+        original,
+        regime="RANGE",
+        market_state="VOLATILITY_EXPANSION",
     ).fingerprint
     assert _decision(public_decision="WAIT").fingerprint != _decision(
         public_decision="VETO"

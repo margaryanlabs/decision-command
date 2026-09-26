@@ -67,8 +67,10 @@ class MarketDirectionalDecision:
             "direction": self.direction,
             "public_decision": self.public_decision,
             "candidate_decision": self.candidate_decision,
-            "market_state": self.market_state,
-            "regime": self.regime,
+            # Regime and market-state observations remain immutable evidence on
+            # each emitted decision, but can fluctuate faster than an actionable
+            # conclusion. They must not create a new decision version unless they
+            # change action, safety/data-quality gating, edge sign or reasons.
             "safety_verdict": self.market_safety.get("verdict"),
             "data_quality_status": self.data_quality.get("status"),
             "hard_vetoes": sorted(str(item) for item in self.risks),
