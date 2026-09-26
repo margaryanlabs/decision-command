@@ -21,7 +21,6 @@ from .bot_autonomy_runner import (
     _jsonable,
     _load_bundle,
     _number,
-    private_candidate_action,
     _unit_interval,
     required_data_gaps,
     strategy_regime,
@@ -30,6 +29,7 @@ from .bot_control import BotMode
 from .fund_factor_map import normalize_instrument_id
 from .market_simulator import stress_authority
 from .paper_capital_context import PaperCapitalContext, load_bound_paper_capital_context
+from .pretrade_runtime_runner import private_candidate_action
 from .portfolio_correlation import load_empirical_correlations
 
 
