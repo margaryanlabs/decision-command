@@ -135,7 +135,7 @@ class CalibrationRefreshGateTests(unittest.IsolatedAsyncioTestCase):
                 if "to_regclass('veto.calibration_summaries')" in normalized:
                     return "veto.calibration_summaries"
                 if "max(computed_at) from veto.calibration_summaries" in normalized:
-                    return NOW
+                    return datetime.now(timezone.utc)
                 if "select count(*) from ( select 1 from veto.calibration_outcome_facts" in normalized:
                     return 7
                 if "count(*) from veto.calibration_outcome_facts where model_version=$1" in normalized:
