@@ -9,7 +9,13 @@ import websockets
 
 from .canonical import InstrumentRegistry, NormalizationState, NormalizedObservation
 from .market_storage import RawMarketSink
-from .stream_adapters import ADAPTERS, DERIBIT_PERPETUAL_ASSETS, RawProviderEvent, StreamAdapter
+from .stream_adapters import (
+    ADAPTERS,
+    DERIBIT_PERPETUAL_ASSETS,
+    SELF_CONTAINED_BOOK_STREAM_PROVIDERS,
+    RawProviderEvent,
+    StreamAdapter,
+)
 from .quality_monitor import DataQualityMonitor
 from .snapshot_recovery import PublicSnapshotRecovery
 
@@ -115,6 +121,11 @@ class AuxiliaryMarketCollector:
     async def _recover_snapshots(
         self, adapter: StreamAdapter, assets: tuple[str, ...] | None = None
     ) -> bool:
+        if adapter.provider_id in SELF_CONTAINED_BOOK_STREAM_PROVIDERS:
+            # The provider stream itself emits a complete order-book snapshot on
+            # every book event, so an external REST baseline is unnecessary and
+            # would only add a second failure surface.
+            return True
         requested = tuple(dict.fromkeys(asset.upper() for asset in (assets or self.symbols)))
         if adapter.provider_id == "deribit":
             requested = tuple(
