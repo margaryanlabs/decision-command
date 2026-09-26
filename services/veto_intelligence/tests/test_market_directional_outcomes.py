@@ -93,6 +93,13 @@ def test_market_decision_fingerprint_is_semantic_not_tick_level():
         original,
         regime="RANGE",
         market_state="VOLATILITY_EXPANSION",
+        market_safety={"verdict": "CAUTION"},
+        data_quality={"status": "DEGRADED", "score": 70.0},
+        counter_evidence=["DEGRADED_MARKET_DATA"],
+    ).fingerprint
+    assert original.fingerprint != replace(
+        original,
+        risks=["LIQUIDITY_UNSAFE"],
     ).fingerprint
     assert _decision(public_decision="WAIT").fingerprint != _decision(
         public_decision="VETO"
