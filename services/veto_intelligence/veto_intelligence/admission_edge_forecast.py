@@ -203,6 +203,10 @@ class AdmissionEdgeForecaster:
               or jsonb_typeof(evidence->'hard_vetoes') <> 'array'
               or jsonb_array_length(evidence->'hard_vetoes') = 0
             )
+            and not (
+              coalesce(evidence->'review_reasons', '[]'::jsonb)
+              ? 'DEGRADED_MARKET_DATA'
+            )
         )
         select symbol,regime,direction,strength_bucket,count(*)::int as sample_size,
                avg(gross_bps)::double precision as mean_gross_bps,
