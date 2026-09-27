@@ -103,8 +103,8 @@ function SidebarBody({
           ) : (
             <p className="px-3 py-1 text-[10px] leading-4 text-muted-foreground/70">
               {locale === "ru"
-                ? "Risk, God’s Eye, AI, модели и настройки остаются рядом, но не конкурируют с главным маршрутом."
-                : "Risk, God’s Eye, AI, models and settings stay close without competing with the primary journey."}
+                ? "Risk, God’s Eye, Decision Memory, Outcomes, AI и системные инструменты остаются рядом, не перегружая главный маршрут."
+                : "Risk, God’s Eye, Decision Memory, Outcomes, AI and system tools stay close without crowding the primary journey."}
             </p>
           )}
         </div>
@@ -153,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? "operations"
       : ["/intelligence", "/fio", "/gods-eye", "/models", "/edge-lab", "/network", "/discover"].some((route) => pathname.startsWith(route))
         ? "research"
-        : ["/profile", "/account", "/settings", "/connections", "/automations", "/bots"].some((route) => pathname.startsWith(route))
+        : ["/profile", "/account", "/settings", "/connections", "/automations"].some((route) => pathname.startsWith(route))
           ? "account"
           : "decision";
   const modeLabel = locale === "ru"
