@@ -4,8 +4,8 @@ import { PublicNav } from "@/components/public/public-nav";
 
 export const Route = createFileRoute("/why-veto")({
   head: () => ({ meta: [
-    { title: "Why VETO — Decision Firewall vs Signals, Chat and Charts" },
-    { name: "description", content: "See where VETO fits between charts, AI assistants, signal services and actual capital-governance workflows." },
+    { title: "Why VETO — Decision Intelligence, Risk, Execution & Learning" },
+    { name: "description", content: "See how VETO combines live market intelligence, capital governance, a pre-trade firewall, controlled execution, decision memory and outcome learning." },
   ]}),
   component: WhyVeto,
 });
@@ -16,8 +16,10 @@ const rows: [string, string | boolean, string | boolean, string | boolean, strin
   ["Uses explicit risk policy", false, false, false, true],
   ["Can refuse a trade", false, false, false, true],
   ["Checks portfolio concentration", false, false, false, true],
+  ["Runs governed paper execution", false, "Sometimes", false, true],
   ["Preserves decision-before-outcome", false, false, false, true],
-  ["Builds behavioral decision memory", false, false, false, true],
+  ["Builds decision memory + replay", false, false, false, true],
+  ["Learns from measured outcomes", false, false, "Sometimes", true],
 ];
 
 function WhyVeto() {
@@ -27,8 +29,8 @@ function WhyVeto() {
     <section className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:py-24">
       <div className="max-w-5xl">
         <div className="veto-eyebrow">VETO / BUYER PROOF</div>
-        <h1 className="veto-section-title mt-6 text-[clamp(3rem,7vw,7rem)] font-semibold">Charts help you see. AI helps you explain. VETO decides whether the risk deserves admission.</h1>
-        <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">VETO sits between research and execution. It is designed to turn evidence, portfolio constraints and explicit risk policy into a reviewable decision state — including the ability to say no.</p>
+        <h1 className="veto-section-title mt-6 text-[clamp(3rem,7vw,7rem)] font-semibold">Charts help you see. AI helps you explain. VETO connects intelligence, capital permission, execution and learning.</h1>
+        <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">VETO is a governed decision system for digital assets. Its pre-trade firewall can refuse risk, but the product continues beyond admission: live intelligence, portfolio context, controlled execution, decision memory, replay and measured outcome learning all belong to the same loop.</p>
         <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold"><Link to="/pricing" className="text-primary">See pricing</Link><Link to="/faq" className="text-muted-foreground hover:text-foreground">Read buyer FAQ</Link></div>
       </div>
 
@@ -36,11 +38,11 @@ function WhyVeto() {
         <Card icon={LineChart} title="TradingView / terminals" text="Excellent for charts and market visibility. They do not become your personal capital policy." />
         <Card icon={MessagesSquare} title="ChatGPT / copilots" text="Useful for explanation and synthesis. Their answer is not automatically a deterministic admission gate." />
         <Card icon={Target} title="Signal services" text="Usually optimize for telling you what may move. VETO is allowed to decide that no trade is justified." />
-        <Card icon={ShieldCheck} title="VETO" text="Market evidence + execution cost + portfolio policy + memory, collapsed into a governed decision state." featured />
+        <Card icon={ShieldCheck} title="VETO" text="Market intelligence + risk policy + capital admission + controlled execution + memory + outcome learning in one governed loop." featured />
       </div>
 
       <section className="mt-16 overflow-hidden rounded-[1.5rem] border border-white/[.08] bg-white/[.018]">
-        <div className="border-b border-white/[.07] p-5 sm:p-6"><div className="veto-eyebrow">WHAT YOU ARE ACTUALLY BUYING</div><h2 className="mt-4 text-3xl font-semibold tracking-[-.04em]">Not another information source. A decision boundary.</h2></div>
+        <div className="border-b border-white/[.07] p-5 sm:p-6"><div className="veto-eyebrow">WHAT YOU ARE ACTUALLY BUYING</div><h2 className="mt-4 text-3xl font-semibold tracking-[-.04em]">Not another information source. A governed decision operating loop.</h2></div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-xs">
             <thead className="border-b border-white/[.07] text-left text-muted-foreground"><tr><th className="px-5 py-3">Capability</th><th>Chart platform</th><th>Signal service</th><th>General AI</th><th className="text-primary">VETO</th></tr></thead>
