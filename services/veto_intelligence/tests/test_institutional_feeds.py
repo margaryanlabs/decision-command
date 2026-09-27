@@ -16,6 +16,7 @@ from veto_intelligence.institutional_feeds import (
     _google_news_rss_articles,
     _headline_event_score,
     _robust_impulse,
+    _run_event_provider,
     _scheduled_release_severity,
     fetch_fred_context,
 )
@@ -27,6 +28,21 @@ class InstitutionalFeedTests(unittest.IsolatedAsyncioTestCase):
         value = _robust_impulse([1.0, 1.1, 0.9, 1.05, 1.0, 30.0])
         self.assertIsNotNone(value)
         self.assertLessEqual(abs(value or 0.0), 6.0)
+
+    async def test_event_provider_wrapper_fail_closes_on_unexpected_error(self):
+        async def broken():
+            raise RuntimeError("boom")
+
+        with patch("builtins.print") as printer:
+            rows = await _run_event_provider("google-news-rss", broken)
+        self.assertEqual(rows, [])
+        self.assertTrue(
+            any(
+                "provider=google-news-rss" in str(call)
+                and "RuntimeError" in str(call)
+                for call in printer.call_args_list
+            )
+        )
 
     async def test_missing_fred_key_is_missing_evidence_not_neutral(self):
         with patch.dict(os.environ, {}, clear=True):
