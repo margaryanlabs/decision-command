@@ -44,7 +44,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "decision", fallback: "Decision", to: "/app", icon: LayoutDashboard },
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
   { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
-  { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
+  { labelKey: "botControl", fallback: "Agent", to: "/bots", icon: Bot },
   { labelKey: "research", fallback: "Research", to: "/intelligence", icon: Search },
 ];
 
@@ -62,6 +62,7 @@ export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "godsEye", fallback: "God’s Eye", to: "/gods-eye", icon: Eye },
   { labelKey: "riskGate", fallback: "Risk", to: "/risk", icon: ShieldAlert },
   { labelKey: "execution", fallback: "Trade Review", to: "/terminal", icon: Terminal },
+  { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
   { labelKey: "fio", fallback: "FIO", to: "/fio", icon: BrainCircuit },
   { labelKey: "alerts", fallback: "Alerts", to: "/alerts", icon: Bell },
   { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
@@ -80,7 +81,6 @@ export const ADVANCED_NAV: NavItem[] = [
   { labelKey: "modelGovernance", fallback: "Models", to: "/models", icon: FlaskConical },
   { labelKey: "account", fallback: "Exchange Account", to: "/account", icon: Link2 },
   { labelKey: "myVeto", fallback: "My VETO", to: "/profile", icon: UserRound },
-  { labelKey: "botControl", fallback: "Bot Control", to: "/bots", icon: Bot },
   { labelKey: "orderFlow", fallback: "Order Flow", to: "/flow", icon: RadioTower },
   { labelKey: "decisionNetwork", fallback: "Decision Network", to: "/network", icon: Network },
   { labelKey: "strategyPlaybooks", fallback: "Strategy Playbooks", to: "/playbooks", icon: BookOpenCheck },
