@@ -12,6 +12,17 @@ from .factor_drift_runner import recompute_factor_drift
 from .factor_influence_lab_runner import recompute_factor_influence_proposals
 
 
+def _json_object(value) -> dict:
+    if value is None:
+        return {}
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        decoded = json.loads(value)
+        return decoded if isinstance(decoded, dict) else {}
+    return dict(value)
+
+
 async def recompute_decision_quality(
     pool: asyncpg.Pool,
     *,
@@ -97,8 +108,10 @@ async def recompute_decision_quality(
             model_version,
         ) if await conn.fetchval("select to_regclass('veto.backtest_runs')") else None
 
-        edge_metrics = dict((proof["metrics"] or {}).get("edge") or {}) if proof else {}
-        regime_breakdown = dict(edge_metrics.get("regime_breakdown") or {})
+        proof_metrics = _json_object(proof["metrics"]) if proof else {}
+        proof_config = _json_object(proof["config"]) if proof else {}
+        edge_metrics = _json_object(proof_metrics.get("edge"))
+        regime_breakdown = _json_object(edge_metrics.get("regime_breakdown"))
         regime_positive = [
             float(metrics.get("mean_bps")) > 0.0
             for metrics in regime_breakdown.values()
@@ -130,7 +143,7 @@ async def recompute_decision_quality(
         calibration_error = edge_metrics.get("confidence_calibration_error")
         false_veto_rate = edge_metrics.get("false_veto_rate")
         avoided_loss_rate = edge_metrics.get("veto_loss_avoidance_rate")
-        proof_sample_size = int(((proof["config"] or {}).get("sample_size") or 0)) if proof else 0
+        proof_sample_size = int(proof_config.get("sample_size") or 0) if proof else 0
 
         inputs = DecisionQualityInputs(
             n_closed_loop=int(trace["n"] or 0) if trace else 0,
