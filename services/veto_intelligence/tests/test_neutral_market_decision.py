@@ -72,3 +72,14 @@ def test_required_edge_jitter_is_evidence_not_a_version_boundary():
     changed=replace(changed,expected_value={"net_edge_bps":-1.0,"required_edge_bps":6.0})
 
     assert first.fingerprint == changed.fingerprint
+
+
+def test_net_edge_sign_change_without_action_change_does_not_version_wait():
+    first=_decision((
+        {"direction":"LONG","public_decision":"WAIT","candidate_decision":"WAIT","net_edge_bps":-0.1},
+    ))
+    changed=_decision((
+        {"direction":"LONG","public_decision":"WAIT","candidate_decision":"WAIT","net_edge_bps":0.1},
+    ))
+
+    assert first.fingerprint == changed.fingerprint
