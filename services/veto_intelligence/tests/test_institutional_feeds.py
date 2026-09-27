@@ -3,11 +3,13 @@ from __future__ import annotations
 import os
 import unittest
 from datetime import datetime, timezone
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from veto_intelligence.institutional_feeds import (
     FRED_SERIES,
     _articles_to_event_context,
+    _PROVIDER_CACHE,
+    _cached_provider,
     _calendar_clear_observation,
     _cftc_positioning_from_rows,
     _headline_event_score,
@@ -104,6 +106,42 @@ class InstitutionalFeedTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(
             _scheduled_release_severity("Weekly petroleum status report")
         )
+
+    async def test_partial_provider_result_is_not_cached(self):
+        _PROVIDER_CACHE.clear()
+        loader = AsyncMock(return_value=[
+            object(),
+            object(),
+            object(),
+        ])
+        rows = await _cached_provider(
+            "fred-test",
+            3600.0,
+            loader,
+            min_rows_to_cache=4,
+        )
+        self.assertEqual(len(rows), 3)
+        self.assertNotIn("fred-test", _PROVIDER_CACHE)
+
+    async def test_complete_provider_result_is_cached(self):
+        _PROVIDER_CACHE.clear()
+        payload = [object(), object(), object(), object()]
+        loader = AsyncMock(return_value=payload)
+        first = await _cached_provider(
+            "fred-test",
+            3600.0,
+            loader,
+            min_rows_to_cache=4,
+        )
+        second = await _cached_provider(
+            "fred-test",
+            3600.0,
+            loader,
+            min_rows_to_cache=4,
+        )
+        self.assertEqual(first, payload)
+        self.assertEqual(second, payload)
+        self.assertEqual(loader.await_count, 1)
 
     def test_monitored_clear_requires_successful_calendar_coverage(self):
         now = datetime(2026, 9, 27, 12, 0, tzinfo=timezone.utc)
