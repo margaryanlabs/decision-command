@@ -212,7 +212,12 @@ async def decision_quality_loop(
             await asyncio.sleep(interval_seconds)
             continue
 
-        if int(scorecard.get("raw_metrics", {}).get("n_closed_loop") or 0) >= 100:
+        score = scorecard.get("score")
+        sample_status = getattr(score, "sample_status", "INSUFFICIENT")
+        if (
+            int(scorecard.get("raw_metrics", {}).get("n_closed_loop") or 0) >= 100
+            and sample_status == "OBSERVED"
+        ):
             stages = (
                 ("factor-attribution", lambda: recompute_factor_attribution(pool)),
                 ("factor-drift", lambda: recompute_factor_drift(pool)),
