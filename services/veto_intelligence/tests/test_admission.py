@@ -105,6 +105,30 @@ class TradeAdmissionTests(unittest.TestCase):
         self.assertEqual(result.decision, "WAIT")
         self.assertNotIn("INCOMPLETE_INDEPENDENT_EVIDENCE", result.review_reasons)
 
+    def test_missing_private_portfolio_does_not_create_a_portfolio_block_reason(self):
+        result = evaluate_trade_admission(
+            base_context(
+                portfolio_observed=False,
+                order_flow_imbalance=1.5,
+                microprice_edge_bps=8.0,
+                depth_imbalance=1.2,
+                liquidation_skew=1.0,
+                macro_impulse_z=2.0,
+                dollar_impulse_z=-1.5,
+                real_yield_impulse_z=-1.2,
+                financial_conditions_z=-1.0,
+                institutional_positioning_z=1.5,
+                flow_impulse_z=1.8,
+                forecast_edge_bps=30.0,
+                model_confidence=0.99,
+                calibration_error=0.02,
+            ),
+            "LONG",
+        )
+        self.assertNotIn("PRIVATE_PORTFOLIO_CONTEXT_REQUIRED", result.review_reasons)
+        self.assertNotIn("PORTFOLIO_RISK_LIMIT", result.hard_vetoes)
+        self.assertEqual(result.evidence_coverage, 84.0)
+
 
 if __name__ == "__main__":
     unittest.main()
