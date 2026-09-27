@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "VETO answers the first question before a digital-asset trade: does this setup deserve capital now, why, and what would change the decision?",
+          "VETO answers whether a digital-asset setup deserves capital now, then carries the decision through risk governance, controlled paper execution, Decision Memory and outcome learning.",
       },
     ],
   }),
@@ -84,8 +84,8 @@ function Landing() {
             </p>
             <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               {ru
-                ? "VETO объединяет живые рыночные данные, независимые модели, режим и риск в одно понятное решение: входить, не входить или ждать. Сразу показывает главную причину и условие, при котором решение изменится."
-                : "VETO combines live market data, independent models, regime and risk into one clear decision: enter, do not enter, or wait. It shows the main reason and the condition that would change the decision."}
+                ? "VETO объединяет живые рыночные данные, независимые модели, режим и риск в одно понятное решение: входить, не входить или ждать. Затем это решение проходит portfolio/risk gates, может получить governed paper execution authority и сохраняется в Decision Memory вместе с последующими outcomes."
+                : "VETO combines live market data, independent models, regime and risk into one clear decision: enter, do not enter, or wait. That decision then passes portfolio and risk gates, can earn governed paper-execution authority, and is preserved in Decision Memory alongside later outcomes."}
             </p>
 
             <div className="mt-9 flex flex-wrap gap-3">
@@ -113,9 +113,9 @@ function Landing() {
 
             <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
               <Metric label="DECISION" value="NOW" detail="one answer before the trade" />
-              <Metric label="WHY" value="VISIBLE" detail="plain-language reason" />
-              <Metric label="CHANGE" value="KNOWN" detail="re-evaluation condition" />
-              <Metric label="PROOF" value="RECORDED" detail="timestamped decision history" />
+              <Metric label="RISK" value="GOVERNED" detail="hard gates can refuse capital" />
+              <Metric label="EXECUTION" value="PAPER-FIRST" detail="authority must be earned" />
+              <Metric label="LEARNING" value="RECORDED" detail="memory + observed outcomes" />
             </div>
           </div>
 
