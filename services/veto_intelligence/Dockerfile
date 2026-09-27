@@ -8,7 +8,7 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY veto_intelligence ./veto_intelligence
 COPY clickhouse ./clickhouse
-RUN pip install --no-cache-dir .
+RUN python -m compileall -q veto_intelligence && pip install --no-cache-dir .
 USER 65532:65532
 EXPOSE 8080
 STOPSIGNAL SIGTERM
