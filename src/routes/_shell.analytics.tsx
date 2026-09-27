@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Activity, ArrowUpRight, DatabaseZap, Gauge, Link2, ReceiptText, TrendingUp } from "lucide-react";
+import { Activity, ArrowUpRight, Bot, DatabaseZap, Gauge, LayoutDashboard, Link2, ReceiptText, TrendingUp } from "lucide-react";
 import { FactorIntelligencePanel } from "@/components/analytics/factor-intelligence-panel";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedLedger } from "@/data/account/use-consolidated-ledger";
@@ -241,6 +241,21 @@ function AnalyticsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-3xl text-xs leading-5 text-muted-foreground">{ru ? "Outcomes отвечают, что произошло. Decision Memory отвечает, насколько качественным было решение до того, как стал известен исход." : "Outcomes answer what happened. Decision Memory answers how good the decision was before the outcome became known."}</p>
           <Link to="/behavior-memory" className="inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2">Decision Memory<ArrowUpRight className="size-3" /></Link>
+        </div>
+      </Panel>
+
+      <Panel title={ru ? "СЛЕДУЮЩИЙ ЦИКЛ" : "NEXT DECISION CYCLE"} subtitle={ru ? "outcome должен улучшать следующий процесс, а не менять прошлое":"outcomes should improve the next process, not rewrite the last one"}>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Link to="/app" className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]">
+            <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary"><LayoutDashboard className="size-4"/></span>
+            <span className="min-w-0 flex-1"><strong className="block text-xs">{ru?"Вернуться к Decision":"Return to Decision"}</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru?"Новый контекст · новые gates · новый snapshot":"New context · new gates · new snapshot"}</small></span>
+            <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:text-foreground"/>
+          </Link>
+          <Link to="/bots" className="group flex min-h-16 items-center gap-3 rounded-xl border border-primary/18 bg-primary/[.035] px-4 py-3 transition hover:border-primary/28 hover:bg-primary/[.055]">
+            <span className="grid size-9 place-items-center rounded-lg border border-primary/20 bg-primary/[.07] text-primary"><Bot className="size-4"/></span>
+            <span className="min-w-0 flex-1"><strong className="block text-xs">VETO Agent</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru?"Следующее действие снова должно заслужить authority":"The next action must earn authority again"}</small></span>
+            <ArrowUpRight className="size-3.5 text-primary"/>
+          </Link>
         </div>
       </Panel>
     </div>
