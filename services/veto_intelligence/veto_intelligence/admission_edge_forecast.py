@@ -8,6 +8,8 @@ from typing import Mapping
 
 import asyncpg
 
+from .db import _transaction_pool_dsn
+
 
 ADMISSION_MODEL_VERSION = "admission-v0.3-empirical-edge"
 EDGE_TRAINING_MODEL_VERSION = "admission-v0.2"
@@ -121,11 +123,13 @@ class AdmissionEdgeForecaster:
     def __init__(
         self,
         *,
+        dsn: str | None = None,
         refresh_seconds: float = 300.0,
         lookback_hours: int = 24,
         outcome_maturity_seconds: int = 360,
         minimum_sample: int = 100,
     ) -> None:
+        self.dsn = (dsn or "").strip()
         self.refresh_seconds = refresh_seconds
         self.lookback_hours = lookback_hours
         self.outcome_maturity_seconds = outcome_maturity_seconds
@@ -136,8 +140,8 @@ class AdmissionEdgeForecaster:
         self._loaded_once = False
         self._refresh_task: asyncio.Task[None] | None = None
 
-    def schedule_refresh(self, pool: asyncpg.Pool | None) -> None:
-        if pool is None:
+    def schedule_refresh(self) -> None:
+        if not self.dsn:
             return
         now = time.monotonic()
         if self._refresh_task is not None and not self._refresh_task.done():
@@ -152,7 +156,7 @@ class AdmissionEdgeForecaster:
             f"lookback={self.lookback_hours}h min_sample={self.minimum_sample}"
         )
         task = asyncio.create_task(
-            self._refresh(pool),
+            self._refresh(),
             name="veto-admission-edge-refresh",
         )
         task.add_done_callback(self._observe_refresh_result)
@@ -203,8 +207,10 @@ class AdmissionEdgeForecaster:
             minimum_sample=self.minimum_sample,
         )
 
-    async def _refresh(self, pool: asyncpg.Pool) -> None:
+    async def _refresh(self) -> None:
         started = time.monotonic()
+        runtime_dsn, transaction_pooler = _transaction_pool_dsn(self.dsn)
+        statement_cache_size = 0 if transaction_pooler else 100
         query = """
         with base as (
           select
@@ -244,20 +250,29 @@ class AdmissionEdgeForecaster:
          group by symbol,regime,direction,strength_bucket
         having count(*) >= $4
         """
+        connection: asyncpg.Connection | None = None
         try:
-            async with pool.acquire() as connection:
-                rows = await connection.fetch(
-                    query,
-                    EDGE_TRAINING_MODEL_VERSION,
-                    self.outcome_maturity_seconds,
-                    self.lookback_hours,
-                    self.minimum_sample,
-                )
+            connection = await asyncpg.connect(
+                runtime_dsn,
+                command_timeout=45,
+                statement_cache_size=statement_cache_size,
+            )
+            print("admission-edge refresh connection acquired")
+            rows = await connection.fetch(
+                query,
+                EDGE_TRAINING_MODEL_VERSION,
+                self.outcome_maturity_seconds,
+                self.lookback_hours,
+                self.minimum_sample,
+            )
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             print(f"admission-edge refresh error: {type(exc).__name__}: {exc}")
             return
+        finally:
+            if connection is not None:
+                await connection.close()
 
         refreshed: dict[tuple[str, str, str, float], _BucketStats] = {}
         for row in rows:
