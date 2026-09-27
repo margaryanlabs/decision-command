@@ -132,7 +132,7 @@ export function useMultimodelLive(symbol = "BTC") {
     const consensusAgeMs = Number.isFinite(consensusObservedMs)
       ? Math.max(0, now - consensusObservedMs)
       : Number.POSITIVE_INFINITY;
-    const consensusFresh = consensusAgeMs <= PROVIDER_MAX_AGE_MS.KRONOS;
+    const consensusFresh = consensusAgeMs <= maxAgeForProvider("KRONOS");
 
     const kronos = normalized.find((row) => row.provider.toUpperCase() === "KRONOS") ?? null;
     const fingpt = normalized.find((row) => row.provider.toUpperCase() === "FINGPT") ?? null;
@@ -230,7 +230,7 @@ export function useMultimodelConsensusUniverse() {
         ...row,
         symbol: canonicalDisplaySymbol(row.instrument_id),
         ageMs,
-        fresh: ageMs <= PROVIDER_MAX_AGE_MS.KRONOS,
+        fresh: ageMs <= maxAgeForProvider("KRONOS"),
       };
     });
     return {

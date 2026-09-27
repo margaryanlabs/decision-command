@@ -31,7 +31,7 @@ function metadataStringArray(metadata: Record<string, unknown> | null, key: stri
 }
 
 export function crossAssetMaxAgeMs(row: CrossAssetContextRow): number {
-  const configured = Number(row.metadata?.max_age_seconds);
+  const configured = Number(row.metadata?.["max_age_seconds"]);
   if (Number.isFinite(configured) && configured > 0) return configured * 1_000;
 
   const frequency = row.frequency.trim().toLowerCase();
