@@ -6,6 +6,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
 from .admission import AdmissionContext, AdmissionPolicy, evaluate_trade_admission
+from .admission_edge_forecast import ADMISSION_MODEL_VERSION, AdmissionEdgeForecaster
 from .admission_replay import classify_regime as classify_replay_regime
 from .data_quality import assess_data_quality
 from .db import VetoStore
@@ -56,6 +57,7 @@ class MarketSafetyEngine:
         self.enrolled_shadow_specs: tuple[TacticalSpec, ...] = ()
         self.research_champion_spec: TacticalSpec = CHAMPION
         self.external_context = ExternalContextSnapshot()
+        self.admission_edge_forecaster = AdmissionEdgeForecaster()
 
     def set_research_champion_spec(self, spec:TacticalSpec):
         self.research_champion_spec=spec
@@ -84,6 +86,7 @@ class MarketSafetyEngine:
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
         self._score_tasks.clear()
+        await self.admission_edge_forecaster.close()
 
     def _schedule_score(self, symbol: str) -> None:
         if self._closing:
@@ -292,6 +295,7 @@ class MarketSafetyEngine:
         persist_signals=(now-signal_last).total_seconds()>=10 or self.last_persisted_market_state.get(symbol)!=market_state
         if self.store.pool and persist_signals:
             signal_started=score_clock.time()
+            self.admission_edge_forecaster.schedule_refresh(self.store.background_pool)
             trust={"data_quality_score":data_quality.score,"data_quality_status":data_quality.status,"time_integrity_score":data_quality.time_integrity_score,"feed_integrity_score":consensus["feed_integrity_score"],"venue_health_score":consensus.get("venue_health_score",100.0),"excluded_venues":rejected_venues}
             persisted_at=datetime.now(timezone.utc)
             signal_rows: list[tuple[object, ...]] = [
@@ -375,6 +379,7 @@ class MarketSafetyEngine:
             # authority.
             canonical_candidates: list[MarketDirectionalDecision] = []
             directional_hypotheses: list[tuple[MarketDirectionalDecision, dict[str, object]]] = []
+            public_admission_policy = AdmissionPolicy(require_portfolio_context=False)
             for admission_direction in ("LONG", "SHORT"):
                 spread_bps=max(0.0,float(features.get("spread_bps") or 0.0))
                 structural_edge=float(features.get("microprice_edge_bps") or 0.0)
@@ -404,15 +409,33 @@ class MarketSafetyEngine:
                     geopolitical_event_risk=ext.geopolitical_event_risk,
                     event_confidence=ext.event_confidence,
                     portfolio_observed=False,
-                    forecast_edge_bps=structural_edge,
+                    # Probe with observed economics present so directional factor
+                    # scores remain comparable to the historical factor buckets.
+                    # The real forecast is injected from matured outcomes below.
+                    forecast_edge_bps=0.0,
                     model_confidence=champion_signal.confidence if champion_signal else 0.0,
                     calibration_error=max(0.08,1.0-champion_signal.confidence) if champion_signal else 1.0,
                     evidence_age_seconds=max(0.0,(now-book.ts).total_seconds()),
                 )
+                probe=evaluate_trade_admission(
+                    admission_context,
+                    admission_direction,
+                    public_admission_policy,
+                )
+                replay_regime=classify_replay_regime(admission_context)
+                edge_forecast=self.admission_edge_forecaster.lookup(
+                    symbol=symbol,
+                    regime=replay_regime,
+                    direction=admission_direction,
+                    factors=probe.factors,
+                )
+                admission_context.forecast_edge_bps=(
+                    edge_forecast.market_edge_bps if edge_forecast.available else None
+                )
                 admission=evaluate_trade_admission(
                     admission_context,
                     admission_direction,
-                    AdmissionPolicy(require_portfolio_context=False),
+                    public_admission_policy,
                 )
                 candidate_decision=admission.decision
                 # The public engine owns a market-level admission decision only.
@@ -424,12 +447,13 @@ class MarketSafetyEngine:
                 admission_evidence = {
                     "candidate_decision": candidate_decision,
                     "candidate_direction": admission_direction.lower(),
-                    "regime": classify_replay_regime(admission_context),
+                    "regime": replay_regime,
                     "canonical_regime": regime_snapshot.primary,
                     "feature_schema_version": "feature-store-v1",
                     "regime_model_version": "regime-prob-v1",
                     "source_feature_snapshot": f"{symbol}:{now.isoformat()}",
                     "estimated_cost_bps": estimated_cost_bps,
+                    "edge_forecast": edge_forecast.to_dict(),
                     "net_edge_bps": admission.net_edge_bps,
                     "required_edge_bps": admission.required_edge_bps,
                     "coverage": admission.evidence_coverage,
@@ -453,7 +477,7 @@ class MarketSafetyEngine:
                     admission.confidence,
                     json.dumps(admission_evidence),
                     persisted_at+timedelta(seconds=15),
-                    "admission-v0.2",
+                    ADMISSION_MODEL_VERSION,
                 ))
                 canonical = MarketDirectionalDecision(
                     instrument_id=symbol,
@@ -463,7 +487,7 @@ class MarketSafetyEngine:
                     reference_price=book.mid,
                     confidence=admission.confidence * 100.0,
                     valid_until=persisted_at + timedelta(seconds=15),
-                    model_version="admission-v0.2",
+                    model_version=ADMISSION_MODEL_VERSION,
                     feature_schema_version="feature-store-v1",
                     market_type="perpetual",
                     market_state=market_state,
@@ -506,10 +530,13 @@ class MarketSafetyEngine:
                     counter_evidence=list(admission.review_reasons),
                     risks=list(admission.hard_vetoes),
                     expected_value={
-                        "gross_edge_bps": structural_edge,
+                        "gross_edge_bps": edge_forecast.market_edge_bps,
+                        "directional_edge_bps": edge_forecast.directional_edge_bps,
                         "net_edge_bps": admission.net_edge_bps,
                         "required_edge_bps": admission.required_edge_bps,
                         "estimated_cost_bps": estimated_cost_bps,
+                        "edge_forecast_methodology": edge_forecast.methodology_version,
+                        "edge_forecast_sample_size": edge_forecast.sample_size,
                     },
                     portfolio_context={
                         "scope": "PUBLIC_MARKET",
