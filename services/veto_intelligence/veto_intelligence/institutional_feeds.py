@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from statistics import mean, pstdev
 
 import httpx
@@ -18,6 +20,7 @@ FRED_RELEASE_DATES_URL = "https://api.stlouisfed.org/fred/release/dates"
 COINGECKO_DEMO_URL = "https://api.coingecko.com/api/v3"
 NEWSAPI_URL = "https://newsapi.org/v2/everything"
 GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
+GOOGLE_NEWS_RSS_URL = "https://news.google.com/rss/search"
 CFTC_TFF_URL = "https://publicreporting.cftc.gov/resource/gpe5-46if.json"
 
 # Slow-moving macro inputs are deliberately separated from market microstructure.
@@ -561,7 +564,7 @@ async def fetch_gdelt_event_context() -> list[ContextObservation]:
     }
     try:
         async with httpx.AsyncClient(headers={"User-Agent": "VETO-Intelligence/0.1"}) as client:
-            response = await client.get(GDELT_DOC_URL, params=params, timeout=12.0)
+            response = await client.get(GDELT_DOC_URL, params=params, timeout=4.0)
             response.raise_for_status()
             payload = response.json() or {}
     except httpx.HTTPStatusError as exc:
@@ -617,12 +620,95 @@ async def fetch_gdelt_event_context() -> list[ContextObservation]:
     return risk_rows
 
 
+def _google_news_rss_articles(xml_text: str) -> list[dict]:
+    """Normalize Google News RSS items into the shared event article contract."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    out: list[dict] = []
+    for item in root.findall(".//item"):
+        title = (item.findtext("title") or "").strip()
+        published_raw = (item.findtext("pubDate") or "").strip()
+        source_node = item.find("source")
+        source = ""
+        if source_node is not None and source_node.text:
+            source = source_node.text.strip()
+        if not title or not published_raw:
+            continue
+        try:
+            published = parsedate_to_datetime(published_raw)
+            if published.tzinfo is None:
+                published = published.replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        out.append({
+            "title": title,
+            "publishedAt": published.astimezone(timezone.utc).isoformat(),
+            "source_name": source or "unknown",
+        })
+    return out
+
+
+async def fetch_google_news_event_context() -> list[ContextObservation]:
+    """Keyless event-risk fallback using Google News RSS search.
+
+    Google News is treated as an aggregator transport. Corroboration still
+    requires distinct original publishers from RSS <source> values, and the
+    resulting lineage is one GoogleNewsRSS event-class source.
+    """
+    params = {
+        "q": _GDELT_EVENT_QUERY,
+        "hl": "en-US",
+        "gl": "US",
+        "ceid": "US:en",
+    }
+    try:
+        async with httpx.AsyncClient(headers={"User-Agent": "VETO-Intelligence/0.1"}) as client:
+            response = await client.get(GOOGLE_NEWS_RSS_URL, params=params, timeout=8.0)
+            response.raise_for_status()
+            articles = _google_news_rss_articles(response.text)
+    except httpx.HTTPStatusError as exc:
+        print(
+            "google-news-event-monitor request error: "
+            f"status={exc.response.status_code} phase=http_status"
+        )
+        return []
+    except httpx.HTTPError as exc:
+        print(
+            "google-news-event-monitor request error: "
+            f"type={type(exc).__name__} phase=http"
+        )
+        return []
+    if not articles:
+        print("google-news-event-monitor empty-or-invalid-rss")
+        return []
+    rows = _articles_to_event_context(
+        articles,
+        source_prefix="GoogleNewsRSS",
+        time_fields=("publishedAt",),
+        publisher_fields=("source_name",),
+    )
+    if not any(row.category == "geopolitical_event" for row in rows):
+        publishers = {
+            str(article.get("source_name") or "").strip().lower()
+            for article in articles
+            if str(article.get("source_name") or "").strip()
+        }
+        print(
+            "google-news-event-monitor observed-no-corroborated-risk: "
+            f"articles={len(articles)} publishers={len(publishers)}"
+        )
+    return rows
+
+
 async def fetch_event_context() -> list[ContextObservation]:
     # Run configured NewsAPI and free GDELT independently. Aggregation collapses
     # shared lineages, while independent corroboration can raise event confidence.
     results = await asyncio.gather(
         fetch_news_event_context(),
         fetch_gdelt_event_context(),
+        fetch_google_news_event_context(),
         return_exceptions=True,
     )
     rows: list[ContextObservation] = []
