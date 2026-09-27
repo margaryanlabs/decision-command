@@ -6,7 +6,11 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
 from .admission import AdmissionContext, AdmissionPolicy, evaluate_trade_admission
-from .admission_edge_forecast import ADMISSION_MODEL_VERSION, AdmissionEdgeForecaster
+from .admission_edge_forecast import (
+    ADMISSION_COHORT_SHADOW_VERSION,
+    ADMISSION_MODEL_VERSION,
+    AdmissionEdgeForecaster,
+)
 from .admission_replay import classify_regime as classify_replay_regime
 from .data_quality import assess_data_quality
 from .db import VetoStore
@@ -54,6 +58,8 @@ class MarketSafetyEngine:
         self.last_signal_emit: dict[str, datetime] = {}
         self.last_persisted_market_state: dict[str, str] = {}
         self.last_market_decision_fingerprint: dict[tuple[str, str], str] = {}
+        self.last_cohort_shadow_emit: dict[tuple[str, str], datetime] = {}
+        self.last_cohort_shadow_fingerprint: dict[tuple[str, str], str] = {}
         self.enrolled_shadow_specs: tuple[TacticalSpec, ...] = ()
         self.research_champion_spec: TacticalSpec = CHAMPION
         self.external_context = ExternalContextSnapshot()
@@ -438,6 +444,70 @@ class MarketSafetyEngine:
                     public_admission_policy,
                 )
                 candidate_decision=admission.decision
+
+                cohort_forecast=self.admission_edge_forecaster.lookup_cohort(
+                    symbol=symbol,
+                    regime=replay_regime,
+                    direction=admission_direction,
+                    factors=probe.factors,
+                )
+                if cohort_forecast.available:
+                    primary_forecast_edge=admission_context.forecast_edge_bps
+                    admission_context.forecast_edge_bps=cohort_forecast.market_edge_bps
+                    cohort_admission=evaluate_trade_admission(
+                        admission_context,
+                        admission_direction,
+                        public_admission_policy,
+                    )
+                    admission_context.forecast_edge_bps=primary_forecast_edge
+
+                    cohort_key=(symbol,admission_direction)
+                    cohort_fingerprint="|".join((
+                        cohort_admission.decision,
+                        replay_regime,
+                        str(cohort_forecast.crowding_bucket),
+                        str(cohort_forecast.positioning_bucket),
+                        str(cohort_forecast.sample_size),
+                        f"{cohort_forecast.directional_edge_bps or 0.0:.3f}",
+                        f"{cohort_admission.required_edge_bps or 0.0:.3f}",
+                    ))
+                    last_shadow_at=self.last_cohort_shadow_emit.get(cohort_key)
+                    shadow_due=(
+                        last_shadow_at is None
+                        or (now-last_shadow_at).total_seconds() >= 60
+                        or self.last_cohort_shadow_fingerprint.get(cohort_key) != cohort_fingerprint
+                    )
+                    if shadow_due:
+                        signal_rows.append((
+                            symbol,
+                            "tactical_shadow",
+                            admission_direction.lower(),
+                            cohort_admission.score,
+                            cohort_admission.decision,
+                            cohort_admission.confidence,
+                            json.dumps({
+                                "research_only": True,
+                                "grants_execution_authority": False,
+                                "grants_model_promotion_authority": False,
+                                "same_policy_as_primary": True,
+                                "primary_model_version": ADMISSION_MODEL_VERSION,
+                                "primary_decision": admission.decision,
+                                "regime": replay_regime,
+                                "canonical_regime": regime_snapshot.primary,
+                                "cohort_edge_forecast": cohort_forecast.to_dict(),
+                                "required_edge_bps": cohort_admission.required_edge_bps,
+                                "net_edge_bps": cohort_admission.net_edge_bps,
+                                "coverage": cohort_admission.evidence_coverage,
+                                "hard_vetoes": cohort_admission.hard_vetoes,
+                                "review_reasons": cohort_admission.review_reasons,
+                                "factors": cohort_admission.factors,
+                                "observed_at": persisted_at.isoformat(),
+                            }),
+                            persisted_at+timedelta(minutes=5),
+                            ADMISSION_COHORT_SHADOW_VERSION,
+                        ))
+                        self.last_cohort_shadow_emit[cohort_key]=now
+                        self.last_cohort_shadow_fingerprint[cohort_key]=cohort_fingerprint
                 # The public engine owns a market-level admission decision only.
                 # Missing private portfolio context must never rewrite a valid
                 # market ENTER into WAIT. Portfolio, sizing and execution remain
