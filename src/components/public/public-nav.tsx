@@ -34,6 +34,7 @@ export function PublicNav() {
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Public navigation">
           <Link to="/live" onClick={() => trackNav("veto_live")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO LIVE</Link>
+          <Link to="/bot" onClick={() => trackNav("veto_agent")} className="rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">VETO Agent</Link>
           <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
           <Link to="/faq" onClick={() => trackNav("faq")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">FAQ</Link>
@@ -58,6 +59,7 @@ export function PublicNav() {
       <div className="border-t border-white/[.04] lg:hidden">
         <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile public navigation">
           <Link to="/live" onClick={() => trackNav("veto_live")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/[.04] px-3 py-2 text-[11px] font-semibold text-primary"><Radio className="size-3" />VETO LIVE</Link>
+          <Link to="/bot" onClick={() => trackNav("veto_agent")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-white/[.035] hover:text-foreground">VETO Agent</Link>
           <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
           <Link to="/faq" onClick={() => trackNav("faq")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">FAQ</Link>
