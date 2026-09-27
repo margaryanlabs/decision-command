@@ -94,7 +94,7 @@ function BotLanding() {
                 to="/auth"
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:-translate-y-px"
               >
-                {ru ? "Запустить Paper Agent" : "Launch Paper Agent"}
+                {ru ? "Открыть VETO Agent" : "Open VETO Agent"}
                 <ArrowRight className="size-4" />
               </Link>
               <Link
@@ -109,7 +109,7 @@ function BotLanding() {
             <div className="mt-9 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
               <Metric label="DEFAULT" value="WAIT" />
               <Metric label="AUTHORITY" value="EARNED" />
-              <Metric label="PAPER" value="ACTIVE" />
+              <Metric label="PAPER" value="GATED" />
               <Metric label="LIVE" value="LOCKED" danger />
             </div>
           </div>
