@@ -82,15 +82,19 @@ async def _cached_provider(
     name: str,
     ttl_seconds: float,
     loader: Callable[[], Awaitable[list[ContextObservation]]],
+    *,
+    min_rows_to_cache: int = 1,
 ) -> list[ContextObservation]:
     now = time.monotonic()
     cached = _PROVIDER_CACHE.get(name)
     if cached is not None and now - cached[0] < ttl_seconds:
         return list(cached[1])
     rows = await loader()
-    # Do not pin a transient provider failure for the full TTL. Empty results are
-    # retried on the next canonical context poll.
-    if rows:
+    # Do not pin a transient or partial provider result for the full TTL.
+    # Providers such as FRED represent multiple independent categories; if one
+    # request fails, cache-miss semantics must allow the next canonical poll to
+    # repair coverage instead of freezing a partial snapshot for an hour.
+    if len(rows) >= max(1, min_rows_to_cache):
         _PROVIDER_CACHE[name] = (now, list(rows))
     return rows
 
@@ -593,6 +597,12 @@ async def fetch_gdelt_event_context() -> list[ContextObservation]:
             half_life_seconds=900.0,
             source_lineage="GDELT:monitored-clear",
         ))
+    elif not has_geo_risk:
+        print(
+            "gdelt-event-monitor incomplete: "
+            f"articles={len(articles)} publishers={len(publishers)} "
+            f"geo_hits={geopolitical_hits}"
+        )
     return risk_rows
 
 
@@ -654,7 +664,12 @@ async def fetch_institutional_context() -> list[ContextObservation]:
     # Provider-aware cache intervals keep the 24/7 worker inside free/demo quotas
     # while preserving appropriate refresh cadence for each source.
     results = await asyncio.gather(
-        _cached_provider("fred", 3600.0, fetch_fred_context),
+        _cached_provider(
+            "fred",
+            3600.0,
+            fetch_fred_context,
+            min_rows_to_cache=len(FRED_SERIES),
+        ),
         _cached_provider("fred-calendar", 3600.0, fetch_fred_scheduled_event_context),
         _cached_provider("coingecko", 600.0, fetch_coingecko_context),
         _cached_provider("cftc", 21600.0, fetch_cftc_positioning_context),
