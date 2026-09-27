@@ -702,19 +702,33 @@ async def fetch_google_news_event_context() -> list[ContextObservation]:
     return rows
 
 
+async def _run_event_provider(
+    name: str,
+    loader: Callable[[], Awaitable[list[ContextObservation]]],
+) -> list[ContextObservation]:
+    try:
+        rows = await loader()
+    except Exception as exc:
+        print(
+            "event-provider error: "
+            f"provider={name} type={type(exc).__name__}"
+        )
+        return []
+    print(f"event-provider result: provider={name} rows={len(rows)}")
+    return rows
+
+
 async def fetch_event_context() -> list[ContextObservation]:
-    # Run configured NewsAPI and free GDELT independently. Aggregation collapses
-    # shared lineages, while independent corroboration can raise event confidence.
+    # Run providers independently; every unexpected failure is named in runtime
+    # telemetry instead of being swallowed by gather(return_exceptions=True).
     results = await asyncio.gather(
-        fetch_news_event_context(),
-        fetch_gdelt_event_context(),
-        fetch_google_news_event_context(),
-        return_exceptions=True,
+        _run_event_provider("newsapi", fetch_news_event_context),
+        _run_event_provider("gdelt", fetch_gdelt_event_context),
+        _run_event_provider("google-news-rss", fetch_google_news_event_context),
     )
     rows: list[ContextObservation] = []
     for result in results:
-        if isinstance(result, list):
-            rows.extend(result)
+        rows.extend(result)
     return rows
 
 
