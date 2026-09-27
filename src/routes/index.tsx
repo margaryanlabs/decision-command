@@ -19,11 +19,11 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VETO — Decision firewall + autonomous paper agent" },
+      { title: "VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
       {
         name: "description",
         content:
-          "Evidence-based pre-trade decision intelligence with a fail-closed autonomous paper agent for market safety, portfolio fit, capital permission and execution planning.",
+          "A governed digital-asset decision system that combines live market intelligence, regime and portfolio risk, a pre-trade decision firewall, controlled execution, decision memory and outcome learning.",
       },
     ],
   }),
@@ -99,9 +99,9 @@ function Landing() {
         <section className="grid min-h-[calc(100vh-72px)] items-center gap-10 py-10 xl:grid-cols-[.83fr_1.17fr] xl:gap-14 xl:py-14">
           <div className="rise">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="veto-kicker">PRE-TRADE DECISION FIREWALL</div>
+              <div className="veto-kicker">DECISION COMMAND FOR DIGITAL ASSETS</div>
               <span className="rounded-full border border-pos/20 bg-pos/[.045] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] text-pos">
-                Evidence before exposure
+                INTELLIGENCE · RISK · EXECUTION · LEARNING
               </span>
             </div>
 
@@ -110,13 +110,13 @@ function Landing() {
             </h1>
             <p className="mt-5 max-w-3xl text-[clamp(1.55rem,3vw,3.55rem)] font-medium leading-[.98] tracking-[-.05em]">
               {ru
-                ? "Не ищи сигнал. Решай, заслуживает ли рынок твой капитал."
-                : "Don’t hunt signals. Decide whether the market deserves your capital."}
+                ? "Увидеть рынок. Понять режим. Решить. Исполнить. Научиться."
+                : "See the market. Understand the regime. Decide. Execute. Learn."}
             </p>
             <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               {ru
-                ? "Перед отправкой сделки VETO проверяет market integrity, liquidity, derivatives crowding, macro regime, event risk, positioning, portfolio pressure и execution cost. Выход — разрешение капитала, причина и условия, при которых решение изменится."
-                : "Before a trade is sent, VETO checks market integrity, liquidity, derivatives crowding, macro regime, event risk, positioning, portfolio pressure and execution cost. The output is capital permission, evidence and the conditions that would change the decision."}
+                ? "VETO — это не только стоп-кран перед сделкой. Это единая decision intelligence система: live market context, regime и portfolio intelligence, pre-trade firewall, управляемое execution, Decision Memory и обучение на реальных outcomes. Firewall решает, заслуживает ли конкретная сделка капитала; вся платформа ведёт цикл до и после этого решения."
+                : "VETO is more than a stop-gate before a trade. It is a governed decision-intelligence system combining live market context, regime and portfolio intelligence, a pre-trade firewall, controlled execution, Decision Memory and learning from real outcomes. The firewall decides whether a trade deserves capital; the platform owns the full loop around that decision."}
             </p>
 
             <div className="mt-9 flex flex-wrap gap-3">
@@ -143,10 +143,10 @@ function Landing() {
             </div>
 
             <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
-              <Metric label="DECISION STATES" value="4" detail="ALLOW / WAIT / MODIFY / VETO" />
+              <Metric label="DECISION LOOP" value="CLOSED" detail="sense → decide → execute → learn" />
               <Metric label="EVIDENCE" value="7" detail="independent families" />
               <Metric label="EXECUTION" value="AGENT" detail="paper · fail closed" />
-              <Metric label="DEFAULT" value="SAFE" detail="missing data → no entry" />
+              <Metric label="MEMORY" value="ACTIVE" detail="outcomes · replay · learning" />
             </div>
           </div>
 
@@ -156,11 +156,11 @@ function Landing() {
         <section className="border-y border-white/[.06] py-10">
           <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <div className="veto-kicker">WHAT ACTUALLY ENTERS THE GATE</div>
+              <div className="veto-kicker">CORE CAPABILITY / PRE-TRADE FIREWALL</div>
               <h2 className="mt-3 max-w-3xl text-2xl font-semibold tracking-[-.04em] sm:text-4xl">
                 {ru
-                  ? "Не один индикатор. Несколько независимых причин рисковать — и несколько причин отказаться."
-                  : "Not one indicator. Multiple independent reasons to take risk — and multiple reasons to refuse it."}
+                  ? "Firewall — это ядро допуска капитала, а не граница всего продукта."
+                  : "The firewall is the capital-admission core — not the boundary of the product."}
               </h2>
             </div>
             <div className="max-w-md text-xs leading-6 text-muted-foreground">
@@ -185,6 +185,54 @@ function Landing() {
                 <p className="mt-3 text-xs leading-6 text-muted-foreground">{text}</p>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section className="border-b border-white/[.06] py-16">
+          <div className="grid gap-6 lg:grid-cols-[.72fr_1.28fr] lg:items-end">
+            <div>
+              <div className="veto-kicker">BEYOND THE FIREWALL</div>
+              <h2 className="mt-4 max-w-4xl text-3xl font-semibold tracking-[-.045em] sm:text-5xl">
+                {ru ? "Полный цикл решения — до сделки, во время исполнения и после результата." : "The full decision loop — before the trade, through execution, and after the outcome."}
+              </h2>
+            </div>
+            <p className="max-w-2xl text-sm leading-7 text-muted-foreground lg:justify-self-end">
+              {ru
+                ? "VETO соединяет наблюдение, inference, risk governance, execution и learning в одну систему. Pre-trade firewall остаётся hard gate, но не заменяет остальные intelligence-модули."
+                : "VETO connects observation, inference, risk governance, execution and learning in one system. The pre-trade firewall remains a hard gate without pretending to be the whole platform."}
+            </p>
+          </div>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <Principle
+              icon={RadioTower}
+              title={ru ? "Live Intelligence / Eye of God" : "Live Intelligence / Eye of God"}
+              text={ru ? "Единый живой контекст рынка, потоков, событий и risk state вместо разрозненных экранов." : "A unified live view of market state, flows, events and risk instead of fragmented screens."}
+            />
+            <Principle
+              icon={Network}
+              title={ru ? "Regimes + Model Consensus" : "Regimes + Model Consensus"}
+              text={ru ? "Несколько независимых intelligence-сигналов формируют контекст и disagreement, а не один непрозрачный score." : "Multiple independent intelligence signals expose context and disagreement instead of one opaque score."}
+            />
+            <Principle
+              icon={Gauge}
+              title={ru ? "Portfolio + Capital Intelligence" : "Portfolio + Capital Intelligence"}
+              text={ru ? "Concentration, correlation, drawdown и capital allocation участвуют в решении как отдельный слой." : "Concentration, correlation, drawdown and capital allocation participate as a separate decision layer."}
+            />
+            <Principle
+              icon={Crosshair}
+              title={ru ? "Controlled Execution" : "Controlled Execution"}
+              text={ru ? "Paper и execution-agent контур получает authority только после прохождения независимых gates." : "Paper and execution-agent flows receive authority only after independent gates pass."}
+            />
+            <Principle
+              icon={DatabaseZap}
+              title="Decision Memory + Replay"
+              text={ru ? "Система хранит контекст решения до outcome, умеет replay и не переписывает прошлое под результат." : "The system preserves pre-outcome decision context, supports replay and does not rewrite history to fit results."}
+            />
+            <Principle
+              icon={Brain}
+              title={ru ? "Outcome Learning" : "Outcome Learning"}
+              text={ru ? "Фактические outcomes, counterfactuals и calibration замыкают цикл и улучшают будущие решения." : "Observed outcomes, counterfactuals and calibration close the loop and improve future decisions."}
+            />
           </div>
         </section>
 
