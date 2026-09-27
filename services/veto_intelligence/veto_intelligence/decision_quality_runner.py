@@ -5,18 +5,28 @@ import json
 
 import asyncpg
 
-from .admission_replay import AdmissionSnapshot, to_replay_observation
+from .admission_edge_forecast import ADMISSION_MODEL_VERSION
 from .decision_quality import DecisionQualityInputs, score_decision_quality
-from .edge_validation import validate_edge
 from .factor_attribution_runner import recompute_factor_attribution
 from .factor_drift_runner import recompute_factor_drift
 from .factor_influence_lab_runner import recompute_factor_influence_proposals
 
 
+def _json_object(value) -> dict:
+    if value is None:
+        return {}
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        decoded = json.loads(value)
+        return decoded if isinstance(decoded, dict) else {}
+    return dict(value)
+
+
 async def recompute_decision_quality(
     pool: asyncpg.Pool,
     *,
-    model_version: str = "admission-v0.2",
+    model_version: str = ADMISSION_MODEL_VERSION,
     scope_key: str = "GLOBAL",
 ) -> dict:
     async with pool.acquire() as conn:
@@ -83,50 +93,73 @@ async def recompute_decision_quality(
             )
             return {"scope_key":scope_key,"model_version":model_version,"score":score,"raw_metrics":raw_metrics}
 
-        replay_rows = await conn.fetch(
-            """select symbol,event_ts,model_version,decision,score,confidence,
-                      estimated_cost_bps,regime,forward_return_bps
-                 from veto.admission_replay_snapshots
-                where model_version=$1 and forward_return_bps is not null
-                order by event_ts""",
+        # Use the already-materialized proof artifact instead of exporting the
+        # entire replay history into Python. The proof pipeline owns the expensive
+        # replay scan; decision quality consumes that immutable aggregate and stays
+        # cheap enough to coexist with ingestion/outcome workers.
+        proof = await conn.fetchrow(
+            """select end_ts,metrics,config
+                 from veto.backtest_runs
+                where model_version=$1
+                  and status='completed'
+                  and config->>'type'='proof_of_edge_v2'
+                order by end_ts desc
+                limit 1""",
             model_version,
-        ) if await conn.fetchval("select to_regclass('veto.admission_replay_snapshots')") else []
+        ) if await conn.fetchval("select to_regclass('veto.backtest_runs')") else None
 
-        snapshots = [AdmissionSnapshot(**dict(row)) for row in replay_rows]
-        observations = [to_replay_observation(row) for row in snapshots]
-        edge = validate_edge(observations)
-
-        coverage = await conn.fetchval(
-            """select avg(nullif((evidence->>'coverage')::numeric,0))
-                 from veto.signal_observations
-                where model_version=$1 and evidence ? 'coverage'""",
-            model_version,
-        ) if await conn.fetchval("select to_regclass('veto.signal_observations')") else None
-
-        regime_positive = []
-        for metrics in edge.regime_breakdown.values():
-            if metrics.n > 0 and metrics.mean_bps is not None:
-                regime_positive.append(metrics.mean_bps > 0)
+        proof_metrics = _json_object(proof["metrics"]) if proof else {}
+        proof_config = _json_object(proof["config"]) if proof else {}
+        edge_metrics = _json_object(proof_metrics.get("edge"))
+        regime_breakdown = _json_object(edge_metrics.get("regime_breakdown"))
+        regime_positive = [
+            float(metrics.get("mean_bps")) > 0.0
+            for metrics in regime_breakdown.values()
+            if int(metrics.get("n") or 0) > 0 and metrics.get("mean_bps") is not None
+        ]
         regime_positive_rate = (
             sum(1 for value in regime_positive if value) / len(regime_positive)
             if regime_positive else None
         )
 
+        # Admission evidence coverage is stored as a percentage (0..100), while
+        # the score contract expects a ratio (0..1). Keep this read bounded to
+        # recent decisions so decision-quality never becomes another history scan.
+        coverage = await conn.fetchval(
+            """with recent as materialized (
+                   select evidence
+                     from veto.signal_observations
+                    where model_version=$1
+                      and signal_type='trade_admission'
+                      and evidence ? 'coverage'
+                    order by created_at desc,id desc
+                    limit 5000
+               )
+               select avg(nullif((evidence->>'coverage')::numeric,0))/100.0
+                 from recent""",
+            model_version,
+        ) if await conn.fetchval("select to_regclass('veto.signal_observations')") else None
+
+        calibration_error = edge_metrics.get("confidence_calibration_error")
+        false_veto_rate = edge_metrics.get("false_veto_rate")
+        avoided_loss_rate = edge_metrics.get("veto_loss_avoidance_rate")
+        proof_sample_size = int(proof_config.get("sample_size") or 0) if proof else 0
+
         inputs = DecisionQualityInputs(
             n_closed_loop=int(trace["n"] or 0) if trace else 0,
-            calibration_error=edge.confidence_calibration_error,
+            calibration_error=None if calibration_error is None else float(calibration_error),
             mean_coverage=None if coverage is None else float(coverage),
             mean_realized_net_edge_bps=None if not trace or trace["mean_net"] is None else float(trace["mean_net"]),
             positive_net_edge_rate=None if not trace or trace["positive_rate"] is None else float(trace["positive_rate"]),
-            false_veto_rate=edge.false_veto_rate,
-            avoided_loss_rate=edge.veto_loss_avoidance_rate,
+            false_veto_rate=None if false_veto_rate is None else float(false_veto_rate),
+            avoided_loss_rate=None if avoided_loss_rate is None else float(avoided_loss_rate),
             execution_prediction_error_bps=None if not trace or trace["execution_error"] is None else float(trace["execution_error"]),
             regime_positive_rate=regime_positive_rate,
             regime_count=len(regime_positive),
         )
         score = score_decision_quality(inputs)
         raw_metrics = {
-            "n_admission_replay": edge.total_observations,
+            "n_admission_replay": proof_sample_size,
             "n_closed_loop": inputs.n_closed_loop,
             "confidence_calibration_error": inputs.calibration_error,
             "mean_coverage": inputs.mean_coverage,
@@ -137,6 +170,9 @@ async def recompute_decision_quality(
             "execution_prediction_error_bps": inputs.execution_prediction_error_bps,
             "regime_positive_rate": inputs.regime_positive_rate,
             "regime_count": inputs.regime_count,
+            "proof_source": "veto.backtest_runs/proof_of_edge_v2",
+            "proof_generated_at": None if proof is None else proof["end_ts"].isoformat(),
+            "coverage_source": "latest_5000_trade_admission_signals",
         }
         await conn.execute(
             """insert into veto.decision_quality_scorecards(
@@ -163,7 +199,7 @@ async def recompute_decision_quality(
 async def decision_quality_loop(
     pool: asyncpg.Pool,
     *,
-    model_version: str = "admission-v0.2",
+    model_version: str = ADMISSION_MODEL_VERSION,
     interval_seconds: int = 900,
 ) -> None:
     while True:
@@ -176,7 +212,12 @@ async def decision_quality_loop(
             await asyncio.sleep(interval_seconds)
             continue
 
-        if int(scorecard.get("raw_metrics", {}).get("n_closed_loop") or 0) >= 100:
+        score = scorecard.get("score")
+        sample_status = getattr(score, "sample_status", "INSUFFICIENT")
+        if (
+            int(scorecard.get("raw_metrics", {}).get("n_closed_loop") or 0) >= 100
+            and sample_status == "OBSERVED"
+        ):
             stages = (
                 ("factor-attribution", lambda: recompute_factor_attribution(pool)),
                 ("factor-drift", lambda: recompute_factor_drift(pool)),
