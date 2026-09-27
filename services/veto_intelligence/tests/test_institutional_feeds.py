@@ -13,6 +13,7 @@ from veto_intelligence.institutional_feeds import (
     _cached_provider,
     _calendar_clear_observation,
     _cftc_positioning_from_rows,
+    _google_news_rss_articles,
     _headline_event_score,
     _robust_impulse,
     _scheduled_release_severity,
@@ -87,6 +88,36 @@ class InstitutionalFeedTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(score, 0.0)
         self.assertLessEqual(abs(score), 6.0)
         self.assertEqual(observed_at.tzinfo, timezone.utc)
+
+    def test_google_news_rss_parser_preserves_original_publishers(self):
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss><channel>
+          <item>
+            <title>Missile strike raises market risk - Publisher One</title>
+            <pubDate>Sun, 27 Sep 2026 12:00:00 GMT</pubDate>
+            <source url="https://one.example">Publisher One</source>
+          </item>
+          <item>
+            <title>Markets react after missile strike - Publisher Two</title>
+            <pubDate>Sun, 27 Sep 2026 12:05:00 GMT</pubDate>
+            <source url="https://two.example">Publisher Two</source>
+          </item>
+        </channel></rss>"""
+        articles = _google_news_rss_articles(xml)
+        self.assertEqual(len(articles), 2)
+        self.assertEqual(
+            {row["source_name"] for row in articles},
+            {"Publisher One", "Publisher Two"},
+        )
+        rows = _articles_to_event_context(
+            articles,
+            source_prefix="GoogleNewsRSS",
+            time_fields=("publishedAt",),
+            publisher_fields=("source_name",),
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].category, "geopolitical_event")
+        self.assertGreater(rows[0].value, 0.0)
 
     def test_event_fallback_requires_two_publishers(self):
         articles = [
