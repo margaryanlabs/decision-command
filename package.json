@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "prebuild": "npm run typecheck && npm run test:firewall",
+    "prebuild": "npm run typecheck && npm run test:firewall && npm run test:decision-experience",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
