@@ -1,7 +1,9 @@
 from veto_intelligence.admission_edge_forecast import (
     AdmissionEdgeForecaster,
     _BucketStats,
+    _CohortStats,
     directional_strength,
+    forecast_from_cohort_stats,
     forecast_from_stats,
     strength_bucket,
 )
@@ -111,3 +113,70 @@ def test_lookup_distinguishes_cache_warming_from_true_history_miss():
         factors={"microstructure": 0.0},
     )
     assert missing.reason == "NO_MATCHING_HISTORY"
+
+
+def test_cohort_short_forecast_uses_same_conservative_sign_contract():
+    stats = _CohortStats(
+        symbol="AVAX",
+        regime="UNKNOWN",
+        direction="short",
+        crowding_bucket=0.0,
+        positioning_bucket=20.0,
+        sample_size=150,
+        mean_gross_bps=18.0,
+        median_gross_bps=9.5,
+        sd_gross_bps=8.0,
+    )
+    result = forecast_from_cohort_stats(
+        stats,
+        direction="SHORT",
+        minimum_sample=100,
+        regime="UNKNOWN",
+        crowding_bucket=0.0,
+        positioning_bucket=20.0,
+    )
+    assert result.available is True
+    assert result.directional_edge_bps is not None and result.directional_edge_bps > 0
+    assert result.market_edge_bps == -result.directional_edge_bps
+    assert result.crowding_bucket == 0.0
+    assert result.positioning_bucket == 20.0
+    assert result.reason == "OBSERVED_COHORT_COUNTERFACTUAL_EDGE"
+
+
+def test_cohort_lookup_is_bucketed_by_crowding_and_positioning():
+    forecaster = AdmissionEdgeForecaster()
+    forecaster._loaded_once = True
+    forecaster._cohort_buckets[("SOL", "UNKNOWN", "short", 0.0, 20.0)] = _CohortStats(
+        symbol="SOL",
+        regime="UNKNOWN",
+        direction="short",
+        crowding_bucket=0.0,
+        positioning_bucket=20.0,
+        sample_size=120,
+        mean_gross_bps=8.0,
+        median_gross_bps=6.0,
+        sd_gross_bps=4.0,
+    )
+    result = forecaster.lookup_cohort(
+        symbol="SOL",
+        regime="UNKNOWN",
+        direction="SHORT",
+        factors={"crowding": 7.0, "positioning": 29.0},
+    )
+    assert result.available is True
+    assert result.sample_size == 120
+    assert result.crowding_bucket == 0.0
+    assert result.positioning_bucket == 20.0
+
+
+def test_cohort_lookup_fails_closed_when_bucket_is_missing():
+    forecaster = AdmissionEdgeForecaster()
+    forecaster._loaded_once = True
+    result = forecaster.lookup_cohort(
+        symbol="BTC",
+        regime="TREND",
+        direction="LONG",
+        factors={"crowding": 11.0, "positioning": -21.0},
+    )
+    assert result.available is False
+    assert result.reason == "NO_MATCHING_COHORT_HISTORY"

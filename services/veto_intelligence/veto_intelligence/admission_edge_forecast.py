@@ -10,8 +10,10 @@ import asyncpg
 
 
 ADMISSION_MODEL_VERSION = "admission-v0.3-empirical-edge"
+ADMISSION_COHORT_SHADOW_VERSION = "admission-v0.4-cohort-shadow"
 EDGE_TRAINING_MODEL_VERSION = "admission-v0.2"
 EMPIRICAL_EDGE_VERSION = "empirical-admission-edge-v1"
+COHORT_EDGE_VERSION = "empirical-admission-cohort-v1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,11 +37,45 @@ class EmpiricalEdgeForecast:
 
 
 @dataclass(frozen=True, slots=True)
+class CohortEdgeForecast:
+    available: bool
+    market_edge_bps: float | None
+    directional_edge_bps: float | None
+    sample_size: int
+    mean_gross_bps: float | None
+    median_gross_bps: float | None
+    lower_95_bps: float | None
+    regime: str
+    direction: str
+    crowding_bucket: float
+    positioning_bucket: float
+    reason: str
+    methodology_version: str = COHORT_EDGE_VERSION
+    training_model_version: str = EDGE_TRAINING_MODEL_VERSION
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
 class _BucketStats:
     symbol: str
     regime: str
     direction: str
     strength_bucket: float
+    sample_size: int
+    mean_gross_bps: float
+    median_gross_bps: float
+    sd_gross_bps: float
+
+
+@dataclass(frozen=True, slots=True)
+class _CohortStats:
+    symbol: str
+    regime: str
+    direction: str
+    crowding_bucket: float
+    positioning_bucket: float
     sample_size: int
     mean_gross_bps: float
     median_gross_bps: float
@@ -110,6 +146,68 @@ def forecast_from_stats(
     )
 
 
+def forecast_from_cohort_stats(
+    stats: _CohortStats | None,
+    *,
+    direction: str,
+    minimum_sample: int,
+    regime: str,
+    crowding_bucket: float,
+    positioning_bucket: float,
+    cache_warming: bool = False,
+) -> CohortEdgeForecast:
+    normalized = direction.lower()
+    if normalized not in {"long", "short"}:
+        raise ValueError("direction must be long or short")
+    if stats is None:
+        return CohortEdgeForecast(
+            False,
+            None,
+            None,
+            0,
+            None,
+            None,
+            None,
+            regime.upper(),
+            normalized,
+            crowding_bucket,
+            positioning_bucket,
+            "EMPIRICAL_COHORT_CACHE_WARMING" if cache_warming else "NO_MATCHING_COHORT_HISTORY",
+        )
+    lower = _lower_95(stats.mean_gross_bps, stats.sd_gross_bps, stats.sample_size)
+    if stats.sample_size < minimum_sample or lower is None:
+        return CohortEdgeForecast(
+            False,
+            None,
+            None,
+            stats.sample_size,
+            stats.mean_gross_bps,
+            stats.median_gross_bps,
+            lower,
+            stats.regime,
+            normalized,
+            stats.crowding_bucket,
+            stats.positioning_bucket,
+            "INSUFFICIENT_COHORT_SAMPLE",
+        )
+    conservative_directional = min(stats.median_gross_bps, lower)
+    market_edge = conservative_directional if normalized == "long" else -conservative_directional
+    return CohortEdgeForecast(
+        True,
+        round(market_edge, 4),
+        round(conservative_directional, 4),
+        stats.sample_size,
+        round(stats.mean_gross_bps, 4),
+        round(stats.median_gross_bps, 4),
+        round(lower, 4),
+        stats.regime,
+        normalized,
+        stats.crowding_bucket,
+        stats.positioning_bucket,
+        "OBSERVED_COHORT_COUNTERFACTUAL_EDGE",
+    )
+
+
 class AdmissionEdgeForecaster:
     """Cached, counterfactual 5m edge estimator.
 
@@ -131,6 +229,7 @@ class AdmissionEdgeForecaster:
         self.outcome_maturity_seconds = outcome_maturity_seconds
         self.minimum_sample = minimum_sample
         self._buckets: dict[tuple[str, str, str, float], _BucketStats] = {}
+        self._cohort_buckets: dict[tuple[str, str, str, float, float], _CohortStats] = {}
         self._last_refresh = 0.0
         self._last_attempt = 0.0
         self._loaded_once = False
@@ -203,10 +302,38 @@ class AdmissionEdgeForecaster:
             minimum_sample=self.minimum_sample,
         )
 
+    def lookup_cohort(
+        self,
+        *,
+        symbol: str,
+        regime: str,
+        direction: str,
+        factors: Mapping[str, float],
+    ) -> CohortEdgeForecast:
+        crowding_bucket = strength_bucket(float(factors.get("crowding", 0.0)))
+        positioning_bucket = strength_bucket(float(factors.get("positioning", 0.0)))
+        key = (
+            symbol.upper(),
+            regime.upper(),
+            direction.lower(),
+            crowding_bucket,
+            positioning_bucket,
+        )
+        stats = self._cohort_buckets.get(key)
+        return forecast_from_cohort_stats(
+            stats,
+            direction=direction,
+            minimum_sample=self.minimum_sample,
+            regime=regime,
+            crowding_bucket=crowding_bucket,
+            positioning_bucket=positioning_bucket,
+            cache_warming=not self._loaded_once,
+        )
+
     async def _refresh(self, pool: asyncpg.Pool) -> None:
         started = time.monotonic()
         query = """
-        with base as (
+        with base as materialized (
           select
             symbol,
             regime,
@@ -217,6 +344,8 @@ class AdmissionEdgeForecaster:
               0.22 * coalesce(nullif(evidence#>>'{factors,macro}','')::numeric,0) +
               0.12 * coalesce(nullif(evidence#>>'{factors,positioning}','')::numeric,0)
             ) / 10.0) * 10.0 as strength_bucket,
+            floor((nullif(evidence#>>'{factors,crowding}','')::numeric) / 10.0) * 10.0 as crowding_bucket,
+            floor((nullif(evidence#>>'{factors,positioning}','')::numeric) / 10.0) * 10.0 as positioning_bucket,
             case when evidence->>'candidate_direction'='long'
                  then forward_return_bps else -forward_return_bps end as gross_bps
           from veto.admission_replay_snapshots
@@ -236,12 +365,18 @@ class AdmissionEdgeForecaster:
               ? 'DEGRADED_MARKET_DATA'
             )
         )
-        select symbol,regime,direction,strength_bucket,count(*)::int as sample_size,
+        select
+               case when grouping(strength_bucket)=0 then 'coarse' else 'cohort' end as bucket_kind,
+               symbol,regime,direction,strength_bucket,crowding_bucket,positioning_bucket,
+               count(*)::int as sample_size,
                avg(gross_bps)::double precision as mean_gross_bps,
                percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
                stddev_samp(gross_bps)::double precision as sd_gross_bps
           from base
-         group by symbol,regime,direction,strength_bucket
+         group by grouping sets (
+           (symbol,regime,direction,strength_bucket),
+           (symbol,regime,direction,crowding_bucket,positioning_bucket)
+         )
         having count(*) >= $4
         """
         try:
@@ -260,29 +395,56 @@ class AdmissionEdgeForecaster:
             return
 
         refreshed: dict[tuple[str, str, str, float], _BucketStats] = {}
+        cohort_refreshed: dict[tuple[str, str, str, float, float], _CohortStats] = {}
         for row in rows:
             if row["sd_gross_bps"] is None:
                 continue
-            stats = _BucketStats(
-                symbol=str(row["symbol"]).upper(),
-                regime=str(row["regime"]).upper(),
-                direction=str(row["direction"]).lower(),
-                strength_bucket=float(row["strength_bucket"]),
-                sample_size=int(row["sample_size"]),
-                mean_gross_bps=float(row["mean_gross_bps"]),
-                median_gross_bps=float(row["median_gross_bps"]),
-                sd_gross_bps=float(row["sd_gross_bps"]),
-            )
-            refreshed[(stats.symbol, stats.regime, stats.direction, stats.strength_bucket)] = stats
+            if row["bucket_kind"] == "coarse" and row["strength_bucket"] is not None:
+                stats = _BucketStats(
+                    symbol=str(row["symbol"]).upper(),
+                    regime=str(row["regime"]).upper(),
+                    direction=str(row["direction"]).lower(),
+                    strength_bucket=float(row["strength_bucket"]),
+                    sample_size=int(row["sample_size"]),
+                    mean_gross_bps=float(row["mean_gross_bps"]),
+                    median_gross_bps=float(row["median_gross_bps"]),
+                    sd_gross_bps=float(row["sd_gross_bps"]),
+                )
+                refreshed[(stats.symbol, stats.regime, stats.direction, stats.strength_bucket)] = stats
+            elif (
+                row["bucket_kind"] == "cohort"
+                and row["crowding_bucket"] is not None
+                and row["positioning_bucket"] is not None
+            ):
+                cohort = _CohortStats(
+                    symbol=str(row["symbol"]).upper(),
+                    regime=str(row["regime"]).upper(),
+                    direction=str(row["direction"]).lower(),
+                    crowding_bucket=float(row["crowding_bucket"]),
+                    positioning_bucket=float(row["positioning_bucket"]),
+                    sample_size=int(row["sample_size"]),
+                    mean_gross_bps=float(row["mean_gross_bps"]),
+                    median_gross_bps=float(row["median_gross_bps"]),
+                    sd_gross_bps=float(row["sd_gross_bps"]),
+                )
+                cohort_refreshed[(
+                    cohort.symbol,
+                    cohort.regime,
+                    cohort.direction,
+                    cohort.crowding_bucket,
+                    cohort.positioning_bucket,
+                )] = cohort
 
-        # Replace the map only after the full result was transformed successfully.
+        # Replace maps only after the full result was transformed successfully.
         # A transient empty/error refresh must never erase a known-good cache.
         if refreshed:
             self._buckets = refreshed
+        if cohort_refreshed:
+            self._cohort_buckets = cohort_refreshed
         self._loaded_once = True
         self._last_refresh = time.monotonic()
         print(
             "admission-edge refresh success "
-            f"rows={len(rows)} buckets={len(refreshed)} "
+            f"rows={len(rows)} buckets={len(refreshed)} cohorts={len(cohort_refreshed)} "
             f"latency_ms={int((time.monotonic() - started) * 1000)}"
         )

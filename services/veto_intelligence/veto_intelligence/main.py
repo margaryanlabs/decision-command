@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import asyncpg
 
+from .admission_edge_forecast import ADMISSION_COHORT_SHADOW_VERSION
 from .autonomy_dispatch_runner import observed_autonomy_loop
 from .autonomy_paper_runner import autonomy_paper_loop
 from .calibration_runner import calibration_loop, recompute_calibration
@@ -66,7 +67,11 @@ from .validation_runner import validation_loop, recompute_validation
 from .venue_context import fetch_all
 from .venue_health_persistence import load_venue_health, persist_venue_health, restore_venue_health, snapshot_venue_health
 
-STATIC_MODELS=(CHAMPION.version,*(spec.version for spec in CHALLENGERS))
+STATIC_MODELS=(
+    CHAMPION.version,
+    *(spec.version for spec in CHALLENGERS),
+    ADMISSION_COHORT_SHADOW_VERSION,
+)
 
 def _paper_pool_dsn(dsn:str)->tuple[str,bool]:
     # Supabase Supavisor uses port 5432 for session mode (low client cap) and
