@@ -5,7 +5,7 @@ import json
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
-from .admission import AdmissionContext, evaluate_trade_admission
+from .admission import AdmissionContext, AdmissionPolicy, evaluate_trade_admission
 from .admission_replay import classify_regime as classify_replay_regime
 from .data_quality import assess_data_quality
 from .db import VetoStore
@@ -409,7 +409,11 @@ class MarketSafetyEngine:
                     calibration_error=max(0.08,1.0-champion_signal.confidence) if champion_signal else 1.0,
                     evidence_age_seconds=max(0.0,(now-book.ts).total_seconds()),
                 )
-                admission=evaluate_trade_admission(admission_context,admission_direction)
+                admission=evaluate_trade_admission(
+                    admission_context,
+                    admission_direction,
+                    AdmissionPolicy(require_portfolio_context=False),
+                )
                 candidate_decision=admission.decision
                 # The public engine owns a market-level admission decision only.
                 # Missing private portfolio context must never rewrite a valid

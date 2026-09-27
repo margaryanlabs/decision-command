@@ -79,6 +79,7 @@ class AdmissionPolicy:
     min_admission_score: float = 64.0
     high_conviction_score: float = 76.0
     cost_buffer_multiplier: float = 1.35
+    require_portfolio_context: bool = True
 
 
 @dataclass(slots=True)
@@ -96,7 +97,7 @@ class AdmissionResult:
     reevaluate_when: list[str] = field(default_factory=list)
 
 
-def _coverage(ctx: AdmissionContext) -> float:
+def _coverage(ctx: AdmissionContext, *, require_portfolio_context: bool = True) -> float:
     families = {
         "microstructure": True,
         "derivatives": True,
@@ -115,7 +116,20 @@ def _coverage(ctx: AdmissionContext) -> float:
         "portfolio": 0.16,
         "economics": 0.12,
     }
-    return 100.0 * sum(weights[k] for k, present in families.items() if present)
+    active_weights = {
+        key: weight
+        for key, weight in weights.items()
+        if require_portfolio_context or key != "portfolio"
+    }
+    denominator = sum(active_weights.values())
+    if denominator <= 0:
+        return 0.0
+    observed = sum(
+        active_weights[key]
+        for key, present in families.items()
+        if key in active_weights and present
+    )
+    return 100.0 * observed / denominator
 
 
 def evaluate_trade_admission(
@@ -200,7 +214,7 @@ def evaluate_trade_admission(
         65.0,
     )
 
-    coverage = _coverage(ctx)
+    coverage = _coverage(ctx, require_portfolio_context=p.require_portfolio_context)
     if coverage < p.min_evidence_coverage:
         reviews.append("INCOMPLETE_INDEPENDENT_EVIDENCE")
         reevaluate.append(f"Restore independent evidence coverage to at least {p.min_evidence_coverage:.0f}% before admission.")

@@ -105,6 +105,23 @@ class TradeAdmissionTests(unittest.TestCase):
         self.assertEqual(result.decision, "WAIT")
         self.assertNotIn("INCOMPLETE_INDEPENDENT_EVIDENCE", result.review_reasons)
 
+    def test_public_market_policy_renormalizes_coverage_without_private_portfolio(self):
+        ctx = base_context(
+            portfolio_observed=False,
+            scheduled_event_risk=None,
+            geopolitical_event_risk=None,
+            event_confidence=None,
+        )
+        private_result = evaluate_trade_admission(ctx, "LONG")
+        public_result = evaluate_trade_admission(
+            ctx,
+            "LONG",
+            AdmissionPolicy(require_portfolio_context=False),
+        )
+        self.assertEqual(private_result.evidence_coverage, 72.0)
+        self.assertEqual(public_result.evidence_coverage, 85.7)
+        self.assertNotIn("INCOMPLETE_INDEPENDENT_EVIDENCE", public_result.review_reasons)
+
     def test_missing_private_portfolio_does_not_create_a_portfolio_block_reason(self):
         result = evaluate_trade_admission(
             base_context(
