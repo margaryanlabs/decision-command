@@ -96,7 +96,8 @@ class MarketDirectionalDecision:
             # action and hard gate are unchanged. A material safety/data-quality
             # block is represented in hard_vetoes and therefore does version.
             "hard_vetoes": sorted(str(item) for item in self.risks),
-            "required_edge_bps": self.expected_value.get("required_edge_bps"),
+            # required_edge_bps is a live execution threshold, retained in
+            # evidence but deliberately not a decision-version boundary.
             "net_edge_sign": (
                 None
                 if self.expected_value.get("net_edge_bps") is None

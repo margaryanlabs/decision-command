@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from veto_intelligence.market_decision import MarketDirectionalDecision
@@ -60,5 +61,14 @@ def test_sub_bps_hypothesis_change_does_not_create_a_new_decision_version():
         {"direction":"LONG","public_decision":"WAIT","candidate_decision":"WAIT","net_edge_bps":-0.9},
         {"direction":"SHORT","public_decision":"WAIT","candidate_decision":"WAIT","net_edge_bps":-0.4},
     ))
+
+    assert first.fingerprint == changed.fingerprint
+
+
+def test_required_edge_jitter_is_evidence_not_a_version_boundary():
+    first=_decision(({"direction":"LONG","public_decision":"WAIT"},))
+    changed=_decision(({"direction":"LONG","public_decision":"WAIT"},))
+    first=replace(first,expected_value={"net_edge_bps":-1.0,"required_edge_bps":4.0})
+    changed=replace(changed,expected_value={"net_edge_bps":-1.0,"required_edge_bps":6.0})
 
     assert first.fingerprint == changed.fingerprint
