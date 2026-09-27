@@ -8,9 +8,11 @@ from unittest.mock import patch
 from veto_intelligence.institutional_feeds import (
     FRED_SERIES,
     _articles_to_event_context,
+    _calendar_clear_observation,
     _cftc_positioning_from_rows,
     _headline_event_score,
     _robust_impulse,
+    _scheduled_release_severity,
     fetch_fred_context,
 )
 
@@ -89,6 +91,36 @@ class InstitutionalFeedTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[0].category, "geopolitical_event")
         self.assertGreater(rows[0].value, 0.0)
         self.assertIsInstance(rows[0].observed_at, datetime)
+
+    def test_scheduled_release_classifier_tracks_only_high_impact_releases(self):
+        self.assertGreaterEqual(
+            _scheduled_release_severity("Federal Open Market Committee"),
+            0.9,
+        )
+        self.assertGreaterEqual(
+            _scheduled_release_severity("Consumer Price Index"),
+            0.9,
+        )
+        self.assertIsNone(
+            _scheduled_release_severity("Weekly petroleum status report")
+        )
+
+    def test_monitored_clear_requires_successful_calendar_coverage(self):
+        now = datetime(2026, 9, 27, 12, 0, tzinfo=timezone.utc)
+        self.assertIsNone(
+            _calendar_clear_observation(now=now, tracked=8, successful=1)
+        )
+        clear = _calendar_clear_observation(
+            now=now,
+            tracked=8,
+            successful=8,
+        )
+        self.assertIsNotNone(clear)
+        assert clear is not None
+        self.assertEqual(clear.category, "scheduled_event")
+        self.assertEqual(clear.value, 0.0)
+        self.assertIn("clear-72h", clear.source)
+        self.assertGreater(clear.confidence, 0.7)
 
     def test_event_fallback_rejects_single_publisher(self):
         articles = [

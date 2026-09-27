@@ -13,6 +13,8 @@ import httpx
 from .external_context import ContextObservation
 
 FRED_URL = "https://api.stlouisfed.org/fred/series/observations"
+FRED_RELEASES_URL = "https://api.stlouisfed.org/fred/releases"
+FRED_RELEASE_DATES_URL = "https://api.stlouisfed.org/fred/release/dates"
 COINGECKO_DEMO_URL = "https://api.coingecko.com/api/v3"
 NEWSAPI_URL = "https://newsapi.org/v2/everything"
 GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
@@ -28,6 +30,22 @@ FRED_SERIES = {
     "real_yield": ("DFII10", -1.0, 172800.0),
     "financial_conditions": ("NFCI", -1.0, 604800.0),
     "macro": ("DFF", -1.0, 172800.0),
+}
+
+# High-impact US macro releases tracked through FRED's official release
+# calendar. FRED's API exposes dates rather than intraday release times, so this
+# layer deliberately expresses *day-level* scheduled risk and never claims an
+# exact minute. A successful clear scan is negative evidence for this tracked
+# calendar only; provider failure remains missing evidence.
+_SCHEDULED_RELEASE_TERMS: dict[str, float] = {
+    "federal open market committee": 0.96,
+    "employment situation": 0.94,
+    "consumer price index": 0.92,
+    "personal income and outlays": 0.86,
+    "producer price index": 0.82,
+    "gross domestic product": 0.80,
+    "job openings and labor turnover": 0.76,
+    "advance monthly sales for retail and food services": 0.74,
 }
 
 # News can only change event-risk. It is never translated directly into LONG/SHORT.
@@ -141,6 +159,138 @@ async def fetch_fred_context(*, api_key: str | None = None) -> list[ContextObser
         rows = await asyncio.gather(*(one(category, spec) for category, spec in FRED_SERIES.items()))
         observations.extend(row for row in rows if row is not None)
     return observations
+
+
+def _scheduled_release_severity(name: str) -> float | None:
+    lowered = name.strip().lower()
+    matches = [severity for term, severity in _SCHEDULED_RELEASE_TERMS.items() if term in lowered]
+    return max(matches) if matches else None
+
+
+def _calendar_clear_observation(*, now: datetime, tracked: int, successful: int) -> ContextObservation | None:
+    required = min(3, tracked)
+    if tracked <= 0 or successful < required:
+        return None
+    return ContextObservation(
+        category="scheduled_event",
+        value=0.0,
+        observed_at=now,
+        source=f"FRED:release-calendar:clear-72h:{successful}/{tracked}",
+        confidence=0.78,
+        reliability=0.95,
+        half_life_seconds=7200.0,
+        source_lineage="FRED:release-calendar:monitor",
+    )
+
+
+async def fetch_fred_scheduled_event_context(
+    *,
+    api_key: str | None = None,
+    now: datetime | None = None,
+) -> list[ContextObservation]:
+    """Monitor high-impact scheduled US releases from FRED's official calendar.
+
+    The FRED API documents future release dates when
+    include_release_dates_with_no_data=true. It does not provide reliable
+    intraday release time through this endpoint, so same-day risk remains
+    conservative for the full UTC day rather than inventing a timestamp.
+    """
+    key = (api_key or os.getenv("VETO_FRED_API_KEY") or "").strip()
+    if not key:
+        return []
+    now = now or datetime.now(timezone.utc)
+
+    try:
+        async with httpx.AsyncClient(headers={"User-Agent": "VETO-Intelligence/0.1"}) as client:
+            response = await client.get(
+                FRED_RELEASES_URL,
+                params={"api_key": key, "file_type": "json", "limit": 1000},
+                timeout=8.0,
+            )
+            response.raise_for_status()
+            payload = response.json() or {}
+            releases = payload.get("releases") if isinstance(payload, dict) else None
+            if not isinstance(releases, list):
+                return []
+
+            tracked: list[tuple[int, str, float]] = []
+            for release in releases:
+                if not isinstance(release, dict):
+                    continue
+                try:
+                    release_id = int(release["id"])
+                    release_name = str(release["name"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                severity = _scheduled_release_severity(release_name)
+                if severity is not None:
+                    tracked.append((release_id, release_name, severity))
+
+            async def release_dates(item: tuple[int, str, float]):
+                release_id, release_name, severity = item
+                try:
+                    result = await client.get(
+                        FRED_RELEASE_DATES_URL,
+                        params={
+                            "release_id": release_id,
+                            "api_key": key,
+                            "file_type": "json",
+                            "include_release_dates_with_no_data": "true",
+                            "sort_order": "desc",
+                            "limit": 24,
+                        },
+                        timeout=8.0,
+                    )
+                    result.raise_for_status()
+                    body = result.json() or {}
+                    rows = body.get("release_dates") if isinstance(body, dict) else None
+                    if not isinstance(rows, list):
+                        return None
+                    return release_id, release_name, severity, rows
+                except (httpx.HTTPError, ValueError, TypeError):
+                    return None
+
+            results = await asyncio.gather(*(release_dates(item) for item in tracked))
+    except (httpx.HTTPError, ValueError, TypeError):
+        return []
+
+    observations: list[ContextObservation] = []
+    successful = 0
+    for result in results:
+        if result is None:
+            continue
+        successful += 1
+        release_id, release_name, severity, rows = result
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            try:
+                scheduled_day = datetime.fromisoformat(str(row["date"])).date()
+            except (KeyError, TypeError, ValueError):
+                continue
+            days_until = (scheduled_day - now.date()).days
+            if not 0 <= days_until <= 2:
+                continue
+            decay = (1.0, 0.65, 0.35)[days_until]
+            observations.append(ContextObservation(
+                category="scheduled_event",
+                value=round(severity * decay, 4),
+                observed_at=now,
+                source=f"FRED:release-calendar:{release_name}:{scheduled_day.isoformat()}",
+                confidence=0.90,
+                reliability=0.97,
+                half_life_seconds=7200.0,
+                source_lineage=f"FRED:release-calendar:{release_id}:{scheduled_day.isoformat()}",
+            ))
+
+    if observations:
+        return observations
+    clear = _calendar_clear_observation(
+        now=now,
+        tracked=len(tracked),
+        successful=successful,
+    )
+    return [] if clear is None else [clear]
 
 
 async def fetch_coingecko_context(*, api_key: str | None = None) -> list[ContextObservation]:
@@ -400,21 +550,65 @@ async def fetch_gdelt_event_context() -> list[ContextObservation]:
     articles = payload.get("articles") if isinstance(payload, dict) else None
     if not isinstance(articles, list):
         return []
-    return _articles_to_event_context(
+    risk_rows = _articles_to_event_context(
         articles,
         source_prefix="GDELT",
         time_fields=("seendate", "date", "publishedAt"),
         publisher_fields=("domain", "source", "sourcecountry"),
     )
 
+    # A successful broad scan with sufficient publisher diversity and no
+    # explicit high-impact geopolitical term is monitored negative evidence,
+    # not a fallback neutral. If even one risky headline is seen but lacks
+    # corroboration, remain missing rather than declaring the window clear.
+    publishers = {
+        str(article.get("domain") or article.get("source") or "").strip().lower()
+        for article in articles
+        if isinstance(article, dict)
+        and str(article.get("domain") or article.get("source") or "").strip()
+    }
+    geopolitical_hits = 0
+    for article in articles:
+        if not isinstance(article, dict):
+            continue
+        text = " ".join(str(article.get(k) or "") for k in ("title", "description"))
+        scored = _headline_event_score(text)
+        if scored is not None and _event_category(scored[1]) == "geopolitical_event":
+            geopolitical_hits += 1
+
+    has_geo_risk = any(row.category == "geopolitical_event" for row in risk_rows)
+    if (
+        not has_geo_risk
+        and geopolitical_hits == 0
+        and len(articles) >= 20
+        and len(publishers) >= 5
+    ):
+        risk_rows.append(ContextObservation(
+            category="geopolitical_event",
+            value=0.0,
+            observed_at=datetime.now(timezone.utc),
+            source=f"GDELT:monitored-clear:{len(publishers)}publishers",
+            confidence=0.55,
+            reliability=0.74,
+            half_life_seconds=900.0,
+            source_lineage="GDELT:monitored-clear",
+        ))
+    return risk_rows
+
 
 async def fetch_event_context() -> list[ContextObservation]:
-    # Prefer the configured licensed/news provider. If it is missing or yields no
-    # corroborated event, fall back to GDELT instead of turning event risk into zero.
-    rows = await fetch_news_event_context()
-    if rows:
-        return rows
-    return await fetch_gdelt_event_context()
+    # Run configured NewsAPI and free GDELT independently. Aggregation collapses
+    # shared lineages, while independent corroboration can raise event confidence.
+    results = await asyncio.gather(
+        fetch_news_event_context(),
+        fetch_gdelt_event_context(),
+        return_exceptions=True,
+    )
+    rows: list[ContextObservation] = []
+    for result in results:
+        if isinstance(result, list):
+            rows.extend(result)
+    return rows
 
 
 async def fetch_json_context(url: str | None = None) -> list[ContextObservation]:
@@ -461,6 +655,7 @@ async def fetch_institutional_context() -> list[ContextObservation]:
     # while preserving appropriate refresh cadence for each source.
     results = await asyncio.gather(
         _cached_provider("fred", 3600.0, fetch_fred_context),
+        _cached_provider("fred-calendar", 3600.0, fetch_fred_scheduled_event_context),
         _cached_provider("coingecko", 600.0, fetch_coingecko_context),
         _cached_provider("cftc", 21600.0, fetch_cftc_positioning_context),
         _cached_provider("events", 600.0, fetch_event_context),
