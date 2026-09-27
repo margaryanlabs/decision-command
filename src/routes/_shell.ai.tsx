@@ -3,7 +3,7 @@ import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 
 export const Route = createFileRoute("/_shell/ai")({
   validateSearch: (search: Record<string, unknown>) => ({
-    q: typeof search.q === "string" ? search.q : undefined,
+    q: typeof search["q"] === "string" ? search["q"] : undefined,
   }),
   head: () => ({
     meta: [
