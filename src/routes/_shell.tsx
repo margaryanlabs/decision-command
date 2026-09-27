@@ -54,8 +54,8 @@ function PrivateWorkspaceBoundary() {
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">
             {ru
-              ? "Markets и публичные решения доступны без регистрации. Войдите, чтобы открыть Decision, Portfolio, Journal, Research, настройки и персональный риск."
-              : "Markets and public decisions stay available without an account. Sign in to open Decision, Portfolio, Journal, Research, settings and personal risk."}
+              ? "Markets и публичный intelligence доступны без регистрации. Войдите, чтобы открыть Decision Command, Portfolio, VETO Agent, Research, Decision Memory, Outcomes и персональные risk controls."
+              : "Markets and public intelligence stay available without an account. Sign in to open Decision Command, Portfolio, VETO Agent, Research, Decision Memory, Outcomes and private risk controls."}
           </p>
           <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
             <Link
