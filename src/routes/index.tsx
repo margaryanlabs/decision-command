@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "A governed digital-asset decision system that combines live market intelligence, regime and portfolio risk, a pre-trade decision firewall, controlled execution, decision memory and outcome learning.",
+          "VETO answers the first question before a digital-asset trade: does this setup deserve capital now, why, and what would change the decision?",
       },
     ],
   }),
@@ -110,43 +110,43 @@ function Landing() {
             </h1>
             <p className="mt-5 max-w-3xl text-[clamp(1.55rem,3vw,3.55rem)] font-medium leading-[.98] tracking-[-.05em]">
               {ru
-                ? "Увидеть рынок. Понять режим. Решить. Исполнить. Научиться."
-                : "See the market. Understand the regime. Decide. Execute. Learn."}
+                ? "Стоит ли эта сделка капитала прямо сейчас?"
+                : "Does this trade deserve capital right now?"}
             </p>
             <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               {ru
-                ? "VETO — это не только стоп-кран перед сделкой. Это единая decision intelligence система: live market context, regime и portfolio intelligence, pre-trade firewall, управляемое execution, Decision Memory и обучение на реальных outcomes. Firewall решает, заслуживает ли конкретная сделка капитала; вся платформа ведёт цикл до и после этого решения."
-                : "VETO is more than a stop-gate before a trade. It is a governed decision-intelligence system combining live market context, regime and portfolio intelligence, a pre-trade firewall, controlled execution, Decision Memory and learning from real outcomes. The firewall decides whether a trade deserves capital; the platform owns the full loop around that decision."}
+                ? "VETO объединяет живые рыночные данные, независимые модели, режим и риск в одно понятное решение: входить, не входить или ждать. Сразу показывает главную причину и условие, при котором решение изменится."
+                : "VETO combines live market data, independent models, regime and risk into one clear decision: enter, do not enter, or wait. It shows the main reason and the condition that would change the decision."}
             </p>
 
             <div className="mt-9 flex flex-wrap gap-3">
               <Link
-                to="/auth"
+                to="/live"
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:translate-y-[-1px]"
               >
-                {ru ? "Открыть Decision Command" : "Open Decision Command"}
+                {ru ? "Посмотреть VETO сейчас" : "See VETO Now"}
                 <ArrowRight className="size-4" />
               </Link>
               <Link
-                to="/bot"
+                to="/markets"
                 className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/[.045] px-5 py-3 text-sm font-medium text-primary transition hover:border-primary/35 hover:bg-primary/[.075]"
               >
-                {ru ? "VETO Agent" : "Meet VETO Agent"}
+                {ru ? "Все рынки" : "All markets"}
                 <ArrowUpRight className="size-4" />
               </Link>
               <Link
-                to="/markets"
+                to="/why-veto"
                 className="rounded-xl border border-white/[.09] bg-white/[.025] px-5 py-3 text-sm font-medium transition hover:border-white/[.15] hover:bg-white/[.045]"
               >
-                {ru ? "Market Safety" : "Market Safety"}
+                {ru ? "Как VETO решает" : "How VETO decides"}
               </Link>
             </div>
 
             <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
-              <Metric label="DECISION LOOP" value="CLOSED" detail="sense → decide → execute → learn" />
-              <Metric label="EVIDENCE" value="7" detail="independent families" />
-              <Metric label="EXECUTION" value="AGENT" detail="paper · fail closed" />
-              <Metric label="MEMORY" value="ACTIVE" detail="outcomes · replay · learning" />
+              <Metric label="DECISION" value="NOW" detail="one answer before the trade" />
+              <Metric label="WHY" value="VISIBLE" detail="plain-language reason" />
+              <Metric label="CHANGE" value="KNOWN" detail="re-evaluation condition" />
+              <Metric label="PROOF" value="RECORDED" detail="timestamped decision history" />
             </div>
           </div>
 
