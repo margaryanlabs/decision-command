@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BrainCircuit, ChevronDown, Eye, RadioTower, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowRight, Bot, BrainCircuit, ChevronDown, Eye, LayoutDashboard, RadioTower, Search, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Tag } from "@/components/shared/primitives";
 import { AssetMark } from "@/components/shared/asset-identity";
@@ -30,6 +30,26 @@ const providerLabel = (provider: string) =>
     : provider.toUpperCase() === "FINGPT"
       ? "FinGPT"
       : provider;
+
+const providerRole = (provider: string, ru: boolean) => {
+  const key = provider.toUpperCase();
+  if (key === "VETO_CORE") {
+    return ru
+      ? "Canonical decision evidence · admission logic"
+      : "Canonical decision evidence · admission logic";
+  }
+  if (key === "KRONOS") {
+    return ru
+      ? "Time-series forecast · regime & horizon context"
+      : "Time-series forecast · regime & horizon context";
+  }
+  if (key === "FINGPT") {
+    return ru
+      ? "News & narrative interpretation"
+      : "News & narrative interpretation";
+  }
+  return ru ? "Независимый research sensor" : "Independent research sensor";
+};
 
 function tone(status: string): "pos" | "warn" | "neg" | "neutral" | "info" {
   if (["LIVE", "OBSERVED", "HIGH"].includes(status)) return "pos";
@@ -111,7 +131,10 @@ function Sensor({
   return (
     <article className="gods-eye-sensor" data-status={status}>
       <div className="gods-eye-sensor__top">
-        <strong>{row ? providerLabel(row.provider) : "VETO SENSOR"}</strong>
+        <div className="gods-eye-sensor__identity">
+          <strong>{row ? providerLabel(row.provider) : "VETO SENSOR"}</strong>
+          <small>{providerRole(row?.provider ?? "VETO SENSOR", ru)}</small>
+        </div>
         <Tag tone={tone(status)}>{humanStatus(status, ru)}</Tag>
       </div>
       <div className={"gods-eye-sensor__direction " + (!row ? "is-empty" : "")}>
@@ -145,7 +168,10 @@ function EmptySensor({
   return (
     <article className="gods-eye-sensor" data-status={status}>
       <div className="gods-eye-sensor__top">
-        <strong>{provider}</strong>
+        <div className="gods-eye-sensor__identity">
+          <strong>{provider}</strong>
+          <small>{providerRole(provider, ru)}</small>
+        </div>
         <Tag tone={tone(status)}>{humanStatus(status, ru)}</Tag>
       </div>
       <div className="gods-eye-sensor__direction is-empty">
@@ -366,6 +392,18 @@ function GodsEyePage() {
           ) : (
             <EmptySensor provider="FinGPT" status={fingptStatus} detail={fingptDetail} ru={ru} />
           )}
+        </div>
+
+        <div className="gods-eye-next-step">
+          <div>
+            <span>{ru ? "ЧТО ДАЛЬШЕ" : "WHAT NEXT"}</span>
+            <strong>{ru ? "God’s Eye объясняет evidence. Решение и право на действие остаются отдельными gates." : "God’s Eye explains the evidence. Decision and action authority remain separate gates."}</strong>
+          </div>
+          <div className="gods-eye-next-step__actions">
+            <Link to="/app"><LayoutDashboard />{ru ? "Решение" : "Decision"}<ArrowRight /></Link>
+            <Link to="/intelligence"><Search />{ru ? "Research" : "Research"}<ArrowRight /></Link>
+            <Link to="/bots" className="is-primary"><Bot />VETO Agent<ArrowRight /></Link>
+          </div>
         </div>
       </section>
 
