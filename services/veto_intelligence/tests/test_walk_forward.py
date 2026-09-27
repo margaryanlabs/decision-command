@@ -25,3 +25,32 @@ def test_disqualifies_persistently_negative_windows():
     q = qualify_walk_forward(rows, WalkForwardPolicy(window_size=40, step_size=20, min_windows=3, min_regime_samples=10))
     assert q.verdict == "DISQUALIFIED"
     assert "NON_POSITIVE_OOS_EXPECTANCY" in q.reasons
+
+
+def test_wait_only_history_is_watch_not_disqualified():
+    rows = [
+        ReplayObservation("WAIT", 3.0 if i % 2 else -2.0, 50.0, 0.4, 0.5, "RANGE")
+        for i in range(500)
+    ]
+    q = qualify_walk_forward(
+        rows,
+        WalkForwardPolicy(window_size=120, step_size=40, min_windows=3),
+    )
+    assert q.verdict == "WATCH"
+    assert "INSUFFICIENT_ENTER_SAMPLE" in q.reasons
+
+
+def test_tiny_enter_sample_is_watch_even_with_many_windows():
+    rows = [
+        ReplayObservation("WAIT", 1.0, 50.0, 0.4, 0.5, "RANGE")
+        for _ in range(470)
+    ] + [
+        ReplayObservation("ENTER_LONG", 12.0, 80.0, 0.8, 1.0, "TREND")
+        for _ in range(30)
+    ]
+    q = qualify_walk_forward(
+        rows,
+        WalkForwardPolicy(window_size=120, step_size=40, min_windows=3),
+    )
+    assert q.verdict == "WATCH"
+    assert "INSUFFICIENT_ENTER_SAMPLE" in q.reasons
