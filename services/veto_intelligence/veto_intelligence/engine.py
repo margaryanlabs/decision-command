@@ -411,13 +411,11 @@ class MarketSafetyEngine:
                 )
                 admission=evaluate_trade_admission(admission_context,admission_direction)
                 candidate_decision=admission.decision
-                # Public intelligence does not know the user's consolidated book.
-                # Preserve candidate ENTER in evidence but publish WAIT until a
-                # private preflight layer supplies portfolio context.
-                if admission.decision.startswith("ENTER"):
-                    admission.decision="WAIT"
-                if "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED" not in admission.review_reasons:
-                    admission.review_reasons.append("PRIVATE_PORTFOLIO_CONTEXT_REQUIRED")
+                # The public engine owns a market-level admission decision only.
+                # Missing private portfolio context must never rewrite a valid
+                # market ENTER into WAIT. Portfolio, sizing and execution remain
+                # separately fail-closed below and still have no public/live
+                # execution authority.
                 estimated_cost_bps=spread_bps/2+max(0.35,spread_bps*0.35)
                 admission_evidence = {
                     "candidate_decision": candidate_decision,
@@ -487,6 +485,8 @@ class MarketSafetyEngine:
                     },
                     execution_analysis={
                         "executionable": False,
+                        "authority": "MARKET_DECISION_ONLY",
+                        "next_gate": "PRIVATE_PORTFOLIO_PREFLIGHT",
                         "reason": "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED",
                         "estimated_cost_bps": estimated_cost_bps,
                         "spread_bps": spread_bps,
