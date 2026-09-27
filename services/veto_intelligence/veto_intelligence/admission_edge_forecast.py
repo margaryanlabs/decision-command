@@ -121,7 +121,7 @@ class AdmissionEdgeForecaster:
     def __init__(
         self,
         *,
-        refresh_seconds: float = 60.0,
+        refresh_seconds: float = 300.0,
         lookback_hours: int = 24,
         outcome_maturity_seconds: int = 360,
         minimum_sample: int = 100,
