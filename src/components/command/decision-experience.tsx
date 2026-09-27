@@ -36,6 +36,17 @@ export function decisionStateLabel(state: DecisionState, ru: boolean) {
   return labels[state][ru ? 1 : 0];
 }
 
+export function decisionActionLabel(state: DecisionState, ru: boolean) {
+  const labels: Record<DecisionState, [string, string]> = {
+    ENTER_LONG: ["LONG SETUP CLEARED", "LONG ПРОШЁЛ ПРОВЕРКУ"],
+    ENTER_SHORT: ["SHORT SETUP CLEARED", "SHORT ПРОШЁЛ ПРОВЕРКУ"],
+    WAIT: ["NO TRADE NOW", "СЕЙЧАС НЕ ВХОДИТЬ"],
+    VETO: ["DO NOT ENTER", "НЕ ВХОДИТЬ"],
+    UNAVAILABLE: ["WAITING FOR VERIFIED DATA", "ЖДЁМ ПОДТВЕРЖДЁННЫЕ ДАННЫЕ"],
+  };
+  return labels[state][ru ? 1 : 0];
+}
+
 const REASONS: Record<string, [string, string]> = {
   LIVE_DATA_UNAVAILABLE: [
     "Trusted market evidence is not available. The decision will appear when sources recover.",
@@ -240,7 +251,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
           <div className="observatory-label">{ru ? "ТЕКУЩЕЕ РЕШЕНИЕ" : "CURRENT DECISION"}</div>
           <div className="decision-verdict-line" aria-live="polite" aria-atomic="true">
             <span key={snapshot.state} className="decision-verdict-word">
-              {decisionStateLabel(snapshot.state, ru)}
+              {decisionActionLabel(snapshot.state, ru)}
             </span>
             {snapshot.state.startsWith("ENTER") ? (
               <span className="decision-direction">
@@ -667,7 +678,11 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
   const coverage = snapshot.evidenceCoverage;
   const quality = snapshot.dataIntegrity;
   const reasons = snapshot.reasonCodes
-    .filter((reason) => reason !== snapshot.summaryCode)
+    .filter(
+      (reason) =>
+        reason !== snapshot.summaryCode &&
+        reason !== "PRIVATE_PORTFOLIO_CONTEXT_REQUIRED",
+    )
     .slice(0, 3);
   const edgePass = edge !== null && hurdle !== null && edge >= hurdle;
   const coveragePass = coverage !== null && coverage >= 80;
@@ -688,27 +703,19 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
         : `Net edge must clear ${hurdle.toFixed(2)} bps`,
     );
   }
-  if (snapshot.reasonCodes.includes("PRIVATE_PORTFOLIO_CONTEXT_REQUIRED")) {
-    nextConditions.push(
-      ru
-        ? "Подключить портфель для персонального risk-check"
-        : "Connect portfolio context for the personal risk check",
-    );
-  }
-
   return (
     <aside className="decision-proof" aria-label={ru ? "Доказательство решения" : "Decision proof"}>
       <div className="decision-proof__head">
         <div>
-          <span>{ru ? "ПОЧЕМУ СЕЙЧАС" : "WHY NOW"}</span>
-          <strong>{decisionStateLabel(snapshot.state, ru)}</strong>
+          <span>{ru ? "РЕШЕНИЕ СЕЙЧАС" : "DECISION NOW"}</span>
+          <strong>{decisionActionLabel(snapshot.state, ru)}</strong>
         </div>
-        <small>{ru ? "живые пороги движка" : "live engine thresholds"}</small>
+        <small>{ru ? "проверено свежими данными" : "checked against fresh evidence"}</small>
       </div>
 
       <div className="decision-proof__checks">
         <article data-tone={edgePass ? "good" : "warn"}>
-          <span>{ru ? "EDGE ПОСЛЕ ИЗДЕРЖЕК" : "EDGE AFTER COSTS"}</span>
+          <span>{ru ? "ПРЕИМУЩЕСТВО ПОКРЫВАЕТ РИСК?" : "DOES THE EDGE PAY FOR RISK?"}</span>
           <strong>{formatBps(edge)}</strong>
           <small>
             {hurdle !== null
@@ -717,12 +724,12 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
           </small>
         </article>
         <article data-tone={coveragePass ? "good" : "warn"}>
-          <span>{ru ? "НЕЗАВИСИМОЕ ПОКРЫТИЕ" : "INDEPENDENT COVERAGE"}</span>
+          <span>{ru ? "НЕЗАВИСИМЫЕ ПОДТВЕРЖДЕНИЯ" : "INDEPENDENT EVIDENCE"}</span>
           <strong>{coverage === null ? "—" : `${Math.round(coverage)}%`}</strong>
           <small>{ru ? "цель ≥ 80%" : "target ≥ 80%"}</small>
         </article>
         <article data-tone={qualityPass ? "good" : "warn"}>
-          <span>{ru ? "КАЧЕСТВО ДАННЫХ" : "DATA QUALITY"}</span>
+          <span>{ru ? "МОЖНО ЛИ ДОВЕРЯТЬ ДАННЫМ?" : "CAN VETO TRUST THE DATA?"}</span>
           <strong>{quality === null ? "—" : `${Math.round(quality)}/100`}</strong>
           <small>
             {snapshot.integrity.feed !== null && snapshot.integrity.time !== null
@@ -733,7 +740,7 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
       </div>
 
       <div className="decision-proof__reason">
-        <span>{ru ? "ГЛАВНАЯ ПРИЧИНА" : "PRIMARY REASON"}</span>
+        <span>{ru ? "ПОЧЕМУ VETO ТАК РЕШИЛ" : "WHY VETO DECIDED THIS"}</span>
         <p>{decisionReason(snapshot.summaryCode, ru)}</p>
         {reasons.length ? (
           <ul>
@@ -753,7 +760,7 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
             ))}
           </ol>
         ) : (
-          <p>{ru ? "Следующий fresh snapshot пересчитает решение." : "The next fresh snapshot will re-evaluate the decision."}</p>
+          <p>{ru ? "Следующее подтверждённое наблюдение автоматически пересчитает решение." : "The next verified observation will automatically re-evaluate the decision."}</p>
         )}
       </div>
     </aside>
