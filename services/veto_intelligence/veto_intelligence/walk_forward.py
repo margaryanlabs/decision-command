@@ -19,6 +19,8 @@ class WalkForwardPolicy:
     max_drawdown_bps: float = 180.0
     max_calibration_error: float = 0.18
     max_false_veto_rate: float = 0.55
+    min_enter_observations: int = 60
+    min_enter_per_window: int = 10
     min_regime_samples: int = 20
     max_weak_regime_share: float = 0.34
 
@@ -44,6 +46,9 @@ class WalkForwardQualification:
 
 def _window_passes(report: EdgeValidationReport, policy: WalkForwardPolicy) -> tuple[bool, list[str]]:
     reasons: list[str] = []
+    if report.enter.n < policy.min_enter_per_window:
+        reasons.append("INSUFFICIENT_ENTER_SAMPLE")
+        return False, reasons
     expectancy = report.enter.expectancy_bps
     if expectancy is None or expectancy < policy.min_expectancy_bps:
         reasons.append("EXPECTANCY_BELOW_BOUNDARY")
@@ -95,6 +100,11 @@ def qualify_walk_forward(
     reasons: list[str] = []
     if len(windows) < p.min_windows:
         reasons.append("INSUFFICIENT_WALK_FORWARD_WINDOWS")
+        return WalkForwardQualification("WATCH", windows, 0.0, stable_regimes, weak_regimes, reasons)
+
+    enter_observations = sum(1 for row in rows if row.decision in {"ENTER_LONG", "ENTER_SHORT"})
+    if enter_observations < p.min_enter_observations:
+        reasons.append("INSUFFICIENT_ENTER_SAMPLE")
         return WalkForwardQualification("WATCH", windows, 0.0, stable_regimes, weak_regimes, reasons)
 
     pass_rate = sum(1 for w in windows if w.passed) / len(windows)
