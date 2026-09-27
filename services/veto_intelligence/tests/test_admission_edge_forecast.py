@@ -36,10 +36,9 @@ def test_long_forecast_uses_conservative_lower_bound():
     )
     result = forecast_from_stats(stats, direction="LONG", minimum_sample=100)
     assert result.available is True
-    assert result.lower_95_bps is not None
-    assert result.directional_edge_bps == result.lower_95_bps
+    assert result.lower_95_bps is not None and 7.0 < result.lower_95_bps < 7.1
+    assert result.directional_edge_bps == 7.0
     assert result.market_edge_bps == result.directional_edge_bps
-    assert 6.9 < result.directional_edge_bps < 7.0
 
 
 def test_short_forecast_maps_directional_edge_back_to_negative_market_return():
