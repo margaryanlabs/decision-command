@@ -65,7 +65,7 @@ export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },
   { labelKey: "fio", fallback: "FIO", to: "/fio", icon: BrainCircuit },
   { labelKey: "alerts", fallback: "Alerts", to: "/alerts", icon: Bell },
-  { labelKey: "performance", fallback: "Performance", to: "/analytics", icon: Activity },
+  { labelKey: "performance", fallback: "Outcomes", to: "/analytics", icon: Activity },
   { labelKey: "decisionMemory", fallback: "Decision Memory", to: "/behavior-memory", icon: History },
 ];
 

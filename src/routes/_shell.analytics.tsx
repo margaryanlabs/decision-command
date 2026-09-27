@@ -25,10 +25,10 @@ const outcomeEmptyLabel=(ru:boolean)=>ru?"Пока нет подтверждён
 export const Route = createFileRoute("/_shell/analytics")({
   head: () => ({
     meta: [
-      { title: "Observed Performance — VETO" },
+      { title: "Outcomes — VETO" },
       {
         name: "description",
-        content: "Observed cross-venue P&L, fees, funding and account performance inside VETO.",
+        content: "Observed outcomes, cross-venue P&L, fees, funding and execution history inside the VETO learning loop.",
       },
     ],
   }),
@@ -50,7 +50,7 @@ function AnalyticsPage() {
             <div>
               <div className="veto-eyebrow">VETO / OUTCOME AUDIT</div>
               <h1 className="veto-section-title mt-5 max-w-4xl text-4xl font-semibold md:text-5xl">
-                {ru ? "Результаты пока не наблюдаются." : "Performance is not observed yet."}
+                {ru ? "Исходы пока не наблюдаются." : "Outcomes are not observed yet."}
               </h1>
               <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">
                 {ru
@@ -239,7 +239,7 @@ function AnalyticsPage() {
 
       <Panel title="Decision ≠ Outcome">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-3xl text-xs leading-5 text-muted-foreground">{ru ? "Performance отвечает, что произошло. Decision Memory отвечает, насколько качественным было решение до того, как стал известен результат." : "Performance answers what happened. Decision Memory answers how good the decision was before the outcome became known."}</p>
+          <p className="max-w-3xl text-xs leading-5 text-muted-foreground">{ru ? "Outcomes отвечают, что произошло. Decision Memory отвечает, насколько качественным было решение до того, как стал известен исход." : "Outcomes answer what happened. Decision Memory answers how good the decision was before the outcome became known."}</p>
           <Link to="/behavior-memory" className="inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2">Decision Memory<ArrowUpRight className="size-3" /></Link>
         </div>
       </Panel>

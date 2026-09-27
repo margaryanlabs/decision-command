@@ -58,7 +58,7 @@ const DICT: Dict = {
   behavior: { en: "Behavior", ru: "Поведение" },
   decisionMemory: { en: "Decision Memory", ru: "Память решений" },
   strategyPlaybooks: { en: "Strategy Playbooks", ru: "Торговые сценарии" },
-  performance: { en: "Performance", ru: "Результаты" },
+  performance: { en: "Outcomes", ru: "Исходы" },
   edgeLab: { en: "Edge Lab", ru: "Лаборатория edge" },
   vetoAi: { en: "VETO AI", ru: "VETO AI" },
   account: { en: "Account", ru: "Аккаунт", es: "Cuenta", de: "Konto", fr: "Compte", pt: "Conta", tr: "Hesap", ar: "الحساب", zh: "账户", ja: "アカウント", ko: "계정", uk: "Акаунт", hi: "खाता", id: "Akun" },
