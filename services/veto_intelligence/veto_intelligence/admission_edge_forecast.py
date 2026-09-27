@@ -132,6 +132,8 @@ class AdmissionEdgeForecaster:
         self.minimum_sample = minimum_sample
         self._buckets: dict[tuple[str, str, str, float], _BucketStats] = {}
         self._last_refresh = 0.0
+        self._last_attempt = 0.0
+        self._loaded_once = False
         self._refresh_task: asyncio.Task[None] | None = None
 
     def schedule_refresh(self, pool: asyncpg.Pool | None) -> None:
@@ -140,12 +142,32 @@ class AdmissionEdgeForecaster:
         now = time.monotonic()
         if self._refresh_task is not None and not self._refresh_task.done():
             return
-        if self._buckets and now - self._last_refresh < self.refresh_seconds:
+        if now - self._last_attempt < min(30.0, self.refresh_seconds):
             return
-        self._refresh_task = asyncio.create_task(
+        if self._loaded_once and now - self._last_refresh < self.refresh_seconds:
+            return
+        self._last_attempt = now
+        print(
+            "admission-edge refresh start "
+            f"lookback={self.lookback_hours}h min_sample={self.minimum_sample}"
+        )
+        task = asyncio.create_task(
             self._refresh(pool),
             name="veto-admission-edge-refresh",
         )
+        task.add_done_callback(self._observe_refresh_result)
+        self._refresh_task = task
+
+    def _observe_refresh_result(self, task: asyncio.Task[None]) -> None:
+        try:
+            task.result()
+        except asyncio.CancelledError:
+            return
+        except Exception as exc:
+            print(
+                "admission-edge refresh task error: "
+                f"{type(exc).__name__}: {exc}"
+            )
 
     async def close(self) -> None:
         task = self._refresh_task
@@ -166,9 +188,14 @@ class AdmissionEdgeForecaster:
         key = (symbol.upper(), regime.upper(), direction.lower(), bucket)
         stats = self._buckets.get(key)
         if stats is None:
+            reason = (
+                "EMPIRICAL_EDGE_CACHE_WARMING"
+                if not self._loaded_once
+                else "NO_MATCHING_HISTORY"
+            )
             return EmpiricalEdgeForecast(
                 False, None, None, 0, None, None, None, regime.upper(),
-                direction.lower(), bucket, "NO_MATCHING_HISTORY",
+                direction.lower(), bucket, reason,
             )
         return forecast_from_stats(
             stats,
@@ -177,6 +204,7 @@ class AdmissionEdgeForecaster:
         )
 
     async def _refresh(self, pool: asyncpg.Pool) -> None:
+        started = time.monotonic()
         query = """
         with base as (
           select
@@ -246,5 +274,15 @@ class AdmissionEdgeForecaster:
                 sd_gross_bps=float(row["sd_gross_bps"]),
             )
             refreshed[(stats.symbol, stats.regime, stats.direction, stats.strength_bucket)] = stats
-        self._buckets = refreshed
+
+        # Replace the map only after the full result was transformed successfully.
+        # A transient empty/error refresh must never erase a known-good cache.
+        if refreshed:
+            self._buckets = refreshed
+        self._loaded_once = True
         self._last_refresh = time.monotonic()
+        print(
+            "admission-edge refresh success "
+            f"rows={len(rows)} buckets={len(refreshed)} "
+            f"latency_ms={int((time.monotonic() - started) * 1000)}"
+        )
