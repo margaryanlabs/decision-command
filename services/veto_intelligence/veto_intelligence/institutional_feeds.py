@@ -57,6 +57,15 @@ _EVENT_TERMS: dict[str, tuple[float, tuple[str, ...]]] = {
     "crypto": (0.82, ("stablecoin depeg", "exchange hack", "bridge exploit", "withdrawals halted", "liquidation cascade")),
 }
 
+_GDELT_EVENT_QUERY = (
+    '("bank run" OR "systemic risk" OR "capital controls" OR "sovereign default" '
+    'OR "exchange insolvency" OR invasion OR "missile strike" OR airstrike '
+    'OR "declaration of war" OR "military attack" OR "trading ban" OR "asset freeze" '
+    'OR "new sanctions" OR "emergency sanctions" OR "stablecoin depeg" '
+    'OR "exchange hack" OR "bridge exploit" OR "withdrawals halted" '
+    'OR "liquidation cascade")'
+)
+
 _PROVIDER_CACHE: dict[str, tuple[float, list[ContextObservation]]] = {}
 
 
@@ -536,72 +545,74 @@ def _newsapi_articles_to_event_context(articles: list[dict]) -> list[ContextObse
 
 
 async def fetch_gdelt_event_context() -> list[ContextObservation]:
-    """Free event-risk fallback using GDELT DOC 2.0; no provider key required."""
+    """Free high-impact event monitor using GDELT DOC 2.0.
+
+    The query intentionally mirrors the explicit event classifier instead of
+    broad market words. Provider/request failures remain missing evidence and
+    are emitted as telemetry rather than silently looking like a clear window.
+    """
     params = {
-        "query": '(bitcoin OR ethereum OR crypto OR markets OR "Federal Reserve" OR sanctions OR war OR dollar)',
+        "query": _GDELT_EVENT_QUERY,
         "mode": "artlist",
         "format": "json",
-        "maxrecords": "75",
+        "maxrecords": "100",
         "timespan": "6h",
+        "sort": "datedesc",
     }
     try:
         async with httpx.AsyncClient(headers={"User-Agent": "VETO-Intelligence/0.1"}) as client:
-            response = await client.get(GDELT_DOC_URL, params=params, timeout=10.0)
+            response = await client.get(GDELT_DOC_URL, params=params, timeout=12.0)
             response.raise_for_status()
             payload = response.json() or {}
-    except (httpx.HTTPError, ValueError, TypeError):
+    except httpx.HTTPStatusError as exc:
+        print(
+            "gdelt-event-monitor request error: "
+            f"status={exc.response.status_code} phase=http_status"
+        )
         return []
+    except httpx.HTTPError as exc:
+        print(
+            "gdelt-event-monitor request error: "
+            f"type={type(exc).__name__} phase=http"
+        )
+        return []
+    except (ValueError, TypeError) as exc:
+        print(
+            "gdelt-event-monitor request error: "
+            f"type={type(exc).__name__} phase=json"
+        )
+        return []
+
     articles = payload.get("articles") if isinstance(payload, dict) else None
     if not isinstance(articles, list):
+        print(
+            "gdelt-event-monitor invalid payload: "
+            f"type={type(payload).__name__} has_articles={isinstance(payload, dict) and 'articles' in payload}"
+        )
         return []
+
     risk_rows = _articles_to_event_context(
         articles,
         source_prefix="GDELT",
         time_fields=("seendate", "date", "publishedAt"),
         publisher_fields=("domain", "source", "sourcecountry"),
     )
-
-    # A successful broad scan with sufficient publisher diversity and no
-    # explicit high-impact geopolitical term is monitored negative evidence,
-    # not a fallback neutral. If even one risky headline is seen but lacks
-    # corroboration, remain missing rather than declaring the window clear.
+    has_geo_risk = any(row.category == "geopolitical_event" for row in risk_rows)
     publishers = {
         str(article.get("domain") or article.get("source") or "").strip().lower()
         for article in articles
         if isinstance(article, dict)
         and str(article.get("domain") or article.get("source") or "").strip()
     }
-    geopolitical_hits = 0
-    for article in articles:
-        if not isinstance(article, dict):
-            continue
-        text = " ".join(str(article.get(k) or "") for k in ("title", "description"))
-        scored = _headline_event_score(text)
-        if scored is not None and _event_category(scored[1]) == "geopolitical_event":
-            geopolitical_hits += 1
 
-    has_geo_risk = any(row.category == "geopolitical_event" for row in risk_rows)
-    if (
-        not has_geo_risk
-        and geopolitical_hits == 0
-        and len(articles) >= 20
-        and len(publishers) >= 5
-    ):
-        risk_rows.append(ContextObservation(
-            category="geopolitical_event",
-            value=0.0,
-            observed_at=datetime.now(timezone.utc),
-            source=f"GDELT:monitored-clear:{len(publishers)}publishers",
-            confidence=0.55,
-            reliability=0.74,
-            half_life_seconds=900.0,
-            source_lineage="GDELT:monitored-clear",
-        ))
-    elif not has_geo_risk:
+    # A successful zero-result query is not enough to prove broad news coverage,
+    # so we do not manufacture neutral evidence from it. When the high-impact
+    # query returns a diverse set of articles but no two-publisher cluster survives
+    # classification, the state remains missing/fail-closed rather than clear.
+    if not has_geo_risk:
         print(
-            "gdelt-event-monitor incomplete: "
-            f"articles={len(articles)} publishers={len(publishers)} "
-            f"geo_hits={geopolitical_hits}"
+            "gdelt-event-monitor observed-no-corroborated-risk: "
+            f"articles={len(articles)} publishers={len(publishers)}"
         )
     return risk_rows
 
