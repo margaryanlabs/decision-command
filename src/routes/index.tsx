@@ -6,14 +6,11 @@ import {
   Crosshair,
   DatabaseZap,
   Gauge,
-  Languages,
   Network,
   RadioTower,
   Shield,
-  UserRound,
   Waves,
 } from "lucide-react";
-import { Wordmark } from "@/components/shared/logo";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
@@ -31,7 +28,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
-  const { locale, setLocale } = useI18n();
+  const { locale } = useI18n();
   const ru = locale === "ru";
 
   const capabilities = [
@@ -67,34 +64,6 @@ function Landing() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-white/[.055] bg-[#050607]/78 backdrop-blur-2xl">
-        <div className="mx-auto flex h-[72px] max-w-[1600px] items-center justify-between px-5 sm:px-8">
-          <Wordmark size="md" />
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setLocale(locale === "en" ? "ru" : "en")}
-              className="flex h-10 items-center gap-2 rounded-xl border border-white/[.075] bg-white/[.02] px-3 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:border-white/[.14] hover:text-foreground"
-            >
-              <Languages className="size-3.5" />
-              {locale.toUpperCase()}
-            </button>
-            <Link
-              to="/markets"
-              className="hidden rounded-xl border border-white/[.08] bg-white/[.02] px-3 py-2.5 text-xs font-medium text-muted-foreground transition hover:bg-white/[.04] hover:text-foreground sm:inline-flex"
-            >
-              {ru ? "Рынок" : "Markets"}
-            </Link>
-            <Link
-              to="/auth"
-              className="group inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_12px_36px_rgba(255,85,61,.12)] transition hover:translate-y-[-1px]"
-            >
-              {ru ? "Создать My VETO" : "Create My VETO"}
-              <UserRound className="size-4" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
         <section className="grid min-h-[calc(100vh-72px)] items-center gap-10 py-10 xl:grid-cols-[.83fr_1.17fr] xl:gap-14 xl:py-14">
           <div className="rise">
