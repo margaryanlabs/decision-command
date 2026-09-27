@@ -33,12 +33,10 @@ export function PublicNav() {
         <Link to="/" onClick={() => trackNav("home")} aria-label="VETO home"><Wordmark size="md" /></Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Public navigation">
-          <Link to="/live" onClick={() => trackNav("veto_live")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO LIVE</Link>
-          <Link to="/bot" onClick={() => trackNav("veto_agent")} className="rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">VETO Agent</Link>
+          <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO NOW</Link>
+          <Link to="/markets" onClick={() => trackNav("markets")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
           <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
-          <Link to="/faq" onClick={() => trackNav("faq")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">FAQ</Link>
-          <Link to="/markets" onClick={() => trackNav("markets")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -58,12 +56,10 @@ export function PublicNav() {
 
       <div className="border-t border-white/[.04] lg:hidden">
         <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile public navigation">
-          <Link to="/live" onClick={() => trackNav("veto_live")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/[.04] px-3 py-2 text-[11px] font-semibold text-primary"><Radio className="size-3" />VETO LIVE</Link>
-          <Link to="/bot" onClick={() => trackNav("veto_agent")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-white/[.035] hover:text-foreground">VETO Agent</Link>
+          <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/[.04] px-3 py-2 text-[11px] font-semibold text-primary"><Radio className="size-3" />VETO NOW</Link>
+          <Link to="/markets" onClick={() => trackNav("markets")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
           <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
-          <Link to="/faq" onClick={() => trackNav("faq")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">FAQ</Link>
-          <Link to="/markets" onClick={() => trackNav("markets")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
           <label className="relative inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/[.06] px-3 py-2 text-[11px] text-muted-foreground sm:hidden"><Globe2 className="size-3" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[110px] appearance-none bg-transparent pr-3 outline-none">{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.label}</option>)}</select><span className="pointer-events-none absolute right-2 text-[8px]">⌄</span></label>
         </nav>
       </div>
