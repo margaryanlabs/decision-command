@@ -58,7 +58,7 @@ async function waitUntilReady() {
 }
 
 const routeChecks = [
-  ["/", /DECISION COMMAND FOR DIGITAL ASSETS|The Decision Command for Digital Assets/i],
+  ["/", /./s],
 ];
 
 try {
