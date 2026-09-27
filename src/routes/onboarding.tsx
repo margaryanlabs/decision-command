@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Crosshair, Eye, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Bot, Check, Crosshair, Eye, SlidersHorizontal } from "lucide-react";
 import { Wordmark } from "@/components/shared/logo";
 import { DEFAULT_RISK_RULES, saveRiskRules, type RiskRule } from "@/domain/risk-rules";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/onboarding")({
       { title: "Set up VETO — Decision Command" },
       {
         name: "description",
-        content: "Configure a real risk profile and reach your first VETO decision before connecting optional portfolio evidence.",
+        content: "Configure risk policy, reach your first VETO decision, then expand into portfolio context, governed paper execution and decision memory.",
       },
       { property: "og:title", content: "Set up VETO — Decision Command" },
     ],
@@ -231,7 +231,7 @@ function Onboarding() {
             <Proof icon={<SlidersHorizontal className="size-4" />} title={ru ? "1. Политика становится реальной" : "1. Policy becomes real"} detail={ru ? "Выбранная политика задаёт лимиты риска, плеча, нагрузки, сессии и асимметрии." : "Your selected policy becomes the actual max-risk, leverage, heat, session and asymmetry rules."} />
             <Proof icon={<Crosshair className="size-4" />} title={ru ? "2. Увидите первый вердикт" : "2. See the first verdict"} detail={ru ? "Откройте BTC и увидите, как evidence рынка, неопределённость и риск-политика формируют допуск к капиталу." : "Open BTC immediately and see how market evidence, uncertainty and your risk policy combine into capital admission."} />
             <Proof icon={<Eye className="size-4" />} title={ru ? "3. Добавите личный контекст позже" : "3. Add private context later"} detail={ru ? "Read-only подключение сможет добавить позиции, исполнения, базовую модель поведения и проверки портфеля — после знакомства с основным продуктом." : "A read-only connection can add positions, fills, behavior baseline and portfolio-aware checks after you understand the core product."} />
-            <Proof icon={<ShieldCheck className="size-4" />} title={ru ? "Исполнение остаётся изолированным" : "Execution stays isolated"} detail={ru ? "VETO не запрашивает seed-фразу, приватный ключ или разрешение на вывод. Paper-исполнение отделено." : "VETO does not request a seed phrase, private key or withdrawal permission. Paper execution remains separated."} />
+            <Proof icon={<Bot className="size-4" />} title={ru ? "4. VETO Agent получает только доказанную власть" : "4. VETO Agent earns authority"} detail={ru ? "Paper execution доступен только после прохождения gates. Seed-фраза, приватный ключ и разрешение на вывод не требуются; Guarded Live остаётся заблокированным." : "Paper execution is available only after its gates pass. No seed phrase, private key or withdrawal permission is required; Guarded Live remains locked."} />
           </div>
 
           <div className="mt-6 rounded-2xl border border-white/[.07] bg-black/20 p-4">
