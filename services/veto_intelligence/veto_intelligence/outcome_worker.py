@@ -94,6 +94,11 @@ class ClickHousePricePathProvider:
         return points, reference
 
 
+def market_measurement_direction(direction_value: str) -> Direction:
+    """Use LONG only as a neutral market-move reference, never as selected action."""
+    return Direction.LONG if direction_value == "NEUTRAL" else Direction(direction_value)
+
+
 def horizon_duration(horizon: str) -> timedelta:
     try:
         return DEFAULT_HORIZONS[horizon]
@@ -181,7 +186,9 @@ async def process_outcome_job(
         decision["instrument_id"], created_at, created_at + duration + timedelta(minutes=2)
     )
     is_market_directional = decision["decision_kind"] == "MARKET_DIRECTIONAL"
-    direction = Direction(decision["direction"])
+    direction_value = str(decision["direction"])
+    direction = market_measurement_direction(direction_value)
+    neutral_selected_action = is_market_directional and direction_value == "NEUTRAL"
     if is_market_directional:
         # Short horizons must not silently borrow a two-minute terminal price.
         # This tolerance proves coverage only; no price after the horizon enters
@@ -281,11 +288,15 @@ async def process_outcome_job(
     async with connection.transaction():
         entry_price = float(decision["entry"])
         raw_return_bps = (measured.future_price - entry_price) / entry_price * 10_000
+        selected_signed_return_bps = 0.0 if neutral_selected_action else measured.signed_return_bps
         net_outcome_bps = (
-            None
-            if estimated_cost_bps is None
+            0.0 if neutral_selected_action
+            else None if estimated_cost_bps is None
             else measured.signed_return_bps - estimated_cost_bps
         )
+        selected_mfe_bps = None if neutral_selected_action else measured.maximum_favorable_excursion_bps
+        selected_mae_bps = None if neutral_selected_action else measured.maximum_adverse_excursion_bps
+        selected_r = None if neutral_selected_action else measured.risk_adjusted_r
         outcome_id = await connection.fetchval(
             """insert into veto.decision_outcomes(
               decision_id,horizon,observed_at,future_price,signed_return_bps,
@@ -306,15 +317,15 @@ async def process_outcome_job(
             measured.horizon,
             measured.observed_at,
             measured.future_price,
-            measured.signed_return_bps,
-            measured.maximum_favorable_excursion_bps,
-            measured.maximum_adverse_excursion_bps,
-            measured.stop_hit,
-            measured.target_hit,
-            measured.time_to_stop_seconds,
-            measured.time_to_target_seconds,
+            selected_signed_return_bps,
+            selected_mfe_bps,
+            selected_mae_bps,
+            None if neutral_selected_action else measured.stop_hit,
+            None if neutral_selected_action else measured.target_hit,
+            None if neutral_selected_action else measured.time_to_stop_seconds,
+            None if neutral_selected_action else measured.time_to_target_seconds,
             measured.realized_volatility_bps,
-            measured.risk_adjusted_r,
+            selected_r,
             source_reference,
             measured.calculation_version,
             entry_price if is_market_directional else None,

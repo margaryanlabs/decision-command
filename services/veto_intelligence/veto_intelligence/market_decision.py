@@ -10,8 +10,8 @@ from typing import Any
 import asyncpg
 
 
-MARKET_DIRECTIONAL_SCHEMA_VERSION = "market-directional-decision-v1"
-MARKET_DIRECTIONAL_CALCULATION_VERSION = "market-directional-outcome-v1"
+MARKET_DIRECTIONAL_SCHEMA_VERSION = "market-directional-decision-v2"
+MARKET_DIRECTIONAL_CALCULATION_VERSION = "market-directional-outcome-v2"
 MARKET_DIRECTIONAL_HORIZONS = (
     ("5s", timedelta(seconds=5)),
     ("30s", timedelta(seconds=30)),
@@ -55,6 +55,7 @@ class MarketDirectionalDecision:
     raw_lineage_references: tuple[str, ...]
     feature_snapshot_reference: str
     source_timestamps: dict[str, str]
+    directional_hypotheses: tuple[dict[str, Any], ...] = ()
     multimodel_evidence_references: tuple[str, ...] = ()
 
     @property
@@ -67,6 +68,7 @@ class MarketDirectionalDecision:
             "direction": self.direction,
             "public_decision": self.public_decision,
             "candidate_decision": self.candidate_decision,
+            "directional_hypotheses": self.directional_hypotheses,
             # Regime, safety and data-quality observations remain immutable
             # evidence on each emitted decision. Transient CAUTION/DEGRADED
             # telemetry must not manufacture new versions while the actual
