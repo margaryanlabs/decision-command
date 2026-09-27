@@ -305,20 +305,21 @@ async def persist_reconciliation(
             if counter is None:
                 detail["counter_coverage"] = "UNAVAILABLE"
             else:
-                received = int(counter["received_events"])
-                persisted = int(counter["persisted_events"])
-                rejected = int(counter["rejected_events"])
+                counter_values = dict(counter)
+                received = int(counter_values["received_events"])
+                persisted = int(counter_values["persisted_events"])
+                rejected = int(counter_values["rejected_events"])
                 # Duplicates are not instrumented yet and remain explicitly
                 # unavailable. A zero here would falsely claim losslessness.
                 delta = received - persisted - rejected
                 detail.update(
                     {
                         "counter_coverage": counter_scope,
-                        "counter_symbol_rows": int(counter.get("symbol_rows", 1)),
-                        "counter_first_received_at": counter.get("first_received_at"),
-                        "counter_last_received_at": counter.get("last_received_at"),
-                        "counter_last_persisted_at": counter.get("last_persisted_at"),
-                        "counter_last_rejected_at": counter.get("last_rejected_at"),
+                        "counter_symbol_rows": int(counter_values.get("symbol_rows", 1)),
+                        "counter_first_received_at": counter_values.get("first_received_at"),
+                        "counter_last_received_at": counter_values.get("last_received_at"),
+                        "counter_last_persisted_at": counter_values.get("last_persisted_at"),
+                        "counter_last_rejected_at": counter_values.get("last_rejected_at"),
                         "duplicate_events": None,
                         "malformed_events": None,
                         "reconciliation_equation": "received = persisted + rejected + duplicates",
