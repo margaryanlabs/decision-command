@@ -116,6 +116,7 @@ export type VetoLiveSnapshot = {
   priceState: MarketDisplayState;
   isLive: boolean;
   hydrating: boolean;
+  evidencePhase: VetoEvidencePhase;
   evidenceCoverage: number | null;
   contextCoverage: number | null;
   contextSourceCount: number | null;
