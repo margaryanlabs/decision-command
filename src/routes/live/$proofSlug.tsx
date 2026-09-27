@@ -19,19 +19,19 @@ export const Route = createFileRoute("/live/$proofSlug")({
 });
 
 const labels: Record<string, string> = {
-  ENTER_LONG: "ENTER LONG",
-  ENTER_SHORT: "ENTER SHORT",
-  WAIT: "WAIT",
-  VETO: "VETO",
+  ENTER_LONG: "LONG SETUP CLEARED",
+  ENTER_SHORT: "SHORT SETUP CLEARED",
+  WAIT: "NO TRADE NOW",
+  VETO: "DO NOT ENTER",
 };
 
 const reasonText: Record<string, { en: string; ru: string }> = {
-  ADMISSION_CONFIRMED: { en: "Directional evidence cleared the canonical VETO admission gate.", ru: "Направленное evidence прошло канонический admission gate VETO." },
-  WAIT_FOR_CONFIRMATION: { en: "Evidence was not strong enough to justify changing the decision.", ru: "Evidence было недостаточно сильным, чтобы оправдать изменение решения." },
-  MARKET_SAFETY_BLOCK: { en: "Market Safety blocked directional admission at this timestamp.", ru: "Market Safety блокировал направленный вход в этот момент." },
-  CANONICAL_DIRECTION_CONFLICT: { en: "Long and short canonical evidence conflicted, so VETO failed closed to WAIT.", ru: "Канонические long и short evidence конфликтовали, поэтому VETO fail-closed оставался в WAIT." },
-  EDGE_DOES_NOT_CLEAR_COST_AND_RISK_HURDLE: { en: "Expected edge did not clear execution cost and the risk hurdle.", ru: "Ожидаемый edge не перекрывал стоимость исполнения и risk hurdle." },
-  INCOMPLETE_INDEPENDENT_EVIDENCE: { en: "Independent evidence coverage was incomplete.", ru: "Покрытие независимых evidence было неполным." },
+  ADMISSION_CONFIRMED: { en: "The setup cleared the market-level VETO gate.", ru: "Сетап прошёл рыночную проверку VETO." },
+  WAIT_FOR_CONFIRMATION: { en: "The current evidence was not strong enough to justify an entry.", ru: "Текущих подтверждений недостаточно, чтобы оправдать вход." },
+  MARKET_SAFETY_BLOCK: { en: "Market conditions blocked a new directional entry at this timestamp.", ru: "Состояние рынка блокировало новый направленный вход в этот момент." },
+  CANONICAL_DIRECTION_CONFLICT: { en: "Long and short evidence conflicted, so VETO stayed out of the trade.", ru: "Long и short подтверждения конфликтовали, поэтому VETO остался вне сделки." },
+  EDGE_DOES_NOT_CLEAR_COST_AND_RISK_HURDLE: { en: "Expected edge did not pay for execution cost and risk.", ru: "Ожидаемое преимущество не покрывало стоимость исполнения и риск." },
+  INCOMPLETE_INDEPENDENT_EVIDENCE: { en: "Independent confirmation was still incomplete.", ru: "Независимых подтверждений пока недостаточно." },
 };
 
 function explicitConfidence(proof: LiveProofEvent, ru: boolean) {
@@ -89,7 +89,7 @@ function DecisionProofPage() {
     <main className="min-h-screen bg-[#040506] text-white">
       <PublicNav />
       <section className="mx-auto max-w-[1180px] px-5 py-12 sm:px-8 lg:py-20">
-        <a href="/live" className="inline-flex items-center gap-2 text-xs font-semibold text-white/45 hover:text-white"><ArrowLeft className="size-4" />{ru ? "Назад в BTC LIVE" : "Back to BTC LIVE"}</a>
+        <a href="/live" className="inline-flex items-center gap-2 text-xs font-semibold text-white/45 hover:text-white"><ArrowLeft className="size-4" />{ru ? "Назад в VETO NOW" : "Back to VETO NOW"}</a>
 
         {status !== "READY" || !proof ? (
           <div className="mt-12 rounded-[1.8rem] border border-white/[.08] bg-white/[.018] p-8 text-center sm:p-12">
@@ -117,7 +117,7 @@ function DecisionProofPage() {
                   <span>{proof.market_state ?? (ru ? "MARKET STATE · НЕ ОПУБЛИКОВАН" : "MARKET STATE · NOT PUBLISHED")}</span>
                 </div>
                 <p className="mt-8 max-w-3xl text-base leading-8 text-white/62">{reasonText[proof.summary_code]?.[ru ? "ru" : "en"] ?? proof.summary_code.toLowerCase().replaceAll("_", " ")}</p>
-                <div className="mt-7 rounded-2xl border border-primary/12 bg-primary/[.025] p-5"><div className="text-[9px] font-bold tracking-[.13em] text-primary">{ru ? "ЧТО ДОЛЖНО ИЗМЕНИТЬСЯ ДАЛЬШЕ" : "NEXT RE-EVALUATION TRIGGER"}</div><p className="mt-3 text-sm leading-6 text-white/55">{explicitNextTrigger(proof, ru)}</p></div>
+                <div className="mt-7 rounded-2xl border border-primary/12 bg-primary/[.025] p-5"><div className="text-[9px] font-bold tracking-[.13em] text-primary">{ru ? "ЧТО ИЗМЕНИТ РЕШЕНИЕ" : "WHAT CHANGES THE DECISION"}</div><p className="mt-3 text-sm leading-6 text-white/55">{explicitNextTrigger(proof, ru)}</p></div>
               </article>
 
               <div className="grid gap-5">
@@ -125,7 +125,7 @@ function DecisionProofPage() {
                 <InfoCard icon={Eye} label="EVIDENCE COVERAGE" value={proof.evidence_coverage == null ? (ru ? "N/A · НЕ ИЗМЕРЕНО" : "N/A · NOT MEASURED") : `${Math.round(proof.evidence_coverage)}%`} />
                 <InfoCard icon={Clock3} label={ru ? "ЗАПИСАНО" : "RECORDED"} value={new Date(proof.observed_at).toLocaleTimeString(ru ? "ru-RU" : "en-US")} />
                 <article className="rounded-[1.5rem] border border-white/[.075] bg-white/[.018] p-5">
-                  <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[.13em] text-white/30"><Sparkles className="size-4" /> MODEL EVIDENCE</div>
+                  <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[.13em] text-white/30"><Sparkles className="size-4" /> SUPPORTING MODELS</div>
                   <div className="mt-4 space-y-3">
                     {Object.entries(proof.model_context?.providers ?? {}).length ? Object.entries(proof.model_context.providers ?? {}).map(([provider, model]) => (
                       <div key={provider} className="flex items-center justify-between gap-3 border-b border-white/[.05] pb-3 text-xs last:border-0 last:pb-0"><span className="font-semibold text-white/62">{provider}</span><span className="font-mono text-right text-white/35">{model.direction_score == null ? (ru ? "N/A · НЕТ DIRECTION SCORE" : "N/A · NO DIRECTION SCORE") : model.direction_score > .12 ? "BULL" : model.direction_score < -.12 ? "BEAR" : "NEUTRAL"}{model.confidence == null ? " · CONF N/A" : ` · ${Math.round(model.confidence)}%`}</span></div>
