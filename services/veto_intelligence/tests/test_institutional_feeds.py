@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 from veto_intelligence.institutional_feeds import (
     FRED_SERIES,
+    _GDELT_EVENT_QUERY,
     _articles_to_event_context,
     _PROVIDER_CACHE,
     _cached_provider,
@@ -41,6 +42,23 @@ class InstitutionalFeedTests(unittest.IsolatedAsyncioTestCase):
         assert scored is not None
         self.assertGreaterEqual(scored[0], 0.8)
         self.assertEqual(scored[1], "crypto")
+
+    def test_gdelt_query_matches_explicit_event_taxonomy_not_generic_market_noise(self):
+        query = _GDELT_EVENT_QUERY.lower()
+        for term in (
+            "systemic risk",
+            "sovereign default",
+            "missile strike",
+            "military attack",
+            "new sanctions",
+            "stablecoin depeg",
+            "exchange hack",
+            "liquidation cascade",
+        ):
+            self.assertIn(term, query)
+        self.assertNotIn(" markets ", query)
+        self.assertNotIn(" dollar ", query)
+        self.assertNotIn(" federal reserve ", query)
 
     def test_ordinary_market_commentary_does_not_create_event_risk(self):
         self.assertIsNone(_headline_event_score("Bitcoin gains 2% as traders watch resistance"))
