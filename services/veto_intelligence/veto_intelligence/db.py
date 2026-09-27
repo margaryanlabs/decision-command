@@ -30,10 +30,10 @@ def _transaction_pool_dsn(dsn: str) -> tuple[str, bool]:
 class VetoStore:
     # Production score-path writes use Supavisor transaction mode. The old
     # three-connection cap caused live assets to queue behind one another even
-    # though PostgreSQL had substantial connection headroom. Six keeps the
-    # boundary conservative while allowing the 10-asset universe to overlap
-    # critical projection/safety/signal writes.
-    CRITICAL_POOL_MAX_SIZE = 6
+    # though PostgreSQL had substantial connection headroom. Twelve matches the
+    # bounded eight-asset score fan-out while allowing independent
+    # projection/safety/signal writes to overlap across the 10-asset universe.
+    CRITICAL_POOL_MAX_SIZE = 12
     BACKGROUND_POOL_MAX_SIZE = 3
     CHECKPOINT_INTERVAL_SECONDS = 5
     FEATURE_PROJECTION_INTERVAL_SECONDS = 5
