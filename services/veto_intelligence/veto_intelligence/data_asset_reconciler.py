@@ -254,7 +254,8 @@ async def persist_reconciliation(
 ) -> None:
     async with pool.acquire() as conn:
         counter_rows = await conn.fetch(
-            """select venue,symbol,feed,received_events,persisted_events,rejected_events
+            """select venue,symbol,feed,received_events,persisted_events,rejected_events,
+                      first_received_at,last_received_at,last_persisted_at,last_rejected_at
                  from veto.ingestion_runtime_counters"""
         )
         counters = {
