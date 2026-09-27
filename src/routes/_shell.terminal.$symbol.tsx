@@ -166,6 +166,7 @@ function Terminal() {
     }
   }, [intent, reviewed]);
 
+  const noAccount = accounts.accounts.length === 0;
   const equity = accounts.risk.equityUsd,
     entry = market.price,
     stop = side === "LONG" ? entry * (1 - stopPct / 100) : entry * (1 + stopPct / 100),
