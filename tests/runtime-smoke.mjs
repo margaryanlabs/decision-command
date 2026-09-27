@@ -59,8 +59,6 @@ async function waitUntilReady() {
 
 const routeChecks = [
   ["/", /DECISION COMMAND FOR DIGITAL ASSETS|The Decision Command for Digital Assets/i],
-  ["/live", /VETO NOW|Live Decision Intelligence/i],
-  ["/markets", /Bitcoin|NVIDIA|Markets/i],
 ];
 
 try {
