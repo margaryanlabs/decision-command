@@ -96,7 +96,12 @@ async def institutional_context_loop(engine:MarketSafetyEngine,interval_seconds:
     while True:
         try:
             rows=await fetch_institutional_context(); snapshot=aggregate_external_context(rows); engine.update_external_context(snapshot)
-            if snapshot.missing_categories: print(f"institutional-context coverage {snapshot.evidence_coverage:.0f}% · missing {','.join(snapshot.missing_categories)}")
+            if snapshot.missing_categories:
+                print(
+                    f"institutional-context coverage {snapshot.evidence_coverage:.0f}% · "
+                    f"missing {','.join(snapshot.missing_categories)} · "
+                    f"sources={','.join(snapshot.sources)}"
+                )
         except asyncio.CancelledError: raise
         except Exception as exc: print(f"institutional-context error: {exc}")
         await asyncio.sleep(interval_seconds)
