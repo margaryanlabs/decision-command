@@ -28,6 +28,15 @@ def _json(value: object) -> str:
     return json.dumps(value, separators=(",", ":"), sort_keys=True, default=str)
 
 
+def _edge_sign(value: object) -> str | None:
+    if value is None:
+        return None
+    try:
+        return "POSITIVE" if float(value) > 0 else "NON_POSITIVE"
+    except (TypeError, ValueError):
+        return None
+
+
 @dataclass(frozen=True, slots=True)
 class MarketDirectionalDecision:
     instrument_id: str
@@ -68,7 +77,19 @@ class MarketDirectionalDecision:
             "direction": self.direction,
             "public_decision": self.public_decision,
             "candidate_decision": self.candidate_decision,
-            "directional_hypotheses": self.directional_hypotheses,
+            # Exact hypothesis values are immutable evidence, but they are not
+            # version boundaries. Otherwise a sub-bps microstructure wobble
+            # would manufacture a new public decision every score tick.
+            "directional_hypotheses": [
+                {
+                    "direction": item.get("direction"),
+                    "public_decision": item.get("public_decision"),
+                    "candidate_decision": item.get("candidate_decision"),
+                    "net_edge_sign": _edge_sign(item.get("net_edge_bps")),
+                    "hard_vetoes": sorted(str(value) for value in item.get("hard_vetoes", ())),
+                }
+                for item in self.directional_hypotheses
+            ],
             # Regime, safety and data-quality observations remain immutable
             # evidence on each emitted decision. Transient CAUTION/DEGRADED
             # telemetry must not manufacture new versions while the actual

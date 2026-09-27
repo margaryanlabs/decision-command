@@ -49,3 +49,16 @@ def test_directional_hypotheses_are_part_of_the_immutable_fingerprint():
     ))
 
     assert long_only.fingerprint != both.fingerprint
+
+
+def test_sub_bps_hypothesis_change_does_not_create_a_new_decision_version():
+    first=_decision((
+        {"direction":"LONG","public_decision":"WAIT","candidate_decision":"WAIT","net_edge_bps":-0.1},
+        {"direction":"SHORT","public_decision":"WAIT","candidate_decision":"WAIT","net_edge_bps":-0.2},
+    ))
+    changed=_decision((
+        {"direction":"LONG","public_decision":"WAIT","candidate_decision":"WAIT","net_edge_bps":-0.9},
+        {"direction":"SHORT","public_decision":"WAIT","candidate_decision":"WAIT","net_edge_bps":-0.4},
+    ))
+
+    assert first.fingerprint == changed.fingerprint
