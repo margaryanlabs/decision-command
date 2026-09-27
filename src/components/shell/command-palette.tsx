@@ -44,6 +44,12 @@ export function CommandPalette({
     onOpenChange(false);
     void navigate({ to: "/ai", search: { q: question } });
   };
+  const authenticatedNav = [...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV];
+  const decisionLoopPaths = ["/app", "/gods-eye", "/bots", "/behavior-memory", "/analytics"];
+  const decisionLoop = decisionLoopPaths
+    .map((path) => authenticatedNav.find((item) => item.to === path))
+    .filter((item): item is (typeof authenticatedNav)[number] => Boolean(item));
+  const otherAuthenticatedNav = authenticatedNav.filter((item) => !decisionLoopPaths.includes(item.to));
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput placeholder={t("search")} />
@@ -63,19 +69,31 @@ export function CommandPalette({
           ))}
         </CommandGroup>
         <CommandSeparator />
-        <CommandGroup heading={locale === "ru" ? "Навигация" : "Navigate"}>
-          {(authenticated ? [...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV] : PUBLIC_NAV).map((n) => {
-            const label = t(n.labelKey) || n.fallback;
-            return (
-              <CommandItem key={n.to} value={label} onSelect={() => go(n.to)}>
-                <n.icon className="size-4" />
-                {label}
-              </CommandItem>
-            );
-          })}
-        </CommandGroup>
         {authenticated ? (
           <>
+            <CommandGroup heading={locale === "ru" ? "Цикл решения VETO" : "VETO Decision Loop"}>
+              {decisionLoop.map((n) => {
+                const label = t(n.labelKey) || n.fallback;
+                return (
+                  <CommandItem key={n.to} value={`decision loop ${label}`} onSelect={() => go(n.to)}>
+                    <n.icon className="size-4 text-primary" />
+                    {label}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+            <CommandSeparator />
+            <CommandGroup heading={locale === "ru" ? "Остальные разделы" : "More workspaces"}>
+              {otherAuthenticatedNav.map((n) => {
+                const label = t(n.labelKey) || n.fallback;
+                return (
+                  <CommandItem key={n.to} value={label} onSelect={() => go(n.to)}>
+                    <n.icon className="size-4" />
+                    {label}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading={locale === "ru" ? "Спросить VETO AI" : "Ask VETO AI"}>
               {aiProvider
@@ -88,7 +106,19 @@ export function CommandPalette({
                 ))}
             </CommandGroup>
           </>
-        ) : null}
+        ) : (
+          <CommandGroup heading={locale === "ru" ? "Навигация" : "Navigate"}>
+            {PUBLIC_NAV.map((n) => {
+              const label = t(n.labelKey) || n.fallback;
+              return (
+                <CommandItem key={n.to} value={label} onSelect={() => go(n.to)}>
+                  <n.icon className="size-4" />
+                  {label}
+                </CommandItem>
+              );
+            })}
+          </CommandGroup>
+        )}
       </CommandList>
     </CommandDialog>
   );
