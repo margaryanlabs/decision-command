@@ -85,7 +85,6 @@ class MarketDirectionalDecision:
                     "direction": item.get("direction"),
                     "public_decision": item.get("public_decision"),
                     "candidate_decision": item.get("candidate_decision"),
-                    "net_edge_sign": _edge_sign(item.get("net_edge_bps")),
                     "hard_vetoes": sorted(str(value) for value in item.get("hard_vetoes", ())),
                 }
                 for item in self.directional_hypotheses
@@ -98,15 +97,6 @@ class MarketDirectionalDecision:
             "hard_vetoes": sorted(str(item) for item in self.risks),
             # required_edge_bps is a live execution threshold, retained in
             # evidence but deliberately not a decision-version boundary.
-            "net_edge_sign": (
-                None
-                if self.expected_value.get("net_edge_bps") is None
-                else (
-                    "POSITIVE"
-                    if float(self.expected_value["net_edge_bps"]) > 0
-                    else "NON_POSITIVE"
-                )
-            ),
         }
         return hashlib.sha256(_json(material).encode()).hexdigest()
 
