@@ -318,7 +318,7 @@ class AuxiliaryMarketCollector:
                                     await self._report(
                                         adapter.provider_id,
                                         "WARN",
-                                        f"{row.observation_type} quality flags: {','.join(row.quality_flags)}",
+                                        f"{row.observation_type} quality flags: {','.join(row.quality_flags)} [asset={row.instrument.asset}]",
                                     )
                             elif (
                                 state.status == "DEGRADED"
@@ -327,7 +327,7 @@ class AuxiliaryMarketCollector:
                                 await self._report(
                                     adapter.provider_id,
                                     "WARN",
-                                    f"{row.observation_type} quality flags: {','.join(row.quality_flags)}",
+                                    f"{row.observation_type} quality flags: {','.join(row.quality_flags)} [asset={row.instrument.asset}]",
                                 )
                         if normalized:
                             self.pending.extend(normalized)
