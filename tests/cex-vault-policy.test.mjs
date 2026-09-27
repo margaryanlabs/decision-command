@@ -21,7 +21,7 @@ test("Bybit rejects trade, withdrawal, transfer, order and position capabilities
 
 test("vault edge contract fails closed and never sends secret material in a response", async () => {
   const source = await readFile(new URL("../supabase/functions/veto-exchange-vault/index.ts", import.meta.url), "utf8");
-  assert.match(source, /setTimeout(() => controller.abort(), 8_000)/);
+  assert.match(source, /setTimeout\(\(\) => controller\.abort\(\), 8_000\)/);
   assert.match(source, /if (!url || !publishableKey || !serviceKey)[\s\S]*VAULT_UNAVAILABLE/);
   assert.match(source, /vault_store_credential/);
   assert.match(source, /vault_revoke_credential/);

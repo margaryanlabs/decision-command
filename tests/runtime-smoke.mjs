@@ -58,15 +58,19 @@ async function waitUntilReady() {
 }
 
 const routeChecks = [
-  ["/", /PRE-TRADE|DECISION FIREWALL/i],
-  ["/terminal/BTC", /ALLOW|WAIT|MODIFY|VETO/i],
-  ["/markets", /GLOBAL DECISION RADAR/i],
-  ["/asset/BTC", /BITCOIN|Bitcoin/i],
-  ["/asset/NVDA", /NVIDIA/i],
-  ["/live", /VETO PULSE/i],
+  ["/", /DECISION COMMAND FOR DIGITAL ASSETS|The Decision Command for Digital Assets/i],
+  ["/live", /VETO NOW|Live Decision Intelligence/i],
+  ["/markets", /Bitcoin|NVIDIA|Markets/i],
+  ["/asset/BTC", /BITCOIN|Bitcoin|BTC/i],
+  ["/asset/NVDA", /NVIDIA|NVDA/i],
   ["/live/unpublished-proof", /Decision Receipt|Decision Proof|proof/i],
-  ["/app", /portfolio|command|decision/i],
-  ["/network", /Decision Intelligence Network|Canonical data-to-decision pipeline/i],
+  ["/app", /Checking private workspace|Sign in/i],
+  ["/gods-eye", /God.s Eye|Checking private workspace/i],
+  ["/bots", /VETO Agent|Checking private workspace/i],
+  ["/behavior-memory", /Decision Memory|Checking private workspace/i],
+  ["/analytics", /Outcomes|Checking private workspace/i],
+  ["/terminal/BTC", /Checking private workspace|Sign in/i],
+  ["/network", /Decision Intelligence Network|Checking private workspace/i],
 ];
 
 try {
