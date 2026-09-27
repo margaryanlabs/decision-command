@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bot, BrainCircuit, Cpu, LockKeyhole, Power, Route as RouteIcon, ShieldCheck, Terminal } from "lucide-react";
+import { Activity, Bot, BrainCircuit, Cpu, History, LockKeyhole, Power, Route as RouteIcon, ShieldCheck, Terminal } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { listExchangeAdapters } from "@/data/execution/adapter-registry";
@@ -344,6 +344,34 @@ function BotControlPage() {
           </Panel>
         </div>
       </section>
+
+      <Panel
+        title={ru ? "ПОСЛЕ ИСПОЛНЕНИЯ" : "AFTER EXECUTION"}
+        subtitle={ru ? "решение остаётся проверяемым после paper outcome" : "the decision remains reviewable after a paper outcome"}
+      >
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Link
+            to="/behavior-memory"
+            className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-black/20 px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.025]"
+          >
+            <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary"><History className="size-4" /></span>
+            <span className="min-w-0 flex-1">
+              <strong className="block text-xs">Decision Memory</strong>
+              <small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Что было известно до результата" : "What was known before the outcome"}</small>
+            </span>
+          </Link>
+          <Link
+            to="/analytics"
+            className="group flex min-h-16 items-center gap-3 rounded-xl border border-primary/18 bg-primary/[.035] px-4 py-3 transition hover:border-primary/28 hover:bg-primary/[.055]"
+          >
+            <span className="grid size-9 place-items-center rounded-lg border border-primary/20 bg-primary/[.07] text-primary"><Activity className="size-4" /></span>
+            <span className="min-w-0 flex-1">
+              <strong className="block text-xs">{ru ? "Исходы" : "Outcomes"}</strong>
+              <small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Что произошло и чему можно научиться" : "What happened and what can be learned"}</small>
+            </span>
+          </Link>
+        </div>
+      </Panel>
 
       <Panel title="LIVE ADMISSION MATRIX" subtitle="candidate direction · safety · evidence · paper-first authority · live locked" bodyClassName="p-0">
         <div className="overflow-x-auto" data-horizontal-scroll="true">
