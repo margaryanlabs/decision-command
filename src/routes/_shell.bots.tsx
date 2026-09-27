@@ -24,8 +24,8 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/_shell/bots")({
   head: () => ({
     meta: [
-      { title: "VETO — Bot & Execution Control" },
-      { name: "description", content: "Fail-closed algorithmic paper bot, execution agent and guarded-live control surface." },
+      { title: "VETO Agent — Execution Authority & Control" },
+      { name: "description", content: "Fail-closed VETO Agent for governed paper execution, execution routing, authority gates and physically locked guarded-live control." },
     ],
   }),
   component: BotControlPage,
@@ -188,7 +188,7 @@ function BotControlPage() {
       <section className="veto-command-hero p-5 sm:p-6 lg:p-7">
         <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-end">
           <div>
-            <div className="veto-eyebrow">VETO / BOT & EXECUTION CONTROL</div>
+            <div className="veto-eyebrow">VETO AGENT / EXECUTION AUTHORITY</div>
             <h1 className="veto-section-title mt-4 max-w-5xl text-4xl font-semibold sm:text-5xl">
               {ru ? "Автоматизация получает только ту власть, которую доказала система." : "Automation gets only the authority the system can prove."}
             </h1>
@@ -345,7 +345,7 @@ function BotControlPage() {
         </div>
       </section>
 
-      <Panel title="LIVE ADMISSION MATRIX" subtitle="candidate direction · safety · evidence · no autonomous money authority" bodyClassName="p-0">
+      <Panel title="LIVE ADMISSION MATRIX" subtitle="candidate direction · safety · evidence · paper-first authority · live locked" bodyClassName="p-0">
         <div className="overflow-x-auto" data-horizontal-scroll="true">
           <table className="w-full min-w-[760px] text-xs">
             <thead><tr className="border-b border-hairline text-left">{["Asset","Direction","Candidate","Score","Confidence","Safety","Evidence","Expires"].map((head) => <th key={head} className="label-xs px-4 py-3 font-normal">{head}</th>)}</tr></thead>
