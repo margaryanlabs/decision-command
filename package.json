@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "prebuild": "npm run typecheck > public/typecheck-report.txt 2>&1 || true",
     "build": "vite build",
-    "postbuild": "npm run typecheck > .output/public/typecheck-report.txt 2>&1 || true",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
     "test:firewall": "node --experimental-strip-types --test tests/decision-firewall.test.mjs",
