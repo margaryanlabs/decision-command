@@ -650,6 +650,55 @@ def _google_news_rss_articles(xml_text: str) -> list[dict]:
     return out
 
 
+def _fresh_event_articles(
+    articles: list[dict],
+    *,
+    now: datetime,
+    window_hours: float = 6.0,
+) -> list[dict]:
+    cutoff = now - timedelta(hours=window_hours)
+    fresh: list[dict] = []
+    for article in articles:
+        published = _parse_gdelt_time(article.get("publishedAt"))
+        if published is None:
+            continue
+        if cutoff <= published <= now + timedelta(minutes=5):
+            fresh.append(article)
+    return fresh
+
+
+def _rss_monitored_clear(
+    *,
+    now: datetime,
+    fresh_articles: list[dict],
+) -> ContextObservation | None:
+    # A clear state is valid only when the successful fresh window contains no
+    # explicit classifier hit at all. One uncorroborated high-impact headline is
+    # enough to remain fail-closed/missing.
+    hits = 0
+    publishers: set[str] = set()
+    for article in fresh_articles:
+        publisher = str(article.get("source_name") or "").strip().lower()
+        if publisher and publisher != "unknown":
+            publishers.add(publisher)
+        text = " ".join(str(article.get(k) or "") for k in ("title", "description"))
+        scored = _headline_event_score(text)
+        if scored is not None and _event_category(scored[1]) == "geopolitical_event":
+            hits += 1
+    if hits:
+        return None
+    return ContextObservation(
+        category="geopolitical_event",
+        value=0.0,
+        observed_at=now,
+        source=f"GoogleNewsRSS:monitored-clear:6h:{len(publishers)}publishers",
+        confidence=0.50,
+        reliability=0.72,
+        half_life_seconds=900.0,
+        source_lineage="GoogleNewsRSS:monitored-clear",
+    )
+
+
 async def fetch_google_news_event_context() -> list[ContextObservation]:
     """Keyless event-risk fallback using Google News RSS search.
 
@@ -657,8 +706,9 @@ async def fetch_google_news_event_context() -> list[ContextObservation]:
     requires distinct original publishers from RSS <source> values, and the
     resulting lineage is one GoogleNewsRSS event-class source.
     """
+    now = datetime.now(timezone.utc)
     params = {
-        "q": _GDELT_EVENT_QUERY,
+        "q": f"{_GDELT_EVENT_QUERY} when:6h",
         "hl": "en-US",
         "gl": "US",
         "ceid": "US:en",
@@ -668,6 +718,7 @@ async def fetch_google_news_event_context() -> list[ContextObservation]:
             response = await client.get(GOOGLE_NEWS_RSS_URL, params=params, timeout=8.0)
             response.raise_for_status()
             articles = _google_news_rss_articles(response.text)
+            fresh_articles = _fresh_event_articles(articles, now=now, window_hours=6.0)
     except httpx.HTTPStatusError as exc:
         print(
             "google-news-event-monitor request error: "
@@ -681,25 +732,39 @@ async def fetch_google_news_event_context() -> list[ContextObservation]:
         )
         return []
     if not articles:
-        print("google-news-event-monitor empty-or-invalid-rss")
-        return []
+        # Valid empty RSS still proves the explicit high-impact query completed.
+        # This is monitored negative evidence for this taxonomy/window only.
+        print("google-news-event-monitor valid-empty-rss")
+        clear = _rss_monitored_clear(now=now, fresh_articles=[])
+        return [] if clear is None else [clear]
+
     rows = _articles_to_event_context(
-        articles,
+        fresh_articles,
         source_prefix="GoogleNewsRSS",
         time_fields=("publishedAt",),
         publisher_fields=("source_name",),
     )
-    if not any(row.category == "geopolitical_event" for row in rows):
-        publishers = {
-            str(article.get("source_name") or "").strip().lower()
-            for article in articles
-            if str(article.get("source_name") or "").strip()
-        }
+    if any(row.category == "geopolitical_event" for row in rows):
+        return rows
+
+    clear = _rss_monitored_clear(now=now, fresh_articles=fresh_articles)
+    publishers = {
+        str(article.get("source_name") or "").strip().lower()
+        for article in fresh_articles
+        if str(article.get("source_name") or "").strip()
+    }
+    if clear is not None:
         print(
-            "google-news-event-monitor observed-no-corroborated-risk: "
-            f"articles={len(articles)} publishers={len(publishers)}"
+            "google-news-event-monitor monitored-clear: "
+            f"fresh_articles={len(fresh_articles)} publishers={len(publishers)}"
         )
-    return rows
+        return [clear]
+
+    print(
+        "google-news-event-monitor uncorroborated-risk: "
+        f"fresh_articles={len(fresh_articles)} publishers={len(publishers)}"
+    )
+    return []
 
 
 async def _run_event_provider(
