@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from .calibration_facts import upsert_calibration_fact
 from .connection import open_connection
 
 HORIZONS: dict[str, int] = {"5s": 5, "30s": 30, "5m": 300, "30m": 1800}
