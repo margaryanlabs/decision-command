@@ -3,7 +3,7 @@ import { ArrowRight, BrainCircuit, ChevronDown, Eye, RadioTower, ShieldCheck, Sp
 import { useState } from "react";
 import { Tag } from "@/components/shared/primitives";
 import { AssetMark } from "@/components/shared/asset-identity";
-import { decisionReason, decisionStateLabel, priceLabel } from "@/components/command/decision-experience";
+import { decisionActionLabel, decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
 import { useDecisionRadar } from "@/data/intelligence/use-veto-live";
@@ -187,16 +187,46 @@ function GodsEyePage() {
     canonicalConsensus?.state === "READY"
       ? directionalLabel(canonicalConsensus.consensus_direction, true)
       : (ru ? "ФОРМИРУЕТСЯ" : "FORMING");
-  const consensusValue =
-    canonicalConsensus?.consensus_direction == null
-      ? "—"
-      : `${canonicalConsensus.consensus_direction >= 0 ? "+" : ""}${canonicalConsensus.consensus_direction.toFixed(3)}`;
   const disagreement =
     canonicalConsensus?.disagreement_score == null
       ? null
       : Math.max(0, Math.min(100, canonicalConsensus.disagreement_score));
 
   const primaryReason = snapshot.summaryCode ? decisionReason(snapshot.summaryCode, ru) : null;
+  const disagreementLabel =
+    disagreement == null
+      ? (ru ? "Формируется" : "Forming")
+      : disagreement >= 60
+        ? (ru ? "Сильное расхождение" : "High disagreement")
+        : disagreement >= 30
+          ? (ru ? "Умеренное расхождение" : "Moderate disagreement")
+          : (ru ? "Модели близки" : "Models broadly agree");
+  const uncertaintyLabel =
+    uncertainty == null
+      ? (ru ? "Формируется" : "Forming")
+      : uncertainty >= 60
+        ? (ru ? "Высокая" : "High")
+        : uncertainty >= 30
+          ? (ru ? "Средняя" : "Moderate")
+          : (ru ? "Низкая" : "Low");
+  const contextLabel =
+    contextCoverage == null
+      ? (ru ? "Подключается" : "Connecting")
+      : contextCoverage >= 80
+        ? (ru ? "Сильное покрытие" : "Strong coverage")
+        : contextCoverage >= 50
+          ? (ru ? "Частичное покрытие" : "Partial coverage")
+          : (ru ? "Недостаточно контекста" : "Context incomplete");
+  const consensusStory =
+    !canonicalConsensus
+      ? (ru ? "Пока недостаточно свежих независимых подтверждений." : "Not enough fresh independent confirmation yet.")
+      : disagreement != null && disagreement >= 60
+        ? (ru ? "Модели заметно расходятся — VETO не следует ни одной из них вслепую." : "Models materially disagree — VETO does not follow any one of them blindly.")
+        : (canonicalConsensus.consensus_direction ?? 0) > 0.12
+          ? (ru ? "Модели в целом склоняются в бычью сторону." : "Models lean bullish overall.")
+          : (canonicalConsensus.consensus_direction ?? 0) < -0.12
+            ? (ru ? "Модели в целом склоняются в медвежью сторону." : "Models lean bearish overall.")
+            : (ru ? "У моделей нет убедительного направленного перевеса." : "Models show no convincing directional edge.");
 
   return (
     <div className="gods-eye-page">
@@ -204,11 +234,11 @@ function GodsEyePage() {
         <div className="gods-eye-cockpit__header">
           <div>
             <div className="veto-kicker">VETO / GOD’S EYE</div>
-            <h1>{ru ? "Весь рынок — в одной ясной картине." : "The market, resolved into one clear picture."}</h1>
+            <h1>{ru ? "Почему VETO принимает именно это решение — одним взглядом." : "Why VETO is making this decision — at a glance."}</h1>
             <p className="gods-eye-cockpit__lede">
               {ru
-                ? "Решение VETO, независимые модели и качество данных — без инженерного шума."
-                : "VETO decision, independent models and data quality — without engineering noise."}
+                ? "Сначала итог. Затем — согласие или конфликт независимых моделей. Числа и методология остаются ниже."
+                : "Outcome first. Then agreement or conflict across independent models. Raw numbers and methodology stay below."}
             </p>
           </div>
           <div className="gods-eye-selector">
@@ -236,7 +266,7 @@ function GodsEyePage() {
               <AssetMark symbol={item.symbol} size={28} />
               <span className="gods-eye-universe-rail__copy">
                 <strong>{item.symbol}</strong>
-                <small>{decisionStateLabel(item.state, ru)}</small>
+                <small>{decisionActionLabel(item.state, ru)}</small>
               </span>
               <i aria-hidden="true" />
             </button>
@@ -253,7 +283,7 @@ function GodsEyePage() {
           </div>
           <div className="gods-eye-decision-strip__verdict">
             <span>{ru ? "РЕШЕНИЕ VETO" : "VETO DECISION"}</span>
-            <strong>{decisionStateLabel(snapshot.state, ru)}</strong>
+            <strong>{decisionActionLabel(snapshot.state, ru)}</strong>
             <small>{primaryReason ?? (ru ? "Ожидаем следующее подтверждённое решение" : "Waiting for the next verified decision")}</small>
           </div>
           <div className="gods-eye-decision-strip__actions">
@@ -267,28 +297,28 @@ function GodsEyePage() {
 
         <div className="gods-eye-consensus">
           <div className="gods-eye-consensus__verdict">
-            <span>{ru ? "КОНСЕНСУС" : "CONSENSUS"}</span>
-            <div>{consensusLabel}</div>
+            <span>{ru ? "ЧТО ГОВОРЯТ МОДЕЛИ" : "WHAT THE MODELS SAY"}</span>
+            <div>{consensusStory}</div>
             <small>
-              {consensusValue} · {models.providerCount} {ru ? "свежих сенсора" : "fresh sensor(s)"}
+              {models.providerCount} {ru ? "свежих независимых сенсора" : "fresh independent sensor(s)"}
               {canonicalConsensus?.active_providers?.length ? ` · ${canonicalConsensus.active_providers.map(providerLabel).join(" + ")}` : ""}
             </small>
           </div>
           <div className="gods-eye-consensus__metrics">
             <div>
               <span>{ru ? "РАЗНОГЛАСИЕ" : "DISAGREEMENT"}</span>
-              <strong>{disagreement == null ? "—" : Math.round(disagreement)}</strong>
-              <small>{disagreement == null ? (ru ? "формируется" : "forming") : (ru ? "/100 расхождение" : "/100 divergence")}</small>
+              <strong>{disagreementLabel}</strong>
+              <small>{ru ? "между свежими моделями" : "across fresh models"}</small>
             </div>
             <div>
               <span>{ru ? "НЕОПРЕДЕЛЁННОСТЬ" : "UNCERTAINTY"}</span>
-              <strong>{uncertainty == null ? "—" : Math.round(uncertainty)}</strong>
-              <small>{uncertainty == null ? (ru ? "формируется" : "forming") : "/100"}</small>
+              <strong>{uncertaintyLabel}</strong>
+              <small>{ru ? "в модельных оценках" : "in model readings"}</small>
             </div>
             <div>
               <span>{ru ? "КОНТЕКСТ" : "CONTEXT"}</span>
-              <strong>{contextCoverage == null ? "—" : Math.round(contextCoverage)}</strong>
-              <small>{contextCoverage == null ? (ru ? "подключается" : "connecting") : (ru ? "% покрытия" : "% coverage")}</small>
+              <strong>{contextLabel}</strong>
+              <small>{ru ? "macro · flow · events" : "macro · flow · events"}</small>
             </div>
           </div>
         </div>
@@ -299,18 +329,20 @@ function GodsEyePage() {
             <span>{ru ? "Рыночный контекст" : "Market context"}</span>
             <Tag tone={tone(contextStatus)}>{humanStatus(contextStatus, ru)}</Tag>
           </div>
-          <p>{context?.detail ?? (ru ? "Подключаем макро, flow и event context." : "Connecting macro, flow and event context.")}</p>
+          <p>{contextStatus === "LIVE" || contextStatus === "OBSERVED" || contextStatus === "READY"
+            ? (ru ? "Макро, потоки и событийный контекст подключены к текущей оценке." : "Macro, flows and event context are connected to the current assessment.")
+            : (ru ? "VETO подключает дополнительный рыночный контекст; отсутствие контекста не подменяется нулём." : "VETO is connecting additional market context; missing context is never replaced with a zero signal.")}</p>
         </div>
 
         <div className="gods-eye-authority-strip">
           <div>
             <ShieldCheck />
-            <span>{ru ? "КАНОНИЧЕСКИЙ КОНСЕНСУС" : "CANONICAL CONSENSUS"}</span>
+            <span>{ru ? "РОЛЬ МОДЕЛЕЙ" : "MODEL AUTHORITY"}</span>
             <Tag tone={tone(models.consensusStatus)}>{humanStatus(models.consensusStatus, ru)}</Tag>
           </div>
           <p>
             {canonicalConsensus
-              ? canonicalConsensus.reason_codes.slice(0, 3).map((code) => decisionReason(code, ru)).join(" · ")
+              ? consensusStory
               : ru
                 ? "Независимые сенсоры ещё собирают достаточно свежих подтверждений."
                 : "Independent sensors are still collecting enough fresh confirmation."}
