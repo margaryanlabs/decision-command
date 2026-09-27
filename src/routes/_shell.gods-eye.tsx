@@ -187,10 +187,6 @@ function GodsEyePage() {
     canonicalConsensus?.state === "READY"
       ? directionalLabel(canonicalConsensus.consensus_direction, true)
       : (ru ? "ФОРМИРУЕТСЯ" : "FORMING");
-  const consensusValue =
-    canonicalConsensus?.consensus_direction == null
-      ? "—"
-      : `${canonicalConsensus.consensus_direction >= 0 ? "+" : ""}${canonicalConsensus.consensus_direction.toFixed(3)}`;
   const disagreement =
     canonicalConsensus?.disagreement_score == null
       ? null
