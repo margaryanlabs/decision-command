@@ -1,25 +1,25 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Globe2, Radio } from "lucide-react";
+import { ArrowRight, Bot, Globe2, Radio } from "lucide-react";
 import { Wordmark } from "@/components/shared/logo";
 import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
 import { trackProductEvent } from "@/lib/product-analytics";
 
-type PublicCopy = { why: string; pricing: string; markets: string; create: string; language: string };
+type PublicCopy = { why: string; pricing: string; markets: string; agent: string; create: string; language: string };
 const PUBLIC_COPY: Record<Locale, PublicCopy> = {
-  en: { why: "Why VETO", pricing: "Pricing", markets: "Markets", create: "Create My VETO", language: "Language" },
-  ru: { why: "Почему VETO", pricing: "Тарифы", markets: "Рынки", create: "Создать мой VETO", language: "Язык" },
-  es: { why: "Por qué VETO", pricing: "Precios", markets: "Mercados", create: "Crear mi VETO", language: "Idioma" },
-  de: { why: "Warum VETO", pricing: "Preise", markets: "Märkte", create: "Mein VETO erstellen", language: "Sprache" },
-  fr: { why: "Pourquoi VETO", pricing: "Tarifs", markets: "Marchés", create: "Créer mon VETO", language: "Langue" },
-  pt: { why: "Por que VETO", pricing: "Preços", markets: "Mercados", create: "Criar meu VETO", language: "Idioma" },
-  tr: { why: "Neden VETO", pricing: "Fiyatlar", markets: "Piyasalar", create: "VETO'mu oluştur", language: "Dil" },
-  ar: { why: "لماذا VETO", pricing: "الأسعار", markets: "الأسواق", create: "إنشاء VETO", language: "اللغة" },
-  zh: { why: "为什么选择 VETO", pricing: "价格", markets: "市场", create: "创建我的 VETO", language: "语言" },
-  ja: { why: "VETOとは", pricing: "料金", markets: "市場", create: "VETOを作成", language: "言語" },
-  ko: { why: "왜 VETO인가", pricing: "요금", markets: "시장", create: "내 VETO 만들기", language: "언어" },
-  uk: { why: "Чому VETO", pricing: "Тарифи", markets: "Ринки", create: "Створити мій VETO", language: "Мова" },
-  hi: { why: "VETO क्यों", pricing: "मूल्य", markets: "बाज़ार", create: "मेरा VETO बनाएं", language: "भाषा" },
-  id: { why: "Mengapa VETO", pricing: "Harga", markets: "Pasar", create: "Buat VETO Saya", language: "Bahasa" },
+  en: { why: "Why VETO", pricing: "Pricing", markets: "Markets", agent: "VETO Agent", create: "Create My VETO", language: "Language" },
+  ru: { why: "Почему VETO", pricing: "Тарифы", markets: "Рынки", agent: "VETO Agent", create: "Создать мой VETO", language: "Язык" },
+  es: { why: "Por qué VETO", pricing: "Precios", markets: "Mercados", agent: "VETO Agent", create: "Crear mi VETO", language: "Idioma" },
+  de: { why: "Warum VETO", pricing: "Preise", markets: "Märkte", agent: "VETO Agent", create: "Mein VETO erstellen", language: "Sprache" },
+  fr: { why: "Pourquoi VETO", pricing: "Tarifs", markets: "Marchés", agent: "VETO Agent", create: "Créer mon VETO", language: "Langue" },
+  pt: { why: "Por que VETO", pricing: "Preços", markets: "Mercados", agent: "VETO Agent", create: "Criar meu VETO", language: "Idioma" },
+  tr: { why: "Neden VETO", pricing: "Fiyatlar", markets: "Piyasalar", agent: "VETO Agent", create: "VETO'mu oluştur", language: "Dil" },
+  ar: { why: "لماذا VETO", pricing: "الأسعار", markets: "الأسواق", agent: "VETO Agent", create: "إنشاء VETO", language: "اللغة" },
+  zh: { why: "为什么选择 VETO", pricing: "价格", markets: "市场", agent: "VETO Agent", create: "创建我的 VETO", language: "语言" },
+  ja: { why: "VETOとは", pricing: "料金", markets: "市場", agent: "VETO Agent", create: "VETOを作成", language: "言語" },
+  ko: { why: "왜 VETO인가", pricing: "요금", markets: "시장", agent: "VETO Agent", create: "내 VETO 만들기", language: "언어" },
+  uk: { why: "Чому VETO", pricing: "Тарифи", markets: "Ринки", agent: "VETO Agent", create: "Створити мій VETO", language: "Мова" },
+  hi: { why: "VETO क्यों", pricing: "मूल्य", markets: "बाज़ार", agent: "VETO Agent", create: "मेरा VETO बनाएं", language: "भाषा" },
+  id: { why: "Mengapa VETO", pricing: "Harga", markets: "Pasar", agent: "VETO Agent", create: "Buat VETO Saya", language: "Bahasa" },
 };
 
 export function PublicNav() {
@@ -34,6 +34,7 @@ export function PublicNav() {
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Public navigation">
           <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO NOW</Link>
+          <Link to="/bot" onClick={() => trackNav("veto_agent")} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground"><Bot className="size-3.5" />{copy.agent}</Link>
           <Link to="/markets" onClick={() => trackNav("markets")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
           <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
@@ -57,6 +58,7 @@ export function PublicNav() {
       <div className="border-t border-white/[.04] lg:hidden">
         <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile public navigation">
           <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/[.04] px-3 py-2 text-[11px] font-semibold text-primary"><Radio className="size-3" />VETO NOW</Link>
+          <Link to="/bot" onClick={() => trackNav("veto_agent")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground"><Bot className="size-3" />{copy.agent}</Link>
           <Link to="/markets" onClick={() => trackNav("markets")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
           <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
