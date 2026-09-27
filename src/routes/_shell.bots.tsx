@@ -226,6 +226,41 @@ function BotControlPage() {
         </div>
       </section>
 
+      <section className="rounded-2xl border border-white/[.08] bg-white/[.018] p-4 sm:p-5" aria-label={ru ? "Текущая миссия VETO Agent" : "Current VETO Agent mission"}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="veto-eyebrow">{ru ? "ТЕКУЩАЯ МИССИЯ" : "CURRENT MISSION"}</div>
+            <div className="mt-2 flex flex-wrap items-baseline gap-3">
+              <strong className="text-2xl font-semibold tracking-[-.04em]">{symbol}</strong>
+              <Tag tone={focus?.candidate_action?.startsWith("ENTER") ? "pos" : focus?.candidate_action === "VETO" ? "neg" : "warn"}>
+                {candidateLabel(focus?.candidate_action, ru)}
+              </Tag>
+              <span className="text-xs text-muted-foreground">
+                {market?.price
+                  ? new Intl.NumberFormat("en-US", { maximumFractionDigits: market.price >= 1000 ? 0 : 4 }).format(market.price)
+                  : (ru ? "цена обновляется" : "price refreshing")}
+              </span>
+            </div>
+            <p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">
+              {ru
+                ? "Это текущий кандидат на проверку, а не приказ на сделку. Ниже видно, какие независимые gates дают или не дают Agent право действовать."
+                : "This is the current candidate under review, not an order to trade. The independent gates below determine whether Agent earns any action authority."}
+            </p>
+          </div>
+          <Link to="/gods-eye" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/[.09] px-3 text-xs font-semibold transition hover:border-white/[.15]">
+            <BrainCircuit className="size-3.5" />God’s Eye
+          </Link>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">ADMISSION</div><div className="mt-2 text-sm font-semibold">{candidateLabel(focus?.candidate_action,ru)}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">SCORE</div><div className="num mt-2 text-sm font-semibold">{focus ? focus.score.toFixed(0) : "—"}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">CONFIDENCE</div><div className="num mt-2 text-sm font-semibold">{focus ? String(Math.round(focus.confidence * 100)) + "%" : "—"}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">SAFETY</div><div className="mt-2 text-sm font-semibold">{safetyLabel(safetyRow?.verdict ?? safety.status,ru)}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">ROUTE</div><div className="mt-2 truncate text-sm font-semibold">{route.routing.primary ?? (ru ? "Формируется" : "Forming")}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">{ru ? "ПОРТФЕЛЬ" : "PORTFOLIO"}</div><div className="mt-2 text-sm font-semibold">{accountObserved ? (ru ? "Наблюдается" : "Observed") : (ru ? "Не подключён" : "Not connected")}</div></div>
+        </div>
+      </section>
+
       <section className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
         {BOT_MODES.map((item) => {
           const selected = item.id === mode;
@@ -292,7 +327,7 @@ function BotControlPage() {
       </Panel>
 
       <section className="grid gap-3 xl:grid-cols-[1.05fr_.95fr]">
-        <Panel title="EXECUTION GATES" subtitle={`${symbol} · fail closed`} action={<ShieldCheck className="size-4 text-primary" />}>
+        <Panel title={ru ? "ГЕЙТЫ ИСПОЛНЕНИЯ" : "EXECUTION GATES"} subtitle={`${symbol} · fail closed`} action={<ShieldCheck className="size-4 text-primary" />}>
           <div className="grid gap-2 sm:grid-cols-2">
             {gates.map(([label, ok, detail]) => (
               <div key={label} className={`rounded-xl border p-3 ${ok ? "border-white/[.1] bg-white/[.02]" : "border-warn/20 bg-warn/[.025]"}`}>
@@ -306,7 +341,7 @@ function BotControlPage() {
           </div>
           {readiness.reasons.length ? (
             <div className="mt-4 rounded-xl border border-warn/20 bg-warn/[.025] p-4">
-              <div className="label-xs">WHY AUTHORITY IS LIMITED</div>
+              <div className="label-xs">{ru ? "ПОЧЕМУ AUTHORITY ОГРАНИЧЕН" : "WHY AUTHORITY IS LIMITED"}</div>
               <div className="mt-3 space-y-2 text-xs leading-5 text-muted-foreground">
                 {readiness.reasons.slice(0, 7).map((reason) => <div key={reason}>• {reason}</div>)}
               </div>
@@ -317,7 +352,7 @@ function BotControlPage() {
         </Panel>
 
         <div className="space-y-3">
-          <Panel title="AUTHORITY BOUNDARY" action={<LockKeyhole className="size-4 text-primary" />}>
+          <Panel title={ru ? "ГРАНИЦА ПОЛНОМОЧИЙ" : "AUTHORITY BOUNDARY"} action={<LockKeyhole className="size-4 text-primary" />}>
             <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[.04] p-4">
               <div className="label-xs">EFFECTIVE AUTHORITY</div>
               <div className="mt-2 text-lg font-semibold">{humanAuthority(effectiveAuthority, ru)}</div>
@@ -332,7 +367,7 @@ function BotControlPage() {
               <span className="font-semibold text-primary">Guarded Live cannot place money today.</span> Current exchange adapters expose no trading authority and no live order transport is installed. Selecting the mode does not bypass that physical boundary.
             </div>
           </Panel>
-          <Panel title="NEXT EXECUTION SURFACE" subtitle="review remains visible before any paper action">
+          <Panel title={ru ? "СЛЕДУЮЩИЙ ШАГ" : "NEXT EXECUTION STEP"} subtitle={ru ? "review остаётся видимым до любого paper action" : "review remains visible before any paper action"}>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Link to="/terminal/$symbol" params={{ symbol }} className="veto-primary-button inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold text-primary-foreground">
                 <Terminal className="size-4" />{ru ? "Открыть Execution Terminal" : "Open Execution Terminal"}
