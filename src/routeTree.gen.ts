@@ -41,6 +41,7 @@ import { Route as ShellModelsRouteImport } from './routes/_shell.models'
 import { Route as ShellMarketsRouteImport } from './routes/_shell.markets'
 import { Route as ShellIntelligenceRouteImport } from './routes/_shell.intelligence'
 import { Route as ShellGrowthRouteImport } from './routes/_shell.growth'
+import { Route as ShellGodsEyeRouteImport } from './routes/_shell.gods-eye'
 import { Route as ShellFlowRouteImport } from './routes/_shell.flow'
 import { Route as ShellFioRouteImport } from './routes/_shell.fio'
 import { Route as ShellEnterpriseContractRouteImport } from './routes/_shell.enterprise-contract'
@@ -225,6 +226,11 @@ const ShellGrowthRoute = ShellGrowthRouteImport.update({
   path: '/growth',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellGodsEyeRoute = ShellGodsEyeRouteImport.update({
+  id: '/gods-eye',
+  path: '/gods-eye',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellFlowRoute = ShellFlowRouteImport.update({
   id: '/flow',
   path: '/flow',
@@ -369,6 +375,7 @@ export interface FileRoutesByFullPath {
   '/fio': typeof ShellFioRoute
   '/flow': typeof ShellFlowRoute
   '/growth': typeof ShellGrowthRoute
+  '/gods-eye': typeof ShellGodsEyeRoute
   '/intelligence': typeof ShellIntelligenceRoute
   '/markets': typeof ShellMarketsRoute
   '/models': typeof ShellModelsRoute
@@ -425,6 +432,7 @@ export interface FileRoutesByTo {
   '/fio': typeof ShellFioRoute
   '/flow': typeof ShellFlowRoute
   '/growth': typeof ShellGrowthRoute
+  '/gods-eye': typeof ShellGodsEyeRoute
   '/intelligence': typeof ShellIntelligenceRoute
   '/markets': typeof ShellMarketsRoute
   '/models': typeof ShellModelsRoute
@@ -483,6 +491,7 @@ export interface FileRoutesById {
   '/_shell/fio': typeof ShellFioRoute
   '/_shell/flow': typeof ShellFlowRoute
   '/_shell/growth': typeof ShellGrowthRoute
+  '/_shell/gods-eye': typeof ShellGodsEyeRoute
   '/_shell/intelligence': typeof ShellIntelligenceRoute
   '/_shell/markets': typeof ShellMarketsRoute
   '/_shell/models': typeof ShellModelsRoute
@@ -541,6 +550,7 @@ export interface FileRouteTypes {
     | '/fio'
     | '/flow'
     | '/growth'
+    | '/gods-eye'
     | '/intelligence'
     | '/markets'
     | '/models'
@@ -597,6 +607,7 @@ export interface FileRouteTypes {
     | '/fio'
     | '/flow'
     | '/growth'
+    | '/gods-eye'
     | '/intelligence'
     | '/markets'
     | '/models'
@@ -654,6 +665,7 @@ export interface FileRouteTypes {
     | '/_shell/fio'
     | '/_shell/flow'
     | '/_shell/growth'
+    | '/_shell/gods-eye'
     | '/_shell/intelligence'
     | '/_shell/markets'
     | '/_shell/models'
@@ -928,6 +940,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellGrowthRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/gods-eye': {
+      id: '/_shell/gods-eye'
+      path: '/gods-eye'
+      fullPath: '/gods-eye'
+      preLoaderRoute: typeof ShellGodsEyeRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/flow': {
       id: '/_shell/flow'
       path: '/flow'
@@ -1109,6 +1128,7 @@ interface ShellRouteChildren {
   ShellFioRoute: typeof ShellFioRoute
   ShellFlowRoute: typeof ShellFlowRoute
   ShellGrowthRoute: typeof ShellGrowthRoute
+  ShellGodsEyeRoute: typeof ShellGodsEyeRoute
   ShellIntelligenceRoute: typeof ShellIntelligenceRoute
   ShellMarketsRoute: typeof ShellMarketsRoute
   ShellModelsRoute: typeof ShellModelsRoute
@@ -1151,6 +1171,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellFioRoute: ShellFioRoute,
   ShellFlowRoute: ShellFlowRoute,
   ShellGrowthRoute: ShellGrowthRoute,
+  ShellGodsEyeRoute: ShellGodsEyeRoute,
   ShellIntelligenceRoute: ShellIntelligenceRoute,
   ShellMarketsRoute: ShellMarketsRoute,
   ShellModelsRoute: ShellModelsRoute,
