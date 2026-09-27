@@ -63,6 +63,16 @@ CRITICAL_LIVE_FEEDS = frozenset({
     "feature_snapshots",
 })
 
+# Runtime counters are scoped to the ingestion feeds, whereas ClickHouse table
+# names are storage-oriented. This mapping is explicit to avoid pretending that
+# historical physical rows and process-lifetime counters share one denominator.
+COUNTER_FEED_BY_RECONCILIATION_FEED = {
+    "raw_trades": ("bybit", "trades"),
+    "raw_orderbooks": ("bybit", "orderbook"),
+    "raw_liquidations": ("bybit", "liquidations"),
+    "feature_snapshots": ("veto", "features"),
+}
+
 
 def clickhouse_catalog_state(rows: list[ReconciliationRow]) -> tuple[str, str]:
     """Summarize only continuous critical feeds for the catalog status.
@@ -229,6 +239,7 @@ class ClickHouseDataAssetReconciler:
                     detail={
                         "table": "raw_observations",
                         "coverage": "provider-native payload archive",
+                        "counter_coverage": "UNAVAILABLE",
                     },
                 )
             )
@@ -250,11 +261,71 @@ async def persist_reconciliation(
             (str(row["venue"]), str(row["symbol"]), str(row["feed"])): row
             for row in counter_rows
         }
+        counter_aggregates: dict[tuple[str, str], dict[str, object]] = {}
+        for counter in counter_rows:
+            key = (str(counter["venue"]), str(counter["feed"]))
+            aggregate = counter_aggregates.setdefault(
+                key,
+                {
+                    "received_events": 0,
+                    "persisted_events": 0,
+                    "rejected_events": 0,
+                    "symbol_rows": 0,
+                    "first_received_at": None,
+                    "last_received_at": None,
+                    "last_persisted_at": None,
+                    "last_rejected_at": None,
+                },
+            )
+            aggregate["received_events"] = int(aggregate["received_events"]) + int(counter["received_events"])
+            aggregate["persisted_events"] = int(aggregate["persisted_events"]) + int(counter["persisted_events"])
+            aggregate["rejected_events"] = int(aggregate["rejected_events"]) + int(counter["rejected_events"])
+            aggregate["symbol_rows"] = int(aggregate["symbol_rows"]) + 1
+            for field, choose in (
+                ("first_received_at", min),
+                ("last_received_at", max),
+                ("last_persisted_at", max),
+                ("last_rejected_at", max),
+            ):
+                value = counter[field]
+                current = aggregate[field]
+                if value is not None and (current is None or choose(value, current) == value):
+                    aggregate[field] = value
 
         for row in rows:
             counter = None
+            counter_scope = "UNAVAILABLE"
             if row.venue and row.symbol:
                 counter = counters.get((row.venue, row.symbol, row.feed))
+                counter_scope = "venue_symbol_feed" if counter is not None else "UNAVAILABLE"
+            elif row.component == f"clickhouse:{row.feed}":
+                counter = counter_aggregates.get(COUNTER_FEED_BY_RECONCILIATION_FEED.get(row.feed, ("", "")))
+                counter_scope = "venue_feed_aggregate" if counter is not None else "UNAVAILABLE"
+            detail = dict(row.detail)
+            if counter is None:
+                detail["counter_coverage"] = "UNAVAILABLE"
+            else:
+                received = int(counter["received_events"])
+                persisted = int(counter["persisted_events"])
+                rejected = int(counter["rejected_events"])
+                # Duplicates are not instrumented yet and remain explicitly
+                # unavailable. A zero here would falsely claim losslessness.
+                delta = received - persisted - rejected
+                detail.update(
+                    {
+                        "counter_coverage": counter_scope,
+                        "counter_symbol_rows": int(counter.get("symbol_rows", 1)),
+                        "counter_first_received_at": counter.get("first_received_at"),
+                        "counter_last_received_at": counter.get("last_received_at"),
+                        "counter_last_persisted_at": counter.get("last_persisted_at"),
+                        "counter_last_rejected_at": counter.get("last_rejected_at"),
+                        "duplicate_events": None,
+                        "malformed_events": None,
+                        "reconciliation_equation": "received = persisted + rejected + duplicates",
+                        "reconciliation_delta_without_duplicates": delta,
+                    }
+                )
+            status = "DEGRADED" if counter is not None and int(detail["reconciliation_delta_without_duplicates"]) != 0 else row.status
             await conn.execute(
                 """insert into public.veto_data_plane_reconciliation_latest(
                      component,provider,venue,symbol,feed,physical_rows,
@@ -279,8 +350,8 @@ async def persist_reconciliation(
                 None if counter is None else int(counter["received_events"]),
                 None if counter is None else int(counter["persisted_events"]),
                 None if counter is None else int(counter["rejected_events"]),
-                row.status,
-                json.dumps(row.detail),
+                status,
+                json.dumps(detail, default=str),
             )
 
         provider_coverage = {
