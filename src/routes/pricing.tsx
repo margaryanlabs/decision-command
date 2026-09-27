@@ -7,7 +7,7 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — VETO" },
-      { name: "description", content: "VETO launch plans for public market intelligence, private decision governance and professional desk workflows." },
+      { name: "description", content: "VETO plans for live market intelligence, private decision governance, portfolio-aware risk, controlled execution and decision memory." },
     ],
   }),
   component: PricingPage,
@@ -32,12 +32,12 @@ function PricingPage() {
       name: "MY VETO PRO",
       price: "$99",
       cadence: ru ? "/ 30 дней · launch price" : "/ 30 days · launch price",
-      headline: ru ? "От наблюдения — к личному decision firewall." : "Move from watching the market to your own decision firewall.",
-      detail: ru ? "Полная история решений, deep evidence, alerts, личный риск-контроль и portfolio-aware admission." : "Full decision history, deep evidence, alerts, private risk policy and portfolio-aware admission.",
+      headline: ru ? "От наблюдения — к полной личной системе решений." : "Move from watching the market to your own decision system.",
+      detail: ru ? "Deep evidence, Kronos, risk policy, portfolio-aware admission, Decision Memory и управляемый paper execution в одном workspace." : "Deep evidence, Kronos, risk policy, portfolio-aware admission, Decision Memory and governed paper execution in one workspace.",
       cta: ru ? "Оплатить криптой" : "Pay with crypto",
       to: "/checkout" as const,
       featured: true,
-      items: ru ? ["Всё из Public", "Full historical timeline", "Deep Evidence + Kronos", "Decision Alerts", "Private risk policy", "Decision Memory"] : ["Everything in Public", "Full historical timeline", "Deep Evidence + Kronos", "Decision Alerts", "Private risk policy", "Decision Memory"],
+      items: ru ? ["Всё из Public", "Deep Evidence + Kronos", "Decision Alerts", "Private risk policy", "Portfolio-aware admission", "Decision Memory + Replay", "VETO Agent · paper execution"] : ["Everything in Public", "Deep Evidence + Kronos", "Decision Alerts", "Private risk policy", "Portfolio-aware admission", "Decision Memory + Replay", "VETO Agent · paper execution"],
     },
     {
       name: "DESK",
@@ -59,7 +59,7 @@ function PricingPage() {
         <div className="max-w-4xl">
           <div className="veto-eyebrow">VETO / COMMERCIAL ACCESS</div>
           <h1 className="veto-section-title mt-6 text-[clamp(3.2rem,7vw,7rem)] font-semibold">{ru ? "Платите за более качественные решения, а не за ещё больше сигналов." : "Pay for better capital decisions, not more alerts."}</h1>
-          <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">{ru ? "VETO не продаёт обещание доходности. Это слой принятия решений и риск-контроля до сделки: он может отказать во входе, объяснить причину и сохранить то, что было известно до результата." : "VETO is not a signal subscription and does not promise returns. It is a pre-trade decision and risk-governance layer that can refuse a trade, explain why, and preserve what was known before the outcome."}</p>
+          <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">{ru ? "VETO не продаёт обещание доходности и не сводится к firewall. Это decision intelligence система, которая соединяет live market context, risk governance, portfolio-aware admission, контролируемое исполнение и обучение на outcomes." : "VETO is not a signal subscription and does not promise returns. It is a decision-intelligence system combining live market context, risk governance, portfolio-aware admission, controlled execution and outcome learning."}</p>
           <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">
             <Link to="/live" className="inline-flex items-center gap-2 text-primary">{ru ? "Сначала посмотреть VETO LIVE" : "Watch VETO LIVE first"} <ArrowRight className="size-4"/></Link>
             <Link to="/faq" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground">FAQ <ArrowRight className="size-4"/></Link>
@@ -78,7 +78,7 @@ function PricingPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Difference icon={BrainCircuit} title={ru ? "Не ответ чата" : "Not a chat answer"} text={ru ? "VETO оценивает market, execution и portfolio evidence до выдачи состояния решения." : "VETO evaluates deterministic market, execution and portfolio evidence before producing a decision state."} />
-            <Difference icon={Layers3} title={ru ? "Не ещё один dashboard" : "Not another dashboard"} text={ru ? "Продукт построен вокруг admission: observe → interrogate → govern → remember." : "The product is organized around admission: observe → interrogate → govern → remember."} />
+            <Difference icon={Layers3} title={ru ? "Не ещё один dashboard" : "Not another dashboard"} text={ru ? "Продукт закрывает полный цикл: observe → understand → decide → execute → review → learn." : "The product closes the full loop: observe → understand → decide → execute → review → learn."} />
             <Difference icon={ShieldCheck} title={ru ? "Может сказать нет" : "Can say no"} text={ru ? "Hard governors могут заблокировать сделку даже при сильном directional evidence." : "Hard governors can block a trade even when directional evidence looks attractive."} />
             <Difference icon={DatabaseZap} title={ru ? "Создаёт память решений" : "Builds decision memory"} text={ru ? "Тезис до сделки и последующий outcome становятся датасетом качества решений." : "The frozen thesis and later outcome become a dataset for reviewing decision quality over time."} />
           </div>
@@ -89,7 +89,7 @@ function PricingPage() {
             <div>
               <div className="veto-eyebrow">START WITH THE VERDICT</div>
               <h2 className="mt-5 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">{ru ? "Сначала посмотрите, как VETO принимает решение по BTC. Потом платите." : "Watch how VETO decides on BTC first. Pay only after you see the value."}</h2>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{ru ? "Live остаётся публичным доказательством продукта. PRO открывает историю, deep evidence, alerts и персональный risk layer." : "Live remains the public proof of the product. PRO unlocks history, deep evidence, alerts and the private risk layer."}</p>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{ru ? "Live остаётся публичным доказательством intelligence-слоя. PRO открывает deep evidence, портфельный контекст, Decision Memory, alerts и VETO Agent для governed paper execution." : "Live remains the public proof of the intelligence layer. PRO unlocks deep evidence, portfolio context, Decision Memory, alerts and VETO Agent for governed paper execution."}</p>
             </div>
             <Link to="/checkout" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{ru ? "VETO PRO · оплатить криптой" : "VETO PRO · pay with crypto"} <Sparkles className="size-4"/></Link>
           </div>

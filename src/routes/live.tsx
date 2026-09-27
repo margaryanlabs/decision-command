@@ -18,7 +18,7 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/live")({
   head: () => ({
     meta: [
-      { title: "VETO LIVE — Evidence becomes a decision" },
+      { title: "VETO LIVE — Live Decision Intelligence" },
       {
         name: "description",
         content:
@@ -48,7 +48,7 @@ function VetoLivePage() {
         <header className="workspace-intro">
           <div>
             <div className="observatory-label">VETO / LIVE INTELLIGENCE</div>
-            <h1>{ru ? "Сигнал появляется сразу. Доказательства приходят следом." : "The signal appears immediately. Fresh evidence replaces it in place."}</h1>
+            <h1>{ru ? "Решение появляется сразу. Свежие доказательства обновляют его на месте." : "The decision appears immediately. Fresh evidence updates it in place."}</h1>
             <p>
               {ru
                 ? "VETO показывает последнее подтверждённое решение мгновенно, затем тихо обновляет его свежими рыночными данными."
@@ -121,8 +121,8 @@ function VetoLivePage() {
         <footer className="public-observatory-footer">
           <p>
             {ru
-              ? "Публичное решение оценивает рынок. Ваш портфель и ограничения проверяются при рассмотрении сделки."
-              : "The public decision evaluates the market. Your portfolio and constraints are checked during trade review."}
+              ? "VETO LIVE показывает публичный intelligence-слой. В My VETO к нему добавляются портфель, risk policy, execution authority, Decision Memory и outcome learning."
+              : "VETO LIVE shows the public intelligence layer. My VETO adds portfolio context, risk policy, execution authority, Decision Memory and outcome learning."}
           </p>
           <Link to="/auth">
             {ru ? "Открыть My VETO" : "Open My VETO"}

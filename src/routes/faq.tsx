@@ -11,12 +11,12 @@ export const Route = createFileRoute("/faq")({
 });
 
 const faqs = [
-  ["Is VETO a signal service?", "No. VETO is designed to decide whether risk deserves admission. It can return WAIT, MODIFY or VETO even when a directional setup looks attractive."],
-  ["Why not just use ChatGPT?", "General AI can explain a thesis. VETO is built around deterministic evidence, explicit risk policy, portfolio constraints, refusal logic and decision memory."],
-  ["Why not just use TradingView?", "Chart platforms are excellent for seeing markets. VETO sits after research and before execution, where the question becomes whether this specific risk should be allowed."],
+  ["Is VETO a signal service?", "No. VETO is a broader decision-intelligence system. It observes live market state, governs capital admission, can refuse risk, supports controlled paper execution, preserves Decision Memory and learns from measured outcomes."],
+  ["Why not just use ChatGPT?", "General AI can explain a thesis. VETO is built around observed market evidence, explicit risk policy, portfolio constraints, deterministic gates, execution authority, Decision Memory and outcome tracking."],
+  ["Why not just use TradingView?", "Chart platforms are excellent for seeing markets. VETO connects market intelligence to capital permission, portfolio context, controlled execution and post-decision learning."],
   ["Do I need to connect an exchange first?", "No. The fastest path is risk policy → first BTC verdict. Read-only portfolio context is optional and can be added later."],
-  ["Does VETO place trades for me?", "Not in the buyer flow described here. Live execution is not presented as a default capability. The commercial product is decision-support and capital governance first."],
-  ["What does the $99 launch price include?", "The current commercial hypothesis is My VETO Pro: private risk policy, Decision Firewall, Decision Memory, read-only portfolio context, playbooks and behavioral guardrails."],
+  ["Does VETO place trades for me?", "VETO includes a fail-closed paper-execution agent. It can receive paper authority only after its gates pass. Guarded live execution remains physically locked until live transport, reconciliation and server-side controls are proven production-safe."],
+  ["What does the $99 launch price include?", "The current My VETO Pro offer includes deep evidence and Kronos, private risk policy, portfolio-aware admission, Decision Memory and replay, alerts, playbooks and the governed VETO paper-execution agent."],
   ["Does VETO guarantee better returns?", "No. VETO does not promise returns, alpha, win rate or loss prevention. It is designed to make the decision process explicit, reviewable and harder to bypass."],
   ["Who is VETO for?", "Active discretionary traders, systematic or semi-systematic traders, portfolio-aware operators and professional desks that already have opinions but want stronger permissioning."],
 ];
