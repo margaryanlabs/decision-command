@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, Search, Star } from "lucide-react";
+import { ArrowUpRight, Bot, Search, ShieldAlert, Star, Terminal } from "lucide-react";
 import {
   ASSET_CATALOG,
   ASSET_CLASSES,
@@ -190,6 +190,35 @@ function MarketsPage() {
         <DecisionHero snapshot={selectedSnapshot} />
         <DecisionProofPanel snapshot={selectedSnapshot} />
       </div>
+
+      <section className="grid gap-2 sm:grid-cols-3" aria-label={ru ? "Следующий шаг решения" : "Next decision step"}>
+        <Link
+          to="/terminal/$symbol"
+          params={{ symbol: selected }}
+          className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]"
+        >
+          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary"><Terminal className="size-4" /></span>
+          <span className="min-w-0 flex-1"><strong className="block text-xs">{ru ? "Проверить сделку" : "Review trade"}</strong><small className="mt-1 block truncate text-[10px] text-muted-foreground">{selected} · admission + execution context</small></span>
+          <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:text-foreground" />
+        </Link>
+        <Link
+          to="/risk"
+          className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]"
+        >
+          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary"><ShieldAlert className="size-4" /></span>
+          <span className="min-w-0 flex-1"><strong className="block text-xs">{ru ? "Открыть Risk Gate" : "Open Risk Gate"}</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Портфель · лимиты · hard vetoes" : "Portfolio · limits · hard vetoes"}</small></span>
+          <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:text-foreground" />
+        </Link>
+        <Link
+          to="/bots"
+          className="group flex min-h-16 items-center gap-3 rounded-xl border border-primary/18 bg-primary/[.035] px-4 py-3 transition hover:border-primary/28 hover:bg-primary/[.055]"
+        >
+          <span className="grid size-9 place-items-center rounded-lg border border-primary/20 bg-primary/[.07] text-primary"><Bot className="size-4" /></span>
+          <span className="min-w-0 flex-1"><strong className="block text-xs">{ru ? "VETO Agent" : "VETO Agent"}</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Authority · paper execution · kill switch" : "Authority · paper execution · kill switch"}</small></span>
+          <ArrowUpRight className="size-3.5 text-primary" />
+        </Link>
+      </section>
+
       <details className="deep-evidence-disclosure markets-live-detail">
         <summary>
           <span>{ru ? "Как меняется решение" : "Decision history"}</span>
