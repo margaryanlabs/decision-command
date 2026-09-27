@@ -76,6 +76,35 @@ const safetyLabel = (value: string | undefined, ru: boolean) =>
         ? value.replaceAll("_", " ")
         : (ru ? "Ожидаем" : "Waiting");
 
+const modeTitle = (id: BotMode, ru: boolean) => {
+  if (!ru) return BOT_MODES.find((item) => item.id === id)?.title ?? id;
+  if (id === "SIGNAL_ONLY") return "Наблюдение";
+  if (id === "ALGORITHMIC_PAPER") return "Алгоритмический Paper";
+  if (id === "EXECUTION_AGENT") return "Execution Agent";
+  return "Guarded Live";
+};
+const modeShort = (id: BotMode, ru: boolean) => {
+  if (!ru) return BOT_MODES.find((item) => item.id === id)?.short ?? "";
+  if (id === "SIGNAL_ONLY") return "Показывает подтверждённый admission без создания ордера.";
+  if (id === "ALGORITHMIC_PAPER") return "Преобразует чистый admission в детерминированные paper-действия под фиксированными risk limits.";
+  if (id === "EXECUTION_AGENT") return "Планирует paper execution адаптивно с учётом route, cost, liquidity, sizing и reconciliation.";
+  return "Реальные средства остаются физически заблокированы до server policy, live transport, arm session и прохождения всех gates.";
+};
+const modeKind = (adaptive: boolean, ru: boolean) =>
+  adaptive
+    ? (ru ? "адаптивный execution intelligence" : "adaptive execution intelligence")
+    : (ru ? "детерминированные полномочия" : "deterministic authority");
+const profileTitle = (id: string, ru: boolean) =>
+  id === "AGGRESSIVE"
+    ? (ru ? "Повышенная активность" : "Aggressive")
+    : (ru ? "Стандартный" : "Standard");
+const profileShort = (id: string, fallback: string, ru: boolean) => {
+  if (!ru) return fallback;
+  return id === "AGGRESSIVE"
+    ? "Больше допустимая скорость капитала и немного шире execution tolerance, но все VETO gates остаются обязательными."
+    : "Базовая скорость капитала и строгие пороги качества исполнения.";
+};
+
 function BotControlPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -279,10 +308,10 @@ function BotControlPage() {
                 </span>
                 <Tag tone={blocked ? "neg" : selected ? "warn" : "neutral"}>{label}</Tag>
               </div>
-              <div className="mt-5 text-lg font-semibold">{item.title}</div>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.short}</p>
+              <div className="mt-5 text-lg font-semibold">{modeTitle(item.id, ru)}</div>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">{modeShort(item.id, ru)}</p>
               <div className="mt-4 text-[9px] font-semibold uppercase tracking-[.15em] text-muted-foreground">
-                {item.adaptive ? "adaptive execution intelligence" : "deterministic authority"}
+                {modeKind(item.adaptive, ru)}
               </div>
             </button>
           );
@@ -291,7 +320,9 @@ function BotControlPage() {
 
       <Panel
         title={ru ? "ПРОФИЛЬ РИСКА" : "TRADING RISK PROFILE"}
-        subtitle={serverControl.status === "LIVE" ? `server-authoritative · ${serverControl.data?.control_version ?? "control"}` : "server status unavailable · fail-safe display"}
+        subtitle={serverControl.status === "LIVE"
+          ? (ru ? `server policy · ${serverControl.data?.control_version ?? "control"} · меняется только на сервере` : `server-authoritative · ${serverControl.data?.control_version ?? "control"} · changed by server policy`)
+          : (ru ? "server status недоступен · показываем fail-safe состояние" : "server status unavailable · fail-safe display")}
         action={<ShieldCheck className="size-4 text-primary" />}
       >
         <div className="grid gap-3 lg:grid-cols-2">
@@ -301,10 +332,10 @@ function BotControlPage() {
               <div key={item.id} className={`rounded-2xl border p-4 ${active ? item.id === "AGGRESSIVE" ? "border-warn/35 bg-warn/[.035]" : "border-primary/30 bg-primary/[.035]" : "border-white/[.08] bg-black"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-lg font-semibold">{item.title}</div>
-                    <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">{item.short}</p>
+                    <div className="text-lg font-semibold">{profileTitle(item.id, ru)}</div>
+                    <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">{profileShort(item.id, item.short, ru)}</p>
                   </div>
-                  <Tag tone={active ? item.id === "AGGRESSIVE" ? "warn" : "info" : "neutral"}>{active ? "SERVER ACTIVE" : "AVAILABLE"}</Tag>
+                  <Tag tone={active ? item.id === "AGGRESSIVE" ? "warn" : "info" : "neutral"}>{active ? (ru ? "SERVER ACTIVE" : "SERVER ACTIVE") : (ru ? "SERVER POLICY" : "SERVER POLICY")}</Tag>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
                   <Stat label="Order" value={item.orderLimit} />
@@ -318,7 +349,7 @@ function BotControlPage() {
           })}
         </div>
         <div className={`mt-4 rounded-xl border p-4 text-xs leading-5 ${serverRiskProfile === "AGGRESSIVE" ? "border-warn/25 bg-warn/[.025] text-muted-foreground" : "border-white/[.08] bg-black text-muted-foreground"}`}>
-          <span className="font-semibold text-foreground">{activeProfile.title}:</span>{" "}
+          <span className="font-semibold text-foreground">{profileTitle(activeProfile.id, ru)}:</span>{" "}
           {ru
             ? "это профиль размера и execution-порогов, а не разрешение торговать. Жёсткие portfolio/factor/stress ограничения, Trade Admission, Market Safety, reconciliation и оба kill switch остаются обязательными. Guarded Live остаётся физически заблокирован без live transport."
             : "this is a sizing and execution-threshold profile, not trading permission. Hard portfolio/factor/stress limits, Trade Admission, Market Safety, reconciliation and both kill switches remain mandatory. Guarded Live stays physically locked without live transport."}
