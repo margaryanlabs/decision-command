@@ -374,6 +374,7 @@ class MarketSafetyEngine:
             # but deliberately have no invented stop, target, size or execution
             # authority.
             canonical_candidates: list[MarketDirectionalDecision] = []
+            directional_hypotheses: list[tuple[MarketDirectionalDecision, dict[str, object]]] = []
             for admission_direction in ("LONG", "SHORT"):
                 spread_bps=max(0.0,float(features.get("spread_bps") or 0.0))
                 structural_edge=float(features.get("microprice_edge_bps") or 0.0)
@@ -523,7 +524,84 @@ class MarketSafetyEngine:
                         "feature_event_at": now.isoformat(),
                     },
                 )
-                key = (canonical.instrument_id, canonical.direction)
+                directional_hypotheses.append((canonical, admission_evidence))
+
+            # The public ledger records exactly one selected action per asset/time.
+            # LONG/SHORT are retained as independently evaluated hypotheses in
+            # immutable evidence and later as counterfactual alternatives, never
+            # as two competing real decisions when VETO selected WAIT or VETO.
+            if directional_hypotheses:
+                reference, _ = max(
+                    directional_hypotheses,
+                    key=lambda item: (
+                        abs(float(item[0].expected_value.get("net_edge_bps") or 0.0)),
+                        item[0].confidence,
+                    ),
+                )
+                public_actions={candidate.public_decision for candidate, _ in directional_hypotheses}
+                public_decision=(
+                    "VETO" if public_actions == {"VETO"}
+                    else "DECISION_UNAVAILABLE" if public_actions == {"DECISION_UNAVAILABLE"}
+                    else "WAIT"
+                )
+                hypothesis_summary=tuple(
+                    {
+                        "direction": candidate.direction,
+                        "public_decision": candidate.public_decision,
+                        "candidate_decision": candidate.candidate_decision,
+                        "confidence": candidate.confidence,
+                        "net_edge_bps": candidate.expected_value.get("net_edge_bps"),
+                        "required_edge_bps": candidate.expected_value.get("required_edge_bps"),
+                        "hard_vetoes": candidate.risks,
+                    }
+                    for candidate, _ in directional_hypotheses
+                )
+                canonical=MarketDirectionalDecision(
+                    instrument_id=reference.instrument_id,
+                    direction="NEUTRAL",
+                    public_decision=public_decision,
+                    candidate_decision=reference.candidate_decision,
+                    reference_price=reference.reference_price,
+                    confidence=max(candidate.confidence for candidate, _ in directional_hypotheses),
+                    valid_until=reference.valid_until,
+                    model_version=reference.model_version,
+                    feature_schema_version=reference.feature_schema_version,
+                    market_type=reference.market_type,
+                    market_state=reference.market_state,
+                    regime=reference.regime,
+                    regime_probabilities=reference.regime_probabilities,
+                    market_safety=reference.market_safety,
+                    data_quality=reference.data_quality,
+                    event_risk=reference.event_risk,
+                    execution_analysis=reference.execution_analysis,
+                    evidence=reference.evidence+[{
+                        "source":"trade_admission_alternatives",
+                        "observed_at":persisted_at.isoformat(),
+                        "details":{"hypotheses":hypothesis_summary},
+                    }],
+                    counter_evidence=sorted({
+                        reason
+                        for candidate, _ in directional_hypotheses
+                        for reason in candidate.counter_evidence
+                    }),
+                    risks=sorted({
+                        risk
+                        for candidate, _ in directional_hypotheses
+                        for risk in candidate.risks
+                    }),
+                    expected_value={
+                        **reference.expected_value,
+                        "reference_direction":reference.direction,
+                        "directional_hypotheses":hypothesis_summary,
+                    },
+                    portfolio_context=reference.portfolio_context,
+                    raw_lineage_references=reference.raw_lineage_references,
+                    feature_snapshot_reference=reference.feature_snapshot_reference,
+                    source_timestamps=reference.source_timestamps,
+                    directional_hypotheses=hypothesis_summary,
+                    multimodel_evidence_references=reference.multimodel_evidence_references,
+                )
+                key=(canonical.instrument_id,canonical.direction)
                 if self.last_market_decision_fingerprint.get(key) != canonical.fingerprint:
                     canonical_candidates.append(canonical)
 
