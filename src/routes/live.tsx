@@ -9,7 +9,7 @@ import {
   DecisionEvidence,
   DecisionProofPanel,
   DecisionPulse,
-  decisionStateLabel,
+  decisionActionLabel,
   evidencePhaseLabel,
 } from "@/components/command/decision-experience";
 import { useDecisionPulse, useDecisionRadar } from "@/data/intelligence/use-veto-live";
@@ -18,7 +18,7 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/live")({
   head: () => ({
     meta: [
-      { title: "VETO LIVE — Live Decision Intelligence" },
+      { title: "VETO NOW — Live Decision Intelligence" },
       {
         name: "description",
         content:
@@ -47,12 +47,12 @@ function VetoLivePage() {
       <main className="veto-observatory public-observatory-main">
         <header className="workspace-intro">
           <div>
-            <div className="observatory-label">VETO / LIVE INTELLIGENCE</div>
-            <h1>{ru ? "Решение появляется сразу. Свежие доказательства обновляют его на месте." : "The decision appears immediately. Fresh evidence updates it in place."}</h1>
+            <div className="observatory-label">VETO / NOW</div>
+            <h1>{ru ? "Стоит ли этой сделке получать капитал прямо сейчас?" : "Does this trade deserve capital right now?"}</h1>
             <p>
               {ru
-                ? "VETO показывает последнее подтверждённое решение мгновенно, затем тихо обновляет его свежими рыночными данными."
-                : "VETO restores the last verified decision instantly, then refreshes it with live market evidence without blank states."}
+                ? "Сначала решение. Затем простая причина. Технические доказательства доступны глубже — только если они нужны."
+                : "Decision first. Then the reason in plain language. Technical evidence stays one level deeper when you need it."}
             </p>
           </div>
           <Link to="/markets">
@@ -74,7 +74,7 @@ function VetoLivePage() {
               <AssetMark symbol={item.symbol} size={26} />
               <span>
                 <strong>{item.symbol}</strong>
-                <small>{item.isLive ? decisionStateLabel(item.state, ru) : evidencePhaseLabel(item.evidencePhase, ru)}</small>
+                <small>{item.isLive ? decisionActionLabel(item.state, ru) : evidencePhaseLabel(item.evidencePhase, ru)}</small>
               </span>
               <i aria-hidden="true" />
             </button>
@@ -85,7 +85,7 @@ function VetoLivePage() {
             <RadioTower />
             <span>
               {snapshot.isLive
-                ? (ru ? "LIVE · решение подтверждено свежими источниками" : "LIVE · decision verified by fresh sources")
+                ? (ru ? "LIVE · решение проверено свежими данными" : "LIVE · decision checked against fresh evidence")
                 : snapshot.hydrating && snapshot.updatedAt
                   ? (ru ? "Показываем последнее подтверждённое решение и обновляем источники" : "Showing the last verified decision while fresh sources reconnect")
                   : snapshot.evidencePhase === "STALE"
@@ -103,14 +103,28 @@ function VetoLivePage() {
               : (ru ? "первое наблюдение" : "first observation")}
           </small>
         </div>
+        <section className="mb-4 grid gap-3 sm:grid-cols-3" aria-label={ru ? "Что важно сейчас" : "What matters now"}>
+          <div className="rounded-2xl border border-white/[.07] bg-white/[.018] p-4">
+            <div className="observatory-label">{ru ? "РЫНОЧНОЕ РЕШЕНИЕ" : "MARKET DECISION"}</div>
+            <div className="mt-2 text-lg font-semibold tracking-[-.03em]">{decisionActionLabel(snapshot.state, ru)}</div>
+          </div>
+          <div className="rounded-2xl border border-white/[.07] bg-white/[.018] p-4">
+            <div className="observatory-label">{ru ? "СВЕЖЕСТЬ" : "FRESHNESS"}</div>
+            <div className="mt-2 text-lg font-semibold tracking-[-.03em]">{snapshot.isLive ? (ru ? "СВЕЖИЕ ДАННЫЕ" : "LIVE DATA") : evidencePhaseLabel(snapshot.evidencePhase, ru)}</div>
+          </div>
+          <div className="rounded-2xl border border-white/[.07] bg-white/[.018] p-4">
+            <div className="observatory-label">{ru ? "СЛЕДУЮЩИЙ УРОВЕНЬ" : "NEXT GATE"}</div>
+            <div className="mt-2 text-lg font-semibold tracking-[-.03em]">{ru ? "ПЕРСОНАЛЬНЫЙ RISK-CHECK" : "PERSONAL RISK CHECK"}</div>
+          </div>
+        </section>
         <div className="decision-workspace-grid">
           <DecisionHero snapshot={snapshot} />
           <DecisionProofPanel snapshot={snapshot} />
         </div>
         <details className="deep-evidence-disclosure public-live-details">
           <summary>
-            <span>{ru ? "Полный разбор решения" : "Full decision analysis"}</span>
-            <small>{ru ? "Факторы, история и контекст" : "Factors, history and context"}</small>
+            <span>{ru ? "Показать технические доказательства" : "Show technical evidence"}</span>
+            <small>{ru ? "Модели, факторы, история и контекст" : "Models, factors, history and context"}</small>
           </summary>
           <div className="deep-evidence-stack">
             <DecisionEvidence snapshot={snapshot} />
@@ -121,8 +135,8 @@ function VetoLivePage() {
         <footer className="public-observatory-footer">
           <p>
             {ru
-              ? "VETO LIVE показывает публичный intelligence-слой. В My VETO к нему добавляются портфель, risk policy, execution authority, Decision Memory и outcome learning."
-              : "VETO LIVE shows the public intelligence layer. My VETO adds portfolio context, risk policy, execution authority, Decision Memory and outcome learning."}
+              ? "VETO NOW оценивает рынок. В My VETO к этому добавляются портфель, размер позиции, risk policy, execution authority, Decision Memory и outcome learning — отдельными fail-closed слоями."
+              : "VETO NOW evaluates the market. My VETO then adds portfolio context, position size, risk policy, execution authority, Decision Memory and outcome learning as separate fail-closed layers."}
           </p>
           <Link to="/auth">
             {ru ? "Открыть My VETO" : "Open My VETO"}
