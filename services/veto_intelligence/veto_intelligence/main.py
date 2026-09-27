@@ -111,12 +111,12 @@ async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,d
     assert store.background_pool
     identity=auxiliary_incident_identity(provider,detail)
     async with store.background_pool.acquire() as conn:
-        provider_id=await conn.fetchval("select provider_id from veto.providers where provider_id=$1",provider)
+        provider_id=await conn.fetchval("select provider_id from veto.providers where provider_id=$1::text",provider)
         recovery=auxiliary_recovery(detail)
         if severity == "INFO" and recovery is not None:
             if provider_id is not None:
                 await conn.execute(
-                    "update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now() where provider_id=$1",
+                    "update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now() where provider_id=$1::text",
                     provider_id,
                 )
             # A successful connection is evidence only for a connection failure;
@@ -127,27 +127,27 @@ async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,d
                       set lifecycle_state='RECOVERING',
                           recovery_started_at=coalesce(recovery_started_at,now()),
                           last_seen_at=now(),
-                          recovery_action=$5,
+                          recovery_action=$5::text,
                           metadata=coalesce(metadata,'{}'::jsonb)
                             || jsonb_build_object('last_seen_at',now()::text,'lifecycle_event','RECOVERING')
                     where incident_type='AUXILIARY_FEED'
                       and resolved_at is null
                       and incident_class=any($3::text[])
                       and ($4::text[] is null or incident_segment=any($4::text[]) or incident_segment is null)
-                      and (provider_id=$1 or ($1 is null and coalesce(metadata->>'source_provider','')=$2))""",
+                      and (provider_id=$1::text or ($1::text is null and coalesce(metadata->>'source_provider','')=$2::text))""",
                 provider_id,provider,list(classes),list(recovery.segments) or None,detail,
             )
             await conn.execute(
                 """update veto.data_quality_incidents
                       set lifecycle_state='RESOLVED',resolved_at=now(),quality_after=100,
-                          last_seen_at=now(),recovery_action=$5,
+                          last_seen_at=now(),recovery_action=$5::text,
                           metadata=coalesce(metadata,'{}'::jsonb)
                             || jsonb_build_object('last_seen_at',now()::text,'lifecycle_event','RESOLVED')
                     where incident_type='AUXILIARY_FEED'
                       and lifecycle_state='RECOVERING'
                       and incident_class=any($3::text[])
                       and ($4::text[] is null or incident_segment=any($4::text[]) or incident_segment is null)
-                      and (provider_id=$1 or ($1 is null and coalesce(metadata->>'source_provider','')=$2))""",
+                      and (provider_id=$1::text or ($1::text is null and coalesce(metadata->>'source_provider','')=$2::text))""",
                 provider_id,provider,list(classes),list(recovery.segments) or None,detail,
             )
             return
@@ -163,16 +163,16 @@ async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,d
                  incident_segment,lifecycle_state,opened_at,last_seen_at,
                  occurrence_count,recurrence_count
                ) values(
-                 $1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v3',
+                 $1::text,'AUXILIARY_FEED',$2::text,now(),$3::text,'auxiliary-collector-v3',
                  jsonb_build_object(
-                   'source_provider',$4::text,'last_detail',$3,
+                   'source_provider',$4::text,'last_detail',$3::text,
                    'last_seen_at',now()::text,'lifecycle_event','OPEN'
                  ),
-                 $5,$6,$7,'OPEN',now(),now(),1,
+                 $5::text,$6::text,$7::text,'OPEN',now(),now(),1,
                  coalesce((
                    select max(recurrence_count)+1
                      from veto.data_quality_incidents
-                    where incident_key=$5 and resolved_at is not null
+                    where incident_key=$5::text and resolved_at is not null
                  ),0)
                )
                on conflict (incident_key) where (resolved_at is null and incident_key is not null)
@@ -183,7 +183,7 @@ async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,d
                  occurrence_count=veto.data_quality_incidents.occurrence_count+1,
                  metadata=coalesce(veto.data_quality_incidents.metadata,'{}'::jsonb)
                    || jsonb_build_object(
-                     'source_provider',$4::text,'last_detail',$3,
+                     'source_provider',$4::text,'last_detail',$3::text,
                      'last_seen_at',now()::text,'lifecycle_event','ACTIVE'
                    )""",
             provider_id,severity,detail,provider,identity.incident_key,
@@ -191,7 +191,7 @@ async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,d
         )
         if provider_id is not None:
             await conn.execute(
-                "update veto.providers set health_status=$2,updated_at=now() where provider_id=$1",
+                "update veto.providers set health_status=$2::text,updated_at=now() where provider_id=$1::text::text",
                 provider_id,status,
             )
 
