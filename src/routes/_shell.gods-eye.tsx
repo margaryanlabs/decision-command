@@ -355,7 +355,7 @@ function GodsEyePage() {
             <span>{ru ? "Рыночный контекст" : "Market context"}</span>
             <Tag tone={tone(contextStatus)}>{humanStatus(contextStatus, ru)}</Tag>
           </div>
-          <p>{contextStatus === "LIVE" || contextStatus === "OBSERVED" || contextStatus === "READY"
+          <p>{contextStatus === "LIVE"
             ? (ru ? "Макро, потоки и событийный контекст подключены к текущей оценке." : "Macro, flows and event context are connected to the current assessment.")
             : (ru ? "VETO подключает дополнительный рыночный контекст; отсутствие контекста не подменяется нулём." : "VETO is connecting additional market context; missing context is never replaced with a zero signal.")}</p>
         </div>
