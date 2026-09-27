@@ -1,4 +1,5 @@
 from veto_intelligence.admission_edge_forecast import (
+    AdmissionEdgeForecaster,
     _BucketStats,
     directional_strength,
     forecast_from_stats,
@@ -90,3 +91,23 @@ def test_undersampled_history_fails_closed():
     assert result.available is False
     assert result.market_edge_bps is None
     assert result.reason == "INSUFFICIENT_EMPIRICAL_SAMPLE"
+
+
+def test_lookup_distinguishes_cache_warming_from_true_history_miss():
+    forecaster = AdmissionEdgeForecaster()
+    warming = forecaster.lookup(
+        symbol="BTC",
+        regime="TREND",
+        direction="LONG",
+        factors={"microstructure": 0.0},
+    )
+    assert warming.reason == "EMPIRICAL_EDGE_CACHE_WARMING"
+
+    forecaster._loaded_once = True
+    missing = forecaster.lookup(
+        symbol="BTC",
+        regime="TREND",
+        direction="LONG",
+        factors={"microstructure": 0.0},
+    )
+    assert missing.reason == "NO_MATCHING_HISTORY"
