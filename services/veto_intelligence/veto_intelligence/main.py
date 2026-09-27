@@ -39,6 +39,7 @@ from .locked_comparison import comparison_loop
 from .market_storage import build_raw_market_sink
 from .massive_market_data import load_massive_runtime_config, massive_market_data_worker
 from .auxiliary_collector import AuxiliaryMarketCollector
+from .incident_lifecycle import auxiliary_incident_identity, auxiliary_recovery
 from .outcome_worker import ClickHousePricePathProvider, outcome_loop
 from .metadata_sync import sync_metadata
 from .model_passport_runner import model_passport_loop
@@ -96,91 +97,97 @@ async def institutional_context_loop(engine:MarketSafetyEngine,interval_seconds:
         await asyncio.sleep(interval_seconds)
 
 async def auxiliary_incident_handler(store:VetoStore,provider:str,severity:str,detail:str):
-    """Persist one incident lifecycle instead of one row per repeated observation."""
+    """Coalesce auxiliary telemetry into explicit, provider-scoped incidents.
+
+    Event-level telemetry remains in the collector/log stream. This table is an
+    incident ledger: one active identity follows OPEN -> ACTIVE -> RECOVERING ->
+    RESOLVED instead of creating a row for every reconnect, asset or error text.
+    """
     assert store.background_pool
+    identity=auxiliary_incident_identity(provider,detail)
     async with store.background_pool.acquire() as conn:
         provider_id=await conn.fetchval("select provider_id from veto.providers where provider_id=$1",provider)
-        if severity == "INFO" and (
-            detail == "connected" or detail.startswith("snapshot recovery complete")
-        ):
+        recovery=auxiliary_recovery(detail)
+        if severity == "INFO" and recovery is not None:
             if provider_id is not None:
                 await conn.execute(
                     "update veto.providers set health_status='HEALTHY',last_observed_at=now(),updated_at=now() where provider_id=$1",
                     provider_id,
                 )
+            # A successful connection is evidence only for a connection failure;
+            # a snapshot recovery resolves only the matching gap/recovery identity.
+            classes=(("CONNECTION",) if recovery.kind == "CONNECTED" else ("SEQUENCE_GAP","SNAPSHOT_RECOVERY"))
             await conn.execute(
                 """update veto.data_quality_incidents
-                      set resolved_at=now(),quality_after=100,recovery_action=$3,
-                          metadata=jsonb_set(
-                            coalesce(metadata,'{}'::jsonb),
-                            '{last_seen_at}',to_jsonb(now()::text),true
-                          )
+                      set lifecycle_state='RECOVERING',
+                          recovery_started_at=coalesce(recovery_started_at,now()),
+                          last_seen_at=now(),
+                          recovery_action=$5,
+                          metadata=coalesce(metadata,'{}'::jsonb)
+                            || jsonb_build_object('last_seen_at',now()::text,'lifecycle_event','RECOVERING')
                     where incident_type='AUXILIARY_FEED'
                       and resolved_at is null
-                      and (
-                        provider_id=$1
-                        or ($1 is null and coalesce(metadata->>'source_provider','')=$2)
-                      )""",
-                provider_id,
-                provider,
-                detail,
+                      and incident_class=any($3::text[])
+                      and ($4::text[] is null or incident_segment=any($4::text[]) or incident_segment is null)
+                      and (provider_id=$1 or ($1 is null and coalesce(metadata->>'source_provider','')=$2))""",
+                provider_id,provider,list(classes),list(recovery.segments) or None,detail,
+            )
+            await conn.execute(
+                """update veto.data_quality_incidents
+                      set lifecycle_state='RESOLVED',resolved_at=now(),quality_after=100,
+                          last_seen_at=now(),recovery_action=$5,
+                          metadata=coalesce(metadata,'{}'::jsonb)
+                            || jsonb_build_object('last_seen_at',now()::text,'lifecycle_event','RESOLVED')
+                    where incident_type='AUXILIARY_FEED'
+                      and lifecycle_state='RECOVERING'
+                      and incident_class=any($3::text[])
+                      and ($4::text[] is null or incident_segment=any($4::text[]) or incident_segment is null)
+                      and (provider_id=$1 or ($1 is null and coalesce(metadata->>'source_provider','')=$2))""",
+                provider_id,provider,list(classes),list(recovery.segments) or None,detail,
             )
             return
 
-        status = "DISCONNECTED" if "disconnect" in detail.lower() else "DEGRADED"
-        # Coalesce a repeated identical open condition. This preserves the first
-        # detection time while tracking occurrence count and last observation.
-        updated = await conn.fetchval(
-            """with candidate as (
-                 select id
-                   from veto.data_quality_incidents
-                  where incident_type='AUXILIARY_FEED'
-                    and severity=$3
-                    and detail=$4
-                    and resolved_at is null
-                    and (
-                      provider_id=$1
-                      or ($1 is null and coalesce(metadata->>'source_provider','')=$2)
-                    )
-                  order by detected_at desc
-                  limit 1
+        status="DISCONNECTED" if identity.incident_class == "CONNECTION" else "DEGRADED"
+        # The partial unique index makes the active incident identity race-safe.
+        # detail remains the first observed evidence; mutable event telemetry is
+        # held separately as last_detail/last_seen_at.
+        await conn.execute(
+            """insert into veto.data_quality_incidents(
+                 provider_id,incident_type,severity,detected_at,detail,
+                 calculation_version,metadata,incident_key,incident_class,
+                 incident_segment,lifecycle_state,opened_at,last_seen_at,
+                 occurrence_count,recurrence_count
+               ) values(
+                 $1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v3',
+                 jsonb_build_object(
+                   'source_provider',$4::text,'last_detail',$3,
+                   'last_seen_at',now()::text,'lifecycle_event','OPEN'
+                 ),
+                 $5,$6,$7,'OPEN',now(),now(),1,
+                 coalesce((
+                   select max(recurrence_count)+1
+                     from veto.data_quality_incidents
+                    where incident_key=$5 and resolved_at is not null
+                 ),0)
                )
-               update veto.data_quality_incidents i
-                  set metadata = coalesce(i.metadata,'{}'::jsonb)
-                    || jsonb_build_object(
-                         'source_provider',$2,
-                         'occurrences',coalesce((i.metadata->>'occurrences')::bigint,1)+1,
-                         'last_seen_at',now()
-                       )
-                 from candidate c
-                where i.id=c.id
-                returning i.id::text""",
-            provider_id,
-            provider,
-            severity,
-            detail,
-        )
-        if updated is None:
-            await conn.execute(
-                """insert into veto.data_quality_incidents(
-                     provider_id,incident_type,severity,detected_at,detail,
-                     calculation_version,metadata
-                   ) values(
-                     $1,'AUXILIARY_FEED',$2,now(),$3,'auxiliary-collector-v2',
-                     jsonb_build_object(
-                       'source_provider',$4::text,'occurrences',1,'last_seen_at',now()
-                     )
+               on conflict (incident_key) where (resolved_at is null and incident_key is not null)
+               do update set
+                 severity=excluded.severity,
+                 lifecycle_state='ACTIVE',
+                 last_seen_at=now(),
+                 occurrence_count=veto.data_quality_incidents.occurrence_count+1,
+                 metadata=coalesce(veto.data_quality_incidents.metadata,'{}'::jsonb)
+                   || jsonb_build_object(
+                     'source_provider',$4::text,'last_detail',$3,
+                     'last_seen_at',now()::text,'lifecycle_event','ACTIVE'
                    )""",
-                provider_id,
-                severity,
-                detail,
-                provider,
-            )
+            provider_id,severity,detail,provider,identity.incident_key,
+            identity.incident_class,identity.segment,
+        )
         if provider_id is not None:
             await conn.execute(
                 "update veto.providers set health_status=$2,updated_at=now() where provider_id=$1",
-                provider_id,
-                status,
+                provider_id,status,
             )
 
 async def enrollment_registry_loop(store:VetoStore,engine:MarketSafetyEngine):
