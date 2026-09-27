@@ -28,15 +28,6 @@ def _json(value: object) -> str:
     return json.dumps(value, separators=(",", ":"), sort_keys=True, default=str)
 
 
-def _edge_sign(value: object) -> str | None:
-    if value is None:
-        return None
-    try:
-        return "POSITIVE" if float(value) > 0 else "NON_POSITIVE"
-    except (TypeError, ValueError):
-        return None
-
-
 @dataclass(frozen=True, slots=True)
 class MarketDirectionalDecision:
     instrument_id: str
