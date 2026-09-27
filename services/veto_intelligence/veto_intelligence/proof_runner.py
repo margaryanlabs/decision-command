@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 
+from .admission_edge_forecast import ADMISSION_MODEL_VERSION
 from .proof_pipeline import run_proof_pipeline
 
 
@@ -27,7 +28,7 @@ async def proof_loop(
         raise ValueError("Proof loop interval must be at least 30 seconds.")
     if startup_delay_seconds < 0:
         raise ValueError("startup_delay_seconds must be non-negative")
-    model_version = (os.getenv("VETO_PROOF_MODEL_VERSION") or "admission-v0.2").strip()
+    model_version = (os.getenv("VETO_PROOF_MODEL_VERSION") or ADMISSION_MODEL_VERSION).strip()
     if startup_delay_seconds:
         await asyncio.sleep(startup_delay_seconds)
     while True:
