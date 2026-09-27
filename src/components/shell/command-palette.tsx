@@ -57,18 +57,6 @@ export function CommandPalette({
         <CommandEmpty>
           {locale === "ru" ? "Команда VETO не найдена." : "No matching VETO command."}
         </CommandEmpty>
-        <CommandGroup heading={locale === "ru" ? "Рынки" : "Markets"}>
-          {ASSET_CATALOG.map((m) => (
-            <CommandItem
-              key={m.symbol}
-              value={`${m.symbol} ${m.name}`}
-              onSelect={() => go(`/asset/${m.symbol}`)}
-            >
-              <AssetIdentity symbol={m.symbol} size={30} />
-            </CommandItem>
-          ))}
-        </CommandGroup>
-        <CommandSeparator />
         {authenticated ? (
           <>
             <CommandGroup heading={locale === "ru" ? "Цикл решения VETO" : "VETO Decision Loop"}>
@@ -81,6 +69,18 @@ export function CommandPalette({
                   </CommandItem>
                 );
               })}
+            </CommandGroup>
+            <CommandSeparator />
+            <CommandGroup heading={locale === "ru" ? "Рынки" : "Markets"}>
+              {ASSET_CATALOG.map((m) => (
+                <CommandItem
+                  key={m.symbol}
+                  value={`${m.symbol} ${m.name}`}
+                  onSelect={() => go(`/asset/${m.symbol}`)}
+                >
+                  <AssetIdentity symbol={m.symbol} size={30} />
+                </CommandItem>
+              ))}
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading={locale === "ru" ? "Остальные разделы" : "More workspaces"}>
@@ -107,7 +107,20 @@ export function CommandPalette({
             </CommandGroup>
           </>
         ) : (
-          <CommandGroup heading={locale === "ru" ? "Навигация" : "Navigate"}>
+          <>
+            <CommandGroup heading={locale === "ru" ? "Рынки" : "Markets"}>
+              {ASSET_CATALOG.map((m) => (
+                <CommandItem
+                  key={m.symbol}
+                  value={`${m.symbol} ${m.name}`}
+                  onSelect={() => go(`/asset/${m.symbol}`)}
+                >
+                  <AssetIdentity symbol={m.symbol} size={30} />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            <CommandSeparator />
+            <CommandGroup heading={locale === "ru" ? "Навигация" : "Navigate"}>
             {PUBLIC_NAV.map((n) => {
               const label = t(n.labelKey) || n.fallback;
               return (
@@ -117,7 +130,8 @@ export function CommandPalette({
                 </CommandItem>
               );
             })}
-          </CommandGroup>
+            </CommandGroup>
+          </>
         )}
       </CommandList>
     </CommandDialog>
