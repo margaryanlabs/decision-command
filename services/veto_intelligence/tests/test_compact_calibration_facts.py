@@ -9,7 +9,7 @@ from veto_intelligence.calibration_runner import (
     CALIBRATION_COMPACT_MIN_FACTS,
     recompute_calibration,
 )
-from veto_intelligence.shadow import _due_signal_frontier
+from veto_intelligence.shadow import _due_signal_frontier, _materialize_due_outcomes
 
 
 NOW = datetime(2026, 9, 10, 8, 50, tzinfo=timezone.utc)
@@ -20,11 +20,16 @@ class RecordingConnection:
         self.fetch_calls: list[tuple[str, tuple[object, ...], dict[str, object]]] = []
         self.fetchval_calls: list[tuple[str, tuple[object, ...], dict[str, object]]] = []
         self.execute_calls: list[tuple[str, tuple[object, ...], dict[str, object]]] = []
+        self.fetchrow_calls: list[tuple[str, tuple[object, ...], dict[str, object]]] = []
         self.closed = False
 
     async def fetch(self, query: str, *args: object, **kwargs: object):
         self.fetch_calls.append((query, args, kwargs))
         return []
+
+    async def fetchrow(self, query: str, *args: object, **kwargs: object):
+        self.fetchrow_calls.append((query, args, kwargs))
+        return {"inserted_outcomes": 12, "materialized_facts": 12}
 
     async def fetchval(self, query: str, *args: object, **kwargs: object):
         self.fetchval_calls.append((query, args, kwargs))
@@ -63,6 +68,31 @@ class CompactCalibrationFactsTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("limit $4", sql)
         self.assertIn("join veto.signal_observations s on s.id=d.id", sql)
         self.assertEqual(args, ("tactical-v0.1", NOW, 120, 50))
+
+    async def test_shadow_outcomes_are_materialized_setwise_with_compact_facts(self):
+        conn = RecordingConnection()
+        written, facts = await _materialize_due_outcomes(
+            conn,
+            model_version="admission-v0.4-cohort-shadow",
+            now=NOW,
+            frontier_size=120,
+            pair_batch_size=240,
+        )
+
+        self.assertEqual((written, facts), (12, 12))
+        self.assertEqual(len(conn.fetchrow_calls), 1)
+        query, args, _ = conn.fetchrow_calls[0]
+        sql = " ".join(query.lower().split())
+        self.assertIn("with recent as materialized", sql)
+        self.assertIn("cross join (values", sql)
+        self.assertIn("insert into veto.signal_outcomes", sql)
+        self.assertIn("insert into veto.calibration_outcome_facts", sql)
+        self.assertIn("limit $3", sql)
+        self.assertIn("limit $4", sql)
+        self.assertEqual(
+            args,
+            ("admission-v0.4-cohort-shadow", NOW, 120, 240),
+        )
 
     async def test_fact_writer_extracts_only_narrow_calibration_features(self):
         conn = RecordingConnection()
