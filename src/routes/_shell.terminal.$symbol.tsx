@@ -385,11 +385,45 @@ function Terminal() {
           </div>
         </div>
       </section>
+
+      <section className="rounded-2xl border border-white/[.08] bg-white/[.018] p-4" aria-label={ru ? "Текущая проверка сделки" : "Current trade review"}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="veto-kicker">{ru ? "ТЕКУЩАЯ ПРОВЕРКА" : "CURRENT REVIEW"}</div>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <AssetIdentity symbol={market.symbol} size={30} compact />
+              <Tag tone={side === "LONG" ? "pos" : "neg"}>{side}</Tag>
+              <strong className="text-lg font-semibold">{usd(notional)}</strong>
+              <span className="text-xs text-muted-foreground">{leverage}×</span>
+              <Tag tone={firewall.state === "ALLOW" ? "pos" : firewall.state === "MODIFY" ? "info" : firewall.state === "WAIT" ? "warn" : "neg"}>
+                {humanFirewallState(firewall.state, ru)}
+              </Tag>
+            </div>
+            <p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">
+              {ru
+                ? "Это review paper-сделки, а не live order. Firewall объединяет admission, safety, portfolio, economics, thesis и route перед любым paper action."
+                : "This is a paper-trade review, not a live order. The firewall combines admission, safety, portfolio, economics, thesis and routing before any paper action."}
+            </p>
+          </div>
+          <Link to="/bots" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary/20 bg-primary/[.035] px-3 text-xs font-semibold text-primary transition hover:bg-primary/[.06]">
+            <ShieldCheck className="size-3.5" />VETO Agent
+          </Link>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">{ru ? "ВЕРДИКТ" : "VERDICT"}</div><div className="mt-2 text-sm font-semibold">{humanFirewallState(firewall.state, ru)}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">SAFETY</div><div className="mt-2 text-sm font-semibold">{safetyTrusted && safety ? humanSafetyVerdict(safety.verdict, ru) : evidencePending(ru)}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">DECISION</div><div className="num mt-2 text-sm font-semibold">{marketObserved ? String(assessment.decisionScore) + "/100" : "—"}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">R / R</div><div className="num mt-2 text-sm font-semibold">{marketObserved ? "1:" + assessment.riskReward.toFixed(2) : "—"}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">{ru ? "МАРШРУТ" : "ROUTE"}</div><div className="mt-2 truncate text-sm font-semibold">{preflight.proposedVenue ?? noRoute(ru)}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">{ru ? "ПОРТФЕЛЬ" : "PORTFOLIO"}</div><div className="num mt-2 text-sm font-semibold">{accounts.portfolioEvidenceFresh ? String(preflight.beforeScore) + " → " + String(preflight.afterScore) : evidenceRefreshing(ru)}</div></div>
+        </div>
+      </section>
+
       {reviewed && (
         <div
           className={`rounded-xl border px-4 py-3 text-xs ${reviewed.verdict === "BLOCK" ? "border-neg/25 bg-neg/[.04] text-neg" : reviewed.verdict === "REVIEW" ? "border-warn/25 bg-warn/[.04] text-warn" : "border-pos/20 bg-pos/[.04] text-pos"}`}
         >
-          Risk Gate handoff loaded · {reviewed.side} {reviewed.symbol} · {usd(reviewed.sizeUsd)} ·{" "}
+          {ru ? "Загружен handoff из Risk Gate" : "Risk Gate handoff loaded"} · {reviewed.side} {reviewed.symbol} · {usd(reviewed.sizeUsd)} ·{" "}
           {reviewed.leverage}× · {reviewed.verdict}
           {reviewed.playbookId ? ` · ${reviewed.playbookId}` : ""}
         </div>
@@ -533,7 +567,7 @@ function Terminal() {
               )}
             </div>
           </Panel>
-          <Panel title="Cross-venue route fabric">
+          <Panel title={ru ? "Маршруты исполнения" : "Cross-venue execution routes"}>
             <div className="grid gap-2 sm:grid-cols-2">
               {routing.routing.ranked.slice(0, 4).map((row, index) => (
                 <div
@@ -570,14 +604,10 @@ function Terminal() {
               <table className="w-full min-w-[820px] text-xs">
                 <thead>
                   <tr>
-                    <th>Time</th>
-                    <th>Asset</th>
-                    <th>Side</th>
-                    <th>Size</th>
-                    <th>Venue</th>
-                    <th>Decision</th>
-                    <th>Risk</th>
-                    <th>Verdict</th>
+                    {(ru
+                      ? ["Время", "Актив", "Side", "Размер", "Площадка", "Decision", "Risk", "Verdict"]
+                      : ["Time", "Asset", "Side", "Size", "Venue", "Decision", "Risk", "Verdict"]
+                    ).map((head) => <th key={head}>{head}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -724,7 +754,7 @@ function Terminal() {
             <div className="mt-4 rounded-xl border border-hairline bg-black p-3">
               <div className="flex items-center gap-2">
                 <RouteIcon className="size-4 text-primary" />
-                <div className="text-xs font-semibold">Venue recommendation</div>
+                <div className="text-xs font-semibold">{ru ? "Рекомендованный маршрут" : "Venue recommendation"}</div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <Stat
@@ -758,13 +788,13 @@ function Terminal() {
             {preflight.duplicateSameDirection && marketObserved && (
               <div className="mt-3 rounded-xl border border-warn/25 bg-warn/[.04] p-3 text-xs text-warn">
                 <DatabaseZap className="mr-2 inline size-4" />
-                Same-direction exposure already exists.
+                {ru ? "Позиция в том же направлении уже существует." : "Same-direction exposure already exists."}
               </div>
             )}
             {preflight.veto && marketObserved && (
               <div className="mt-3 rounded-xl border border-neg/25 bg-neg/[.05] p-3 text-xs text-neg">
                 <ShieldAlert className="mr-2 inline size-4" />
-                Infrastructure or consolidated portfolio boundary breached.
+                {ru ? "Нарушена инфраструктурная или консолидированная portfolio-граница." : "Infrastructure or consolidated portfolio boundary breached."}
               </div>
             )}
             <div className="mt-3 space-y-2">
