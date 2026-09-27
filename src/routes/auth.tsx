@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
-  BellRing,
+  Bot,
   Check,
   Eye,
   EyeOff,
@@ -23,8 +23,8 @@ import { trackProductEvent } from "@/lib/product-analytics";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Create your VETO — Decision Intelligence" },
-      { name: "description", content: "Create or access your private VETO workspace and watch the live market decision." },
+      { title: "Create your VETO — Private Decision Command" },
+      { name: "description", content: "Create or access your private VETO workspace for decision intelligence, risk policy, portfolio context, Decision Memory and governed paper execution." },
     ],
   }),
   component: AuthPage,
@@ -64,14 +64,14 @@ type AuthCopy = {
 };
 
 const EN: AuthCopy = {
-  eyebrow: "VETO / CONTINUOUS DECISION INTELLIGENCE",
-  headline: "Your market decision, always awake.",
-  sub: "Watch BTC for free. Create your VETO to keep decision history, alerts and your private market workspace in one place.",
-  publicLive: "BTC LIVE · PUBLIC",
+  eyebrow: "VETO / PRIVATE DECISION COMMAND",
+  headline: "Your decision system, from market context to execution.",
+  sub: "Watch public intelligence for free. Create your VETO to add private risk policy, portfolio context, Decision Memory, alerts and governed VETO Agent paper execution.",
+  publicLive: "VETO LIVE · PUBLIC",
   publicLiveText: "VETO watches the market continuously and updates only when trusted evidence changes.",
-  oneDecision: "One canonical decision",
-  proof: "Permanent decision history",
-  alerts: "Decision-change alerts",
+  oneDecision: "Governed capital decision",
+  proof: "Decision Memory + outcomes",
+  alerts: "VETO Agent · governed paper",
   signupTitle: "Create your VETO.",
   signinTitle: "Welcome back.",
   recoverTitle: "Recover your access.",
@@ -91,19 +91,19 @@ const EN: AuthCopy = {
   watchLive: "Watch BTC Live",
   language: "Language",
   privateNote: "Private account · protected by Supabase Auth",
-  noCustody: "No exchange custody. VETO starts read-only.",
+  noCustody: "No custody. Portfolio starts read-only; paper execution is isolated and Guarded Live stays locked.",
 };
 
 const LOCAL: Partial<Record<Locale, Partial<AuthCopy>>> = {
   ru: {
-    eyebrow: "VETO / НЕПРЕРЫВНЫЙ ИНТЕЛЛЕКТ РЕШЕНИЙ",
-    headline: "Решение по рынку, которое не спит.",
-    sub: "Следите за BTC бесплатно. Создайте VETO, чтобы хранить историю решений, получать алерты и открыть своё приватное рабочее пространство.",
-    publicLive: "BTC LIVE · БЕСПЛАТНО",
+    eyebrow: "VETO / ПРИВАТНЫЙ DECISION COMMAND",
+    headline: "Ваша система решений — от контекста рынка до исполнения.",
+    sub: "Смотрите публичный intelligence бесплатно. Создайте VETO, чтобы добавить личную risk policy, портфельный контекст, Decision Memory, alerts и governed paper execution через VETO Agent.",
+    publicLive: "VETO LIVE · ПУБЛИЧНО",
     publicLiveText: "VETO непрерывно следит за рынком и меняет решение только когда меняются подтверждённые данные.",
-    oneDecision: "Одно каноническое решение",
-    proof: "Постоянная история решений",
-    alerts: "Алерты при смене решения",
+    oneDecision: "Управляемое решение по капиталу",
+    proof: "Decision Memory + outcomes",
+    alerts: "VETO Agent · governed paper",
     signupTitle: "Создайте свой VETO.",
     signinTitle: "С возвращением.",
     recoverTitle: "Восстановите доступ.",
@@ -123,7 +123,7 @@ const LOCAL: Partial<Record<Locale, Partial<AuthCopy>>> = {
     watchLive: "Смотреть BTC Live",
     language: "Язык",
     privateNote: "Приватный аккаунт · защищён Supabase Auth",
-    noCustody: "Без хранения средств. VETO начинает с read-only доступа.",
+    noCustody: "Без custody. Портфель начинается read-only; paper execution изолирован, а Guarded Live остаётся закрытым.",
   },
   es: { headline: "Tu decisión de mercado, siempre despierta.", sub: "Observa BTC gratis. Crea tu VETO para guardar el historial, recibir alertas y abrir tu espacio privado.", publicLive: "BTC LIVE · PÚBLICO", signupTitle: "Crea tu VETO.", signinTitle: "Bienvenido de nuevo.", recoverTitle: "Recupera tu acceso.", resetTitle: "Crea una nueva contraseña.", create: "Crear cuenta", signIn: "Iniciar sesión", email: "Correo", password: "Contraseña", newPassword: "Nueva contraseña", forgot: "¿Olvidaste la contraseña?", back: "Volver al inicio", signupCta: "Crear mi VETO", signinCta: "Entrar a VETO", watchLive: "Ver BTC Live", language: "Idioma" },
   de: { headline: "Deine Marktentscheidung, immer wach.", sub: "Beobachte BTC kostenlos. Erstelle dein VETO für Entscheidungshistorie, Alerts und deinen privaten Workspace.", publicLive: "BTC LIVE · ÖFFENTLICH", signupTitle: "Erstelle dein VETO.", signinTitle: "Willkommen zurück.", recoverTitle: "Zugang wiederherstellen.", resetTitle: "Neues Passwort festlegen.", create: "Konto erstellen", signIn: "Anmelden", email: "E-Mail", password: "Passwort", newPassword: "Neues Passwort", forgot: "Passwort vergessen?", back: "Zurück zur Anmeldung", signupCta: "Mein VETO erstellen", signinCta: "VETO öffnen", watchLive: "BTC Live ansehen", language: "Sprache" },
@@ -303,7 +303,7 @@ function AuthPage() {
                 <div className="grid gap-px bg-white/[.055] sm:grid-rows-3">
                   <MiniProof icon={<Check className="size-3.5" />} text={copy.oneDecision} />
                   <MiniProof icon={<History className="size-3.5" />} text={copy.proof} />
-                  <MiniProof icon={<BellRing className="size-3.5" />} text={copy.alerts} />
+                  <MiniProof icon={<Bot className="size-3.5" />} text={copy.alerts} />
                 </div>
               </div>
             </div>

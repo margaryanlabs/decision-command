@@ -49,12 +49,26 @@ function CheckoutPage() {
   const p = result?.payment;
   return <main className="min-h-screen bg-[#050608] text-foreground"><PublicNav/><section className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
     <div className="veto-eyebrow">VETO / NOWPAYMENTS</div>
-    <h1 className="mt-5 text-4xl font-semibold tracking-[-.05em] sm:text-6xl">{ru ? "Первый платёж VETO — криптой." : "VETO’s first payment rail — crypto."}</h1>
-    <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground">{ru ? "VETO PRO: $99 за 30 дней. Доступ включается только после подтверждённого finished IPN от NOWPayments." : "VETO PRO: $99 for 30 days. Access activates only after a verified finished IPN from NOWPayments."}</p>
+    <h1 className="mt-5 text-4xl font-semibold tracking-[-.05em] sm:text-6xl">{ru ? "Откройте полный контур VETO PRO." : "Unlock the full VETO PRO decision loop."}</h1>
+    <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground">{ru ? "VETO PRO: $99 за 30 дней. После подтверждённого finished IPN открывается приватный decision workspace с deep evidence, portfolio context, Decision Memory и VETO Agent paper execution." : "VETO PRO: $99 for 30 days. A verified finished IPN unlocks the private decision workspace with deep evidence, portfolio context, Decision Memory and VETO Agent paper execution."}</p>
 
     <div className="mt-10 rounded-3xl border border-white/[.08] bg-white/[.025] p-6 sm:p-8">
       {!p ? <>
         <div className="flex items-center justify-between gap-4"><div><div className="text-xs text-muted-foreground">VETO PRO · 30 DAYS</div><div className="mt-2 text-4xl font-semibold">$99</div></div><ShieldCheck className="size-8 text-primary"/></div>
+        <div className="mt-6">
+          <div className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">{ru ? "Что открывается" : "What you unlock"}</div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {(ru
+              ? ["Deep Evidence + Kronos", "Private risk policy", "Portfolio-aware admission", "Decision Memory + Replay", "Decision Alerts", "VETO Agent · paper execution"]
+              : ["Deep Evidence + Kronos", "Private risk policy", "Portfolio-aware admission", "Decision Memory + Replay", "Decision Alerts", "VETO Agent · paper execution"]
+            ).map((item) => (
+              <div key={item} className="flex items-center gap-2 rounded-xl border border-white/[.07] bg-black/15 px-3 py-2.5 text-xs">
+                <CheckCircle2 className="size-3.5 shrink-0 text-pos" />
+                <span>{item}</span>
+              </div>
+            ))}
+          </div>
+        </div>
         <label className="mt-7 block text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">{ru ? "Валюта оплаты" : "Pay currency"}</label>
         <select value={currency} onChange={(e)=>setCurrency(e.target.value)} className="mt-2 w-full rounded-xl border border-white/[.09] bg-[#0b0d10] px-4 py-3 text-sm">
           <option value="usdttrc20">USDT · TRC20</option><option value="usdterc20">USDT · ERC20</option><option value="usdc">USDC</option><option value="btc">BTC</option><option value="eth">ETH</option>

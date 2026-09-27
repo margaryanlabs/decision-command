@@ -4,14 +4,12 @@ import {
   Bot,
   BrainCircuit,
   Cpu,
-  Languages,
   LockKeyhole,
   Power,
   Route as RouteIcon,
   ShieldCheck,
-  UserRound,
 } from "lucide-react";
-import { Wordmark } from "@/components/shared/logo";
+import { PublicNav } from "@/components/public/public-nav";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/bot")({
@@ -29,7 +27,7 @@ export const Route = createFileRoute("/bot")({
 });
 
 function BotLanding() {
-  const { locale, setLocale } = useI18n();
+  const { locale } = useI18n();
   const ru = locale === "ru";
 
   const modes = [
@@ -69,28 +67,7 @@ function BotLanding() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-white/[.055] bg-[#050607]/80 backdrop-blur-2xl">
-        <div className="mx-auto flex h-[72px] max-w-[1600px] items-center justify-between px-5 sm:px-8">
-          <Link to="/" aria-label="VETO home"><Wordmark size="md" /></Link>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "en" ? "ru" : "en")}
-              className="flex h-10 items-center gap-2 rounded-xl border border-white/[.075] bg-white/[.02] px-3 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:border-white/[.14] hover:text-foreground"
-            >
-              <Languages className="size-3.5" />
-              {locale.toUpperCase()}
-            </button>
-            <Link
-              to="/auth"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:-translate-y-px"
-            >
-              {ru ? "Открыть VETO" : "Open VETO"}
-              <UserRound className="size-4" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicNav />
 
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
         <section className="grid min-h-[calc(100vh-72px)] items-center gap-10 py-12 xl:grid-cols-[.88fr_1.12fr] xl:gap-16">
