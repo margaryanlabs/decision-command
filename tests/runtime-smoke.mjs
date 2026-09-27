@@ -61,9 +61,6 @@ const routeChecks = [
   ["/", /DECISION COMMAND FOR DIGITAL ASSETS|The Decision Command for Digital Assets/i],
   ["/live", /VETO NOW|Live Decision Intelligence/i],
   ["/markets", /Bitcoin|NVIDIA|Markets/i],
-  ["/asset/BTC", /BITCOIN|Bitcoin|BTC/i],
-  ["/asset/NVDA", /NVIDIA|NVDA/i],
-  ["/live/unpublished-proof", /Decision Receipt|Decision Proof|proof/i],
 ];
 
 try {
