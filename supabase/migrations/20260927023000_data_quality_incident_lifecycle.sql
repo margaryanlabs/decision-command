@@ -25,15 +25,22 @@ update veto.data_quality_incidents
        recurrence_count=greatest(coalesce(recurrence_count,0),0)
  where incident_type='AUXILIARY_FEED';
 
-alter table veto.data_quality_incidents
-  drop constraint if exists data_quality_incidents_lifecycle_state_check;
-
-alter table veto.data_quality_incidents
-  add constraint data_quality_incidents_lifecycle_state_check
-  check (
-    lifecycle_state is null
-    or lifecycle_state in ('OPEN','ACTIVE','RECOVERING','RESOLVED')
-  ) not valid;
+do $
+begin
+  if not exists (
+    select 1
+      from pg_constraint
+     where conname='data_quality_incidents_lifecycle_state_check'
+       and conrelid='veto.data_quality_incidents'::regclass
+  ) then
+    alter table veto.data_quality_incidents
+      add constraint data_quality_incidents_lifecycle_state_check
+      check (
+        lifecycle_state is null
+        or lifecycle_state in ('OPEN','ACTIVE','RECOVERING','RESOLVED')
+      ) not valid;
+  end if;
+end $;
 
 alter table veto.data_quality_incidents
   validate constraint data_quality_incidents_lifecycle_state_check;
