@@ -223,7 +223,7 @@ class AdmissionEdgeForecaster:
         lookback_hours: int = 24,
         outcome_maturity_seconds: int = 360,
         minimum_sample: int = 100,
-        history_limit: int = 50_000,
+        history_limit: int = 20_000,
     ) -> None:
         if history_limit < minimum_sample:
             raise ValueError("history_limit must be >= minimum_sample")
@@ -338,7 +338,7 @@ class AdmissionEdgeForecaster:
     async def _refresh(self, pool: asyncpg.Pool) -> None:
         started = time.monotonic()
         query = """
-        with recent as materialized (
+        with recent_raw as materialized (
           select symbol,regime,evidence,forward_return_bps,event_ts,id
             from veto.admission_replay_snapshots
            where model_version=$1
@@ -346,7 +346,13 @@ class AdmissionEdgeForecaster:
              and resolved_at is not null
              and event_ts <= now() - ($2::int * interval '1 second')
              and event_ts >= now() - ($3::int * interval '1 hour')
-             and evidence->>'candidate_direction' in ('long','short')
+           order by event_ts desc,id desc
+           limit $5
+        ),
+        recent as materialized (
+          select *
+            from recent_raw
+           where evidence->>'candidate_direction' in ('long','short')
              and (
                evidence->'hard_vetoes' is null
                or jsonb_typeof(evidence->'hard_vetoes') <> 'array'
@@ -356,8 +362,6 @@ class AdmissionEdgeForecaster:
                coalesce(evidence->'review_reasons', '[]'::jsonb)
                ? 'DEGRADED_MARKET_DATA'
              )
-           order by event_ts desc,id desc
-           limit $5
         ),
         base as materialized (
           select
@@ -375,20 +379,38 @@ class AdmissionEdgeForecaster:
             case when evidence->>'candidate_direction'='long'
                  then forward_return_bps else -forward_return_bps end as gross_bps
           from recent
+        ),
+        coarse as (
+          select 'coarse'::text as bucket_kind,
+                 symbol,regime,direction,strength_bucket,
+                 null::numeric as crowding_bucket,
+                 null::numeric as positioning_bucket,
+                 count(*)::int as sample_size,
+                 avg(gross_bps)::double precision as mean_gross_bps,
+                 percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
+                 stddev_samp(gross_bps)::double precision as sd_gross_bps
+            from base
+           group by symbol,regime,direction,strength_bucket
+          having count(*) >= $4
+        ),
+        cohort as (
+          select 'cohort'::text as bucket_kind,
+                 symbol,regime,direction,
+                 null::numeric as strength_bucket,
+                 crowding_bucket,positioning_bucket,
+                 count(*)::int as sample_size,
+                 avg(gross_bps)::double precision as mean_gross_bps,
+                 percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
+                 stddev_samp(gross_bps)::double precision as sd_gross_bps
+            from base
+           where crowding_bucket is not null
+             and positioning_bucket is not null
+           group by symbol,regime,direction,crowding_bucket,positioning_bucket
+          having count(*) >= $4
         )
-        select
-               case when grouping(strength_bucket)=0 then 'coarse' else 'cohort' end as bucket_kind,
-               symbol,regime,direction,strength_bucket,crowding_bucket,positioning_bucket,
-               count(*)::int as sample_size,
-               avg(gross_bps)::double precision as mean_gross_bps,
-               percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
-               stddev_samp(gross_bps)::double precision as sd_gross_bps
-          from base
-         group by grouping sets (
-           (symbol,regime,direction,strength_bucket),
-           (symbol,regime,direction,crowding_bucket,positioning_bucket)
-         )
-        having count(*) >= $4
+        select * from coarse
+        union all
+        select * from cohort
         """
         try:
             async with pool.acquire() as connection:
