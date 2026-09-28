@@ -35,6 +35,7 @@ class VetoStore:
     # projection/safety/signal writes to overlap across the 10-asset universe.
     CRITICAL_POOL_MAX_SIZE = 12
     BACKGROUND_POOL_MAX_SIZE = 3
+    ADMISSION_EDGE_POOL_MAX_SIZE = 1
     CHECKPOINT_INTERVAL_SECONDS = 5
     FEATURE_PROJECTION_INTERVAL_SECONDS = 5
     REGIME_PROJECTION_INTERVAL_SECONDS = 5
@@ -47,6 +48,7 @@ class VetoStore:
         self.raw_sink = raw_sink or NullMarketSink()
         self.pool: asyncpg.Pool | None = None
         self.background_pool: asyncpg.Pool | None = None
+        self.admission_edge_pool: asyncpg.Pool | None = None
         self._checkpoint_last: dict[tuple[str, str, str], datetime] = {}
         self._checkpoint_pending: dict[tuple[str, str, str], tuple[int, datetime]] = {}
         self._feature_last: dict[str, datetime] = {}
@@ -77,8 +79,22 @@ class VetoStore:
                 command_timeout=60,
                 statement_cache_size=statement_cache_size,
             )
+            # Empirical-edge refresh is latency-sensitive evidence work, but it
+            # must never contend with the hot critical write pool. A dedicated
+            # single transaction-pooled connection isolates it from the many
+            # background loops sharing BACKGROUND_POOL_MAX_SIZE=3.
+            self.admission_edge_pool = await asyncpg.create_pool(
+                runtime_dsn,
+                min_size=1,
+                max_size=self.ADMISSION_EDGE_POOL_MAX_SIZE,
+                command_timeout=30,
+                statement_cache_size=statement_cache_size,
+            )
             await self.raw_sink.connect()
         except BaseException:
+            if self.admission_edge_pool:
+                await self.admission_edge_pool.close()
+                self.admission_edge_pool = None
             if self.background_pool:
                 await self.background_pool.close()
                 self.background_pool = None
@@ -90,6 +106,9 @@ class VetoStore:
         try:
             await self.raw_sink.close()
         finally:
+            if self.admission_edge_pool:
+                await self.admission_edge_pool.close()
+                self.admission_edge_pool = None
             if self.background_pool:
                 await self.background_pool.close()
                 self.background_pool = None
