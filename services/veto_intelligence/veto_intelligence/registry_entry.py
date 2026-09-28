@@ -16,6 +16,24 @@ from .massive_xau_market_data import (
 )
 
 
+def _configure_critical_pool_capacity() -> int:
+    # Live score writes are tiny in Postgres (sub-millisecond execution in
+    # pg_stat_statements) but were spending seconds queued behind a 3-connection
+    # client pool. Supavisor transaction mode safely multiplexes these short
+    # transactions, so keep a modestly wider live pool without changing query
+    # count or intelligence semantics.
+    raw = (os.getenv("VETO_CRITICAL_POOL_MAX_SIZE") or "6").strip()
+    try:
+        maximum = int(raw)
+    except ValueError as exc:
+        raise RuntimeError("VETO_CRITICAL_POOL_MAX_SIZE must be an integer") from exc
+    if not 3 <= maximum <= 8:
+        raise RuntimeError("VETO_CRITICAL_POOL_MAX_SIZE must be between 3 and 8")
+    VetoStore.CRITICAL_POOL_MAX_SIZE = maximum
+    print(f"VETO critical DB pool capacity: {maximum}")
+    return maximum
+
+
 def _configure_background_pool_capacity() -> int:
     raw = (os.getenv("VETO_BACKGROUND_POOL_MAX_SIZE") or "4").strip()
     try:
@@ -75,6 +93,7 @@ async def _massive_xau_supervisor(config: MassiveXauRuntimeConfig) -> None:
 
 async def run() -> None:
     await _configure_runtime_universe()
+    _configure_critical_pool_capacity()
     _configure_background_pool_capacity()
     dsn = (os.getenv("VETO_DB_URL") or "").strip()
     raw_store_mode = (os.getenv("VETO_RAW_STORE_MODE") or "none").strip().lower()
