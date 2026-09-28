@@ -105,6 +105,60 @@ async def _canonical_baseline_metrics(
     }
 
 
+async def _publish_public_scorecard(
+    conn: asyncpg.Connection,
+    *,
+    scope_key: str,
+    model_version: str,
+    inputs: DecisionQualityInputs,
+    score,
+    baseline_comparison: dict,
+) -> None:
+    if not await conn.fetchval(
+        "select to_regclass('public.veto_decision_quality_latest')"
+    ):
+        return
+    await conn.execute(
+        """insert into public.veto_decision_quality_latest(
+             scope_key,model_version,computed_at,sample_status,n_closed_loop,
+             overall_score,calibration_score,coverage_score,net_edge_score,
+             veto_quality_score,execution_score,regime_robustness_score,
+             weaknesses,baseline_comparison,methodology_version,updated_at
+           ) values(
+             $1,$2,now(),$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,now()
+           )
+           on conflict(scope_key,model_version) do update set
+             computed_at=excluded.computed_at,
+             sample_status=excluded.sample_status,
+             n_closed_loop=excluded.n_closed_loop,
+             overall_score=excluded.overall_score,
+             calibration_score=excluded.calibration_score,
+             coverage_score=excluded.coverage_score,
+             net_edge_score=excluded.net_edge_score,
+             veto_quality_score=excluded.veto_quality_score,
+             execution_score=excluded.execution_score,
+             regime_robustness_score=excluded.regime_robustness_score,
+             weaknesses=excluded.weaknesses,
+             baseline_comparison=excluded.baseline_comparison,
+             methodology_version=excluded.methodology_version,
+             updated_at=now()""",
+        scope_key,
+        model_version,
+        score.sample_status,
+        inputs.n_closed_loop,
+        score.overall_score,
+        score.calibration_score,
+        score.coverage_score,
+        score.net_edge_score,
+        score.veto_quality_score,
+        score.execution_score,
+        score.regime_robustness_score,
+        list(score.weaknesses),
+        json.dumps(baseline_comparison),
+        score.version,
+    )
+
+
 async def recompute_decision_quality(
     pool: asyncpg.Pool,
     *,
@@ -177,6 +231,14 @@ async def recompute_decision_quality(
                 score.calibration_score,score.coverage_score,score.net_edge_score,score.veto_quality_score,
                 score.execution_score,score.regime_robustness_score,json.dumps(score.weaknesses),
                 json.dumps(raw_metrics),score.version,
+            )
+            await _publish_public_scorecard(
+                conn,
+                scope_key=scope_key,
+                model_version=model_version,
+                inputs=inputs,
+                score=score,
+                baseline_comparison=baseline_comparison,
             )
             return {"scope_key":scope_key,"model_version":model_version,"score":score,"raw_metrics":raw_metrics}
 
@@ -280,6 +342,14 @@ async def recompute_decision_quality(
             score.calibration_score,score.coverage_score,score.net_edge_score,score.veto_quality_score,
             score.execution_score,score.regime_robustness_score,json.dumps(score.weaknesses),
             json.dumps(raw_metrics),score.version,
+        )
+        await _publish_public_scorecard(
+            conn,
+            scope_key=scope_key,
+            model_version=model_version,
+            inputs=inputs,
+            score=score,
+            baseline_comparison=baseline_comparison,
         )
         return {"scope_key":scope_key,"model_version":model_version,"score":score,"raw_metrics":raw_metrics}
 
