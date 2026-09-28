@@ -1,4 +1,10 @@
+import inspect
+
 from veto_intelligence.admission_edge_forecast import (
+    ADMISSION_MODEL_VERSION,
+    COHORT_EDGE_VERSION,
+    EDGE_TRAINING_MODEL_VERSION,
+    EMPIRICAL_EDGE_VERSION,
     AdmissionEdgeForecaster,
     _BucketStats,
     _CohortStats,
@@ -180,3 +186,27 @@ def test_cohort_lookup_fails_closed_when_bucket_is_missing():
     )
     assert result.available is False
     assert result.reason == "NO_MATCHING_COHORT_HISTORY"
+
+
+
+def test_empirical_edge_trains_on_active_admission_stream():
+    assert EDGE_TRAINING_MODEL_VERSION == ADMISSION_MODEL_VERSION
+    assert EMPIRICAL_EDGE_VERSION == "empirical-admission-edge-v2"
+    assert COHORT_EDGE_VERSION == "empirical-admission-cohort-v2"
+
+
+def test_refresh_query_is_bounded_to_recent_eligible_history():
+    source = inspect.getsource(AdmissionEdgeForecaster._refresh)
+    assert "with recent as materialized" in source.lower()
+    assert "order by event_ts desc,id desc" in source.lower()
+    assert "limit $5" in source.lower()
+    assert "self.history_limit" in source
+
+
+def test_history_limit_cannot_be_smaller_than_sample_gate():
+    try:
+        AdmissionEdgeForecaster(minimum_sample=100, history_limit=99)
+    except ValueError as exc:
+        assert "history_limit" in str(exc)
+    else:
+        raise AssertionError("expected history_limit validation")
