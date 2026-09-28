@@ -197,8 +197,8 @@ def test_empirical_edge_trains_on_active_admission_stream():
 
 def test_refresh_query_is_bounded_to_recent_eligible_history():
     source = inspect.getsource(AdmissionEdgeForecaster._refresh)
-    assert "with recent as materialized" in source.lower()
-    assert "order by event_ts desc,id desc" in source.lower()
+    assert "with recent_raw as materialized" in source.lower()
+    assert "order by event_ts desc,id desc" in source.lower()\n    assert "select * from coarse" in source.lower()\n    assert "union all" in source.lower()
     assert "limit $5" in source.lower()
     assert "self.history_limit" in source
 
@@ -210,3 +210,9 @@ def test_history_limit_cannot_be_smaller_than_sample_gate():
         assert "history_limit" in str(exc)
     else:
         raise AssertionError("expected history_limit validation")
+
+
+
+def test_default_history_limit_is_bounded_for_runtime_refresh():
+    forecaster = AdmissionEdgeForecaster()
+    assert forecaster.history_limit == 20_000
