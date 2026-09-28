@@ -338,47 +338,15 @@ class AdmissionEdgeForecaster:
     async def _refresh(self, pool: asyncpg.Pool) -> None:
         started = time.monotonic()
         query = """
-        with recent_raw as materialized (
-          select symbol,regime,evidence,forward_return_bps,event_ts,id
-            from veto.admission_replay_snapshots
+        with recent as materialized (
+          select symbol,regime,direction,strength_bucket,
+                 crowding_bucket,positioning_bucket,gross_bps,event_ts,replay_id
+            from veto.admission_edge_training_facts
            where model_version=$1
-             and forward_return_bps is not null
-             and resolved_at is not null
              and event_ts <= now() - ($2::int * interval '1 second')
              and event_ts >= now() - ($3::int * interval '1 hour')
-           order by event_ts desc,id desc
+           order by event_ts desc,replay_id desc
            limit $5
-        ),
-        recent as materialized (
-          select *
-            from recent_raw
-           where evidence->>'candidate_direction' in ('long','short')
-             and (
-               evidence->'hard_vetoes' is null
-               or jsonb_typeof(evidence->'hard_vetoes') <> 'array'
-               or jsonb_array_length(evidence->'hard_vetoes') = 0
-             )
-             and not (
-               coalesce(evidence->'review_reasons', '[]'::jsonb)
-               ? 'DEGRADED_MARKET_DATA'
-             )
-        ),
-        base as materialized (
-          select
-            symbol,
-            regime,
-            evidence->>'candidate_direction' as direction,
-            floor((
-              0.34 * coalesce(nullif(evidence#>>'{factors,microstructure}','')::numeric,0) +
-              0.18 * coalesce(nullif(evidence#>>'{factors,crowding}','')::numeric,0) +
-              0.22 * coalesce(nullif(evidence#>>'{factors,macro}','')::numeric,0) +
-              0.12 * coalesce(nullif(evidence#>>'{factors,positioning}','')::numeric,0)
-            ) / 10.0) * 10.0 as strength_bucket,
-            floor((nullif(evidence#>>'{factors,crowding}','')::numeric) / 10.0) * 10.0 as crowding_bucket,
-            floor((nullif(evidence#>>'{factors,positioning}','')::numeric) / 10.0) * 10.0 as positioning_bucket,
-            case when evidence->>'candidate_direction'='long'
-                 then forward_return_bps else -forward_return_bps end as gross_bps
-          from recent
         ),
         coarse as (
           select 'coarse'::text as bucket_kind,
@@ -389,7 +357,7 @@ class AdmissionEdgeForecaster:
                  avg(gross_bps)::double precision as mean_gross_bps,
                  percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
                  stddev_samp(gross_bps)::double precision as sd_gross_bps
-            from base
+            from recent
            group by symbol,regime,direction,strength_bucket
           having count(*) >= $4
         ),
@@ -402,7 +370,7 @@ class AdmissionEdgeForecaster:
                  avg(gross_bps)::double precision as mean_gross_bps,
                  percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
                  stddev_samp(gross_bps)::double precision as sd_gross_bps
-            from base
+            from recent
            where crowding_bucket is not null
              and positioning_bucket is not null
            group by symbol,regime,direction,crowding_bucket,positioning_bucket
