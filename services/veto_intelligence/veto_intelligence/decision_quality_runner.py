@@ -23,6 +23,107 @@ def _json_object(value) -> dict:
     return dict(value)
 
 
+async def _canonical_decision_metrics(
+    conn: asyncpg.Connection,
+    *,
+    model_version: str,
+) -> dict:
+    """Measure only canonical outcomes belonging to the requested model.
+
+    Decision Quality must never borrow closed-loop evidence from another model.
+    Regime robustness here is deliberately conservative: a regime is positive
+    only when the selected-action net outcome is positive on average.
+    """
+    if not await conn.fetchval("select to_regclass('veto.decision_outcomes')"):
+        return {
+            "n": 0,
+            "mean_net": None,
+            "positive_rate": None,
+            "regime_positive_rate": None,
+            "regime_count": 0,
+        }
+    row = await conn.fetchrow(
+        """with outcomes as materialized (
+             select o.transaction_cost_adjusted_outcome_bps::float as selected_net_bps,
+                    coalesce(o.market_regime_at_decision,d.regime,'UNKNOWN') as regime
+               from veto.decision_outcomes o
+               join veto.decision_records d on d.decision_id=o.decision_id
+              where d.model_version=$1
+                and d.decision_kind='MARKET_DIRECTIONAL'
+                and o.outcome_kind='MARKET_DIRECTIONAL'
+           ),
+           regimes as materialized (
+             select regime,
+                    count(selected_net_bps)::int as n,
+                    avg(selected_net_bps)::float as mean_net
+               from outcomes
+              where selected_net_bps is not null
+              group by regime
+           )
+           select count(selected_net_bps)::int as n,
+                  avg(selected_net_bps)::float as mean_net,
+                  avg(case when selected_net_bps>0 then 1.0 else 0.0 end)::float as positive_rate,
+                  (select count(*)::int from regimes) as regime_count,
+                  (select avg(case when mean_net>0 then 1.0 else 0.0 end)::float
+                     from regimes) as regime_positive_rate
+             from outcomes""",
+        model_version,
+    )
+    if row is None:
+        return {
+            "n": 0,
+            "mean_net": None,
+            "positive_rate": None,
+            "regime_positive_rate": None,
+            "regime_count": 0,
+        }
+    return {
+        "n": int(row["n"] or 0),
+        "mean_net": None if row["mean_net"] is None else float(row["mean_net"]),
+        "positive_rate": None if row["positive_rate"] is None else float(row["positive_rate"]),
+        "regime_positive_rate": (
+            None if row["regime_positive_rate"] is None
+            else float(row["regime_positive_rate"])
+        ),
+        "regime_count": int(row["regime_count"] or 0),
+    }
+
+
+async def _execution_quality_metrics(
+    conn: asyncpg.Connection,
+    *,
+    model_version: str,
+) -> dict:
+    """Return actual execution evidence only; missing execution stays unknown.
+
+    WAIT/VETO market outcomes are not executions. NULL predicted/realized costs
+    must never be coerced to zero because that would manufacture perfect error.
+    """
+    if not await conn.fetchval(
+        "select to_regclass('veto.decision_execution_traces')"
+    ):
+        return {"n_execution_closed_loop": 0, "execution_error": None}
+    row = await conn.fetchrow(
+        """select count(*)::int as n_execution_closed_loop,
+                  avg(abs(t.realized_execution_cost_bps
+                          - t.predicted_execution_cost_bps))::float as execution_error
+             from veto.decision_execution_traces t
+             join veto.decision_records d on d.decision_id=t.decision_id
+            where d.model_version=$1
+              and t.execution_outcome_id is not null
+              and t.realized_execution_cost_bps is not null
+              and t.predicted_execution_cost_bps is not null""",
+        model_version,
+    )
+    return {
+        "n_execution_closed_loop": int(row["n_execution_closed_loop"] or 0) if row else 0,
+        "execution_error": (
+            None if row is None or row["execution_error"] is None
+            else float(row["execution_error"])
+        ),
+    }
+
+
 async def _canonical_baseline_metrics(
     conn: asyncpg.Connection,
     *,
@@ -166,15 +267,15 @@ async def recompute_decision_quality(
     scope_key: str = "GLOBAL",
 ) -> dict:
     async with pool.acquire() as conn:
-        trace = await conn.fetchrow(
-            """select count(*) filter(where net_edge_bps is not null)::int as n,
-                      avg(net_edge_bps)::float as mean_net,
-                      avg(case when net_edge_bps > 0 then 1.0 else 0.0 end)::float as positive_rate,
-                      avg(abs(coalesce(realized_execution_cost_bps,0)-coalesce(predicted_execution_cost_bps,0)))::float as execution_error
-                 from veto.decision_execution_traces
-                where market_outcome_id is not null"""
-        ) if await conn.fetchval("select to_regclass('veto.decision_execution_traces')") else None
-        closed_loop_n = int(trace["n"] or 0) if trace else 0
+        canonical = await _canonical_decision_metrics(
+            conn,
+            model_version=model_version,
+        )
+        execution = await _execution_quality_metrics(
+            conn,
+            model_version=model_version,
+        )
+        closed_loop_n = int(canonical["n"] or 0)
         baseline_comparison = await _canonical_baseline_metrics(
             conn,
             model_version=model_version,
@@ -189,13 +290,13 @@ async def recompute_decision_quality(
                 n_closed_loop=closed_loop_n,
                 calibration_error=None,
                 mean_coverage=None,
-                mean_realized_net_edge_bps=None if not trace or trace["mean_net"] is None else float(trace["mean_net"]),
-                positive_net_edge_rate=None if not trace or trace["positive_rate"] is None else float(trace["positive_rate"]),
+                mean_realized_net_edge_bps=canonical["mean_net"],
+                positive_net_edge_rate=canonical["positive_rate"],
                 false_veto_rate=None,
                 avoided_loss_rate=None,
-                execution_prediction_error_bps=None if not trace or trace["execution_error"] is None else float(trace["execution_error"]),
-                regime_positive_rate=None,
-                regime_count=0,
+                execution_prediction_error_bps=execution["execution_error"],
+                regime_positive_rate=canonical["regime_positive_rate"],
+                regime_count=canonical["regime_count"],
             )
             score = score_decision_quality(inputs)
             raw_metrics = {
@@ -209,8 +310,11 @@ async def recompute_decision_quality(
                 "false_veto_rate": None,
                 "veto_loss_avoidance_rate": None,
                 "execution_prediction_error_bps": inputs.execution_prediction_error_bps,
-                "regime_positive_rate": None,
-                "regime_count": 0,
+                "n_execution_closed_loop": execution["n_execution_closed_loop"],
+                "regime_positive_rate": inputs.regime_positive_rate,
+                "regime_count": inputs.regime_count,
+                "canonical_outcome_source": "veto.decision_outcomes/model-filtered",
+                "execution_source": "veto.decision_execution_traces/actual-executions-only",
                 "baseline_comparison": baseline_comparison,
             }
             await conn.execute(
@@ -261,14 +365,10 @@ async def recompute_decision_quality(
         proof_config = _json_object(proof["config"]) if proof else {}
         edge_metrics = _json_object(proof_metrics.get("edge"))
         regime_breakdown = _json_object(edge_metrics.get("regime_breakdown"))
-        regime_positive = [
-            float(metrics.get("mean_bps")) > 0.0
+        proof_regime_count = sum(
+            1
             for metrics in regime_breakdown.values()
-            if int(metrics.get("n") or 0) > 0 and metrics.get("mean_bps") is not None
-        ]
-        regime_positive_rate = (
-            sum(1 for value in regime_positive if value) / len(regime_positive)
-            if regime_positive else None
+            if int(metrics.get("n") or 0) > 0
         )
 
         # Admission evidence coverage is stored as a percentage (0..100), while
@@ -295,16 +395,16 @@ async def recompute_decision_quality(
         proof_sample_size = int(proof_config.get("sample_size") or 0) if proof else 0
 
         inputs = DecisionQualityInputs(
-            n_closed_loop=int(trace["n"] or 0) if trace else 0,
+            n_closed_loop=closed_loop_n,
             calibration_error=None if calibration_error is None else float(calibration_error),
             mean_coverage=None if coverage is None else float(coverage),
-            mean_realized_net_edge_bps=None if not trace or trace["mean_net"] is None else float(trace["mean_net"]),
-            positive_net_edge_rate=None if not trace or trace["positive_rate"] is None else float(trace["positive_rate"]),
+            mean_realized_net_edge_bps=canonical["mean_net"],
+            positive_net_edge_rate=canonical["positive_rate"],
             false_veto_rate=None if false_veto_rate is None else float(false_veto_rate),
             avoided_loss_rate=None if avoided_loss_rate is None else float(avoided_loss_rate),
-            execution_prediction_error_bps=None if not trace or trace["execution_error"] is None else float(trace["execution_error"]),
-            regime_positive_rate=regime_positive_rate,
-            regime_count=len(regime_positive),
+            execution_prediction_error_bps=execution["execution_error"],
+            regime_positive_rate=canonical["regime_positive_rate"],
+            regime_count=canonical["regime_count"],
         )
         score = score_decision_quality(inputs)
         raw_metrics = {
@@ -317,8 +417,12 @@ async def recompute_decision_quality(
             "false_veto_rate": inputs.false_veto_rate,
             "veto_loss_avoidance_rate": inputs.avoided_loss_rate,
             "execution_prediction_error_bps": inputs.execution_prediction_error_bps,
+            "n_execution_closed_loop": execution["n_execution_closed_loop"],
             "regime_positive_rate": inputs.regime_positive_rate,
             "regime_count": inputs.regime_count,
+            "proof_regime_count": proof_regime_count,
+            "canonical_outcome_source": "veto.decision_outcomes/model-filtered",
+            "execution_source": "veto.decision_execution_traces/actual-executions-only",
             "proof_source": "veto.backtest_runs/proof_of_edge_v2",
             "proof_generated_at": None if proof is None else proof["end_ts"].isoformat(),
             "coverage_source": "latest_5000_trade_admission_signals",
