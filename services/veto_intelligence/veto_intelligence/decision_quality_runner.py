@@ -23,6 +23,88 @@ def _json_object(value) -> dict:
     return dict(value)
 
 
+async def _canonical_baseline_metrics(
+    conn: asyncpg.Connection,
+    *,
+    model_version: str,
+    limit: int = 10_000,
+) -> dict:
+    """Compare selected VETO actions with simple falsifiable market baselines.
+
+    The comparison is deliberately descriptive. Rows are overlapping public
+    market decisions, not an executable portfolio backtest, so these metrics
+    never grant strategy or execution authority.
+    """
+    if not await conn.fetchval("select to_regclass('veto.decision_outcomes')"):
+        return {}
+    rows = await conn.fetch(
+        """with recent as materialized (
+             select o.horizon,
+                    o.transaction_cost_adjusted_outcome_bps::float as selected_net_bps,
+                    o.benchmark_outcome_bps::float as long_gross_bps,
+                    coalesce(
+                      nullif(d.expected_value->>'estimated_cost_bps','')::float,
+                      0.0
+                    ) as estimated_cost_bps
+               from veto.decision_outcomes o
+               join veto.decision_records d on d.decision_id=o.decision_id
+              where d.model_version=$1
+                and d.decision_kind='MARKET_DIRECTIONAL'
+                and o.outcome_kind='MARKET_DIRECTIONAL'
+                and o.benchmark_outcome_bps is not null
+              order by o.observed_at desc,o.outcome_id desc
+              limit $2
+           )
+           select coalesce(horizon,'ALL') as horizon,
+                  count(*)::int as n,
+                  count(selected_net_bps)::int as selected_n,
+                  avg(selected_net_bps)::float as selected_net_bps,
+                  avg(long_gross_bps-estimated_cost_bps)::float as always_long_net_bps,
+                  avg(-long_gross_bps-estimated_cost_bps)::float as always_short_net_bps,
+                  0.0::float as always_wait_net_bps
+             from recent
+            group by grouping sets ((horizon),())
+            order by case when horizon is null then 0 else 1 end,horizon""",
+        model_version,
+        limit,
+    )
+    result: dict[str, object] = {}
+    for row in rows:
+        long_net = None if row["always_long_net_bps"] is None else float(row["always_long_net_bps"])
+        short_net = None if row["always_short_net_bps"] is None else float(row["always_short_net_bps"])
+        wait_net = 0.0
+        candidates = {
+            "ALWAYS_LONG": long_net,
+            "ALWAYS_SHORT": short_net,
+            "ALWAYS_WAIT": wait_net,
+        }
+        available = {key: value for key, value in candidates.items() if value is not None}
+        best_name, best_value = max(available.items(), key=lambda item: item[1])
+        selected = None if row["selected_net_bps"] is None else float(row["selected_net_bps"])
+        result[str(row["horizon"])] = {
+            "n": int(row["n"] or 0),
+            "selected_n": int(row["selected_n"] or 0),
+            "veto_selected_net_bps": selected,
+            "always_long_net_bps": long_net,
+            "always_short_net_bps": short_net,
+            "always_wait_net_bps": wait_net,
+            "best_simple_baseline": best_name,
+            "best_simple_baseline_net_bps": best_value,
+            "veto_minus_best_simple_bps": (
+                None if selected is None else selected - best_value
+            ),
+        }
+    return {
+        "scope": f"latest_{limit}_canonical_market_outcomes",
+        "semantics": (
+            "Overlapping decision observations; descriptive baseline evidence, "
+            "not executable portfolio PnL."
+        ),
+        "baselines": ("ALWAYS_LONG", "ALWAYS_SHORT", "ALWAYS_WAIT"),
+        "by_horizon": result,
+    }
+
+
 async def recompute_decision_quality(
     pool: asyncpg.Pool,
     *,
@@ -39,6 +121,10 @@ async def recompute_decision_quality(
                 where market_outcome_id is not null"""
         ) if await conn.fetchval("select to_regclass('veto.decision_execution_traces')") else None
         closed_loop_n = int(trace["n"] or 0) if trace else 0
+        baseline_comparison = await _canonical_baseline_metrics(
+            conn,
+            model_version=model_version,
+        )
 
         # The institutional score is sample-gated. Avoid multi-million-row replay
         # and signal scans until enough closed-loop outcomes exist to make the
@@ -71,6 +157,7 @@ async def recompute_decision_quality(
                 "execution_prediction_error_bps": inputs.execution_prediction_error_bps,
                 "regime_positive_rate": None,
                 "regime_count": 0,
+                "baseline_comparison": baseline_comparison,
             }
             await conn.execute(
                 """insert into veto.decision_quality_scorecards(
@@ -173,6 +260,7 @@ async def recompute_decision_quality(
             "proof_source": "veto.backtest_runs/proof_of_edge_v2",
             "proof_generated_at": None if proof is None else proof["end_ts"].isoformat(),
             "coverage_source": "latest_5000_trade_admission_signals",
+            "baseline_comparison": baseline_comparison,
         }
         await conn.execute(
             """insert into veto.decision_quality_scorecards(
