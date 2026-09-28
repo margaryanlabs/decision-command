@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from statistics import mean
 
 
-DECISION_QUALITY_VERSION = "decision-quality-v2"
+DECISION_QUALITY_VERSION = "decision-quality-v3"
 
 
 @dataclass(slots=True, frozen=True)
