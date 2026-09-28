@@ -301,7 +301,7 @@ class MarketSafetyEngine:
         persist_signals=(now-signal_last).total_seconds()>=10 or self.last_persisted_market_state.get(symbol)!=market_state
         if self.store.pool and persist_signals:
             signal_started=score_clock.time()
-            self.admission_edge_forecaster.schedule_refresh(self.store.background_pool)
+            self.admission_edge_forecaster.schedule_refresh(self.store.admission_edge_pool or self.store.background_pool)
             trust={"data_quality_score":data_quality.score,"data_quality_status":data_quality.status,"time_integrity_score":data_quality.time_integrity_score,"feed_integrity_score":consensus["feed_integrity_score"],"venue_health_score":consensus.get("venue_health_score",100.0),"excluded_venues":rejected_venues}
             persisted_at=datetime.now(timezone.utc)
             signal_rows: list[tuple[object, ...]] = [
