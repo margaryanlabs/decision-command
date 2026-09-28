@@ -68,7 +68,6 @@ CRITICAL_LIVE_FEEDS = frozenset({
 # be mislabeled as broken merely because they update on a slower market cadence.
 CONTINUOUS_OBSERVATION_TYPES = frozenset({
     "order_book_update",
-    "order_book_snapshot",
     "trade",
     "derivatives_ticker",
     "mark_price",
