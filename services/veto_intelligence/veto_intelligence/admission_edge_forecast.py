@@ -223,7 +223,7 @@ class AdmissionEdgeForecaster:
         lookback_hours: int = 24,
         outcome_maturity_seconds: int = 360,
         minimum_sample: int = 100,
-        history_limit: int = 50_000,
+        history_limit: int = 20_000,
     ) -> None:
         if history_limit < minimum_sample:
             raise ValueError("history_limit must be >= minimum_sample")
@@ -339,56 +339,46 @@ class AdmissionEdgeForecaster:
         started = time.monotonic()
         query = """
         with recent as materialized (
-          select symbol,regime,evidence,forward_return_bps,event_ts,id
-            from veto.admission_replay_snapshots
+          select symbol,regime,direction,strength_bucket,
+                 crowding_bucket,positioning_bucket,gross_bps,event_ts,replay_id
+            from veto.admission_edge_training_facts
            where model_version=$1
-             and forward_return_bps is not null
-             and resolved_at is not null
              and event_ts <= now() - ($2::int * interval '1 second')
              and event_ts >= now() - ($3::int * interval '1 hour')
-             and evidence->>'candidate_direction' in ('long','short')
-             and (
-               evidence->'hard_vetoes' is null
-               or jsonb_typeof(evidence->'hard_vetoes') <> 'array'
-               or jsonb_array_length(evidence->'hard_vetoes') = 0
-             )
-             and not (
-               coalesce(evidence->'review_reasons', '[]'::jsonb)
-               ? 'DEGRADED_MARKET_DATA'
-             )
-           order by event_ts desc,id desc
+           order by event_ts desc,replay_id desc
            limit $5
         ),
-        base as materialized (
-          select
-            symbol,
-            regime,
-            evidence->>'candidate_direction' as direction,
-            floor((
-              0.34 * coalesce(nullif(evidence#>>'{factors,microstructure}','')::numeric,0) +
-              0.18 * coalesce(nullif(evidence#>>'{factors,crowding}','')::numeric,0) +
-              0.22 * coalesce(nullif(evidence#>>'{factors,macro}','')::numeric,0) +
-              0.12 * coalesce(nullif(evidence#>>'{factors,positioning}','')::numeric,0)
-            ) / 10.0) * 10.0 as strength_bucket,
-            floor((nullif(evidence#>>'{factors,crowding}','')::numeric) / 10.0) * 10.0 as crowding_bucket,
-            floor((nullif(evidence#>>'{factors,positioning}','')::numeric) / 10.0) * 10.0 as positioning_bucket,
-            case when evidence->>'candidate_direction'='long'
-                 then forward_return_bps else -forward_return_bps end as gross_bps
-          from recent
+        coarse as (
+          select 'coarse'::text as bucket_kind,
+                 symbol,regime,direction,strength_bucket,
+                 null::numeric as crowding_bucket,
+                 null::numeric as positioning_bucket,
+                 count(*)::int as sample_size,
+                 avg(gross_bps)::double precision as mean_gross_bps,
+                 percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
+                 stddev_samp(gross_bps)::double precision as sd_gross_bps
+            from recent
+           group by symbol,regime,direction,strength_bucket
+          having count(*) >= $4
+        ),
+        cohort as (
+          select 'cohort'::text as bucket_kind,
+                 symbol,regime,direction,
+                 null::numeric as strength_bucket,
+                 crowding_bucket,positioning_bucket,
+                 count(*)::int as sample_size,
+                 avg(gross_bps)::double precision as mean_gross_bps,
+                 percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
+                 stddev_samp(gross_bps)::double precision as sd_gross_bps
+            from recent
+           where crowding_bucket is not null
+             and positioning_bucket is not null
+           group by symbol,regime,direction,crowding_bucket,positioning_bucket
+          having count(*) >= $4
         )
-        select
-               case when grouping(strength_bucket)=0 then 'coarse' else 'cohort' end as bucket_kind,
-               symbol,regime,direction,strength_bucket,crowding_bucket,positioning_bucket,
-               count(*)::int as sample_size,
-               avg(gross_bps)::double precision as mean_gross_bps,
-               percentile_cont(0.5) within group (order by gross_bps)::double precision as median_gross_bps,
-               stddev_samp(gross_bps)::double precision as sd_gross_bps
-          from base
-         group by grouping sets (
-           (symbol,regime,direction,strength_bucket),
-           (symbol,regime,direction,crowding_bucket,positioning_bucket)
-         )
-        having count(*) >= $4
+        select * from coarse
+        union all
+        select * from cohort
         """
         try:
             async with pool.acquire() as connection:
