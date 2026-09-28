@@ -240,6 +240,12 @@ def evaluate_trade_admission(
         reviews.append("EDGE_DOES_NOT_CLEAR_COST_AND_RISK_HURDLE")
         reevaluate.append("Require forecast edge to clear spread, slippage and the policy risk premium.")
 
+    if score < p.min_admission_score:
+        reviews.append("ADMISSION_SCORE_BELOW_THRESHOLD")
+        reevaluate.append(
+            f"Require admission score to recover to at least {p.min_admission_score:.0f} before entry."
+        )
+
     if vetoes:
         decision: Decision = "VETO"
     elif score < p.min_admission_score or reviews:
