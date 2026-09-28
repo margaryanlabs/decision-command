@@ -63,6 +63,18 @@ CRITICAL_LIVE_FEEDS = frozenset({
     "feature_snapshots",
 })
 
+# Only provider-native streams expected to produce observations continuously are
+# eligible for minute-coverage diagnostics. Sparse feeds such as funding must not
+# be mislabeled as broken merely because they update on a slower market cadence.
+CONTINUOUS_OBSERVATION_TYPES = frozenset({
+    "order_book_update",
+    "order_book_snapshot",
+    "trade",
+    "derivatives_ticker",
+    "mark_price",
+})
+RECENT_QUALITY_WINDOW_MINUTES = 60
+
 # Runtime counters are scoped to the ingestion feeds, whereas ClickHouse table
 # names are storage-oriented. This mapping is explicit to avoid pretending that
 # historical physical rows and process-lifetime counters share one denominator.
@@ -72,6 +84,59 @@ COUNTER_FEED_BY_RECONCILIATION_FEED = {
     "raw_liquidations": ("bybit", "liquidations"),
     "feature_snapshots": ("veto", "features"),
 }
+
+
+def recent_raw_quality_detail(
+    row: dict[str, Any],
+    *,
+    feed: str,
+) -> dict[str, Any]:
+    recent_rows = max(0, int(row.get("recent_rows") or 0))
+    unique_fingerprints = max(0, int(row.get("unique_fingerprints") or 0))
+    duplicate_events = max(0, recent_rows - min(recent_rows, unique_fingerprints))
+    malformed_events = max(0, int(row.get("malformed_events") or 0))
+    future_timestamp_events = max(0, int(row.get("future_timestamp_events") or 0))
+    clock_inversion_events = max(0, int(row.get("clock_inversion_events") or 0))
+    observed_minutes = max(0, int(row.get("observed_minutes") or 0))
+    first_at = _utc(row.get("first_event_at"))
+    last_at = _utc(row.get("last_event_at"))
+
+    expected_minutes: int | None = None
+    continuity_ratio: float | None = None
+    if (
+        feed in CONTINUOUS_OBSERVATION_TYPES
+        and recent_rows > 0
+        and first_at is not None
+        and last_at is not None
+    ):
+        span_seconds = max(0.0, (last_at - first_at).total_seconds())
+        expected_minutes = min(
+            RECENT_QUALITY_WINDOW_MINUTES,
+            max(1, int(span_seconds // 60) + 1),
+        )
+        continuity_ratio = min(1.0, observed_minutes / expected_minutes)
+
+    return {
+        "quality_window_minutes": RECENT_QUALITY_WINDOW_MINUTES,
+        "recent_rows": recent_rows,
+        "unique_fingerprints_estimate": unique_fingerprints,
+        "duplicate_events_estimate": duplicate_events,
+        "duplicate_rate_estimate": (
+            round(duplicate_events / recent_rows, 8) if recent_rows else None
+        ),
+        "malformed_events": malformed_events,
+        "future_timestamp_events": future_timestamp_events,
+        "clock_inversion_events": clock_inversion_events,
+        "observed_minutes": observed_minutes if feed in CONTINUOUS_OBSERVATION_TYPES else None,
+        "expected_minutes": expected_minutes,
+        "continuity_ratio": (
+            None if continuity_ratio is None else round(continuity_ratio, 6)
+        ),
+        "quality_semantics": (
+            "Recent provider-native persisted rows; duplicate count is estimated "
+            "from uniqCombined64(fingerprint), not a lifetime exact count."
+        ),
+    }
 
 
 def clickhouse_catalog_state(rows: list[ReconciliationRow]) -> tuple[str, str]:
@@ -218,6 +283,40 @@ class ClickHouseDataAssetReconciler:
              format JSONEachRow
             """
         )
+        # Lifetime exact duplicate scans across 100M+ raw rows would be too
+        # expensive for a 15-minute health loop. Profile only a bounded recent
+        # window and label the fingerprint cardinality as an estimate.
+        recent_quality_rows = await self._query(
+            f"""
+            select provider,venue,observation_type,
+                   count() as recent_rows,
+                   uniqCombined64(fingerprint) as unique_fingerprints,
+                   countIf(
+                     fingerprint='' or instrument_id='' or provider='' or venue=''
+                     or observation_type=''
+                   ) as malformed_events,
+                   countIf(provider_ts > now() + interval 5 minute)
+                     as future_timestamp_events,
+                   countIf(ingestion_ts + interval 5 minute < provider_ts)
+                     as clock_inversion_events,
+                   countDistinct(toStartOfMinute(provider_ts)) as observed_minutes,
+                   min(provider_ts) as first_event_at,
+                   max(provider_ts) as last_event_at
+              from raw_observations
+             where provider_ts >= now() - interval {RECENT_QUALITY_WINDOW_MINUTES} minute
+             group by provider,venue,observation_type
+             order by provider,venue,observation_type
+             format JSONEachRow
+            """
+        )
+        recent_quality = {
+            (
+                str(row["provider"]),
+                str(row["venue"]),
+                str(row["observation_type"]),
+            ): row
+            for row in recent_quality_rows
+        }
         for row in provider_rows:
             provider = str(row["provider"])
             venue = str(row["venue"])
@@ -225,6 +324,28 @@ class ClickHouseDataAssetReconciler:
             physical = int(row["physical_rows"])
             first_at = _utc(row.get("first_event_at"))
             last_at = _utc(row.get("last_event_at"))
+            quality = recent_quality.get((provider, venue, feed))
+            detail: dict[str, Any] = {
+                "table": "raw_observations",
+                "coverage": "provider-native payload archive",
+                "counter_coverage": "UNAVAILABLE",
+            }
+            if quality is not None:
+                detail.update(recent_raw_quality_detail(quality, feed=feed))
+            else:
+                detail.update({
+                    "quality_window_minutes": RECENT_QUALITY_WINDOW_MINUTES,
+                    "recent_rows": 0,
+                    "duplicate_events_estimate": None,
+                    "duplicate_rate_estimate": None,
+                    "malformed_events": None,
+                    "future_timestamp_events": None,
+                    "clock_inversion_events": None,
+                    "observed_minutes": None,
+                    "expected_minutes": None,
+                    "continuity_ratio": None,
+                    "quality_semantics": "No provider-native rows observed in the recent quality window.",
+                })
             rows.append(
                 ReconciliationRow(
                     component=f"clickhouse:raw_observations:{provider}:{venue}:{feed}",
@@ -236,11 +357,7 @@ class ClickHouseDataAssetReconciler:
                     first_event_at=first_at,
                     last_event_at=last_at,
                     status=_status(last_at, physical, stale_seconds=300),
-                    detail={
-                        "table": "raw_observations",
-                        "coverage": "provider-native payload archive",
-                        "counter_coverage": "UNAVAILABLE",
-                    },
+                    detail=detail,
                 )
             )
         return rows
