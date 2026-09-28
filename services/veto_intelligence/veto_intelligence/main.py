@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 import asyncpg
 
-from .admission_edge_forecast import ADMISSION_COHORT_SHADOW_VERSION
+from .admission_edge_forecast import ADMISSION_COHORT_SHADOW_VERSION, ADMISSION_MODEL_VERSION
 from .autonomy_dispatch_runner import observed_autonomy_loop
 from .autonomy_paper_runner import autonomy_paper_loop
 from .calibration_runner import calibration_loop, recompute_calibration
@@ -72,6 +72,11 @@ STATIC_MODELS=(
     *(spec.version for spec in CHALLENGERS),
     ADMISSION_COHORT_SHADOW_VERSION,
 )
+
+PASSPORT_MODELS=tuple(dict.fromkeys((
+    CHAMPION.version,
+    ADMISSION_MODEL_VERSION,
+)))
 
 def _paper_pool_dsn(dsn:str)->tuple[str,bool]:
     # Supabase Supavisor uses port 5432 for session mode (low client cap) and
@@ -376,8 +381,19 @@ async def run():
             tasks.append(asyncio.create_task(decision_quality_loop(store.background_pool,interval_seconds=900)))
             print("VETO Institutional Decision Quality scorecard enabled; score remains sample-gated")
         if config.model_passport_enabled:
-            tasks.append(asyncio.create_task(model_passport_loop(store.background_pool,model_version=CHAMPION.version,interval_seconds=1800)))
-            print("VETO Institutional Model Passport enabled; passport has no promotion authority")
+            for passport_model in PASSPORT_MODELS:
+                tasks.append(asyncio.create_task(
+                    model_passport_loop(
+                        store.background_pool,
+                        model_version=passport_model,
+                        interval_seconds=1800,
+                    )
+                ))
+            print(
+                "VETO Institutional Model Passport enabled for "
+                + ",".join(PASSPORT_MODELS)
+                + "; passports have no promotion authority"
+            )
         if config.due_diligence_enabled:
             tasks.append(asyncio.create_task(due_diligence_loop(store.background_pool,model_version=CHAMPION.version,interval_seconds=1800)))
             print("VETO Institutional Due-Diligence Room enabled; evidence gaps remain explicit")
