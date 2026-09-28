@@ -16,3 +16,21 @@ comment on column veto.decision_outcomes.stop_hit is
   'Observed stop result when a stop is applicable; NULL for neutral market decisions.';
 comment on column veto.decision_outcomes.target_hit is
   'Observed target result when a target is applicable; NULL for neutral market decisions.';
+
+
+-- Requeue only jobs that failed specifically because the old schema rejected
+-- neutral non-applicable fields. Do not touch genuine source-coverage
+-- UNAVAILABLE jobs or unrelated failures.
+update veto.background_jobs
+   set status='PENDING',
+       attempts=0,
+       available_at=now(),
+       locked_at=null,
+       locked_by=null,
+       completed_at=null,
+       last_error='REQUEUED_AFTER_NEUTRAL_OUTCOME_SCHEMA_FIX: ' ||
+                  left(coalesce(last_error,''),1800)
+ where queue='outcomes'
+   and status='FAILED'
+   and last_error like
+       'NotNullViolationError: null value in column "maximum_favorable_excursion_bps"%';
