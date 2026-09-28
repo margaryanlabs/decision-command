@@ -11,9 +11,9 @@ import asyncpg
 
 ADMISSION_MODEL_VERSION = "admission-v0.3-empirical-edge"
 ADMISSION_COHORT_SHADOW_VERSION = "admission-v0.4-cohort-shadow"
-EDGE_TRAINING_MODEL_VERSION = "admission-v0.2"
-EMPIRICAL_EDGE_VERSION = "empirical-admission-edge-v1"
-COHORT_EDGE_VERSION = "empirical-admission-cohort-v1"
+EDGE_TRAINING_MODEL_VERSION = ADMISSION_MODEL_VERSION
+EMPIRICAL_EDGE_VERSION = "empirical-admission-edge-v2"
+COHORT_EDGE_VERSION = "empirical-admission-cohort-v2"
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,11 +223,15 @@ class AdmissionEdgeForecaster:
         lookback_hours: int = 24,
         outcome_maturity_seconds: int = 360,
         minimum_sample: int = 100,
+        history_limit: int = 50_000,
     ) -> None:
+        if history_limit < minimum_sample:
+            raise ValueError("history_limit must be >= minimum_sample")
         self.refresh_seconds = refresh_seconds
         self.lookback_hours = lookback_hours
         self.outcome_maturity_seconds = outcome_maturity_seconds
         self.minimum_sample = minimum_sample
+        self.history_limit = history_limit
         self._buckets: dict[tuple[str, str, str, float], _BucketStats] = {}
         self._cohort_buckets: dict[tuple[str, str, str, float, float], _CohortStats] = {}
         self._last_refresh = 0.0
@@ -248,7 +252,8 @@ class AdmissionEdgeForecaster:
         self._last_attempt = now
         print(
             "admission-edge refresh start "
-            f"lookback={self.lookback_hours}h min_sample={self.minimum_sample}"
+            f"source={EDGE_TRAINING_MODEL_VERSION} lookback={self.lookback_hours}h "
+            f"min_sample={self.minimum_sample} history_limit={self.history_limit}"
         )
         task = asyncio.create_task(
             self._refresh(pool),
@@ -333,7 +338,28 @@ class AdmissionEdgeForecaster:
     async def _refresh(self, pool: asyncpg.Pool) -> None:
         started = time.monotonic()
         query = """
-        with base as materialized (
+        with recent as materialized (
+          select symbol,regime,evidence,forward_return_bps,event_ts,id
+            from veto.admission_replay_snapshots
+           where model_version=$1
+             and forward_return_bps is not null
+             and resolved_at is not null
+             and event_ts <= now() - ($2::int * interval '1 second')
+             and event_ts >= now() - ($3::int * interval '1 hour')
+             and evidence->>'candidate_direction' in ('long','short')
+             and (
+               evidence->'hard_vetoes' is null
+               or jsonb_typeof(evidence->'hard_vetoes') <> 'array'
+               or jsonb_array_length(evidence->'hard_vetoes') = 0
+             )
+             and not (
+               coalesce(evidence->'review_reasons', '[]'::jsonb)
+               ? 'DEGRADED_MARKET_DATA'
+             )
+           order by event_ts desc,id desc
+           limit $5
+        ),
+        base as materialized (
           select
             symbol,
             regime,
@@ -348,22 +374,7 @@ class AdmissionEdgeForecaster:
             floor((nullif(evidence#>>'{factors,positioning}','')::numeric) / 10.0) * 10.0 as positioning_bucket,
             case when evidence->>'candidate_direction'='long'
                  then forward_return_bps else -forward_return_bps end as gross_bps
-          from veto.admission_replay_snapshots
-          where model_version=$1
-            and forward_return_bps is not null
-            and resolved_at is not null
-            and event_ts <= now() - ($2::int * interval '1 second')
-            and event_ts >= now() - ($3::int * interval '1 hour')
-            and evidence->>'candidate_direction' in ('long','short')
-            and (
-              evidence->'hard_vetoes' is null
-              or jsonb_typeof(evidence->'hard_vetoes') <> 'array'
-              or jsonb_array_length(evidence->'hard_vetoes') = 0
-            )
-            and not (
-              coalesce(evidence->'review_reasons', '[]'::jsonb)
-              ? 'DEGRADED_MARKET_DATA'
-            )
+          from recent
         )
         select
                case when grouping(strength_bucket)=0 then 'coarse' else 'cohort' end as bucket_kind,
@@ -387,6 +398,7 @@ class AdmissionEdgeForecaster:
                     self.outcome_maturity_seconds,
                     self.lookback_hours,
                     self.minimum_sample,
+                    self.history_limit,
                 )
         except asyncio.CancelledError:
             raise
