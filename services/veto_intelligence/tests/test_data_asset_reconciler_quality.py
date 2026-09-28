@@ -68,3 +68,25 @@ def test_empty_recent_window_does_not_fake_zero_rate():
     assert detail["duplicate_events_estimate"] == 0
     assert detail["duplicate_rate_estimate"] is None
     assert detail["continuity_ratio"] is None
+
+
+
+def test_snapshot_feed_does_not_claim_minute_continuity():
+    detail = recent_raw_quality_detail(
+        {
+            "recent_rows": 11,
+            "unique_fingerprints": 11,
+            "malformed_events": 0,
+            "future_timestamp_events": 0,
+            "clock_inversion_events": 0,
+            "observed_minutes": 7,
+            "first_event_at": "2026-09-28 07:00:00.000",
+            "last_event_at": "2026-09-28 07:48:00.000",
+        },
+        feed="order_book_snapshot",
+    )
+
+    assert detail["duplicate_events_estimate"] == 0
+    assert detail["observed_minutes"] is None
+    assert detail["expected_minutes"] is None
+    assert detail["continuity_ratio"] is None
