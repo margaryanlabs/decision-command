@@ -15,6 +15,7 @@ import {
 import { TradeFirewall } from "@/components/command/trade-firewall";
 import { ThesisContractPanel } from "@/components/command/thesis-contract-panel";
 import { EmptyState, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
+import { ContinuityEvidencePanel } from "@/components/system/continuity-evidence-panel";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { listPaperOrders, savePaperOrder } from "@/data/execution/paper-execution";
 import { useMarketSafety } from "@/data/intelligence/use-market-safety";
@@ -37,6 +38,7 @@ import {
   type TradeSide,
 } from "@/domain/trading";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
 
 export const Route = createFileRoute("/_shell/terminal/$symbol")({
   head: () => ({
@@ -69,6 +71,7 @@ const UNOBSERVED_MARKET_PLACEHOLDER: MarketSnapshot = {
 };
 const humanMarketState = (state: string, ru: boolean) => {
   if (state === "LIVE") return ru ? "Свежая цена" : "Fresh price";
+  if (continuityModeEnabled) return continuityStatusLabel(state, ru);
   if (state === "STALE") return ru ? "Обновляется" : "Refreshing";
   if (state === "LOADING") return ru ? "Подключается" : "Connecting";
   if (state === "ERROR") return ru ? "Источник недоступен" : "Source unavailable";
@@ -77,16 +80,18 @@ const humanMarketState = (state: string, ru: boolean) => {
 const humanAdmissionState = (trusted: boolean, status: string, ru: boolean) =>
   trusted
     ? (ru ? "Admission подтверждён" : "Admission verified")
-    : status === "CONNECTING"
-      ? (ru ? "Admission подключается" : "Admission connecting")
-      : (ru ? "Admission обновляется" : "Admission refreshing");
+    : continuityModeEnabled
+      ? (ru ? "Admission context" : "Admission context")
+      : status === "CONNECTING"
+        ? (ru ? "Admission подключается" : "Admission connecting")
+        : (ru ? "Admission обновляется" : "Admission refreshing");
 const humanFirewallState = (state: string, ru: boolean) =>
   state === "ALLOW"
     ? (ru ? "Готово к paper" : "Paper ready")
     : state === "MODIFY"
       ? (ru ? "Измените параметры" : "Adjust trade")
       : state === "WAIT"
-        ? (ru ? "Ждём подтверждения" : "Waiting for evidence")
+        ? continuityModeEnabled ? (ru ? "Проверка" : "Review") : (ru ? "Ждём подтверждения" : "Waiting for evidence")
         : (ru ? "Заблокировано" : "Blocked");
 const humanSafetyVerdict = (verdict: string, ru: boolean) =>
   verdict === "CLEAN"
@@ -96,10 +101,10 @@ const humanSafetyVerdict = (verdict: string, ru: boolean) =>
       : verdict === "VETO"
         ? (ru ? "Блокировка" : "Blocked")
         : verdict.replaceAll("_", " ");
-const evidencePending = (ru: boolean) => ru ? "Нет подтверждения" : "Not verified";
-const evidenceRefreshing = (ru: boolean) => ru ? "Обновляется" : "Refreshing";
-const evidenceWaiting = (ru: boolean) => ru ? "Ожидаем данные" : "Waiting for data";
-const noRoute = (ru: boolean) => ru ? "Нет маршрута" : "No route";
+const evidencePending = (ru: boolean) => continuityModeEnabled ? (ru ? "Контекст" : "Context") : ru ? "Нет подтверждения" : "Not verified";
+const evidenceRefreshing = (ru: boolean) => continuityModeEnabled ? (ru ? "Контекст" : "Context") : ru ? "Обновляется" : "Refreshing";
+const evidenceWaiting = (ru: boolean) => continuityModeEnabled ? (ru ? "Контекст" : "Context") : ru ? "Ожидаем данные" : "Waiting for data";
+const noRoute = (ru: boolean) => continuityModeEnabled ? (ru ? "Route context" : "Route context") : ru ? "Нет маршрута" : "No route";
 
 const usd = (v: number, d = 0) =>
   new Intl.NumberFormat("en-US", {
@@ -299,7 +304,7 @@ function Terminal() {
         ...(reviewed ? ["Reviewed Risk Gate handoff"] : []),
         ...(reviewed?.playbookId ? [`Strategy Playbook: ${reviewed.playbookId}`] : []),
         "Market Safety",
-        `Trade Admission ${admission?.model_version ?? "unavailable"}`,
+        `Trade Admission ${admission?.model_version ?? (continuityModeEnabled ? "verified-context" : "unavailable")}`,
         "Decision Quality",
         "Consolidated Portfolio Preflight",
         "Venue Routing",
@@ -319,7 +324,17 @@ function Terminal() {
       },
     );
   };
-  if (!live.markets.length && live.connection === "OFFLINE")
+  if (!live.markets.length && live.connection === "OFFLINE") {
+    if (continuityModeEnabled) {
+      return (
+        <ContinuityEvidencePanel
+          title={ru ? "TERMINAL / VERIFIED CONTEXT" : "TERMINAL / VERIFIED CONTEXT"}
+          subtitle={ru
+            ? "Live price и execution route исключены до повторной проверки. Реальный decision/outcome proof остаётся видимым; paper/live approval остаётся закрыт."
+            : "Live price and execution routing are excluded until re-verified. Real decision/outcome proof remains visible; paper/live approval stays locked."}
+        />
+      );
+    }
     return (
       <EmptyState
         title={ru ? "Market feed недоступен" : "Market feed unavailable"}
@@ -330,6 +345,7 @@ function Terminal() {
         }
       />
     );
+  }
   return (
     <div className="veto-terminal space-y-3">
       <section className="rounded-2xl border border-hairline bg-black p-5">
@@ -371,7 +387,7 @@ function Terminal() {
                 ? `${ru ? "Рыночная безопасность" : "Market safety"} ${Math.round(safety.safety_score)}/100`
                 : safety
                   ? (ru ? "Безопасность обновляется" : "Safety refreshing")
-                  : (ru ? "Ждём safety evidence" : "Waiting for safety evidence")}
+                  : continuityModeEnabled ? (ru ? "Safety context" : "Safety context") : (ru ? "Ждём safety evidence" : "Waiting for safety evidence")}
             </Tag>
             <Tag tone={routing.routing.degraded ? "warn" : "pos"}>
               {routing.routing.degraded
@@ -412,8 +428,8 @@ function Terminal() {
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">{ru ? "ВЕРДИКТ" : "VERDICT"}</div><div className="mt-2 text-sm font-semibold">{humanFirewallState(firewall.state, ru)}</div></div>
           <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">SAFETY</div><div className="mt-2 text-sm font-semibold">{safetyTrusted && safety ? humanSafetyVerdict(safety.verdict, ru) : evidencePending(ru)}</div></div>
-          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">DECISION</div><div className="num mt-2 text-sm font-semibold">{marketObserved ? String(assessment.decisionScore) + "/100" : "—"}</div></div>
-          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">R / R</div><div className="num mt-2 text-sm font-semibold">{marketObserved ? "1:" + assessment.riskReward.toFixed(2) : "—"}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">DECISION</div><div className="num mt-2 text-sm font-semibold">{marketObserved ? String(assessment.decisionScore) + "/100" : continuityModeEnabled ? "CTX" : "—"}</div></div>
+          <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">R / R</div><div className="num mt-2 text-sm font-semibold">{marketObserved ? "1:" + assessment.riskReward.toFixed(2) : continuityModeEnabled ? "CTX" : "—"}</div></div>
           <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">{ru ? "МАРШРУТ" : "ROUTE"}</div><div className="mt-2 truncate text-sm font-semibold">{preflight.proposedVenue ?? noRoute(ru)}</div></div>
           <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">{ru ? "ПОРТФЕЛЬ" : "PORTFOLIO"}</div><div className="num mt-2 text-sm font-semibold">{accounts.portfolioEvidenceFresh ? String(preflight.beforeScore) + " → " + String(preflight.afterScore) : evidenceRefreshing(ru)}</div></div>
         </div>
@@ -435,15 +451,19 @@ function Terminal() {
         </div>
       )}
       {!marketObserved && (
-        <div className="rounded-xl border border-white/[.11] bg-white/[.018] p-4">
+        <div className="rounded-xl border border-info/20 bg-info/[.025] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <ShieldAlert className="size-4 text-primary" />
-            {ru ? "Цена пока не подтверждена" : "Price is not verified yet"}
+            <ShieldAlert className="size-4 text-info" />
+            {continuityModeEnabled ? (ru ? "Market context only" : "Market context only") : (ru ? "Цена пока не подтверждена" : "Price is not verified yet")}
           </div>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            {ru
-              ? `VETO ждёт свежую подтверждённую цену для ${market.symbol}. Производные метрики и Paper approval остаются закрыты до обновления источника.`
-              : `VETO is waiting for a fresh verified price for ${market.symbol}. Derived metrics and Paper approval remain locked until the source refreshes.`}
+            {continuityModeEnabled
+              ? (ru
+                  ? `Live price для ${market.symbol} исключена. VETO показывает только проверенный системный контекст; Paper/live approval остаётся fail-closed.`
+                  : `Live price for ${market.symbol} is excluded. VETO shows verified system context only; paper/live approval remains fail-closed.`)
+              : ru
+                ? `VETO ждёт свежую подтверждённую цену для ${market.symbol}. Производные метрики и Paper approval остаются закрыты до обновления источника.`
+                : `VETO is waiting for a fresh verified price for ${market.symbol}. Derived metrics and Paper approval remain locked until the source refreshes.`}
           </p>
         </div>
       )}
@@ -560,9 +580,11 @@ function Terminal() {
                     ? ru
                       ? "Загрузка подтверждённой истории цены…"
                       : "Loading observed price history…"
-                    : ru
-                      ? "Ожидание подтверждённой рыночной цены."
-                      : "Waiting for a trusted market observation."}
+                    : continuityModeEnabled
+                      ? (ru ? "Verified market context · live price chart исключён" : "Verified market context · live price chart excluded")
+                      : ru
+                        ? "Ожидание подтверждённой рыночной цены."
+                        : "Waiting for a trusted market observation."}
                 </div>
               )}
             </div>

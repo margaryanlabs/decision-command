@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Activity, BarChart3, Crosshair, Radio, Scale, Waves } from "lucide-react";
 import { EmptyState, Meter, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
 import { AssetIdentity } from "@/components/shared/asset-identity";
+import { ContinuityEvidencePanel } from "@/components/system/continuity-evidence-panel";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useMarketIntelligence } from "@/data/market/use-market-intelligence";
 import { type MarketSnapshot } from "@/domain/trading";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled } from "@/lib/continuity-mode";
 
 const FALLBACK: MarketSnapshot = {
   symbol: "BTC",
@@ -51,6 +53,28 @@ export function MarketIntelligence() {
   const bidDepth = intel.orderBook?.bids.slice(0, 5) ?? [];
   const askDepth = intel.orderBook?.asks.slice(0, 5) ?? [];
   const opportunity = metrics?.opportunityScore ?? selected.opportunityScore;
+
+  if (!live.markets.length && continuityModeEnabled) {
+    return (
+      <div className="space-y-3">
+        <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
+          <div className="veto-kicker">VETO / OPPORTUNITY RADAR</div>
+          <h1 className="mt-2 text-2xl font-semibold">
+            {ru ? "Рыночный контекст остаётся доступным." : "Market context remains available."}
+          </h1>
+          <p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">
+            {ru
+              ? "Если прямой market feed временно не даёт наблюдение, интерфейс переключается на подтверждённый VETO evidence-layer без синтетических цен."
+              : "If the direct market feed has no current observation, the interface switches to verified VETO evidence without synthetic prices."}
+          </p>
+        </section>
+        <ContinuityEvidencePanel
+          title={ru ? "OPPORTUNITY RADAR / VERIFIED CONTEXT" : "OPPORTUNITY RADAR / VERIFIED CONTEXT"}
+          subtitle={ru ? "Реальные decision/outcome данные вместо нулевых котировок" : "Real decision/outcome evidence instead of zero-value quotes"}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">

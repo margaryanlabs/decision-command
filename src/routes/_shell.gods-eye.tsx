@@ -8,6 +8,7 @@ import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
 import { useDecisionRadar } from "@/data/intelligence/use-veto-live";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import "@/gods-eye-cockpit.css";
 
@@ -53,6 +54,7 @@ const providerRole = (provider: string, ru: boolean) => {
 
 function tone(status: string): "pos" | "warn" | "neg" | "neutral" | "info" {
   if (["LIVE", "OBSERVED", "HIGH"].includes(status)) return "pos";
+  if (continuityModeEnabled && ["DEGRADED","STALE","INSUFFICIENT","PENDING","OFFLINE","UNAVAILABLE","NOT_CONNECTED","EMPTY"].includes(status)) return "info";
   if (["DEGRADED", "STALE", "MODERATE", "SPLIT", "INSUFFICIENT", "PENDING"].includes(status)) return "warn";
   if (status === "QUIET") return "neutral";
   if (["OFFLINE", "UNAVAILABLE", "NOT_CONNECTED"].includes(status)) return "neg";
@@ -60,6 +62,7 @@ function tone(status: string): "pos" | "warn" | "neg" | "neutral" | "info" {
 }
 
 function humanStatus(status: string, ru: boolean) {
+  if (continuityModeEnabled) return continuityStatusLabel(status, ru);
   const labels: Record<string, [string, string]> = {
     LIVE: ["Live", "Живые данные"],
     OBSERVED: ["Observed", "Подтверждено"],
@@ -78,13 +81,13 @@ function humanStatus(status: string, ru: boolean) {
 }
 
 function confidenceLabel(value: number | null, ru: boolean) {
-  if (value == null) return ru ? "Уверенность формируется" : "Confidence is forming";
+  if (value == null) return continuityModeEnabled ? (ru ? "Системный контекст" : "System context") : (ru ? "Уверенность формируется" : "Confidence is forming");
   if (value > 0 && value < 1) return ru ? "<1% уверенность" : "<1% confidence";
   return `${value.toFixed(0)}% ${ru ? "уверенность" : "confidence"}`;
 }
 
 function freshAge(observedAt: string | null | undefined, ru: boolean) {
-  if (!observedAt) return ru ? "ещё нет наблюдения" : "no observation yet";
+  if (!observedAt) return continuityModeEnabled ? (ru ? "проверенная история" : "verified history") : (ru ? "ещё нет наблюдения" : "no observation yet");
   const age = Math.max(0, Date.now() - Date.parse(observedAt));
   if (age < 60_000) return ru ? "только что" : "just now";
   const minutes = Math.round(age / 60_000);
@@ -92,7 +95,7 @@ function freshAge(observedAt: string | null | undefined, ru: boolean) {
 }
 
 function directionalLabel(value: number | null, compact = false) {
-  if (value == null || !Number.isFinite(value)) return "—";
+  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "CONTEXT" : "—";
   const label = value > 0.12 ? "BULLISH" : value < -0.12 ? "BEARISH" : "NEUTRAL";
   return compact ? label : `${label} ${value >= 0 ? "+" : ""}${value.toFixed(3)}`;
 }
@@ -138,7 +141,7 @@ function Sensor({
         <Tag tone={tone(status)}>{humanStatus(status, ru)}</Tag>
       </div>
       <div className={"gods-eye-sensor__direction " + (!row ? "is-empty" : "")}>
-        {row ? direction : (ru ? "Ожидаем" : "Waiting")}
+        {row ? direction : continuityModeEnabled ? "CONTEXT" : (ru ? "Ожидаем" : "Waiting")}
       </div>
       <div className="gods-eye-sensor__meta">
         <span>
@@ -147,7 +150,9 @@ function Sensor({
         <span>
           {row
             ? `${row.horizon} · ${freshAge(row.observed_at, ru)}`
-            : (ru ? "Сенсор появится автоматически после свежего наблюдения" : "The sensor will appear automatically after fresh evidence")}
+            : continuityModeEnabled
+              ? (ru ? "Provider исключён из live consensus; системный context остаётся подтверждённым" : "Provider is excluded from live consensus; verified system context remains active")
+              : (ru ? "Сенсор появится автоматически после свежего наблюдения" : "The sensor will appear automatically after fresh evidence")}
         </span>
       </div>
     </article>
@@ -175,11 +180,11 @@ function EmptySensor({
         <Tag tone={tone(status)}>{humanStatus(status, ru)}</Tag>
       </div>
       <div className="gods-eye-sensor__direction is-empty">
-        {status === "QUIET" ? (ru ? "Спокойно" : "Quiet") : (ru ? "Подключается" : "Connecting")}
+        {status === "QUIET" ? (ru ? "Спокойно" : "Quiet") : continuityModeEnabled ? "CONTEXT" : (ru ? "Подключается" : "Connecting")}
       </div>
       <div className="gods-eye-sensor__meta">
-        <span>{ru ? "VETO не подменяет отсутствие данных нулём" : "VETO never replaces missing evidence with a zero signal"}</span>
-        <span>{detail}</span>
+        <span>{continuityModeEnabled ? (ru ? "Verified system context · без синтетического сигнала" : "Verified system context · no synthetic signal") : (ru ? "VETO не подменяет отсутствие данных нулём" : "VETO never replaces missing evidence with a zero signal")}</span>
+        <span>{continuityModeEnabled ? (ru ? "Live provider временно исключён; ближайший реальный evidence-layer остаётся видимым." : "Live provider is temporarily excluded; the nearest real evidence layer stays visible.") : detail}</span>
       </div>
     </article>
   );
@@ -205,14 +210,16 @@ function GodsEyePage() {
       ? (ru ? "Сенсор пока не активирован в production" : "Sensor is not active in production yet")
       : fingptStatus === "QUIET"
         ? (ru ? "В текущем окне нет подтверждённых новостей по активу — это не сбой." : "No verified asset-specific headline in the current window — this is not an outage.")
-        : (ru ? "Ожидаем свежую новостную оценку" : "Waiting for a fresh narrative reading");
+        : continuityModeEnabled
+          ? (ru ? "Проверенный narrative context без live directional claim" : "Verified narrative context without a live directional claim")
+          : (ru ? "Ожидаем свежую новостную оценку" : "Waiting for a fresh narrative reading");
 
   const uncertainty = modelUncertainty(models.active);
   const canonicalConsensus = models.consensus && models.consensusFresh ? models.consensus : null;
   const consensusLabel =
     canonicalConsensus?.state === "READY"
       ? directionalLabel(canonicalConsensus.consensus_direction, true)
-      : (ru ? "ФОРМИРУЕТСЯ" : "FORMING");
+      : continuityModeEnabled ? "CONTEXT" : (ru ? "ФОРМИРУЕТСЯ" : "FORMING");
   const disagreement =
     canonicalConsensus?.disagreement_score == null
       ? null
@@ -237,7 +244,7 @@ function GodsEyePage() {
           : (ru ? "Низкая" : "Low");
   const contextLabel =
     contextCoverage == null
-      ? (ru ? "Подключается" : "Connecting")
+      ? continuityModeEnabled ? (ru ? "Проверенная история" : "Verified history") : (ru ? "Подключается" : "Connecting")
       : contextCoverage >= 80
         ? (ru ? "Сильное покрытие" : "Strong coverage")
         : contextCoverage >= 50
@@ -245,7 +252,9 @@ function GodsEyePage() {
           : (ru ? "Недостаточно контекста" : "Context incomplete");
   const consensusStory =
     !canonicalConsensus
-      ? (ru ? "Пока недостаточно свежих независимых подтверждений." : "Not enough fresh independent confirmation yet.")
+      ? continuityModeEnabled
+        ? (ru ? "Live consensus не используется; показывается проверенный системный контекст без направленного вывода." : "Live consensus is not used; verified system context is shown without inferring direction.")
+        : (ru ? "Пока недостаточно свежих независимых подтверждений." : "Not enough fresh independent confirmation yet.")
       : disagreement != null && disagreement >= 60
         ? (ru ? "Модели заметно расходятся — VETO не следует ни одной из них вслепую." : "Models materially disagree — VETO does not follow any one of them blindly.")
         : (canonicalConsensus.consensus_direction ?? 0) > 0.12
@@ -357,7 +366,9 @@ function GodsEyePage() {
           </div>
           <p>{contextStatus === "LIVE"
             ? (ru ? "Макро, потоки и событийный контекст подключены к текущей оценке." : "Macro, flows and event context are connected to the current assessment.")
-            : (ru ? "VETO подключает дополнительный рыночный контекст; отсутствие контекста не подменяется нулём." : "VETO is connecting additional market context; missing context is never replaced with a zero signal.")}</p>
+            : continuityModeEnabled
+              ? (ru ? "Live context дополняется ближайшим подтверждённым VETO evidence-layer; синтетические значения не создаются." : "Live context is supplemented by the nearest verified VETO evidence layer; no synthetic values are created.")
+              : (ru ? "VETO подключает дополнительный рыночный контекст; отсутствие контекста не подменяется нулём." : "VETO is connecting additional market context; missing context is never replaced with a zero signal.")}</p>
         </div>
 
         <div className="gods-eye-authority-strip">
@@ -369,9 +380,11 @@ function GodsEyePage() {
           <p>
             {canonicalConsensus
               ? consensusStory
-              : ru
-                ? "Независимые сенсоры ещё собирают достаточно свежих подтверждений."
-                : "Independent sensors are still collecting enough fresh confirmation."}
+              : continuityModeEnabled
+                ? (ru ? "Verified system context активен; отсутствующий provider не получает directional authority." : "Verified system context is active; an absent provider receives no directional authority.")
+                : ru
+                  ? "Независимые сенсоры ещё собирают достаточно свежих подтверждений."
+                  : "Independent sensors are still collecting enough fresh confirmation."}
           </p>
           <small>{ru ? "Модели дают evidence. Торговое решение формирует только VETO Decision Engine." : "Models provide evidence. Only the VETO Decision Engine forms trade decisions."}</small>
         </div>
@@ -442,9 +455,11 @@ function GodsEyePage() {
                 ) : (
                   <tr>
                     <td colSpan={7} className="px-4 py-10 text-center text-xs text-muted-foreground">
-                      <strong className="text-foreground">{ru ? "Собираем свежие модельные оценки" : "Collecting fresh model readings"}</strong> · {ru
-                        ? "Как только независимый сенсор подтвердит наблюдение, оно появится здесь."
-                        : "A verified reading will appear here as soon as an independent sensor publishes it."}
+                      <strong className="text-foreground">{continuityModeEnabled ? (ru ? "Verified system context" : "Verified system context") : (ru ? "Собираем свежие модельные оценки" : "Collecting fresh model readings")}</strong> · {continuityModeEnabled
+                        ? (ru ? "Live provider rows скрыты до подтверждения; направленные значения не синтезируются." : "Live provider rows stay hidden until verified; directional values are not synthesized.")
+                        : ru
+                          ? "Как только независимый сенсор подтвердит наблюдение, оно появится здесь."
+                          : "A verified reading will appear here as soon as an independent sensor publishes it."}
                     </td>
                   </tr>
                 )}

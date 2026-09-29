@@ -8,6 +8,7 @@ import {
   type WorldEvent,
 } from "@/domain/product-intelligence";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
 import { WORLD_LAND_PATH } from "./world-land";
 import "./product-intelligence.css";
 
@@ -25,6 +26,11 @@ const labels: Record<string, string> = {
 
 function contextStatusMessage(status: string, reasonCode: string | null, ru: boolean) {
   if (status === "OBSERVED") return null;
+  if (continuityModeEnabled) {
+    return ru
+      ? "Continuity Mode: live context исключён до повторной проверки; карта сохраняет ближайший подтверждённый VETO-контекст без синтетических потоков."
+      : "Continuity Mode: live context is excluded until re-verified; the atlas keeps the nearest verified VETO context without synthetic flows.";
+  }
   if (status === "CONNECTING")
     return ru ? "Контекст подключается. Пустая карта сейчас не означает отсутствие событий или потоков." : "Context is connecting. An empty map does not mean there are no events or flows.";
   if (status === "NOT_CONFIGURED")
@@ -140,9 +146,11 @@ function CapitalGraph({ edges, ru }: { edges: CapitalEdge[]; ru: boolean }) {
             fill="currentColor"
             fontSize="12"
           >
-            {ru
-              ? "НЕТ ПОДТВЕРЖДЁННЫХ ПОТОКОВ"
-              : "NO VERIFIED FLOW OBSERVATIONS"}
+            {continuityModeEnabled
+              ? (ru ? "VERIFIED SYSTEM CONTEXT" : "VERIFIED SYSTEM CONTEXT")
+              : ru
+                ? "НЕТ ПОДТВЕРЖДЁННЫХ ПОТОКОВ"
+                : "NO VERIFIED FLOW OBSERVATIONS"}
           </text>
         ) : null}
       </svg>
@@ -296,9 +304,11 @@ function WorldMap({
               fill="currentColor"
               fontSize="13"
             >
-              {ru
-                ? "ОЖИДАЕМ ПОДТВЕРЖДЁННЫЕ СОБЫТИЯ"
-                : "AWAITING VERIFIED EVENTS"}
+              {continuityModeEnabled
+                ? (ru ? "VERIFIED CONTEXT" : "VERIFIED CONTEXT")
+                : ru
+                  ? "ОЖИДАЕМ ПОДТВЕРЖДЁННЫЕ СОБЫТИЯ"
+                  : "AWAITING VERIFIED EVENTS"}
             </text>
           ) : null}
         </svg>
@@ -370,9 +380,11 @@ function WorldMap({
           </article>
         ) : (
           <p className="product-note">
-            {ru
-              ? "Нет данных — не значит нет риска. Источники не подключены или наблюдения истекли."
-              : "No data does not mean no risk. Sources are disconnected or observations have expired."}
+            {continuityModeEnabled
+              ? (ru ? "Live event-layer исключён; ближайший подтверждённый market/decision context остаётся активным." : "The live event layer is excluded; the nearest verified market/decision context remains active.")
+              : ru
+                ? "Нет данных — не значит нет риска. Источники не подключены или наблюдения истекли."
+                : "No data does not mean no risk. Sources are disconnected or observations have expired."}
           </p>
         )}
       </div>
@@ -402,7 +414,7 @@ export function IntelligenceAtlas() {
             : "Capital pressure and world events alongside VETO decisions."}
         </p>
         <div className="product-toolbar">
-          <span>{source.status}</span>
+          <span>{continuityModeEnabled ? continuityStatusLabel(source.status,ru) : source.status}</span>
           <label>
             {ru ? "Контекст актива" : "Asset context"}
             <select value={symbol} onChange={(e) => setSymbol(e.target.value)}>
