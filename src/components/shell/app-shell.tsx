@@ -23,6 +23,14 @@ import { useVetoSession } from "@/data/auth/use-veto-session";
 import { useI18n } from "@/lib/i18n";
 import { GlobalDecisionStrip } from "@/components/command/global-decision-strip";
 
+const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
+const TOOL_GROUPS = [
+  { en: "Trade", ru: "Сделка", paths: ["/risk", "/terminal", "/flow", "/alerts"] },
+  { en: "Intelligence", ru: "Интеллект", paths: ["/gods-eye", "/fio", "/network", "/discover", "/ai"] },
+  { en: "Learn", ru: "Обучение", paths: ["/journal", "/analytics", "/behavior-memory", "/behavior", "/playbooks", "/edge-lab"] },
+  { en: "System", ru: "Система", paths: ["/connections", "/runtime", "/models", "/account", "/profile", "/growth", "/automations"] },
+] as const;
+
 const BUILD_SHA = import.meta.env.VITE_GIT_SHA?.trim().slice(0, 7) ?? "";
 const RELEASE = import.meta.env.VITE_VETO_RELEASE?.trim() ?? "";
 const DEPLOY_ENV = import.meta.env.VITE_DEPLOY_ENV?.trim() ?? "";
@@ -93,13 +101,21 @@ function SidebarBody({
             <ChevronDown className={cn("size-3.5 transition-transform", toolsOpen && "rotate-180")} />
           </button>
           {toolsOpen ? (
-            <div className="mt-1 space-y-3 rounded-xl border border-white/[.06] bg-black/30 p-1.5">
-              <div className="space-y-1">
-                {SECONDARY_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />)}
-              </div>
-              <div className="space-y-1 border-t border-white/[.06] pt-2">
-                {ADVANCED_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />)}
-              </div>
+            <div className="mt-1 space-y-3 rounded-xl border border-white/[.06] bg-black/30 p-2">
+              {TOOL_GROUPS.map((group, groupIndex) => {
+                const items = TOOL_NAV.filter((item) => group.paths.includes(item.to as never));
+                if (!items.length) return null;
+                return (
+                  <div key={group.en} className={groupIndex ? "border-t border-white/[.06] pt-2" : ""}>
+                    <p className="px-2 pb-1 text-[8px] font-semibold uppercase tracking-[.15em] text-muted-foreground/65">
+                      {locale === "ru" ? group.ru : group.en}
+                    </p>
+                    <div className="space-y-1">
+                      {items.map((i) => <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />)}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <p className="px-3 py-1 text-[10px] leading-4 text-muted-foreground/70">
