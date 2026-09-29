@@ -1,4 +1,6 @@
 import { useDecisionMemory } from "@/data/intelligence/use-decision-memory";
+import { ContinuityEvidencePanel } from "@/components/system/continuity-evidence-panel";
+import { continuityModeEnabled } from "@/lib/continuity-mode";
 import { useI18n } from "@/lib/i18n";
 
 function signedBps(value: number) {
@@ -18,22 +20,32 @@ export function DecisionMemoryPanel({ symbol }: { symbol: string }) {
       </div>
 
       {!memory ? (
-        <div className="product-empty">
-          <strong>
-            {expired
-              ? ru ? "Снимок памяти устарел" : "Decision memory snapshot expired"
-              : integrityRejected
-                ? ru ? "Снимок отклонён проверкой целостности" : "Decision memory failed integrity checks"
-                : ru ? "Проверенной памяти пока нет" : "No validated decision memory yet"}
-          </strong>
-          <p className="panel-footnote">
-            {error
-              ? ru ? "Публичная модель чтения сейчас недоступна." : "The public read model is currently unavailable."
-              : ru
-                ? `Источник: ${transport}. VETO не подставляет синтетические исторические аналоги.`
-                : `Source: ${transport}. VETO does not synthesize historical analogues.`}
-          </p>
-        </div>
+        continuityModeEnabled ? (
+          <div className="mt-3">
+            <ContinuityEvidencePanel
+              compactMode
+              title={ru ? "Память / системный контекст" : "Memory / system context"}
+              subtitle={ru ? "Если точного аналога нет, показывается проверенный closed-loop контекст VETO" : "When an exact analogue is absent, verified VETO closed-loop context is shown"}
+            />
+          </div>
+        ) : (
+          <div className="product-empty">
+            <strong>
+              {expired
+                ? ru ? "Снимок памяти устарел" : "Decision memory snapshot expired"
+                : integrityRejected
+                  ? ru ? "Снимок отклонён проверкой целостности" : "Decision memory failed integrity checks"
+                  : ru ? "Проверенной памяти пока нет" : "No validated decision memory yet"}
+            </strong>
+            <p className="panel-footnote">
+              {error
+                ? ru ? "Публичная модель чтения сейчас недоступна." : "The public read model is currently unavailable."
+                : ru
+                  ? `Источник: ${transport}. VETO не подставляет синтетические исторические аналоги.`
+                  : `Source: ${transport}. VETO does not synthesize historical analogues.`}
+            </p>
+          </div>
+        )
       ) : (
         <>
           <div className="product-metrics">
