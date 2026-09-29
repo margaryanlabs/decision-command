@@ -16,6 +16,7 @@ import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
 import { continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import type { DecisionState } from "@/domain/decision-presentation";
 import type { VetoEvidencePhase } from "@/data/intelligence/use-veto-live";
 
@@ -879,8 +880,8 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
 export function DecisionWorkspace() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [symbol, setSymbol] = useState("BTC");
-  const radar = useDecisionRadar(["BTC", "ETH", "SOL"]);
+  const { symbol, symbols, setSymbol } = useActiveAsset();
+  const radar = useDecisionRadar(symbols);
   const events = useDecisionPulse(radar.snapshots);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
   return (
@@ -948,7 +949,7 @@ export function DecisionWorkspace() {
             <Link to="/portfolio" className="inline-flex items-center justify-center rounded-xl border border-white/[.10] px-3.5 py-2.5 text-xs font-semibold text-foreground transition hover:bg-white/[.04]">
               {ru ? "Портфель" : "Portfolio"}
             </Link>
-            <Link to="/terminal" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
+            <Link to="/terminal/$symbol" params={{ symbol: snapshot.symbol }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
               {ru ? "Открыть Trade Review" : "Open Trade Review"}
               <ArrowRight className="size-3.5" />
             </Link>
