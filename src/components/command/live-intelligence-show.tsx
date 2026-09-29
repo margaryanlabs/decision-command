@@ -208,7 +208,7 @@ export function LiveIntelligenceShow() {
           />
           <EvidenceBadge
             label={quality.latest?.methodology_version ?? "DECISION QUALITY"}
-            observedAt={quality.latest?.computed_at}
+            observedAt={quality.latest?.computed_at ?? null}
             live={quality.status === "LIVE"}
           />
           <span className="truncate text-[10px] text-muted-foreground">
