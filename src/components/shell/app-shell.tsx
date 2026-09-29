@@ -21,6 +21,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 import { useVetoSession } from "@/data/auth/use-veto-session";
 import { useI18n } from "@/lib/i18n";
+import { GlobalDecisionStrip } from "@/components/command/global-decision-strip";
 
 const BUILD_SHA = import.meta.env.VITE_GIT_SHA?.trim().slice(0, 7) ?? "";
 const RELEASE = import.meta.env.VITE_VETO_RELEASE?.trim() ?? "";
@@ -234,6 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
+        {authenticated && mode !== "account" && mode !== "operations" ? <GlobalDecisionStrip /> : null}
         <main className="min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">{children}</main>
         <nav className={cn("fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden", authenticated ? "grid-cols-5" : "grid-cols-2")} aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}>
           {mobileTabs.map((tab) => {
