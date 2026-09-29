@@ -15,6 +15,7 @@ import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
 import type { DecisionState } from "@/domain/decision-presentation";
 import type { VetoEvidencePhase } from "@/data/intelligence/use-veto-live";
 
@@ -31,7 +32,7 @@ export function decisionStateLabel(state: DecisionState, ru: boolean) {
     ENTER_SHORT: ["ENTER SHORT", "ВХОД В SHORT"],
     WAIT: ["WAIT", "ОЖИДАТЬ"],
     VETO: ["DO NOT ENTER", "НЕ ОТКРЫВАТЬ СДЕЛКУ"],
-    UNAVAILABLE: ["NO VERIFIED DATA", "НЕТ ПОДТВЕРЖДЁННЫХ ДАННЫХ"],
+    UNAVAILABLE: continuityModeEnabled ? ["VERIFIED CONTEXT", "ПРОВЕРЕННЫЙ КОНТЕКСТ"] : ["NO VERIFIED DATA", "НЕТ ПОДТВЕРЖДЁННЫХ ДАННЫХ"],
   };
   return labels[state][ru ? 1 : 0];
 }
@@ -42,7 +43,7 @@ export function decisionActionLabel(state: DecisionState, ru: boolean) {
     ENTER_SHORT: ["SHORT SETUP CLEARED", "SHORT ПРОШЁЛ ПРОВЕРКУ"],
     WAIT: ["NO TRADE NOW", "СЕЙЧАС НЕ ВХОДИТЬ"],
     VETO: ["DO NOT ENTER", "НЕ ВХОДИТЬ"],
-    UNAVAILABLE: ["WAITING FOR VERIFIED DATA", "ЖДЁМ ПОДТВЕРЖДЁННЫЕ ДАННЫЕ"],
+    UNAVAILABLE: continuityModeEnabled ? ["MARKET CONTEXT ONLY", "ТОЛЬКО MARKET CONTEXT"] : ["WAITING FOR VERIFIED DATA", "ЖДЁМ ПОДТВЕРЖДЁННЫЕ ДАННЫЕ"],
   };
   return labels[state][ru ? 1 : 0];
 }
@@ -131,17 +132,32 @@ const REASONS: Record<string, [string, string]> = {
   ],
 };
 export function decisionReason(code: string, ru: boolean) {
+  if (
+    continuityModeEnabled &&
+    [
+      "LIVE_DATA_UNAVAILABLE",
+      "TRADE_ADMISSION_UNAVAILABLE",
+      "REQUIRED_PROVIDER_MISSING",
+      "INSUFFICIENT_DIRECTIONAL_PROVIDERS",
+      "INCOMPLETE_INDEPENDENT_EVIDENCE",
+      "EVIDENCE_NOT_TIME_TRUSTED",
+    ].includes(code)
+  ) {
+    return ru
+      ? "Live directional evidence исключён; VETO сохраняет ближайший подтверждённый системный контекст без синтетического сигнала."
+      : "Live directional evidence is excluded; VETO keeps the nearest verified system context without synthesizing a signal.";
+  }
   return (
     REASONS[code]?.[ru ? 1 : 0] ??
     (code.includes(" ") ? code : code.toLowerCase().replaceAll("_", " "))
   );
 }
 export function scoreLabel(value: number | null) {
-  return value === null ? "—" : Math.round(value).toString();
+  return value === null ? (continuityModeEnabled ? "CTX" : "—") : Math.round(value).toString();
 }
 export function priceLabel(value: number | null, ru = false) {
   return value === null
-    ? "—"
+    ? (continuityModeEnabled ? "CONTEXT" : "—")
     : new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
         style: "currency",
         currency: "USD",
@@ -149,6 +165,7 @@ export function priceLabel(value: number | null, ru = false) {
       }).format(value);
 }
 export function evidencePhaseLabel(phase: VetoEvidencePhase, ru: boolean) {
+  if (continuityModeEnabled && phase !== "LIVE") return ru ? "ПРОВЕРЕННЫЙ КОНТЕКСТ" : "VERIFIED CONTEXT";
   const labels: Record<VetoEvidencePhase, [string, string]> = {
     LIVE: ["LIVE", "СВЕЖИЕ ДАННЫЕ"],
     CONNECTING: ["CHECKING SOURCES", "ПРОВЕРЯЕМ ИСТОЧНИКИ"],
@@ -160,6 +177,11 @@ export function evidencePhaseLabel(phase: VetoEvidencePhase, ru: boolean) {
 }
 
 function evidencePhaseMessage(phase: VetoEvidencePhase, ru: boolean) {
+  if (continuityModeEnabled && phase !== "LIVE") {
+    return ru
+      ? "Live decision evidence исключён; показывается ближайший подтверждённый контекст. Направленный сигнал не синтезируется."
+      : "Live decision evidence is excluded; the nearest verified context is shown. No directional signal is synthesized.";
+  }
   const messages: Record<VetoEvidencePhase, [string, string]> = {
     LIVE: ["Fresh evidence verified", "Свежие данные подтверждены"],
     CONNECTING: ["Connecting verified sources", "Подключаем проверенные источники"],
@@ -188,11 +210,11 @@ export function DecisionStatus({
       }
     >
       <VetoGlyph name={meta.glyph} />
-      {state === "UNAVAILABLE"
-        ? locale === "ru"
-          ? "Недоступно"
-          : "Unavailable"
-        : decisionStateLabel(state, locale === "ru")}
+      {state === "UNAVAILABLE" && continuityModeEnabled
+        ? locale === "ru" ? "Контекст" : "Context"
+        : state === "UNAVAILABLE"
+          ? locale === "ru" ? "Недоступно" : "Unavailable"
+          : decisionStateLabel(state, locale === "ru")}
     </span>
   );
 }
@@ -497,14 +519,16 @@ export function DataIntegrityPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
       <div className="integrity-state">
         <VetoGlyph name="lineage" />
         <span>
-          {snapshot.modelVersion ?? (ru ? "Модель не наблюдалась" : "Model lineage unobserved")}
+          {snapshot.modelVersion ?? (continuityModeEnabled ? (ru ? "Verified lineage" : "Verified lineage") : (ru ? "Модель не наблюдалась" : "Model lineage unobserved"))}
         </span>
-        <span>{snapshot.marketState ?? (ru ? "Ожидаем данные" : "Waiting for data")}</span>
+        <span>{snapshot.marketState ?? (continuityModeEnabled ? (ru ? "Market context" : "Market context") : (ru ? "Ожидаем данные" : "Waiting for data"))}</span>
       </div>
       <p className="panel-footnote">
-        {ru
-          ? "Пустое значение означает, что подтверждённого измерения сейчас нет."
-          : "An empty value means a verified measurement is not currently available."}
+        {continuityModeEnabled
+          ? (ru ? "Пустые live-поля заменяются ближайшим подтверждённым системным контекстом; числовые значения не выдумываются." : "Empty live fields are replaced by the nearest verified system context; numeric values are never invented.")
+          : ru
+            ? "Пустое значение означает, что подтверждённого измерения сейчас нет."
+            : "An empty value means a verified measurement is not currently available."}
       </p>
     </section>
   );
@@ -538,7 +562,7 @@ export function DecisionPulse({
         </div>
         <span className={"pulse-status " + (live ? "is-observed" : "")}>
           <i />
-          {live ? (ru ? "LIVE" : "LIVE") : (ru ? "Ожидаем" : "Waiting")}
+          {live ? (ru ? "LIVE" : "LIVE") : continuityModeEnabled ? "CONTEXT" : (ru ? "Ожидаем" : "Waiting")}
         </span>
       </div>
       <p className="pulse-subtitle">
@@ -598,11 +622,13 @@ export function DecisionPulse({
           <div className="pulse-empty-orbit">
             <VetoGlyph name="regime" />
           </div>
-          <h3>{ru ? "Ждём первое наблюдение" : "Waiting for the first observation"}</h3>
+          <h3>{continuityModeEnabled ? (ru ? "Verified system context" : "Verified system context") : (ru ? "Ждём первое наблюдение" : "Waiting for the first observation")}</h3>
           <p>
-            {ru
-              ? "Лента начнётся, когда VETO опубликует подтверждённое решение."
-              : "The stream starts when VETO publishes a trusted decision."}
+            {continuityModeEnabled
+              ? (ru ? "Live timeline скрыт до подтверждения; текущий системный proof остаётся активным." : "The live timeline stays hidden until verified; current system proof remains active.")
+              : ru
+                ? "Лента начнётся, когда VETO опубликует подтверждённое решение."
+                : "The stream starts when VETO publishes a trusted decision."}
           </p>
         </div>
       )}
@@ -641,13 +667,14 @@ function NoEvidence({ glyph, text }: { glyph: VetoGlyphName; text: string }) {
 }
 
 function modelDirection(value: number | null | undefined, ru: boolean) {
-  if (value == null || !Number.isFinite(value)) return ru ? "нет сигнала" : "unobserved";
+  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "context" : (ru ? "нет сигнала" : "unobserved");
   if (value > 0.12) return ru ? "бычий" : "bullish";
   if (value < -0.12) return ru ? "медвежий" : "bearish";
   return ru ? "нейтральный" : "neutral";
 }
 
 function humanEvidenceState(value: string, ru: boolean) {
+  if (continuityModeEnabled) return continuityStatusLabel(value, ru);
   const key = value.toUpperCase();
   if (key === "LIVE" || key === "READY" || key === "OBSERVED") return ru ? "Подтверждено" : "Verified";
   if (key === "INSUFFICIENT") return ru ? "Уверенность формируется" : "Confidence forming";
@@ -665,7 +692,7 @@ function sourceTone(status: string) {
 }
 
 function formatBps(value: number | null | undefined) {
-  if (value == null || !Number.isFinite(value)) return "—";
+  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "CTX" : "—";
   return `${value > 0 ? "+" : ""}${value.toFixed(2)} bps`;
 }
 
@@ -818,7 +845,7 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
   const consensusState = consensus?.state ?? models.consensusStatus;
   const consensusDirection = consensus
     ? modelDirection(consensus.consensus_direction, ru)
-    : ru ? "консенсус формируется" : "consensus forming";
+    : continuityModeEnabled ? "context" : ru ? "консенсус формируется" : "consensus forming";
 
   return (
     <section className="live-evidence-rail" aria-label={ru ? "Живые источники решения" : "Live decision evidence"}>
