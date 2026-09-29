@@ -155,7 +155,7 @@ export function decisionReason(code: string, ru: boolean) {
   );
 }
 export function scoreLabel(value: number | null) {
-  return value === null ? (continuityModeEnabled ? "CTX" : "—") : Math.round(value).toString();
+  return value === null ? (continuityModeEnabled ? "CONTEXT" : "—") : Math.round(value).toString();
 }
 export function priceLabel(value: number | null, ru = false) {
   return value === null
@@ -694,7 +694,7 @@ function sourceTone(status: string) {
 }
 
 function formatBps(value: number | null | undefined) {
-  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "CTX" : "—";
+  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "CONTEXT" : "—";
   return `${value > 0 ? "+" : ""}${value.toFixed(2)} bps`;
 }
 
