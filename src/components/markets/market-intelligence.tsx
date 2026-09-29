@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Activity, BarChart3, Crosshair, Radio, Scale, Waves } from "lucide-react";
 import { EmptyState, Meter, Panel, Sparkline, Stat, Tag } from "@/components/shared/primitives";
 import { AssetIdentity } from "@/components/shared/asset-identity";
