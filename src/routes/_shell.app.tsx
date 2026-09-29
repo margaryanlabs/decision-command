@@ -4,6 +4,8 @@ import { Activity, Bot, Eye, History, type LucideIcon } from "lucide-react";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { DecisionWorkspace } from "@/components/command/decision-experience";
+import { LiveIntelligenceShow } from "@/components/command/live-intelligence-show";
+import { ContextualAiActions } from "@/components/ai/contextual-ai-actions";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/app")({
@@ -56,6 +58,8 @@ function CommandDashboard() {
   return (
     <div className="space-y-5">
       <DecisionWorkspace />
+      <LiveIntelligenceShow />
+      <ContextualAiActions />
 
       <section className="rounded-2xl border border-white/[.07] bg-white/[.018] p-4 sm:p-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">

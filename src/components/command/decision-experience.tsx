@@ -16,6 +16,8 @@ import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
 import { continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
+import { useActiveAsset } from "@/lib/active-asset-context";
+import { EvidenceBadge } from "@/components/shared/evidence-badge";
 import type { DecisionState } from "@/domain/decision-presentation";
 import type { VetoEvidencePhase } from "@/data/intelligence/use-veto-live";
 
@@ -153,7 +155,7 @@ export function decisionReason(code: string, ru: boolean) {
   );
 }
 export function scoreLabel(value: number | null) {
-  return value === null ? (continuityModeEnabled ? "CTX" : "—") : Math.round(value).toString();
+  return value === null ? (continuityModeEnabled ? "CONTEXT" : "—") : Math.round(value).toString();
 }
 export function priceLabel(value: number | null, ru = false) {
   return value === null
@@ -692,7 +694,7 @@ function sourceTone(status: string) {
 }
 
 function formatBps(value: number | null | undefined) {
-  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "CTX" : "—";
+  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "CONTEXT" : "—";
   return `${value > 0 ? "+" : ""}${value.toFixed(2)} bps`;
 }
 
@@ -737,7 +739,14 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
           <span>{ru ? "РЕШЕНИЕ СЕЙЧАС" : "DECISION NOW"}</span>
           <strong>{decisionActionLabel(snapshot.state, ru)}</strong>
         </div>
-        <small>{ru ? "проверено свежими данными" : "checked against fresh evidence"}</small>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <EvidenceBadge
+            label={snapshot.isLive ? "DECISION LIVE" : "VERIFIED"}
+            observedAt={snapshot.updatedAt || null}
+            live={snapshot.isLive}
+          />
+          {snapshot.modelVersion ? <small>{snapshot.modelVersion}</small> : null}
+        </div>
       </div>
 
       <div className="decision-proof__checks">
@@ -879,10 +888,38 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
 export function DecisionWorkspace() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [symbol, setSymbol] = useState("BTC");
-  const radar = useDecisionRadar(["BTC", "ETH", "SOL"]);
+  const { symbol, symbols, setSymbol } = useActiveAsset();
+  const radar = useDecisionRadar(symbols);
   const events = useDecisionPulse(radar.snapshots);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
+  const nextStep =
+    snapshot.state === "ENTER_LONG" || snapshot.state === "ENTER_SHORT"
+      ? {
+          title: ru ? `Проверить сделку по ${snapshot.symbol} перед капиталом` : `Review the ${snapshot.symbol} trade before capital`,
+          detail: ru ? "Admission прошёл. Следующий слой — размер, плечо, тезис, персональный риск и исполнение." : "Admission cleared. Next: size, leverage, thesis, personal risk and execution.",
+          kind: "terminal" as const,
+          label: ru ? "Открыть Trade Review" : "Open Trade Review",
+        }
+      : snapshot.state === "VETO"
+        ? {
+            title: ru ? `Разобрать блокеры по ${snapshot.symbol}` : `Inspect ${snapshot.symbol} blockers`,
+            detail: ru ? "VETO не допускает капитал. Откройте Risk Gate и посмотрите конкретные hard vetoes и условия снятия." : "VETO is withholding capital. Open Risk Gate to inspect hard vetoes and release conditions.",
+            kind: "risk" as const,
+            label: ru ? "Показать блокеры" : "Show blockers",
+          }
+        : snapshot.state === "WAIT"
+          ? {
+              title: ru ? `Понять, что должно измениться по ${snapshot.symbol}` : `See what must change for ${snapshot.symbol}`,
+              detail: ru ? "Сейчас нет достаточной асимметрии. VETO AI объяснит ближайшие условия пересмотра только по подтверждённому evidence." : "There is not enough asymmetry yet. VETO AI can explain the nearest re-evaluation conditions from verified evidence only.",
+              kind: "ai" as const,
+              label: ru ? "Что должно измениться?" : "What must change?",
+            }
+          : {
+              title: ru ? `Проверить evidence по ${snapshot.symbol}` : `Inspect ${snapshot.symbol} evidence`,
+              detail: ru ? "Направленное решение не публикуется. Откройте полный evidence-layer без синтетического сигнала." : "No directional decision is published. Inspect the full evidence layer without a synthetic signal.",
+              kind: "eye" as const,
+              label: ru ? "Открыть evidence" : "Inspect evidence",
+            };
   return (
     <div className="veto-observatory">
       <header className="workspace-intro">
@@ -935,23 +972,30 @@ export function DecisionWorkspace() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="veto-eyebrow">{ru ? "СЛЕДУЮЩИЙ ШАГ" : "NEXT STEP"}</div>
-            <h2 className="mt-2 text-base font-semibold tracking-[-.02em]">
-              {ru ? `Проверить сделку по ${snapshot.symbol} перед капиталом` : `Review the ${snapshot.symbol} trade before capital`}
-            </h2>
-            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted-foreground">
-              {ru
-                ? "Рыночный допуск — только первый слой. Проверьте размер, плечо, тезис, персональный риск и условия исполнения."
-                : "Market admission is only the first layer. Review size, leverage, thesis, personal risk and execution conditions."}
-            </p>
+            <h2 className="mt-2 text-base font-semibold tracking-[-.02em]">{nextStep.title}</h2>
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted-foreground">{nextStep.detail}</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Link to="/portfolio" className="inline-flex items-center justify-center rounded-xl border border-white/[.10] px-3.5 py-2.5 text-xs font-semibold text-foreground transition hover:bg-white/[.04]">
               {ru ? "Портфель" : "Portfolio"}
             </Link>
-            <Link to="/terminal" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
-              {ru ? "Открыть Trade Review" : "Open Trade Review"}
-              <ArrowRight className="size-3.5" />
-            </Link>
+            {nextStep.kind === "terminal" ? (
+              <Link to="/terminal/$symbol" params={{ symbol: snapshot.symbol }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
+                {nextStep.label}<ArrowRight className="size-3.5" />
+              </Link>
+            ) : nextStep.kind === "risk" ? (
+              <Link to="/risk" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
+                {nextStep.label}<ArrowRight className="size-3.5" />
+              </Link>
+            ) : nextStep.kind === "ai" ? (
+              <Link to="/ai" search={{ q: ru ? `Что должно измениться, чтобы ${snapshot.symbol} перешёл из WAIT в ENTER? Используй только текущий verified VETO evidence.` : `What must change for ${snapshot.symbol} to move from WAIT to ENTER? Use current verified VETO evidence only.` }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
+                {nextStep.label}<ArrowRight className="size-3.5" />
+              </Link>
+            ) : (
+              <Link to="/gods-eye" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
+                {nextStep.label}<ArrowRight className="size-3.5" />
+              </Link>
+            )}
           </div>
         </div>
       </section>
