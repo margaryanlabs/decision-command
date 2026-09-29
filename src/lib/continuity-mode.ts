@@ -1,5 +1,5 @@
 export const continuityModeEnabled =
-  String(import.meta.env.VITE_VETO_CONTINUITY_MODE ?? "1").toLowerCase() !== "0";
+  String(import.meta.env["VITE_VETO_CONTINUITY_MODE"] ?? "1").toLowerCase() !== "0";
 
 export function continuityStatusLabel(status: string, ru: boolean) {
   if (!continuityModeEnabled) return status;
