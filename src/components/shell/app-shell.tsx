@@ -103,7 +103,7 @@ function SidebarBody({
           {toolsOpen ? (
             <div className="mt-1 space-y-3 rounded-xl border border-white/[.06] bg-black/30 p-2">
               {TOOL_GROUPS.map((group, groupIndex) => {
-                const items = TOOL_NAV.filter((item) => group.paths.includes(item.to as never));
+                const items = TOOL_NAV.filter((item) => group.paths.some((path) => path === item.to));
                 if (!items.length) return null;
                 return (
                   <div key={group.en} className={groupIndex ? "border-t border-white/[.06] pt-2" : ""}>
