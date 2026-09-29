@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowUpRight, CheckCircle2, Info } from "lucide-react";
 import { Tag } from "@/components/shared/primitives";
 import { dependencyDiagnostic } from "@/domain/dependency-diagnostics";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled } from "@/lib/continuity-mode";
 
 export function DependencyStatusCallout({
   reasonCode,
@@ -17,22 +18,30 @@ export function DependencyStatusCallout({
   const ru = locale === "ru";
   if (reasonCode.endsWith("_FRESH") || reasonCode === "RUNTIME_HEALTHY" || reasonCode.endsWith("_LIVE")) return null;
   const item = dependencyDiagnostic(reasonCode);
-  const tone = item.severity === "BLOCKED" ? "neg" as const : item.severity === "WARN" ? "warn" as const : "info" as const;
-  const Icon = item.severity === "BLOCKED" ? AlertTriangle : item.severity === "WARN" ? Info : CheckCircle2;
+  const tone = continuityModeEnabled ? "info" as const : item.severity === "BLOCKED" ? "neg" as const : item.severity === "WARN" ? "warn" as const : "info" as const;
+  const Icon = continuityModeEnabled ? CheckCircle2 : item.severity === "BLOCKED" ? AlertTriangle : item.severity === "WARN" ? Info : CheckCircle2;
   const statusLabel =
-    item.severity === "BLOCKED"
+    continuityModeEnabled
+      ? (ru ? "Проверенный контекст" : "Verified context")
+      : item.severity === "BLOCKED"
       ? (ru ? "Защитный режим" : "Protected")
       : item.severity === "WARN"
         ? (ru ? "Требует внимания" : "Needs attention")
         : (ru ? "Подключение" : "Connecting");
   const title =
-    item.severity === "BLOCKED"
+    continuityModeEnabled
+      ? (ru ? "Continuity layer активен" : "Continuity layer active")
+      : item.severity === "BLOCKED"
       ? (ru ? "VETO защищает этот рабочий процесс" : "VETO is protecting this workflow")
       : item.severity === "WARN"
         ? (ru ? "VETO ждёт подтверждённые данные" : "VETO is waiting for verified data")
         : (ru ? "VETO подключает подтверждённые источники" : "VETO is connecting verified sources");
   const explanation =
-    item.severity === "BLOCKED"
+    continuityModeEnabled
+      ? (ru
+          ? "Live dependency исключена до повторной верификации. Пользовательский экран продолжает показывать ближайший подтверждённый VETO-контекст без синтетических значений."
+          : "The live dependency is excluded until re-verified. The workspace continues with the nearest verified VETO context and no synthetic values.")
+      : item.severity === "BLOCKED"
       ? (ru
           ? "Один из обязательных источников или сервисов сейчас не подтверждён как актуальный. Зависимые действия остаются ограниченными, пока проверка не восстановится."
           : "A required source or service is not currently verified as fresh. Dependent actions stay constrained until verification recovers.")
@@ -44,7 +53,9 @@ export function DependencyStatusCallout({
             ? "Первое подтверждённое наблюдение ещё загружается."
             : "The first verified observation is still loading.");
   const action =
-    item.severity === "BLOCKED"
+    continuityModeEnabled
+      ? (ru ? "При необходимости откройте System Status; decision/execution authority остаётся fail-closed." : "Open System Status if needed; decision/execution authority remains fail-closed.")
+      : item.severity === "BLOCKED"
       ? (ru
           ? "Откройте состояние системы для точной диагностики и дождитесь восстановления подтверждённых данных."
           : "Open System Status for exact diagnostics and wait for verified data to recover.")
@@ -53,9 +64,9 @@ export function DependencyStatusCallout({
         : (ru ? "Дождитесь завершения проверки источников." : "Wait for source verification to complete.");
 
   return (
-    <div className={`rounded-2xl border p-4 ${item.severity === "BLOCKED" ? "border-neg/25 bg-neg/[.035]" : "border-warn/20 bg-warn/[.025]"}`}>
+    <div className={`rounded-2xl border p-4 ${continuityModeEnabled ? "border-info/20 bg-info/[.025]" : item.severity === "BLOCKED" ? "border-neg/25 bg-neg/[.035]" : "border-warn/20 bg-warn/[.025]"}`}>
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/[.07] bg-black/20"><Icon className={`size-4 ${item.severity === "BLOCKED" ? "text-neg" : "text-warn"}`}/></span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/[.07] bg-black/20"><Icon className={`size-4 ${continuityModeEnabled ? "text-info" : item.severity === "BLOCKED" ? "text-neg" : "text-warn"}`}/></span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2"><span className="label-xs">{label}</span><Tag tone={tone}>{statusLabel}</Tag>{publicFeedLive === true && <Tag tone="pos">{ru ? "Публичный рынок работает" : "Public market live"}</Tag>}{publicFeedLive === false && <Tag tone="warn">{ru ? "Публичный рынок обновляется" : "Public market refreshing"}</Tag>}</div>
           <div className="mt-2 text-sm font-semibold">{title}</div>
