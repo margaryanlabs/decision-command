@@ -1,7 +1,9 @@
 import { Activity, Database, Radio, RefreshCw, ShieldCheck, WifiOff, Zap } from "lucide-react";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { ContinuityEvidencePanel } from "@/components/system/continuity-evidence-panel";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
 
 function money(value: number) {
   return new Intl.NumberFormat("en-US", {
@@ -17,8 +19,10 @@ export function LiveMarkets() {
   const ru = locale === "ru";
   const { markets, connection, provider, updatedAt, isLive } = useLiveMarkets();
   const connectionTone =
-    connection === "LIVE"
-      ? "pos"
+    continuityModeEnabled && connection !== "LIVE"
+      ? "info"
+      : connection === "LIVE"
+        ? "pos"
       : connection === "CONNECTING"
         ? "info"
         : connection === "DEGRADED"
@@ -31,6 +35,17 @@ export function LiveMarkets() {
     ? Math.round(markets.reduce((s, m) => s + m.liquidityScore, 0) / markets.length)
     : 0;
   const top = [...markets].sort((a, b) => b.opportunityScore - a.opportunityScore)[0];
+
+  if (!markets.length && continuityModeEnabled) {
+    return (
+      <div className="space-y-3">
+        <ContinuityEvidencePanel
+          title={ru ? "LIVE MARKET FABRIC / VERIFIED CONTEXT" : "LIVE MARKET FABRIC / VERIFIED CONTEXT"}
+          subtitle={ru ? "Прямые котировки не синтезируются; вместо нулевых market cards показывается реальный VETO proof-layer" : "Direct quotes are not synthesized; real VETO proof replaces zero-value market cards"}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -49,9 +64,9 @@ export function LiveMarkets() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Tag tone={connectionTone}>{connection}</Tag>
+            <Tag tone={connectionTone}>{continuityModeEnabled ? continuityStatusLabel(connection,ru) : connection}</Tag>
             <Tag tone="info">{provider}</Tag>
-            {!isLive ? <Tag tone="neutral">{ru ? "НЕТ НАБЛЮДЕНИЙ" : "UNOBSERVED"}</Tag> : null}
+            {!isLive ? <Tag tone="info">{continuityModeEnabled ? (ru ? "VERIFIED CONTEXT" : "VERIFIED CONTEXT") : (ru ? "НЕТ НАБЛЮДЕНИЙ" : "UNOBSERVED")}</Tag> : null}
           </div>
         </div>
       </section>
@@ -60,7 +75,7 @@ export function LiveMarkets() {
         <Panel bodyClassName="p-4">
           <Stat
             label={ru ? "Поток" : "Feed"}
-            value={isLive ? "WebSocket" : "UNOBSERVED"}
+            value={isLive ? "WebSocket" : continuityModeEnabled ? "CONTEXT" : "UNOBSERVED"}
             sub="allMids stream"
             tone={isLive ? "text-pos" : "text-warn"}
           />
@@ -113,7 +128,7 @@ export function LiveMarkets() {
             ) : (
               <RefreshCw size={13} className="text-warn" />
             )}
-            <span>{connection}</span>
+            <span>{continuityModeEnabled ? continuityStatusLabel(connection,ru) : connection}</span>
           </div>
         }
         bodyClassName="p-0"
