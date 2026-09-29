@@ -217,3 +217,14 @@
   .veto-live-show__footer > div:last-child { width: 100%; }
   .veto-live-show__footer > div:last-child > a { flex: 1; justify-content: center; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-live-show__glow,
+  .veto-live-show__beam,
+  .veto-live-show__live-dot {
+    animation: none !important;
+  }
+  .veto-live-show__stage {
+    transition: none;
+  }
+}
