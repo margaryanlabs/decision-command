@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, Bot, DatabaseZap, Gauge, LayoutDashboard, Link2, ReceiptText, TrendingUp } from "lucide-react";
 import { FactorIntelligencePanel } from "@/components/analytics/factor-intelligence-panel";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { ContinuityEvidencePanel } from "@/components/system/continuity-evidence-panel";
 import { useConsolidatedLedger } from "@/data/account/use-consolidated-ledger";
 import {
   calculateFeeDrag,
@@ -12,6 +13,7 @@ import {
 } from "@/domain/consolidated-performance";
 import { reconstructTrades, summarizeReconstructedTrades } from "@/domain/trade-reconstruction";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled } from "@/lib/continuity-mode";
 import { fmtSigned, fmtUsd, toneFor } from "@/lib/format";
 
 const ledgerStatusLabel=(status:string,ru:boolean)=>{
@@ -40,6 +42,66 @@ function AnalyticsPage() {
   const ru = locale === "ru";
   const state = useConsolidatedLedger();
   const hasObservedLedger = state.events.length > 0;
+
+  if (!hasObservedLedger && continuityModeEnabled) {
+    return (
+      <div className="veto-analytics-workspace space-y-4">
+        <section className="veto-outcome-hero relative overflow-hidden rounded-[1.7rem] border p-5 md:p-8">
+          <div className="relative grid gap-8 xl:grid-cols-[1fr_370px] xl:items-center">
+            <div>
+              <div className="veto-eyebrow">VETO / OUTCOME AUDIT</div>
+              <h1 className="veto-section-title mt-5 max-w-4xl text-4xl font-semibold md:text-5xl">
+                {ru ? "Outcome intelligence уже работает." : "Outcome intelligence is active."}
+              </h1>
+              <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">
+                {ru
+                  ? "До подключения account ledger VETO показывает системный decision → outcome → counterfactual proof. Персональный P&L при этом не придумывается."
+                  : "Until an account ledger is connected, VETO shows system decision → outcome → counterfactual proof. Personal P&L is never fabricated."}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <Tag tone="info">CONTINUITY MODE</Tag>
+                <Tag tone="pos">{ru ? "SYSTEM OUTCOMES LIVE" : "SYSTEM OUTCOMES LIVE"}</Tag>
+              </div>
+            </div>
+            <div className="veto-audit-card rounded-2xl p-5">
+              <div className="flex items-center justify-between">
+                <span className="veto-eyebrow">EVIDENCE MODE</span>
+                <DatabaseZap className="size-4 text-info" />
+              </div>
+              <div className="mt-5 text-3xl font-semibold tracking-[-.04em]">{ru ? "Verified system proof" : "Verified system proof"}</div>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                {ru ? "Account-specific metrics появятся только после реального ledger event." : "Account-specific metrics appear only after a real ledger event."}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <ContinuityEvidencePanel
+          title={ru ? "OUTCOME AUDIT / VERIFIED CONTEXT" : "OUTCOME AUDIT / VERIFIED CONTEXT"}
+          subtitle={ru ? "Системные outcomes вместо пустого персонального ledger" : "System outcomes instead of an empty personal ledger"}
+        />
+
+        <section className="grid gap-3 lg:grid-cols-2">
+          <Panel title={ru ? "Что уже измеряется" : "What is already measured"}>
+            <div className="space-y-2 text-xs leading-5 text-muted-foreground">
+              <p>• Decision → outcome linkage</p>
+              <p>• Counterfactual LONG / SHORT / WAIT</p>
+              <p>• Calibration facts & shadow outcomes</p>
+              <p>• Model/version lineage</p>
+            </div>
+          </Panel>
+          <Panel title={ru ? "Персональный слой" : "Personal layer"} action={<Link2 className="size-4 text-primary" />}>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {ru ? "Read-only account добавит ваш фактический P&L, fees, funding и execution history поверх системного proof." : "A read-only account adds your observed P&L, fees, funding and execution history on top of system proof."}
+            </p>
+            <Link to="/connections" className="mt-4 inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-2 text-xs hover:bg-surface-2">
+              {ru ? "Подключения" : "Connections"}<ArrowUpRight className="size-3" />
+            </Link>
+          </Panel>
+        </section>
+      </div>
+    );
+  }
 
   if (!hasObservedLedger) {
     const transportTone = state.ledgerStatus === "ERROR" ? "neg" : state.ledgerStatus === "LOADING" ? "warn" : "neutral";
