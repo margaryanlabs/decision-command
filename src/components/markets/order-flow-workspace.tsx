@@ -13,6 +13,7 @@ import {
   Waves,
 } from "lucide-react";
 import { EmptyState, Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { ContinuityEvidencePanel } from "@/components/system/continuity-evidence-panel";
 import { useHyperliquidAccount } from "@/data/account/use-hyperliquid-account";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useOrderFlow } from "@/data/market/use-order-flow";
@@ -25,6 +26,7 @@ import {
   type TradeSide,
 } from "@/domain/trading";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled } from "@/lib/continuity-mode";
 
 const FALLBACK: MarketSnapshot = {
   symbol: "BTC",
@@ -102,6 +104,17 @@ export function OrderFlowWorkspace() {
   const directionalFit = side === "LONG" ? flow.pressureScore - 50 : 50 - flow.pressureScore;
   const executionState =
     Math.abs(directionalFit) < 5 ? "BALANCED" : directionalFit > 0 ? "ALIGNED" : "FIGHTING FLOW";
+
+  if (!live.markets.length && continuityModeEnabled) {
+    return (
+      <div className="space-y-3 rise">
+        <ContinuityEvidencePanel
+          title={ru ? "ORDER FLOW / VERIFIED CONTEXT" : "ORDER FLOW / VERIFIED CONTEXT"}
+          subtitle={ru ? "Live execution-flow не подменяется; вместо пустой заглушки показывается реальный decision/outcome контекст" : "Live execution flow is never fabricated; verified decision/outcome context replaces the empty placeholder"}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3 rise">
