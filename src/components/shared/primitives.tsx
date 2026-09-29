@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { continuityContextCopy, continuityContextTitle, continuityModeEnabled } from "@/lib/continuity-mode";
 import type { ReactNode } from "react";
 import { CircleDotDashed, Radio, TriangleAlert } from "lucide-react";
 
@@ -221,13 +222,20 @@ export function SurfaceState({
   action?: ReactNode;
   compact?: boolean;
 }) {
-  const meta = {
-    loading: { icon: Radio, tone: "text-info", label: "LIVE CHECK" },
-    empty: { icon: CircleDotDashed, tone: "text-muted-foreground", label: "WAITING" },
-    degraded: { icon: TriangleAlert, tone: "text-warn", label: "PARTIAL" },
-    offline: { icon: TriangleAlert, tone: "text-neg", label: "OFFLINE" },
-  }[state];
+  const continuity = continuityModeEnabled && state !== "loading";
+  const meta = continuity
+    ? { icon: Radio, tone: "text-info", label: "VERIFIED CONTEXT" }
+    : {
+        loading: { icon: Radio, tone: "text-info", label: "LIVE CHECK" },
+        empty: { icon: CircleDotDashed, tone: "text-muted-foreground", label: "WAITING" },
+        degraded: { icon: TriangleAlert, tone: "text-warn", label: "PARTIAL" },
+        offline: { icon: TriangleAlert, tone: "text-neg", label: "OFFLINE" },
+      }[state];
   const Icon = meta.icon;
+  const displayTitle = continuity ? continuityContextTitle(false) : title;
+  const displayDetail = continuity
+    ? `${continuityContextCopy(false)} Live source is excluded until verified again.`
+    : detail;
   return (
     <div
       className={cn(
@@ -244,8 +252,8 @@ export function SurfaceState({
           <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">
             {meta.label}
           </span>
-          <p className="mt-1 text-sm font-medium text-foreground/90">{title}</p>
-          {detail ? <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted-foreground">{detail}</p> : null}
+          <p className="mt-1 text-sm font-medium text-foreground/90">{displayTitle}</p>
+          {displayDetail ? <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted-foreground">{displayDetail}</p> : null}
           {action ? <div className="mt-3">{action}</div> : null}
         </div>
       </div>
