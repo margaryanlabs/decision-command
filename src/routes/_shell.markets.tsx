@@ -24,6 +24,7 @@ import { MarketStateStrip } from "@/components/markets/market-state-strip";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
 import { useI18n } from "@/lib/i18n";
+import { useActiveAsset } from "@/lib/active-asset-context";
 
 export const Route = createFileRoute("/_shell/markets")({
   head: () => ({
@@ -75,7 +76,7 @@ function MarketsPage() {
   const ru = locale === "ru";
   const [activeClass, setActiveClass] = useState<"all" | AssetClass>("all");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("BTC");
+  const { symbol: selected, setSymbol: setSelected } = useActiveAsset();
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [onlyWatched, setOnlyWatched] = useState(false);
   const [infrastructure, setInfrastructure] = useState(false);
