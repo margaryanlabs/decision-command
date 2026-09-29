@@ -4,6 +4,7 @@ import { useLiveRegimeProof } from "@/data/intelligence/use-live-regime-proof";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { VetoGlyph } from "@/components/shared/veto-glyph";
 import { useI18n } from "@/lib/i18n";
+import { continuityMissingLabel, continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
 
 function numberLabel(value: number | null | undefined, digits = 2) {
   return typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : null;
@@ -42,15 +43,18 @@ function codeLabel(code: string) {
 }
 
 function missingLabel(ru: boolean) {
-  return ru ? "Не опубликовано" : "Not published";
+  return continuityMissingLabel(ru);
 }
 
 function notSelectedLabel(ru: boolean) {
-  return ru ? "Направление не выбрано" : "No directional admission";
+  return continuityModeEnabled
+    ? ru ? "Market context" : "Market context"
+    : ru ? "Направление не выбрано" : "No directional admission";
 }
 
 function humanState(value: string | null | undefined, ru: boolean) {
   if (!value) return missingLabel(ru);
+  if (continuityModeEnabled) return continuityStatusLabel(value, ru);
   const key = value.toUpperCase();
   if (key === "LIVE" || key === "READY" || key === "OBSERVED") return ru ? "Подтверждено" : "Verified";
   if (key === "STALE") return ru ? "Обновляется" : "Refreshing";
@@ -180,7 +184,7 @@ function DirectionalAdmissionPanel({
           empty={ru ? "Условия пересмотра для направления не опубликованы." : "No directional re-evaluation conditions are published."}
         />
       </div>
-      {missingContext.length || staleContext.length ? (
+      {!continuityModeEnabled && (missingContext.length || staleContext.length) ? (
         <div className="mt-5">
           <div className="observatory-label">CONTEXT GAPS</div>
           <EvidenceList
@@ -445,7 +449,7 @@ export function DecisionPayloadDetails({ snapshot }: { snapshot: VetoLiveSnapsho
               />
             </div>
           </div>
-          {snapshot.contextMissing.length ? (
+          {!continuityModeEnabled && snapshot.contextMissing.length ? (
             <div className="mt-5">
               <div className="observatory-label">MISSING CONTEXT</div>
               <EvidenceList items={snapshot.contextMissing} empty="" />
