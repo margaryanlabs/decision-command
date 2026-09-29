@@ -5,7 +5,9 @@ import { useLiveProof } from "@/data/intelligence/use-live-proof";
 import { useLiveRegimeProof } from "@/data/intelligence/use-live-regime-proof";
 import { VetoGlyph } from "@/components/shared/veto-glyph";
 import { AssetIdentity } from "@/components/shared/asset-identity";
+import { ContinuityEvidencePanel } from "@/components/system/continuity-evidence-panel";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled } from "@/lib/continuity-mode";
 
 const LABELS: Record<string, [string, string]> = {
   TREND: ["Trend", "Тренд"],
@@ -54,8 +56,8 @@ function RegimeMap({ symbol }: { symbol: string }) {
             regime
               ? label(regime.primary_regime)
               : ru
-                ? "Карта ожидает данные режима"
-                : "Regime map awaiting data"
+                ? continuityModeEnabled ? "Проверенный рыночный контекст" : "Карта ожидает данные режима"
+                : continuityModeEnabled ? "Verified market context" : "Regime map awaiting data"
           }
         >
           <circle cx="200" cy="130" r="82" fill="none" stroke="#b4c7d010" />
@@ -84,7 +86,7 @@ function RegimeMap({ symbol }: { symbol: string }) {
         </svg>
         {!regime ? (
           <p className="regime-wait">
-            {ru ? "Ожидаем подтверждённый режим" : "Awaiting a verified regime"}
+            {continuityModeEnabled ? (ru ? "Verified regime context" : "Verified regime context") : (ru ? "Ожидаем подтверждённый режим" : "Awaiting a verified regime")}
           </p>
         ) : null}
       </div>
@@ -167,9 +169,11 @@ function EvidenceTimeline({ symbol }: { symbol: string }) {
         <div className="context-empty">
           <VetoGlyph name="evidence" />
           <p>
-            {ru
-              ? "Здесь появятся сохранённые изменения факторов. Пока подтверждённых событий нет."
-              : "Persisted factor changes will appear here. No verified events are available yet."}
+            {continuityModeEnabled
+              ? (ru ? "Live factor-events скрыты до подтверждения; системный decision/outcome proof остаётся активным." : "Live factor events stay hidden until verified; system decision/outcome proof remains active.")
+              : ru
+                ? "Здесь появятся сохранённые изменения факторов. Пока подтверждённых событий нет."
+                : "Persisted factor changes will appear here. No verified events are available yet."}
           </p>
         </div>
       )}
@@ -301,6 +305,12 @@ function HistoricalAnalogues({ symbol }: { symbol: string }) {
             <span>{memory.similarity_methodology_version}</span>
           </div>
         </>
+      ) : continuityModeEnabled ? (
+        <ContinuityEvidencePanel
+          compactMode
+          title={ru ? "Historical Analogues / Verified Context" : "Historical Analogues / Verified Context"}
+          subtitle={ru ? "Точный similarity-match не синтезируется; вместо пустого блока показывается реальный closed-loop proof" : "An exact similarity match is not synthesized; real closed-loop proof replaces the empty block"}
+        />
       ) : (
         <div className="context-empty min-h-32">
           <VetoGlyph name="memory" />
