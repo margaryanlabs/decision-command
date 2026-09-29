@@ -17,6 +17,7 @@ import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
 import { continuityModeEnabled, continuityStatusLabel } from "@/lib/continuity-mode";
 import { useActiveAsset } from "@/lib/active-asset-context";
+import { EvidenceBadge } from "@/components/shared/evidence-badge";
 import type { DecisionState } from "@/domain/decision-presentation";
 import type { VetoEvidencePhase } from "@/data/intelligence/use-veto-live";
 
@@ -738,7 +739,14 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
           <span>{ru ? "РЕШЕНИЕ СЕЙЧАС" : "DECISION NOW"}</span>
           <strong>{decisionActionLabel(snapshot.state, ru)}</strong>
         </div>
-        <small>{ru ? "проверено свежими данными" : "checked against fresh evidence"}</small>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <EvidenceBadge
+            label={snapshot.isLive ? "DECISION LIVE" : "VERIFIED"}
+            observedAt={snapshot.updatedAt || null}
+            live={snapshot.isLive}
+          />
+          {snapshot.modelVersion ? <small>{snapshot.modelVersion}</small> : null}
+        </div>
       </div>
 
       <div className="decision-proof__checks">
