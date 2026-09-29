@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { continuityContextCopy, continuityContextTitle, continuityModeEnabled } from "@/lib/continuity-mode";
+import { continuityModeEnabled } from "@/lib/continuity-mode";
 import type { ReactNode } from "react";
 import { CircleDotDashed, Radio, TriangleAlert } from "lucide-react";
 
@@ -232,9 +232,9 @@ export function SurfaceState({
         offline: { icon: TriangleAlert, tone: "text-neg", label: "OFFLINE" },
       }[state];
   const Icon = meta.icon;
-  const displayTitle = continuity ? continuityContextTitle(false) : title;
+  const displayTitle = continuity ? "Verified Context / Проверенный контекст" : title;
   const displayDetail = continuity
-    ? `${continuityContextCopy(false)} Live source is excluded until verified again.`
+    ? "Nearest verified VETO evidence remains visible / Показывается ближайший подтверждённый VETO-контекст. Live source stays excluded until verified; no synthetic value is created."
     : detail;
   return (
     <div
