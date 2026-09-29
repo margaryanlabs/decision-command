@@ -7,6 +7,7 @@ import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useMarketIntelligence } from "@/data/market/use-market-intelligence";
 import { type MarketSnapshot } from "@/domain/trading";
 import { useI18n } from "@/lib/i18n";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import { continuityModeEnabled } from "@/lib/continuity-mode";
 
 const FALLBACK: MarketSnapshot = {
@@ -45,7 +46,7 @@ export function MarketIntelligence() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const live = useLiveMarkets();
-  const [symbol, setSymbol] = useState("BTC");
+  const { symbol, setSymbol } = useActiveAsset();
   const selected = live.markets.find((m) => m.symbol === symbol) ?? live.markets[0] ?? FALLBACK;
   const intel = useMarketIntelligence(selected.symbol, selected.fundingRate);
   const metrics = intel.metrics;
