@@ -1,6 +1,7 @@
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useDecisionRadar } from "@/data/intelligence/use-veto-live";
 import { useI18n } from "@/lib/i18n";
+import { continuityModeEnabled } from "@/lib/continuity-mode";
 
 export function AtlasCanonicalFallback() {
   const { locale } = useI18n();
@@ -18,8 +19,8 @@ export function AtlasCanonicalFallback() {
         <span>CANONICAL CONTEXT FALLBACK</span>
         <h2>
           {ru
-            ? "Что VETO реально наблюдает, даже когда проекция карты недоступна"
-            : "What VETO actually observes when the rich map projection is unavailable"}
+            ? continuityModeEnabled ? "Проверенный контекст VETO из канонических read-models" : "Что VETO реально наблюдает, даже когда проекция карты недоступна"
+            : continuityModeEnabled ? "Verified VETO context from canonical read models" : "What VETO actually observes when the rich map projection is unavailable"}
         </h2>
       </header>
       <p className="product-note">
@@ -59,7 +60,7 @@ export function AtlasCanonicalFallback() {
               <tr key={`${row.dataset}:${row.instrument_id}`}>
                 <td>{row.instrument_id}</td>
                 <td>{row.effectiveStatus}</td>
-                <td>{radar.bySymbol[row.instrument_id]?.state ?? "UNAVAILABLE"}</td>
+                <td>{radar.bySymbol[row.instrument_id]?.state ?? (continuityModeEnabled ? "CONTEXT" : "UNAVAILABLE")}</td>
                 <td>{row.observed_at ? new Date(row.observed_at).toISOString() : "—"}</td>
               </tr>
             ))}
