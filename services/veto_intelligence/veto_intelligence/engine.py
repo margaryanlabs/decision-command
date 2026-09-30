@@ -27,13 +27,12 @@ from .venue_context import VenueContext, consensus_metrics, integrity_filter
 from .market_decision import MarketDirectionalDecision, persist_market_directional_decisions
 
 
-# Allow overlapping CPU/ClickHouse work across the live universe while the
-# PostgreSQL pool remains the hard cap on critical database sessions. A smaller
-# outer semaphore made the final assets wait behind otherwise non-DB I/O.
-# Do not let score fan-out grow unbounded with pool tuning: eight concurrent
-# assets is enough to drain the 10-asset universe quickly without creating a
-# ClickHouse request storm.
-MAX_CONCURRENT_SCORE_TASKS = 8
+# Keep live scoring concurrent, but reserve enough of the 12-connection
+# critical PostgreSQL pool for ingestion checkpoints and current-state writes.
+# Eight concurrent score tasks plus a 10-asset order-book checkpoint fan-out
+# could starve the ingestion ACK path under database pressure. Four preserves
+# parallel scoring while guaranteeing headroom for fresh market persistence.
+MAX_CONCURRENT_SCORE_TASKS = 4
 
 
 class MarketSafetyEngine:
