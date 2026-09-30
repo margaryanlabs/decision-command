@@ -58,6 +58,7 @@ class VetoStore:
     CRITICAL_POOL_MAX_SIZE = 12
     BACKGROUND_POOL_MAX_SIZE = 3
     ADMISSION_EDGE_POOL_MAX_SIZE = 1
+    CHECKPOINT_WRITE_CONCURRENCY = 2
     CHECKPOINT_INTERVAL_SECONDS = 5
     FEATURE_PROJECTION_INTERVAL_SECONDS = 5
     REGIME_PROJECTION_INTERVAL_SECONDS = 5
@@ -73,6 +74,7 @@ class VetoStore:
         self.admission_edge_pool: asyncpg.Pool | None = None
         self._checkpoint_last: dict[tuple[str, str, str], datetime] = {}
         self._checkpoint_pending: dict[tuple[str, str, str], tuple[int, datetime]] = {}
+        self._checkpoint_slots = asyncio.Semaphore(self.CHECKPOINT_WRITE_CONCURRENCY)
         self._feature_last: dict[str, datetime] = {}
         self._regime_projection_last: dict[str, datetime] = {}
         self._regime_projection_primary: dict[str, str] = {}
@@ -194,8 +196,9 @@ class VetoStore:
         if not rows:
             return
         # One ClickHouse request per coalesced universe snapshot instead of one
-        # request per symbol. The raw-history durability boundary remains intact,
-        # while checkpoint upserts may overlap across the small critical pool.
+        # request per symbol. Raw history is durable before the PostgreSQL
+        # checkpoint projection advances. Bound checkpoint fan-out so a 10-asset
+        # book flush cannot consume the whole critical pool and starve scoring.
         try:
             await self.raw_sink.write_books(rows)
         except Exception as exc:
@@ -205,10 +208,18 @@ class VetoStore:
                 exc,
             )
             raise
-        await asyncio.gather(*(
-            self._write_checkpoint(book.venue, book.symbol, "orderbook", book.ts, 1)
-            for book, _ in rows
-        ))
+
+        async def checkpoint(book: BookTop) -> None:
+            async with self._checkpoint_slots:
+                await self._write_checkpoint(
+                    book.venue,
+                    book.symbol,
+                    "orderbook",
+                    book.ts,
+                    1,
+                )
+
+        await asyncio.gather(*(checkpoint(book) for book, _ in rows))
 
     async def write_feature_snapshot(self, symbol: str, features: dict[str,object], source_venues: list[str], horizon: str = '1s'):
         assert self.pool
