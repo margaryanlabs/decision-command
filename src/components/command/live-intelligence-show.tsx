@@ -12,6 +12,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { EvidenceBadge } from "@/components/shared/evidence-badge";
+import { LiveDecisionTheatre } from "@/components/command/live-decision-theatre";
 import { useDatasetFlywheel } from "@/data/intelligence/use-dataset-flywheel";
 import { useDecisionQuality } from "@/data/intelligence/use-decision-quality";
 import { useVetoLive } from "@/data/intelligence/use-veto-live";
@@ -198,6 +199,8 @@ export function LiveIntelligenceShow() {
           );
         })}
       </div>
+
+      <LiveDecisionTheatre />
 
       <div className="veto-live-show__footer">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
