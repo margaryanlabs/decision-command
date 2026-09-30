@@ -27,7 +27,7 @@ const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
 const TOOL_GROUPS = [
   { en: "Trade", ru: "Сделка", paths: ["/risk", "/terminal", "/flow", "/alerts"] },
   { en: "Intelligence", ru: "Интеллект", paths: ["/gods-eye", "/fio", "/network", "/discover", "/ai"] },
-  { en: "Learn", ru: "Обучение", paths: ["/journal", "/analytics", "/behavior-memory", "/behavior", "/playbooks", "/edge-lab"] },
+  { en: "Learn", ru: "Обучение", paths: ["/journal", "/casebook", "/analytics", "/behavior-memory", "/behavior", "/playbooks", "/edge-lab"] },
   { en: "System", ru: "Система", paths: ["/connections", "/runtime", "/models", "/account", "/profile", "/growth", "/automations"] },
 ] as const;
 

@@ -9,7 +9,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { EvidenceBadge } from "@/components/shared/evidence-badge";
-import { DecisionReplay, type ReplaySnapshot } from "@/components/command/decision-replay";
+import { DecisionReplay } from "@/components/command/decision-replay";
+import type { ReplaySnapshot } from "@/domain/decision-replay";
 import { useMarketSafety } from "@/data/intelligence/use-market-safety";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useVetoLive } from "@/data/intelligence/use-veto-live";

@@ -2,6 +2,8 @@ import {
   ArrowRight,
   BrainCircuit,
   ExternalLink,
+  BookmarkPlus,
+  BookmarkCheck,
   DatabaseZap,
   Gauge,
   RadioTower,
@@ -12,38 +14,10 @@ import {
 import { AssetMark } from "@/components/shared/asset-identity";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
+import { useReplayCasebook } from "@/data/intelligence/use-replay-casebook";
+import { useState } from "react";
+import type { ReplaySnapshot } from "@/domain/decision-replay";
 import "./decision-replay.css";
-
-export type ReplaySnapshot = {
-  symbol: string;
-  market: {
-    price: number | null;
-    fundingRate: number | null;
-  };
-  evidence: {
-    coverage: number | null;
-    contextCoverage: number | null;
-    dataStatus: string;
-  };
-  models: {
-    consensusDirection: number | null;
-    providerCount: number;
-    modelVersion: string | null;
-  };
-  risk: {
-    safetyScore: number | null;
-    safetyVerdict: string | null;
-  };
-  edge: {
-    netEdgeBps: number | null;
-    requiredEdgeBps: number | null;
-  };
-  decision: {
-    state: string;
-    confidence: number | null;
-    nextTrigger: string | null;
-  };
-};
 
 type ReplayStage = {
   id: string;
@@ -107,15 +81,20 @@ export function DecisionReplay({
   before,
   after,
   onClose,
+  allowSave = true,
 }: {
   title: string;
   at: number;
   before: ReplaySnapshot | null;
   after: ReplaySnapshot;
   onClose: () => void;
+  allowSave?: boolean;
 }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const casebook = useReplayCasebook({ autoload: false });
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const stages: ReplayStage[] = [
     {
@@ -198,6 +177,25 @@ export function DecisionReplay({
   ];
 
   const changedCount = stages.filter((stage) => stage.changed).length;
+  const changedLayers = stages.filter((stage) => stage.changed).map((stage) => stage.id);
+
+  const saveReplay = async () => {
+    if (!allowSave || savedId || casebook.saving) return;
+    setSaveError(null);
+    try {
+      const id = await casebook.save({
+        symbol: after.symbol,
+        eventTitle: title,
+        eventAt: at,
+        before,
+        after,
+        changedLayers,
+      });
+      setSavedId(id);
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
 
   const replayPrompt = ru
     ? [
@@ -269,6 +267,29 @@ export function DecisionReplay({
       </div>
 
       <div className="decision-replay__actions">
+        {allowSave ? (
+          savedId ? (
+            <Link to="/casebook" className="decision-replay__action decision-replay__action--saved">
+              <BookmarkCheck />
+              {ru ? "Сохранено в Casebook" : "Saved to Casebook"}
+            </Link>
+          ) : casebook.authenticated ? (
+            <button
+              type="button"
+              onClick={() => void saveReplay()}
+              disabled={casebook.saving}
+              className="decision-replay__action"
+            >
+              <BookmarkPlus />
+              {casebook.saving ? (ru ? "Сохраняем…" : "Saving…") : (ru ? "Сохранить Case" : "Save Case")}
+            </button>
+          ) : (
+            <Link to="/auth" className="decision-replay__action">
+              <BookmarkPlus />
+              {ru ? "Войти, чтобы сохранить" : "Sign in to save"}
+            </Link>
+          )
+        ) : null}
         <Link
           to="/ai"
           search={{ q: replayPrompt }}
@@ -285,6 +306,10 @@ export function DecisionReplay({
           {ru ? "Открыть полный evidence" : "Open full evidence"}
         </Link>
       </div>
+
+      {saveError ? (
+        <p className="decision-replay__save-error">{ru ? "Не удалось сохранить Casebook case: " : "Could not save Casebook case: "}{saveError}</p>
+      ) : null}
 
       <div className="decision-replay__note">
         <span><DatabaseZap /></span>
