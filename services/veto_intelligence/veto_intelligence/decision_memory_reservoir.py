@@ -16,6 +16,7 @@ from typing import Sequence
 
 import asyncpg
 
+from .db import _transaction_pool_dsn
 from .outcome_core import OUTCOME_CALCULATION_VERSION
 from .signal_memory_publisher import (
     SignalState,
@@ -223,12 +224,14 @@ async def decision_memory_reservoir_worker(
     if startup_delay_seconds:
         await asyncio.sleep(startup_delay_seconds)
 
+    runtime_dsn, transaction_pooler = _transaction_pool_dsn(dsn)
     cursor = 0
     async with asyncpg.create_pool(
-        dsn,
+        runtime_dsn,
         min_size=0,
         max_size=1,
         command_timeout=query_timeout_seconds,
+        statement_cache_size=0 if transaction_pooler else 100,
         max_inactive_connection_lifetime=15,
         server_settings={"application_name": "veto-decision-memory-reservoir"},
     ) as pool:
