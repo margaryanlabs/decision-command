@@ -21,7 +21,7 @@ COMPACT_INTERACTIONS = tuple(
     if feature_a in COMPACT_FEATURES and feature_b in COMPACT_FEATURES
 )
 VALIDATION_COMPACT_MIN_FACTS = 2_000
-VALIDATION_FACT_QUERY_TIMEOUT_SECONDS = 60.0
+VALIDATION_FACT_QUERY_TIMEOUT_SECONDS = 180.0
 VALIDATION_MIN_INTERVAL_SECONDS = 900
 VALIDATION_STARTUP_BASE_SECONDS = 90
 VALIDATION_STARTUP_SPREAD_SECONDS = 120
@@ -430,5 +430,8 @@ async def validation_loop(
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            print(f"validation-runner error: {type(exc).__name__}: {exc}")
+            print(
+                "validation-runner error: "
+                f"model={model_version} type={type(exc).__name__} detail={exc}"
+            )
         await asyncio.sleep(effective_interval)
