@@ -12,7 +12,7 @@ from .connection import ConnectionSource, ManagedConnection, open_connection
 from .promotion import evaluate_promotion
 
 CALIBRATION_COMPACT_MIN_FACTS = 2_000
-CALIBRATION_FACT_QUERY_TIMEOUT_SECONDS = 60.0
+CALIBRATION_FACT_QUERY_TIMEOUT_SECONDS = 180.0
 CALIBRATION_MIN_INTERVAL_SECONDS = 300
 CALIBRATION_STARTUP_BASE_SECONDS = 20
 CALIBRATION_STARTUP_SPREAD_SECONDS = 60
@@ -496,7 +496,10 @@ async def calibration_loop(
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            print(f"calibration-runner error: {type(exc).__name__}: {exc}")
+            print(
+                "calibration-runner error: "
+                f"model={model_version} type={type(exc).__name__} detail={exc}"
+            )
         await asyncio.sleep(effective_interval)
 
 
