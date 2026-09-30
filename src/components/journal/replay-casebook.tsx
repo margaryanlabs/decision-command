@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { DecisionReplay } from "@/components/command/decision-replay";
 import { ReplayCaseCompare } from "@/components/journal/replay-case-compare";
+import { ReplayCasebookPatterns } from "@/components/journal/replay-casebook-patterns";
 import { AssetIdentity } from "@/components/shared/asset-identity";
 import { EmptyState, Panel, Tag } from "@/components/shared/primitives";
 import { useReplayCasebook } from "@/data/intelligence/use-replay-casebook";
@@ -141,6 +142,8 @@ export function ReplayCasebook() {
             : "Open Live Decision Theatre on the Decision screen, select an event, then choose “Save Case”."}
         />
       ) : null}
+
+      {casebook.cases.length ? <ReplayCasebookPatterns cases={casebook.cases} /> : null}
 
       {casebook.cases.length ? (
         <section className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
