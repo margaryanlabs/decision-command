@@ -49,6 +49,7 @@ import { Route as ShellEdgeLabRouteImport } from './routes/_shell.edge-lab'
 import { Route as ShellDiscoverRouteImport } from './routes/_shell.discover'
 import { Route as ShellConnectionsRouteImport } from './routes/_shell.connections'
 import { Route as ShellBotsRouteImport } from './routes/_shell.bots'
+import { Route as ShellCasebookRouteImport } from './routes/_shell.casebook'
 import { Route as ShellBehaviorMemoryRouteImport } from './routes/_shell.behavior-memory'
 import { Route as ShellBehaviorRouteImport } from './routes/_shell.behavior'
 import { Route as ShellAutomationsRouteImport } from './routes/_shell.automations'
@@ -266,6 +267,11 @@ const ShellBotsRoute = ShellBotsRouteImport.update({
   path: '/bots',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellCasebookRoute = ShellCasebookRouteImport.update({
+  id: '/casebook',
+  path: '/casebook',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellBehaviorMemoryRoute = ShellBehaviorMemoryRouteImport.update({
   id: '/behavior-memory',
   path: '/behavior-memory',
@@ -368,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/behavior': typeof ShellBehaviorRoute
   '/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/bots': typeof ShellBotsRoute
+  '/casebook': typeof ShellCasebookRoute
   '/connections': typeof ShellConnectionsRoute
   '/discover': typeof ShellDiscoverRoute
   '/edge-lab': typeof ShellEdgeLabRoute
@@ -425,6 +432,7 @@ export interface FileRoutesByTo {
   '/behavior': typeof ShellBehaviorRoute
   '/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/bots': typeof ShellBotsRoute
+  '/casebook': typeof ShellCasebookRoute
   '/connections': typeof ShellConnectionsRoute
   '/discover': typeof ShellDiscoverRoute
   '/edge-lab': typeof ShellEdgeLabRoute
@@ -484,6 +492,7 @@ export interface FileRoutesById {
   '/_shell/behavior': typeof ShellBehaviorRoute
   '/_shell/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/_shell/bots': typeof ShellBotsRoute
+  '/_shell/casebook': typeof ShellCasebookRoute
   '/_shell/connections': typeof ShellConnectionsRoute
   '/_shell/discover': typeof ShellDiscoverRoute
   '/_shell/edge-lab': typeof ShellEdgeLabRoute
@@ -543,6 +552,7 @@ export interface FileRouteTypes {
     | '/behavior'
     | '/behavior-memory'
     | '/bots'
+    | '/casebook'
     | '/connections'
     | '/discover'
     | '/edge-lab'
@@ -600,6 +610,7 @@ export interface FileRouteTypes {
     | '/behavior'
     | '/behavior-memory'
     | '/bots'
+    | '/casebook'
     | '/connections'
     | '/discover'
     | '/edge-lab'
@@ -658,6 +669,7 @@ export interface FileRouteTypes {
     | '/_shell/behavior'
     | '/_shell/behavior-memory'
     | '/_shell/bots'
+    | '/_shell/casebook'
     | '/_shell/connections'
     | '/_shell/discover'
     | '/_shell/edge-lab'
@@ -982,6 +994,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellDiscoverRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/casebook': {
+      id: '/_shell/casebook'
+      path: '/casebook'
+      fullPath: '/casebook'
+      preLoaderRoute: typeof ShellCasebookRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/connections': {
       id: '/_shell/connections'
       path: '/connections'
@@ -1121,6 +1140,7 @@ interface ShellRouteChildren {
   ShellBehaviorRoute: typeof ShellBehaviorRoute
   ShellBehaviorMemoryRoute: typeof ShellBehaviorMemoryRoute
   ShellBotsRoute: typeof ShellBotsRoute
+  ShellCasebookRoute: typeof ShellCasebookRoute
   ShellConnectionsRoute: typeof ShellConnectionsRoute
   ShellDiscoverRoute: typeof ShellDiscoverRoute
   ShellEdgeLabRoute: typeof ShellEdgeLabRoute
@@ -1164,6 +1184,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellBehaviorRoute: ShellBehaviorRoute,
   ShellBehaviorMemoryRoute: ShellBehaviorMemoryRoute,
   ShellBotsRoute: ShellBotsRoute,
+  ShellCasebookRoute: ShellCasebookRoute,
   ShellConnectionsRoute: ShellConnectionsRoute,
   ShellDiscoverRoute: ShellDiscoverRoute,
   ShellEdgeLabRoute: ShellEdgeLabRoute,
