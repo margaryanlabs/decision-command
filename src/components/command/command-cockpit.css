@@ -1,0 +1,310 @@
+.command-cockpit {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 1.45rem;
+  background:
+    radial-gradient(circle at 8% 0%, hsl(var(--primary) / .07), transparent 24rem),
+    radial-gradient(circle at 100% 100%, hsl(var(--info) / .035), transparent 28rem),
+    #070708;
+  padding: 1rem;
+  box-shadow: inset 0 1px rgba(255,255,255,.025), 0 22px 55px rgba(0,0,0,.16);
+}
+.command-cockpit__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 0 43%, rgba(255,255,255,.018) 50%, transparent 57%);
+  transform: translateX(-65%);
+  animation: command-cockpit-scan 9s linear infinite;
+}
+@keyframes command-cockpit-scan { to { transform: translateX(65%); } }
+.command-cockpit__header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.command-cockpit__headline {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-top: .45rem;
+}
+.command-cockpit__headline h1 {
+  font-size: clamp(1.45rem, 2.4vw, 2.25rem);
+  font-weight: 650;
+  letter-spacing: -.045em;
+  line-height: 1.02;
+}
+.command-cockpit__headline p {
+  max-width: 760px;
+  margin-top: .55rem;
+  font-size: 11px;
+  line-height: 1.65;
+  color: hsl(var(--muted-foreground));
+}
+.command-cockpit__status-stack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .4rem;
+}
+.command-cockpit__primary {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0,1.35fr) minmax(260px,.65fr);
+  gap: .7rem;
+  margin-top: 1rem;
+}
+.command-cockpit__decision {
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 1.15rem;
+  background: rgba(255,255,255,.018);
+  padding: 1rem;
+}
+.command-cockpit__decision-top {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .16em;
+  color: hsl(var(--muted-foreground));
+}
+.command-cockpit__pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: hsl(var(--muted-foreground));
+}
+.command-cockpit__pulse[data-live="true"] {
+  background: hsl(var(--pos));
+  box-shadow: 0 0 16px hsl(var(--pos) / .55);
+  animation: command-pulse 1.5s ease-in-out infinite;
+}
+@keyframes command-pulse { 50% { opacity: .45; transform: scale(.8); } }
+.command-cockpit__decision-value {
+  margin-top: .5rem;
+  font-size: clamp(2rem, 4vw, 4rem);
+  font-weight: 750;
+  line-height: .95;
+  letter-spacing: -.06em;
+}
+.command-cockpit__decision-value[data-state^="ENTER"] { color: hsl(var(--pos)); }
+.command-cockpit__decision-value[data-state="WAIT"] { color: hsl(var(--warn)); }
+.command-cockpit__decision-value[data-state="VETO"] { color: hsl(var(--neg)); }
+.command-cockpit__decision > p {
+  margin-top: .65rem;
+  max-width: 780px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: hsl(var(--muted-foreground));
+}
+.command-cockpit__decision-metrics {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: .45rem;
+  margin-top: .9rem;
+}
+.command-cockpit__decision-metrics > div,
+.command-cockpit__facts > div {
+  min-width: 0;
+  border: 1px solid rgba(255,255,255,.055);
+  border-radius: .8rem;
+  background: rgba(0,0,0,.22);
+  padding: .65rem;
+}
+.command-cockpit__decision-metrics small,
+.command-cockpit__facts small {
+  display: block;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: hsl(var(--muted-foreground) / .7);
+}
+.command-cockpit__decision-metrics strong,
+.command-cockpit__facts strong {
+  display: block;
+  margin-top: .3rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+}
+.command-cockpit__facts {
+  display: grid;
+  gap: .55rem;
+}
+.command-cockpit__facts span {
+  display: block;
+  margin-top: .25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8px;
+  color: hsl(var(--muted-foreground));
+}
+.command-cockpit__grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  gap: .55rem;
+  margin-top: .7rem;
+}
+.command-cockpit__card {
+  position: relative;
+  min-width: 0;
+  min-height: 150px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 1rem;
+  background: rgba(255,255,255,.012);
+  padding: .75rem;
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+.command-cockpit__card:hover {
+  transform: translateY(-2px);
+  border-color: hsl(var(--primary) / .2);
+  background: hsl(var(--primary) / .025);
+}
+.command-cockpit__card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+.command-cockpit__card-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid hsl(var(--primary) / .14);
+  border-radius: .7rem;
+  background: hsl(var(--primary) / .035);
+  color: hsl(var(--primary));
+}
+.command-cockpit__card-icon svg { width: 13px; height: 13px; }
+.command-cockpit__card-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 6.5px;
+  color: hsl(var(--muted-foreground) / .6);
+}
+.command-cockpit__card > small {
+  display: block;
+  margin-top: .8rem;
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: .14em;
+  color: hsl(var(--muted-foreground) / .7);
+}
+.command-cockpit__card > strong {
+  display: block;
+  margin-top: .3rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.command-cockpit__card > p {
+  margin-top: .35rem;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 8px;
+  line-height: 1.55;
+  color: hsl(var(--muted-foreground));
+}
+.command-cockpit__card-link {
+  position: absolute;
+  right: .7rem;
+  bottom: .65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: .1em;
+  color: hsl(var(--primary));
+}
+.command-cockpit__card-link svg { width: 10px; height: 10px; }
+.command-cockpit__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: .7rem;
+  border-top: 1px solid rgba(255,255,255,.05);
+  padding-top: .7rem;
+}
+.command-cockpit__truth {
+  display: flex;
+  max-width: 900px;
+  align-items: flex-start;
+  gap: .5rem;
+  font-size: 8px;
+  line-height: 1.55;
+  color: hsl(var(--muted-foreground));
+}
+.command-cockpit__truth svg { width: 12px; height: 12px; flex: none; color: hsl(var(--info)); }
+.command-cockpit__action-links {
+  display: flex;
+  gap: .45rem;
+}
+.command-cockpit__action-links a {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: .4rem;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: .75rem;
+  padding: .45rem .7rem;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  transition: background .2s ease, border-color .2s ease;
+}
+.command-cockpit__action-links a:first-child {
+  border-color: hsl(var(--primary) / .2);
+  background: hsl(var(--primary) / .04);
+}
+.command-cockpit__action-links a:hover {
+  border-color: hsl(var(--primary) / .28);
+  background: hsl(var(--primary) / .055);
+}
+.command-cockpit__action-links svg { width: 12px; height: 12px; color: hsl(var(--primary)); }
+
+@media (max-width: 1350px) {
+  .command-cockpit__grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 900px) {
+  .command-cockpit__header,
+  .command-cockpit__actions { align-items: stretch; flex-direction: column; }
+  .command-cockpit__status-stack { justify-content: flex-start; }
+  .command-cockpit__primary { grid-template-columns: 1fr; }
+  .command-cockpit__decision-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 640px) {
+  .command-cockpit { padding: .8rem; border-radius: 1.1rem; }
+  .command-cockpit__headline { align-items: flex-start; flex-direction: column; }
+  .command-cockpit__grid { grid-template-columns: 1fr 1fr; }
+  .command-cockpit__card { min-height: 145px; }
+  .command-cockpit__action-links { flex-direction: column; }
+  .command-cockpit__action-links a { justify-content: center; }
+}
+@media (max-width: 420px) {
+  .command-cockpit__grid,
+  .command-cockpit__decision-metrics { grid-template-columns: 1fr; }
+}
