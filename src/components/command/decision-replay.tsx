@@ -12,38 +12,8 @@ import {
 import { AssetMark } from "@/components/shared/asset-identity";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
+import type { ReplaySnapshot } from "@/domain/decision-replay";
 import "./decision-replay.css";
-
-export type ReplaySnapshot = {
-  symbol: string;
-  market: {
-    price: number | null;
-    fundingRate: number | null;
-  };
-  evidence: {
-    coverage: number | null;
-    contextCoverage: number | null;
-    dataStatus: string;
-  };
-  models: {
-    consensusDirection: number | null;
-    providerCount: number;
-    modelVersion: string | null;
-  };
-  risk: {
-    safetyScore: number | null;
-    safetyVerdict: string | null;
-  };
-  edge: {
-    netEdgeBps: number | null;
-    requiredEdgeBps: number | null;
-  };
-  decision: {
-    state: string;
-    confidence: number | null;
-    nextTrigger: string | null;
-  };
-};
 
 type ReplayStage = {
   id: string;
