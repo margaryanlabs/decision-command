@@ -217,7 +217,7 @@ export function decisionReason(code: string, ru: boolean) {
     ].includes(code)
   ) {
     return ru
-      ? "Live-решение временно недоступно. VETO не создаёт торговый сигнал без свежих подтверждённых данных."
+      ? "Текущее решение временно недоступно. VETO не создаёт торговый сигнал без свежих подтверждённых данных."
       : "The live decision is temporarily unavailable. VETO does not create a trade signal without fresh verified evidence.";
   }
   return (
@@ -400,7 +400,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
         <span>
           <Info />
           {ru
-            ? "Confidence не означает вероятность прибыли."
+            ? "Уверенность данных не означает вероятность прибыли."
             : "Confidence is not a probability of profit."}
         </span>
         <Link to="/terminal/$symbol" params={{ symbol: snapshot.symbol }}>
@@ -694,10 +694,10 @@ export function DecisionPulse({
           <div className="pulse-empty-orbit">
             <VetoGlyph name="regime" />
           </div>
-          <h3>{continuityModeEnabled ? (ru ? "Verified system context" : "Verified system context") : (ru ? "Ждём первое наблюдение" : "Waiting for the first observation")}</h3>
+          <h3>{continuityModeEnabled ? (ru ? "Проверенный системный контекст" : "Verified system context") : (ru ? "Ждём первое наблюдение" : "Waiting for the first observation")}</h3>
           <p>
             {continuityModeEnabled
-              ? (ru ? "Live timeline скрыт до подтверждения; текущий системный proof остаётся активным." : "The live timeline stays hidden until verified; current system proof remains active.")
+              ? (ru ? "Лента live-решений скрыта до подтверждения; текущий системный контекст остаётся доступным." : "The live timeline stays hidden until verified; current system proof remains active.")
               : ru
                 ? "Лента начнётся, когда VETO опубликует подтверждённое решение."
                 : "The stream starts when VETO publishes a trusted decision."}
@@ -739,7 +739,7 @@ function NoEvidence({ glyph, text }: { glyph: VetoGlyphName; text: string }) {
 }
 
 function modelDirection(value: number | null | undefined, ru: boolean) {
-  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "context" : (ru ? "нет сигнала" : "unobserved");
+  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? (ru ? "контекст" : "context") : (ru ? "нет сигнала" : "unobserved");
   if (value > 0.12) return ru ? "бычий" : "bullish";
   if (value < -0.12) return ru ? "медвежий" : "bearish";
   return ru ? "нейтральный" : "neutral";
@@ -839,7 +839,7 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
           <strong>{quality === null ? "—" : `${Math.round(quality)}/100`}</strong>
           <small>
             {snapshot.integrity.feed !== null && snapshot.integrity.time !== null
-              ? `feed ${Math.round(snapshot.integrity.feed)} · time ${Math.round(snapshot.integrity.time)}`
+              ? (ru ? `поток ${Math.round(snapshot.integrity.feed)} · время ${Math.round(snapshot.integrity.time)}` : `feed ${Math.round(snapshot.integrity.feed)} · time ${Math.round(snapshot.integrity.time)}`)
               : (ru ? "проверка источников" : "source verification")}
           </small>
         </article>
@@ -892,14 +892,14 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
       status: models.providerStatuses.VETO_CORE,
       value: modelDirection(models.vetoCore?.direction_score, ru),
       detail: featureHealth?.effectiveStatus
-        ? `${ru ? "features" : "features"} · ${featureHealth.effectiveStatus}`
-        : ru ? "канонический decision engine" : "canonical decision engine",
+        ? `${ru ? "признаки" : "features"} · ${featureHealth.effectiveStatus}`
+        : ru ? "канонический движок решений" : "canonical decision engine",
     },
     {
       label: "KRONOS",
       status: models.providerStatuses.KRONOS,
       value: modelDirection(models.kronos?.direction_score, ru),
-      detail: models.kronos?.model_version ?? (ru ? "ожидает evidence" : "awaiting evidence"),
+      detail: models.kronos?.model_version ?? (ru ? "ожидает подтверждения" : "awaiting evidence"),
     },
     {
       label: "FinGPT",
@@ -917,7 +917,7 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
       label: ru ? "КОНТЕКСТ" : "CONTEXT",
       status: context?.effectiveStatus ?? "PENDING",
       value: context?.effectiveStatus ? humanEvidenceState(context.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
-      detail: context?.detail ?? (ru ? "macro / flow / events" : "macro / flow / events"),
+      detail: context?.detail ?? (ru ? "макро / потоки / события" : "macro / flow / events"),
     },
   ];
 
@@ -966,29 +966,29 @@ export function DecisionWorkspace() {
     snapshot.state === "ENTER_LONG" || snapshot.state === "ENTER_SHORT"
       ? {
           title: ru ? `Проверить сделку по ${snapshot.symbol} перед капиталом` : `Review the ${snapshot.symbol} trade before capital`,
-          detail: ru ? "Admission прошёл. Следующий слой — размер, плечо, тезис, персональный риск и исполнение." : "Admission cleared. Next: size, leverage, thesis, personal risk and execution.",
+          detail: ru ? "Допуск пройден. Следующий слой — размер, плечо, тезис, персональный риск и исполнение." : "Admission cleared. Next: size, leverage, thesis, personal risk and execution.",
           kind: "terminal" as const,
-          label: ru ? "Открыть Trade Review" : "Open Trade Review",
+          label: ru ? "Проверить сделку" : "Open Trade Review",
         }
       : snapshot.state === "VETO"
         ? {
             title: ru ? `Разобрать блокеры по ${snapshot.symbol}` : `Inspect ${snapshot.symbol} blockers`,
-            detail: ru ? "VETO не допускает капитал. Откройте Risk Gate и посмотрите конкретные hard vetoes и условия снятия." : "VETO is withholding capital. Open Risk Gate to inspect hard vetoes and release conditions.",
+            detail: ru ? "VETO не допускает капитал. Откройте контроль риска и посмотрите конкретные жёсткие блокировки и условия их снятия." : "VETO is withholding capital. Open Risk Gate to inspect hard vetoes and release conditions.",
             kind: "risk" as const,
             label: ru ? "Показать блокеры" : "Show blockers",
           }
         : snapshot.state === "WAIT"
           ? {
               title: ru ? `Понять, что должно измениться по ${snapshot.symbol}` : `See what must change for ${snapshot.symbol}`,
-              detail: ru ? "Сейчас нет достаточной асимметрии. VETO AI объяснит ближайшие условия пересмотра только по подтверждённому evidence." : "There is not enough asymmetry yet. VETO AI can explain the nearest re-evaluation conditions from verified evidence only.",
+              detail: ru ? "Сейчас нет достаточной асимметрии. VETO AI объяснит ближайшие условия пересмотра только по подтверждённым данным." : "There is not enough asymmetry yet. VETO AI can explain the nearest re-evaluation conditions from verified evidence only.",
               kind: "ai" as const,
               label: ru ? "Что должно измениться?" : "What must change?",
             }
           : {
-              title: ru ? `Проверить evidence по ${snapshot.symbol}` : `Inspect ${snapshot.symbol} evidence`,
-              detail: ru ? "Направленное решение не публикуется. Откройте полный evidence-layer без синтетического сигнала." : "No directional decision is published. Inspect the full evidence layer without a synthetic signal.",
+              title: ru ? `Проверить доказательства по ${snapshot.symbol}` : `Inspect ${snapshot.symbol} evidence`,
+              detail: ru ? "Направленное решение не публикуется. Откройте полный слой доказательств без синтетического сигнала." : "No directional decision is published. Inspect the full evidence layer without a synthetic signal.",
               kind: "eye" as const,
-              label: ru ? "Открыть evidence" : "Inspect evidence",
+              label: ru ? "Открыть доказательства" : "Inspect evidence",
             };
   return (
     <div className="veto-observatory">
@@ -1072,8 +1072,8 @@ export function DecisionWorkspace() {
 
       <details className="deep-evidence-disclosure">
         <summary>
-          <span>{ru ? "Evidence: модели, источники, факторы и история решения" : "Evidence: models, sources, factors & decision history"}</span>
-          <small>{ru ? "Открыть evidence" : "Open evidence"}</small>
+          <span>{ru ? "Доказательства: модели, источники, факторы и история решения" : "Evidence: models, sources, factors & decision history"}</span>
+          <small>{ru ? "Открыть доказательства" : "Open evidence"}</small>
         </summary>
         <div className="deep-evidence-stack">
           <DecisionEvidence snapshot={snapshot} />
