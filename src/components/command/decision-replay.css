@@ -216,3 +216,22 @@
     width: 100%;
   }
 }
+
+.decision-replay__action--saved {
+  border-color: hsl(var(--pos) / .20);
+  background: hsl(var(--pos) / .04);
+  color: hsl(var(--pos));
+}
+.decision-replay__action--saved svg {
+  color: hsl(var(--pos));
+}
+.decision-replay__action:disabled {
+  cursor: progress;
+  opacity: .6;
+}
+.decision-replay__save-error {
+  margin-top: .55rem;
+  font-size: 8px;
+  line-height: 1.5;
+  color: hsl(var(--neg));
+}
