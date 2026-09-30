@@ -3,10 +3,13 @@ import { Link } from "@tanstack/react-router";
 import {
   BookmarkCheck,
   BrainCircuit,
+  Check,
+  GitCompareArrows,
   RefreshCw,
   Trash2,
 } from "lucide-react";
 import { DecisionReplay } from "@/components/command/decision-replay";
+import { ReplayCaseCompare } from "@/components/journal/replay-case-compare";
 import { AssetIdentity } from "@/components/shared/asset-identity";
 import { EmptyState, Panel, Tag } from "@/components/shared/primitives";
 import { useReplayCasebook } from "@/data/intelligence/use-replay-casebook";
@@ -33,6 +36,7 @@ export function ReplayCasebook() {
   const ru = locale === "ru";
   const casebook = useReplayCasebook();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   const selected = useMemo(
@@ -40,11 +44,27 @@ export function ReplayCasebook() {
     [casebook.cases, selectedId],
   );
 
+  const compareCases = useMemo(
+    () => compareIds
+      .map((id) => casebook.cases.find((item) => item.replayCaseId === id) ?? null)
+      .filter((item): item is (typeof casebook.cases)[number] => item !== null),
+    [casebook.cases, compareIds],
+  );
+
+  const toggleCompare = (id: string) => {
+    setCompareIds((current) => {
+      if (current.includes(id)) return current.filter((item) => item !== id);
+      if (current.length >= 2) return [current[1]!, id];
+      return [...current, id];
+    });
+  };
+
   const remove = async (id: string) => {
     setRemovingId(id);
     try {
       await casebook.remove(id);
       if (selectedId === id) setSelectedId(null);
+      setCompareIds((current) => current.filter((item) => item !== id));
     } finally {
       setRemovingId(null);
     }
@@ -91,6 +111,7 @@ export function ReplayCasebook() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {compareIds.length ? <Tag tone={compareIds.length === 2 ? "pos" : "warn"}>{compareIds.length}/2 COMPARE</Tag> : null}
             <Tag tone="info">{casebook.cases.length} CASES</Tag>
             <button
               type="button"
@@ -131,18 +152,32 @@ export function ReplayCasebook() {
             >
               <div className="flex items-start justify-between gap-3">
                 <AssetIdentity symbol={item.symbol} size={32} />
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void remove(item.replayCaseId);
-                  }}
-                  disabled={removingId === item.replayCaseId}
-                  className="grid size-8 place-items-center rounded-lg border border-hairline text-muted-foreground opacity-70 transition hover:text-neg group-hover:opacity-100"
-                  aria-label={ru ? "Удалить Case" : "Delete Case"}
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      toggleCompare(item.replayCaseId);
+                    }}
+                    className={`grid size-8 place-items-center rounded-lg border transition ${compareIds.includes(item.replayCaseId) ? "border-pos/25 bg-pos/[.055] text-pos" : "border-hairline text-muted-foreground hover:text-primary"}`}
+                    aria-label={ru ? "Добавить в сравнение" : "Add to comparison"}
+                    title={ru ? "Сравнить" : "Compare"}
+                  >
+                    {compareIds.includes(item.replayCaseId) ? <Check className="size-3.5" /> : <GitCompareArrows className="size-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void remove(item.replayCaseId);
+                    }}
+                    disabled={removingId === item.replayCaseId}
+                    className="grid size-8 place-items-center rounded-lg border border-hairline text-muted-foreground opacity-70 transition hover:text-neg group-hover:opacity-100"
+                    aria-label={ru ? "Удалить Case" : "Delete Case"}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
               </div>
 
               <div className="mt-3">
@@ -173,6 +208,21 @@ export function ReplayCasebook() {
             </article>
           ))}
         </section>
+      ) : null}
+
+      {compareCases.length === 2 ? (
+        <ReplayCaseCompare
+          left={compareCases[0]!}
+          right={compareCases[1]!}
+          onClose={() => setCompareIds([])}
+        />
+      ) : compareIds.length === 1 ? (
+        <Panel>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <GitCompareArrows className="size-4 text-primary" />
+            <span>{ru ? "Выберите ещё один Case для сравнения." : "Select one more Case to compare."}</span>
+          </div>
+        </Panel>
       ) : null}
 
       {selected ? (
