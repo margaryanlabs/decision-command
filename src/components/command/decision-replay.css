@@ -171,3 +171,48 @@
 @media (max-width: 640px) {
   .decision-replay__flow { grid-template-columns: 1fr; }
 }
+
+.decision-replay__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .85rem;
+}
+.decision-replay__action {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: .75rem;
+  padding: .45rem .7rem;
+  background: rgba(255,255,255,.018);
+  font-size: 9px;
+  font-weight: 650;
+  color: hsl(var(--foreground) / .85);
+  transition: border-color .2s ease, background .2s ease, color .2s ease;
+}
+.decision-replay__action:hover {
+  border-color: hsl(var(--primary) / .22);
+  background: hsl(var(--primary) / .035);
+  color: hsl(var(--foreground));
+}
+.decision-replay__action--primary {
+  border-color: hsl(var(--primary) / .22);
+  background: hsl(var(--primary) / .055);
+  color: hsl(var(--foreground));
+}
+.decision-replay__action svg {
+  width: 12px;
+  height: 12px;
+  color: hsl(var(--primary));
+}
+@media (max-width: 640px) {
+  .decision-replay__actions {
+    flex-direction: column;
+  }
+  .decision-replay__action {
+    width: 100%;
+  }
+}
