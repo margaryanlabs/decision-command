@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { EvidenceBadge } from "@/components/shared/evidence-badge";
+import { DecisionReplay, type ReplaySnapshot } from "@/components/command/decision-replay";
 import { useMarketSafety } from "@/data/intelligence/use-market-safety";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useVetoLive } from "@/data/intelligence/use-veto-live";
@@ -25,6 +26,8 @@ type TheatreEvent = {
   title: string;
   detail: string;
   live: boolean;
+  before: ReplaySnapshot | null;
+  after: ReplaySnapshot;
 };
 
 type PreviousObservation = {
@@ -40,6 +43,14 @@ type PreviousObservation = {
   safetyVerdict: string | null;
   decisionObservedAt: number;
   decisionState: string;
+  confidence: number | null;
+  evidenceCoverage: number | null;
+  contextCoverage: number | null;
+  dataStatus: string;
+  modelVersion: string | null;
+  netEdgeBps: number | null;
+  requiredEdgeBps: number | null;
+  nextTrigger: string | null;
 };
 
 const KIND_ICON = {
@@ -75,6 +86,39 @@ function pctMove(previous: number | null, current: number | null) {
   return ((current - previous) / previous) * 100;
 }
 
+function replaySnapshot(observation: PreviousObservation): ReplaySnapshot {
+  return {
+    symbol: observation.symbol,
+    market: {
+      price: observation.price,
+      fundingRate: observation.fundingRate,
+    },
+    evidence: {
+      coverage: observation.evidenceCoverage,
+      contextCoverage: observation.contextCoverage,
+      dataStatus: observation.dataStatus,
+    },
+    models: {
+      consensusDirection: observation.consensusDirection,
+      providerCount: observation.providerCount,
+      modelVersion: observation.modelVersion,
+    },
+    risk: {
+      safetyScore: observation.safetyScore,
+      safetyVerdict: observation.safetyVerdict,
+    },
+    edge: {
+      netEdgeBps: observation.netEdgeBps,
+      requiredEdgeBps: observation.requiredEdgeBps,
+    },
+    decision: {
+      state: observation.decisionState,
+      confidence: observation.confidence,
+      nextTrigger: observation.nextTrigger,
+    },
+  };
+}
+
 export function LiveDecisionTheatre() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -84,6 +128,7 @@ export function LiveDecisionTheatre() {
   const models = useMultimodelLive(symbol);
   const safety = useMarketSafety();
   const [events, setEvents] = useState<TheatreEvent[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const previous = useRef<PreviousObservation | null>(null);
   const lastMarketEventAt = useRef(0);
 
@@ -105,6 +150,14 @@ export function LiveDecisionTheatre() {
       : null,
     decisionObservedAt: snapshot.updatedAt,
     decisionState: snapshot.state,
+    confidence: snapshot.confidence,
+    evidenceCoverage: snapshot.evidenceCoverage,
+    contextCoverage: snapshot.contextCoverage,
+    dataStatus: snapshot.dataStatus,
+    modelVersion: snapshot.modelVersion,
+    netEdgeBps: snapshot.descriptiveAdmission?.net_edge_bps ?? null,
+    requiredEdgeBps: snapshot.descriptiveAdmission?.required_edge_bps ?? null,
+    nextTrigger: snapshot.nextTrigger,
   };
 
   useEffect(() => {
@@ -123,6 +176,8 @@ export function LiveDecisionTheatre() {
             ? `Свежая цена ${symbol} наблюдается через production market feed.`
             : `Fresh ${symbol} price is observed through the production market feed.`,
           live: true,
+          before: null,
+          after: replaySnapshot(current),
         });
       }
       if (current.providerCount > 0) {
@@ -135,6 +190,8 @@ export function LiveDecisionTheatre() {
             ? `${current.providerCount} свежих provider(s) · consensus ${directionLabel(current.consensusDirection)}.`
             : `${current.providerCount} fresh provider(s) · consensus ${directionLabel(current.consensusDirection)}.`,
           live: true,
+          before: null,
+          after: replaySnapshot(current),
         });
       }
       if (current.safetyScore != null) {
@@ -145,6 +202,8 @@ export function LiveDecisionTheatre() {
           title: ru ? "Risk gate проверен" : "Risk gate verified",
           detail: `${current.safetyVerdict ?? "VERIFIED"} · ${Math.round(current.safetyScore)}/100`,
           live: true,
+          before: null,
+          after: replaySnapshot(current),
         });
       }
       if (snapshot.updatedAt > 0) {
@@ -156,9 +215,12 @@ export function LiveDecisionTheatre() {
           detail: snapshot.nextTrigger
             ?? (ru ? "Следующая переоценка — при новом verified evidence." : "Next re-evaluation follows new verified evidence."),
           live: snapshot.isLive,
+          before: null,
+          after: replaySnapshot(current),
         });
       }
       setEvents(seeded.sort((a, b) => b.at - a.at).slice(0, 8));
+      setSelectedId(null);
       previous.current = current;
       return;
     }
@@ -182,7 +244,9 @@ export function LiveDecisionTheatre() {
             ? `${symbol} · verified price observation`
             : `${symbol} · ${move >= 0 ? "+" : ""}${move.toFixed(3)}% since prior theatre observation`,
           live: market.statusBySymbol[symbol] === "LIVE",
-        });
+        before: replaySnapshot(before),
+        after: replaySnapshot(current),
+      });
         lastMarketEventAt.current = now;
       }
     }
@@ -199,6 +263,8 @@ export function LiveDecisionTheatre() {
         title: ru ? "Funding изменился" : "Funding changed",
         detail: `${(before.fundingRate * 100).toFixed(4)}% → ${(current.fundingRate * 100).toFixed(4)}%`,
         live: market.statusBySymbol[symbol] === "LIVE",
+        before: replaySnapshot(before),
+        after: replaySnapshot(current),
       });
     }
 
@@ -216,6 +282,8 @@ export function LiveDecisionTheatre() {
           `${directionLabel(before.consensusDirection)} → ${directionLabel(current.consensusDirection)}` +
           (providerDelta ? ` · providers ${providerDelta > 0 ? "+" : ""}${providerDelta}` : ""),
         live: models.consensusStatus === "LIVE",
+        before: replaySnapshot(before),
+        after: replaySnapshot(current),
       });
     }
 
@@ -233,6 +301,8 @@ export function LiveDecisionTheatre() {
           `${before.safetyVerdict ?? "—"} → ${current.safetyVerdict ?? "—"}` +
           (scoreDelta == null ? "" : ` · score ${scoreDelta >= 0 ? "+" : ""}${scoreDelta.toFixed(1)}`),
         live: safety.trustedBySymbol[symbol] === true,
+        before: replaySnapshot(before),
+        after: replaySnapshot(current),
       });
     }
 
@@ -255,6 +325,8 @@ export function LiveDecisionTheatre() {
         detail: snapshot.nextTrigger
           ?? (ru ? "Новый decision observation сохранён." : "New decision observation persisted."),
         live: snapshot.isLive,
+        before: replaySnapshot(before),
+        after: replaySnapshot(current),
       });
     }
 
@@ -295,6 +367,7 @@ export function LiveDecisionTheatre() {
   ]);
 
   const newest = events[0] ?? null;
+  const selected = selectedId ? events.find((event) => event.id === selectedId) ?? null : null;
 
   return (
     <section className="veto-theatre">
@@ -318,7 +391,23 @@ export function LiveDecisionTheatre() {
           {events.map((event, index) => {
             const Icon = KIND_ICON[event.kind];
             return (
-              <article key={event.id} className="veto-theatre__event" data-kind={event.kind} data-newest={index === 0 ? "true" : "false"}>
+              <article
+                key={event.id}
+                className="veto-theatre__event"
+                data-kind={event.kind}
+                data-newest={index === 0 ? "true" : "false"}
+                data-selected={selectedId === event.id ? "true" : "false"}
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedId((currentId) => currentId === event.id ? null : event.id)}
+                onKeyDown={(keyboardEvent) => {
+                  if (keyboardEvent.key === "Enter" || keyboardEvent.key === " ") {
+                    keyboardEvent.preventDefault();
+                    setSelectedId((currentId) => currentId === event.id ? null : event.id);
+                  }
+                }}
+                aria-label={ru ? `Открыть Decision Replay: ${event.title}` : `Open Decision Replay: ${event.title}`}
+              >
                 <div className="veto-theatre__rail">
                   <span><Icon /></span>
                   <i />
@@ -341,6 +430,16 @@ export function LiveDecisionTheatre() {
           <span>{ru ? "Ждём первое подтверждённое изменение." : "Waiting for the first verified change."}</span>
         </div>
       )}
+
+      {selected ? (
+        <DecisionReplay
+          title={selected.title}
+          at={selected.at}
+          before={selected.before}
+          after={selected.after}
+          onClose={() => setSelectedId(null)}
+        />
+      ) : null}
 
       <p className="veto-theatre__footnote">
         {ru
