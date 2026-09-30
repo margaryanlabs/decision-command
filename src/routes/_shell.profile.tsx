@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BookOpenCheck, CheckCircle2, Gauge, History, Link2, LogOut, PlugZap, Settings2, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, BookOpenCheck, CheckCircle2, Gauge, History, LogOut, PlugZap, ShieldCheck, UserRound } from "lucide-react";
+import { MyVetoNav } from "@/components/account/my-veto-nav";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useVetoSession } from "@/data/auth/use-veto-session";
 import { calculateDecisionBaseline, loadDecisionMemory } from "@/domain/decision-memory";
@@ -160,16 +161,12 @@ function ProfilePage() {
   if (!auth.loading && !auth.authenticated) return <div className="grid min-h-[65vh] place-items-center"><div className="max-w-lg text-center"><UserRound className="mx-auto size-8 text-primary"/><h1 className="mt-4 text-3xl font-semibold tracking-[-.04em]">{ru ? "Персональный workspace начинается с аккаунта." : "Your trader workspace starts with an account."}</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">{ru ? "Публичная market intelligence работает без регистрации. Войдите, когда хотите сохранить risk policy, стратегию и приватный workspace между устройствами." : "Public market intelligence works without registration. Sign in when you want VETO to remember your risk policy, strategy and private workspace across devices."}</p><Link to="/auth" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{ru ? "Создать аккаунт / войти" : "Create / sign in"}<ArrowRight className="size-4"/></Link></div></div>;
 
   return <div className="space-y-4 rise">
+    <MyVetoNav />
     <section className="relative overflow-hidden rounded-[1.7rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7"><div className="absolute -right-24 -top-32 size-80 rounded-full border border-primary/10"/><div className="relative flex flex-wrap items-end justify-between gap-5"><div><div className="veto-kicker">MY VETO / ACCOUNT</div><h1 className="mt-3 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">{ru ? "Ваша персональная decision-система." : "Your decision operating system."}</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">{ru ? "Identity, risk policy, стратегия, Decision Memory и read-only покрытие бирж — в одном приватном workspace." : "Identity, risk policy, strategy context, Decision Memory and read-only exchange coverage in one private workspace."}</p></div><div className="flex gap-2"><Tag tone="pos">{ru ? "Личный workspace" : "Private workspace"}</Tag><Tag tone="info">{setupScore}% {ru ? "готово" : "ready"}</Tag></div></div>
       <div className="relative mt-6 grid gap-3 lg:grid-cols-[1fr_auto]"><div className="rounded-2xl border border-primary/20 bg-primary/[.045] p-4"><div className="flex items-center gap-2 text-primary"><Gauge className="size-4"/><span className="text-[10px] font-semibold uppercase tracking-[.16em]">{ru ? "СЛЕДУЮЩЕЕ ДЕЙСТВИЕ" : "NEXT BEST ACTION"}</span></div><div className="mt-3 text-lg font-semibold">{nextStep.title}</div><p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">{nextStep.text}</p></div><Link to={nextStep.to} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-sm font-semibold text-primary-foreground">{ru ? "Продолжить" : "Continue"}<ArrowRight className="size-4"/></Link></div>
     </section>
 
-    <nav className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label={ru ? "Разделы аккаунта" : "Account sections"}>
-      <Link to="/profile" className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[.035] p-3.5 text-sm font-semibold"><UserRound className="size-4 text-primary"/><span>{ru ? "My VETO" : "My VETO"}</span></Link>
-      <Link to="/account" className="flex items-center gap-3 rounded-2xl border border-white/[.08] bg-white/[.018] p-3.5 text-sm font-semibold transition hover:border-white/[.15]"><Link2 className="size-4 text-muted-foreground"/><span>{ru ? "Биржевые аккаунты" : "Exchange accounts"}</span></Link>
-      <Link to="/connections" className="flex items-center gap-3 rounded-2xl border border-white/[.08] bg-white/[.018] p-3.5 text-sm font-semibold transition hover:border-white/[.15]"><PlugZap className="size-4 text-muted-foreground"/><span>{ru ? "Подключения" : "Connections"}</span></Link>
-      <Link to="/settings" className="flex items-center gap-3 rounded-2xl border border-white/[.08] bg-white/[.018] p-3.5 text-sm font-semibold transition hover:border-white/[.15]"><Settings2 className="size-4 text-muted-foreground"/><span>{ru ? "Настройки и security" : "Settings & security"}</span></Link>
-    </nav>
+
 
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
       <Panel bodyClassName="p-4"><Stat label={ru ? "Аккаунт" : "Signed in as"} value={auth.user?.email ?? "—"}/></Panel>

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AccountConnector } from "@/components/account/account-connector";
+import { MyVetoNav } from "@/components/account/my-veto-nav";
 
 export const Route = createFileRoute("/_shell/account")({
   head: () => ({ meta: [
@@ -10,5 +11,5 @@ export const Route = createFileRoute("/_shell/account")({
 });
 
 function AccountWorkspace(){
-  return <div className="veto-account-workspace"><AccountConnector/></div>;
+  return <div className="veto-account-workspace space-y-4"><MyVetoNav/><AccountConnector/></div>;
 }

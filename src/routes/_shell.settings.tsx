@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   UserRound,
 } from "lucide-react";
+import { MyVetoNav } from "@/components/account/my-veto-nav";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { useDerivativesPolicyStatus } from "@/data/execution/use-derivatives-policy-status";
@@ -68,6 +69,7 @@ function SettingsPage() {
 
   return (
     <div className="veto-settings-workspace space-y-4">
+      <MyVetoNav />
       <section className="veto-settings-hero relative overflow-hidden rounded-[1.7rem] border border-hairline p-5 md:p-7">
         <div className="relative grid gap-7 xl:grid-cols-[1fr_360px] xl:items-end">
           <div>

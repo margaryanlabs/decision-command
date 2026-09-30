@@ -168,13 +168,31 @@ export function AppShell({ children }: { children: ReactNode }) {
     ? "public"
     : pathname.startsWith("/operator-") || pathname.startsWith("/pilot") || pathname.startsWith("/enterprise-")
       ? "operations"
-      : ["/intelligence", "/fio", "/gods-eye", "/models", "/edge-lab", "/network", "/discover"].some((route) => pathname.startsWith(route))
-        ? "research"
-        : ["/profile", "/account", "/settings", "/connections", "/automations"].some((route) => pathname.startsWith(route))
-          ? "account"
-          : "decision";
+      : ["/markets", "/asset/"].some((route) => pathname.startsWith(route))
+        ? "market"
+        : ["/portfolio", "/risk", "/terminal", "/bots", "/flow", "/alerts"].some((route) => pathname.startsWith(route))
+          ? "capital"
+          : ["/journal", "/casebook", "/analytics", "/behavior-memory", "/behavior", "/playbooks"].some((route) => pathname.startsWith(route))
+            ? "learn"
+            : ["/intelligence", "/fio", "/gods-eye", "/models", "/edge-lab", "/network", "/discover"].some((route) => pathname.startsWith(route))
+              ? "research"
+              : pathname.startsWith("/runtime")
+                ? "system"
+                : ["/profile", "/account", "/settings", "/connections", "/automations"].some((route) => pathname.startsWith(route))
+                  ? "account"
+                  : "decision";
   const modeLabel = locale === "ru"
-    ? ({ public: "ПУБЛИЧНО", decision: "РЕШЕНИЕ", research: "ИССЛЕДОВАНИЕ", account: "АККАУНТ", operations: "ОПЕРАЦИИ" } as const)[mode]
+    ? ({
+        public: "ПУБЛИЧНО",
+        decision: "РЕШЕНИЕ",
+        market: "РЫНОК",
+        capital: "КАПИТАЛ",
+        learn: "ПАМЯТЬ",
+        research: "ИССЛЕДОВАНИЕ",
+        system: "СИСТЕМА",
+        account: "КАБИНЕТ",
+        operations: "ОПЕРАЦИИ",
+      } as const)[mode]
     : mode.toUpperCase();
   const runtime = useRuntimeHealth();
   const runtimeClass = runtime.effective === "LIVE"
