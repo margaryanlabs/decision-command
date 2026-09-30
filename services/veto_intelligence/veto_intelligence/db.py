@@ -5,6 +5,7 @@ import json
 import os
 from collections import defaultdict
 from datetime import datetime, timezone
+from urllib.parse import urlsplit, urlunsplit
 
 import asyncpg
 
@@ -18,13 +19,34 @@ from .capital_regime import CapitalRegimeSnapshot
 
 
 def _transaction_pool_dsn(dsn: str) -> tuple[str, bool]:
-    # Supabase Supavisor session mode (5432) has a small persistent-client cap.
-    # The worker does not use LISTEN/session state, so transaction mode (6543)
-    # is the safer fit and survives rolling deployments without exhausting
-    # session slots. Prepared-statement caching is disabled in transaction mode.
-    if ".pooler.supabase.com" in dsn and ":5432/" in dsn:
-        return dsn.replace(":5432/", ":6543/", 1), True
-    return dsn, False
+    # Supabase Supavisor session mode uses 5432 (or the implicit PostgreSQL
+    # default when the port is omitted). The worker does not require session
+    # state, so always use transaction mode (6543) for pooler hosts. This keeps
+    # the worker's several asyncpg pools from pinning server sessions and
+    # exhausting Supavisor checkout capacity.
+    try:
+        parsed = urlsplit(dsn)
+        host = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError:
+        return dsn, False
+
+    if not host.endswith(".pooler.supabase.com"):
+        return dsn, False
+    if port not in (None, 5432, 6543):
+        return dsn, False
+    if port == 6543:
+        return dsn, True
+
+    # Preserve the raw userinfo so percent-encoded passwords/usernames are not
+    # decoded and re-encoded differently.
+    userinfo, separator, _ = parsed.netloc.rpartition("@")
+    authority = (userinfo + "@") if separator else ""
+    runtime_netloc = f"{authority}{parsed.hostname}:6543"
+    runtime_dsn = urlunsplit(
+        (parsed.scheme, runtime_netloc, parsed.path, parsed.query, parsed.fragment)
+    )
+    return runtime_dsn, True
 
 
 class VetoStore:

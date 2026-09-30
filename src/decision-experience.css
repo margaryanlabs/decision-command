@@ -349,9 +349,21 @@ body {
   animation: decision-change 0.35s ease-out;
 }
 .decision-hero--unavailable .decision-verdict-word {
-  font-size: clamp(29px, 4.4vw, 62px);
-  letter-spacing: -0.055em;
-  color: #b5c2ca;
+  max-width: 16ch;
+  font-size: clamp(28px, 3.6vw, 48px);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  color: #c1cbd1;
+}
+.decision-hero--unavailable .decision-hero-body {
+  min-height: 205px;
+}
+.decision-hero--unavailable .decision-orbit {
+  opacity: .38;
+}
+.decision-hero--unavailable .evidence-metric-value.is-unobserved,
+.integrity-list strong.is-unobserved {
+  color: #657580;
 }
 .decision-direction {
   align-self: flex-end;
@@ -1448,7 +1460,8 @@ body {
     font-size: clamp(38px, 6.5vw, 66px);
   }
   .decision-hero--unavailable .decision-verdict-word {
-    font-size: 47px;
+    max-width: 16ch;
+    font-size: clamp(30px, 5vw, 42px);
   }
   .markets-masthead h1 {
     font-size: 47px;
@@ -1511,7 +1524,11 @@ body {
     line-height: .96;
   }
   .decision-hero--unavailable .decision-verdict-word {
-    font-size: 43px;
+    max-width: 15ch;
+    font-size: clamp(30px, 8.5vw, 38px);
+  }
+  .decision-hero--unavailable .decision-hero-body {
+    min-height: 185px;
   }
   .decision-thesis {
     font-size: 12px;
@@ -1740,7 +1757,7 @@ body {
     display: none;
   }
   .decision-hero--unavailable .decision-verdict-word {
-    font-size: 36px;
+    font-size: 31px;
   }
   .decision-hero-top,
   .decision-hero-body {

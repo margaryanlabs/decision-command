@@ -1,5 +1,8 @@
+// Continuity context is an explicit operator/debug mode. Public clients must
+// fail closed when live decision evidence is missing instead of presenting
+// historical context as if it were a current measurement.
 export const continuityModeEnabled =
-  String(import.meta.env["VITE_VETO_CONTINUITY_MODE"] ?? "1").toLowerCase() !== "0";
+  String(import.meta.env["VITE_VETO_CONTINUITY_MODE"] ?? "0").toLowerCase() === "1";
 
 export function continuityStatusLabel(status: string, ru: boolean) {
   if (!continuityModeEnabled) return status;
