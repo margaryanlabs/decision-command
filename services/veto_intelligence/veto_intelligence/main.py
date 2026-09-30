@@ -284,12 +284,22 @@ async def run():
             )
     massive_config=load_massive_runtime_config(raw_store_mode=effective_raw_store_mode)
     raw_sink=build_raw_market_sink(effective_raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
         lease_acquired_at=datetime.now(timezone.utc)
         await store.connect(); assert store.pool; assert store.background_pool
+        research_dsn,research_transaction_mode=_transaction_pool_dsn(store.dsn)
+        research_pool=await asyncpg.create_pool(
+            research_dsn,
+            min_size=0,
+            max_size=1,
+            command_timeout=65,
+            statement_cache_size=0 if research_transaction_mode else 100,
+            max_inactive_connection_lifetime=30,
+        )
+        print(f"VETO static research pool isolated (1 connection, transaction_pooler={'on' if research_transaction_mode else 'off'})")
         async with store.pool.acquire() as metadata_connection: await sync_metadata(metadata_connection)
         restored=restore_venue_health(await load_venue_health(store.pool))
         if restored: print(f"restored {restored} persisted venue-health states")
@@ -433,7 +443,18 @@ async def run():
             auxiliary=AuxiliaryMarketCollector(symbols=config.symbols,providers=config.auxiliary_stream_venues,sink=raw_sink,incident_handler=lambda provider,severity,detail: auxiliary_incident_handler(store,provider,severity,detail)); tasks.append(asyncio.create_task(auxiliary.run()))
         elif config.auxiliary_stream_venues:
             print("VETO auxiliary raw streams disabled: ClickHouse raw-history plane is degraded")
-        for version in STATIC_MODELS: tasks.extend([asyncio.create_task(calibration_loop(store.background_pool,model_version=version,interval_seconds=60)),asyncio.create_task(validation_loop(store.background_pool,model_version=version,interval_seconds=180))])
+        assert research_pool
+        for version in STATIC_MODELS:
+            tasks.extend([
+                asyncio.create_task(
+                    calibration_loop(research_pool,model_version=version,interval_seconds=60),
+                    name=f"calibration-{version}",
+                ),
+                asyncio.create_task(
+                    validation_loop(research_pool,model_version=version,interval_seconds=180),
+                    name=f"validation-{version}",
+                ),
+            ])
         state.mark_not_ready("waiting for first post-lease market event"); await collector.run_bybit()
     finally:
         state.mark_not_ready("worker stopping")
@@ -451,6 +472,9 @@ async def run():
         if fio_pool is not None:
             try: await fio_pool.close()
             except Exception as exc: print(f"fio-pool shutdown error: {exc}")
+        if research_pool is not None:
+            try: await research_pool.close()
+            except Exception as exc: print(f"research-pool shutdown error: {exc}")
         if lease_acquired:
             try: await mark_stopping(store.dsn,wid)
             except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
