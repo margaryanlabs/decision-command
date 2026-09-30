@@ -1,12 +1,57 @@
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from veto_intelligence.db import VetoStore
+from veto_intelligence.db import VetoStore, _transaction_pool_dsn
 
 
 class FakePool:
     def __init__(self):
         self.close = AsyncMock()
+
+
+class TransactionPoolDsnTests(unittest.TestCase):
+    def test_rewrites_explicit_supavisor_session_port(self):
+        dsn = (
+            "postgresql://postgres.project:secret@aws-0-eu-central-1.pooler.supabase.com"
+            ":5432/postgres?sslmode=require"
+        )
+        runtime, transaction_mode = _transaction_pool_dsn(dsn)
+
+        self.assertTrue(transaction_mode)
+        self.assertIn(".pooler.supabase.com:6543/postgres", runtime)
+        self.assertNotIn(":5432/postgres", runtime)
+        self.assertTrue(runtime.endswith("?sslmode=require"))
+
+    def test_rewrites_implicit_supavisor_session_port(self):
+        dsn = (
+            "postgresql://postgres.project:p%40ss@aws-0-eu-central-1.pooler.supabase.com"
+            "/postgres"
+        )
+        runtime, transaction_mode = _transaction_pool_dsn(dsn)
+
+        self.assertTrue(transaction_mode)
+        self.assertEqual(
+            runtime,
+            "postgresql://postgres.project:p%40ss@aws-0-eu-central-1.pooler.supabase.com"
+            ":6543/postgres",
+        )
+
+    def test_recognizes_existing_transaction_port(self):
+        dsn = (
+            "postgresql://postgres.project:secret@aws-0-eu-central-1.pooler.supabase.com"
+            ":6543/postgres"
+        )
+        runtime, transaction_mode = _transaction_pool_dsn(dsn)
+
+        self.assertTrue(transaction_mode)
+        self.assertEqual(runtime, dsn)
+
+    def test_leaves_direct_database_connection_unchanged(self):
+        dsn = "postgresql://postgres:secret@db.project.supabase.co:5432/postgres"
+        runtime, transaction_mode = _transaction_pool_dsn(dsn)
+
+        self.assertFalse(transaction_mode)
+        self.assertEqual(runtime, dsn)
 
 
 class VetoStorePoolTests(unittest.IsolatedAsyncioTestCase):
