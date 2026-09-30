@@ -6,7 +6,7 @@ import os
 import asyncpg
 
 from .cross_asset_context import cross_asset_context_worker
-from .db import VetoStore
+from .db import VetoStore, _transaction_pool_dsn
 from .instrument_universe import load_runtime_symbols
 from .main import run as run_veto
 from .massive_xau_market_data import (
@@ -40,7 +40,14 @@ async def _configure_runtime_universe() -> tuple[str, ...]:
             if value.strip()
         )
     )
-    pool = await asyncpg.create_pool(dsn, min_size=1, max_size=1, command_timeout=30)
+    runtime_dsn, transaction_pooler = _transaction_pool_dsn(dsn)
+    pool = await asyncpg.create_pool(
+        runtime_dsn,
+        min_size=1,
+        max_size=1,
+        command_timeout=30,
+        statement_cache_size=0 if transaction_pooler else 100,
+    )
     try:
         symbols = await load_runtime_symbols(
             pool,
