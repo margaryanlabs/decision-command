@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Activity, Bot, Eye, History, type LucideIcon } from "lucide-react";
+import { Activity, Bookmark, Bot, Eye, History, Wallet, type LucideIcon } from "lucide-react";
+import { CommandCockpit } from "@/components/command/command-cockpit";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { DecisionWorkspace } from "@/components/command/decision-experience";
@@ -29,7 +30,7 @@ function LoopLink({
   title,
   detail,
 }: {
-  to: "/gods-eye" | "/bots" | "/behavior-memory" | "/analytics";
+  to: "/gods-eye" | "/portfolio" | "/bots" | "/casebook" | "/behavior-memory" | "/analytics";
   icon: LucideIcon;
   stage: string;
   title: string;
@@ -57,6 +58,7 @@ function CommandDashboard() {
   const [contextOpen, setContextOpen] = useState(false);
   return (
     <div className="space-y-5">
+      <CommandCockpit />
       <DecisionWorkspace />
       <LiveIntelligenceShow />
       <ContextualAiActions />
@@ -66,43 +68,57 @@ function CommandDashboard() {
           <div>
             <div className="veto-eyebrow">{locale === "ru" ? "ПОЛНЫЙ ЦИКЛ VETO" : "VETO DECISION LOOP"}</div>
             <h2 className="mt-2 text-lg font-semibold tracking-[-.025em] sm:text-xl">
-              {locale === "ru" ? "Решение — только центр системы. Остальной цикл всегда рядом." : "The decision is the center of the system, not the whole system."}
+              {locale === "ru" ? "Из решения — сразу в нужный рабочий контур." : "Move from the decision into the exact control room you need."}
             </h2>
           </div>
           <p className="max-w-xl text-[11px] leading-5 text-muted-foreground">
             {locale === "ru"
-              ? "Перейдите от живого контекста к execution, затем к памяти решений и фактическим outcomes."
-              : "Move from live context to execution, then into decision memory and measured outcomes."}
+              ? "Evidence, капитал, агент, casebook, память решений и outcomes собраны в одну понятную операционную карту."
+              : "Evidence, capital, agent, casebook, decision memory and outcomes form one clear operating map."}
           </p>
         </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
           <LoopLink
             to="/gods-eye"
             icon={Eye}
-            stage="01 / SEE"
+            stage="01 / EVIDENCE"
             title={locale === "ru" ? "Глаз Бога" : "God’s Eye"}
-            detail={locale === "ru" ? "Live market, event и cross-asset context." : "Live market, event and cross-asset context."}
+            detail={locale === "ru" ? "Live market, event, model и cross-asset evidence." : "Live market, event, model and cross-asset evidence."}
+          />
+          <LoopLink
+            to="/portfolio"
+            icon={Wallet}
+            stage="02 / CAPITAL"
+            title={locale === "ru" ? "Портфель" : "Portfolio"}
+            detail={locale === "ru" ? "Read-only capital, exposure, margin и cross-venue risk." : "Read-only capital, exposure, margin and cross-venue risk."}
           />
           <LoopLink
             to="/bots"
             icon={Bot}
-            stage="02 / EXECUTE"
+            stage="03 / AGENT"
             title={locale === "ru" ? "VETO Agent" : "VETO Agent"}
-            detail={locale === "ru" ? "Paper authority, gates, route и kill switch." : "Paper authority, gates, route and kill switch."}
+            detail={locale === "ru" ? "Paper authority, execution gates, route и kill switch." : "Paper authority, execution gates, route and kill switch."}
+          />
+          <LoopLink
+            to="/casebook"
+            icon={Bookmark}
+            stage="04 / CASEBOOK"
+            title={locale === "ru" ? "Casebook" : "Casebook"}
+            detail={locale === "ru" ? "Сохраняй Replay, сравнивай кейсы и ищи повторения." : "Save Replays, compare cases and inspect repetition."}
           />
           <LoopLink
             to="/behavior-memory"
             icon={History}
-            stage="03 / REMEMBER"
+            stage="05 / MEMORY"
             title={locale === "ru" ? "Память решений" : "Decision Memory"}
             detail={locale === "ru" ? "Что система знала до результата и почему решила так." : "What the system knew before the outcome and why it decided that way."}
           />
           <LoopLink
             to="/analytics"
             icon={Activity}
-            stage="04 / LEARN"
+            stage="06 / OUTCOMES"
             title={locale === "ru" ? "Outcomes" : "Outcomes"}
-            detail={locale === "ru" ? "Результаты, calibration и качество решений во времени." : "Outcomes, calibration and decision quality over time."}
+            detail={locale === "ru" ? "Calibration, результаты и качество решений во времени." : "Calibration, outcomes and decision quality over time."}
           />
         </div>
       </section>
