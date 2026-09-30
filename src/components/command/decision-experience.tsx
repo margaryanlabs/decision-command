@@ -41,11 +41,22 @@ export function decisionStateLabel(state: DecisionState, ru: boolean) {
 
 export function decisionActionLabel(state: DecisionState, ru: boolean) {
   const labels: Record<DecisionState, [string, string]> = {
-    ENTER_LONG: ["LONG SETUP CLEARED", "LONG ПРОШЁЛ ПРОВЕРКУ"],
-    ENTER_SHORT: ["SHORT SETUP CLEARED", "SHORT ПРОШЁЛ ПРОВЕРКУ"],
-    WAIT: ["NO TRADE NOW", "СЕЙЧАС НЕ ВХОДИТЬ"],
-    VETO: ["DO NOT ENTER", "НЕ ВХОДИТЬ"],
-    UNAVAILABLE: ["WAITING FOR LIVE DATA", "ЖДЁМ LIVE-ДАННЫЕ"],
+    ENTER_LONG: ["LONG", "LONG"],
+    ENTER_SHORT: ["SHORT", "SHORT"],
+    WAIT: ["WAIT", "WAIT"],
+    VETO: ["VETO", "VETO"],
+    UNAVAILABLE: ["NO LIVE", "НЕТ LIVE"],
+  };
+  return labels[state][ru ? 1 : 0];
+}
+
+function decisionActionCaption(state: DecisionState, ru: boolean) {
+  const labels: Record<DecisionState, [string, string]> = {
+    ENTER_LONG: ["Long setup cleared", "Условия для LONG подтверждены"],
+    ENTER_SHORT: ["Short setup cleared", "Условия для SHORT подтверждены"],
+    WAIT: ["No entry right now", "Сейчас не входить"],
+    VETO: ["Entry is blocked", "Вход заблокирован"],
+    UNAVAILABLE: ["Fresh decision unavailable", "Свежего решения пока нет"],
   };
   return labels[state][ru ? 1 : 0];
 }
@@ -147,6 +158,26 @@ const REASONS: Record<string, [string, string]> = {
   "Restore independent evidence coverage to at least 80% before admission.": [
     "Re-evaluate after independent evidence coverage returns to at least 80%.",
     "Пересчитать после восстановления независимого покрытия данных минимум до 80%.",
+  ],
+  "Require forecast edge to clear spread, slippage and the policy risk premium.": [
+    "Re-evaluate when forecast edge clears spread, slippage and the risk premium.",
+    "Пересчитать, когда прогнозируемое преимущество перекроет спред, проскальзывание и премию за риск.",
+  ],
+  "Wait for OI expansion and funding z-score to cool.": [
+    "Re-evaluate after open-interest expansion and funding pressure cool.",
+    "Пересчитать после снижения перегрева открытого интереса и давления funding.",
+  ],
+  "No dominant microstructure hazard is above the current threshold.": [
+    "No dominant microstructure hazard is above the current threshold.",
+    "Критических микроструктурных рисков выше текущего порога не обнаружено.",
+  ],
+  "Market-data quality is INVALID; VETO refuses to treat the microstructure signal as reliable.": [
+    "Market data is outside the trusted quality boundary.",
+    "Рыночные данные вышли за доверенный порог качества.",
+  ],
+  "Market-data quality is DEGRADED; confidence is reduced.": [
+    "Market-data quality is degraded; confidence is reduced.",
+    "Качество рыночных данных снижено; уверенность уменьшена.",
   ],
 };
 export function decisionReason(code: string, ru: boolean) {
@@ -289,6 +320,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
               </span>
             ) : null}
           </div>
+          <div className="decision-action-caption">{decisionActionCaption(snapshot.state, ru)}</div>
           <p className="decision-thesis">{decisionReason(snapshot.summaryCode, ru)}</p>
           <div className="decision-observation-meta">
             <span>
@@ -529,7 +561,17 @@ export function DataIntegrityPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
         <span>
           {snapshot.modelVersion ?? (ru ? "Модель не подтверждена" : "Model not verified")}
         </span>
-        <span>{snapshot.marketState ?? (ru ? "Ожидаем live-данные" : "Waiting for live data")}</span>
+        <span>
+          {snapshot.marketState
+            ? ({
+                READY: ru ? "ГОТОВ" : "READY",
+                OBSERVE: ru ? "НАБЛЮДЕНИЕ" : "OBSERVE",
+                NO_DATA: ru ? "НЕТ ДАННЫХ" : "NO DATA",
+              } as Record<string, string>)[snapshot.marketState] ?? snapshot.marketState
+            : ru
+              ? "Ожидаем live-данные"
+              : "Waiting for live data"}
+        </span>
       </div>
       <p className="panel-footnote">
         {ru
@@ -604,9 +646,9 @@ export function DecisionPulse({
                       <strong>{event.symbol}</strong>
                       <span>
                         {before && before.state !== event.state
-                          ? before.state.replaceAll("_", " ") + " → "
+                          ? decisionStateLabel(before.state, ru) + " → "
                           : ""}
-                        {event.state.replaceAll("_", " ")}
+                        {decisionStateLabel(event.state, ru)}
                       </span>
                     </div>
                     <p>{decisionReason(event.summaryCode, ru)}</p>
