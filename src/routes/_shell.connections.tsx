@@ -13,6 +13,7 @@ import {
   UserRound,
   Workflow,
 } from "lucide-react";
+import { MyVetoNav } from "@/components/account/my-veto-nav";
 import { Panel, Stat, SurfaceState, Tag } from "@/components/shared/primitives";
 import { AssetIdentity } from "@/components/shared/asset-identity";
 import { DataEvidenceCatalog } from "@/components/account/data-evidence-catalog";
@@ -164,6 +165,7 @@ function ConnectionsPage() {
 
   return (
     <div className="space-y-4 rise">
+      <MyVetoNav />
       <section className="relative overflow-hidden rounded-[1.6rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7">
         <div className="absolute -right-28 -top-36 size-96 rounded-full border border-primary/10" />
         <div className="relative flex flex-wrap items-end justify-between gap-5">
