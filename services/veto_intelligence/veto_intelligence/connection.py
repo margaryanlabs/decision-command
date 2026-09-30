@@ -4,6 +4,8 @@ from typing import Any
 
 import asyncpg
 
+from .db import _transaction_pool_dsn
+
 ConnectionSource = str | asyncpg.Pool
 
 
@@ -39,5 +41,11 @@ class ManagedConnection:
 async def open_connection(source: ConnectionSource) -> ManagedConnection:
     """Open a standalone connection or borrow one from the shared worker pool."""
     if isinstance(source, str):
-        return ManagedConnection(await asyncpg.connect(source))
+        runtime_dsn, transaction_pooler = _transaction_pool_dsn(source)
+        return ManagedConnection(
+            await asyncpg.connect(
+                runtime_dsn,
+                statement_cache_size=0 if transaction_pooler else 100,
+            )
+        )
     return ManagedConnection(await source.acquire(), source)

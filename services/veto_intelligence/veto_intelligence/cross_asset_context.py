@@ -10,6 +10,8 @@ from typing import Iterable
 import asyncpg
 import httpx
 
+from .db import _transaction_pool_dsn
+
 FRED_URL = "https://api.stlouisfed.org/fred/series/observations"
 CROSS_ASSET_CONTEXT_INTERVAL_SECONDS = 900.0
 CROSS_ASSET_CONTEXT_STARTUP_DELAY_SECONDS = 30.0
@@ -199,13 +201,15 @@ async def cross_asset_context_worker(
         raise ValueError("startup_delay_seconds must be non-negative")
     if startup_delay_seconds:
         await asyncio.sleep(startup_delay_seconds)
+    runtime_dsn, transaction_pooler = _transaction_pool_dsn(dsn)
     while True:
         try:
             async with asyncpg.create_pool(
-                dsn,
+                runtime_dsn,
                 min_size=0,
                 max_size=1,
                 command_timeout=30,
+                statement_cache_size=0 if transaction_pooler else 100,
                 max_inactive_connection_lifetime=60,
                 server_settings={"application_name": "veto-cross-asset-context"},
             ) as pool:

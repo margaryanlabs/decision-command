@@ -15,7 +15,7 @@ from .champion_runner import champion_loop
 from .collector import PublicMarketCollector
 from .config import load_config
 from .customer_health_runner import customer_health_loop
-from .db import VetoStore
+from .db import VetoStore, _transaction_pool_dsn
 from .decision_quality_runner import decision_quality_loop
 from .data_asset_reconciler import data_asset_reconciliation_loop
 from .clickhouse_bootstrap import ensure_clickhouse_schema
@@ -79,12 +79,9 @@ PASSPORT_MODELS=tuple(dict.fromkeys((
 )))
 
 def _paper_pool_dsn(dsn:str)->tuple[str,bool]:
-    # Supabase Supavisor uses port 5432 for session mode (low client cap) and
-    # 6543 for transaction mode. PAPER is short-lived transactional work and
-    # should not consume scarce persistent session slots.
-    if ".pooler.supabase.com" in dsn and ":5432/" in dsn:
-        return dsn.replace(":5432/",":6543/",1),True
-    return dsn,False
+    # Keep compatibility with existing PAPER/FIO callers while sharing the
+    # canonical Supavisor transaction-mode normalization used by the worker.
+    return _transaction_pool_dsn(dsn)
 
 async def context_loop(store:VetoStore,engine:MarketSafetyEngine,symbols:list[str]):
     assert store.background_pool
