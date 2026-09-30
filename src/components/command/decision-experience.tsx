@@ -179,6 +179,30 @@ const REASONS: Record<string, [string, string]> = {
     "Market-data quality is degraded; confidence is reduced.",
     "Качество рыночных данных снижено; уверенность уменьшена.",
   ],
+  EVENT_RISK_WINDOW: [
+    "A scheduled event-risk window blocks a new entry.",
+    "Новому входу мешает активное окно событийного риска.",
+  ],
+  "Price and aggressive order flow are diverging; continuation quality is weaker.": [
+    "Price and aggressive order flow are diverging; continuation quality is weaker.",
+    "Цена и агрессивный поток ордеров расходятся; качество продолжения движения снизилось.",
+  ],
+  "Re-evaluate after the event window or once event uncertainty is repriced.": [
+    "Re-evaluate after the event window or when event uncertainty is repriced.",
+    "Пересчитать после завершения окна события или когда рынок переоценит событийную неопределённость.",
+  ],
+  "Wait for price and flow to realign or for the move to fail cleanly.": [
+    "Re-evaluate when price and order flow realign or the move clearly fails.",
+    "Пересчитать, когда цена и поток ордеров снова совпадут либо движение явно сломается.",
+  ],
+  "Wait for quote churn to return inside the normal session range.": [
+    "Re-evaluate when quote churn returns to its normal session range.",
+    "Пересчитать, когда скорость изменения котировок вернётся в нормальный диапазон сессии.",
+  ],
+  "Order-book depth is changing unusually fast; displayed liquidity is less reliable.": [
+    "Order-book depth is changing unusually fast; displayed liquidity is less reliable.",
+    "Глубина стакана меняется слишком быстро; отображаемая ликвидность сейчас менее надёжна.",
+  ],
 };
 export function decisionReason(code: string, ru: boolean) {
   if (
