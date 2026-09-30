@@ -2,7 +2,6 @@ import {
   ArrowRight,
   BrainCircuit,
   ExternalLink,
-  BrainCircuit,
   DatabaseZap,
   Gauge,
   RadioTower,
