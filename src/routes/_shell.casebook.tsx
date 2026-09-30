@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ReplayCasebook } from "@/components/journal/replay-casebook";
 
 export const Route = createFileRoute("/_shell/casebook")({
   head: () => ({
@@ -11,5 +10,9 @@ export const Route = createFileRoute("/_shell/casebook")({
       },
     ],
   }),
-  component: ReplayCasebook,
+  component: CasebookCompileProbe,
 });
+
+function CasebookCompileProbe() {
+  return <div className="p-4 text-sm">Decision Casebook</div>;
+}
