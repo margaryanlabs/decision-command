@@ -1,6 +1,8 @@
 import {
   ArrowRight,
   BrainCircuit,
+  ExternalLink,
+  BrainCircuit,
   DatabaseZap,
   Gauge,
   RadioTower,
@@ -9,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { AssetMark } from "@/components/shared/asset-identity";
+import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import "./decision-replay.css";
 
@@ -197,6 +200,26 @@ export function DecisionReplay({
 
   const changedCount = stages.filter((stage) => stage.changed).length;
 
+  const replayPrompt = ru
+    ? [
+        `Разбери Decision Replay по ${after.symbol} вокруг события "${title}" в ${new Date(at).toISOString()}.`,
+        "Используй только этот before/after snapshot и текущий verified VETO evidence. Не придумывай недостающие данные и не утверждай причинность только из совпадения по времени.",
+        before
+          ? `BEFORE: market=${money(before.market.price)}, funding=${funding(before.market.fundingRate)}, evidence=${pct(before.evidence.coverage)}, context=${pct(before.evidence.contextCoverage)}, models=${direction(before.models.consensusDirection)}/${before.models.providerCount} providers, risk=${before.risk.safetyVerdict ?? "—"} ${score(before.risk.safetyScore)}, edge=${bps(before.edge.netEdgeBps)} vs hurdle ${bps(before.edge.requiredEdgeBps)}, decision=${decisionLabel(before.decision.state)} ${score(before.decision.confidence)}.`
+          : "BEFORE: отсутствует — это первый in-session snapshot.",
+        `AFTER: market=${money(after.market.price)}, funding=${funding(after.market.fundingRate)}, evidence=${pct(after.evidence.coverage)}, context=${pct(after.evidence.contextCoverage)}, models=${direction(after.models.consensusDirection)}/${after.models.providerCount} providers, risk=${after.risk.safetyVerdict ?? "—"} ${score(after.risk.safetyScore)}, edge=${bps(after.edge.netEdgeBps)} vs hurdle ${bps(after.edge.requiredEdgeBps)}, decision=${decisionLabel(after.decision.state)} ${score(after.decision.confidence)}.`,
+        "Ответь: 1) что реально изменилось; 2) что осталось неизменным; 3) какие изменения наиболее релевантны решению; 4) почему decision изменился или остался прежним, только если это подтверждается evidence; 5) что должно измениться дальше для пересмотра решения.",
+      ].join("\n")
+    : [
+        `Analyze the Decision Replay for ${after.symbol} around event "${title}" at ${new Date(at).toISOString()}.`,
+        "Use only this before/after snapshot and current verified VETO evidence. Do not invent missing data or claim causality from timing alone.",
+        before
+          ? `BEFORE: market=${money(before.market.price)}, funding=${funding(before.market.fundingRate)}, evidence=${pct(before.evidence.coverage)}, context=${pct(before.evidence.contextCoverage)}, models=${direction(before.models.consensusDirection)}/${before.models.providerCount} providers, risk=${before.risk.safetyVerdict ?? "—"} ${score(before.risk.safetyScore)}, edge=${bps(before.edge.netEdgeBps)} vs hurdle ${bps(before.edge.requiredEdgeBps)}, decision=${decisionLabel(before.decision.state)} ${score(before.decision.confidence)}.`
+          : "BEFORE: unavailable — this is the first in-session snapshot.",
+        `AFTER: market=${money(after.market.price)}, funding=${funding(after.market.fundingRate)}, evidence=${pct(after.evidence.coverage)}, context=${pct(after.evidence.contextCoverage)}, models=${direction(after.models.consensusDirection)}/${after.models.providerCount} providers, risk=${after.risk.safetyVerdict ?? "—"} ${score(after.risk.safetyScore)}, edge=${bps(after.edge.netEdgeBps)} vs hurdle ${bps(after.edge.requiredEdgeBps)}, decision=${decisionLabel(after.decision.state)} ${score(after.decision.confidence)}.`,
+        "Answer: 1) what actually changed; 2) what stayed unchanged; 3) which changes are most decision-relevant; 4) why the decision changed or stayed the same only if supported by evidence; 5) what must change next for re-evaluation.",
+      ].join("\n");
+
   return (
     <aside className="decision-replay" aria-label={ru ? "Decision Replay" : "Decision Replay"}>
       <div className="decision-replay__head">
@@ -244,6 +267,24 @@ export function DecisionReplay({
             </div>
           );
         })}
+      </div>
+
+      <div className="decision-replay__actions">
+        <Link
+          to="/ai"
+          search={{ q: replayPrompt }}
+          className="decision-replay__action decision-replay__action--primary"
+        >
+          <BrainCircuit />
+          {ru ? "Объяснить этот Replay" : "Explain this Replay"}
+        </Link>
+        <Link
+          to="/gods-eye"
+          className="decision-replay__action"
+        >
+          <ExternalLink />
+          {ru ? "Открыть полный evidence" : "Open full evidence"}
+        </Link>
       </div>
 
       <div className="decision-replay__note">
