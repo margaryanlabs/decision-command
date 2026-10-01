@@ -299,6 +299,10 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
           .padStart(2, "0") +
         ":" +
         (seconds % 60).toString().padStart(2, "0");
+  const freshnessSeconds =
+    snapshot.updatedAt === null
+      ? null
+      : Math.max(0, Math.floor((now - snapshot.updatedAt) / 1_000));
   return (
     <section
       className={"decision-hero decision-hero--" + meta.className}
@@ -350,10 +354,14 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
             <span>
               <Clock3 />
               {snapshot.updatedAt
-                ? new Date(snapshot.updatedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {
-                    hour12: false,
-                    timeZone: "UTC",
-                  }) + " UTC"
+                ? freshnessSeconds !== null && freshnessSeconds < 60
+                  ? ru
+                    ? `обновлено ${freshnessSeconds}с назад`
+                    : `updated ${freshnessSeconds}s ago`
+                  : new Date(snapshot.updatedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {
+                      hour12: false,
+                      timeZone: "UTC",
+                    }) + " UTC"
                 : ru
                   ? "Решение ещё не опубликовано"
                   : "Decision not published"}
@@ -739,7 +747,7 @@ function NoEvidence({ glyph, text }: { glyph: VetoGlyphName; text: string }) {
 }
 
 function modelDirection(value: number | null | undefined, ru: boolean) {
-  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? (ru ? "контекст" : "context") : (ru ? "нет сигнала" : "unobserved");
+  if (value == null || !Number.isFinite(value)) return ru ? "нет сигнала" : "unobserved";
   if (value > 0.12) return ru ? "бычий" : "bullish";
   if (value < -0.12) return ru ? "медвежий" : "bearish";
   return ru ? "нейтральный" : "neutral";
@@ -764,7 +772,7 @@ function sourceTone(status: string) {
 }
 
 function formatBps(value: number | null | undefined) {
-  if (value == null || !Number.isFinite(value)) return continuityModeEnabled ? "CONTEXT" : "—";
+  if (value == null || !Number.isFinite(value)) return "—";
   return `${value > 0 ? "+" : ""}${value.toFixed(2)} bps`;
 }
 
@@ -924,7 +932,7 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
   const consensusState = consensus?.state ?? models.consensusStatus;
   const consensusDirection = consensus
     ? modelDirection(consensus.consensus_direction, ru)
-    : continuityModeEnabled ? "context" : ru ? "консенсус формируется" : "consensus forming";
+    : ru ? "консенсус формируется" : "consensus forming";
 
   return (
     <section className="live-evidence-rail" aria-label={ru ? "Живые источники решения" : "Live decision evidence"}>

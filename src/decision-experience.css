@@ -2406,21 +2406,94 @@ body {
   }
 }
 @media (max-width: 700px) {
-  .decision-hero-asset {
+  .workspace-intro {
     align-items: flex-start;
-    flex-direction: column;
+    padding-bottom: 14px;
+  }
+  .workspace-intro h1 {
+    margin-top: 6px;
+    font-size: clamp(24px, 7.5vw, 32px);
+  }
+  .workspace-intro p {
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .workspace-intro > a {
+    display: none;
+  }
+  .decision-hero-top {
+    align-items: flex-start;
+    padding: 16px 16px 12px;
+  }
+  .decision-hero-asset {
+    align-items: center;
+    flex-direction: row;
     gap: 10px;
   }
   .decision-hero-quote {
-    padding-left: 0;
-    border-left: 0;
+    padding-left: 10px;
+  }
+  .decision-hero-body {
+    min-height: 0;
+    padding: 8px 16px 16px;
+  }
+  .decision-orbit {
+    display: none;
+  }
+  .decision-verdict-word {
+    max-width: 12ch;
+    font-size: clamp(34px, 10.5vw, 46px);
+    line-height: .94;
+  }
+  .decision-hero--unavailable .decision-verdict-word {
+    max-width: 13ch;
+    font-size: clamp(30px, 8.8vw, 40px);
+  }
+  .decision-thesis {
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .decision-observation-meta {
+    gap: 8px;
+    margin-top: 11px;
+  }
+  .decision-metrics {
+    grid-template-columns: repeat(3, minmax(92px, 1fr));
+    margin: 0 16px;
+    overflow-x: auto;
+  }
+  .evidence-metric {
+    min-width: 92px;
+    padding: 11px 8px 12px 0;
+  }
+  .evidence-metric + .evidence-metric {
+    padding-left: 10px;
+  }
+  .evidence-metric-value {
+    font-size: 23px;
+  }
+  .decision-hero-footer {
+    padding: 11px 16px;
   }
   .decision-proof__checks {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .decision-proof__checks article {
+    padding: 12px 8px 11px;
   }
   .decision-proof__checks article + article {
-    border-left: 0;
-    border-top: 1px solid #ffffff09;
+    border-top: 0;
+    border-left: 1px solid #ffffff09;
+  }
+  .decision-proof__checks article > span {
+    font-size: 7px;
+    letter-spacing: .08em;
+  }
+  .decision-proof__checks article strong {
+    font-size: 12px;
+  }
+  .decision-proof__checks article small {
+    font-size: 7px;
   }
 }
 
@@ -2594,6 +2667,10 @@ body {
   border-left-color: color-mix(in srgb, var(--warn) 70%, transparent);
 }
 @media (max-width: 760px) {
-  .decision-next-watch { margin-top: 12px; }
-  .decision-next-watch p { font-size: 11px; }
+  .decision-next-watch {
+    margin-top: 10px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .decision-next-watch p { font-size: 10px; line-height: 1.45; }
 }
