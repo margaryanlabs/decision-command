@@ -111,8 +111,14 @@ class VetoStore:
                 runtime_dsn,
                 min_size=1,
                 max_size=self.ADMISSION_EDGE_POOL_MAX_SIZE,
-                command_timeout=30,
+                command_timeout=60,
                 statement_cache_size=statement_cache_size,
+                max_inactive_connection_lifetime=30,
+                server_settings={
+                    "application_name": "veto-admission-edge",
+                    "statement_timeout": "60000",
+                    "work_mem": "32MB",
+                },
             )
             await self.raw_sink.connect()
         except BaseException:
