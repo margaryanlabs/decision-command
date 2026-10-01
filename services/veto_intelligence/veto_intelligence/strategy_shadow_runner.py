@@ -210,7 +210,7 @@ async def resolve_strategy_shadow_outcomes(
     pool: asyncpg.Pool,
     *,
     horizons: tuple[int, ...] = SHADOW_HORIZONS_SECONDS,
-    limit: int = 300,
+    limit: int = 60,
 ) -> int:
     """Resolve matured prospective signals in one bounded statement per horizon.
 
@@ -227,11 +227,13 @@ async def resolve_strategy_shadow_outcomes(
                 """with due as (
                      select s.shadow_signal_id,s.symbol,s.signal,s.feature_event_ts,s.reference_price
                        from veto.strategy_shadow_signals s
-                       left join veto.strategy_shadow_outcomes o
-                         on o.shadow_signal_id=s.shadow_signal_id
-                        and o.horizon_seconds=$1::int
                       where s.signal in ('LONG','SHORT')
-                        and o.outcome_id is null
+                        and not exists (
+                          select 1
+                            from veto.strategy_shadow_outcomes o
+                           where o.shadow_signal_id=s.shadow_signal_id
+                             and o.horizon_seconds=$1::int
+                        )
                         and s.reference_price is not null
                         and s.reference_price > 0
                         and s.feature_event_ts <= now()-($1::int * interval '1 second')
@@ -359,11 +361,14 @@ async def strategy_lab_loop(
     validation_counter = 0
     validation_every = max(1, math.ceil(validation_interval_seconds / interval_seconds))
     while True:
+        phase = "emit"
         try:
             await emit_strategy_shadow_signals(pool, symbols)
+            phase = "resolve"
             await resolve_strategy_shadow_outcomes(pool)
             validation_counter += 1
             if validation_counter >= validation_every:
+                phase = "validate"
                 await recompute_strategy_validation(pool)
                 validation_counter = 0
         except asyncio.CancelledError:
@@ -371,6 +376,6 @@ async def strategy_lab_loop(
         except Exception as exc:
             print(
                 "strategy-lab shadow error: "
-                f"type={type(exc).__name__} detail={exc}"
+                f"phase={phase} type={type(exc).__name__} detail={exc}"
             )
         await asyncio.sleep(interval_seconds)
