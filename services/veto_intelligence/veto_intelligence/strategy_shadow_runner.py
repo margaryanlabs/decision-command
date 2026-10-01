@@ -349,18 +349,28 @@ async def load_strategy_sample_statuses(conn: asyncpg.Connection, symbol: str) -
     return result
 
 
-async def strategy_lab_loop(pool: asyncpg.Pool, symbols: tuple[str, ...], *, interval_seconds: int = 15) -> None:
+async def strategy_lab_loop(
+    pool: asyncpg.Pool,
+    symbols: tuple[str, ...],
+    *,
+    interval_seconds: int = 15,
+    validation_interval_seconds: int = 900,
+) -> None:
     validation_counter = 0
+    validation_every = max(1, math.ceil(validation_interval_seconds / interval_seconds))
     while True:
         try:
             await emit_strategy_shadow_signals(pool, symbols)
             await resolve_strategy_shadow_outcomes(pool)
             validation_counter += 1
-            if validation_counter >= 4:
+            if validation_counter >= validation_every:
                 await recompute_strategy_validation(pool)
                 validation_counter = 0
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            print(f"strategy-lab shadow error: {exc}")
+            print(
+                "strategy-lab shadow error: "
+                f"type={type(exc).__name__} detail={exc}"
+            )
         await asyncio.sleep(interval_seconds)
