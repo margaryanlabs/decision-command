@@ -210,7 +210,7 @@ async def resolve_strategy_shadow_outcomes(
     pool: asyncpg.Pool,
     *,
     horizons: tuple[int, ...] = SHADOW_HORIZONS_SECONDS,
-    limit: int = 60,
+    limit: int = 20,
 ) -> int:
     """Resolve matured prospective signals in one bounded statement per horizon.
 
@@ -361,8 +361,8 @@ async def strategy_lab_loop(
     pool: asyncpg.Pool,
     symbols: tuple[str, ...],
     *,
-    interval_seconds: int = 15,
-    validation_interval_seconds: int = 900,
+    interval_seconds: int = 60,
+    validation_interval_seconds: int = 3600,
 ) -> None:
     validation_counter = 0
     validation_every = max(1, math.ceil(validation_interval_seconds / interval_seconds))

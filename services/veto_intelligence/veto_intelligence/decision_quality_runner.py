@@ -462,8 +462,13 @@ async def decision_quality_loop(
     pool: asyncpg.Pool,
     *,
     model_version: str = ADMISSION_MODEL_VERSION,
-    interval_seconds: int = 900,
+    interval_seconds: int = 3600,
+    startup_delay_seconds: int = 600,
 ) -> None:
+    if startup_delay_seconds < 0:
+        raise ValueError("startup_delay_seconds must be non-negative")
+    if startup_delay_seconds:
+        await asyncio.sleep(startup_delay_seconds)
     while True:
         try:
             scorecard = await recompute_decision_quality(pool, model_version=model_version)

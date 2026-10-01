@@ -558,7 +558,12 @@ async def data_asset_reconciliation_loop(
     clickhouse_password: str,
     configured_auxiliary_providers: tuple[str, ...],
     interval_seconds: int = RECONCILIATION_INTERVAL_SECONDS,
+    startup_delay_seconds: int = 300,
 ) -> None:
+    if startup_delay_seconds < 0:
+        raise ValueError("startup_delay_seconds must be non-negative")
+    if startup_delay_seconds:
+        await asyncio.sleep(startup_delay_seconds)
     reconciler = ClickHouseDataAssetReconciler(
         clickhouse_url,
         clickhouse_database,
