@@ -9,6 +9,7 @@ from typing import Protocol
 import asyncpg
 import httpx
 
+from .db import _transaction_pool_dsn
 from .decision_object import DecisionState, Direction, TradeProposal
 from .outcome_core import (
     DEFAULT_HORIZONS,
@@ -23,6 +24,8 @@ from .outcome_core import (
 
 
 OUTCOME_WORKER_STARTUP_DELAY_SECONDS = 45
+OUTCOME_SCHEDULE_INTERVAL_SECONDS = 60
+OUTCOME_CLAIM_BATCH_SIZE = 10
 
 
 class PricePathProvider(Protocol):
@@ -451,15 +454,28 @@ async def outcome_loop(
         raise ValueError("startup_delay_seconds must be non-negative")
     if startup_delay_seconds:
         await asyncio.sleep(startup_delay_seconds)
-    pool = await asyncpg.create_pool(dsn, min_size=0, max_size=1, command_timeout=30)
+    runtime_dsn, transaction_pooler = _transaction_pool_dsn(dsn)
+    pool = await asyncpg.create_pool(
+        runtime_dsn,
+        min_size=0,
+        max_size=1,
+        command_timeout=60,
+        statement_cache_size=0 if transaction_pooler else 100,
+        max_inactive_connection_lifetime=30,
+    )
+    last_schedule_at = 0.0
     try:
         while True:
             try:
                 async with pool.acquire() as connection:
-                    await schedule_missing_outcomes(connection)
+                    now = asyncio.get_running_loop().time()
+                    if now - last_schedule_at >= OUTCOME_SCHEDULE_INTERVAL_SECONDS:
+                        await schedule_missing_outcomes(connection)
+                        last_schedule_at = now
                     jobs = await connection.fetch(
-                        "select * from veto.claim_background_jobs('outcomes',$1,25)",
+                        "select * from veto.claim_background_jobs('outcomes',$1,$2)",
                         worker_id,
+                        OUTCOME_CLAIM_BATCH_SIZE,
                     )
                     for job in jobs:
                         try:
@@ -471,7 +487,11 @@ async def outcome_loop(
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                print(f"outcome-core error: {type(exc).__name__}: {exc}")
+                print(
+                    "outcome-core error: "
+                    f"type={type(exc).__name__} detail={exc} "
+                    f"transaction_pooler={'on' if transaction_pooler else 'off'}"
+                )
             await asyncio.sleep(interval_seconds)
     finally:
         await pool.close()

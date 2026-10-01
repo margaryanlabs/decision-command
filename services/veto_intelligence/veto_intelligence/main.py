@@ -284,7 +284,7 @@ async def run():
             )
     massive_config=load_massive_runtime_config(raw_store_mode=effective_raw_store_mode)
     raw_sink=build_raw_market_sink(effective_raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None; strategy_pool:asyncpg.Pool|None=None
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
@@ -353,8 +353,31 @@ async def run():
             else: print("VETO FIO regime shadow research disabled: ClickHouse regimes are unavailable")
             print(f"VETO Financial Intelligence Officer runtime enabled with dedicated DB pool ({fio_pool_max} connections, transaction_pooler={'on' if fio_transaction_mode else 'off'})")
         if config.strategy_lab_enabled:
-            tasks.append(asyncio.create_task(strategy_lab_loop(store.background_pool,config.symbols,interval_seconds=15)))
-            print("VETO Strategy Lab prospective shadow track record enabled; no execution authority")
+            strategy_dsn,strategy_transaction_mode=_transaction_pool_dsn(store.dsn)
+            strategy_pool=await asyncpg.create_pool(
+                strategy_dsn,
+                min_size=0,
+                max_size=1,
+                command_timeout=60,
+                statement_cache_size=0 if strategy_transaction_mode else 100,
+                max_inactive_connection_lifetime=30,
+            )
+            tasks.append(
+                asyncio.create_task(
+                    strategy_lab_loop(
+                        strategy_pool,
+                        config.symbols,
+                        interval_seconds=15,
+                        validation_interval_seconds=900,
+                    ),
+                    name="strategy-lab",
+                )
+            )
+            print(
+                "VETO Strategy Lab prospective shadow track record enabled "
+                f"with isolated DB pool (transaction_pooler={'on' if strategy_transaction_mode else 'off'}); "
+                "no execution authority"
+            )
         if config.bot_autonomy_enabled:
             paper_pool_max=int((os.getenv("VETO_PAPER_POOL_MAX_SIZE") or "4").strip())
             if not 2 <= paper_pool_max <= 8:
@@ -475,6 +498,9 @@ async def run():
         if research_pool is not None:
             try: await research_pool.close()
             except Exception as exc: print(f"research-pool shutdown error: {exc}")
+        if strategy_pool is not None:
+            try: await strategy_pool.close()
+            except Exception as exc: print(f"strategy-pool shutdown error: {exc}")
         if lease_acquired:
             try: await mark_stopping(store.dsn,wid)
             except Exception as exc: print(f"shutdown-heartbeat error: {exc}")
