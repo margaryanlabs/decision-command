@@ -12,6 +12,7 @@ from .connection import ConnectionSource, ManagedConnection, open_connection
 from .promotion import evaluate_promotion
 
 CALIBRATION_COMPACT_MIN_FACTS = 2_000
+CALIBRATION_PRIMARY_SCAN_ROW_LIMIT = 1_000_000
 CALIBRATION_FACT_QUERY_TIMEOUT_SECONDS = 180.0
 CALIBRATION_MIN_INTERVAL_SECONDS = 900
 CALIBRATION_STARTUP_BASE_SECONDS = 20
@@ -140,6 +141,33 @@ async def recompute_calibration(
         if not gate.refresh:
             return {
                 **_baseline_preserved(model_version, 0, gate.status),
+                "new_fact_count": gate.new_fact_count,
+                "last_computed_at": (
+                    gate.last_computed_at.isoformat()
+                    if gate.last_computed_at is not None
+                    else None
+                ),
+            }
+
+        estimated_table_rows = int(
+            await conn.fetchval(
+                """select greatest(c.reltuples,0)::bigint
+                     from pg_catalog.pg_class c
+                     join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+                    where n.nspname='veto'
+                      and c.relname='calibration_outcome_facts'"""
+            )
+            or 0
+        )
+        if estimated_table_rows > CALIBRATION_PRIMARY_SCAN_ROW_LIMIT:
+            return {
+                **_baseline_preserved(
+                    model_version,
+                    0,
+                    "PRIMARY_SCAN_DEFERRED_OVERSIZE",
+                ),
+                "estimated_table_rows": estimated_table_rows,
+                "runtime_scan_limit": CALIBRATION_PRIMARY_SCAN_ROW_LIMIT,
                 "new_fact_count": gate.new_fact_count,
                 "last_computed_at": (
                     gate.last_computed_at.isoformat()
