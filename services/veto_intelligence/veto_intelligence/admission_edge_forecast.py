@@ -389,6 +389,7 @@ class AdmissionEdgeForecaster:
                     self.lookback_hours,
                     self.minimum_sample,
                     self.history_limit,
+                    timeout=60,
                 )
         except asyncio.CancelledError:
             raise
