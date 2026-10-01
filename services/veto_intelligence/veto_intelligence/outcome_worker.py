@@ -138,6 +138,14 @@ async def schedule_missing_outcomes(
                  and o.horizon=h.label
                  and o.calculation_version=d.calculation_version
             )
+            and not exists (
+              select 1
+                from veto.background_jobs j
+               where j.queue='outcomes'
+                 and j.idempotency_key=(
+                   d.decision_id::text||':'||h.label||':'||d.calculation_version
+                 )
+            )
         )
         insert into veto.background_jobs(queue,job_type,idempotency_key,payload,available_at)
         select 'outcomes','MEASURE_DECISION_OUTCOME',
