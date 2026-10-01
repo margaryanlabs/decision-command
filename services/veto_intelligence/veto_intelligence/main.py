@@ -335,6 +335,7 @@ async def run():
                         clickhouse_password=config.clickhouse_password,
                         configured_auxiliary_providers=config.auxiliary_stream_venues,
                         interval_seconds=3600,
+                        startup_delay_seconds=300,
                     ),
                     name="data-asset-reconciliation",
                 )
@@ -351,7 +352,7 @@ async def run():
                 command_timeout=60,
                 statement_cache_size=0 if fio_transaction_mode else 100,
             )
-            tasks.extend([asyncio.create_task(intelligence_mission_loop(fio_pool,interval_seconds=10)),asyncio.create_task(intelligence_assessment_loop(fio_pool,derived_reader=derived_reader,interval_seconds=30,minimum_reassessment_seconds=300)),asyncio.create_task(intelligence_learning_loop(fio_pool,interval_seconds=900)),asyncio.create_task(hypothesis_learning_loop(fio_pool,interval_seconds=900)),asyncio.create_task(unknown_unknown_loop(fio_pool,config.symbols,interval_seconds=60))])
+            tasks.extend([asyncio.create_task(intelligence_mission_loop(fio_pool,interval_seconds=10)),asyncio.create_task(intelligence_assessment_loop(fio_pool,derived_reader=derived_reader,interval_seconds=30,minimum_reassessment_seconds=300)),asyncio.create_task(intelligence_learning_loop(fio_pool,interval_seconds=3600,startup_delay_seconds=600)),asyncio.create_task(hypothesis_learning_loop(fio_pool,interval_seconds=3600,startup_delay_seconds=900)),asyncio.create_task(unknown_unknown_loop(fio_pool,config.symbols,interval_seconds=60))])
             if outcome_prices is not None: tasks.append(asyncio.create_task(intelligence_outcome_loop(fio_pool,outcome_prices,interval_seconds=60)))
             else: print("VETO FIO outcome learning disabled: ClickHouse history is unavailable")
             if derived_reader is not None: tasks.append(asyncio.create_task(hypothesis_regime_shadow_loop(fio_pool,derived_reader,interval_seconds=900)))
@@ -377,8 +378,8 @@ async def run():
                     strategy_lab_loop(
                         strategy_pool,
                         config.symbols,
-                        interval_seconds=15,
-                        validation_interval_seconds=900,
+                        interval_seconds=60,
+                        validation_interval_seconds=3600,
                     ),
                     name="strategy-lab",
                 )
@@ -401,8 +402,8 @@ async def run():
                 statement_cache_size=0 if paper_transaction_mode else 100,
             )
             tasks.append(asyncio.create_task(observed_autonomy_loop(paper_pool,config.symbols,interval_seconds=5)))
-            tasks.append(asyncio.create_task(paper_closed_loop_loop(paper_pool,config.symbols,interval_seconds=2)))
-            tasks.append(asyncio.create_task(autonomy_paper_loop(paper_pool,interval_seconds=2)))
+            tasks.append(asyncio.create_task(paper_closed_loop_loop(paper_pool,config.symbols,interval_seconds=5)))
+            tasks.append(asyncio.create_task(autonomy_paper_loop(paper_pool,interval_seconds=5)))
             tasks.append(asyncio.create_task(paper_lifecycle_loop(paper_pool,interval_seconds=5)))
             print(f"VETO autonomous pipeline enabled with dedicated PAPER DB pool ({paper_pool_max} connections, transaction_pooler={'on' if paper_transaction_mode else 'off'}): authority-dispatched pretrade/autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
         if config.personal_edge_enabled:
@@ -418,7 +419,7 @@ async def run():
             tasks.append(asyncio.create_task(decision_trace_loop(store.background_pool,interval_seconds=60)))
             print("VETO Decision-to-Execution closed-loop trace enabled")
         if config.decision_quality_enabled:
-            tasks.append(asyncio.create_task(decision_quality_loop(store.background_pool,interval_seconds=900)))
+            tasks.append(asyncio.create_task(decision_quality_loop(research_pool,interval_seconds=3600,startup_delay_seconds=600)))
             print("VETO Institutional Decision Quality scorecard enabled; score remains sample-gated")
         if config.model_passport_enabled:
             for passport_model in PASSPORT_MODELS:
