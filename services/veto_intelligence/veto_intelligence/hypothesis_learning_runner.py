@@ -140,7 +140,16 @@ async def recompute_hypothesis_performance(pool: asyncpg.Pool, *, minimum_sample
     return updated
 
 
-async def hypothesis_learning_loop(pool: asyncpg.Pool, *, interval_seconds: int = 900) -> None:
+async def hypothesis_learning_loop(
+    pool: asyncpg.Pool,
+    *,
+    interval_seconds: int = 3600,
+    startup_delay_seconds: int = 900,
+) -> None:
+    if startup_delay_seconds < 0:
+        raise ValueError("startup_delay_seconds must be non-negative")
+    if startup_delay_seconds:
+        await asyncio.sleep(startup_delay_seconds)
     while True:
         try:
             await materialize_hypothesis_outcomes(pool)
@@ -148,5 +157,5 @@ async def hypothesis_learning_loop(pool: asyncpg.Pool, *, interval_seconds: int 
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            print(f"fio-hypothesis-learning error: {exc}")
+            print(f"fio-hypothesis-learning error: {type(exc).__name__}: {exc}")
         await asyncio.sleep(interval_seconds)
