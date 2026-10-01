@@ -215,8 +215,7 @@ async def resolve_strategy_shadow_outcomes(
     """Resolve matured prospective signals in one bounded statement per horizon.
 
     The previous implementation performed one future-price lookup and one insert for
-    every signal. With two horizons and a 300-row frontier that meant up to 1,200 DB
-    round trips per 15-second Strategy Lab cycle. The set-based path keeps the same
+    every signal. The bounded set-based path keeps the same
     prospective semantics while using the `(symbol,event_ts)` market-history index and
     at most one database round trip per horizon.
     """
@@ -236,6 +235,13 @@ async def resolve_strategy_shadow_outcomes(
                         )
                         and s.reference_price is not null
                         and s.reference_price > 0
+                        -- Retention can make very old prospective signals impossible
+                        -- to resolve. Skip any signal that predates the oldest retained
+                        -- feature observation instead of rescanning it forever.
+                        and s.feature_event_ts >= (
+                          select min(history_floor.event_ts)
+                            from veto.feature_snapshots history_floor
+                        )
                         and s.feature_event_ts <= now()-($1::int * interval '1 second')
                       order by s.feature_event_ts
                       limit $2::int
