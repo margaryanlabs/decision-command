@@ -210,13 +210,12 @@ async def resolve_strategy_shadow_outcomes(
     pool: asyncpg.Pool,
     *,
     horizons: tuple[int, ...] = SHADOW_HORIZONS_SECONDS,
-    limit: int = 300,
+    limit: int = 60,
 ) -> int:
     """Resolve matured prospective signals in one bounded statement per horizon.
 
     The previous implementation performed one future-price lookup and one insert for
-    every signal. With two horizons and a 300-row frontier that meant up to 1,200 DB
-    round trips per 15-second Strategy Lab cycle. The set-based path keeps the same
+    every signal. The bounded set-based path keeps the same
     prospective semantics while using the `(symbol,event_ts)` market-history index and
     at most one database round trip per horizon.
     """
@@ -227,13 +226,22 @@ async def resolve_strategy_shadow_outcomes(
                 """with due as (
                      select s.shadow_signal_id,s.symbol,s.signal,s.feature_event_ts,s.reference_price
                        from veto.strategy_shadow_signals s
-                       left join veto.strategy_shadow_outcomes o
-                         on o.shadow_signal_id=s.shadow_signal_id
-                        and o.horizon_seconds=$1::int
                       where s.signal in ('LONG','SHORT')
-                        and o.outcome_id is null
+                        and not exists (
+                          select 1
+                            from veto.strategy_shadow_outcomes o
+                           where o.shadow_signal_id=s.shadow_signal_id
+                             and o.horizon_seconds=$1::int
+                        )
                         and s.reference_price is not null
                         and s.reference_price > 0
+                        -- Retention can make very old prospective signals impossible
+                        -- to resolve. Skip any signal that predates the oldest retained
+                        -- feature observation instead of rescanning it forever.
+                        and s.feature_event_ts >= (
+                          select min(history_floor.event_ts)
+                            from veto.feature_snapshots history_floor
+                        )
                         and s.feature_event_ts <= now()-($1::int * interval '1 second')
                       order by s.feature_event_ts
                       limit $2::int
@@ -359,11 +367,14 @@ async def strategy_lab_loop(
     validation_counter = 0
     validation_every = max(1, math.ceil(validation_interval_seconds / interval_seconds))
     while True:
+        phase = "emit"
         try:
             await emit_strategy_shadow_signals(pool, symbols)
+            phase = "resolve"
             await resolve_strategy_shadow_outcomes(pool)
             validation_counter += 1
             if validation_counter >= validation_every:
+                phase = "validate"
                 await recompute_strategy_validation(pool)
                 validation_counter = 0
         except asyncio.CancelledError:
@@ -371,6 +382,6 @@ async def strategy_lab_loop(
         except Exception as exc:
             print(
                 "strategy-lab shadow error: "
-                f"type={type(exc).__name__} detail={exc}"
+                f"phase={phase} type={type(exc).__name__} detail={exc}"
             )
         await asyncio.sleep(interval_seconds)

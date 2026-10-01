@@ -25,7 +25,8 @@ from .outcome_core import (
 
 OUTCOME_WORKER_STARTUP_DELAY_SECONDS = 45
 OUTCOME_SCHEDULE_INTERVAL_SECONDS = 60
-OUTCOME_CLAIM_BATCH_SIZE = 10
+OUTCOME_SCHEDULE_LOOKBACK_HOURS = 72
+OUTCOME_CLAIM_BATCH_SIZE = 6
 
 
 class PricePathProvider(Protocol):
@@ -109,7 +110,15 @@ def horizon_duration(horizon: str) -> timedelta:
         raise ValueError(f"Unsupported outcome horizon {horizon!r}") from exc
 
 
-async def schedule_missing_outcomes(connection: asyncpg.Connection) -> int:
+async def schedule_missing_outcomes(
+    connection: asyncpg.Connection,
+    *,
+    lookback_hours: int = OUTCOME_SCHEDULE_LOOKBACK_HOURS,
+) -> int:
+    # The live scheduler only needs a recovery window wider than the longest
+    # 24h outcome horizon. Historical jobs already present in background_jobs
+    # continue to drain independently; rescanning the entire immutable decision
+    # archive every minute only adds database pressure.
     result = await connection.execute(
         """with horizons(label,duration) as (values
           ('5s',interval '5 seconds'),('30s',interval '30 seconds'),
@@ -120,17 +129,31 @@ async def schedule_missing_outcomes(connection: asyncpg.Connection) -> int:
           select d.decision_id,h.label,d.created_at+h.duration as available_at,
                  d.calculation_version
           from veto.decision_records d cross join horizons h
-          left join veto.decision_outcomes o
-            on o.decision_id=d.decision_id and o.horizon=h.label
-              and o.calculation_version=d.calculation_version
-          where o.outcome_id is null and d.created_at+h.duration <= now()
+          where d.created_at >= now()-($1::int * interval '1 hour')
+            and d.created_at+h.duration <= now()
+            and not exists (
+              select 1
+                from veto.decision_outcomes o
+               where o.decision_id=d.decision_id
+                 and o.horizon=h.label
+                 and o.calculation_version=d.calculation_version
+            )
+            and not exists (
+              select 1
+                from veto.background_jobs j
+               where j.queue='outcomes'
+                 and j.idempotency_key=(
+                   d.decision_id::text||':'||h.label||':'||d.calculation_version
+                 )
+            )
         )
         insert into veto.background_jobs(queue,job_type,idempotency_key,payload,available_at)
         select 'outcomes','MEASURE_DECISION_OUTCOME',
           decision_id::text||':'||label||':'||calculation_version,
           jsonb_build_object('decision_id',decision_id,'horizon',label),available_at
         from due
-        on conflict(queue,idempotency_key) do nothing"""
+        on conflict(queue,idempotency_key) do nothing""",
+        lookback_hours,
     )
     return int(result.rsplit(" ", 1)[-1]) if result.rsplit(" ", 1)[-1].isdigit() else 0
 
@@ -462,34 +485,54 @@ async def outcome_loop(
         command_timeout=60,
         statement_cache_size=0 if transaction_pooler else 100,
         max_inactive_connection_lifetime=30,
+        server_settings={
+            "application_name": "veto-outcome-core",
+            "statement_timeout": "60000",
+            "work_mem": "16MB",
+        },
     )
     last_schedule_at = 0.0
     try:
         while True:
+            phase = "acquire"
             try:
                 async with pool.acquire() as connection:
                     now = asyncio.get_running_loop().time()
                     if now - last_schedule_at >= OUTCOME_SCHEDULE_INTERVAL_SECONDS:
+                        phase = "schedule"
                         await schedule_missing_outcomes(connection)
                         last_schedule_at = now
+                    phase = "claim"
                     jobs = await connection.fetch(
                         "select * from veto.claim_background_jobs('outcomes',$1,$2)",
                         worker_id,
                         OUTCOME_CLAIM_BATCH_SIZE,
                     )
                     for job in jobs:
+                        payload = job["payload"]
+                        if isinstance(payload, str):
+                            try:
+                                payload = json.loads(payload)
+                            except json.JSONDecodeError:
+                                payload = {}
+                        phase = (
+                            "process:"
+                            + str((payload or {}).get("horizon", "unknown"))
+                        )
                         try:
                             await process_outcome_job(connection, provider, job)
                         except asyncio.CancelledError:
                             raise
                         except Exception as exc:
+                            phase = "fail-job"
                             await fail_job(connection, job, exc)
+                    phase = "idle"
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
                 print(
                     "outcome-core error: "
-                    f"type={type(exc).__name__} detail={exc} "
+                    f"phase={phase} type={type(exc).__name__} detail={exc} "
                     f"transaction_pooler={'on' if transaction_pooler else 'off'}"
                 )
             await asyncio.sleep(interval_seconds)

@@ -13,14 +13,14 @@ from .promotion import evaluate_promotion
 
 CALIBRATION_COMPACT_MIN_FACTS = 2_000
 CALIBRATION_FACT_QUERY_TIMEOUT_SECONDS = 180.0
-CALIBRATION_MIN_INTERVAL_SECONDS = 300
+CALIBRATION_MIN_INTERVAL_SECONDS = 900
 CALIBRATION_STARTUP_BASE_SECONDS = 20
 CALIBRATION_STARTUP_SPREAD_SECONDS = 60
 # Full-history percentile and attribution scans are intentionally retained for
 # statistical reproducibility, but must not run on every worker tick.  A batch
 # is refreshed after enough newly materialized facts, or at a bounded age.
-CALIBRATION_MIN_NEW_FACTS = 10_000
-CALIBRATION_MAX_REFRESH_AGE = timedelta(hours=2)
+CALIBRATION_MIN_NEW_FACTS = 50_000
+CALIBRATION_MAX_REFRESH_AGE = timedelta(hours=6)
 
 
 @dataclass(frozen=True, slots=True)

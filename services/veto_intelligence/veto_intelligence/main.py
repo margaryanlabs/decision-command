@@ -295,9 +295,14 @@ async def run():
             research_dsn,
             min_size=0,
             max_size=1,
-            command_timeout=65,
+            command_timeout=180,
             statement_cache_size=0 if research_transaction_mode else 100,
             max_inactive_connection_lifetime=30,
+            server_settings={
+                "application_name": "veto-static-research",
+                "statement_timeout": "180000",
+                "work_mem": "48MB",
+            },
         )
         print(f"VETO static research pool isolated (1 connection, transaction_pooler={'on' if research_transaction_mode else 'off'})")
         async with store.pool.acquire() as metadata_connection: await sync_metadata(metadata_connection)
@@ -329,7 +334,7 @@ async def run():
                         clickhouse_username=config.clickhouse_username,
                         clickhouse_password=config.clickhouse_password,
                         configured_auxiliary_providers=config.auxiliary_stream_venues,
-                        interval_seconds=900,
+                        interval_seconds=3600,
                     ),
                     name="data-asset-reconciliation",
                 )
@@ -358,9 +363,14 @@ async def run():
                 strategy_dsn,
                 min_size=0,
                 max_size=1,
-                command_timeout=60,
+                command_timeout=45,
                 statement_cache_size=0 if strategy_transaction_mode else 100,
                 max_inactive_connection_lifetime=30,
+                server_settings={
+                    "application_name": "veto-strategy-lab",
+                    "statement_timeout": "45000",
+                    "work_mem": "32MB",
+                },
             )
             tasks.append(
                 asyncio.create_task(
