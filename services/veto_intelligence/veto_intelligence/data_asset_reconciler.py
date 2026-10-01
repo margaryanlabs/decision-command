@@ -182,7 +182,7 @@ class ClickHouseDataAssetReconciler:
         self.auth = (username, password)
 
     async def _query(self, query: str) -> list[dict[str, Any]]:
-        async with httpx.AsyncClient(auth=self.auth, timeout=60.0) as client:
+        async with httpx.AsyncClient(auth=self.auth, timeout=120.0) as client:
             response = await client.post(
                 self.endpoint,
                 params={"database": self.database, "query": query},
