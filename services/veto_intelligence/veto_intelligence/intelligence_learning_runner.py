@@ -46,9 +46,14 @@ async def recompute_intelligence_source_performance(
 async def intelligence_learning_loop(
     pool: asyncpg.Pool,
     *,
-    interval_seconds: int = 900,
+    interval_seconds: int = 3600,
     minimum_sample: int = 20,
+    startup_delay_seconds: int = 600,
 ) -> None:
+    if startup_delay_seconds < 0:
+        raise ValueError("startup_delay_seconds must be non-negative")
+    if startup_delay_seconds:
+        await asyncio.sleep(startup_delay_seconds)
     while True:
         try:
             await recompute_intelligence_source_performance(pool, minimum_sample=minimum_sample)
