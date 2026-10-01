@@ -21,6 +21,7 @@ COMPACT_INTERACTIONS = tuple(
     if feature_a in COMPACT_FEATURES and feature_b in COMPACT_FEATURES
 )
 VALIDATION_COMPACT_MIN_FACTS = 2_000
+VALIDATION_PRIMARY_SCAN_ROW_LIMIT = 1_000_000
 VALIDATION_FACT_QUERY_TIMEOUT_SECONDS = 180.0
 VALIDATION_MIN_INTERVAL_SECONDS = 3600
 VALIDATION_STARTUP_BASE_SECONDS = 90
@@ -61,6 +62,27 @@ async def recompute_validation(
         available = await conn.fetchval("select to_regclass('veto.calibration_outcome_facts')")
         if not available:
             return _baseline_preserved(model_version, 0, "FACT_TABLE_UNAVAILABLE")
+
+        estimated_table_rows = int(
+            await conn.fetchval(
+                """select greatest(c.reltuples,0)::bigint
+                     from pg_catalog.pg_class c
+                     join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+                    where n.nspname='veto'
+                      and c.relname='calibration_outcome_facts'"""
+            )
+            or 0
+        )
+        if estimated_table_rows > VALIDATION_PRIMARY_SCAN_ROW_LIMIT:
+            return {
+                **_baseline_preserved(
+                    model_version,
+                    0,
+                    "PRIMARY_SCAN_DEFERRED_OVERSIZE",
+                ),
+                "estimated_table_rows": estimated_table_rows,
+                "runtime_scan_limit": VALIDATION_PRIMARY_SCAN_ROW_LIMIT,
+            }
 
         fact_count = int(
             await conn.fetchval(
