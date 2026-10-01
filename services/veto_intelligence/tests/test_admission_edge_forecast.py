@@ -224,3 +224,12 @@ def test_refresh_does_not_rescan_heavy_replay_json():
     assert "admission_edge_training_facts" in source
     assert "admission_replay_snapshots" not in source
     assert "evidence#>>" not in source
+
+
+
+def test_default_refresh_waits_for_live_startup_warmup():
+    forecaster = AdmissionEdgeForecaster()
+    assert forecaster.refresh_seconds == 900.0
+    assert forecaster.initial_warmup_seconds == 90.0
+    forecaster.schedule_refresh(object())
+    assert forecaster._refresh_task is None

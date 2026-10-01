@@ -24,7 +24,7 @@ from .outcome_core import (
 
 
 OUTCOME_WORKER_STARTUP_DELAY_SECONDS = 45
-OUTCOME_SCHEDULE_INTERVAL_SECONDS = 60
+OUTCOME_SCHEDULE_INTERVAL_SECONDS = 3600
 OUTCOME_SCHEDULE_LOOKBACK_HOURS = 72
 OUTCOME_CLAIM_BATCH_SIZE = 6
 
@@ -491,7 +491,7 @@ async def outcome_loop(
             "work_mem": "16MB",
         },
     )
-    last_schedule_at = 0.0
+    last_schedule_at = asyncio.get_running_loop().time()
     try:
         while True:
             phase = "acquire"

@@ -219,7 +219,8 @@ class AdmissionEdgeForecaster:
     def __init__(
         self,
         *,
-        refresh_seconds: float = 300.0,
+        refresh_seconds: float = 900.0,
+        initial_warmup_seconds: float = 90.0,
         lookback_hours: int = 24,
         outcome_maturity_seconds: int = 360,
         minimum_sample: int = 100,
@@ -227,7 +228,13 @@ class AdmissionEdgeForecaster:
     ) -> None:
         if history_limit < minimum_sample:
             raise ValueError("history_limit must be >= minimum_sample")
+        if refresh_seconds <= 0:
+            raise ValueError("refresh_seconds must be positive")
+        if initial_warmup_seconds < 0:
+            raise ValueError("initial_warmup_seconds must be non-negative")
         self.refresh_seconds = refresh_seconds
+        self.initial_warmup_seconds = initial_warmup_seconds
+        self._created_at = time.monotonic()
         self.lookback_hours = lookback_hours
         self.outcome_maturity_seconds = outcome_maturity_seconds
         self.minimum_sample = minimum_sample
@@ -243,6 +250,12 @@ class AdmissionEdgeForecaster:
         if pool is None:
             return
         now = time.monotonic()
+        # The first minute after worker boot belongs to live ingestion and the
+        # safety/decision projections. Empirical history is fail-closed while
+        # warming, so there is no reason to launch a 20k-row research aggregate
+        # during the startup burst.
+        if not self._loaded_once and now - self._created_at < self.initial_warmup_seconds:
+            return
         if self._refresh_task is not None and not self._refresh_task.done():
             return
         if now - self._last_attempt < min(30.0, self.refresh_seconds):
