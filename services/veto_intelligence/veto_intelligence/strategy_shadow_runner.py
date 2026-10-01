@@ -243,7 +243,7 @@ async def resolve_strategy_shadow_outcomes(
                             from veto.feature_snapshots history_floor
                         )
                         and s.feature_event_ts <= now()-($1::int * interval '1 second')
-                      order by s.feature_event_ts
+                      order by s.feature_event_ts desc
                       limit $2::int
                    ), matched as (
                      select d.shadow_signal_id,d.signal,d.reference_price,
