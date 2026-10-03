@@ -255,7 +255,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <div className="veto-eyebrow">VETO AI</div>
                         <div className="mt-1 text-xs text-muted-foreground">{locale === "ru" ? "Grounded в текущем состоянии VETO" : "Grounded in current VETO state"}</div>
                       </div>
-                      <Link to="/ai" onClick={() => setAiOpen(false)} className="text-[10px] font-semibold uppercase tracking-[.12em] text-primary hover:underline">
+                      <Link to="/ai" search={{ q: undefined }} onClick={() => setAiOpen(false)} className="text-[10px] font-semibold uppercase tracking-[.12em] text-primary hover:underline">
                         {locale === "ru" ? "Полный экран" : "Full screen"}
                       </Link>
                     </div>

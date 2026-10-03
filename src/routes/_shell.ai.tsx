@@ -19,5 +19,5 @@ export const Route = createFileRoute("/_shell/ai")({
 
 function AiPage() {
   const { q } = Route.useSearch();
-  return <GroundedAssistant initialQuestion={q} />;
+  return <GroundedAssistant {...(q !== undefined ? { initialQuestion: q } : {})} />;
 }

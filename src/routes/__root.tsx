@@ -21,7 +21,7 @@ function NotFoundComponent() {
   return <div className="flex min-h-screen items-center justify-center bg-background px-4"><div className="max-w-md text-center"><div className="veto-kicker">VETO / 404</div><h1 className="veto-display mt-4 text-6xl font-semibold">Outside the decision boundary.</h1><p className="mt-4 text-sm text-muted-foreground">This route does not exist.</p><Link to="/" className="mt-6 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Return to VETO</Link></div></div>;
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   useEffect(() => { reportLovableError(error, { boundary: "tanstack_root_error_component" }); }, [error]);

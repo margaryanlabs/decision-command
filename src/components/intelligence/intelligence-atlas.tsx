@@ -426,7 +426,7 @@ export function IntelligenceAtlas() {
           <Link to="/app">
             {ru ? "Решения и личный риск" : "Decisions & personal risk"} ↗
           </Link>
-          <Link to="/ai">{ru ? "Спросить VETO" : "Ask VETO"} ↗</Link>
+          <Link to="/ai" search={{ q: undefined }}>{ru ? "Спросить VETO" : "Ask VETO"} ↗</Link>
         </div>
         {contextMessage ? <p className="product-warning">{contextMessage}</p> : null}
       </header>
