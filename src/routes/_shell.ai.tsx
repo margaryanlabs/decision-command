@@ -10,7 +10,8 @@ export const Route = createFileRoute("/_shell/ai")({
       { title: "VETO Intelligence — Evidence Grounded" },
       {
         name: "description",
-        content: "Evidence-grounded portfolio, execution, routing, Decision Memory and mission-driven financial intelligence.",
+        content:
+          "Evidence-grounded portfolio, execution, routing, Decision Memory and mission-driven financial intelligence.",
       },
     ],
   }),

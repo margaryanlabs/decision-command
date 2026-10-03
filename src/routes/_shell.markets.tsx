@@ -9,7 +9,6 @@ import {
   type AssetDefinition,
 } from "@/domain/asset-catalog";
 import { AssetIdentity, AssetMark } from "@/components/shared/asset-identity";
-import { VetoGlyph } from "@/components/shared/veto-glyph";
 import {
   DecisionHero,
   DecisionProofPanel,
@@ -50,7 +49,8 @@ function observationStateLabel(state: AssetObservation["state"], ru: boolean) {
 
 function observationValueLabel(observation: AssetObservation, ru: boolean) {
   const value = observation.value;
-  if (value === null || !Number.isFinite(value)) return observationStateLabel(observation.state, ru);
+  if (value === null || !Number.isFinite(value))
+    return observationStateLabel(observation.state, ru);
   if (observation.unit === "usd") return priceLabel(value, ru);
   if (observation.unit === "percent") return `${value.toFixed(2)}%`;
   if (observation.unit === "usd_per_barrel") {
@@ -132,21 +132,7 @@ function MarketsPage() {
       <section className="markets-masthead">
         <div>
           <div className="observatory-label">VETO / GLOBAL MARKETS</div>
-          <h1>
-            {ru ? (
-              <>
-                Смотрите шире.
-                <br />
-                <span>Решайте точнее.</span>
-              </>
-            ) : (
-              <>
-                A wider perspective.
-                <br />
-                <span>A clearer decision.</span>
-              </>
-            )}
-          </h1>
+          <h1>{ru ? "Глобальный радар рынков." : "Global market radar."}</h1>
           <p>
             {ru
               ? "Все рынки в одной системе. Текущие решения, источники и ограничения — в поле зрения."
@@ -167,7 +153,6 @@ function MarketsPage() {
             </span>
           </div>
         </div>
-        <MarketConstellation />
       </section>
       <div
         className="workspace-asset-tabs"
@@ -192,30 +177,56 @@ function MarketsPage() {
         <DecisionProofPanel snapshot={selectedSnapshot} />
       </div>
 
-      <section className="grid gap-2 sm:grid-cols-3" aria-label={ru ? "Следующий шаг решения" : "Next decision step"}>
+      <section
+        className="markets-next-actions"
+        aria-label={ru ? "Следующий шаг решения" : "Next decision step"}
+      >
         <Link
           to="/terminal/$symbol"
           params={{ symbol: selected }}
           className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]"
         >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary"><Terminal className="size-4" /></span>
-          <span className="min-w-0 flex-1"><strong className="block text-xs">{ru ? "Проверить сделку" : "Review trade"}</strong><small className="mt-1 block truncate text-[10px] text-muted-foreground">{selected} · admission + execution context</small></span>
+          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary">
+            <Terminal className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-xs">{ru ? "Проверить сделку" : "Review trade"}</strong>
+            <small className="mt-1 block truncate text-[10px] text-muted-foreground">
+              {selected} · admission + execution context
+            </small>
+          </span>
           <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:text-foreground" />
         </Link>
         <Link
           to="/risk"
           className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]"
         >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary"><ShieldAlert className="size-4" /></span>
-          <span className="min-w-0 flex-1"><strong className="block text-xs">{ru ? "Открыть Risk Gate" : "Open Risk Gate"}</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Портфель · лимиты · hard vetoes" : "Portfolio · limits · hard vetoes"}</small></span>
+          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary">
+            <ShieldAlert className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-xs">{ru ? "Открыть Risk Gate" : "Open Risk Gate"}</strong>
+            <small className="mt-1 block text-[10px] text-muted-foreground">
+              {ru ? "Портфель · лимиты · hard vetoes" : "Portfolio · limits · hard vetoes"}
+            </small>
+          </span>
           <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:text-foreground" />
         </Link>
         <Link
           to="/bots"
           className="group flex min-h-16 items-center gap-3 rounded-xl border border-primary/18 bg-primary/[.035] px-4 py-3 transition hover:border-primary/28 hover:bg-primary/[.055]"
         >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/20 bg-primary/[.07] text-primary"><Bot className="size-4" /></span>
-          <span className="min-w-0 flex-1"><strong className="block text-xs">{ru ? "VETO Agent" : "VETO Agent"}</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Authority · paper execution · kill switch" : "Authority · paper execution · kill switch"}</small></span>
+          <span className="grid size-9 place-items-center rounded-lg border border-primary/20 bg-primary/[.07] text-primary">
+            <Bot className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-xs">{ru ? "VETO Agent" : "VETO Agent"}</strong>
+            <small className="mt-1 block text-[10px] text-muted-foreground">
+              {ru
+                ? "Authority · paper execution · kill switch"
+                : "Authority · paper execution · kill switch"}
+            </small>
+          </span>
           <ArrowUpRight className="size-3.5 text-primary" />
         </Link>
       </section>
@@ -229,13 +240,20 @@ function MarketsPage() {
           <DecisionPulse events={events} live={liveCount > 0} />
         </div>
       </details>
-      <section className="market-context-ribbon" aria-label={ru ? "Cross-asset context" : "Cross-asset context"}>
+      <section
+        className="market-context-ribbon"
+        aria-label={ru ? "Cross-asset context" : "Cross-asset context"}
+      >
         <div className="market-context-ribbon__head">
           <div>
             <span>{ru ? "CROSS-ASSET CONTEXT" : "CROSS-ASSET CONTEXT"}</span>
             <strong>{ru ? "Что сейчас влияет на риск" : "What is shaping risk now"}</strong>
           </div>
-          <small>{ru ? "официальные наблюдения · не торговые сигналы" : "official observations · not trade signals"}</small>
+          <small>
+            {ru
+              ? "официальные наблюдения · не торговые сигналы"
+              : "official observations · not trade signals"}
+          </small>
         </div>
         <div className="market-context-ribbon__grid">
           {contextHighlights.map(({ asset, observation }) => (
@@ -247,7 +265,9 @@ function MarketsPage() {
               </span>
               <div>
                 <b>{observationValueLabel(observation, ru)}</b>
-                <em data-state={observation.state}>{observationStateLabel(observation.state, ru)}</em>
+                <em data-state={observation.state}>
+                  {observationStateLabel(observation.state, ru)}
+                </em>
               </div>
             </Link>
           ))}
@@ -257,7 +277,11 @@ function MarketsPage() {
         <div className="radar-toolbar">
           <div>
             <h2>Global Decision Radar</h2>
-            <p>{ru ? "Найдите актив. Посмотрите, что известно." : "Find an asset. See what is known."}</p>
+            <p>
+              {ru
+                ? "Найдите актив. Посмотрите, что известно."
+                : "Find an asset. See what is known."}
+            </p>
           </div>
           <label className="radar-search">
             <Search />
@@ -269,7 +293,11 @@ function MarketsPage() {
             />
           </label>
         </div>
-        <div className="radar-filters" role="group" aria-label={ru ? "Класс активов" : "Asset class"}>
+        <div
+          className="radar-filters"
+          role="group"
+          aria-label={ru ? "Класс активов" : "Asset class"}
+        >
           <button
             type="button"
             aria-pressed={activeClass === "all"}
@@ -307,7 +335,10 @@ function MarketsPage() {
                 <th>{ru ? "Решение" : "Decision"}</th>
                 <th className="radar-hide-mobile">Evidence</th>
                 <th className="radar-hide-mobile radar-hide-medium">{ru ? "Класс" : "Class"}</th>
-                <th className="radar-hide-mobile" aria-label={ru ? "Открыть актив" : "Open asset"} />
+                <th
+                  className="radar-hide-mobile"
+                  aria-label={ru ? "Открыть актив" : "Open asset"}
+                />
               </tr>
             </thead>
             <tbody>
@@ -372,11 +403,15 @@ function MarketsPage() {
                     <td className="radar-hide-mobile">
                       {snapshot ? (
                         <span className="radar-confidence">
-                          {snapshot.confidence == null ? snapshot.dataStatus : scoreLabel(snapshot.confidence)}
+                          {snapshot.confidence == null
+                            ? snapshot.dataStatus
+                            : scoreLabel(snapshot.confidence)}
                           {snapshot.confidence != null ? <small>/100</small> : null}
                         </span>
                       ) : (
-                        <span className="radar-confidence">{observationEvidenceLabel(observation!, ru)}</span>
+                        <span className="radar-confidence">
+                          {observationEvidenceLabel(observation!, ru)}
+                        </span>
                       )}
                     </td>
                     <td className="radar-hide-mobile radar-hide-medium">
@@ -412,7 +447,11 @@ function MarketsPage() {
           <span>
             {visible.length} / {ASSET_CATALOG.length} {ru ? "активов" : "assets"}
           </span>
-          <span>{ru ? "10 crypto — live decisions · остальные рынки — проверенный context" : "10 crypto assets — live decisions · other markets — verified context"}</span>
+          <span>
+            {ru
+              ? "10 crypto — live decisions · остальные рынки — проверенный context"
+              : "10 crypto assets — live decisions · other markets — verified context"}
+          </span>
         </footer>
       </section>
       <details
@@ -420,7 +459,9 @@ function MarketsPage() {
         onToggle={(event) => setInfrastructure(event.currentTarget.open)}
       >
         <summary>
-          {ru ? "Источники, состояние рынка и инфраструктура" : "Sources, market state & infrastructure"}
+          {ru
+            ? "Источники, состояние рынка и инфраструктура"
+            : "Sources, market state & infrastructure"}
         </summary>
         {infrastructure ? (
           <div>
@@ -436,59 +477,4 @@ function MarketsPage() {
 function classLabel(asset: AssetDefinition, ru: boolean) {
   const item = ASSET_CLASSES.find((entry) => entry.id === asset.assetClass);
   return item ? (ru ? item.ru : item.en) : asset.assetClass;
-}
-function MarketConstellation() {
-  const points = [
-    { symbol: "BTC", x: 130, y: 25 },
-    { symbol: "NVDA", x: 220, y: 79 },
-    { symbol: "ETH", x: 212, y: 177 },
-    { symbol: "XAU", x: 118, y: 209 },
-    { symbol: "AAPL", x: 35, y: 159 },
-    { symbol: "SOL", x: 45, y: 65 },
-  ];
-  return (
-    <div className="market-constellation" aria-hidden="true">
-      <svg viewBox="0 0 260 240" fill="none">
-        <circle cx="130" cy="120" r="88" stroke="currentColor" strokeOpacity=".18" />
-        <circle
-          cx="130"
-          cy="120"
-          r="56"
-          stroke="currentColor"
-          strokeOpacity=".12"
-          strokeDasharray="2 5"
-        />
-        <ellipse
-          cx="130"
-          cy="120"
-          rx="115"
-          ry="36"
-          transform="rotate(-25 130 120)"
-          stroke="currentColor"
-          strokeOpacity=".12"
-        />
-        {points.map((point) => (
-          <path
-            key={point.symbol}
-            d={"M130 120L" + point.x + " " + point.y}
-            stroke="currentColor"
-            strokeOpacity=".13"
-          />
-        ))}
-      </svg>
-      <div className="constellation-center">
-        <VetoGlyph name="veto" />
-      </div>
-      {points.map((point) => (
-        <span
-          key={point.symbol}
-          className="constellation-mark"
-          style={{ left: point.x, top: point.y }}
-        >
-          <AssetMark symbol={point.symbol} size={32} />
-        </span>
-      ))}
-      <div className="constellation-caption">ONE DECISION LANGUAGE</div>
-    </div>
-  );
 }

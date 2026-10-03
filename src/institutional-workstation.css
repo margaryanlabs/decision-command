@@ -26,19 +26,19 @@
   --muted-foreground: #8d959d;
   --primary: #e35d4d;
   --primary-foreground: #170706;
-  --border: rgba(231, 235, 238, .085);
-  --hairline: rgba(231, 235, 238, .075);
-  --input: rgba(231, 235, 238, .12);
-  --ring: rgba(227, 93, 77, .42);
+  --border: rgba(231, 235, 238, 0.085);
+  --hairline: rgba(231, 235, 238, 0.075);
+  --input: rgba(231, 235, 238, 0.12);
+  --ring: rgba(227, 93, 77, 0.42);
   --sidebar: #080a0c;
   --sidebar-accent: #0d1115;
-  --sidebar-border: rgba(231, 235, 238, .07);
+  --sidebar-border: rgba(231, 235, 238, 0.07);
   --pos: #74c99c;
   --neg: #e06c66;
   --warn: #d3aa64;
   --info: #79a9ca;
   --ai: #a89abd;
-  --radius: .58rem;
+  --radius: 0.58rem;
 }
 
 html,
@@ -51,7 +51,7 @@ body,
 .public-observatory {
   background-color: var(--background);
   background-image:
-    radial-gradient(circle at 78% -18%, rgba(121, 169, 202, .04), transparent 34rem),
+    radial-gradient(circle at 78% -18%, rgba(121, 169, 202, 0.04), transparent 34rem),
     linear-gradient(180deg, #07090b 0%, #080a0c 52%, #07090b 100%);
   color: var(--foreground);
 }
@@ -63,7 +63,10 @@ body::before,
 }
 
 .veto-client-shell {
-  font-feature-settings: "tnum" 1, "ss01" 1, "cv11" 1;
+  font-feature-settings:
+    "tnum" 1,
+    "ss01" 1,
+    "cv11" 1;
 }
 
 .num,
@@ -76,16 +79,16 @@ body::before,
 .veto-eyebrow,
 .observatory-label,
 .veto-kicker {
-  color: rgba(241, 240, 236, .48);
+  color: rgba(241, 240, 236, 0.48);
   font-size: 10px;
   font-weight: 650;
-  letter-spacing: .13em;
+  letter-spacing: 0.13em;
   line-height: 1.35;
 }
 
 .veto-eyebrow::before {
   width: 14px;
-  background: rgba(227, 93, 77, .72);
+  background: rgba(227, 93, 77, 0.72);
   box-shadow: none;
 }
 
@@ -101,7 +104,7 @@ body::before,
 
 .veto-sidebar {
   border-color: var(--sidebar-border) !important;
-  background: rgba(8, 10, 12, .985) !important;
+  background: rgba(8, 10, 12, 0.985) !important;
   box-shadow: none;
 }
 
@@ -118,17 +121,17 @@ body::before,
 .veto-nav-item {
   min-height: 38px;
   border-radius: 6px !important;
-  color: rgba(241, 240, 236, .58);
+  color: rgba(241, 240, 236, 0.58);
 }
 
 .veto-nav-item:hover {
-  background: rgba(255, 255, 255, .025) !important;
-  color: rgba(241, 240, 236, .92);
+  background: rgba(255, 255, 255, 0.025) !important;
+  color: rgba(241, 240, 236, 0.92);
 }
 
 .veto-nav-item[aria-current="page"] {
-  background: rgba(255, 255, 255, .035) !important;
-  box-shadow: inset 2px 0 rgba(227, 93, 77, .82) !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  box-shadow: inset 2px 0 rgba(227, 93, 77, 0.82) !important;
   color: var(--foreground) !important;
 }
 
@@ -154,21 +157,21 @@ body::before,
   height: 64px !important;
   min-height: 64px !important;
   border-color: var(--hairline) !important;
-  background: rgba(7, 9, 11, .92) !important;
+  background: rgba(7, 9, 11, 0.92) !important;
   box-shadow: none !important;
 }
 
 .veto-command-search {
   height: 36px !important;
   max-width: 720px !important;
-  border-color: rgba(231, 235, 238, .09) !important;
-  background: rgba(255, 255, 255, .018) !important;
+  border-color: rgba(231, 235, 238, 0.09) !important;
+  background: rgba(255, 255, 255, 0.018) !important;
   box-shadow: none;
 }
 
 .veto-command-search:hover {
-  border-color: rgba(231, 235, 238, .16) !important;
-  background: rgba(255, 255, 255, .028) !important;
+  border-color: rgba(231, 235, 238, 0.16) !important;
+  background: rgba(255, 255, 255, 0.028) !important;
 }
 
 .veto-workspace {
@@ -189,8 +192,8 @@ body::before,
   min-height: 45px;
   padding-block: 6px !important;
   border-color: var(--hairline) !important;
-  background: rgba(8, 10, 12, .955) !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+  background: rgba(8, 10, 12, 0.955) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
 }
 
 .veto-market-command-strip > div {
@@ -219,7 +222,7 @@ body::before,
 .veto-glass-panel {
   border-color: var(--hairline);
   border-radius: 8px;
-  background: rgba(10, 13, 16, .72);
+  background: rgba(10, 13, 16, 0.72);
   background-image: none;
   box-shadow: none;
 }
@@ -232,7 +235,7 @@ body::before,
 .panel:hover,
 .veto-client-shell .panel:hover {
   transform: none;
-  border-color: rgba(231, 235, 238, .12);
+  border-color: rgba(231, 235, 238, 0.12);
 }
 
 .veto-data-region {
@@ -251,9 +254,9 @@ body::before,
 }
 
 .veto-data-region__header h2 {
-  color: rgba(241, 240, 236, .76);
+  color: rgba(241, 240, 236, 0.76);
   font-size: 11px !important;
-  letter-spacing: .12em !important;
+  letter-spacing: 0.12em !important;
 }
 
 .veto-data-region__body {
@@ -268,7 +271,7 @@ body::before,
   margin-top: 8px;
   font-size: clamp(22px, 2vw, 32px);
   font-weight: 520;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .veto-state-tag {
@@ -277,7 +280,7 @@ body::before,
   padding: 4px 8px !important;
   background: transparent !important;
   font-size: 9px !important;
-  letter-spacing: .11em !important;
+  letter-spacing: 0.11em !important;
 }
 
 .veto-empty-state,
@@ -286,7 +289,7 @@ body::before,
   border-top: 1px solid var(--hairline) !important;
   border-bottom: 1px solid var(--hairline) !important;
   border-radius: 0 !important;
-  background: rgba(255, 255, 255, .012) !important;
+  background: rgba(255, 255, 255, 0.012) !important;
 }
 
 /* Decision screen */
@@ -308,12 +311,12 @@ body::before,
   margin: 6px 0 3px;
   font-size: clamp(24px, 2vw, 31px);
   font-weight: 560;
-  letter-spacing: -.04em;
+  letter-spacing: -0.04em;
   line-height: 1.08;
 }
 
 .workspace-intro p {
-  color: rgba(241, 240, 236, .5);
+  color: rgba(241, 240, 236, 0.5);
   font-size: 13px;
 }
 
@@ -330,7 +333,7 @@ body::before,
   min-width: 126px;
   min-height: 48px;
   border: 0 !important;
-  border-right: 1px solid rgba(231, 235, 238, .055) !important;
+  border-right: 1px solid rgba(231, 235, 238, 0.055) !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -338,23 +341,23 @@ body::before,
 }
 
 .workspace-asset-tabs button:hover {
-  background: rgba(255, 255, 255, .018) !important;
+  background: rgba(255, 255, 255, 0.018) !important;
 }
 
 .workspace-asset-tabs button[aria-pressed="true"] {
-  border-color: rgba(231, 235, 238, .055) !important;
-  background: rgba(255, 255, 255, .025) !important;
-  box-shadow: inset 0 -2px rgba(227, 93, 77, .82) !important;
+  border-color: rgba(231, 235, 238, 0.055) !important;
+  background: rgba(255, 255, 255, 0.025) !important;
+  box-shadow: inset 0 -2px rgba(227, 93, 77, 0.82) !important;
 }
 
 .workspace-asset-tabs button span:last-child {
-  color: rgba(241, 240, 236, .48);
+  color: rgba(241, 240, 236, 0.48);
   font-size: 10px;
 }
 
 .decision-workspace-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(330px, .55fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(330px, 0.55fr);
   gap: 0 !important;
   border-bottom: 1px solid var(--hairline);
 }
@@ -381,27 +384,27 @@ body::before,
 .decision-verdict-word {
   font-size: clamp(58px, 6vw, 92px) !important;
   font-weight: 480 !important;
-  letter-spacing: -.07em !important;
-  line-height: .92 !important;
+  letter-spacing: -0.07em !important;
+  line-height: 0.92 !important;
 }
 
 .decision-action-caption {
   margin-top: 8px;
-  color: rgba(241, 240, 236, .55);
+  color: rgba(241, 240, 236, 0.55);
   font-size: 13px;
 }
 
 .decision-thesis {
   max-width: 740px;
   margin-top: 18px !important;
-  color: rgba(241, 240, 236, .86) !important;
+  color: rgba(241, 240, 236, 0.86) !important;
   font-size: 16px !important;
   line-height: 1.65 !important;
 }
 
 .decision-observation-meta {
   margin-top: 14px !important;
-  color: rgba(241, 240, 236, .44);
+  color: rgba(241, 240, 236, 0.44);
 }
 
 .decision-next-watch {
@@ -412,7 +415,7 @@ body::before,
 }
 
 .decision-next-watch p {
-  color: rgba(241, 240, 236, .72);
+  color: rgba(241, 240, 236, 0.72);
   font-size: 13px;
 }
 
@@ -425,7 +428,7 @@ body::before,
   border: 0 !important;
   border-left: 1px solid var(--hairline) !important;
   border-radius: 0 !important;
-  background: rgba(14, 18, 22, .68) !important;
+  background: rgba(14, 18, 22, 0.68) !important;
   box-shadow: none !important;
 }
 
@@ -442,7 +445,7 @@ body::before,
 .decision-proof__head strong {
   font-size: 24px !important;
   font-weight: 520 !important;
-  letter-spacing: -.03em;
+  letter-spacing: -0.03em;
 }
 
 .decision-proof__checks {
@@ -513,9 +516,9 @@ body::before,
 .workspace-disclosure > summary {
   min-height: 52px;
   padding: 14px 0 !important;
-  color: rgba(241, 240, 236, .72);
+  color: rgba(241, 240, 236, 0.72);
   font-size: 12px;
-  letter-spacing: .02em;
+  letter-spacing: 0.02em;
 }
 
 /* Contextual copilot: commands, not chat bubbles */
@@ -526,13 +529,13 @@ body::before,
   border-top: 1px solid var(--hairline) !important;
   border-bottom: 1px solid var(--hairline) !important;
   border-radius: 0 !important;
-  background: rgba(255, 255, 255, .01) !important;
+  background: rgba(255, 255, 255, 0.01) !important;
   padding: 16px 0 !important;
 }
 
 .decision-command-page > section[class*="rounded-2xl"] a {
   border-radius: 5px !important;
-  background: rgba(255, 255, 255, .018) !important;
+  background: rgba(255, 255, 255, 0.018) !important;
   box-shadow: none !important;
 }
 
@@ -572,7 +575,7 @@ body::before,
 }
 
 .veto-live-show__beam {
-  opacity: .28;
+  opacity: 0.28;
 }
 
 .veto-theatre {
@@ -582,7 +585,7 @@ body::before,
 }
 
 .veto-theatre__event {
-  grid-template-columns: 82px minmax(0, 1fr) minmax(110px, .28fr) 110px !important;
+  grid-template-columns: 82px minmax(0, 1fr) minmax(110px, 0.28fr) 110px !important;
   gap: 16px !important;
   min-height: 56px;
   border: 0 !important;
@@ -593,12 +596,12 @@ body::before,
 }
 
 .veto-theatre__event:hover {
-  background: rgba(255, 255, 255, .015) !important;
+  background: rgba(255, 255, 255, 0.015) !important;
 }
 
 .veto-theatre__rail {
   width: 1px !important;
-  background: rgba(121, 169, 202, .36) !important;
+  background: rgba(121, 169, 202, 0.36) !important;
 }
 
 /* Closed system cockpit keeps depth available without stealing the fold */
@@ -648,7 +651,7 @@ body::before,
 
 .command-cockpit__card:hover {
   transform: none !important;
-  background: rgba(255, 255, 255, .015) !important;
+  background: rgba(255, 255, 255, 0.015) !important;
 }
 
 .command-cockpit__card-icon {
@@ -680,7 +683,7 @@ body::before,
   padding: 12px 14px 12px 0;
   border-bottom: 1px solid var(--hairline);
   color: inherit;
-  transition: background .16s ease;
+  transition: background 0.16s ease;
 }
 
 .decision-loop-row:nth-child(odd) {
@@ -688,18 +691,18 @@ body::before,
 }
 
 .decision-loop-row:hover {
-  background: rgba(255, 255, 255, .016);
+  background: rgba(255, 255, 255, 0.016);
 }
 
 .decision-loop-row__stage {
-  color: rgba(241, 240, 236, .4);
+  color: rgba(241, 240, 236, 0.4);
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
 }
 
 .decision-loop-row__icon {
-  color: rgba(227, 93, 77, .86);
+  color: rgba(227, 93, 77, 0.86);
 }
 
 .decision-loop-row__icon svg {
@@ -720,7 +723,7 @@ body::before,
 
 .decision-loop-row__copy small {
   overflow: hidden;
-  color: rgba(241, 240, 236, .46);
+  color: rgba(241, 240, 236, 0.46);
   font-size: 10px;
   line-height: 1.45;
   text-overflow: ellipsis;
@@ -728,7 +731,7 @@ body::before,
 }
 
 .decision-loop-row__arrow {
-  color: rgba(241, 240, 236, .35);
+  color: rgba(241, 240, 236, 0.35);
   font-size: 14px;
 }
 
@@ -759,7 +762,7 @@ body::before,
   max-width: 900px;
   font-size: clamp(30px, 3.4vw, 48px) !important;
   font-weight: 520 !important;
-  letter-spacing: -.05em !important;
+  letter-spacing: -0.05em !important;
   line-height: 1.02 !important;
 }
 
@@ -778,20 +781,20 @@ body::before,
 .veto-portfolio-workspace table thead th,
 .veto-analytics-workspace table thead th {
   height: 42px;
-  background: rgba(7, 9, 11, .96) !important;
-  color: rgba(241, 240, 236, .46) !important;
+  background: rgba(7, 9, 11, 0.96) !important;
+  color: rgba(241, 240, 236, 0.46) !important;
   font-size: 10px !important;
 }
 
 .veto-portfolio-workspace table tbody tr,
 .veto-analytics-workspace table tbody tr {
-  border-bottom: 1px solid rgba(231, 235, 238, .06);
+  border-bottom: 1px solid rgba(231, 235, 238, 0.06);
 }
 
 .veto-portfolio-workspace table tbody tr:hover,
 .veto-analytics-workspace table tbody tr:hover {
-  background: rgba(255, 255, 255, .015) !important;
-  box-shadow: inset 2px 0 rgba(121, 169, 202, .46) !important;
+  background: rgba(255, 255, 255, 0.015) !important;
+  box-shadow: inset 2px 0 rgba(121, 169, 202, 0.46) !important;
 }
 
 .portfolio-capital-hero {
@@ -823,7 +826,7 @@ body::before,
 .portfolio-capital-hero h1 {
   font-size: clamp(31px, 3.2vw, 48px) !important;
   font-weight: 520 !important;
-  letter-spacing: -.05em !important;
+  letter-spacing: -0.05em !important;
   line-height: 1.03 !important;
 }
 
@@ -863,16 +866,16 @@ body::before,
 }
 
 .markets-workspace .radar-table thead {
-  background: rgba(7, 9, 11, .96);
+  background: rgba(7, 9, 11, 0.96);
 }
 
 .markets-workspace .radar-table tbody tr {
-  border-bottom: 1px solid rgba(231, 235, 238, .06);
+  border-bottom: 1px solid rgba(231, 235, 238, 0.06);
 }
 
 .markets-workspace .radar-table tbody tr:hover {
-  background: rgba(255, 255, 255, .015);
-  box-shadow: inset 2px 0 rgba(121, 169, 202, .46);
+  background: rgba(255, 255, 255, 0.015);
+  box-shadow: inset 2px 0 rgba(121, 169, 202, 0.46);
 }
 
 .markets-workspace .market-context-ribbon__grid > a {
@@ -900,7 +903,7 @@ body::before,
 .veto-agent-workspace > .veto-command-hero h1 {
   font-size: clamp(31px, 3.5vw, 50px) !important;
   font-weight: 510 !important;
-  letter-spacing: -.052em !important;
+  letter-spacing: -0.052em !important;
   line-height: 1.02 !important;
 }
 
@@ -952,7 +955,7 @@ body::before,
 
 .veto-agent-modes .veto-control-cell:hover {
   transform: none !important;
-  background: rgba(255, 255, 255, .015) !important;
+  background: rgba(255, 255, 255, 0.015) !important;
 }
 
 /* Casebook cards remain objects; the surrounding chrome does not. */
@@ -974,7 +977,7 @@ body::before,
 .veto-casebook-workspace > div[class*="grid"] > button,
 .veto-casebook-workspace > div[class*="grid"] > article {
   border-radius: 8px !important;
-  background: rgba(10, 13, 16, .74) !important;
+  background: rgba(10, 13, 16, 0.74) !important;
   box-shadow: none !important;
 }
 
@@ -1021,7 +1024,7 @@ body::before,
 }
 
 .veto-client-shell :is(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid rgba(121, 169, 202, .65);
+  outline: 2px solid rgba(121, 169, 202, 0.65);
   outline-offset: 2px;
 }
 
@@ -1042,14 +1045,239 @@ body::before,
 }
 
 @keyframes veto-live-pulse {
-  0%, 100% { opacity: .52; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 [data-live="true"] .veto-live-show__live-dot,
 .observation-state.is-observed i,
 .veto-market-command-strip .bg-pos {
   animation: veto-live-pulse 2.2s ease-in-out infinite;
+}
+
+/* Refinement pass: keep runtime truth visible without sacrificing the fold. */
+
+.dependency-status-callout {
+  border-radius: 0 !important;
+  padding: 11px 14px !important;
+  box-shadow: none !important;
+}
+
+.dependency-status-callout__row {
+  align-items: center !important;
+}
+
+.dependency-status-callout__icon {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+}
+
+.dependency-status-callout__content {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.8fr) minmax(300px, 1.4fr) auto;
+  grid-template-areas:
+    "meta meta link"
+    "title explanation link"
+    "action action link";
+  align-items: center;
+  column-gap: 18px;
+  row-gap: 2px;
+}
+
+.dependency-status-callout__meta {
+  grid-area: meta;
+}
+
+.dependency-status-callout__title {
+  grid-area: title;
+  margin: 0 !important;
+}
+
+.dependency-status-callout__explanation {
+  grid-area: explanation;
+  margin: 0 !important;
+}
+
+.dependency-status-callout__action {
+  grid-area: action;
+  margin: 2px 0 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  line-height: 1.45 !important;
+}
+
+.dependency-status-callout__link {
+  grid-area: link;
+  min-height: 36px !important;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+/* VETO NOW: one market strip, one decision, no summary-card gallery. */
+
+.public-observatory .workspace-intro {
+  min-height: 60px;
+  padding-bottom: 10px;
+}
+
+.public-live-universe {
+  display: grid !important;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.public-live-universe > button {
+  min-width: 0 !important;
+  min-height: 48px !important;
+  border: 0 !important;
+  border-right: 1px solid rgba(231, 235, 238, 0.055) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 8px 10px !important;
+}
+
+.public-live-universe > button:last-child {
+  border-right: 0 !important;
+}
+
+.public-live-universe > button:hover {
+  background: rgba(255, 255, 255, 0.018) !important;
+}
+
+.public-live-universe > button[data-active="true"] {
+  background: rgba(255, 255, 255, 0.024) !important;
+  box-shadow: inset 0 -2px rgba(227, 93, 77, 0.82) !important;
+}
+
+.live-signal-banner {
+  min-height: 38px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--hairline) !important;
+  border-radius: 0 !important;
+  background: rgba(255, 255, 255, 0.008) !important;
+  box-shadow: none !important;
+  padding: 8px 12px !important;
+}
+
+.public-market-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.public-market-fact {
+  min-width: 0;
+  padding: 12px 16px;
+  border-right: 1px solid var(--hairline);
+}
+
+.public-market-fact:first-child {
+  padding-left: 0;
+}
+
+.public-market-fact:last-child {
+  border-right: 0;
+}
+
+/* Markets: operational scan first; promotional geometry removed. */
+
+.markets-workspace .markets-masthead {
+  display: block !important;
+  min-height: 0 !important;
+  padding: 0 0 14px !important;
+}
+
+.markets-workspace .markets-masthead > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label scope"
+    "title scope"
+    "copy scope";
+  align-items: end;
+  column-gap: 32px;
+}
+
+.markets-workspace .markets-masthead .observatory-label {
+  grid-area: label;
+}
+
+.markets-workspace .markets-masthead h1 {
+  grid-area: title;
+  margin: 5px 0 0 !important;
+  font-size: clamp(29px, 2.4vw, 38px) !important;
+  font-weight: 520 !important;
+  letter-spacing: -0.045em !important;
+  line-height: 1.02 !important;
+}
+
+.markets-workspace .markets-masthead p {
+  grid-area: copy;
+  max-width: 660px;
+  margin: 6px 0 0 !important;
+  font-size: 13px !important;
+}
+
+.markets-workspace .market-scope {
+  grid-area: scope;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(94px, 1fr));
+  align-self: stretch;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 0 0 24px !important;
+}
+
+.markets-workspace .market-scope > span {
+  justify-content: end;
+  border-right: 1px solid var(--hairline);
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 16px !important;
+}
+
+.markets-workspace .market-scope > span:last-child {
+  border-right: 0;
+  padding-right: 0 !important;
+}
+
+.markets-workspace .market-scope strong {
+  font-size: 25px !important;
+}
+
+.markets-next-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.markets-next-actions > a {
+  min-height: 62px !important;
+  border: 0 !important;
+  border-right: 1px solid var(--hairline) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.markets-next-actions > a:last-child {
+  border-right: 0 !important;
 }
 
 /* Desktop widths */
@@ -1136,6 +1364,109 @@ body::before,
 /* Phones / foldables */
 
 @media (max-width: 760px) {
+  .dependency-status-callout {
+    padding: 11px 12px !important;
+  }
+
+  .dependency-status-callout__row {
+    align-items: flex-start !important;
+  }
+
+  .dependency-status-callout__content {
+    display: block;
+  }
+
+  .dependency-status-callout__explanation {
+    margin-top: 4px !important;
+  }
+
+  .dependency-status-callout__action {
+    margin-top: 6px !important;
+  }
+
+  .dependency-status-callout__link {
+    margin-top: 7px !important;
+  }
+
+  .public-live-universe {
+    grid-auto-flow: column;
+    grid-auto-columns: 108px;
+    grid-template-columns: none;
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+  }
+
+  .public-live-universe::-webkit-scrollbar {
+    display: none;
+  }
+
+  .public-market-fact {
+    padding: 9px 10px;
+  }
+
+  .public-market-fact:first-child {
+    padding-left: 0;
+  }
+
+  .public-market-fact .observatory-label {
+    font-size: 8px;
+  }
+
+  .public-market-fact > div:last-child {
+    margin-top: 4px !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+  }
+
+  .markets-workspace .markets-masthead > div:first-child {
+    display: block;
+  }
+
+  .markets-workspace .markets-masthead h1 {
+    font-size: 25px !important;
+  }
+
+  .markets-workspace .markets-masthead p {
+    display: none;
+  }
+
+  .markets-workspace .market-scope {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 10px !important;
+    border-top: 1px solid var(--hairline) !important;
+    border-left: 0 !important;
+    padding: 9px 0 0 !important;
+  }
+
+  .markets-workspace .market-scope > span {
+    align-items: flex-start;
+    justify-content: start;
+    padding: 0 9px !important;
+  }
+
+  .markets-workspace .market-scope > span:first-child {
+    padding-left: 0 !important;
+  }
+
+  .markets-workspace .market-scope strong {
+    font-size: 20px !important;
+  }
+
+  .markets-next-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .markets-next-actions > a {
+    min-height: 56px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--hairline) !important;
+  }
+
+  .markets-next-actions > a:last-child {
+    border-bottom: 0 !important;
+  }
+
   .veto-workspace {
     padding-top: 10px !important;
     padding-inline: max(12px, env(safe-area-inset-left)) !important;
@@ -1145,7 +1476,7 @@ body::before,
   .veto-market-command-strip {
     min-height: 43px;
     padding-inline: 12px !important;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
   }
 
   .veto-market-command-strip > div {
@@ -1300,13 +1631,13 @@ body::before,
   .veto-mobile-nav {
     min-height: calc(64px + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
-    background: rgba(7, 9, 11, .975) !important;
+    background: rgba(7, 9, 11, 0.975) !important;
   }
 
   .veto-mobile-nav a {
     min-height: 60px !important;
     font-size: 10px !important;
-    letter-spacing: .025em !important;
+    letter-spacing: 0.025em !important;
     text-transform: none !important;
   }
 
