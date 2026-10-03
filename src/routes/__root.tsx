@@ -1,5 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Outlet, Link, createRootRouteWithContext, useRouter, useRouterState, HeadContent, Scripts } from "@tanstack/react-router";
+import {
+  Outlet,
+  Link,
+  createRootRouteWithContext,
+  useRouter,
+  useRouterState,
+  HeadContent,
+  Scripts,
+} from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import clientExperienceCss from "../client-experience.css?url";
@@ -9,6 +17,7 @@ import finalClientPolishCss from "../final-client-polish.css?url";
 import responsiveSafetyCss from "../responsive-safety.css?url";
 import decisionExperienceCss from "../decision-experience.css?url";
 import vetoRedThemeCss from "../veto-red-theme.css?url";
+import institutionalWorkstationCss from "../institutional-workstation.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -17,14 +26,54 @@ import { PublicNav } from "@/components/public/public-nav";
 import { I18nProvider } from "@/lib/i18n";
 
 function NotFoundComponent() {
-  return <div className="flex min-h-screen items-center justify-center bg-background px-4"><div className="max-w-md text-center"><div className="veto-kicker">VETO / 404</div><h1 className="veto-display mt-4 text-6xl font-semibold">Outside the decision boundary.</h1><p className="mt-4 text-sm text-muted-foreground">This route does not exist.</p><Link to="/" className="mt-6 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Return to VETO</Link></div></div>;
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <div className="veto-kicker">VETO / 404</div>
+        <h1 className="veto-display mt-4 text-6xl font-semibold">Outside the decision boundary.</h1>
+        <p className="mt-4 text-sm text-muted-foreground">This route does not exist.</p>
+        <Link
+          to="/"
+          className="mt-6 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+        >
+          Return to VETO
+        </Link>
+      </div>
+    </div>
+  );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => { reportLovableError(error, { boundary: "tanstack_root_error_component" }); }, [error]);
-  return <div className="flex min-h-screen items-center justify-center bg-background px-4"><div className="max-w-lg rounded-2xl border border-neg/20 bg-surface p-6 text-center"><div className="veto-kicker text-neg">VETO / SYSTEM FAULT</div><h1 className="mt-3 text-2xl font-semibold">The decision surface failed safely.</h1><p className="mt-2 text-sm text-muted-foreground">No trade action was taken. Retry the interface or return to the command surface.</p><div className="mt-5 flex justify-center gap-2"><button onClick={() => { router.invalidate(); reset(); }} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Retry</button><a href="/" className="rounded-lg border border-hairline px-4 py-2 text-sm">Home</a></div></div></div>;
+  useEffect(() => {
+    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+  }, [error]);
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-lg rounded-2xl border border-neg/20 bg-surface p-6 text-center">
+        <div className="veto-kicker text-neg">VETO / SYSTEM FAULT</div>
+        <h1 className="mt-3 text-2xl font-semibold">The decision surface failed safely.</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          No trade action was taken. Retry the interface or return to the command surface.
+        </p>
+        <div className="mt-5 flex justify-center gap-2">
+          <button
+            onClick={() => {
+              router.invalidate();
+              reset();
+            }}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            Retry
+          </button>
+          <a href="/" className="rounded-lg border border-hairline px-4 py-2 text-sm">
+            Home
+          </a>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -32,12 +81,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#050608" },
+      { name: "theme-color", content: "#07090b" },
       { title: "VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
-      { name: "description", content: "VETO combines live market intelligence, regime and portfolio risk, a pre-trade decision firewall, controlled execution, decision memory and outcome learning." },
+      {
+        name: "description",
+        content:
+          "VETO combines live market intelligence, regime and portfolio risk, a pre-trade decision firewall, controlled execution, decision memory and outcome learning.",
+      },
       { name: "author", content: "VETO" },
       { property: "og:title", content: "VETO — The Decision Command for Digital Assets" },
-      { property: "og:description", content: "See the market, govern capital, execute under control and learn from every measured outcome." },
+      {
+        property: "og:description",
+        content:
+          "See the market, govern capital, execute under control and learn from every measured outcome.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -50,6 +107,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "stylesheet", href: decisionExperienceCss },
       { rel: "stylesheet", href: vetoRedThemeCss },
+      { rel: "stylesheet", href: institutionalWorkstationCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
@@ -60,10 +118,36 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-function RootShell({ children }: { children: ReactNode }) { return <html lang="en" dir="ltr"><head><HeadContent /></head><body>{children}<Scripts /></body></html>; }
+function RootShell({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" dir="ltr">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        {children}
+        <Scripts />
+      </body>
+    </html>
+  );
+}
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const landing = pathname === "/";
-  return <QueryClientProvider client={queryClient}><I18nProvider><CloudMemoryHydrator /><FunnelAnalytics />{landing ? <div className="landing-public-nav-wrap"><PublicNav /></div> : null}<Outlet /><Toaster position="bottom-right" /></I18nProvider></QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider>
+        <CloudMemoryHydrator />
+        <FunnelAnalytics />
+        {landing ? (
+          <div className="landing-public-nav-wrap">
+            <PublicNav />
+          </div>
+        ) : null}
+        <Outlet />
+        <Toaster position="bottom-right" />
+      </I18nProvider>
+    </QueryClientProvider>
+  );
 }

@@ -10,7 +10,8 @@ export const Route = createFileRoute("/_shell/ai")({
       { title: "VETO Intelligence — Evidence Grounded" },
       {
         name: "description",
-        content: "Evidence-grounded portfolio, execution, routing, Decision Memory and mission-driven financial intelligence.",
+        content:
+          "Evidence-grounded portfolio, execution, routing, Decision Memory and mission-driven financial intelligence.",
       },
     ],
   }),
@@ -19,5 +20,5 @@ export const Route = createFileRoute("/_shell/ai")({
 
 function AiPage() {
   const { q } = Route.useSearch();
-  return <GroundedAssistant initialQuestion={q} />;
+  return <GroundedAssistant {...(q !== undefined ? { initialQuestion: q } : {})} />;
 }

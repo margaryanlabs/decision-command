@@ -14,7 +14,14 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Wordmark, VetoMark } from "@/components/shared/logo";
-import { ADVANCED_NAV, FOOTER_NAV, PRIMARY_NAV, PUBLIC_NAV, SECONDARY_NAV, type NavItem } from "@/components/shell/nav";
+import {
+  ADVANCED_NAV,
+  FOOTER_NAV,
+  PRIMARY_NAV,
+  PUBLIC_NAV,
+  SECONDARY_NAV,
+  type NavItem,
+} from "@/components/shell/nav";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -26,9 +33,37 @@ import { GlobalDecisionStrip } from "@/components/command/global-decision-strip"
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
 const TOOL_GROUPS = [
   { en: "Trade", ru: "Сделка", paths: ["/risk", "/terminal", "/flow", "/alerts"] },
-  { en: "Intelligence", ru: "Интеллект", paths: ["/gods-eye", "/fio", "/network", "/discover", "/ai"] },
-  { en: "Learn", ru: "Обучение", paths: ["/journal", "/casebook", "/analytics", "/behavior-memory", "/behavior", "/playbooks", "/edge-lab"] },
-  { en: "System", ru: "Система", paths: ["/connections", "/runtime", "/models", "/account", "/profile", "/growth", "/automations"] },
+  {
+    en: "Intelligence",
+    ru: "Интеллект",
+    paths: ["/gods-eye", "/fio", "/network", "/discover", "/ai"],
+  },
+  {
+    en: "Learn",
+    ru: "Обучение",
+    paths: [
+      "/journal",
+      "/casebook",
+      "/analytics",
+      "/behavior-memory",
+      "/behavior",
+      "/playbooks",
+      "/edge-lab",
+    ],
+  },
+  {
+    en: "System",
+    ru: "Система",
+    paths: [
+      "/connections",
+      "/runtime",
+      "/models",
+      "/account",
+      "/profile",
+      "/growth",
+      "/automations",
+    ],
+  },
 ] as const;
 
 const BUILD_SHA = import.meta.env.VITE_GIT_SHA?.trim().slice(0, 7) ?? "";
@@ -37,7 +72,9 @@ const DEPLOY_ENV = import.meta.env.VITE_DEPLOY_ENV?.trim() ?? "";
 const BUILD_AT = import.meta.env.VITE_BUILD_AT?.trim() ?? "";
 
 function BuildStamp() {
-  const parts = [RELEASE, BUILD_SHA ? `build ${BUILD_SHA}` : "local build", DEPLOY_ENV].filter(Boolean);
+  const parts = [RELEASE, BUILD_SHA ? `build ${BUILD_SHA}` : "local build", DEPLOY_ENV].filter(
+    Boolean,
+  );
   return (
     <span
       className="mt-1 block truncate font-mono text-[9px] uppercase tracking-[.09em] text-muted-foreground/65"
@@ -48,7 +85,15 @@ function BuildStamp() {
   );
 }
 
-function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: (() => void) | undefined }) {
+function NavLink({
+  item,
+  collapsed,
+  onNavigate,
+}: {
+  item: NavItem;
+  collapsed: boolean;
+  onNavigate?: (() => void) | undefined;
+}) {
   const { t } = useI18n();
   const label = t(item.labelKey) || item.fallback;
   return (
@@ -57,10 +102,14 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
       onClick={onNavigate}
       title={collapsed ? label : undefined}
       className={cn(
-        "veto-nav-item group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] text-sidebar-foreground/72 transition-all duration-200 hover:bg-white/[.045] hover:text-foreground",
+        "veto-nav-item group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] text-sidebar-foreground/72 transition-all duration-200 hover:bg-white/[.045] hover:text-foreground",
         collapsed && "justify-center px-0",
       )}
-      activeProps={{ className: "bg-white/[.055] text-foreground font-medium shadow-[inset_2px_0_0_var(--primary),0_8px_24px_rgba(0,0,0,.12)]", "aria-current": "page" }}
+      activeProps={{
+        className:
+          "bg-white/[.055] text-foreground font-medium shadow-[inset_2px_0_0_var(--primary),0_8px_24px_rgba(0,0,0,.12)]",
+        "aria-current": "page",
+      }}
     >
       <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-transparent transition group-hover:border-white/[.05] group-hover:bg-white/[.025]">
         <item.icon className="size-[14px] shrink-0 transition-transform duration-200 group-hover:scale-105" />
@@ -85,8 +134,20 @@ function SidebarBody({
   return (
     <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 py-5">
       <div className="space-y-1">
-        {!collapsed && <p className="label-xs px-3 pb-1.5">{authenticated ? (locale === "ru" ? "ОСНОВНОЕ" : "PRIMARY") : (locale === "ru" ? "ПУБЛИЧНО" : "PUBLIC")}</p>}
-        {primaryItems.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />)}
+        {!collapsed && (
+          <p className="label-xs px-3 pb-1.5">
+            {authenticated
+              ? locale === "ru"
+                ? "ОСНОВНОЕ"
+                : "PRIMARY"
+              : locale === "ru"
+                ? "ПУБЛИЧНО"
+                : "PUBLIC"}
+          </p>
+        )}
+        {primaryItems.map((i) => (
+          <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />
+        ))}
       </div>
 
       {authenticated && !collapsed ? (
@@ -98,20 +159,29 @@ function SidebarBody({
             aria-expanded={toolsOpen}
           >
             <span>{locale === "ru" ? "Инструменты и система" : "Tools & system"}</span>
-            <ChevronDown className={cn("size-3.5 transition-transform", toolsOpen && "rotate-180")} />
+            <ChevronDown
+              className={cn("size-3.5 transition-transform", toolsOpen && "rotate-180")}
+            />
           </button>
           {toolsOpen ? (
             <div className="mt-1 space-y-3 rounded-xl border border-white/[.06] bg-black/30 p-2">
               {TOOL_GROUPS.map((group, groupIndex) => {
-                const items = TOOL_NAV.filter((item) => group.paths.some((path) => path === item.to));
+                const items = TOOL_NAV.filter((item) =>
+                  group.paths.some((path) => path === item.to),
+                );
                 if (!items.length) return null;
                 return (
-                  <div key={group.en} className={groupIndex ? "border-t border-white/[.06] pt-2" : ""}>
+                  <div
+                    key={group.en}
+                    className={groupIndex ? "border-t border-white/[.06] pt-2" : ""}
+                  >
                     <p className="px-2 pb-1 text-[8px] font-semibold uppercase tracking-[.15em] text-muted-foreground/65">
                       {locale === "ru" ? group.ru : group.en}
                     </p>
                     <div className="space-y-1">
-                      {items.map((i) => <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />)}
+                      {items.map((i) => (
+                        <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />
+                      ))}
                     </div>
                   </div>
                 );
@@ -128,26 +198,63 @@ function SidebarBody({
       ) : null}
 
       <div className="mt-auto space-y-1">
-        {authenticated ? FOOTER_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />) : null}
-        <div className={cn("mt-4 rounded-2xl border border-white/[.075] bg-black p-3 shadow-[inset_0_1px_rgba(255,255,255,.03)]", collapsed && "p-2")}>
+        {authenticated
+          ? FOOTER_NAV.map((i) => (
+              <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />
+            ))
+          : null}
+        <div
+          className={cn(
+            "veto-source-authority mt-4 rounded-xl border border-white/[.075] bg-black p-3 shadow-[inset_0_1px_rgba(255,255,255,.03)]",
+            collapsed && "p-2",
+          )}
+        >
           <div className="flex items-center gap-2.5">
             <span className="relative grid size-8 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-[10px] font-bold text-primary shadow-[0_0_24px_rgba(255,85,61,.055)]">
-              <span className="absolute inset-1 rounded-full border border-primary/10 veto-breathe" />V
+              <span className="absolute inset-1 rounded-full border border-primary/10 veto-breathe" />
+              V
             </span>
-            {!collapsed && <span className="min-w-0"><span className="flex items-center gap-1.5 text-xs font-medium"><span className="size-1.5 rounded-full bg-pos" />{locale === "ru" ? "Проверенные источники" : "Verified evidence"}</span><span className="mt-0.5 block text-[10px] leading-4 text-muted-foreground">{locale === "ru" ? "живые данные · без симуляции" : "live sources · no simulation"}</span></span>}
+            {!collapsed && (
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-xs font-medium">
+                  <span className="size-1.5 rounded-full bg-pos" />
+                  {locale === "ru" ? "Проверенные источники" : "Verified evidence"}
+                </span>
+                <span className="mt-0.5 block text-[10px] leading-4 text-muted-foreground">
+                  {locale === "ru"
+                    ? "живые данные · без симуляции"
+                    : "live sources · no simulation"}
+                </span>
+              </span>
+            )}
           </div>
         </div>
         {!collapsed && (
           <div className="mt-2 grid grid-cols-2 rounded-xl border border-white/[.07] bg-black p-1">
-            <button onClick={() => setLocale("en")} className={cn("rounded-lg px-2 py-1.5 text-[9px] font-semibold tracking-[.15em]", locale === "en" ? "bg-white/[.08] text-foreground" : "text-muted-foreground")}>EN</button>
-            <button onClick={() => setLocale("ru")} className={cn("rounded-lg px-2 py-1.5 text-[9px] font-semibold tracking-[.15em]", locale === "ru" ? "bg-white/[.08] text-foreground" : "text-muted-foreground")}>RU</button>
+            <button
+              onClick={() => setLocale("en")}
+              className={cn(
+                "rounded-lg px-2 py-1.5 text-[9px] font-semibold tracking-[.15em]",
+                locale === "en" ? "bg-white/[.08] text-foreground" : "text-muted-foreground",
+              )}
+            >
+              EN
+            </button>
+            <button
+              onClick={() => setLocale("ru")}
+              className={cn(
+                "rounded-lg px-2 py-1.5 text-[9px] font-semibold tracking-[.15em]",
+                locale === "ru" ? "bg-white/[.08] text-foreground" : "text-muted-foreground",
+              )}
+            >
+              RU
+            </button>
           </div>
         )}
       </div>
     </nav>
   );
 }
-
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -160,97 +267,225 @@ export function AppShell({ children }: { children: ReactNode }) {
   const homeTo = authenticated ? "/app" : "/markets";
   const mobileTabs = authenticated ? PRIMARY_NAV : PUBLIC_NAV;
   const { t, locale, setLocale } = useI18n();
-  const currentNav = [...PRIMARY_NAV, ...PUBLIC_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV, ...FOOTER_NAV]
+  const currentNav = [
+    ...PRIMARY_NAV,
+    ...PUBLIC_NAV,
+    ...SECONDARY_NAV,
+    ...ADVANCED_NAV,
+    ...FOOTER_NAV,
+  ]
     .filter((item) => pathname === item.to || (item.to !== "/app" && pathname.startsWith(item.to)))
     .sort((a, b) => b.to.length - a.to.length)[0];
-  const currentLabel = currentNav ? (t(currentNav.labelKey) || currentNav.fallback) : "VETO";
+  const currentLabel = currentNav ? t(currentNav.labelKey) || currentNav.fallback : "VETO";
   const mode = !authenticated
     ? "public"
-    : pathname.startsWith("/operator-") || pathname.startsWith("/pilot") || pathname.startsWith("/enterprise-")
+    : pathname.startsWith("/operator-") ||
+        pathname.startsWith("/pilot") ||
+        pathname.startsWith("/enterprise-")
       ? "operations"
       : ["/markets", "/asset/"].some((route) => pathname.startsWith(route))
         ? "market"
-        : ["/portfolio", "/risk", "/terminal", "/bots", "/flow", "/alerts"].some((route) => pathname.startsWith(route))
+        : ["/portfolio", "/risk", "/terminal", "/bots", "/flow", "/alerts"].some((route) =>
+              pathname.startsWith(route),
+            )
           ? "capital"
-          : ["/journal", "/casebook", "/analytics", "/behavior-memory", "/behavior", "/playbooks"].some((route) => pathname.startsWith(route))
+          : [
+                "/journal",
+                "/casebook",
+                "/analytics",
+                "/behavior-memory",
+                "/behavior",
+                "/playbooks",
+              ].some((route) => pathname.startsWith(route))
             ? "learn"
-            : ["/intelligence", "/fio", "/gods-eye", "/models", "/edge-lab", "/network", "/discover"].some((route) => pathname.startsWith(route))
+            : [
+                  "/intelligence",
+                  "/fio",
+                  "/gods-eye",
+                  "/models",
+                  "/edge-lab",
+                  "/network",
+                  "/discover",
+                ].some((route) => pathname.startsWith(route))
               ? "research"
               : pathname.startsWith("/runtime")
                 ? "system"
-                : ["/profile", "/account", "/settings", "/connections", "/automations"].some((route) => pathname.startsWith(route))
+                : ["/profile", "/account", "/settings", "/connections", "/automations"].some(
+                      (route) => pathname.startsWith(route),
+                    )
                   ? "account"
                   : "decision";
-  const modeLabel = locale === "ru"
-    ? ({
-        public: "ПУБЛИЧНО",
-        decision: "РЕШЕНИЕ",
-        market: "РЫНОК",
-        capital: "КАПИТАЛ",
-        learn: "ПАМЯТЬ",
-        research: "ИССЛЕДОВАНИЕ",
-        system: "СИСТЕМА",
-        account: "КАБИНЕТ",
-        operations: "ОПЕРАЦИИ",
-      } as const)[mode]
-    : mode.toUpperCase();
+  const modeLabel =
+    locale === "ru"
+      ? (
+          {
+            public: "ПУБЛИЧНО",
+            decision: "РЕШЕНИЕ",
+            market: "РЫНОК",
+            capital: "КАПИТАЛ",
+            learn: "ПАМЯТЬ",
+            research: "ИССЛЕДОВАНИЕ",
+            system: "СИСТЕМА",
+            account: "КАБИНЕТ",
+            operations: "ОПЕРАЦИИ",
+          } as const
+        )[mode]
+      : mode.toUpperCase();
   const runtime = useRuntimeHealth();
-  const runtimeClass = runtime.effective === "LIVE"
-    ? "border-white/[.12] bg-white/[.025] text-foreground"
-    : runtime.effective === "DEGRADED"
-      ? "border-warn/20 bg-warn/[.035] text-warn"
-      : "border-primary/25 bg-primary/[.055] text-primary";
+  const runtimeClass =
+    runtime.effective === "LIVE"
+      ? "border-white/[.12] bg-white/[.025] text-foreground"
+      : runtime.effective === "DEGRADED"
+        ? "border-warn/20 bg-warn/[.035] text-warn"
+        : "border-primary/25 bg-primary/[.055] text-primary";
   return (
-    <div className="veto-client-shell relative flex min-h-screen w-full overflow-x-hidden bg-background" data-workspace-mode={mode}>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} authenticated={authenticated} />
-      <aside className={cn("veto-sidebar sticky top-0 z-20 hidden h-screen shrink-0 flex-col border-r border-white/[.07] bg-black/95 backdrop-blur-2xl transition-[width] duration-300 lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}>
-        <div className={cn("flex h-[76px] items-center border-b border-white/[.07] px-4", collapsed && "justify-center px-0")}>
+    <div
+      className="veto-client-shell relative flex min-h-screen w-full overflow-x-hidden bg-background"
+      data-workspace-mode={mode}
+      data-authenticated={authenticated ? "true" : "false"}
+      data-sidebar={collapsed ? "collapsed" : "expanded"}
+    >
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        authenticated={authenticated}
+      />
+      <aside
+        className={cn(
+          "veto-sidebar sticky top-0 z-20 hidden h-screen shrink-0 flex-col border-r border-white/[.07] bg-black/95 backdrop-blur-2xl transition-[width] duration-300 lg:flex",
+          collapsed ? "w-[76px]" : "w-[264px]",
+        )}
+      >
+        <div
+          className={cn(
+            "flex h-[76px] items-center border-b border-white/[.07] px-4",
+            collapsed && "justify-center px-0",
+          )}
+        >
           <Link to={homeTo} className="min-w-0 transition-opacity hover:opacity-85">
-            {collapsed ? <VetoMark /> : <span className="block min-w-0"><Wordmark size="sm" /><BuildStamp /></span>}
+            {collapsed ? (
+              <VetoMark />
+            ) : (
+              <span className="block min-w-0">
+                <Wordmark size="sm" />
+                <BuildStamp />
+              </span>
+            )}
           </Link>
         </div>
         <SidebarBody collapsed={collapsed} authenticated={authenticated} />
-        <button onClick={() => setCollapsed((c) => !c)} className="flex h-12 items-center justify-center gap-2 border-t border-white/[.07] text-[10px] uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.025] hover:text-foreground">
-          {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" />{locale === "ru" ? "Свернуть" : "Collapse"}</>}
+        <button
+          onClick={() => setCollapsed((c) => !c)}
+          className="flex h-12 items-center justify-center gap-2 border-t border-white/[.07] text-[10px] uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.025] hover:text-foreground"
+        >
+          {collapsed ? (
+            <ChevronsRight className="size-4" />
+          ) : (
+            <>
+              <ChevronsLeft className="size-4" />
+              {locale === "ru" ? "Свернуть" : "Collapse"}
+            </>
+          )}
         </button>
       </aside>
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="veto-topbar sticky top-0 z-30 flex h-[76px] items-center gap-3 border-b border-white/[.07] bg-black/90 px-3 backdrop-blur-2xl sm:px-5 lg:px-7">
+        <header className="veto-topbar veto-commandbar sticky top-0 z-30 flex h-[76px] items-center gap-3 border-b border-white/[.07] bg-black/90 px-3 backdrop-blur-2xl sm:px-5 lg:px-7">
           <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-            <SheetTrigger className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden"><Menu className="size-4" /></SheetTrigger>
+            <SheetTrigger className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
+              <Menu className="size-4" />
+            </SheetTrigger>
             <SheetContent side="left" className="w-72 border-white/[.07] bg-black p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <div className="flex h-[76px] items-center border-b border-white/[.07] px-4"><span className="min-w-0"><Wordmark size="sm" /><BuildStamp /></span></div>
-              <SidebarBody collapsed={false} authenticated={authenticated} onNavigate={() => setMobileNav(false)} />
+              <div className="flex h-[76px] items-center border-b border-white/[.07] px-4">
+                <span className="min-w-0">
+                  <Wordmark size="sm" />
+                  <BuildStamp />
+                </span>
+              </div>
+              <SidebarBody
+                collapsed={false}
+                authenticated={authenticated}
+                onNavigate={() => setMobileNav(false)}
+              />
             </SheetContent>
           </Sheet>
-          <Link to={homeTo} className="lg:hidden"><VetoMark /></Link>
+          <Link to={homeTo} className="lg:hidden">
+            <VetoMark />
+          </Link>
           <div className="hidden min-w-[132px] flex-col lg:flex">
-            <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">{modeLabel}</span>
-            <strong className="mt-0.5 break-words text-[12px] font-medium leading-4 text-foreground/90">{currentLabel}</strong>
+            <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">
+              {modeLabel}
+            </span>
+            <strong className="mt-0.5 break-words text-[12px] font-medium leading-4 text-foreground/90">
+              {currentLabel}
+            </strong>
           </div>
-          <button onClick={() => setPaletteOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/[.09] bg-black px-3 text-left text-sm text-muted-foreground transition hover:border-white/[.16] hover:text-foreground sm:max-w-2xl">
-            <Search className="size-4" /><span className="truncate">{t("search")}</span><kbd className="num ml-auto hidden rounded-md border border-white/[.08] bg-black px-1.5 py-0.5 text-[9px] sm:block">⌘K</kbd>
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="veto-command-search flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/[.09] bg-black px-3 text-left text-sm text-muted-foreground transition hover:border-white/[.16] hover:text-foreground sm:max-w-2xl"
+          >
+            <Search className="size-4" />
+            <span className="truncate">{t("search")}</span>
+            <kbd className="num ml-auto hidden rounded-md border border-white/[.08] bg-black px-1.5 py-0.5 text-[9px] sm:block">
+              ⌘K
+            </kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <button onClick={() => setLocale(locale === "en" ? "ru" : "en")} className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/[.09] bg-black px-2.5 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:text-foreground sm:flex"><Languages className="size-3.5" />{locale.toUpperCase()}</button>
+            <button
+              onClick={() => setLocale(locale === "en" ? "ru" : "en")}
+              className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/[.09] bg-black px-2.5 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:text-foreground sm:flex"
+            >
+              <Languages className="size-3.5" />
+              {locale.toUpperCase()}
+            </button>
             {authenticated ? (
               <>
-                <Link to="/runtime" title={runtime.current?.detail ?? `System: ${runtime.effective}`} className={cn("hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.12em] md:flex", runtimeClass)}><span className="size-1.5 rounded-full bg-current shadow-[0_0_10px_currentColor]" />VETO {runtime.effective}</Link>
-                <Link to="/alerts" aria-label="Observed alerts" className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16]"><Bell className="size-4" /></Link>
+                <Link
+                  to="/runtime"
+                  title={runtime.current?.detail ?? `System: ${runtime.effective}`}
+                  className={cn(
+                    "hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.12em] md:flex",
+                    runtimeClass,
+                  )}
+                >
+                  <span className="size-1.5 rounded-full bg-current shadow-[0_0_10px_currentColor]" />
+                  VETO {runtime.effective}
+                </Link>
+                <Link
+                  to="/alerts"
+                  aria-label="Observed alerts"
+                  className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16]"
+                >
+                  <Bell className="size-4" />
+                </Link>
                 <Sheet open={aiOpen} onOpenChange={setAiOpen}>
-                  <SheetTrigger aria-label={locale === "ru" ? "Открыть VETO AI" : "Open VETO AI"} className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]">
+                  <SheetTrigger
+                    aria-label={locale === "ru" ? "Открыть VETO AI" : "Open VETO AI"}
+                    className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]"
+                  >
                     <Brain className="size-4" />
                   </SheetTrigger>
-                  <SheetContent side="right" className="flex w-[min(96vw,760px)] flex-col border-white/[.07] bg-black p-0 sm:max-w-[760px]">
+                  <SheetContent
+                    side="right"
+                    className="flex w-[min(96vw,760px)] flex-col border-white/[.07] bg-black p-0 sm:max-w-[760px]"
+                  >
                     <SheetTitle className="sr-only">VETO AI</SheetTitle>
                     <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] px-4 sm:px-5">
                       <div>
                         <div className="veto-eyebrow">VETO AI</div>
-                        <div className="mt-1 text-xs text-muted-foreground">{locale === "ru" ? "Grounded в текущем состоянии VETO" : "Grounded in current VETO state"}</div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {locale === "ru"
+                            ? "Grounded в текущем состоянии VETO"
+                            : "Grounded in current VETO state"}
+                        </div>
                       </div>
-                      <Link to="/ai" onClick={() => setAiOpen(false)} className="text-[10px] font-semibold uppercase tracking-[.12em] text-primary hover:underline">
+                      <Link
+                        to="/ai"
+                        search={{ q: undefined }}
+                        onClick={() => setAiOpen(false)}
+                        className="text-[10px] font-semibold uppercase tracking-[.12em] text-primary hover:underline"
+                      >
                         {locale === "ru" ? "Полный экран" : "Full screen"}
                       </Link>
                     </div>
@@ -259,23 +494,59 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </div>
                   </SheetContent>
                 </Sheet>
-                <Link to="/profile" aria-label={locale === "ru" ? "Открыть аккаунт" : "Open account"} className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black text-muted-foreground transition hover:border-white/[.16] hover:text-foreground"><UserRound className="size-4" /></Link>
+                <Link
+                  to="/profile"
+                  aria-label={locale === "ru" ? "Открыть аккаунт" : "Open account"}
+                  className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black text-muted-foreground transition hover:border-white/[.16] hover:text-foreground"
+                >
+                  <UserRound className="size-4" />
+                </Link>
               </>
             ) : (
-              <Link to="/auth" className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary/25 bg-primary/[.08] px-3 text-[10px] font-semibold uppercase tracking-[.08em] text-primary transition hover:bg-primary/[.12]">
+              <Link
+                to="/auth"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary/25 bg-primary/[.08] px-3 text-[10px] font-semibold uppercase tracking-[.08em] text-primary transition hover:bg-primary/[.12]"
+              >
                 <LogIn className="size-3.5" />
                 <span className="hidden sm:inline">{locale === "ru" ? "Войти" : "Sign in"}</span>
               </Link>
             )}
           </div>
         </header>
-        {authenticated && mode !== "account" && mode !== "operations" ? <GlobalDecisionStrip /> : null}
-        <main className="min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">{children}</main>
-        <nav className={cn("fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden", authenticated ? "grid-cols-5" : "grid-cols-2")} aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}>
+        {authenticated && mode !== "account" && mode !== "operations" ? (
+          <GlobalDecisionStrip />
+        ) : null}
+        <main className="veto-workspace min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">
+          {children}
+        </main>
+        <nav
+          className={cn(
+            "veto-mobile-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden",
+            authenticated ? "grid-cols-5" : "grid-cols-2",
+          )}
+          aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}
+        >
           {mobileTabs.map((tab) => {
-            const active = pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(tab.to));
+            const active =
+              pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(tab.to));
             const label = t(tab.labelKey) || tab.fallback;
-            return <Link key={tab.to} to={tab.to} aria-label={label} className={cn("relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] uppercase tracking-[.06em]", active ? "text-primary" : "text-foreground/60")}>{active && <span className="absolute inset-x-5 top-0 h-px bg-primary shadow-[0_0_12px_var(--primary)]" />}<tab.icon className="size-5 shrink-0" /><span className="max-w-full truncate">{label}</span></Link>;
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                aria-label={label}
+                className={cn(
+                  "relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] uppercase tracking-[.06em]",
+                  active ? "text-primary" : "text-foreground/60",
+                )}
+              >
+                {active && (
+                  <span className="absolute inset-x-5 top-0 h-px bg-primary shadow-[0_0_12px_var(--primary)]" />
+                )}
+                <tab.icon className="size-5 shrink-0" />
+                <span className="max-w-full truncate">{label}</span>
+              </Link>
+            );
           })}
         </nav>
       </div>
