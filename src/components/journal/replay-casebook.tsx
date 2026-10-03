@@ -73,8 +73,8 @@ export function ReplayCasebook() {
 
   if (!casebook.authenticated) {
     return (
-      <div className="space-y-4">
-        <section className="rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
+      <div className="veto-casebook-workspace space-y-4">
+        <section className="veto-casebook-hero rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
           <div className="veto-kicker">VETO / DECISION CASEBOOK</div>
           <h1 className="mt-2 text-2xl font-semibold">
             {ru ? "Сохранённая память решений." : "Saved decision memory."}
@@ -96,8 +96,8 @@ export function ReplayCasebook() {
   }
 
   return (
-    <div className="space-y-4">
-      <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
+    <div className="veto-casebook-workspace space-y-4">
+      <section className="veto-casebook-hero relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
         <div className="absolute -right-20 -top-28 size-72 rounded-full border border-primary/10" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>

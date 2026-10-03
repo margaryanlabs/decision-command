@@ -42,7 +42,7 @@ export function ContextualAiActions() {
   ];
 
   return (
-    <section className="rounded-2xl border border-white/[.07] bg-white/[.018] p-3 sm:p-4">
+    <section className="contextual-copilot rounded-2xl border border-white/[.07] bg-white/[.018] p-3 sm:p-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <div className="veto-eyebrow">VETO AI / CONTEXTUAL COPILOT</div>

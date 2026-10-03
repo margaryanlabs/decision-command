@@ -21,12 +21,12 @@ export function Panel({
   return (
     <section
       className={cn(
-        "panel group flex min-w-0 flex-col transition-[border-color,transform,box-shadow] duration-300",
+        "panel veto-data-region group flex min-w-0 flex-col transition-[border-color,transform,box-shadow] duration-300",
         className,
       )}
     >
       {title ? (
-        <header className="flex items-center justify-between gap-3 border-b border-hairline/80 px-4 py-3.5">
+        <header className="veto-data-region__header flex items-center justify-between gap-3 border-b border-hairline/80 px-4 py-3.5">
           <div className="min-w-0">
             <h2 className="break-words text-[10px] font-semibold uppercase tracking-[.17em] leading-4 text-foreground/72">
               {title}
@@ -38,7 +38,7 @@ export function Panel({
           {action}
         </header>
       ) : null}
-      <div className={cn("min-w-0 flex-1 p-4", bodyClassName)}>{children}</div>
+      <div className={cn("veto-data-region__body min-w-0 flex-1 p-4", bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -57,7 +57,7 @@ export function Stat({
   className?: string | undefined;
 }) {
   return (
-    <div className={cn("min-w-0", className)}>
+    <div className={cn("veto-metric min-w-0", className)}>
       <div className="label-xs">{label}</div>
       <div className={cn("num mt-1.5 break-words text-xl font-semibold leading-tight tracking-tight", tone)}>
         {value}
@@ -89,7 +89,7 @@ export function Tag({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] backdrop-blur-sm",
+        "veto-state-tag inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] backdrop-blur-sm",
         toneMap[tone],
         className,
       )}

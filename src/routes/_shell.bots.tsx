@@ -213,7 +213,7 @@ function BotControlPage() {
   ] as const;
 
   return (
-    <div className="space-y-4">
+    <div className="veto-agent-workspace space-y-4">
       <section className="veto-command-hero p-5 sm:p-6 lg:p-7">
         <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-end">
           <div>
@@ -255,7 +255,7 @@ function BotControlPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/[.08] bg-white/[.018] p-4 sm:p-5" aria-label={ru ? "Текущая миссия VETO Agent" : "Current VETO Agent mission"}>
+      <section className="veto-agent-mission rounded-2xl border border-white/[.08] bg-white/[.018] p-4 sm:p-5" aria-label={ru ? "Текущая миссия VETO Agent" : "Current VETO Agent mission"}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="veto-eyebrow">{ru ? "ТЕКУЩАЯ МИССИЯ" : "CURRENT MISSION"}</div>
@@ -290,7 +290,7 @@ function BotControlPage() {
         </div>
       </section>
 
-      <section className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+      <section className="veto-agent-modes grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
         {BOT_MODES.map((item) => {
           const selected = item.id === mode;
           const label = modeLabel(item.id);

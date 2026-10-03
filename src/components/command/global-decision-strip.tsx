@@ -95,9 +95,9 @@ export function GlobalDecisionStrip() {
     );
 
   return (
-    <section className="border-b border-white/[.06] bg-black/80 px-3 py-2 backdrop-blur-xl sm:px-5 lg:px-7">
+    <section className="veto-market-command-strip border-b border-white/[.06] bg-black/80 px-3 py-2 backdrop-blur-xl sm:px-5 lg:px-7">
       <div className="mx-auto flex max-w-[1800px] items-center gap-3">
-        <div className="relative flex h-9 shrink-0 items-center gap-2 rounded-xl border border-white/[.08] bg-white/[.025] px-2.5">
+        <div className="veto-market-command-strip__asset relative flex h-9 shrink-0 items-center gap-2 rounded-lg border border-white/[.08] bg-white/[.025] px-2.5">
           <AssetMark symbol={symbol} size={22} />
           <strong className="text-xs">{symbol}</strong>
           <ChevronDown className="size-3 text-muted-foreground" />

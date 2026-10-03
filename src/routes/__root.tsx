@@ -9,6 +9,7 @@ import finalClientPolishCss from "../final-client-polish.css?url";
 import responsiveSafetyCss from "../responsive-safety.css?url";
 import decisionExperienceCss from "../decision-experience.css?url";
 import vetoRedThemeCss from "../veto-red-theme.css?url";
+import institutionalWorkstationCss from "../institutional-workstation.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -32,7 +33,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#050608" },
+      { name: "theme-color", content: "#07090b" },
       { title: "VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
       { name: "description", content: "VETO combines live market intelligence, regime and portfolio risk, a pre-trade decision firewall, controlled execution, decision memory and outcome learning." },
       { name: "author", content: "VETO" },
@@ -50,6 +51,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "stylesheet", href: decisionExperienceCss },
       { rel: "stylesheet", href: vetoRedThemeCss },
+      { rel: "stylesheet", href: institutionalWorkstationCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],

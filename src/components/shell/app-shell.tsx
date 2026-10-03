@@ -57,7 +57,7 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
       onClick={onNavigate}
       title={collapsed ? label : undefined}
       className={cn(
-        "veto-nav-item group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] text-sidebar-foreground/72 transition-all duration-200 hover:bg-white/[.045] hover:text-foreground",
+        "veto-nav-item group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] text-sidebar-foreground/72 transition-all duration-200 hover:bg-white/[.045] hover:text-foreground",
         collapsed && "justify-center px-0",
       )}
       activeProps={{ className: "bg-white/[.055] text-foreground font-medium shadow-[inset_2px_0_0_var(--primary),0_8px_24px_rgba(0,0,0,.12)]", "aria-current": "page" }}
@@ -129,7 +129,7 @@ function SidebarBody({
 
       <div className="mt-auto space-y-1">
         {authenticated ? FOOTER_NAV.map((i) => <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />) : null}
-        <div className={cn("mt-4 rounded-2xl border border-white/[.075] bg-black p-3 shadow-[inset_0_1px_rgba(255,255,255,.03)]", collapsed && "p-2")}>
+        <div className={cn("veto-source-authority mt-4 rounded-xl border border-white/[.075] bg-black p-3 shadow-[inset_0_1px_rgba(255,255,255,.03)]", collapsed && "p-2")}>
           <div className="flex items-center gap-2.5">
             <span className="relative grid size-8 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-[10px] font-bold text-primary shadow-[0_0_24px_rgba(255,85,61,.055)]">
               <span className="absolute inset-1 rounded-full border border-primary/10 veto-breathe" />V
@@ -201,7 +201,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? "border-warn/20 bg-warn/[.035] text-warn"
       : "border-primary/25 bg-primary/[.055] text-primary";
   return (
-    <div className="veto-client-shell relative flex min-h-screen w-full overflow-x-hidden bg-background" data-workspace-mode={mode}>
+    <div
+      className="veto-client-shell relative flex min-h-screen w-full overflow-x-hidden bg-background"
+      data-workspace-mode={mode}
+      data-authenticated={authenticated ? "true" : "false"}
+      data-sidebar={collapsed ? "collapsed" : "expanded"}
+    >
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} authenticated={authenticated} />
       <aside className={cn("veto-sidebar sticky top-0 z-20 hidden h-screen shrink-0 flex-col border-r border-white/[.07] bg-black/95 backdrop-blur-2xl transition-[width] duration-300 lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}>
         <div className={cn("flex h-[76px] items-center border-b border-white/[.07] px-4", collapsed && "justify-center px-0")}>
@@ -216,7 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="veto-topbar sticky top-0 z-30 flex h-[76px] items-center gap-3 border-b border-white/[.07] bg-black/90 px-3 backdrop-blur-2xl sm:px-5 lg:px-7">
+        <header className="veto-topbar veto-commandbar sticky top-0 z-30 flex h-[76px] items-center gap-3 border-b border-white/[.07] bg-black/90 px-3 backdrop-blur-2xl sm:px-5 lg:px-7">
           <Sheet open={mobileNav} onOpenChange={setMobileNav}>
             <SheetTrigger className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden"><Menu className="size-4" /></SheetTrigger>
             <SheetContent side="left" className="w-72 border-white/[.07] bg-black p-0">
@@ -230,7 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">{modeLabel}</span>
             <strong className="mt-0.5 break-words text-[12px] font-medium leading-4 text-foreground/90">{currentLabel}</strong>
           </div>
-          <button onClick={() => setPaletteOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/[.09] bg-black px-3 text-left text-sm text-muted-foreground transition hover:border-white/[.16] hover:text-foreground sm:max-w-2xl">
+          <button onClick={() => setPaletteOpen(true)} className="veto-command-search flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/[.09] bg-black px-3 text-left text-sm text-muted-foreground transition hover:border-white/[.16] hover:text-foreground sm:max-w-2xl">
             <Search className="size-4" /><span className="truncate">{t("search")}</span><kbd className="num ml-auto hidden rounded-md border border-white/[.08] bg-black px-1.5 py-0.5 text-[9px] sm:block">⌘K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
@@ -270,8 +275,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         {authenticated && mode !== "account" && mode !== "operations" ? <GlobalDecisionStrip /> : null}
-        <main className="min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">{children}</main>
-        <nav className={cn("fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden", authenticated ? "grid-cols-5" : "grid-cols-2")} aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}>
+        <main className="veto-workspace min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">{children}</main>
+        <nav className={cn("veto-mobile-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden", authenticated ? "grid-cols-5" : "grid-cols-2")} aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}>
           {mobileTabs.map((tab) => {
             const active = pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(tab.to));
             const label = t(tab.labelKey) || tab.fallback;

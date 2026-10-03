@@ -37,18 +37,14 @@ function LoopLink({
   detail: string;
 }) {
   return (
-    <Link
-      to={to}
-      className="group rounded-xl border border-white/[.07] bg-black/20 p-3.5 transition hover:-translate-y-px hover:border-white/[.13] hover:bg-white/[.025]"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[8px] font-bold tracking-[.14em] text-muted-foreground">{stage}</span>
-        <span className="grid size-8 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary">
-          <Icon className="size-3.5" />
-        </span>
-      </div>
-      <div className="mt-3 text-sm font-semibold">{title}</div>
-      <p className="mt-1.5 text-[10px] leading-5 text-muted-foreground">{detail}</p>
+    <Link to={to} className="decision-loop-row group">
+      <span className="decision-loop-row__stage">{stage}</span>
+      <span className="decision-loop-row__icon"><Icon /></span>
+      <span className="decision-loop-row__copy">
+        <strong>{title}</strong>
+        <small>{detail}</small>
+      </span>
+      <span className="decision-loop-row__arrow">↗</span>
     </Link>
   );
 }
@@ -57,13 +53,12 @@ function CommandDashboard() {
   const { locale } = useI18n();
   const [contextOpen, setContextOpen] = useState(false);
   return (
-    <div className="space-y-5">
-      <CommandCockpit />
+    <div className="decision-command-page space-y-5">
       <DecisionWorkspace />
-      <LiveIntelligenceShow />
       <ContextualAiActions />
+      <LiveIntelligenceShow />
 
-      <section className="rounded-2xl border border-white/[.07] bg-white/[.018] p-4 sm:p-5">
+      <section className="decision-loop-directory">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <div className="veto-eyebrow">{locale === "ru" ? "ПОЛНЫЙ ЦИКЛ VETO" : "VETO DECISION LOOP"}</div>
@@ -77,7 +72,7 @@ function CommandDashboard() {
               : "Evidence, capital, agent, casebook, decision memory and outcomes form one clear operating map."}
           </p>
         </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <div className="decision-loop-directory__grid">
           <LoopLink
             to="/gods-eye"
             icon={Eye}
@@ -122,6 +117,15 @@ function CommandDashboard() {
           />
         </div>
       </section>
+
+      <details className="workspace-disclosure command-system-disclosure">
+        <summary>
+          {locale === "ru" ? "Системный и capital context" : "System & capital context"}
+        </summary>
+        <div>
+          <CommandCockpit />
+        </div>
+      </details>
 
       <details
         className="workspace-disclosure"
