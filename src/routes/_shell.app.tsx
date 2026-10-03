@@ -39,7 +39,9 @@ function LoopLink({
   return (
     <Link to={to} className="decision-loop-row group">
       <span className="decision-loop-row__stage">{stage}</span>
-      <span className="decision-loop-row__icon"><Icon /></span>
+      <span className="decision-loop-row__icon">
+        <Icon />
+      </span>
       <span className="decision-loop-row__copy">
         <strong>{title}</strong>
         <small>{detail}</small>
@@ -61,9 +63,13 @@ function CommandDashboard() {
       <section className="decision-loop-directory">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <div className="veto-eyebrow">{locale === "ru" ? "ПОЛНЫЙ ЦИКЛ VETO" : "VETO DECISION LOOP"}</div>
+            <div className="veto-eyebrow">
+              {locale === "ru" ? "ПОЛНЫЙ ЦИКЛ VETO" : "VETO DECISION LOOP"}
+            </div>
             <h2 className="mt-2 text-lg font-semibold tracking-[-.025em] sm:text-xl">
-              {locale === "ru" ? "Из решения — сразу в нужный рабочий контур." : "Move from the decision into the exact control room you need."}
+              {locale === "ru"
+                ? "Из решения — сразу в нужный рабочий контур."
+                : "Move from the decision into the exact control room you need."}
             </h2>
           </div>
           <p className="max-w-xl text-[11px] leading-5 text-muted-foreground">
@@ -78,42 +84,66 @@ function CommandDashboard() {
             icon={Eye}
             stage="01 / EVIDENCE"
             title={locale === "ru" ? "Глаз Бога" : "God’s Eye"}
-            detail={locale === "ru" ? "Live market, event, model и cross-asset evidence." : "Live market, event, model and cross-asset evidence."}
+            detail={
+              locale === "ru"
+                ? "Live market, event, model и cross-asset evidence."
+                : "Live market, event, model and cross-asset evidence."
+            }
           />
           <LoopLink
             to="/portfolio"
             icon={Wallet}
             stage="02 / CAPITAL"
             title={locale === "ru" ? "Портфель" : "Portfolio"}
-            detail={locale === "ru" ? "Read-only capital, exposure, margin и cross-venue risk." : "Read-only capital, exposure, margin and cross-venue risk."}
+            detail={
+              locale === "ru"
+                ? "Read-only capital, exposure, margin и cross-venue risk."
+                : "Read-only capital, exposure, margin and cross-venue risk."
+            }
           />
           <LoopLink
             to="/bots"
             icon={Bot}
             stage="03 / AGENT"
             title={locale === "ru" ? "VETO Agent" : "VETO Agent"}
-            detail={locale === "ru" ? "Paper authority, execution gates, route и kill switch." : "Paper authority, execution gates, route and kill switch."}
+            detail={
+              locale === "ru"
+                ? "Paper authority, execution gates, route и kill switch."
+                : "Paper authority, execution gates, route and kill switch."
+            }
           />
           <LoopLink
             to="/casebook"
             icon={Bookmark}
             stage="04 / CASEBOOK"
             title={locale === "ru" ? "Casebook" : "Casebook"}
-            detail={locale === "ru" ? "Сохраняй Replay, сравнивай кейсы и ищи повторения." : "Save Replays, compare cases and inspect repetition."}
+            detail={
+              locale === "ru"
+                ? "Сохраняй Replay, сравнивай кейсы и ищи повторения."
+                : "Save Replays, compare cases and inspect repetition."
+            }
           />
           <LoopLink
             to="/behavior-memory"
             icon={History}
             stage="05 / MEMORY"
             title={locale === "ru" ? "Память решений" : "Decision Memory"}
-            detail={locale === "ru" ? "Что система знала до результата и почему решила так." : "What the system knew before the outcome and why it decided that way."}
+            detail={
+              locale === "ru"
+                ? "Что система знала до результата и почему решила так."
+                : "What the system knew before the outcome and why it decided that way."
+            }
           />
           <LoopLink
             to="/analytics"
             icon={Activity}
             stage="06 / OUTCOMES"
             title={locale === "ru" ? "Outcomes" : "Outcomes"}
-            detail={locale === "ru" ? "Calibration, результаты и качество решений во времени." : "Calibration, outcomes and decision quality over time."}
+            detail={
+              locale === "ru"
+                ? "Calibration, результаты и качество решений во времени."
+                : "Calibration, outcomes and decision quality over time."
+            }
           />
         </div>
       </section>

@@ -13,29 +13,48 @@ import { fmtPrice, fmtSigned, fmtUsd, toneFor } from "@/lib/format";
 
 const riskLabel = (risk: string, ru: boolean) =>
   risk === "CRITICAL"
-    ? (ru ? "Критический" : "Critical")
+    ? ru
+      ? "Критический"
+      : "Critical"
     : risk === "HIGH" || risk === "ELEVATED"
-      ? (ru ? "Повышенный" : "Elevated")
-      : (ru ? "Контролируемый" : "Controlled");
+      ? ru
+        ? "Повышенный"
+        : "Elevated"
+      : ru
+        ? "Контролируемый"
+        : "Controlled";
 const venueStateLabel = (connected: boolean, configured: boolean, ru: boolean) =>
   connected
-    ? (ru ? "Подключено" : "Connected")
+    ? ru
+      ? "Подключено"
+      : "Connected"
     : configured
-      ? (ru ? "Требует проверки" : "Needs attention")
-      : (ru ? "Не подключено" : "Not connected");
+      ? ru
+        ? "Требует проверки"
+        : "Needs attention"
+      : ru
+        ? "Не подключено"
+        : "Not connected";
 const exposureStateLabel = (duplicate: boolean, hedged: boolean, ru: boolean) =>
   duplicate
-    ? (ru ? "Повторная экспозиция" : "Repeated exposure")
+    ? ru
+      ? "Повторная экспозиция"
+      : "Repeated exposure"
     : hedged
-      ? (ru ? "Хеджировано" : "Hedged")
-      : (ru ? "Одна позиция" : "Single position");
+      ? ru
+        ? "Хеджировано"
+        : "Hedged"
+      : ru
+        ? "Одна позиция"
+        : "Single position";
 
 const riskTone = (risk: string): "pos" | "warn" | "neg" =>
   risk === "CRITICAL" ? "neg" : risk === "HIGH" || risk === "ELEVATED" ? "warn" : "pos";
 const portfolioEvidenceLabel = (status: string, ru: boolean) => {
   if (status === "FRESH") return ru ? "Портфель подтверждён" : "Portfolio verified";
   if (status === "REFRESHING") return ru ? "Портфель обновляется" : "Portfolio refreshing";
-  if (status === "DEGRADED") return ru ? "Часть портфеля требует обновления" : "Part of the portfolio needs refresh";
+  if (status === "DEGRADED")
+    return ru ? "Часть портфеля требует обновления" : "Part of the portfolio needs refresh";
   if (status === "STALE") return ru ? "Портфель требует обновления" : "Portfolio needs refresh";
   return ru ? "Портфель не подтверждён" : "Portfolio not verified";
 };
@@ -83,9 +102,21 @@ export function ConsolidatedPortfolio() {
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Tag tone={riskTone(risk.riskLevel)}>{riskLabel(risk.riskLevel, ru)}</Tag>
-              <Tag tone={duplicates.length ? "warn" : "pos"}>{duplicates.length} {ru ? "повторных экспозиций" : "repeated exposures"}</Tag>
-              <Tag tone={state.liveVenues ? "pos" : "neutral"}>{state.liveVenues}/4 {ru ? "площадок подключено" : "venues connected"}</Tag>
-              <Tag tone={state.portfolioEvidenceStatus === "FRESH" ? "pos" : state.portfolioEvidenceStatus === "REFRESHING" ? "info" : "warn"}>
+              <Tag tone={duplicates.length ? "warn" : "pos"}>
+                {duplicates.length} {ru ? "повторных экспозиций" : "repeated exposures"}
+              </Tag>
+              <Tag tone={state.liveVenues ? "pos" : "neutral"}>
+                {state.liveVenues}/4 {ru ? "площадок подключено" : "venues connected"}
+              </Tag>
+              <Tag
+                tone={
+                  state.portfolioEvidenceStatus === "FRESH"
+                    ? "pos"
+                    : state.portfolioEvidenceStatus === "REFRESHING"
+                      ? "info"
+                      : "warn"
+                }
+              >
                 {portfolioEvidenceLabel(state.portfolioEvidenceStatus, ru)}
               </Tag>
             </div>
@@ -104,10 +135,16 @@ export function ConsolidatedPortfolio() {
               </div>
               <Tag tone={pressure >= 70 ? "neg" : pressure >= 45 ? "warn" : "pos"}>
                 {pressure >= 70
-                  ? (ru ? "Снизить риск" : "Reduce risk")
+                  ? ru
+                    ? "Снизить риск"
+                    : "Reduce risk"
                   : pressure >= 45
-                    ? (ru ? "Проверить" : "Review")
-                    : (ru ? "Под контролем" : "Controlled")}
+                    ? ru
+                      ? "Проверить"
+                      : "Review"
+                    : ru
+                      ? "Под контролем"
+                      : "Controlled"}
               </Tag>
             </div>
             <Meter
@@ -134,19 +171,29 @@ export function ConsolidatedPortfolio() {
             state={state.portfolioEvidenceStatus === "UNAVAILABLE" ? "empty" : "degraded"}
             title={
               state.portfolioEvidenceStatus === "UNAVAILABLE"
-                ? (ru ? "Нет подтверждённого portfolio evidence" : "No verified portfolio evidence yet")
-                : (ru ? "Показан последний подтверждённый снимок портфеля" : "Showing the last confirmed portfolio snapshot")
+                ? ru
+                  ? "Нет подтверждённого portfolio evidence"
+                  : "No verified portfolio evidence yet"
+                : ru
+                  ? "Показан последний подтверждённый снимок портфеля"
+                  : "Showing the last confirmed portfolio snapshot"
             }
             detail={
               state.portfolioEvidenceStatus === "UNAVAILABLE"
-                ? (ru ? "VETO не подставляет нулевой balance или risk. Подключите read-only источник либо дождитесь его проверки." : "VETO does not substitute a zero balance or risk. Connect a read-only source or wait for verification.")
-                : (ru ? "Текущая свежесть одного или нескольких account sources временно не подтверждена. Значения ниже — last known evidence для обзора; новый paper order не будет допущен, пока портфель не обновится." : "Freshness of one or more account sources is temporarily unconfirmed. Values below are last-known evidence for review; a new paper order will not be admitted until the portfolio refreshes.")
+                ? ru
+                  ? "VETO не подставляет нулевой balance или risk. Подключите read-only источник либо дождитесь его проверки."
+                  : "VETO does not substitute a zero balance or risk. Connect a read-only source or wait for verification."
+                : ru
+                  ? "Текущая свежесть одного или нескольких account sources временно не подтверждена. Значения ниже — last known evidence для обзора; новый paper order не будет допущен, пока портфель не обновится."
+                  : "Freshness of one or more account sources is temporarily unconfirmed. Values below are last-known evidence for review; a new paper order will not be admitted until the portfolio refreshes."
             }
           />
           {state.technicalErrors.length ? (
             <details className="workspace-disclosure">
               <summary>{ru ? "Техническая диагностика" : "Technical diagnostics"}</summary>
-              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-white/[.07] bg-black/30 p-3 text-[10px] leading-5 text-muted-foreground">{state.technicalErrors.join("\n")}</pre>
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-white/[.07] bg-black/30 p-3 text-[10px] leading-5 text-muted-foreground">
+                {state.technicalErrors.join("\n")}
+              </pre>
             </details>
           ) : null}
         </section>
@@ -225,7 +272,9 @@ export function ConsolidatedPortfolio() {
                       key={a.symbol}
                       className="border-b border-hairline last:border-0 hover:bg-surface-2/40"
                     >
-                      <td className="px-4 py-3"><AssetIdentity symbol={a.symbol} size={28} compact /></td>
+                      <td className="px-4 py-3">
+                        <AssetIdentity symbol={a.symbol} size={28} compact />
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">{a.venues.join(" · ")}</td>
                       <td className="num px-4 py-3 text-pos">{fmtUsd(a.longUsd, 0)}</td>
                       <td className="num px-4 py-3 text-neg">{fmtUsd(a.shortUsd, 0)}</td>
@@ -299,7 +348,9 @@ export function ConsolidatedPortfolio() {
               ))
             ) : (
               <div className="text-xs text-muted-foreground">
-                {ru ? "Нет подключённой площадки для такой проверки." : "No connected venue is available for this check."}
+                {ru
+                  ? "Нет подключённой площадки для такой проверки."
+                  : "No connected venue is available for this check."}
               </div>
             )}
           </div>
@@ -336,8 +387,12 @@ export function ConsolidatedPortfolio() {
                 ) : (
                   <p className="mt-3 text-[11px] leading-4 text-muted-foreground">
                     {v.configured
-                      ? (ru ? "Источник требует обновления. Детали доступны в технической диагностике." : "This source needs refresh. Details are available in Technical diagnostics.")
-                      : (ru ? "Добавьте read-only server credentials." : "Add read-only server credentials.") }
+                      ? ru
+                        ? "Источник требует обновления. Детали доступны в технической диагностике."
+                        : "This source needs refresh. Details are available in Technical diagnostics."
+                      : ru
+                        ? "Добавьте read-only server credentials."
+                        : "Add read-only server credentials."}
                   </p>
                 )}
               </div>
@@ -429,7 +484,9 @@ export function ConsolidatedPortfolio() {
                     className="border-b border-hairline last:border-0 hover:bg-surface-2/40"
                   >
                     <td className="px-4 py-3 capitalize text-muted-foreground">{p.venue}</td>
-                    <td className="px-4 py-3"><AssetIdentity symbol={p.symbol} size={28} compact /></td>
+                    <td className="px-4 py-3">
+                      <AssetIdentity symbol={p.symbol} size={28} compact />
+                    </td>
                     <td className="px-4 py-3">
                       <Tag tone={p.side === "LONG" ? "pos" : "neg"}>{p.side}</Tag>
                     </td>

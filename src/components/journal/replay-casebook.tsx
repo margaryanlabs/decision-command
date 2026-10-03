@@ -46,9 +46,10 @@ export function ReplayCasebook() {
   );
 
   const compareCases = useMemo(
-    () => compareIds
-      .map((id) => casebook.cases.find((item) => item.replayCaseId === id) ?? null)
-      .filter((item): item is (typeof casebook.cases)[number] => item !== null),
+    () =>
+      compareIds
+        .map((id) => casebook.cases.find((item) => item.replayCaseId === id) ?? null)
+        .filter((item): item is (typeof casebook.cases)[number] => item !== null),
     [casebook.cases, compareIds],
   );
 
@@ -82,12 +83,17 @@ export function ReplayCasebook() {
         </section>
         <EmptyState
           title={ru ? "Войдите, чтобы использовать Casebook" : "Sign in to use Casebook"}
-          hint={ru
-            ? "Casebook хранит только ваши сохранённые Decision Replay snapshots и не влияет на trading authority."
-            : "Casebook stores only your saved Decision Replay snapshots and never affects trading authority."}
+          hint={
+            ru
+              ? "Casebook хранит только ваши сохранённые Decision Replay snapshots и не влияет на trading authority."
+              : "Casebook stores only your saved Decision Replay snapshots and never affects trading authority."
+          }
         />
         <div className="flex justify-center">
-          <Link to="/auth" className="rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground">
+          <Link
+            to="/auth"
+            className="rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground"
+          >
             {ru ? "Войти" : "Sign in"}
           </Link>
         </div>
@@ -112,7 +118,11 @@ export function ReplayCasebook() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {compareIds.length ? <Tag tone={compareIds.length === 2 ? "pos" : "warn"}>{compareIds.length}/2 COMPARE</Tag> : null}
+            {compareIds.length ? (
+              <Tag tone={compareIds.length === 2 ? "pos" : "warn"}>
+                {compareIds.length}/2 COMPARE
+              </Tag>
+            ) : null}
             <Tag tone="info">{casebook.cases.length} CASES</Tag>
             <button
               type="button"
@@ -120,7 +130,9 @@ export function ReplayCasebook() {
               className="grid size-9 place-items-center rounded-xl border border-hairline hover:bg-surface-2"
               aria-label={ru ? "Обновить Casebook" : "Refresh Casebook"}
             >
-              <RefreshCw className={`size-3.5 ${casebook.status === "LOADING" ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`size-3.5 ${casebook.status === "LOADING" ? "animate-spin" : ""}`}
+              />
             </button>
           </div>
         </div>
@@ -129,7 +141,8 @@ export function ReplayCasebook() {
       {casebook.error ? (
         <Panel>
           <div className="text-xs text-neg">
-            {ru ? "Casebook временно недоступен: " : "Casebook is temporarily unavailable: "}{casebook.error}
+            {ru ? "Casebook временно недоступен: " : "Casebook is temporarily unavailable: "}
+            {casebook.error}
           </div>
         </Panel>
       ) : null}
@@ -137,9 +150,11 @@ export function ReplayCasebook() {
       {!casebook.cases.length && casebook.status !== "LOADING" ? (
         <EmptyState
           title={ru ? "Пока нет сохранённых Replay" : "No saved Replays yet"}
-          hint={ru
-            ? "Откройте Live Decision Theatre на Decision экране, выберите событие и нажмите «Сохранить Case»."
-            : "Open Live Decision Theatre on the Decision screen, select an event, then choose “Save Case”."}
+          hint={
+            ru
+              ? "Откройте Live Decision Theatre на Decision экране, выберите событие и нажмите «Сохранить Case»."
+              : "Open Live Decision Theatre on the Decision screen, select an event, then choose “Save Case”."
+          }
         />
       ) : null}
 
@@ -151,7 +166,11 @@ export function ReplayCasebook() {
             <article
               key={item.replayCaseId}
               className={`group cursor-pointer rounded-2xl border p-4 transition ${selectedId === item.replayCaseId ? "border-primary/25 bg-primary/[.035]" : "border-hairline bg-[#09090b] hover:border-white/[.12]"}`}
-              onClick={() => setSelectedId((current) => current === item.replayCaseId ? null : item.replayCaseId)}
+              onClick={() =>
+                setSelectedId((current) =>
+                  current === item.replayCaseId ? null : item.replayCaseId,
+                )
+              }
             >
               <div className="flex items-start justify-between gap-3">
                 <AssetIdentity symbol={item.symbol} size={32} />
@@ -166,7 +185,11 @@ export function ReplayCasebook() {
                     aria-label={ru ? "Добавить в сравнение" : "Add to comparison"}
                     title={ru ? "Сравнить" : "Compare"}
                   >
-                    {compareIds.includes(item.replayCaseId) ? <Check className="size-3.5" /> : <GitCompareArrows className="size-3.5" />}
+                    {compareIds.includes(item.replayCaseId) ? (
+                      <Check className="size-3.5" />
+                    ) : (
+                      <GitCompareArrows className="size-3.5" />
+                    )}
                   </button>
                   <button
                     type="button"
@@ -186,25 +209,38 @@ export function ReplayCasebook() {
               <div className="mt-3">
                 <h2 className="line-clamp-2 text-sm font-semibold">{item.eventTitle}</h2>
                 <p className="mt-1 text-[10px] text-muted-foreground">
-                  {new Date(item.eventAt).toLocaleString()} · {new Date(item.createdAt).toLocaleDateString()}
+                  {new Date(item.eventAt).toLocaleString()} ·{" "}
+                  {new Date(item.createdAt).toLocaleDateString()}
                 </p>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-1.5">
-                <Tag tone={decisionTone(item.after.decision.state)}>{decisionLabel(item.after.decision.state)}</Tag>
-                {item.changedLayers.slice(0, 4).map((layer) => <Tag key={layer} tone="info">{layer.toUpperCase()}</Tag>)}
-                {item.changedLayers.length > 4 ? <Tag tone="neutral">+{item.changedLayers.length - 4}</Tag> : null}
+                <Tag tone={decisionTone(item.after.decision.state)}>
+                  {decisionLabel(item.after.decision.state)}
+                </Tag>
+                {item.changedLayers.slice(0, 4).map((layer) => (
+                  <Tag key={layer} tone="info">
+                    {layer.toUpperCase()}
+                  </Tag>
+                ))}
+                {item.changedLayers.length > 4 ? (
+                  <Tag tone="neutral">+{item.changedLayers.length - 4}</Tag>
+                ) : null}
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2 text-[10px]">
                 <div className="rounded-xl border border-hairline bg-black/20 p-2.5">
                   <div className="label-xs">EDGE</div>
-                  <div className="mt-1 font-mono font-semibold">{bps(item.after.edge.netEdgeBps)}</div>
+                  <div className="mt-1 font-mono font-semibold">
+                    {bps(item.after.edge.netEdgeBps)}
+                  </div>
                 </div>
                 <div className="rounded-xl border border-hairline bg-black/20 p-2.5">
                   <div className="label-xs">RISK</div>
                   <div className="mt-1 font-mono font-semibold">
-                    {item.after.risk.safetyScore == null ? "—" : `${Math.round(item.after.risk.safetyScore)}/100`}
+                    {item.after.risk.safetyScore == null
+                      ? "—"
+                      : `${Math.round(item.after.risk.safetyScore)}/100`}
                   </div>
                 </div>
               </div>
@@ -223,7 +259,9 @@ export function ReplayCasebook() {
         <Panel>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <GitCompareArrows className="size-4 text-primary" />
-            <span>{ru ? "Выберите ещё один Case для сравнения." : "Select one more Case to compare."}</span>
+            <span>
+              {ru ? "Выберите ещё один Case для сравнения." : "Select one more Case to compare."}
+            </span>
           </div>
         </Panel>
       ) : null}
@@ -241,7 +279,12 @@ export function ReplayCasebook() {
 
       <Panel
         title={ru ? "Casebook ≠ Journal" : "Casebook ≠ Journal"}
-        action={<div className="flex gap-2"><BookmarkCheck className="size-4 text-info" /><BrainCircuit className="size-4 text-primary" /></div>}
+        action={
+          <div className="flex gap-2">
+            <BookmarkCheck className="size-4 text-info" />
+            <BrainCircuit className="size-4 text-primary" />
+          </div>
+        }
       >
         <p className="text-xs leading-5 text-muted-foreground">
           {ru

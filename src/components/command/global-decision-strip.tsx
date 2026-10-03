@@ -107,13 +107,19 @@ export function GlobalDecisionStrip() {
             onChange={(event) => setSymbol(event.target.value)}
             className="absolute inset-0 cursor-pointer opacity-0"
           >
-            {symbols.map((item) => <option key={item} value={item}>{item}</option>)}
+            {symbols.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
           </select>
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className={`text-sm font-semibold tracking-[-.02em] ${stateTone(snapshot.state)}`}>
+            <span
+              className={`text-sm font-semibold tracking-[-.02em] ${stateTone(snapshot.state)}`}
+            >
               {compactState(snapshot.state, ru)}
             </span>
             {snapshot.price != null ? (
@@ -132,8 +138,8 @@ export function GlobalDecisionStrip() {
             ) : null}
           </div>
           <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-            {snapshot.nextTrigger
-              ?? (ru
+            {snapshot.nextTrigger ??
+              (ru
                 ? "VETO продолжает переоценку при каждом подтверждённом изменении evidence."
                 : "VETO re-evaluates on every verified evidence change.")}
           </p>
