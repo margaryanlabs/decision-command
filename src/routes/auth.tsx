@@ -81,7 +81,7 @@ const EN: AuthCopy = {
   email: "Email",
   password: "Password",
   newPassword: "New password",
-  passwordHint: "8+ characters",
+  passwordHint: "12+ characters",
   forgot: "Forgot password?",
   back: "Back to sign in",
   signupCta: "Create my VETO",
@@ -113,7 +113,7 @@ const LOCAL: Partial<Record<Locale, Partial<AuthCopy>>> = {
     email: "Почта",
     password: "Пароль",
     newPassword: "Новый пароль",
-    passwordHint: "Минимум 8 символов",
+    passwordHint: "Минимум 12 символов",
     forgot: "Забыли пароль?",
     back: "Назад ко входу",
     signupCta: "Создать мой VETO",
@@ -148,7 +148,7 @@ function friendlyAuthError(value: unknown, locale: Locale) {
   if (code === "invalid_credentials") return ru ? "Почта или пароль не совпадают." : "Email or password does not match.";
   if (code === "email_not_confirmed") return ru ? "Сначала подтвердите почту. Можно отправить новую ссылку ниже." : "Confirm your email first. You can send a fresh link below.";
   if (code === "user_already_exists" || code === "email_exists") return ru ? "Аккаунт с этой почтой уже существует. Попробуйте войти." : "An account with this email already exists. Try signing in.";
-  if (code === "weak_password") return ru ? "Пароль слишком простой. Используйте минимум 8 символов." : "That password is too weak. Use at least 8 characters.";
+  if (code === "weak_password") return ru ? "Пароль слишком простой. Используйте минимум 12 символов." : "That password is too weak. Use at least 12 characters.";
   if (code === "over_email_send_rate_limit") return ru ? "Письма отправлялись слишком часто. Подождите немного и попробуйте снова." : "Too many emails were requested. Wait a little and try again.";
   if (code === "email_address_invalid") return ru ? "Проверьте адрес электронной почты." : "Check the email address.";
   if (code === "signup_disabled") return ru ? "Создание новых аккаунтов временно недоступно." : "New account creation is temporarily unavailable.";
@@ -179,12 +179,28 @@ function AuthPage() {
         setConfirmationPending(false);
         setMessage(locale === "ru" ? "Ссылка подтверждена. Задайте новый пароль." : "Recovery session verified. Choose a new password.");
         setError(null);
+        return;
+      }
+
+      if (event === "SIGNED_IN" && typeof window !== "undefined") {
+        const intent = new URLSearchParams(window.location.search).get("intent");
+        if (intent === "confirm") {
+          void navigate({ to: "/onboarding", replace: true });
+        }
       }
     });
     return () => data.subscription.unsubscribe();
-  }, [locale]);
+  }, [locale, navigate]);
 
-  const authRedirectUrl = () => (typeof window !== "undefined" ? `${window.location.origin}/auth` : undefined);
+  const authRedirectUrl = (intent: "confirm" | "recovery") => {
+    const configuredOrigin = String(import.meta.env.VITE_PUBLIC_APP_URL ?? "").trim().replace(/\/+$/, "");
+    const developmentOrigin =
+      import.meta.env.DEV && typeof window !== "undefined"
+        ? window.location.origin.replace(/\/+$/, "")
+        : "";
+    const origin = configuredOrigin || developmentOrigin || "https://veto-decision-command.vercel.app";
+    return `${origin}/auth?intent=${intent}`;
+  };
   const clearState = () => { setConfirmationPending(false); setMessage(null); setError(null); };
 
   async function resendConfirmation() {
@@ -196,8 +212,8 @@ function AuthPage() {
     }
     setBusy(true);
     try {
-      const redirect = authRedirectUrl();
-      const { error: authError } = await supabase.auth.resend({ type: "signup", email, ...(redirect ? { options: { emailRedirectTo: redirect } } : {}) });
+      const redirect = authRedirectUrl("confirm");
+      const { error: authError } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirect } });
       if (authError) throw authError;
       setConfirmationPending(true);
       setMessage(locale === "ru" ? "Новое письмо подтверждения отправлено. Используйте самую свежую ссылку." : "A fresh confirmation email was sent. Use the newest link in your inbox.");
@@ -219,8 +235,8 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "recover") {
-        const redirect = authRedirectUrl();
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, redirect ? { redirectTo: redirect } : {});
+        const redirect = authRedirectUrl("recovery");
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirect });
         if (authError) throw authError;
         setMessage(locale === "ru" ? "Ссылка для восстановления отправлена на почту." : "Password recovery link sent. Open it from your email to choose a new password.");
       } else if (mode === "reset") {
@@ -232,8 +248,8 @@ function AuthPage() {
         await navigate({ to: "/profile" });
       } else if (mode === "signup") {
         trackProductEvent("signup_start", { source: "auth_form", locale });
-        const redirect = authRedirectUrl();
-        const { data, error: authError } = await supabase.auth.signUp({ email, password, ...(redirect ? { options: { emailRedirectTo: redirect } } : {}) });
+        const redirect = authRedirectUrl("confirm");
+        const { data, error: authError } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirect } });
         if (authError) throw authError;
         if (data.session) {
           trackProductEvent("signup_complete", { confirmation: "immediate", locale });
@@ -327,7 +343,7 @@ function AuthPage() {
 
               <form onSubmit={submit} className="mt-6 space-y-4">
                 {showEmail ? <label className="block"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-muted-foreground">{copy.email}</span><div className="group relative mt-2"><Mail className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition group-focus-within:text-primary" /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-13 w-full rounded-2xl border border-white/[.075] bg-black/25 py-3.5 pl-11 pr-4 text-sm outline-none transition placeholder:text-muted-foreground/45 focus:border-primary/35 focus:bg-black/35 focus:ring-4 focus:ring-primary/[.045]" placeholder="you@example.com" /></div></label> : null}
-                {showPasswordField ? <label className="block"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-muted-foreground">{mode === "reset" ? copy.newPassword : copy.password}</span><div className="group relative mt-2"><KeyRound className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition group-focus-within:text-primary" /><input type={showPassword ? "text" : "password"} required minLength={8} autoComplete={mode === "signup" || mode === "reset" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-13 w-full rounded-2xl border border-white/[.075] bg-black/25 py-3.5 pl-11 pr-12 text-sm outline-none transition placeholder:text-muted-foreground/45 focus:border-primary/35 focus:bg-black/35 focus:ring-4 focus:ring-primary/[.045]" placeholder={copy.passwordHint} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition hover:bg-white/[.04] hover:text-foreground" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div></label> : null}
+                {showPasswordField ? <label className="block"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-muted-foreground">{mode === "reset" ? copy.newPassword : copy.password}</span><div className="group relative mt-2"><KeyRound className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition group-focus-within:text-primary" /><input type={showPassword ? "text" : "password"} required minLength={12} autoComplete={mode === "signup" || mode === "reset" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-13 w-full rounded-2xl border border-white/[.075] bg-black/25 py-3.5 pl-11 pr-12 text-sm outline-none transition placeholder:text-muted-foreground/45 focus:border-primary/35 focus:bg-black/35 focus:ring-4 focus:ring-primary/[.045]" placeholder={copy.passwordHint} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition hover:bg-white/[.04] hover:text-foreground" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div></label> : null}
 
                 {mode === "signin" ? <button type="button" onClick={() => { setMode("recover"); clearState(); }} className="text-xs text-muted-foreground transition hover:text-primary">{copy.forgot}</button> : null}
                 {mode === "recover" ? <button type="button" onClick={() => { setMode("signin"); clearState(); }} className="text-xs text-muted-foreground transition hover:text-primary">← {copy.back}</button> : null}
