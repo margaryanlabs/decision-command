@@ -193,7 +193,7 @@ function AuthPage() {
   }, [locale, navigate]);
 
   const authRedirectUrl = (intent: "confirm" | "recovery") => {
-    const configuredOrigin = String(import.meta.env.VITE_PUBLIC_APP_URL ?? "").trim().replace(/\/+$/, "");
+    const configuredOrigin = String(import.meta.env["VITE_PUBLIC_APP_URL"] ?? "").trim().replace(/\/+$/, "");
     const developmentOrigin =
       import.meta.env.DEV && typeof window !== "undefined"
         ? window.location.origin.replace(/\/+$/, "")
