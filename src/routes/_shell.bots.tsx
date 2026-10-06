@@ -306,6 +306,7 @@ function BotControlPage() {
 
   return (
     <div className="veto-agent-workspace space-y-4">
+      <div className="veto-agent-command-deck">
       <section className="veto-command-hero p-5 sm:p-6 lg:p-7">
         <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-end">
           <div>
@@ -447,8 +448,9 @@ function BotControlPage() {
           </div>
         </div>
       </section>
+      </div>
 
-      <section className="veto-agent-modes grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+      <section className="veto-agent-modes veto-agent-authority-ladder grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
         {BOT_MODES.map((item) => {
           const selected = item.id === mode;
           const label = modeLabel(item.id);
