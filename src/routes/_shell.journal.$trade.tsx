@@ -37,7 +37,7 @@ function TradeReplay() {
   if (!trade) {
     const syncing = ledger.ledgerStatus === "LOADING";
     return (
-      <div className="space-y-4">
+      <div className="veto-journal-detail-workspace space-y-4">
         <Link
           to="/journal"
           className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"

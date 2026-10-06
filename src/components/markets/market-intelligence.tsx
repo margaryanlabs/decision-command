@@ -56,7 +56,7 @@ export function MarketIntelligence() {
 
   if (!live.markets.length && continuityModeEnabled) {
     return (
-      <div className="space-y-3">
+      <div className="veto-opportunity-workspace space-y-3">
         <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
           <div className="veto-kicker">VETO / OPPORTUNITY RADAR</div>
           <h1 className="mt-2 text-2xl font-semibold">
@@ -77,7 +77,7 @@ export function MarketIntelligence() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="veto-opportunity-workspace space-y-3">
       <section className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0a0a0c] p-5">
         <div className="absolute right-[-5rem] top-[-9rem] size-72 rounded-full border border-primary/10" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">

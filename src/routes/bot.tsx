@@ -66,7 +66,7 @@ function BotLanding() {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="veto-public-agent-page min-h-screen bg-background text-foreground">
       <PublicNav />
 
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">

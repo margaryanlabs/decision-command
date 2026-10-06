@@ -3344,3 +3344,633 @@
     grid-template-columns: 1fr !important;
   }
 }
+
+
+
+/* ==========================================================================
+   VETO VISIBLE REDESIGN — stronger command identity
+   ========================================================================== */
+
+/* Workspace-specific command accent. The product stays dark; the active
+   operating mode changes the aperture, selection and hierarchy. */
+.veto-client-shell {
+  --veto-mode-rgb: 227 93 77;
+  --veto-mode: rgb(var(--veto-mode-rgb));
+  --veto-mode-soft: rgb(var(--veto-mode-rgb) / .08);
+  --veto-mode-line: rgb(var(--veto-mode-rgb) / .24);
+}
+
+.veto-client-shell[data-workspace-mode="market"] {
+  --veto-mode-rgb: 116 174 214;
+}
+
+.veto-client-shell[data-workspace-mode="capital"] {
+  --veto-mode-rgb: 239 111 82;
+}
+
+.veto-client-shell[data-workspace-mode="learn"] {
+  --veto-mode-rgb: 165 143 206;
+}
+
+.veto-client-shell[data-workspace-mode="research"] {
+  --veto-mode-rgb: 91 190 184;
+}
+
+.veto-client-shell[data-workspace-mode="system"] {
+  --veto-mode-rgb: 121 169 202;
+}
+
+.veto-client-shell[data-workspace-mode="account"] {
+  --veto-mode-rgb: 111 188 145;
+}
+
+.veto-client-shell[data-workspace-mode="operations"] {
+  --veto-mode-rgb: 220 170 87;
+}
+
+.veto-client-shell {
+  isolation: isolate;
+}
+
+.veto-client-shell::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  inset: 0;
+  background:
+    radial-gradient(circle at 76% -8%, rgb(var(--veto-mode-rgb) / .095), transparent 30rem),
+    linear-gradient(rgba(255,255,255,.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.012) 1px, transparent 1px);
+  background-size: auto, 72px 72px, 72px 72px;
+  mask-image: linear-gradient(180deg, #000 0, rgba(0,0,0,.5) 58%, transparent 100%);
+}
+
+.veto-client-shell[data-sidebar="expanded"] .veto-sidebar {
+  width: 282px !important;
+}
+
+.veto-client-shell[data-sidebar="collapsed"] .veto-sidebar {
+  width: 78px !important;
+}
+
+.veto-sidebar {
+  border-right: 1px solid rgba(255,255,255,.09) !important;
+  background:
+    radial-gradient(circle at 50% 0%, rgb(var(--veto-mode-rgb) / .055), transparent 18rem),
+    linear-gradient(180deg, rgba(8,10,12,.995), rgba(4,6,8,.995)) !important;
+  box-shadow:
+    18px 0 54px rgba(0,0,0,.22),
+    inset -1px 0 rgba(255,255,255,.016) !important;
+}
+
+.veto-sidebar > div:first-child {
+  height: 82px !important;
+  border-bottom-color: rgba(255,255,255,.085) !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.018), transparent);
+}
+
+.veto-sidebar .veto-nav-item {
+  min-height: 44px;
+  padding-block: 8px !important;
+}
+
+.veto-sidebar .veto-nav-item > span:first-child {
+  border-radius: 9px !important;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease !important;
+}
+
+.veto-sidebar .veto-nav-item[aria-current="page"] {
+  color: #fff !important;
+  border-color: rgb(var(--veto-mode-rgb) / .20) !important;
+  background:
+    linear-gradient(90deg, rgb(var(--veto-mode-rgb) / .12), rgba(255,255,255,.018) 72%) !important;
+  box-shadow:
+    inset 2px 0 var(--veto-mode),
+    0 10px 28px rgba(0,0,0,.18) !important;
+}
+
+.veto-sidebar .veto-nav-item[aria-current="page"] > span:first-child {
+  color: var(--veto-mode) !important;
+  border-color: rgb(var(--veto-mode-rgb) / .18) !important;
+  background: rgb(var(--veto-mode-rgb) / .085) !important;
+  box-shadow: 0 0 22px rgb(var(--veto-mode-rgb) / .07);
+}
+
+.veto-sidebar .label-xs {
+  color: rgba(241,240,236,.34) !important;
+  letter-spacing: .19em !important;
+}
+
+.veto-source-authority {
+  border-color: rgba(255,255,255,.08) !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.12)) !important;
+}
+
+/* Top command bar is now a clear control plane rather than a generic header. */
+
+.veto-commandbar {
+  height: 82px !important;
+  border-bottom: 1px solid rgba(255,255,255,.085) !important;
+  background:
+    linear-gradient(180deg, rgba(7,9,11,.96), rgba(5,7,9,.90)) !important;
+  box-shadow:
+    0 14px 42px rgba(0,0,0,.22),
+    inset 0 -1px rgba(255,255,255,.012) !important;
+}
+
+.veto-commandbar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg,
+      transparent 0%,
+      rgb(var(--veto-mode-rgb) / .08) 20%,
+      rgb(var(--veto-mode-rgb) / .72) 50%,
+      rgb(var(--veto-mode-rgb) / .08) 80%,
+      transparent 100%);
+}
+
+.veto-commandbar > div.hidden.min-w-\[132px\] {
+  min-width: 158px !important;
+}
+
+.veto-commandbar > div.hidden.min-w-\[132px\] > span:first-child {
+  color: var(--veto-mode) !important;
+}
+
+.veto-commandbar > div.hidden.min-w-\[132px\] > strong {
+  font-size: 13px !important;
+  letter-spacing: -.015em;
+}
+
+.veto-command-search {
+  height: 44px !important;
+  border-color: rgba(255,255,255,.095) !important;
+  border-radius: 11px !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.012)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.02),
+    0 8px 22px rgba(0,0,0,.10) !important;
+}
+
+.veto-command-search:hover {
+  border-color: rgb(var(--veto-mode-rgb) / .30) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 0 0 3px rgb(var(--veto-mode-rgb) / .035) !important;
+}
+
+.veto-workspace {
+  position: relative;
+  z-index: 1;
+  padding-top: 24px !important;
+}
+
+.veto-workspace > * {
+  width: min(100%, 1820px) !important;
+  margin-inline: auto;
+}
+
+/* Main Decision Command: make the hierarchy unmistakable. */
+
+.decision-command-page {
+  gap: 20px !important;
+}
+
+.workspace-intro {
+  position: relative;
+  min-height: 104px !important;
+  padding: 18px 20px 20px 23px !important;
+  border: 1px solid rgba(255,255,255,.07);
+  border-left: 3px solid var(--veto-mode);
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg, rgb(var(--veto-mode-rgb) / .07), rgba(255,255,255,.012) 30%, transparent 78%),
+    rgba(6,8,10,.48);
+  box-shadow: inset 0 1px rgba(255,255,255,.018);
+}
+
+.workspace-intro::after {
+  content: "";
+  position: absolute;
+  right: 22px;
+  top: 20px;
+  width: 92px;
+  height: 42px;
+  pointer-events: none;
+  opacity: .48;
+  background:
+    linear-gradient(90deg, transparent 0 7px, rgb(var(--veto-mode-rgb) / .38) 7px 8px, transparent 8px 15px);
+  background-size: 15px 100%;
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+
+.workspace-intro h1 {
+  margin-top: 5px !important;
+  font-size: clamp(30px, 2.8vw, 44px) !important;
+  font-weight: 560 !important;
+  line-height: 1 !important;
+}
+
+.workspace-intro p {
+  margin-top: 8px !important;
+  font-size: 12px !important;
+  color: rgba(241,240,236,.54) !important;
+}
+
+.workspace-intro .observatory-label {
+  color: var(--veto-mode) !important;
+}
+
+.workspace-asset-tabs {
+  padding: 6px !important;
+  border-color: rgba(255,255,255,.085) !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.018), rgba(0,0,0,.16)) !important;
+}
+
+.workspace-asset-tabs button {
+  min-height: 54px;
+  padding-inline: 12px !important;
+}
+
+.workspace-asset-tabs button[aria-pressed="true"] {
+  border-color: rgb(var(--veto-mode-rgb) / .24) !important;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgb(var(--veto-mode-rgb) / .105), rgb(var(--veto-mode-rgb) / .035)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.03),
+    0 8px 24px rgba(0,0,0,.12) !important;
+}
+
+.decision-workspace-grid {
+  grid-template-columns: minmax(0,1.55fr) minmax(330px,.72fr) !important;
+  gap: 14px !important;
+}
+
+.decision-hero {
+  min-height: 500px !important;
+  padding: 32px !important;
+  border-color: rgba(255,255,255,.105) !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(circle at 82% 8%, color-mix(in srgb, var(--signal) 16%, transparent), transparent 26rem),
+    radial-gradient(circle at 4% 100%, rgb(var(--veto-mode-rgb) / .065), transparent 22rem),
+    linear-gradient(145deg, rgba(18,21,25,.99), rgba(6,8,10,.995) 70%) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.045),
+    0 34px 90px rgba(0,0,0,.34) !important;
+}
+
+.decision-hero::before {
+  opacity: .52 !important;
+  background-size: 42px 42px !important;
+}
+
+.decision-hero::after {
+  box-shadow:
+    inset 0 0 110px color-mix(in srgb, var(--signal) 6%, transparent),
+    inset 0 -1px rgba(255,255,255,.018) !important;
+}
+
+.decision-verdict-word {
+  filter: saturate(1.08);
+  letter-spacing: -.075em !important;
+}
+
+.decision-thesis {
+  max-width: 740px !important;
+  font-size: clamp(16px, 1.25vw, 19px) !important;
+}
+
+.decision-proof {
+  border-color: rgba(255,255,255,.10) !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(var(--veto-mode-rgb) / .07), transparent 20rem),
+    linear-gradient(180deg, rgba(17,20,24,.97), rgba(7,9,11,.985)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.035),
+    0 28px 72px rgba(0,0,0,.25) !important;
+}
+
+.decision-proof__head {
+  min-height: 108px !important;
+  padding: 24px !important;
+}
+
+.decision-proof__head strong {
+  font-size: clamp(25px,2.2vw,34px) !important;
+  letter-spacing: -.045em;
+}
+
+.live-evidence-rail {
+  border-color: rgba(255,255,255,.085) !important;
+  border-radius: 15px !important;
+  background:
+    linear-gradient(180deg, rgba(12,15,18,.84), rgba(6,8,10,.82)) !important;
+}
+
+.live-evidence-rail__head {
+  min-height: 72px;
+  padding: 17px 19px !important;
+}
+
+.live-evidence-rail__head > div:first-child > span {
+  color: var(--veto-mode) !important;
+}
+
+.live-evidence-rail__grid article {
+  min-height: 106px !important;
+  padding: 18px !important;
+}
+
+.live-evidence-rail__grid article > strong {
+  margin-top: 8px;
+  font-size: 15px !important;
+}
+
+.decision-command-page > section[class*="border-primary"] {
+  border-color: rgb(var(--veto-mode-rgb) / .26) !important;
+  background:
+    linear-gradient(90deg, rgb(var(--veto-mode-rgb) / .09), rgba(255,255,255,.012) 72%) !important;
+  box-shadow:
+    inset 3px 0 var(--veto-mode),
+    0 14px 38px rgba(0,0,0,.12) !important;
+}
+
+/* Stronger shared panel language. */
+
+.veto-client-shell .panel,
+.veto-client-shell .veto-glass-panel,
+.veto-client-shell .veto-data-region {
+  border-color: rgba(255,255,255,.085) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.024),
+    0 18px 42px rgba(0,0,0,.13) !important;
+}
+
+.veto-client-shell .panel:focus-within,
+.veto-client-shell .veto-glass-panel:focus-within {
+  border-color: rgb(var(--veto-mode-rgb) / .22) !important;
+}
+
+.veto-client-shell table thead {
+  background: rgba(4,6,8,.96) !important;
+}
+
+.veto-client-shell table th {
+  color: rgba(241,240,236,.46) !important;
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+
+.veto-client-shell table tbody tr:hover {
+  background:
+    linear-gradient(90deg, rgb(var(--veto-mode-rgb) / .035), rgba(255,255,255,.012)) !important;
+  box-shadow: inset 2px 0 rgb(var(--veto-mode-rgb) / .50);
+}
+
+/* Remaining client intelligence surfaces. */
+
+.veto-opportunity-workspace,
+.veto-flow-workspace,
+.veto-journal-workspace,
+.veto-journal-detail-workspace,
+.veto-behavior-workspace,
+.veto-enterprise-contract-workspace {
+  gap: 14px !important;
+}
+
+.veto-opportunity-workspace > section:first-child,
+.veto-flow-workspace > section:first-child,
+.veto-journal-workspace > section:first-child,
+.veto-behavior-workspace > section:first-child,
+.veto-enterprise-contract-workspace > section:first-child {
+  overflow: hidden;
+  padding: 24px !important;
+  border: 1px solid rgba(255,255,255,.09) !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 88% -10%, rgb(var(--veto-mode-rgb) / .085), transparent 25rem),
+    linear-gradient(145deg, rgba(17,20,23,.95), rgba(6,8,10,.97)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.03),
+    0 22px 60px rgba(0,0,0,.18) !important;
+}
+
+.veto-opportunity-workspace > section:first-child h1,
+.veto-flow-workspace > section:first-child h1,
+.veto-journal-workspace > section:first-child h1,
+.veto-behavior-workspace > section:first-child h1,
+.veto-enterprise-contract-workspace > section:first-child h1 {
+  font-size: clamp(30px,3vw,46px) !important;
+  font-weight: 540 !important;
+  letter-spacing: -.05em !important;
+}
+
+.veto-opportunity-workspace > section[class*="grid"],
+.veto-flow-workspace > section[class*="grid"],
+.veto-journal-workspace > section[class*="grid"],
+.veto-behavior-workspace > section[class*="grid"],
+.veto-enterprise-contract-workspace > section[class*="grid"] {
+  gap: 10px !important;
+}
+
+.veto-opportunity-workspace .grid-noise {
+  border-color: rgba(255,255,255,.08) !important;
+  background:
+    radial-gradient(circle at 65% 0%, rgb(var(--veto-mode-rgb) / .045), transparent 18rem),
+    rgba(4,6,8,.88) !important;
+}
+
+.veto-flow-workspace > section:first-child > div:last-child,
+.veto-behavior-workspace > section:first-child > div > div:last-child {
+  border-color: rgba(255,255,255,.08) !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.15)) !important;
+}
+
+.veto-journal-workspace [class*="bg-[#09090b]"],
+.veto-behavior-workspace [class*="bg-[#09090b]"] {
+  background: rgba(255,255,255,.009) !important;
+}
+
+.veto-journal-detail-workspace > div:first-child {
+  min-height: 50px;
+  padding: 4px 2px;
+}
+
+.veto-journal-detail-workspace > div[class*="grid"],
+.veto-journal-detail-workspace > section[class*="grid"] {
+  gap: 10px !important;
+}
+
+.veto-enterprise-contract-workspace > .veto-command-hero {
+  background:
+    radial-gradient(circle at 88% -10%, rgb(var(--veto-mode-rgb) / .08), transparent 25rem),
+    linear-gradient(145deg, rgba(17,20,23,.95), rgba(6,8,10,.97)) !important;
+}
+
+/* Public Agent page gets the same premium command language. */
+
+.veto-public-agent-page {
+  background:
+    radial-gradient(circle at 80% -8%, rgba(227,93,77,.08), transparent 28rem),
+    radial-gradient(circle at 10% 88%, rgba(121,169,202,.035), transparent 30rem),
+    linear-gradient(180deg,#050608 0%,#07090b 48%,#050608 100%) !important;
+}
+
+.veto-public-agent-page article[class*="rounded-2xl"],
+.veto-public-agent-page div[class*="rounded-xl"][class*="border-white"] {
+  border-radius: 11px !important;
+  background:
+    linear-gradient(180deg,rgba(14,17,20,.74),rgba(7,9,11,.78)) !important;
+}
+
+.veto-public-agent-page section[class*="rounded-[1.7rem]"],
+.veto-public-agent-page div[class*="rounded-[1.6rem]"] {
+  border-radius: 16px !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 24px 68px rgba(0,0,0,.20);
+}
+
+/* Mobile / fold: clearer hierarchy, larger touch targets, less cramped shell. */
+
+@media (max-width: 1024px) {
+  .veto-workspace {
+    padding-top: 18px !important;
+  }
+
+  .decision-workspace-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .decision-hero {
+    min-height: 430px !important;
+  }
+
+  .decision-proof {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .veto-commandbar {
+    height: 68px !important;
+    padding-inline: 10px !important;
+  }
+
+  .veto-commandbar button,
+  .veto-commandbar a {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .veto-workspace {
+    padding-inline: 10px !important;
+    padding-top: 12px !important;
+  }
+
+  .workspace-intro {
+    min-height: 0 !important;
+    padding: 14px 14px 15px 16px !important;
+    border-radius: 11px;
+  }
+
+  .workspace-intro::after {
+    display: none;
+  }
+
+  .workspace-intro h1 {
+    font-size: 25px !important;
+  }
+
+  .workspace-asset-tabs {
+    margin-inline: 0 !important;
+  }
+
+  .workspace-asset-tabs button {
+    min-height: 50px;
+  }
+
+  .decision-hero {
+    min-height: 390px !important;
+    padding: 19px !important;
+    border-radius: 14px !important;
+  }
+
+  .decision-proof {
+    border-radius: 14px !important;
+  }
+
+  .live-evidence-rail__grid article {
+    min-height: 94px !important;
+  }
+
+  .veto-mobile-nav {
+    min-height: 68px;
+    border-top-color: rgba(255,255,255,.10) !important;
+    background:
+      linear-gradient(180deg, rgba(7,9,11,.96), rgba(3,5,7,.99)) !important;
+    box-shadow: 0 -14px 38px rgba(0,0,0,.24);
+  }
+
+  .veto-mobile-nav a {
+    min-height: 68px !important;
+  }
+
+  .veto-mobile-nav a[class*="text-primary"] {
+    color: var(--veto-mode) !important;
+    background:
+      linear-gradient(180deg, rgb(var(--veto-mode-rgb) / .055), transparent 72%);
+  }
+
+  .veto-opportunity-workspace > section:first-child,
+  .veto-flow-workspace > section:first-child,
+  .veto-journal-workspace > section:first-child,
+  .veto-behavior-workspace > section:first-child,
+  .veto-enterprise-contract-workspace > section:first-child {
+    padding: 16px !important;
+    border-radius: 13px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .veto-command-search kbd {
+    display: none !important;
+  }
+
+  .workspace-intro h1 {
+    font-size: 23px !important;
+  }
+
+  .decision-hero {
+    padding: 16px !important;
+  }
+
+  .veto-mobile-nav a {
+    font-size: 8px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-sidebar .veto-nav-item,
+  .veto-client-shell table tbody tr {
+    transition: none !important;
+  }
+}
