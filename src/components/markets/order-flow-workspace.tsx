@@ -107,7 +107,7 @@ export function OrderFlowWorkspace() {
 
   if (!live.markets.length && continuityModeEnabled) {
     return (
-      <div className="space-y-3 rise">
+      <div className="veto-flow-workspace space-y-3 rise">
         <ContinuityEvidencePanel
           title={ru ? "ORDER FLOW / VERIFIED CONTEXT" : "ORDER FLOW / VERIFIED CONTEXT"}
           subtitle={ru ? "Live execution-flow не подменяется; вместо пустой заглушки показывается реальный decision/outcome контекст" : "Live execution flow is never fabricated; verified decision/outcome context replaces the empty placeholder"}
