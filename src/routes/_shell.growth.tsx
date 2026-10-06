@@ -88,7 +88,7 @@ function GrowthDashboard() {
   const aggregateReady = aggregate.status === "ready" && aggregate.rows.length > 0;
   const primaryConversion = aggregateReady && totals.home ? (totals.decision / totals.home) * 100 : localConversion;
 
-  return <div className="space-y-4">
+  return <div className="veto-growth-workspace space-y-4">
     <section className="veto-command-hero p-5 md:p-7">
       <div className="relative z-[1] grid gap-7 xl:grid-cols-[1fr_360px] xl:items-end">
         <div>

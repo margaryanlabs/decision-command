@@ -107,7 +107,7 @@ function FioPage(){
     }catch(e){setCreateError(e instanceof Error?e.message:String(e));}
   }
 
-  return <div className="space-y-4">
+  return <div className="veto-fio-workspace space-y-4">
     <section className="rounded-[1.7rem] border border-hairline bg-surface p-5 md:p-7">
       <div className="veto-eyebrow">VETO / FIO</div>
       <div className="mt-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
