@@ -5383,3 +5383,192 @@
     border-bottom:0 !important;
   }
 }
+
+
+
+/* ==========================================================================
+   VETO AGENT EXECUTION AUTHORITY V2
+   ========================================================================== */
+
+.veto-agent-command-deck {
+  display:grid;
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+  gap:12px;
+  align-items:stretch;
+}
+
+.veto-agent-command-deck > section {
+  height:100%;
+}
+
+.veto-agent-command-deck > .veto-command-hero {
+  min-height:360px;
+  padding:26px !important;
+  border-radius:18px !important;
+  background:
+    radial-gradient(circle at 88% -10%,rgba(227,93,77,.10),transparent 25rem),
+    radial-gradient(circle at 8% 110%,rgba(121,169,202,.035),transparent 24rem),
+    linear-gradient(145deg,rgba(17,20,24,.96),rgba(6,8,10,.985)) !important;
+}
+
+.veto-agent-command-deck > .veto-command-hero > div {
+  grid-template-columns:1fr !important;
+  align-content:space-between;
+}
+
+.veto-agent-command-deck > .veto-command-hero h1 {
+  font-size:clamp(34px,3.2vw,54px) !important;
+  line-height:.98 !important;
+  letter-spacing:-.062em !important;
+}
+
+.veto-agent-command-deck > .veto-command-hero > div > div:last-child {
+  margin-top:20px;
+  border-color:rgba(227,93,77,.18) !important;
+  background:
+    radial-gradient(circle at 100% 0%,rgba(227,93,77,.08),transparent 16rem),
+    rgba(0,0,0,.22) !important;
+}
+
+.veto-agent-command-deck .veto-agent-mission {
+  min-height:360px;
+  padding:22px !important;
+  border-radius:18px !important;
+  background:
+    radial-gradient(circle at 100% 0%,rgba(121,169,202,.065),transparent 20rem),
+    linear-gradient(145deg,rgba(15,18,21,.94),rgba(7,9,11,.96)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 18px 48px rgba(0,0,0,.14);
+}
+
+.veto-agent-command-deck .veto-agent-mission > div:first-child {
+  border-bottom:1px solid rgba(255,255,255,.06);
+  padding-bottom:16px;
+}
+
+.veto-agent-command-deck .veto-agent-mission > div:last-child {
+  margin-top:14px !important;
+  border-color:rgba(255,255,255,.065) !important;
+}
+
+.veto-agent-authority-ladder {
+  position:relative;
+  padding-top:22px !important;
+}
+
+.veto-agent-authority-ladder::before {
+  content:"AUTHORITY LADDER";
+  position:absolute;
+  left:2px;
+  top:0;
+  color:rgba(241,240,236,.34);
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:.16em;
+}
+
+.veto-agent-authority-ladder .veto-control-cell {
+  position:relative;
+  min-height:220px !important;
+  padding:17px !important;
+}
+
+.veto-agent-authority-ladder .veto-control-cell::after {
+  content:"";
+  position:absolute;
+  inset:auto 14px 0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);
+}
+
+.veto-agent-authority-ladder .veto-control-cell[class*="border-primary"] {
+  box-shadow:
+    inset 3px 0 rgba(227,93,77,.62),
+    inset 0 1px rgba(255,255,255,.02),
+    0 18px 42px rgba(0,0,0,.12) !important;
+}
+
+.veto-agent-workspace > section[class*="xl:grid-cols-[1.05fr_.95fr]"] {
+  display:grid !important;
+  gap:12px !important;
+  grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr) !important;
+}
+
+.veto-agent-workspace > section[class*="xl:grid-cols-[1.05fr_.95fr]"] > .panel:first-child {
+  min-height:100%;
+  border-color:rgba(255,255,255,.085) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.02),
+    0 20px 52px rgba(0,0,0,.13) !important;
+}
+
+.veto-agent-workspace > section[class*="xl:grid-cols-[1.05fr_.95fr]"] > div {
+  display:grid;
+  gap:10px;
+  grid-template-rows:minmax(0,1fr) auto;
+}
+
+.veto-agent-workspace > section[class*="xl:grid-cols-[1.05fr_.95fr]"] > div > .panel:first-child {
+  border-color:rgba(227,93,77,.16) !important;
+  background:
+    radial-gradient(circle at 100% 0%,rgba(227,93,77,.055),transparent 16rem),
+    linear-gradient(180deg,rgba(14,17,20,.84),rgba(7,9,11,.86)) !important;
+}
+
+.veto-agent-workspace > .panel:last-child {
+  overflow:hidden;
+  border-color:rgba(255,255,255,.085) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.022),
+    0 20px 52px rgba(0,0,0,.13) !important;
+}
+
+.veto-agent-workspace > .panel:last-child table thead {
+  background:rgba(4,6,8,.95);
+}
+
+.veto-agent-workspace > .panel:last-child table tbody tr:hover {
+  background:
+    linear-gradient(90deg,rgba(227,93,77,.035),rgba(255,255,255,.01)) !important;
+  box-shadow:inset 2px 0 rgba(227,93,77,.42);
+}
+
+@media (max-width:1180px) {
+  .veto-agent-command-deck {
+    grid-template-columns:1fr;
+  }
+
+  .veto-agent-command-deck > .veto-command-hero,
+  .veto-agent-command-deck .veto-agent-mission {
+    min-height:0;
+  }
+
+  .veto-agent-workspace > section[class*="xl:grid-cols-[1.05fr_.95fr]"] {
+    grid-template-columns:1fr !important;
+  }
+}
+
+@media (max-width:760px) {
+  .veto-agent-command-deck {
+    gap:9px;
+  }
+
+  .veto-agent-command-deck > .veto-command-hero,
+  .veto-agent-command-deck .veto-agent-mission {
+    padding:16px !important;
+    border-radius:13px !important;
+  }
+
+  .veto-agent-command-deck > .veto-command-hero h1 {
+    font-size:30px !important;
+  }
+
+  .veto-agent-authority-ladder {
+    padding-top:20px !important;
+  }
+
+  .veto-agent-authority-ladder .veto-control-cell {
+    min-height:170px !important;
+  }
+}
