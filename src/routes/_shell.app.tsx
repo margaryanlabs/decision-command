@@ -57,10 +57,16 @@ function CommandDashboard() {
   return (
     <div className="decision-command-page space-y-5">
       <DecisionWorkspace />
-      <ContextualAiActions />
-      <LiveIntelligenceShow />
+      <section className="decision-support-command">
+        <div className="decision-support-command__ai">
+          <ContextualAiActions />
+        </div>
+        <div className="decision-support-command__live">
+          <LiveIntelligenceShow />
+        </div>
+      </section>
 
-      <section className="decision-loop-directory">
+      <section className="decision-loop-directory decision-loop-directory--command">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <div className="veto-eyebrow">
