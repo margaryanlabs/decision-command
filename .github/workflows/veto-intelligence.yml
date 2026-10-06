@@ -5,6 +5,7 @@ on:
     paths:
       - "services/veto_intelligence/**"
       - "services/kronos_inference/**"
+      - "research/**"
       - "db/migrations/**"
       - ".github/workflows/veto-intelligence.yml"
   push:
@@ -12,6 +13,7 @@ on:
     paths:
       - "services/veto_intelligence/**"
       - "services/kronos_inference/**"
+      - "research/**"
       - "db/migrations/**"
       - ".github/workflows/veto-intelligence.yml"
   workflow_dispatch:
