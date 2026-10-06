@@ -164,7 +164,7 @@ function ConnectionsPage() {
   };
 
   return (
-    <div className="space-y-4 rise">
+    <div className="veto-connections-workspace space-y-4 rise">
       <MyVetoNav />
       <section className="relative overflow-hidden rounded-[1.6rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7">
         <div className="absolute -right-28 -top-36 size-96 rounded-full border border-primary/10" />

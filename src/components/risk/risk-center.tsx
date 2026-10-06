@@ -206,7 +206,7 @@ export function RiskCenter() {
   if (!account.valid || !account.snapshot) return <UnobservedRiskLab ru={ru} live={live} />;
 
   return (
-    <div className="space-y-4">
+    <div className="veto-risk-workspace space-y-4">
       <section className="relative overflow-hidden rounded-[1.6rem] border border-hairline bg-[#08090b] p-5 md:p-7">
         <div className="absolute -right-32 -top-40 size-[34rem] rounded-full border border-primary/10" />
         <div className="relative grid gap-7 xl:grid-cols-[1fr_330px] xl:items-center">
