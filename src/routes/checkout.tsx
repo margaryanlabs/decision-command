@@ -47,7 +47,7 @@ function CheckoutPage() {
   }
 
   const p = result?.payment;
-  return <main className="min-h-screen bg-[#050608] text-foreground"><PublicNav/><section className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
+  return <main className="veto-checkout-page min-h-screen bg-[#050608] text-foreground"><PublicNav/><section className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
     <div className="veto-eyebrow">VETO / NOWPAYMENTS</div>
     <h1 className="mt-5 text-4xl font-semibold tracking-[-.05em] sm:text-6xl">{ru ? "Откройте полный контур VETO PRO." : "Unlock the full VETO PRO decision loop."}</h1>
     <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground">{ru ? "VETO PRO: $99 за 30 дней. После подтверждённого finished IPN открывается приватный decision workspace с deep evidence, portfolio context, Decision Memory и VETO Agent paper execution." : "VETO PRO: $99 for 30 days. A verified finished IPN unlocks the private decision workspace with deep evidence, portfolio context, Decision Memory and VETO Agent paper execution."}</p>
