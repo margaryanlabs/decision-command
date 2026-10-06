@@ -4943,3 +4943,241 @@
     border-top:1px solid rgba(255,255,255,.06);
   }
 }
+
+
+
+/* ==========================================================================
+   PRE-TRADE FIREWALL STRUCTURE V2
+   ========================================================================== */
+
+.veto-terminal-command-deck {
+  display:grid;
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+  gap:12px;
+  align-items:stretch;
+}
+
+.veto-terminal-command-deck > section {
+  height:100%;
+}
+
+.veto-terminal-command-deck .veto-terminal-hero {
+  display:flex;
+  align-items:center;
+  min-height:240px;
+  padding:24px !important;
+  border-radius:16px !important;
+}
+
+.veto-terminal-command-deck .veto-terminal-hero > div {
+  width:100%;
+}
+
+.veto-terminal-command-deck .veto-terminal-hero h1 {
+  max-width:720px;
+  font-size:clamp(30px,2.6vw,44px) !important;
+  line-height:1.02;
+  letter-spacing:-.055em;
+}
+
+.veto-terminal-command-deck .veto-terminal-hero p {
+  max-width:760px;
+  margin-top:10px !important;
+  line-height:1.65;
+}
+
+.veto-terminal-command-deck .veto-terminal-hero > div > div:last-child {
+  margin-top:18px;
+}
+
+.veto-terminal-command-deck .veto-terminal-review {
+  display:flex;
+  min-height:240px;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:20px !important;
+  border-radius:16px !important;
+  background:
+    radial-gradient(circle at 100% 0%,rgba(239,111,82,.075),transparent 20rem),
+    linear-gradient(145deg,rgba(15,18,21,.94),rgba(7,9,11,.96)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 18px 48px rgba(0,0,0,.14);
+}
+
+.veto-terminal-command-deck .veto-terminal-review > div:first-child {
+  border-bottom:0 !important;
+  padding-bottom:10px !important;
+}
+
+.veto-terminal-command-deck .veto-terminal-review > div:last-child {
+  overflow:hidden;
+  margin-top:12px !important;
+  border:1px solid rgba(255,255,255,.065);
+  border-radius:10px;
+  background:rgba(0,0,0,.18);
+}
+
+.veto-terminal-command-deck .veto-terminal-review > div:last-child > div {
+  min-height:72px;
+  padding:13px 12px !important;
+}
+
+.veto-terminal-grid {
+  grid-template-columns:176px minmax(0,1fr) 420px !important;
+  gap:12px !important;
+}
+
+.veto-terminal-grid > .panel:first-child {
+  position:sticky;
+  top:104px;
+  max-height:calc(100vh - 128px);
+  align-self:start;
+  overflow:auto;
+}
+
+.veto-terminal-grid > .panel:first-child > div {
+  background:rgba(0,0,0,.12);
+}
+
+.veto-terminal-grid > .panel:first-child a {
+  min-height:54px !important;
+}
+
+.veto-terminal-grid > .panel:first-child a[class*="bg-primary"] {
+  background:
+    linear-gradient(90deg,rgba(239,111,82,.10),rgba(239,111,82,.02)) !important;
+  box-shadow:inset 2px 0 rgb(239 111 82) !important;
+}
+
+.veto-terminal-market {
+  min-width:0;
+}
+
+.veto-terminal-market > .panel:first-child {
+  padding:20px !important;
+  border-color:rgba(255,255,255,.085) !important;
+}
+
+.veto-terminal-market > .panel:first-child h2 {
+  display:flex;
+  align-items:center;
+}
+
+.veto-terminal-market > .panel:nth-child(2) {
+  overflow:hidden;
+}
+
+.veto-terminal-market > .panel:nth-child(2) > div:last-child {
+  background:
+    radial-gradient(circle at 72% 0%,rgba(116,174,214,.04),transparent 20rem),
+    rgba(0,0,0,.22);
+}
+
+.veto-terminal-controls {
+  position:sticky;
+  top:104px;
+  align-self:start;
+  max-height:calc(100vh - 126px);
+  overflow:auto;
+  padding-right:2px;
+}
+
+.veto-terminal-controls::-webkit-scrollbar,
+.veto-terminal-grid > .panel:first-child::-webkit-scrollbar {
+  width:4px;
+}
+
+.veto-terminal-controls::-webkit-scrollbar-thumb,
+.veto-terminal-grid > .panel:first-child::-webkit-scrollbar-thumb {
+  border-radius:999px;
+  background:rgba(255,255,255,.08);
+}
+
+.veto-terminal-controls > .panel:first-child {
+  border-color:rgba(239,111,82,.16) !important;
+  box-shadow:
+    inset 2px 0 rgba(239,111,82,.60),
+    inset 0 1px rgba(255,255,255,.02) !important;
+}
+
+.veto-terminal-controls > .panel:first-child button {
+  min-height:42px;
+}
+
+.veto-terminal-controls > .panel:last-child {
+  border-color:rgba(255,255,255,.09) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 18px 44px rgba(0,0,0,.12) !important;
+}
+
+.veto-terminal-controls > .panel:last-child > div:last-child > button:last-of-type {
+  min-height:48px;
+  border-radius:9px !important;
+}
+
+@media (max-width:1280px) {
+  .veto-terminal-command-deck {
+    grid-template-columns:1fr;
+  }
+
+  .veto-terminal-command-deck .veto-terminal-hero,
+  .veto-terminal-command-deck .veto-terminal-review {
+    min-height:0;
+  }
+
+  .veto-terminal-grid {
+    grid-template-columns:150px minmax(0,1fr) 360px !important;
+  }
+}
+
+@media (max-width:1024px) {
+  .veto-terminal-grid {
+    grid-template-columns:1fr !important;
+  }
+
+  .veto-terminal-grid > .panel:first-child,
+  .veto-terminal-controls {
+    position:static;
+    max-height:none;
+    overflow:visible;
+  }
+
+  .veto-terminal-grid > .panel:first-child > div {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+
+  .veto-terminal-market {
+    order:1;
+  }
+
+  .veto-terminal-grid > .panel:first-child {
+    order:2;
+  }
+
+  .veto-terminal-controls {
+    order:3;
+  }
+}
+
+@media (max-width:760px) {
+  .veto-terminal-command-deck {
+    gap:9px;
+  }
+
+  .veto-terminal-command-deck .veto-terminal-hero,
+  .veto-terminal-command-deck .veto-terminal-review {
+    padding:16px !important;
+    border-radius:13px !important;
+  }
+
+  .veto-terminal-command-deck .veto-terminal-hero h1 {
+    font-size:27px !important;
+  }
+
+  .veto-terminal-grid > .panel:first-child > div {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
