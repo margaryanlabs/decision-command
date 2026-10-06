@@ -84,7 +84,7 @@ export function ConsolidatedPortfolio() {
     };
   });
   return (
-    <div className="institutional-portfolio space-y-4">
+    <div className="institutional-portfolio portfolio-control-workspace space-y-4">
       <section className="portfolio-capital-hero relative overflow-hidden rounded-[1.6rem] border border-hairline bg-[#08090b] p-5 md:p-7">
         <div className="absolute -right-28 -top-36 size-[32rem] rounded-full border border-primary/10" />
         <div className="relative grid gap-7 xl:grid-cols-[1fr_360px] xl:items-center">
@@ -198,7 +198,7 @@ export function ConsolidatedPortfolio() {
           ) : null}
         </section>
       ) : null}
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <section className="portfolio-capital-strip grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <Panel bodyClassName="p-4">
           <Stat label={ru ? "Капитал" : "Equity"} value={fmtUsd(risk.equityUsd)} />
         </Panel>
@@ -241,7 +241,7 @@ export function ConsolidatedPortfolio() {
         </Panel>
       </section>
       <FactorExposurePanel positions={positions} ru={ru} />
-      <section className="grid gap-3 xl:grid-cols-[1.35fr_.65fr]">
+      <section className="portfolio-risk-stage grid gap-3 xl:grid-cols-[1.35fr_.65fr]">
         <Panel
           title={ru ? "Карта экспозиции" : "Exposure map"}
           subtitle={
@@ -356,7 +356,7 @@ export function ConsolidatedPortfolio() {
           </div>
         </Panel>
       </section>
-      <section className="grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
+      <section className="portfolio-infrastructure-stage grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
         <Panel
           title={ru ? "Подключения площадок" : "Venue connections"}
           subtitle={
@@ -439,6 +439,7 @@ export function ConsolidatedPortfolio() {
         </Panel>
       </section>
       <Panel
+        className="portfolio-positions-ledger"
         title={ru ? "Открытые позиции — все площадки" : "Open positions — all venues"}
         bodyClassName="p-0"
       >
