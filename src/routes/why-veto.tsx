@@ -23,7 +23,7 @@ const rows: [string, string | boolean, string | boolean, string | boolean, strin
 ];
 
 function WhyVeto() {
-  return <main className="min-h-screen bg-[#050608] text-foreground">
+  return <main className="veto-why-page min-h-screen bg-[#050608] text-foreground">
     <PublicNav />
 
     <section className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:py-24">
