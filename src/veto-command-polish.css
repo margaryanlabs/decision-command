@@ -1620,3 +1620,592 @@
     transform: none !important;
   }
 }
+
+
+
+/* ==========================================================================
+   VETO SECONDARY WORKSPACES — Risk / Connections / Memory / Outcomes / Casebook
+   ========================================================================== */
+
+/* ---------- Risk Gate / Risk Lab ---------- */
+
+.veto-risk-workspace {
+  --risk-line: rgba(255,255,255,.075);
+  gap: 14px !important;
+}
+
+.veto-risk-workspace > section:first-child {
+  padding: 24px !important;
+  border: 1px solid var(--risk-line) !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 88% -10%, rgba(224,108,102,.075), transparent 26rem),
+    radial-gradient(circle at 8% 110%, rgba(121,169,202,.04), transparent 24rem),
+    linear-gradient(145deg, rgba(16,19,22,.95), rgba(7,9,11,.96)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 20px 56px rgba(0,0,0,.17) !important;
+}
+
+.veto-risk-workspace > section:first-child > div:first-child[class*="absolute"] {
+  opacity: .55;
+}
+
+.veto-risk-workspace > section:first-child h1 {
+  font-size: clamp(31px,3.2vw,48px) !important;
+  font-weight: 530 !important;
+  letter-spacing: -.055em !important;
+  line-height: 1.04 !important;
+}
+
+.veto-risk-workspace > section:first-child p {
+  max-width: 760px;
+  line-height: 1.65;
+}
+
+.veto-risk-workspace > section:first-child > div[class*="grid"] > div:last-child,
+.veto-risk-workspace--lab > section:first-child > div > div:last-child {
+  padding: 18px !important;
+  border: 1px solid rgba(255,255,255,.075) !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.018), rgba(0,0,0,.12)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.018);
+}
+
+.veto-risk-workspace > section[class*="grid"] {
+  gap: 10px !important;
+}
+
+.veto-risk-workspace .panel {
+  border-color: rgba(255,255,255,.07) !important;
+  background:
+    linear-gradient(180deg, rgba(14,17,20,.84), rgba(7,9,11,.84)) !important;
+}
+
+.veto-risk-workspace .panel [class*="bg-[#09090b]"],
+.veto-risk-workspace [class*="bg-[#09090b]"] {
+  background: rgba(255,255,255,.01) !important;
+}
+
+.veto-risk-workspace input {
+  border-color: rgba(255,255,255,.075) !important;
+  border-radius: 8px !important;
+  background: rgba(0,0,0,.24) !important;
+}
+
+.veto-risk-workspace button[class*="bg-primary"] {
+  border-radius: 8px !important;
+  box-shadow: 0 12px 30px rgba(227,93,77,.12) !important;
+}
+
+.veto-risk-workspace button[class*="border-hairline"] {
+  border-color: rgba(255,255,255,.07) !important;
+  background: rgba(255,255,255,.008);
+}
+
+.veto-risk-workspace button[class*="border-hairline"]:hover {
+  border-color: rgba(255,255,255,.12) !important;
+  background: rgba(255,255,255,.022) !important;
+}
+
+.veto-risk-workspace table thead {
+  background: rgba(5,7,9,.92);
+}
+
+.veto-risk-workspace table tbody tr:hover {
+  background: rgba(255,255,255,.018) !important;
+}
+
+.veto-risk-workspace .rounded-xl.border {
+  box-shadow: inset 0 1px rgba(255,255,255,.012);
+}
+
+/* ---------- Connections / evidence authority ---------- */
+
+.veto-connections-workspace {
+  --connection-line: rgba(255,255,255,.075);
+  gap: 14px !important;
+}
+
+.veto-connections-workspace > section:first-of-type {
+  padding: 24px !important;
+  border: 1px solid var(--connection-line) !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 88% -10%, rgba(121,169,202,.07), transparent 26rem),
+    radial-gradient(circle at 8% 110%, rgba(227,93,77,.04), transparent 24rem),
+    linear-gradient(145deg, rgba(16,19,22,.95), rgba(7,9,11,.96)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 20px 56px rgba(0,0,0,.17) !important;
+}
+
+.veto-connections-workspace > section:first-of-type h1 {
+  font-size: clamp(31px,3.2vw,48px) !important;
+  font-weight: 530 !important;
+  letter-spacing: -.055em !important;
+  line-height: 1.04 !important;
+}
+
+.veto-connections-workspace > section[class*="grid"] {
+  gap: 10px !important;
+}
+
+.veto-connections-workspace .panel {
+  border-color: rgba(255,255,255,.07) !important;
+  background:
+    linear-gradient(180deg, rgba(14,17,20,.84), rgba(7,9,11,.84)) !important;
+}
+
+.veto-connections-workspace article[class*="rounded-2xl"] {
+  min-height: 270px;
+  border-radius: 12px !important;
+  border-color: rgba(255,255,255,.07) !important;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,255,255,.025), transparent 12rem),
+    linear-gradient(180deg, rgba(14,17,20,.76), rgba(7,9,11,.80)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.016);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.veto-connections-workspace article[class*="rounded-2xl"]:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+.veto-connections-workspace article[class*="border-pos"] {
+  border-color: color-mix(in srgb, var(--pos) 23%, rgba(255,255,255,.07)) !important;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--pos) 5%, transparent), transparent 14rem),
+    rgba(255,255,255,.01) !important;
+}
+
+.veto-connections-workspace article a[class*="border-primary"],
+.veto-connections-workspace a[class*="bg-info"] {
+  border-radius: 8px !important;
+}
+
+.veto-connections-workspace .workspace-disclosure {
+  border-color: rgba(255,255,255,.07) !important;
+}
+
+.veto-connections-workspace [class*="border-info"][class*="bg-info"] {
+  border-radius: 12px !important;
+  background:
+    linear-gradient(90deg, rgba(121,169,202,.045), transparent 70%),
+    rgba(255,255,255,.008) !important;
+}
+
+.veto-connections-workspace table thead {
+  background: rgba(5,7,9,.92);
+}
+
+.veto-connections-workspace table tbody tr {
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.veto-connections-workspace table tbody tr:hover {
+  background: rgba(255,255,255,.018);
+  box-shadow: inset 2px 0 rgba(121,169,202,.38);
+}
+
+.veto-connections-workspace [class*="bg-[#09090b]"] {
+  background: rgba(255,255,255,.01) !important;
+}
+
+/* ---------- Decision Memory ---------- */
+
+.veto-memory-workspace {
+  gap: 14px !important;
+}
+
+.veto-memory-hero {
+  padding: 24px !important;
+  border: 1px solid rgba(255,255,255,.08) !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 88% -10%, rgba(168,154,189,.075), transparent 26rem),
+    radial-gradient(circle at 8% 110%, rgba(227,93,77,.035), transparent 24rem),
+    linear-gradient(145deg, rgba(16,19,22,.95), rgba(7,9,11,.96)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 20px 56px rgba(0,0,0,.17) !important;
+}
+
+.veto-memory-hero h1 {
+  font-size: clamp(34px,3.7vw,56px) !important;
+  font-weight: 520 !important;
+  letter-spacing: -.06em !important;
+  line-height: 1.01 !important;
+}
+
+.veto-memory-score {
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.018), rgba(0,0,0,.14)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.018);
+}
+
+.veto-memory-workspace > section:nth-child(2) {
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  gap: 8px !important;
+  border: 0 !important;
+}
+
+.veto-memory-workspace > section:nth-child(2) > div {
+  display: block !important;
+  min-height: 150px !important;
+  padding: 16px !important;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg, rgba(14,17,20,.76), rgba(7,9,11,.76)) !important;
+}
+
+.veto-memory-workspace > section:nth-child(2) > div > div,
+.veto-memory-workspace > section:nth-child(2) > div > p {
+  margin-top: initial !important;
+}
+
+.veto-memory-workspace > section[class*="grid"] {
+  gap: 10px !important;
+}
+
+.veto-memory-workspace .panel {
+  border-color: rgba(255,255,255,.07) !important;
+  background:
+    linear-gradient(180deg, rgba(14,17,20,.84), rgba(7,9,11,.84)) !important;
+}
+
+.veto-memory-pattern,
+.veto-memory-guardrail {
+  border-radius: 10px !important;
+  background-color: rgba(255,255,255,.008) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.012);
+}
+
+.veto-memory-workspace .panel:has(table) {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 12px !important;
+}
+
+.veto-memory-workspace table thead {
+  background: rgba(5,7,9,.92);
+}
+
+.veto-memory-workspace table tbody tr:hover {
+  background: rgba(255,255,255,.018) !important;
+  box-shadow: inset 2px 0 rgba(168,154,189,.36);
+}
+
+/* ---------- Outcomes / learning loop ---------- */
+
+.veto-analytics-workspace {
+  gap: 14px !important;
+}
+
+.veto-outcome-hero {
+  padding: 24px !important;
+  border: 1px solid rgba(255,255,255,.08) !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 88% -10%, rgba(116,201,156,.06), transparent 26rem),
+    radial-gradient(circle at 8% 110%, rgba(121,169,202,.04), transparent 24rem),
+    linear-gradient(145deg, rgba(16,19,22,.95), rgba(7,9,11,.96)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 20px 56px rgba(0,0,0,.17) !important;
+}
+
+.veto-outcome-hero h1 {
+  font-size: clamp(34px,3.7vw,56px) !important;
+  font-weight: 520 !important;
+  letter-spacing: -.06em !important;
+  line-height: 1.01 !important;
+}
+
+.veto-audit-card {
+  border: 1px solid rgba(255,255,255,.075) !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.018), rgba(0,0,0,.14)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.018);
+}
+
+.veto-analytics-workspace > section[class*="rounded"] {
+  border-radius: 14px !important;
+}
+
+.veto-analytics-workspace > section[class*="grid"] {
+  gap: 10px !important;
+}
+
+.veto-analytics-workspace .panel {
+  border-color: rgba(255,255,255,.07) !important;
+  background:
+    linear-gradient(180deg, rgba(14,17,20,.84), rgba(7,9,11,.84)) !important;
+}
+
+.veto-analytics-workspace .panel:has(table) {
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 12px !important;
+}
+
+.veto-analytics-workspace [class*="bg-[#09090b]"] {
+  background: rgba(255,255,255,.01) !important;
+}
+
+.veto-analytics-workspace table tbody tr:hover {
+  background: rgba(255,255,255,.018) !important;
+  box-shadow: inset 2px 0 rgba(116,201,156,.34) !important;
+}
+
+/* ---------- Decision Casebook ---------- */
+
+.veto-casebook-workspace {
+  gap: 14px !important;
+}
+
+.veto-casebook-hero {
+  padding: 22px 24px !important;
+  border: 1px solid rgba(255,255,255,.08) !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 88% -12%, rgba(227,93,77,.06), transparent 24rem),
+    linear-gradient(145deg, rgba(16,19,22,.94), rgba(7,9,11,.95)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 18px 50px rgba(0,0,0,.15) !important;
+}
+
+.veto-casebook-hero > div:first-child[class*="absolute"] {
+  display: block !important;
+  opacity: .5;
+}
+
+.veto-casebook-hero h1 {
+  font-size: clamp(28px,2.8vw,42px) !important;
+  font-weight: 540 !important;
+  letter-spacing: -.05em;
+}
+
+.veto-casebook-workspace > section[class*="grid"] {
+  gap: 10px !important;
+}
+
+.veto-casebook-workspace article[class*="cursor-pointer"] {
+  min-height: 190px;
+  border-radius: 12px !important;
+  border-color: rgba(255,255,255,.07) !important;
+  background:
+    linear-gradient(180deg, rgba(14,17,20,.78), rgba(7,9,11,.80)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.016) !important;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease !important;
+}
+
+.veto-casebook-workspace article[class*="cursor-pointer"]:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+.veto-casebook-workspace article[class*="border-primary"] {
+  border-color: rgba(227,93,77,.22) !important;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(227,93,77,.06), transparent 12rem),
+    rgba(227,93,77,.02) !important;
+}
+
+.veto-casebook-workspace .panel {
+  border-color: rgba(255,255,255,.07) !important;
+  background:
+    linear-gradient(180deg, rgba(14,17,20,.84), rgba(7,9,11,.84)) !important;
+}
+
+.veto-casebook-workspace [class*="bg-black\/20"] {
+  background: rgba(255,255,255,.008) !important;
+}
+
+/* ---------- Asset intelligence detail ---------- */
+
+.asset-page-top {
+  min-height: 46px;
+  margin-bottom: 10px;
+  padding: 0 2px !important;
+}
+
+.asset-page-top > a {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 8px;
+  background: rgba(255,255,255,.012);
+  color: rgba(241,240,236,.72) !important;
+}
+
+.asset-page-top > a:hover {
+  border-color: rgba(227,93,77,.18);
+  background: rgba(227,93,77,.03);
+  color: #fff !important;
+}
+
+.asset-decision-details {
+  margin-top: 12px;
+}
+
+.context-explanation {
+  gap: 10px !important;
+  margin-top: 12px !important;
+}
+
+.context-explanation .intelligence-panel {
+  min-height: 180px;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg, rgba(14,17,20,.78), rgba(7,9,11,.80)) !important;
+}
+
+.context-explanation .intelligence-panel h2 {
+  margin: 12px 0 9px !important;
+  font-size: 18px !important;
+  font-weight: 540 !important;
+}
+
+.context-explanation .radar-open {
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 8px !important;
+  background: rgba(255,255,255,.012);
+  padding: 8px 10px;
+}
+
+.asset-context-hero {
+  padding: 24px !important;
+  border-color: rgba(255,255,255,.08) !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 88% -8%, rgba(121,169,202,.06), transparent 25rem),
+    linear-gradient(145deg, rgba(16,19,22,.92), rgba(7,9,11,.95)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.022),
+    0 18px 48px rgba(0,0,0,.15);
+}
+
+.asset-context-hero h1 {
+  font-size: clamp(32px,4.3vw,58px) !important;
+  font-weight: 530 !important;
+}
+
+/* ---------- State surfaces ---------- */
+
+.veto-client-shell .dependency-status-callout,
+.veto-client-shell [class*="SurfaceState"] {
+  border-radius: 12px !important;
+}
+
+.veto-client-shell .dependency-status-callout {
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.012), transparent 70%),
+    rgba(7,9,11,.72) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.014);
+}
+
+.veto-client-shell .dependency-status-callout__icon {
+  border-radius: 9px !important;
+}
+
+/* ---------- Secondary workspace responsive ---------- */
+
+@media (max-width: 1024px) {
+  .veto-risk-workspace > section:first-child > div[class*="grid"],
+  .veto-memory-hero > div,
+  .veto-outcome-hero > div {
+    grid-template-columns: 1fr !important;
+  }
+
+  .veto-memory-workspace > section:nth-child(2) {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  }
+
+  .veto-connections-workspace article[class*="rounded-2xl"] {
+    min-height: 240px;
+  }
+}
+
+@media (max-width: 760px) {
+  .veto-risk-workspace > section:first-child,
+  .veto-connections-workspace > section:first-of-type,
+  .veto-memory-hero,
+  .veto-outcome-hero,
+  .veto-casebook-hero,
+  .asset-context-hero {
+    padding: 16px !important;
+    border-radius: 13px !important;
+  }
+
+  .veto-risk-workspace > section:first-child h1,
+  .veto-connections-workspace > section:first-of-type h1 {
+    font-size: 29px !important;
+  }
+
+  .veto-memory-hero h1,
+  .veto-outcome-hero h1 {
+    font-size: 34px !important;
+  }
+
+  .veto-memory-workspace > section:nth-child(2) {
+    grid-template-columns: 1fr !important;
+  }
+
+  .veto-memory-workspace > section:nth-child(2) > div {
+    min-height: 126px !important;
+  }
+
+  .veto-connections-workspace article[class*="rounded-2xl"] {
+    min-height: 0;
+  }
+
+  .veto-casebook-workspace article[class*="cursor-pointer"] {
+    min-height: 170px;
+  }
+
+  .context-explanation {
+    grid-template-columns: 1fr !important;
+  }
+
+  .asset-page-top {
+    min-height: 40px;
+    margin-bottom: 6px;
+  }
+}
+
+@media (max-width: 420px) {
+  .veto-risk-workspace > section:first-child,
+  .veto-connections-workspace > section:first-of-type,
+  .veto-memory-hero,
+  .veto-outcome-hero,
+  .veto-casebook-hero,
+  .asset-context-hero {
+    padding: 14px !important;
+  }
+
+  .veto-memory-hero h1,
+  .veto-outcome-hero h1 {
+    font-size: 31px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-connections-workspace article[class*="rounded-2xl"],
+  .veto-casebook-workspace article[class*="cursor-pointer"] {
+    transition: none !important;
+    transform: none !important;
+  }
+}
