@@ -1,0 +1,686 @@
+/*
+ * VETO command polish — visual depth and hierarchy layer.
+ *
+ * Loaded after institutional-workstation.css. This is intentionally presentation-only:
+ * no data, routing, auth, execution, risk, market-feed or decision semantics change.
+ */
+
+:root {
+  --veto-canvas: #060708;
+  --veto-panel: rgba(12, 15, 18, 0.88);
+  --veto-panel-strong: rgba(15, 18, 22, 0.96);
+  --veto-panel-soft: rgba(255, 255, 255, 0.018);
+  --veto-line: rgba(235, 238, 240, 0.085);
+  --veto-line-strong: rgba(235, 238, 240, 0.14);
+  --veto-ink-soft: rgba(241, 240, 236, 0.62);
+  --veto-ink-faint: rgba(241, 240, 236, 0.42);
+  --veto-red-glow: rgba(227, 93, 77, 0.10);
+  --veto-blue-glow: rgba(121, 169, 202, 0.055);
+  --veto-shadow: 0 24px 70px rgba(0, 0, 0, 0.26);
+  --veto-shadow-soft: 0 14px 40px rgba(0, 0, 0, 0.18);
+}
+
+/* ---------- Product shell ---------- */
+
+.veto-client-shell {
+  background:
+    radial-gradient(circle at 82% -10%, var(--veto-red-glow), transparent 30rem),
+    radial-gradient(circle at 10% 90%, var(--veto-blue-glow), transparent 34rem),
+    linear-gradient(180deg, #060708 0%, #080a0c 48%, #060708 100%) !important;
+}
+
+.veto-sidebar {
+  background:
+    linear-gradient(180deg, rgba(10, 12, 15, 0.995), rgba(6, 8, 10, 0.99)) !important;
+  border-right-color: rgba(255, 255, 255, 0.075) !important;
+  box-shadow: 14px 0 46px rgba(0, 0, 0, 0.16) !important;
+}
+
+.veto-sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.08) transparent;
+}
+
+.veto-nav-item {
+  position: relative;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease !important;
+}
+
+.veto-nav-item:hover {
+  transform: translateX(2px);
+  border-color: rgba(255, 255, 255, 0.055) !important;
+  background: rgba(255, 255, 255, 0.028) !important;
+}
+
+.veto-nav-item[aria-current="page"] {
+  border-color: rgba(227, 93, 77, 0.16) !important;
+  background:
+    linear-gradient(90deg, rgba(227, 93, 77, 0.11), rgba(227, 93, 77, 0.025) 58%, transparent) !important;
+  box-shadow:
+    inset 2px 0 rgba(227, 93, 77, 0.95),
+    0 8px 24px rgba(0, 0, 0, 0.12) !important;
+}
+
+.veto-commandbar,
+.veto-topbar {
+  background: rgba(6, 8, 10, 0.88) !important;
+  border-bottom-color: rgba(255,255,255,.08) !important;
+  box-shadow: 0 10px 38px rgba(0, 0, 0, 0.18) !important;
+  backdrop-filter: blur(22px) saturate(118%) !important;
+}
+
+.veto-command-search {
+  border-radius: 10px !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.014)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.025) !important;
+}
+
+.veto-command-search:hover {
+  border-color: rgba(227, 93, 77, 0.20) !important;
+  background: rgba(255,255,255,.032) !important;
+}
+
+.veto-market-command-strip {
+  background: rgba(7, 9, 11, 0.91) !important;
+  border-bottom-color: rgba(255,255,255,.07) !important;
+  box-shadow: 0 16px 34px rgba(0,0,0,.16) !important;
+  backdrop-filter: blur(20px) saturate(120%);
+}
+
+.veto-workspace {
+  padding-top: 20px !important;
+}
+
+.veto-workspace > * {
+  width: min(100%, 1740px);
+}
+
+/* ---------- Decision Command / primary screen ---------- */
+
+.decision-command-page {
+  gap: 18px !important;
+}
+
+.veto-observatory {
+  position: relative;
+  isolation: isolate;
+}
+
+.veto-observatory::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 78px -18px auto;
+  height: 440px;
+  border-radius: 40px;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(227, 93, 77, 0.065), transparent 34%),
+    radial-gradient(circle at 84% 28%, rgba(121, 169, 202, 0.05), transparent 30%);
+  filter: blur(2px);
+}
+
+.workspace-intro {
+  min-height: 78px;
+  padding: 8px 2px 18px !important;
+}
+
+.workspace-intro h1 {
+  font-size: clamp(26px, 2.4vw, 36px) !important;
+  font-weight: 570 !important;
+  letter-spacing: -0.052em !important;
+}
+
+.workspace-intro p {
+  max-width: 760px;
+  color: rgba(241, 240, 236, 0.50) !important;
+}
+
+.workspace-intro > a {
+  min-height: 36px !important;
+  padding: 0 12px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 9px;
+  background: rgba(255,255,255,.018);
+  color: rgba(241,240,236,.78) !important;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.workspace-intro > a:hover {
+  border-color: rgba(227,93,77,.22);
+  background: rgba(227,93,77,.045);
+  color: #fff !important;
+}
+
+.workspace-asset-tabs {
+  gap: 6px !important;
+  padding: 5px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 12px;
+  background: rgba(4,5,7,.58);
+  box-shadow: inset 0 1px rgba(255,255,255,.02);
+}
+
+.workspace-asset-tabs button {
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+}
+
+.workspace-asset-tabs button:hover {
+  border-color: rgba(255,255,255,.07) !important;
+  background: rgba(255,255,255,.024) !important;
+}
+
+.workspace-asset-tabs button[aria-pressed="true"],
+.workspace-asset-tabs button[data-active="true"] {
+  border-color: rgba(227,93,77,.18) !important;
+  background: linear-gradient(180deg, rgba(227,93,77,.10), rgba(227,93,77,.045)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+
+.decision-workspace-grid {
+  gap: 12px !important;
+  border-bottom: 0 !important;
+}
+
+.decision-hero {
+  min-height: 430px !important;
+  padding: 28px !important;
+  border: 1px solid rgba(255,255,255,.085) !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(circle at 88% 16%, color-mix(in srgb, var(--signal) 10%, transparent), transparent 32%),
+    radial-gradient(circle at 12% 100%, rgba(121,169,202,.045), transparent 32%),
+    linear-gradient(145deg, rgba(16,19,22,.98), rgba(7,9,11,.985) 68%) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.035),
+    var(--veto-shadow) !important;
+}
+
+.decision-hero::before {
+  display: block !important;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .36;
+  background-image:
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(140deg, #000 10%, transparent 86%);
+}
+
+.decision-hero::after {
+  display: block !important;
+  content: "";
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 84px color-mix(in srgb, var(--signal) 4%, transparent);
+}
+
+.decision-hero-top {
+  position: relative;
+  z-index: 1;
+  padding: 0 0 18px !important;
+  border-bottom-color: rgba(255,255,255,.075) !important;
+}
+
+.decision-hero-body {
+  position: relative;
+  z-index: 1;
+  min-height: 240px;
+  padding: 24px 0 22px !important;
+}
+
+.decision-verdict-word {
+  text-shadow: 0 12px 48px color-mix(in srgb, var(--signal) 13%, transparent);
+}
+
+.decision-action-caption {
+  color: rgba(241,240,236,.50) !important;
+  letter-spacing: .01em;
+}
+
+.decision-thesis {
+  max-width: 680px !important;
+  color: rgba(248,247,243,.90) !important;
+  font-size: clamp(15px, 1.1vw, 17px) !important;
+  line-height: 1.58 !important;
+}
+
+.decision-next-watch {
+  border-left-color: color-mix(in srgb, var(--signal) 58%, transparent) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--signal) 5%, transparent), transparent 75%);
+  border-radius: 0 9px 9px 0;
+}
+
+.decision-metrics,
+.decision-evidence-metrics,
+.evidence-metrics {
+  position: relative;
+  z-index: 1;
+  margin: 0 !important;
+  border-top-color: rgba(255,255,255,.08) !important;
+  background: rgba(0,0,0,.12);
+}
+
+.evidence-metric {
+  min-height: 84px;
+  padding: 16px 0;
+}
+
+.evidence-metric + .evidence-metric {
+  border-left-color: rgba(255,255,255,.07) !important;
+}
+
+.decision-hero-footer {
+  position: relative;
+  z-index: 1;
+  padding: 14px 0 0 !important;
+  border-top-color: rgba(255,255,255,.07) !important;
+}
+
+.decision-proof {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.085) !important;
+  border-left: 1px solid rgba(255,255,255,.085) !important;
+  border-radius: 18px !important;
+  background:
+    linear-gradient(180deg, rgba(18,22,26,.94), rgba(8,10,12,.97)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.03),
+    var(--veto-shadow-soft) !important;
+}
+
+.decision-proof__head {
+  min-height: 84px !important;
+  padding: 20px !important;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(227,93,77,.075), transparent 55%);
+}
+
+.decision-proof__head strong {
+  font-size: clamp(22px, 2vw, 28px) !important;
+}
+
+.decision-proof__checks article {
+  padding: 16px 20px !important;
+  border-top-color: rgba(255,255,255,.07) !important;
+  background: rgba(255,255,255,.008) !important;
+}
+
+.decision-proof__checks article:hover {
+  background: rgba(255,255,255,.018) !important;
+}
+
+.decision-proof__reason,
+.decision-proof__next {
+  padding: 18px 20px !important;
+  border-top-color: rgba(255,255,255,.07) !important;
+}
+
+.live-evidence-rail {
+  margin-top: 14px !important;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.075) !important;
+  border-bottom: 1px solid rgba(255,255,255,.075) !important;
+  border-radius: 14px !important;
+  background: rgba(9,12,15,.66) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.02) !important;
+}
+
+.live-evidence-rail__head {
+  padding: 15px 17px !important;
+  background: linear-gradient(90deg, rgba(255,255,255,.016), transparent 65%);
+}
+
+.live-evidence-rail__grid {
+  border-top-color: rgba(255,255,255,.07) !important;
+}
+
+.live-evidence-rail__grid article {
+  min-height: 92px;
+  padding: 16px 17px !important;
+  border-right-color: rgba(255,255,255,.065) !important;
+  background: transparent !important;
+  transition: background-color 150ms ease;
+}
+
+.live-evidence-rail__grid article:hover {
+  background: rgba(255,255,255,.016) !important;
+}
+
+/* ---------- Secondary regions on the command screen ---------- */
+
+.contextual-copilot,
+.decision-command-page > section[class*="rounded-2xl"],
+.veto-live-show,
+.decision-loop-directory,
+.workspace-disclosure,
+.deep-evidence-disclosure {
+  border: 1px solid rgba(255,255,255,.075) !important;
+  border-radius: 14px !important;
+  background:
+    linear-gradient(180deg, rgba(13,16,19,.74), rgba(8,10,12,.72)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.018) !important;
+}
+
+.contextual-copilot,
+.decision-command-page > section[class*="rounded-2xl"] {
+  padding: 16px !important;
+}
+
+.decision-command-page > section[class*="rounded-2xl"] a {
+  border: 1px solid rgba(255,255,255,.08) !important;
+  border-radius: 8px !important;
+  background: rgba(255,255,255,.022) !important;
+}
+
+.decision-command-page > section[class*="rounded-2xl"] a[class*="bg-primary"] {
+  border-color: rgba(227,93,77,.36) !important;
+  background: linear-gradient(180deg, #ef6756, #d85445) !important;
+  color: #170706 !important;
+  box-shadow: 0 10px 26px rgba(227,93,77,.12) !important;
+}
+
+.veto-live-show {
+  padding: 18px !important;
+}
+
+.veto-live-show__pipeline {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.065) !important;
+  border-radius: 10px;
+}
+
+.veto-live-show__stage {
+  background: rgba(255,255,255,.008) !important;
+}
+
+.veto-live-show__stage:hover {
+  background: rgba(255,255,255,.02) !important;
+}
+
+.veto-theatre__event {
+  padding: 12px 10px !important;
+  border-top-color: rgba(255,255,255,.065) !important;
+  border-radius: 7px !important;
+}
+
+.veto-theatre__event:hover {
+  background: rgba(255,255,255,.022) !important;
+}
+
+.decision-loop-directory {
+  padding: 20px !important;
+}
+
+.decision-loop-directory__grid {
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 0 !important;
+}
+
+.decision-loop-row {
+  min-height: 74px;
+  border: 1px solid rgba(255,255,255,.065) !important;
+  border-radius: 10px !important;
+  background: rgba(255,255,255,.012) !important;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease !important;
+}
+
+.decision-loop-row:hover {
+  transform: translateY(-2px);
+  border-color: rgba(227,93,77,.18) !important;
+  background: rgba(227,93,77,.035) !important;
+}
+
+.workspace-disclosure,
+.deep-evidence-disclosure {
+  overflow: hidden;
+}
+
+.workspace-disclosure > summary,
+.deep-evidence-disclosure > summary {
+  padding: 15px 16px !important;
+  min-height: 50px;
+  background: rgba(255,255,255,.008);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.workspace-disclosure > summary:hover,
+.deep-evidence-disclosure > summary:hover {
+  background: rgba(255,255,255,.02);
+  color: #fff;
+}
+
+.workspace-disclosure > div,
+.deep-evidence-disclosure > div {
+  padding-inline: 16px !important;
+  padding-bottom: 16px !important;
+}
+
+/* ---------- Product-wide panel polish ---------- */
+
+.veto-client-shell .panel,
+.veto-client-shell .veto-glass-panel {
+  border-color: rgba(255,255,255,.075) !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg, rgba(16,19,22,.86), rgba(8,10,12,.90)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.02),
+    0 16px 38px rgba(0,0,0,.13) !important;
+}
+
+.veto-client-shell .panel:hover,
+.veto-client-shell .veto-glass-panel:hover {
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+.veto-client-shell .veto-data-region {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 12px !important;
+  background: rgba(8,10,12,.62) !important;
+}
+
+.veto-client-shell .veto-data-region__header {
+  padding-inline: 14px !important;
+  background: rgba(255,255,255,.008);
+}
+
+.veto-client-shell table thead {
+  background: rgba(255,255,255,.012);
+}
+
+.veto-client-shell table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.veto-client-shell table tbody tr:hover {
+  background: rgba(255,255,255,.018);
+}
+
+.veto-client-shell :is(input, select, textarea) {
+  border-radius: 8px !important;
+  background: rgba(0,0,0,.24) !important;
+}
+
+.veto-client-shell :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(227,93,77,.58) !important;
+  outline-offset: 2px;
+}
+
+/* ---------- Responsive / fold ---------- */
+
+@media (max-width: 1180px) {
+  .decision-workspace-grid {
+    gap: 10px !important;
+  }
+
+  .decision-hero {
+    padding: 24px !important;
+  }
+
+  .decision-proof__checks {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .decision-proof__checks article + article {
+    border-left: 1px solid rgba(255,255,255,.06) !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .veto-workspace {
+    padding-top: 14px !important;
+  }
+
+  .workspace-intro {
+    min-height: 62px;
+  }
+
+  .decision-workspace-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .decision-hero {
+    min-height: auto !important;
+  }
+
+  .decision-proof {
+    border-top-color: rgba(255,255,255,.085) !important;
+  }
+
+  .decision-proof__checks {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .veto-workspace {
+    padding-top: 10px !important;
+  }
+
+  .veto-observatory::before {
+    inset-inline: -8px;
+  }
+
+  .workspace-intro {
+    min-height: 48px;
+    padding-bottom: 9px !important;
+  }
+
+  .workspace-intro h1 {
+    font-size: 22px !important;
+  }
+
+  .workspace-asset-tabs {
+    margin-inline: -4px;
+    overflow-x: auto;
+    border-radius: 10px;
+    scrollbar-width: none;
+  }
+
+  .workspace-asset-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .decision-hero {
+    min-height: 360px !important;
+    padding: 18px !important;
+    border-radius: 14px !important;
+  }
+
+  .decision-hero-body {
+    padding-block: 19px !important;
+  }
+
+  .decision-verdict-word {
+    font-size: clamp(44px, 16vw, 60px) !important;
+  }
+
+  .decision-thesis {
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+  }
+
+  .decision-proof {
+    border-radius: 14px !important;
+  }
+
+  .decision-proof__checks {
+    grid-template-columns: 1fr !important;
+  }
+
+  .decision-proof__checks article + article {
+    border-left: 0 !important;
+  }
+
+  .live-evidence-rail {
+    border-radius: 12px !important;
+  }
+
+  .contextual-copilot,
+  .decision-command-page > section[class*="rounded-2xl"],
+  .veto-live-show,
+  .decision-loop-directory,
+  .workspace-disclosure,
+  .deep-evidence-disclosure {
+    border-radius: 12px !important;
+  }
+
+  .decision-loop-directory,
+  .veto-live-show {
+    padding: 14px !important;
+  }
+
+  .decision-loop-directory__grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 390px) {
+  .decision-hero {
+    padding: 16px !important;
+  }
+
+  .decision-proof__head,
+  .decision-proof__reason,
+  .decision-proof__next,
+  .decision-proof__checks article {
+    padding-inline: 14px !important;
+  }
+
+  .decision-verdict-word {
+    font-size: clamp(40px, 15.5vw, 54px) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-nav-item,
+  .workspace-intro > a,
+  .decision-loop-row,
+  .live-evidence-rail__grid article,
+  .workspace-disclosure > summary,
+  .deep-evidence-disclosure > summary {
+    transition: none !important;
+    transform: none !important;
+  }
+}
