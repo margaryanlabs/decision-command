@@ -999,89 +999,138 @@ export function DecisionWorkspace() {
               label: ru ? "Открыть доказательства" : "Inspect evidence",
             };
   return (
-    <div className="veto-observatory">
-      <header className="workspace-intro">
-        <div>
-          <div className="observatory-label">VETO / DECISION INTELLIGENCE</div>
-          <h1>{ru ? "Решение. Причина. Условие пересмотра." : "Decision. Reason. Re-evaluation."}</h1>
+    <div className="veto-observatory veto-command-cockpit">
+      <section className="decision-command-deck" aria-label={ru ? "Панель управления решением" : "Decision command deck"}>
+        <div className="decision-command-deck__copy">
+          <div className="observatory-label">VETO / DECISION COMMAND</div>
+          <h1>{ru ? "Одно решение. Все доказательства. Следующее действие." : "One decision. All evidence. The next action."}</h1>
           <p>
             {ru
-              ? "Без терминала из сотни виджетов: только то, что влияет на решение сейчас."
-              : "No wall of widgets: only what materially changes the decision now."}
+              ? "Главный экран VETO собирает решение, его доказательство, состояние источников и следующий допустимый шаг в одном контуре."
+              : "VETO brings the decision, its proof, source health and the next admissible action into one operating surface."}
           </p>
         </div>
-        <Link to="/markets">
-          {ru ? "Все рынки" : "All markets"}
-          <ArrowRight />
-        </Link>
-      </header>
-      <div
-        className="workspace-asset-tabs"
-        role="group"
-        aria-label={ru ? "Выбор актива" : "Select an asset"}
-      >
-        {radar.snapshots.map((item) => (
-          <button
-            key={item.symbol}
-            type="button"
-            aria-pressed={symbol === item.symbol}
-            onClick={() => setSymbol(item.symbol)}
-          >
-            <AssetMark symbol={item.symbol} size={24} />
-            <strong>{item.symbol}</strong>
-            <span>{priceLabel(item.price, ru)}</span>
-          </button>
-        ))}
-      </div>
-      <div className="decision-workspace-grid">
-        <DecisionHero snapshot={snapshot} />
-        <DecisionProofPanel snapshot={snapshot} />
-      </div>
-
-      <LiveEvidenceRail symbol={snapshot.symbol} />
-
-      <DecisionPersonalContext
-        key={snapshot.symbol}
-        symbol={snapshot.symbol}
-        marketState={snapshot.state}
-      />
-
-      <section className="rounded-2xl border border-primary/20 bg-primary/[.035] p-4 sm:p-5" aria-label={ru ? "Следующее действие" : "Next action"}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="veto-eyebrow">{ru ? "СЛЕДУЮЩИЙ ШАГ" : "NEXT STEP"}</div>
-            <h2 className="mt-2 text-base font-semibold tracking-[-.02em]">{nextStep.title}</h2>
-            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted-foreground">{nextStep.detail}</p>
+        <div className="decision-command-deck__status">
+          <div className="decision-command-deck__asset">
+            <span>{ru ? "АКТИВНЫЙ АКТИВ" : "ACTIVE ASSET"}</span>
+            <div>
+              <AssetIdentity symbol={snapshot.symbol} size={34} />
+              <strong>{priceLabel(snapshot.price, ru)}</strong>
+            </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Link to="/portfolio" className="inline-flex items-center justify-center rounded-xl border border-white/[.10] px-3.5 py-2.5 text-xs font-semibold text-foreground transition hover:bg-white/[.04]">
-              {ru ? "Портфель" : "Portfolio"}
-            </Link>
-            {nextStep.kind === "terminal" ? (
-              <Link to="/terminal/$symbol" params={{ symbol: snapshot.symbol }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
-                {nextStep.label}<ArrowRight className="size-3.5" />
-              </Link>
-            ) : nextStep.kind === "risk" ? (
-              <Link to="/risk" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
-                {nextStep.label}<ArrowRight className="size-3.5" />
-              </Link>
-            ) : nextStep.kind === "ai" ? (
-              <Link to="/ai" search={{ q: ru ? `Что должно измениться, чтобы ${snapshot.symbol} перешёл из WAIT в ENTER? Используй только текущий verified VETO evidence.` : `What must change for ${snapshot.symbol} to move from WAIT to ENTER? Use current verified VETO evidence only.` }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
-                {nextStep.label}<ArrowRight className="size-3.5" />
-              </Link>
-            ) : (
-              <Link to="/gods-eye" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110">
-                {nextStep.label}<ArrowRight className="size-3.5" />
-              </Link>
-            )}
+          <div className={"decision-command-deck__verdict decision-command-deck__verdict--" + STATE[snapshot.state].className}>
+            <span>{ru ? "РЕШЕНИЕ СЕЙЧАС" : "DECISION NOW"}</span>
+            <strong>{decisionActionLabel(snapshot.state, ru)}</strong>
+            <small>{decisionActionCaption(snapshot.state, ru)}</small>
           </div>
+          <Link to="/markets" className="decision-command-deck__markets">
+            {ru ? "Открыть весь рынок" : "Open market radar"}
+            <ArrowRight />
+          </Link>
         </div>
       </section>
 
-      <details className="deep-evidence-disclosure">
+      <section className="decision-universe-console" aria-label={ru ? "Вселенная активов" : "Asset universe"}>
+        <div className="decision-universe-console__label">
+          <span>{ru ? "ВСЕЛЕННАЯ" : "UNIVERSE"}</span>
+          <small>{ru ? "Выберите актив — весь экран пересчитается" : "Select an asset — the whole command surface follows"}</small>
+        </div>
+        <div
+          className="workspace-asset-tabs"
+          role="group"
+          aria-label={ru ? "Выбор актива" : "Select an asset"}
+        >
+          {radar.snapshots.map((item) => (
+            <button
+              key={item.symbol}
+              type="button"
+              aria-pressed={symbol === item.symbol}
+              onClick={() => setSymbol(item.symbol)}
+            >
+              <AssetMark symbol={item.symbol} size={24} />
+              <strong>{item.symbol}</strong>
+              <span>{priceLabel(item.price, ru)}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="decision-command-stage">
+        <DecisionHero snapshot={snapshot} />
+        <div className="decision-command-stage__rail">
+          <DecisionProofPanel snapshot={snapshot} />
+          <section
+            className={"decision-command-action-panel decision-command-action-panel--" + nextStep.kind}
+            aria-label={ru ? "Следующее действие" : "Next action"}
+          >
+            <div className="decision-command-action-panel__head">
+              <div>
+                <span>{ru ? "СЛЕДУЮЩИЙ ДОПУСТИМЫЙ ШАГ" : "NEXT ADMISSIBLE STEP"}</span>
+                <strong>{nextStep.title}</strong>
+              </div>
+              <span className="decision-command-action-panel__index">02</span>
+            </div>
+            <p>{nextStep.detail}</p>
+            <div className="decision-command-action-panel__actions">
+              <Link to="/portfolio">
+                {ru ? "Портфель" : "Portfolio"}
+              </Link>
+              {nextStep.kind === "terminal" ? (
+                <Link to="/terminal/$symbol" params={{ symbol: snapshot.symbol }} className="is-primary">
+                  {nextStep.label}<ArrowRight />
+                </Link>
+              ) : nextStep.kind === "risk" ? (
+                <Link to="/risk" className="is-primary">
+                  {nextStep.label}<ArrowRight />
+                </Link>
+              ) : nextStep.kind === "ai" ? (
+                <Link
+                  to="/ai"
+                  search={{ q: ru ? `Что должно измениться, чтобы ${snapshot.symbol} перешёл из WAIT в ENTER? Используй только текущий verified VETO evidence.` : `What must change for ${snapshot.symbol} to move from WAIT to ENTER? Use current verified VETO evidence only.` }}
+                  className="is-primary"
+                >
+                  {nextStep.label}<ArrowRight />
+                </Link>
+              ) : (
+                <Link to="/gods-eye" className="is-primary">
+                  {nextStep.label}<ArrowRight />
+                </Link>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section className="decision-evidence-command">
+        <div className="decision-evidence-command__head">
+          <div>
+            <span>{ru ? "03 / ЖИВЫЕ ДОКАЗАТЕЛЬСТВА" : "03 / LIVE EVIDENCE"}</span>
+            <strong>{ru ? "Что VETO реально видит прямо сейчас" : "What VETO actually sees right now"}</strong>
+          </div>
+          <Link to="/gods-eye">
+            {ru ? "Полный слой доказательств" : "Open evidence room"}
+            <ArrowUpRight />
+          </Link>
+        </div>
+        <LiveEvidenceRail symbol={snapshot.symbol} />
+      </section>
+
+      <section className="decision-personal-command">
+        <div className="decision-personal-command__head">
+          <span>{ru ? "04 / ВАШ КОНТЕКСТ" : "04 / YOUR CONTEXT"}</span>
+          <strong>{ru ? "Рынок — один. Допустимый риск — персональный." : "The market is shared. Admissible risk is personal."}</strong>
+        </div>
+        <DecisionPersonalContext
+          key={snapshot.symbol}
+          symbol={snapshot.symbol}
+          marketState={snapshot.state}
+        />
+      </section>
+
+      <details className="deep-evidence-disclosure decision-evidence-vault">
         <summary>
-          <span>{ru ? "Доказательства: модели, источники, факторы и история решения" : "Evidence: models, sources, factors & decision history"}</span>
-          <small>{ru ? "Открыть доказательства" : "Open evidence"}</small>
+          <span>{ru ? "05 / Открыть полный Evidence Vault" : "05 / Open the full Evidence Vault"}</span>
+          <small>{ru ? "Модели · источники · факторы · история решения" : "Models · sources · factors · decision history"}</small>
         </summary>
         <div className="deep-evidence-stack">
           <DecisionEvidence snapshot={snapshot} />
