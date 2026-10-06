@@ -348,6 +348,7 @@ function Terminal() {
   }
   return (
     <div className="veto-terminal space-y-3">
+      <div className="veto-terminal-command-deck">
       <section className="veto-terminal-hero rounded-2xl border border-hairline bg-black p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -434,6 +435,7 @@ function Terminal() {
           <div className="rounded-xl border border-white/[.07] bg-black/20 p-3"><div className="label-xs">{ru ? "ПОРТФЕЛЬ" : "PORTFOLIO"}</div><div className="num mt-2 text-sm font-semibold">{accounts.portfolioEvidenceFresh ? String(preflight.beforeScore) + " → " + String(preflight.afterScore) : evidenceRefreshing(ru)}</div></div>
         </div>
       </section>
+      </div>
 
       {reviewed && (
         <div
