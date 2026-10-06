@@ -91,7 +91,7 @@ export function UnobservedRiskLab({ ru, live }: { ru: boolean; live: MarketFeed 
   ];
 
   return (
-    <div className="space-y-3 rise">
+    <div className="veto-risk-workspace veto-risk-workspace--lab space-y-3 rise">
       <section className="overflow-hidden rounded-[1.6rem] border border-white/[.08] bg-[#08090b]">
         <div className="grid xl:grid-cols-[minmax(0,1.2fr)_380px]">
           <div className="p-5 sm:p-6 lg:p-7">
