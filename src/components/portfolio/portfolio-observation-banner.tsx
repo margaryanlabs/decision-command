@@ -44,7 +44,7 @@ export function PortfolioObservationBanner() {
 
   if (authority === "OBSERVED") {
     return (
-      <div className="rounded-2xl border border-pos/20 bg-pos/[.035] p-4">
+      <div className="portfolio-observation-banner portfolio-observation-banner--verified rounded-2xl border border-pos/20 bg-pos/[.035] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2"><ShieldCheck className="size-4 text-pos"/><Tag tone="pos">{ru?"ПОРТФЕЛЬ ПОДТВЕРЖДЁН":"PORTFOLIO VERIFIED"}</Tag></div>
@@ -64,7 +64,7 @@ export function PortfolioObservationBanner() {
       : null;
 
   return (
-    <div className="rounded-2xl border border-warn/20 bg-warn/[.025] p-4 md:p-5">
+    <div className="portfolio-observation-banner portfolio-observation-banner--paper rounded-2xl border border-warn/20 bg-warn/[.025] p-4 md:p-5">
       <div className="flex items-start gap-3">
         <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-warn/20 bg-warn/[.05]"><FlaskConical className="size-4 text-warn"/></div>
         <div className="min-w-0 flex-1">
