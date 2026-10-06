@@ -117,7 +117,7 @@ export function OrderFlowWorkspace() {
   }
 
   return (
-    <div className="space-y-3 rise">
+    <div className="veto-flow-workspace space-y-3 rise">
       <section className="relative overflow-hidden rounded-[1.6rem] border border-white/[.08] bg-[#08090b] shadow-[0_24px_80px_rgba(0,0,0,.24)]">
         <div className="absolute -right-28 -top-36 size-[30rem] rounded-full border border-primary/10" />
         <div className="absolute right-16 top-10 size-36 rounded-full border border-white/[.035]" />
