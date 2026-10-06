@@ -348,7 +348,7 @@ function Terminal() {
   }
   return (
     <div className="veto-terminal space-y-3">
-      <section className="rounded-2xl border border-hairline bg-black p-5">
+      <section className="veto-terminal-hero rounded-2xl border border-hairline bg-black p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="veto-kicker">VETO / PRE-TRADE DECISION FIREWALL</div>
@@ -402,7 +402,7 @@ function Terminal() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/[.08] bg-white/[.018] p-4" aria-label={ru ? "Текущая проверка сделки" : "Current trade review"}>
+      <section className="veto-terminal-review rounded-2xl border border-white/[.08] bg-white/[.018] p-4" aria-label={ru ? "Текущая проверка сделки" : "Current trade review"}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="veto-kicker">{ru ? "ТЕКУЩАЯ ПРОВЕРКА" : "CURRENT REVIEW"}</div>
@@ -497,7 +497,7 @@ function Terminal() {
           </div>
         </div>
       )}
-      <div className="grid gap-3 xl:grid-cols-[190px_minmax(0,1fr)_410px]">
+      <div className="veto-terminal-grid grid gap-3 xl:grid-cols-[190px_minmax(0,1fr)_410px]">
         <Panel title={ru ? "Рынки" : "Markets"} bodyClassName="p-0">
           <div className="divide-y divide-hairline">
             {live.markets.slice(0, 12).map((m) => (
@@ -516,7 +516,7 @@ function Terminal() {
             ))}
           </div>
         </Panel>
-        <div className="space-y-3">
+        <div className="veto-terminal-market space-y-3">
           <Panel>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -654,7 +654,7 @@ function Terminal() {
             </div>
           </Panel>
         </div>
-        <div className="space-y-3">
+        <div className="veto-terminal-controls space-y-3">
           <Panel title={ru ? "Собрать решение" : "Build decision"}>
             <div className="grid grid-cols-2 gap-2">
               <button
