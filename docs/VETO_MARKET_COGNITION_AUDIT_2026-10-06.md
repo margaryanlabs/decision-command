@@ -147,9 +147,11 @@ flowchart TD
 
 ## P0 findings
 
-1. **Repository governance is weaker than runtime governance.** At the audited
-   revision, GitHub reports successful Railway/Vercel deployment statuses, but
-   no GitHub Actions run for the latest commit; `main` is unprotected. A green
+1. **Repository governance is weaker than runtime governance.** GitHub reports
+   successful Railway/Vercel deployment statuses, but Actions runs at the audited
+   revision and this audit branch terminate with `startup_failure` before any
+   job starts. GitHub's run annotation states that recent account payments failed
+   or the spending limit must be increased. `main` is also unprotected. A green
    deployment is not a substitute for required CI, review and branch protection.
 2. **Probability semantics are unsafe.** Any UI label such as “87% confidence”
    is invalid unless it names the event, horizon, population, model version and
@@ -735,7 +737,8 @@ unacceptable degradation elsewhere.
 ## P0 — Trust and safety
 
 - Protect `main`; require review and both frontend/Python CI before deployment.
-- Investigate why the audited head has deployment statuses but no Actions run.
+- Restore GitHub Actions billing/spending capacity: current runs fail at startup
+  before typecheck, build or Python tests can execute.
 - Audit every displayed `%` and rename uncalibrated probabilities to indices.
 - Derive domain coverage from fresh observed lineage, never default fields.
 - Assert proxy liquidity/capacity cannot enter a live transport path.
