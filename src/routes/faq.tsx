@@ -22,7 +22,7 @@ const faqs = [
 ];
 
 function FaqPage() {
-  return <main className="min-h-screen bg-[#050608] text-foreground">
+  return <main className="veto-faq-page min-h-screen bg-[#050608] text-foreground">
     <PublicNav />
 
     <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
