@@ -63,7 +63,7 @@ function Landing() {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="veto-public-home min-h-screen bg-background text-foreground">
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
         <section className="grid min-h-[calc(100vh-72px)] items-center gap-10 py-10 xl:grid-cols-[.83fr_1.17fr] xl:gap-14 xl:py-14">
           <div className="rise">

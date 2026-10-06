@@ -2695,3 +2695,292 @@
     transform: none !important;
   }
 }
+
+
+
+/* ==========================================================================
+   VETO ENTRY SURFACES — public / auth / onboarding / commercial
+   ========================================================================== */
+
+.veto-public-home,
+.veto-auth-page,
+.veto-onboarding-page,
+.veto-pricing-page,
+.veto-why-page,
+.veto-faq-page,
+.veto-checkout-page {
+  background:
+    radial-gradient(circle at 82% -8%, rgba(227,93,77,.065), transparent 28rem),
+    radial-gradient(circle at 8% 88%, rgba(121,169,202,.035), transparent 30rem),
+    linear-gradient(180deg,#050608 0%,#07090b 46%,#050608 100%) !important;
+}
+
+/* Landing */
+
+.veto-public-home > main > section:first-child {
+  position: relative;
+}
+
+.veto-public-home > main > section:first-child::before {
+  content:"";
+  position:absolute;
+  inset: 8% -4% 4%;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 72% 25%, rgba(227,93,77,.055), transparent 30rem),
+    radial-gradient(circle at 18% 68%, rgba(121,169,202,.035), transparent 25rem);
+}
+
+.veto-public-home .veto-display {
+  text-wrap: balance;
+}
+
+.veto-public-home .institutional-stage {
+  border-color: rgba(255,255,255,.085) !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(circle at 88% 0%, rgba(227,93,77,.055), transparent 19rem),
+    linear-gradient(145deg,rgba(14,17,20,.96),rgba(6,8,10,.98)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.028),
+    0 28px 82px rgba(0,0,0,.24) !important;
+}
+
+.veto-public-home article[class*="rounded-2xl"],
+.veto-public-home div[class*="rounded-2xl"][class*="border-white"] {
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg,rgba(14,17,20,.72),rgba(7,9,11,.76)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.014);
+}
+
+.veto-public-home article[class*="rounded-2xl"] {
+  transition: transform 160ms ease,border-color 160ms ease,background-color 160ms ease !important;
+}
+
+.veto-public-home article[class*="rounded-2xl"]:hover {
+  transform: translateY(-2px) !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+.veto-public-home section[class*="rounded-[1.6rem]"] {
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 88% -10%,rgba(227,93,77,.055),transparent 22rem),
+    linear-gradient(145deg,rgba(14,17,20,.88),rgba(7,9,11,.91)) !important;
+}
+
+/* Public LIVE */
+
+.public-observatory-main {
+  padding-top: 18px;
+}
+
+.public-live-universe {
+  padding: 5px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 12px;
+  background: rgba(4,6,8,.54);
+}
+
+.public-market-facts {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 12px !important;
+  background: rgba(9,11,14,.64) !important;
+}
+
+.public-market-fact {
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.012),transparent 70%);
+}
+
+/* Auth */
+
+.veto-auth-page > div:nth-child(3) {
+  isolation:isolate;
+}
+
+.veto-auth-page section:first-of-type {
+  background:
+    radial-gradient(circle at 18% 20%,rgba(227,93,77,.045),transparent 24rem);
+}
+
+.veto-auth-page section:last-of-type {
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.018),rgba(255,255,255,.008)) !important;
+  backdrop-filter: blur(24px);
+}
+
+.veto-auth-page section:last-of-type > div > div[class*="rounded-[28px]"] {
+  border-radius: 18px !important;
+  border-color: rgba(255,255,255,.085) !important;
+  background:
+    linear-gradient(180deg,rgba(14,17,20,.92),rgba(7,9,11,.94)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 26px 82px rgba(0,0,0,.28) !important;
+}
+
+.veto-auth-page input {
+  border-radius: 10px !important;
+  background: rgba(0,0,0,.24) !important;
+}
+
+.veto-auth-page form button[class*="bg-primary"] {
+  border-radius: 9px !important;
+  box-shadow: 0 12px 30px rgba(227,93,77,.13);
+}
+
+/* Onboarding */
+
+.veto-onboarding-page > div:nth-child(2) {
+  border-radius: 18px !important;
+  border-color: rgba(255,255,255,.085) !important;
+  background:
+    radial-gradient(circle at 88% 0%,rgba(227,93,77,.045),transparent 22rem),
+    linear-gradient(145deg,rgba(13,16,19,.96),rgba(7,9,11,.98)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.025),
+    0 30px 100px rgba(0,0,0,.32) !important;
+}
+
+.veto-onboarding-page button[class*="rounded-2xl"] {
+  border-radius: 11px !important;
+}
+
+.veto-onboarding-page button[class*="rounded-2xl"][class*="border-primary"] {
+  background:
+    linear-gradient(90deg,rgba(227,93,77,.075),rgba(227,93,77,.025)) !important;
+}
+
+.veto-onboarding-page aside {
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.016),rgba(255,255,255,.006)) !important;
+}
+
+.veto-onboarding-page aside > div[class*="rounded-2xl"] {
+  border-radius: 11px !important;
+}
+
+/* Commercial pages */
+
+.veto-pricing-page section:first-of-type,
+.veto-why-page section:first-of-type,
+.veto-faq-page section:first-of-type,
+.veto-checkout-page section:first-of-type {
+  position:relative;
+}
+
+.veto-pricing-page h1,
+.veto-why-page h1,
+.veto-faq-page h1 {
+  text-wrap: balance;
+  letter-spacing: -.065em !important;
+  line-height: .94 !important;
+}
+
+.veto-pricing-page article,
+.veto-why-page div[class*="rounded-2xl"],
+.veto-faq-page article {
+  border-radius: 12px !important;
+  background:
+    linear-gradient(180deg,rgba(14,17,20,.72),rgba(7,9,11,.76)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.014);
+}
+
+.veto-pricing-page article {
+  transition: transform 160ms ease,border-color 160ms ease;
+}
+
+.veto-pricing-page article:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+.veto-pricing-page article[class*="border-primary"] {
+  border-color: rgba(227,93,77,.24) !important;
+  background:
+    radial-gradient(circle at 100% 0%,rgba(227,93,77,.07),transparent 16rem),
+    linear-gradient(180deg,rgba(18,15,15,.80),rgba(7,9,11,.80)) !important;
+}
+
+.veto-why-page section[class*="overflow-hidden"],
+.veto-pricing-page section[class*="rounded-[1.7rem]"],
+.veto-why-page section[class*="rounded-[1.7rem]"],
+.veto-faq-page section[class*="rounded-[1.7rem]"] {
+  border-radius: 16px !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.02),
+    0 20px 56px rgba(0,0,0,.15);
+}
+
+.veto-why-page table thead {
+  background: rgba(5,7,9,.92);
+}
+
+.veto-why-page table tbody tr:hover {
+  background: rgba(255,255,255,.018);
+  box-shadow: inset 2px 0 rgba(227,93,77,.34);
+}
+
+.veto-faq-page article {
+  transition:border-color 150ms ease,background-color 150ms ease;
+}
+
+.veto-faq-page article:hover {
+  border-color: rgba(255,255,255,.12) !important;
+  background: rgba(255,255,255,.022) !important;
+}
+
+/* Checkout */
+
+.veto-checkout-page > section > div[class*="rounded-3xl"] {
+  border-radius: 16px !important;
+  border-color: rgba(255,255,255,.085) !important;
+  background:
+    radial-gradient(circle at 88% 0%,rgba(227,93,77,.055),transparent 18rem),
+    linear-gradient(145deg,rgba(14,17,20,.90),rgba(7,9,11,.94)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.022),
+    0 20px 58px rgba(0,0,0,.18);
+}
+
+.veto-checkout-page select {
+  border-radius: 9px !important;
+  background: rgba(0,0,0,.26) !important;
+}
+
+.veto-checkout-page button[class*="bg-primary"] {
+  border-radius: 9px !important;
+  box-shadow: 0 12px 30px rgba(227,93,77,.13);
+}
+
+@media (max-width:760px) {
+  .veto-auth-page section:last-of-type > div > div[class*="rounded-[28px]"],
+  .veto-onboarding-page > div:nth-child(2),
+  .veto-checkout-page > section > div[class*="rounded-3xl"] {
+    border-radius: 13px !important;
+  }
+
+  .veto-public-home article[class*="rounded-2xl"]:hover,
+  .veto-pricing-page article:hover {
+    transform:none !important;
+  }
+
+  .veto-pricing-page h1,
+  .veto-why-page h1,
+  .veto-faq-page h1 {
+    line-height:.98 !important;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .veto-public-home article[class*="rounded-2xl"],
+  .veto-pricing-page article,
+  .veto-faq-page article {
+    transition:none !important;
+    transform:none !important;
+  }
+}

@@ -287,7 +287,7 @@ function AuthPage() {
   const submitLabel = busy ? (locale === "ru" ? "Работаем…" : "Working…") : mode === "signup" ? copy.signupCta : mode === "signin" ? copy.signinCta : mode === "recover" ? copy.recoverCta : copy.resetCta;
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#050608] text-foreground">
+    <main className="veto-auth-page relative min-h-screen overflow-hidden bg-[#050608] text-foreground">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_12%,rgba(255,85,61,.16),transparent_26rem),radial-gradient(circle_at_82%_76%,rgba(83,108,255,.11),transparent_32rem)]" />
       <div className="pointer-events-none absolute inset-0 opacity-[.26] [background-image:linear-gradient(rgba(255,255,255,.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.02)_1px,transparent_1px)] [background-size:72px_72px]" />
       <div className="relative mx-auto grid min-h-screen max-w-[1600px] lg:grid-cols-[1.06fr_.94fr]">

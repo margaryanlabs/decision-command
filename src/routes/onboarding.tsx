@@ -176,7 +176,7 @@ function Onboarding() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-background px-4 py-8 sm:px-6 lg:px-8">
+    <main className="veto-onboarding-page relative min-h-screen overflow-hidden bg-background px-4 py-8 sm:px-6 lg:px-8">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_5%,rgba(255,85,61,.08),transparent_30%),linear-gradient(rgba(255,255,255,.012)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.012)_1px,transparent_1px)] bg-[size:auto,64px_64px,64px_64px]" />
       <div className="relative mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-6xl overflow-hidden rounded-[1.8rem] border border-white/[.08] bg-[#07090b]/96 shadow-[0_30px_120px_rgba(0,0,0,.38)] lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="flex min-w-0 flex-col p-5 sm:p-8 lg:p-10">

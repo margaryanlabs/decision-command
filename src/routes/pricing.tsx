@@ -53,7 +53,7 @@ function PricingPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#050608] text-foreground">
+    <main className="veto-pricing-page min-h-screen bg-[#050608] text-foreground">
       <PublicNav />
       <section className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:py-24">
         <div className="max-w-4xl">
