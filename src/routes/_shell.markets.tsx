@@ -129,107 +129,102 @@ function MarketsPage() {
   );
   return (
     <div className="veto-observatory markets-workspace">
-      <section className="markets-masthead">
-        <div>
+      <section className="markets-command-deck">
+        <div className="markets-command-deck__copy">
           <div className="observatory-label">VETO / GLOBAL MARKETS</div>
-          <h1>{ru ? "Глобальный радар рынков." : "Global market radar."}</h1>
+          <h1>{ru ? "Радар решений по всем рынкам." : "Decision radar across global markets."}</h1>
           <p>
             {ru
-              ? "Все рынки в одной системе. Текущие решения, источники и ограничения — в поле зрения."
-              : "Every market in one system. Current decisions, evidence and risk boundaries in view."}
+              ? "Сначала решение и качество доказательств. Потом цена. VETO показывает, где есть наблюдаемая асимметрия, а где капитал лучше не допускать."
+              : "Decision and evidence quality first. Price second. VETO shows where asymmetry is observable and where capital should stay out."}
           </p>
-          <div className="market-scope">
-            <span>
-              <strong>{ASSET_CATALOG.length}</strong>
-              {ru ? "актив в каталоге" : "assets in the catalog"}
-            </span>
-            <span>
-              <strong>{ASSET_CLASSES.length}</strong>
-              {ru ? "классов активов" : "asset classes"}
-            </span>
-            <span>
-              <strong>{liveCount.toString().padStart(2, "0")}</strong>
-              {ru ? "подтверждённых решений" : "observed decisions"}
-            </span>
-          </div>
+        </div>
+        <div className="market-scope">
+          <span>
+            <strong>{ASSET_CATALOG.length}</strong>
+            {ru ? "активов" : "assets"}
+          </span>
+          <span>
+            <strong>{ASSET_CLASSES.length}</strong>
+            {ru ? "классов" : "classes"}
+          </span>
+          <span>
+            <strong>{liveCount.toString().padStart(2, "0")}</strong>
+            {ru ? "live решений" : "live decisions"}
+          </span>
         </div>
       </section>
-      <div
-        className="workspace-asset-tabs"
-        role="group"
-        aria-label={ru ? "Актив на главном экране" : "Featured asset"}
-      >
-        {radar.snapshots.map((item) => (
-          <button
-            key={item.symbol}
-            type="button"
-            aria-pressed={selected === item.symbol}
-            onClick={() => setSelected(item.symbol)}
-          >
-            <AssetMark symbol={item.symbol} size={24} />
-            <strong>{item.symbol}</strong>
-            <span>{item.price === null ? item.priceState : priceLabel(item.price, ru)}</span>
-          </button>
-        ))}
-      </div>
-      <div className="decision-workspace-grid">
-        <DecisionHero snapshot={selectedSnapshot} />
-        <DecisionProofPanel snapshot={selectedSnapshot} />
-      </div>
 
-      <section
-        className="markets-next-actions"
-        aria-label={ru ? "Следующий шаг решения" : "Next decision step"}
-      >
-        <Link
-          to="/terminal/$symbol"
-          params={{ symbol: selected }}
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]"
+      <section className="markets-universe-console">
+        <div className="markets-universe-console__label">
+          <span>{ru ? "FEATURED UNIVERSE" : "FEATURED UNIVERSE"}</span>
+          <small>{ru ? "Выбранный актив управляет featured decision" : "Selected asset drives the featured decision"}</small>
+        </div>
+        <div
+          className="workspace-asset-tabs"
+          role="group"
+          aria-label={ru ? "Актив на главном экране" : "Featured asset"}
         >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary">
-            <Terminal className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <strong className="block text-xs">{ru ? "Проверить сделку" : "Review trade"}</strong>
-            <small className="mt-1 block truncate text-[10px] text-muted-foreground">
-              {selected} · admission + execution context
-            </small>
-          </span>
-          <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:text-foreground" />
-        </Link>
-        <Link
-          to="/risk"
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]"
-        >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary">
-            <ShieldAlert className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <strong className="block text-xs">{ru ? "Открыть Risk Gate" : "Open Risk Gate"}</strong>
-            <small className="mt-1 block text-[10px] text-muted-foreground">
-              {ru ? "Портфель · лимиты · hard vetoes" : "Portfolio · limits · hard vetoes"}
-            </small>
-          </span>
-          <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:text-foreground" />
-        </Link>
-        <Link
-          to="/bots"
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-primary/18 bg-primary/[.035] px-4 py-3 transition hover:border-primary/28 hover:bg-primary/[.055]"
-        >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/20 bg-primary/[.07] text-primary">
-            <Bot className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <strong className="block text-xs">{ru ? "VETO Agent" : "VETO Agent"}</strong>
-            <small className="mt-1 block text-[10px] text-muted-foreground">
-              {ru
-                ? "Authority · paper execution · kill switch"
-                : "Authority · paper execution · kill switch"}
-            </small>
-          </span>
-          <ArrowUpRight className="size-3.5 text-primary" />
-        </Link>
+          {radar.snapshots.map((item) => (
+            <button
+              key={item.symbol}
+              type="button"
+              aria-pressed={selected === item.symbol}
+              onClick={() => setSelected(item.symbol)}
+            >
+              <AssetMark symbol={item.symbol} size={24} />
+              <strong>{item.symbol}</strong>
+              <span>{item.price === null ? item.priceState : priceLabel(item.price, ru)}</span>
+            </button>
+          ))}
+        </div>
       </section>
+
+      <div className="markets-command-stage">
+        <DecisionHero snapshot={selectedSnapshot} />
+        <aside className="markets-command-stage__rail">
+          <DecisionProofPanel snapshot={selectedSnapshot} />
+          <section
+            className="markets-next-actions markets-next-actions--rail"
+            aria-label={ru ? "Следующий шаг решения" : "Next decision step"}
+          >
+            <Link
+              to="/terminal/$symbol"
+              params={{ symbol: selected }}
+              className="group"
+            >
+              <span className="markets-next-actions__icon">
+                <Terminal className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <strong>{ru ? "Проверить сделку" : "Review trade"}</strong>
+                <small>{selected} · admission + execution context</small>
+              </span>
+              <ArrowUpRight />
+            </Link>
+            <Link to="/risk" className="group">
+              <span className="markets-next-actions__icon">
+                <ShieldAlert className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <strong>{ru ? "Risk Gate" : "Risk Gate"}</strong>
+                <small>{ru ? "Лимиты · exposure · hard vetoes" : "Limits · exposure · hard vetoes"}</small>
+              </span>
+              <ArrowUpRight />
+            </Link>
+            <Link to="/bots" className="group is-agent">
+              <span className="markets-next-actions__icon">
+                <Bot className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <strong>VETO Agent</strong>
+                <small>{ru ? "Authority · paper execution · kill switch" : "Authority · paper execution · kill switch"}</small>
+              </span>
+              <ArrowUpRight />
+            </Link>
+          </section>
+        </aside>
+      </div>
 
       <details className="deep-evidence-disclosure markets-live-detail">
         <summary>
