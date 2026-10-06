@@ -29,7 +29,7 @@ function OperatorTodayPage() {
   if (loading) return <div className="p-6 text-sm text-muted-foreground">Loading operator queue…</div>;
   if (error) return <div className="p-6"><RestrictedWorkspaceState title="Operator workspace unavailable" message="This account is not enabled for cross-client enterprise operations. Operator membership is explicit and deny-by-default." error={error} /></div>;
 
-  return <div className="space-y-4">
+  return <div className="veto-operator-workspace veto-operator-today space-y-4">
     <section className="rounded-[1.7rem] border border-hairline bg-surface p-5 md:p-7">
       <div className="veto-eyebrow">VETO / ENTERPRISE OPERATIONS / TODAY</div>
       <div className="mt-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
