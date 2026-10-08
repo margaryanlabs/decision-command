@@ -53,7 +53,7 @@ export function AcademyKnowledgeCheck({language}:{language:AcademyLanguage}) {
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#ff553d]"><Brain className="size-4"/>{t.eyebrow}</div>
     <h2 className="mt-4 text-3xl font-bold tracking-[-.045em] sm:text-5xl">{t.title}</h2>
     <p className="mt-4 max-w-2xl text-sm leading-7 text-white/55">{t.intro}</p>
-    <div className="mt-8 max-w-[890px] rounded-2xl border border-white/10 bg-white/[.02] p-5 sm:p-8">
+    <div className="mt-8 max-w-[890px] min-w-0 rounded-2xl border border-white/10 bg-white/[.02] p-3 min-[380px]:p-5 sm:p-8">
       {finished?<div className="py-8">
         <div className="text-xs uppercase tracking-wider text-[#ff553d]">{t.complete}</div>
         <div className="mt-4 font-mono text-6xl font-bold">{score}<span className="text-white/35"> / {questions.length}</span></div>
@@ -62,10 +62,10 @@ export function AcademyKnowledgeCheck({language}:{language:AcademyLanguage}) {
         <div className="flex items-center justify-between text-[11px] font-bold tracking-widest text-white/40"><span>REALITY CHECK</span><span>{index+1} / {questions.length}</span></div>
         <div className="mt-5 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#ff553d] transition-[width]" style={{width:`${(index+(selected!==null?1:0))/questions.length*100}%`}}/></div>
         <h3 className="mt-9 text-xl font-semibold leading-snug sm:text-2xl">{q.q}</h3>
-        <div className="mt-7 grid gap-3">{q.options.map((option,i)=>{
+        <div className="mt-7 grid min-w-0 gap-3">{q.options.map((option,i)=>{
           const chosen=selected===i;
           const truth=selected!==null && i===q.correct;
-          return <button key={i} type="button" disabled={selected!==null} onClick={()=>choose(i)} aria-pressed={chosen} className={`rounded-xl border p-4 text-left text-sm transition ${truth?"border-emerald-500/50 bg-emerald-400/[.08]":chosen?"border-[#ff553d] bg-[#ff553d]/[.09]":"border-white/10 bg-white/[.025] hover:border-white/25"}`}>{String.fromCharCode(65+i)}. {option}</button>;
+          return <button key={i} type="button" disabled={selected!==null} onClick={()=>choose(i)} aria-pressed={chosen} className={`min-h-[46px] min-w-0 break-words rounded-xl border p-4 text-left text-sm transition ${truth?"border-emerald-500/50 bg-emerald-400/[.08]":chosen?"border-[#ff553d] bg-[#ff553d]/[.09]":"border-white/10 bg-white/[.025] hover:border-white/25"}`}>{String.fromCharCode(65+i)}. {option}</button>;
         })}</div>
         {selected!==null?<div className="mt-7 border-l-2 border-[#ff553d] bg-white/[.03] px-5 py-4">
           <div className="text-sm font-semibold text-[#ff553d]">{selected===q.correct?t.right:t.wrong}</div>
