@@ -48,7 +48,7 @@ def run(worker, snapshot=None, regime=None):
         snapshot, regime = fixtures()
     return asyncio.run(worker.publish(
         features=snapshot, regime=regime, horizon="5m",
-        episode_id="btc-session-a", source_feature_reference="BTCUSDT:observed",
+        episode_id="btc-session-a", source_feature_reference=f"BTCUSDT:{regime.observed_at.isoformat()}",
         axes=[FeatureAxis("oi_delta_pct", "derivatives")],
     ))
 
@@ -93,6 +93,7 @@ def test_valid_snapshot_writes_only_provenanced_research_vintages(monkeypatch):
     assert "research_regime_vintages" in FakeClient.calls[1][0]
     assert FakeClient.calls[0][1]["available_at"] == subject._ts(NOW)
     assert FakeClient.calls[0][1]["observed_at"] == subject._ts(NOW - timedelta(seconds=2))
+    assert FakeClient.calls[1][1]["observed_at"] == subject._ts(NOW)
 
 
 def test_prestart_history_and_future_event_fail_closed():
