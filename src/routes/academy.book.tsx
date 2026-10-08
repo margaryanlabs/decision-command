@@ -21,6 +21,14 @@ const UI: Record<AcademyLanguage,{back:string; volume:string; draft:string; note
 
 
 
+function InlineText({text}:{text:string}) {
+  return <>{text.split(/(\\*\\*[^*]+\\*\\*)/g).map((segment,index)=>
+    segment.startsWith("**")&&segment.endsWith("**")
+      ?<strong key={index} className="font-semibold text-white">{segment.slice(2,-2)}</strong>
+      :<span key={index}>{segment}</span>
+  )}</>;
+}
+
 function BookReader(){
   const {language,changeLanguage}=useAcademyLanguage();
   const t=UI[language];
@@ -96,7 +104,7 @@ function BookReader(){
             if(item.startsWith("# "))return <h1 key={index} className="pb-4 text-[clamp(2.65rem,6vw,5.4rem)] font-black leading-[.98] tracking-[-.055em]">{item.slice(2)}</h1>;
             if(item.startsWith("## "))return <h2 key={index} className="pt-9 text-2xl font-bold leading-tight tracking-[-.03em] sm:text-3xl">{item.slice(3)}</h2>;
             if(item.startsWith("### "))return <h3 key={index} className="pt-5 text-xl font-semibold">{item.slice(4)}</h3>;
-            return <p key={index} className="whitespace-pre-line text-[15px] leading-[1.9] text-white/75 sm:text-[17px]">{item}</p>;
+            return <p key={index} className="whitespace-pre-line text-[15px] leading-[1.9] text-white/75 sm:text-[17px]"><InlineText text={item}/></p>;
           })}
         </div>
         <section className="mt-16 border-t border-white/10 pt-8">
