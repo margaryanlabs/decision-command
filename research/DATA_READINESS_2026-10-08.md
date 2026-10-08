@@ -79,3 +79,33 @@ that proof must remain **ineligible**, not be backfilled with fake timestamps.
 - Historical point-in-time model dataset: **not established**.
 - Out-of-sample market skill: **unmeasured**.
 - Real-money bot authority: **none**.
+
+
+## Future-only publisher (subsequent implementation)
+
+`services/veto_intelligence/veto_intelligence/belief_vintage_publisher.py`
+now implements an **opt-in** research-only publication function consuming
+actual `FeatureSnapshot` / `RegimeSnapshot` objects. The publisher:
+
+- Requires `enabled=True`, an explicit observer `started_at`, bounded
+  capture lag, source feature lineage and matching source-regime timestamps.
+- Skips unavailable/unprovenanced/qualitative feature values. If all features
+  are missing, it does not produce a misleading regime training label.
+- Publishes to only two dedicated research tables, first features then label.
+  There is no implicit runtime import, service launch or production deployment.
+- Defines the **research sample observation timestamp as first joint evidence
+  availability at publication**. The original source event time remains in
+  each feature vintage's `observed_at` and the regime source reference;
+  the research label is a delayed as-of evaluation of that original regime.
+  This distinction is necessary for the strict `available_at <= label
+  observed_at` training join. The delay is bounded and cannot be interpreted
+  as the original source event time.
+- Does **not** backfill legacy market history. No guarantee that existing
+  `FeatureSnapshot` objects have nonempty, trustworthy `lineage_refs`.
+- Uses two ClickHouse inserts with no cross-table transaction. Failed label
+  insertion is surfaced, not swallowed; replay requires careful duplicate
+  quarantining and should use a controlled idempotent observer cursor.
+
+**NOT YET COMPLETED:** registering/running a separate observer, applying SQL,
+checking actual feed data, running tests in CI, and training on observed BTC
+events. Code existence alone does not mean data is being collected.
