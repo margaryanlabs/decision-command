@@ -130,3 +130,50 @@ def test_out_of_sync_regime_and_feature_are_rejected():
     with pytest.raises(ValueError, match="not time-aligned"):
         run(publisher(enabled=True), snap,
             replace(regime, observed_at=NOW-timedelta(seconds=10)))
+
+
+def test_atomic_capture_uses_single_clickhouse_table_and_frozen_first_availability(monkeypatch):
+    monkeypatch.setattr(subject.httpx, "AsyncClient", FakeClient)
+    worker = publisher(enabled=True)
+    snap, regime = fixtures()
+    capture = subject.prepare_atomic_capture(
+        worker, features=snap, regime=regime, horizon="5m",
+        episode_id="btc-session-a",
+        source_feature_reference=f"BTCUSDT:{regime.observed_at.isoformat()}",
+        axes=[FeatureAxis("oi_delta_pct", "derivatives")],
+    )
+    original_sha = capture.payload_sha256
+    first = asyncio.run(subject.publish_frozen_atomic_capture(worker, capture))
+    second = asyncio.run(subject.publish_frozen_atomic_capture(worker, capture))
+    assert first.status == "ATOMIC_RESEARCH_JOURNAL_UNVALIDATED"
+    assert second.status == first.status
+    assert capture.payload_sha256 == original_sha
+    # ClickHouse insert is at-least-once; replay reader deduplicates the frozen ID.
+    assert len(FakeClient.calls) == 1
+    assert FakeClient.calls[0][0].startswith("INSERT INTO research_belief_capture_journal")
+    assert FakeClient.calls[0][1]["capture_id"] == capture.capture_id
+    assert FakeClient.calls[0][1]["payload_sha256"] == original_sha
+
+
+def test_atomic_capture_rejects_no_source_provenance_without_guessing_value():
+    worker = publisher(enabled=True)
+    snap, regime = fixtures(lineage=())
+    with pytest.raises(ValueError, match="no truly provenanced"):
+        subject.prepare_atomic_capture(
+            worker, features=snap, regime=regime, horizon="5m",
+            episode_id="btc-session-a",
+            source_feature_reference=f"BTCUSDT:{regime.observed_at.isoformat()}",
+            axes=[FeatureAxis("oi_delta_pct", "derivatives")],
+        )
+
+
+def test_atomic_capture_disabled_without_explicit_activation():
+    worker = publisher(enabled=False)
+    snap, regime = fixtures()
+    with pytest.raises(RuntimeError, match="enabled"):
+        subject.prepare_atomic_capture(
+            worker, features=snap, regime=regime, horizon="5m",
+            episode_id="btc-session-a",
+            source_feature_reference=f"BTCUSDT:{regime.observed_at.isoformat()}",
+            axes=[FeatureAxis("oi_delta_pct", "derivatives")],
+        )
