@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const chapters=[
+  "01-market-owes-you-nothing",
+  "02-how-education-sells",
+  "03-luck-versus-edge",
+  "04-leverage-and-small-accounts",
+  "05-why-the-crowd-arrives-late",
+  "06-the-right-not-to-trade",
+];
+
+for(const locale of ["ru","en","hy"]){
+  test(`${locale} has all six published-draft Part I chapters`,()=>{
+    for(const slug of chapters){
+      const body=readFileSync(resolve(`education/book/${locale}/${slug}.md`),"utf8");
+      assert.ok(body.startsWith("# "),"chapter needs a heading: "+slug);
+      assert.ok(body.length>650,"chapter too short: "+slug);
+      assert.ok(body.includes("## "),"chapter needs structured sections: "+slug);
+      assert.ok(!body.includes("TODO: paste translation"),"chapter has a placeholder: "+slug);
+    }
+  });
+}
+
+test("research source register records methodological limitations",()=>{
+  const text=readFileSync(resolve("education/research/source-register.md"),"utf8");
+  for(const key of ["BIS-1049","BIS-69","SEC-MARGIN","CFTC-RISK","SEC","CFTC-FRAUD"]) assert.ok(text.includes(key));
+  assert.ok(text.includes("95"));
+  assert.ok(text.includes("2015"));
+});
