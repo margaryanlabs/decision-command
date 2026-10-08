@@ -31,7 +31,7 @@ export function calculateRiskLab(raw:RiskLabInput) {
   const totalLoss=grossLoss+roundTripFees;
   const illustrativeEquityAfter=capital-totalLoss;
   const expectancy=winRatePct/100*averageWin-(1-winRatePct/100)*averageLoss-roundTripFees;
-  const breakEvenWinRatePct=averageWin+averageLoss>0?Math.min(100,100*(averageLoss+roundTripFees)/(averageWin+averageLoss)):null;
+  const breakEvenWinRatePct=averageWin+averageLoss>0?100*(averageLoss+roundTripFees)/(averageWin+averageLoss):null;
   return { capital,incomeTarget,leverage,adverseMovePct,feeBpsPerSide,winRatePct,averageWin,averageLoss,
     notional,requiredMonthlyReturnPct,grossLoss,roundTripFees,totalLoss,illustrativeEquityAfter,
     lossAsPercentOfMargin:totalLoss/capital*100,expectancy,breakEvenWinRatePct };
