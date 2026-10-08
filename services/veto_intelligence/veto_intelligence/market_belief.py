@@ -11,7 +11,7 @@ reinforcement or guessed/missing market evidence is allowed.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from math import exp, isfinite, log, sqrt
@@ -43,6 +43,9 @@ class LabelledState:
     features: Mapping[str, float | None]
     feature_available_at: Mapping[str, datetime]
     feature_lineage: Mapping[str, str]
+    # Required for replay; absent values are rejected by the fitter.
+    # Default preserves constructor compatibility with historical fixtures.
+    feature_observed_at: Mapping[str, datetime] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -166,9 +169,13 @@ def fit_shadow_regime_model(
             if name not in row.feature_available_at:
                 raise ValueError("feature available_at is required for every nonmissing historical value")
             source_at = row.feature_available_at[name]
+            original_at = row.feature_observed_at.get(name)
             _aware(source_at, "feature available_at")
-            if source_at > row.observed_at:
-                raise ValueError("training feature was not available at state observation time")
+            if original_at is None:
+                raise ValueError("original feature observed_at is mandatory for point-in-time training")
+            _aware(original_at, "original feature observed_at")
+            if original_at > source_at or source_at > row.observed_at:
+                raise ValueError("training feature observation/publication ordering is invalid")
             if not row.feature_lineage.get(name, "").strip():
                 raise ValueError("historical feature source lineage is required")
         by_regime[membership[row.regime]].append(row)
