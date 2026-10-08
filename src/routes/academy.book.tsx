@@ -3,20 +3,20 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
-import { VOLUME_ONE, CHAPTER_TEXT, ACADEMY_SOURCES, type ChapterId } from "@/lib/academy-manuscripts";
+import { BOOK_CHAPTERS, CHAPTER_TEXT, ACADEMY_SOURCES, type ChapterId } from "@/lib/academy-manuscripts";
 
 export const Route = createFileRoute("/academy/book")({
   head: () => ({ meta: [
     { title: "Read VETO REAL TRADING — The Market Owes You Nothing" },
-    { name: "description", content: "Six free draft chapters of VETO REAL TRADING in Russian, English and Armenian." },
+    { name: "description", content: "Nine draft chapters of VETO REAL TRADING in Russian, English and Armenian." },
   ] }),
   component: BookReader,
 });
 
 const UI: Record<AcademyLanguage,{back:string; volume:string; draft:string; note:string; progress:string; notReleased:string; sources:string;}> = {
-  ru:{back:"В Академию",volume:"ТОМ I / ВЕЛИКАЯ ИЛЛЮЗИЯ",draft:"Редакционный черновик",note:"Шесть глав первой части доступны бесплатно. Это редакционные черновики, а не завершённая книга.",progress:"Прочитано",notReleased:"Следующие главы готовятся",sources:"Проверяемые первоисточники"},
-  en:{back:"Back to Academy",volume:"VOLUME I / THE GREAT ILLUSION",draft:"Editorial draft",note:"All six Part I draft chapters are free to read. Editorial review is ongoing.",progress:"Read",notReleased:"Further chapters are in development",sources:"Primary source references"},
-  hy:{back:"Վերադառնալ ակադեմիա",volume:"ՀԱՏՈՐ I / ՄԵԾ ՊԱՏՐԱՆՔԸ",draft:"Խմբագրական սևագիր",note:"Առաջին մասի վեց գլուխները հասանելի են անվճար։ Խմբագրական աշխատանքը շարունակվում է։",progress:"Կարդացված",notReleased:"Հաջորդ գլուխները պատրաստվում են",sources:"Սկզբնաղբյուրներ"},
+  ru:{back:"В Академию",volume:"КНИГА / ЧАСТИ I–II",draft:"Редакционный черновик",note:"Шесть глав о финансовых иллюзиях и три главы о денежной системе доступны бесплатно. Материал находится на редакционной проверке.",progress:"Прочитано",notReleased:"Следующие главы готовятся",sources:"Проверяемые первоисточники"},
+  en:{back:"Back to Academy",volume:"BOOK / PARTS I–II",draft:"Editorial draft",note:"Six chapters on financial illusions plus three on the monetary system are free to read. All are editorial drafts.",progress:"Read",notReleased:"Further chapters are in development",sources:"Primary source references"},
+  hy:{back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–II",draft:"Խմբագրական սևագիր",note:"Վեց գլուխ ֆինանսական պատրանքների և երեք գլուխ դրամական համակարգի մասին հասանելի են անվճար։ Բոլորը խմբագրական սևագրեր են։",progress:"Կարդացված",notReleased:"Հաջորդ գլուխները պատրաստվում են",sources:"Սկզբնաղբյուրներ"},
 };
 
 
@@ -34,16 +34,17 @@ function BookReader(){
   const t=UI[language];
   const [progress,setProgress]=useState(0);
   const [chapterId,setChapterId]=useState<ChapterId>("01");
-  const chapterIndex=VOLUME_ONE.findIndex(ch=>ch.id===chapterId);
-  const chapter=VOLUME_ONE[chapterIndex] ?? VOLUME_ONE[0];
-  const nextChapter=VOLUME_ONE[chapterIndex+1];
+  const chapterIndex=BOOK_CHAPTERS.findIndex(ch=>ch.id===chapterId);
+  const chapter=BOOK_CHAPTERS[chapterIndex] ?? BOOK_CHAPTERS[0];
+  const nextChapter=BOOK_CHAPTERS[chapterIndex+1];
+  const currentPart=chapter.part===1?(language==="ru"?"I / ВЕЛИКАЯ ИЛЛЮЗИЯ":language==="hy"?"I / ՄԵԾ ՊԱՏՐԱՆՔԸ":"I / THE GREAT ILLUSION"):(language==="ru"?"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА":language==="hy"?"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ":"II / MONEY AND FINANCIAL SYSTEM");
   const paragraphs=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
 
   useEffect(()=>{
     const sync=()=>{
-      const fromHash=window.location.hash.match(/^#chapter-(0[1-6])$/)?.[1];
-      if(fromHash&&VOLUME_ONE.some(ch=>ch.id===fromHash)) {setChapterId(fromHash as ChapterId);return;}
-      try {const stored=window.localStorage.getItem("veto-academy-last-chapter");if(stored&&VOLUME_ONE.some(ch=>ch.id===stored))setChapterId(stored as ChapterId);}catch{/* optional */}
+      const fromHash=window.location.hash.match(/^#chapter-(0[1-9])$/)?.[1];
+      if(fromHash&&BOOK_CHAPTERS.some(ch=>ch.id===fromHash)) {setChapterId(fromHash as ChapterId);return;}
+      try {const stored=window.localStorage.getItem("veto-academy-last-chapter");if(stored&&BOOK_CHAPTERS.some(ch=>ch.id===stored))setChapterId(stored as ChapterId);}catch{/* optional */}
     };
     sync();
     window.addEventListener("hashchange",sync);
@@ -80,8 +81,8 @@ function BookReader(){
         <div className="mt-10 text-xs font-black tracking-[.15em]">VETO <span className="text-[#ff553d]">/</span> REAL TRADING</div>
         <div className="mt-7 text-[10px] font-bold tracking-[.17em] text-[#ff553d]">{t.volume}</div>
         <nav aria-label="Chapters" className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
-          {VOLUME_ONE.map(ch=><button type="button" key={ch.id} onClick={()=>chooseChapter(ch.id)} aria-current={chapterId===ch.id?"page":undefined} className={`flex min-w-[155px] items-start gap-3 rounded-xl border p-3 text-left transition lg:w-full lg:min-w-0 ${ch.id===chapterId?"border-[#ff553d]/30 bg-[#ff553d]/[.08] text-white":"border-white/10 bg-white/[.02] text-white/55 hover:text-white"}`}>
-            <span className="font-mono text-xs text-[#ff553d]">{ch.id}</span><span className="text-xs font-semibold leading-5">{ch.title[language]}</span>
+          {BOOK_CHAPTERS.map(ch=><button type="button" key={ch.id} onClick={()=>chooseChapter(ch.id)} aria-current={chapterId===ch.id?"page":undefined} className={`flex min-w-[155px] items-start gap-3 rounded-xl border p-3 text-left transition lg:w-full lg:min-w-0 ${ch.id===chapterId?"border-[#ff553d]/30 bg-[#ff553d]/[.08] text-white":"border-white/10 bg-white/[.02] text-white/55 hover:text-white"}`}>
+            <span className="font-mono text-xs text-[#ff553d]">{ch.id}</span><span><span className="block text-[9px] uppercase tracking-wide text-white/40">{ch.part===1?"PART I":"PART II"}</span><span className="text-xs font-semibold leading-5">{ch.title[language]}</span></span>
           </button>)}
         </nav>
         <div className="mt-8 border-t border-white/10 pt-6">
@@ -96,7 +97,7 @@ function BookReader(){
       </aside>
 
       <article className="min-w-0 max-w-[790px] pb-24">
-        <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[.16em] text-white/45"><span className="rounded-full border border-[#ff553d]/30 px-3 py-1 text-[#ff553d]">{t.draft}</span> VETO PRESS · 2026 <span>{chapter.id} / 06</span></div>
+        <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[.16em] text-white/45"><span className="rounded-full border border-[#ff553d]/30 px-3 py-1 text-[#ff553d]">{t.draft}</span> VETO PRESS · 2026 <span>{chapter.id} / 09</span> <span>{currentPart}</span></div>
         <div className="mt-6 mb-12 border-b border-white/10 pb-9 text-sm leading-7 text-white/55">{t.note}</div>
         <div className="space-y-6">
           {paragraphs.map((p,index)=>{
@@ -113,7 +114,7 @@ function BookReader(){
         </section>
         {nextChapter?<button type="button" onClick={()=>chooseChapter(nextChapter.id)} className="mt-12 flex w-full items-center justify-between gap-5 rounded-xl border border-[#ff553d]/20 bg-[#ff553d]/[.07] p-6 text-left transition hover:bg-[#ff553d]/[.12]">
           <div><div className="text-xs uppercase tracking-widest text-[#ff553d]">{language==="ru"?"Следующая глава":language==="hy"?"Հաջորդ գլուխը":"Next chapter"}</div><div className="mt-2 text-lg font-bold">{nextChapter.title[language]}</div></div><ArrowRight className="size-5 shrink-0 text-[#ff553d]"/>
-        </button>:<div className="mt-12 border-t border-white/10 pt-6 text-xs uppercase tracking-[.16em] text-white/50">{language==="ru"?"Конец первой части":language==="hy"?"Առաջին մասի ավարտը":"End of Part I"}</div>}
+        </button>:<div className="mt-12 border-t border-white/10 pt-6 text-xs uppercase tracking-[.16em] text-white/50">{language==="ru"?"Продолжение книги готовится":language==="hy"?"Գրքի շարունակությունը պատրաստվում է":"Further chapters in development"}</div>}
       </article>
     </div>
   </main>;
