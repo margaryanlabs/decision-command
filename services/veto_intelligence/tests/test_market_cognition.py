@@ -164,3 +164,28 @@ def test_no_trade_allows_only_shadow_when_evidence_is_healthy() -> None:
     assert result.state is ShadowAdmissionState.ELIGIBLE_FOR_SHADOW
     assert result.hard_reasons == ()
     assert result.production_decision_authority is False
+
+
+def test_invalid_three_factor_correlation_is_rejected_despite_pairwise_bounds() -> None:
+    # All diagonal terms are one and each off-diagonal term is in [-1,1],
+    # but the full covariance is indefinite. Previously a few fixed probes
+    # could miss this impossible dependence structure.
+    impossible = [
+        [1.0, 0.9, 0.9],
+        [0.9, 1.0, -0.9],
+        [0.9, -0.9, 1.0],
+    ]
+    with pytest.raises(ValueError, match="positive semidefinite"):
+        effective_independent_evidence([1.0, 1.0, 1.0], impossible)
+
+
+def test_indefinite_covariance_cannot_be_used_for_coherence_break() -> None:
+    impossible = [
+        [1.0, 0.9, 0.9],
+        [0.9, 1.0, -0.9],
+        [0.9, -0.9, 1.0],
+    ]
+    observed = {"spot": 1.0, "perp": 0.0, "options": -1.0}
+    expected = {"spot": 0.0, "perp": 0.0, "options": 0.0}
+    with pytest.raises(ValueError, match="positive semidefinite"):
+        coherence_break(observed, expected, impossible)
