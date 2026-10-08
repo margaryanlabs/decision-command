@@ -253,7 +253,11 @@ def test_training_feature_without_lineage_fails_closed():
 def test_previous_belief_transition_steps_must_match_event_time_gap():
     model = fitted()
     state = filtered(model)
-    earlier = replace(state, as_of=NOW - timedelta(minutes=15))
+    earlier = replace(
+        state, as_of=NOW - timedelta(minutes=15),
+        latest_observed_at=NOW - timedelta(minutes=15, seconds=2),
+        latest_available_at=NOW - timedelta(minutes=15, seconds=1),
+    )
     with pytest.raises(ValueError, match="elapsed_steps"):
         filtered(model, [live("oi_z", 1.0)], previous=earlier, elapsed_steps=1)
     updated = filtered(model, [live("oi_z", 1.0)], previous=earlier, elapsed_steps=3)
@@ -272,3 +276,27 @@ def test_old_observed_feature_cannot_be_revived_by_recent_publication():
     result = filtered(model, [late_publication])
     assert result.status is BeliefStatus.UNAVAILABLE_NO_FRESH_EVIDENCE
     assert result.evidence_coverage_index == 0.0
+
+
+def test_previously_cached_belief_with_future_evidence_is_rejected():
+    model = fitted()
+    current = filtered(model)
+    bad_prior = replace(
+        current, as_of=NOW - timedelta(minutes=5),
+        latest_available_at=NOW - timedelta(seconds=1),
+    )
+    with pytest.raises(ValueError, match="post-cutoff evidence"):
+        filtered(model, [live("oi_z", 1.0)], previous=bad_prior)
+
+
+def test_previously_cached_belief_invalid_model_weights_are_rejected():
+    model = fitted()
+    current = filtered(model)
+    prior = replace(
+        current, as_of=NOW - timedelta(minutes=5),
+        latest_observed_at=NOW - timedelta(minutes=5, seconds=2),
+        latest_available_at=NOW - timedelta(minutes=5, seconds=1),
+        regime_weights=(("BULL", 0.9), ("BEAR", 0.9)),
+    )
+    with pytest.raises(ValueError, match="invalid model weights"):
+        filtered(model, [live("oi_z", 1.0)], previous=prior)
