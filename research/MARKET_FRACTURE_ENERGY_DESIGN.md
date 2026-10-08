@@ -87,3 +87,32 @@ A true non-diagonal, nonlinear fracture engine requires a separately trained
 and validated state-response map, cross-market impact operator, observed
 collateral flows and competing-risk survival model. It must not be inferred from
 the present research surrogate.
+
+## Research persistence and independent-evidence ledger (2026-10-08 extension)
+
+The additive migration
+`supabase/migrations/20261008173000_shadow_market_state_snapshot_archive.sql`
+creates `veto.shadow_market_state_snapshots`, a private table tied to
+`veto.decision_records`. It has one immutable-by-contract snapshot per decision
+and schema version. The SQL trigger verifies the source decision, the original
+feature snapshot reference and a pre-decision `as_of` timestamp.
+`shadow_state_repository.persist_shadow_market_snapshot` is the opt-in Python
+writer with deterministic replay and collision rejection. **Neither the migration
+nor an automated writer hookup has been applied to the running database; this
+is proposed code in PR #423 until the migration is deployed.** Never backfill
+historical decision snapshots by reading current state at a later time.
+
+`evidence_error_correlation.estimate_error_independence` estimates a complete
+overlap historical forecast-error correlation matrix for one outcome horizon
+and one stable set of model versions. It explicitly filters by outcome
+availability, uses shrinkage to an identity matrix, and returns
+`INSUFFICIENT_OVERLAP` or `DEGENERATE_ERRORS` instead of inventing an
+independent evidence count. No model agreement is converted into a probability
+or used to change confidence. The market-cognition covariance validator now
+requires the complete matrix to be PSD, not just a few chosen probes.
+
+Before pilot activation: apply/review the migration, restore GitHub Actions,
+run the complete Python and frontend suites, verify runtime DB role permissions,
+supply real per-decision horizon states (not default-filled proxies), validate
+feature/source availability, and enable **only an opt-in isolated shadow
+capture**. Outcome evaluation and admission promotion are separate future work.
