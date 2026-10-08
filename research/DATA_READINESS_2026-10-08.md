@@ -168,3 +168,36 @@ The other added unit and integration tests are committed but unverified in CI.
 **Activation remains blocked:** No ClickHouse journal table or separate
 observer has been deployed; no live BTC/ETH/SOL research collection,
 training history or backtest result is established.
+
+
+## Research-only walk-forward command (not yet run on historical VETO data)
+
+The optional `--walk-forward` path uses original per-feature event timestamps
+and exactly labelled future regime outcomes, not the current label as its own
+outcome. It purges a training horizon, fits one separate model per earlier
+training window and scores non-overlapping later windows against a frozen naive
+Markov prior. Regime taxonomy is **pre-registered via `--regime-label`**, not
+discovered from the held-out future.
+
+```bash
+python -m veto_intelligence.belief_readiness_cli \
+  --instrument BTCUSDT --horizon 5m \
+  --since 2026-10-10T12:00:00Z --cutoff 2026-10-15T12:00:00Z \
+  --label-model-version regime-prob-v1 \
+  --feature oi_delta_pct:derivatives \
+  --feature order_flow_imbalance:flow \
+  --walk-forward --regime-label TREND --regime-label RANGE_CHOP \
+  --horizon-seconds 300 \
+  --wf-minimum-training-rows 100 --wf-test-rows 40 \
+  --wf-purge-seconds 600
+```
+
+Regime names here are examples; the supplied taxonomy must exactly match the
+research labels in the frozen history. Otherwise the experiment fails closed.
+The command remains READ-ONLY and `SHADOW`. No Brier/log result from this
+command proves causation, financial returns, statistical calibration or
+production strategy readiness.
+
+No legitimate full-market replay can run until actual future-only, source
+lineaged BTC captures accumulate and the schema/observer are separately
+reviewed. Full repository Python tests are still blocked by CI startup failure.
