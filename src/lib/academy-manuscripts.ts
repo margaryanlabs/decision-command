@@ -27,6 +27,15 @@ import hy7 from "../../education/book/hy/07-what-is-money.md?raw";
 import hy8 from "../../education/book/hy/08-how-banks-create-deposits.md?raw";
 import hy9 from "../../education/book/hy/09-inflation-rates-and-market-myths.md?raw";
 
+import ru10 from "../../education/book/ru/10-sovereign-debt.md?raw";
+import ru11 from "../../education/book/ru/11-bonds-duration.md?raw";
+import ru12 from "../../education/book/ru/12-global-dollar-liquidity.md?raw";
+import en10 from "../../education/book/en/10-sovereign-debt.md?raw";
+import en11 from "../../education/book/en/11-bonds-duration.md?raw";
+import en12 from "../../education/book/en/12-global-dollar-liquidity.md?raw";
+import hy10 from "../../education/book/hy/10-sovereign-debt.md?raw";
+import hy11 from "../../education/book/hy/11-bonds-duration.md?raw";
+import hy12 from "../../education/book/hy/12-global-dollar-liquidity.md?raw";
 export type BookLanguage = "ru" | "en" | "hy";
 export const BOOK_CHAPTERS = [
   {
@@ -74,16 +83,28 @@ export const BOOK_CHAPTERS = [
     title:{ru:"Инфляция, ставки и рыночные мифы",en:"Inflation, Interest Rates and Market Myths",hy:"Գնաճ, տոկոսադրույքներ և շուկայական միֆեր"},
     sources:["IMF-INFLATION","FED-POLICY","NYFED-POLICY","FED-MONEY"],
   },
+  { id:"10", part:2, slug:"10-sovereign-debt", title:{ru:"Государственный долг: чьё обязательство?",en:"Government Debt: Whose Promise?",hy:"Պետական պարտք. ո՞ւմ պարտավորությունը"},sources:["TREASURY-TYPES","TREASURY-PRICING","TREASURY-DEBT","NYFED-REPO"] },
+  { id:"11", part:2, slug:"11-bonds-duration", title:{ru:"Облигации, доходность и дюрация",en:"Bond Prices, Yields and Duration",hy:"Պարտատոմսեր, եկամտաբերություն և դյուրացիա"},sources:["SEC-BONDS","TREASURY-PRICING"] },
+  { id:"12", part:2, slug:"12-global-dollar-liquidity", title:{ru:"Глобальная долларовая ликвидность",en:"Global Dollar Funding and Crypto",hy:"Համաշխարհային դոլարային ֆինանսավորում"},sources:["BIS-USD-FUNDING","BIS-GLI","BIS-GLI-2026Q1","NYFED-REPO","NYFED-IMPLEMENTATION"] },
 ] as const;
 
 export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9 },
+  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12 },
+  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12 },
+  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {
+  "TREASURY-TYPES":{title:"TreasuryDirect / Marketable Securities",url:"https://www.treasurydirect.gov/marketable-securities/"},
+  "TREASURY-PRICING":{title:"TreasuryDirect / Bond Pricing and Rates",url:"https://www.treasurydirect.gov/marketable-securities/understanding-pricing/"},
+  "TREASURY-DEBT":{title:"US Treasury / Debt to the Penny",url:"https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/"},
+  "SEC-BONDS":{title:"SEC / Fixed-rate Bond Price and Yield Risk",url:"https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-86"},
+  "BIS-USD-FUNDING":{title:"BIS / International US Dollar Funding",url:"https://www.bis.org/publications/cgfs-paper-65-us-dollar-funding-international-perspective"},
+  "BIS-GLI":{title:"BIS / Global Liquidity Indicators",url:"https://data.bis.org/topics/GLI"},
+  "BIS-GLI-2026Q1":{title:"BIS / July 2026 End-March Data",url:"https://www.bis.org/publications/202607-commentary-ibs-gli"},
+  "NYFED-REPO":{title:"New York Fed / Repo and Reverse Repo",url:"https://www.newyorkfed.org/markets/domestic-market-operations/monetary-policy-implementation/repo-reverse-repo-agreements"},
+  "NYFED-IMPLEMENTATION":{title:"New York Fed / Monetary Policy Implementation",url:"https://www.newyorkfed.org/markets/domestic-market-operations/monetary-policy-implementation"},
   "BOE-INTRO":{title:"Bank of England / Money in the Modern Economy",url:"https://www.bankofengland.co.uk/quarterly-bulletin/2014/q1/money-in-the-modern-economy-an-introduction"},
   "BOE-CREATION":{title:"Bank of England / Money Creation (2014)",url:"https://www.bankofengland.co.uk/quarterly-bulletin/2014/q1/money-creation-in-the-modern-economy"},
   "FED-MONEY":{title:"Federal Reserve / Money Supply",url:"https://www.federalreserve.gov/faqs/money_12845.htm"},
