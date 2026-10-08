@@ -1,0 +1,199 @@
+"""Offline, outcome-resolved shadow validation for the VETO regime-belief model.
+
+Brier/log losses score future *observed labelled regime outcomes* using
+pre-existing forecasts. They DO NOT certify calibrated probabilities or live
+trading edge. Evaluate only pre-registered, point-in-time test folds; no online
+learning, execution, risk or public probability authority is granted.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+from math import isfinite, log
+from typing import Sequence
+
+from .market_belief import BeliefStatus, RegimeBelief, RegimeBeliefModel
+
+RESEARCH_STATUS = "SHADOW"
+PRODUCTION_DECISION_AUTHORITY = False
+
+
+class ValidationStatus(StrEnum):
+    DESCRIPTIVE_UNCALIBRATED = "DESCRIPTIVE_UNCALIBRATED"
+    INSUFFICIENT_RESOLVED_SAMPLE = "INSUFFICIENT_RESOLVED_SAMPLE"
+
+
+@dataclass(frozen=True)
+class ResolvedRegimeCase:
+    event_id: str
+    forecast: RegimeBelief
+    outcome_regime: str
+    outcome_observed_at: datetime
+    outcome_available_at: datetime
+
+
+@dataclass(frozen=True)
+class ReliabilityBucket:
+    lower_strength: float
+    upper_strength: float
+    sample_size: int
+    mean_model_strength: float | None
+    observed_top_label_frequency: float | None
+
+
+@dataclass(frozen=True)
+class BeliefValidationReport:
+    status: ValidationStatus
+    model_version: str
+    horizon: str
+    attempted_cases: int
+    resolved_scored: int
+    unavailable_forecasts: int
+    observed_forecast_coverage: float
+    model_brier: float | None
+    prior_markov_baseline_brier: float | None
+    model_log_loss: float | None
+    prior_markov_baseline_log_loss: float | None
+    brier_improvement: float | None
+    reliability_buckets: tuple[ReliabilityBucket, ...]
+    research_status: str = RESEARCH_STATUS
+    production_decision_authority: bool = False
+    calibration_certified: bool = False
+
+
+def validate_shadow_regime_forecasts(
+    model: RegimeBeliefModel,
+    cases: Sequence[ResolvedRegimeCase],
+    *,
+    evaluation_cutoff: datetime,
+    minimum_scored: int = 30,
+    event_time_tolerance_seconds: float = 60.0,
+) -> BeliefValidationReport:
+    """Score held-out, one-step regime labels against a naive Markov prior.
+
+    Future/unresolved outcomes are excluded. Duplicate event IDs, post-outcome
+    forecasts, crossed model versions, wrong labels/horizons, or incorrectly
+    timed targets fail closed rather than producing plausible statistics.
+    Missing forecasts count against real-world coverage.
+    """
+    _aware(evaluation_cutoff, "evaluation_cutoff")
+    if minimum_scored < 5:
+        raise ValueError("minimum_scored must be at least five")
+    if not isfinite(event_time_tolerance_seconds) or event_time_tolerance_seconds < 0:
+        raise ValueError("invalid event time tolerance")
+    if evaluation_cutoff <= model.trained_until:
+        raise ValueError("evaluation cutoff must follow training cutoff")
+
+    seen = set()
+    usable: list[ResolvedRegimeCase] = []
+    absent = 0
+    for case in cases:
+        if not case.event_id.strip() or case.event_id in seen:
+            raise ValueError("unique event IDs are required")
+        seen.add(case.event_id)
+        forecast = case.forecast
+        if forecast.model_version != model.model_version or forecast.horizon != model.horizon:
+            raise ValueError("mixed model version/horizon")
+        _aware(forecast.as_of, "forecast as_of")
+        _aware(case.outcome_observed_at, "outcome observed_at")
+        _aware(case.outcome_available_at, "outcome available_at")
+        if forecast.as_of <= model.trained_until:
+            raise ValueError("forecast generated inside its own training period")
+        if case.outcome_observed_at <= forecast.as_of:
+            raise ValueError("forecast must precede observed outcome")
+        if case.outcome_available_at < case.outcome_observed_at:
+            raise ValueError("outcome label cannot be available before observation")
+        if case.outcome_regime not in model.regimes:
+            raise ValueError("outcome label not in frozen model taxonomy")
+        if abs((case.outcome_observed_at - forecast.as_of).total_seconds() - model.step_seconds) > event_time_tolerance_seconds:
+            raise ValueError("realized label horizon does not match forecast")
+        if case.outcome_available_at > evaluation_cutoff:
+            # An unresolved label must never leak into the scored history.
+            continue
+        if forecast.status is BeliefStatus.UNAVAILABLE_NO_FRESH_EVIDENCE:
+            absent += 1
+            continue
+        if forecast.status is not BeliefStatus.MODEL_IMPLIED_SHADOW:
+            raise ValueError("unknown research forecast status")
+        weights = dict(forecast.regime_weights)
+        if set(weights) != set(model.regimes) or any(
+            not isfinite(v) or v < 0 or v > 1 for v in weights.values()
+        ) or abs(sum(weights.values()) - 1) > 1e-6:
+            raise ValueError("invalid forecast model weights")
+        usable.append(case)
+
+    scored = len(usable)
+    attempted = scored + absent
+    prior_next = [
+        sum(model.initial_weights[i] * model.transition_weights[i][j]
+            for i in range(len(model.regimes)))
+        for j in range(len(model.regimes))
+    ]
+    if scored == 0:
+        return BeliefValidationReport(
+            status=ValidationStatus.INSUFFICIENT_RESOLVED_SAMPLE,
+            model_version=model.model_version, horizon=model.horizon,
+            attempted_cases=attempted, resolved_scored=0,
+            unavailable_forecasts=absent, observed_forecast_coverage=0.0,
+            model_brier=None, prior_markov_baseline_brier=None,
+            model_log_loss=None, prior_markov_baseline_log_loss=None,
+            brier_improvement=None, reliability_buckets=(),
+        )
+    brier_model = 0.0
+    brier_baseline = 0.0
+    log_model = 0.0
+    log_baseline = 0.0
+    # Exact counts, averages and hit frequencies: descriptive, never
+    # suggest a bucket is an empirical calibration certificate.
+    buckets = [dict(n=0, strength=0.0, hits=0) for _ in range(5)]
+    for case in usable:
+        posterior = dict(case.forecast.regime_weights)
+        forecast_next = [
+            sum(posterior[model.regimes[i]] * model.transition_weights[i][j]
+                for i in range(len(model.regimes)))
+            for j in range(len(model.regimes))
+        ]
+        true_index = model.regimes.index(case.outcome_regime)
+        brier_model += sum((p - float(j == true_index)) ** 2 for j, p in enumerate(forecast_next))
+        brier_baseline += sum((p - float(j == true_index)) ** 2 for j, p in enumerate(prior_next))
+        log_model -= log(max(1e-12, forecast_next[true_index]))
+        log_baseline -= log(max(1e-12, prior_next[true_index]))
+        top = max(range(len(forecast_next)), key=lambda j: forecast_next[j])
+        confidence = forecast_next[top]
+        k = min(4, int(confidence * 5))
+        bucket = buckets[k]
+        bucket["n"] += 1
+        bucket["strength"] += confidence
+        bucket["hits"] += int(top == true_index)
+    reliability = tuple(
+        ReliabilityBucket(
+            lower_strength=i / 5,
+            upper_strength=(i + 1) / 5,
+            sample_size=bucket["n"],
+            mean_model_strength=(bucket["strength"] / bucket["n"] if bucket["n"] else None),
+            observed_top_label_frequency=(bucket["hits"] / bucket["n"] if bucket["n"] else None),
+        )
+        for i, bucket in enumerate(buckets)
+    )
+    brier_model /= scored
+    brier_baseline /= scored
+    return BeliefValidationReport(
+        status=ValidationStatus.DESCRIPTIVE_UNCALIBRATED if scored >= minimum_scored
+        else ValidationStatus.INSUFFICIENT_RESOLVED_SAMPLE,
+        model_version=model.model_version, horizon=model.horizon,
+        attempted_cases=attempted, resolved_scored=scored,
+        unavailable_forecasts=absent,
+        observed_forecast_coverage=scored / attempted,
+        model_brier=brier_model,
+        prior_markov_baseline_brier=brier_baseline,
+        model_log_loss=log_model / scored,
+        prior_markov_baseline_log_loss=log_baseline / scored,
+        brier_improvement=brier_baseline - brier_model,
+        reliability_buckets=reliability,
+    )
+
+
+def _aware(value: datetime, name: str) -> None:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{name} must be timezone-aware")
