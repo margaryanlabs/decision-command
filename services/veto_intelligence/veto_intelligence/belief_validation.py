@@ -33,6 +33,8 @@ class ResolvedRegimeCase:
     outcome_available_at: datetime
     instrument_id: str = ""
     episode_id: str = ""
+    current_regime: str | None = None
+    current_regime_available_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -62,6 +64,10 @@ class BeliefValidationReport:
     research_status: str = RESEARCH_STATUS
     production_decision_authority: bool = False
     calibration_certified: bool = False
+    state_aware_markov_baseline_brier: float | None = None
+    state_aware_markov_baseline_log_loss: float | None = None
+    model_vs_state_aware_brier_improvement: float | None = None
+    state_aware_baseline_coverage: float = 0.0
 
 
 def validate_shadow_regime_forecasts(
@@ -123,6 +129,12 @@ def validate_shadow_regime_forecasts(
             raise ValueError("outcome label cannot be available before observation")
         if case.outcome_regime not in model.regimes:
             raise ValueError("outcome label not in frozen model taxonomy")
+        if case.current_regime is not None:
+            if case.current_regime not in model.regimes or case.current_regime_available_at is None:
+                raise ValueError("current regime requires registered label and historical availability")
+            _aware(case.current_regime_available_at, "current regime available_at")
+            if case.current_regime_available_at > forecast.as_of:
+                raise ValueError("current regime label was unavailable at forecast time")
         if abs((case.outcome_observed_at - forecast.as_of).total_seconds() - model.step_seconds) > event_time_tolerance_seconds:
             raise ValueError("realized label horizon does not match forecast")
         if case.outcome_available_at > evaluation_cutoff:
@@ -161,6 +173,9 @@ def validate_shadow_regime_forecasts(
     brier_baseline = 0.0
     log_model = 0.0
     log_baseline = 0.0
+    state_brier = 0.0
+    state_log_loss = 0.0
+    state_count = 0
     # Exact counts, averages and hit frequencies: descriptive, never
     # suggest a bucket is an empirical calibration certificate.
     buckets = [dict(n=0, strength=0.0, hits=0) for _ in range(5)]
@@ -176,6 +191,15 @@ def validate_shadow_regime_forecasts(
         brier_baseline += sum((p - float(j == true_index)) ** 2 for j, p in enumerate(prior_next))
         log_model -= log(max(1e-12, forecast_next[true_index]))
         log_baseline -= log(max(1e-12, prior_next[true_index]))
+        if case.current_regime is not None:
+            # Stronger naive baseline: *observed* current regime -> the
+            # training-only empirical Markov transition row. Never use
+            # current-regime labels published after the forecast cutoff.
+            prior_state = model.regimes.index(case.current_regime)
+            row_baseline = model.transition_weights[prior_state]
+            state_brier += sum((p - float(j == true_index)) ** 2 for j, p in enumerate(row_baseline))
+            state_log_loss -= log(max(1e-12, row_baseline[true_index]))
+            state_count += 1
         top = max(range(len(forecast_next)), key=lambda j: forecast_next[j])
         confidence = forecast_next[top]
         k = min(4, int(confidence * 5))
@@ -208,6 +232,11 @@ def validate_shadow_regime_forecasts(
         prior_markov_baseline_log_loss=log_baseline / scored,
         brier_improvement=brier_baseline - brier_model,
         reliability_buckets=reliability,
+        state_aware_markov_baseline_brier=(state_brier / state_count if state_count == scored else None),
+        state_aware_markov_baseline_log_loss=(state_log_loss / state_count if state_count == scored else None),
+        model_vs_state_aware_brier_improvement=(state_brier / state_count - brier_model
+                                                 if state_count == scored else None),
+        state_aware_baseline_coverage=state_count / scored,
     )
 
 
