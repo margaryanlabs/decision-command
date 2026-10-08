@@ -39,6 +39,7 @@ class PressureChannel:
     impact_cost_usd_per_usd_squared: float
     max_observed_notional_usd: float
     available_at: datetime
+    capacity_source: str = "OBSERVED_L2"
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,10 @@ def estimate_market_fracture(
         _nonnegative(c.sensitivity_margin_per_usd, "sensitivity")
         _positive(c.impact_cost_usd_per_usd_squared, "quadratic impact cost")
         _nonnegative(c.max_observed_notional_usd, "observed capacity")
+        if c.capacity_source != "OBSERVED_L2":
+            raise ValueError("capacity_source must be OBSERVED_L2, never volume/OI proxy")
+        if not isfinite(c.sensitivity_margin_per_usd * c.max_observed_notional_usd):
+            raise ValueError("unrepresentable state response at observed capacity")
         timestamps.append(c.available_at)
     ages = []
     for stamp in timestamps:
@@ -158,6 +163,8 @@ def estimate_market_fracture(
         ),
         default=0.0,
     )
+    if not isfinite(ceiling):
+        raise ValueError("unrepresentable optimization scale")
     low, high = 0.0, ceiling
     for _ in range(120):
         mu = (low + high) / 2.0
