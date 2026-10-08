@@ -230,7 +230,7 @@ def test_future_availability_of_training_feature_is_not_fitted():
             "oi_z": first.observed_at + timedelta(seconds=1),
         },
     )
-    with pytest.raises(ValueError, match="not available"):
+    with pytest.raises(ValueError, match="observation/publication ordering"):
         fit_shadow_regime_model(
             rows, horizon="5m", step_seconds=300,
             axes=[FeatureAxis("oi_z", "derivatives"), FeatureAxis("flow_z", "flow")],
