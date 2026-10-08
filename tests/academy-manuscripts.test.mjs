@@ -10,10 +10,13 @@ const chapters=[
   "04-leverage-and-small-accounts",
   "05-why-the-crowd-arrives-late",
   "06-the-right-not-to-trade",
+  "07-what-is-money",
+  "08-how-banks-create-deposits",
+  "09-inflation-rates-and-market-myths",
 ];
 
 for(const locale of ["ru","en","hy"]){
-  test(`${locale} has all six published-draft Part I chapters`,()=>{
+  test(`${locale} has all nine Part I / II draft chapters`,()=>{
     for(const slug of chapters){
       const body=readFileSync(resolve(`education/book/${locale}/${slug}.md`),"utf8");
       assert.ok(body.startsWith("# "),"chapter needs a heading: "+slug);
@@ -29,4 +32,5 @@ test("research source register records methodological limitations",()=>{
   for(const key of ["BIS-1049","BIS-69","SEC-MARGIN","CFTC-RISK","SEC","CFTC-FRAUD"]) assert.ok(text.includes(key));
   assert.ok(text.includes("95"));
   assert.ok(text.includes("2015"));
+  for(const key of ["BOE-INTRO","BOE-CREATION","FED-MONEY","FED-CBDC","IMF-INFLATION","FED-POLICY","NYFED-POLICY"]) assert.ok(text.includes(key));
 });

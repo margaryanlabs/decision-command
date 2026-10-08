@@ -17,48 +17,80 @@ import hy4 from "../../education/book/hy/04-leverage-and-small-accounts.md?raw";
 import hy5 from "../../education/book/hy/05-why-the-crowd-arrives-late.md?raw";
 import hy6 from "../../education/book/hy/06-the-right-not-to-trade.md?raw";
 
+import ru7 from "../../education/book/ru/07-what-is-money.md?raw";
+import ru8 from "../../education/book/ru/08-how-banks-create-deposits.md?raw";
+import ru9 from "../../education/book/ru/09-inflation-rates-and-market-myths.md?raw";
+import en7 from "../../education/book/en/07-what-is-money.md?raw";
+import en8 from "../../education/book/en/08-how-banks-create-deposits.md?raw";
+import en9 from "../../education/book/en/09-inflation-rates-and-market-myths.md?raw";
+import hy7 from "../../education/book/hy/07-what-is-money.md?raw";
+import hy8 from "../../education/book/hy/08-how-banks-create-deposits.md?raw";
+import hy9 from "../../education/book/hy/09-inflation-rates-and-market-myths.md?raw";
+
 export type BookLanguage = "ru" | "en" | "hy";
-export const VOLUME_ONE = [
+export const BOOK_CHAPTERS = [
   {
-    id:"01", slug:"01-market-owes-you-nothing",
+    id:"01", part:1, slug:"01-market-owes-you-nothing",
     title:{ru:"Рынок тебе ничего не должен",en:"The Market Owes You Nothing",hy:"Շուկան քեզ ոչինչ պարտք չէ"},
     sources:["SEC","CFTC-RISK","BIS-1049"],
   },
   {
-    id:"02",slug:"02-how-education-sells",
+    id:"02", part:1,slug:"02-how-education-sells",
     title:{ru:"Индустрия, продающая уверенность",en:"The Industry That Sells Certainty",hy:"Վստահություն վաճառող արդյունաբերությունը"},
     sources:["SEC","CFTC-FRAUD"],
   },
   {
-    id:"03",slug:"03-luck-versus-edge",
+    id:"03", part:1,slug:"03-luck-versus-edge",
     title:{ru:"Когда прибыль — случайность",en:"When Profit Is Just Luck",hy:"Երբ շահույթը պարզապես պատահականություն է"},
     sources:[],
   },
   {
-    id:"04",slug:"04-leverage-and-small-accounts",
+    id:"04", part:1,slug:"04-leverage-and-small-accounts",
     title:{ru:"Плечо не создаёт капитал",en:"Leverage Does Not Create Capital",hy:"Ֆինանսական լծակը կապիտալ չի ստեղծում"},
     sources:["CFTC-RISK","SEC-MARGIN"],
   },
   {
-    id:"05",slug:"05-why-the-crowd-arrives-late",
+    id:"05", part:1,slug:"05-why-the-crowd-arrives-late",
     title:{ru:"Почему толпа приходит поздно",en:"Why the Crowd Arrives Late",hy:"Ինչու են շատերը շուկա մտնում ուշացած"},
     sources:["BIS-1049","BIS-69"],
   },
   {
-    id:"06",slug:"06-the-right-not-to-trade",
+    id:"06", part:1,slug:"06-the-right-not-to-trade",
     title:{ru:"Право ничего не делать",en:"The Right Not to Trade",hy:"Չառևտրելու իրավունքը"},
     sources:["CFTC-RISK","SEC-CRYPTO"],
   },
+  {
+    id:"07",part:2,slug:"07-what-is-money",
+    title:{ru:"Что такое деньги: число и обязательство",en:"What Do You Own When You Own Money?",hy:"Ի՞նչ է փողը՝ թվից այն կողմ"},
+    sources:["BOE-INTRO","FED-MONEY","FED-CBDC","IMF-INFLATION"],
+  },
+  {
+    id:"08",part:2,slug:"08-how-banks-create-deposits",
+    title:{ru:"Как банки создают депозитные деньги",en:"How Bank Deposits Are Created",hy:"Ինչպե՞ս են բանկերը ստեղծում ավանդային փող"},
+    sources:["BOE-CREATION","FED-MONEY","NYFED-POLICY"],
+  },
+  {
+    id:"09",part:2,slug:"09-inflation-rates-and-market-myths",
+    title:{ru:"Инфляция, ставки и рыночные мифы",en:"Inflation, Interest Rates and Market Myths",hy:"Գնաճ, տոկոսադրույքներ և շուկայական միֆեր"},
+    sources:["IMF-INFLATION","FED-POLICY","NYFED-POLICY","FED-MONEY"],
+  },
 ] as const;
 
-export type ChapterId = typeof VOLUME_ONE[number]["id"];
+export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6 },
+  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9 },
+  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9 },
+  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {
+  "BOE-INTRO":{title:"Bank of England / Money in the Modern Economy",url:"https://www.bankofengland.co.uk/quarterly-bulletin/2014/q1/money-in-the-modern-economy-an-introduction"},
+  "BOE-CREATION":{title:"Bank of England / Money Creation (2014)",url:"https://www.bankofengland.co.uk/quarterly-bulletin/2014/q1/money-creation-in-the-modern-economy"},
+  "FED-MONEY":{title:"Federal Reserve / Money Supply",url:"https://www.federalreserve.gov/faqs/money_12845.htm"},
+  "FED-CBDC":{title:"Federal Reserve / Money and Payments (2022)",url:"https://www.federalreserve.gov/publications/january-2022-cbdc.htm"},
+  "IMF-INFLATION":{title:"IMF / Inflation: Prices on the Rise",url:"https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/inflation"},
+  "FED-POLICY":{title:"Federal Reserve / Monetary Policy",url:"https://www.federalreserve.gov/aboutthefed/fedexplained/monetary-policy.htm"},
+  "NYFED-POLICY":{title:"New York Fed / Monetary Policy Implementation",url:"https://www.newyorkfed.org/markets/domestic-market-operations/monetary-policy-implementation"},
   "SEC":{ title:"SEC / Trading Seminar Fraud",url:"https://www.sec.gov/files/investor/alerts/tradingseminars.htm" },
   "CFTC-RISK":{ title:"CFTC / Virtual Currency Trading Risks",url:"https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/understand_risks_of_virtual_currency.html" },
   "CFTC-FRAUD":{ title:"CFTC / Digital Asset Frauds",url:"https://www.cftc.gov/LearnAndProtect/digitalassetfrauds" },

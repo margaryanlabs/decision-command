@@ -79,3 +79,81 @@ https://www.investor.gov/introduction-investing/general-resources/news-alerts/al
 - Никогда не приписывать источнику причинно-следственный вывод, которого источник не доказывает.
 - Не использовать предварительные результаты без подписи «черновик».
 - Перед публикацией окончательной версии проверить изменения в регулировании по юрисдикциям.
+
+
+## [BOE-INTRO] Money in the modern economy: an introduction
+
+Автор: Michael McLeay, Amar Radia, Ryland Thomas, Bank of England Quarterly Bulletin Q1, 14 March 2014.
+
+https://www.bankofengland.co.uk/quarterly-bulletin/2014/q1/money-in-the-modern-economy-an-introduction
+
+Подтверждает: современная денежная система использует наличность, банковские депозиты и резервы центрального банка; денежные формы могут рассматриваться через соответствующие обязательства (IOU).
+
+**Не подтверждает:** что токены, банковские депозиты и банкноты имеют одинаковые права, риски или гарантию обмена.
+
+## [BOE-CREATION] Money creation in the modern economy
+
+Авторы: Michael McLeay, Amar Radia, Ryland Thomas, Bank of England Quarterly Bulletin Q1, 14 March 2014.
+
+https://www.bankofengland.co.uk/quarterly-bulletin/2014/q1/money-creation-in-the-modern-economy
+
+Подтверждает: предоставление кредитов коммерческими банками обычно создаёт депозиты; банк ограничен капиталом, ликвидностью, денежной политикой и кредитным риском. Статический мультипликатор резервов не является точным описанием современной системы.
+
+**Не подтверждает:** возможность бесконечного и бесплатного кредитования или прямой пропорциональной связи создания депозитов с курсом Bitcoin.
+
+## [FED-MONEY] What is the money supply? Is it important?
+
+Автор: Board of Governors of the Federal Reserve System; last updated 19 July 2024.
+
+https://www.federalreserve.gov/faqs/money_12845.htm
+
+Подтверждает: определения денежной базы, M1 и M2; разные наборы денежных инструментов, без механического предсказания стоимости рискованных активов.
+
+**Не подтверждает:** формулу будущей цены BTC по M2.
+
+## [FED-CBDC] Money and Payments: The U.S. Dollar in the Age of Digital Transformation
+
+Автор: Board of Governors of the Federal Reserve System, January 2022.
+
+https://www.federalreserve.gov/publications/january-2022-cbdc.htm
+
+Подтверждает: коммерческие банковские деньги представляют собой обязательства коммерческих банков; их устойчивость поддерживается банковским надзором, доступом к ликвидности и страхованием в предусмотренных пределах.
+
+**Ограничение:** положение о долларах и финансовой системе США; не универсальное правило для любого криптокошелька или токена.
+
+## [IMF-INFLATION] Inflation: Prices on the Rise
+
+Автор: International Monetary Fund, Finance & Development, Back to Basics.
+
+https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/inflation
+
+Подтверждает: инфляция характеризует широкий рост цен; возможны разные механизмы со стороны спроса, предложения и монетарных условий.
+
+**Не подтверждает:** однозначный прогноз движения Bitcoin после одного релиза данных об инфляции.
+
+## [FED-POLICY] The Fed Explained — Monetary Policy
+
+Автор: Board of Governors of the Federal Reserve System.
+
+https://www.federalreserve.gov/aboutthefed/fedexplained/monetary-policy.htm
+
+Подтверждает: цели, инструменты и каналы денежно-кредитной политики ФРС, влияние краткосрочных ставок и финансовых условий на решения бизнеса и домохозяйств.
+
+**Не подтверждает:** правило «снижение ставки всегда ведёт к росту Bitcoin».
+
+## [NYFED-POLICY] Monetary Policy Implementation
+
+Автор: Federal Reserve Bank of New York.
+
+https://www.newyorkfed.org/markets/domestic-market-operations/monetary-policy-implementation
+
+Подтверждает: рыночные операции, управляемые ставки, краткосрочный денежный рынок и передача политики через финансовые условия.
+
+**Не подтверждает:** мгновенное и механическое превращение изменения банковских резервов в биржевые заявки на криптоактивы.
+
+## Part II editorial reminders
+
+- Формулы 100/1.10, 1.10/1.08 − 1, 100/1.05, 1.12/1.09 − 1 являются **иллюстративными расчётами**, а не наблюдаемыми рыночными доходностями.
+- Упрощённый банковский баланс не заменяет отчётность банка и не описывает всю систему межбанковских расчётов.
+- Стейблкоины требуют отдельного анализа прав на погашение и актуальных документов каждого эмитента.
+- Проверять даты публикаций и доступность ссылок при финальной редактуре.
