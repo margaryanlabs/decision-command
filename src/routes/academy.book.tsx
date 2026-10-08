@@ -1,120 +1,189 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronUp, ExternalLink, Languages } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 import { BOOK_CHAPTERS, CHAPTER_TEXT, ACADEMY_SOURCES, type ChapterId } from "@/lib/academy-manuscripts";
 
 export const Route = createFileRoute("/academy/book")({
   head: () => ({ meta: [
-    { title: "Read VETO REAL TRADING — The Market Owes You Nothing" },
-    { name: "description", content: "Nine draft chapters of VETO REAL TRADING in Russian, English and Armenian." },
+    { title: "VETO REAL TRADING — Finance Without Illusions" },
+    { name: "description", content: "Twelve research draft chapters of VETO REAL TRADING in Russian, English and Armenian, free to read." },
   ] }),
   component: BookReader,
 });
 
-const UI: Record<AcademyLanguage,{back:string; volume:string; draft:string; note:string; progress:string; notReleased:string; sources:string;}> = {
-  ru:{back:"В Академию",volume:"КНИГА / ЧАСТИ I–II",draft:"Редакционный черновик",note:"Шесть глав о финансовых иллюзиях и три главы о денежной системе доступны бесплатно. Материал находится на редакционной проверке.",progress:"Прочитано",notReleased:"Следующие главы готовятся",sources:"Проверяемые первоисточники"},
-  en:{back:"Back to Academy",volume:"BOOK / PARTS I–II",draft:"Editorial draft",note:"Six chapters on financial illusions plus three on the monetary system are free to read. All are editorial drafts.",progress:"Read",notReleased:"Further chapters are in development",sources:"Primary source references"},
-  hy:{back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–II",draft:"Խմբագրական սևագիր",note:"Վեց գլուխ ֆինանսական պատրանքների և երեք գլուխ դրամական համակարգի մասին հասանելի են անվճար։ Բոլորը խմբագրական սևագրեր են։",progress:"Կարդացված",notReleased:"Հաջորդ գլուխները պատրաստվում են",sources:"Սկզբնաղբյուրներ"},
-};
+const UI = {
+  ru: {
+    back:"В Академию",volume:"КНИГА / ЧАСТИ I–II",draft:"Редакционный черновик",
+    note:"12 глав — финансовые иллюзии, денежная система, государственный долг, облигации и долларовое фондирование. Книга развивается. Переводы нуждаются в профессиональной проверке.",
+    progress:"Прочитано",sources:"Проверяемые первоисточники",chapters:"Оглавление",next:"Следующая глава",
+    previous:"Назад",end:"Продолжение книги готовится",
+    part1:"I / ВЕЛИКАЯ ИЛЛЮЗИЯ",part2:"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА",
+    chapterCount:"12 глав · читать бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
+    disclosure:"Этот материал предназначен для образования, а не для получения индивидуальной инвестиционной рекомендации.",
+  },
+  en: {
+    back:"Back to Academy",volume:"BOOK / PARTS I–II",draft:"Editorial draft",
+    note:"12 chapters on financial illusions, money, government debt, bonds and dollar funding. The book is in progress. Language editions still require editorial review.",
+    progress:"Read",sources:"Primary source references",chapters:"Contents",next:"Next chapter",
+    previous:"Previous",end:"More chapters in development",
+    part1:"I / THE GREAT ILLUSION",part2:"II / MONEY AND FINANCIAL SYSTEM",
+    chapterCount:"12 chapters · free to read",openChapters:"Open chapter list",closeChapters:"Close chapter list",
+    disclosure:"Educational material only, not personalised investment advice.",
+  },
+  hy: {
+    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–II",draft:"Խմբագրական սևագիր",
+    note:"12 գլուխ՝ ֆինանսական պատրանքների, փողի, պետական պարտքի, պարտատոմսերի և դոլարային ֆինանսավորման մասին։ Խմբագրական աշխատանքը շարունակվում է։",
+    progress:"Կարդացված",sources:"Սկզբնաղբյուրներ",chapters:"Բովանդակություն",next:"Հաջորդ գլուխը",
+    previous:"Նախորդը",end:"Գրքի շարունակությունը պատրաստվում է",
+    part1:"I / ՄԵԾ ՊԱՏՐԱՆՔԸ",part2:"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ",
+    chapterCount:"12 գլուխ · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
+    disclosure:"Միայն կրթական նպատակներով, ոչ անհատական ներդրումային խորհուրդ։",
+  },
+} satisfies Record<AcademyLanguage,Record<string,string>>;
 
-
-
-function InlineText({text}:{text:string}) {
-  return <>{text.split(/(\\*\\*[^*]+\\*\\*)/g).map((segment,index)=>
-    segment.startsWith("**")&&segment.endsWith("**")
-      ?<strong key={index} className="font-semibold text-white">{segment.slice(2,-2)}</strong>
-      :<span key={index}>{segment}</span>
+function TextWithEmphasis({text}:{text:string}) {
+  return <>{text.split(/(\*\*[^*]+\*\*)/g).map((chunk,index)=>
+    chunk.startsWith("**")&&chunk.endsWith("**")
+      ? <strong key={index} className="font-semibold text-[#f5f5f3]">{chunk.slice(2,-2)}</strong>
+      : <span key={index}>{chunk}</span>
   )}</>;
 }
 
 function BookReader(){
-  const {language,changeLanguage}=useAcademyLanguage();
+  const { language, changeLanguage } = useAcademyLanguage();
   const t=UI[language];
-  const [progress,setProgress]=useState(0);
   const [chapterId,setChapterId]=useState<ChapterId>("01");
+  const [openContents,setOpenContents]=useState(false);
+  const [progress,setProgress]=useState(0);
   const chapterIndex=BOOK_CHAPTERS.findIndex(ch=>ch.id===chapterId);
   const chapter=BOOK_CHAPTERS[chapterIndex] ?? BOOK_CHAPTERS[0];
-  const nextChapter=BOOK_CHAPTERS[chapterIndex+1];
-  const currentPart=chapter.part===1?(language==="ru"?"I / ВЕЛИКАЯ ИЛЛЮЗИЯ":language==="hy"?"I / ՄԵԾ ՊԱՏՐԱՆՔԸ":"I / THE GREAT ILLUSION"):(language==="ru"?"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА":language==="hy"?"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ":"II / MONEY AND FINANCIAL SYSTEM");
-  const paragraphs=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
+  const previous=BOOK_CHAPTERS[chapterIndex-1];
+  const next=BOOK_CHAPTERS[chapterIndex+1];
+  const sections=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
+  const partTitle=chapter.part===1?t.part1:t.part2;
 
   useEffect(()=>{
-    const sync=()=>{
-      const fromHash=window.location.hash.match(/^#chapter-(0[1-9])$/)?.[1];
-      if(fromHash&&BOOK_CHAPTERS.some(ch=>ch.id===fromHash)) {setChapterId(fromHash as ChapterId);return;}
-      try {const stored=window.localStorage.getItem("veto-academy-last-chapter");if(stored&&BOOK_CHAPTERS.some(ch=>ch.id===stored))setChapterId(stored as ChapterId);}catch{/* optional */}
+    const restore=()=>{
+      const hash=window.location.hash.match(/^#chapter-(\d{2})$/)?.[1];
+      if(hash&&BOOK_CHAPTERS.some(ch=>ch.id===hash)){setChapterId(hash as ChapterId);return;}
+      try{
+        const last=window.localStorage.getItem("veto-academy-last-chapter");
+        if(last&&BOOK_CHAPTERS.some(ch=>ch.id===last))setChapterId(last as ChapterId);
+      }catch{/* optional storage */}
     };
-    sync();
-    window.addEventListener("hashchange",sync);
-    return()=>window.removeEventListener("hashchange",sync);
+    restore();
+    window.addEventListener("hashchange",restore);
+    return()=>window.removeEventListener("hashchange",restore);
   },[]);
 
-  function chooseChapter(id:ChapterId) {
-    setChapterId(id);
-    window.history.replaceState(null,"","#chapter-"+id);
-    window.scrollTo({top:0,behavior:"instant"});
-  }
-
   useEffect(()=>{
-    const key="veto-book-progress-v2-"+language+"-"+chapter.id;
-    try {window.localStorage.setItem("veto-academy-last-chapter",chapter.id);}catch{/* optional */}
+    setProgress(0);
+    try{window.localStorage.setItem("veto-academy-last-chapter",chapter.id);}catch{/* optional storage */}
     const update=()=>{
-      const max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
-      const value=Math.min(100,Math.round(window.scrollY/max*100));
+      const element=document.getElementById("veto-chapter-body");
+      if(!element)return;
+      const top=element.getBoundingClientRect().top+window.scrollY;
+      const distance=Math.max(1,element.offsetHeight-window.innerHeight*.7);
+      const value=Math.round(Math.max(0,Math.min(1,(window.scrollY-top+150)/distance))*100);
       setProgress(value);
-      try{ window.localStorage.setItem(key,String(value)); }catch{/* nonessential */}
+      try{window.localStorage.setItem("veto-academy-progress-v3-"+language+"-"+chapter.id,String(value));}catch{/* optional storage */}
     };
     update();
     window.addEventListener("scroll",update,{passive:true});
     window.addEventListener("resize",update);
     return()=>{window.removeEventListener("scroll",update);window.removeEventListener("resize",update);};
-  },[language,chapter.id]);
+  },[chapter.id,language]);
 
-  return <main lang={language} className="min-h-screen bg-[#070809] text-[#f4f4f2]">
+  function choose(id:ChapterId){
+    setChapterId(id);
+    setOpenContents(false);
+    if(typeof window!=="undefined"){
+      window.history.replaceState(null,"","#chapter-"+id);
+      window.requestAnimationFrame(()=>document.getElementById("veto-chapter-body")?.scrollIntoView({behavior:"instant",block:"start"}));
+    }
+  }
+
+  const contents=<div className="space-y-1.5">
+    {BOOK_CHAPTERS.map((ch,index)=><div key={ch.id}>
+      {(index===0||BOOK_CHAPTERS[index-1]?.part!==ch.part)&&
+        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#ff6552]">{ch.part===1?t.part1:t.part2}</div>}
+      <button type="button" onClick={()=>choose(ch.id)} aria-current={chapterId===ch.id?"page":undefined}
+        className={`flex min-h-[46px] w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff6552] ${chapterId===ch.id?"border-[#ff6552]/40 bg-[#ff6552]/10 text-white":"border-white/[.07] bg-white/[.02] text-white/60 hover:bg-white/[.055] hover:text-white"}`}>
+        <span className="w-7 shrink-0 font-mono text-[11px] text-[#ff6552]">{ch.id}</span>
+        <span className="min-w-0 break-words text-xs font-semibold leading-5">{ch.title[language]}</span>
+      </button>
+    </div>)}
+  </div>;
+
+  return <main lang={language} className="min-h-screen min-w-0 overflow-x-clip bg-[#070809] text-[#f4f4f2]">
     <PublicNav />
-    <div className="sticky top-[72px] z-40 h-[2px] bg-white/5"><div className="h-full bg-[#ff553d] transition-[width] duration-150" style={{width:progress+"%"}}/></div>
-    <div className="mx-auto grid max-w-[1440px] gap-12 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[305px_minmax(0,1fr)]">
-      <aside className="lg:sticky lg:top-28 lg:h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-2">
-        <Link to="/academy" className="inline-flex items-center gap-2 text-xs font-semibold text-white/65 hover:text-white"><ArrowLeft className="size-4"/>{t.back}</Link>
-        <div className="mt-10 text-xs font-black tracking-[.15em]">VETO <span className="text-[#ff553d]">/</span> REAL TRADING</div>
-        <div className="mt-7 text-[10px] font-bold tracking-[.17em] text-[#ff553d]">{t.volume}</div>
-        <nav aria-label="Chapters" className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
-          {BOOK_CHAPTERS.map(ch=><button type="button" key={ch.id} onClick={()=>chooseChapter(ch.id)} aria-current={chapterId===ch.id?"page":undefined} className={`flex min-w-[155px] items-start gap-3 rounded-xl border p-3 text-left transition lg:w-full lg:min-w-0 ${ch.id===chapterId?"border-[#ff553d]/30 bg-[#ff553d]/[.08] text-white":"border-white/10 bg-white/[.02] text-white/55 hover:text-white"}`}>
-            <span className="font-mono text-xs text-[#ff553d]">{ch.id}</span><span><span className="block text-[9px] uppercase tracking-wide text-white/40">{ch.part===1?"PART I":"PART II"}</span><span className="text-xs font-semibold leading-5">{ch.title[language]}</span></span>
-          </button>)}
-        </nav>
-        <div className="mt-8 border-t border-white/10 pt-6">
-          <div className="mb-3 text-[10px] font-semibold uppercase tracking-[.16em] text-white/45">LANGUAGE / ԼԵԶՈՒ</div>
-          <div className="grid grid-cols-3 gap-1">
-            {ACADEMY_LANGUAGES.map(x=><button key={x.code} onClick={()=>changeLanguage(x.code)} aria-pressed={language===x.code}
-              className={`rounded-lg px-2 py-2 text-xs font-semibold ${language===x.code?"bg-[#ff553d] text-black":"border border-white/10 text-white/60 hover:bg-white/5"}`}>{x.code.toUpperCase()}</button>)}
-          </div>
+    <div className="sticky top-[120px] z-40 h-[2px] bg-white/10 lg:top-[72px]" aria-hidden="true">
+      <div className="h-full bg-[#ff553d] transition-[width] duration-150" style={{width:progress+"%"}}/>
+    </div>
+    <div className="mx-auto grid w-full max-w-[1390px] min-w-0 grid-cols-1 gap-6 px-3 pb-20 pt-6 min-[380px]:px-5 sm:gap-9 sm:px-8 sm:pt-10 lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[310px_minmax(0,1fr)]">
+      <aside className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8.5rem)] lg:overflow-y-auto lg:pr-2">
+        <Link to="/academy" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-xs font-semibold text-white/70 hover:text-white">
+          <ArrowLeft className="size-4 shrink-0"/>{t.back}
+        </Link>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 lg:mt-8">
+          <div className="text-xs font-black tracking-[.12em]">VETO <span className="text-[#ff553d]">/</span> REAL TRADING</div>
+          <div className="text-[10px] uppercase tracking-[.13em] text-white/45">{t.volume}</div>
         </div>
-        <div className="mt-7 text-xs text-white/50">{t.progress}: <span className="font-mono text-white">{progress}%</span></div>
+
+        <div className="mt-5 grid grid-cols-3 gap-1.5" role="group" aria-label="Book language">
+          {ACADEMY_LANGUAGES.map(x=><button type="button" key={x.code} onClick={()=>changeLanguage(x.code)}
+            aria-pressed={language===x.code} aria-label={x.label}
+            className={`min-h-[44px] rounded-lg border px-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff6552] ${language===x.code?"border-[#ff6552] bg-[#ff553d] text-black":"border-white/15 text-white/65 hover:bg-white/5"}`}>{x.code.toUpperCase()}</button>)}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between gap-2 text-[11px] text-white/50">
+          <span className="inline-flex items-center gap-2"><BookOpen className="size-3.5 shrink-0"/>{t.chapterCount}</span>
+          <span className="shrink-0 font-mono text-white/70">{t.progress} {progress}%</span>
+        </div>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#ff553d]" style={{width:progress+"%"}}/></div>
+
+        <button type="button" onClick={()=>setOpenContents(v=>!v)} aria-expanded={openContents}
+          aria-controls="veto-mobile-toc" className="mt-4 flex min-h-[48px] w-full items-center justify-between rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.065] px-4 text-left text-sm font-semibold text-white lg:hidden">
+          <span className="flex min-w-0 items-center gap-2"><Languages className="size-4 shrink-0 text-[#ff553d]"/><span className="truncate">{chapter.id}. {chapter.title[language]}</span></span>
+          {openContents?<ChevronUp className="ml-2 size-4 shrink-0"/>:<ChevronDown className="ml-2 size-4 shrink-0"/>}
+        </button>
+        {openContents&&<nav id="veto-mobile-toc" aria-label={t.chapters} className="mt-2 max-h-[min(65dvh,580px)] overflow-y-auto rounded-xl border border-white/10 bg-[#101114] p-3 lg:hidden">{contents}</nav>}
+        <nav aria-label={t.chapters} className="mt-6 hidden lg:block">{contents}</nav>
       </aside>
 
-      <article className="min-w-0 max-w-[790px] pb-24">
-        <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[.16em] text-white/45"><span className="rounded-full border border-[#ff553d]/30 px-3 py-1 text-[#ff553d]">{t.draft}</span> VETO PRESS · 2026 <span>{chapter.id} / 09</span> <span>{currentPart}</span></div>
-        <div className="mt-6 mb-12 border-b border-white/10 pb-9 text-sm leading-7 text-white/55">{t.note}</div>
-        <div className="space-y-6">
-          {paragraphs.map((p,index)=>{
-            const item=p.trim();
-            if(item.startsWith("# "))return <h1 key={index} className="pb-4 text-[clamp(2.65rem,6vw,5.4rem)] font-black leading-[.98] tracking-[-.055em]">{item.slice(2)}</h1>;
-            if(item.startsWith("## "))return <h2 key={index} className="pt-9 text-2xl font-bold leading-tight tracking-[-.03em] sm:text-3xl">{item.slice(3)}</h2>;
-            if(item.startsWith("### "))return <h3 key={index} className="pt-5 text-xl font-semibold">{item.slice(4)}</h3>;
-            return <p key={index} className="whitespace-pre-line text-[15px] leading-[1.9] text-white/75 sm:text-[17px]"><InlineText text={item}/></p>;
+      <article id="veto-chapter-body" className="min-w-0 w-full max-w-[790px] scroll-mt-[142px] pb-20 lg:scroll-mt-28">
+        <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase leading-5 tracking-[.11em] text-white/45">
+          <span className="rounded-full border border-[#ff553d]/35 px-3 py-1 text-[#ff6552]">{t.draft}</span>
+          <span>VETO PRESS · 2026</span><span>{chapter.id} / {BOOK_CHAPTERS.length}</span>
+        </div>
+        <div className="mt-4 text-[10px] font-bold uppercase leading-5 tracking-[.14em] text-[#ff6552]">{partTitle}</div>
+        <p className="mb-8 mt-5 border-b border-white/10 pb-7 text-xs leading-6 text-white/50 sm:mb-12 sm:text-sm sm:leading-7">{t.note}</p>
+        <div className="space-y-5 sm:space-y-6">
+          {sections.map((paragraph,index)=>{
+            const item=paragraph.trim();
+            if(item.startsWith("# "))return <h1 key={index} className="break-words pb-3 text-[clamp(2rem,5.5vw,4.4rem)] font-black leading-[1.04] tracking-[-.045em] [overflow-wrap:anywhere]">{item.slice(2)}</h1>;
+            if(item.startsWith("## "))return <h2 key={index} className="break-words pt-7 text-[clamp(1.4rem,3.1vw,2rem)] font-bold leading-tight tracking-[-.03em] [overflow-wrap:anywhere]">{item.slice(3)}</h2>;
+            if(item.startsWith("### "))return <h3 key={index} className="break-words pt-4 text-lg font-semibold [overflow-wrap:anywhere]">{item.slice(4)}</h3>;
+            return <p key={index} className="whitespace-pre-line break-words text-[15px] leading-[1.85] text-white/75 [overflow-wrap:anywhere] sm:text-[17px]"><TextWithEmphasis text={item}/></p>;
           })}
         </div>
-        <section className="mt-16 border-t border-white/10 pt-8">
-          <div className="mb-5 text-[10px] font-semibold uppercase tracking-[.18em] text-[#ff553d]">{t.sources}</div>
-          <div className="space-y-3">{chapter.sources.map(key=>{const source=ACADEMY_SOURCES[key];return source?<a key={key} href={source.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-xl border border-white/[.08] p-4 text-sm text-white/65 transition hover:border-white/25 hover:text-white">{source.title}<ExternalLink className="size-4 shrink-0"/></a>:null;})}</div>
-        </section>
-        {nextChapter?<button type="button" onClick={()=>chooseChapter(nextChapter.id)} className="mt-12 flex w-full items-center justify-between gap-5 rounded-xl border border-[#ff553d]/20 bg-[#ff553d]/[.07] p-6 text-left transition hover:bg-[#ff553d]/[.12]">
-          <div><div className="text-xs uppercase tracking-widest text-[#ff553d]">{language==="ru"?"Следующая глава":language==="hy"?"Հաջորդ գլուխը":"Next chapter"}</div><div className="mt-2 text-lg font-bold">{nextChapter.title[language]}</div></div><ArrowRight className="size-5 shrink-0 text-[#ff553d]"/>
-        </button>:<div className="mt-12 border-t border-white/10 pt-6 text-xs uppercase tracking-[.16em] text-white/50">{language==="ru"?"Продолжение книги готовится":language==="hy"?"Գրքի շարունակությունը պատրաստվում է":"Further chapters in development"}</div>}
+        {chapter.sources.length>0&&<section className="mt-14 border-t border-white/10 pt-8">
+          <h2 className="mb-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#ff6552]">{t.sources}</h2>
+          <div className="grid gap-2 sm:grid-cols-2">{chapter.sources.map(key=>{const source=ACADEMY_SOURCES[key];return source?<a key={key} href={source.url} target="_blank" rel="noopener noreferrer"
+            className="flex min-h-[54px] min-w-0 items-center justify-between gap-3 rounded-xl border border-white/10 p-3 text-xs leading-5 text-white/70 transition hover:border-white/25 hover:text-white">
+              <span className="min-w-0 break-words">{source.title}</span><ExternalLink className="size-4 shrink-0"/>
+            </a>:null;})}</div>
+        </section>}
+        <div className="mt-9 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55">{t.disclosure}</div>
+        <nav aria-label="Reader pagination" className="mt-10 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+          {previous?<button onClick={()=>choose(previous.id)} className="flex min-h-[68px] min-w-0 items-center gap-2 rounded-xl border border-white/10 p-4 text-left hover:bg-white/5">
+            <ArrowLeft className="size-4 shrink-0 text-[#ff6552]"/><span className="min-w-0"><span className="block text-[10px] uppercase text-white/40">{t.previous}</span><span className="line-clamp-2 text-xs font-semibold">{previous.title[language]}</span></span></button>:<div className="hidden min-[360px]:block"/>}
+          {next?<button onClick={()=>choose(next.id)} className="flex min-h-[68px] min-w-0 items-center justify-between gap-2 rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.07] p-4 text-left hover:bg-[#ff553d]/[.13]">
+            <span className="min-w-0"><span className="block text-[10px] uppercase text-[#ff6552]">{t.next}</span><span className="line-clamp-2 text-xs font-semibold">{next.title[language]}</span></span><ArrowRight className="size-4 shrink-0 text-[#ff6552]"/></button>
+            :<div className="rounded-xl border border-white/10 p-4 text-xs text-white/50">{t.end}</div>}
+        </nav>
       </article>
     </div>
   </main>;

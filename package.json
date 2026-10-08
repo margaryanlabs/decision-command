@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test:decision-experience": "node --experimental-strip-types --test tests/decision-presentation.test.mjs tests/decision-memory.test.mjs tests/decision-memory-analogues.test.mjs tests/product-intelligence.test.mjs",
-    "test:academy": "node --experimental-strip-types --test tests/academy-risk-math.test.mjs tests/academy-money-math.test.mjs tests/academy-manuscripts.test.mjs"
+    "test:academy": "node --experimental-strip-types --test tests/academy-risk-math.test.mjs tests/academy-money-math.test.mjs tests/academy-bond-math.test.mjs tests/academy-manuscripts.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -29,8 +29,8 @@ export function PublicNav() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/[.055] bg-[#050607]/82 backdrop-blur-2xl">
-      <div className="mx-auto flex h-[72px] max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8">
-        <Link to="/" onClick={() => trackNav("home")} aria-label="VETO home"><Wordmark size="md" /></Link>
+      <div className="mx-auto flex h-[72px] max-w-[1600px] min-w-0 items-center justify-between gap-2 px-3 min-[380px]:gap-3 min-[380px]:px-5 sm:px-8">
+        <Link to="/" onClick={() => trackNav("home")} aria-label="VETO home" className="shrink-0"><Wordmark size="md" /></Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Public navigation">
           <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO NOW</Link>
@@ -41,7 +41,7 @@ export function PublicNav() {
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <label className="relative hidden h-10 items-center gap-2 rounded-xl border border-white/[.075] bg-white/[.02] px-3 text-muted-foreground transition hover:border-white/[.14] hover:text-foreground sm:flex">
             <Globe2 className="size-3.5" />
             <span className="sr-only">{copy.language}</span>
@@ -50,18 +50,18 @@ export function PublicNav() {
             </select>
             <span className="pointer-events-none absolute right-2 text-[8px]">⌄</span>
           </label>
-          <Link to="/auth" onClick={() => trackProductEvent("signup_start", { source: "public_nav", locale })} className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground shadow-[0_12px_36px_rgba(255,85,61,.12)] transition hover:-translate-y-px sm:px-4 sm:text-sm">
-            <span className="max-w-[128px] truncate sm:max-w-none">{copy.create}</span><ArrowRight className="size-4 shrink-0" />
+          <Link to="/auth" aria-label={copy.create} onClick={() => trackProductEvent("signup_start", { source: "public_nav", locale })} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground shadow-[0_12px_36px_rgba(255,85,61,.12)] transition hover:-translate-y-px sm:px-4 sm:text-sm">
+            <span className="hidden max-w-[128px] truncate min-[380px]:inline sm:max-w-none">{copy.create}</span><ArrowRight className="size-4 shrink-0" />
           </Link>
         </div>
       </div>
 
       <div className="border-t border-white/[.04] lg:hidden">
         <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile public navigation">
+          <Link to="/academy" onClick={() => trackNav("academy")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-foreground">ACADEMY</Link>
           <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/[.04] px-3 py-2 text-[11px] font-semibold text-primary"><Radio className="size-3" />VETO NOW</Link>
           <Link to="/bot" onClick={() => trackNav("veto_agent")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground"><Bot className="size-3" />{copy.agent}</Link>
           <Link to="/markets" onClick={() => trackNav("markets")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
-          <Link to="/academy" onClick={() => trackNav("academy")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-foreground">ACADEMY</Link>
           <Link to="/why-veto" onClick={() => trackNav("why_veto")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.why}</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
           <label className="relative inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/[.06] px-3 py-2 text-[11px] text-muted-foreground sm:hidden"><Globe2 className="size-3" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[110px] appearance-none bg-transparent pr-3 outline-none">{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.label}</option>)}</select><span className="pointer-events-none absolute right-2 text-[8px]">⌄</span></label>
