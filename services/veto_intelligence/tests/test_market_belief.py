@@ -40,6 +40,7 @@ def labelled_history(axes=("oi_z", "flow_z"), *, corrupt_cutoff=False):
                     available_at=at + timedelta(seconds=2),
                     features=features,
                     feature_available_at={name: at - timedelta(seconds=1) for name in axes},
+                    feature_observed_at={name: at - timedelta(seconds=2) for name in axes},
                     feature_lineage={name: f"canonical:{name}:{episode}:{i}" for name in axes},
                 )
             )
@@ -300,3 +301,31 @@ def test_previously_cached_belief_invalid_model_weights_are_rejected():
     )
     with pytest.raises(ValueError, match="invalid model weights"):
         filtered(model, [live("oi_z", 1.0)], previous=prior)
+
+
+def test_original_feature_observation_time_is_not_guessed_from_label_time():
+    rows = labelled_history()
+    rows[0] = replace(rows[0], feature_observed_at={})
+    with pytest.raises(ValueError, match="original feature observed_at"):
+        fit_shadow_regime_model(
+            rows, horizon="5m", step_seconds=300,
+            axes=[FeatureAxis("oi_z", "derivatives"), FeatureAxis("flow_z", "flow")],
+            regimes=["BULL", "BEAR"], trained_until=CUTOFF,
+            model_version="v-replay-event-lineage",
+        )
+
+
+def test_training_feature_cannot_be_published_before_it_exists():
+    rows = labelled_history()
+    first = rows[0]
+    rows[0] = replace(first, feature_observed_at={
+        **first.feature_observed_at,
+        "oi_z": first.feature_available_at["oi_z"] + timedelta(seconds=1),
+    })
+    with pytest.raises(ValueError, match="observation/publication ordering"):
+        fit_shadow_regime_model(
+            rows, horizon="5m", step_seconds=300,
+            axes=[FeatureAxis("oi_z", "derivatives"), FeatureAxis("flow_z", "flow")],
+            regimes=["BULL", "BEAR"], trained_until=CUTOFF,
+            model_version="v-replay-future-observation",
+        )
