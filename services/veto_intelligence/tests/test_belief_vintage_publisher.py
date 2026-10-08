@@ -39,7 +39,9 @@ def publisher(**kwargs):
     return BeliefVintagePublisher(
         endpoint="https://example.invalid", database="veto",
         username="research", password="",
-        started_at=START, clock=lambda: NOW, **kwargs,
+        started_at=START, clock=lambda: NOW,
+        legacy_nonatomic_writes_enabled=kwargs.pop("legacy_nonatomic_writes_enabled", True),
+        **kwargs,
     )
 
 
@@ -177,3 +179,21 @@ def test_atomic_capture_disabled_without_explicit_activation():
             source_feature_reference=f"BTCUSDT:{regime.observed_at.isoformat()}",
             axes=[FeatureAxis("oi_delta_pct", "derivatives")],
         )
+
+
+def test_atomic_publisher_legacy_two_table_writes_off_by_default():
+    worker = subject.BeliefVintagePublisher(
+        endpoint="https://example.invalid", database="veto",
+        username="research", password="",
+        started_at=START, enabled=True, clock=lambda: NOW,
+    )
+    with pytest.raises(RuntimeError, match="two-table research capture disabled"):
+        run(worker)
+    snap, regime = fixtures()
+    capture = subject.prepare_atomic_capture(
+        worker, features=snap, regime=regime, horizon="5m",
+        episode_id="btc-session-a",
+        source_feature_reference=f"BTCUSDT:{regime.observed_at.isoformat()}",
+        axes=[FeatureAxis("oi_delta_pct", "derivatives")],
+    )
+    assert capture.production_decision_authority is False
