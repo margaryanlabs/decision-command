@@ -87,3 +87,25 @@ writer; `market_state_snapshot.py` itself only serializes payloads. The SQL
 migration is **not applied** and no automated worker integration exists.
 CI must execute, provenance must be verified, and real historical outcome
 studies must succeed before even an operator-only SHADOW deployment.
+
+
+## Crash-safe capture and stronger validation (October 2026)
+
+The optional atomic research journal is now paired with a SQLite
+`CaptureOutbox` (persistent, explicitly provisioned **research** volume;
+never the live trading filesystem). This freezes immutable captures before
+network I/O and retries identical bytes after failure. Exact duplicate
+capture IDs are deduplicated; changed publication timestamps or conflicting
+payloads trigger quarantine. The older multi-table writer is disabled by
+default. See [research capture runbook](ATOMIC_BELIEF_CAPTURE_RUNBOOK.md).
+
+The purged `belief_walkforward.py` now compares the research model not just
+with unconditional Markov priors but also with a stronger Markov baseline
+conditioned on an **actually observed, available-at-t current regime label**.
+No stronger-baseline result is reported unless known-current-label coverage
+is complete. This prevents claiming skill for a complex model that simply
+reproduces information already present in the original regime classifier.
+
+**Status:** code in PR only; no schema deployment, continuous capture,
+historical BTC training or verified end-to-end test result. Production
+admission/risk/execution unchanged.
