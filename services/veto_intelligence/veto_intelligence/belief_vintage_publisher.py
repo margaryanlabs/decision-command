@@ -67,6 +67,12 @@ class BeliefVintagePublisher:
             raise ValueError("clock precedes collector start")
         if not features.instrument_id.strip() or not horizon.strip() or not episode_id.strip():
             raise ValueError("exact instrument/horizon/episode required")
+        # Reject unverifiable/reused source IDs: the identifier must encode
+        # the exact original regime observation timestamp and instrument.
+        if not source_feature_reference.startswith(features.instrument_id + ":"):
+            raise ValueError("source feature reference must bind instrument")
+        if regime.observed_at.isoformat() not in source_feature_reference:
+            raise ValueError("source feature reference must bind regime timestamp")
         if not source_feature_reference.strip() or not regime.primary.strip() or not regime.model_version.strip():
             raise ValueError("original regime and source-feature identity required")
         if not axes or len({axis.name for axis in axes}) != len(axes):
