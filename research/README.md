@@ -70,3 +70,20 @@ calibrated regime-break probability. `market_state_snapshot.py` builds content-h
 point-in-time multi-horizon payloads but **does not persist them**. See
 [`MARKET_FRACTURE_ENERGY_DESIGN.md`](MARKET_FRACTURE_ENERGY_DESIGN.md) for the
 mathematics, units, failure modes, no-fabrication conditions, and promotion gates.
+
+## Multi-horizon Market Belief Engine (v1 research baseline, uncalibrated)
+
+See [Market Belief Engine v1](MARKET_BELIEF_ENGINE_V1.md).
+The additive SHADOW modules `market_belief.py`, `market_belief_graph.py`
+and `belief_validation.py` fit earlier vintaged heuristic labels,
+compute domain-capped relative model weights, first-exit Markov survival and
+cross-horizon Jensen–Shannon disagreement, and score **future resolved**
+label outcomes against a simpler baseline. All relative model weights and
+horizon divergence are uncalibrated research indices and cannot modify
+public confidence, trading decisions or live execution.
+
+`shadow_state_repository.py` is an optional private append-once archive
+writer; `market_state_snapshot.py` itself only serializes payloads. The SQL
+migration is **not applied** and no automated worker integration exists.
+CI must execute, provenance must be verified, and real historical outcome
+studies must succeed before even an operator-only SHADOW deployment.
