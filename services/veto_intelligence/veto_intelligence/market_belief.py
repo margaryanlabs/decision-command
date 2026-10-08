@@ -265,6 +265,24 @@ def filter_shadow_belief(
             raise ValueError("previous belief must use the same horizon and model version")
         if previous.as_of >= as_of:
             raise ValueError("belief timestamps must move forward")
+        if previous.as_of <= model.trained_until:
+            raise ValueError("previous belief predates the trained model")
+        if previous.status is BeliefStatus.MODEL_IMPLIED_SHADOW:
+            previous_weights = dict(previous.regime_weights)
+            if (
+                set(previous_weights) != set(model.regimes)
+                or any(not isfinite(value) or value < 0 or value > 1
+                       for value in previous_weights.values())
+                or abs(sum(previous_weights.values()) - 1) > 1e-6
+            ):
+                raise ValueError("previous belief carries invalid model weights")
+            if (
+                previous.latest_available_at is None
+                or previous.latest_available_at > previous.as_of
+                or previous.latest_observed_at is None
+                or previous.latest_observed_at > previous.as_of
+            ):
+                raise ValueError("previous belief contains post-cutoff evidence")
         actual_interval_seconds = (as_of - previous.as_of).total_seconds()
         expected_interval_seconds = elapsed_steps * model.step_seconds
         if abs(actual_interval_seconds - expected_interval_seconds) > 0.25 * model.step_seconds:
