@@ -6,7 +6,7 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | --- | --- | --- |
 | 01 | The Great Illusion: $100, promises, luck, marketing | six chapter drafts in RU/EN/HY |
 | 02 | Money, credit, inflation and financial systems | Chapters 07–12: research drafts RU/EN/HY; further chapters pending |
-| 03 | Bitcoin, Ethereum, stablecoins, tokenomics and custody | Outline |
+| 03 | Bitcoin, Ethereum, stablecoins, tokenomics and custody | Chapters 13–15: research drafts RU/EN/HY; later subjects planned |
 | 04 | Market microstructure and execution | Outline |
 | 05 | Technical analysis and falsifiable tests | Outline |
 | 06 | Derivatives, funding, leverage and liquidation | Outline |
@@ -87,3 +87,18 @@ Target CSS and manual QA at widths **280px (narrow Fold outer display), 320px, 3
 7. No changes to VETO trading, signals, portfolio, billing, APIs, authentication or connected wallets.
 
 Automated checks enforce book files and model math; **CSS and static checks do not replace actual visual browser review at every size**.
+
+
+## Part III — Cryptocurrency Anatomy (drafts released)
+
+| Chapter | Subject | Manuscripts | State |
+| --- | --- | --- | --- |
+| 13 | Bitcoin UTXO, signatures, confirmations, on-chain data limits | RU / EN / HY | Draft |
+| 14 | Ethereum accounts, gas, PoS, ERC-20 permissions, L2 risks | RU / EN / HY | Draft |
+| 15 | Stablecoin redemption, reserves, self-custody, market cap and FDV | RU / EN / HY | Draft |
+
+**Crypto Lab 004** has three self-contained educational calculators: Bitcoin input/change/fee conservation; Ethereum execution gas with base burn and priority fee; hypothetical token market capitalisation and FDV. No wallet connection, private keys, blockchain transaction broadcast, exchange account or orders.
+
+**Editorial standards:** current issuer terms and third-party legal obligations are time-bound and jurisdiction-dependent; do not imply direct redemption rights for every token holder. All on-chain metrics need source attribution, timestamp and inference limits. No live trading signals or guarantees. RU manuscript is longer than EN/HY adaptations and the published site is explicitly an early editorial preview.
+
+**Responsive QA extension:** verify iPhone, Android, Fold exterior/interior, landscape, tablet, laptop and desktop widths across Bitcoin/Gas/Token tabs; labels, large figures, input keyboard and selected state should not overflow or obscure the controls. Automated math/typecheck and successful Vercel build alone do not constitute cross-device visual proof.
