@@ -31,6 +31,8 @@ RESEARCH_ONLY = (
     "belief_vintage_publisher",
     "belief_validation",
     "belief_data_contract",
+    "belief_capture_journal",
+    "belief_readiness_cli",
     "market_cognition",
     "market_state_snapshot",
 )
@@ -60,3 +62,6 @@ def test_research_publisher_is_only_in_dedicated_module():
         content = (MODULES / name).read_text(encoding="utf-8")
         assert "BeliefVintagePublisher" not in content, name
         assert "publish_observed_pair" not in content, name
+        assert "prepare_atomic_capture" not in content, name
+        assert "publish_frozen_atomic_capture" not in content, name
+        assert "fetch_atomic_capture_window" not in content, name
