@@ -183,6 +183,35 @@ def verified_captures(rows: Sequence[Mapping[str, object]], *, as_of: datetime) 
         observed = _utc(datetime.fromisoformat(data["label_observed_at"]))
         if available != observed or available > cutoff:
             raise ValueError("future or inconsistent archived label availability")
+        identity = {
+            key: data[key] for key in (
+                "instrument_id", "horizon", "episode_id",
+                "source_feature_reference", "event_observed_at", "regime_model_version",
+            )
+        }
+        if sha256(_json(identity).encode()).hexdigest() != ident:
+            raise ValueError("archive capture identity does not match its content")
+        original_event = _utc(datetime.fromisoformat(data["event_observed_at"]))
+        if original_event > available:
+            raise ValueError("archived market event after captured publication")
+        indexed_time = datetime.fromisoformat(str(row.get("available_at")).replace(" ", "T"))
+        indexed_at = indexed_time.replace(tzinfo=timezone.utc) if indexed_time.tzinfo is None else _utc(indexed_time)
+        if abs((indexed_at - available).total_seconds()) > 0.001:
+            raise ValueError("indexed archive availability differs from payload")
+        if not isinstance(data.get("features"), list) or not data["features"]:
+            raise ValueError("archive has no actual feature observations")
+        feature_names = set()
+        for feature in data["features"]:
+            name = feature["name"]
+            if not isinstance(name, str) or not name or name in feature_names:
+                raise ValueError("duplicate or empty archived feature name")
+            feature_names.add(name)
+            feature_available = _utc(datetime.fromisoformat(feature["available_at"]))
+            feature_observed = _utc(datetime.fromisoformat(feature["observed_at"]))
+            if feature_available != available or feature_observed > available:
+                raise ValueError("feature captured outside original as-of window")
+            if not feature["lineage_references"]:
+                raise ValueError("unprovenanced archived feature")
         if ident in seen:
             if seen[ident] != digest:
                 raise ValueError("conflicting versions of the same capture ID")
