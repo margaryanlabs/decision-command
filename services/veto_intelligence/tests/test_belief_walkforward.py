@@ -57,6 +57,7 @@ def test_rolling_origin_reports_uncalibrated_holdout_not_pnl():
     assert result.scored_folds >= 2
     assert result.scored_predictions > 0
     assert result.weighted_brier_improvement is not None
+    assert result.weighted_brier_improvement_vs_state_aware is not None
     assert result.calibration_certified is False
     assert result.production_decision_authority is False
     assert all(fold.training_cutoff < fold.first_test_at for fold in result.folds)
