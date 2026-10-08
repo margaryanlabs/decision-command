@@ -173,3 +173,36 @@ class CaptureOutbox:
             pending=rows.get("PENDING", 0),
             delivered=rows.get("DELIVERED", 0),
         )
+
+
+@dataclass(frozen=True)
+class OutboxFlushResult:
+    acknowledged: int
+    still_pending: int
+    research_status: str = RESEARCH_STATUS
+    production_decision_authority: bool = False
+
+
+async def flush_research_capture_outbox(
+    outbox: CaptureOutbox, publisher: object, *, maximum_rows: int = 100,
+) -> OutboxFlushResult:
+    """Explicit, bounded network drain; an HTTP error leaves rows pending.
+
+    The surrounding *separate* observer must catch errors, back off, and
+    alert. This function itself never suppresses failures, and never uses
+    realtime market traffic as a prerequisite for live trading.
+    """
+    from .belief_vintage_publisher import publish_frozen_atomic_capture
+
+    if not isinstance(maximum_rows, int) or isinstance(maximum_rows, bool) or not 1 <= maximum_rows <= 1000:
+        raise ValueError("maximum_rows must be 1..1000")
+    delivered = 0
+    for capture in outbox.pending(limit=maximum_rows):
+        # Delivery is at-least-once, with exact frozen capture hashes. The
+        # ClickHouse reader deduplicates identical capture IDs.
+        await publish_frozen_atomic_capture(publisher, capture)
+        outbox.delivered(capture)
+        delivered += 1
+    return OutboxFlushResult(
+        acknowledged=delivered, still_pending=outbox.stats().pending,
+    )
