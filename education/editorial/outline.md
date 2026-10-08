@@ -5,7 +5,7 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | Part | Topic | Status |
 | --- | --- | --- |
 | 01 | The Great Illusion: $100, promises, luck, marketing | six chapter drafts in RU/EN/HY |
-| 02 | Money, credit, inflation and financial systems | Chapters 07–09: research drafts RU/EN/HY; further chapters pending |
+| 02 | Money, credit, inflation and financial systems | Chapters 07–12: research drafts RU/EN/HY; further chapters pending |
 | 03 | Bitcoin, Ethereum, stablecoins, tokenomics and custody | Outline |
 | 04 | Market microstructure and execution | Outline |
 | 05 | Technical analysis and falsifiable tests | Outline |
@@ -60,3 +60,30 @@ Part II is **not complete**. Future chapters should address central-bank and tre
 **Money Lab 002** (three languages): self-contained, independently tested balance-sheet change scenarios for bank loan origination, interbank customer payment with sufficient reserves assumed, and same-bank principal repayment. Uses arithmetic only, no live market data, no banking credentials, and no portfolio advice.
 
 **Editorial parity warning:** RU is the canonical longer research draft. EN/HY adaptations are educational summaries until full length and professional financial-language editing are complete. Check exact meaning, source mapping, legal context and arithmetic prior to final publication.
+
+
+## Part II update: sovereign debt, bonds, dollar funding (editorial drafts)
+
+| № | Chapter | Available manuscript | Status |
+| --- | --- | --- | --- |
+| 10 | Sovereign Debt: Whose Obligation Do You Own? | RU / EN / HY | Editorial draft. Different language lengths. |
+| 11 | Bonds: Price, Yield and Duration | RU / EN / HY | Editorial draft, calculations require review. |
+| 12 | Global Dollar Funding and Crypto Markets | RU / EN / HY | Editorial draft. BIS data dated end-March 2026. |
+
+Part II now has **6 drafted chapters (07–12)**, not the whole planned 16-part book. **Publication gate**: independent technical fact-check of sources and all sample calculations, native Armenian edit, English translation-parity edit.
+
+**Bond Lab 003**: works in the site without exchange integration. Semiannual fixed-coupon plain bond under a flat yield; outputs full model price, shocked price, Macaulay/modified duration and convexity approximation. It is an educational calculator, NOT professional auction pricing or a tradable quote.
+
+## Adaptive layout verification protocol
+
+Target CSS and manual QA at widths **280px (narrow Fold outer display), 320px, 360px, 375px, 390px, 430px, 768px, 1024px, 1366px, 1920px**. Include iPhone landscape and Fold inner display. Check at 200% zoom and with Armenian/Russian text:
+
+1. Academy hero heading and cover stay inside viewport; no horizontal page scrolling.
+2. Hero primary and secondary CTAs remain full-width touch targets on narrow mobile.
+3. Reader chapter contents collapses on mobile and remains scrollable/sticky on desktop; opening chapter does not obscure the text.
+4. Reader language switchers work and chapter hashes 01–12 restore; source links are keyboard reachable.
+5. Risk Lab, Money Lab, Bond Lab and exam inputs stack at small widths and remain readable with touch targets.
+6. Source cards wrap long titles; large figures cannot push a card past the viewport.
+7. No changes to VETO trading, signals, portfolio, billing, APIs, authentication or connected wallets.
+
+Automated checks enforce book files and model math; **CSS and static checks do not replace actual visual browser review at every size**.
