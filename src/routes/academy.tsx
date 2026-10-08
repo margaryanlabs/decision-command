@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, FlaskConical, GraduationCap, ShieldAlert, ArrowUpRight } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
@@ -54,8 +54,10 @@ const COPY: Record<AcademyLanguage, {
 };
 
 function Academy() {
+  const pathname = useRouterState({ select: state => state.location.pathname });
   const { language, changeLanguage } = useAcademyLanguage();
   const t = COPY[language];
+  if (pathname.startsWith("/academy/book")) return <Outlet />;
 
   return (
     <main className="min-h-screen bg-[#050607] text-[#f3f3f1]">
