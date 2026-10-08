@@ -213,15 +213,22 @@ def run_purged_belief_walkforward(
             status=measured.status.value,
         ))
 
-    scored = [row for row in folds if row.scored_predictions > 0]
-    count = sum(row.scored_predictions for row in scored)
+    all_scored = [row for row in folds if row.scored_predictions > 0]
+    scored = [
+        row for row in all_scored
+        if row.status == "DESCRIPTIVE_UNCALIBRATED"
+        and row.scored_predictions >= 30
+    ]
+    count = sum(row.scored_predictions for row in all_scored)
+    qualified_count = sum(row.scored_predictions for row in scored)
+    enough_folds = len(scored) >= minimum_usable_folds
     improvement = (
-        sum(row.scored_predictions * row.brier_improvement for row in scored) / count
-        if count else None
+        sum(row.scored_predictions * row.brier_improvement for row in scored) / qualified_count
+        if enough_folds and qualified_count else None
     )
     return BeliefWalkForwardReport(
         state=(WalkForwardState.DESCRIPTIVE_FOLDS_ONLY
-               if len(scored) >= minimum_usable_folds else WalkForwardState.INSUFFICIENT_USABLE_FOLDS),
+               if enough_folds else WalkForwardState.INSUFFICIENT_USABLE_FOLDS),
         instrument_id=instrument_id, horizon=horizon,
         registered_regimes=fixed_regimes, attempted_folds=len(folds),
         scored_folds=len(scored), scored_predictions=count,
