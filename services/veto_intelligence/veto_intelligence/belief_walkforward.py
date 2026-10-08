@@ -157,7 +157,7 @@ def run_purged_belief_walkforward(
             if next_row.episode_id != row.episode_id:
                 continue
             seconds = (next_row.observed_at - row.observed_at).total_seconds()
-            if abs(seconds - horizon_seconds) > horizon_seconds * 0.25:
+            if abs(seconds - horizon_seconds) > min(60.0, horizon_seconds * 0.25):
                 continue
             if next_row.available_at > evaluation_cutoff:
                 continue
@@ -199,6 +199,7 @@ def run_purged_belief_walkforward(
         measured = validate_shadow_regime_forecasts(
             model, resolved, evaluation_cutoff=evaluation_cutoff,
             minimum_scored=30,
+            event_time_tolerance_seconds=min(60.0, horizon_seconds * 0.25),
         )
         folds.append(BeliefFold(
             **common, eligible_next_step_predictions=eligible,
