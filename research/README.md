@@ -61,3 +61,12 @@ Every experiment must record:
 first shadow-only primitives. The corresponding hypothesis manifest is
 `hypotheses/market-cognition-v1.json`.
 
+
+## Market Fracture Energy extension (unvalidated)
+
+The independent SHADOW module `services/veto_intelligence/veto_intelligence/market_fracture.py`
+computes a **local, diagonal, capacity-constrained scenario surrogate**, not a
+calibrated regime-break probability. `market_state_snapshot.py` builds content-hashed,
+point-in-time multi-horizon payloads but **does not persist them**. See
+[`MARKET_FRACTURE_ENERGY_DESIGN.md`](MARKET_FRACTURE_ENERGY_DESIGN.md) for the
+mathematics, units, failure modes, no-fabrication conditions, and promotion gates.
