@@ -1,0 +1,81 @@
+# VETO Market Belief — point-in-time evidence readiness (2026-10-08)
+
+**Scope:** existing `margaryanlabs/decision-command`, audit PR #423.
+**This is a repository-level schema/code inspection, NOT a live query of production ClickHouse or Supabase.**
+
+## Confirmed in existing source
+
+| Historical data | Existing columns relevant to replay | Critical gap |
+| --- | --- | --- |
+| `services/veto_intelligence/clickhouse/schema.sql:versioned_feature_values` | `observed_at`, `calculation_version`, `lineage_refs`, `quality` | No per-feature `available_at` / ingestion vintage. An event-time row cannot by itself prove what was available to a decision then. |
+| `regime_history` | `observed_at`, `primary_regime`, `model_version`, `source_feature_snapshot` | No first-publication `available_at`. A retroactively generated regime label may leak future data. |
+| `raw_observations` / `normalized_observations` | `provider_ts`, `ingestion_ts`, `fingerprint`, `raw_reference` | Valuable source-level audit trail, but feature-to-native-row mapping and calculation-time lineage cannot be inferred without original join/processing records. |
+| `feature_snapshots` | `event_ts`, `horizon`, `features_json` | Not a leak-free model training record without time-of-availability and per-feature source lineage. |
+| `market_storage.py:write_versioned_features` | Appends rows with `lineage_refs` and `observed_at` | Does not currently persist original feature publication times. Some legacy features have empty `lineage_refs`. |
+| `regime.py:classify_regimes` | Deterministic, overlapping sigmoid state scores + highest-score primary label | Neither an empirically calibrated hidden-state posterior nor a stable economic ground-truth regime taxonomy. |
+
+These facts are about code and schema only. They **do not establish**
+that any particular live venue is enabled, any amount of history is present,
+or that a trained model performs above baseline.
+
+## Changes in PR #423
+
+1. **Dataset validation:** `belief_data_contract.py` joins explicitly
+   timestamped research feature/regime vintages as they were known *before
+   each historical state*. Rejects missing source lineage, later revisions,
+   low-quality/superseded features, timestamp conflicts, mixed regime
+   model versions and cross-episode interpolation.
+2. **Optional append-only schema:** `clickhouse/research_belief_schema.sql`
+   introduces `research_feature_vintages` and `research_regime_vintages`
+   with independent `observed_at` and `available_at` fields, original source
+   references and version identifiers. It is deliberately **not installed
+   or auto-populated**.
+3. **Exact-scope reader:** `belief_vintage_reader.py` reads only these new
+   vintage tables with a frozen, parameterized `instrument_id`, `horizon`
+   and training cutoff. It explicitly refuses silent fallback to the old
+   unprovenanced tables. Excess row counts fail closed instead of truncating.
+4. **Evaluation repair:** `belief_validation.py` requires unique event and
+   instrument/episode/forecast-time identities. The old synthetic test
+   inadvertently repeated the same prediction across 35 apparent cases;
+   replacing that synthetic setup does **not** constitute market validation.
+5. **Inherited safeguards:** existing uncalibrated regime belief, cross-horizon
+   disagreement, capacity-constrained fracture surrogate, private snapshot
+   archive and error-dependence research remain SHADOW-only.
+
+## Why we should not claim BTC/ETH/SOL model readiness yet
+
+The existence of code for Bybit/Binance/OKX/Deribit or raw ClickHouse
+storage does not imply synchronized, legally available, sufficiently long
+point-in-time historical records. Before market-belief fitting there must be
+a versioned source-to-feature mapping proving both observation time and
+first-availability time for every input used. Historical features lacking
+that proof must remain **ineligible**, not be backfilled with fake timestamps.
+
+## Next activation gates (none marked complete)
+
+1. Review/deploy the optional ClickHouse vintage schema only after a data
+   retention and privacy/rights review.
+2. Implement a **future-only, opt-in** publisher from the canonical ingestion
+   and feature computation path with original provider/ingestion timestamps
+   and full feature lineage. Never infer availability from `observed_at`.
+3. Start by observing one named asset and one horizon; check 24h of snapshots
+   for complete lineage, duplicates, stale/future events, source synchronization,
+   NULL provenance and actual observed-count coverage.
+4. Fit a fixed rolling-origin model only after a useful sample of resolved
+   regimes and all historical training vintages exist. Evaluate against
+   persistence, naive Markov and current VETO baselines out of sample.
+5. Restore GitHub Actions (currently `startup_failure`, reported as account
+   billing/spending restriction). Require complete Python test/build and
+   review before merging PR #423. No green Vercel deploy check substitutes
+   for the missing Python test result.
+6. Run a separate operator-only, non-authoritative research release review;
+   **do not** alter public confidence, position size or live trade transport.
+
+## Explicit status
+
+- `main`: unchanged by this research work.
+- New training schema: **proposed SQL only**.
+- New read/assembly/validation modules: **code in PR, not executed live**.
+- Historical point-in-time model dataset: **not established**.
+- Out-of-sample market skill: **unmeasured**.
+- Real-money bot authority: **none**.
