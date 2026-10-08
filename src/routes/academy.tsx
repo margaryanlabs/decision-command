@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, FlaskConical, GraduationCap, ShieldAlert, ArrowUpRight } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
+import { AcademyRiskLab } from "@/components/academy/risk-lab";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 
 export const Route = createFileRoute("/academy")({
@@ -19,36 +20,36 @@ const COPY: Record<AcademyLanguage, {
     kicker:"VETO / ОБРАЗОВАНИЕ", headline:"ФИНАНСЫ БЕЗ РОЗОВЫХ ОЧКОВ",
     subtitle:"РЫНОК ТЕБЕ НИЧЕГО НЕ ДОЛЖЕН.",
     intro:"Настоящее понимание денег, крипторынков и риска начинается не с сигнала BUY. Оно начинается с вопроса: какие у тебя доказательства?",
-    read:"Читать первую главу", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
+    read:"Читать шесть глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
     course:"КУРС", lab:"ЛАБОРАТОРИИ",
-    bookDesc:"Читать без регистрации. Первый редакционный материал доступен на трёх языках; остальная книга создаётся.",
+    bookDesc:"Первые шесть глав части «Великая иллюзия» доступны бесплатно на трёх языках. Это редакционные черновики.",
     courseDesc:"Три уровня: Foundation, Professional, Quantitative. Уроки и экзамены пока в подготовке.",
-    labDesc:"Проверка математического ожидания, размера позиции и гипотез без риска реальных денег. Разработка запланирована.",
-    status:"Публичный предпросмотр · первая глава (черновик)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
+    labDesc:"Уже работает интерактивный калькулятор депозита, плеча, комиссий и математического ожидания. Остальные лаборатории — в разработке.",
+    status:"Публичный предпросмотр · шесть глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
     disclaimer:"Образовательный проект. Не инвестиционная рекомендация. Прохождение курса не гарантирует доходность.",
   },
   en: {
     kicker:"VETO / EDUCATION", headline:"FINANCE WITHOUT ILLUSIONS",
     subtitle:"THE MARKET OWES YOU NOTHING.",
     intro:"Understanding money, crypto markets and risk does not begin with a BUY signal. It begins by asking: what is your evidence?",
-    read:"Read chapter one", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
+    read:"Read six chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
     course:"THE COURSE", lab:"THE LABS",
-    bookDesc:"Read freely without an account. The first editorial preview is available in three languages; the rest is being written.",
+    bookDesc:"The six opening chapters are free to read in three languages. Editorial drafts, not a finished book.",
     courseDesc:"Three learning levels: Foundation, Professional, Quantitative. Lessons and exams are planned, not launched.",
-    labDesc:"Learn to test expectancy, sizing and strategy assumptions without putting real money at risk. Planned.",
-    status:"Public preview · first chapter (editorial draft)", principle:"No profit promises. Learn to test the claims.",
+    labDesc:"An interactive calculator for account size, leverage, fees and expectancy is available now. More labs are planned.",
+    status:"Public preview · six chapter drafts", principle:"No profit promises. Learn to test the claims.",
     disclaimer:"For education, not personalised investment advice. Completing a course cannot guarantee returns.",
   },
   hy: {
     kicker:"VETO / ԿՐԹՈՒԹՅՈՒՆ", headline:"ՖԻՆԱՆՍՆԵՐ՝ ԱՌԱՆՑ ՊԱՏՐԱՆՔՆԵՐԻ",
     subtitle:"ՇՈՒԿԱՆ ՔԵԶ ՈՉԻՆՉ ՊԱՐՏՔ ՉԷ։",
     intro:"Փողի, կրիպտոշուկաների և ռիսկի ըմբռնումը չի սկսվում BUY ազդանշանից։ Այն սկսվում է հարցից՝ ի՞նչ ապացույցներ ունես։",
-    read:"Կարդալ առաջին գլուխը", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
+    read:"Կարդալ վեց գլուխը", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
     course:"ԴԱՍԸՆԹԱՑ", lab:"ԼԱԲՈՐԱՏՈՐԻԱՆԵՐ",
-    bookDesc:"Առաջին գլուխը հասանելի է երեք լեզվով և անվճար։ Մնացած գլուխները դեռ մշակման փուլում են։",
+    bookDesc:"Առաջին մասի վեց գլուխները հասանելի են անվճար՝ երեք լեզվով։ Ձեռագիրը դեռ խմբագրվում է։",
     courseDesc:"Երեք մակարդակ՝ Foundation, Professional, Quantitative։ Դասերն ու քննությունները դեռ չեն հրապարակվել։",
-    labDesc:"Ռիսկի, դիրքի չափի և ռազմավարությունների ստուգում՝ առանց իրական գումարի։ Նախատեսված է։",
-    status:"Հանրային նախնական տարբերակ · առաջին գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
+    labDesc:"Կապիտալի, լծակի, միջնորդավճարների և մաթեմատիկական սպասման հաշվիչն արդեն հասանելի է։ Այլ լաբորատորիաներ դեռ մշակվում են։",
+    status:"Հանրային նախնական տարբերակ · վեց գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
     disclaimer:"Միայն կրթական նպատակներով։ Անհատական ներդրումային խորհուրդ չէ և եկամուտ չի երաշխավորում։",
   },
 };
@@ -101,10 +102,11 @@ function Academy() {
           <div className="grid gap-4 lg:grid-cols-3">
             <Entry number="01" icon={BookOpen} title={t.book} description={t.bookDesc} status={t.status} link={t.read} />
             <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={t.upcoming}/>
-            <Entry number="03" icon={FlaskConical} title={t.lab} description={t.labDesc} status={t.upcoming}/>
+            <Entry number="03" icon={FlaskConical} title={t.lab} description={t.labDesc} status={language==="ru"?"REALITY CHECK · ДОСТУПЕН":language==="hy"?"REALITY CHECK · ՀԱՍԱՆԵԼԻ Է":"REALITY CHECK · AVAILABLE"}/>
           </div>
         </section>
 
+        <AcademyRiskLab language={language} />
         <div className="mt-14 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-5 text-xs leading-6 text-white/55"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#ff553d]"/>{t.disclaimer}</div>
       </div>
     </main>
