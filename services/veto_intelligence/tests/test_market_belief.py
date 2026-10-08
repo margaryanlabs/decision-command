@@ -39,6 +39,8 @@ def labelled_history(axes=("oi_z", "flow_z"), *, corrupt_cutoff=False):
                     regime=label, horizon="5m", observed_at=at,
                     available_at=at + timedelta(seconds=2),
                     features=features,
+                    feature_available_at={name: at - timedelta(seconds=1) for name in axes},
+                    feature_lineage={name: f"canonical:{name}:{episode}:{i}" for name in axes},
                 )
             )
     if corrupt_cutoff:
@@ -215,3 +217,34 @@ def test_previous_belief_requires_same_model_and_positive_time_order():
 def test_research_belief_does_not_authorize_execution():
     assert RESEARCH_STATUS == "SHADOW"
     assert PRODUCTION_DECISION_AUTHORITY is False
+
+
+def test_future_availability_of_training_feature_is_not_fitted():
+    rows = labelled_history()
+    first = rows[0]
+    rows[0] = replace(
+        first,
+        feature_available_at={
+            **first.feature_available_at,
+            "oi_z": first.observed_at + timedelta(seconds=1),
+        },
+    )
+    with pytest.raises(ValueError, match="not available"):
+        fit_shadow_regime_model(
+            rows, horizon="5m", step_seconds=300,
+            axes=[FeatureAxis("oi_z", "derivatives"), FeatureAxis("flow_z", "flow")],
+            regimes=["BULL", "BEAR"], trained_until=CUTOFF,
+            model_version="v-feature-leak-test",
+        )
+
+
+def test_training_feature_without_lineage_fails_closed():
+    rows = labelled_history()
+    rows[0] = replace(rows[0], feature_lineage={"flow_z": "canonical:flow"})
+    with pytest.raises(ValueError, match="source lineage"):
+        fit_shadow_regime_model(
+            rows, horizon="5m", step_seconds=300,
+            axes=[FeatureAxis("oi_z", "derivatives"), FeatureAxis("flow_z", "flow")],
+            regimes=["BULL", "BEAR"], trained_until=CUTOFF,
+            model_version="v-unobserved-lineage",
+        )
