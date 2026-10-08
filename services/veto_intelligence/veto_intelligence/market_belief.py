@@ -265,6 +265,10 @@ def filter_shadow_belief(
             raise ValueError("previous belief must use the same horizon and model version")
         if previous.as_of >= as_of:
             raise ValueError("belief timestamps must move forward")
+        actual_interval_seconds = (as_of - previous.as_of).total_seconds()
+        expected_interval_seconds = elapsed_steps * model.step_seconds
+        if abs(actual_interval_seconds - expected_interval_seconds) > 0.25 * model.step_seconds:
+            raise ValueError("previous belief elapsed_steps does not match event-time gap")
 
     known = {axis.name: axis.domain for axis in model.axes}
     evidence: dict[str, ObservedFeature] = {}
