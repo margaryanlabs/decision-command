@@ -1,41 +1,64 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BookOpen, ChevronRight, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
-import ruChapter from "../../education/book/ru/01-market-owes-you-nothing.md?raw";
-import enChapter from "../../education/book/en/01-market-owes-you-nothing.md?raw";
-import hyChapter from "../../education/book/hy/01-market-owes-you-nothing.md?raw";
+import { VOLUME_ONE, CHAPTER_TEXT, ACADEMY_SOURCES, type ChapterId } from "@/lib/academy-manuscripts";
 
 export const Route = createFileRoute("/academy/book")({
   head: () => ({ meta: [
     { title: "Read VETO REAL TRADING — The Market Owes You Nothing" },
-    { name: "description", content: "Read the first editorial chapter of VETO REAL TRADING in Russian, English or Armenian. Free, no sign-up." },
+    { name: "description", content: "Six free draft chapters of VETO REAL TRADING in Russian, English and Armenian." },
   ] }),
   component: BookReader,
 });
 
-const chapterByLanguage: Record<AcademyLanguage, string> = { ru: ruChapter, en: enChapter, hy: hyChapter };
 const UI: Record<AcademyLanguage,{back:string; volume:string; draft:string; note:string; progress:string; notReleased:string; sources:string;}> = {
-  ru:{back:"В Академию",volume:"ТОМ I / ВЕЛИКАЯ ИЛЛЮЗИЯ",draft:"Редакционный черновик",note:"Читать бесплатно. Первая глава находится на редакционной проверке; полная книга ещё пишется.",progress:"Прочитано",notReleased:"Следующие главы готовятся",sources:"Проверяемые первоисточники"},
-  en:{back:"Back to Academy",volume:"VOLUME I / THE GREAT ILLUSION",draft:"Editorial draft",note:"Read for free. This first chapter is in editorial review; the complete book is still being written.",progress:"Read",notReleased:"Further chapters are in development",sources:"Primary source references"},
-  hy:{back:"Վերադառնալ ակադեմիա",volume:"ՀԱՏՈՐ I / ՄԵԾ ՊԱՏՐԱՆՔԸ",draft:"Խմբագրական սևագիր",note:"Կարդալն անվճար է։ Առաջին գլուխը դեռ խմբագրվում է, իսկ ամբողջ գիրքը պատրաստ չէ։",progress:"Կարդացված",notReleased:"Հաջորդ գլուխները պատրաստվում են",sources:"Սկզբնաղբյուրներ"},
+  ru:{back:"В Академию",volume:"ТОМ I / ВЕЛИКАЯ ИЛЛЮЗИЯ",draft:"Редакционный черновик",note:"Шесть глав первой части доступны бесплатно. Это редакционные черновики, а не завершённая книга.",progress:"Прочитано",notReleased:"Следующие главы готовятся",sources:"Проверяемые первоисточники"},
+  en:{back:"Back to Academy",volume:"VOLUME I / THE GREAT ILLUSION",draft:"Editorial draft",note:"All six Part I draft chapters are free to read. Editorial review is ongoing.",progress:"Read",notReleased:"Further chapters are in development",sources:"Primary source references"},
+  hy:{back:"Վերադառնալ ակադեմիա",volume:"ՀԱՏՈՐ I / ՄԵԾ ՊԱՏՐԱՆՔԸ",draft:"Խմբագրական սևագիր",note:"Առաջին մասի վեց գլուխները հասանելի են անվճար։ Խմբագրական աշխատանքը շարունակվում է։",progress:"Կարդացված",notReleased:"Հաջորդ գլուխները պատրաստվում են",sources:"Սկզբնաղբյուրներ"},
 };
 
-const SOURCES = [
-  {name:"SEC · Trading Seminar Fraud",href:"https://www.sec.gov/files/investor/alerts/tradingseminars.htm"},
-  {name:"CFTC · Virtual Currency Risks",href:"https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/understand_risks_of_virtual_currency.html"},
-  {name:"BIS · Working Paper 1049",href:"https://www.bis.org/publications/working-paper-1049-crypto-trading-and-bitcoin-prices-evidence-new-database-retail-adoption"},
-];
+
+
+function InlineText({text}:{text:string}) {
+  return <>{text.split(/(\\*\\*[^*]+\\*\\*)/g).map((segment,index)=>
+    segment.startsWith("**")&&segment.endsWith("**")
+      ?<strong key={index} className="font-semibold text-white">{segment.slice(2,-2)}</strong>
+      :<span key={index}>{segment}</span>
+  )}</>;
+}
 
 function BookReader(){
   const {language,changeLanguage}=useAcademyLanguage();
   const t=UI[language];
   const [progress,setProgress]=useState(0);
-  const paragraphs=useMemo(()=>chapterByLanguage[language].trim().split(/\n\s*\n/),[language]);
+  const [chapterId,setChapterId]=useState<ChapterId>("01");
+  const chapterIndex=VOLUME_ONE.findIndex(ch=>ch.id===chapterId);
+  const chapter=VOLUME_ONE[chapterIndex] ?? VOLUME_ONE[0];
+  const nextChapter=VOLUME_ONE[chapterIndex+1];
+  const paragraphs=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
 
   useEffect(()=>{
-    const key="veto-book-progress-v1-"+language;
+    const sync=()=>{
+      const fromHash=window.location.hash.match(/^#chapter-(0[1-6])$/)?.[1];
+      if(fromHash&&VOLUME_ONE.some(ch=>ch.id===fromHash)) {setChapterId(fromHash as ChapterId);return;}
+      try {const stored=window.localStorage.getItem("veto-academy-last-chapter");if(stored&&VOLUME_ONE.some(ch=>ch.id===stored))setChapterId(stored as ChapterId);}catch{/* optional */}
+    };
+    sync();
+    window.addEventListener("hashchange",sync);
+    return()=>window.removeEventListener("hashchange",sync);
+  },[]);
+
+  function chooseChapter(id:ChapterId) {
+    setChapterId(id);
+    window.history.replaceState(null,"","#chapter-"+id);
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+
+  useEffect(()=>{
+    const key="veto-book-progress-v2-"+language+"-"+chapter.id;
+    try {window.localStorage.setItem("veto-academy-last-chapter",chapter.id);}catch{/* optional */}
     const update=()=>{
       const max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
       const value=Math.min(100,Math.round(window.scrollY/max*100));
@@ -46,21 +69,21 @@ function BookReader(){
     window.addEventListener("scroll",update,{passive:true});
     window.addEventListener("resize",update);
     return()=>{window.removeEventListener("scroll",update);window.removeEventListener("resize",update);};
-  },[language]);
+  },[language,chapter.id]);
 
   return <main lang={language} className="min-h-screen bg-[#070809] text-[#f4f4f2]">
     <PublicNav />
     <div className="sticky top-[72px] z-40 h-[2px] bg-white/5"><div className="h-full bg-[#ff553d] transition-[width] duration-150" style={{width:progress+"%"}}/></div>
-    <div className="mx-auto grid max-w-[1440px] gap-12 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[275px_minmax(0,1fr)]">
-      <aside className="lg:sticky lg:top-28 lg:h-[calc(100vh-9rem)]">
+    <div className="mx-auto grid max-w-[1440px] gap-12 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[305px_minmax(0,1fr)]">
+      <aside className="lg:sticky lg:top-28 lg:h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-2">
         <Link to="/academy" className="inline-flex items-center gap-2 text-xs font-semibold text-white/65 hover:text-white"><ArrowLeft className="size-4"/>{t.back}</Link>
         <div className="mt-10 text-xs font-black tracking-[.15em]">VETO <span className="text-[#ff553d]">/</span> REAL TRADING</div>
         <div className="mt-7 text-[10px] font-bold tracking-[.17em] text-[#ff553d]">{t.volume}</div>
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.07] p-4">
-          <BookOpen className="size-4 shrink-0 text-[#ff553d]"/>
-          <div className="text-xs font-semibold">{paragraphs[0]?.replace(/^#\s*/,"")}</div>
-        </div>
-        <div className="mt-4 flex items-center gap-2 px-3 text-xs text-white/45"><ChevronRight className="size-3.5"/>{t.notReleased}</div>
+        <nav aria-label="Chapters" className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+          {VOLUME_ONE.map(ch=><button type="button" key={ch.id} onClick={()=>chooseChapter(ch.id)} aria-current={chapterId===ch.id?"page":undefined} className={`flex min-w-[155px] items-start gap-3 rounded-xl border p-3 text-left transition lg:w-full lg:min-w-0 ${ch.id===chapterId?"border-[#ff553d]/30 bg-[#ff553d]/[.08] text-white":"border-white/10 bg-white/[.02] text-white/55 hover:text-white"}`}>
+            <span className="font-mono text-xs text-[#ff553d]">{ch.id}</span><span className="text-xs font-semibold leading-5">{ch.title[language]}</span>
+          </button>)}
+        </nav>
         <div className="mt-8 border-t border-white/10 pt-6">
           <div className="mb-3 text-[10px] font-semibold uppercase tracking-[.16em] text-white/45">LANGUAGE / ԼԵԶՈՒ</div>
           <div className="grid grid-cols-3 gap-1">
@@ -73,7 +96,7 @@ function BookReader(){
       </aside>
 
       <article className="min-w-0 max-w-[790px] pb-24">
-        <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[.16em] text-white/45"><span className="rounded-full border border-[#ff553d]/30 px-3 py-1 text-[#ff553d]">{t.draft}</span> VETO PRESS · 2026</div>
+        <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[.16em] text-white/45"><span className="rounded-full border border-[#ff553d]/30 px-3 py-1 text-[#ff553d]">{t.draft}</span> VETO PRESS · 2026 <span>{chapter.id} / 06</span></div>
         <div className="mt-6 mb-12 border-b border-white/10 pb-9 text-sm leading-7 text-white/55">{t.note}</div>
         <div className="space-y-6">
           {paragraphs.map((p,index)=>{
@@ -81,13 +104,16 @@ function BookReader(){
             if(item.startsWith("# "))return <h1 key={index} className="pb-4 text-[clamp(2.65rem,6vw,5.4rem)] font-black leading-[.98] tracking-[-.055em]">{item.slice(2)}</h1>;
             if(item.startsWith("## "))return <h2 key={index} className="pt-9 text-2xl font-bold leading-tight tracking-[-.03em] sm:text-3xl">{item.slice(3)}</h2>;
             if(item.startsWith("### "))return <h3 key={index} className="pt-5 text-xl font-semibold">{item.slice(4)}</h3>;
-            return <p key={index} className="whitespace-pre-line text-[15px] leading-[1.9] text-white/75 sm:text-[17px]">{item}</p>;
+            return <p key={index} className="whitespace-pre-line text-[15px] leading-[1.9] text-white/75 sm:text-[17px]"><InlineText text={item}/></p>;
           })}
         </div>
         <section className="mt-16 border-t border-white/10 pt-8">
           <div className="mb-5 text-[10px] font-semibold uppercase tracking-[.18em] text-[#ff553d]">{t.sources}</div>
-          <div className="space-y-3">{SOURCES.map(source=><a key={source.href} href={source.href} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-xl border border-white/[.08] p-4 text-sm text-white/65 transition hover:border-white/25 hover:text-white">{source.name}<ExternalLink className="size-4 shrink-0"/></a>)}</div>
+          <div className="space-y-3">{chapter.sources.map(key=>{const source=ACADEMY_SOURCES[key];return source?<a key={key} href={source.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-xl border border-white/[.08] p-4 text-sm text-white/65 transition hover:border-white/25 hover:text-white">{source.title}<ExternalLink className="size-4 shrink-0"/></a>:null;})}</div>
         </section>
+        {nextChapter?<button type="button" onClick={()=>chooseChapter(nextChapter.id)} className="mt-12 flex w-full items-center justify-between gap-5 rounded-xl border border-[#ff553d]/20 bg-[#ff553d]/[.07] p-6 text-left transition hover:bg-[#ff553d]/[.12]">
+          <div><div className="text-xs uppercase tracking-widest text-[#ff553d]">{language==="ru"?"Следующая глава":language==="hy"?"Հաջորդ գլուխը":"Next chapter"}</div><div className="mt-2 text-lg font-bold">{nextChapter.title[language]}</div></div><ArrowRight className="size-5 shrink-0 text-[#ff553d]"/>
+        </button>:<div className="mt-12 border-t border-white/10 pt-6 text-xs uppercase tracking-[.16em] text-white/50">{language==="ru"?"Конец первой части":language==="hy"?"Առաջին մասի ավարտը":"End of Part I"}</div>}
       </article>
     </div>
   </main>;
