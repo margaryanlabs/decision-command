@@ -31,6 +31,8 @@ class ResolvedRegimeCase:
     outcome_regime: str
     outcome_observed_at: datetime
     outcome_available_at: datetime
+    instrument_id: str = ""
+    episode_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -86,13 +88,22 @@ def validate_shadow_regime_forecasts(
         raise ValueError("evaluation cutoff must follow training cutoff")
 
     seen = set()
+    seen_observations = set()
     usable: list[ResolvedRegimeCase] = []
     absent = 0
     for case in cases:
         if not case.event_id.strip() or case.event_id in seen:
             raise ValueError("unique event IDs are required")
+        if not case.instrument_id.strip() or not case.episode_id.strip():
+            raise ValueError("instrument_id and episode_id are required for out-of-sample evaluation")
         seen.add(case.event_id)
         forecast = case.forecast
+        # Duplicating a single decision-time prediction under many event IDs
+        # creates imaginary sample size and spuriously narrow validation error.
+        observation_key = (case.instrument_id, case.episode_id, forecast.as_of, forecast.horizon)
+        if observation_key in seen_observations:
+            raise ValueError("duplicate instrument/episode/forecast timestamp")
+        seen_observations.add(observation_key)
         if forecast.model_version != model.model_version or forecast.horizon != model.horizon:
             raise ValueError("mixed model version/horizon")
         _aware(forecast.as_of, "forecast as_of")
@@ -100,6 +111,12 @@ def validate_shadow_regime_forecasts(
         _aware(case.outcome_available_at, "outcome available_at")
         if forecast.as_of <= model.trained_until:
             raise ValueError("forecast generated inside its own training period")
+        if forecast.as_of > evaluation_cutoff:
+            raise ValueError("future forecast cannot enter evaluation window")
+        if forecast.production_decision_authority:
+            raise ValueError("production-authorized forecasts are not research evidence")
+        if forecast.calibration_status != model.calibration_status:
+            raise ValueError("forecast and model calibration status mismatch")
         if case.outcome_observed_at <= forecast.as_of:
             raise ValueError("forecast must precede observed outcome")
         if case.outcome_available_at < case.outcome_observed_at:
