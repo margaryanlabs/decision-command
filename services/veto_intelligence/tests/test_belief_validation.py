@@ -55,10 +55,12 @@ def cases(n=35):
     return [
         ResolvedRegimeCase(
             event_id=f"e{i}",
-            forecast=forecast(),
+            instrument_id="BTCUSDT",
+            episode_id="synthetic-separated-five-minute-episode",
+            forecast=forecast(as_of=NOW + timedelta(minutes=5*i)),
             outcome_regime="BULL",
-            outcome_observed_at=NOW + timedelta(minutes=5),
-            outcome_available_at=NOW + timedelta(minutes=5, seconds=1),
+            outcome_observed_at=NOW + timedelta(minutes=5*(i+1)),
+            outcome_available_at=NOW + timedelta(minutes=5*(i+1), seconds=1),
         )
         for i in range(n)
     ]
@@ -66,7 +68,7 @@ def cases(n=35):
 
 def score(rows, *, minimum=30):
     return validate_shadow_regime_forecasts(
-        model(), rows, evaluation_cutoff=NOW + timedelta(hours=1),
+        model(), rows, evaluation_cutoff=NOW + timedelta(days=1),
         minimum_scored=minimum,
     )
 
@@ -150,3 +152,25 @@ def test_mixed_model_version_cannot_be_backtested_together():
 
 def test_never_grants_production_execution_authority():
     assert PRODUCTION_DECISION_AUTHORITY is False
+
+
+def test_repeated_same_forecast_time_cannot_multiply_sample_size():
+    rows = cases(2)
+    rows[1] = replace(rows[1], forecast=rows[0].forecast)
+    with pytest.raises(ValueError, match="duplicate instrument/episode/forecast timestamp"):
+        score(rows)
+
+
+def test_same_time_distinct_instruments_is_not_a_duplicate():
+    rows = cases(2)
+    rows[1] = replace(rows[1], forecast=rows[0].forecast, instrument_id="ETHUSDT",
+                      outcome_observed_at=rows[0].outcome_observed_at,
+                      outcome_available_at=rows[0].outcome_available_at)
+    assert score(rows).resolved_scored == 2
+
+
+def test_absent_instrument_or_episode_identity_rejected():
+    rows = cases(1)
+    rows[0] = replace(rows[0], instrument_id="")
+    with pytest.raises(ValueError, match="instrument_id and episode_id"):
+        score(rows)
