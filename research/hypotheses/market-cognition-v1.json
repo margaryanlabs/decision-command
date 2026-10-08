@@ -8,66 +8,202 @@
       "id": "structural-tension-shrinkage-mahalanobis",
       "hypothesis": "A multivariate state displacement from a point-in-time equilibrium contains incremental information about regime failure and tail loss beyond realized volatility.",
       "formula": "T_t=sqrt((x_t-mu_t)' Sigma_t^-1 (x_t-mu_t)/k), with shrinkage Sigma_t fitted only on past data",
-      "dataset": ["canonical market snapshots", "versioned features", "regime transitions", "MFE/MAE outcomes"],
+      "dataset": [
+        "canonical market snapshots",
+        "versioned features",
+        "regime transitions",
+        "MFE/MAE outcomes"
+      ],
       "experiment": "Estimate rolling state equilibrium inside each training fold; score the next fold without refitting; stratify by horizon and asset.",
-      "baseline": ["realized volatility z-score", "maximum univariate z-score", "current regime separation"],
+      "baseline": [
+        "realized volatility z-score",
+        "maximum univariate z-score",
+        "current regime separation"
+      ],
       "backtest": "Purged embargoed walk-forward; predict transition hazard, tail loss and thesis invalidation; block bootstrap confidence intervals.",
       "result": null,
       "confidence": "UNMEASURED",
-      "failure_modes": ["covariance instability", "common volatility scale masquerading as structure", "revision leakage", "insufficient regime coverage"],
+      "failure_modes": [
+        "covariance instability",
+        "common volatility scale masquerading as structure",
+        "revision leakage",
+        "insufficient regime coverage"
+      ],
       "falsification": "Reject if incremental log score/AUC and conditional tail calibration do not beat the simpler baselines after costs and selection correction."
     },
     {
       "id": "liquidity-fragility-curvature",
       "hypothesis": "Convexity and missing capacity in the size-impact curve predict slippage jumps and cascade amplification better than top-of-book depth alone.",
       "formula": "LF_t=positive curvature of normalized impact(q) plus unfilled-capacity penalty",
-      "dataset": ["time-synchronized L2 books", "executed trades", "order lifecycle", "realized slippage"],
+      "dataset": [
+        "time-synchronized L2 books",
+        "executed trades",
+        "order lifecycle",
+        "realized slippage"
+      ],
       "experiment": "Build impact curves at multiple notionals, then measure future realized slippage, book recovery time and liquidation amplification.",
-      "baseline": ["spread", "top-10bps depth", "single-size impact estimate"],
+      "baseline": [
+        "spread",
+        "top-10bps depth",
+        "single-size impact estimate"
+      ],
       "backtest": "Venue-aware event-time walk-forward with latency replay and outage exclusions reported separately.",
       "result": null,
       "confidence": "UNMEASURED",
-      "failure_modes": ["hidden liquidity", "spoofing", "snapshot latency", "venue-specific matching rules", "size normalization drift"],
+      "failure_modes": [
+        "hidden liquidity",
+        "spoofing",
+        "snapshot latency",
+        "venue-specific matching rules",
+        "size normalization drift"
+      ],
       "falsification": "Reject if curvature has no stable incremental rank correlation with realized cost and cascade severity across venues and regimes."
     },
     {
       "id": "effective-independent-evidence",
       "hypothesis": "Error-correlation-adjusted evidence count produces better calibrated decision confidence than the raw number of agreeing models.",
       "formula": "N_eff=(sum_i w_i)^2/(w' R_error w)",
-      "dataset": ["immutable model forecasts", "resolved outcomes", "provider feature lineage", "model availability timestamps"],
+      "dataset": [
+        "immutable model forecasts",
+        "resolved outcomes",
+        "provider feature lineage",
+        "model availability timestamps"
+      ],
       "experiment": "Estimate error correlation on prior resolved decisions; compare calibration when confidence is conditioned on raw count versus N_eff.",
-      "baseline": ["weighted mean model direction", "unweighted model count", "current disagreement penalty"],
+      "baseline": [
+        "weighted mean model direction",
+        "unweighted model count",
+        "current disagreement penalty"
+      ],
       "backtest": "Rolling-origin calibration with model-version resets and minimum pairwise overlap.",
       "result": null,
       "confidence": "UNMEASURED",
-      "failure_modes": ["short overlap histories", "nonstationary error correlation", "shared labels", "provider version changes"],
+      "failure_modes": [
+        "short overlap histories",
+        "nonstationary error correlation",
+        "shared labels",
+        "provider version changes"
+      ],
       "falsification": "Reject if N_eff does not reduce out-of-sample Brier/log score or selective-risk error at matched coverage."
     },
     {
       "id": "coherence-break-distance",
       "hypothesis": "Joint residual distance between price, liquidity, derivatives, macro and flow relationships identifies structurally weak moves better than independent threshold rules.",
       "formula": "C_t=sqrt(r_t' Sigma_r^-1 r_t/k), r_t=x_t-E[x_t|context_t]",
-      "dataset": ["spot/perpetual/options", "macro vintages", "on-chain/flow lineage", "book features", "decision outcomes"],
+      "dataset": [
+        "spot/perpetual/options",
+        "macro vintages",
+        "on-chain/flow lineage",
+        "book features",
+        "decision outcomes"
+      ],
       "experiment": "Fit expected cross-layer relationships in each training regime; score held-out residual vectors and compare continuation/reversal distributions.",
-      "baseline": ["sum of absolute z-scores", "current hand-built crowding and integrity scores"],
+      "baseline": [
+        "sum of absolute z-scores",
+        "current hand-built crowding and integrity scores"
+      ],
       "backtest": "Regime-stratified purged walk-forward with missing-layer ablation and provider-delay simulation.",
       "result": null,
       "confidence": "UNMEASURED",
-      "failure_modes": ["hidden common factor", "unstable conditional mean", "asynchronous feeds", "missing-not-at-random sources"],
+      "failure_modes": [
+        "hidden common factor",
+        "unstable conditional mean",
+        "asynchronous feeds",
+        "missing-not-at-random sources"
+      ],
       "falsification": "Reject if multivariate distance is not more stable and informative than diagonal/univariate baselines."
     },
     {
       "id": "shadow-self-inhibition",
       "hypothesis": "A separately measured evidence-sufficiency boundary reduces tail loss and execution regret more than it removes valid opportunities.",
       "formula": "NT_t=g(data,model,OOD,regime,disagreement,liquidity,event,portfolio,edge-cost); current output is an index, not a probability",
-      "dataset": ["runtime health", "model ledger", "regime stability", "execution estimates", "portfolio snapshots", "resolved decisions"],
+      "dataset": [
+        "runtime health",
+        "model ledger",
+        "regime stability",
+        "execution estimates",
+        "portfolio snapshots",
+        "resolved decisions"
+      ],
       "experiment": "Run alongside existing admission without influence; record veto counterfactuals, opportunity cost, avoided MAE and conditional calibration.",
-      "baseline": ["existing hard admission gates", "confidence threshold", "always-WAIT", "always-follow-admission"],
+      "baseline": [
+        "existing hard admission gates",
+        "confidence threshold",
+        "always-WAIT",
+        "always-follow-admission"
+      ],
       "backtest": "Prequential shadow evaluation with frozen thresholds, explicit abstention coverage and selective-risk curves.",
       "result": null,
       "confidence": "UNMEASURED",
-      "failure_modes": ["over-inhibition", "double-counted risks", "threshold drift", "feedback from existing decision policy"],
+      "failure_modes": [
+        "over-inhibition",
+        "double-counted risks",
+        "threshold drift",
+        "feedback from existing decision policy"
+      ],
       "falsification": "Reject if selective risk does not improve at matched decision coverage or if avoided loss is dominated by missed net edge."
+    },
+    {
+      "id": "market-fracture-energy-local-surrogate",
+      "hypothesis": "Point-in-time, capacity-constrained quadratic flow pressure to a frozen regime-separation boundary has incremental predictive information about horizon-specific regime breaks and realized slippage beyond volatility, depth and OI.",
+      "formula": "min_{0<=q_i<=cap_i} sum_i lambda_i*q_i^2 subject to sum_i s_i*q_i >= margin_t - boundary_t, s_i>=0; diagonal local surrogate only. NOT P(regime break).",
+      "dataset": [
+        "time-synchronized L2 books and executed fills",
+        "versioned regime-separation labels and their available_at timestamps",
+        "out-of-sample shock-to-state sensitivities",
+        "venue capacity and liquidation histories",
+        "regime transition outcomes"
+      ],
+      "experiment": "Freeze event-time sensitivity and impact estimates in training fold. On strictly later events compare predicted pressure path with transition, realized liquidation cascade, and execution cost, including instrument/venue holdouts.",
+      "baseline": [
+        "same-side depth alone",
+        "volatility-z and OI shock",
+        "random/scrambled sensitivities",
+        "naive minimum book notional"
+      ],
+      "backtest": "Embargoed event-time walk-forward with execution latency, partial fills, changing observed capacity, known regime boundaries, and separate unavailable-rate reporting.",
+      "result": null,
+      "confidence": "UNMEASURED",
+      "failure_modes": [
+        "endogenous regime label",
+        "first-order linearization fails in feedback cascades",
+        "diagonal impact ignores cross-venue covariances",
+        "state margin not calibrated to a transition probability",
+        "clock skew and hidden capacity",
+        "local optimum treated as actual market-moving strategy",
+        "MFE acronym collision with maximum favorable excursion"
+      ],
+      "falsification": "Reject if conditional incremental improvement over simpler baselines is absent, state-label boundaries unstable, or feasible-pressure rank fails under venue holdouts and realistic observed-capacity constraints.",
+      "research_only": true,
+      "production_decision_authority": false
+    },
+    {
+      "id": "multi-horizon-shadow-belief-snapshot",
+      "hypothesis": "Immutable, availability-aware state snapshots attached to decisions improve replay fidelity and horizon-conditional outcome analysis versus flat current-state labels.",
+      "formula": "B_t^shadow={state_h, strength_index_h, coverage_h, uncertainty_h, observed_at_h, available_at_h, feature_version_h, missing_domains_h}_{h in H}; no probabilistic semantics implied.",
+      "dataset": [
+        "immutable decision IDs",
+        "historical versioned canonical state observations",
+        "source available_at lineage",
+        "horizon-specific outcomes"
+      ],
+      "experiment": "Serialize immutable content-hashed states on decisions in shadow only, then compare replay correctness with flat state records and ensure no revisions or future timestamps are admitted.",
+      "baseline": [
+        "single horizon regime label",
+        "legacy flat-state decision record"
+      ],
+      "backtest": "Point-in-time offline replay across 30s,5m,1h,4h,1d,1w with missing-domain explicitness and content hash match.",
+      "result": null,
+      "confidence": "UNMEASURED",
+      "failure_modes": [
+        "hash stable but runtime persistence absent",
+        "default-filled strength on missing inputs",
+        "future availability leakage",
+        "clock conversion artifacts"
+      ],
+      "falsification": "Reject snapshot schema if it cannot reconstruct point-in-time context, prevents missingness audits, or fails deterministic replay.",
+      "research_only": true,
+      "production_decision_authority": false
     }
   ]
 }
