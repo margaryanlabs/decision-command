@@ -140,3 +140,36 @@ observed/available times and missing domains, and refuses absent evidence.
 **Scientific rule:** an advanced mathematical name does not give a metric
 predictive ability. Each new candidate must outperform simpler, correctly
 time-aligned baselines before it can inform a decision.
+
+
+## Purged rolling-origin label validation (added after v1 baseline)
+
+`services/veto_intelligence/veto_intelligence/belief_walkforward.py`
+provides an offline, SHADOW-only runner for a genuinely versioned,
+point-in-time dataset. It makes the following separation explicit:
+
+- The **current label at t** is a past-known descriptive regime; it is
+  *not* scored as its own predicted future.
+- The **next outcome at t+h** is a distinct, later same-episode label, with
+  its own `outcome_available_at` checked against the frozen evaluation cutoff.
+- Every fold fits fresh Gaussian emissions, means, variances, empirical regime
+  priors and Markov transition rows using **only training labels available
+  before the purged training cutoff**.
+- The regime label taxonomy and feature domain mapping are **provided before
+  running folds**; selecting them using held-out future labels would leak.
+- The original event timestamps of every contributing feature now remain in
+  `LabelledState.feature_observed_at`, separately from first-publication
+  time. Missing feature event times cannot be substituted with label times.
+- Each fold reports model and naive Markov next-label Brier/log scores,
+  forecast coverage and missingness. The aggregate Brier improvement is a
+  weighted **descriptive research statistic**, not a calibration certificate,
+  independent-trades estimator, alpha, return series or trading signal.
+- Purging, rolling-origin fitting and validation are code, not evidence of
+  market skill. Real verified venue data, regime label vintages, executed
+  Python CI tests, walk-forward periods and holdout reports remain unavailable.
+
+Next experimental milestone: run this against the optional atomic journal
+after enough genuine cross-regime history exists, then compare the same time
+splits against regime persistence and existing VETO classifier scores.
+Do not report small backtest gains as deployable alpha without block-bootstrap,
+cost/latency/venue stress tests and independent periods.
