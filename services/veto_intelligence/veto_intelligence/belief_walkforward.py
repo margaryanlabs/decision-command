@@ -47,6 +47,8 @@ class BeliefFold:
     baseline_log_loss: float | None
     status: str
     reason: str = ""
+    state_aware_markov_brier: float | None = None
+    model_vs_state_aware_improvement: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +65,7 @@ class BeliefWalkForwardReport:
     research_status: str = RESEARCH_STATUS
     calibration_certified: bool = False
     production_decision_authority: bool = False
+    weighted_brier_improvement_vs_state_aware: float | None = None
 
 
 def run_purged_belief_walkforward(
@@ -187,6 +190,8 @@ def run_purged_belief_walkforward(
                 forecast=belief, outcome_regime=next_row.regime,
                 outcome_observed_at=next_row.observed_at,
                 outcome_available_at=next_row.available_at,
+                current_regime=(row.regime if row.available_at <= row.observed_at else None),
+                current_regime_available_at=(row.available_at if row.available_at <= row.observed_at else None),
             ))
         if not resolved:
             folds.append(BeliefFold(
@@ -211,6 +216,8 @@ def run_purged_belief_walkforward(
             model_log_loss=measured.model_log_loss,
             baseline_log_loss=measured.prior_markov_baseline_log_loss,
             status=measured.status.value,
+            state_aware_markov_brier=measured.state_aware_markov_baseline_brier,
+            model_vs_state_aware_improvement=measured.model_vs_state_aware_brier_improvement,
         ))
 
     all_scored = [row for row in folds if row.scored_predictions > 0]
@@ -226,6 +233,14 @@ def run_purged_belief_walkforward(
         sum(row.scored_predictions * row.brier_improvement for row in scored) / qualified_count
         if enough_folds and qualified_count else None
     )
+    stronger_comparisons_complete = enough_folds and all(
+        fold.model_vs_state_aware_improvement is not None for fold in scored
+    )
+    stronger_improvement = (
+        sum(fold.scored_predictions * fold.model_vs_state_aware_improvement
+            for fold in scored) / qualified_count
+        if stronger_comparisons_complete and qualified_count else None
+    )
     return BeliefWalkForwardReport(
         state=(WalkForwardState.DESCRIPTIVE_FOLDS_ONLY
                if enough_folds else WalkForwardState.INSUFFICIENT_USABLE_FOLDS),
@@ -233,4 +248,5 @@ def run_purged_belief_walkforward(
         registered_regimes=fixed_regimes, attempted_folds=len(folds),
         scored_folds=len(scored), scored_predictions=count,
         weighted_brier_improvement=improvement, folds=tuple(folds),
+        weighted_brier_improvement_vs_state_aware=stronger_improvement,
     )
