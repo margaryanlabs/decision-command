@@ -2,6 +2,10 @@ import asyncio
 import unittest
 from datetime import datetime, timezone
 
+import json
+from unittest.mock import patch
+
+import veto_intelligence.collector as collector_module
 from veto_intelligence.collector import PublicMarketCollector
 from veto_intelligence.models import BookTop, TradeEvent
 
@@ -147,6 +151,68 @@ class CollectorBatchingTests(unittest.IsolatedAsyncioTestCase):
         delivered_batches = [payload for kind, payload in handler.calls if kind == "books"]
         delivered_books = [book for batch in delivered_batches for book in batch]
         self.assertEqual([book.best_bid for book in delivered_books], [100.0, 102.0])
+
+
+class FakeSubscriptionSocket:
+    """A live TCP websocket with acks/pongs but no useful market payload."""
+
+    def __init__(self, *, reject=False):
+        self.reject = reject
+        self.received = 0
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, traceback):
+        return False
+
+    async def send(self, packet):
+        assert json.loads(packet)["op"] == "subscribe"
+
+    async def recv(self):
+        self.received += 1
+        if self.received == 1:
+            return json.dumps({
+                "op": "subscribe", "success": not self.reject,
+            })
+        # This stalls despite an active connection; an ordinary
+        # websockets ping/pong will not unblock a missing market topic.
+        await asyncio.Event().wait()
+
+
+class CollectorStreamWatchdogTests(unittest.IsolatedAsyncioTestCase):
+    async def _assert_reconnects(self, *, reject=False):
+        attempts = 0
+        reconnected = asyncio.Event()
+
+        def fake_connect(url, **kwargs):
+            nonlocal attempts
+            self.assertIn("bybit.com", url)
+            self.assertEqual(kwargs["ping_interval"], 20)
+            attempts += 1
+            if attempts >= 2:
+                reconnected.set()
+            return FakeSubscriptionSocket(reject=reject)
+
+        collector = PublicMarketCollector(["BTC"], RecordingHandler())
+        with patch.object(collector_module.websockets, "connect", side_effect=fake_connect), \
+             patch.object(collector_module, "MARKET_PAYLOAD_IDLE_SECONDS", 0.03), \
+             patch.object(collector_module, "STREAM_RECONNECT_BACKOFF_SECONDS", 0.005):
+            task = asyncio.create_task(collector._run_stream(
+                "trades", ["publicTrade.BTCUSDT"]
+            ))
+            try:
+                await asyncio.wait_for(reconnected.wait(), timeout=1.5)
+                self.assertGreaterEqual(attempts, 2)
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    async def test_idle_accepted_market_subscription_reconnects(self):
+        await self._assert_reconnects(reject=False)
+
+    async def test_rejected_subscription_reconnects_instead_of_silently_waiting(self):
+        await self._assert_reconnects(reject=True)
 
 
 if __name__ == "__main__":

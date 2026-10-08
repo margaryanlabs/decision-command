@@ -14,6 +14,11 @@ Handler = Callable[[str, object], Awaitable[None]]
 FLUSH_INTERVAL_SECONDS = 0.25
 BOOK_FLUSH_INTERVAL_SECONDS = 1.0
 MAX_PENDING_EVENTS = 50_000
+# A websocket can answer transport pings while failing to publish any market
+# payload (stale subscription, broken venue stream, stuck market channel).
+# Ten actively traded symbols should never be silent for a whole minute.
+MARKET_PAYLOAD_IDLE_SECONDS = 60.0
+STREAM_RECONNECT_BACKOFF_SECONDS = 2.0
 
 
 def dt(ms: int | float) -> datetime:
@@ -57,15 +62,45 @@ class PublicMarketCollector:
         url = "wss://stream.bybit.com/v5/public/linear"
         while True:
             try:
-                async with websockets.connect(url, ping_interval=20, ping_timeout=20) as ws:
+                async with websockets.connect(
+                    url, ping_interval=20, ping_timeout=20, open_timeout=20
+                ) as ws:
                     await ws.send(json.dumps({"op": "subscribe", "args": topics}))
-                    async for raw in ws:
-                        await self._handle(json.loads(raw))
+                    # Transport-level ping/pong does not guarantee the Bybit
+                    # subscription is still delivering useful market packets.
+                    loop = asyncio.get_running_loop()
+                    latest_market_payload = loop.time()
+                    subscribed = frozenset(topics)
+                    while True:
+                        remaining = MARKET_PAYLOAD_IDLE_SECONDS - (
+                            loop.time() - latest_market_payload
+                        )
+                        if remaining <= 0:
+                            raise TimeoutError(
+                                f"bybit-{name} stream has no subscribed market payload "
+                                f"for {MARKET_PAYLOAD_IDLE_SECONDS:.0f}s"
+                            )
+                        try:
+                            raw = await asyncio.wait_for(ws.recv(), timeout=remaining)
+                        except asyncio.TimeoutError as exc:
+                            raise TimeoutError(
+                                f"bybit-{name} stream market data idle "
+                                f"for {MARKET_PAYLOAD_IDLE_SECONDS:.0f}s"
+                            ) from exc
+                        packet = json.loads(raw)
+                        if not isinstance(packet, dict):
+                            continue
+                        if packet.get("op") == "subscribe" and packet.get("success") is False:
+                            raise RuntimeError(f"bybit-{name} subscription rejected")
+                        topic = packet.get("topic")
+                        if isinstance(topic, str) and topic in subscribed:
+                            latest_market_payload = loop.time()
+                            await self._handle(packet)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
                 print(f"bybit-{name}-stream error: {type(exc).__name__}: {exc}")
-                await asyncio.sleep(2)
+                await asyncio.sleep(STREAM_RECONNECT_BACKOFF_SECONDS)
 
     async def _flush_loop(self):
         next_book_flush = asyncio.get_running_loop().time()
