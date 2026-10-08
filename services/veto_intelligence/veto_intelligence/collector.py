@@ -18,6 +18,7 @@ MAX_PENDING_EVENTS = 50_000
 # payload (stale subscription, broken venue stream, stuck market channel).
 # Ten actively traded symbols should never be silent for a whole minute.
 MARKET_PAYLOAD_IDLE_SECONDS = 60.0
+STREAM_RECONNECT_BACKOFF_SECONDS = 2.0
 
 
 def dt(ms: int | float) -> datetime:
@@ -99,7 +100,7 @@ class PublicMarketCollector:
                 raise
             except Exception as exc:
                 print(f"bybit-{name}-stream error: {type(exc).__name__}: {exc}")
-                await asyncio.sleep(2)
+                await asyncio.sleep(STREAM_RECONNECT_BACKOFF_SECONDS)
 
     async def _flush_loop(self):
         next_book_flush = asyncio.get_running_loop().time()
