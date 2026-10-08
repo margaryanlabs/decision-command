@@ -204,6 +204,99 @@
       "falsification": "Reject snapshot schema if it cannot reconstruct point-in-time context, prevents missingness audits, or fails deterministic replay.",
       "research_only": true,
       "production_decision_authority": false
+    },
+    {
+      "id": "multi-horizon-regime-belief-hmm-baseline",
+      "hypothesis": "A versioned, point-in-time horizon-specific Markov belief with fresh domain-capped feature evidence improves next-horizon regime label prediction over unconditional Markov prior and existing deterministic regime scores.",
+      "formula": "p_t(z) ∝ exp(ln[p_{t-1} T]_z + Σ_domain mean_feature [-0.5*(log(v_z)+ (x-mu_z)^2/v_z)]). Relative model weights are NOT calibrated probabilities; no cross-horizon coupling.",
+      "dataset": [
+        "point-in-time versioned historical feature value/available_at history",
+        "training-only heuristic primary-regime labels with known available_at",
+        "episode-aware adjacent state transitions",
+        "future resolved regime labels and their availability"
+      ],
+      "experiment": "Fit discrete Markov transition and diagonal Gaussian moments inside each past training fold, hold out later periods; compare next-step Brier, log loss, and reliability by asset, horizon, regime and missingness.",
+      "baseline": [
+        "current heuristic regime score",
+        "unconditional Markov prior",
+        "persistence-only transition",
+        "single-feature univariate classifier"
+      ],
+      "backtest": "Purged, embargoed, rolling-origin and asset/venue/regime holdouts; thresholds and feature domains frozen before evaluation. No random row splits.",
+      "result": null,
+      "confidence": "UNMEASURED",
+      "failure_modes": [
+        "heuristic regime label circularity",
+        "unidentified latent states",
+        "non-Gaussian and dependent observations",
+        "all missing data",
+        "feature version and source-domain drift",
+        "transition cadence mismatch",
+        "pseudo-posterior advertised as probability"
+      ],
+      "falsification": "Reject if pre-registered next-step scores fail to beat simpler baselines or weights become unreliable under missingness and regime holdouts.",
+      "research_only": true,
+      "production_decision_authority": false
+    },
+    {
+      "id": "horizon-belief-jensen-shannon-fracture",
+      "hypothesis": "Explicit divergence of aligned, comparable horizon-level relative regime weights is incrementally associated with volatility or regime-transition risk beyond unconditional cross-horizon feature disagreement.",
+      "formula": "JS(B_1,...,B_H)=[H(mean_h B_h)-mean_h H(B_h)] / ln(K); B_h are normalized UNCALIBRATED model weights over the same K primary-regime labels.",
+      "dataset": [
+        "aligned per-horizon SHADOW belief snapshots",
+        "event-time freshness/lineage masks",
+        "future transition outcomes",
+        "multiscale realized-volatility and liquidation labels"
+      ],
+      "experiment": "Compute comparable label-space JS divergence on pre-registered horizon sets; test incremental rank and tail-alert precision against raw momentum slope and regime confidence separation.",
+      "baseline": [
+        "pairwise directional sign mismatch",
+        "raw regime label disagreement",
+        "realized-volatility dispersion"
+      ],
+      "backtest": "Purged walk-forward, fixed horizon alignments, source-delay stress, horizon ablations, block bootstrap and multiple-comparison correction.",
+      "result": null,
+      "confidence": "UNMEASURED",
+      "failure_modes": [
+        "different horizons legitimately reflect different processes",
+        "incompatible regime label taxonomies",
+        "incompatible model calibration",
+        "stale evidence",
+        "overstated transition interpretation"
+      ],
+      "falsification": "Reject if divergence adds no stable predictive information over simple disagreement measures or if it is dominated by missing-data artifacts.",
+      "research_only": true,
+      "production_decision_authority": false
+    },
+    {
+      "id": "model-implied-first-exit-regime-survival",
+      "hypothesis": "A horizon-specific, frozen transition matrix's first-exit survival curve provides a more useful descriptive transition baseline than simple current-label persistence.",
+      "formula": "S(k)=Σ_i B_i T_ii^k; competing first-exit destination j is Σ_i≠j B_i(1-T_ii^k)T_ij/(1-T_ii). These are UNCALIBRATED model weights.",
+      "dataset": [
+        "versioned adjacent historical labelled regimes",
+        "resolved next-horizon regime transitions",
+        "horizon-specific feature snapshots",
+        "out-of-sample regime duration and event windows"
+      ],
+      "experiment": "Compare first-exit forecasts with empirical survival rates and duration-only Kaplan-Meier or competing-risk models; report Brier and censoring sensitivity.",
+      "baseline": [
+        "duration-only hazard",
+        "unconditional transition counts",
+        "always-persist regime"
+      ],
+      "backtest": "Rolling-origin event-time evaluation with regime-label version holdouts and censoring treatment.",
+      "result": null,
+      "confidence": "UNMEASURED",
+      "failure_modes": [
+        "stationarity assumption",
+        "small transition count",
+        "mislabeled regimes",
+        "return-to-start path confusion",
+        "unvalidated probabilities"
+      ],
+      "falsification": "Reject if first-exit model is unstable, poorly calibrated, or does not outperform duration/persistence baseline.",
+      "research_only": true,
+      "production_decision_authority": false
     }
   ]
 }
