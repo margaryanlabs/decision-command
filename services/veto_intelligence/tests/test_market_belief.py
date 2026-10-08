@@ -248,3 +248,27 @@ def test_training_feature_without_lineage_fails_closed():
             regimes=["BULL", "BEAR"], trained_until=CUTOFF,
             model_version="v-unobserved-lineage",
         )
+
+
+def test_previous_belief_transition_steps_must_match_event_time_gap():
+    model = fitted()
+    state = filtered(model)
+    earlier = replace(state, as_of=NOW - timedelta(minutes=15))
+    with pytest.raises(ValueError, match="elapsed_steps"):
+        filtered(model, [live("oi_z", 1.0)], previous=earlier, elapsed_steps=1)
+    updated = filtered(model, [live("oi_z", 1.0)], previous=earlier, elapsed_steps=3)
+    assert updated.status is BeliefStatus.MODEL_IMPLIED_SHADOW
+
+
+def test_old_observed_feature_cannot_be_revived_by_recent_publication():
+    model = fitted()
+    late_publication = ObservedFeature(
+        name="oi_z", value=1.0,
+        observed_at=NOW - timedelta(minutes=20),
+        available_at=NOW - timedelta(seconds=1),
+        lineage_reference="canonical:late-release",
+        quality_index=1.0,
+    )
+    result = filtered(model, [late_publication])
+    assert result.status is BeliefStatus.UNAVAILABLE_NO_FRESH_EVIDENCE
+    assert result.evidence_coverage_index == 0.0
