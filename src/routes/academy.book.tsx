@@ -28,6 +28,7 @@ function BookReader(){
   const [chapterId,setChapterId]=useState<ChapterId>("01");
   const chapterIndex=VOLUME_ONE.findIndex(ch=>ch.id===chapterId);
   const chapter=VOLUME_ONE[chapterIndex] ?? VOLUME_ONE[0];
+  const nextChapter=VOLUME_ONE[chapterIndex+1];
   const paragraphs=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
 
   useEffect(()=>{
@@ -102,8 +103,8 @@ function BookReader(){
           <div className="mb-5 text-[10px] font-semibold uppercase tracking-[.18em] text-[#ff553d]">{t.sources}</div>
           <div className="space-y-3">{chapter.sources.map(key=>{const source=ACADEMY_SOURCES[key];return source?<a key={key} href={source.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-xl border border-white/[.08] p-4 text-sm text-white/65 transition hover:border-white/25 hover:text-white">{source.title}<ExternalLink className="size-4 shrink-0"/></a>:null;})}</div>
         </section>
-        {chapterIndex<VOLUME_ONE.length-1?<button type="button" onClick={()=>chooseChapter(VOLUME_ONE[chapterIndex+1].id)} className="mt-12 flex w-full items-center justify-between gap-5 rounded-xl border border-[#ff553d]/20 bg-[#ff553d]/[.07] p-6 text-left transition hover:bg-[#ff553d]/[.12]">
-          <div><div className="text-xs uppercase tracking-widest text-[#ff553d]">{language==="ru"?"Следующая глава":language==="hy"?"Հաջորդ գլուխը":"Next chapter"}</div><div className="mt-2 text-lg font-bold">{VOLUME_ONE[chapterIndex+1].title[language]}</div></div><ArrowRight className="size-5 shrink-0 text-[#ff553d]"/>
+        {nextChapter?<button type="button" onClick={()=>chooseChapter(nextChapter.id)} className="mt-12 flex w-full items-center justify-between gap-5 rounded-xl border border-[#ff553d]/20 bg-[#ff553d]/[.07] p-6 text-left transition hover:bg-[#ff553d]/[.12]">
+          <div><div className="text-xs uppercase tracking-widest text-[#ff553d]">{language==="ru"?"Следующая глава":language==="hy"?"Հաջորդ գլուխը":"Next chapter"}</div><div className="mt-2 text-lg font-bold">{nextChapter.title[language]}</div></div><ArrowRight className="size-5 shrink-0 text-[#ff553d]"/>
         </button>:<div className="mt-12 border-t border-white/10 pt-6 text-xs uppercase tracking-[.16em] text-white/50">{language==="ru"?"Конец первой части":language==="hy"?"Առաջին մասի ավարտը":"End of Part I"}</div>}
       </article>
     </div>
