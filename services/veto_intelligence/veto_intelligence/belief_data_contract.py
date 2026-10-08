@@ -180,22 +180,31 @@ def assemble_asof_training_dataset(
                 item for item in timely
                 if (label.observed_at - item.observed_at).total_seconds() <= maximum_feature_age_seconds
             ]
-            high_quality = [
-                item for item in fresh
-                if item.quality_index >= minimum_feature_quality and item.value is not None
-            ]
             if not historically_seen:
                 missing_count += 1
             elif not timely:
                 future_count += 1
             elif not fresh:
                 stale_count += 1
-            elif not high_quality:
+
+            # Choose newest AS-OF vintage *before* checking its quality.
+            # A low-quality correction or explicit withdrawal of a feature
+            # must invalidate an older apparently valid value rather than
+            # silently resurrect stale, superseded information.
+            chosen = max(fresh, key=lambda x: (x.available_at, x.observed_at)) if fresh else None
+            if chosen is not None:
+                tied = [
+                    row for row in fresh
+                    if (row.available_at, row.observed_at) ==
+                       (chosen.available_at, chosen.observed_at)
+                ]
+                if len(tied) != 1:
+                    raise ValueError("ambiguous same-time feature revision vintage")
+            if chosen is not None and (
+                chosen.value is None or chosen.quality_index < minimum_feature_quality
+            ):
                 quality_count += 1
-            if high_quality:
-                # Latest *available historical vintage* wins; this is a
-                # deterministic temporal join, not an argMax over revised data.
-                chosen = max(high_quality, key=lambda x: (x.available_at, x.observed_at))
+            if chosen is not None and chosen.value is not None and chosen.quality_index >= minimum_feature_quality:
                 by_name[axis.name] = float(chosen.value)
                 available[axis.name] = chosen.available_at
                 lineage[axis.name] = chosen.lineage_reference
