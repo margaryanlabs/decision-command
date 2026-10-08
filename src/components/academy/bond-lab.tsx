@@ -42,7 +42,7 @@ const COPY={
 };
 function num(x:number,digits=2){return new Intl.NumberFormat("en-US",{maximumFractionDigits:digits}).format(x)}
 function Result({label,value,highlight=false}:{label:string;value:string;highlight?:boolean}){
-  return <div className="border-b border-white/10 pb-4"><div className="text-[11px] leading-5 text-white/50">{label}</div><div className={`mt-2 break-words font-mono text-xl font-semibold sm:text-2xl ${highlight?"text-[#ff553d]":"text-white"}`}>{value}</div></div>;
+  return <div className="border-b border-white/10 pb-4"><div className="text-[11px] leading-5 text-white/50">{label}</div><div className={`mt-2 break-words font-mono text-lg font-semibold sm:text-2xl ${highlight?"text-[#ff553d]":"text-white"}`}>{value}</div></div>;
 }
 export function AcademyBondLab({language}:{language:AcademyLanguage}){
   const t=COPY[language]; const [input,setInput]=useState<BondInput>(INIT);
@@ -51,22 +51,22 @@ export function AcademyBondLab({language}:{language:AcademyLanguage}){
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#ff553d]"><Activity className="size-4"/>{t.kicker}</div>
     <h2 className="mt-4 max-w-[900px] text-3xl font-bold tracking-[-.045em] sm:text-5xl">{t.title}</h2>
     <p className="mt-4 max-w-[850px] text-sm leading-7 text-white/55">{t.description}</p>
-    <div className="mt-9 grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
-      <div className="rounded-2xl border border-white/10 bg-white/[.025] p-5 sm:p-7">
-        <div className="mb-5 flex items-center justify-between"><span className="font-mono text-[10px] tracking-[.2em] text-white/40">CASH-FLOW INPUTS</span>
+    <div className="mt-9 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
+      <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><span className="font-mono text-[10px] tracking-[.2em] text-white/40">CASH-FLOW INPUTS</span>
           <button type="button" onClick={()=>setInput(INIT)} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-[11px] font-semibold text-white/65 hover:bg-white/5"><RotateCcw className="size-3.5"/>{t.reset}</button>
         </div>
-        <div className="grid grid-cols-2 gap-3">{FIELDS.map(f=><label key={f.key} className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/[.07] bg-[#0b0d10] p-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3 min-[400px]:grid-cols-2">{FIELDS.map(f=><label key={f.key} className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/[.07] bg-[#0b0d10] p-3">
           <span className="min-h-10 text-[11px] leading-5 text-white/55">{t[f.key]}</span>
           <input type="number" inputMode="decimal" value={input[f.key]} min={f.min} max={f.max} step={f.step}
             onChange={e=>{const n=Number(e.target.value);if(Number.isFinite(n))setInput(old=>({...old,[f.key]:Math.max(f.min,Math.min(f.max,n))}));}}
-            className="min-w-0 w-full bg-transparent font-mono text-xl font-bold text-white outline-none focus:text-[#ff553d]"/>
+            className="min-w-0 w-full bg-transparent font-mono text-base font-bold text-white outline-none focus:text-[#ff553d] sm:text-xl"/>
         </label>)}</div>
         <p className="mt-6 border-l-2 border-[#ff553d] pl-4 text-xs leading-6 text-white/55">{t.insight}</p>
       </div>
-      <div className="rounded-2xl border border-[#ff553d]/20 bg-[radial-gradient(circle_at_95%_0%,rgba(255,85,61,.10),transparent_50%),#0b0d10] p-5 sm:p-7">
-        <div className="flex items-center justify-between gap-3 text-[10px] font-bold tracking-[.16em] text-[#ff553d]">BOND REPRICING <span>{num(r.yieldPct)}% → {num(r.shockedYieldPct)}%</span></div>
-        <div className="mt-7 grid gap-5 sm:grid-cols-2">
+      <div className="min-w-0 rounded-2xl border border-[#ff553d]/20 bg-[radial-gradient(circle_at_95%_0%,rgba(255,85,61,.10),transparent_50%),#0b0d10] p-3 min-[380px]:p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[10px] font-bold tracking-[.1em] text-[#ff553d]">BOND REPRICING <span>{num(r.yieldPct)}% → {num(r.shockedYieldPct)}%</span></div>
+        <div className="mt-7 grid min-w-0 gap-5 min-[410px]:grid-cols-2">
           <Result label={t.current} value={num(r.price)}/>
           <Result label={t.after} value={num(r.shockedPrice)}/>
           <Result label={t.priceChange} value={`${r.priceChangePct>0?"+":""}${num(r.priceChangePct)}%`} highlight/>
