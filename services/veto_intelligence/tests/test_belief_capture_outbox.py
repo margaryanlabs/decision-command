@@ -103,3 +103,40 @@ def test_atomic_capture_authority_false_even_on_recovery(tmp_path):
         outbox.freeze(captured())
         restored = outbox.pending()[0]
         assert restored.production_decision_authority is False
+
+
+def test_successful_flush_acknowledges_frozen_capture(tmp_path, monkeypatch):
+    import asyncio
+    import veto_intelligence.belief_vintage_publisher as publisher_module
+    from veto_intelligence.belief_capture_outbox import flush_research_capture_outbox
+
+    sent = []
+    async def accepted(_publisher, frozen):
+        sent.append(frozen.payload_sha256)
+    monkeypatch.setattr(publisher_module, "publish_frozen_atomic_capture", accepted)
+    with CaptureOutbox(tmp_path / "outbox.db") as outbox:
+        frozen = captured()
+        outbox.freeze(frozen)
+        result = asyncio.run(flush_research_capture_outbox(outbox, object()))
+        assert result.acknowledged == 1
+        assert result.still_pending == 0
+        assert sent == [frozen.payload_sha256]
+        again = asyncio.run(flush_research_capture_outbox(outbox, object()))
+        assert again.acknowledged == 0
+
+
+def test_failed_flush_keeps_exact_frozen_capture_for_retry(tmp_path, monkeypatch):
+    import asyncio
+    import veto_intelligence.belief_vintage_publisher as publisher_module
+    from veto_intelligence.belief_capture_outbox import flush_research_capture_outbox
+
+    async def network_failure(_publisher, frozen):
+        raise ConnectionError("simulated research-network-outage")
+    monkeypatch.setattr(publisher_module, "publish_frozen_atomic_capture", network_failure)
+    with CaptureOutbox(tmp_path / "outbox.db") as outbox:
+        frozen = captured()
+        outbox.freeze(frozen)
+        with pytest.raises(ConnectionError, match="research-network"):
+            asyncio.run(flush_research_capture_outbox(outbox, object()))
+        assert outbox.stats().pending == 1
+        assert outbox.pending()[0].payload_sha256 == frozen.payload_sha256
