@@ -429,6 +429,8 @@ def _regularize_square_matrix(
         for j in range(size):
             if abs(result[i][j] - result[j][i]) > 1e-8:
                 raise ValueError("matrix must be symmetric")
+    _require_psd(result)
+    for i in range(size):
         result[i][i] += ridge
     return result
 
@@ -445,14 +447,47 @@ def _validate_correlation(
         for value in result[i]:
             if not -1.0 <= value <= 1.0:
                 raise ValueError("correlations must be in [-1, 1]")
-    # A small set of deterministic probes catches the invalid matrices most
-    # likely to enter this research path without adding a linear algebra
-    # dependency.  Production promotion must replace this with an eigentest.
-    probes = [[1.0 if i == j else 0.0 for i in range(size)] for j in range(size)]
-    probes.extend([[1.0 for _ in range(size)], [(-1.0) ** i for i in range(size)]])
-    if any(_quadratic_form(probe, result) < -1e-8 for probe in probes):
-        raise ValueError("correlation matrix must be positive semidefinite")
+    # A complete semidefinite factorization is required: diagonal and a few
+    # hand-picked probes cannot rule out dangerous negative eigenmodes.
+    _require_psd(result)
     return result
+
+
+def _require_psd(matrix: Sequence[Sequence[float]]) -> None:
+    """Check all quadratic modes via pivotless semidefinite LDL factorization.
+
+    A correlation/covariance matrix can have every individual pair inside
+    valid bounds yet still have a negative eigenvalue. Chosen-direction
+    probes are insufficient. A zero pivot requires zero conditional
+    off-diagonal residuals; otherwise the matrix is indefinite.
+    """
+    size = len(matrix)
+    scale = max(1.0, *(abs(matrix[i][i]) for i in range(size)))
+    tol = 1e-10 * scale
+    lower = [[0.0 for _ in range(size)] for _ in range(size)]
+    diagonal = [0.0 for _ in range(size)]
+    for col in range(size):
+        pivot = matrix[col][col] - sum(
+            lower[col][k] * lower[col][k] * diagonal[k]
+            for k in range(col)
+        )
+        if pivot < -tol:
+            raise ValueError("matrix must be positive semidefinite")
+        if pivot <= tol:
+            diagonal[col] = 0.0
+        else:
+            diagonal[col] = pivot
+            lower[col][col] = 1.0
+        for row in range(col + 1, size):
+            residual = matrix[row][col] - sum(
+                lower[row][k] * lower[col][k] * diagonal[k]
+                for k in range(col)
+            )
+            if diagonal[col] == 0.0:
+                if abs(residual) > tol:
+                    raise ValueError("matrix must be positive semidefinite")
+            else:
+                lower[row][col] = residual / diagonal[col]
 
 
 def _invert(matrix: Sequence[Sequence[float]]) -> list[list[float]]:
