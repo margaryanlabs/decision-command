@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AcademyRouteImport } from './routes/academy'
+import { Route as AcademyBookRouteImport } from './routes/academy.book'
 import { Route as WhyVetoRouteImport } from './routes/why-veto'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
@@ -67,6 +69,16 @@ import { Route as ShellAssetSymbolRouteImport } from './routes/_shell.asset.$sym
 import { Route as ApiPaymentsNowIpnRouteImport } from './routes/api.payments.now.ipn'
 import { Route as ApiPaymentsNowCreateRouteImport } from './routes/api.payments.now.create'
 
+const AcademyRoute = AcademyRouteImport.update({
+  id: '/academy',
+  path: '/academy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcademyBookRoute = AcademyBookRouteImport.update({
+  id: '/book',
+  path: '/book',
+  getParentRoute: () => AcademyRoute,
+} as any)
 const WhyVetoRoute = WhyVetoRouteImport.update({
   id: '/why-veto',
   path: '/why-veto',
@@ -355,6 +367,8 @@ const ApiPaymentsNowCreateRoute = ApiPaymentsNowCreateRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/academy': typeof AcademyRouteWithChildren
+  '/academy/book': typeof AcademyBookRoute
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/bot': typeof BotRoute
@@ -413,6 +427,8 @@ export interface FileRoutesByFullPath {
   '/api/payments/now/ipn': typeof ApiPaymentsNowIpnRoute
 }
 export interface FileRoutesByTo {
+  '/academy': typeof AcademyRouteWithChildren
+  '/academy/book': typeof AcademyBookRoute
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/bot': typeof BotRoute
@@ -471,6 +487,8 @@ export interface FileRoutesByTo {
   '/api/payments/now/ipn': typeof ApiPaymentsNowIpnRoute
 }
 export interface FileRoutesById {
+  '/academy': typeof AcademyRouteWithChildren
+  '/academy/book': typeof AcademyBookRoute
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_shell': typeof ShellRouteWithChildren
@@ -533,6 +551,8 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/academy'
+    | '/academy/book'
     | '/'
     | '/auth'
     | '/bot'
@@ -591,6 +611,8 @@ export interface FileRouteTypes {
     | '/api/payments/now/ipn'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/academy'
+    | '/academy/book'
     | '/'
     | '/auth'
     | '/bot'
@@ -648,6 +670,8 @@ export interface FileRouteTypes {
     | '/api/payments/now/create'
     | '/api/payments/now/ipn'
   id:
+    | '/academy'
+    | '/academy/book'
     | '__root__'
     | '/'
     | '/_shell'
@@ -709,6 +733,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AcademyRoute: typeof AcademyRouteWithChildren
   IndexRoute: typeof IndexRoute
   ShellRoute: typeof ShellRouteWithChildren
   AuthRoute: typeof AuthRoute
@@ -728,6 +753,20 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/academy': {
+      id: '/academy'
+      path: '/academy'
+      fullPath: '/academy'
+      preLoaderRoute: typeof AcademyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/academy/book': {
+      id: '/academy/book'
+      path: '/book'
+      fullPath: '/academy/book'
+      preLoaderRoute: typeof AcademyBookRouteImport
+      parentRoute: typeof AcademyRoute
+    }
     '/why-veto': {
       id: '/why-veto'
       path: '/why-veto'
@@ -1230,7 +1269,18 @@ const LiveRouteChildren: LiveRouteChildren = {
 
 const LiveRouteWithChildren = LiveRoute._addFileChildren(LiveRouteChildren)
 
+interface AcademyRouteChildren {
+  AcademyBookRoute: typeof AcademyBookRoute
+}
+
+const AcademyRouteChildren: AcademyRouteChildren = {
+  AcademyBookRoute: AcademyBookRoute,
+}
+
+const AcademyRouteWithChildren = AcademyRoute._addFileChildren(AcademyRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
+  AcademyRoute: AcademyRouteWithChildren,
   IndexRoute: IndexRoute,
   ShellRoute: ShellRouteWithChildren,
   AuthRoute: AuthRoute,
