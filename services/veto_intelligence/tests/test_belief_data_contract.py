@@ -56,6 +56,7 @@ def test_verified_vintages_assemble_without_fake_defaults():
     assert data.readiness.coverage_index == 1.0
     assert data.rows[0].features == {"funding": 1.0, "flow": 1.0}
     assert data.rows[0].feature_available_at["funding"] < SEEN
+    assert data.rows[0].feature_observed_at["funding"] == SEEN - timedelta(seconds=5)
     assert data.rows[0].feature_lineage["flow"].startswith("raw:")
     assert data.rows[0].episode_id == "BTCUSDT:ep-1"
     assert data.production_decision_authority is False
