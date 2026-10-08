@@ -137,3 +137,12 @@ def test_snapshot_does_not_invent_unobserved_strength() -> None:
     )
     with pytest.raises(ValueError, match="unobserved"):
         create_shadow_snapshot(decision_id="d-3", as_of=NOW, states=[missing])
+
+def test_volume_or_oi_proxy_capacity_is_rejected() -> None:
+    proxy = PressureChannel(
+        name="BTC", sensitivity_margin_per_usd=0.01,
+        impact_cost_usd_per_usd_squared=1.0, max_observed_notional_usd=100,
+        available_at=NOW, capacity_source="VOLUME_OI_PROXY",
+    )
+    with pytest.raises(ValueError, match="OBSERVED_L2"):
+        evaluate([proxy])
