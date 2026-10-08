@@ -41,6 +41,8 @@ class LabelledState:
     observed_at: datetime
     available_at: datetime
     features: Mapping[str, float | None]
+    feature_available_at: Mapping[str, datetime]
+    feature_lineage: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -156,9 +158,19 @@ def fit_shadow_regime_model(
         # record whose label would not yet be available in this fold.
         if row.available_at > trained_until:
             raise ValueError("training data not available at its cutoff")
-        for value in row.features.values():
-            if value is not None and not isfinite(value):
+        for name, value in row.features.items():
+            if value is None:
+                continue
+            if not isfinite(value):
                 raise ValueError("training features must be finite")
+            if name not in row.feature_available_at:
+                raise ValueError("feature available_at is required for every nonmissing historical value")
+            source_at = row.feature_available_at[name]
+            _aware(source_at, "feature available_at")
+            if source_at > row.observed_at:
+                raise ValueError("training feature was not available at state observation time")
+            if not row.feature_lineage.get(name, "").strip():
+                raise ValueError("historical feature source lineage is required")
         by_regime[membership[row.regime]].append(row)
         episodes.setdefault(row.episode_id, []).append(row)
     sample_counts = tuple(len(group) for group in by_regime)
