@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-r
 import { ArrowRight, BookOpen, FlaskConical, GraduationCap, ShieldAlert, ArrowUpRight } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { AcademyRiskLab } from "@/components/academy/risk-lab";
+import { AcademyKnowledgeCheck } from "@/components/academy/knowledge-check";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 
 export const Route = createFileRoute("/academy")({
@@ -23,7 +24,7 @@ const COPY: Record<AcademyLanguage, {
     read:"Читать шесть глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
     course:"КУРС", lab:"ЛАБОРАТОРИИ",
     bookDesc:"Первые шесть глав части «Великая иллюзия» доступны бесплатно на трёх языках. Это редакционные черновики.",
-    courseDesc:"Три уровня: Foundation, Professional, Quantitative. Уроки и экзамены пока в подготовке.",
+    courseDesc:"Первая проверка знаний Foundation уже доступна. Полный курс Professional и Quantitative ещё создаётся.",
     labDesc:"Уже работает интерактивный калькулятор депозита, плеча, комиссий и математического ожидания. Остальные лаборатории — в разработке.",
     status:"Публичный предпросмотр · шесть глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
     disclaimer:"Образовательный проект. Не инвестиционная рекомендация. Прохождение курса не гарантирует доходность.",
@@ -35,7 +36,7 @@ const COPY: Record<AcademyLanguage, {
     read:"Read six chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
     course:"THE COURSE", lab:"THE LABS",
     bookDesc:"The six opening chapters are free to read in three languages. Editorial drafts, not a finished book.",
-    courseDesc:"Three learning levels: Foundation, Professional, Quantitative. Lessons and exams are planned, not launched.",
+    courseDesc:"The first Foundation knowledge check is live. Full Professional and Quantitative courses are still in development.",
     labDesc:"An interactive calculator for account size, leverage, fees and expectancy is available now. More labs are planned.",
     status:"Public preview · six chapter drafts", principle:"No profit promises. Learn to test the claims.",
     disclaimer:"For education, not personalised investment advice. Completing a course cannot guarantee returns.",
@@ -47,7 +48,7 @@ const COPY: Record<AcademyLanguage, {
     read:"Կարդալ վեց գլուխը", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
     course:"ԴԱՍԸՆԹԱՑ", lab:"ԼԱԲՈՐԱՏՈՐԻԱՆԵՐ",
     bookDesc:"Առաջին մասի վեց գլուխները հասանելի են անվճար՝ երեք լեզվով։ Ձեռագիրը դեռ խմբագրվում է։",
-    courseDesc:"Երեք մակարդակ՝ Foundation, Professional, Quantitative։ Դասերն ու քննությունները դեռ չեն հրապարակվել։",
+    courseDesc:"Foundation-ի առաջին գիտելիքի ստուգումն արդեն հասանելի է։ Մնացած դասընթացները դեռ պատրաստվում են։",
     labDesc:"Կապիտալի, լծակի, միջնորդավճարների և մաթեմատիկական սպասման հաշվիչն արդեն հասանելի է։ Այլ լաբորատորիաներ դեռ մշակվում են։",
     status:"Հանրային նախնական տարբերակ · վեց գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
     disclaimer:"Միայն կրթական նպատակներով։ Անհատական ներդրումային խորհուրդ չէ և եկամուտ չի երաշխավորում։",
@@ -101,12 +102,13 @@ function Academy() {
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="text-3xl font-semibold tracking-[-.04em]">VETO ACADEMY <span className="text-[#ff553d]">/ 03</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid gap-4 lg:grid-cols-3">
             <Entry number="01" icon={BookOpen} title={t.book} description={t.bookDesc} status={t.status} link={t.read} />
-            <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={t.upcoming}/>
+            <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={language==="ru"?"FOUNDATION · ДОСТУПЕН":language==="hy"?"FOUNDATION · ՀԱՍԱՆԵԼԻ Է":"FOUNDATION · AVAILABLE"}/>
             <Entry number="03" icon={FlaskConical} title={t.lab} description={t.labDesc} status={language==="ru"?"REALITY CHECK · ДОСТУПЕН":language==="hy"?"REALITY CHECK · ՀԱՍԱՆԵԼԻ Է":"REALITY CHECK · AVAILABLE"}/>
           </div>
         </section>
 
         <AcademyRiskLab language={language} />
+        <AcademyKnowledgeCheck language={language} />
         <div className="mt-14 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-5 text-xs leading-6 text-white/55"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#ff553d]"/>{t.disclaimer}</div>
       </div>
     </main>
