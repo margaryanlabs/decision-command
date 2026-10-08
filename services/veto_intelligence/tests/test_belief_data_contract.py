@@ -142,3 +142,25 @@ def test_feature_episode_cannot_be_bridged():
 def test_research_contract_has_no_production_authority():
     assert RESEARCH_STATUS == "SHADOW"
     assert PRODUCTION_DECISION_AUTHORITY is False
+
+
+def test_low_quality_new_revision_does_not_resurrect_old_valid_value():
+    previous = feature(value=1.0, available=SEEN-timedelta(seconds=4), lineage="old-good")
+    revision = feature(value=99.0, quality=0.10, available=SEEN-timedelta(seconds=1), lineage="new-bad")
+    result = assemble([previous, revision])
+    assert result.rows[0].features["funding"] is None
+    assert result.readiness.quality_suppressed_feature_values == 1
+
+
+def test_explicit_latest_null_revision_withdraws_prior_feature():
+    previous = feature(value=1.0, available=SEEN-timedelta(seconds=4), lineage="old")
+    withdrawn = feature(value=None, available=SEEN-timedelta(seconds=1), lineage="withdrawn")
+    result = assemble([previous, withdrawn])
+    assert result.rows[0].features["funding"] is None
+
+
+def test_same_time_conflicting_lineage_does_not_choose_arbitrarily():
+    first = feature(value=1.0, lineage="native-feed-a")
+    contradictory = feature(value=2.0, lineage="native-feed-b")
+    with pytest.raises(ValueError, match="ambiguous same-time feature revision"):
+        assemble([first, contradictory])
