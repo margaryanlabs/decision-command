@@ -120,3 +120,20 @@ def test_single_event_horizon_mismatch_is_rejected():
 def test_error_independence_is_only_shadow_research():
     assert RESEARCH_STATUS == "SHADOW"
     assert PRODUCTION_DECISION_AUTHORITY is False
+
+
+def test_future_model_version_does_not_look_ahead_into_current_ledger():
+    rows = ledger()
+    rows.append(
+        replace(
+            rows[0],
+            event_id="future-only-event",
+            model_version="future-v2",
+            issued_at=NOW + timedelta(minutes=2),
+            outcome_available_at=NOW + timedelta(hours=2),
+        )
+    )
+    result = score(rows)
+    assert result.status is ErrorEvidenceStatus.OBSERVED_SHADOW
+    assert result.sample_size == 30
+    assert result.model_versions["model-a"] == "stable-v1"
