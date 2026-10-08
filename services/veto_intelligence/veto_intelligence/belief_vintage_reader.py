@@ -14,6 +14,8 @@ import httpx
 
 from .belief_data_contract import ResearchFeatureVintage, ResearchRegimeVintage
 
+from .belief_capture_journal import verified_captures
+
 RESEARCH_STATUS = "SHADOW"
 PRODUCTION_DECISION_AUTHORITY = False
 
@@ -130,6 +132,84 @@ class BeliefVintageReader:
             for row in regimes
         )
         return ResearchVintages(parsed_features, parsed_regimes)
+
+
+_JOURNAL = """
+select capture_id, payload_sha256, instrument_id, horizon, episode_id,
+       event_observed_at, available_at, payload_json
+from research_belief_capture_journal
+where instrument_id = {instrument:String}
+  and horizon = {horizon:String}
+  and available_at >= parseDateTime64BestEffort({start:String},3,'UTC')
+  and available_at <= parseDateTime64BestEffort({cutoff:String},3,'UTC')
+order by available_at, capture_id
+limit {limit:UInt64}
+format JSONEachRow
+"""
+
+
+async def fetch_atomic_capture_window(
+    reader: BeliefVintageReader,
+    *,
+    instrument_id: str, horizon: str, start: datetime, cutoff: datetime,
+    maximum_rows: int = 100_000,
+) -> ResearchVintages:
+    """Read immutable, checked atomic captures without legacy-history fallback."""
+    if not reader.endpoint.startswith(("https://", "http://")):
+        raise ValueError("research ClickHouse endpoint required")
+    if not reader.database or not reader.database.replace("_", "").isalnum():
+        raise ValueError("invalid research database")
+    if not instrument_id.strip() or not horizon.strip():
+        raise ValueError("exact instrument and horizon required")
+    if maximum_rows < 1 or maximum_rows > 100_000:
+        raise ValueError("maximum_rows must be 1..100000")
+    for stamp in (start, cutoff):
+        if stamp.tzinfo is None or stamp.utcoffset() is None:
+            raise ValueError("window timestamps must be timezone-aware")
+    if start >= cutoff:
+        raise ValueError("window start must precede cutoff")
+    params = {
+        "database": reader.database,
+        "param_instrument": instrument_id,
+        "param_horizon": horizon,
+        "param_start": start.astimezone(timezone.utc).isoformat(),
+        "param_cutoff": cutoff.astimezone(timezone.utc).isoformat(),
+        "param_limit": str(maximum_rows + 1),
+    }
+    async with httpx.AsyncClient(auth=(reader.username, reader.password), timeout=20.0) as client:
+        rows = await _query(client, reader.endpoint, params, _JOURNAL)
+    if len(rows) > maximum_rows:
+        raise ValueError("research capture journal query was truncated")
+    verified = verified_captures(rows, as_of=cutoff)
+    features: list[ResearchFeatureVintage] = []
+    regimes: list[ResearchRegimeVintage] = []
+    for data in verified:
+        if data["instrument_id"] != instrument_id or data["horizon"] != horizon:
+            raise ValueError("ClickHouse returned capture outside authorized scope")
+        label_at = _ts(data["label_observed_at"])
+        if label_at < start or label_at > cutoff:
+            raise ValueError("capture label fell outside frozen research window")
+        regimes.append(ResearchRegimeVintage(
+            instrument_id=instrument_id, horizon=horizon,
+            episode_id=data["episode_id"], primary_regime=data["regime"],
+            observed_at=label_at, available_at=_ts(data["label_available_at"]),
+            model_version=data["regime_model_version"],
+            feature_snapshot_reference=data["source_feature_reference"],
+        ))
+        for value in data["features"]:
+            features.append(ResearchFeatureVintage(
+                instrument_id=instrument_id, horizon=horizon, episode_id=data["episode_id"],
+                name=value["name"], domain=value["domain"], value=value["value"],
+                observed_at=_ts(value["observed_at"]),
+                available_at=_ts(value["available_at"]),
+                lineage_reference=json.dumps(value["lineage_references"], sort_keys=True),
+                calculation_version=value["calculation_version"],
+                quality_index=float(value["quality_index"]),
+            ))
+    return ResearchVintages(
+        features=tuple(features), regimes=tuple(regimes),
+        source="ATOMIC_RESEARCH_CAPTURE_JOURNAL",
+    )
 
 
 async def _query(
