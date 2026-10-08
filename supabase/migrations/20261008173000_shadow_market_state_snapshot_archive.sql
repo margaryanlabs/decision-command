@@ -28,6 +28,43 @@ create table if not exists veto.shadow_market_state_snapshots (
     )
 );
 
+-- Defense in depth for direct worker inserts that bypass the Python writer.
+-- The source decision must already exist, and evidence must not post-date it.
+create or replace function veto.validate_shadow_snapshot_append()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $body$
+declare
+    decision_created_at timestamptz;
+    decision_feature_reference text;
+begin
+    select d.created_at, d.feature_snapshot_reference
+      into decision_created_at, decision_feature_reference
+      from veto.decision_records d
+     where d.decision_id = new.decision_id;
+    if not found then
+        raise exception 'SHADOW_DECISION_NOT_FOUND';
+    end if;
+    if new.as_of > decision_created_at then
+        raise exception 'SHADOW_POST_DECISION_EVIDENCE_FORBIDDEN';
+    end if;
+    if new.feature_snapshot_reference is distinct from decision_feature_reference then
+        raise exception 'SHADOW_FEATURE_LINEAGE_MISMATCH';
+    end if;
+    if (new.payload->>'as_of')::timestamptz is distinct from new.as_of then
+        raise exception 'SHADOW_AS_OF_PAYLOAD_MISMATCH';
+    end if;
+    return new;
+end
+$body$;
+
+drop trigger if exists validate_shadow_snapshot_append on veto.shadow_market_state_snapshots;
+create trigger validate_shadow_snapshot_append
+before insert on veto.shadow_market_state_snapshots
+for each row execute function veto.validate_shadow_snapshot_append();
+
 create index if not exists shadow_market_state_snapshots_as_of_idx
     on veto.shadow_market_state_snapshots(as_of desc);
 
