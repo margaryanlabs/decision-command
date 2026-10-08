@@ -119,7 +119,7 @@ function BookReader(){
 
   return <main lang={language} className="min-h-screen min-w-0 overflow-x-clip bg-[#070809] text-[#f4f4f2]">
     <PublicNav />
-    <div className="sticky top-[64px] z-40 h-[2px] bg-white/10 sm:top-[72px]" aria-hidden="true">
+    <div className="sticky top-[120px] z-40 h-[2px] bg-white/10 lg:top-[72px]" aria-hidden="true">
       <div className="h-full bg-[#ff553d] transition-[width] duration-150" style={{width:progress+"%"}}/>
     </div>
     <div className="mx-auto grid w-full max-w-[1390px] min-w-0 grid-cols-1 gap-6 px-3 pb-20 pt-6 min-[380px]:px-5 sm:gap-9 sm:px-8 sm:pt-10 lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[310px_minmax(0,1fr)]">
@@ -153,7 +153,7 @@ function BookReader(){
         <nav aria-label={t.chapters} className="mt-6 hidden lg:block">{contents}</nav>
       </aside>
 
-      <article id="veto-chapter-body" className="min-w-0 w-full max-w-[790px] scroll-mt-24 pb-20 sm:scroll-mt-28">
+      <article id="veto-chapter-body" className="min-w-0 w-full max-w-[790px] scroll-mt-[142px] pb-20 lg:scroll-mt-28">
         <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase leading-5 tracking-[.11em] text-white/45">
           <span className="rounded-full border border-[#ff553d]/35 px-3 py-1 text-[#ff6552]">{t.draft}</span>
           <span>VETO PRESS · 2026</span><span>{chapter.id} / {BOOK_CHAPTERS.length}</span>
