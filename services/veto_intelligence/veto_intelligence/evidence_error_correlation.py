@@ -89,8 +89,8 @@ def estimate_error_independence(
     if sum(weights) <= 0:
         raise ValueError("at least one positive model weight required")
 
-    # Validate all input records, even excluded future outcomes, to surface
-    # version collisions and malformed histories rather than silently merging.
+    # Validate input timestamps, but never let a future-labelled model
+    # version affect historical as-of eligibility (that is look-ahead).
     events: dict[str, dict[str, ResolvedForecast]] = {}
     versions: dict[str, str] = {}
     for item in forecasts:
@@ -106,12 +106,13 @@ def estimate_error_independence(
             raise ValueError("outcome cannot be available before forecast")
         if not (isfinite(item.forecast_return_bps) and isfinite(item.realized_return_bps)):
             raise ValueError("forecasts and outcomes must be finite")
+        # No unresolved or future-labelled event may enter the training
+        # history OR decide which model version was known at this cutoff.
+        if item.outcome_available_at > as_of or item.issued_at > as_of:
+            continue
         previous = versions.setdefault(item.model_id, item.model_version)
         if previous != item.model_version:
             raise ValueError("mixed model versions invalidate error-history comparisons")
-        # No unresolved or future-labeled event may enter the training history.
-        if item.outcome_available_at > as_of or item.issued_at > as_of:
-            continue
         by_model = events.setdefault(item.event_id, {})
         if item.model_id in by_model:
             raise ValueError("duplicate model/event forecast")
