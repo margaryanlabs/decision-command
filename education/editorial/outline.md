@@ -5,7 +5,7 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | Part | Topic | Status |
 | --- | --- | --- |
 | 01 | The Great Illusion: $100, promises, luck, marketing | six chapter drafts in RU/EN/HY |
-| 02 | Money, credit, inflation and financial systems | Outline |
+| 02 | Money, credit, inflation and financial systems | Chapters 07–09: research drafts RU/EN/HY; further chapters pending |
 | 03 | Bitcoin, Ethereum, stablecoins, tokenomics and custody | Outline |
 | 04 | Market microstructure and execution | Outline |
 | 05 | Technical analysis and falsifiable tests | Outline |
@@ -43,3 +43,20 @@ The Russian manuscript is canonical; the English and Armenian chapters are edito
 - **Foundation Reality Check 001**: six interactive comprehension questions, not a qualification, not an investment-performance assessment.
 
 To complete each chapter: expand research depth, verify primary sources, supply reproducible calculations and cases, conduct independent fact-check and professional Armenian language review.
+
+
+## Part II — Money and the Financial System (research drafts)
+
+| № | Manuscript | Basis | Release state |
+| --- | --- | --- | --- |
+| 07 | What is money? Banknotes, deposits, reserves, stablecoin claims | BoE money primer, Federal Reserve money aggregates, IMF | Editorial draft; translations need native review |
+| 08 | How bank lending creates deposits; why interbank settlements matter | BoE money creation, Federal Reserve, NY Fed | Editorial draft; simplified accounting examples |
+| 09 | Inflation, real rates, market expectations and macro-to-crypto narratives | IMF, Federal Reserve, NY Fed | Editorial draft; no BTC price forecasts |
+
+Part II is **not complete**. Future chapters should address central-bank and treasury balance sheets, sovereign debt and bond duration, international dollar funding, payment rails, debt cycles, fiscal-monetary interactions, and macro scenario analysis with appropriate evidence. Do not present these drafts as fully sourced technical monographs.
+
+## Additional educational tool
+
+**Money Lab 002** (three languages): self-contained, independently tested balance-sheet change scenarios for bank loan origination, interbank customer payment with sufficient reserves assumed, and same-bank principal repayment. Uses arithmetic only, no live market data, no banking credentials, and no portfolio advice.
+
+**Editorial parity warning:** RU is the canonical longer research draft. EN/HY adaptations are educational summaries until full length and professional financial-language editing are complete. Check exact meaning, source mapping, legal context and arithmetic prior to final publication.
