@@ -254,3 +254,100 @@ Supports: implementation of policy through administered rates, standing repo and
 ## Bond Lab assumptions
 
 The VETO Bond Lab uses a **flat annual nominal yield**, semiannual compounding, fixed plain-vanilla coupons, deterministic repayment of face value, whole years to maturity, zero default and zero taxes/fees. Repricing is the exact sum of present values *within this teaching model*; duration + convexity is an approximation. Values are scenarios, NOT current auction prices. Do not label it a live bond trading or risk engine.
+
+
+## Part III — Cryptocurrency mechanisms, custody and claims
+
+### [BTC-TRANSACTIONS] Bitcoin Developer Guide — Transactions
+
+Source: Bitcoin Developer Guide, developer.bitcoin.org.
+
+https://developer.bitcoin.org/devguide/transactions.html
+
+Supports: transactions spend previously unspent outputs (UTXOs); values, inputs, outputs and change; ordinary transaction fees equal inputs minus outputs, subject to protocol specifics. Sender controls spending authorisation.
+
+**Does not support:** current recommended BTC transaction fee, real-world deposit processing times, identity of an on-chain address owner, any forecast of BTC price.
+
+### [BTC-BLOCKCHAIN] Bitcoin Developer Guide — Block Chain
+
+https://developer.bitcoin.org/devguide/block_chain.html
+
+Supports: blocks, proof-of-work consensus, linked transaction history, UTXO validity, coinbase differences.
+
+**Does not support:** all addresses map to unique people, unlimited transaction finality assurances or price appreciation.
+
+### [BTC-PAYMENT] Bitcoin Developer Guide — Payment Processing
+
+https://developer.bitcoin.org/devguide/payment_processing.html
+
+Supports: importance of confirmation policies and risks of zero-confirmation payments; their suitability depends on risk assessment.
+
+**Does not support:** a universal risk-free threshold of N confirmations for any payment, any wallet or any merchant.
+
+### [ETH-ACCOUNTS] Ethereum Accounts
+
+Source: ethereum.org, developer documentation.
+
+https://ethereum.org/developers/docs/accounts/
+
+Supports: Ethereum account model and basic distinctions between externally owned and smart-contract accounts; state and balances. Documentation evolves with protocol development.
+
+**Does not support:** that an Ethereum account represents a legal ownership certificate for every ERC-20 token.
+
+### [ETH-GAS] Ethereum Gas and Fees: Technical Overview
+
+Source: ethereum.org, developer documentation.
+
+https://ethereum.org/developers/docs/gas/
+
+Supports: gas used times effective price; base fee burning and priority fee; fee dynamics, fee limits and charging for computation.
+
+**Does not support:** a fixed gas price, guaranteed future transaction fee or a zero-loss guarantee when contract execution reverts.
+
+### [ETH-POS] Proof of Stake
+
+Source: ethereum.org, developer documentation.
+
+https://ethereum.org/developers/docs/consensus-mechanisms/pos/
+
+Supports: validator staking, consensus roles, 2022 transition to proof-of-stake and possible penalties.
+
+**Does not support:** guaranteed dollar-denominated staking income or a claim that validator rewards are free of risk.
+
+### [ETH-ERC20] ERC-20 Token Standard
+
+Source: ethereum.org, developer documentation.
+
+https://ethereum.org/developers/docs/standards/tokens/erc-20/
+
+Supports: fungible token API, transfer, balanceOf, totalSupply, approve, allowance and transferFrom, with implementation-specific risk. Standard compliance alone does not ensure safe implementation.
+
+**Does not support:** that every token holder has direct redemption rights, that tokens are collateralised or that contract owner cannot mint or freeze balances.
+
+### [CIRCLE-TERMS] USDC Terms — Circle
+
+Source: Circle, issuer legal terms, **last updated December 12, 2025**; version described is for applicable users outside EEA.
+
+https://www.circle.com/legal/usdc-terms
+
+Supports: distinction between Circle Mint account holders and other USDC holders; direct redemption eligibility and applicable conditions, regional differences and risk disclosures.
+
+**Does not support:** universal redemption access for any token holder, universal legal rules in all jurisdictions or perpetual immutability of the legal terms.
+
+### [CIRCLE-TRANSPARENCY] Circle Transparency & Stability
+
+Source: Circle, ongoing issuer transparency page.
+
+https://www.circle.com/transparency
+
+Supports: issuer-published reserves composition, circulating supply and descriptions of assurance reports. Snapshot details change over time.
+
+**Does not support:** reserves figures without observation date or independent verification, a claim that attestation is a full audit of every company process, or a guarantee against depeg and platform custody risk.
+
+## Part III editorial verification requirements
+
+- Do not invent live Bitcoin mempool, Ethereum gas or reserve values. Model exercises must say that numbers are hypothetical.
+- UTXO change simulation includes all selected input value, exact receiver and new change output; fee per vbyte would need actual transaction weight, and real wallet coin-selection rules vary.
+- Token market cap/FDV are arithmetic quantities; never imply the entire supply can be immediately liquidated at last market price.
+- Stablecoin legal terms differ across jurisdictions and time. Before final publication review issuer terms and regional white papers.
+- The current Part III drafts are introductory and **not** a complete security, smart-contract or risk review.

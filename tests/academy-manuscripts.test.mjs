@@ -16,10 +16,13 @@ const chapters=[
   "10-sovereign-debt",
   "11-bonds-duration",
   "12-global-dollar-liquidity",
+  "13-bitcoin-utxo",
+  "14-ethereum-execution",
+  "15-stablecoins-and-custody",
 ];
 
 for(const locale of ["ru","en","hy"]){
-  test(`${locale} has all twelve Part I / II draft chapters`,()=>{
+  test(`${locale} has all fifteen Part I / II / III draft chapters`,()=>{
     for(const slug of chapters){
       const body=readFileSync(resolve(`education/book/${locale}/${slug}.md`),"utf8");
       assert.ok(body.startsWith("# "),"chapter needs a heading: "+slug);
@@ -35,5 +38,5 @@ test("research source register records methodological limitations",()=>{
   for(const key of ["BIS-1049","BIS-69","SEC-MARGIN","CFTC-RISK","SEC","CFTC-FRAUD"]) assert.ok(text.includes(key));
   assert.ok(text.includes("95"));
   assert.ok(text.includes("2015"));
-  for(const key of ["BOE-INTRO","BOE-CREATION","FED-MONEY","FED-CBDC","IMF-INFLATION","FED-POLICY","NYFED-POLICY","TREASURY-TYPES","TREASURY-PRICING","TREASURY-DEBT","SEC-BONDS","BIS-GLI","BIS-GLI-2026Q1","NYFED-REPO"]) assert.ok(text.includes(key));
+  for(const key of ["BOE-INTRO","BOE-CREATION","FED-MONEY","FED-CBDC","IMF-INFLATION","FED-POLICY","NYFED-POLICY","TREASURY-TYPES","TREASURY-PRICING","TREASURY-DEBT","SEC-BONDS","BIS-GLI","BIS-GLI-2026Q1","NYFED-REPO","BTC-TRANSACTIONS","BTC-BLOCKCHAIN","BTC-PAYMENT","ETH-ACCOUNTS","ETH-GAS","ETH-POS","ETH-ERC20","CIRCLE-TERMS","CIRCLE-TRANSPARENCY"]) assert.ok(text.includes(key));
 });

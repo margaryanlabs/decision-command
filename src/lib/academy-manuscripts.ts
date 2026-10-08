@@ -36,6 +36,15 @@ import en12 from "../../education/book/en/12-global-dollar-liquidity.md?raw";
 import hy10 from "../../education/book/hy/10-sovereign-debt.md?raw";
 import hy11 from "../../education/book/hy/11-bonds-duration.md?raw";
 import hy12 from "../../education/book/hy/12-global-dollar-liquidity.md?raw";
+import ru13 from "../../education/book/ru/13-bitcoin-utxo.md?raw";
+import ru14 from "../../education/book/ru/14-ethereum-execution.md?raw";
+import ru15 from "../../education/book/ru/15-stablecoins-and-custody.md?raw";
+import en13 from "../../education/book/en/13-bitcoin-utxo.md?raw";
+import en14 from "../../education/book/en/14-ethereum-execution.md?raw";
+import en15 from "../../education/book/en/15-stablecoins-and-custody.md?raw";
+import hy13 from "../../education/book/hy/13-bitcoin-utxo.md?raw";
+import hy14 from "../../education/book/hy/14-ethereum-execution.md?raw";
+import hy15 from "../../education/book/hy/15-stablecoins-and-custody.md?raw";
 export type BookLanguage = "ru" | "en" | "hy";
 export const BOOK_CHAPTERS = [
   {
@@ -86,16 +95,35 @@ export const BOOK_CHAPTERS = [
   { id:"10", part:2, slug:"10-sovereign-debt", title:{ru:"Государственный долг: чьё обязательство?",en:"Government Debt: Whose Promise?",hy:"Պետական պարտք. ո՞ւմ պարտավորությունը"},sources:["TREASURY-TYPES","TREASURY-PRICING","TREASURY-DEBT","NYFED-REPO"] },
   { id:"11", part:2, slug:"11-bonds-duration", title:{ru:"Облигации, доходность и дюрация",en:"Bond Prices, Yields and Duration",hy:"Պարտատոմսեր, եկամտաբերություն և դյուրացիա"},sources:["SEC-BONDS","TREASURY-PRICING"] },
   { id:"12", part:2, slug:"12-global-dollar-liquidity", title:{ru:"Глобальная долларовая ликвидность",en:"Global Dollar Funding and Crypto",hy:"Համաշխարհային դոլարային ֆինանսավորում"},sources:["BIS-USD-FUNDING","BIS-GLI","BIS-GLI-2026Q1","NYFED-REPO","NYFED-IMPLEMENTATION"] },
+
+  {id:"13",part:3,slug:"13-bitcoin-utxo",
+    title:{ru:"Bitcoin: UTXO, ключи и подтверждения",en:"Bitcoin: UTXOs and Spending Conditions",hy:"Bitcoin. UTXO և ծախսման պայմաններ"},
+    sources:["BTC-TRANSACTIONS","BTC-BLOCKCHAIN","BTC-PAYMENT"]},
+  {id:"14",part:3,slug:"14-ethereum-execution",
+    title:{ru:"Ethereum: gas, валидаторы и токены",en:"Ethereum: Gas, Staking and Tokens",hy:"Ethereum. Gas, staking և թոքեններ"},
+    sources:["ETH-ACCOUNTS","ETH-GAS","ETH-POS","ETH-ERC20"]},
+  {id:"15",part:3,slug:"15-stablecoins-and-custody",
+    title:{ru:"Стейблкоины, хранение и погашение",en:"Stablecoins, Custody and Redemption",hy:"Սթեյբլքոյններ և պահառություն"},
+    sources:["CIRCLE-TERMS","CIRCLE-TRANSPARENCY","ETH-ERC20"]},
 ] as const;
 
 export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12 },
+  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15 },
+  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15 },
+  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {
+  "BTC-TRANSACTIONS":{title:"Bitcoin Developer Guide / Transactions",url:"https://developer.bitcoin.org/devguide/transactions.html"},
+  "BTC-BLOCKCHAIN":{title:"Bitcoin Developer Guide / Block Chain",url:"https://developer.bitcoin.org/devguide/block_chain.html"},
+  "BTC-PAYMENT":{title:"Bitcoin Developer Guide / Payment Processing",url:"https://developer.bitcoin.org/devguide/payment_processing.html"},
+  "ETH-ACCOUNTS":{title:"ethereum.org / Accounts",url:"https://ethereum.org/developers/docs/accounts/"},
+  "ETH-GAS":{title:"ethereum.org / Gas and Fees",url:"https://ethereum.org/developers/docs/gas/"},
+  "ETH-POS":{title:"ethereum.org / Proof of Stake",url:"https://ethereum.org/developers/docs/consensus-mechanisms/pos/"},
+  "ETH-ERC20":{title:"ethereum.org / ERC-20 Token Standard",url:"https://ethereum.org/developers/docs/standards/tokens/erc-20/"},
+  "CIRCLE-TERMS":{title:"Circle / USDC Legal Terms",url:"https://www.circle.com/legal/usdc-terms"},
+  "CIRCLE-TRANSPARENCY":{title:"Circle / USDC Reserves and Transparency",url:"https://www.circle.com/transparency"},
   "TREASURY-TYPES":{title:"TreasuryDirect / Marketable Securities",url:"https://www.treasurydirect.gov/marketable-securities/"},
   "TREASURY-PRICING":{title:"TreasuryDirect / Bond Pricing and Rates",url:"https://www.treasurydirect.gov/marketable-securities/understanding-pricing/"},
   "TREASURY-DEBT":{title:"US Treasury / Debt to the Penny",url:"https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/"},
