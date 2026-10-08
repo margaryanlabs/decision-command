@@ -166,6 +166,7 @@ def assemble_asof_training_dataset(
     for label in sorted(selected, key=lambda item: (item.observed_at, item.episode_id)):
         by_name: dict[str, float | None] = {}
         available: dict[str, datetime] = {}
+        original_observed: dict[str, datetime] = {}
         lineage: dict[str, str] = {}
         for axis in required:
             candidates = eligible_features.get((label.episode_id, axis.name), ())
@@ -207,6 +208,7 @@ def assemble_asof_training_dataset(
             if chosen is not None and chosen.value is not None and chosen.quality_index >= minimum_feature_quality:
                 by_name[axis.name] = float(chosen.value)
                 available[axis.name] = chosen.available_at
+                original_observed[axis.name] = chosen.observed_at
                 lineage[axis.name] = chosen.lineage_reference
                 observed_count += 1
             else:
@@ -222,6 +224,7 @@ def assemble_asof_training_dataset(
             features=by_name,
             feature_available_at=available,
             feature_lineage=lineage,
+            feature_observed_at=original_observed,
         ))
     total = len(selected) * len(required)
     status = (
