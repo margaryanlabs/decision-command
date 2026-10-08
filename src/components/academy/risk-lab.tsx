@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Calculator, RotateCcw } from "lucide-react";
 import { calculateRiskLab, type RiskLabInput } from "@/domain/education/risk-math";
-import { useAcademyLanguage } from "@/lib/academy-language";
+import type { AcademyLanguage } from "@/lib/academy-language";
 
 const INITIAL:RiskLabInput={
   capital:100, incomeTarget:1000, leverage:20, adverseMovePct:1,
@@ -59,8 +59,7 @@ const FIELDS: {key:NumericKey;min:number;max:number;step:number}[]=[
   {key:"averageLoss",min:0,max:1_000_000,step:1},
 ];
 
-export function AcademyRiskLab(){
-  const {language}=useAcademyLanguage();
+export function AcademyRiskLab({language}:{language:AcademyLanguage}){
   const t=COPY[language];
   const [values,setValues]=useState<RiskLabInput>(INITIAL);
   const result=useMemo(()=>calculateRiskLab(values),[values]);
