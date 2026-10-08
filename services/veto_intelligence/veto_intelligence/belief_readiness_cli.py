@@ -100,7 +100,9 @@ async def collect_readiness(
                 maximum_evidence_age_seconds=maximum_feature_age_seconds,
             )
             result["walk_forward"] = asdict(report)
-            result["validation"] = "DESCRIPTIVE_ROLLING_ORIGIN_UNCALIBRATED"
+            result["validation"] = ("DESCRIPTIVE_ROLLING_ORIGIN_UNCALIBRATED"
+                                    if report.scored_folds >= 2
+                                    else "INSUFFICIENT_PURGED_OUT_OF_SAMPLE_FOLDS")
     if not attempt_fit:
         return result
     if observed.readiness.coverage_index < 1:
