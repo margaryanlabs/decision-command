@@ -117,7 +117,7 @@ class BeliefVintagePublisher:
         label = {
             "instrument_id": features.instrument_id, "horizon": horizon,
             "episode_id": episode_id, "primary_regime": regime.primary,
-            "observed_at": _ts(regime.observed_at), "available_at": _ts(now),
+            "observed_at": _ts(now), "available_at": _ts(now),
             "model_version": regime.model_version,
             "feature_snapshot_reference": source_feature_reference,
         }
