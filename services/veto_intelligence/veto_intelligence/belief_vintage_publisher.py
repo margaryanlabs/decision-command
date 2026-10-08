@@ -16,6 +16,7 @@ import httpx
 from .feature_store import FeatureSnapshot
 from .market_belief import FeatureAxis
 from .regime import RegimeSnapshot
+from .belief_capture_journal import ResearchCapture, journal_row, make_research_capture
 
 RESEARCH_STATUS = "SHADOW"
 PRODUCTION_DECISION_AUTHORITY = False
@@ -136,9 +137,99 @@ class BeliefVintagePublisher:
                                   "FUTURE_ONLY_OBSERVED_UNVALIDATED")
 
 
+def prepare_atomic_capture(
+    publisher: BeliefVintagePublisher,
+    *,
+    features: FeatureSnapshot,
+    regime: RegimeSnapshot,
+    horizon: str,
+    episode_id: str,
+    source_feature_reference: str,
+    axes: Sequence[FeatureAxis],
+) -> ResearchCapture:
+    """Freeze an immutable, single-insert research capture before any I/O.
+
+    The caller must persist this frozen object in a separate outbox before
+    attempting any retry; rebuilding with a later clock would be treated
+    as conflicting research history. No real trading authority is granted.
+    """
+    if not publisher.enabled:
+        raise RuntimeError("research publication must be explicitly enabled")
+    if not features.instrument_id.strip():
+        raise ValueError("original instrument required")
+    if not regime.primary.strip() or not regime.model_version.strip():
+        raise ValueError("original regime label and model version required")
+    if not axes or len({axis.name for axis in axes}) != len(axes):
+        raise ValueError("unique research feature axes required")
+    if any(not axis.name.strip() or not axis.domain.strip() for axis in axes):
+        raise ValueError("feature axis and domain required")
+    _aware(features.observed_at)
+    _aware(regime.observed_at)
+    if abs((features.observed_at - regime.observed_at).total_seconds()) > 5:
+        raise ValueError("regime and feature event times not aligned")
+    captured_at = publisher.clock()
+    _aware(captured_at)
+    values = []
+    for axis in axes:
+        item = features.features.get(axis.name)
+        if item is None:
+            continue
+        if not item.lineage_refs or any(not ref.strip() for ref in item.lineage_refs):
+            continue
+        if not item.calculation_version.strip():
+            continue
+        if item.value is not None and (
+            isinstance(item.value, bool) or
+            not isinstance(item.value, (int, float)) or
+            not isfinite(item.value)
+        ):
+            continue
+        if not isfinite(item.quality) or not 0 <= item.quality <= 100:
+            raise ValueError("original quality must be within [0,100]")
+        values.append({
+            "name": axis.name, "domain": axis.domain,
+            "calculation_version": item.calculation_version,
+            "lineage_references": list(item.lineage_refs),
+            "observed_at": item.observed_at, "value": item.value,
+            "quality_index": item.quality / 100.0,
+        })
+    return make_research_capture(
+        instrument_id=features.instrument_id, horizon=horizon,
+        episode_id=episode_id, regime=regime.primary,
+        regime_model_version=regime.model_version,
+        source_feature_reference=source_feature_reference,
+        event_observed_at=regime.observed_at,
+        collector_started_at=publisher.started_at,
+        captured_at=captured_at, features=values,
+        max_lag_seconds=publisher.maximum_lag_seconds,
+    )
+
+
+async def publish_frozen_atomic_capture(
+    publisher: BeliefVintagePublisher, capture: ResearchCapture
+) -> VintagePublication:
+    """One ClickHouse write; re-use exactly the SAME frozen capture for retries."""
+    if not publisher.enabled:
+        raise RuntimeError("research publication must be explicitly enabled")
+    _aware(capture.available_at)
+    if capture.available_at < publisher.started_at:
+        raise ValueError("capture predates the publisher's observer start")
+    now = publisher.clock()
+    _aware(now)
+    if capture.available_at > now:
+        raise ValueError("cannot publish an observation from the future")
+    archived = journal_row(capture)
+    async with httpx.AsyncClient(auth=(publisher.username, publisher.password), timeout=15) as client:
+        await _insert(client, publisher.endpoint, publisher.database, "research_belief_capture_journal", [archived])
+    return VintagePublication(
+        capture.instrument_id, capture.horizon, capture.available_at,
+        capture.feature_count, True, "ATOMIC_RESEARCH_JOURNAL_UNVALIDATED",
+    )
+
+
 async def _insert(client: httpx.AsyncClient, endpoint: str, database: str,
                   table: str, rows: list[dict]) -> None:
-    if table not in {"research_feature_vintages", "research_regime_vintages"}:
+    if table not in {"research_feature_vintages", "research_regime_vintages", "research_belief_capture_journal"}:
         raise ValueError("production tables cannot be written by research publisher")
     response = await client.post(
         endpoint, params={"database": database, "query": f"INSERT INTO {table} FORMAT JSONEachRow"},
