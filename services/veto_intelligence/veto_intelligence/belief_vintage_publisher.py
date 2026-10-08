@@ -41,6 +41,7 @@ class BeliefVintagePublisher:
         started_at: datetime, enabled: bool = False,
         maximum_lag_seconds: float = 30.0,
         clock: Callable[[], datetime] | None = None,
+        legacy_nonatomic_writes_enabled: bool = False,
     ):
         if not endpoint.startswith(("https://", "http://")):
             raise ValueError("explicit ClickHouse endpoint required")
@@ -53,6 +54,7 @@ class BeliefVintagePublisher:
         self.username, self.password = username, password
         self.started_at, self.enabled = started_at, enabled
         self.maximum_lag_seconds = maximum_lag_seconds
+        self.legacy_nonatomic_writes_enabled = legacy_nonatomic_writes_enabled
         self.clock = clock or (lambda: datetime.now(timezone.utc))
 
     async def publish(
@@ -62,6 +64,8 @@ class BeliefVintagePublisher:
     ) -> VintagePublication:
         if not self.enabled:
             raise RuntimeError("research publication must be explicitly enabled")
+        if not self.legacy_nonatomic_writes_enabled:
+            raise RuntimeError("legacy two-table research capture disabled; use atomic capture journal")
         now = self.clock()
         _aware(now)
         if now < self.started_at:
