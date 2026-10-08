@@ -50,15 +50,15 @@ export function AcademyMoneyLab({language}:{language:AcademyLanguage}) {
     <p className="mt-5 max-w-[850px] text-sm leading-7 text-white/55">{t.intro}</p>
     <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Banking scenario">
       {SCENARIOS.map(item=><button type="button" key={item} onClick={()=>setScenario(item)} aria-pressed={scenario===item}
-        className={`rounded-xl border px-4 py-3 text-xs font-semibold transition ${scenario===item?"border-[#ff553d]/70 bg-[#ff553d]/[.12] text-[#ff553d]":"border-white/10 bg-white/[.025] text-white/60 hover:border-white/25"}`}>{t[item]}</button>)}
+        className={`min-h-[44px] max-w-full break-words rounded-xl border px-4 py-3 text-xs font-semibold transition ${scenario===item?"border-[#ff553d]/70 bg-[#ff553d]/[.12] text-[#ff553d]":"border-white/10 bg-white/[.025] text-white/60 hover:border-white/25"}`}>{t[item]}</button>)}
     </div>
-    <div className="mt-7 rounded-2xl border border-white/10 bg-white/[.025] p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-5">
+    <div className="mt-7 min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="inline-flex items-center gap-2 text-sm font-semibold text-white/80"><ArrowRightLeft className="size-4 text-[#ff553d]"/>{t[scenario]}</div>
-        <label className="flex items-center gap-4 text-xs text-white/60">{t.amount}
+        <label className="flex w-full flex-wrap items-center justify-between gap-2 text-xs text-white/60 min-[480px]:w-auto">{t.amount}
           <input type="number" min={1} max={1000000} step={100} value={amount}
             onChange={e=>{const n=Number(e.target.value);if(Number.isFinite(n))setAmount(Math.max(1,Math.min(1000000,Math.round(n))));}}
-            className="w-32 rounded-lg border border-white/15 bg-[#0c0e10] p-3 font-mono text-base font-semibold text-white outline-none focus:border-[#ff553d]"/>
+            className="min-h-[44px] w-28 max-w-full min-w-0 rounded-lg border border-white/15 bg-[#0c0e10] p-3 font-mono text-base font-semibold text-white outline-none focus:border-[#ff553d]"/>
         </label>
       </div>
       <p className="mt-5 border-l-2 border-[#ff553d] pl-4 text-sm leading-7 text-white/65">{t.notes[index]}</p>
@@ -78,7 +78,7 @@ function Balance({name,value,t}:{name:string;value:AccountDeltas;t:typeof COPY["
   const items=[{key:"loans",value:value.loans},{key:"reserves",value:value.reserves},{key:"deposits",value:value.deposits},{key:"equity",value:value.equity}] as const;
   return <div className="min-w-0 rounded-xl border border-white/10 bg-[#08090b] p-4 sm:p-5">
     <div className="text-[11px] font-black tracking-[.16em] text-[#ff553d]">{name}</div>
-    <div className="mt-5 grid grid-cols-2 gap-4">
+    <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 min-[390px]:grid-cols-2">
       <div><div className="border-b border-white/10 pb-2 text-[10px] tracking-[.12em] text-white/40">{t.assets}</div>
         {items.filter(i=>i.key==="loans"||i.key==="reserves").map(i=><Line key={i.key} title={t[i.key]} value={i.value}/>)}
       </div>
@@ -89,5 +89,5 @@ function Balance({name,value,t}:{name:string;value:AccountDeltas;t:typeof COPY["
   </div>;
 }
 function Line({title,value}:{title:string;value:number}){
-  return <div className="mt-4 flex flex-wrap items-center justify-between gap-1"><span className="text-[11px] text-white/50">{title}</span><span className="inline-flex items-center gap-1 font-mono text-sm font-semibold text-white">{value>0?<Plus className="size-3 text-[#ff553d]"/>:value<0?<Minus className="size-3 text-white/50"/>:null}{fmt(value).replace(/^[+−]/,"")}</span></div>;
+  return <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-1"><span className="text-[11px] text-white/50">{title}</span><span className="inline-flex items-center gap-1 font-mono text-sm font-semibold text-white">{value>0?<Plus className="size-3 text-[#ff553d]"/>:value<0?<Minus className="size-3 text-white/50"/>:null}{fmt(value).replace(/^[+−]/,"")}</span></div>;
 }
