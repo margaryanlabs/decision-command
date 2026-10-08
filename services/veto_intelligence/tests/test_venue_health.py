@@ -1,6 +1,8 @@
 import unittest
 from unittest.mock import patch
 
+import httpx
+
 from veto_intelligence import venue_context
 from veto_intelligence.venue_context import (
     UnsupportedVenueSymbol,
@@ -30,6 +32,29 @@ class VenueHealthTests(unittest.TestCase):
         recovered = registry.observe("okx", "BTC", healthy=True)
         self.assertEqual(recovered.status, "HEALTHY")
         self.assertEqual(recovered.good_streak, 3)
+
+    def test_access_denial_is_not_a_price_integrity_failure(self):
+        registry = VenueHealthRegistry(quarantine_after=2, recover_after=3)
+        state = registry.mark_access_restricted("bybit", "BTC", http_status=403)
+        self.assertEqual(state.status, "ACCESS_RESTRICTED")
+        self.assertEqual(state.bad_streak, 0)
+        self.assertEqual(state.quarantines, 0)
+        self.assertEqual(state.score, 0)
+        self.assertIn("HTTP 403", state.reason)
+        # Three real successful observations are necessary for recovery.
+        self.assertEqual(registry.observe("bybit", "BTC", healthy=True).status, "ACCESS_RESTRICTED")
+        self.assertEqual(registry.observe("bybit", "BTC", healthy=True).status, "ACCESS_RESTRICTED")
+        self.assertEqual(registry.observe("bybit", "BTC", healthy=True).status, "HEALTHY")
+
+    def test_market_integrity_rejects_access_restricted_quote_if_accidentally_passed(self):
+        good = VenueContext("okx", "BTC", 99.9, 100.1, 100.0, 0.0, 1_000.0)
+        forbidden = VenueContext(
+            "bybit", "BTC", 99.9, 100.1, 100.0, 0.0, 1_000.0,
+            health_status="ACCESS_RESTRICTED", health_score=0,
+        )
+        accepted, rejected = integrity_filter([good, forbidden])
+        self.assertEqual([row.venue for row in accepted], ["okx"])
+        self.assertEqual([row.venue for row in rejected], ["bybit"])
 
     def test_quarantined_quote_is_excluded_even_when_current_tick_is_sane(self):
         healthy = VenueContext("bybit", "BTC", 9999, 10001, 10000, 0, 1_000_000)
@@ -95,6 +120,29 @@ class VenueProviderTests(unittest.IsolatedAsyncioTestCase):
         ):
             with self.assertRaises(UnsupportedVenueSymbol):
                 await fetch_deribit(object(), "AAVE")
+
+    async def test_http_451_is_access_unavailability_not_outlier(self):
+        async def failed_provider(_client, symbol):
+            request = httpx.Request("GET", "https://provider.example.invalid/market")
+            response = httpx.Response(451, request=request)
+            raise httpx.HTTPStatusError(
+                "Not available to this endpoint", request=request, response=response,
+            )
+
+        async def healthy_provider(_client, symbol):
+            return VenueContext("healthy_provider", symbol, 99.9, 100.1, 100.0, 0.0, 1_000.0)
+
+        failed_provider.__name__ = "fetch_restricted_provider"
+        healthy_provider.__name__ = "fetch_healthy_provider"
+        registry = venue_context.VENUE_HEALTH
+        registry._rows.clear()
+        with patch.object(venue_context, "FETCHERS", (failed_provider, healthy_provider)):
+            rows = await venue_context.fetch_all("BTC")
+        self.assertEqual([row.venue for row in rows], ["healthy_provider"])
+        state = registry.state("restricted_provider", "BTC")
+        self.assertEqual(state.status, "ACCESS_RESTRICTED")
+        self.assertEqual(state.bad_streak, 0)
+        self.assertIn("HTTP 451", state.reason)
 
     async def test_fetch_all_forgets_unsupported_provider_instead_of_quarantining(self):
         async def fetch_supported(_client, symbol):

@@ -36,17 +36,38 @@ class VenueHealthRegistry:
         """
         self._rows.pop((venue, symbol), None)
 
+    def mark_access_restricted(self, venue: str, symbol: str, *, http_status: int) -> VenueHealth:
+        """Distinguish provider access denial from bad / outlier market prices.
+
+        HTTP 403/451 means there is no usable quote, not that a quote failed
+        price-consensus validation. Do not increase price-integrity failures.
+        These providers stay ineligible until several successful fetches.
+        """
+        if http_status not in (403, 451):
+            raise ValueError("access restriction requires HTTP 403 or 451")
+        state = self.state(venue, symbol)
+        state.status = "ACCESS_RESTRICTED"
+        state.score = 0.0
+        state.good_streak = 0
+        state.bad_streak = 0
+        state.reason = f"provider access restricted: HTTP {http_status}"
+        return state
+
     def observe(self, venue: str, symbol: str, *, healthy: bool, reason: str = "") -> VenueHealth:
         state = self.state(venue, symbol)
         if healthy:
             state.good_streak += 1
             state.bad_streak = 0
-            if state.status == "QUARANTINED" and state.good_streak >= self.recover_after:
+            if state.status in {"QUARANTINED", "ACCESS_RESTRICTED"} and state.good_streak >= self.recover_after:
                 state.status = "HEALTHY"
                 state.reason = ""
                 state.score = 100.0
             elif state.status == "QUARANTINED":
                 state.score = min(70.0, 35.0 + state.good_streak * 10.0)
+            elif state.status == "ACCESS_RESTRICTED":
+                # A restored connection needs a short healthy streak before
+                # its data is admitted into the market reference cohort.
+                state.score = 0.0
             else:
                 state.score = min(100.0, state.score + 10.0)
                 state.reason = ""
@@ -402,6 +423,11 @@ async def fetch_all(symbol: str) -> list[VenueContext]:
             # Capability absence is not a market integrity incident.
             VENUE_HEALTH.forget(venue, symbol)
             continue
+        if isinstance(result, httpx.HTTPStatusError) and result.response.status_code in (403, 451):
+            VENUE_HEALTH.mark_access_restricted(
+                venue, symbol, http_status=result.response.status_code,
+            )
+            continue
         if isinstance(result, Exception):
             VENUE_HEALTH.observe(
                 venue,
@@ -444,8 +470,9 @@ def integrity_filter(
     *,
     max_deviation_bps: float = 30.0,
 ) -> tuple[list[VenueContext], list[VenueContext]]:
-    sane = [x for x in rows if x.sane and x.health_status != "QUARANTINED"]
-    rejected = [x for x in rows if not x.sane or x.health_status == "QUARANTINED"]
+    restricted = {"QUARANTINED", "ACCESS_RESTRICTED"}
+    sane = [x for x in rows if x.sane and x.health_status not in restricted]
+    rejected = [x for x in rows if not x.sane or x.health_status in restricted]
     if len(sane) < 3:
         return sane, rejected
     reference = median(x.mid for x in sane)
