@@ -109,3 +109,62 @@ actual `FeatureSnapshot` / `RegimeSnapshot` objects. The publisher:
 **NOT YET COMPLETED:** registering/running a separate observer, applying SQL,
 checking actual feed data, running tests in CI, and training on observed BTC
 events. Code existence alone does not mean data is being collected.
+
+
+## Atomic capture journal and read-only readiness workflow
+
+The earlier two-table `belief_vintage_publisher.publish` prototype has a
+cross-table partial-insert risk and is **not** the recommended path for new
+research collection.
+
+An additive single-row atomic alternative is now implemented:
+
+- `belief_capture_journal.py` freezes one independent-source,
+  future-only market-label capture with canonical SHA-256 content checksum,
+  immutable event/availability timestamps, source lineage and model version.
+  Identical duplicate writes are deduplicated on read; conflicting repeated
+  capture identifiers are **quarantined by raising an error**, never counted
+  as extra observations. SHA-256 is an integrity checksum, **not**
+  proof of venue authenticity or a cryptographic signer.
+- `clickhouse/research_capture_journal.sql` defines the optional
+  `research_belief_capture_journal` table, a single MergeTree row
+  containing a labelled state and all features. The SQL is **not applied**.
+- `belief_vintage_publisher.prepare_atomic_capture` and
+  `publish_frozen_atomic_capture` freeze a source snapshot and submit
+  exactly one research-only ClickHouse INSERT. A caller must durably
+  preserve the same frozen `ResearchCapture` for retries; regenerating
+  a capture with a new publication time triggers conflict quarantine.
+- `belief_vintage_reader.fetch_atomic_capture_window` reads only the
+  new journal, verifies checksums and exact scopes, then projects the
+  already timestamped feature/label vintages into the strict PIT join.
+  It never falls back to legacy histories.
+- `belief_readiness_cli.py` provides an explicit **read-only**
+  readiness and opt-in offline fit command that requires separate research
+  ClickHouse environment variables (not silently inherited live database
+  credentials). Even a fitted model is marked `TRAINED_SHADOW_UNVALIDATED`.
+
+Example once a separately authorized research journal actually exists:
+
+```bash
+python -m veto_intelligence.belief_readiness_cli \
+  --instrument BTCUSDT --horizon 5m \
+  --since 2026-10-10T12:00:00Z --cutoff 2026-10-15T12:00:00Z \
+  --label-model-version regime-prob-v1 \
+  --feature oi_delta_pct:derivatives \
+  --feature order_flow_imbalance:flow
+```
+
+The command does **not** import or activate the production trading runtime,
+never places orders and never grants trading authority. Adding
+`--attempt-fit --horizon-seconds 300` requests exploratory offline fitting
+only after strict completeness/diversity gates pass; it never certifies
+out-of-sample performance or calibration.
+
+**Local isolated test:** 13 capture journal test cases were executed in
+a Python sandbox and passed. This is **not** equivalent to running the full
+repository test suite. GitHub Actions remains blocked by startup failure.
+The other added unit and integration tests are committed but unverified in CI.
+
+**Activation remains blocked:** No ClickHouse journal table or separate
+observer has been deployed; no live BTC/ETH/SOL research collection,
+training history or backtest result is established.
