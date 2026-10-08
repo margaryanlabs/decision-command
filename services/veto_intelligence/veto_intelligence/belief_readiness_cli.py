@@ -24,6 +24,7 @@ import sys
 from .belief_data_contract import assemble_asof_training_dataset
 from .belief_vintage_reader import BeliefVintageReader, fetch_atomic_capture_window
 from .market_belief import FeatureAxis, fit_shadow_regime_model
+from .belief_walkforward import run_purged_belief_walkforward
 
 RESEARCH_STATUS = "SHADOW"
 PRODUCTION_DECISION_AUTHORITY = False
@@ -50,6 +51,9 @@ async def collect_readiness(
     axes: tuple[FeatureAxis, ...], maximum_feature_age_seconds: float = 30.0,
     minimum_feature_quality: float = 0.7, attempt_fit: bool = False,
     horizon_seconds: int = 300, minimum_regime_samples: int = 8,
+    walk_forward: bool = False, registered_regimes: tuple[str, ...] = (),
+    wf_minimum_training_rows: int = 100, wf_test_rows: int = 40,
+    wf_purge_seconds: int = 600,
 ) -> dict:
     """Fail closed and label measured data coverage separately from training."""
     vintages = await fetch_atomic_capture_window(
@@ -78,7 +82,25 @@ async def collect_readiness(
         "sample_counts": None,
         "transition_counts": None,
         "validation": "NOT_PERFORMED",
+        "walk_forward": "NOT_REQUESTED",
     }
+    if walk_forward:
+        if len(registered_regimes) < 2 or len(set(registered_regimes)) != len(registered_regimes):
+            raise ValueError("walk-forward requires at least two pre-registered exclusive regime labels")
+        if observed.readiness.coverage_index < 1.0:
+            result["walk_forward"] = "BLOCKED_INCOMPLETE_POINT_IN_TIME_EVIDENCE"
+        else:
+            report = run_purged_belief_walkforward(
+                instrument_id=instrument, rows=observed.rows,
+                horizon=horizon, axes=axes, regimes=registered_regimes,
+                horizon_seconds=horizon_seconds, evaluation_cutoff=cutoff,
+                minimum_training_rows=wf_minimum_training_rows,
+                testing_rows_per_fold=wf_test_rows,
+                purge_seconds=wf_purge_seconds,
+                maximum_evidence_age_seconds=maximum_feature_age_seconds,
+            )
+            result["walk_forward"] = asdict(report)
+            result["validation"] = "DESCRIPTIVE_ROLLING_ORIGIN_UNCALIBRATED"
     if not attempt_fit:
         return result
     if observed.readiness.coverage_index < 1:
@@ -118,6 +140,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-feature-quality", type=float, default=0.7)
     parser.add_argument("--attempt-fit", action="store_true")
     parser.add_argument("--horizon-seconds", type=int, default=300)
+    parser.add_argument("--walk-forward", action="store_true")
+    parser.add_argument("--regime-label", action="append")
+    parser.add_argument("--wf-minimum-training-rows", type=int, default=100)
+    parser.add_argument("--wf-test-rows", type=int, default=40)
+    parser.add_argument("--wf-purge-seconds", type=int, default=600)
     args = parser.parse_args(argv)
     axes = tuple(args.feature)
     names = {axis.name for axis in axes}
@@ -144,6 +171,11 @@ def main(argv: list[str] | None = None) -> int:
             minimum_feature_quality=args.min_feature_quality,
             attempt_fit=args.attempt_fit,
             horizon_seconds=args.horizon_seconds,
+            walk_forward=args.walk_forward,
+            registered_regimes=tuple(args.regime_label or ()),
+            wf_minimum_training_rows=args.wf_minimum_training_rows,
+            wf_test_rows=args.wf_test_rows,
+            wf_purge_seconds=args.wf_purge_seconds,
         ))
     except Exception as exc:
         # Do not echo raw HTTP response, ClickHouse host, bearer token,
