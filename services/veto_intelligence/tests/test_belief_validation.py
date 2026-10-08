@@ -61,6 +61,8 @@ def cases(n=35):
             outcome_regime="BULL",
             outcome_observed_at=NOW + timedelta(minutes=5*(i+1)),
             outcome_available_at=NOW + timedelta(minutes=5*(i+1), seconds=1),
+            current_regime="BULL",
+            current_regime_available_at=NOW + timedelta(minutes=5*i),
         )
         for i in range(n)
     ]
@@ -174,3 +176,30 @@ def test_absent_instrument_or_episode_identity_rejected():
     rows[0] = replace(rows[0], instrument_id="")
     with pytest.raises(ValueError, match="instrument_id and episode_id"):
         score(rows)
+
+
+def test_stronger_state_aware_baseline_can_beat_the_new_model():
+    # Model-implied current BULL weight 0.95 becomes ~0.86 next step.
+    # Knowing the CURRENT label exactly yields the training-only Markov
+    # BULL transition row (0.9), a stronger baseline in this example.
+    result = score(cases())
+    assert result.state_aware_baseline_coverage == pytest.approx(1.0)
+    assert result.state_aware_markov_baseline_brier is not None
+    assert result.model_vs_state_aware_brier_improvement < 0
+    assert result.model_brier > result.state_aware_markov_baseline_brier
+
+
+def test_future_available_current_state_cannot_be_used_as_baseline():
+    rows = cases(1)
+    rows[0] = replace(rows[0],
+                      current_regime_available_at=rows[0].forecast.as_of + timedelta(seconds=1))
+    with pytest.raises(ValueError, match="unavailable at forecast time"):
+        score(rows)
+
+
+def test_missing_current_state_reports_no_stronger_baseline_claim():
+    rows = cases(10)
+    rows[0] = replace(rows[0], current_regime=None, current_regime_available_at=None)
+    result = score(rows)
+    assert result.state_aware_baseline_coverage == pytest.approx(0.9)
+    assert result.model_vs_state_aware_brier_improvement is None
