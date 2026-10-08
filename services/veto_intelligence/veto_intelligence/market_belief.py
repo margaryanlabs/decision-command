@@ -277,6 +277,8 @@ def filter_shadow_belief(
     for axis in model.axes:
         item = evidence.get(axis.name)
         if (item is None or item.available_at > as_of or
+            item.observed_at > as_of or
+            (as_of - item.observed_at).total_seconds() > max_age_seconds or
             (as_of - item.available_at).total_seconds() > max_age_seconds or
             item.quality_index < minimum_quality_index or not item.lineage_reference.strip()):
             missing.add(axis.domain)
