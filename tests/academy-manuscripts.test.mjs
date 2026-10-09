@@ -22,10 +22,13 @@ const chapters=[
   "16-orderbook-and-execution",
   "17-liquidity-makers",
   "18-perpetuals-margin-liquidation",
+  "19-indicators-are-transforms",
+  "20-backtesting-without-self-deception",
+  "21-edge-and-out-of-sample",
 ];
 
 for(const locale of ["ru","en","hy"]){
-  test(`${locale} has all eighteen available Part I / II / III / IV / VI draft chapters`,()=>{
+  test(`${locale} has all twenty-one draft chapters`,()=>{
     for(const slug of chapters){
       const body=readFileSync(resolve(`education/book/${locale}/${slug}.md`),"utf8");
       assert.ok(body.startsWith("# "),"chapter needs a heading: "+slug);
@@ -41,5 +44,5 @@ test("research source register records methodological limitations",()=>{
   for(const key of ["BIS-1049","BIS-69","SEC-MARGIN","CFTC-RISK","SEC","CFTC-FRAUD"]) assert.ok(text.includes(key));
   assert.ok(text.includes("95"));
   assert.ok(text.includes("2015"));
-  for(const key of ["BOE-INTRO","BOE-CREATION","FED-MONEY","FED-CBDC","IMF-INFLATION","FED-POLICY","NYFED-POLICY","TREASURY-TYPES","TREASURY-PRICING","TREASURY-DEBT","SEC-BONDS","BIS-GLI","BIS-GLI-2026Q1","NYFED-REPO","BTC-TRANSACTIONS","BTC-BLOCKCHAIN","BTC-PAYMENT","ETH-ACCOUNTS","ETH-GAS","ETH-POS","ETH-ERC20","CIRCLE-TERMS","CIRCLE-TRANSPARENCY","COINBASE-BOOK","COINBASE-WS","COINBASE-ORDERS","CFTC-SPOOF","CFTC-MARGIN","DERIBIT-FUNDING","DERIBIT-LINEAR"]) assert.ok(text.includes(key));
+  for(const key of ["BOE-INTRO","BOE-CREATION","FED-MONEY","FED-CBDC","IMF-INFLATION","FED-POLICY","NYFED-POLICY","TREASURY-TYPES","TREASURY-PRICING","TREASURY-DEBT","SEC-BONDS","BIS-GLI","BIS-GLI-2026Q1","NYFED-REPO","BTC-TRANSACTIONS","BTC-BLOCKCHAIN","BTC-PAYMENT","ETH-ACCOUNTS","ETH-GAS","ETH-POS","ETH-ERC20","CIRCLE-TERMS","CIRCLE-TRANSPARENCY","COINBASE-BOOK","COINBASE-WS","COINBASE-ORDERS","CFTC-SPOOF","CFTC-MARGIN","DERIBIT-FUNDING","DERIBIT-LINEAR","CFA-TECH","CMT-MACD","STW-1999","WHITE-2000","BAILEY-2014","PARDO-WFA","SEC-DAY-RISK"]) assert.ok(text.includes(key));
 });
