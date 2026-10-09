@@ -1,0 +1,124 @@
+# VETO Design System 2.0 — Unified Terminal Contract
+
+**Status:** P0 foundation implemented on a separate branch. The broader
+visual migration is NOT finished and has not been visually verified in a
+browser. This is VETO Intelligence / Decision Command, NOT VETO Sport.
+
+## Source-of-truth audit (October 9, 2026)
+
+The main frontend is one TanStack Router/React app, NOT disconnected apps.
+Its shared routes use `src/components/shell/app-shell.tsx`; public pages use
+`src/components/public/public-nav.tsx`. The authenticated five-stop journey
+is Decision / Markets / Portfolio / Agent / Research, with specialist surfaces
+behind one disclosure. Real data hooks feed Markets, Decision, Research and
+risk UI; design must not reinterpret risk/execution authority.
+
+The visual architecture has accumulated ten independently loaded global CSS
+files, including `veto-command-polish.css` (about 5.6k lines and more than
+1,100 `!important` declarations) and `institutional-workstation.css`
+(about 1.7k lines and 400+ `!important` declarations). These are the
+principal maintainability blockers. Their style overrides must be retired
+incrementally and visual-regression-tested, not deleted wholesale.
+
+**Observed code bug:** four command-family stylesheets combined `hsl(var(--x))`
+with HEX-valued CSS variables such as `--primary: #ff553d`. 110 syntactically
+incompatible declarations across command cockpit, decision replay, live theatre
+and intelligence show have been converted to standards-compliant `var(--x)`
+and `color-mix(in srgb, var(--x) N%, transparent)`. Check supported browser
+targets before adopting any further advanced CSS functions.
+
+**Observed order bug:** `responsive-safety.css` declared that it must load
+last, but previously several overriding presentation layers followed it.
+The root head stylesheet order is now base -> client/portfolio/ops ->
+decision/red/institutional/polish -> design system -> responsive safety.
+
+**Existing behavior verified in code:** `I18nProvider` already synchronizes
+`document.documentElement.lang` and `dir` with the locale (including Arabic
+RTL). Do NOT duplicate these effects. Public navigation offered 14 language
+choices, but authenticated shell offered only EN/RU buttons; both now expose
+the same options. Many individual views still contain only EN/RU prose, so
+other locales correctly fall back to English. This is not full 14-language
+translation and should not be marketed as such.
+
+## Visual direction
+
+VETO is a risk-first institutional terminal, not a crypto casino.
+Deep black / white hierarchy / restrained VETO red / restrained information
+motion. Brand red signals action and authority; evidence semantics must be
+legible by TEXT and shape as well as positive/warning/negative tone.
+
+Preserve:
+- Public: entry / transparency / education / pricing.
+- Authenticated: five-stop persistent desktop+mobile journey.
+- Institutional: permission-gated operational workspace; keep its controls.
+- Dense specialized views (God's Eye / execution / model governance): retain
+  their distinct information architecture, share the same shell and tokens.
+
+## Implemented P0
+
+- `src/veto-design-system.css`: non-destructive semantic brand, positive,
+  negative, warning, evidence, unavailable, text, border, radius, typographic,
+  focus-ring and evidence-status CSS contracts.
+- `Panel`, `Stat`, and `Tag` in `shared/primitives.tsx` are connected to
+  these contracts, propagating readable labels across existing feature views
+  without changing data hooks or order controls.
+- An accessible select in BOTH private sidebar and topbar uses the existing
+  `LOCALE_OPTIONS` array. On mobile the same choices appear in the drawer.
+- `src/domain/evidence-presentation.ts` maps data to LIVE/DELAYED/STALE/
+  UNAVAILABLE conservatively. `MarketStateStrip` reuses the existing
+  `SAFETY_MAX_AGE_MS` and trusted state; no market truth is manufactured.
+- Tiny 7px bottom-navigation labels on narrow phones increased to 10px.
+- `tests/design-system-contract.test.mjs` and
+  `tests/evidence-presentation.test.mjs` enforce critical invariants.
+  `npm run test:design-system` is now part of `prebuild`.
+
+## Invariants / user safety
+
+1. Presentation may never promote STALE/UNAVAILABLE to LIVE.
+2. `runtime === LIVE` by itself is not proof each market dataset is fresh.
+3. Aesthetic decisions may not alter `WAIT/ENTER/VETO`, pretrade authority,
+   source provenance, risk admission, positions or live execution.
+4. Public and private routes may look different but must share color roles,
+   typography, focus accessibility, motion safety and navigation vocabulary.
+5. Keep server-side auth and operator access checks; CSS cannot grant access.
+6. Preserve RTL and locale fallback; never promise complete translations where
+   only EN/RU strings are implemented.
+7. Fix contrast/font sizes at 320px, 375px, 768px, 1024px, desktop and Fold
+   widths based on rendered screenshots, not code inspection alone.
+8. Never use `!important` as the default solution for design regressions.
+9. Preserve dark-theme accessibility in keyboard focus, icon-only controls,
+   reduced-motion preference and touch targets.
+
+## Next visual migration in feature-scoped PRs
+
+1. **P1:** Render/screenshots audit for public home, Live, Markets, Decision,
+   Portfolio, Agent, Research, God's Eye, Academy, Model Governance, and
+   Operator at desktop/iPhone/Fold/landscape and RTL; check both loading
+   and no-data states. A code-only audit cannot certify visual outcomes.
+2. **P1:** Replace duplicate CSS selector families with a typed shared Panel,
+   Header, Tabs, Badge, DataQualityClock and Drawer variants; remove isolated
+   hardcoded color/spacing values only with before/after references.
+3. **P1:** Fix semantic type hierarchy: main action, economic PnL loss,
+   risk VETO, source degradation and decorative red need distinct visual codes.
+4. **P2:** Migrate CSS architecture to cascade layers and eliminate legacy
+   important overrides with route-based screenshot diffs.
+5. **P2:** Replace remaining 8/9px financial annotations with readable font
+   tokens; validate overflow and keyboard tab order in all core flows.
+6. **P2:** Complete translations for advertised locales or explicitly mark
+   English fallback in each incomplete workspace.
+
+## Verification and release
+
+Run:
+```
+npm run test:design-system
+npm run typecheck
+npm run build
+```
+
+The repository's original GitHub Actions workflows have historically ended
+in `startup_failure` before test jobs begin. A code-level contract check
+cannot substitute a real browser screenshot comparison. No browser QA or
+end-user acceptance is claimed in this change. Production activation requires
+a successful frontend build and navigation smoke check; do not merge the
+large unrelated mathematical research PR #423 as part of this design work.

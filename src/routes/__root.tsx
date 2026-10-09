@@ -14,11 +14,12 @@ import clientExperienceCss from "../client-experience.css?url";
 import workspaceModesCss from "../portfolio-workspace.css?url";
 import opsWorkspacesCss from "../ops-workspaces.css?url";
 import finalClientPolishCss from "../final-client-polish.css?url";
-import responsiveSafetyCss from "../responsive-safety.css?url";
 import decisionExperienceCss from "../decision-experience.css?url";
 import vetoRedThemeCss from "../veto-red-theme.css?url";
 import institutionalWorkstationCss from "../institutional-workstation.css?url";
 import vetoCommandPolishCss from "../veto-command-polish.css?url";
+import vetoDesignSystemCss from "../veto-design-system.css?url";
+import responsiveSafetyCss from "../responsive-safety.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -105,11 +106,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: workspaceModesCss },
       { rel: "stylesheet", href: opsWorkspacesCss },
       { rel: "stylesheet", href: finalClientPolishCss },
-      { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "stylesheet", href: decisionExperienceCss },
       { rel: "stylesheet", href: vetoRedThemeCss },
       { rel: "stylesheet", href: institutionalWorkstationCss },
       { rel: "stylesheet", href: vetoCommandPolishCss },
+      { rel: "stylesheet", href: vetoDesignSystemCss },
+      // Touch, safe-area and small-screen constraints must load after ALL visual skins.
+      { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],

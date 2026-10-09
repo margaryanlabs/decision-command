@@ -38,9 +38,9 @@
   height: 20px;
   place-items: center;
   border-radius: 999px;
-  background: hsl(var(--primary) / .08);
-  color: hsl(var(--primary));
-  box-shadow: 0 0 0 0 hsl(var(--primary) / .28);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--primary);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 28%, transparent);
   animation: veto-theatre-beacon 2s ease-out infinite;
 }
 .veto-theatre__beacon svg { width: 11px; height: 11px; }
@@ -70,8 +70,8 @@
   outline: none;
 }
 .veto-theatre__event[data-selected="true"] {
-  background: hsl(var(--primary) / .035);
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / .14);
+  background: color-mix(in srgb, var(--primary) 3.5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 14%, transparent);
 }
 .veto-theatre__rail {
   display: flex;
@@ -88,7 +88,7 @@
   border: 1px solid rgba(255,255,255,.08);
   border-radius: .65rem;
   background: #09090a;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .veto-theatre__rail > span svg { width: 12px; height: 12px; }
 .veto-theatre__rail > i {
@@ -98,11 +98,11 @@
   background: linear-gradient(to bottom, rgba(255,255,255,.12), rgba(255,255,255,.025));
 }
 .veto-theatre__event:last-child .veto-theatre__rail > i { opacity: 0; }
-.veto-theatre__event[data-kind="market"] .veto-theatre__rail > span { color: hsl(var(--info)); border-color: hsl(var(--info) / .18); }
-.veto-theatre__event[data-kind="evidence"] .veto-theatre__rail > span { color: hsl(var(--primary)); border-color: hsl(var(--primary) / .18); }
-.veto-theatre__event[data-kind="model"] .veto-theatre__rail > span { color: hsl(var(--info)); border-color: hsl(var(--info) / .18); }
-.veto-theatre__event[data-kind="risk"] .veto-theatre__rail > span { color: hsl(var(--warn)); border-color: hsl(var(--warn) / .18); }
-.veto-theatre__event[data-kind="decision"] .veto-theatre__rail > span { color: hsl(var(--pos)); border-color: hsl(var(--pos) / .18); }
+.veto-theatre__event[data-kind="market"] .veto-theatre__rail > span { color: var(--info); border-color: color-mix(in srgb, var(--info) 18%, transparent); }
+.veto-theatre__event[data-kind="evidence"] .veto-theatre__rail > span { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 18%, transparent); }
+.veto-theatre__event[data-kind="model"] .veto-theatre__rail > span { color: var(--info); border-color: color-mix(in srgb, var(--info) 18%, transparent); }
+.veto-theatre__event[data-kind="risk"] .veto-theatre__rail > span { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 18%, transparent); }
+.veto-theatre__event[data-kind="decision"] .veto-theatre__rail > span { color: var(--pos); border-color: color-mix(in srgb, var(--pos) 18%, transparent); }
 .veto-theatre__copy {
   min-width: 0;
   padding: .15rem 0 .8rem;
@@ -124,13 +124,13 @@
   flex: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 8px;
-  color: hsl(var(--muted-foreground) / .7);
+  color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
 }
 .veto-theatre__copy p {
   margin-top: .28rem;
   font-size: 9px;
   line-height: 1.55;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .veto-theatre__status {
   align-self: start;
@@ -141,12 +141,12 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 7px;
   letter-spacing: .08em;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .veto-theatre__event[data-newest="true"] .veto-theatre__status {
-  border-color: hsl(var(--pos) / .18);
-  background: hsl(var(--pos) / .035);
-  color: hsl(var(--pos));
+  border-color: color-mix(in srgb, var(--pos) 18%, transparent);
+  background: color-mix(in srgb, var(--pos) 3.5%, transparent);
+  color: var(--pos);
 }
 .veto-theatre__empty {
   position: relative;
@@ -160,7 +160,7 @@
   border: 1px dashed rgba(255,255,255,.08);
   border-radius: 1rem;
   font-size: 10px;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .veto-theatre__footnote {
   position: relative;
@@ -170,16 +170,16 @@
   padding-top: .65rem;
   font-size: 8px;
   line-height: 1.5;
-  color: hsl(var(--muted-foreground) / .7);
+  color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
 }
 @keyframes veto-theatre-arrive {
   from { opacity: 0; transform: translateY(-8px); filter: blur(2px); }
   to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 @keyframes veto-theatre-beacon {
-  0% { box-shadow: 0 0 0 0 hsl(var(--primary) / .28); }
-  70% { box-shadow: 0 0 0 7px hsl(var(--primary) / 0); }
-  100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 28%, transparent); }
+  70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--primary) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent); }
 }
 @media (max-width: 640px) {
   .veto-theatre__head { flex-direction: column; }

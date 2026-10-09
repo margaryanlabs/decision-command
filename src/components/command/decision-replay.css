@@ -3,10 +3,10 @@
   z-index: 2;
   margin-top: .8rem;
   overflow: hidden;
-  border: 1px solid hsl(var(--primary) / .18);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
   border-radius: 1.2rem;
   background:
-    radial-gradient(circle at 100% 0, hsl(var(--primary) / .06), transparent 28%),
+    radial-gradient(circle at 100% 0, color-mix(in srgb, var(--primary) 6%, transparent), transparent 28%),
     #070708;
   padding: 1rem;
   box-shadow: inset 0 1px rgba(255,255,255,.025);
@@ -26,7 +26,7 @@
 .decision-replay__head p {
   margin-top: .2rem;
   font-size: 8px;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .decision-replay__close {
   display: grid;
@@ -36,10 +36,10 @@
   place-items: center;
   border: 1px solid rgba(255,255,255,.08);
   border-radius: .65rem;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
   transition: background .2s ease, color .2s ease;
 }
-.decision-replay__close:hover { background: rgba(255,255,255,.04); color: hsl(var(--foreground)); }
+.decision-replay__close:hover { background: rgba(255,255,255,.04); color: var(--foreground); }
 .decision-replay__close svg { width: 13px; height: 13px; }
 .decision-replay__flow {
   display: grid;
@@ -56,8 +56,8 @@
   padding: .7rem;
 }
 .decision-replay__stage[data-changed="true"] {
-  border-color: hsl(var(--primary) / .22);
-  background: hsl(var(--primary) / .035);
+  border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+  background: color-mix(in srgb, var(--primary) 3.5%, transparent);
 }
 .decision-replay__stage-head {
   display: flex;
@@ -71,18 +71,18 @@
   place-items: center;
   border-radius: .55rem;
   border: 1px solid rgba(255,255,255,.07);
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .decision-replay__stage[data-changed="true"] .decision-replay__stage-head > span {
-  color: hsl(var(--primary));
-  border-color: hsl(var(--primary) / .18);
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 18%, transparent);
 }
 .decision-replay__stage-head svg { width: 11px; height: 11px; }
 .decision-replay__stage-head small {
   font-size: 8px;
   font-weight: 700;
   letter-spacing: .12em;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .decision-replay__stage-head em {
   margin-left: auto;
@@ -93,9 +93,9 @@
   font-size: 6px;
   font-weight: 700;
   letter-spacing: .08em;
-  color: hsl(var(--muted-foreground) / .6);
+  color: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
 }
-.decision-replay__stage[data-changed="true"] .decision-replay__stage-head em { color: hsl(var(--primary)); }
+.decision-replay__stage[data-changed="true"] .decision-replay__stage-head em { color: var(--primary); }
 .decision-replay__values {
   display: grid;
   grid-template-columns: minmax(0,1fr) 12px minmax(0,1fr);
@@ -106,14 +106,14 @@
 .decision-replay__values > svg {
   width: 11px;
   height: 11px;
-  color: hsl(var(--muted-foreground) / .45);
+  color: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
 }
 .decision-replay__values small {
   display: block;
   font-size: 6px;
   font-weight: 700;
   letter-spacing: .1em;
-  color: hsl(var(--muted-foreground) / .55);
+  color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
 }
 .decision-replay__values strong {
   display: block;
@@ -130,7 +130,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 7px;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .decision-replay__connector {
   position: absolute;
@@ -139,7 +139,7 @@
   right: -.55rem;
   width: .6rem;
   height: 1px;
-  background: linear-gradient(90deg, hsl(var(--primary) / .24), rgba(255,255,255,.05));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 24%, transparent), rgba(255,255,255,.05));
 }
 .decision-replay__note {
   display: flex;
@@ -155,14 +155,14 @@
   flex: none;
   place-items: center;
   border-radius: .6rem;
-  background: hsl(var(--info) / .045);
-  color: hsl(var(--info));
+  background: color-mix(in srgb, var(--info) 4.5%, transparent);
+  color: var(--info);
 }
 .decision-replay__note svg { width: 11px; height: 11px; }
 .decision-replay__note p {
   font-size: 8px;
   line-height: 1.55;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 @media (max-width: 1180px) {
   .decision-replay__flow { grid-template-columns: repeat(3, minmax(0,1fr)); }
@@ -190,23 +190,23 @@
   background: rgba(255,255,255,.018);
   font-size: 9px;
   font-weight: 650;
-  color: hsl(var(--foreground) / .85);
+  color: color-mix(in srgb, var(--foreground) 85%, transparent);
   transition: border-color .2s ease, background .2s ease, color .2s ease;
 }
 .decision-replay__action:hover {
-  border-color: hsl(var(--primary) / .22);
-  background: hsl(var(--primary) / .035);
-  color: hsl(var(--foreground));
+  border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+  background: color-mix(in srgb, var(--primary) 3.5%, transparent);
+  color: var(--foreground);
 }
 .decision-replay__action--primary {
-  border-color: hsl(var(--primary) / .22);
-  background: hsl(var(--primary) / .055);
-  color: hsl(var(--foreground));
+  border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+  background: color-mix(in srgb, var(--primary) 5.5%, transparent);
+  color: var(--foreground);
 }
 .decision-replay__action svg {
   width: 12px;
   height: 12px;
-  color: hsl(var(--primary));
+  color: var(--primary);
 }
 @media (max-width: 640px) {
   .decision-replay__actions {
@@ -218,12 +218,12 @@
 }
 
 .decision-replay__action--saved {
-  border-color: hsl(var(--pos) / .20);
-  background: hsl(var(--pos) / .04);
-  color: hsl(var(--pos));
+  border-color: color-mix(in srgb, var(--pos) 20%, transparent);
+  background: color-mix(in srgb, var(--pos) 4%, transparent);
+  color: var(--pos);
 }
 .decision-replay__action--saved svg {
-  color: hsl(var(--pos));
+  color: var(--pos);
 }
 .decision-replay__action:disabled {
   cursor: progress;
@@ -233,5 +233,5 @@
   margin-top: .55rem;
   font-size: 8px;
   line-height: 1.5;
-  color: hsl(var(--neg));
+  color: var(--neg);
 }

@@ -4,8 +4,8 @@
   border: 1px solid rgba(255,255,255,.075);
   border-radius: 1.45rem;
   background:
-    radial-gradient(circle at 8% 0%, hsl(var(--primary) / .07), transparent 24rem),
-    radial-gradient(circle at 100% 100%, hsl(var(--info) / .035), transparent 28rem),
+    radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 24rem),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--info) 3.5%, transparent), transparent 28rem),
     #070708;
   padding: 1rem;
   box-shadow: inset 0 1px rgba(255,255,255,.025), 0 22px 55px rgba(0,0,0,.16);
@@ -44,7 +44,7 @@
   margin-top: .55rem;
   font-size: 11px;
   line-height: 1.65;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .command-cockpit__status-stack {
   display: flex;
@@ -73,17 +73,17 @@
   font-size: 8px;
   font-weight: 750;
   letter-spacing: .16em;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .command-cockpit__pulse {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: hsl(var(--muted-foreground));
+  background: var(--muted-foreground);
 }
 .command-cockpit__pulse[data-live="true"] {
-  background: hsl(var(--pos));
-  box-shadow: 0 0 16px hsl(var(--pos) / .55);
+  background: var(--pos);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--pos) 55%, transparent);
   animation: command-pulse 1.5s ease-in-out infinite;
 }
 @keyframes command-pulse { 50% { opacity: .45; transform: scale(.8); } }
@@ -94,15 +94,15 @@
   line-height: .95;
   letter-spacing: -.06em;
 }
-.command-cockpit__decision-value[data-state^="ENTER"] { color: hsl(var(--pos)); }
-.command-cockpit__decision-value[data-state="WAIT"] { color: hsl(var(--warn)); }
-.command-cockpit__decision-value[data-state="VETO"] { color: hsl(var(--neg)); }
+.command-cockpit__decision-value[data-state^="ENTER"] { color: var(--pos); }
+.command-cockpit__decision-value[data-state="WAIT"] { color: var(--warn); }
+.command-cockpit__decision-value[data-state="VETO"] { color: var(--neg); }
 .command-cockpit__decision > p {
   margin-top: .65rem;
   max-width: 780px;
   font-size: 10px;
   line-height: 1.6;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .command-cockpit__decision-metrics {
   display: grid;
@@ -124,7 +124,7 @@
   font-size: 7px;
   font-weight: 700;
   letter-spacing: .12em;
-  color: hsl(var(--muted-foreground) / .7);
+  color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
 }
 .command-cockpit__decision-metrics strong,
 .command-cockpit__facts strong {
@@ -147,7 +147,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 8px;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .command-cockpit__grid {
   position: relative;
@@ -169,8 +169,8 @@
 }
 .command-cockpit__card:hover {
   transform: translateY(-2px);
-  border-color: hsl(var(--primary) / .2);
-  background: hsl(var(--primary) / .025);
+  border-color: color-mix(in srgb, var(--primary) 20%, transparent);
+  background: color-mix(in srgb, var(--primary) 2.5%, transparent);
 }
 .command-cockpit__card-top {
   display: flex;
@@ -183,10 +183,10 @@
   width: 28px;
   height: 28px;
   place-items: center;
-  border: 1px solid hsl(var(--primary) / .14);
+  border: 1px solid color-mix(in srgb, var(--primary) 14%, transparent);
   border-radius: .7rem;
-  background: hsl(var(--primary) / .035);
-  color: hsl(var(--primary));
+  background: color-mix(in srgb, var(--primary) 3.5%, transparent);
+  color: var(--primary);
 }
 .command-cockpit__card-icon svg { width: 13px; height: 13px; }
 .command-cockpit__card-meta {
@@ -195,7 +195,7 @@
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 6.5px;
-  color: hsl(var(--muted-foreground) / .6);
+  color: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
 }
 .command-cockpit__card > small {
   display: block;
@@ -203,7 +203,7 @@
   font-size: 7px;
   font-weight: 750;
   letter-spacing: .14em;
-  color: hsl(var(--muted-foreground) / .7);
+  color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
 }
 .command-cockpit__card > strong {
   display: block;
@@ -223,7 +223,7 @@
   -webkit-line-clamp: 2;
   font-size: 8px;
   line-height: 1.55;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 .command-cockpit__card-link {
   position: absolute;
@@ -235,7 +235,7 @@
   font-size: 7px;
   font-weight: 750;
   letter-spacing: .1em;
-  color: hsl(var(--primary));
+  color: var(--primary);
 }
 .command-cockpit__card-link svg { width: 10px; height: 10px; }
 .command-cockpit__actions {
@@ -256,9 +256,9 @@
   gap: .5rem;
   font-size: 8px;
   line-height: 1.55;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
-.command-cockpit__truth svg { width: 12px; height: 12px; flex: none; color: hsl(var(--info)); }
+.command-cockpit__truth svg { width: 12px; height: 12px; flex: none; color: var(--info); }
 .command-cockpit__action-links {
   display: flex;
   gap: .45rem;
@@ -277,14 +277,14 @@
   transition: background .2s ease, border-color .2s ease;
 }
 .command-cockpit__action-links a:first-child {
-  border-color: hsl(var(--primary) / .2);
-  background: hsl(var(--primary) / .04);
+  border-color: color-mix(in srgb, var(--primary) 20%, transparent);
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
 }
 .command-cockpit__action-links a:hover {
-  border-color: hsl(var(--primary) / .28);
-  background: hsl(var(--primary) / .055);
+  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+  background: color-mix(in srgb, var(--primary) 5.5%, transparent);
 }
-.command-cockpit__action-links svg { width: 12px; height: 12px; color: hsl(var(--primary)); }
+.command-cockpit__action-links svg { width: 12px; height: 12px; color: var(--primary); }
 
 @media (max-width: 1350px) {
   .command-cockpit__grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
