@@ -10,6 +10,7 @@ import { AcademyExecutionLab } from "@/components/academy/execution-lab";
 import { AcademyStrategyLab } from "@/components/academy/strategy-lab";
 import { AcademyMonteCarloLab } from "@/components/academy/monte-carlo-lab";
 import { AcademyBehaviorLab } from "@/components/academy/behavior-lab";
+import { AcademyResearchLab } from "@/components/academy/research-lab";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 
 export const Route = createFileRoute("/academy")({
@@ -28,36 +29,36 @@ const COPY: Record<AcademyLanguage, {
     kicker:"VETO / ОБРАЗОВАНИЕ", headline:"ФИНАНСЫ БЕЗ РОЗОВЫХ ОЧКОВ",
     subtitle:"РЫНОК ТЕБЕ НИЧЕГО НЕ ДОЛЖЕН.",
     intro:"Настоящее понимание денег, крипторынков и риска начинается не с сигнала BUY. Оно начинается с вопроса: какие у тебя доказательства?",
-    read:"Читать 27 глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
+    read:"Читать 30 глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
     course:"КУРС", lab:"ЛАБОРАТОРИИ",
-    bookDesc:"27 исследовательских глав: рынки, криптовалюты, риски и поведенческие ошибки. RU / EN / HY. Черновики.",
+    bookDesc:"30 глав: финансовые рынки, крипто, риски, психология и исследования стратегий. RU / EN / HY. Черновики.",
     courseDesc:"Первая проверка знаний Foundation уже доступна. Полный курс Professional и Quantitative ещё создаётся.",
-    labDesc:"Восемь лабораторий: финансы, крипторынок, риск, Monte Carlo и психология решений (фрейминг, затраты, излишние сделки).",
-    status:"Публичный предпросмотр · 27 глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
+    labDesc:"Девять лабораторий: финансы, риск, психология и Research Lab с локальной проверкой CSV, walk-forward и стрессом комиссий.",
+    status:"Публичный предпросмотр · 30 глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
     disclaimer:"Образовательный проект. Не инвестиционная рекомендация. Прохождение курса не гарантирует доходность.",
   },
   en: {
     kicker:"VETO / EDUCATION", headline:"FINANCE WITHOUT ILLUSIONS",
     subtitle:"THE MARKET OWES YOU NOTHING.",
     intro:"Understanding money, crypto markets and risk does not begin with a BUY signal. It begins by asking: what is your evidence?",
-    read:"Read 27 chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
+    read:"Read 30 chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
     course:"THE COURSE", lab:"THE LABS",
-    bookDesc:"27 draft chapters in three languages: finance, crypto, strategy testing, risk and behavioral decision-making.",
+    bookDesc:"30 draft chapters in three languages: finance, crypto, risk and systematic strategy research.",
     courseDesc:"The first Foundation knowledge check is live. Full Professional and Quantitative courses are still in development.",
-    labDesc:"Eight labs: money, markets, risk, Monte Carlo and behavioral decisions (framing, sunk costs, overtrading).",
-    status:"Public preview · 27 draft chapters", principle:"No profit promises. Learn to test the claims.",
+    labDesc:"Nine labs: finance, risk, behavior and client-side CSV research with rolling walk-forward and fee stress.",
+    status:"Public preview · 30 draft chapters", principle:"No profit promises. Learn to test the claims.",
     disclaimer:"For education, not personalised investment advice. Completing a course cannot guarantee returns.",
   },
   hy: {
     kicker:"VETO / ԿՐԹՈՒԹՅՈՒՆ", headline:"ՖԻՆԱՆՍՆԵՐ՝ ԱՌԱՆՑ ՊԱՏՐԱՆՔՆԵՐԻ",
     subtitle:"ՇՈՒԿԱՆ ՔԵԶ ՈՉԻՆՉ ՊԱՐՏՔ ՉԷ։",
     intro:"Փողի, կրիպտոշուկաների և ռիսկի ըմբռնումը չի սկսվում BUY ազդանշանից։ Այն սկսվում է հարցից՝ ի՞նչ ապացույցներ ունես։",
-    read:"Կարդալ 27 գլուխները", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
+    read:"Կարդալ 30 գլուխները", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
     course:"ԴԱՍԸՆԹԱՑ", lab:"ԼԱԲՈՐԱՏՈՐԻԱՆԵՐ",
-    bookDesc:"27 խմբագրական գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և վարքագծային ֆինանսներ։",
+    bookDesc:"30 խմբագրական գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և ռազմավարության հետազոտություն։",
     courseDesc:"Foundation-ի առաջին գիտելիքի ստուգումն արդեն հասանելի է։ Մնացած դասընթացները դեռ պատրաստվում են։",
-    labDesc:"Ութ լաբորատորիա՝ ֆինանսներ, ռիսկեր, Monte Carlo և վարքագծային որոշումներ։",
-    status:"Հանրային նախնական տարբերակ · 27 գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
+    labDesc:"Ինը լաբորատորիա՝ ֆինանսներ, ռիսկ, հոգեբանություն և տեղական CSV հետազոտություն։",
+    status:"Հանրային նախնական տարբերակ · 30 գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
     disclaimer:"Միայն կրթական նպատակներով։ Անհատական ներդրումային խորհուրդ չէ և եկամուտ չի երաշխավորում։",
   },
 };
@@ -122,6 +123,7 @@ function Academy() {
         <AcademyStrategyLab language={language} />
         <AcademyMonteCarloLab language={language} />
         <AcademyBehaviorLab language={language} />
+        <AcademyResearchLab language={language} />
         <AcademyKnowledgeCheck language={language} />
         <div className="mt-14 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-5 text-xs leading-6 text-white/55"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#ff553d]"/>{t.disclaimer}</div>
       </div>
