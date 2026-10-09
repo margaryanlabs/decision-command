@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { continuityModeEnabled } from "@/lib/continuity-mode";
+import { sparklinePoints } from "@/domain/sparkline-geometry";
 import type { ReactNode } from "react";
 import { CircleDotDashed, Radio, TriangleAlert } from "lucide-react";
 
@@ -122,17 +123,29 @@ export function Meter({
   tone?: "pos" | "neg" | "warn" | "info" | "ai";
   className?: string;
 }) {
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  const valid = Number.isFinite(value) && Number.isFinite(max) && max > 0;
+  const clampedValue = valid ? Math.max(0, Math.min(max, value)) : null;
+  const pct = clampedValue === null ? null : (clampedValue / max) * 100;
   const bg = { pos: "bg-pos", neg: "bg-neg", warn: "bg-warn", info: "bg-info", ai: "bg-ai" }[tone];
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/[.045]", className)}>
-      <div
-        className={cn(
-          "h-full rounded-full transition-[width] duration-700 ease-out shadow-[0_0_14px_currentColor]",
-          bg,
-        )}
-        style={{ width: `${pct}%` }}
-      />
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={valid ? max : undefined}
+      aria-valuenow={clampedValue === null ? undefined : clampedValue}
+      aria-valuetext={valid ? undefined : "Unavailable"}
+      data-observation={valid ? "observed" : "unavailable"}
+      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/[.045]", className)}
+    >
+      {pct !== null ? (
+        <div
+          className={cn(
+            "h-full rounded-full transition-[width] duration-700 ease-out shadow-[0_0_14px_currentColor]",
+            bg,
+          )}
+          style={{ width: `${pct}%` }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -148,14 +161,9 @@ export function Sparkline({
   className?: string;
   height?: number;
 }) {
-  if (!data.length) return null;
-  const min = Math.min(...data),
-    max = Math.max(...data),
-    span = max - min || 1,
-    pts = data
-      .map((v, i) => `${(i / (data.length - 1)) * 100},${100 - ((v - min) / span) * 100}`)
-      .join(" "),
-    stroke = { pos: "var(--pos)", neg: "var(--neg)", info: "var(--info)" }[tone];
+  const points = sparklinePoints(data);
+  if (!points) return null;
+  const stroke = { pos: "var(--pos)", neg: "var(--neg)", info: "var(--info)" }[tone];
   return (
     <svg
       viewBox="0 0 100 100"
@@ -164,19 +172,19 @@ export function Sparkline({
       style={{ height }}
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id={`fade-${tone}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={stroke} stopOpacity=".22" />
-          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polyline
-        points={pts}
-        fill="none"
-        stroke={stroke}
-        strokeWidth="2.3"
-        vectorEffect="non-scaling-stroke"
-      />
+      {data.length === 1 ? (
+        <circle cx="50" cy="50" r="3.5" fill={stroke} stroke={stroke} />
+      ) : (
+        <polyline
+          points={points}
+          fill="none"
+          stroke={stroke}
+          strokeWidth="2.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
     </svg>
   );
 }

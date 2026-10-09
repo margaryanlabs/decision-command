@@ -218,3 +218,49 @@ Three new contract tests cover the shared navigator, selection synchronization,
 freshness truth and hero typography. Run `npm run build` for TypeScript +
 all frontend tests + production SSR, then verify Railway health. These
 static tests are not a substitute for rendered iPhone/Fold screenshot checks.
+
+
+## P3 Cascade cleanup, legibility and chart geometry (October 9)
+
+Production CSS audit found a real *priority inversion*: earlier presentation
+files forced 82px / 64px header heights, 10px horizontal padding and 8–9px
+bottom-navigation labels with `!important`. Although `responsive-safety.css`
+was already loaded last, its dynamic safe-area height and horizontal notched-
+screen padding were ineffective against those important declarations.
+
+Targeted repair:
+- Remove **only** the obsolete high-priority commandbar height and horizontal
+  padding declarations from `veto-command-polish.css` and
+  `institutional-workstation.css`. Keep unrelated sidebar branding sizing
+  intact.
+- Keep `responsive-safety.css` the final layout authority for header
+  breakpoints: tablet/Fold **72px**, portrait phone **66px**, small landscape
+  **56px**, each plus actual OS top safe-area. Align the sticky market-state
+  strip offset to the same breakpoint token.
+- Stop earlier 8–9px important bottom-nav labels from overriding 11px mobile
+  labels. Minimum touch target sizes are still controlled by the existing
+  responsive layer.
+- Raise **27** very small font declarations in Decision Command/Cockpit and
+  God's Eye from 6.5–10px into legible 11–12px sizes. Increase compact card
+  heights and keep space for card actions; widen mobile asset selector tiles.
+- Make chart axis/legend typography consistent and readable without altering
+  chart series, loss/profit or probability semantics.
+- Fix `Sparkline` invalid geometry when a one-point or nonfinite data series
+  was supplied. One sample is shown as a **dot**, not a made-up trend; flat
+  histories remain flat and invalid observations render no chart. Drop unused
+  duplicate SVG gradient IDs.
+- Fix `Meter` percent math for missing, nonfinite and nonpositive maxima.
+  The fill is **absent**, not 0% evidence, if a value cannot be calculated;
+  include an accessible indeterminate/unavailable state. No authority changes.
+- Add deterministic geometry tests to `test:design-system` / `prebuild`,
+  plus source-level regression guards against restoring CSS overrides.
+
+Intentional remaining debt: `veto-command-polish.css` and
+`institutional-workstation.css` still contain over 1,500 unrelated important
+declarations. Removing them without targeted cross-route visual regression
+snapshots would be unsafe. Continue *measured* cascade cleanup in later
+feature-scoped PRs, not mass selector deletion.
+
+Verification: full frontend TS/test/SSR via Railway after merging; screenshot
+comparison (iPhone/Fold/desktop; empty, loading, degraded, RTL) is still an
+independent release requirement and must never be implied by a green build.

@@ -154,8 +154,9 @@ body::before,
 
 .veto-commandbar,
 .veto-topbar {
-  height: 64px !important;
-  min-height: 64px !important;
+  /* Responsive-safety owns viewport-specific command-bar height. */
+  height: 64px;
+  min-height: 64px;
   border-color: var(--hairline) !important;
   background: rgba(7, 9, 11, 0.92) !important;
   box-shadow: none !important;
@@ -1326,8 +1327,9 @@ body::before,
 @media (max-width: 1023px) {
   .veto-commandbar,
   .veto-topbar {
-    height: calc(64px + env(safe-area-inset-top, 0px)) !important;
-    min-height: calc(64px + env(safe-area-inset-top, 0px)) !important;
+    /* Never outrank the final safe-area and landscape breakpoints. */
+    height: calc(64px + env(safe-area-inset-top, 0px));
+    min-height: calc(64px + env(safe-area-inset-top, 0px));
   }
 
   .veto-market-command-strip {
@@ -1636,8 +1638,8 @@ body::before,
 
   .veto-mobile-nav a {
     min-height: 60px !important;
-    font-size: 10px !important;
-    letter-spacing: 0.025em !important;
+    font-size: 11px !important;
+    letter-spacing: 0.012em !important;
     text-transform: none !important;
   }
 
@@ -1650,7 +1652,7 @@ body::before,
 @media (max-width: 430px) {
   .veto-commandbar {
     gap: 8px !important;
-    padding-inline: 10px !important;
+    /* Never override notch/fold safe-area horizontal padding. */
   }
 
   .veto-commandbar > a {
@@ -1714,9 +1716,7 @@ body::before,
     font-size: 13px !important;
   }
 
-  .veto-mobile-nav a {
-    font-size: 9px !important;
-  }
+  /* Do not shrink primary bottom navigation below its readable baseline. */
 }
 
 @media (prefers-reduced-motion: reduce) {

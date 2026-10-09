@@ -111,6 +111,15 @@ body {
 
 /* Phones, foldables and tablets use dynamic viewport units and OS safe areas. */
 @media (max-width: 1023px) {
+  .veto-client-shell { --veto-responsive-topbar-height: 72px; }
+
+  /* Keep the market-state sticky strip below the real safe-area header,
+   * not below the obsolete 64px layout token.
+   */
+  .veto-client-shell .veto-market-command-strip {
+    top: calc(var(--veto-responsive-topbar-height) + env(safe-area-inset-top, 0px));
+  }
+
   .veto-topbar {
     height: calc(72px + env(safe-area-inset-top, 0px));
     min-height: calc(72px + env(safe-area-inset-top, 0px));
@@ -193,6 +202,7 @@ body {
 }
 
 @media (max-width: 479px) {
+  .veto-client-shell { --veto-responsive-topbar-height: 66px; }
   .veto-topbar {
     gap: .5rem;
     height: calc(66px + env(safe-area-inset-top, 0px));
@@ -246,13 +256,14 @@ body {
 
   .veto-client-shell nav.fixed.inset-x-0.bottom-0 > a {
     /* Never reduce primary navigation labels below readable mobile type. */
-    font-size: 10px;
-    letter-spacing: .015em;
+    font-size: 11px;
+    letter-spacing: .01em;
   }
 }
 
 /* Small landscape phones: preserve vertical workspace instead of letting chrome consume it. */
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 1023px) {
+  .veto-client-shell { --veto-responsive-topbar-height: 56px; }
   .veto-topbar {
     height: calc(56px + env(safe-area-inset-top, 0px));
     min-height: calc(56px + env(safe-area-inset-top, 0px));

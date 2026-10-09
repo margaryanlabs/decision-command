@@ -417,3 +417,28 @@
   }
   .veto-ds-wayfinder__identity strong { overflow-wrap: anywhere; }
 }
+
+/* P3: low-noise financial chart typography shared across Recharts surfaces.
+ * These are presentation-only tick/legend styles. Do not recolor series,
+ * trading signals, P&L, positive/negative risk or order admission values.
+ */
+.veto-client-shell .recharts-cartesian-axis-tick text {
+  font-size: 11px;
+  fill: var(--veto-ds-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.veto-client-shell .recharts-legend-item-text {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.veto-client-shell .recharts-tooltip-wrapper {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.veto-client-shell :is(.recharts-wrapper, .recharts-responsive-container) {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  .veto-client-shell .recharts-legend-item-text { font-size: 12px; }
+}

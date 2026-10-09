@@ -3476,7 +3476,7 @@
 /* Top command bar is now a clear control plane rather than a generic header. */
 
 .veto-commandbar {
-  height: 82px !important;
+  /* Header height belongs to the final responsive-safety layer. */
   border-bottom: 1px solid rgba(255,255,255,.085) !important;
   background:
     linear-gradient(180deg, rgba(7,9,11,.96), rgba(5,7,9,.90)) !important;
@@ -3870,10 +3870,7 @@
 }
 
 @media (max-width: 760px) {
-  .veto-commandbar {
-    height: 68px !important;
-    padding-inline: 10px !important;
-  }
+  /* Horizontal safe areas for the topbar are managed in responsive-safety.css. */
 
   .veto-commandbar button,
   .veto-commandbar a {
@@ -3963,9 +3960,7 @@
     padding: 16px !important;
   }
 
-  .veto-mobile-nav a {
-    font-size: 8px !important;
-  }
+  /* Mobile label size is controlled by the final responsive layer. */
 }
 
 @media (prefers-reduced-motion: reduce) {
