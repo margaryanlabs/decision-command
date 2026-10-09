@@ -49,15 +49,15 @@ export async function validateResearchCapsule(raw:string):Promise<{series:CsvSer
   try{content=JSON.parse(raw);}catch{throw new Error("Invalid capsule JSON");}
   if(!content||typeof content!=="object")throw new Error("Invalid capsule");
   const c=content as Record<string,unknown>;
-  const payload=c.payload as Record<string,unknown>|undefined;
-  if(!payload||payload.version!==1||payload.method!=="VETO-ACADEMY-SMA-WALK-FORWARD-v1"
-    ||typeof c.sha256!=="string"||!/^[0-9a-f]{64}$/.test(c.sha256))
+  const payload=c["payload"] as Record<string,unknown>|undefined;
+  if(!payload||payload["version"]!==1||payload["method"]!=="VETO-ACADEMY-SMA-WALK-FORWARD-v1"
+    ||typeof c["sha256"]!=="string"||!/^[0-9a-f]{64}$/.test(c["sha256"]))
     throw new Error("Invalid capsule schema or digest");
   const computed=await sha256(JSON.stringify(payload));
-  if(computed!==c.sha256)throw new Error("Capsule SHA-256 mismatch");
-  if(!Array.isArray(payload.rows)||payload.rows.length<140||payload.rows.length>5000)
+  if(computed!==c["sha256"])throw new Error("Capsule SHA-256 mismatch");
+  if(!Array.isArray(payload["rows"])||payload["rows"].length<140||payload["rows"].length>5000)
     throw new Error("Invalid archived row count");
-  const pairs=payload.rows;
+  const pairs=payload["rows"];
   const lines=["timestamp,close"];
   for(const pair of pairs){
     if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=="number"||typeof pair[1]!=="number"
@@ -67,22 +67,22 @@ export async function validateResearchCapsule(raw:string):Promise<{series:CsvSer
     lines.push(new Date(pair[0]).toISOString().replace(/\.000Z$/,"Z")+","+pair[1]);
   }
   const checked=readCloseCsv(lines.join("\n"));
-  const settings=payload.settings as Record<string,unknown>|undefined;
+  const settings=payload["settings"] as Record<string,unknown>|undefined;
   const fee=Number(settings?.oneWayFeeBps);
-  if(!settings||typeof settings.oneWayFeeBps!=="number"||!Number.isFinite(fee)||fee<0||fee>100
-    ||settings.trainBars!==90||settings.testBars!==30
-    ||!Array.isArray(settings.candidates)||settings.candidates.join(",")!=="3,5,8")
+  if(!settings||typeof settings["oneWayFeeBps"]!=="number"||!Number.isFinite(fee)||fee<0||fee>100
+    ||settings["trainBars"]!==90||settings["testBars"]!==30
+    ||!Array.isArray(settings["candidates"])||settings["candidates"].join(",")!=="3,5,8")
     throw new Error("Invalid research settings");
   // Ignore any claiming-to-be-verified venue details in the capsule.
   // A replay is now explicitly LOCAL UNVERIFIED DATA, never live venue evidence.
   const series:CsvSeries={...checked,label:"REPLAYED CAPSULE · UNVERIFIED SOURCE · LOCAL ONLY",kind:"uploaded"};
   const rerun=runWalkForwardResearch(series,fee);
-  const saved=payload.research as Record<string,unknown>|undefined;
-  if(!saved||saved.verdict!==rerun.verdict
-    ||JSON.stringify(saved.folds)!==JSON.stringify(rerun.folds)
-    ||saved.linkedOosReturnPct!==rerun.linkedOosReturnPct
-    ||saved.linkedBenchmarkReturnPct!==rerun.linkedBenchmarkReturnPct
-    ||saved.linkedDoubleFeeReturnPct!==rerun.linkedDoubleFeeReturnPct)
+  const saved=payload["research"] as Record<string,unknown>|undefined;
+  if(!saved||saved["verdict"]!==rerun.verdict
+    ||JSON.stringify(saved["folds"])!==JSON.stringify(rerun.folds)
+    ||saved["linkedOosReturnPct"]!==rerun.linkedOosReturnPct
+    ||saved["linkedBenchmarkReturnPct"]!==rerun.linkedBenchmarkReturnPct
+    ||saved["linkedDoubleFeeReturnPct"]!==rerun.linkedDoubleFeeReturnPct)
     throw new Error("Archived research no longer matches computed results");
   return {series,feeBps:fee,hash:computed};
 }
