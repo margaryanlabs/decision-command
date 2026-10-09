@@ -27,7 +27,7 @@ import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 import { useVetoSession } from "@/data/auth/use-veto-session";
-import { useI18n } from "@/lib/i18n";
+import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
 import { GlobalDecisionStrip } from "@/components/command/global-decision-strip";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
@@ -128,7 +128,7 @@ function SidebarBody({
   authenticated: boolean;
   onNavigate?: (() => void) | undefined;
 }) {
-  const { locale, setLocale } = useI18n();
+  const { locale, setLocale, t } = useI18n();
   const [toolsOpen, setToolsOpen] = useState(false);
   const primaryItems = authenticated ? PRIMARY_NAV : PUBLIC_NAV;
   return (
@@ -230,26 +230,22 @@ function SidebarBody({
           </div>
         </div>
         {!collapsed && (
-          <div className="mt-2 grid grid-cols-2 rounded-xl border border-white/[.07] bg-black p-1">
-            <button
-              onClick={() => setLocale("en")}
-              className={cn(
-                "rounded-lg px-2 py-1.5 text-[9px] font-semibold tracking-[.15em]",
-                locale === "en" ? "bg-white/[.08] text-foreground" : "text-muted-foreground",
-              )}
+          <label className="mt-2 flex min-h-11 items-center gap-2 rounded-xl border border-white/[.09] bg-black px-3 text-xs text-muted-foreground">
+            <Languages aria-hidden="true" className="size-4 shrink-0" />
+            <span className="sr-only">{t("language")}</span>
+            <select
+              aria-label={t("language")}
+              value={locale}
+              onChange={(event) => setLocale(event.target.value as Locale)}
+              className="min-h-11 min-w-0 flex-1 cursor-pointer bg-transparent text-xs font-medium text-foreground outline-none"
             >
-              EN
-            </button>
-            <button
-              onClick={() => setLocale("ru")}
-              className={cn(
-                "rounded-lg px-2 py-1.5 text-[9px] font-semibold tracking-[.15em]",
-                locale === "ru" ? "bg-white/[.08] text-foreground" : "text-muted-foreground",
-              )}
-            >
-              RU
-            </button>
-          </div>
+              {LOCALE_OPTIONS.map((option) => (
+                <option key={option.code} value={option.code} className="bg-black text-white">
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
       </div>
     </nav>
@@ -392,7 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="veto-topbar veto-commandbar sticky top-0 z-30 flex h-[76px] items-center gap-3 border-b border-white/[.07] bg-black/90 px-3 backdrop-blur-2xl sm:px-5 lg:px-7">
           <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-            <SheetTrigger className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
+            <SheetTrigger aria-label={t("settings") || "Open navigation"} className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
               <Menu className="size-4" />
             </SheetTrigger>
             <SheetContent side="left" className="w-72 border-white/[.07] bg-black p-0">
@@ -432,13 +428,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             </kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <button
-              onClick={() => setLocale(locale === "en" ? "ru" : "en")}
-              className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/[.09] bg-black px-2.5 text-[9px] font-semibold tracking-[.14em] text-muted-foreground transition hover:text-foreground sm:flex"
-            >
-              <Languages className="size-3.5" />
-              {locale.toUpperCase()}
-            </button>
+            <label className="hidden min-h-10 items-center gap-1 rounded-xl border border-white/[.09] bg-black px-2 text-muted-foreground transition hover:text-foreground sm:flex">
+              <Languages aria-hidden="true" className="size-3.5 shrink-0" />
+              <select
+                aria-label={t("language")}
+                value={locale}
+                onChange={(event) => setLocale(event.target.value as Locale)}
+                className="min-h-10 max-w-20 cursor-pointer bg-transparent text-xs font-semibold text-foreground outline-none"
+              >
+                {LOCALE_OPTIONS.map((option) => (
+                  <option key={option.code} value={option.code} className="bg-black text-white">
+                    {option.short} · {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             {authenticated ? (
               <>
                 <Link
