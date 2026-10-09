@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bot, BrainCircuit, ChevronDown, Eye, LayoutDashboard, RadioTower, Search, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Tag } from "@/components/shared/primitives";
+import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { decisionActionLabel, decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
@@ -265,6 +266,7 @@ function GodsEyePage() {
 
   return (
     <div className="gods-eye-page">
+      <WorkspaceWayfinder workspace="gods-eye" />
       <section className="gods-eye-cockpit" data-consensus={consensusLabel}>
         <div className="gods-eye-cockpit__header">
           <div>
