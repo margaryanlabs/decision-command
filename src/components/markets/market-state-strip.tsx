@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Activity, Clock3, DatabaseZap, Radio, ShieldCheck, TowerControl } from "lucide-react";
 import { Panel, Tag } from "@/components/shared/primitives";
-import { EvidenceStatusBadge, evidencePresentationStatus } from "@/components/shared/evidence-status";
+import { EvidenceStatusBadge } from "@/components/shared/evidence-status";
+import { evidencePresentationStatus } from "@/domain/evidence-presentation";
 import { SAFETY_MAX_AGE_MS } from "@/domain/evidence-freshness";
 import { useMarketState, type MarketDecisionState } from "@/data/intelligence/use-market-state";
 import { useI18n } from "@/lib/i18n";
