@@ -40,7 +40,7 @@ test("95% ES is at least the 95% VaR for terminal loss sorted ascending",()=>{
 test("fees cannot increase wealth for each identical path outcome",()=>{
   const a=simulateRiskPaths({...base,feeBpsOfEquity:0},400);
   const b=simulateRiskPaths({...base,feeBpsOfEquity:50},400);
-  assert.ok(b.paths.every((p,i)=>p.terminalEquity<=a.paths[i]!.terminalEquity+1e-10));
+  assert.ok(b.paths.every((p,i)=>p.terminalEquity<=a.paths[i].terminalEquity+1e-10));
   assert.ok(b.expectedTerminalEquity<=a.expectedTerminalEquity);
 });
 test("Kelly formula is the binary full-loss no-fee theoretical expression",()=>{
