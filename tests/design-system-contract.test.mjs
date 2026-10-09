@@ -228,7 +228,7 @@ test("Shared finance charts reject NaN and use accessible compact chart text", (
   assert.match(source, /sparklinePoints\(data\)/);
   assert.match(source, /data-observation=\{valid \? "observed" : "unavailable"\}/);
   assert.match(source, /aria-valuetext=\{valid \? undefined : "Unavailable"\}/);
-  assert.doesNotMatch(source, /id=\{\`fade-\$\{tone\}\`\}/);
+  assert.doesNotMatch(source, /linearGradient id=/);
   assert.match(css, /\.recharts-cartesian-axis-tick text/);
   assert.match(css, /\.recharts-legend-item-text/);
 });
