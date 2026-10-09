@@ -8,37 +8,37 @@ import { BOOK_CHAPTERS, CHAPTER_TEXT, ACADEMY_SOURCES, type ChapterId } from "@/
 export const Route = createFileRoute("/academy/book")({
   head: () => ({ meta: [
     { title: "VETO REAL TRADING — Finance Without Illusions" },
-    { name: "description", content: "Twenty-four research draft chapters of VETO REAL TRADING in Russian, English and Armenian, free to read." },
+    { name: "description", content: "Twenty-seven research draft chapters of VETO REAL TRADING in Russian, English and Armenian, free to read." },
   ] }),
   component: BookReader,
 });
 
 const UI = {
   ru: {
-    back:"В Академию",volume:"КНИГА / ЧАСТИ I–VII",draft:"Редакционный черновик",
-    note:"24 редакционные главы: от финансовой системы и крипторынка до технического анализа, капитала, просадок и Monte Carlo. Книга ещё в работе.",
+    back:"В Академию",volume:"КНИГА / ЧАСТИ I–VIII",draft:"Редакционный черновик",
+    note:"27 глав: финансовые рынки, криптовалюты, исполнение, риск и психология финансовых решений. Книга ещё в работе.",
     progress:"Прочитано",sources:"Проверяемые первоисточники",chapters:"Оглавление",next:"Следующая глава",
     previous:"Назад",end:"Продолжение книги готовится",
-    part1:"I / ВЕЛИКАЯ ИЛЛЮЗИЯ",part2:"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА",part3:"III / АНАТОМИЯ КРИПТОВАЛЮТ",part4:"IV / МИКРОСТРУКТУРА РЫНКА",part5:"V / ТЕХНИЧЕСКИЙ АНАЛИЗ И ПРОВЕРКИ",part6:"VI / ДЕРИВАТИВЫ И МАРЖА",part7:"VII / МАТЕМАТИКА РИСКА", 
-    chapterCount:"24 главы · читать бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
+    part1:"I / ВЕЛИКАЯ ИЛЛЮЗИЯ",part2:"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА",part3:"III / АНАТОМИЯ КРИПТОВАЛЮТ",part4:"IV / МИКРОСТРУКТУРА РЫНКА",part5:"V / ТЕХНИЧЕСКИЙ АНАЛИЗ И ПРОВЕРКИ",part6:"VI / ДЕРИВАТИВЫ И МАРЖА",part7:"VII / МАТЕМАТИКА РИСКА",part8:"VIII / ПСИХОЛОГИЯ РЕШЕНИЙ", 
+    chapterCount:"27 глав · читать бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
     disclosure:"Этот материал предназначен для образования, а не для получения индивидуальной инвестиционной рекомендации.",
   },
   en: {
-    back:"Back to Academy",volume:"BOOK / PARTS I–VII",draft:"Editorial draft",
-    note:"24 editorial draft chapters: finance, crypto, execution, risk mathematics, drawdowns and Monte Carlo. The book remains in development.",
+    back:"Back to Academy",volume:"BOOK / PARTS I–VIII",draft:"Editorial draft",
+    note:"27 draft chapters covering markets, crypto, risk and behavioral finance. Editing continues.",
     progress:"Read",sources:"Primary source references",chapters:"Contents",next:"Next chapter",
     previous:"Previous",end:"More chapters in development",
-    part1:"I / THE GREAT ILLUSION",part2:"II / MONEY AND FINANCIAL SYSTEM",part3:"III / CRYPTOCURRENCY ANATOMY",part4:"IV / MARKET MICROSTRUCTURE",part5:"V / TECHNICAL ANALYSIS AND TESTING",part6:"VI / DERIVATIVES AND MARGIN",part7:"VII / MATHEMATICS OF RISK",
-    chapterCount:"24 chapters · free to read",openChapters:"Open chapter list",closeChapters:"Close chapter list",
+    part1:"I / THE GREAT ILLUSION",part2:"II / MONEY AND FINANCIAL SYSTEM",part3:"III / CRYPTOCURRENCY ANATOMY",part4:"IV / MARKET MICROSTRUCTURE",part5:"V / TECHNICAL ANALYSIS AND TESTING",part6:"VI / DERIVATIVES AND MARGIN",part7:"VII / MATHEMATICS OF RISK",part8:"VIII / BEHAVIORAL FINANCE",
+    chapterCount:"27 chapters · free to read",openChapters:"Open chapter list",closeChapters:"Close chapter list",
     disclosure:"Educational material only, not personalised investment advice.",
   },
   hy: {
-    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–VII",draft:"Խմբագրական սևագիր",
-    note:"24 խմբագրական գլուխ՝ ֆինանսներ, կրիպտո, առևտրի ռիսկեր և Monte Carlo։ Մասնագիտական խմբագրումը շարունակվում է։",
+    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–VIII",draft:"Խմբագրական սևագիր",
+    note:"27 գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և վարքագծային ֆինանսներ։ Խմբագրումը շարունակվում է։",
     progress:"Կարդացված",sources:"Սկզբնաղբյուրներ",chapters:"Բովանդակություն",next:"Հաջորդ գլուխը",
     previous:"Նախորդը",end:"Գրքի շարունակությունը պատրաստվում է",
-    part1:"I / ՄԵԾ ՊԱՏՐԱՆՔԸ",part2:"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ",part3:"III / ԿՐԻՊՏՈԱՐԺՈՒՅԹՆԵՐԻ ԿԱՌՈՒՑՎԱԾՔ",part4:"IV / ՇՈՒԿԱՅԻ ԿԱՌՈՒՑՎԱԾՔ",part5:"V / ՏԵԽՆԻԿԱԿԱՆ ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ",part6:"VI / ԱԾԱՆՑՅԱԼՆԵՐ ԵՎ ՄԱՐԺԱ",part7:"VII / ՌԻՍԿԻ ՄԱԹԵՄԱՏԻԿԱ", 
-    chapterCount:"24 գլուխ · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
+    part1:"I / ՄԵԾ ՊԱՏՐԱՆՔԸ",part2:"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ",part3:"III / ԿՐԻՊՏՈԱՐԺՈՒՅԹՆԵՐԻ ԿԱՌՈՒՑՎԱԾՔ",part4:"IV / ՇՈՒԿԱՅԻ ԿԱՌՈՒՑՎԱԾՔ",part5:"V / ՏԵԽՆԻԿԱԿԱՆ ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ",part6:"VI / ԱԾԱՆՑՅԱԼՆԵՐ ԵՎ ՄԱՐԺԱ",part7:"VII / ՌԻՍԿԻ ՄԱԹԵՄԱՏԻԿԱ",part8:"VIII / ՖԻՆԱՆՍԱԿԱՆ ՈՐՈՇՈՒՄՆԵՐ", 
+    chapterCount:"27 գլուխ · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
     disclosure:"Միայն կրթական նպատակներով, ոչ անհատական ներդրումային խորհուրդ։",
   },
 } satisfies Record<AcademyLanguage,Record<string,string>>;
@@ -62,7 +62,7 @@ function BookReader(){
   const previous=BOOK_CHAPTERS[chapterIndex-1];
   const next=BOOK_CHAPTERS[chapterIndex+1];
   const sections=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
-  const partTitle=chapter.part===1?t.part1:chapter.part===2?t.part2:chapter.part===3?t.part3:chapter.part===4?t.part4:chapter.part===5?t.part5:chapter.part===6?t.part6:t.part7;
+  const partTitle=chapter.part===1?t.part1:chapter.part===2?t.part2:chapter.part===3?t.part3:chapter.part===4?t.part4:chapter.part===5?t.part5:chapter.part===6?t.part6:chapter.part===7?t.part7:t.part8;
 
   useEffect(()=>{
     const restore=()=>{
@@ -108,7 +108,7 @@ function BookReader(){
   const contents=<div className="space-y-1.5">
     {BOOK_CHAPTERS.map((ch,index)=><div key={ch.id}>
       {(index===0||BOOK_CHAPTERS[index-1]?.part!==ch.part)&&
-        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#ff6552]">{ch.part===1?t.part1:ch.part===2?t.part2:ch.part===3?t.part3:ch.part===4?t.part4:ch.part===5?t.part5:ch.part===6?t.part6:t.part7}</div>}
+        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#ff6552]">{ch.part===1?t.part1:ch.part===2?t.part2:ch.part===3?t.part3:ch.part===4?t.part4:ch.part===5?t.part5:ch.part===6?t.part6:ch.part===7?t.part7:t.part8}</div>}
       <button type="button" onClick={()=>choose(ch.id)} aria-current={chapterId===ch.id?"page":undefined}
         className={`flex min-h-[46px] w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff6552] ${chapterId===ch.id?"border-[#ff6552]/40 bg-[#ff6552]/10 text-white":"border-white/[.07] bg-white/[.02] text-white/60 hover:bg-white/[.055] hover:text-white"}`}>
         <span className="w-7 shrink-0 font-mono text-[11px] text-[#ff6552]">{ch.id}</span>
