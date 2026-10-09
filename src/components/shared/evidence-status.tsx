@@ -1,26 +1,5 @@
-/** Unified, evidence-backed freshness presentation, never inferred from brand color. */
-export type EvidencePresentationStatus = "LIVE" | "DELAYED" | "STALE" | "UNAVAILABLE";
-
-export function evidencePresentationStatus({
-  hasSnapshot,
-  trusted,
-  ageMs,
-  freshnessLimitMs,
-}: {
-  hasSnapshot: boolean;
-  trusted: boolean;
-  ageMs: number;
-  freshnessLimitMs: number;
-}): EvidencePresentationStatus {
-  if (!hasSnapshot) return "UNAVAILABLE";
-  // A visible snapshot may be historical. Never advertise LIVE just because
-  // the network transport / API responded successfully.
-  if (!trusted || !Number.isFinite(ageMs) || ageMs < -1_000 || freshnessLimitMs <= 0) {
-    return "STALE";
-  }
-  if (ageMs > freshnessLimitMs) return "STALE";
-  return ageMs > freshnessLimitMs / 2 ? "DELAYED" : "LIVE";
-}
+/** Shared truth labels use the same conservative domain classifier across screens. */
+import type { EvidencePresentationStatus } from "@/domain/evidence-presentation";
 
 export function EvidenceStatusBadge({
   status,
