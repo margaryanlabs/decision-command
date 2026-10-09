@@ -13,6 +13,7 @@ export function sparklinePoints(data: readonly number[]): string | null {
   const min = Math.min(...data);
   const max = Math.max(...data);
   const span = max - min;
+  if (!Number.isFinite(span)) return null;
 
   return data
     .map((value, index) => {
