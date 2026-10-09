@@ -14,7 +14,7 @@ export class MarketHistoryError extends Error {
   constructor(message:string){super(message);this.name="MarketHistoryError";}
 }
 export type VenueResearchSeries=CsvSeries &{
-  kind:"venue";venue:"Hyperliquid";instrument:AcademyVenueCoin;
+  kind:"venue";venue:"Hyperliquid"|"Binance USDⓈ-M";instrument:AcademyVenueCoin;
   contract:"perpetual";interval:"1h";fetchedAt:number;
   firstClosedAt:number;lastClosedAt:number;bars:number;
 };
@@ -22,6 +22,7 @@ export function normalizePublicVenueCandles(
   raw:readonly EducationalCandle[],
   coin:AcademyVenueCoin,
   now:number,
+  venue:"Hyperliquid"|"Binance USDⓈ-M"="Hyperliquid",
 ):VenueResearchSeries {
   if(!EDUCATION_VENUE_COINS.includes(coin))throw new MarketHistoryError("Unsupported instrument");
   if(!Number.isFinite(now)||now<EDUCATION_HOUR_MS)throw new MarketHistoryError("Invalid retrieval clock");
@@ -49,8 +50,8 @@ export function normalizePublicVenueCandles(
   if(now-lastClosedAt>EDUCATION_HOUR_MS*3)
     throw new MarketHistoryError("Market history is stale (last close older than 3 hours)");
   return {
-    kind:"venue",rows,label:`HYPERLIQUID · ${coin} PERPETUAL · 1H · PUBLIC READ ONLY`,
-    venue:"Hyperliquid",instrument:coin,contract:"perpetual",interval:"1h",
+    kind:"venue",rows,label:`${venue==="Hyperliquid"?"HYPERLIQUID":"BINANCE USDⓈ-M"} · ${coin} PERPETUAL · 1H · PUBLIC READ ONLY`,
+    venue,instrument:coin,contract:"perpetual",interval:"1h",
     fetchedAt:now,firstClosedAt:rows[0]!.time,lastClosedAt,bars:rows.length,
   };
 }
