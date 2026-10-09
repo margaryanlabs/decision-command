@@ -10,7 +10,7 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | 04 | Market microstructure and execution | Chapters 16–17: research drafts RU/EN/HY; broader topic incomplete |
 | 05 | Technical analysis and falsifiable tests | Chapters 19–21: RU/EN/HY research drafts; full curriculum unfinished |
 | 06 | Derivatives, funding, leverage and liquidation | Chapter 18: research draft RU/EN/HY; broader topic incomplete |
-| 07 | Expectancy, drawdowns, sizing and tail risk | Outline |
+| 07 | Expectancy, drawdowns, sizing and tail risk | Chapters 22–24: RU/EN/HY research drafts and Monte Carlo Lab 007; full section incomplete |
 | 08 | Psychology and behavioral finance | Outline |
 | 09 | Backtesting, selection bias, market regime shifts | Outline |
 | 10 | Quantitative models, AI and uncertainty | Outline |
@@ -159,3 +159,22 @@ References: CFA Institute technical analysis; CMT Association indicators; Sulliv
 At 280px, 320px, 360px, 390px, 430px, 768px, 1024px and 1440px: lab forms should stack, synthetic series chart retain width and captions, long Armenian copy wrap, sliders be touch-accessible. Don't conflate passing TypeScript/prebuild with device-level visual evidence. Avoid modifying existing VETO trading backend.
 
 Current state: **21 chapter drafts; 6 educational labs; six Foundation lesson outlines**, book/courses still work in progress, not a complete 500–700-page textbook or an accredited training programme.
+
+
+## Part VII — Risk mathematics (educational publication beta)
+
+| Chapter | Topic | Languages | State |
+| --- | --- | --- | --- |
+| 22 | Expectancy, variance, compounded returns, maximum drawdown and losing streaks | RU/EN/HY | Editorial draft |
+| 23 | Position-size sensitivity, Kelly assumptions, defined threshold-hit risk | RU/EN/HY | Editorial draft |
+| 24 | Independent binary Monte Carlo, reproducible sampling, terminal VaR and ES | RU/EN/HY | Editorial draft |
+
+**RISK LAB 007** adds a new seeded, wholly synthetic 400-path teaching model. It is separate from the older Risk Arithmetic Lab; the latter's existing calculations remain unchanged.
+
+**Model definition:** initial equity 100 units; Bernoulli independent outcomes; risk fraction f of current equity; winning net payoff b times stake, full stake loss on failure; per-round cost c as fraction of *equity*. Terminal loss is `100×(1−FinalEquity/100)` percent. Terminal 95%-VaR uses 95th nearest-rank percentile; 95%-ES averages 5% highest terminal losses. Threshold hit: any equity <=50 units, ever over model horizon. Maximum drawdown is measured from previous peaks and must not be confused with initial-equity threshold hit. All percentages are model outputs, not calibrated real probabilities.
+
+**Governance:** even under positive simulated returns, the app never publishes a guarantee or a real liquidation level; theoretical Kelly is not recommended allocation. Do not add live trading integrations, personal finance inference, account data, debt information or bankroll recommendations.
+
+**Status:** 24 editorial draft chapters (RU/EN/HY), seven standalone educational labs, seven Foundation lesson outlines. This is **not** a completed 500–700-page book or an accredited programme. Professional financial editing, English/Armenian parity review and physical-device visual QA remain open.
+
+**Responsive QA:** 280/320/360/390/430px, 768px, 1024px, desktop 1440px, 200% zoom. Verify readable model assumptions, multiline Armenian labels, numeric control touch targets, percentiles SVG and reader-to-lab jump. Use GitHub/Vercel typecheck/test build plus manual visual checks; build alone is not proof of all viewport correctness.
