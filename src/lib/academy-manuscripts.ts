@@ -72,6 +72,15 @@ import en24 from "../../education/book/en/24-monte-carlo-tail-risk.md?raw";
 import hy22 from "../../education/book/hy/22-expectancy-drawdowns.md?raw";
 import hy23 from "../../education/book/hy/23-position-sizing-ruin.md?raw";
 import hy24 from "../../education/book/hy/24-monte-carlo-tail-risk.md?raw";
+import ru25 from "../../education/book/ru/25-fomo-and-reference-points.md?raw";
+import ru26 from "../../education/book/ru/26-loss-aversion-disposition.md?raw";
+import ru27 from "../../education/book/ru/27-sunk-cost-overtrading.md?raw";
+import en25 from "../../education/book/en/25-fomo-and-reference-points.md?raw";
+import en26 from "../../education/book/en/26-loss-aversion-disposition.md?raw";
+import en27 from "../../education/book/en/27-sunk-cost-overtrading.md?raw";
+import hy25 from "../../education/book/hy/25-fomo-and-reference-points.md?raw";
+import hy26 from "../../education/book/hy/26-loss-aversion-disposition.md?raw";
+import hy27 from "../../education/book/hy/27-sunk-cost-overtrading.md?raw";
 export type BookLanguage = "ru" | "en" | "hy";
 export const BOOK_CHAPTERS = [
   {
@@ -144,16 +153,24 @@ export const BOOK_CHAPTERS = [
   {id:"22",part:7,slug:"22-expectancy-drawdowns",title:{ru:"Ожидание, дисперсия и просадки",en:"Expectancy, Variance and Drawdowns",hy:"Սպասում, դիսպերսիա և անկումներ"},sources:["CFA-PORTFOLIO-MATH","CFA-RISK-MEASURES"]},
   {id:"23",part:7,slug:"23-position-sizing-ruin",title:{ru:"Размер позиции и цена ошибки",en:"Position Sizing and Risk of Ruin",hy:"Դիրքի չափը և չափազանց վստահությունը"},sources:["KELLY-1956","CFA-PORTFOLIO-MATH","SEC-MARGIN-ACCOUNT"]},
   {id:"24",part:7,slug:"24-monte-carlo-tail-risk",title:{ru:"Monte Carlo и хвостовые риски",en:"Monte Carlo, VaR and Tail Risk",hy:"Monte Carlo, VaR և պոչային ռիսկ"},sources:["CFA-RISK-MEASURES","CFA-PORTFOLIO-MATH","KELLY-1956","SEC-MARGIN-ACCOUNT"]},
+
+  {id:"25",part:8,slug:"25-fomo-and-reference-points",title:{ru:"FOMO и чужой успех",en:"FOMO and Reference Points",hy:"FOMO և համեմատության կետեր"},sources:["KT-1979","BARBER-ODEAN-2000"]},
+  {id:"26",part:8,slug:"26-loss-aversion-disposition",title:{ru:"Неприятие потерь и эффект диспозиции",en:"Loss Aversion and the Disposition Effect",hy:"Կորուստներից խուսափում"},sources:["KT-1979","ODEAN-1998"]},
+  {id:"27",part:8,slug:"27-sunk-cost-overtrading",title:{ru:"Невозвратные затраты и overtrading",en:"Sunk Costs and Overtrading",hy:"Անվերադարձ ծախսեր և չափազանց առևտուր"},sources:["THALER-1980","BARBER-ODEAN-2000","KT-1979"]},
 ] as const;
 
 export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21, "22":ru22, "23":ru23, "24":ru24 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21, "22":en22, "23":en23, "24":en24 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21, "22":hy22, "23":hy23, "24":hy24 },
+  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21, "22":ru22, "23":ru23, "24":ru24, "25":ru25, "26":ru26, "27":ru27 },
+  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21, "22":en22, "23":en23, "24":en24, "25":en25, "26":en26, "27":en27 },
+  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21, "22":hy22, "23":hy23, "24":hy24, "25":hy25, "26":hy26, "27":hy27 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {
+  "KT-1979":{title:"Kahneman & Tversky / Prospect Theory (1979)",url:"https://doi.org/10.2307/1914185"},
+  "ODEAN-1998":{title:"Odean / Disposition Effect in Investor Accounts (1998)",url:"https://doi.org/10.1111/0022-1082.00072"},
+  "BARBER-ODEAN-2000":{title:"Barber & Odean / Retail Trading and Performance (2000)",url:"https://doi.org/10.1111/0022-1082.00226"},
+  "THALER-1980":{title:"Thaler / Consumer Choice and Sunk Costs (1980)",url:"https://doi.org/10.1016/0167-2681(80)90051-7"},
   "CFA-PORTFOLIO-MATH":{title:"CFA Institute / Portfolio Mathematics (2026)",url:"https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/portfolio-mathematics"},
   "CFA-RISK-MEASURES":{title:"CFA Institute / Measuring and Managing Market Risk",url:"https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/measuring-managing-market-risk"},
   "KELLY-1956":{title:"Kelly (1956) / Information Rate",url:"https://doi.org/10.1002/j.1538-7305.1956.tb03809.x"},
