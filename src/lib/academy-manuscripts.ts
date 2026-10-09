@@ -45,6 +45,15 @@ import en15 from "../../education/book/en/15-stablecoins-and-custody.md?raw";
 import hy13 from "../../education/book/hy/13-bitcoin-utxo.md?raw";
 import hy14 from "../../education/book/hy/14-ethereum-execution.md?raw";
 import hy15 from "../../education/book/hy/15-stablecoins-and-custody.md?raw";
+import ru16 from "../../education/book/ru/16-orderbook-and-execution.md?raw";
+import ru17 from "../../education/book/ru/17-liquidity-makers.md?raw";
+import ru18 from "../../education/book/ru/18-perpetuals-margin-liquidation.md?raw";
+import en16 from "../../education/book/en/16-orderbook-and-execution.md?raw";
+import en17 from "../../education/book/en/17-liquidity-makers.md?raw";
+import en18 from "../../education/book/en/18-perpetuals-margin-liquidation.md?raw";
+import hy16 from "../../education/book/hy/16-orderbook-and-execution.md?raw";
+import hy17 from "../../education/book/hy/17-liquidity-makers.md?raw";
+import hy18 from "../../education/book/hy/18-perpetuals-margin-liquidation.md?raw";
 export type BookLanguage = "ru" | "en" | "hy";
 export const BOOK_CHAPTERS = [
   {
@@ -105,16 +114,27 @@ export const BOOK_CHAPTERS = [
   {id:"15",part:3,slug:"15-stablecoins-and-custody",
     title:{ru:"Стейблкоины, хранение и погашение",en:"Stablecoins, Custody and Redemption",hy:"Սթեյբլքոյններ և պահառություն"},
     sources:["CIRCLE-TERMS","CIRCLE-TRANSPARENCY","ETH-ERC20"]},
+
+  {id:"16",part:4,slug:"16-orderbook-and-execution",title:{ru:"Стакан заявок: цена и исполнение",en:"Order Books and Real Execution",hy:"Պատվերների գիրք և գործարքի գին"},sources:["COINBASE-BOOK","COINBASE-WS","COINBASE-ORDERS"]},
+  {id:"17",part:4,slug:"17-liquidity-makers",title:{ru:"Ликвидность и маркетмейкеры",en:"Liquidity Providers and Market Makers",hy:"Իրացվելիություն և մարքեթմեյքերներ"},sources:["COINBASE-WS","COINBASE-BOOK","CFTC-SPOOF"]},
+  {id:"18",part:6,slug:"18-perpetuals-margin-liquidation",title:{ru:"Перпетуалы, funding и ликвидации",en:"Perpetuals, Funding and Liquidation",hy:"Անժամկետ պայմանագրեր և մարժա"},sources:["CFTC-MARGIN","DERIBIT-FUNDING","DERIBIT-LINEAR","COINBASE-ORDERS"]},
 ] as const;
 
 export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15 },
+  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18 },
+  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18 },
+  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {
+  "COINBASE-BOOK":{title:"Coinbase / Advanced Trade order-book view",url:"https://help.coinbase.com/coinbase/trading-and-funding/advanced-trade/dashboard-overview"},
+  "COINBASE-WS":{title:"Coinbase / Level2 WebSocket market data",url:"https://help.coinbase.com/en/developer-platform/websocket-feeds/advanced-trade"},
+  "COINBASE-ORDERS":{title:"Coinbase / Advanced Trade order types",url:"https://help.coinbase.com/en/coinbase/trading-and-funding/advanced-trade/order-types"},
+  "CFTC-SPOOF":{title:"CFTC / Spoofing interpretive guidance",url:"https://www.cftc.gov/LawRegulation/FederalRegister/FinalRules/2013-12365.html"},
+  "CFTC-MARGIN":{title:"CFTC / Futures margin and market mechanics",url:"https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/economicpurpose.html"},
+  "DERIBIT-FUNDING":{title:"Deribit / Funding Specifications",url:"https://support.deribit.com/hc/en-us/articles/31424939178397-Funding-Specifications"},
+  "DERIBIT-LINEAR":{title:"Deribit / Linear Perpetual and Mark Prices",url:"https://support.deribit.com/hc/en-us/articles/31424969384605-Linear-Perpetual"},
   "BTC-TRANSACTIONS":{title:"Bitcoin Developer Guide / Transactions",url:"https://developer.bitcoin.org/devguide/transactions.html"},
   "BTC-BLOCKCHAIN":{title:"Bitcoin Developer Guide / Block Chain",url:"https://developer.bitcoin.org/devguide/block_chain.html"},
   "BTC-PAYMENT":{title:"Bitcoin Developer Guide / Payment Processing",url:"https://developer.bitcoin.org/devguide/payment_processing.html"},

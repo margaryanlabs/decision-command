@@ -6,6 +6,7 @@ import { AcademyKnowledgeCheck } from "@/components/academy/knowledge-check";
 import { AcademyMoneyLab } from "@/components/academy/money-lab";
 import { AcademyBondLab } from "@/components/academy/bond-lab";
 import { AcademyCryptoLab } from "@/components/academy/crypto-lab";
+import { AcademyExecutionLab } from "@/components/academy/execution-lab";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 
 export const Route = createFileRoute("/academy")({
@@ -24,36 +25,36 @@ const COPY: Record<AcademyLanguage, {
     kicker:"VETO / ОБРАЗОВАНИЕ", headline:"ФИНАНСЫ БЕЗ РОЗОВЫХ ОЧКОВ",
     subtitle:"РЫНОК ТЕБЕ НИЧЕГО НЕ ДОЛЖЕН.",
     intro:"Настоящее понимание денег, крипторынков и риска начинается не с сигнала BUY. Оно начинается с вопроса: какие у тебя доказательства?",
-    read:"Читать 15 глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
+    read:"Читать 18 глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
     course:"КУРС", lab:"ЛАБОРАТОРИИ",
-    bookDesc:"15 глав на трёх языках: рыночные иллюзии, деньги, облигации, Bitcoin, Ethereum, стейблкоины и безопасное хранение. Исследовательские черновики.",
+    bookDesc:"18 исследовательских глав на трёх языках: финансы, криптовалюты, ликвидность, стаканы заявок, маркетмейкеры и перпетуальные контракты.",
     courseDesc:"Первая проверка знаний Foundation уже доступна. Полный курс Professional и Quantitative ещё создаётся.",
-    labDesc:"Четыре лаборатории: риск, деньги, облигации и криптомеханика (UTXO, gas, капитализация). Без реальных торговых операций.",
-    status:"Публичный предпросмотр · 15 глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
+    labDesc:"Пять лабораторий: риск, деньги, облигации, криптомеханика и исполнение заявок с funding. Никаких реальных сделок.",
+    status:"Публичный предпросмотр · 18 глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
     disclaimer:"Образовательный проект. Не инвестиционная рекомендация. Прохождение курса не гарантирует доходность.",
   },
   en: {
     kicker:"VETO / EDUCATION", headline:"FINANCE WITHOUT ILLUSIONS",
     subtitle:"THE MARKET OWES YOU NOTHING.",
     intro:"Understanding money, crypto markets and risk does not begin with a BUY signal. It begins by asking: what is your evidence?",
-    read:"Read 15 chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
+    read:"Read 18 chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
     course:"THE COURSE", lab:"THE LABS",
-    bookDesc:"15 research draft chapters across finance, Bitcoin, Ethereum, stablecoins, custody and market risks. RU / EN / HY.",
+    bookDesc:"18 draft chapters in three languages: finance, crypto, order books, market making and perpetual futures. Editorial review ongoing.",
     courseDesc:"The first Foundation knowledge check is live. Full Professional and Quantitative courses are still in development.",
-    labDesc:"Four labs: trading risk, banking, bonds and crypto mechanics (UTXOs, gas, token valuations). No wallet connection.",
-    status:"Public preview · 15 draft chapters", principle:"No profit promises. Learn to test the claims.",
+    labDesc:"Five labs: risk, banking, bonds, crypto mechanics and an execution/funding simulator. No exchange trading or orders.",
+    status:"Public preview · 18 draft chapters", principle:"No profit promises. Learn to test the claims.",
     disclaimer:"For education, not personalised investment advice. Completing a course cannot guarantee returns.",
   },
   hy: {
     kicker:"VETO / ԿՐԹՈՒԹՅՈՒՆ", headline:"ՖԻՆԱՆՍՆԵՐ՝ ԱՌԱՆՑ ՊԱՏՐԱՆՔՆԵՐԻ",
     subtitle:"ՇՈՒԿԱՆ ՔԵԶ ՈՉԻՆՉ ՊԱՐՏՔ ՉԷ։",
     intro:"Փողի, կրիպտոշուկաների և ռիսկի ըմբռնումը չի սկսվում BUY ազդանշանից։ Այն սկսվում է հարցից՝ ի՞նչ ապացույցներ ունես։",
-    read:"Կարդալ 15 գլուխները", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
+    read:"Կարդալ 18 գլուխները", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
     course:"ԴԱՍԸՆԹԱՑ", lab:"ԼԱԲՈՐԱՏՈՐԻԱՆԵՐ",
-    bookDesc:"15 գլուխ երեք լեզվով՝ ֆինանսական պատրանքներ, փող, Bitcoin, Ethereum և սթեյբլքոյններ։ Խմբագրական սևագրեր։",
+    bookDesc:"18 խմբագրական գլուխ երեք լեզվով՝ ֆինանսներ, կրիպտո, պատվերների գիրք, մարքեթմեյքերներ և անժամկետ պայմանագրեր։",
     courseDesc:"Foundation-ի առաջին գիտելիքի ստուգումն արդեն հասանելի է։ Մնացած դասընթացները դեռ պատրաստվում են։",
-    labDesc:"Չորս լաբորատորիա՝ ռիսկ, բանկեր, պարտատոմսեր և կրիպտոմեխանիկա։ Առանց իրական գործարքների։",
-    status:"Հանրային նախնական տարբերակ · 15 գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
+    labDesc:"Հինգ լաբորատորիա՝ ռիսկ, բանկեր, պարտատոմսեր, կրիպտոմեխանիկա և պատվերների կատարում։ Առանց իրական գործարքների։",
+    status:"Հանրային նախնական տարբերակ · 18 գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
     disclaimer:"Միայն կրթական նպատակներով։ Անհատական ներդրումային խորհուրդ չէ և եկամուտ չի երաշխավորում։",
   },
 };
@@ -114,6 +115,7 @@ function Academy() {
         <AcademyMoneyLab language={language} />
         <AcademyBondLab language={language} />
         <AcademyCryptoLab language={language} />
+        <AcademyExecutionLab language={language} />
         <AcademyKnowledgeCheck language={language} />
         <div className="mt-14 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-5 text-xs leading-6 text-white/55"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#ff553d]"/>{t.disclaimer}</div>
       </div>

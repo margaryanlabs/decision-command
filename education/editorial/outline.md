@@ -7,9 +7,9 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | 01 | The Great Illusion: $100, promises, luck, marketing | six chapter drafts in RU/EN/HY |
 | 02 | Money, credit, inflation and financial systems | Chapters 07–12: research drafts RU/EN/HY; further chapters pending |
 | 03 | Bitcoin, Ethereum, stablecoins, tokenomics and custody | Chapters 13–15: research drafts RU/EN/HY; later subjects planned |
-| 04 | Market microstructure and execution | Outline |
+| 04 | Market microstructure and execution | Chapters 16–17: research drafts RU/EN/HY; broader topic incomplete |
 | 05 | Technical analysis and falsifiable tests | Outline |
-| 06 | Derivatives, funding, leverage and liquidation | Outline |
+| 06 | Derivatives, funding, leverage and liquidation | Chapter 18: research draft RU/EN/HY; broader topic incomplete |
 | 07 | Expectancy, drawdowns, sizing and tail risk | Outline |
 | 08 | Psychology and behavioral finance | Outline |
 | 09 | Backtesting, selection bias, market regime shifts | Outline |
@@ -102,3 +102,35 @@ Automated checks enforce book files and model math; **CSS and static checks do n
 **Editorial standards:** current issuer terms and third-party legal obligations are time-bound and jurisdiction-dependent; do not imply direct redemption rights for every token holder. All on-chain metrics need source attribution, timestamp and inference limits. No live trading signals or guarantees. RU manuscript is longer than EN/HY adaptations and the published site is explicitly an early editorial preview.
 
 **Responsive QA extension:** verify iPhone, Android, Fold exterior/interior, landscape, tablet, laptop and desktop widths across Bitcoin/Gas/Token tabs; labels, large figures, input keyboard and selected state should not overflow or obscure the controls. Automated math/typecheck and successful Vercel build alone do not constitute cross-device visual proof.
+
+
+## New draft chapters — market execution & derivatives
+
+| № | Part | Chapter | Languages | Status |
+| --- | --- | --- | --- | --- |
+| 16 | IV | The Order Book and Execution Cost | RU/EN/HY | Editorial draft |
+| 17 | IV | Market Making, Liquidity, Adverse Selection and Spoofing Evidence | RU/EN/HY | Editorial draft |
+| 18 | VI | Perpetual Derivatives, Funding, Margin and Mark Prices | RU/EN/HY | Editorial draft |
+
+**Important:** Part V (technical analysis) is **not yet written**. Part VI contains a preliminary chapter 18, not the full advanced derivatives course. Display navigation accordingly. The larger planned 16-part structure is not complete.
+
+## Execution Lab 005: completed educational arithmetic, not trading
+
+Two self-contained views with Russian, English and Armenian labels:
+
+- **Order book snapshot**: predetermined synthetic bids/asks, market buy/sell sizes, taker fees, best bid/ask spread, VWAP, adverse execution slippage in bps relative to pre-trade best quote, actual filled levels and unfilled remainder. Quotes are frozen and not live; no liquidity is invented beyond listed levels. Does not model order arrival timing, cancellations, hidden liquidity, routing or protection rules.
+- **Perpetual long risk**: hypothetical linear long notional, adverse-price P&L, symmetric illustrative fees, signed long funding cash flows and residual margin under explicit assumption that **the venue has not liquidated the position**. Does not calculate liquidation price, maintenance-margin thresholds, insurance costs, exact funding schedule, mark price, cross/portfolio margin or exit-path execution.
+
+Test file: `tests/academy-execution-math.test.mjs` plus fifteen existing book and lab checks. All must pass during prebuild.
+
+### QA acceptance
+
+At minimum 280, 320, 360, 390, 430, 768, 1024, 1440 px:
+- Simulator tabs and input controls must remain reachable with touch/keyboard and support large translations.
+- 2-column price ladder must not overflow; order-book price and size should remain distinguishable.
+- Partial fill result should be visually and numerically explicit.
+- Perp example must never display any threshold labelled *liquidation price*.
+- The reader should render chapters 16–18 in all three languages; sources must be linked, with Part V shown honestly as pending rather than quietly claiming it is complete.
+- Existing VETO execution, live trading, authentication, billing and connected wallet controls must remain unchanged.
+
+Even a green CI/Vercel build is **not** proof of manually verified appearance on physical iPhone, Fold and desktop devices.

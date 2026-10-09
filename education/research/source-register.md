@@ -351,3 +351,83 @@ Supports: issuer-published reserves composition, circulating supply and descript
 - Token market cap/FDV are arithmetic quantities; never imply the entire supply can be immediately liquidated at last market price.
 - Stablecoin legal terms differ across jurisdictions and time. Before final publication review issuer terms and regional white papers.
 - The current Part III drafts are introductory and **not** a complete security, smart-contract or risk review.
+
+
+## Part IV/V — Exchange order books, market-making, perpetual derivatives
+
+### [COINBASE-BOOK] Coinbase Advanced dashboard overview
+
+Publisher: Coinbase Help; checked October 2026.
+
+https://help.coinbase.com/coinbase/trading-and-funding/advanced-trade/dashboard-overview
+
+Supports: differences between order-book depth, bid/ask ladder, live trade history and other public market data.
+
+**Does not support:** any guarantee of execution at displayed last price or permanent availability of shown quotes.
+
+### [COINBASE-WS] Advanced Trade WebSocket feeds
+
+Publisher: Coinbase Help and Developer Platform.
+
+https://help.coinbase.com/en/developer-platform/websocket-feeds/advanced-trade
+
+Supports: Level2 channel for maintaining a local order-book snapshot, ticker/trade channels, availability of different update streams.
+
+**Does not support:** claim that an arbitrary screenshot contains full hidden liquidity or that Level2 alone identifies each participant's intentions.
+
+### [COINBASE-ORDERS] Understanding the order types / Advanced Trade
+
+Publisher: Coinbase Help; reviewed October 2026.
+
+https://help.coinbase.com/en/coinbase/trading-and-funding/advanced-trade/order-types
+
+Supports: market, limit, stop and other order semantics and limitations; price protection and slippage risks. Exact parameters vary by product and region and may change.
+
+**Does not support:** universal protections or fee schedules across all venues. Snapshot sim ignores live cancellations, exchange rules and order routing.
+
+### [CFTC-SPOOF] Interpretive Guidance on Disruptive Practices: Spoofing
+
+Publisher: US Commodity Futures Trading Commission, Federal Register final guidance 2013-12365.
+
+https://www.cftc.gov/LawRegulation/FederalRegister/FinalRules/2013-12365.html
+
+Supports: prohibited spoofing in the covered US derivatives context involves intent to cancel before execution; legitimate good-faith order cancellation is not per se a violation.
+
+**Does not support:** inferring a regulatory offence solely because a single visible order was cancelled or disappeared.
+
+### [CFTC-MARGIN] Economic Purpose of Futures Markets and How They Work
+
+Publisher: US Commodity Futures Trading Commission.
+
+https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/economicpurpose.html
+
+Supports: futures margin as performance bond, distinctions between initial/maintenance margin, mark-to-market and risks of variation margin requirements.
+
+**Does not support:** universal liquidation prices for a crypto perpetual on a different venue, or a precise formula from leverage alone.
+
+### [DERIBIT-FUNDING] Funding Specifications
+
+Publisher: Deribit Support; documentation reviewed October 2026.
+
+https://support.deribit.com/hc/en-us/articles/31424939178397-Funding-Specifications
+
+Supports: venue-specific continuous funding accrual with an eight-hour normalised reporting convention, sign conventions for payments, dampener and caps; no Deribit fee on the funding cash flow itself.
+
+**Does not support:** using a fixed hourly or eight-hour funding payment formula as an exact representation of every Deribit settlement, or universal funding rates for every perp exchange.
+
+### [DERIBIT-LINEAR] Linear Perpetual
+
+Publisher: Deribit Support; contract documentation reviewed October 2026.
+
+https://support.deribit.com/hc/en-us/articles/31424969384605-Linear-Perpetual
+
+Supports: distinction between perpetual index/mark/last prices, certain venue-specific funding and trade-band mechanisms and contract specifications.
+
+**Does not support:** assuming one frozen Deribit liquidation threshold applies to any crypto asset, account, margin mode or future product revision.
+
+## Model boundaries
+
+- EXECUTION LAB is a **deterministic frozen L2 ladder** simulation and may show partial fill. It is not a live Coinbase feed, brokerage execution, or total-cost market impact model. Displayed market quotes may disappear or change before a real order executes.
+- Prices, size and 10-bps assumed fee in teaching examples are synthetic. Snapshot slippage is measured against pre-trade best ask for buys and pre-trade best bid for sells; other benchmarks yield different values.
+- PERPETUAL arithmetic is **linear, hypothetical and assumes no liquidation before exit**. The modelled funding interval rate is a scenario input, not a venue quote or exact Deribit accrual schedule.
+- Neither educational tool computes a **liquidation price**, portfolio margin, bankruptcy price, exchange-specific fee tier, insurance-fund effects or safe leverage.
