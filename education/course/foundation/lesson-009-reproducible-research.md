@@ -55,3 +55,21 @@ Reliable named-provider historical ingestion, immutable instrument IDs, contract
 ### Responsive QA
 
 Verify local file picker and 12 fold cards at 280/320/360/390/430/768/1024/1440px, mobile landscape, iPhone, Fold exterior/interior, Android and desktop; check focus and multiline labels. Vercel READY is not physical-device visual QA. The input should never be transmitted to the server.
+
+
+### Optional VETO venue-history exercise (new read-only bridge)
+
+A third data source is now exposed in Research Lab 009 in addition to synthetic demo and user-uploaded CSV:
+
+1. Explicitly select **BTC**, **ETH** or **SOL**.
+2. Press the user-triggered button **Load closed 1h candles**. No network request is triggered automatically by merely opening the education page.
+3. The Academy calls the **existing VETO Hyperliquid public candle provider** (perpetual, not spot), requesting roughly 500 hourly bars. The adapter discards the most recent unfinished bar, checks strict hourly continuity and OHLC correctness, rejects stale responses and requires at least 140 fully completed observations.
+4. The research window is then re-evaluated on the returned **real exchange-published historical closing prices**, with source name, contract type, last completed UTC time and observation count exposed.
+5. Compare the downloaded dataset with the explicit synthetic demo. Market data is not simulated, but **signal execution is still idealised**; the research result is still NOT STATISTICALLY VALIDATED.
+6. Try unplugging network access: the old dataset's exact source label stays visible and an error is shown. The program must not fabricate candles to make the UI look active.
+
+**Do not confuse:** historical public *perpetual candle closes* with VETO's production probabilistic regimes, portfolio authority, order execution, exchange wallet records or verified historical P&L. No API keys or trading permission are required by this read-only tutorial.
+
+**Risk footnote:** roughly 500 hourly observations offer only about 3 weeks of data. Multiple independent market regimes, statistical significance, basis/funding history and realistic cost/liquidity treatment remain OUT OF SCOPE.
+
+**Device QA:** test the venue asset selector, loader, error state, UTC metadata, CSV upload, reset and fold cards at 280px to 1440px. Build/test readiness is not a guarantee that the external feed works in every user's region or that all devices have been visually inspected.
