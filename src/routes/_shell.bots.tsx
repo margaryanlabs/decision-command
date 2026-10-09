@@ -309,7 +309,7 @@ function BotControlPage() {
     <div className="veto-agent-workspace space-y-4">
       <WorkspaceWayfinder workspace="agent" />
       <div className="veto-agent-command-deck">
-      <section className="veto-command-hero p-5 sm:p-6 lg:p-7">
+      <section className="veto-command-hero veto-ds-workspace-hero p-5 sm:p-6 lg:p-7">
         <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-end">
           <div>
             <div className="veto-eyebrow">VETO AGENT / EXECUTION AUTHORITY</div>
