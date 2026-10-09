@@ -1,17 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Activity,
   ArrowRight,
-  Bot,
   BrainCircuit,
   Eye,
   FlaskConical,
   Gauge,
   History,
-  LayoutDashboard,
   Network,
 } from "lucide-react";
 import { AtlasGateway } from "@/components/intelligence/atlas-gateway";
+import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/intelligence")({
@@ -76,6 +74,7 @@ function IntelligencePage() {
 
   return (
     <div className="veto-intelligence-workspace space-y-5 rise">
+      <WorkspaceWayfinder workspace="research" />
       <section className="relative overflow-hidden rounded-[1.7rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7">
         <div className="pointer-events-none absolute -right-24 -top-32 size-80 rounded-full border border-primary/10" />
         <div className="relative">
@@ -89,33 +88,6 @@ function IntelligencePage() {
               : "A separate workspace for investigations, model disagreement, edge validation and decision memory. Research hypotheses never become live decisions automatically."}
           </p>
         </div>
-      </section>
-
-      <section className="grid gap-2 sm:grid-cols-3" aria-label={ru ? "Вернуть исследование в цикл решения" : "Return research to the decision loop"}>
-        <Link
-          to="/app"
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]"
-        >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary"><LayoutDashboard className="size-4" /></span>
-          <span className="min-w-0 flex-1"><strong className="block text-xs">{ru ? "Вернуться к решению" : "Return to Decision"}</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Evidence → capital admission" : "Evidence → capital admission"}</small></span>
-          <ArrowRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
-        </Link>
-        <Link
-          to="/bots"
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-primary/18 bg-primary/[.035] px-4 py-3 transition hover:border-primary/28 hover:bg-primary/[.055]"
-        >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/20 bg-primary/[.07] text-primary"><Bot className="size-4" /></span>
-          <span className="min-w-0 flex-1"><strong className="block text-xs">VETO Agent</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Research не обходит execution gates" : "Research never bypasses execution gates"}</small></span>
-          <ArrowRight className="size-3.5 text-primary" />
-        </Link>
-        <Link
-          to="/analytics"
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.018] px-4 py-3 transition hover:border-white/[.14] hover:bg-white/[.03]"
-        >
-          <span className="grid size-9 place-items-center rounded-lg border border-primary/15 bg-primary/[.05] text-primary"><Activity className="size-4" /></span>
-          <span className="min-w-0 flex-1"><strong className="block text-xs">{ru ? "Проверить исходы" : "Review Outcomes"}</strong><small className="mt-1 block text-[10px] text-muted-foreground">{ru ? "Что произошло после решений" : "What happened after decisions"}</small></span>
-          <ArrowRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
-        </Link>
       </section>
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
