@@ -197,6 +197,8 @@ test("Old CSS layers cannot override safe-area topbar geometry and readable bott
   const responsive = root("src/responsive-safety.css");
 
   assert.doesNotMatch(polish, /height:\s*82px\s*!important/);
+  assert.doesNotMatch(polish, /\.veto-commandbar\s*\{[^}]*padding-inline:\s*10px\s*!important/s);
+  assert.doesNotMatch(institutional, /\.veto-commandbar\s*\{[^}]*padding-inline:\s*10px\s*!important/s);
   assert.doesNotMatch(polish, /\.veto-mobile-nav a\s*\{\s*font-size:\s*8px\s*!important/);
   assert.doesNotMatch(institutional, /height:\s*calc\(64px \+ env\(safe-area-inset-top, 0px\)\)\s*!important/);
   assert.doesNotMatch(institutional, /\.veto-mobile-nav a\s*\{\s*font-size:\s*9px\s*!important/);
