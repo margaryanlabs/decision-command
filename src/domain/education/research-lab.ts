@@ -10,7 +10,7 @@ export class DataValidationError extends Error {constructor(message:string){supe
 export function readCloseCsv(raw:string):CsvSeries{
   if(raw.length>2_000_000)throw new DataValidationError("File exceeds 2 MB");
   const lines=raw.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
-  if(lines.length<142)throw new DataValidationError("Need at least 140 dated observations");
+  if(lines.length<141)throw new DataValidationError("Need at least 140 dated observations");
   if(lines.length>5002)throw new DataValidationError("Maximum 5000 observations");
   const head=lines[0]!.split(",").map(v=>v.trim().toLowerCase());
   const timeIndex=head.findIndex(x=>x==="timestamp"||x==="date"||x==="time");
