@@ -87,7 +87,7 @@ export function AcademyMonteCarloLab({language}:{language:AcademyLanguage}){
       <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <span className="text-[10px] font-bold tracking-[.16em] text-[#ff6652]">{t.paths}</span>
-          <button type="button" onClick={()=>setConfig(INIT)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs font-semibold text-white/60 hover:bg-white/5"><RotateCcw className="size-4"/>{t.reset}</button>
+          <button type="button" onClick={()=>setConfig(INITIAL)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs font-semibold text-white/60 hover:bg-white/5"><RotateCcw className="size-4"/>{t.reset}</button>
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           {FIELDS.map(f=><label key={f.key} className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/10 bg-[#0b0c0f] p-3">
