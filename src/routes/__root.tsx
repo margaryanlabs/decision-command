@@ -25,7 +25,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
 import { FunnelAnalytics } from "@/components/system/funnel-analytics";
 import { PublicNav } from "@/components/public/public-nav";
-import { I18nProvider, localeDirection, useI18n } from "@/lib/i18n";
+import { I18nProvider } from "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -136,19 +136,6 @@ function RootShell({ children }: { children: ReactNode }) {
     </html>
   );
 }
-function DocumentLocaleSync() {
-  const { locale } = useI18n();
-
-  useEffect(() => {
-    // Public and private screens share one locale; keep HTML semantics aligned
-    // after navigation and when loading an RTL locale such as Arabic.
-    document.documentElement.lang = locale;
-    document.documentElement.dir = localeDirection(locale);
-  }, [locale]);
-
-  return null;
-}
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -156,7 +143,6 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
-        <DocumentLocaleSync />
         <CloudMemoryHydrator />
         <FunnelAnalytics />
         {landing ? (
