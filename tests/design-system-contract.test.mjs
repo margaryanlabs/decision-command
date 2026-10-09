@@ -66,3 +66,45 @@ test("Accessible focus indicators do not rely on hover or animations", () => {
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /outline:\s*2px solid var\(--veto-ds-focus\)/);
 });
+
+
+test("Decision Command links target real in-page sections without hiding risk gates", () => {
+  const page = root("src/routes/_shell.app.tsx");
+  const anchors = [
+    "veto-decision-current",
+    "veto-decision-support",
+    "veto-decision-journey",
+    "veto-decision-system",
+  ];
+  for (const id of anchors) {
+    assert.ok(page.includes(`id: "${id}"`), "missing navigation label for " + id);
+    assert.ok(page.includes(`id="${id}"`), "broken in-page destination for " + id);
+  }
+  assert.match(page, /<DecisionWorkspace\s*\/>/);
+  assert.match(page, /<InstitutionalCommand\s*\/>/);
+  assert.match(page, /<DecisionEntry\s*\/>/);
+});
+
+test("Active specialist pages open the correct shared navigation disclosure", () => {
+  const shell = root("src/components/shell/app-shell.tsx");
+  assert.match(shell, /onToolRoute\s*=\s*TOOL_NAV\.some\(/);
+  assert.match(shell, /if\s*\(onToolRoute\)\s*setToolsOpen\(true\)/);
+  assert.match(shell, /aria-expanded=\{toolsOpen\}/);
+  assert.match(shell, /onExpand\?\.\(\)/);
+});
+
+test("Source authority is rendered from observed runtime, not an unconditional LIVE claim", () => {
+  const shell = root("src/components/shell/app-shell.tsx");
+  assert.doesNotMatch(shell, /live sources · no simulation|живые данные · без симуляции/);
+  assert.match(shell, /runtimeStatus === "LIVE"/);
+  assert.match(shell, /Verify each market feed separately/);
+  assert.match(shell, /to=\{authenticated \? "\/runtime" : "\/markets"\}/);
+});
+
+test("Decision page section map scrolls safely on narrow devices", () => {
+  const css = root("src/veto-design-system.css");
+  assert.match(css, /\.veto-ds-journey-nav__links/);
+  assert.match(css, /scroll-margin-top:/);
+  assert.match(css, /scroll-snap-type:\s*x proximity/);
+  assert.match(css, /@media \(max-width: 767px\)/);
+});

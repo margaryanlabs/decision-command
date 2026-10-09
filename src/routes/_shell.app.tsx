@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Activity, Bookmark, Bot, Eye, History, Wallet, type LucideIcon } from "lucide-react";
+import { Activity, Bookmark, Bot, ChevronRight, Compass, Eye, History, Layers3, RadioTower, Wallet, type LucideIcon } from "lucide-react";
 import { CommandCockpit } from "@/components/command/command-cockpit";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
@@ -51,13 +51,54 @@ function LoopLink({
   );
 }
 
+/**
+ * Compact in-page map keeps the deep decision workspace discoverable without
+ * creating another global navigation tree or masking primary risk controls.
+ */
+function DecisionSectionNavigation({ ru }: { ru: boolean }) {
+  const steps = [
+    { id: "veto-decision-current", number: "01", icon: Compass, ru: "Решение", en: "Decision" },
+    { id: "veto-decision-support", number: "02", icon: RadioTower, ru: "AI и Live", en: "AI & Live" },
+    { id: "veto-decision-journey", number: "03", icon: Layers3, ru: "Цикл VETO", en: "Decision Loop" },
+    { id: "veto-decision-system", number: "04", icon: Activity, ru: "Система", en: "System" },
+  ] as const;
+
+  return (
+    <nav
+      className="veto-ds-journey-nav"
+      aria-label={ru ? "Разделы командного центра" : "Decision Command sections"}
+    >
+      <div className="veto-ds-journey-nav__identity">
+        <span className="veto-ds-journey-nav__symbol" aria-hidden="true">V</span>
+        <span>
+          <small>VETO / COMMAND</small>
+          <strong>{ru ? "Навигация по решению" : "Decision workspace map"}</strong>
+        </span>
+      </div>
+      <div className="veto-ds-journey-nav__links">
+        {steps.map(({ id, number, icon: Icon, ru: ruLabel, en }) => (
+          <a key={id} href={`#${id}`} className="veto-ds-journey-nav__link">
+            <span className="veto-ds-journey-nav__number">{number}</span>
+            <Icon size={15} aria-hidden="true" />
+            <span>{ru ? ruLabel : en}</span>
+            <ChevronRight size={12} className="veto-ds-journey-nav__arrow" aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 function CommandDashboard() {
   const { locale } = useI18n();
   const [contextOpen, setContextOpen] = useState(false);
   return (
-    <div className="decision-command-page space-y-5">
-      <DecisionWorkspace />
-      <section className="decision-support-command">
+    <div className="decision-command-page veto-ds-command-layout space-y-5">
+      <DecisionSectionNavigation ru={locale === "ru"} />
+      <section id="veto-decision-current" className="veto-ds-command-section" aria-label={locale === "ru" ? "Текущее решение" : "Current decision"}>
+        <DecisionWorkspace />
+      </section>
+      <section id="veto-decision-support" className="decision-support-command veto-ds-command-section">
         <div className="decision-support-command__ai">
           <ContextualAiActions />
         </div>
@@ -66,7 +107,7 @@ function CommandDashboard() {
         </div>
       </section>
 
-      <section className="decision-loop-directory decision-loop-directory--command">
+      <section id="veto-decision-journey" className="decision-loop-directory decision-loop-directory--command veto-ds-command-section">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <div className="veto-eyebrow">
@@ -154,7 +195,7 @@ function CommandDashboard() {
         </div>
       </section>
 
-      <details className="workspace-disclosure command-system-disclosure">
+      <details id="veto-decision-system" className="workspace-disclosure command-system-disclosure veto-ds-command-section">
         <summary>
           {locale === "ru" ? "Системный и capital context" : "System & capital context"}
         </summary>
