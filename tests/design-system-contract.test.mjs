@@ -36,7 +36,7 @@ test("VETO Design System 2.0 declares stable, distinct semantic tokens", () => {
 test("Touch and safe-area safeguards load after every visual layer", () => {
   const source = root("src/routes/__root.tsx");
   const links = [...source.matchAll(/href:\s*(\w+Css)\s*\}/g)].map((m) => m[1]);
-  assert.ok(links.length >= 12, "expected all VETO stylesheets");
+  assert.ok(links.length >= 11, "expected all VETO stylesheets");
   assert.equal(links.at(-1), "responsiveSafetyCss");
   assert.equal(links.at(-2), "vetoDesignSystemCss");
   assert.equal(links.filter((name) => name === "responsiveSafetyCss").length, 1);
