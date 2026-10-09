@@ -3870,10 +3870,7 @@
 }
 
 @media (max-width: 760px) {
-  .veto-commandbar {
-    /* Do not lock mobile chrome above the safe-area-aware breakpoint sizes. */
-    padding-inline: 10px !important;
-  }
+  /* Horizontal safe areas for the topbar are managed in responsive-safety.css. */
 
   .veto-commandbar button,
   .veto-commandbar a {
