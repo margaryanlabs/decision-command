@@ -189,3 +189,46 @@ test("Shared hero type styles do not alter nested risk or sensor paragraphs", ()
   assert.doesNotMatch(css, /\.veto-ds-workspace-hero\s+:is\(p,/);
   assert.match(css, /\.veto-ds-workspace-hero\s+\.gods-eye-cockpit__lede/);
 });
+
+
+test("Old CSS layers cannot override safe-area topbar geometry and readable bottom navigation", () => {
+  const polish = root("src/veto-command-polish.css");
+  const institutional = root("src/institutional-workstation.css");
+  const responsive = root("src/responsive-safety.css");
+
+  assert.doesNotMatch(polish, /height:\s*82px\s*!important/);
+  assert.doesNotMatch(polish, /\.veto-mobile-nav a\s*\{\s*font-size:\s*8px\s*!important/);
+  assert.doesNotMatch(institutional, /height:\s*calc\(64px \+ env\(safe-area-inset-top, 0px\)\)\s*!important/);
+  assert.doesNotMatch(institutional, /\.veto-mobile-nav a\s*\{\s*font-size:\s*9px\s*!important/);
+  assert.match(responsive, /--veto-responsive-topbar-height:\s*72px/);
+  assert.match(responsive, /--veto-responsive-topbar-height:\s*66px/);
+  assert.match(responsive, /--veto-responsive-topbar-height:\s*56px/);
+  assert.match(responsive, /top:\s*calc\(var\(--veto-responsive-topbar-height\)/);
+});
+
+test("Institutional decision and God's Eye information remains legible", () => {
+  for (const path of [
+    "src/components/command/command-cockpit.css",
+    "src/gods-eye-cockpit.css",
+  ]) {
+    const css = root(path);
+    const sizes = [...css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px\s*;/g)]
+      .map((match) => Number(match[1]));
+    assert.equal(sizes.filter((size) => size < 11).length, 0, path);
+  }
+  const cockpit = root("src/components/command/command-cockpit.css");
+  assert.match(cockpit, /padding:\s*\.75rem \.75rem 2\.5rem/);
+  const eye = root("src/gods-eye-cockpit.css");
+  assert.match(eye, /grid-auto-columns:\s*132px/);
+});
+
+test("Shared finance charts reject NaN and use accessible compact chart text", () => {
+  const source = root("src/components/shared/primitives.tsx");
+  const css = root("src/veto-design-system.css");
+  assert.match(source, /sparklinePoints\(data\)/);
+  assert.match(source, /data-observation=\{valid \? "observed" : "unavailable"\}/);
+  assert.match(source, /aria-valuetext=\{valid \? undefined : "Unavailable"\}/);
+  assert.doesNotMatch(source, /id=\{\`fade-\$\{tone\}\`\}/);
+  assert.match(css, /\.recharts-cartesian-axis-tick text/);
+  assert.match(css, /\.recharts-legend-item-text/);
+});
