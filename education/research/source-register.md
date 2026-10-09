@@ -573,3 +573,55 @@ Supports: potential for amplified losses, losses larger than initial margin cont
 - Maximum drawdown is the highest 1−equity/previous_peak per simulated path; mean max drawdown is the path average. The quantile chart shows 10th, 50th and 90th percentiles of capital at each step; these are not individual coherent paths.
 - Theoretical Kelly fraction is displayed solely for the exact known binary model using p and b, **without account costs**; do not interpret it as user advice. A negative Kelly value indicates no positive fraction under that one-sided zero-cost optimum, not an instruction to take a short crypto position.
 - Simulation frequencies have Monte Carlo sampling error and fundamental model uncertainty; fixed seed allows reproducibility, not statistical validity.
+
+
+## Part VIII — Behavioral finance and decisions under uncertainty
+
+### [KT-1979] Prospect Theory: An Analysis of Decision under Risk
+
+Authors: Daniel Kahneman, Amos Tversky. *Econometrica* 47(2), 1979, pp. 263–292.
+
+https://doi.org/10.2307/1914185
+
+**Supports:** reference-dependent risky choices, framing/representation effects and descriptive differences from expected-utility behaviour in studied conditions.
+
+**Does not support:** diagnosing individual traders, assuming everyone always prefers one lottery, universal numeric loss-aversion ratio, predictions of cryptocurrency prices.
+
+### [ODEAN-1998] Are Investors Reluctant to Realize Their Losses?
+
+Author: Terrance Odean. *The Journal of Finance* 53(5), October 1998, pp. 1775–1798.
+
+https://doi.org/10.1111/0022-1082.00072
+
+**Supports:** evidence of disposition effect from transaction data for approximately 10,000 accounts at one US discount brokerage, and distinction between selling winners and holding losers.
+
+**Does not support:** a universal disposition rate across all 2026 crypto traders or labelling one person's motivation from a current P&L screenshot.
+
+### [BARBER-ODEAN-2000] Trading Is Hazardous to Your Wealth
+
+Authors: Brad M. Barber, Terrance Odean. *The Journal of Finance* 55(2), April 2000, pp. 773–806.
+
+https://doi.org/10.1111/0022-1082.00226
+
+**Supports:** historical US stock trading study of 66,465 brokerage households during 1991–1996 and correlation of high retail turnover with relatively poor net performance in the investigated sample.
+
+**Does not support:** claim that all market-making/high-frequency algorithms are unprofitable, that more trades ALWAYS lose, or contemporary exchange-cost figures.
+
+### [THALER-1980] Toward a Positive Theory of Consumer Choice
+
+Author: Richard H. Thaler. *Journal of Economic Behavior & Organization* 1(1), March 1980, pp. 39–60.
+
+https://doi.org/10.1016/0167-2681(80)90051-7
+
+**Supports:** descriptive investigation of choices inconsistent with simple rational models, including failure to ignore sunk costs, opportunity-cost underweighting and self-control.
+
+**Does not support:** assuming a project's future cash flows are certain, universal continuation/termination recommendation or personal psychological profiling.
+
+## Behavior Lab 008 exact scope
+
+- **Framing exercise:** two descriptions of identical *final wealth distributions*. Gain frame starts from 0, guaranteed +300 versus 50% +600 or 50% +0. Loss frame starts from 1000, guaranteed −700 versus 50% −400 or 50% −1000. Both frames give guaranteed final wealth 300 versus risky final wealth 600/0. Equal **expected final wealth 300** does not imply equal *risk* or subjective preferences.
+- The lab records a choice in React state only, not a diagnostic score or behavioural personality assessment; it does not transmit choices to an app server.
+- **Sunk-cost exercise:** compare a separate past unrecoverable spend with future revenue and cost. Forward arithmetic (revenue−future cost) is independent of past spend *holding every other condition constant*. Retrospective accounting result does include sunk spend. Forecast uncertainty, tax, opportunity cost, constraints and legal commitments intentionally omitted.
+- **Turnover exercise:** simple sum of assumed round-trip cost in basis points applied to a *constant identical turnover base* for each cycle. Five rounds at 20 bps = 1% of that constant base and thirty = 6%. Not a simulated realised P&L or claim about all live trading.
+- Educational content must not encourage chasing losses, increasing trading volume, diagnose gambling disorder or infer any user's private financial or medical condition.
+- Inputs and labels should work at 280/320/360/390/430/768/1024/1440px. Physical-device QA separate from a successful TS build.
