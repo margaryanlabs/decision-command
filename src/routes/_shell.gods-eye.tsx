@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bot, BrainCircuit, ChevronDown, Eye, LayoutDashboard, RadioTower, Search, ShieldCheck, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import { Tag } from "@/components/shared/primitives";
 import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { AssetMark } from "@/components/shared/asset-identity";
@@ -194,7 +194,17 @@ function EmptySensor({
 function GodsEyePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [symbol, setSymbol] = useState("BTC");
+  // Keep God’s Eye in the same asset context as Decision and Markets.
+  // The global catalogue contains broader assets; this model room supports
+  // only the production decision universe, so fall back without changing
+  // the global selection for other workspaces.
+  const { symbol: activeSymbol, setSymbol: setActiveSymbol } = useActiveAsset();
+  const symbol = PRODUCTION_DECISION_SYMBOLS.some((item) => item === activeSymbol)
+    ? activeSymbol
+    : PRODUCTION_DECISION_SYMBOLS[0];
+  const setSymbol = (next: string) => {
+    if (PRODUCTION_DECISION_SYMBOLS.some((item) => item === next)) setActiveSymbol(next);
+  };
   const health = useDataHealth();
   const radar = useDecisionRadar();
   const models = useMultimodelLive(symbol);
