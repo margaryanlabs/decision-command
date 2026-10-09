@@ -218,3 +218,12 @@ The lab demonstrates up to twelve latest 90-bar rolling training + 30-bar indepe
 **Current scope:** 30 published editorial draft chapters RU/EN/HY, nine educational labs and nine Foundation lesson outlines. Book remains incomplete, EN/HY require professional language review, and mobile iPhone/Fold/desktop *physical screenshot* QA is still needed. This release is an educational research sandbox, not a production investment engine.
 
 **Responsive release acceptance:** check 280/320/360/390/430/768/1024/1440px and mobile landscape. Local file picker and 12 fold cards need readable labels and touch-safe controls, browser-only CSV parsing, error UI and no horizontal overflow. Typecheck/test pass is necessary but not sufficient for visual claim.
+
+
+### Research Lab 009 source extension — longer venue history + portable capsule
+
+October 2026 addition: a second, independent public **Binance USDⓈ-M USDT-settled perpetual** hourly provider, with exactly **4,320 requested completed hours** (~180 days) through five bounded paginated public requests, complements the prior short Hyperliquid venue feed. Source and settlement/currency distinctions remain explicit. Abort, incomplete/missing data, OHLC coherence and freshness are fail-closed. This is a **historical read-only education source**, not an authenticated instrument execution feed or a server-managed historical warehouse.
+
+A new **portable JSON research capsule** contains source self-description, rows, settings, all walk-forward folds and SHA-256 integrity checksum. Import verifies the checksum and full research output, then **downgrades source trust** to an unverified local replay. SHA-256 does not authenticate an exchange and no claim of immutable backend storage is made. User can save/replay a file manually; nothing is pushed to Supabase.
+
+Full contract and source docs: `education/research/historical-intelligence-readonly-contract.md`. No Foundation chapter count or completed-book claim changes: **30 draft chapters / nine labs**, with read-only historical extension inside lab 009. Physical narrow-screen / Fold screenshots and live network availability by region remain unverified; a successful Vercel build is necessary but not sufficient for UX QA.
