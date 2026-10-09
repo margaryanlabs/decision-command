@@ -1,0 +1,121 @@
+/*
+ * VETO Design System 2.0 — shared UI contract.
+ *
+ * Additive tokens and primitives only. We intentionally DO NOT override
+ * market-state semantics, trading decisions, venue status, or chart data.
+ * Loaded after historical presentation layers and BEFORE responsive-safety.css.
+ * Existing institutional views continue to render while we retire legacy
+ * !important overrides incrementally.
+ */
+:root {
+  --veto-ds-brand: var(--primary);
+  --veto-ds-brand-on: var(--primary-foreground);
+  --veto-ds-positive: var(--pos);
+  --veto-ds-negative: var(--neg);
+  --veto-ds-caution: var(--warn);
+  --veto-ds-unavailable: var(--muted-foreground);
+  --veto-ds-evidence: var(--info);
+
+  --veto-ds-canvas: var(--background);
+  --veto-ds-card: var(--surface);
+  --veto-ds-card-elevated: var(--surface-2);
+  --veto-ds-border: var(--hairline);
+  --veto-ds-text: var(--foreground);
+  --veto-ds-text-muted: var(--muted-foreground);
+
+  --veto-ds-radius-control: 0.625rem;
+  --veto-ds-radius-panel: 1rem;
+  --veto-ds-radius-surface: 1.375rem;
+  --veto-ds-spacing-unit: 0.25rem;
+
+  --veto-ds-text-label: 0.6875rem;
+  --veto-ds-text-caption: 0.75rem;
+  --veto-ds-text-body: 0.875rem;
+  --veto-ds-text-title: 1.125rem;
+  --veto-ds-focus: color-mix(in srgb, var(--veto-ds-brand) 72%, white);
+  --veto-ds-focus-shadow: color-mix(in srgb, var(--veto-ds-brand) 14%, transparent);
+}
+
+/* One panel grammar across Decision, Markets, Portfolio, Agent, Research and Ops. */
+.veto-ds-panel {
+  min-width: 0;
+  border-radius: var(--veto-ds-radius-panel);
+  overflow-wrap: anywhere;
+}
+.veto-ds-panel .veto-data-region__header h2 {
+  font-size: var(--veto-ds-text-label);
+  line-height: 1.45;
+  letter-spacing: 0.09em;
+}
+.veto-ds-panel .veto-data-region__header p {
+  font-size: var(--veto-ds-text-caption);
+  line-height: 1.5;
+}
+.veto-ds-tag {
+  min-height: 1.625rem;
+  font-size: var(--veto-ds-text-label);
+  line-height: 1.15;
+  letter-spacing: 0.045em;
+}
+.veto-ds-stat .label-xs {
+  font-size: var(--veto-ds-text-label);
+  line-height: 1.45;
+  letter-spacing: 0.085em;
+}
+
+/* Focus visibility must survive all dark surfaces and collapsed navigation. */
+:where(.veto-client-shell, .veto-public-home, .veto-public-page)
+  :is(a, button, select, input, textarea, [role="button"]):focus-visible {
+  outline: 2px solid var(--veto-ds-focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--veto-ds-focus-shadow);
+}
+.veto-ds-panel :is(button, a):focus-visible,
+.veto-ds-tag:focus-visible {
+  outline: 2px solid var(--veto-ds-focus);
+  outline-offset: 3px;
+}
+
+/* Distinguish brand actions from data truth: tone is never conveyed by color only. */
+.veto-ds-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.625rem;
+  border: 1px solid var(--veto-ds-border);
+  border-radius: var(--veto-ds-radius-control);
+  padding-inline: 0.625rem;
+  font: 650 var(--veto-ds-text-label)/1.2 var(--font-sans, Inter, sans-serif);
+  letter-spacing: 0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.veto-ds-status[data-evidence-status="LIVE"] {
+  border-color: color-mix(in srgb, var(--veto-ds-positive) 35%, transparent);
+  color: var(--veto-ds-positive);
+}
+.veto-ds-status[data-evidence-status="DELAYED"],
+.veto-ds-status[data-evidence-status="STALE"] {
+  border-color: color-mix(in srgb, var(--veto-ds-caution) 35%, transparent);
+  color: var(--veto-ds-caution);
+}
+.veto-ds-status[data-evidence-status="UNAVAILABLE"] {
+  color: var(--veto-ds-unavailable);
+}
+.veto-ds-status__indicator {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (max-width: 640px) {
+  .veto-ds-panel .veto-data-region__body { min-width: 0; }
+  .veto-ds-status { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-client-shell :is(.rise, .veto-breathe, .pulse-warn, .veto-orbit, .veto-scanline) {
+    animation: none;
+  }
+}
