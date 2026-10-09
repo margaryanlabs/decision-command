@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
@@ -8,6 +8,7 @@ import {
   ChevronsRight,
   Languages,
   LogIn,
+  Layers3,
   Menu,
   Search,
   UserRound,
@@ -123,13 +124,26 @@ function SidebarBody({
   collapsed,
   authenticated,
   onNavigate,
+  onExpand,
+  runtimeStatus,
 }: {
   collapsed: boolean;
   authenticated: boolean;
   onNavigate?: (() => void) | undefined;
+  onExpand?: (() => void) | undefined;
+  runtimeStatus: "LIVE" | "DEGRADED" | "OFFLINE";
 }) {
   const { locale, setLocale, t } = useI18n();
-  const [toolsOpen, setToolsOpen] = useState(false);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const onToolRoute = TOOL_NAV.some((item) =>
+    pathname === item.to || pathname.startsWith(`${item.to}/`),
+  );
+  const [toolsOpen, setToolsOpen] = useState(onToolRoute);
+  useEffect(() => {
+    // A deep link into Risk, God's Eye, Models etc. must remain visible in
+    // the navigation hierarchy on desktop AND in the mobile drawer.
+    if (onToolRoute) setToolsOpen(true);
+  }, [onToolRoute]);
   const primaryItems = authenticated ? PRIMARY_NAV : PUBLIC_NAV;
   return (
     <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 py-5">
@@ -149,6 +163,21 @@ function SidebarBody({
           <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />
         ))}
       </div>
+
+      {authenticated && collapsed ? (
+        <button
+          type="button"
+          onClick={() => {
+            setToolsOpen(true);
+            onExpand?.();
+          }}
+          aria-label={locale === "ru" ? "Развернуть инструменты VETO" : "Expand VETO tools"}
+          title={locale === "ru" ? "Инструменты и система" : "Tools & system"}
+          className="veto-ds-collapsed-tools mx-auto grid min-h-11 w-11 place-items-center rounded-xl border border-white/[.08] bg-white/[.025] text-muted-foreground hover:border-primary/30 hover:text-foreground"
+        >
+          <Layers3 className="size-4" aria-hidden="true" />
+        </button>
+      ) : null}
 
       {authenticated && !collapsed ? (
         <div className="space-y-1 border-t border-white/[.06] pt-3">
@@ -203,32 +232,47 @@ function SidebarBody({
               <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />
             ))
           : null}
-        <div
+        <Link
+          to={authenticated ? "/runtime" : "/markets"}
+          title={collapsed ? `VETO runtime: ${runtimeStatus}` : undefined}
           className={cn(
-            "veto-source-authority mt-4 rounded-xl border border-white/[.075] bg-black p-3 shadow-[inset_0_1px_rgba(255,255,255,.03)]",
-            collapsed && "p-2",
+            "veto-source-authority veto-ds-runtime-link mt-4 flex items-center gap-2.5 rounded-xl border border-white/[.075] bg-black p-3 transition-colors hover:border-white/[.16]",
+            collapsed && "justify-center p-2",
           )}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="relative grid size-8 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-[10px] font-bold text-primary shadow-[0_0_24px_rgba(255,85,61,.055)]">
-              <span className="absolute inset-1 rounded-full border border-primary/10 veto-breathe" />
-              V
-            </span>
-            {!collapsed && (
-              <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-xs font-medium">
-                  <span className="size-1.5 rounded-full bg-pos" />
-                  {locale === "ru" ? "Проверенные источники" : "Verified evidence"}
-                </span>
-                <span className="mt-0.5 block text-[10px] leading-4 text-muted-foreground">
-                  {locale === "ru"
-                    ? "живые данные · без симуляции"
-                    : "live sources · no simulation"}
-                </span>
-              </span>
+          <span
+            className={cn(
+              "relative grid size-8 shrink-0 place-items-center rounded-xl border text-[10px] font-bold",
+              runtimeStatus === "LIVE"
+                ? "border-pos/25 bg-pos/[.055] text-pos"
+                : runtimeStatus === "DEGRADED"
+                  ? "border-warn/25 bg-warn/[.055] text-warn"
+                  : "border-white/[.12] bg-white/[.025] text-muted-foreground",
             )}
-          </div>
-        </div>
+          >
+            <span className="absolute inset-1 rounded-full border border-current/15" aria-hidden="true" />
+            V
+          </span>
+          {!collapsed && (
+            <span className="min-w-0">
+              <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    runtimeStatus === "LIVE" ? "bg-pos" : runtimeStatus === "DEGRADED" ? "bg-warn" : "bg-muted-foreground",
+                  )}
+                  aria-hidden="true"
+                />
+                {locale === "ru" ? "Система" : "System"} · {runtimeStatus}
+              </span>
+              <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                {locale === "ru"
+                  ? "Актуальность источников проверяйте отдельно"
+                  : "Verify each market feed separately"}
+              </span>
+            </span>
+          )}
+        </Link>
         {!collapsed && (
           <label className="mt-2 flex min-h-11 items-center gap-2 rounded-xl border border-white/[.09] bg-black px-3 text-xs text-muted-foreground">
             <Languages aria-hidden="true" className="size-4 shrink-0" />
@@ -369,7 +413,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Link>
         </div>
-        <SidebarBody collapsed={collapsed} authenticated={authenticated} />
+        <SidebarBody
+          collapsed={collapsed}
+          authenticated={authenticated}
+          runtimeStatus={runtime.effective}
+          onExpand={() => setCollapsed(false)}
+        />
         <button
           onClick={() => setCollapsed((c) => !c)}
           className="flex h-12 items-center justify-center gap-2 border-t border-white/[.07] text-[10px] uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.025] hover:text-foreground"
@@ -402,6 +451,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SidebarBody
                 collapsed={false}
                 authenticated={authenticated}
+                runtimeStatus={runtime.effective}
                 onNavigate={() => setMobileNav(false)}
               />
             </SheetContent>
