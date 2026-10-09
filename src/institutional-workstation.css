@@ -1652,7 +1652,7 @@ body::before,
 @media (max-width: 430px) {
   .veto-commandbar {
     gap: 8px !important;
-    padding-inline: 10px !important;
+    /* Never override notch/fold safe-area horizontal padding. */
   }
 
   .veto-commandbar > a {
