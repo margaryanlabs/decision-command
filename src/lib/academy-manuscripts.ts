@@ -54,6 +54,15 @@ import en18 from "../../education/book/en/18-perpetuals-margin-liquidation.md?ra
 import hy16 from "../../education/book/hy/16-orderbook-and-execution.md?raw";
 import hy17 from "../../education/book/hy/17-liquidity-makers.md?raw";
 import hy18 from "../../education/book/hy/18-perpetuals-margin-liquidation.md?raw";
+import ru19 from "../../education/book/ru/19-indicators-are-transforms.md?raw";
+import ru20 from "../../education/book/ru/20-backtesting-without-self-deception.md?raw";
+import ru21 from "../../education/book/ru/21-edge-and-out-of-sample.md?raw";
+import en19 from "../../education/book/en/19-indicators-are-transforms.md?raw";
+import en20 from "../../education/book/en/20-backtesting-without-self-deception.md?raw";
+import en21 from "../../education/book/en/21-edge-and-out-of-sample.md?raw";
+import hy19 from "../../education/book/hy/19-indicators-are-transforms.md?raw";
+import hy20 from "../../education/book/hy/20-backtesting-without-self-deception.md?raw";
+import hy21 from "../../education/book/hy/21-edge-and-out-of-sample.md?raw";
 export type BookLanguage = "ru" | "en" | "hy";
 export const BOOK_CHAPTERS = [
   {
@@ -118,16 +127,27 @@ export const BOOK_CHAPTERS = [
   {id:"16",part:4,slug:"16-orderbook-and-execution",title:{ru:"Стакан заявок: цена и исполнение",en:"Order Books and Real Execution",hy:"Պատվերների գիրք և գործարքի գին"},sources:["COINBASE-BOOK","COINBASE-WS","COINBASE-ORDERS"]},
   {id:"17",part:4,slug:"17-liquidity-makers",title:{ru:"Ликвидность и маркетмейкеры",en:"Liquidity Providers and Market Makers",hy:"Իրացվելիություն և մարքեթմեյքերներ"},sources:["COINBASE-WS","COINBASE-BOOK","CFTC-SPOOF"]},
   {id:"18",part:6,slug:"18-perpetuals-margin-liquidation",title:{ru:"Перпетуалы, funding и ликвидации",en:"Perpetuals, Funding and Liquidation",hy:"Անժամկետ պայմանագրեր և մարժա"},sources:["CFTC-MARGIN","DERIBIT-FUNDING","DERIBIT-LINEAR","COINBASE-ORDERS"]},
+
+  {id:"19",part:5,slug:"19-indicators-are-transforms",title:{ru:"RSI, MACD и индикаторы без магии",en:"RSI, MACD and Indicators Without Magic",hy:"RSI, MACD և ցուցիչներ՝ առանց կախարդանքի"},sources:["CFA-TECH","CMT-MACD","STW-1999","BAILEY-2014"]},
+  {id:"20",part:5,slug:"20-backtesting-without-self-deception",title:{ru:"Бэктест без самообмана",en:"Backtests Without Self-Deception",hy:"Բեքթեստ՝ առանց ինքնախաբեության"},sources:["BAILEY-2014","STW-1999","WHITE-2000","PARDO-WFA","SEC-DAY-RISK"]},
+  {id:"21",part:5,slug:"21-edge-and-out-of-sample",title:{ru:"Реальное преимущество и OOS",en:"Real Edge and Out-of-Sample Evidence",hy:"Իրական առավելություն և անկախ ստուգում"},sources:["BAILEY-2014","STW-1999","WHITE-2000","PARDO-WFA"]},
 ] as const;
 
 export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18 },
+  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21 },
+  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21 },
+  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {
+  "CFA-TECH":{title:"CFA Institute / Technical Analysis",url:"https://www.cfainstitute.org/sites/default/files/-/media/documents/book/curriculum-update/2021-member-guide-refresher-readings.PDF"},
+  "CMT-MACD":{title:"CMT Association / RSI and MACD",url:"https://cmtassociation.org/technically_speaking/technically-speaking-september-2014/"},
+  "STW-1999":{title:"Sullivan et al. / Data Snooping in Technical Rules",url:"https://doi.org/10.1111/0022-1082.00163"},
+  "WHITE-2000":{title:"White / Reality Check for Data Snooping",url:"https://doi.org/10.1111/1468-0262.00152"},
+  "BAILEY-2014":{title:"Bailey et al. / Backtest Overfitting",url:"https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2308659"},
+  "PARDO-WFA":{title:"Robert Pardo / Walk-Forward Analysis",url:"https://doi.org/10.1002/9781119196969.ch11"},
+  "SEC-DAY-RISK":{title:"SEC / Day Trading: Your Dollars at Risk",url:"https://www.sec.gov/about/reports-publications/investorpubsdaytipshtm"},
   "COINBASE-BOOK":{title:"Coinbase / Advanced Trade order-book view",url:"https://help.coinbase.com/coinbase/trading-and-funding/advanced-trade/dashboard-overview"},
   "COINBASE-WS":{title:"Coinbase / Level2 WebSocket market data",url:"https://help.coinbase.com/en/developer-platform/websocket-feeds/advanced-trade"},
   "COINBASE-ORDERS":{title:"Coinbase / Advanced Trade order types",url:"https://help.coinbase.com/en/coinbase/trading-and-funding/advanced-trade/order-types"},

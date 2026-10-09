@@ -8,7 +8,7 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | 02 | Money, credit, inflation and financial systems | Chapters 07–12: research drafts RU/EN/HY; further chapters pending |
 | 03 | Bitcoin, Ethereum, stablecoins, tokenomics and custody | Chapters 13–15: research drafts RU/EN/HY; later subjects planned |
 | 04 | Market microstructure and execution | Chapters 16–17: research drafts RU/EN/HY; broader topic incomplete |
-| 05 | Technical analysis and falsifiable tests | Outline |
+| 05 | Technical analysis and falsifiable tests | Chapters 19–21: RU/EN/HY research drafts; full curriculum unfinished |
 | 06 | Derivatives, funding, leverage and liquidation | Chapter 18: research draft RU/EN/HY; broader topic incomplete |
 | 07 | Expectancy, drawdowns, sizing and tail risk | Outline |
 | 08 | Psychology and behavioral finance | Outline |
@@ -134,3 +134,28 @@ At minimum 280, 320, 360, 390, 430, 768, 1024, 1440 px:
 - Existing VETO execution, live trading, authentication, billing and connected wallet controls must remain unchanged.
 
 Even a green CI/Vercel build is **not** proof of manually verified appearance on physical iPhone, Fold and desktop devices.
+
+
+## Part V — Indicators, backtest integrity and actual edge (editorial drafts)
+
+| # | Draft | Language editions | Status |
+| --- | --- | --- | --- |
+| 19 | Indicators Are Transformations, Not Forecasts | RU / EN / HY | Editorial draft, technical copyreview pending |
+| 20 | Backtesting Without Self-Deception | RU / EN / HY | Editorial draft, scientific source validation pending |
+| 21 | Evidence of Edge and Out-of-Sample | RU / EN / HY | Editorial draft, EN/HY are shorter adaptations |
+
+**Reader chronology note:** These are the latest numbered chapters, written after chapter 18 (introductory perpetual derivatives). For thematic study they belong to planned Part V, although chapter 18 was drafted early as Part VI. The final edited book will reconcile pedagogical and chapter order.
+
+### Strategy Lab 006 (working synthetic demonstration)
+
+Compares three predefined SMA windows (3, 5 and 8) over deterministic artificial price series. Selects one on an earlier **in-sample** segment according to modelled after-fee return, then evaluates on a later **out-of-sample** segment without changing that window, alongside a matched-period buy-and-hold baseline. Calculates portfolio return, transaction costs, position changes and maximum drawdown.
+
+The signal is delayed one bar from available input data. The toy engine assumes hypothetical execution exactly at the close of the subsequent bar; no real-time orders, venue constraints or market quotes. A positive validation result **never becomes a proven edge or signal**. Any repeated parameter/fee/regime adjustment after viewing holdout results consumes independent validation, as the user must be reminded.
+
+References: CFA Institute technical analysis; CMT Association indicators; Sullivan/Timmermann/White 1999, White 2000, Bailey et al. 2014, Pardo 2012, SEC day-trading educational material. See `education/research/source-register.md`.
+
+### UX/engineering checks
+
+At 280px, 320px, 360px, 390px, 430px, 768px, 1024px and 1440px: lab forms should stack, synthetic series chart retain width and captions, long Armenian copy wrap, sliders be touch-accessible. Don't conflate passing TypeScript/prebuild with device-level visual evidence. Avoid modifying existing VETO trading backend.
+
+Current state: **21 chapter drafts; 6 educational labs; six Foundation lesson outlines**, book/courses still work in progress, not a complete 500–700-page textbook or an accredited training programme.
