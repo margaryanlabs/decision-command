@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MyVetoNav } from "@/components/account/my-veto-nav";
+import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { ConsolidatedPortfolio } from "@/components/portfolio/consolidated-portfolio";
 import { PortfolioObservationBanner } from "@/components/portfolio/portfolio-observation-banner";
 import { UnobservedPortfolio } from "@/components/portfolio/unobserved-portfolio";
@@ -20,6 +21,7 @@ function PortfolioWorkspace() {
   return (
     <div className="veto-portfolio-workspace space-y-4">
       <MyVetoNav />
+      <WorkspaceWayfinder workspace="portfolio" />
       <PortfolioObservationBanner />
       {observed.accounts.length ? <ConsolidatedPortfolio /> : <UnobservedPortfolio />}
     </div>
