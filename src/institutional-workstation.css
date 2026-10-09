@@ -1638,8 +1638,8 @@ body::before,
 
   .veto-mobile-nav a {
     min-height: 60px !important;
-    font-size: 10px !important;
-    letter-spacing: 0.025em !important;
+    font-size: 11px !important;
+    letter-spacing: 0.012em !important;
     text-transform: none !important;
   }
 
