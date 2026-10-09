@@ -8,37 +8,37 @@ import { BOOK_CHAPTERS, CHAPTER_TEXT, ACADEMY_SOURCES, type ChapterId } from "@/
 export const Route = createFileRoute("/academy/book")({
   head: () => ({ meta: [
     { title: "VETO REAL TRADING — Finance Without Illusions" },
-    { name: "description", content: "Twenty-seven research draft chapters of VETO REAL TRADING in Russian, English and Armenian, free to read." },
+    { name: "description", content: "Thirty research draft chapters of VETO REAL TRADING in Russian, English and Armenian, free to read." },
   ] }),
   component: BookReader,
 });
 
 const UI = {
   ru: {
-    back:"В Академию",volume:"КНИГА / ЧАСТИ I–VIII",draft:"Редакционный черновик",
-    note:"27 глав: финансовые рынки, криптовалюты, исполнение, риск и психология финансовых решений. Книга ещё в работе.",
+    back:"В Академию",volume:"КНИГА / ЧАСТИ I–IX",draft:"Редакционный черновик",
+    note:"30 глав: рынки, крипто, риск, психология и исследование стратегий. Книга ещё в работе.",
     progress:"Прочитано",sources:"Проверяемые первоисточники",chapters:"Оглавление",next:"Следующая глава",
     previous:"Назад",end:"Продолжение книги готовится",
-    part1:"I / ВЕЛИКАЯ ИЛЛЮЗИЯ",part2:"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА",part3:"III / АНАТОМИЯ КРИПТОВАЛЮТ",part4:"IV / МИКРОСТРУКТУРА РЫНКА",part5:"V / ТЕХНИЧЕСКИЙ АНАЛИЗ И ПРОВЕРКИ",part6:"VI / ДЕРИВАТИВЫ И МАРЖА",part7:"VII / МАТЕМАТИКА РИСКА",part8:"VIII / ПСИХОЛОГИЯ РЕШЕНИЙ", 
-    chapterCount:"27 глав · читать бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
+    part1:"I / ВЕЛИКАЯ ИЛЛЮЗИЯ",part2:"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА",part3:"III / АНАТОМИЯ КРИПТОВАЛЮТ",part4:"IV / МИКРОСТРУКТУРА РЫНКА",part5:"V / ТЕХНИЧЕСКИЙ АНАЛИЗ И ПРОВЕРКИ",part6:"VI / ДЕРИВАТИВЫ И МАРЖА",part7:"VII / МАТЕМАТИКА РИСКА",part8:"VIII / ПСИХОЛОГИЯ РЕШЕНИЙ",part9:"IX / ИССЛЕДОВАНИЕ СТРАТЕГИЙ", 
+    chapterCount:"30 глав · читать бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
     disclosure:"Этот материал предназначен для образования, а не для получения индивидуальной инвестиционной рекомендации.",
   },
   en: {
     back:"Back to Academy",volume:"BOOK / PARTS I–VIII",draft:"Editorial draft",
-    note:"27 draft chapters covering markets, crypto, risk and behavioral finance. Editing continues.",
+    note:"30 draft chapters covering markets, crypto, risk and strategy research. Editing continues.",
     progress:"Read",sources:"Primary source references",chapters:"Contents",next:"Next chapter",
     previous:"Previous",end:"More chapters in development",
-    part1:"I / THE GREAT ILLUSION",part2:"II / MONEY AND FINANCIAL SYSTEM",part3:"III / CRYPTOCURRENCY ANATOMY",part4:"IV / MARKET MICROSTRUCTURE",part5:"V / TECHNICAL ANALYSIS AND TESTING",part6:"VI / DERIVATIVES AND MARGIN",part7:"VII / MATHEMATICS OF RISK",part8:"VIII / BEHAVIORAL FINANCE",
-    chapterCount:"27 chapters · free to read",openChapters:"Open chapter list",closeChapters:"Close chapter list",
+    part1:"I / THE GREAT ILLUSION",part2:"II / MONEY AND FINANCIAL SYSTEM",part3:"III / CRYPTOCURRENCY ANATOMY",part4:"IV / MARKET MICROSTRUCTURE",part5:"V / TECHNICAL ANALYSIS AND TESTING",part6:"VI / DERIVATIVES AND MARGIN",part7:"VII / MATHEMATICS OF RISK",part8:"VIII / BEHAVIORAL FINANCE",part9:"IX / STRATEGY RESEARCH",
+    chapterCount:"30 chapters · free to read",openChapters:"Open chapter list",closeChapters:"Close chapter list",
     disclosure:"Educational material only, not personalised investment advice.",
   },
   hy: {
     back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–VIII",draft:"Խմբագրական սևագիր",
-    note:"27 գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և վարքագծային ֆինանսներ։ Խմբագրումը շարունակվում է։",
+    note:"30 գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և ռազմավարության ստուգում։ Խմբագրումը շարունակվում է։",
     progress:"Կարդացված",sources:"Սկզբնաղբյուրներ",chapters:"Բովանդակություն",next:"Հաջորդ գլուխը",
     previous:"Նախորդը",end:"Գրքի շարունակությունը պատրաստվում է",
-    part1:"I / ՄԵԾ ՊԱՏՐԱՆՔԸ",part2:"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ",part3:"III / ԿՐԻՊՏՈԱՐԺՈՒՅԹՆԵՐԻ ԿԱՌՈՒՑՎԱԾՔ",part4:"IV / ՇՈՒԿԱՅԻ ԿԱՌՈՒՑՎԱԾՔ",part5:"V / ՏԵԽՆԻԿԱԿԱՆ ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ",part6:"VI / ԱԾԱՆՑՅԱԼՆԵՐ ԵՎ ՄԱՐԺԱ",part7:"VII / ՌԻՍԿԻ ՄԱԹԵՄԱՏԻԿԱ",part8:"VIII / ՖԻՆԱՆՍԱԿԱՆ ՈՐՈՇՈՒՄՆԵՐ", 
-    chapterCount:"27 գլուխ · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
+    part1:"I / ՄԵԾ ՊԱՏՐԱՆՔԸ",part2:"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ",part3:"III / ԿՐԻՊՏՈԱՐԺՈՒՅԹՆԵՐԻ ԿԱՌՈՒՑՎԱԾՔ",part4:"IV / ՇՈՒԿԱՅԻ ԿԱՌՈՒՑՎԱԾՔ",part5:"V / ՏԵԽՆԻԿԱԿԱՆ ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ",part6:"VI / ԱԾԱՆՑՅԱԼՆԵՐ ԵՎ ՄԱՐԺԱ",part7:"VII / ՌԻՍԿԻ ՄԱԹԵՄԱՏԻԿԱ",part8:"VIII / ՖԻՆԱՆՍԱԿԱՆ ՈՐՈՇՈՒՄՆԵՐ",part9:"IX / ՌԱԶՄԱՎԱՐՈՒԹՅԱՆ ՀԵՏԱԶՈՏՈՒԹՅՈՒՆ", 
+    chapterCount:"30 գլուխ · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
     disclosure:"Միայն կրթական նպատակներով, ոչ անհատական ներդրումային խորհուրդ։",
   },
 } satisfies Record<AcademyLanguage,Record<string,string>>;
@@ -62,7 +62,7 @@ function BookReader(){
   const previous=BOOK_CHAPTERS[chapterIndex-1];
   const next=BOOK_CHAPTERS[chapterIndex+1];
   const sections=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
-  const partTitle=chapter.part===1?t.part1:chapter.part===2?t.part2:chapter.part===3?t.part3:chapter.part===4?t.part4:chapter.part===5?t.part5:chapter.part===6?t.part6:chapter.part===7?t.part7:t.part8;
+  const partTitle=chapter.part===1?t.part1:chapter.part===2?t.part2:chapter.part===3?t.part3:chapter.part===4?t.part4:chapter.part===5?t.part5:chapter.part===6?t.part6:chapter.part===7?t.part7:chapter.part===8?t.part8:t.part9;
 
   useEffect(()=>{
     const restore=()=>{
@@ -108,7 +108,7 @@ function BookReader(){
   const contents=<div className="space-y-1.5">
     {BOOK_CHAPTERS.map((ch,index)=><div key={ch.id}>
       {(index===0||BOOK_CHAPTERS[index-1]?.part!==ch.part)&&
-        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#ff6552]">{ch.part===1?t.part1:ch.part===2?t.part2:ch.part===3?t.part3:ch.part===4?t.part4:ch.part===5?t.part5:ch.part===6?t.part6:ch.part===7?t.part7:t.part8}</div>}
+        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#ff6552]">{ch.part===1?t.part1:ch.part===2?t.part2:ch.part===3?t.part3:ch.part===4?t.part4:ch.part===5?t.part5:ch.part===6?t.part6:ch.part===7?t.part7:ch.part===8?t.part8:t.part9}</div>}
       <button type="button" onClick={()=>choose(ch.id)} aria-current={chapterId===ch.id?"page":undefined}
         className={`flex min-h-[46px] w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff6552] ${chapterId===ch.id?"border-[#ff6552]/40 bg-[#ff6552]/10 text-white":"border-white/[.07] bg-white/[.02] text-white/60 hover:bg-white/[.055] hover:text-white"}`}>
         <span className="w-7 shrink-0 font-mono text-[11px] text-[#ff6552]">{ch.id}</span>
@@ -198,6 +198,11 @@ function BookReader(){
           className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.08] p-4 text-left transition hover:bg-[#ff553d]/[.13]">
           <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#ff6652]">BEHAVIOR LAB / 008</span>
           <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Исследовать решения в учебной лаборатории":language==="hy"?"Ուսումնասիրել որոշումները լաբորատորիայում":"Explore decisions in the interactive lab"}</span></span>
+          <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
+        </a>}
+        {(chapter.id==="28"||chapter.id==="29"||chapter.id==="30")&&<a href="/academy#research-lab" className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.08] p-4 text-left transition hover:bg-[#ff553d]/[.13]">
+          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#ff6652]">RESEARCH LAB / 009</span>
+          <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Проверить стратегию на своём локальном CSV":language==="hy"?"Փորձարկել ռազմավարությունը սեփական CSV-ով":"Explore walk-forward with your own local CSV"}</span></span>
           <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
         </a>}
         <div className="mt-9 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55">{t.disclosure}</div>
