@@ -431,3 +431,90 @@ Supports: distinction between perpetual index/mark/last prices, certain venue-sp
 - Prices, size and 10-bps assumed fee in teaching examples are synthetic. Snapshot slippage is measured against pre-trade best ask for buys and pre-trade best bid for sells; other benchmarks yield different values.
 - PERPETUAL arithmetic is **linear, hypothetical and assumes no liquidation before exit**. The modelled funding interval rate is a scenario input, not a venue quote or exact Deribit accrual schedule.
 - Neither educational tool computes a **liquidation price**, portfolio margin, bankruptcy price, exchange-specific fee tier, insurance-fund effects or safe leverage.
+
+
+## Part V — Technical indicators, backtest selection bias, out-of-sample evaluation
+
+### [CFA-TECH] CFA Institute Curriculum — Technical Analysis
+
+Publisher: CFA Institute, Member Guide Refresher Readings (copyright 2020; PDF distributed by CFA Institute).
+
+https://www.cfainstitute.org/sites/default/files/-/media/documents/book/curriculum-update/2021-member-guide-refresher-readings.PDF
+
+Supports: common technical-analysis constructions such as moving averages, RSI, MACD, momentum and technical indicators, along with descriptions of how practitioners interpret them.
+
+**Does not support:** guarantees that RSI or MACD is profitable, or treating RSI=75 as a probability of 75% price decline.
+
+### [CMT-MACD] Technically Speaking — September 2014
+
+Publisher: CMT Association, professional technical-analysis association.
+
+https://cmtassociation.org/technically_speaking/technically-speaking-september-2014/
+
+Supports: illustrative MACD construction with 12-/26-period exponential moving-average difference and 9-period EMA signal; RSI as a bounded oscillator and common practitioner interpretations.
+
+**Does not support:** treating indicator crossovers as probability-calibrated forecasts.
+
+### [STW-1999] Data-Snooping, Technical Trading Rule Performance, and the Bootstrap
+
+Authors: Sullivan, Timmermann and White, *Journal of Finance* 54, 1999, pp. 1647–1691.
+
+https://doi.org/10.1111/0022-1082.00163
+
+Supports: empirical importance of accounting for selecting the most successful technical rules among numerous tested alternatives. Shows a bootstrap reality-check methodology for technical-rule performance.
+
+**Does not support:** claim that every technical-analysis strategy has a negative expected return in all markets and periods.
+
+### [WHITE-2000] A Reality Check for Data Snooping
+
+Author: Halbert White, *Econometrica* 68(5), 2000, pp. 1097–1126.
+
+https://doi.org/10.1111/1468-0262.00152
+
+Supports: model/data selection can create misleading evidence when a single historical dataset is used repeatedly for hypothesis formation and evaluation.
+
+**Does not support:** interpreting one SMA holdout experiment as a mathematically valid multiple-testing-adjusted p-value.
+
+### [BAILEY-2014] Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting on Out-of-Sample Performance
+
+Authors: Bailey, Borwein, López de Prado and Zhu. *Notices of the AMS* 61(5), May 2014, pp. 458–471.
+
+https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2308659
+
+Supports: selecting best-performing backtest among many alternatives can inflate performance by fitting noise, and may lead to disappointing out-of-sample results.
+
+**Does not support:** fixed universal probability that any individual model must be overfit; probabilities require documented procedures and samples.
+
+### [PARDO-WFA] Walk-Forward Analysis, in The Evaluation and Optimization of Trading Strategies
+
+Author: Robert Pardo, Wiley, 2012 edition, Chapter 11.
+
+https://doi.org/10.1002/9781119196969.ch11
+
+Supports: temporal testing protocol separating parameter optimisation on earlier samples from evaluation of previously unoptimised later data; repeated walk-forward assessments.
+
+**Does not support:** claims that a single holdout is a comprehensive rolling walk-forward evaluation, or that any live strategy is guaranteed to work.
+
+### [SEC-DAY-RISK] Day Trading: Your Dollars at Risk
+
+Publisher: US Securities and Exchange Commission, 19 April 2005. Historical investor education publication.
+
+https://www.sec.gov/about/reports-publications/investorpubsdaytipshtm
+
+Supports: short-horizon speculative trading is risky and can incur significant commissions, transaction expenses, financing and other costs.
+
+**Does not support:** contemporary 2026 exchange fee schedules or universal risk estimates for all cryptocurrency instruments.
+
+## Strategy Lab 006 methodology card
+
+**Status:** UI-ready synthetic tutorial, not a backtest of historical securities, derivatives or VETO's live algorithms.
+
+- Synthetic series: deterministically generated 110 prices from documented synthetic return patterns; two illustrative post-training regimes. No exchange API.
+- Candidate windows: predefined SMA 3, 5, 8 only. No external optimiser or user-authored arbitrary rules.
+- Split: strict chronological IS/OOS at the indicated splitIndex. Training starts after common 12-bar burn-in. Both candidates and buy/hold use the same training span. Selected window chosen exclusively from earlier net returns.
+- Signal for holding interval [t,t+1] uses **only price closes with index ≤ t−1**. Hypothetical model applies selected position from close[t] to close[t+1], one completed-bar delay. Execution at close[t] is an idealised assumption, not a guaranteed attainable price.
+- Each independently evaluated IS/OOS segment starts flat; one-way fee is charged at every position transition including terminal closing if invested; benchmark is charged opening and closing fees over same span.
+- Hypothetical P&L compounds simple close-to-close returns in active long periods and no return while flat. No borrowing, taxes, capital constraints, spot/perp basis, spreads, slippage, order-book depth, corporate actions or funding.
+- Every change to training share, fee or scenario followed by inspection of OOS weakens its value as an untouched independent test if used for model tuning.
+- A favourable result does NOT establish a tradable edge; the verdict is always **NOT PROVEN**, no claimed p-values or calibrated probabilities.
+- False positives from repeated IS parameter choice and structural breaks remain possible; this simple lab implements neither rolling walk-forward nor White's Reality Check.
