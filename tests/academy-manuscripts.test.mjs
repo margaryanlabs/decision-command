@@ -31,10 +31,13 @@ const chapters=[
   "25-fomo-and-reference-points",
   "26-loss-aversion-disposition",
   "27-sunk-cost-overtrading",
+  "28-where-data-comes-from",
+  "29-walk-forward-protocol",
+  "30-regime-stress-and-uncertainty",
 ];
 
 for(const locale of ["ru","en","hy"]){
-  test(`${locale} has all twenty-seven draft chapters`,()=>{
+  test(`${locale} has all thirty draft chapters`,()=>{
     for(const slug of chapters){
       const body=readFileSync(resolve(`education/book/${locale}/${slug}.md`),"utf8");
       assert.ok(body.startsWith("# "),"chapter needs a heading: "+slug);

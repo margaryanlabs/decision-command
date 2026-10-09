@@ -10,6 +10,7 @@ import { AcademyExecutionLab } from "@/components/academy/execution-lab";
 import { AcademyStrategyLab } from "@/components/academy/strategy-lab";
 import { AcademyMonteCarloLab } from "@/components/academy/monte-carlo-lab";
 import { AcademyBehaviorLab } from "@/components/academy/behavior-lab";
+import { AcademyResearchLab } from "@/components/academy/research-lab";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 
 export const Route = createFileRoute("/academy")({
@@ -28,40 +29,49 @@ const COPY: Record<AcademyLanguage, {
     kicker:"VETO / ОБРАЗОВАНИЕ", headline:"ФИНАНСЫ БЕЗ РОЗОВЫХ ОЧКОВ",
     subtitle:"РЫНОК ТЕБЕ НИЧЕГО НЕ ДОЛЖЕН.",
     intro:"Настоящее понимание денег, крипторынков и риска начинается не с сигнала BUY. Оно начинается с вопроса: какие у тебя доказательства?",
-    read:"Читать 27 глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
+    read:"Читать 30 глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
     course:"КУРС", lab:"ЛАБОРАТОРИИ",
-    bookDesc:"27 исследовательских глав: рынки, криптовалюты, риски и поведенческие ошибки. RU / EN / HY. Черновики.",
+    bookDesc:"30 глав: финансовые рынки, крипто, риски, психология и исследования стратегий. RU / EN / HY. Черновики.",
     courseDesc:"Первая проверка знаний Foundation уже доступна. Полный курс Professional и Quantitative ещё создаётся.",
-    labDesc:"Восемь лабораторий: финансы, крипторынок, риск, Monte Carlo и психология решений (фрейминг, затраты, излишние сделки).",
-    status:"Публичный предпросмотр · 27 глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
+    labDesc:"Девять лабораторий: финансы, риск, психология и Research Lab с локальной проверкой CSV, walk-forward и стрессом комиссий.",
+    status:"Публичный предпросмотр · 30 глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
     disclaimer:"Образовательный проект. Не инвестиционная рекомендация. Прохождение курса не гарантирует доходность.",
   },
   en: {
     kicker:"VETO / EDUCATION", headline:"FINANCE WITHOUT ILLUSIONS",
     subtitle:"THE MARKET OWES YOU NOTHING.",
     intro:"Understanding money, crypto markets and risk does not begin with a BUY signal. It begins by asking: what is your evidence?",
-    read:"Read 27 chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
+    read:"Read 30 chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
     course:"THE COURSE", lab:"THE LABS",
-    bookDesc:"27 draft chapters in three languages: finance, crypto, strategy testing, risk and behavioral decision-making.",
+    bookDesc:"30 draft chapters in three languages: finance, crypto, risk and systematic strategy research.",
     courseDesc:"The first Foundation knowledge check is live. Full Professional and Quantitative courses are still in development.",
-    labDesc:"Eight labs: money, markets, risk, Monte Carlo and behavioral decisions (framing, sunk costs, overtrading).",
-    status:"Public preview · 27 draft chapters", principle:"No profit promises. Learn to test the claims.",
+    labDesc:"Nine labs: finance, risk, behavior and client-side CSV research with rolling walk-forward and fee stress.",
+    status:"Public preview · 30 draft chapters", principle:"No profit promises. Learn to test the claims.",
     disclaimer:"For education, not personalised investment advice. Completing a course cannot guarantee returns.",
   },
   hy: {
     kicker:"VETO / ԿՐԹՈՒԹՅՈՒՆ", headline:"ՖԻՆԱՆՍՆԵՐ՝ ԱՌԱՆՑ ՊԱՏՐԱՆՔՆԵՐԻ",
     subtitle:"ՇՈՒԿԱՆ ՔԵԶ ՈՉԻՆՉ ՊԱՐՏՔ ՉԷ։",
     intro:"Փողի, կրիպտոշուկաների և ռիսկի ըմբռնումը չի սկսվում BUY ազդանշանից։ Այն սկսվում է հարցից՝ ի՞նչ ապացույցներ ունես։",
-    read:"Կարդալ 27 գլուխները", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
+    read:"Կարդալ 30 գլուխները", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
     course:"ԴԱՍԸՆԹԱՑ", lab:"ԼԱԲՈՐԱՏՈՐԻԱՆԵՐ",
-    bookDesc:"27 խմբագրական գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և վարքագծային ֆինանսներ։",
+    bookDesc:"30 խմբագրական գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և ռազմավարության հետազոտություն։",
     courseDesc:"Foundation-ի առաջին գիտելիքի ստուգումն արդեն հասանելի է։ Մնացած դասընթացները դեռ պատրաստվում են։",
-    labDesc:"Ութ լաբորատորիա՝ ֆինանսներ, ռիսկեր, Monte Carlo և վարքագծային որոշումներ։",
-    status:"Հանրային նախնական տարբերակ · 27 գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
+    labDesc:"Ինը լաբորատորիա՝ ֆինանսներ, ռիսկ, հոգեբանություն և տեղական CSV հետազոտություն։",
+    status:"Հանրային նախնական տարբերակ · 30 գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
     disclaimer:"Միայն կրթական նպատակներով։ Անհատական ներդրումային խորհուրդ չէ և եկամուտ չի երաշխավորում։",
   },
 };
 
+const LAB_ANCHORS = [
+  "reality-lab","money-lab","bond-lab","crypto-lab","execution-lab",
+  "strategy-lab","monte-carlo-lab","behavior-lab","research-lab"
+] as const;
+const LAB_LABELS:Record<AcademyLanguage,readonly string[]> = {
+  ru:["Риск","Деньги","Облигации","Крипто","Стакан","Стратегии","Monte Carlo","Психология","Исследование"],
+  en:["Risk","Money","Bonds","Crypto","Execution","Strategy","Monte Carlo","Behavior","Research"],
+  hy:["Ռիսկ","Փող","Պարտատոմսեր","Կրիպտո","Կատարում","Ռազմավարություն","Monte Carlo","Վարքագիծ","Հետազոտություն"],
+};
 function Academy() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const { language, changeLanguage } = useAcademyLanguage();
@@ -114,6 +124,16 @@ function Academy() {
           </div>
         </section>
 
+        <nav aria-label="Academy lab navigation" className="sticky top-16 z-20 -mx-3 mt-9 border-y border-white/10 bg-[#090a0c]/95 py-2 shadow-[0_18px_35px_rgba(0,0,0,.3)] backdrop-blur-xl min-[380px]:-mx-5 sm:top-20 sm:-mx-8">
+          <div className="flex min-w-0 items-center gap-3 px-3 min-[380px]:px-5 sm:px-8">
+            <div className="hidden shrink-0 border-r border-white/15 pr-4 text-[10px] font-bold tracking-[.13em] text-[#ff6652] lg:block">LABS / 09</div>
+            <div className="flex min-w-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto pb-1 touch-pan-x" style={{scrollbarWidth:"thin",scrollbarColor:"#343434 transparent"}}>
+              {LAB_ANCHORS.map((id,index)=><a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border border-white/10 bg-white/[.035] px-3 py-2 text-[11px] font-semibold text-white/70 transition hover:border-[#ff553d]/60 hover:bg-[#ff553d]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#ff553d]">
+                <span className="font-mono text-[#ff6652]">{String(index+1).padStart(2,"0")}</span>{LAB_LABELS[language][index]}
+              </a>)}
+            </div>
+          </div>
+        </nav>
         <AcademyRiskLab language={language} />
         <AcademyMoneyLab language={language} />
         <AcademyBondLab language={language} />
@@ -122,6 +142,7 @@ function Academy() {
         <AcademyStrategyLab language={language} />
         <AcademyMonteCarloLab language={language} />
         <AcademyBehaviorLab language={language} />
+        <AcademyResearchLab language={language} />
         <AcademyKnowledgeCheck language={language} />
         <div className="mt-14 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-5 text-xs leading-6 text-white/55"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#ff553d]"/>{t.disclaimer}</div>
       </div>

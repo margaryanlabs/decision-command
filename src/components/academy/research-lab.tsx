@@ -1,0 +1,121 @@
+import {useMemo,useState} from "react";
+import {Activity,ArrowRight,BookOpen,Database,FileUp,RotateCcw,ShieldAlert} from "lucide-react";
+import type {AcademyLanguage} from "@/lib/academy-language";
+import {readCloseCsv,runWalkForwardResearch,syntheticDemo,type CsvSeries} from "@/domain/education/research-lab";
+
+const L={
+  ru:{
+    tag:"RESEARCH LAB / 009",title:"Стратегия на реальных данных: сначала проверка, потом вывод",
+    desc:"Загрузи собственный CSV с историческими закрытиями или попробуй демонстрационный набор. Локальные данные проходят строгую проверку и никогда не отправляются на сервер.",
+    drop:"Выбрать CSV · timestamp,close",format:"UTC: YYYY-MM-DD или ISO с Z · от 140 до 5000 строк · до 2 МБ",demo:"Синтетический пример",
+    reset:"Вернуть демо",fee:"Односторонняя комиссия · bps",status:"ИСТОЧНИК ДАННЫХ",folds:"Последовательных проверок",
+    rows:"Наблюдений",selected:"Параметры в каждом окне",oos:"Совокупный OOS после расходов",
+    baseline:"Buy & Hold за те же окна",stress:"Стресс: двойная комиссия",beats:"Окна лучше benchmark",
+    train:"ОБУЧЕНИЕ: 90 БАРОВ",test:"СЛЕДУЮЩАЯ ПРОВЕРКА: 30 БАРОВ",details:"Отложенные окна и выбранные параметры",
+    fold:"Окно",period:"Проверка (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"×2 комиссия",
+    conclusion:"НЕ ДОКАЗАНО",reason:"Это ретроспективная демонстрация walk-forward с одним типом сигнала. Выбор лучшего окна на обучении не гарантирует обобщения. Перебор собственных файлов, комиссий или параметров по результатам OOS разрушает независимость проверки.",
+    caveat:"Локальный CSV не проверяет подлинность рыночных котировок. Метод использует только закрытия; сигнал для периода [t,t+1] знает цены не позднее t−1. Предполагается невозможная к гарантированию сделка точно по close[t], без bid/ask, funding, рыночного воздействия и ограничений биржи. Комиссии упрощены; 2× стресс отражает только их увеличение. Статистическая значимость, множественные тесты и рыночные режимы здесь НЕ доказаны.",
+    error:"Ошибка данных",privacy:"CSV обрабатывается в браузере и не сохраняется на сервере.",reader:"Читать главу об исследовательском протоколе",
+  },
+  en:{
+    tag:"RESEARCH LAB / 009",title:"Research historical data. Do not mistake tests for proof.",
+    desc:"Import your own CSV of historical closes, or use the synthetic demo. Imported observations are validated locally and are never sent to our server.",
+    drop:"Choose CSV · timestamp,close",format:"UTC YYYY-MM-DD or ISO ending Z · 140–5000 rows · up to 2 MB",demo:"Synthetic example",
+    reset:"Restore demo",fee:"One-way fee · bps",status:"DATA SOURCE",folds:"Rolling holdout folds",
+    rows:"Observations",selected:"Windows selected in training",oos:"Linked OOS net return",
+    baseline:"Matched Buy & Hold",stress:"Stress: doubled fee",beats:"Folds beating benchmark",
+    train:"TRAIN: 90 OBSERVATIONS",test:"NEXT TEST: 30 OBSERVATIONS",details:"Holdout folds and frozen selections",
+    fold:"Fold",period:"Test period (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"2× fees",
+    conclusion:"NOT VALIDATED",reason:"Retrospective walk-forward demonstration for one predefined rule family. Training winners do not establish transferable alpha. Retuning parameters, files or fees after viewing OOS consumes the independence of the test.",
+    caveat:"Uploaded CSV prices are not independently authenticated. The signal for [t,t+1] uses closes through t−1 only, but assumes exact hypothetical close[t] execution. This omits live bid/ask, funding, market impact and venue rules. Doubled-fee stress checks only one type of sensitivity. No multiple-testing-adjusted statistical significance or market-regime validation is claimed.",
+    error:"Input error",privacy:"All CSV processing happens in your browser, with no server storage.",reader:"Read the research protocol chapter",
+  },
+  hy:{
+    tag:"RESEARCH LAB / 009",title:"Պատմական տվյալներ. փորձարկումը դեռ ապացույց չէ",
+    desc:"Ներբեռնի՛ր քո CSV-ն պատմական փակման գներով կամ օգտագործի՛ր սինթետիկ օրինակը։ Ֆայլը մշակվում է տեղում և սերվեր չի ուղարկվում։",
+    drop:"Ընտրել CSV · timestamp,close",format:"UTC YYYY-MM-DD կամ ISO Z վերջավորությամբ · 140–5000 տող · մինչև 2 ՄԲ",demo:"Սինթետիկ օրինակ",
+    reset:"Վերադարձնել օրինակը",fee:"Միակողմանի վճար · bps",status:"ՏՎՅԱԼՆԵՐԻ ԱՂԲՅՈՒՐ",folds:"Հաջորդական փորձարկումներ",
+    rows:"Դիտարկումներ",selected:"Ուսումնական ընտրված SMA",oos:"Միացված OOS արդյունք",
+    baseline:"Նույն շրջանի Buy & Hold",stress:"Սթրես. կրկնակի վճար",beats:"Benchmark-ը գերազանցած փուլեր",
+    train:"ՈՒՍՈՒՑՈՒՄ՝ 90 ԲԱՐ",test:"ՍՏՈՒԳՈՒՄ՝ 30 ԲԱՐ",details:"Անկախ փուլերի արդյունքներ",
+    fold:"Փուլ",period:"Ստուգման շրջանը (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"2× վճար",
+    conclusion:"ԱՊԱՑՈՒՑՎԱԾ ՉԷ",reason:"Սա հետադարձ walk-forward ուսումնական փորձ է։ Ուսուցման լավագույն պարամետրը չի երաշխավորում ապագա արդյունք։ OOS արդյունքը տեսնելուց հետո պարամետրերը փոփոխելը թուլացնում է անկախ ստուգումը։",
+    caveat:"CSV տվյալների շուկայական իսկությունը չի ստուգվում։ [t,t+1] ազդանշանը օգտագործում է միայն մինչև t−1 փակման գները, բայց պայմանական կատարումը ենթադրում է ճշգրիտ close[t] գին։ Իրական spread, funding, շուկայական ազդեցություն և բորսայի պայմանները բացակայում են։ Վիճակագրական նշանակությունը կամ շուկայական ռեժիմի ճիշտ գնահատումը հաստատված չէ։",
+    error:"Տվյալների սխալ",privacy:"CSV-ն մշակվում է միայն բրաուզերում։",reader:"Կարդալ հետազոտական կանոնների գլուխը",
+  },
+} satisfies Record<AcademyLanguage,Record<string,string>>;
+const fmt=(x:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(x);
+const pct=(x:number)=>(x>0?"+":"")+fmt(x)+"%";
+function Stat({label,value,hot}:{label:string;value:string;hot?:boolean}){
+  return <div className="min-w-0 rounded-xl border border-white/10 bg-[#0b0d10] p-3 sm:p-4">
+    <div className="min-h-9 text-[11px] leading-5 text-white/50">{label}</div>
+    <div className={`mt-2 break-all font-mono text-xl font-semibold ${hot?"text-[#ff6753]":"text-white"}`}>{value}</div>
+  </div>;
+}
+export function AcademyResearchLab({language}:{language:AcademyLanguage}){
+  const t=L[language], [series,setSeries]=useState<CsvSeries>(syntheticDemo);
+  const [fee,setFee]=useState(10),[error,setError]=useState("");
+  const r=useMemo(()=>runWalkForwardResearch(series,fee),[series,fee]);
+  const onFile=async(e:React.ChangeEvent<HTMLInputElement>)=>{
+    const file=e.currentTarget.files?.[0];e.currentTarget.value="";
+    if(!file)return;
+    if(file.size>2_000_000){setError("File exceeds 2 MB");return;}
+    try{const parsed=readCloseCsv(await file.text());setSeries(parsed);setError("");}
+    catch(err){setError(err instanceof Error?err.message:"Invalid CSV");}
+  };
+  return <section id="research-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
+    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#ff553d]"><Activity className="size-4"/>{t.tag}</div>
+    <h2 className="mt-4 max-w-5xl break-words text-3xl font-black tracking-[-.05em] sm:text-5xl">{t.title}</h2>
+    <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">{t.desc}</p>
+    <div className="mt-8 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+      <div className="min-w-0 space-y-4 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
+        <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.15em] text-[#ff6652]"><Database className="size-4"/>{t.status}</div>
+        <div className="break-words rounded-xl border border-white/15 bg-[#090a0c] p-4 font-mono text-xs leading-6 text-white/75">{series.label}<div className="mt-2 text-white/40">{r.firstDate} → {r.lastDate}</div></div>
+        <label className="flex min-h-[60px] min-w-0 cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed border-[#ff553d]/60 bg-[#ff553d]/[.08] px-4 py-3 text-center text-xs font-bold text-white transition hover:bg-[#ff553d]/[.16]">
+          <FileUp className="size-5 shrink-0 text-[#ff6652]"/>{t.drop}
+          <input type="file" accept=".csv,text/csv" onChange={onFile} className="sr-only"/>
+        </label>
+        <p className="text-[11px] leading-6 text-white/45">{t.format}</p>
+        {error&&<p role="alert" className="rounded-xl border border-[#ff553d]/40 bg-[#ff553d]/10 px-3 py-3 text-xs text-[#ff7764]">{t.error}: {error}</p>}
+        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/65 hover:bg-white/5"
+          onClick={()=>{setSeries(syntheticDemo());setError("");}}><RotateCcw className="size-4"/>{t.reset}</button>
+        <label className="block rounded-xl border border-white/10 bg-[#0b0c0f] p-4">
+          <span className="flex items-center justify-between gap-3 text-xs text-white/70">{t.fee}<b className="font-mono text-white">{fee}</b></span>
+          <input type="range" min="0" max="100" step="5" value={fee} onChange={e=>setFee(Number(e.target.value))} aria-label={t.fee}
+            className="mt-3 h-9 w-full accent-[#ff553d]"/>
+        </label>
+        <p className="text-xs leading-6 text-white/45">{t.privacy}</p>
+      </div>
+      <div className="min-w-0 rounded-2xl border border-[#ff553d]/20 bg-[radial-gradient(circle_at_100%_0%,rgba(255,85,61,.10),transparent_55%),#0b0d10] p-3 min-[380px]:p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold tracking-[.14em] text-[#ff6753]"><span>WALK-FORWARD / ROLLING</span><span className="rounded-full border border-[#ff553d]/40 px-3 py-2">{t.conclusion}</span></div>
+        <p className="mt-3 text-[11px] leading-6 text-white/45">{t.train} → {t.test}</p>
+        <div className="mt-6 grid min-w-0 grid-cols-2 gap-3 min-[560px]:grid-cols-3">
+          <Stat label={t.rows} value={String(r.rows)}/>
+          <Stat label={t.folds} value={String(r.folds.length)}/>
+          <Stat label={t.selected} value={r.distinctWinners.map(w=>"SMA "+w).join(" / ")}/>
+          <Stat label={t.oos} value={pct(r.linkedOosReturnPct)} hot/>
+          <Stat label={t.baseline} value={pct(r.linkedBenchmarkReturnPct)}/>
+          <Stat label={t.stress} value={pct(r.linkedDoubleFeeReturnPct)} hot/>
+          <Stat label={t.beats} value={r.oosBeatsBaselineCount+" / "+r.folds.length}/>
+        </div>
+        <div className="mt-6 border-t border-white/10 pt-5 text-xs leading-6 text-white/55">{t.reason}</div>
+      </div>
+    </div>
+    <div className="mt-5 min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[.025]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-4 sm:p-6"><h3 className="text-base font-semibold">{t.details}</h3><span className="text-xs text-white/40">{t.train} → {t.test}</span></div>
+      <div className="grid min-w-0 gap-3 p-3 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+        {r.folds.map(f=><div key={f.number} className="min-w-0 rounded-xl border border-white/10 bg-[#0c0e11] p-4">
+          <div className="flex justify-between gap-3 text-[10px] font-bold tracking-[.09em] text-[#ff6652]"><span>{t.fold} {f.number}</span><span>SMA {f.selectedWindow}</span></div>
+          <div className="mt-3 break-words font-mono text-[11px] text-white/50">{f.testStartUtc} → {f.testEndUtc}</div>
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-4">
+            <div className="min-w-0"><div className="text-[10px] text-white/45">{t.net}</div><div className="mt-1 break-all font-mono text-sm font-bold text-[#ff6652]">{pct(f.testGainPct)}</div></div>
+            <div className="min-w-0"><div className="text-[10px] text-white/45">{t.hold}</div><div className="mt-1 break-all font-mono text-sm font-semibold">{pct(f.baselineGainPct)}</div></div>
+            <div className="min-w-0"><div className="text-[10px] text-white/45">{t.twice}</div><div className="mt-1 break-all font-mono text-sm font-semibold">{pct(f.stressDoubleFeePct)}</div></div>
+          </div>
+        </div>)}
+      </div>
+    </div>
+    <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#ff6652]"/>{t.caveat}</div>
+    <a href="/academy/book#chapter-28" className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#ff6652] hover:text-white"><BookOpen className="size-4"/>{t.reader}<ArrowRight className="size-4"/></a>
+  </section>;
+}

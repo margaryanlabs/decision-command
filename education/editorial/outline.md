@@ -12,7 +12,7 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | 06 | Derivatives, funding, leverage and liquidation | Chapter 18: research draft RU/EN/HY; broader topic incomplete |
 | 07 | Expectancy, drawdowns, sizing and tail risk | Chapters 22–24: RU/EN/HY research drafts and Monte Carlo Lab 007; full section incomplete |
 | 08 | Psychology and behavioral finance | Chapters 25–27 RU/EN/HY editorials and Behavior Lab 008; section in progress |
-| 09 | Backtesting, selection bias, market regime shifts | Outline |
+| 09 | Professional strategy research, data provenance, walk-forward validation and stress | Chapters 28–30 RU/EN/HY drafts; client-side Research Lab 009; broader work unfinished |
 | 10 | Quantitative models, AI and uncertainty | Outline |
 | 11 | Macroeconomics and cross-asset effects | Outline |
 | 12 | Personal finance, debt, passive investing | Outline |
@@ -201,3 +201,20 @@ Primary sources: Kahneman/Tversky 1979, Odean 1998, Barber/Odean 2000, Thaler 19
 **Release state:** 27 draft chapters across RU/EN/HY; eight educational lab panels; eight draft Foundation lesson plans. This is not a completed 500–700-page textbook. Full language parity, scientific editing, keyboard and mobile physical-device QA, and the Professional/Quant curricula remain under development.
 
 **Responsive checklist:** 280/320/360/390/430/768/1024/1440px, Android and iPhone portrait/landscape, Fold outside/inside and 200% zoom. All labels must wrap, all interactive selections have an accessible pressed state, keyboard focus remains visible, no horizontal overflow. A green build is not evidence of physical-device QA.
+
+
+## Part IX — Research methods and local historical CSV (first public release)
+
+| Chapter | Focus | Editions | State |
+| --- | --- | --- | --- |
+| 28 | What the candle actually represents: provenance, availability and data integrity | RU/EN/HY | Draft |
+| 29 | 90/30 rolling walk-forward, train-only selection and OOS limitations | RU/EN/HY | Draft |
+| 30 | Regime and parameter instability, simple fee stress, rejecting unvalidated alpha | RU/EN/HY | Draft |
+
+**Research Lab 009** is implemented with file-local CSV parsing and a synthetic default sample, not verified real-time exchange data. Users may bring their own historical `timestamp,close` series, which stays in-browser. Strict chronology, positive prices, UTC date formatting and row count are enforced, but *origin authenticity, cadence and missing bars are not verified*.
+
+The lab demonstrates up to twelve latest 90-bar rolling training + 30-bar independent test windows, with SMA 3/5/8 selection solely from earlier after-fee training results. Displays matched-period baseline and doubled-fee stress. It DOES NOT implement a market-regime classifier, a proper multiple-hypothesis significance test, live execution or brokerage APIs. Status must always remain **NOT STATISTICALLY VALIDATED**.
+
+**Current scope:** 30 published editorial draft chapters RU/EN/HY, nine educational labs and nine Foundation lesson outlines. Book remains incomplete, EN/HY require professional language review, and mobile iPhone/Fold/desktop *physical screenshot* QA is still needed. This release is an educational research sandbox, not a production investment engine.
+
+**Responsive release acceptance:** check 280/320/360/390/430/768/1024/1440px and mobile landscape. Local file picker and 12 fold cards need readable labels and touch-safe controls, browser-only CSV parsing, error UI and no horizontal overflow. Typecheck/test pass is necessary but not sufficient for visual claim.
