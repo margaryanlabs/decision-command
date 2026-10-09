@@ -5,7 +5,7 @@
  */
 import {runSmaLongFlat,runPassiveHold,SMA_WINDOWS,type SmaWindow} from "./strategy-math.ts";
 export type CloseRow={time:number;close:number};
-export type CsvSeries={rows:CloseRow[];label:string;kind:"uploaded"|"synthetic"};
+export type CsvSeries={rows:CloseRow[];label:string;kind:"uploaded"|"synthetic"|"venue"};
 export class DataValidationError extends Error {constructor(message:string){super(message);this.name="DataValidationError";}}
 export function readCloseCsv(raw:string):CsvSeries{
   if(raw.length>2_000_000)throw new DataValidationError("File exceeds 2 MB");
