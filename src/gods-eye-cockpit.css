@@ -79,7 +79,7 @@
 .gods-eye-sensor__meta,
 .gods-eye-context-strip p {
   color: rgba(255, 255, 255, .50);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .gods-eye-selector > span,
@@ -108,7 +108,7 @@
 .gods-eye-selector small {
   color: rgba(255, 255, 255, .38);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .gods-eye-consensus {
@@ -165,7 +165,7 @@
 
 .gods-eye-consensus__metrics small {
   color: rgba(255, 255, 255, .42);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .gods-eye-context-strip {
@@ -229,7 +229,7 @@
 
 .gods-eye-authority-strip span {
   color: #fff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: .13em;
 }
@@ -238,7 +238,7 @@
 .gods-eye-authority-strip small {
   margin: 0;
   color: rgba(255, 255, 255, .48);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.45;
 }
 
@@ -308,7 +308,7 @@
 .gods-eye-sensor__identity small {
   overflow: hidden;
   color: rgba(255,255,255,.38);
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -356,14 +356,14 @@
 }
 .gods-eye-next-step > div:first-child > span {
   color: rgba(255,255,255,.38);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: .14em;
 }
 .gods-eye-next-step > div:first-child > strong {
   max-width: 680px;
   color: rgba(255,255,255,.68);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 520;
   line-height: 1.55;
 }
@@ -384,7 +384,7 @@
   background: rgba(255,255,255,.025);
   padding: 0 11px;
   color: rgba(255,255,255,.72);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
   transition: border-color .18s ease, background .18s ease, color .18s ease;
 }
@@ -600,7 +600,7 @@
   border-radius: 9px;
   background: rgba(255,255,255,.025);
   color: rgba(255,255,255,.58);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .08em;
 }
@@ -614,7 +614,7 @@
   min-width: 82px;
   min-height: 34px;
   border-radius: 9px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .gods-eye-decision-strip {
   display: grid;
@@ -643,7 +643,7 @@
 .gods-eye-decision-strip__asset span,
 .gods-eye-decision-strip__verdict span {
   color: rgba(255,255,255,.44);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .14em;
 }
@@ -671,7 +671,7 @@
   overflow: hidden;
   margin-top: 4px;
   color: rgba(255,255,255,.5);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -687,7 +687,7 @@
   align-items: center;
   gap: 6px;
   color: rgba(255,255,255,.45);
-  font-size: 8px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: .12em;
 }
@@ -705,12 +705,12 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 32px;
+  min-height: 44px;
   border-radius: 9px;
   background: rgba(255,255,255,.06);
   padding: 0 10px;
   color: #fff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
 }
 .gods-eye-decision-strip__actions svg { width: 12px; height: 12px; }
@@ -805,7 +805,7 @@
 .gods-eye-universe-rail__copy small {
   overflow: hidden;
   color: rgba(255,255,255,.38);
-  font-size: 8px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -826,7 +826,7 @@
 
 @media (max-width: 760px) {
   .gods-eye-universe-rail {
-    grid-auto-columns: 108px;
+    grid-auto-columns: 132px;
   }
 }
 
