@@ -1,7 +1,9 @@
-import {useMemo,useState} from "react";
+import {useMemo,useRef,useState} from "react";
 import {Activity,ArrowRight,BookOpen,Database,FileUp,RotateCcw,ShieldAlert} from "lucide-react";
 import type {AcademyLanguage} from "@/lib/academy-language";
 import {readCloseCsv,runWalkForwardResearch,syntheticDemo,type CsvSeries} from "@/domain/education/research-lab";
+import {EDUCATION_VENUE_COINS,type AcademyVenueCoin,type VenueResearchSeries} from "@/domain/education/market-history-normalization";
+import {fetchAcademyPublicHistory} from "@/data/market/academy-public-history";
 
 const L={
   ru:{
@@ -15,7 +17,7 @@ const L={
     fold:"Окно",period:"Проверка (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"×2 комиссия",
     conclusion:"НЕ ДОКАЗАНО",reason:"Это ретроспективная демонстрация walk-forward с одним типом сигнала. Выбор лучшего окна на обучении не гарантирует обобщения. Перебор собственных файлов, комиссий или параметров по результатам OOS разрушает независимость проверки.",
     caveat:"Локальный CSV не проверяет подлинность рыночных котировок. Метод использует только закрытия; сигнал для периода [t,t+1] знает цены не позднее t−1. Предполагается невозможная к гарантированию сделка точно по close[t], без bid/ask, funding, рыночного воздействия и ограничений биржи. Комиссии упрощены; 2× стресс отражает только их увеличение. Статистическая значимость, множественные тесты и рыночные режимы здесь НЕ доказаны.",
-    error:"Ошибка данных",privacy:"CSV обрабатывается в браузере и не сохраняется на сервере.",reader:"Читать главу об исследовательском протоколе",
+    error:"Ошибка данных",privacy:"CSV обрабатывается в браузере и не сохраняется на сервере.",market:"Реальная история VETO · публичный источник",load:"Загрузить закрытые 1h свечи",loading:"Получаем историю...",loaded:"ИСТОРИЯ ПОЛУЧЕНА",marketDisclaimer:"Hyperliquid, публичные часовые свечи PERPETUAL-контрактов (не spot, не mark price). Без API-ключей, заявок и счёта. Пропуски, неполные свечи и устаревшие данные отклоняются. Не гарантируем цену исполнения и полноту реальной биржевой истории.",reader:"Читать главу об исследовательском протоколе",
   },
   en:{
     tag:"RESEARCH LAB / 009",title:"Research historical data. Do not mistake tests for proof.",
@@ -28,7 +30,7 @@ const L={
     fold:"Fold",period:"Test period (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"2× fees",
     conclusion:"NOT VALIDATED",reason:"Retrospective walk-forward demonstration for one predefined rule family. Training winners do not establish transferable alpha. Retuning parameters, files or fees after viewing OOS consumes the independence of the test.",
     caveat:"Uploaded CSV prices are not independently authenticated. The signal for [t,t+1] uses closes through t−1 only, but assumes exact hypothetical close[t] execution. This omits live bid/ask, funding, market impact and venue rules. Doubled-fee stress checks only one type of sensitivity. No multiple-testing-adjusted statistical significance or market-regime validation is claimed.",
-    error:"Input error",privacy:"All CSV processing happens in your browser, with no server storage.",reader:"Read the research protocol chapter",
+    error:"Input error",privacy:"All CSV processing happens in your browser, with no server storage.",market:"Actual VETO venue history · public source",load:"Load closed 1h candles",loading:"Reading history...",loaded:"VENUE HISTORY LOADED",marketDisclaimer:"Public Hyperliquid 1h PERPETUAL candles (not spot or mark price). No keys, orders, accounts or bot integration. Incomplete, missing or stale bars fail closed. Historical candle closes cannot guarantee execution prices or complete venue history.",reader:"Read the research protocol chapter",
   },
   hy:{
     tag:"RESEARCH LAB / 009",title:"Պատմական տվյալներ. փորձարկումը դեռ ապացույց չէ",
@@ -41,7 +43,7 @@ const L={
     fold:"Փուլ",period:"Ստուգման շրջանը (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"2× վճար",
     conclusion:"ԱՊԱՑՈՒՑՎԱԾ ՉԷ",reason:"Սա հետադարձ walk-forward ուսումնական փորձ է։ Ուսուցման լավագույն պարամետրը չի երաշխավորում ապագա արդյունք։ OOS արդյունքը տեսնելուց հետո պարամետրերը փոփոխելը թուլացնում է անկախ ստուգումը։",
     caveat:"CSV տվյալների շուկայական իսկությունը չի ստուգվում։ [t,t+1] ազդանշանը օգտագործում է միայն մինչև t−1 փակման գները, բայց պայմանական կատարումը ենթադրում է ճշգրիտ close[t] գին։ Իրական spread, funding, շուկայական ազդեցություն և բորսայի պայմանները բացակայում են։ Վիճակագրական նշանակությունը կամ շուկայական ռեժիմի ճիշտ գնահատումը հաստատված չէ։",
-    error:"Տվյալների սխալ",privacy:"CSV-ն մշակվում է միայն բրաուզերում։",reader:"Կարդալ հետազոտական կանոնների գլուխը",
+    error:"Տվյալների սխալ",privacy:"CSV-ն մշակվում է միայն բրաուզերում։",market:"VETO-ի բորսայական պատմություն · հանրային աղբյուր",load:"Բեռնել ավարտված 1h մոմերը",loading:"Ստանում ենք պատմությունը...",loaded:"ԲՈՐՍԱՅԻՆ ՏՎՅԱԼՆԵՐԸ ՍՏԱՑՎԵԼ ԵՆ",marketDisclaimer:"Hyperliquid-ի հանրային 1h PERPETUAL մոմեր (ոչ spot կամ mark price)։ Առանց բանալիների, պատվերների կամ հաշիվների։ Անավարտ, բացակայող կամ հին տվյալները մերժվում են։ Պատմական գինը իրական կատարման երաշխիք չէ։",reader:"Կարդալ հետազոտական կանոնների գլուխը",
   },
 } satisfies Record<AcademyLanguage,Record<string,string>>;
 const fmt=(x:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(x);
@@ -55,12 +57,31 @@ function Stat({label,value,hot}:{label:string;value:string;hot?:boolean}){
 export function AcademyResearchLab({language}:{language:AcademyLanguage}){
   const t=L[language], [series,setSeries]=useState<CsvSeries>(syntheticDemo);
   const [fee,setFee]=useState(10),[error,setError]=useState("");
+  const [coin,setCoin]=useState<AcademyVenueCoin>("BTC");
+  const [loadingMarket,setLoadingMarket]=useState(false);
+  const [marketError,setMarketError]=useState("");
+  const requestEpoch=useRef(0);
+  const venueMetadata=series.kind==="venue" ? series as VenueResearchSeries : null;
+  const loadPublicMarket=async()=>{
+    const epoch=++requestEpoch.current;
+    setLoadingMarket(true);setMarketError("");setError("");
+    try{
+      const history=await fetchAcademyPublicHistory(coin);
+      if(epoch!==requestEpoch.current)return;
+      setSeries(history);
+    }catch(e){
+      if(epoch!==requestEpoch.current)return;
+      setMarketError(e instanceof Error?e.message:"Public feed is unavailable");
+    }finally{if(epoch===requestEpoch.current)setLoadingMarket(false);}
+  };
   const r=useMemo(()=>runWalkForwardResearch(series,fee),[series,fee]);
   const onFile=async(e:React.ChangeEvent<HTMLInputElement>)=>{
+    const epoch=++requestEpoch.current;
+    setLoadingMarket(false);setMarketError("");
     const file=e.currentTarget.files?.[0];e.currentTarget.value="";
     if(!file)return;
     if(file.size>2_000_000){setError("File exceeds 2 MB");return;}
-    try{const parsed=readCloseCsv(await file.text());setSeries(parsed);setError("");}
+    try{const parsed=readCloseCsv(await file.text());if(epoch!==requestEpoch.current)return;setSeries(parsed);setError("");}
     catch(err){setError(err instanceof Error?err.message:"Invalid CSV");}
   };
   return <section id="research-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
@@ -71,6 +92,21 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
       <div className="min-w-0 space-y-4 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
         <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.15em] text-[#ff6652]"><Database className="size-4"/>{t.status}</div>
         <div className="break-words rounded-xl border border-white/15 bg-[#090a0c] p-4 font-mono text-xs leading-6 text-white/75">{series.label}<div className="mt-2 text-white/40">{r.firstDate} → {r.lastDate}</div></div>
+        <div className="rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.045] p-4">
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-[.13em] text-[#ff6652]">{t.market}</div>
+          <div role="group" aria-label="Public Hyperliquid perpetual market" className="grid grid-cols-3 gap-2">
+            {EDUCATION_VENUE_COINS.map(value=><button key={value} type="button" aria-pressed={coin===value} disabled={loadingMarket}
+              onClick={()=>{requestEpoch.current++;setCoin(value);setLoadingMarket(false);setMarketError("");}}
+              className={`min-h-11 min-w-0 rounded-lg border px-2 py-2 text-xs font-semibold transition disabled:opacity-50 ${coin===value?"border-[#ff553d] bg-[#ff553d]/[.13] text-white":"border-white/15 text-white/55 hover:border-[#ff553d]/50"}`}>{value}</button>)}
+          </div>
+          <button type="button" onClick={loadPublicMarket} disabled={loadingMarket}
+            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#ff553d] px-3 py-3 text-center text-xs font-bold text-[#1b0704] transition hover:bg-[#ff7764] disabled:cursor-wait disabled:opacity-60">
+            <Database className="size-4"/>{loadingMarket?t.loading:t.load}
+          </button>
+          {venueMetadata&&<p className="mt-3 break-words font-mono text-[11px] leading-5 text-white/65">{t.loaded}: {venueMetadata.instrument} · {venueMetadata.bars} bars · {new Date(venueMetadata.lastClosedAt).toISOString().slice(0,16)} UTC</p>}
+          {marketError&&<p role="alert" className="mt-3 break-words rounded-lg border border-[#ff553d]/40 p-3 text-xs leading-5 text-[#ff7764]">{t.error}: {marketError}</p>}
+          <p className="mt-4 text-[11px] leading-6 text-white/50">{t.marketDisclaimer}</p>
+        </div>
         <label className="flex min-h-[60px] min-w-0 cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed border-[#ff553d]/60 bg-[#ff553d]/[.08] px-4 py-3 text-center text-xs font-bold text-white transition hover:bg-[#ff553d]/[.16]">
           <FileUp className="size-5 shrink-0 text-[#ff6652]"/>{t.drop}
           <input type="file" accept=".csv,text/csv" onChange={onFile} className="sr-only"/>
@@ -78,7 +114,7 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
         <p className="text-[11px] leading-6 text-white/45">{t.format}</p>
         {error&&<p role="alert" className="rounded-xl border border-[#ff553d]/40 bg-[#ff553d]/10 px-3 py-3 text-xs text-[#ff7764]">{t.error}: {error}</p>}
         <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/65 hover:bg-white/5"
-          onClick={()=>{setSeries(syntheticDemo());setError("");}}><RotateCcw className="size-4"/>{t.reset}</button>
+          onClick={()=>{requestEpoch.current++;setLoadingMarket(false);setMarketError("");setSeries(syntheticDemo());setError("");}}><RotateCcw className="size-4"/>{t.reset}</button>
         <label className="block rounded-xl border border-white/10 bg-[#0b0c0f] p-4">
           <span className="flex items-center justify-between gap-3 text-xs text-white/70">{t.fee}<b className="font-mono text-white">{fee}</b></span>
           <input type="range" min="0" max="100" step="5" value={fee} onChange={e=>setFee(Number(e.target.value))} aria-label={t.fee}
