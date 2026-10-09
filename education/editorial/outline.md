@@ -11,7 +11,7 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | 05 | Technical analysis and falsifiable tests | Chapters 19–21: RU/EN/HY research drafts; full curriculum unfinished |
 | 06 | Derivatives, funding, leverage and liquidation | Chapter 18: research draft RU/EN/HY; broader topic incomplete |
 | 07 | Expectancy, drawdowns, sizing and tail risk | Chapters 22–24: RU/EN/HY research drafts and Monte Carlo Lab 007; full section incomplete |
-| 08 | Psychology and behavioral finance | Outline |
+| 08 | Psychology and behavioral finance | Chapters 25–27 RU/EN/HY editorials and Behavior Lab 008; section in progress |
 | 09 | Backtesting, selection bias, market regime shifts | Outline |
 | 10 | Quantitative models, AI and uncertainty | Outline |
 | 11 | Macroeconomics and cross-asset effects | Outline |
@@ -178,3 +178,26 @@ Current state: **21 chapter drafts; 6 educational labs; six Foundation lesson ou
 **Status:** 24 editorial draft chapters (RU/EN/HY), seven standalone educational labs, seven Foundation lesson outlines. This is **not** a completed 500–700-page book or an accredited programme. Professional financial editing, English/Armenian parity review and physical-device visual QA remain open.
 
 **Responsive QA:** 280/320/360/390/430px, 768px, 1024px, desktop 1440px, 200% zoom. Verify readable model assumptions, multiline Armenian labels, numeric control touch targets, percentiles SVG and reader-to-lab jump. Use GitHub/Vercel typecheck/test build plus manual visual checks; build alone is not proof of all viewport correctness.
+
+
+## Part VIII — Behavioral finance / first research chapter release
+
+| # | Subject | Language editions | Status |
+| --- | --- | --- | --- |
+| 25 | Fear of missing out, reference points and selected winners | RU, EN, HY | Research drafts |
+| 26 | Loss aversion, disposition effect and average acquisition price | RU, EN, HY | Research drafts |
+| 27 | Sunk costs, overtrading and confidence claims | RU, EN, HY | Research drafts |
+
+### Behavior Lab 008: financial choices without psychological profiling
+
+**Framing:** two descriptions of the same final outcomes. Gain frame starts at 0 with a sure 300 versus 50%-600/50%-0. Loss frame starts at 1000, sure loss 700 versus 50%-loss 400/50%-loss 1000. Final wealth distributions are exactly equal, so changing description does not alter arithmetic. Distinct risk from the sure outcome is clearly disclosed. UI selection remains ephemeral client state. No personality, diagnosis, or psychometric scoring.
+
+**Sunk costs:** future incremental net = future revenue − future expense; past unrecoverable spend affects retrospective accounting only. No claims of forecast certainty, tax rules or guaranteed project continuation.
+
+**Turnover:** cost is modelled as a simple sum of basis points against identical fixed turnover base. No real portfolio P&L or exchange fills. Five modelled rounds at 20bps cost 1% of that constant base; thirty rounds cost 6%.
+
+Primary sources: Kahneman/Tversky 1979, Odean 1998, Barber/Odean 2000, Thaler 1980. Evidence boundaries and DOIs in source-register. Do not extrapolate US stock-market samples to all current crypto traders, or treat one response as mental-health evidence.
+
+**Release state:** 27 draft chapters across RU/EN/HY; eight educational lab panels; eight draft Foundation lesson plans. This is not a completed 500–700-page textbook. Full language parity, scientific editing, keyboard and mobile physical-device QA, and the Professional/Quant curricula remain under development.
+
+**Responsive checklist:** 280/320/360/390/430/768/1024/1440px, Android and iPhone portrait/landscape, Fold outside/inside and 200% zoom. All labels must wrap, all interactive selections have an accessible pressed state, keyboard focus remains visible, no horizontal overflow. A green build is not evidence of physical-device QA.
