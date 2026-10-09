@@ -5,7 +5,7 @@
  */
 import {runSmaLongFlat,runPassiveHold,SMA_WINDOWS,type SmaWindow} from "./strategy-math.ts";
 export type CloseRow={time:number;close:number};
-export type CsvSeries={rows:CloseRow[];label:string;kind:"uploaded"|"synthetic"};
+export type CsvSeries={rows:CloseRow[];label:string;kind:"uploaded"|"synthetic"|"venue"};
 export class DataValidationError extends Error {constructor(message:string){super(message);this.name="DataValidationError";}}
 export function readCloseCsv(raw:string):CsvSeries{
   if(raw.length>2_000_000)throw new DataValidationError("File exceeds 2 MB");
@@ -91,8 +91,8 @@ export function runWalkForwardResearch(series:CsvSeries,feeBps:number){
       testGainPct:result.gainPct,baselineGainPct:benchmark.gainPct,
       stressDoubleFeePct:stress.gainPct,testMaxDrawdownPct:result.maxDrawdownPct,
       testPositionChanges:result.positionChanges,
-      testStartUtc:new Date(series.rows[testStart]!.time).toISOString().slice(0,10),
-      testEndUtc:new Date(series.rows[testEnd+1]!.time).toISOString().slice(0,10)});
+      testStartUtc:new Date(series.rows[testStart]!.time).toISOString().slice(0,16).replace("T"," "),
+      testEndUtc:new Date(series.rows[testEnd+1]!.time).toISOString().slice(0,16).replace("T"," ")});
   }
   if(!folds.length)throw new DataValidationError("Insufficient data for distinct training/test windows");
   const linkedReturn=(key:"testGainPct"|"baselineGainPct"|"stressDoubleFeePct")=>
@@ -100,8 +100,8 @@ export function runWalkForwardResearch(series:CsvSeries,feeBps:number){
   const trainWinners=folds.map(f=>f.selectedWindow);
   const distinctWinners=[...new Set(trainWinners)];
   const insufficientEvidence=true; // No adjusted statistical test, no causal identification.
-  return {kind:series.kind,label:series.label,rows:series.rows.length,firstDate:new Date(series.rows[0]!.time).toISOString().slice(0,10),
-    lastDate:new Date(series.rows.at(-1)!.time).toISOString().slice(0,10),feeBps:fee,
+  return {kind:series.kind,label:series.label,rows:series.rows.length,firstDate:new Date(series.rows[0]!.time).toISOString().slice(0,16).replace("T"," "),
+    lastDate:new Date(series.rows.at(-1)!.time).toISOString().slice(0,16).replace("T"," "),feeBps:fee,
     folds,trainLength,testLength,linkedOosReturnPct:linkedReturn("testGainPct"),
     linkedBenchmarkReturnPct:linkedReturn("baselineGainPct"),
     linkedDoubleFeeReturnPct:linkedReturn("stressDoubleFeePct"),
