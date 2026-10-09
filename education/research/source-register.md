@@ -651,3 +651,26 @@ https://doi.org/10.1016/0167-2681(80)90051-7
 ### Product release notes
 
 All numeric simulations are isolated from the existing VETO production trading backend. The app must not claim to deploy a validated trading strategy or produce automated orders. Physical-device UI QA for 280–1440px and Fold/iPhone/Android/desktop remains separate from Vercel build readiness.
+
+
+## Academy Research Lab 009 — live venue historical candle bridge (read-only)
+
+**Already-existing VETO public market connector reused:**
+`src/data/market/market-intelligence.ts` → `fetchCandles("BTC"|"ETH"|"SOL","1h",500)` → publicly accessible Hyperliquid `POST https://api.hyperliquid.xyz/info` with `type: candleSnapshot`. The new Academy wrapper is `src/data/market/academy-public-history.ts`; separate strict validation is implemented in `src/domain/education/market-history-normalization.ts`.
+
+**Official venue documentation:** https://hyperliquid.gitbook.io/Hyperliquid-docs/for-developers/api/info-endpoint#candle-snapshot
+
+**Data contract and correctness gates:**
+- Supported perpetual instruments: **BTC / ETH / SOL** only, underlying venue **Hyperliquid**, period **1h**, trading-history close not spot/index/mark or a directly executable price.
+- Browser-initiated **public read-only** request. No account, private APIs, keys, user balances, order endpoints, Supabase write or trade-bot method are used. Historical request is explicitly triggered by the user; landing default remains clearly **synthetic**.
+- Parsed existing candle model supplies openTime/closeTime/open/high/low/close/volume/trade count. Numeric values must be finite; prices positive; volume/trade count nonnegative; high/low must bracket open/close; openTime UTC hour aligned; closeTime agrees with the complete one-hour inclusive close timestamp.
+- Reject any duplicate/out-of-order bar or a **missing whole hour**. Exclude the latest not-yet-closed hourly candle and anything within the five-second close finality buffer. Fewer than 140 completed bars is unavailable. Last completed bar older than 3h is stale and **not accepted** as a fresh venue series.
+- Source label must identify **Hyperliquid / symbol / perpetual / interval / public read-only**, with number of accepted bars and last completed UTC time. The research-engine verdict remains **NOT STATISTICALLY VALIDATED** even for genuine observed venue prices.
+- Market-feed unavailability, CORS, rate limits, unsupported asset or invalid candles are **errors**, not invitations to fall back silently to synthetic data while claiming a real source. The old visible dataset is retained with its own unambiguous source label until explicitly replaced.
+- All imported venue bars are researched **in memory in the browser**, like user CSV; no data submission to our server. No market data is persisted for later audit; downloads and immutable dataset snapshots would be separate future work.
+- At least 140 complete, contiguous hourly bars are needed. The upstream public API is bounded by exchange retention/rate rules; no claim is made about full historical continuity before the returned range.
+- This integration is only a public historical study source. It does NOT provide historical funding, order-book spreads, exchange fills or a complete net P&L model. Hypothetical close[t] execution remains optimistic.
+
+**Threat / UX notes:** Any async market response that finishes after a newer user CSV selection or a reset is ignored via request-epoch guard. Perpetual-vs-spot category is always disclosed. The whole feature is isolated from VETO portfolio, risk authority, automated trader and production decision pipeline.
+
+**Research horizon:** 500 requested 1h bars provide roughly three weeks of data if available, NOT multiple market regimes and NOT an institutional historical validation. Stronger datasets require controlled historical retention, immutable snapshots and an execution simulator.
