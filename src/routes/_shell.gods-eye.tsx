@@ -3,6 +3,10 @@ import { ArrowRight, Bot, BrainCircuit, ChevronDown, Eye, LayoutDashboard, Radio
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { Tag } from "@/components/shared/primitives";
 import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
+import { EvidenceStatusBadge } from "@/components/shared/evidence-status";
+import { evidencePresentationStatus } from "@/domain/evidence-presentation";
+import { ADMISSION_MAX_AGE_MS } from "@/domain/evidence-freshness";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { decisionActionLabel, decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
@@ -209,6 +213,16 @@ function GodsEyePage() {
   const radar = useDecisionRadar();
   const models = useMultimodelLive(symbol);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
+  const now = useEvidenceClock();
+  const snapshotAgeMs = snapshot.updatedAt > 0
+    ? now - snapshot.updatedAt
+    : Number.POSITIVE_INFINITY;
+  const evidenceStatus = evidencePresentationStatus({
+    hasSnapshot: snapshot.updatedAt > 0,
+    trusted: snapshot.isLive && snapshot.evidencePhase === "LIVE",
+    ageMs: snapshotAgeMs,
+    freshnessLimitMs: ADMISSION_MAX_AGE_MS,
+  });
   const context =
     health.rows.find((row) => row.dataset === "context" && row.instrument_id === symbol) ?? null;
   const contextStatus =
@@ -334,10 +348,9 @@ function GodsEyePage() {
             <small>{primaryReason ?? (ru ? "Ожидаем следующее подтверждённое решение" : "Waiting for the next verified decision")}</small>
           </div>
           <div className="gods-eye-decision-strip__actions">
-            <span className={snapshot.isLive ? "is-live" : ""}>
-              <i />
-              {snapshot.isLive ? (ru ? "свежее" : "fresh") : (ru ? "обновляем" : "refreshing")}
-            </span>
+            <div className="veto-ds-eye-freshness">
+              <EvidenceStatusBadge status={evidenceStatus} ageMs={snapshotAgeMs} locale={locale} />
+            </div>
             <Link to="/app">{ru ? "Открыть решение" : "Open decision"} <ArrowRight /></Link>
           </div>
         </div>
