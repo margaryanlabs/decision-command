@@ -63,6 +63,15 @@ const COPY: Record<AcademyLanguage, {
   },
 };
 
+const LAB_ANCHORS = [
+  "reality-lab","money-lab","bond-lab","crypto-lab","execution-lab",
+  "strategy-lab","monte-carlo-lab","behavior-lab","research-lab"
+] as const;
+const LAB_LABELS:Record<AcademyLanguage,readonly string[]> = {
+  ru:["Риск","Деньги","Облигации","Крипто","Стакан","Стратегии","Monte Carlo","Психология","Исследование"],
+  en:["Risk","Money","Bonds","Crypto","Execution","Strategy","Monte Carlo","Behavior","Research"],
+  hy:["Ռիսկ","Փող","Պարտատոմսեր","Կրիպտո","Կատարում","Ռազմավարություն","Monte Carlo","Վարքագիծ","Հետազոտություն"],
+};
 function Academy() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const { language, changeLanguage } = useAcademyLanguage();
@@ -115,6 +124,16 @@ function Academy() {
           </div>
         </section>
 
+        <nav aria-label="Academy lab navigation" className="sticky top-16 z-20 -mx-3 mt-9 border-y border-white/10 bg-[#090a0c]/95 py-2 shadow-[0_18px_35px_rgba(0,0,0,.3)] backdrop-blur-xl min-[380px]:-mx-5 sm:top-20 sm:-mx-8">
+          <div className="flex min-w-0 items-center gap-3 px-3 min-[380px]:px-5 sm:px-8">
+            <div className="hidden shrink-0 border-r border-white/15 pr-4 text-[10px] font-bold tracking-[.13em] text-[#ff6652] lg:block">LABS / 09</div>
+            <div className="flex min-w-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto pb-1 touch-pan-x" style={{scrollbarWidth:"thin",scrollbarColor:"#343434 transparent"}}>
+              {LAB_ANCHORS.map((id,index)=><a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border border-white/10 bg-white/[.035] px-3 py-2 text-[11px] font-semibold text-white/70 transition hover:border-[#ff553d]/60 hover:bg-[#ff553d]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#ff553d]">
+                <span className="font-mono text-[#ff6652]">{String(index+1).padStart(2,"0")}</span>{LAB_LABELS[language][index]}
+              </a>)}
+            </div>
+          </div>
+        </nav>
         <AcademyRiskLab language={language} />
         <AcademyMoneyLab language={language} />
         <AcademyBondLab language={language} />
