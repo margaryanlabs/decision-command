@@ -122,3 +122,38 @@ cannot substitute a real browser screenshot comparison. No browser QA or
 end-user acceptance is claimed in this change. Production activation requires
 a successful frontend build and navigation smoke check; do not merge the
 large unrelated mathematical research PR #423 as part of this design work.
+
+
+## P1 navigation and truthfulness hardening — October 9
+
+The Decision Command is intentionally a long operational page, not an array
+of disconnected dashboards. It now includes a compact, non-sticky, anchored
+journey map (Decision / AI & Live / Decision Loop / System). Every tab targets
+a rendered section rather than changing routes or trading controls. The
+secondary InstitutionalCommand and DecisionEntry remain behind the existing
+advanced-capital disclosure. On narrow/mobile widths the map scrolls
+horizontally with visible text labels and snap-safe anchor offsets.
+
+The global private sidebar now automatically opens **Tools & system** when a
+user deep-links to a secondary tool, including Risk, God's Eye, Flow, Models,
+and System Health. The sidebar's 76px collapsed rail exposes an accessible
+expansion control for tool discovery instead of hiding everything outside
+the five primary destinations. The mobile drawer reuses the same hierarchy.
+
+An earlier **static** sidebar claim, "Verified evidence / live sources · no
+simulation", was dangerously misleading during the actual October 7
+market-feed stall. This footer now shows the *observed runtime state* from
+the existing `useRuntimeHealth` model and explicitly directs users to check
+individual market freshness. `RUNTIME LIVE` alone is **not proof** any
+particular dataset is current: the Markets page has its own stricter
+evidence-freshness badges. The sidebar is linked to live System Health or
+Markets, depending on authentication. No market feeds, AI probabilities,
+decision admission or execution conditions changed.
+
+Added four regression checks to the design contract suite, covering internal
+navigation anchors, deep-link disclosure, absent unconditional live claims,
+and responsive section scrolling.
+
+**These are interface improvements only.** Avoid treating a successful build
+as screenshot QA on iPhone, Fold, 320px and RTL; those still require visual
+inspection. Work must remain feature-scoped and safe for production.
