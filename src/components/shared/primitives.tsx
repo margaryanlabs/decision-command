@@ -21,7 +21,7 @@ export function Panel({
   return (
     <section
       className={cn(
-        "panel veto-data-region group flex min-w-0 flex-col transition-[border-color,transform,box-shadow] duration-300",
+        "panel veto-ds-panel veto-data-region group flex min-w-0 flex-col transition-[border-color,transform,box-shadow] duration-300",
         className,
       )}
     >
@@ -61,7 +61,7 @@ export function Stat({
   className?: string | undefined;
 }) {
   return (
-    <div className={cn("veto-metric min-w-0", className)}>
+    <div className={cn("veto-metric veto-ds-stat min-w-0", className)}>
       <div className="label-xs">{label}</div>
       <div
         className={cn(
@@ -100,7 +100,7 @@ export function Tag({
   return (
     <span
       className={cn(
-        "veto-state-tag inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] backdrop-blur-sm",
+        "veto-state-tag veto-ds-tag inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] backdrop-blur-sm",
         toneMap[tone],
         className,
       )}
