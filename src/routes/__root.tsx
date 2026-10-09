@@ -14,17 +14,18 @@ import clientExperienceCss from "../client-experience.css?url";
 import workspaceModesCss from "../portfolio-workspace.css?url";
 import opsWorkspacesCss from "../ops-workspaces.css?url";
 import finalClientPolishCss from "../final-client-polish.css?url";
-import responsiveSafetyCss from "../responsive-safety.css?url";
 import decisionExperienceCss from "../decision-experience.css?url";
 import vetoRedThemeCss from "../veto-red-theme.css?url";
 import institutionalWorkstationCss from "../institutional-workstation.css?url";
 import vetoCommandPolishCss from "../veto-command-polish.css?url";
+import vetoDesignSystemCss from "../veto-design-system.css?url";
+import responsiveSafetyCss from "../responsive-safety.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
 import { FunnelAnalytics } from "@/components/system/funnel-analytics";
 import { PublicNav } from "@/components/public/public-nav";
-import { I18nProvider } from "@/lib/i18n";
+import { I18nProvider, localeDirection, useI18n } from "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -105,11 +106,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: workspaceModesCss },
       { rel: "stylesheet", href: opsWorkspacesCss },
       { rel: "stylesheet", href: finalClientPolishCss },
-      { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "stylesheet", href: decisionExperienceCss },
       { rel: "stylesheet", href: vetoRedThemeCss },
       { rel: "stylesheet", href: institutionalWorkstationCss },
       { rel: "stylesheet", href: vetoCommandPolishCss },
+      { rel: "stylesheet", href: vetoDesignSystemCss },
+      // Touch, safe-area and small-screen constraints must load after ALL visual skins.
+      { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
@@ -133,6 +136,19 @@ function RootShell({ children }: { children: ReactNode }) {
     </html>
   );
 }
+function DocumentLocaleSync() {
+  const { locale } = useI18n();
+
+  useEffect(() => {
+    // Public and private screens share one locale; keep HTML semantics aligned
+    // after navigation and when loading an RTL locale such as Arabic.
+    document.documentElement.lang = locale;
+    document.documentElement.dir = localeDirection(locale);
+  }, [locale]);
+
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -140,6 +156,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
+        <DocumentLocaleSync />
         <CloudMemoryHydrator />
         <FunnelAnalytics />
         {landing ? (
