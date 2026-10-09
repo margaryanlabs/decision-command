@@ -10,7 +10,7 @@ import {
   EDUCATION_HOUR_MS,EDUCATION_VENUE_COINS,MarketHistoryError,
   normalizePublicVenueCandles,
   type AcademyVenueCoin,type EducationalCandle,type VenueResearchSeries
-} from "@/domain/education/market-history-normalization";
+} from "../../domain/education/market-history-normalization.ts";
 
 const BASE="https://fapi.binance.com/fapi/v1/klines";
 export const LONG_HISTORY_HOURS=4320;
