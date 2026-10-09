@@ -68,7 +68,7 @@ export async function validateResearchCapsule(raw:string):Promise<{series:CsvSer
   }
   const checked=readCloseCsv(lines.join("\n"));
   const settings=payload["settings"] as Record<string,unknown>|undefined;
-  const fee=Number(settings?.oneWayFeeBps);
+  const fee=Number(settings?.["oneWayFeeBps"]);
   if(!settings||typeof settings["oneWayFeeBps"]!=="number"||!Number.isFinite(fee)||fee<0||fee>100
     ||settings["trainBars"]!==90||settings["testBars"]!==30
     ||!Array.isArray(settings["candidates"])||settings["candidates"].join(",")!=="3,5,8")
