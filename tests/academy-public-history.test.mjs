@@ -29,7 +29,7 @@ test("public venue dataset distinguishes live history from uploaded/synthetic ex
   assert.match(s.label,/PUBLIC READ ONLY/);
 });
 test("incomplete active/future candles are excluded, never treated as real completed history",()=>{
-  const {raw,now}=sample(249,BASE+249*H+1500);
+  const {raw,now}=sample(249,BASE+249*H+10_000);
   raw.push({openTime:BASE+249*H,closeTime:BASE+250*H-1,
     open:170,high:172,low:169,close:171,volume:10,trades:1});
   const s=normalizePublicVenueCandles(raw,"ETH",now);
