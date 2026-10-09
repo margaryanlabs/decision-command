@@ -63,6 +63,15 @@ import en21 from "../../education/book/en/21-edge-and-out-of-sample.md?raw";
 import hy19 from "../../education/book/hy/19-indicators-are-transforms.md?raw";
 import hy20 from "../../education/book/hy/20-backtesting-without-self-deception.md?raw";
 import hy21 from "../../education/book/hy/21-edge-and-out-of-sample.md?raw";
+import ru22 from "../../education/book/ru/22-expectancy-drawdowns.md?raw";
+import ru23 from "../../education/book/ru/23-position-sizing-ruin.md?raw";
+import ru24 from "../../education/book/ru/24-monte-carlo-tail-risk.md?raw";
+import en22 from "../../education/book/en/22-expectancy-drawdowns.md?raw";
+import en23 from "../../education/book/en/23-position-sizing-ruin.md?raw";
+import en24 from "../../education/book/en/24-monte-carlo-tail-risk.md?raw";
+import hy22 from "../../education/book/hy/22-expectancy-drawdowns.md?raw";
+import hy23 from "../../education/book/hy/23-position-sizing-ruin.md?raw";
+import hy24 from "../../education/book/hy/24-monte-carlo-tail-risk.md?raw";
 export type BookLanguage = "ru" | "en" | "hy";
 export const BOOK_CHAPTERS = [
   {
@@ -131,16 +140,24 @@ export const BOOK_CHAPTERS = [
   {id:"19",part:5,slug:"19-indicators-are-transforms",title:{ru:"RSI, MACD и индикаторы без магии",en:"RSI, MACD and Indicators Without Magic",hy:"RSI, MACD և ցուցիչներ՝ առանց կախարդանքի"},sources:["CFA-TECH","CMT-MACD","STW-1999","BAILEY-2014"]},
   {id:"20",part:5,slug:"20-backtesting-without-self-deception",title:{ru:"Бэктест без самообмана",en:"Backtests Without Self-Deception",hy:"Բեքթեստ՝ առանց ինքնախաբեության"},sources:["BAILEY-2014","STW-1999","WHITE-2000","PARDO-WFA","SEC-DAY-RISK"]},
   {id:"21",part:5,slug:"21-edge-and-out-of-sample",title:{ru:"Реальное преимущество и OOS",en:"Real Edge and Out-of-Sample Evidence",hy:"Իրական առավելություն և անկախ ստուգում"},sources:["BAILEY-2014","STW-1999","WHITE-2000","PARDO-WFA"]},
+
+  {id:"22",part:7,slug:"22-expectancy-drawdowns",title:{ru:"Ожидание, дисперсия и просадки",en:"Expectancy, Variance and Drawdowns",hy:"Սպասում, դիսպերսիա և անկումներ"},sources:["CFA-PORTFOLIO-MATH","CFA-RISK-MEASURES"]},
+  {id:"23",part:7,slug:"23-position-sizing-ruin",title:{ru:"Размер позиции и цена ошибки",en:"Position Sizing and Risk of Ruin",hy:"Դիրքի չափը և չափազանց վստահությունը"},sources:["KELLY-1956","CFA-PORTFOLIO-MATH","SEC-MARGIN-ACCOUNT"]},
+  {id:"24",part:7,slug:"24-monte-carlo-tail-risk",title:{ru:"Monte Carlo и хвостовые риски",en:"Monte Carlo, VaR and Tail Risk",hy:"Monte Carlo, VaR և պոչային ռիսկ"},sources:["CFA-RISK-MEASURES","CFA-PORTFOLIO-MATH","KELLY-1956","SEC-MARGIN-ACCOUNT"]},
 ] as const;
 
 export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21 },
+  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21, "22":ru22, "23":ru23, "24":ru24 },
+  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21, "22":en22, "23":en23, "24":en24 },
+  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21, "22":hy22, "23":hy23, "24":hy24 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {
+  "CFA-PORTFOLIO-MATH":{title:"CFA Institute / Portfolio Mathematics (2026)",url:"https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/portfolio-mathematics"},
+  "CFA-RISK-MEASURES":{title:"CFA Institute / Measuring and Managing Market Risk",url:"https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/measuring-managing-market-risk"},
+  "KELLY-1956":{title:"Kelly (1956) / Information Rate",url:"https://doi.org/10.1002/j.1538-7305.1956.tb03809.x"},
+  "SEC-MARGIN-ACCOUNT":{title:"SEC Investor Bulletin / Understanding Margin Accounts",url:"https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-29"},
   "CFA-TECH":{title:"CFA Institute / Technical Analysis",url:"https://www.cfainstitute.org/sites/default/files/-/media/documents/book/curriculum-update/2021-member-guide-refresher-readings.PDF"},
   "CMT-MACD":{title:"CMT Association / RSI and MACD",url:"https://cmtassociation.org/technically_speaking/technically-speaking-september-2014/"},
   "STW-1999":{title:"Sullivan et al. / Data Snooping in Technical Rules",url:"https://doi.org/10.1111/0022-1082.00163"},

@@ -518,3 +518,58 @@ Supports: short-horizon speculative trading is risky and can incur significant c
 - Every change to training share, fee or scenario followed by inspection of OOS weakens its value as an untouched independent test if used for model tuning.
 - A favourable result does NOT establish a tradable edge; the verdict is always **NOT PROVEN**, no claimed p-values or calibrated probabilities.
 - False positives from repeated IS parameter choice and structural breaks remain possible; this simple lab implements neither rolling walk-forward nor White's Reality Check.
+
+
+## Part VII — expectancy, drawdowns, position sizing and synthetic Monte Carlo
+
+### [CFA-PORTFOLIO-MATH] Portfolio Mathematics (2026 CFA Programme, Level I)
+
+Issuer: CFA Institute, 2026 learning outline.
+
+https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/portfolio-mathematics
+
+Supports: expected value, variance, standard deviation, covariance and correlation in financial risk analysis.
+
+**Does not support:** treating a toy distribution as a calibrated Bitcoin price forecast or a positive arithmetic average as proof of safety.
+
+### [CFA-RISK-MEASURES] Measuring and Managing Market Risk (2026)
+
+Issuer: CFA Institute, 2026 learning outline.
+
+https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/measuring-managing-market-risk
+
+Supports: distinct parametric, historical and Monte Carlo approaches to VaR, model limitations, scenario constraints and risk budgets, and differences between VaR and tail loss measures.
+
+**Does not support:** a VaR, CVaR or ruin probability computed from assumed independent binary bets as the verified risk of real crypto trading.
+
+### [KELLY-1956] A New Interpretation of Information Rate
+
+Author: J. L. Kelly Jr., *Bell System Technical Journal*, Vol. 35(4), July 1956, pp. 917–926.
+
+https://doi.org/10.1002/j.1538-7305.1956.tb03809.x
+
+Supports: theoretical logarithmic-growth arguments linking information and repeated wagers under stated odds and probability assumptions. The familiar binary wager expression f*=(bp−(1−p))/b is a specialised elementary consequence for an independently repeated known-probability game with complete loss of the stake on failure.
+
+**Does not support:** using observed win-rate from a backtest as if true p were known; guaranteed Kelly growth; a universal safe percentage of real leveraged crypto notional.
+
+### [SEC-MARGIN-ACCOUNT] Investor Bulletin: Understanding Margin Accounts
+
+Issuer: US Securities and Exchange Commission, Investor.gov, 10 June 2021.
+
+https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-29
+
+Supports: potential for amplified losses, losses larger than initial margin contribution under certain circumstances, collateral demands and forced sales under a margin agreement.
+
+**Does not support:** treating the laboratory's stake-limited binary loss as an upper bound for a real margin account, calculating an exchange-specific liquidation price or assigning personal financial advice.
+
+## Monte Carlo Lab 007 methodology contract
+
+- All inputs are **invented assumptions**: win probability p, fraction f of current equity risked, positive payout multiple b, transaction cost c expressed as a **percentage of current equity per round**, trade count N, deterministic pseudorandom seed.
+- Each hypothetical independent round has multiplier (1 + f×b − c) on a win or (1 − f − c) on a loss. Here f and c are decimals. Assumptions bound f≤0.4, c≤0.01, b≥0.2 so factors remain positive. There are no real assets or prices.
+- 400 seeded, independently generated sequences with reproducible pseudorandom draws. This is not historical simulation and does not include regime shifts, autocorrelation, exchange rules, stop triggers, liquidity, client debts or external financial constraints.
+- Starting equity is **100 teaching units**. Terminal loss L=100×(1−FinalEquity/100) is in **percentage points of original capital** and can be negative in profitable scenarios.
+- 95% **terminal VaR** is an empirical 95th percentile of terminal L using nearest-rank. 95% **terminal ES** is the mean of the 5% worst terminal L observations. For 400 equal-weighted paths the tail has 20 observations.
+- Modelled **threshold-hit frequency** records any simulated equity **≤50 teaching units at any time**. It is not legal bankruptcy probability, liquidation likelihood, or max drawdown from a floating peak.
+- Maximum drawdown is the highest 1−equity/previous_peak per simulated path; mean max drawdown is the path average. The quantile chart shows 10th, 50th and 90th percentiles of capital at each step; these are not individual coherent paths.
+- Theoretical Kelly fraction is displayed solely for the exact known binary model using p and b, **without account costs**; do not interpret it as user advice. A negative Kelly value indicates no positive fraction under that one-sided zero-cost optimum, not an instruction to take a short crypto position.
+- Simulation frequencies have Monte Carlo sampling error and fundamental model uncertainty; fixed seed allows reproducibility, not statistical validity.
