@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Activity, Clock3, DatabaseZap, Radio, ShieldCheck, TowerControl } from "lucide-react";
 import { Panel, Tag } from "@/components/shared/primitives";
+import { EvidenceStatusBadge, evidencePresentationStatus } from "@/components/shared/evidence-status";
+import { SAFETY_MAX_AGE_MS } from "@/domain/evidence-freshness";
 import { useMarketState, type MarketDecisionState } from "@/data/intelligence/use-market-state";
 import { useI18n } from "@/lib/i18n";
 
@@ -29,6 +31,13 @@ export function MarketStateStrip() {
         row.venue_health_score,
       )
     : null;
+  const evidenceStatus = evidencePresentationStatus({
+    hasSnapshot: Boolean(row),
+    trusted: row ? Boolean(state.trustedBySymbol[row.symbol.toUpperCase()]) : false,
+    ageMs: state.ageMs,
+    freshnessLimitMs: SAFETY_MAX_AGE_MS,
+  });
+
   return (
     <Panel bodyClassName="p-0" className="overflow-hidden">
       <div className="grid lg:grid-cols-[1fr_2fr]">
@@ -48,9 +57,7 @@ export function MarketStateStrip() {
             <Tag tone={floor === null ? "neutral" : floor >= 75 ? "pos" : floor >= 50 ? "warn" : "neg"}>
               TRUST FLOOR {floor === null ? "UNOBSERVED" : Math.round(floor)}
             </Tag>
-            <Tag tone="neutral">
-              {Number.isFinite(state.ageMs) ? `${Math.round(state.ageMs / 1000)}s old` : "NO SNAPSHOT"}
-            </Tag>
+            <EvidenceStatusBadge status={evidenceStatus} ageMs={state.ageMs} locale={locale} />
             <Tag tone={state.runtime === "LIVE" ? "pos" : state.runtime === "DEGRADED" ? "warn" : "neg"}>
               {state.runtime}
             </Tag>
