@@ -245,7 +245,9 @@ body {
   }
 
   .veto-client-shell nav.fixed.inset-x-0.bottom-0 > a {
-    font-size: 7px;
+    /* Never reduce primary navigation labels below readable mobile type. */
+    font-size: 10px;
+    letter-spacing: .015em;
   }
 }
 
