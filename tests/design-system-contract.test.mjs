@@ -108,3 +108,25 @@ test("Decision page section map scrolls safely on narrow devices", () => {
   assert.match(css, /scroll-snap-type:\s*x proximity/);
   assert.match(css, /@media \(max-width: 767px\)/);
 });
+
+
+test("Markets evidence state tracks selected asset, never alphabetical first row", () => {
+  const markets = root("src/components/markets/market-state-strip.tsx");
+  assert.match(markets, /useActiveAsset\(\)/);
+  assert.match(markets, /state\.bySymbol\[symbol\.toUpperCase\(\)\]/);
+  assert.match(markets, /timestampMs\(row\.event_ts\)/);
+  assert.doesNotMatch(markets, /state\.rows\[0\]/);
+  assert.doesNotMatch(markets, /ageMs:\s*state\.ageMs/);
+  assert.match(markets, /isTrusted \? "TRUSTED" : "FAIL-CLOSED"/);
+});
+
+test("Decision and Markets share freshness truth but not trading authority", () => {
+  const decision = root("src/components/command/command-cockpit.tsx");
+  const markets = root("src/components/markets/market-state-strip.tsx");
+  for (const source of [decision, markets]) {
+    assert.match(source, /EvidenceStatusBadge/);
+    assert.match(source, /evidencePresentationStatus\(/);
+  }
+  assert.match(decision, /ADMISSION_MAX_AGE_MS/);
+  assert.match(markets, /SAFETY_MAX_AGE_MS/);
+});

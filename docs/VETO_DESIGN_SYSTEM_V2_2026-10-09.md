@@ -157,3 +157,26 @@ and responsive section scrolling.
 **These are interface improvements only.** Avoid treating a successful build
 as screenshot QA on iPhone, Fold, 320px and RTL; those still require visual
 inspection. Work must remain feature-scoped and safe for production.
+
+
+## P1 source-specific freshness correction
+
+The initial Markets evidence badge was accidentally using the **newest
+timestamp across ALL symbols** while rendering the **first (alphabetical)
+symbol's market-state row**. This could produce a misleading clock or
+status when users switched to BTC, ETH, or another instrument.
+
+MarketStateStrip now binds to the **same active asset** as Markets/Decision:
+`useActiveAsset().symbol`, picks exactly that symbol's row, uses that
+row's `event_ts` and its own trust flag, and fails closed when a selected
+macro asset has no compatible crypto market-state snapshot. The global
+`state.trusted` is not a valid statement about one selected instrument.
+
+The existing Decision Cockpit now uses the same
+`EvidenceStatusBadge` UI and the existing **ADMISSION_MAX_AGE_MS**
+freshness bound for its own live decision snapshot. This unifies clock/state
+language across Market and Decision while preserving the different
+market-safety and admission TTLs and leaving decision semantics untouched.
+
+Regression tests prevent using `state.rows[0]` or a global age for the
+selected-instrument card. Browsers still require visual QA.

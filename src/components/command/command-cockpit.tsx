@@ -13,6 +13,10 @@ import {
 import { Link } from "@tanstack/react-router";
 import { AssetIdentity } from "@/components/shared/asset-identity";
 import { Tag } from "@/components/shared/primitives";
+import { EvidenceStatusBadge } from "@/components/shared/evidence-status";
+import { evidencePresentationStatus } from "@/domain/evidence-presentation";
+import { ADMISSION_MAX_AGE_MS } from "@/domain/evidence-freshness";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { useServerPaperPortfolio } from "@/data/account/use-server-paper-portfolio";
 import { useDecisionQuality } from "@/data/intelligence/use-decision-quality";
@@ -96,7 +100,16 @@ export function CommandCockpit() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const { symbol } = useActiveAsset();
+  const now = useEvidenceClock();
   const { snapshot } = useVetoLive(symbol);
+  const snapshotAgeMs =
+    snapshot.updatedAt > 0 ? now - snapshot.updatedAt : Number.POSITIVE_INFINITY;
+  const snapshotFreshness = evidencePresentationStatus({
+    hasSnapshot: snapshot.updatedAt > 0,
+    trusted: snapshot.isLive && snapshot.evidencePhase === "LIVE",
+    ageMs: snapshotAgeMs,
+    freshnessLimitMs: ADMISSION_MAX_AGE_MS,
+  });
   const models = useMultimodelLive(symbol);
   const capital = useConsolidatedAccounts();
   const paper = useServerPaperPortfolio();
@@ -133,9 +146,7 @@ export function CommandCockpit() {
         <div className="command-cockpit__status-stack">
           <Tag tone={stateTone(snapshot.state)}>{stateLabel(snapshot.state)}</Tag>
           <Tag tone={runtimeTone(runtime.effective)}>RUNTIME {runtime.effective}</Tag>
-          <Tag tone={snapshot.evidencePhase === "LIVE" ? "pos" : snapshot.evidencePhase === "DEGRADED" ? "warn" : "neutral"}>
-            EVIDENCE {snapshot.evidencePhase}
-          </Tag>
+          <EvidenceStatusBadge status={snapshotFreshness} ageMs={snapshotAgeMs} locale={locale} />
         </div>
       </header>
 
