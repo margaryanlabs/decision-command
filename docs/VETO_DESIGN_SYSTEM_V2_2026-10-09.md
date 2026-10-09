@@ -180,3 +180,41 @@ market-safety and admission TTLs and leaving decision semantics untouched.
 
 Regression tests prevent using `state.rows[0]` or a global age for the
 selected-instrument card. Browsers still require visual QA.
+
+
+## P2 unified workspaces — Portfolio, Agent, Research and God’s Eye
+
+These four existing specialist screens now expose one compact design-system
+wayfinder (`components/shared/workspace-wayfinder.tsx`) for relevant,
+real, permission-controlled routes. The global AppShell's primary navigation
+is unchanged; this wayfinder is a lightweight "next best workspace" map.
+Research replaces three independently styled journey cards with the shared
+three-target version; Portfolio keeps its separate My VETO account/navigation
+because exchange connections and security are a distinct concern.
+
+Shared `veto-ds-workspace-hero` applies typographic hierarchy and wrapping
+without collapsing specialized background art, actions, data grids or
+God’s Eye's cockpit. Portfolio keeps separate OBSERVED and UNOBSERVED
+compositions; both inherit the same title readability. My VETO's account
+navigation now uses legible 11–12px labels rather than 8px abbreviations.
+
+**Cross-screen correctness finding:** God’s Eye previously held a separate
+local `useState("BTC")`, so after viewing ETH on Markets or Decision the
+research room switched back to BTC, potentially leading users to compare
+decisions and evidence for different assets. It now uses the existing
+`useActiveAsset` shared provider. If a broader asset lacks a supported
+production-model universe entry, this room displays its supported default
+**without altering the global selection** for other screens. Selecting
+a valid model-room asset does update the shared selection.
+
+**Second truthfulness finding:** God’s Eye's decision strip displayed
+"fresh" solely from `snapshot.isLive`. This has been replaced by the same
+`EvidenceStatusBadge` used in Markets and Decision with the established
+`ADMISSION_MAX_AGE_MS` threshold. Even if a React screen is open or its
+transport responds, aged and unsupported evidence may not be called LIVE.
+No risk, model or execution decision is modified by this display-only badge.
+
+Three new contract tests cover the shared navigator, selection synchronization,
+freshness truth and hero typography. Run `npm run build` for TypeScript +
+all frontend tests + production SSR, then verify Railway health. These
+static tests are not a substitute for rendered iPhone/Fold screenshot checks.

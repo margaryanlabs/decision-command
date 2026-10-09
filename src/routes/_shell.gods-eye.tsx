@@ -1,7 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bot, BrainCircuit, ChevronDown, Eye, LayoutDashboard, RadioTower, Search, ShieldCheck, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import { Tag } from "@/components/shared/primitives";
+import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
+import { EvidenceStatusBadge } from "@/components/shared/evidence-status";
+import { evidencePresentationStatus } from "@/domain/evidence-presentation";
+import { ADMISSION_MAX_AGE_MS } from "@/domain/evidence-freshness";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { decisionActionLabel, decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
@@ -193,11 +198,31 @@ function EmptySensor({
 function GodsEyePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [symbol, setSymbol] = useState("BTC");
+  // Keep God’s Eye in the same asset context as Decision and Markets.
+  // The global catalogue contains broader assets; this model room supports
+  // only the production decision universe, so fall back without changing
+  // the global selection for other workspaces.
+  const { symbol: activeSymbol, setSymbol: setActiveSymbol } = useActiveAsset();
+  const symbol = PRODUCTION_DECISION_SYMBOLS.some((item) => item === activeSymbol)
+    ? activeSymbol
+    : PRODUCTION_DECISION_SYMBOLS[0];
+  const setSymbol = (next: string) => {
+    if (PRODUCTION_DECISION_SYMBOLS.some((item) => item === next)) setActiveSymbol(next);
+  };
   const health = useDataHealth();
   const radar = useDecisionRadar();
   const models = useMultimodelLive(symbol);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
+  const now = useEvidenceClock();
+  const snapshotAgeMs = snapshot.updatedAt > 0
+    ? now - snapshot.updatedAt
+    : Number.POSITIVE_INFINITY;
+  const evidenceStatus = evidencePresentationStatus({
+    hasSnapshot: snapshot.updatedAt > 0,
+    trusted: snapshot.isLive && snapshot.evidencePhase === "LIVE",
+    ageMs: snapshotAgeMs,
+    freshnessLimitMs: ADMISSION_MAX_AGE_MS,
+  });
   const context =
     health.rows.find((row) => row.dataset === "context" && row.instrument_id === symbol) ?? null;
   const contextStatus =
@@ -265,7 +290,8 @@ function GodsEyePage() {
 
   return (
     <div className="gods-eye-page">
-      <section className="gods-eye-cockpit" data-consensus={consensusLabel}>
+      <WorkspaceWayfinder workspace="gods-eye" />
+      <section className="gods-eye-cockpit veto-ds-workspace-hero" data-consensus={consensusLabel}>
         <div className="gods-eye-cockpit__header">
           <div>
             <div className="veto-kicker">VETO / GOD’S EYE</div>
@@ -322,10 +348,9 @@ function GodsEyePage() {
             <small>{primaryReason ?? (ru ? "Ожидаем следующее подтверждённое решение" : "Waiting for the next verified decision")}</small>
           </div>
           <div className="gods-eye-decision-strip__actions">
-            <span className={snapshot.isLive ? "is-live" : ""}>
-              <i />
-              {snapshot.isLive ? (ru ? "свежее" : "fresh") : (ru ? "обновляем" : "refreshing")}
-            </span>
+            <div className="veto-ds-eye-freshness">
+              <EvidenceStatusBadge status={evidenceStatus} ageMs={snapshotAgeMs} locale={locale} />
+            </div>
             <Link to="/app">{ru ? "Открыть решение" : "Open decision"} <ArrowRight /></Link>
           </div>
         </div>

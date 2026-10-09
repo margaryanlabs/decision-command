@@ -280,3 +280,140 @@
 @media (prefers-reduced-motion: reduce) {
   .veto-ds-journey-nav__link { transition: none; }
 }
+
+/* P2: shared, modest cross-workspace wayfinding.
+ * Keep the main terminal's hierarchy; this is not a second sidebar.
+ */
+.veto-ds-wayfinder {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--veto-ds-text) 9%, transparent);
+  border-radius: var(--veto-ds-radius-panel);
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--veto-ds-brand) 4%, transparent), transparent 55%),
+    color-mix(in srgb, var(--veto-ds-card) 96%, black);
+  padding: .5rem .625rem .5rem .9rem;
+}
+.veto-ds-wayfinder__identity {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  flex: 0 0 auto;
+  padding-inline-end: .8rem;
+  border-inline-end: 1px solid color-mix(in srgb, var(--veto-ds-text) 11%, transparent);
+  white-space: nowrap;
+}
+.veto-ds-wayfinder__code {
+  font: 600 .625rem/1.35 var(--font-mono, monospace);
+  letter-spacing: .09em;
+  color: var(--veto-ds-text-muted);
+}
+.veto-ds-wayfinder__identity strong {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--veto-ds-text);
+}
+.veto-ds-wayfinder__links {
+  display: flex;
+  justify-content: flex-end;
+  flex: 1;
+  gap: .3rem;
+  min-width: 0;
+}
+.veto-ds-wayfinder__link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding: .55rem .65rem;
+  border: 1px solid transparent;
+  border-radius: .625rem;
+  color: var(--veto-ds-text-muted);
+  font-size: .75rem;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.veto-ds-wayfinder__link:hover,
+.veto-ds-wayfinder__link:focus-visible {
+  border-color: color-mix(in srgb, var(--veto-ds-brand) 25%, transparent);
+  background: color-mix(in srgb, var(--veto-ds-brand) 6%, transparent);
+  color: var(--veto-ds-text);
+}
+.veto-ds-wayfinder__arrow { opacity: .4; color: var(--veto-ds-brand); }
+.veto-ds-wayfinder__link:hover .veto-ds-wayfinder__arrow { opacity: 1; }
+@media (max-width: 1200px) {
+  .veto-ds-wayfinder {
+    display: block;
+    overflow: hidden;
+    padding: .65rem;
+  }
+  .veto-ds-wayfinder__identity {
+    border-inline-end: 0;
+    padding: 0 .4rem .6rem;
+    gap: .6rem;
+  }
+  .veto-ds-wayfinder__links {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .veto-ds-wayfinder__link { flex: none; scroll-snap-align: start; }
+}
+@media (max-width: 360px) {
+  .veto-ds-wayfinder__identity strong { font-size: .6875rem; }
+  .veto-ds-wayfinder__identity { gap: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veto-ds-wayfinder__link { transition: none; }
+}
+
+/* Shared information hierarchy across Capital / Agent / Research / God’s Eye.
+ * Preserves their own colors, layouts, controls and hero composition.
+ */
+.veto-ds-workspace-hero {
+  min-width: 0;
+  isolation: isolate;
+  scroll-margin-top: 6rem;
+}
+.veto-ds-workspace-hero .veto-kicker,
+.veto-ds-workspace-hero .veto-eyebrow {
+  font-size: var(--veto-ds-text-label);
+  line-height: 1.4;
+  letter-spacing: .12em;
+}
+.veto-ds-workspace-hero h1 {
+  max-width: 60rem;
+  font-size: clamp(1.65rem, 1.25rem + 1.6vw, 2.75rem);
+  line-height: 1.13;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.veto-ds-workspace-hero :is(p, .gods-eye-cockpit__lede) {
+  max-width: 57rem;
+  font-size: var(--veto-ds-text-body);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.veto-ds-eye-freshness {
+  min-width: 0;
+  max-width: 100%;
+}
+.veto-ds-eye-freshness .veto-ds-status {
+  white-space: nowrap;
+  font-size: var(--veto-ds-text-label);
+}
+@media (max-width: 640px) {
+  .veto-ds-workspace-hero h1 {
+    font-size: clamp(1.6rem, 6vw, 2.15rem);
+    text-wrap: pretty;
+  }
+  .veto-ds-wayfinder__identity strong { overflow-wrap: anywhere; }
+}

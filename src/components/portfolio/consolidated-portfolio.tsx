@@ -85,7 +85,7 @@ export function ConsolidatedPortfolio() {
   });
   return (
     <div className="institutional-portfolio portfolio-control-workspace space-y-4">
-      <section className="portfolio-capital-hero relative overflow-hidden rounded-[1.6rem] border border-hairline bg-[#08090b] p-5 md:p-7">
+      <section className="portfolio-capital-hero veto-ds-workspace-hero relative overflow-hidden rounded-[1.6rem] border border-hairline bg-[#08090b] p-5 md:p-7">
         <div className="absolute -right-28 -top-36 size-[32rem] rounded-full border border-primary/10" />
         <div className="relative grid gap-7 xl:grid-cols-[1fr_360px] xl:items-center">
           <div>

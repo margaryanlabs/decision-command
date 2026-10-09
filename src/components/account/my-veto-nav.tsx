@@ -24,11 +24,11 @@ export function MyVetoNav() {
             <ShieldCheck className="size-3.5" />
           </span>
           <div>
-            <div className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground">MY VETO</div>
-            <div className="text-[10px] text-foreground/75">{ru ? "Приватный control plane" : "Private control plane"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">MY VETO</div>
+            <div className="text-xs text-foreground/75">{ru ? "Приватный control plane" : "Private control plane"}</div>
           </div>
         </div>
-        <span className="hidden text-[8px] uppercase tracking-[.13em] text-muted-foreground/65 sm:block">
+        <span className="hidden text-[11px] uppercase tracking-[.07em] text-muted-foreground/65 sm:block">
           {ru ? "read-only first · server policy wins" : "read-only first · server policy wins"}
         </span>
       </div>
@@ -38,7 +38,7 @@ export function MyVetoNav() {
           <Link
             key={item.to}
             to={item.to}
-            className="group flex min-h-11 items-center gap-2 rounded-xl border border-transparent px-3 text-[10px] font-semibold text-muted-foreground transition hover:border-white/[.07] hover:bg-white/[.025] hover:text-foreground"
+            className="group flex min-h-11 items-center gap-2 rounded-xl border border-transparent px-3 text-xs font-semibold text-muted-foreground transition hover:border-white/[.07] hover:bg-white/[.025] hover:text-foreground"
             activeProps={{
               className:
                 "border-primary/20 bg-primary/[.045] text-foreground shadow-[inset_2px_0_0_var(--primary)]",
@@ -46,7 +46,7 @@ export function MyVetoNav() {
             }}
           >
             <item.icon className="size-3.5 shrink-0 text-primary/80" />
-            <span className="truncate">{ru ? item.ru : item.en}</span>
+            <span className="min-w-0 break-words leading-4">{ru ? item.ru : item.en}</span>
           </Link>
         ))}
       </div>

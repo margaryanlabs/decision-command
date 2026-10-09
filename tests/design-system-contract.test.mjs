@@ -130,3 +130,55 @@ test("Decision and Markets share freshness truth but not trading authority", () 
   assert.match(decision, /ADMISSION_MAX_AGE_MS/);
   assert.match(markets, /SAFETY_MAX_AGE_MS/);
 });
+
+
+test("Portfolio, Agent, Research and God's Eye use one cross-workspace navigation language", () => {
+  const screens = [
+    ["src/routes/_shell.portfolio.tsx", "portfolio"],
+    ["src/routes/_shell.bots.tsx", "agent"],
+    ["src/routes/_shell.intelligence.tsx", "research"],
+    ["src/routes/_shell.gods-eye.tsx", "gods-eye"],
+  ];
+  const wayfinder = root("src/components/shared/workspace-wayfinder.tsx");
+  for (const [path, name] of screens) {
+    assert.match(root(path), new RegExp('WorkspaceWayfinder workspace="' + name + '"'));
+  }
+  for (const name of ["portfolio", "agent", "research", "gods-eye"]) {
+    assert.ok(wayfinder.includes(name + ":" ) || wayfinder.includes('"' + name + '":'));
+  }
+  assert.match(wayfinder, /aria-label=\{ru \?/);
+  assert.match(wayfinder, /<Link key=\{to\} to=\{to\}/);
+  const css = root("src/veto-design-system.css");
+  assert.match(css, /\.veto-ds-wayfinder__links/);
+  assert.match(css, /scroll-snap-type:\s*x proximity/);
+});
+
+test("God's Eye shares active asset with Markets and cannot fake 'fresh' from transport", () => {
+  const eye = root("src/routes/_shell.gods-eye.tsx");
+  assert.match(eye, /useActiveAsset\(\)/);
+  assert.match(eye, /setActiveSymbol\(next\)/);
+  assert.match(eye, /PRODUCTION_DECISION_SYMBOLS\.some\(/);
+  assert.doesNotMatch(eye, /useState\("BTC"\)/);
+  assert.doesNotMatch(eye, /snapshot\.isLive \? \(ru \? "свежее"/);
+  assert.match(eye, /evidencePresentationStatus\(/);
+  assert.match(eye, /ADMISSION_MAX_AGE_MS/);
+  assert.match(eye, /<EvidenceStatusBadge status=\{evidenceStatus\}/);
+});
+
+test("Shared heroes preserve working page content with readable typography", () => {
+  const screens = [
+    "src/routes/_shell.bots.tsx",
+    "src/routes/_shell.intelligence.tsx",
+    "src/routes/_shell.gods-eye.tsx",
+    "src/components/portfolio/consolidated-portfolio.tsx",
+    "src/components/portfolio/unobserved-portfolio.tsx",
+  ];
+  for (const path of screens) {
+    assert.ok(root(path).includes("veto-ds-workspace-hero"), path);
+  }
+  const css = root("src/veto-design-system.css");
+  assert.match(css, /\.veto-ds-workspace-hero h1/);
+  assert.match(css, /font-size:\s*clamp\(/);
+  const profile = root("src/components/account/my-veto-nav.tsx");
+  assert.match(profile, /break-words leading-4/);
+});
