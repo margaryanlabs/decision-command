@@ -291,7 +291,7 @@ function GodsEyePage() {
   return (
     <div className="gods-eye-page">
       <WorkspaceWayfinder workspace="gods-eye" />
-      <section className="gods-eye-cockpit" data-consensus={consensusLabel}>
+      <section className="gods-eye-cockpit veto-ds-workspace-hero" data-consensus={consensusLabel}>
         <div className="gods-eye-cockpit__header">
           <div>
             <div className="veto-kicker">VETO / GOD’S EYE</div>
