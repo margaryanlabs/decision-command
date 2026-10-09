@@ -123,17 +123,29 @@ export function Meter({
   tone?: "pos" | "neg" | "warn" | "info" | "ai";
   className?: string;
 }) {
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  const valid = Number.isFinite(value) && Number.isFinite(max) && max > 0;
+  const clampedValue = valid ? Math.max(0, Math.min(max, value)) : null;
+  const pct = clampedValue === null ? null : (clampedValue / max) * 100;
   const bg = { pos: "bg-pos", neg: "bg-neg", warn: "bg-warn", info: "bg-info", ai: "bg-ai" }[tone];
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/[.045]", className)}>
-      <div
-        className={cn(
-          "h-full rounded-full transition-[width] duration-700 ease-out shadow-[0_0_14px_currentColor]",
-          bg,
-        )}
-        style={{ width: `${pct}%` }}
-      />
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={valid ? max : undefined}
+      aria-valuenow={clampedValue === null ? undefined : clampedValue}
+      aria-valuetext={valid ? undefined : "Unavailable"}
+      data-observation={valid ? "observed" : "unavailable"}
+      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/[.045]", className)}
+    >
+      {pct !== null ? (
+        <div
+          className={cn(
+            "h-full rounded-full transition-[width] duration-700 ease-out shadow-[0_0_14px_currentColor]",
+            bg,
+          )}
+          style={{ width: `${pct}%` }}
+        />
+      ) : null}
     </div>
   );
 }
