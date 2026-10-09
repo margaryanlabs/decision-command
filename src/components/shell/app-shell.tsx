@@ -388,7 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="veto-topbar veto-commandbar sticky top-0 z-30 flex h-[76px] items-center gap-3 border-b border-white/[.07] bg-black/90 px-3 backdrop-blur-2xl sm:px-5 lg:px-7">
           <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-            <SheetTrigger aria-label={t("settings") || "Open navigation"} className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
+            <SheetTrigger aria-label={locale === "ru" ? "Открыть навигацию" : "Open navigation"} className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
               <Menu className="size-4" />
             </SheetTrigger>
             <SheetContent side="left" className="w-72 border-white/[.07] bg-black p-0">
