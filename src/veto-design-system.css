@@ -396,7 +396,7 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.veto-ds-workspace-hero :is(p, .gods-eye-cockpit__lede) {
+.veto-ds-workspace-hero .gods-eye-cockpit__lede {
   max-width: 57rem;
   font-size: var(--veto-ds-text-body);
   line-height: 1.65;

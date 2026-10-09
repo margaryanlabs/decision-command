@@ -182,3 +182,10 @@ test("Shared heroes preserve working page content with readable typography", () 
   const profile = root("src/components/account/my-veto-nav.tsx");
   assert.match(profile, /break-words leading-4/);
 });
+
+
+test("Shared hero type styles do not alter nested risk or sensor paragraphs", () => {
+  const css = root("src/veto-design-system.css");
+  assert.doesNotMatch(css, /\.veto-ds-workspace-hero\s+:is\(p,/);
+  assert.match(css, /\.veto-ds-workspace-hero\s+\.gods-eye-cockpit__lede/);
+});
