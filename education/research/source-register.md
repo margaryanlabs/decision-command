@@ -625,3 +625,29 @@ https://doi.org/10.1016/0167-2681(80)90051-7
 - **Turnover exercise:** simple sum of assumed round-trip cost in basis points applied to a *constant identical turnover base* for each cycle. Five rounds at 20 bps = 1% of that constant base and thirty = 6%. Not a simulated realised P&L or claim about all live trading.
 - Educational content must not encourage chasing losses, increasing trading volume, diagnose gambling disorder or infer any user's private financial or medical condition.
 - Inputs and labels should work at 280/320/360/390/430/768/1024/1440px. Physical-device QA separate from a successful TS build.
+
+
+## Part IX — Research protocol, historical data and walk-forward reproducibility
+
+### Existing primary references reused (no new accuracy claims)
+
+- **[PARDO-WFA]** Robert Pardo, *Walk-Forward Analysis*, in *The Evaluation and Optimization of Trading Strategies*, 2012. https://doi.org/10.1002/9781119196969.ch11 — discusses optimising on earlier observations and checking fixed models on previously unseen later data. **Does not guarantee profitable strategies**.
+- **[WHITE-2000]** Halbert White, *A Reality Check for Data Snooping*, *Econometrica* 68(5), 2000, pp. 1097–1126. https://doi.org/10.1111/1468-0262.00152 — explains why repeatedly reusing a historical series for inference/model selection can manufacture apparently significant results. **The educational lab does not implement White's bootstrap Reality Check or corrected p-values.**
+- **[STW-1999]** Sullivan, Timmermann & White, *Data-Snooping, Technical Trading Rule Performance, and the Bootstrap*, *Journal of Finance*, 1999. https://doi.org/10.1111/0022-1082.00163 — evidence and methodology concerning multiple candidate technical rules. **Does not imply every indicator always loses.**
+- **[BAILEY-2014]** Bailey, Borwein, López de Prado & Zhu, *Pseudo-Mathematics and Financial Charlatanism*, *Notices AMS*, 2014. https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2308659 — cautions against overfitted backtests. **Does not turn a few good held-out folds into proof of significance.**
+- **[COINBASE-ORDERS]**, **[COINBASE-WS]**: exchange technical help on order types and quote/depth data. The lab does not use exchange API feeds or claim its closing prices could be executed as published.
+
+### Research Lab 009 — actual implemented contract
+
+- **Source:** default 480-point **synthetic daily demo**, or a CSV uploaded to the **browser only**, max 2 MB. No API, blockchain keys, exchange permissions, personal trading data collection or server upload. User CSV is labelled **USER CSV · LOCAL ONLY**.
+- **Format:** `timestamp,close` (other columns permitted if unquoted). `date` and `time` are accepted timestamp header synonyms. Strict positive finite close, ascending timestamps without duplicates. Date must be UTC `YYYY-MM-DD` or ISO ending `Z`. Quoted CSV fields, locale commas, timezone-less local clocks and multiline records are NOT supported. 140–5000 rows.
+- **Not checked:** the *authenticity* of uploaded exchange data, symbol identity, regular sampling cadence, missing bars, dividends/splits, corrections, funding, spread, exchange failures or execution plausibility. A CSV that passes validation is not certified financial data.
+- **Rule family:** fixed SMA windows 3, 5 and 8; a long/flat, price-only model. For hypothetical return `close[t] → close[t+1]`, the signal uses closes only through `t-1`; performance assumes trading at exact `close[t]`, which may not be attainable live.
+- **Splits:** rolling 90-observation training window followed by 30-observation test window. Selected SMA maximises **after-fee training return**, not any test metric. Up to 12 most recent *non-overlapping* test windows; older rows may not contribute to aggregated OOS. Training windows overlap. There is no embargo/purged CV, cross-market or multi-asset test.
+- **Metrics:** per-fold selected SMA, training return, after-fee holdout return, matched-period after-fee buy-and-hold, test position changes, drawdown and a doubled-fee stress **on the same frozen parameter**. Aggregate after-fee and baseline returns compound across available sequential nonoverlapping holdout periods. Folds reset positions to flat between segments by model assumption.
+- **Stress boundary:** doubling fee is NOT a simulation of liquidity crisis, funding spike, exchange outage, failure to execute, mark-price dislocation, changing asset correlation or tail distributions.
+- **Interpretation:** no p-value, confidence interval, Sharpe adjustment, White Reality Check, Deflated Sharpe Ratio or corrected probability of edge is computed. Testing many uploaded files/fee settings after reading results contaminates the effective holdout. Verdict remains **NOT STATISTICALLY VALIDATED**, even when gross or net results beat the reference.
+
+### Product release notes
+
+All numeric simulations are isolated from the existing VETO production trading backend. The app must not claim to deploy a validated trading strategy or produce automated orders. Physical-device UI QA for 280–1440px and Fold/iPhone/Android/desktop remains separate from Vercel build readiness.
