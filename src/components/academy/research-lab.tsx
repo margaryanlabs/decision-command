@@ -82,7 +82,7 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
     if(!file)return;
     if(file.size>2_000_000){setError("File exceeds 2 MB");return;}
     try{const parsed=readCloseCsv(await file.text());if(epoch!==requestEpoch.current)return;setSeries(parsed);setError("");}
-    catch(err){setError(err instanceof Error?err.message:"Invalid CSV");}
+    catch(err){if(epoch===requestEpoch.current)setError(err instanceof Error?err.message:"Invalid CSV");}
   };
   return <section id="research-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#ff553d]"><Activity className="size-4"/>{t.tag}</div>
