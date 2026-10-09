@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { continuityModeEnabled } from "@/lib/continuity-mode";
+import { sparklinePoints } from "@/domain/sparkline-geometry";
 import type { ReactNode } from "react";
 import { CircleDotDashed, Radio, TriangleAlert } from "lucide-react";
 
@@ -148,14 +149,9 @@ export function Sparkline({
   className?: string;
   height?: number;
 }) {
-  if (!data.length) return null;
-  const min = Math.min(...data),
-    max = Math.max(...data),
-    span = max - min || 1,
-    pts = data
-      .map((v, i) => `${(i / (data.length - 1)) * 100},${100 - ((v - min) / span) * 100}`)
-      .join(" "),
-    stroke = { pos: "var(--pos)", neg: "var(--neg)", info: "var(--info)" }[tone];
+  const points = sparklinePoints(data);
+  if (!points) return null;
+  const stroke = { pos: "var(--pos)", neg: "var(--neg)", info: "var(--info)" }[tone];
   return (
     <svg
       viewBox="0 0 100 100"
@@ -164,19 +160,19 @@ export function Sparkline({
       style={{ height }}
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id={`fade-${tone}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={stroke} stopOpacity=".22" />
-          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polyline
-        points={pts}
-        fill="none"
-        stroke={stroke}
-        strokeWidth="2.3"
-        vectorEffect="non-scaling-stroke"
-      />
+      {data.length === 1 ? (
+        <circle cx="50" cy="50" r="3.5" fill={stroke} stroke={stroke} />
+      ) : (
+        <polyline
+          points={points}
+          fill="none"
+          stroke={stroke}
+          strokeWidth="2.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
     </svg>
   );
 }
