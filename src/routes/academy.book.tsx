@@ -176,6 +176,12 @@ function BookReader(){
               <span className="min-w-0 break-words">{source.title}</span><ExternalLink className="size-4 shrink-0"/>
             </a>:null;})}</div>
         </section>}
+        {(chapter.id==="16"||chapter.id==="17"||chapter.id==="18")&&<a href="/academy#execution-lab"
+          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.08] p-4 text-left transition hover:bg-[#ff553d]/[.13]">
+          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#ff6652]">EXECUTION LAB / 005</span>
+          <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Проверить эту механику в учебной лаборатории":language==="hy"?"Ուսումնասիրել մեխանիկան ինտերակտիվ լաբորատորիայում":"Explore this mechanism in the interactive lab"}</span></span>
+          <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
+        </a>}
         <div className="mt-9 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55">{t.disclosure}</div>
         <nav aria-label="Reader pagination" className="mt-10 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
           {previous?<button onClick={()=>choose(previous.id)} className="flex min-h-[68px] min-w-0 items-center gap-2 rounded-xl border border-white/10 p-4 text-left hover:bg-white/5">
