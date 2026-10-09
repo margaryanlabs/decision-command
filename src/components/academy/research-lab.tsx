@@ -1,9 +1,11 @@
-import {useMemo,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {Activity,ArrowRight,BookOpen,Database,FileUp,RotateCcw,ShieldAlert} from "lucide-react";
 import type {AcademyLanguage} from "@/lib/academy-language";
 import {readCloseCsv,runWalkForwardResearch,syntheticDemo,type CsvSeries} from "@/domain/education/research-lab";
 import {EDUCATION_VENUE_COINS,type AcademyVenueCoin,type VenueResearchSeries} from "@/domain/education/market-history-normalization";
 import {fetchAcademyPublicHistory} from "@/data/market/academy-public-history";
+import {fetchBinanceAcademyHistory} from "@/data/market/academy-binance-history";
+import {createResearchCapsule,validateResearchCapsule} from "@/domain/education/research-capsule";
 
 const L={
   ru:{
@@ -17,7 +19,7 @@ const L={
     fold:"Окно",period:"Проверка (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"×2 комиссия",
     conclusion:"НЕ ДОКАЗАНО",reason:"Это ретроспективная демонстрация walk-forward с одним типом сигнала. Выбор лучшего окна на обучении не гарантирует обобщения. Перебор собственных файлов, комиссий или параметров по результатам OOS разрушает независимость проверки.",
     caveat:"Локальный CSV не проверяет подлинность рыночных котировок. Метод использует только закрытия; сигнал для периода [t,t+1] знает цены не позднее t−1. Предполагается невозможная к гарантированию сделка точно по close[t], без bid/ask, funding, рыночного воздействия и ограничений биржи. Комиссии упрощены; 2× стресс отражает только их увеличение. Статистическая значимость, множественные тесты и рыночные режимы здесь НЕ доказаны.",
-    error:"Ошибка данных",privacy:"CSV обрабатывается в браузере и не сохраняется на сервере.",market:"Реальная история VETO · публичный источник",load:"Загрузить закрытые 1h свечи",loading:"Получаем историю...",loaded:"ИСТОРИЯ ПОЛУЧЕНА",marketDisclaimer:"Hyperliquid, публичные часовые свечи PERPETUAL-контрактов (не spot, не mark price). Без API-ключей, заявок и счёта. Пропуски, неполные свечи и устаревшие данные отклоняются. Не гарантируем цену исполнения и полноту реальной биржевой истории.",reader:"Читать главу об исследовательском протоколе",
+    error:"Ошибка данных",privacy:"CSV обрабатывается в браузере и не сохраняется на сервере.",market:"ИСТОРИЯ РЕАЛЬНЫХ БИРЖ · ТОЛЬКО ЧТЕНИЕ",provider:"Источник",capsule:"Сохранить проверяемый локальный снимок",replay:"Открыть сохранённый снимок",capsuleWarning:"Файл содержит исходные цены, параметры, результаты и SHA-256. Хеш подтверждает целостность снимка, но НЕ его подлинность на бирже. Импорт помечается как непроверенный локальный источник.",load:"Загрузить закрытые 1h свечи",loading:"Получаем историю...",loaded:"ИСТОРИЯ ПОЛУЧЕНА",marketDisclaimer:"Hyperliquid: около 500 часов публичных PERPETUAL-свечей. Binance USDⓈ-M: до 4320 часов (~180 дней) для BTCUSDT / ETHUSDT / SOLUSDT через последовательные запросы. Это НЕ spot, НЕ mark price, не одинаковые по валюте котировки и не исполнимые сделки. Без ключей или доступа к торговому боту. Пропуски и устаревшие данные отклоняются; биржа может быть недоступна из-за региона, CORS или ограничений API.",reader:"Читать главу об исследовательском протоколе",
   },
   en:{
     tag:"RESEARCH LAB / 009",title:"Research historical data. Do not mistake tests for proof.",
@@ -30,7 +32,7 @@ const L={
     fold:"Fold",period:"Test period (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"2× fees",
     conclusion:"NOT VALIDATED",reason:"Retrospective walk-forward demonstration for one predefined rule family. Training winners do not establish transferable alpha. Retuning parameters, files or fees after viewing OOS consumes the independence of the test.",
     caveat:"Uploaded CSV prices are not independently authenticated. The signal for [t,t+1] uses closes through t−1 only, but assumes exact hypothetical close[t] execution. This omits live bid/ask, funding, market impact and venue rules. Doubled-fee stress checks only one type of sensitivity. No multiple-testing-adjusted statistical significance or market-regime validation is claimed.",
-    error:"Input error",privacy:"All CSV processing happens in your browser, with no server storage.",market:"Actual VETO venue history · public source",load:"Load closed 1h candles",loading:"Reading history...",loaded:"VENUE HISTORY LOADED",marketDisclaimer:"Public Hyperliquid 1h PERPETUAL candles (not spot or mark price). No keys, orders, accounts or bot integration. Incomplete, missing or stale bars fail closed. Historical candle closes cannot guarantee execution prices or complete venue history.",reader:"Read the research protocol chapter",
+    error:"Input error",privacy:"All CSV processing happens in your browser, with no server storage.",market:"REAL EXCHANGE HISTORY · READ ONLY",provider:"Venue",capsule:"Export reproducible local capsule",replay:"Replay saved research capsule",capsuleWarning:"The file includes closes, settings, results and SHA-256. The hash verifies file integrity, NOT original exchange authenticity. Imported capsules become unverified local datasets.",load:"Load closed 1h candles",loading:"Reading history...",loaded:"VENUE HISTORY LOADED",marketDisclaimer:"Hyperliquid: ~500 public 1h perpetual bars. Binance USDⓈ-M: up to 4320 hourly bars (~180 days) for BTCUSDT / ETHUSDT / SOLUSDT through sequential public requests. NOT spot, mark price, equivalent quote currencies or guaranteed fills. No keys, accounts or trading bot. Gaps/staleness fail closed; regional restrictions, rate limits and CORS may block access.",reader:"Read the research protocol chapter",
   },
   hy:{
     tag:"RESEARCH LAB / 009",title:"Պատմական տվյալներ. փորձարկումը դեռ ապացույց չէ",
@@ -43,7 +45,7 @@ const L={
     fold:"Փուլ",period:"Ստուգման շրջանը (UTC)",window:"SMA",net:"SMA OOS",hold:"Buy & Hold",twice:"2× վճար",
     conclusion:"ԱՊԱՑՈՒՑՎԱԾ ՉԷ",reason:"Սա հետադարձ walk-forward ուսումնական փորձ է։ Ուսուցման լավագույն պարամետրը չի երաշխավորում ապագա արդյունք։ OOS արդյունքը տեսնելուց հետո պարամետրերը փոփոխելը թուլացնում է անկախ ստուգումը։",
     caveat:"CSV տվյալների շուկայական իսկությունը չի ստուգվում։ [t,t+1] ազդանշանը օգտագործում է միայն մինչև t−1 փակման գները, բայց պայմանական կատարումը ենթադրում է ճշգրիտ close[t] գին։ Իրական spread, funding, շուկայական ազդեցություն և բորսայի պայմանները բացակայում են։ Վիճակագրական նշանակությունը կամ շուկայական ռեժիմի ճիշտ գնահատումը հաստատված չէ։",
-    error:"Տվյալների սխալ",privacy:"CSV-ն մշակվում է միայն բրաուզերում։",market:"VETO-ի բորսայական պատմություն · հանրային աղբյուր",load:"Բեռնել ավարտված 1h մոմերը",loading:"Ստանում ենք պատմությունը...",loaded:"ԲՈՐՍԱՅԻՆ ՏՎՅԱԼՆԵՐԸ ՍՏԱՑՎԵԼ ԵՆ",marketDisclaimer:"Hyperliquid-ի հանրային 1h PERPETUAL մոմեր (ոչ spot կամ mark price)։ Առանց բանալիների, պատվերների կամ հաշիվների։ Անավարտ, բացակայող կամ հին տվյալները մերժվում են։ Պատմական գինը իրական կատարման երաշխիք չէ։",reader:"Կարդալ հետազոտական կանոնների գլուխը",
+    error:"Տվյալների սխալ",privacy:"CSV-ն մշակվում է միայն բրաուզերում։",market:"ԻՐԱԿԱՆ ԲՈՐՍԱՅԻՆ ՊԱՏՄՈՒԹՅՈՒՆ · ՄԻԱՅՆ ԸՆԹԵՐՑՈՒՄ",provider:"Բորսա",capsule:"Պահպանել ստուգվող տեղական փաթեթը",replay:"Բացել պահպանված հետազոտությունը",capsuleWarning:"Ֆայլում կան գներ, պարամետրեր, արդյունքներ և SHA-256։ Հեշը ստուգում է ֆայլի ամբողջականությունը, բայց ոչ բորսայի աղբյուրի իսկությունը։ Ներմուծված տվյալները չստուգված են։",load:"Բեռնել ավարտված 1h մոմերը",loading:"Ստանում ենք պատմությունը...",loaded:"ԲՈՐՍԱՅԻՆ ՏՎՅԱԼՆԵՐԸ ՍՏԱՑՎԵԼ ԵՆ",marketDisclaimer:"Hyperliquid՝ մոտ 500 հանրային 1h perpetual մոմ։ Binance USDⓈ-M՝ մինչև 4320 ժամ (~180 օր) BTCUSDT / ETHUSDT / SOLUSDT։ Ոչ spot կամ mark price, տարբեր գնանշման արժույթներ և ոչ իրական կատարում։ Առանց բանալիների, պատվերների կամ հաշիվների։ Տարածաշրջանային սահմանափակումները, CORS-ը և API-ի սխալները հնարավոր են։",reader:"Կարդալ հետազոտական կանոնների գլուխը",
   },
 } satisfies Record<AcademyLanguage,Record<string,string>>;
 const fmt=(x:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(x);
@@ -57,27 +59,63 @@ function Stat({label,value,hot}:{label:string;value:string;hot?:boolean}){
 export function AcademyResearchLab({language}:{language:AcademyLanguage}){
   const t=L[language], [series,setSeries]=useState<CsvSeries>(syntheticDemo);
   const [fee,setFee]=useState(10),[error,setError]=useState("");
+  const [venue,setVenue]=useState<"hyperliquid"|"binance">("hyperliquid");
   const [coin,setCoin]=useState<AcademyVenueCoin>("BTC");
   const [loadingMarket,setLoadingMarket]=useState(false);
   const [marketError,setMarketError]=useState("");
   const requestEpoch=useRef(0);
+  const pendingNetwork=useRef<AbortController|null>(null);
+  const [capsuleError,setCapsuleError]=useState("");
+  useEffect(()=>()=>{requestEpoch.current++;pendingNetwork.current?.abort();},[]);
   const venueMetadata=series.kind==="venue" ? series as VenueResearchSeries : null;
+  const cancelPending=()=>{requestEpoch.current++;pendingNetwork.current?.abort();pendingNetwork.current=null;setLoadingMarket(false);};
   const loadPublicMarket=async()=>{
+    cancelPending();
     const epoch=++requestEpoch.current;
-    setLoadingMarket(true);setMarketError("");setError("");
+    const controller=new AbortController();
+    pendingNetwork.current=controller;
+    setLoadingMarket(true);setMarketError("");setError("");setCapsuleError("");
     try{
-      const history=await fetchAcademyPublicHistory(coin);
+      const history=venue==="binance"
+        ?await fetchBinanceAcademyHistory(coin,controller.signal)
+        :await fetchAcademyPublicHistory(coin);
       if(epoch!==requestEpoch.current)return;
       setSeries(history);
     }catch(e){
       if(epoch!==requestEpoch.current)return;
       setMarketError(e instanceof Error?e.message:"Public feed is unavailable");
-    }finally{if(epoch===requestEpoch.current)setLoadingMarket(false);}
+    }finally{
+      if(epoch===requestEpoch.current){pendingNetwork.current=null;setLoadingMarket(false);}
+    }
+  };
+  const exportCapsule=async()=>{
+    setCapsuleError("");
+    try{
+      const capsule=await createResearchCapsule(series,fee);
+      const content=JSON.stringify(capsule,null,2);
+      const url=URL.createObjectURL(new Blob([content],{type:"application/json"}));
+      const link=document.createElement("a");
+      link.href=url;link.download="veto-research-"+series.kind+"-"+new Date().toISOString().slice(0,10)+".json";
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1500);
+    }catch(e){setCapsuleError(e instanceof Error?e.message:"Export error");}
+  };
+  const importCapsule=async(e:React.ChangeEvent<HTMLInputElement>)=>{
+    const file=e.currentTarget.files?.[0];e.currentTarget.value="";
+    if(!file)return;
+    cancelPending();const epoch=++requestEpoch.current;
+    setCapsuleError("");setError("");setMarketError("");
+    if(file.size>550_000){setCapsuleError("Capsule exceeds 550KB");return;}
+    try{
+      const replay=await validateResearchCapsule(await file.text());
+      if(epoch!==requestEpoch.current)return;
+      setSeries(replay.series);setFee(replay.feeBps);
+    }catch(err){if(epoch===requestEpoch.current)setCapsuleError(err instanceof Error?err.message:"Invalid capsule");}
   };
   const r=useMemo(()=>runWalkForwardResearch(series,fee),[series,fee]);
   const onFile=async(e:React.ChangeEvent<HTMLInputElement>)=>{
-    const epoch=++requestEpoch.current;
-    setLoadingMarket(false);setMarketError("");
+    cancelPending();const epoch=++requestEpoch.current;
+    setMarketError("");setCapsuleError("");
     const file=e.currentTarget.files?.[0];e.currentTarget.value="";
     if(!file)return;
     if(file.size>2_000_000){setError("File exceeds 2 MB");return;}
@@ -94,9 +132,14 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
         <div className="break-words rounded-xl border border-white/15 bg-[#090a0c] p-4 font-mono text-xs leading-6 text-white/75">{series.label}<div className="mt-2 text-white/40">{r.firstDate} → {r.lastDate}</div></div>
         <div className="rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.045] p-4">
           <div className="mb-3 text-[10px] font-bold uppercase tracking-[.13em] text-[#ff6652]">{t.market}</div>
-          <div role="group" aria-label="Public Hyperliquid perpetual market" className="grid grid-cols-3 gap-2">
+          <div role="group" aria-label={t.provider} className="mb-3 grid grid-cols-2 gap-2">
+            {(["hyperliquid","binance"] as const).map(value=><button type="button" key={value} disabled={loadingMarket} aria-pressed={venue===value}
+              onClick={()=>{cancelPending();setVenue(value);setMarketError("");}}
+              className={`min-h-12 min-w-0 break-words rounded-lg border p-2 text-xs font-bold transition ${venue===value?"border-[#ff553d] bg-[#ff553d]/[.13] text-white":"border-white/15 text-white/55"}`}>{value==="hyperliquid"?"Hyperliquid":"Binance USDⓈ-M"}</button>)}
+          </div>
+          <div role="group" aria-label="Public BTC ETH SOL perpetual market" className="grid grid-cols-3 gap-2">
             {EDUCATION_VENUE_COINS.map(value=><button key={value} type="button" aria-pressed={coin===value} disabled={loadingMarket}
-              onClick={()=>{requestEpoch.current++;setCoin(value);setLoadingMarket(false);setMarketError("");}}
+              onClick={()=>{cancelPending();setCoin(value);setMarketError("");}}
               className={`min-h-11 min-w-0 rounded-lg border px-2 py-2 text-xs font-semibold transition disabled:opacity-50 ${coin===value?"border-[#ff553d] bg-[#ff553d]/[.13] text-white":"border-white/15 text-white/55 hover:border-[#ff553d]/50"}`}>{value}</button>)}
           </div>
           <button type="button" onClick={loadPublicMarket} disabled={loadingMarket}
@@ -114,12 +157,23 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
         <p className="text-[11px] leading-6 text-white/45">{t.format}</p>
         {error&&<p role="alert" className="rounded-xl border border-[#ff553d]/40 bg-[#ff553d]/10 px-3 py-3 text-xs text-[#ff7764]">{t.error}: {error}</p>}
         <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/65 hover:bg-white/5"
-          onClick={()=>{requestEpoch.current++;setLoadingMarket(false);setMarketError("");setSeries(syntheticDemo());setError("");}}><RotateCcw className="size-4"/>{t.reset}</button>
+          onClick={()=>{cancelPending();setMarketError("");setCapsuleError("");setSeries(syntheticDemo());setError("");}}><RotateCcw className="size-4"/>{t.reset}</button>
         <label className="block rounded-xl border border-white/10 bg-[#0b0c0f] p-4">
           <span className="flex items-center justify-between gap-3 text-xs text-white/70">{t.fee}<b className="font-mono text-white">{fee}</b></span>
           <input type="range" min="0" max="100" step="5" value={fee} onChange={e=>setFee(Number(e.target.value))} aria-label={t.fee}
             className="mt-3 h-9 w-full accent-[#ff553d]"/>
         </label>
+        <div className="rounded-xl border border-white/10 bg-[#080a0c] p-3 sm:p-4">
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+            <button type="button" onClick={exportCapsule}
+              className="min-h-12 rounded-lg border border-[#ff553d]/40 bg-[#ff553d]/[.09] px-3 py-3 text-xs font-semibold text-white hover:bg-[#ff553d]/[.17]">{t.capsule}</button>
+            <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-white/15 px-3 py-3 text-center text-xs font-semibold text-white/70 hover:bg-white/5">
+              {t.replay}<input type="file" accept=".json,application/json" className="sr-only" onChange={importCapsule}/>
+            </label>
+          </div>
+          {capsuleError&&<p role="alert" className="mt-3 text-xs leading-6 text-[#ff7764]">{capsuleError}</p>}
+          <p className="mt-3 text-[11px] leading-6 text-white/45">{t.capsuleWarning}</p>
+        </div>
         <p className="text-xs leading-6 text-white/45">{t.privacy}</p>
       </div>
       <div className="min-w-0 rounded-2xl border border-[#ff553d]/20 bg-[radial-gradient(circle_at_100%_0%,rgba(255,85,61,.10),transparent_55%),#0b0d10] p-3 min-[380px]:p-5 sm:p-7">
