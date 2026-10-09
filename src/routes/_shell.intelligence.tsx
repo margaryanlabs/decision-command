@@ -75,7 +75,7 @@ function IntelligencePage() {
   return (
     <div className="veto-intelligence-workspace space-y-5 rise">
       <WorkspaceWayfinder workspace="research" />
-      <section className="relative overflow-hidden rounded-[1.7rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7">
+      <section className="veto-ds-workspace-hero relative overflow-hidden rounded-[1.7rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-7">
         <div className="pointer-events-none absolute -right-24 -top-32 size-80 rounded-full border border-primary/10" />
         <div className="relative">
           <div className="veto-kicker">VETO / RESEARCH</div>
