@@ -14,8 +14,8 @@ export function createSyntheticPriceSeries(regime:SyntheticRegime="reversal"):nu
   const trend=[0.015,-0.005,0.011,0.004,0.012,-0.007,0.017,-0.004,0.009,0.005];
   for(let i=1;i<110;i++){
     const source=i<=63?train:(regime==="trend"?trend:reversal);
-    const ret=source[(i-1)%source.length];
-    prices.push(Number((prices[i-1]*(1+ret)).toFixed(7)));
+    const ret=source[(i-1)%source.length]!;
+    prices.push(Number((prices[i-1]!*(1+ret)).toFixed(7)));
   }
   return prices;
 }
@@ -26,7 +26,7 @@ export function smaSignalAt(prices:number[],t:number,window:SmaWindow):0|1{
   const past=prices.slice(t-window,t);
   if(past.length!==window||past.some(p=>!Number.isFinite(p)||p<=0))return 0;
   const sma=past.reduce((a,b)=>a+b,0)/window;
-  return prices[t-1]>sma?1:0;
+  return prices[t-1]!>sma?1:0;
 }
 export type StrategyRun={
   gainPct:number;grossGainPct:number;maxDrawdownPct:number;
@@ -49,7 +49,7 @@ export function runSmaLongFlat(prices:number[],window:SmaWindow,start:number,end
     position=next;positions.push(next);
     if(position===1){
       activePeriods++;
-      const ret=prices[t+1]/prices[t]-1;
+      const ret=prices[t+1]!/prices[t]!-1;
       gross*=1+ret;
       equity*=1+ret;
     }
@@ -72,12 +72,12 @@ export function runPassiveHold(prices:number[],start:number,end:number,feeBps:nu
   let equity=1-fee,peak=1,maxDrawdown=0;
   const curve=[1];let activePeriods=0;
   for(let t=start;t<=end;t++){
-    equity*=prices[t+1]/prices[t];activePeriods++;
+    equity*=prices[t+1]!/prices[t]!;activePeriods++;
     peak=Math.max(peak,equity);
     maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak);
     curve.push(equity);
   }
-  const gross=prices[end+1]/prices[start];
+  const gross=prices[end+1]!/prices[start]!;
   const charge=equity*fee;
   equity-=charge;
   curve[curve.length-1]=equity;
@@ -100,7 +100,7 @@ export function runSyntheticStrategyExperiment(input:{feeBps:number;trainSharePc
   }));
   // ONLY TRAINING returns are used to pick the window. Holdout is never consulted.
   const selected=candidates.reduce((best,current)=>
-    current.training.gainPct>best.training.gainPct+1e-9?current:best,candidates[0]);
+    current.training.gainPct>best.training.gainPct+1e-9?current:best,candidates[0]!);
   const holdout=runSmaLongFlat(prices,selected.window,testStart,testEnd,feeBps);
   const holdoutBaseline=runPassiveHold(prices,testStart,testEnd,feeBps);
   const trainingBaseline=runPassiveHold(prices,firstHoldingIndex,trainEnd,feeBps);
