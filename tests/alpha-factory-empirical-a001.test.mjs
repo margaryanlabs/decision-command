@@ -49,10 +49,10 @@ test("A001 reproduction SQL is strict read-only with correct fixed version and c
   const query=readFileSync("research/alpha-factory/AF-A001-wait-dominance.sql","utf8");
   assert.match(query,/with base as/i);
   assert.match(query,/created_at < '2026-10-10T12:25:00Z'/);
-  assert.match(query,/admission-v0\\.3-empirical-edge/);
-  assert.match(query,/admission-v0\\.2/);
+  assert.match(query,/admission-v0\.3-empirical-edge/);
+  assert.match(query,/admission-v0\.2/);
   assert.match(query,/median_adjacent_overlap_fraction/);
-  assert.doesNotMatch(query,/\\b(delete|truncate|insert into|update veto\\.|alter table|drop table|execute)\\b/i);
+  assert.doesNotMatch(query,/\b(delete|truncate|insert into|update veto\.|alter table|drop table|execute)\b/i);
 });
 
 
