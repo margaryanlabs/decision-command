@@ -127,7 +127,7 @@ $$;
 -- operator-published projection. Zero new table privileges are granted.
 create or replace function veto_forward_projection.h017_public_snapshot()
 returns jsonb language sql stable security definer set search_path=''
-as $
+as $$
 select jsonb_build_object(
   'schemaVersion',1,
   'experimentKey',p.experiment_key,'sourceRunKey',p.source_run_key,
@@ -183,6 +183,6 @@ join veto.research_forward_runs r on r.run_key=p.source_run_key
 where p.public_release=true and r.publish_public=true
 order by p.preregistered_at desc
 limit 1;
-$;
+$$;
 comment on table veto.research_h017_outcomes is
 'Append-only, source-bound H017 one-step outcomes. GAP_CENSORED = next mark outside 60-150s; MISSED_WORKER_CENSORED = prospective worker absent when immediate next market mark arrived; neither contributes to squared-error metrics.';
