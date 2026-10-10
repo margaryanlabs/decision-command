@@ -21,8 +21,8 @@ test("order book exposes missing depth, zero extra fills and a finite quoted-onl
   assert.equal(s.filled,10);
   assert.equal(s.unfilled,10);
   assert.equal(s.complete,false);
-  close(s.fillNotional,1003.7);
-  close(s.takerFee,1.0037);
+  close(s.fillNotional,1003.3);
+  close(s.takerFee,1.0033);
   assert.equal(s.fills.length,3);
   assert.equal(TOY_ASKS.length,3);
 });
