@@ -72,6 +72,10 @@ class ResearchWorkerTests(unittest.TestCase):
         self.assertFalse((self.home / ".worker.lock").exists())
         self.assertEqual(len(list((self.home / "missions").glob("*.json"))), 1)
         self.assertEqual(len(list((self.home / "worker-runs").glob("*.json"))), 1)
+        archives = list((self.home / "scientific-memory").glob("*.json"))
+        self.assertEqual(len(archives), 1)
+        self.assertEqual(result["scientificMemorySha256"], archives[0].stem)
+        self.assertFalse(json.loads(archives[0].read_text())["independentReplication"])
         run = json.loads(next((self.home / "worker-runs").glob("*.json")).read_text())
         self.assertEqual(run["sha256"], result["sha256"])
 
