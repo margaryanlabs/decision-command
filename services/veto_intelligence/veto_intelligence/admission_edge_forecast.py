@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import math
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from datetime import datetime, timezone
 from typing import Mapping
 
 import asyncpg
@@ -31,6 +34,15 @@ class EmpiricalEdgeForecast:
     reason: str
     methodology_version: str = EMPIRICAL_EDGE_VERSION
     training_model_version: str = EDGE_TRAINING_MODEL_VERSION
+    # An AGGREGATE-CACHE receipt, not an independently attested digest of
+    # raw source facts or a verifiable original model-training artifact.
+    cache_aggregate_sha256: str | None = None
+    cache_refreshed_at_utc: str | None = None
+    cache_source_fact_count: int | None = None
+    cache_latest_source_resolved_at_utc: str | None = None
+    cache_latest_source_materialized_at_utc: str | None = None
+    forecast_lookup_at_utc: str | None = None
+    cache_attestation_level: str = "NOT_ATTESTED"
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -52,6 +64,15 @@ class CohortEdgeForecast:
     reason: str
     methodology_version: str = COHORT_EDGE_VERSION
     training_model_version: str = EDGE_TRAINING_MODEL_VERSION
+    # An AGGREGATE-CACHE receipt, not an independently attested digest of
+    # raw source facts or a verifiable original model-training artifact.
+    cache_aggregate_sha256: str | None = None
+    cache_refreshed_at_utc: str | None = None
+    cache_source_fact_count: int | None = None
+    cache_latest_source_resolved_at_utc: str | None = None
+    cache_latest_source_materialized_at_utc: str | None = None
+    forecast_lookup_at_utc: str | None = None
+    cache_attestation_level: str = "NOT_ATTESTED"
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -208,6 +229,63 @@ def forecast_from_cohort_stats(
     )
 
 
+
+def _as_utc_string(value: object) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, datetime) or value.tzinfo is None:
+        raise ValueError("Database source timestamp lacks timezone")
+    return value.astimezone(timezone.utc).isoformat()
+
+
+def _aggregate_cache_provenance(rows: list, kind: str) -> dict[str, object]:
+    """Deterministic fingerprint of *aggregate rows actually loaded*.
+
+    Deliberately NOT a cryptographic attestation of underlying source facts:
+    distinct replay/source facts can yield identical aggregate statistics.
+    The DB statement timestamp is metadata, not proof of original lookahead
+    prevention. No private replay IDs are published here.
+    """
+    selected = [r for r in rows if r["bucket_kind"] == kind]
+    if not selected:
+        raise ValueError("Cannot attest an absent aggregate cache")
+    fields = (
+        "bucket_kind", "symbol", "regime", "direction",
+        "strength_bucket", "crowding_bucket", "positioning_bucket",
+        "sample_size", "mean_gross_bps", "median_gross_bps",
+        "sd_gross_bps",
+    )
+    aggregates = sorted(
+        [{key: (None if r[key] is None else float(r[key])
+                if key.endswith("_bps") or key.endswith("_bucket")
+                else int(r[key]) if key == "sample_size" else str(r[key]))
+           for key in fields} for r in selected],
+        key=lambda item: json.dumps(item, sort_keys=True, separators=(",", ":")),
+    )
+    sample = selected[0]
+    metadata = {
+        "schema_version": "veto-admission-aggregate-cache-v1",
+        "kind": kind,
+        "training_model_version": EDGE_TRAINING_MODEL_VERSION,
+        "aggregate_bucket_count": len(aggregates),
+        "source_fact_count": int(sample["source_fact_count"]),
+        "query_utc": _as_utc_string(sample["source_query_utc"]),
+        "source_max_resolved_at_utc": _as_utc_string(
+            sample["source_max_resolved_at"]),
+        "source_max_materialized_at_utc": _as_utc_string(
+            sample["source_max_materialized_at"]),
+    }
+    serialized = json.dumps(
+        {"metadata": metadata, "aggregate_rows": aggregates},
+        sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+        allow_nan=False,
+    ).encode("utf-8")
+    return {
+        **metadata,
+        "aggregate_sha256": hashlib.sha256(serialized).hexdigest(),
+        "attestation_level": "AGGREGATE_ONLY_RAW_FACTS_UNATTESTED",
+    }
+
 class AdmissionEdgeForecaster:
     """Cached, counterfactual 5m edge estimator.
 
@@ -244,6 +322,7 @@ class AdmissionEdgeForecaster:
         self._last_refresh = 0.0
         self._last_attempt = 0.0
         self._loaded_once = False
+        self._cache_provenance: dict[str, dict[str, object]] = {}
         self._refresh_task: asyncio.Task[None] | None = None
 
     def schedule_refresh(self, pool: asyncpg.Pool | None) -> None:
@@ -293,6 +372,34 @@ class AdmissionEdgeForecaster:
             await asyncio.gather(task, return_exceptions=True)
         self._refresh_task = None
 
+    def _annotate(self, forecast: EmpiricalEdgeForecast | CohortEdgeForecast, kind: str):
+        snapshot = self._cache_provenance.get(kind)
+        return replace(
+            forecast,
+            cache_aggregate_sha256=(
+                str(snapshot["aggregate_sha256"]) if snapshot else None
+            ),
+            cache_refreshed_at_utc=(
+                str(snapshot["query_utc"]) if snapshot else None
+            ),
+            cache_source_fact_count=(
+                int(snapshot["source_fact_count"]) if snapshot else None
+            ),
+            cache_latest_source_resolved_at_utc=(
+                str(snapshot["source_max_resolved_at_utc"])
+                if snapshot and snapshot["source_max_resolved_at_utc"] else None
+            ),
+            cache_latest_source_materialized_at_utc=(
+                str(snapshot["source_max_materialized_at_utc"])
+                if snapshot and snapshot["source_max_materialized_at_utc"] else None
+            ),
+            forecast_lookup_at_utc=datetime.now(timezone.utc).isoformat(),
+            cache_attestation_level=(
+                "AGGREGATE_ONLY_RAW_FACTS_UNATTESTED"
+                if snapshot else "NOT_ATTESTED"
+            ),
+        )
+
     def lookup(
         self,
         *,
@@ -310,15 +417,15 @@ class AdmissionEdgeForecaster:
                 if not self._loaded_once
                 else "NO_MATCHING_HISTORY"
             )
-            return EmpiricalEdgeForecast(
+            return self._annotate(EmpiricalEdgeForecast(
                 False, None, None, 0, None, None, None, regime.upper(),
                 direction.lower(), bucket, reason,
-            )
-        return forecast_from_stats(
+            ), "coarse")
+        return self._annotate(forecast_from_stats(
             stats,
             direction=direction,
             minimum_sample=self.minimum_sample,
-        )
+        ), "coarse")
 
     def lookup_cohort(
         self,
@@ -338,7 +445,7 @@ class AdmissionEdgeForecaster:
             positioning_bucket,
         )
         stats = self._cohort_buckets.get(key)
-        return forecast_from_cohort_stats(
+        return self._annotate(forecast_from_cohort_stats(
             stats,
             direction=direction,
             minimum_sample=self.minimum_sample,
@@ -346,14 +453,15 @@ class AdmissionEdgeForecaster:
             crowding_bucket=crowding_bucket,
             positioning_bucket=positioning_bucket,
             cache_warming=not self._loaded_once,
-        )
+        ), "cohort")
 
     async def _refresh(self, pool: asyncpg.Pool) -> None:
         started = time.monotonic()
         query = """
         with recent as materialized (
           select symbol,regime,direction,strength_bucket,
-                 crowding_bucket,positioning_bucket,gross_bps,event_ts,replay_id
+                 crowding_bucket,positioning_bucket,gross_bps,event_ts,replay_id,
+                 source_resolved_at,materialized_at
             from veto.admission_edge_training_facts
            where model_version=$1
              and event_ts <= now() - ($2::int * interval '1 second')
@@ -389,9 +497,23 @@ class AdmissionEdgeForecaster:
            group by symbol,regime,direction,crowding_bucket,positioning_bucket
           having count(*) >= $4
         )
-        select * from coarse
-        union all
-        select * from cohort
+        select aggregated.*,
+               provenance.source_fact_count,
+               provenance.source_max_resolved_at,
+               provenance.source_max_materialized_at,
+               provenance.source_query_utc
+        from (
+          select * from coarse
+          union all
+          select * from cohort
+        ) aggregated
+        cross join (
+          select count(*)::int as source_fact_count,
+                 max(source_resolved_at) as source_max_resolved_at,
+                 max(materialized_at) as source_max_materialized_at,
+                 statement_timestamp() as source_query_utc
+          from recent
+        ) provenance
         """
         try:
             async with pool.acquire() as connection:
@@ -454,9 +576,15 @@ class AdmissionEdgeForecaster:
         # Replace maps only after the full result was transformed successfully.
         # A transient empty/error refresh must never erase a known-good cache.
         if refreshed:
+            # Install the aggregate cache and its exact aggregate-fingerprint
+            # together. If the source refresh failed, keep BOTH prior values.
+            coarse_attestation = _aggregate_cache_provenance(rows, "coarse")
             self._buckets = refreshed
+            self._cache_provenance["coarse"] = coarse_attestation
         if cohort_refreshed:
+            cohort_attestation = _aggregate_cache_provenance(rows, "cohort")
             self._cohort_buckets = cohort_refreshed
+            self._cache_provenance["cohort"] = cohort_attestation
         self._loaded_once = True
         self._last_refresh = time.monotonic()
         print(
