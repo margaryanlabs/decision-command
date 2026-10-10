@@ -5,7 +5,7 @@
  * collector. Any invalid, stale, incomplete or discontinuous source fails closed.
  * No order execution, venue account credentials or model promotion.
  */
-import { evaluateArena, type Candle, type ArenaReport } from "./alpha-factory";
+import { evaluateArena, type Candle, type ArenaReport } from "./alpha-factory.ts";
 
 export const PUBLIC_CANDLE_INTERVAL_MS = 3_600_000;
 export const RESEARCH_PROTOCOL_VERSION = "alpha-factory-observed-snapshot-v1";
