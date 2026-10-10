@@ -27,6 +27,10 @@ test("P002 frozen first slot genuinely exists and subsequent captures are NOT cl
  assert.equal(p.firstScheduledRunVerified,false);
  assert.equal(p.dbCronSmokeSucceeded,true);
  assert.equal(p.dbCronSmokeJobUnscheduleConfirmed,true);
+ assert.equal(p.exactScienceSqlCronExecutionVerified,true);
+ assert.equal(p.temporaryScienceTestJobsRemoved,true);
+ assert.deepEqual(p.exactScienceSqlTestRuns.map(x=>x.status),["SUCCEEDED_ZERO_ROWS","SUCCEEDED_ZERO_ROWS"]);
+ assert.deepEqual(p.exactScienceSqlTestRuns.map(x=>x.testJob),[6,7]);
  assert.equal(p.workflowStagedInDraft,true);
  assert.ok(Date.parse(p.hypothesisAt)<Date.parse(p.firstCapture.capturedUTC));
  assert.ok(Date.parse(p.firstCapture.capturedUTC)<Date.parse(p.lastCheckedUTC));
