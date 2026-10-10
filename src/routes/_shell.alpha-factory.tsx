@@ -608,8 +608,8 @@ function AlphaFactoryPage() {
           <div className="mt-5 rounded-xl border border-[#d96f60]/20 bg-[#d96f60]/[.045] p-4 text-xs leading-6 text-[#9fa9b5]">
             <p className="font-semibold text-[#f0b0a5]">{ru ? "ЧТО ПОДТВЕРЖДЕНО / ЧТО ЕЩЁ НЕТ" : "PROVISIONED / STILL DISCONNECTED"}</p>
             <p className="mt-2">{ru
-              ? "Приватная таблица создана, два инфраструктурных события записаны и проверены на целостность. Реальные ежедневные эксперименты, новые научные открытия и историческая доходность в базу этим не внесены. Для непрерывной памяти необходимо запустить защищённый исследовательский процесс с серверным секретом и проверить GitHub Actions."
-              : "The private table was created and two infrastructure receipts passed integrity checks. This does not mean daily market experiments, scientific discoveries or performance have been ingested. Continuous memory requires a secured backend credential and a verified research runner."}</p>
+              ? "Приватная таблица создана. Проверены два события настройки и одна настоящая агрегированная инвентаризация прежних данных VETO. Это ещё не автоматические ежедневные эксперименты, не доказательство прибыли и не независимый архив. Для непрерывной памяти необходимо запустить защищённый исследовательский процесс с серверным секретом и проверить GitHub Actions."
+              : "The private table has two infrastructure receipts and one genuine aggregate inventory receipt from VETO's existing records. This is not autonomous daily experimentation, verified alpha or an independently backed-up archive. Continuous memory requires a secured backend credential and a verified research runner."}</p>
             <p className="mt-2">{ru ? "Локальные записи этого браузера: " : "Records on this device: "}<strong className="font-mono text-[#e8e8ea]">{researchJournal.length}</strong>. {ru ? "Они не синхронизированы с защищённой базой." : "These have not been synchronized to the private database."}</p>
           </div>
         </section>
@@ -676,7 +676,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.5 · RESEARCH MEMORY FOUNDATION</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.6 · REAL VETO EVIDENCE INVENTORY</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
