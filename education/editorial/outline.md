@@ -249,3 +249,11 @@ Technical: autonomous trading infrastructure and connected exchange interfaces u
 The first Professional beta has a public, navigation-linked `/academy/professional` path and Russian instructor manuscript `education/course/professional/casebook.ru.md`. Three editable but **purely synthetic**, read-only scenarios cover frozen order-book matching, simplified linear perpetual long stress and fixed-reference-notional turnover costs. Their formulas and forbidden inferences are regression tested.
 
 Publication boundaries: NO exchange account connection or key, NO order path, NO real execution quote, NO liquidation-price prediction, NO alpha significance or Professional certification. Exported local Markdown explicitly preserves synthetic/local-unverified provenance. Human expert review of source claims and RU/EN/HY language parity is pending. These are three worked cases, not the promised complete course. Future independent research must use authenticated point-in-time data, realistic execution modelling, OOS design and adjusted uncertainty before claiming market reliability.
+
+## Part X / first Quantitative protocol 010 — scientific-method beta
+
+Part X remains an outline for the promised full Quantitative course. One **read-only, trilingual interactive educational experiment** is now available at `/academy/quantitative`, accompanied by `education/course/quantitative/protocol-010.ru.md`.
+
+It measures a *descriptive relationship* between past-only trailing price dispersion and **the following absolute log return**, not direction or profitability. It fits a median threshold on the first 60% of a regular UTC series, holds parameters fixed for the later 40%, refuses irregular data, flags holdout reuse, and optionally displays a **pedagogical**, fixed-seed circular block-bootstrap interval with explicit stationarity and multiple-testing limitations.
+
+Publication status: **NOT STATISTICALLY VALIDATED / NOT EXCHANGE AUTHENTICATED / NOT INVESTMENT ADVICE**. This is not an AI market discovery and does not authorize automatic implementation in the existing VETO intelligence, trade bot or portfolio services. The data quality/independent holdout/replication/peer-review gates remain open, as do native-language editorial review, book completion and verified responsive device QA.
