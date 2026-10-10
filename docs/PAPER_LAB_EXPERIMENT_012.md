@@ -67,3 +67,18 @@ A second dedicated route `/research-arena`, independently linked from Academy an
 **Scientific warning:** Ranking model performance on a viewed historical sample is exploration. Running many strategies and selecting the winner *without new precommitted observations* creates multiple-testing and post-selection bias. If the platform evolves into forward paper trading, model IDs must bind to a frozen versioned scientific spec, not mutable labels.
 
 **Preview and production boundary:** do not merge to main without verifying Vercel prebuild/tests, mobile layout and actual read-only exchange API accessibility. An independent, continuously-running authenticated forward paper worker with immutable timestamped event ledger remains NOT IMPLEMENTED.
+
+## V0.3 — visual risk observatory (implemented in this draft)
+
+The experiment gains a chart-first quantitative UX without asserting fake scientific authority:
+
+- Research Arena: Recharts-powered *drawdown profile* of each selected model vs passive benchmark, *cumulative return difference in percentage points* vs cost-aware buy-and-hold, and *one-bar virtual returns histogram*. Tooltips, risk cards, model-specific simulated execution tape and local data labels are all derived from revealed candles only.
+- A five-step **Research Evidence Passport** makes SOURCE → DEMO RULES → HISTORICAL REPLAY → FORWARD PAPER → INDEPENDENT REVIEW explicit; the last two are deliberately marked *not operating / not validated*.
+- Manual Paper Lab: performance chart of virtual strategy net result against **gross** (cost-free) Buy & Hold and running peak-to-trough drawdown comparison; benchmark cost differences are named on the chart.
+- Pure derivation modules `arena-analytics.ts` and `replayPerformanceSeries`, with chronology and no-future invariants in prebuild tests.
+- This is an incremental, additive upgrade to the existing draft PR #466. It does not change Supabase schema, account integration or production bot.
+- Source bars are still close-only; do **not** draw invented candlesticks or volume. An authentic OHLCV/provenance upgrade can be a separate reviewed phase.
+
+### Verification still required
+
+Vercel preview **READY** alone verifies build/test execution, not mobile visual polish or exchange data API availability. Real browser smoke checks, accessibility review, and historical data fetch status must be verified before production release. This feature branch remains draft; no live-forward execution or persistent server-side simulation is advertised.
