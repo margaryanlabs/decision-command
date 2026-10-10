@@ -15,6 +15,7 @@ import { evaluateParameterGrid, type GridEvolution } from "@/lib/alpha-factory-e
 import { VETO_EVIDENCE_CATALOG_BASELINE, evidenceShares } from "@/lib/alpha-factory-evidence-catalog";
 import { VETO_EMPIRICAL_A001, a001CoverageChart, a001ReasonShares } from "@/lib/alpha-factory-empirical-a001";
 import { VETO_EMPIRICAL_A002, a002Buckets } from "@/lib/alpha-factory-empirical-a002";
+import { VETO_EMPIRICAL_A003, a003ScoreBars } from "@/lib/alpha-factory-empirical-a003";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -807,6 +808,89 @@ function AlphaFactoryPage() {
           </p>
         </section>
 
+        <section className="alpha-panel mt-7" aria-label="Alpha Factory A003 score mechanism">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e98a79]">09 / ADMISSION FORENSICS · A003</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                {ru ? "Почему исследовательский скоринг остаётся ниже допуска" : "Why historical admission scores stay below the gate"}
+              </h2>
+              <p className="mt-3 text-xs leading-6 text-[#aab6c3]">{ru
+                ? "Проверили математическую цепочку принятия решений на реальных исторических replay-записях. Исходную оценку удалось независимо пересчитать из сохранённых факторов с точностью до сотых. Это проверка формулы, а не доказательство, что прогнозы прибыльны."
+                : "Reconstructed the actual historical score calculation from stored factor values and confidence. The calculation matches the stored scores to rounding precision. This verifies the arithmetic, not model accuracy or profitability."}</p>
+            </div>
+            <span className="alpha-status">{ru ? "ПРОВЕРЕНА ФОРМУЛА · НЕ ALPHA" : "EQUATION VERIFIED · NOT ALPHA"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric eyebrow={ru ? "Исторических replay-оценок" : "Historical replay score rows"}
+              value={VETO_EMPIRICAL_A003.sampleSize.toLocaleString("en-US")}
+              note={ru ? "Ограниченная последняя выборка" : "Capped latest historical cohort"} />
+            <Metric eyebrow={ru ? "Формула совпала" : "Score reconstruction within tolerance"}
+              value="100%" note={ru ? "12 000 / 12 000 проверенных" : "12,000 of 12,000 checked"} />
+            <Metric eyebrow={ru ? "Средняя оценка допуска" : "Mean admission score"}
+              value={VETO_EMPIRICAL_A003.score.mean.toFixed(2)}
+              note={ru ? "Порог 64 — текущий код по умолчанию" : "64 is the current code default"} />
+            <Metric eyebrow={ru ? "Средняя уверенность" : "Mean model confidence"}
+              value={(100*VETO_EMPIRICAL_A003.score.meanConfidence).toFixed(1)+"%"}
+              note={ru ? "Исторические конфигурации могут отличаться" : "Historical policy configuration unverified"} />
+          </div>
+          <div className="mt-5 rounded-2xl border border-white/[.08] bg-[#090d13] p-5 sm:p-6">
+            <p className="font-mono text-xs font-semibold tracking-[.08em] text-[#e9edf1]">{ru ? "РАСПРЕДЕЛЕНИЕ СОХРАНЁННЫХ ОЦЕНОК" : "OBSERVED HISTORICAL ADMISSION SCORES"}</p>
+            <p className="mt-2 text-xs leading-5 text-[#94a3b1]">{ru ? "Четыре диапазона баллов. Красная линия допуска 64 вне наблюдаемого диапазона (максимум 57,05)." : "Four measured score buckets. The current code-default 64 lies outside the observed range (max 57.05)."}</p>
+            <div className="mt-6 grid grid-cols-4 items-end gap-3" role="img"
+              aria-label={ru ? "1 запись 20–30, 1199 записей 30–40, 9029 записей 40–50 и 1771 запись 50–60" : "1 record score 20-30, 1199 score 30-40, 9029 score 40-50, 1771 score 50-60"}>
+              {a003ScoreBars().map((bar,index)=>(
+                <div key={bar.from} className="flex min-w-0 flex-col gap-2">
+                  <span className="text-center font-mono text-xs text-[#e2e8ee]">{bar.n.toLocaleString("en-US")}</span>
+                  <div className="flex h-32 items-end overflow-hidden rounded bg-[#161d29]">
+                    <div className={"w-full rounded-t " + (index===2?"bg-[#eb8a78]":"bg-[#7c909f]")}
+                      style={{height:Math.max(2,bar.fraction*128).toFixed(1)+"px"}} />
+                  </div>
+                  <span className="text-center font-mono text-[10px] text-[#95a4b1]">{bar.from}–{bar.to}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 rounded-xl border border-[#e48a75]/20 bg-[#e48a75]/[.045] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-mono text-xs font-semibold text-[#ebad9d]">{ru ? "КЛЮЧЕВАЯ ДИАГНОСТИКА: ПАРНЫЕ НАПРАВЛЕНИЯ" : "KEY DIAGNOSTIC: PAIRED DIRECTIONS"}</p>
+                <span className="font-mono text-xs text-[#e7e9ed]">500 LONG / 500 SHORT</span>
+              </div>
+              <div className="mt-3 h-3 overflow-hidden rounded-full bg-[#29333d]">
+                <div className="h-full w-1/2 rounded-l-full bg-[#e68170]" />
+              </div>
+              <p className="mt-3 text-xs leading-6 text-[#adb8c4]">{ru
+                ? "В дополнительном срезе из 1 000 записей оказалось всего 500 уникальных пар «актив + момент времени»: модель проверяет LONG и SHORT по отдельности. Их математические факторы имеют противоположный знак, поэтому нулевая средняя направленность НЕ означает пропажу данных."
+                : "In a separate 1,000-row sample there were only 500 unique symbol/time combinations: LONG and SHORT are evaluated separately. Their signed directional factors cancel in an average, so a zero mean directional score does NOT mean missing market features."}</p>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-white/[.08] p-4">
+                <p className="alpha-overline">{ru ? "Средний скор до уверенности" : "Mean score before confidence"}</p>
+                <p className="mt-2 font-mono text-2xl text-[#f0f1f4]">{VETO_EMPIRICAL_A003.pairedDrilldown.averageRawScore.toFixed(2)}</p>
+                <p className="mt-2 text-[11px] text-[#96a2ae]">{ru ? "Только 1 000 парных записей" : "Separate paired 1,000-row sample"}</p>
+              </div>
+              <div className="rounded-xl border border-white/[.08] p-4">
+                <p className="alpha-overline">{ru ? "Средний штраф ликвидности" : "Mean liquidity penalty"}</p>
+                <p className="mt-2 font-mono text-2xl text-[#f0f1f4]">{VETO_EMPIRICAL_A003.pairedDrilldown.averageLiquidityPenalty.toFixed(2)}</p>
+                <p className="mt-2 text-[11px] text-[#96a2ae]">{ru ? "Отнимается при расчёте оценки" : "Subtracted in code's score formula"}</p>
+              </div>
+              <div className="rounded-xl border border-white/[.08] p-4">
+                <p className="alpha-overline">{ru ? "Совпадение расчёта" : "Mean reconstruction error"}</p>
+                <p className="mt-2 font-mono text-2xl text-[#f0f1f4]">{VETO_EMPIRICAL_A003.reconstruction.meanAbsoluteError.toFixed(4)}</p>
+                <p className="mt-2 text-[11px] text-[#96a2ae]">{ru ? "На 12 000 записей основного среза" : "Across 12,000 main-slice rows"}</p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 rounded-xl border border-white/[.09] bg-[#0b1016] p-4 text-xs leading-6 text-[#a5b2bf]">
+            <p className="font-semibold text-[#eef1f4]">{ru ? "НАУЧНОЕ ОБЪЯСНЕНИЕ И ГРАНИЦЫ" : "WHAT THE RESULT DOES AND DOES NOT PROVE"}</p>
+            <p className="mt-2">{ru
+              ? "Низкая историческая оценка объясняется вычислениями самой политики и наблюдаемыми факторами: направленные сигналы, штраф ликвидности и уверенность. Но пока нельзя определить, ошибочна ли политика или сигналы действительно слабые. Существующие пороги риска не изменены; данные исторические, пересекающиеся и ограничены по объёму."
+              : "Observed low historical scores are consistent with the policy's documented calculation, including directional factors, liquidity penalty and confidence. This does not establish whether the policy is flawed or forecasts are weak. No risk gates were altered; samples are retrospective, overlapping and capped."}</p>
+          </div>
+          <p className="mt-4 break-all font-mono text-[10px] leading-6 text-[#83909e]">
+            A003 · SHA-256 {VETO_EMPIRICAL_A003.researchMemory.resultSha256}
+          </p>
+        </section>
+
         <section className="alpha-panel mt-7" aria-label="VETO Historical Evidence Index">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
@@ -868,7 +952,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.8 · A002 RESEARCH WATCH</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.9 · SCORE MECHANISM A003</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
