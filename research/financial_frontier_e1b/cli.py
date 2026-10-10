@@ -30,7 +30,10 @@ def main()->None:
             accepted+=1
         except (ProtocolError,ValueError,TypeError,KeyError,AttributeError):
             rejected+=1
-            # Subsequent snapshots begin a new segment; invalid rows never produce labels.
+            # A corrupt/unrecognized packet could have contained an order-book
+            # update; do not allow subsequent deltas to run on stale state.
+            book.state="AWAITING_SNAPSHOT"
+            # Only a genuine later snapshot may restore scientific authority.
     protocol.finalize()
     result={"research_only":True,"publication_eligible":False,
             "production_admission":"NOT_AUTHORIZED",
