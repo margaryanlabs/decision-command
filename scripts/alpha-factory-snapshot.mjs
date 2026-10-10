@@ -79,13 +79,15 @@ async function run() {
   const canonicalData = stableJson(intake.candles);
   const checksum = createHash("sha256").update(canonicalData).digest("hex");
   const research = buildReadOnlySnapshot(intake, checksum, receivedAt);
+  const evolution = evaluateParameterGrid(intake.candles, 9);
+  const report = { ...research, evolution };
 
   await mkdir(output, { recursive: true, mode: 0o700 });
   // Research-only artifact: no trading credentials; source sample is private
   // to internal CI artifacts, never committed or sent to a public endpoint.
   await put("complete-bars.json", canonicalData);
-  await put("research-report.json", stableJson(research));
-  await put("research-snapshot.md", snapshotMarkdown(research));
+  await put("research-report.json", stableJson(report));
+  await put("research-snapshot.md", snapshotMarkdown(report));
   console.log(JSON.stringify({
     status: "RESEARCH_ONLY",
     dataset: research.dataSource,
@@ -93,6 +95,9 @@ async function run() {
     observationTime: research.dataProvenance.observedAt,
     snapshotSha256: checksum,
     candidates: research.experiment.strategies.length,
+    gridCandidates: evolution.candidateCount,
+    selectedForValidation: evolution.selectedCount,
+    sealedHoldoutStatus: evolution.holdoutUse,
     output,
     tradingEnabled: false,
   }));
