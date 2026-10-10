@@ -44,7 +44,7 @@ function readCachedMarkets(symbols: string[]): NormalizedMarketState | null {
 }
 
 function writeCachedMarkets(state: NormalizedMarketState) {
-  if (typeof sessionStorage === "undefined" || state.connection !== "LIVE") return;
+  if (typeof sessionStorage === "undefined" || (state.connection !== "LIVE" && state.connection !== "POLLING")) return;
   const markets = Object.fromEntries(
     Object.entries(state.markets).filter(([, market]) => {
       const price = Number(market?.price);
