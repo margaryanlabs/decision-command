@@ -97,11 +97,14 @@ with refs as materialized (
    and slot_index>=0
    and asset=(array['BTC','ETH','SOL','BNB','XRP','DOGE',
                      'AVAX','LINK','AAVE','SUI'])[1+(slot_index%10)]
-   and slot_text=to_char(
-     '2026-10-10T18:00:00Z'::timestamptz+slot_index*interval '6 hours',
-     'YYYY-MM-DD"T"HH24:MI:SSOF'
-   )
-   and event_start=captured_at or false
+   and slot_text::timestamptz=
+     '2026-10-10T18:00:00Z'::timestamptz+slot_index*interval '6 hours'
+   and captured_at >= slot_text::timestamptz
+   and captured_at < slot_text::timestamptz + interval '1 hour'
+   and event_start >= captured_at-interval '90 seconds'
+   and event_end < captured_at
+   and oldest_created >= captured_at-interval '90 seconds'
+   and latest_created <= captured_at
 ), choose_one as (
  select * from eligible order by slot_index asc limit 1
 )
