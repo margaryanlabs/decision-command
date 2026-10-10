@@ -42,7 +42,8 @@ test("cash control is flat and its excess is negative when buy-and-hold rises",(
   assert.equal(cash.bestStepPct,0);
   assert.equal(cash.positiveStepSharePct,0);
   assert.ok(cash.points.every(p=>p.equityUsd===1000));
-  assert.equal(cash.points.at(-1).excessPctPoints,1000*(0-(state.sessions["buy-hold"].curve.at(-1).equityUsd/1000-1))/10);
+  const holdEquity=state.sessions["buy-hold"].curve.at(-1).equityUsd;
+  assert.ok(Math.abs(cash.points.at(-1).excessPctPoints - 100*(1-holdEquity/1000))<1e-9);
 });
 
 test("futures are not visible in telemetry, even when source bars after the pointer are changed",()=>{
