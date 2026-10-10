@@ -49,9 +49,10 @@ test("one valid post-event quote is NOT event-time execution or a verified econo
  assert.equal(r.witnesses[0].lagSeconds,70);
 });
 test("no new events is explicitly waiting; old H021 events are NOT relabeled as H024 outcomes",()=>{
- const x=ledger(reg+30_000),r=projectH024(p,[quote()],x,now);
+ const x=ledger(reg+30_000),r=projectH024(p,[],x,now);
  assert.equal(r.status,"NO_NEW_FUTURE_EVENTS");assert.equal(r.eligibleSignals,0);
  assert.equal(r.captured,0);
+ assert.equal(projectH024(p,[quote()],x,now).status,"BAD_RECEIPTS");
 });
 test("stale provider, post-publication >180s, invalid fields and duplicates fail closed",()=>{
  const altered=[
