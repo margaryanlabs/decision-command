@@ -36,6 +36,13 @@ test("missing or invalid quality and safety are unknown; not a painted zero",()=
   assert.equal(out.points[2].quality,0);
   assert.equal(out.points[2].safety,0);
 });
+test("prototype-like state keys and NO_DATA quality do not produce fake science",()=>{
+  const timeline=inspect([event(3,"constructor"),event(2,"toString"),event(1,"NO_DATA",{data_quality_score:88,safety_score:98})]);
+  assert.equal(timeline.points.length,1);
+  assert.equal(timeline.points[0].state,"NO_DATA");
+  assert.equal(timeline.points[0].quality,null);
+  assert.equal(timeline.points[0].safety,null);
+});
 test("no available history means no time series and no invented state mix",()=>{
   const out=inspect([]);
   assert.equal(out.points.length,0);
