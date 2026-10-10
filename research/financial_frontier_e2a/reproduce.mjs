@@ -131,7 +131,7 @@ if(aligned.length!==4474)throw new Error("Align failure");
 const times=new Set(aligned);
 const all=packs.flatMap(p=>p.rows.filter(r=>times.has(r.t))).sort((a,b)=>a.t-b.t);
 const a=aligned[Math.floor(aligned.length*.6)],b=aligned[Math.floor(aligned.length*.8)];
-const train=all.filter(r=>r.t<a),valid=all.filter(r=>r.t>=a&&r.t<b),test=all.filter(r=>r.t>=b);
+const train=all.filter(r=>r.t+HOUR<a),valid=all.filter(r=>r.t>=a&&r.t+HOUR<b),test=all.filter(r=>r.t>=b);
 const primary=fit(train,[0,1,2,3]),addflow=fit(train,[0,1,2,3,4,5,6]),trainrate=mean(train.map(r=>r.y));
 const baseline=test.map(primary),augmented=test.map(addflow),validation=valid.map(primary).sort((a,b)=>a-b);
 const threshold=validation[Math.floor(.8*(validation.length-1))];
