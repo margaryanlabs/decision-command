@@ -42,7 +42,7 @@ function ResearchMissionControl(){
   const {locale}=useI18n();const ru=locale==="ru";
   const [symbol,setSymbol]=useState("BTC");
   const data=useMarketStateTimeline(symbol,360);
-  const study=analyzeMarketTransitions(data.points);
+  const study=analyzeMarketTransitions(data.points,symbol);
   const sampleAvailable=study.observedRows>0;
   // A truncated page cannot yield complete rate estimates for its time window:
   // show local sample details but withhold descriptive fraction as a "result".
