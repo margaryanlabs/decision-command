@@ -35,6 +35,13 @@ export const VETO_PROSPECTIVE_P002 = Object.freeze({
   dbCronSmokeSucceeded:true,
   dbCronSmokeUTC:"2026-10-10T20:21:00Z",
   dbCronSmokeJobUnscheduleConfirmed:true,
+  exactScienceSqlCronExecutionVerified:true,
+  exactScienceSqlTestUTC:"2026-10-10T20:25:00Z",
+  exactScienceSqlTestRuns:[
+    {testJob:6,runId:90,command:"P002_PRELABEL_CAPTURE",status:"SUCCEEDED_ZERO_ROWS"},
+    {testJob:7,runId:92,command:"P002_MATURED_OUTCOME",status:"SUCCEEDED_ZERO_ROWS"},
+  ],
+  temporaryScienceTestJobsRemoved:true,
   databaseCronVerifiedUTC:"2026-10-10T20:18:20.717025Z",
   workflowStagedInDraft:true,
   minimumMaturitySeconds:600,
