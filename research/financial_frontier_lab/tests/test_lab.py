@@ -74,6 +74,7 @@ class LabTests(unittest.TestCase):
             altered = {**report, "status": "CONFIRMED_DISCOVERY"}
             with self.assertRaisesRegex(ValueError, "immutable"):
                 reg.record(altered)
+            reg.con.close()
 
 
 if __name__ == "__main__":
