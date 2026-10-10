@@ -13,6 +13,7 @@ import { importFrontierScientificCycle, type ImportedQuestion } from "@/lib/alph
 import { acceptBrowserMarketSnapshot } from "@/lib/alpha-factory-market-client";
 import { evaluateParameterGrid, type GridEvolution } from "@/lib/alpha-factory-evolution";
 import { VETO_EVIDENCE_CATALOG_BASELINE, evidenceShares } from "@/lib/alpha-factory-evidence-catalog";
+import { VETO_EMPIRICAL_A001, a001CoverageChart } from "@/lib/alpha-factory-empirical-a001";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -615,6 +616,86 @@ function AlphaFactoryPage() {
         </section>
 
 
+        <section className="alpha-panel mt-7" aria-label="First Verified Research Finding AF-A001">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e98a79]">07 / EMPIRICAL RESEARCH · A001</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                {ru ? "Первый проверенный исследовательский результат" : "First measured research finding"}
+              </h2>
+              <p className="mt-3 text-xs leading-6 text-[#abb4c0]">
+                {ru
+                  ? "Проверили настоящие сохранённые исторические отчёты VETO. Обнаружили серьёзный пробел в исследовательском покрытии: в отчётах выбранных версий нет ни одной метки ENTER. Это не означает, что торговый бот сломан или что нужно ослаблять правила риска."
+                  : "Audited real stored historical VETO backtest reports. Found a material research-coverage gap: neither inspected model version has an ENTER sample in its reports. This does not prove the trading bot is broken or justify weaker risk rules."}
+              </p>
+            </div>
+            <span className="alpha-status">{ru ? "НАБЛЮДЕНИЕ · НЕ ТОРГОВЫЙ СИГНАЛ" : "OBSERVATION · NO TRADE SIGNAL"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric eyebrow={ru ? "Исторических отчётов v0.3" : "Observed v0.3 reports"}
+              value={VETO_EMPIRICAL_A001.modelV03.reports.toLocaleString("en-US")}
+              note={ru ? "Окна пересекаются" : "Overlapping historical windows"} />
+            <Metric eyebrow={ru ? "Без решений ENTER" : "v0.3 without any ENTER sample"}
+              value="100%" note="3,085 / 3,085" />
+            <Metric eyebrow={ru ? "Более половины WAIT" : "v0.3 WAIT-majority reports"}
+              value="100%" note="3,085 / 3,085" />
+            <Metric eyebrow={ru ? "Срединное перекрытие окон" : "Median adjacent overlap"}
+              value="88.7%" note={ru ? "Независимость не доказана" : "Not independent observations"} />
+          </div>
+          <div className="mt-5 rounded-2xl border border-white/[.08] bg-[#090d13] p-5 sm:p-6">
+            <p className="font-mono text-xs font-semibold tracking-wider text-[#e7ebef]">
+              {ru ? "ПОКРЫТИЕ НА ИСТОРИЧЕСКИХ ОТЧЁТАХ" : "HISTORICAL REPORT COVERAGE"}
+            </p>
+            <div className="mt-6 space-y-5" role="img"
+              aria-label={ru
+                ? "v0.3: 100% отчётов без ENTER; 100% с большинством WAIT; v0.2: 62.94% с большинством WAIT"
+                : "v0.3: 100 percent no ENTER; 100 percent WAIT majority; v0.2: 62.94 percent WAIT majority"}>
+              {a001CoverageChart().map((row, index) => (
+                <div key={row.name}>
+                  <div className="mb-2 flex flex-wrap justify-between gap-2">
+                    <span className="font-mono text-[11px] text-[#c2cbd4]">{row.name}</span>
+                    <span className="font-mono text-xs font-semibold text-[#f0f2f5]">
+                      {row.percentage.toFixed(2)}% <span className="text-[#828e9e]">({row.numerator.toLocaleString("en-US")}/{row.denominator.toLocaleString("en-US")})</span>
+                    </span>
+                  </div>
+                  <div className="h-3 overflow-hidden rounded-full bg-[#242e3b]">
+                    <div className={"h-full rounded-full " + (index === 2 ? "bg-[#9daabd]" : "bg-[#df7868]")}
+                      style={{ width: Math.max(0, Math.min(100, row.percentage)).toFixed(2) + "%" }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 grid gap-4 border-t border-white/[.09] pt-5 text-xs sm:grid-cols-2">
+              <div>
+                <p className="alpha-overline">{ru ? "ПРОВЕРЯЕМАЯ ГИПОТЕЗА" : "PREDECLARED TEST"}</p>
+                <p className="mt-2 leading-6 text-[#d0d7df]">{ru
+                  ? "В v0.3 ≥80% отчётов не содержат ENTER и имеют большинство WAIT. Оба порога выполнены описательно; причинно-следственное объяснение не найдено."
+                  : "At least 80% of v0.3 reports have no ENTER and majority WAIT. Both descriptive thresholds were met; the cause remains unknown."}</p>
+              </div>
+              <div>
+                <p className="alpha-overline">{ru ? "НЕЗАВИСИМАЯ ОГОВОРКА" : "INDEPENDENCE / REPLICATION"}</p>
+                <p className="mt-2 leading-6 text-[#d0d7df]">{ru
+                  ? "9 094 отчёта разных версий — не 9 094 независимых эксперимента. Запись гипотезы сделана после просмотра одного примера; тест не был полностью слепым."
+                  : "9,094 versioned reports are not independent experiments. The hypothesis was registered after viewing one example, so this was not fully blinded."}</p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e17061]/25 bg-[#e17061]/[.045] p-4">
+            <div>
+              <p className="font-mono text-[11px] font-semibold text-[#ebb0a3]">
+                {ru ? "ЧТО ПРОВЕРИТЬ СЛЕДУЮЩИМ" : "NEXT FALSIFIABLE INVESTIGATION"}
+              </p>
+              <p className="mt-2 max-w-2xl text-xs leading-6 text-[#adb8c3]">{ru
+                ? "Разобрать причины WAIT/VETO, полноту признаков, результаты прогноза и состав replay-наборов. Не менять пороги допуска к сделкам до независимой проверки."
+                : "Investigate WAIT/VETO reason codes, feature coverage, forecast readiness and replay cohort construction. Do not relax admission gates before independent review."}</p>
+            </div>
+            <span className="font-mono text-[10px] text-[#91a0ae]">A001 · CHAIN #2–3 · READ ONLY</span>
+          </div>
+          <p className="mt-4 break-all font-mono text-[10px] leading-6 text-[#87929f]">
+            {ru ? "Срез UTC" : "As-of UTC"}: {VETO_EMPIRICAL_A001.cutoff} · SHA-256: {VETO_EMPIRICAL_A001.researchMemory.resultSha256}
+          </p>
+        </section>
+
         <section className="alpha-panel mt-7" aria-label="VETO Historical Evidence Index">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
@@ -676,7 +757,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.6 · REAL VETO EVIDENCE INVENTORY</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.7 · A001 EMPIRICAL RESEARCH</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
