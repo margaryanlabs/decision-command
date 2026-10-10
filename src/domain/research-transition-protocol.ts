@@ -28,8 +28,10 @@ export type TransitionStudy = {
   lastAt: number | null;
 };
 
-export function analyzeMarketTransitions(points: readonly MarketStateTimelinePoint[]): TransitionStudy {
-  const sorted = [...points].filter(row => Number.isFinite(row.at)).sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id));
+export function analyzeMarketTransitions(points: readonly MarketStateTimelinePoint[], symbol: string): TransitionStudy {
+  // An investigation is scoped to exactly one symbol. Never combine assets to
+  // inflate sample size or create a transition across unrelated markets.
+  const sorted = points.filter(row => row.symbol === symbol && Number.isFinite(row.at)).sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id));
   const pairs: TransitionPair[] = [];
   let vetoDepartures=0;
   let fastVetoToWait=0;
