@@ -198,6 +198,11 @@ function EvidenceReviewPage(){
      </div>
     </>}
    </section>
+   <Link to="/academy/falsification" className="mt-6 flex min-h-20 items-center justify-between gap-4 rounded-2xl border border-[#ff614a]/30 bg-[#ff614a]/[.05] p-5 hover:bg-[#ff614a]/10">
+    <div className="min-w-0"><p className="text-[10px] font-black tracking-[.14em] text-[#ff947e]">ADVERSARIAL RESEARCH / 022</p>
+      <p className="mt-2 break-words text-sm font-semibold leading-6">{language==="ru"?"Следующий вопрос: выдержит ли ваша модель пять искусственных атак на отложенных данных?":language==="hy"?"Կդիմանա՞ մոդելը հինգ արհեստական սթրեսներին։":"Next: Does your model survive five deliberately synthetic OOS attacks?"}</p></div>
+    <ArrowRight className="size-5 shrink-0 text-[#ff8a76]"/>
+   </Link>
    <ServerProvenancePanel language={language} originalCapsule={discovery?.body??null}/>
    <PrivateReviewVaultPanel language={language} review={result}/>
    <footer className="mt-8 flex flex-col gap-6 border-t border-white/10 pt-7">
