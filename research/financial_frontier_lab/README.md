@@ -70,3 +70,66 @@ python -m unittest discover -s research/financial_frontier_lab/tests -p 'test_*.
 **Research guards:** One allowlisted experiment per invocation, no network requests within the cycle, no language model calls, no trading actions, no self-modifying scripts and at most six deterministic negative controls. Data fetching is a **separate explicit CLI command**. Existing optional OpenRouter red-team remains opt-in on the *original* `run-e1a --ai` command, not the bounded cycle, because a reliable dollar-denominated spending limit is not yet enforced.
 
 **Interpretation:** Negative controls are deliberately temporally misaligned taker-flow predictors; shifts are deterministic diagnostics, not independent experiments or exact randomization p-values. The scientific registry never claims a discovery, profit, independence, 24/7 operation, or a validated novel financial law. Extra robustness, real historical L2 acquisition, calibrated multi-hypothesis statistics, external literature provenance, independent replicators and approval workflows remain to be implemented.
+
+## v0.3 — Research Command Center / historical L2 audit / opt-in AI panel
+
+All components are under `research/financial_frontier_lab/` and remain disconnected from production VETO. This release adds three new **explicitly invoked** capabilities; nothing runs 24/7 merely because source code has been committed.
+
+### 1. Premium Research Command Center (read-only static HTML)
+
+```bash
+python -m research.financial_frontier_lab.cli dashboard
+# Open research/financial_frontier_lab/.local/research-command-center.html
+```
+
+Generates a mobile-friendly, self-contained, offline HTML from the actual SQLite registry. Shows hypothesis counts, recorded cycles, proposed questions and deployment blocks. **If no evidence exists, reports zero.** It does NOT claim to monitor live markets or make discoveries. Hypothesis metadata is HTML-safe and never executed.
+
+### 2. Historical L2 sequence reconstruction (offline proof of plumbing)
+
+```bash
+# Your own licensed and complete historical archive of snapshot + updates:
+PYTHONPATH=services/veto_intelligence:. python -m research.financial_frontier_lab.cli \
+  audit-l2 --jsonl /path/to/BTCUSDT-depth.jsonl --symbol BTCUSDT
+```
+
+Input format: one JSONL snapshot `{"type":"snapshot","symbol":"BTCUSDT","E":1700000000000,"lastUpdateId":100,"bids":[["99.9","5"]],"asks":[["100.1","5"]]}` followed by diff events `{"type":"diff","s":"BTCUSDT","E":1700000000100,"U":100,"u":101,"pu":99,"b":[["99.9","7"]],"a":[]}`. Real sources may carry additional fields. The snapshot can be captured *after* buffered diff events: do not assume snapshot clock-time precedes first buffered event. Do not import isolated snapshots or OHLCV as genuine L2 history.
+
+**Hard rules:** instrument consistency; nonnegative finite levels; monotonic event times with bounded gaps; snapshot-bridging first diff; every subsequent `pu == previous u`; no locked/crossed books. Any gap or corrupt event fails closed. With enough frames, the already-existing E1 offline `measure_resilience` estimates **descriptive** past completed recoveries. This is still **NOT a scientific E1 validation**, because no real complete L2 archive, independently verified provider rights, paired outcomes or held-out data has yet been established.
+
+Binance USD-M futures local-book reconstruction documentation should be validated against the current exchange specification before using new external archives.
+
+### 3. Independent-role AI scientists (opt-in / paid)
+
+```bash
+# First run an offline cycle, then use its recorded exact cycle ID:
+export OPENROUTER_API_KEY='<YOUR_KEY_FROM_YOUR_SECRET_MANAGER>'
+python -m research.financial_frontier_lab.cli scientist-panel \
+  --cycle-id <RECORDED_CYCLE_ID> --model <OPENROUTER_MODEL_ID> \
+  --max-calls 3 --approve-paid-ai
+```
+
+Separate prompts run a **mathematical theorist, adversarial critic and replication planner**, returning text-only, unverified hypotheses. Three calls maximum, output token ceiling 450/call, 25s request timeout and stop on failure. Provider charges are possible; **a USD spending budget is not guaranteed**, so the command requires opt-in and is never called by the bounded offline cycle. These roles do not constitute independent empirical validation.
+
+The AI panel sees only anonymized aggregate E1a results and limitations; it cannot execute tools, change VETO risk controls, publish claims or start trading. Results are saved in separate local `agent-reviews` artifacts rather than injected as validated hypotheses.
+
+### Validation
+
+```bash
+# From repository root:
+PYTHONPATH=services/veto_intelligence:. python -m unittest discover \
+  -s research/financial_frontier_lab/tests -p 'test_*.py' -v
+```
+
+Synthetic-only tests cover sequence reconstruction, gap/crossed-book fail-closed checks, static dashboard injection defense and no paid inference without explicit permission. They cannot prove historical completeness, scientific novelty, predictive uplift or profit. At time of writing the linked GitHub Actions has `startup_failure` before any job starts. Until independently repaired, GitHub CI is **NOT verified green**.
+
+### Scientific classification
+
+- E1 direct L2 predictive hypothesis — `NOT_EMPIRICALLY_EVALUATED`.
+- E1a price/taker proxy historical pilot — `EXPLORATORY_NON_SIGNIFICANT` (see prior Project Zero report).
+- v0.3 historical L2 replayer — `CODE_IMPLEMENTED; ACTUAL_HISTORICAL_DATA_NOT_VALIDATED`.
+- v0.3 dashboard — `LOCAL_STATIC_READ_ONLY`.
+- AI scientist discussions — `PAID_OPT_IN; HYPOTHESES_ONLY`.
+- All new proposals — `UNVERIFIED_NEEDS_PROTOCOL_APPROVAL`.
+- VETO production integration — `BLOCKED`.
+
+**Next research quality gate:** confirm a provider/venue's L2 historical archive is licensed, sequence-complete and replayable; pre-register experiments and preserve a genuinely unseen OOS test period. Do not use VETO trade authorization for exploratory findings.
