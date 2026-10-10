@@ -192,16 +192,25 @@ async def research_forward_tick(pool: asyncpg.Pool, *, now: datetime | None = No
 async def research_forward_loop(pool: asyncpg.Pool, *, interval_seconds: int = FORWARD_LOOP_SECONDS):
     if not 30 <= interval_seconds <= 900:
         raise ValueError("FORWARD_LOOP_INTERVAL_OUT_OF_RANGE")
+    print(json.dumps({"service":"research-forward-paper","state":"SAMPLER_STARTED",
+                      "protocol":FORWARD_PROTOCOL,"liveTrading":False}))
     while True:
         try:
-            outcome=await research_forward_tick(pool)
-            if outcome["runs_checked"] or outcome["observations"] or outcome["stale"]:
-                print(json.dumps({"service":"research-forward-paper",
-                                  "state":"NEW_OBSERVATION" if outcome["observations"] else "WAITING_FOR_NEW_MARK",
-                                  "protocol":FORWARD_PROTOCOL,
-                                  "sourceAuthentic":False,"liveTrading":False,**outcome}))
+            # A pooler under concurrent institutional workloads can starve a
+            # low-priority connection. Bound the entire tick, not just a SQL
+            # statement. Cancellation rolls back the research-only transaction.
+            async with asyncio.timeout(25):
+                outcome=await research_forward_tick(pool)
+            print(json.dumps({"service":"research-forward-paper",
+                              "state":"NEW_OBSERVATION" if outcome["observations"] else "WAITING_FOR_NEW_MARK",
+                              "protocol":FORWARD_PROTOCOL,
+                              "sourceAuthentic":False,"liveTrading":False,**outcome}))
         except asyncio.CancelledError:
             raise
+        except TimeoutError:
+            print(json.dumps({"service":"research-forward-paper",
+                              "state":"DB_POOL_STARVED","timeout_seconds":25,
+                              "protocol":FORWARD_PROTOCOL,"liveTrading":False}))
         except Exception as exc:
             print(json.dumps({"service":"research-forward-paper","state":"DEGRADED",
                               "error":type(exc).__name__,"detail":str(exc)[:300]}))
