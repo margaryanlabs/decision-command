@@ -35,6 +35,16 @@ jobs:
           node-version: "22"
       - name: Research boundary tests
         run: npm run test:alpha-factory
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Validate private research memory bridge
+        run: |
+          python -m pip install --disable-pip-version-check "asyncpg==0.30.0" "pytest>=8,<10"
+          PYTHONPATH=services/veto_intelligence python -m pytest -q services/veto_intelligence/tests/test_alpha_factory_memory.py services/veto_intelligence/tests/test_alpha_factory_dataset_bridge.py
+      - name: Record existing VETO dataset inventory (optional private database)
+        if: ${{ env.VETO_ALPHA_RESEARCH_DATABASE_URL != '' }}
+        run: PYTHONPATH=services/veto_intelligence python -m veto_intelligence.alpha_factory_dataset_bridge
       - name: Produce read-only research snapshot
         run: node --experimental-strip-types scripts/alpha-factory-snapshot.mjs
         env:
@@ -42,8 +52,7 @@ jobs:
       - name: Persist independent research receipt (optional private database)
         if: ${{ env.VETO_ALPHA_RESEARCH_DATABASE_URL != '' }}
         run: |
-          python3 -m pip install --disable-pip-version-check "asyncpg==0.30.0"
-          PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.alpha_factory_memory --report .alpha-factory-output/research-report.json
+          PYTHONPATH=services/veto_intelligence python -m veto_intelligence.alpha_factory_memory --report .alpha-factory-output/research-report.json
       - name: Preserve bounded private audit artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
