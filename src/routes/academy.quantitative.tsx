@@ -400,6 +400,10 @@ function QuantitativeResearch(){
               <Download className="size-4 text-[#ff806d]"/>{t.export}
             </button>
           </section>
+          <Link to="/academy/discovery" className="flex min-h-14 w-full items-center justify-between gap-4 rounded-xl border border-[#ff604a]/30 bg-[#ff604a]/[.065] px-5 py-4 text-sm font-semibold text-white hover:bg-[#ff604a]/15">
+            <span className="min-w-0 break-words">{language==="ru"?"Следующее исследование: Discovery Bench 011":language==="hy"?"Հաջորդ հետազոտությունը՝ Discovery Bench 011":"Next research study: Discovery Bench 011"}</span>
+            <ArrowRight className="size-5 shrink-0 text-[#ff8a76]"/>
+          </Link>
           <p className="flex gap-3 border-t border-white/10 pt-5 text-xs leading-7 text-white/45"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#ff806d]"/>{t.warning}</p>
         </article>
       </div>

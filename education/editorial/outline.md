@@ -257,3 +257,11 @@ Part X remains an outline for the promised full Quantitative course. One **read-
 It measures a *descriptive relationship* between past-only trailing price dispersion and **the following absolute log return**, not direction or profitability. It fits a median threshold on the first 60% of a regular UTC series, holds parameters fixed for the later 40%, refuses irregular data, flags holdout reuse, and optionally displays a **pedagogical**, fixed-seed circular block-bootstrap interval with explicit stationarity and multiple-testing limitations.
 
 Publication status: **NOT STATISTICALLY VALIDATED / NOT EXCHANGE AUTHENTICATED / NOT INVESTMENT ADVICE**. This is not an AI market discovery and does not authorize automatic implementation in the existing VETO intelligence, trade bot or portfolio services. The data quality/independent holdout/replication/peer-review gates remain open, as do native-language editorial review, book completion and verified responsive device QA.
+
+## Quantitative 011 / candidate discovery bench — beta
+
+`/academy/discovery` now includes a **fixed research-design exercise**, documented in `education/course/quantitative/protocol-011.ru.md`. Three predeclared models for next-bar **absolute** log-return compete on the first 60% of the price history and the winner is compared to an SMA10 baseline exactly once on later chronological observations. Same-period MAE differences, early/late OOS shifts, matched time-series error differences and a resampling range are displayed with explicit limitations.
+
+All outcomes, including failure to improve over a trivial baseline, are valid educational results and display `NOT_STATISTICALLY_VALIDATED`. This is NOT automated strategy mining; the model family, lookbacks and alpha parameters are hard-coded. Repeated evaluation with chosen dates/assets creates researcher-selection bias which the interface cannot audit. It does not authenticate data, determine direction, simulate fills, or prove profit.
+
+Financial Frontier is linked for **manual** scientific review; local export never submits or promotes a candidate. Production VETO decision, capital, execution and portfolio engines remain unchanged. Independent blind replication, rigorous dependence-aware multiple-testing methods, expert review and live-tradability analysis are required for any stronger claim.
