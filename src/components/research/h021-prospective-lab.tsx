@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {ArrowRight,ArrowUpRight,BookOpen,CalendarClock,CheckCircle2,Database,Download,FlaskConical,LockKeyhole,ShieldAlert,Timer} from "lucide-react";
 import {usePublicEvidence} from "@/data/intelligence/use-public-evidence";
+import {H024QuoteWitnessPanel} from "@/components/research/h024-quote-witness-panel";
 import {fetchH020MinuteWindow} from "@/data/market/h020-event-minute";
 import {evaluateH020Window,studyH020,type H020Outcome,type H020Selection,type H020Symbol,type H020Venue,H020_HORIZONS} from "@/domain/research-h020-event-minute";
 import {H021_ID,projectH021,serializeH021,type H021ProtocolRaw,type H021ReceiptRaw} from "@/domain/research-h021-prospective-ledger";
@@ -198,5 +199,6 @@ export function H021ProspectiveLab({ru}:{ru:boolean}){
     <Link to="/research-prospective" className="inline-flex items-center gap-2 font-bold text-[#ffb49e]"><BookOpen size={15}/> MR-05 {ru?"проспективный протокол":"prospective protocol"} <ArrowUpRight size={14}/></Link>
    </div>
   </div>
+  <H024QuoteWitnessPanel ru={ru} h021={report}/>
  </section>;
 }

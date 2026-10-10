@@ -48,6 +48,7 @@ from .model_specs import CHALLENGERS, CHAMPION
 from .paper_closed_loop_runner import paper_closed_loop_loop
 from .research_forward_runner import research_forward_loop
 from .research_h023_capture import capture_loop as research_h023_capture_loop
+from .research_h024_quote_capture import capture_loop as research_h024_quote_capture_loop
 from .paper_lifecycle_runner import paper_lifecycle_loop
 from .personal_edge_runner import personal_edge_learning_loop
 from .pilot_conversion_runner import pilot_conversion_loop
@@ -286,7 +287,7 @@ async def run():
             )
     massive_config=load_massive_runtime_config(raw_store_mode=effective_raw_store_mode)
     raw_sink=build_raw_market_sink(effective_raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None; strategy_pool:asyncpg.Pool|None=None; forward_pool:asyncpg.Pool|None=None; h023_pool:asyncpg.Pool|None=None
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None; strategy_pool:asyncpg.Pool|None=None; forward_pool:asyncpg.Pool|None=None; h023_pool:asyncpg.Pool|None=None; h024_pool:asyncpg.Pool|None=None
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
@@ -443,6 +444,20 @@ async def run():
                 name="research-h023-prospective-source",
             ))
             print("VETO H023 external prospective source capture enabled: public hourly BTC candles only; no orders; no historical catchup")
+        if os.getenv("VETO_RESEARCH_H024_QUOTE_ENABLED", "0").strip() == "1":
+            # Strictly post-event public book witness, not live trading or a
+            # synchronous dependency of admission/safety inference.
+            h024_dsn,h024_transaction_mode=_transaction_pool_dsn(store.dsn)
+            h024_pool=await asyncpg.create_pool(
+                h024_dsn,min_size=0,max_size=1,command_timeout=20,
+                statement_cache_size=0 if h024_transaction_mode else 100,
+                max_inactive_connection_lifetime=15,
+            )
+            tasks.append(asyncio.create_task(
+                research_h024_quote_capture_loop(h024_pool,interval_seconds=20),
+                name="research-h024-post-event-L2-witness",
+            ))
+            print("VETO H024 PUBLIC L2 quote witness enabled: future H021 only; no historical backfill, no order or fee authority")
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
@@ -540,6 +555,9 @@ async def run():
         if h023_pool is not None:
             try: await h023_pool.close()
             except Exception as exc: print(f"H023 source-pool shutdown error: {exc}")
+        if h024_pool is not None:
+            try: await h024_pool.close()
+            except Exception as exc: print(f"H024 source-pool shutdown error: {exc}")
         if forward_pool is not None:
             try: await forward_pool.close()
             except Exception as exc: print(f"forward-research-pool shutdown error: {exc}")
