@@ -42,6 +42,10 @@ jobs:
         if: always()
         run: |
           if test -f research/financial_frontier_lab/.local/registry.sqlite3; then
+            # Refuse to perpetuate damaged or forged evidence. Missing historical
+            # raw CSVs are reported, never relabeled as reproducible.
+            python -m research.financial_frontier_lab.cli \
+              --home research/financial_frontier_lab/.local evidence-audit
             python -m research.financial_frontier_lab.cli \
               --home research/financial_frontier_lab/.local \
               checkpoint-create --archive "${{ runner.temp }}/research-checkpoint.zip"
