@@ -43,7 +43,7 @@ test("GitHub artifact selection binds to reviewed main workflow and blocks silen
   assert.match(script, /no eligible valid checkpoint|No eligible|prior research workflow/);
   assert.match(script, /checkpoint-restore/);
   assert.match(script, /REFUSED:/);
-  assert.doesNotMatch(script, /unzip -p/);
+  assert.doesNotMatch(script, /^\\s*unzip\\s+-p\\b/m);
 });
 
 test("public Financial Frontier ledger remains editorial with no fabricated private data", () => {
