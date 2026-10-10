@@ -3,6 +3,7 @@ import {useMemo,useState} from "react";
 import {Activity,ArrowLeft,ArrowRight,BarChart3,Beaker,BookOpen,Download,FlaskConical,Play,RefreshCw,ShieldAlert,Swords,Trophy} from "lucide-react";
 import {PublicNav} from "@/components/public/public-nav";
 import {ArenaAnalytics} from "@/components/academy/arena-analytics";
+import {ArenaEvidenceStrip} from "@/components/academy/arena-evidence-strip";
 import {useAcademyLanguage,ACADEMY_LANGUAGES,type AcademyLanguage} from "@/lib/academy-language";
 import {fetchAcademyPublicHistory} from "@/data/market/academy-public-history";
 import {EDUCATION_VENUE_COINS,type AcademyVenueCoin} from "@/domain/education/market-history-normalization";
@@ -223,6 +224,7 @@ function ResearchArena(){
         <p className="mt-9 max-w-4xl text-[clamp(1.1rem,3vw,2rem)] font-black tracking-[-.045em]">{t.deck}</p>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">{t.intro}</p>
       </header>
+      <ArenaEvidenceStrip state={state} language={language}/>
       <div className="mt-7 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,.65fr)]">
         <section className="min-w-0 space-y-5">
           <div className="min-w-0 rounded-2xl border border-white/10 bg-[#0a0d12] p-4 sm:p-6">
