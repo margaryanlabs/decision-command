@@ -3,7 +3,7 @@
  * No network calls, broker credentials, trade execution or capital permissions.
  * Fixed specifications prevent retrospective parameter optimization in this UI.
  */
-export type DatasetKind = "USER_CSV" | "DEMO_SYNTHETIC";
+export type DatasetKind = "USER_CSV" | "DEMO_SYNTHETIC" | "KRAKEN_PUBLIC_SPOT_XBTUSD_1H";
 export type Family = "TREND" | "BREAKOUT" | "MEAN_REVERSION";
 export type ResearchState = "RESEARCH_ONLY" | "INSUFFICIENT_SAMPLE";
 
