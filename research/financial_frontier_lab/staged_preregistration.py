@@ -97,10 +97,10 @@ def audit_staged_preregistrations(root: Path = SEED_ROOT) -> dict:
                 plan["holdoutStartOpenMs"] < frozen + DAY_MS):
             raise ValueError("Source freshness or precommitment horizon invalid")
         holdout_start = datetime.fromtimestamp(
-            plan["holdoutStartOpenMs"] / 1000, timezone.utc).isoformat()
+            plan["holdoutStartOpenMs"] / 1000, timezone.utc).isoformat(timespec="milliseconds")
         if (row.get("holdoutStartUtc") != holdout_start.replace("+00:00", "Z") or
                 row.get("frozenAtUtc") != datetime.fromtimestamp(
-                    frozen / 1000, timezone.utc).isoformat().replace("+00:00", "Z")):
+                    frozen / 1000, timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")):
             raise ValueError("Frozen prospective metadata was revised")
         if plan["symbol"] != symbol or plan["holdoutObservationBars"] != 96:
             raise ValueError("Changed symbol or prospective research horizon")
