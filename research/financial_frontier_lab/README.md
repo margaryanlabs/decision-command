@@ -47,3 +47,26 @@ No external data calls occur unless `fetch-binance` or `--ai` is explicitly invo
 4. Add opt-in compute scheduler/workers and a research dashboard once a reproducible scientific experiment is established.
 
 Research results may be proposed to VETO only through the existing shadow/governance process; **never** through this package.
+
+## v0.2 — bounded scientific cycle, not a background agent
+
+A new orchestrator at `autonomy.py` now implements the **offline and explicitly invoked** cycle:
+
+`validate data → frozen E1a experiment → methodology/falsification review → 1–6 misaligned-flow negative controls → propose a new scientific question → persist immutable cycle + proposal`.
+
+This follows from the pre-existing Project Zero E1a experiment. Hypothesis IDs, data hashes, protocol versions, actual results and proposed future investigations are stored in `research/financial_frontier_lab/.local/registry.sqlite3`. Execution is idempotent for a matching dataset + protocol + budget. Proposed questions are **NOT** converted into executable tests without a separately approved protocol, and all production/trade authority remains **BLOCKED**.
+
+```bash
+# In repository root, following explicit read-only data import above:
+python -m research.financial_frontier_lab.cli cycle \
+  --csv research/financial_frontier_lab/.local/binance_futures_BTCUSDT_15m.csv \
+  --source 'Binance USD-M BTCUSDT closed 15m OHLCV public data' \
+  --negative-controls 4
+python -m research.financial_frontier_lab.cli cycles
+python -m research.financial_frontier_lab.cli status
+python -m unittest discover -s research/financial_frontier_lab/tests -p 'test_*.py' -v
+```
+
+**Research guards:** One allowlisted experiment per invocation, no network requests within the cycle, no language model calls, no trading actions, no self-modifying scripts and at most six deterministic negative controls. Data fetching is a **separate explicit CLI command**. Existing optional OpenRouter red-team remains opt-in on the *original* `run-e1a --ai` command, not the bounded cycle, because a reliable dollar-denominated spending limit is not yet enforced.
+
+**Interpretation:** Negative controls are deliberately temporally misaligned taker-flow predictors; shifts are deterministic diagnostics, not independent experiments or exact randomization p-values. The scientific registry never claims a discovery, profit, independence, 24/7 operation, or a validated novel financial law. Extra robustness, real historical L2 acquisition, calibrated multi-hypothesis statistics, external literature provenance, independent replicators and approval workflows remain to be implemented.
