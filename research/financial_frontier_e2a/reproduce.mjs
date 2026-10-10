@@ -134,6 +134,13 @@ const a=aligned[Math.floor(aligned.length*.6)],b=aligned[Math.floor(aligned.leng
 const train=all.filter(r=>r.t+HOUR<a),valid=all.filter(r=>r.t>=a&&r.t+HOUR<b),test=all.filter(r=>r.t>=b);
 const primary=fit(train,[0,1,2,3]),addflow=fit(train,[0,1,2,3,4,5,6]),trainrate=mean(train.map(r=>r.y));
 const baseline=test.map(primary),augmented=test.map(addflow),validation=valid.map(primary).sort((a,b)=>a-b);
+// Additional post-hoc falsification controls; do NOT reinterpret as pre-registered proof.
+const comparatorScores={
+  absolute_return_only:metric(test,test.map(fit(train,[0]))),
+  candle_range_only:metric(test,test.map(fit(train,[1]))),
+  trailing_sigma_only:metric(test,test.map(fit(train,[2]))),
+  absolute_return_plus_range:metric(test,test.map(fit(train,[0,1]))),
+};
 const threshold=validation[Math.floor(.8*(validation.length-1))];
 const top=test.filter((r,i)=>baseline[i]>=threshold),rest=test.filter((r,i)=>baseline[i]<threshold);
 const ttest=aligned.filter(t=>t>=b);
@@ -170,7 +177,7 @@ const report={
   event_definition:"abs next 1h log return >1.5 RMS of trailing 24 bar returns",
   train_event_rate:trainrate,
   models:{
-    baseline:"fixed pooled L2 ridge logistic 4 OHLCV features",
+    baseline:"fixed pooled ridge-regularized logistic 4 OHLCV features (not orderbook L2)",
     extended:"baseline + signed taker imbalance, absolute taker imbalance, interaction",
     training_lr:.12, training_iters:550,penalty:.02,
     selective_threshold:"80th percentile of BASELINE probability on validation only",
@@ -180,6 +187,7 @@ const report={
     baseline:metric(test,baseline),
     extended:metric(test,augmented),
   },
+  ablation_posthoc_comparators:comparatorScores,
   paired_brier_extended_minus_baseline:mean(test.map((r,i)=>(augmented[i]-r.y)**2-(baseline[i]-r.y)**2)),
   paired_brier_95pct_ci:[interval(delta,.025),interval(delta,.975)],
   selective:{
