@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createPaperReplay,syntheticReplayBars,queueReplayIntent,advanceReplay,advanceMany,
-  paperEquity,replayMetrics,replaySignal,
+  paperEquity,replayMetrics,replaySignal,replayPerformanceSeries,
 } from "../src/domain/education/paper-replay.ts";
 
 const series=syntheticReplayBars();
@@ -74,4 +74,25 @@ test("accelerated automated strategy has bounded step counts and no live authori
   assert.ok(Number.isFinite(m.drawdownPct));
   assert.ok(m.drawdownPct>=0);
   assert.equal(advanceReplay(s),s);
+});
+
+test("manual lab chart series reveals only past equity and aligned gross benchmark",()=>{
+  let a=createPaperReplay(series,100,"SYNTHETIC");
+  assert.equal(replayPerformanceSeries(a).length,1);
+  assert.equal(replayPerformanceSeries(a)[0].netReturnPct,0);
+  a=advanceReplay(queueReplayIntent(a,"BUY",1));
+  const chart=replayPerformanceSeries(a);
+  assert.equal(chart.length,2);
+  assert.equal(chart.at(-1).time,series[a.pointer].time);
+  assert.ok(chart.at(-1).netReturnPct<chart.at(-1).grossBenchmarkPct);
+  assert.ok(chart.every(p=>p.drawdownPct<=1e-9&&p.benchmarkDrawdownPct<=1e-9));
+  const changed=series.map((x,i)=>i>a.pointer?{...x,close:x.close*2}:x);
+  let b=createPaperReplay(changed,100,"SYNTHETIC");
+  b=advanceReplay(queueReplayIntent(b,"BUY",1));
+  assert.deepEqual(replayPerformanceSeries(a),replayPerformanceSeries(b));
+});
+test("manual lab chart refuses histories with fabricated future observations",()=>{
+  let a=advanceReplay(createPaperReplay(series,100,"SYNTHETIC"));
+  a.curve.push({time:series[a.pointer+1].time,equityUsd:100000});
+  assert.throws(()=>replayPerformanceSeries(a),/misaligned/);
 });
