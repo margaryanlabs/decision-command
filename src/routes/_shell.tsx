@@ -11,7 +11,9 @@ export const Route = createFileRoute("/_shell")({
 });
 
 function isPublicShellRoute(pathname: string) {
-  return pathname === "/markets" || pathname.startsWith("/asset/");
+  // Alpha Factory is a local, read-only experiment: safe to explore as a guest.
+  // All portfolio, bots, account, execution and model-governance routes stay private.
+  return pathname === "/markets" || pathname.startsWith("/asset/") || pathname === "/alpha-factory";
 }
 
 function PrivateWorkspaceBoundary() {
