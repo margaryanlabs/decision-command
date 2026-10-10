@@ -73,7 +73,9 @@ test("Repository source-lock and workflow keep trading authority and lookahead d
  assert.match(script,/MIN_MATURITY = timedelta\(seconds=600\)/);
  assert.match(script,/append_receipt/);
  assert.match(script,/PENDING_LABELS/);
- assert.match(workflow,/11 0,6,12,18/);
+ assert.match(workflow,/workflow_dispatch/);
+ assert.match(workflow,/PR #520/);
+ assert.doesNotMatch(workflow,/cron:/);
  assert.match(workflow,/VETO_ALPHA_RESEARCH_DATABASE_URL/);
  assert.match(workflow,/contents: read/);
  assert.match(page,/VETO_PROSPECTIVE_P002/);
