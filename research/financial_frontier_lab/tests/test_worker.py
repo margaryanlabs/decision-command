@@ -20,10 +20,9 @@ def mocked_fetch(*, acquired_ms: int, stale_ms: int = 0, failure: bool = False):
             raise AssertionError("Unexpected market request")
         # 950 continuous, CLOSED synthetic 15-minute bars with no future features.
         sample = bars(950)
-        if True:
-            # Shift from Unix epoch so a three-hour stale interval remains positive.
-            sample = [Bar(row.open_ms + 86_400_000 - stale_ms, row.open, row.high, row.low, row.close,
-                          row.volume, row.taker_buy_base) for row in sample]
+        # Advance the synthetic series by one day so stale timestamps remain positive.
+        sample = [Bar(row.open_ms + 86_400_000 - stale_ms, row.open, row.high, row.low, row.close,
+                      row.volume, row.taker_buy_base) for row in sample]
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", newline="") as file:
             writer = csv.writer(file)
