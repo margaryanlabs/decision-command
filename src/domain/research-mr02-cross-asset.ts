@@ -33,7 +33,21 @@ export type Mr02Report={
 export function calculateMr02Report(
   inputs:readonly Mr02Input[],now:number,
 ):Mr02Report{
-  if(!Number.isFinite(now)||now<MR02_SLOT_MS)throw new Error("INVALID_MR02_CLOCK");
+  // useEvidenceClock() deliberately emits 0 on server and during first
+  // hydration. Missing a client evidence clock is a LOADING condition,
+  // never an exception that takes down the Research and Alpha pages.
+  if(!Number.isFinite(now)||now<MR02_SLOT_MS){
+    return {
+      protocol:"veto-mr02-cross-asset-observed-states-v1",
+      validatedAlpha:false,tradingEnabled:false,
+      rows:MR02_ASSETS.map((symbol):Mr02Row=>({
+        symbol,status:"CONNECTING",observed:0,transitions:0,
+        entries:{READY:0,OBSERVE:0,WAIT:0,VETO:0,NO_DATA:0},
+        medianSeconds:null,fastChanges:0,lastAt:null,sampleCapped:false,
+      })),
+      buckets:[],allSourcesObserved:false,lastObservedAt:null,
+    };
+  }
   const from=now-MR02_WINDOW_MINUTES*60_000;
   const grouped=new Map<Mr02Asset,Mr02Input>();
   for(const input of inputs){
