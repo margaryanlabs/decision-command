@@ -15,6 +15,7 @@ import { useI18n } from "@/lib/i18n";
 import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from "@/components/public/public-intelligence";
 import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
+import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -106,6 +107,7 @@ function Landing() {
                 {ru ? "Все рынки" : "All markets"}
                 <ArrowUpRight className="size-4" />
               </Link>
+              <Link to="/explore" className="inline-flex items-center gap-2 rounded-xl border border-[#ff6657]/35 bg-[#ff6657]/[.07] px-5 py-3 text-sm font-semibold text-[#ffab99] transition hover:border-[#ff6657]/55">{ru ? "Карта возможностей" : "Explore VETO"}<ArrowUpRight className="size-4" /></Link>
               <Link
                 to="/why-veto"
                 className="rounded-xl border border-white/[.09] bg-white/[.025] px-5 py-3 text-sm font-medium transition hover:border-white/[.15] hover:bg-white/[.045]"
@@ -126,6 +128,8 @@ function Landing() {
         </section>
 
         <PublicDataEvidence />
+
+        <VisualDatasetChart />
 
         <PublicForwardResearchTeaser />
 
