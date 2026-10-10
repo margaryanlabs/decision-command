@@ -31,6 +31,8 @@ for candidate in document.get("artifacts", []):
             and run.get("head_repository_id") == repo
             and run.get("id") != current
             and isinstance(candidate.get("id"), int)
+            and isinstance(candidate.get("size_in_bytes"), int)
+            and candidate["size_in_bytes"] <= 38_000_000
             and isinstance(run.get("id"), int)):
         eligible.append(candidate)
 if eligible:
@@ -86,15 +88,27 @@ PY
 
 gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}/zip" \
   > "${workdir}/outer.zip"
-unzip -p "${workdir}/outer.zip" research-checkpoint.zip > "${workdir}/research-checkpoint.zip"
-
-# Hard ceiling before ZIP verification/decompression in checkpoint.py.
-archive_size="$(stat -c%s "${workdir}/research-checkpoint.zip")"
-[[ "${archive_size}" =~ ^[0-9]+$ ]] || exit 1
-if (( archive_size > 35000000 || archive_size < 100 )); then
-  echo "REFUSED: unsafe size for restored scientific checkpoint" >&2
-  exit 1
-fi
+# Read ONLY the exact nested checkpoint in bounded chunks; do not run
+# unzip -p on an unchecked archive, which can decompress an oversized file.
+python - "${workdir}/outer.zip" "${workdir}/research-checkpoint.zip" <<'PY'
+import shutil, sys, zipfile
+from pathlib import Path
+outer, output = map(Path, sys.argv[1:])
+if outer.stat().st_size > 38_000_000:
+    raise SystemExit("REFUSED: oversized workflow artifact ZIP")
+with zipfile.ZipFile(outer) as archive:
+    members = archive.infolist()
+    valid = [m for m in members if m.filename == "research-checkpoint.zip"]
+    if len(members) != 1 or len(valid) != 1 or not 100 <= valid[0].file_size <= 35_000_000:
+        raise SystemExit("REFUSED: malformed or excessive nested checkpoint payload")
+    with archive.open(valid[0]) as source, output.open("xb") as sink:
+        length = 0
+        while block := source.read(256 * 1024):
+            length += len(block)
+            if length > 35_000_000:
+                raise SystemExit("REFUSED: checkpoint decompression ceiling exceeded")
+            sink.write(block)
+PY
 python -m research.financial_frontier_lab.cli \
   --home research/financial_frontier_lab/.local \
   checkpoint-restore --archive "${workdir}/research-checkpoint.zip"
