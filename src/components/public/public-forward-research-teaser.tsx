@@ -65,6 +65,7 @@ export function PublicForwardResearchTeaser(){
         <Link to="/forward-paper" className="mt-8 inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#ff6b57] px-5 text-xs font-black text-[#08080a] shadow-[0_18px_54px_rgba(255,90,70,.16)] transition hover:-translate-y-0.5 hover:bg-[#ff8c79]">
           {ru?"Открыть лабораторию и доказательные данные":"Explore the research and evidence"}<ArrowRight className="size-4"/>
         </Link>
+        <Link to="/research-health" className="ml-0 mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/[.035] px-4 text-[11px] font-semibold text-white/65 transition hover:border-white/30 hover:text-white sm:ml-3">{ru?"Проверить надёжность эксперимента":"Verify research integrity"}<ArrowRight className="size-3.5"/></Link>
         <div className="mt-7 flex items-start gap-2 text-[10px] leading-6 text-white/40"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#ff8072]"/>{ru?"Реальное исполнение ордеров не выполняется. Внутренние ценовые метки VETO не подтверждены независимой биржевой подписью.":"No actual order execution. VETO's internal market marks are not independently authenticated by an exchange."}</div>
       </div>
       <div className="relative min-w-0 overflow-hidden rounded-[22px] border border-white/[.11] bg-[linear-gradient(144deg,#11151a,#0b0e13)] shadow-[0_24px_80px_rgba(0,0,0,.3)]">
