@@ -32,7 +32,7 @@ export function PublicNav() {
       <div className="mx-auto flex h-[72px] max-w-[1600px] min-w-0 items-center justify-between gap-2 px-3 min-[380px]:gap-3 min-[380px]:px-5 sm:px-8">
         <Link to="/" onClick={() => trackNav("home")} aria-label="VETO home" className="shrink-0"><Wordmark size="md" /></Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Public navigation">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="Public navigation">
           <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO NOW</Link>
           <Link to="/bot" onClick={() => trackNav("veto_agent")} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground"><Bot className="size-3.5" />{copy.agent}</Link>
           <Link to="/markets" onClick={() => trackNav("markets")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
@@ -59,7 +59,7 @@ export function PublicNav() {
         </div>
       </div>
 
-      <div className="border-t border-white/[.04] lg:hidden">
+      <div className="border-t border-white/[.04] xl:hidden">
         <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile public navigation">
           <Link to="/academy" onClick={() => trackNav("academy")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-foreground">ACADEMY</Link>
           <Link to="/data" onClick={() => trackNav("data_observatory")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-foreground">DATA</Link>
