@@ -103,7 +103,14 @@ function ResultBars({ study, ru }: { study: Study; ru: boolean }) {
       <div className="frontier-result__track"><div className={`frontier-result__fill frontier-result__fill--${row.kind}`} style={{width:`${Math.max(0,Math.min(100,row.value/.16*100))}%`}}/></div>
     </div>)}
     <div className="frontier-result__caveat">
-      <ShieldAlert size={15}/>{ru?"Разница мала; 95% интервал включает ноль. Устойчивый эффект не доказан.":"Difference is small; 95% interval crosses zero. No robust effect established."}
+      <ShieldAlert size={15}/>
+      {study.delta_ci_95 == null
+        ? (ru ? "Неопределённость изменения качества прогноза не опубликована." : "Prediction-difference uncertainty has not been published.")
+        : study.delta_ci_95[0] > 0
+          ? (ru ? "Дополнительные факторы ухудшили Brier на этой выборке. Интервал описательный; это не универсальный вывод." : "The added features worsened Brier in this sample. Interval is descriptive, not universal proof.")
+          : study.delta_ci_95[1] < 0
+            ? (ru ? "Дополнительные факторы улучшили Brier на выборке. Требуется независимая проверка." : "The added features improved Brier on this sample. Independent verification is still needed.")
+            : (ru ? "95% описательный интервал разницы включает ноль: дополнительный эффект не подтверждён." : "The descriptive 95% difference interval crosses zero: incremental benefit is unconfirmed.")}
     </div>
   </div>;
 }
