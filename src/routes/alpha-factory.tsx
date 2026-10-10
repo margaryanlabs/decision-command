@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, FlaskConical, ShieldCheck } from "lucide-reac
 import { PublicNav } from "@/components/public/public-nav";
 import { AlphaFactoryConsole } from "@/components/research/alpha-factory-console";
 import { AlphaFactoryAutomation } from "@/components/research/alpha-factory-automation";
+import { ProspectiveResearchMr05 } from "@/components/research/prospective-research-mr05";
 import { CrossAssetResearchMr02 } from "@/components/research/cross-asset-research-mr02";
 import { useI18n } from "@/lib/i18n";
 
@@ -25,6 +26,7 @@ function AlphaFactoryPage(){
       </div>
       <AlphaFactoryConsole/>
       <CrossAssetResearchMr02/>
+      <ProspectiveResearchMr05 compact/>
       <AlphaFactoryAutomation/>
       <div className="mt-7 grid gap-3 border-t border-white/10 pt-7 sm:grid-cols-3">
         {[

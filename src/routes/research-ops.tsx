@@ -7,6 +7,7 @@ import {
 import { PublicNav } from "@/components/public/public-nav";
 import { RegimeEvolution } from "@/components/markets/regime-evolution";
 import { AlphaFactoryAutomation } from "@/components/research/alpha-factory-automation";
+import { ProspectiveResearchMr05 } from "@/components/research/prospective-research-mr05";
 import { CrossAssetResearchMr02 } from "@/components/research/cross-asset-research-mr02";
 import { useMarketStateTimeline } from "@/data/intelligence/use-market-state-timeline";
 import { analyzeMarketTransitions, MIN_VETO_TRANSITIONS } from "@/domain/research-transition-protocol";
@@ -32,6 +33,7 @@ const ROUTES = [
   {n:"05",title:"HISTORICAL LAB",ru:"История решений",en:"Decision history",to:"/history-lab",kind:"PUBLIC RLS",icon:BookOpenCheck},
   {n:"06",title:"ALPHA FACTORY AF-01",ru:"Три автоматических исследования",en:"Run a frozen 3-asset batch",to:"/alpha-factory",kind:"ON-DEMAND BATCH",icon:FlaskConical},
   {n:"07",title:"DISCOVERY ENGINE MR-04",ru:"Проверка исследовательских гипотез",en:"Hypothesis falsification lab",to:"/research-discovery",kind:"FIXED NEGATIVE CONTROLS",icon:GitBranch},
+  {n:"08",title:"PROSPECTIVE RESEARCH MR-05",ru:"Будущие исследования с фиксацией времени",en:"DB-clock prospective study",to:"/research-prospective",kind:"SERVER-REGISTERED PROTOCOL",icon:FlaskConical},
 ] as const;
 
 function utc(value:number,ru:boolean) {
@@ -143,6 +145,7 @@ function ResearchMissionControl(){
       </section>
       <RegimeEvolution symbol={symbol}/>
       <CrossAssetResearchMr02 compact/>
+      <ProspectiveResearchMr05 compact/>
       <AlphaFactoryAutomation compact/>
       <section className="veto-research-mission__future">
         <div><div className="veto-research-mission__eyebrow"><FlaskConical size={17}/> ALPHA FACTORY / RESEARCH ARENA</div>
