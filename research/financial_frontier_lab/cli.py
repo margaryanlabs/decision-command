@@ -21,6 +21,7 @@ from .missions import MissionBudget, execute_mission, prepare_manifest
 from .literature import search_literature, save_literature
 from .publication import publish_public_ledger
 from .worker import WorkerBudget, run_worker
+from .memory import save_memory
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -81,6 +82,7 @@ def main(argv: list[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="cmd", required=True)
     commands.add_parser("init", help="Seed prior Project Zero E1 + E1a; no fabricated experiments")
     commands.add_parser("status", help="Show registry, hypothesis states and actually executed experiments")
+    commands.add_parser("memory", help="Compute actual overlap-aware scientific continuity from saved missions; offline")
     fetch = commands.add_parser("fetch-binance", help="Fetch PUBLIC read-only closed Binance 15m kline CSV")
     fetch.add_argument("--symbol", choices=["BTCUSDT", "ETHUSDT", "SOLUSDT"], default="BTCUSDT")
     fetch.add_argument("--limit", type=int, default=1000)
@@ -121,6 +123,9 @@ def main(argv: list[str] | None = None) -> None:
     worker.add_argument("--allow-public-data-fetch", action="store_true",
                         help="Explicitly authorize up to 3 public read-only HTTP calls")
     args = parser.parse_args(argv)
+    if args.cmd == "memory":
+        print(json.dumps(save_memory(args.home), indent=2, ensure_ascii=False, sort_keys=True))
+        return
     if args.cmd == "worker":
         outcome = run_worker(args.home, symbols=tuple(args.symbols),
                              allow_public_network=args.allow_public_data_fetch,
