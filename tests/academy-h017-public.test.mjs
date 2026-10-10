@@ -17,7 +17,7 @@ function example(){
     minScoredForecasts:1000,minObservationDays:7,
     sourceAuthenticity:"NOT_INDEPENDENTLY_ATTESTED",
     researchAuthority:"NOT_VALIDATED",liveTradingEnabled:false,
-    forecastCount:1,scoredCount:1,censoredCount:0,
+    forecastCount:1,scoredCount:1,censoredCount:0,missedWorkerCount:0,
     meanBaselineSquaredErrorBps2:4,meanChallengerSquaredErrorBps2:1,
     observedDeltaBps2:3,lastForecastTs:F,
     lastFrozenForecast:{forecastTs:F,referencePrice:80000,baselineBps:8,challengerBps:5},
@@ -79,4 +79,30 @@ test("unregistered hypothesis yields stand-by and no invented performance",()=>{
   s.meanBaselineSquaredErrorBps2=null;s.meanChallengerSquaredErrorBps2=null;
   s.observedDeltaBps2=null;
   assert.equal(h017Review(parseH017Report(s)).stage,"WARMING_UP");
+});
+
+test("H017 distinguishes worker-offline missed observations from ordinary gap censorship",()=>{
+  const s=example();s.scoredCount=0;s.censoredCount=1;s.missedWorkerCount=1;
+  s.meanBaselineSquaredErrorBps2=null;
+  s.meanChallengerSquaredErrorBps2=null;s.observedDeltaBps2=null;
+  s.recentResults[0].status="MISSED_WORKER_CENSORED";
+  s.recentResults[0].outcomeTs="2026-10-10T14:40:00Z";
+  s.recentResults[0].actualAbsBps=null;s.recentResults[0].deltaBps2=null;
+  const x=parseH017Report(s);
+  assert.equal(x.missedWorkerCount,1);
+  assert.equal(x.recentResults[0].status,"MISSED_WORKER_CENSORED");
+  assert.equal(h017Review(x,Date.parse(P)+8*86400000).stage,"DATA_QUALITY_HOLD");
+  assert.equal(h017Review(x,Date.parse(P)+8*86400000).allowedToClaimEdge,false);
+  s.recentResults[0].deltaBps2=1;
+  assert.throws(()=>parseH017Report(s),/CENSORED/);
+});
+
+test("H017 high performance still cannot clear withheld worker-downtime evidence",()=>{
+  const s=example();s.forecastCount=1110;s.scoredCount=1000;
+  s.censoredCount=10;s.missedWorkerCount=3;
+  const r=h017Review(parseH017Report(s),Date.parse(P)+10*86400000);
+  assert.equal(r.stage,"DATA_QUALITY_HOLD");
+  assert.equal(r.allowedToClaimEdge,false);
+  s.missedWorkerCount=11;
+  assert.throws(()=>parseH017Report(s),/PROTOCOL_MISMATCH/);
 });
