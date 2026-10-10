@@ -254,4 +254,42 @@ const report={
     "Confidence intervals describe a chosen 24h cluster resampling scheme only."
   ]
 };
+// Frozen empirical golden checkpoints from the 2026-10-10 connected-data pilot.
+// These are NOT new market evidence: they only detect changes in source/API,
+// feature logic, pagination or cohort boundaries on a future rerun.
+const GOLDEN={
+  seen:{n:2685,events:340,brier:0.10359215625105812,auc:0.7097428822275179},
+  unseen:{n:2685,events:331,climate:0.10810702488018625,
+    range:0.10527719836319183,four:0.10423451649465477,auc:0.6914578771878939,
+    high:296,high_events:77},
+  overlap:{BTCUSDT:894,ETHUSDT:893,SOLUSDT:892},
+};
+const expectedChecks=[
+  ["seen n",report.seen_underlyings_on_okx.four_factor.n,GOLDEN.seen.n,0],
+  ["seen events",report.seen_underlyings_on_okx.four_factor.events,GOLDEN.seen.events,0],
+  ["seen Brier",report.seen_underlyings_on_okx.four_factor.brier,GOLDEN.seen.brier,5e-6],
+  ["seen AUC",report.seen_underlyings_on_okx.four_factor.auc,GOLDEN.seen.auc,5e-6],
+  ["unseen n",report.new_underlyings_on_okx.four_factor.n,GOLDEN.unseen.n,0],
+  ["unseen events",report.new_underlyings_on_okx.four_factor.events,GOLDEN.unseen.events,0],
+  ["unseen climatology Brier",report.new_underlyings_on_okx.climatology.brier,GOLDEN.unseen.climate,5e-6],
+  ["unseen range Brier",report.new_underlyings_on_okx.range_only.brier,GOLDEN.unseen.range,5e-6],
+  ["unseen four-factor Brier",report.new_underlyings_on_okx.four_factor.brier,GOLDEN.unseen.four,5e-6],
+  ["unseen four-factor AUC",report.new_underlyings_on_okx.four_factor.auc,GOLDEN.unseen.auc,5e-6],
+  ["unseen risk flags",report.new_underlyings_on_okx.high_n,GOLDEN.unseen.high,0],
+  ["unseen flagged true events",report.new_underlyings_on_okx.high_events,GOLDEN.unseen.high_events,0],
+  ...TRAINED.map(s=>[s+" cross-exchange label overlap",
+    report.same_asset_cross_exchange_label_overlap[s].matching_large_move_labels,
+    GOLDEN.overlap[s],0]),
+];
+const mismatches=expectedChecks.filter(([_,actual,expected,tolerance])=>
+  !Number.isFinite(actual)||Math.abs(actual-expected)>tolerance
+).map(([item,actual,expected,tolerance])=>({item,actual,expected,tolerance}));
+report.reproduction_integrity={
+  golden_version:"2026-10-10-e2c-exploratory-first-pilot",
+  checks:expectedChecks.length,passed:mismatches.length===0,
+  mismatches,source_hashes_present:true,
+};
+if(mismatches.length)
+  throw Error("E2C reproducibility drift: "+JSON.stringify(mismatches));
+
 console.log(JSON.stringify(report,null,2));
