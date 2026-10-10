@@ -229,7 +229,12 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
         "noticeEn": "Only explicitly reviewed recorded evidence. No active background monitoring, independent replication or financial edge established.",
         "noticeRu": "Только проверенные опубликованные записи. Нет фонового мониторинга, независимой репликации или доказанного торгового преимущества.",
     }
-    output["snapshotSha256"] = digest(output)
+    # Hash the *exact serialized file bytes* with the checksum value replaced by
+    # 64 zeroes. This avoids Python-vs-JavaScript differences in float formatting
+    # or Unicode key ordering when browsers independently validate publication.
+    output["snapshotSha256"] = "0" * 64
+    serialized = json.dumps(output, sort_keys=True, indent=2, ensure_ascii=False) + "\\n"
+    output["snapshotSha256"] = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
     return output
 
 
