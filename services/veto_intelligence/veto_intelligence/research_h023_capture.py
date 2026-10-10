@@ -19,7 +19,9 @@ import json
 import math
 from typing import Any
 
-import asyncpg
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    import asyncpg
 from urllib.parse import urlencode
 from urllib.request import Request,urlopen
 
