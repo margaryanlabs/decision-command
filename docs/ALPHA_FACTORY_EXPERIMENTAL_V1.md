@@ -207,3 +207,65 @@ initiates a read-only request through VETO's own server and Kraken. A
 runtime smoke test of the upstream public API is necessary in addition
 to the successful Vercel preview build. Do not describe the scheduled
 snapshot as active until the workflow is merged and GitHub Actions works.
+
+
+## V0.4 — bounded parameter-grid evolution + local prospective reference journal
+
+- **156 fixed candidate variations**, namely 56 EMA trend variants, 16
+  breakout variants, 84 z-score reversion variants. This is a *parameter
+  grid*, **not 156 AI discoveries**. No arbitrary code generation, newly
+  trained ML, hyperparameter tuning after seeing validation, scientific
+  novelty claim, or trading strategy optimization by an LLM.
+- Chronological **development-only** candidate screen (first 60%).
+  Starts at index 132 to establish a conservative warm-up. Transparent
+  heuristic: development return minus 0.8×maximum drawdown minus 0.03×turnover,
+  with a minimum of three entries and a 60% max drawdown exclusion.
+  These factors are chosen design defaults, **not validated scientific
+  thresholds**. At most **six** candidates (two per family) are selected
+  before opening any validation data. Validation is then observed for the
+  locked shortlist only. No model is promoted. The last 20% is never
+  accessed by the grid evaluator.
+- Scientific warnings explicitly state selection bias, dependent
+  hypotheses and lack of multiple-testing correction, actual fills,
+  spread/impact/capacity, significant edge or evidence of profitability.
+- **Locally stored prospective reference journal.** After loading real,
+  current Kraken market data and screening the grid, a user may manually
+  lock the *development-chosen* top model's LONG/SHORT/WAIT research
+  stance for the next hour. The user must lock the stance **after** the
+  reference candle closes but **before** the next candle closes;
+  backdating and post-hoc forecasts are rejected. Next fresh Kraken
+  observation may settle it only after the target candle is closed,
+  provided source reference prices still match. Replays never overwrite
+  previously settled observations.
+- The journal is stored in the **browser's localStorage**, so records can
+  be changed, lost or independently created. Export JSON is supported.
+  This is **not immutable/audited storage**, **not a real paper broker**,
+  **not a verified track record**, **not executions**, **not P&L**.
+  An observed reference percentage assumes close-to-close reference
+  pricing with fixed per-turnover friction and cannot reflect practical
+  tradability or true fees. Real fill timestamps and order books are
+  absent.
+- No autonomous recurring prospective forecasts, cash ledger, capital
+  allocations, broker, account permissions or trading orders have been
+  enabled. V0.2's scheduled read-only snapshot workflow is still a
+  proposal, not a running continuous paper-trading system.
+- The grid is available for chronologically valid real or synthetic
+  candles of **500–2,000 rows** without silently truncating an input.
+  Prospective journal issuance is permitted ONLY for the specifically
+  validated public Kraken source, never for demo/CSV.
+- Run \`npm run test:alpha-factory\` to verify chronological separation,
+  future-only settlement, rejection of forged journal records,
+  source integrity, guest access and research-only permissions. Public
+  Vercel preview builds test the code; only manual runtime smoke tests
+  can verify the actual Kraken endpoint.
+
+### Next production-grade milestone, not implemented
+
+An isolated durable, append-only research database with signed experiment
+manifests and event lineage; a real paper market-fill simulator with bid/ask,
+order book, financing, latency and capacity models; a prospective scheduler
+with source freshness monitoring and storage costs; independent asset/venue
+replication; and false-discovery-rate + regime robustness review. Integrate
+only through an intentionally separate, explicitly reviewed science
+governance boundary. Never connect this UI or localStorage directly to
+VETO execution permission.
