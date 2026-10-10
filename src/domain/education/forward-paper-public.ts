@@ -2,6 +2,7 @@
  * Strict public contract for the optional 24/7 VETO Research Forward PAPER plane.
  * A missing RPC or unapproved publication never turns into invented demo stats.
  */
+import {parseForwardEvidence,type ForwardEvidence} from "./forward-paper-evidence.ts";
 export const FORWARD_SOURCE="UNVERIFIED_CANONICAL_FEATURE" as const;
 export const FORWARD_PUBLIC_MODELS=["sma","breakout","mean-reversion","buy-hold","cash"] as const;
 export type ForwardPublicModelName=typeof FORWARD_PUBLIC_MODELS[number];
@@ -21,6 +22,7 @@ export type ForwardPublicSnapshot={
   maxDrawdownLimitPct:number;observationCount:number;
   precommittedAt:string;lastMarketTs:string;lastReceivedAt:string;
   models:ForwardPublicModel[];
+  evidence:ForwardEvidence;
 };
 const finite=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n);
 const obj=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -87,7 +89,13 @@ export function parseForwardPublicSnapshot(value:unknown):ForwardPublicSnapshot 
   }
   if(Date.parse(value["lastMarketTs"] as string)<Date.parse(value["precommittedAt"] as string))
     throw new Error("FORWARD_PREDATES_REGISTRATION");
-  return {...value,models} as ForwardPublicSnapshot;
+  const evidence=parseForwardEvidence(value,{
+    lastMarketTs:value["lastMarketTs"] as string,
+    precommittedAt:value["precommittedAt"] as string,
+    observationCount:value["observationCount"] as number,
+    models,
+  });
+  return {...value,models,evidence} as ForwardPublicSnapshot;
 }
 export function forwardSampleFreshness(lastMarketTs:string,nowMillis:number=Date.now()){
   if(!time(lastMarketTs)||!finite(nowMillis))return {fresh:false,ageSeconds:null};
