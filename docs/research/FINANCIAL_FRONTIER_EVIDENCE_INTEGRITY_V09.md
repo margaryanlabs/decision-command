@@ -35,6 +35,9 @@ It independently checks:
   publish or trade.
 - Current source receipt–CSV SHA256 equality, UTC acquisition time after
   the *closed* last bar and allowlisted venue/symbol.
+- Private immutable historical source files `datasets/<sha256>.csv`,
+  ensuring their raw bytes match their filenames and remain replayable
+  after the live acquisition CSV is overwritten.
 
 ## Scientific distinction: checksums vs replay vs independent confirmation
 
@@ -89,11 +92,16 @@ published a verified research ledger. Until then, the initial editorial
 
 ## Remaining independent blocker
 
-**Fully reproducible raw data retention is not solved.** The next research
-engineering step should store **each frozen source CSV by its SHA256**
-instead of overwriting a sole `symbol.csv`. Secure long-term storage and
-audited restore drills are separate prerequisites, particularly because
-short-lived GitHub artifacts currently expire after 14 days.
+**Raw-source freezing is now implemented for FUTURE runs.** Each validated
+instrument's CSV is saved privately under `datasets/<sha256>.csv` before a
+subsequent acquisition can overwrite `binance_futures_<symbol>_15m.csv`.
+The private v0.8 checkpoint file allowlist now includes these frozen files;
+an evidence audit checks their SHA256 and alignment before marking a source
+available for replay. Existing source files that were never archived are not
+magically recovered, and missing fingerprints remain reported transparently.
+The archive has a strict 180-dataset cap and checkpoint byte limits, requiring
+a controlled retention/rollover policy. **Durable** storage remains a separate
+blocker because GitHub artifacts in this workflow expire after 14 days.
 
 No part of v0.9 changes the VETO trading engine, account permissions,
 production risk governance, Supabase tables or paid API plans. It does not
