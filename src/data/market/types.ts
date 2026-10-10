@@ -1,6 +1,6 @@
 import type { MarketSnapshot } from "@/domain/trading";
 
-export type MarketConnectionState = "CONNECTING" | "LIVE" | "DEGRADED" | "OFFLINE";
+export type MarketConnectionState = "CONNECTING" | "LIVE" | "POLLING" | "DEGRADED" | "OFFLINE";
 
 export type NormalizedMarketState = {
   provider: string;

@@ -93,3 +93,21 @@
 @media(max-width:770px){.veto-h016-studies,.veto-h016-transition,.veto-h016-study-footer{grid-template-columns:1fr}.veto-h016-transition-side{border-left:0;border-top:1px solid #ffffff22;padding-left:0;padding-top:1rem}.veto-h016-range{align-items:start}.veto-h016-assets button{min-width:60px;padding:10px}}
 @media(max-width:460px){.veto-h016-metrics{grid-template-columns:1fr}.veto-h016-metric strong{font-size:3rem}.veto-h016 h1{font-size:clamp(2.8rem,12vw,4rem)}.veto-h016-hero{padding-bottom:2.7rem}.veto-h016-assets{gap:.25rem;padding:.5rem}.veto-h016-assets button{font-size:.65rem;min-width:54px}.veto-h016-hero-grid{gap:1.5rem}.veto-h016-source{font-size:.59rem}.veto-h016-transition-number{font-size:4.5rem}}
 @media(prefers-reduced-motion:reduce){.veto-h016-assets button,.veto-h016-primary,.veto-h016-footer-links>a{transition:none}.veto-h016-primary:hover{transform:none}}
+
+
+/* H016 / actual bounded recorded decisions, not a PnL or forecast chart. */
+.veto-h016-decision-chart{margin:1.7rem 0;padding:clamp(1.2rem,2.8vw,2rem);border:1px solid rgba(255,255,255,.11);border-radius:20px;background:radial-gradient(ellipse at 96% -12%,rgba(255,104,83,.085),transparent 60%),#0b0e12}
+.veto-h016-decision-chart__head{display:flex;justify-content:space-between;align-items:end;gap:1rem;flex-wrap:wrap}
+.veto-h016-decision-chart__head span{font-size:.65rem;font-weight:780;color:#ff9480;letter-spacing:.14em}
+.veto-h016-decision-chart__head h3{font-size:clamp(1.4rem,3vw,2.4rem);font-weight:700;letter-spacing:-.045em;line-height:1.2;margin:.65rem 0}
+.veto-h016-decision-chart__head small{color:#a7afb8;font-size:.7rem;line-height:1.5}
+.veto-h016-decision-chart__rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem 2rem;margin-top:1.6rem}
+.veto-h016-decision-chart__row{min-width:0}
+.veto-h016-decision-chart__row>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:1rem;color:#cbd2da;font-size:.68rem;font-variant-numeric:tabular-nums}
+.veto-h016-decision-chart__row strong{font-size:.75rem;font-weight:750;color:#eef0f2;white-space:nowrap}
+.veto-h016-decision-chart__track{height:9px;border-radius:99px;background:rgba(255,255,255,.075);overflow:hidden;margin-top:.85rem}
+.veto-h016-decision-chart__track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c84f45,#ff8d7a)}
+.veto-h016-decision-chart__track span[data-state="WAIT"]{background:linear-gradient(90deg,#bb8755,#edbd84)}
+.veto-h016-decision-chart__track span[data-state="ENTER_LONG"],.veto-h016-decision-chart__track span[data-state="ENTER_SHORT"]{background:linear-gradient(90deg,#619581,#9dd6b9)}
+.veto-h016-decision-chart>p{font-size:.68rem;line-height:1.6;color:#8f98a3;margin-top:1.5rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.065)}
+@media(max-width:650px){.veto-h016-decision-chart__rows{grid-template-columns:1fr;gap:1.25rem}}
