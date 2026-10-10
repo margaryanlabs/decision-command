@@ -80,6 +80,20 @@ test("event chain rejects edited text, removed/reordered events and broken gover
   // a chain checksum cannot authenticate the underlying dataset/results.
   assert.equal((await validateDiscoveryRegistry(redo)).events[1].value.findings.improvementMAE,500000);
 });
+test("prior OOS examination survives page reload and forces post-hoc registration",async()=>{
+  const s=syntheticDemo(),r=runDiscoveryBench(s);
+  const first=await addDiscoveryEvaluation(emptyDiscoveryRegistry(),{
+    series:s,result:r,registrationId:null,reviewedAt:time,examinedBefore:false,
+  });
+  const after=await addDiscoveryRegistration(first,{...registration({...s,label:"renamed CSV"}),postHoc:false});
+  const entry=summarizeRegistry(after).registrations[0];
+  assert.equal(entry.postHoc,true);
+  const examined=await addDiscoveryEvaluation(after,{
+    series:s,result:r,registrationId:ID,reviewedAt:time,examinedBefore:false,
+  });
+  assert.equal(summarizeRegistry(examined).evaluations[1].status,"EXPLORATORY_REUSE_OR_POSTHOC");
+});
+
 test("duplicate ids, unregistered references and invalid identifiers fail closed",async()=>{
   const s=syntheticDemo(),one=await started(s);
   await assert.rejects(()=>addDiscoveryRegistration(one,registration(s)),/Duplicate/);
