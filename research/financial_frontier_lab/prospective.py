@@ -161,7 +161,7 @@ def evaluate_holdout(home: Path, *, plan_id: str, future_csv: Path,
         raise ValueError("Prospective labels are not yet observable; wait until future closes")
     if future_csv.is_symlink() or not future_csv.is_file() or future_csv.stat().st_size > 6_000_000:
         raise ValueError("Missing or oversized prospective future source")
-    future, future_sha = read_bars(future_csv)
+    future, future_sha = read_bars(future_csv, min_bars=2)
     expected_first = plan["trainingLastOpenMs"] + BAR_MS
     expected_last = plan["holdoutStartOpenMs"] + plan["holdoutObservationBars"] * BAR_MS
     if future[0].open_ms != expected_first or future[-1].open_ms != expected_last:
