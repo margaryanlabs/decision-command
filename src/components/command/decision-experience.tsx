@@ -1,4 +1,5 @@
 import { DecisionContext } from "@/components/command/decision-context";
+import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { DecisionPersonalContext } from "@/components/intelligence/decision-personal-context";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -1054,6 +1055,8 @@ export function DecisionWorkspace() {
           ))}
         </div>
       </section>
+
+      <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} />
 
       <div className="decision-command-stage">
         <DecisionHero snapshot={snapshot} />
