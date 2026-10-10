@@ -4,7 +4,10 @@
 
 ## Where to open it
 
-Authenticated VETO app → **Tools & system → Learn → Alpha Factory · Experimental**.
+VETO app → **Alpha Factory · Experimental** in public guest navigation, or
+**Tools & system → Learn** when signed in. This is a **read-only, local
+experiment** and does not require authentication; it never exposes private
+VETO account, bot, model-governance or portfolio views.
 Route: \`/alpha-factory\`. This is an additive component of the EXISTING
 \`margaryanlabs/decision-command\` repository, not a replacement for
 Financial Frontier, existing Model Governance, Edge Lab or any trading bot.
