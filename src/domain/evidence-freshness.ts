@@ -77,7 +77,7 @@ export function marketEvidenceFresh(
   const priceAt = market.provenance?.priceObservedAt ?? 0;
   const contextAt = market.provenance?.observedAt ?? 0;
   return (
-    connection === "LIVE" &&
+    (connection === "LIVE" || connection === "POLLING") &&
     market.provenance?.source === "HYPERLIQUID" &&
     Number.isFinite(now) &&
     now > 0 &&
