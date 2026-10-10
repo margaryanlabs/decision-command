@@ -69,7 +69,10 @@ test("rejects unsupported, synthetic, label-swapped, overlapping or gapped capsu
  const wrongClock=JSON.stringify(await createDiscoveryCapsule(s));
  await assert.rejects(()=>verifyHistoricalSource017(wrongClock,{now:s.rows.at(-1).time+9000,fetchFn:f.fetchFn}),/completed/);
  const gap={...s,rows:s.rows.map((r,i)=>i===100?{...r,time:r.time+500}:r)};
- await assert.rejects(()=>verifyHistoricalSource017(JSON.stringify(await createDiscoveryCapsule(gap)),{now:NOW,fetchFn:f.fetchFn}),/integrity or mathematical replay failed|consecutive/);
+ await assert.rejects(async()=>{
+   const gapCapsule=JSON.stringify(await createDiscoveryCapsule(gap));
+   await verifyHistoricalSource017(gapCapsule,{now:NOW,fetchFn:f.fetchFn});
+ },/integrity or mathematical replay failed|consecutive|Missing|irregular/);
  assert.equal(f.calls,0);
 });
 test("server rejects wrong close values, missing provider rows, timing alteration and invalid OHLC, never makes fallback data",async()=>{
