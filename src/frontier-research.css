@@ -176,3 +176,6 @@
 @media(max-width:700px){.frontier-e1b-hero{grid-template-columns:1fr;padding:45px 0}.frontier-e1b-hero__right{display:none}.frontier-e1b-hero h1{font-size:clamp(2.8rem,10vw,5rem)}.frontier-e1b-chapter{padding-top:72px}.frontier-e1b-chapter__heading{display:block}.frontier-e1b-chapter__heading>span{display:block;width:max-content;margin-bottom:20px}.frontier-e1b-text{margin-left:0}.frontier-e1b-outcomes{grid-template-columns:1fr}.frontier-e1b-outcomes button{min-height:68px}.frontier-e1b-explanation{padding:24px}.frontier-e1b-truth-grid{grid-template-columns:1fr}.frontier-e1b-truth-grid>div{min-height:170px}.frontier-e1b-truth-grid>div strong{margin-top:22px}.frontier-e1b-sources a{grid-template-columns:60px minmax(0,1fr) 19px;gap:12px}.frontier-e1b-figure__top{font-size:8px}.frontier-e1b-note{padding:16px}}
 @media(max-width:430px){.frontier-e1b-method-grid{grid-template-columns:1fr}.frontier-e1b-method-grid article{min-height:180px}.frontier-e1b-outcomes button strong{font-size:11px}.frontier-e1b-repository{padding:17px}.frontier-e1b-sources a strong{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.frontier-e1b-outcomes button{transition:none}}
+
+/* E2C status: empirically measured yet not independently confirmed across regimes. */
+.frontier-badge--exploratory{border-color:rgba(248,125,101,.48);color:#ff9e8c;background:rgba(247,96,72,.09)}
