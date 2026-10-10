@@ -8,11 +8,12 @@ import {
   type FrontierPublicLedger,
 } from "@/lib/frontier-public-ledger";
 
-type View = "overview" | "experiments" | "worker" | "scientists";
+type View = "overview" | "experiments" | "memory" | "worker" | "scientists";
 
 const TABS: Array<{ id: View; en: string; ru: string }> = [
   { id: "overview", en: "Research registry", ru: "Реестр гипотез" },
   { id: "experiments", en: "Experiment history", ru: "История экспериментов" },
+  { id: "memory", en: "Scientific memory", ru: "Научная память" },
   { id: "worker", en: "Research worker", ru: "Исследовательский worker" },
   { id: "scientists", en: "Scientific reviewers", ru: "Научные исследователи" },
 ];
@@ -125,13 +126,15 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[.075] pb-4">
                   <div>
                     <div className="font-mono text-[10px] tracking-[.16em] text-[#ff7869]">
-                      {tab === "overview" ? "HYPOTHESIS REGISTER" : tab === "experiments" ? "IMMUTABLE EXPERIMENT LOG" : tab === "worker" ? "WORKER EVIDENCE AUDIT" : "SCIENTIFIC ROLE AUDIT"}
+                      {tab === "overview" ? "HYPOTHESIS REGISTER" : tab === "experiments" ? "IMMUTABLE EXPERIMENT LOG" : tab === "memory" ? "LONGITUDINAL RESEARCH MEMORY" : tab === "worker" ? "WORKER EVIDENCE AUDIT" : "SCIENTIFIC ROLE AUDIT"}
                     </div>
                     <h3 className="mt-2 text-lg font-semibold tracking-[-.03em]">
                       {tab === "overview"
                         ? (ru ? "Исследовательский портфель" : "Research portfolio")
                         : tab === "experiments"
                           ? (ru ? "Вычислительные доказательства" : "Actual computational records")
+                          : tab === "memory"
+                            ? (ru ? "Память научных экспериментов" : "Scientific continuity and overlap")
                           : tab === "worker"
                             ? (ru ? "Проверенные запуски Research Worker" : "Reviewed research worker runs")
                             : (ru ? "История научных проверок" : "Review activity history")}
@@ -206,6 +209,79 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
                       <span>{ru ? "ID и SHA256 позволяют обнаруживать изменения опубликованных записей. Хеш не подтверждает подлинность биржевого источника и не заменяет независимую репликацию."
                         : "Record IDs and SHA256 help identify altered published evidence. A checksum does not verify exchange provenance or substitute for independent replication."}</span>
                     </div>
+                  </div>
+                )}
+
+                {tab === "memory" && (
+                  <div className="mt-4 space-y-4">
+                    {!d.memorySummary ? (
+                      <EmptyState icon={Database}
+                        title={ru ? "Научная память пока не опубликована" : "No reviewed scientific memory published"}
+                        text={ru
+                          ? "Данные появятся только после реального выполнения миссий, сохранения истории и отдельной научной проверки. Пустой экран — не имитация живой лаборатории."
+                          : "Continuity appears only after actual mission execution, content-addressed archival and separate scientific review. This is not a simulated live laboratory."} />
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                          <Detail value={String(d.memorySummary.missionCount)}
+                            label={ru ? "Архивированные миссии" : "Reviewed missions"} />
+                          <Detail value={String(d.memorySummary.highOverlapObservations)}
+                            label={ru ? "Сильные перекрытия" : "High-overlap windows"} />
+                          <Detail value={String(d.memorySummary.fullyOverlappingRetests)}
+                            label={ru ? "Повторное использование выборки" : "Fully reused periods"} />
+                        </div>
+                        <div className="space-y-3 pt-3">
+                          {d.memorySummary.assets.map((asset) => {
+                            const pct = Math.min(100, Math.max(0,
+                              asset.totalObservedBars ? asset.uniqueTimeBars / asset.totalObservedBars * 100 : 0));
+                            return <div key={asset.symbol}
+                              className="rounded-xl border border-white/[.08] bg-white/[.025] p-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="font-mono text-xs font-semibold text-white">{asset.symbol}</div>
+                                <span className="font-mono text-[10px] text-[#efbc77]">
+                                  {asset.missionCount} {ru ? "проверок" : "missions"} · {Math.round(asset.latestOverlapFraction * 100)}% {ru ? "перекрытие последней" : "latest overlap"}
+                                </span>
+                              </div>
+                              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[.08]">
+                                <div className="h-full rounded-full bg-[#ff6652]" style={{ width: `${pct}%` }} />
+                              </div>
+                              <div className="mt-2 flex flex-wrap justify-between gap-2 font-mono text-[10px] text-white/45">
+                                <span>{asset.uniqueTimeBars.toLocaleString()} / {asset.totalObservedBars.toLocaleString()} {ru ? "уникальных по времени баров" : "distinct time bars"}</span>
+                                <span>Δ BRIER {formatDelta(asset.latestBrierDelta)}</span>
+                              </div>
+                              {asset.mixedDeltaSigns && (
+                                <p className="mt-3 text-[11px] leading-5 text-[#efbc77]">
+                                  {ru ? "Знак изменения ошибки менялся между проверками; устойчивость не доказана." : "The direction of error change reversed across runs; no stable effect established."}
+                                </p>
+                              )}
+                            </div>;
+                          })}
+                        </div>
+                        <div className="rounded-xl border border-[#efbc77]/20 bg-[#efbc77]/[.04] p-4">
+                          <div className="font-mono text-[10px] font-semibold text-[#efbc77]">
+                            {ru ? "НЕЗАВИСИМАЯ РЕПЛИКАЦИЯ НЕ ПОДТВЕРЖДЕНА" : "INDEPENDENT REPLICATION NOT ESTABLISHED"}
+                          </div>
+                          <p className="mt-2 text-[11px] leading-6 text-white/55">
+                            {ru
+                              ? "Уникальные по времени бары — не доказательство статистической независимости. Активы могут двигаться под влиянием одних и тех же рыночных факторов."
+                              : "Distinct timestamps do not establish independent evidence. Assets may still share risk factors, selection effects and market regimes."}
+                          </p>
+                        </div>
+                        <div>
+                          <h4 className="mb-3 font-mono text-[10px] uppercase tracking-[.12em] text-white/55">
+                            {ru ? "Предложенные проверки — не открытия" : "Proposed next tests — not discoveries"}
+                          </h4>
+                          <div className="space-y-2">
+                            {d.memorySummary.proposedQuestions.map((q) => (
+                              <div key={q.id} className="rounded-lg border border-white/[.07] px-4 py-3">
+                                <p className="text-xs leading-6 text-white/75">{ru ? q.titleRu : q.titleEn}</p>
+                                <span className="mt-2 block font-mono text-[9px] text-[#efbc77]">AWAITING PROTOCOL APPROVAL</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
 
