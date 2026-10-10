@@ -643,3 +643,41 @@ broker paper executions, or proof that VETO's existing admission limits
 should be relaxed. The constructive finding is instead **a repeatable,
 measurable research coverage bottleneck** requiring source provenance
 and policy lineage investigation.
+
+
+## V0.9 / A003: score calculation verified against historical VETO replay
+
+The hypothesis was registered in the private scientific event chain on
+2026-10-10 17:44:44 UTC before executing the frozen historical slice query,
+but previous A001/A002 results were known. **Not blind or prospective.**
+
+Source: `veto.admission_replay_snapshots`, v0.3, event+creation times
+[2026-10-10 15:30, 17:30) UTC, capped to 12,000 most recent rows;
+**truncation confirmed**. Result: 11,994 WAIT, 6 VETO, zero ENTER.
+All 12,000 scores below the current code-default 64 (maximum 57.05,
+median 46.30, mean 45.802; mean stored confidence 0.4283).
+Current code score formula reconstructed from stored evidence factors within
+0.15 point for all 12,000 rows: mean absolute error 0.0027, max 0.01.
+Histogram (20–30 / 30–40 / 40–50 / 50–60) =
+1 / 1,199 / 9,029 / 1,771.
+
+Second **distinct, bounded** 1,000-row drilldown covers [17:15,17:30)
+UTC: 500 long + 500 short candidate evaluations, only 500 distinct
+symbol/times spanning 10 symbols. Signed mean directional factors cancel,
+but mean **absolute** directional pressure is 7.033; average liquidity
+penalty 10.641; mean unattenuated score 39.359, maximum 60.12;
+observed mean score 45.223 and maximum 54.48. The data are strongly
+dependent and are NOT completed independent trades.
+
+Reproduce: `research/alpha-factory/AF-A003-score-mechanism.sql` and
+`research/alpha-factory/AF-A003-directional-pair-check.sql`.
+A larger full-factor query separately timed out and is explicitly
+marked unverified. Private A003 journal receipts hypothesis/result/review
+were saved with SHA-256 linkage, entirely research-only.
+
+**Boundary:** Matching a historical score calculation demonstrates that
+the arithmetic in inspected code corresponds to stored values; it does
+NOT prove profitable signals, a malfunctioning bot, bad admission policy,
+historical effective threshold, statistically independent replication,
+or a causal forecast problem. No live risk gates were lowered, no
+orders executed, no production app merged, no hourly scheduler activated.
