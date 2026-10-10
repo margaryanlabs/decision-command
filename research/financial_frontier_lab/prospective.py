@@ -53,6 +53,7 @@ def _sealed(path: Path) -> dict:
     if (record.get("schema") != VERSION or
             record.get("hypothesisId") != HYPOTHESIS_ID or
             record.get("protocolSha256") != digest(PROTOCOL) or
+            record.get("implementationSha256") != hashlib.sha256(Path(frozen_engine.__file__).read_bytes()).hexdigest() or
             record.get("status") != "LOCAL_PREREGISTRATION_NOT_EXTERNAL_TIMESTAMPED" or
             record.get("scientificAuthority") != "RESEARCH_ONLY" or
             record.get("productionAdmission") != "BLOCKED" or
