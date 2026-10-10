@@ -4,7 +4,7 @@
  * Never import this module from a client component.
  */
 import { createHash } from "node:crypto";
-import { validateKrakenSnapshot } from "./alpha-factory-automation";
+import { validateKrakenSnapshot } from "./alpha-factory-automation.ts";
 
 const SOURCE_URL = "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=60";
 const MAX_BYTES = 800_000;
