@@ -152,10 +152,10 @@ def run_worker(
                 raise ValueError("Unsafe scientific mission result")
             if time.monotonic() - started > budget.max_wall_seconds:
                 raise TimeoutError("Exceeded research wall-time budget after mission")
-            mission_id = mission["mission_id"]
             stage = "SCIENTIFIC_MEMORY"
             memory_receipt = save_memory(home)
             memory_sha = memory_receipt["memorySha256"]
+            mission_id = mission["mission_id"]
             status = "EXPLORATORY_COMPLETE_REVIEW_REQUIRED"
             stage = "ARCHIVE"
         except Exception as exc:
