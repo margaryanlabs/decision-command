@@ -17,7 +17,7 @@ import { VETO_EMPIRICAL_A001, a001CoverageChart, a001ReasonShares } from "@/lib/
 import { VETO_EMPIRICAL_A002, a002Buckets } from "@/lib/alpha-factory-empirical-a002";
 import { VETO_EMPIRICAL_A003, a003ScoreBars } from "@/lib/alpha-factory-empirical-a003";
 import { VETO_EMPIRICAL_A004, a004ForecastStatusBars, a004PostHocStabilityBars } from "@/lib/alpha-factory-empirical-a004";
-import { VETO_PROSPECTIVE_P001, p001ScientificStages } from "@/lib/alpha-factory-prospective-p001";
+import { VETO_PROSPECTIVE_P001, p001ScientificStages, p001CounterfactualBars } from "@/lib/alpha-factory-prospective-p001";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -1027,6 +1027,64 @@ function AlphaFactoryPage() {
               ? "Каждое событие и прогноз записаны до возникновения будущего результата. Позже исследовательское сравнение обязано брать те же идентификаторы, проверять неизменность исходного снимка и выдерживать минимальный интервал 300 секунд. Пропавшая метка останется пропуском, а не искусственным результатом."
               : "Every proposed forecast and its source identifier was frozen while its future outcome was unresolved. Later research must use the same identifiers, verify source immutability and honor at least 300 seconds of maturity. Missing outcomes remain missing, never manufactured."}</p>
           </div>
+
+          {VETO_PROSPECTIVE_P001.verifiedFutureOutcomes && (
+            <div className="mt-5 rounded-2xl border border-white/[.1] bg-[#0a0f16] p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="alpha-overline !text-[#ec9b8a]">P001 / FORWARD OUTCOME · FIRST COMPLETE SOURCE LABELS</p>
+                  <h3 className="mt-2 text-xl font-semibold text-[#edf0f3]">{ru
+                    ? "Первые будущие результаты: гипотеза не выдержала проверку"
+                    : "First later-observed outcomes: the directional hypothesis fails this pilot"}</h3>
+                  <p className="mt-2 max-w-3xl text-xs leading-6 text-[#a6b4c0]">{ru
+                    ? "Все 8 будущих меток появились ПОСЛЕ фиксации. Результаты сопоставлены только с исходными четырьмя событиями. Все четыре зафиксированных прогноза выбрали SHORT, а направление рынка оказалось неблагоприятным для них."
+                    : "All eight source outcome labels arrived AFTER the pre-label lock. We reconciled the same original four asset/time events without reselection. All four frozen forecast pairs selected SHORT, which performed poorly in the subsequent source labels."}</p>
+                </div>
+                <span className="rounded-full border border-[#e58f7b]/[.28] bg-[#d87568]/[.08] px-3 py-1 font-mono text-[10px] text-[#eeaa99]">
+                  {ru ? "ОТРИЦАТЕЛЬНЫЙ РЕЗУЛЬТАТ · МАЛАЯ ВЫБОРКА" : "NEGATIVE RESULT · TINY SAMPLE"}
+                </span>
+              </div>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <Metric eyebrow={ru ? "Будущих меток проверено" : "Later source outcomes matched"}
+                  value="8 / 8" note={ru ? "4 пары актив + время" : "Four paired asset/time events"} />
+                <Metric eyebrow={ru ? "Исторический прогноз выбрал" : "Frozen prediction selected"}
+                  value="4 SHORT" note={ru ? "0 LONG; не изменялось задним числом" : "Zero LONG; no hindsight reselection"} />
+                <Metric eyebrow={ru ? "Положительных условных исходов" : "Positive modelled selected events"}
+                  value="0 / 4" note={ru ? "Не являются исполненными сделками" : "No executed trade fills"} />
+                <Metric eyebrow={ru ? "Независимо подтверждённая альфа" : "Independently verified alpha"}
+                  value="—" note={ru ? "Нет статистической мощности" : "No statistical power"} />
+              </div>
+              <div className="mt-6 rounded-xl border border-white/[.08] bg-[#090c12] p-4 sm:p-5">
+                <p className="font-mono text-[11px] font-semibold tracking-wider text-[#dde5eb]">
+                  {ru ? "ГИПОТЕТИЧЕСКИЙ РЕЗУЛЬТАТ ПОСЛЕ ПРЕДПОЛАГАЕМЫХ ИЗДЕРЖЕК · bps" : "MODELLED RETURNS AFTER ASSUMED COSTS · BPS"}
+                </p>
+                <div className="mt-5 space-y-4" role="img"
+                  aria-label={ru ? "Выбранный прогноз: минус 10.70 bps, всегда LONG: плюс 9.14 bps, всегда SHORT: минус 10.70 bps" : "Frozen forecast choice minus 10.70 basis points, fixed LONG plus 9.14 basis points, fixed SHORT minus 10.70 basis points"}>
+                  {p001CounterfactualBars().map(row=>(
+                    <div key={row.key}>
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] text-[#c4ccd6]">{row.label}</span>
+                        <span className={"font-mono text-sm "+(row.value>=0?"text-[#99c9b2]":"text-[#f09f90]")}>
+                          {row.value>0?"+":""}{row.value.toFixed(2)} bps
+                        </span>
+                      </div>
+                      <div className="relative h-3 rounded-full bg-[#26323e]">
+                        <span className="absolute inset-y-0 left-1/2 w-px bg-[#d7e0e8]/50" />
+                        <div className={"absolute inset-y-0 rounded-sm "+(row.value>=0?"left-1/2 bg-[#74b39e]":"right-1/2 bg-[#d67767]")}
+                          style={{ width:(Math.max(0,Math.min(1,row.magnitude))*50).toFixed(2)+"%" }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-5 text-xs leading-6 text-[#9cabb7]">{ru
+                  ? "В этом коротком фрагменте LONG оказался лучше. Но четыре события не позволяют оценить статистическую значимость, реальную стоимость исполнения или будущую прибыльность. Даже воспроизводимое отрицательное наблюдение — полезный исследовательский результат."
+                  : "Fixed LONG did better in this brief sample. Four correlated events cannot establish statistical significance, actual fill costs or future returns. A reproducible negative observation is still useful research."}</p>
+              </div>
+              <p className="mt-4 break-all font-mono text-[10px] leading-6 text-[#8f9eac]">
+                FORWARD RECEIPT SHA-256: {VETO_PROSPECTIVE_P001.verifiedFutureOutcomes.outcomeReceiptSha256}
+              </p>
+            </div>
+          )}
           <div className="mt-4 rounded-xl border border-[#e28d7d]/[.22] bg-[#e18b79]/[.055] p-4 text-xs leading-6 text-[#abb7c4]">
             <p className="font-semibold text-[#eab29f]">{ru ? "ОГРАНИЧЕНИЯ НАУЧНОЙ ПРОВЕРКИ" : "SCIENTIFIC CAVEATS"}</p>
             <p className="mt-2">{ru
@@ -1100,7 +1158,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.11 · PROSPECTIVE P001</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.11 · P001 RECONCILED NEGATIVE PILOT</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
