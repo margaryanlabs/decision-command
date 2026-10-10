@@ -1,8 +1,8 @@
 # VETO Financial Frontier / Forward Paper 014
 
-**Implementation status:** experimental code in **draft PR #466 only**; NOT running until a reviewed migration, explicit bootstrap and worker flag are applied. NOT real trading, not a verified trading edge, not a guarantee of 24/7 uptime. The front end refuses to fabricate any dataset when the server-side experiment is absent.
+**Implementation status (10 October 2026):** the read-only, virtual-account-only server sampling worker is running on the existing VETO Railway service and the first BTC experiment `VETO_BTC_FWD_20261010_01` is publicly published (opt-in). This is NOT real trading, a verified trading edge, exchange-signed market data, or a guarantee of uptime. The separate historical simulator PR #466 is still a draft and is NOT a deployment dependency. Forward worker baseline was merged via PR #479, public UI PR #480 and source-observability PR #484. Research runtime RLS was corrected via PR #483 and site visibility via PR #485. Public views never invent records while DB sampling is absent.
 
-## Verified rollout state — 10 October 2026
+## Historical rollout checklist — 10 October 2026 (archived checkpoints; see current status above)
 
 - **DB: installed**, VETO Supabase production project `veto-decision-command-production` (`iabqsmenoiksrnyoxabz`). The script was first syntax-checked in a rolled-back transaction, then applied as the additive named migration `veto_research_forward_paper_014`.
 - **Public RPC hardening: installed** via `veto_research_forward_public_rpc_hardening`. The public `public.veto_research_forward_public_snapshot()` endpoint is now `SECURITY INVOKER`; privileged aggregation resides in a new `veto_forward_projection` internal schema (not Data API exposed). Verified using `SET LOCAL ROLE anon`: safe `NULL` result and no public runs. The internal unexposed definer function alone reads the private ledger.
@@ -78,3 +78,22 @@ The internal publication function in `db/migrations/20261010_research_forward_pu
 **Forensics warnings:** VETO's feature snapshot mark is not an independently exchange-signed executable quote. In observed samples, source/worker time can differ by seconds, including negative age values (clock mismatch), and the nominal per-minute sample capture can skip minutes due to server/database pressure. Indicators such as sample coverage, source delta, gap length and portfolio drawdown are descriptive. They do not imply uptime guarantees, capital-market accuracy, statistical significance or independently verified alpha.
 
 **Verification:** source table projection (22 observations, one modeled fill and five aligned virtual portfolios at initial rollout) was checked from Supabase. The validation rejects non-monotonic source clocks, unaligned model equity time series, impossible modeled fills, forged source prices and false claims of certified execution. Source-mark/fill arrays are never synthesized to fill missing periods. The JSON download contains only the same already-published sanitized forward research projection shown by the dashboard.
+
+## VETO Research Intelligence 016 — non-inferential comparative analytics
+
+**Deployment surface:** `/forward-paper` below the public source-mark observatory. Uses exclusively the existing operator-published `public.veto_research_forward_public_snapshot()` RPC; no new permissions, DB migrations, worker tasks, paid services or live trades.
+
+The browser computes a **chronology-matched descriptive review** from the same last 120 recorded source observations and five aligned virtual equity curves. For each strategy it shows:
+
+- Relative percentage-point difference against the costed virtual **Buy & Hold** account on exactly the SAME visible window, and against **Cash Control**. Those are not annualized excess returns or an alpha estimator.
+- Model-specific window return, lifetime modeled fees, fraction of recorded sampling events holding virtual exposure, worst recorded peak drawdown in window and the last public virtual account value.
+- Ledger reconciliation at the latest mark: public model cash + virtual asset units × newest public source mark ~= public model equity (tolerance $0.02 or 1ppm to allow storage rounding). A mismatch prevents any "clean" evidence label.
+- Source condition gates: timestamps fresh within 180 seconds; sampling-window coverage and >4-minute gaps; negative clock-delta warnings, account completeness.
+- Two control series: passive Buy & Hold (with hypothetical costs) and Cash (no order model). Three active rule families — SMA, breakout and mean reversion — are **educational baselines, not conclusions of E0–E2 Financial Frontier studies**.
+- A plain-language connection to the Financial Frontier publication registry, with a strict "no auto-promotion" boundary between unconfirmed academic hypotheses and account/trading authority.
+
+**Unconditional fail-closed scientific label:** `researchAuthority=NOT_VALIDATED`, `allowedToClaimEdge=false` for ALL input series, even a model with positive virtual returns or matching ledger. Review stages are `COLLECTING` (<100 forward observations or <24h from preregistration), `DATA_QUALITY_HOLD`, `RISK_HALTED`, and `DESCRIPTIVE_ONLY`. These statuses are **not** scientific acceptance, forecast confidence or trading permissions. Sample thresholds are practical *display quality checks*, not power calculations. Sharpe ratios, p-values, claims of independent market provenance or out-of-sample edge are intentionally omitted.
+
+**Window bias:** when `observationCount>120`, the visible observations are a trailing subset, while account `feesUsd` is lifetime. The module uses per-model first **visible** equity to compute window-relative percentages; it never divides recent equity by original starting balance and mislabels a cumulative return as window performance. If data are stale or ledger accounting disagrees, the review switches to a quality hold instead of advertising a winner.
+
+**Current unresolved scientific requirements:** price/receipt timestamps can have clock skew, missing sampling windows cannot be backfilled, the provider mark is not signed executable bid/ask, volume/market impact/funding and participant fill failure are absent, and adaptive selection from five candidates creates multiple-comparisons bias. No predictive claim is warranted until a separately preregistered hypothesis, a longer independently sourced holdout and real execution-cost audit have been completed.
