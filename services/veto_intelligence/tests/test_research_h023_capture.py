@@ -81,14 +81,14 @@ class H023HttpSourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(params["bar"],"1H")
                 return {"code":"0","data":[
                     [str(t*1000),"80","82","79","81","3","3","3","1"],
-                ]},"a"*64
+                ]},"a"*64,'{"code":"0"}'
             self.assertEqual(url,COINBASE_URL)
             self.assertEqual(params["start"],str(t))
             self.assertEqual(params["end"],str(t+SECONDS))
             self.assertEqual(params["granularity"],"ONE_HOUR")
             return {"candles":[
                 {"start":str(t),"close":"80.9","volume":"2.5"},
-            ]},"b"*64
+            ]},"b"*64,'{"candles":[]}'
         with patch("veto_intelligence.research_h023_capture._get_response",side_effect=mocked):
             a=await fetch_closed_hour("OKX",t)
             b=await fetch_closed_hour("COINBASE",t)
@@ -109,7 +109,7 @@ class H023HttpSourceTests(unittest.IsolatedAsyncioTestCase):
     async def test_network_result_missing_target_hour_does_not_invent_source(self):
         t=START_EPOCH+SECONDS
         with patch("veto_intelligence.research_h023_capture._get_response",
-                   return_value=({"candles":[]},"a"*64)):
+                   return_value=({"candles":[]},"a"*64,'{"candles":[]}' )):
             with self.assertRaisesRegex(ValueError,"SOURCE_CANDLE_MISSING"):
                 await fetch_closed_hour("COINBASE",t)
 
