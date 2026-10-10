@@ -108,7 +108,7 @@ def parse_source_bar(venue:str,payload:dict[str,Any],target_ts:int)->tuple[Decim
     return found[0]
 
 
-def _get_response(url:str,params:dict[str,str])->tuple[dict[str,Any],str]:
+def _get_response(url:str,params:dict[str,str])->tuple[dict[str,Any],str,str]:
     """Bounded, public allowlisted HTTPS. Run ONLY under asyncio.to_thread."""
     if url not in (OKX_URL,COINBASE_URL):
         raise ValueError("H023_DISALLOWED_NETWORK_TARGET")
@@ -124,12 +124,12 @@ def _get_response(url:str,params:dict[str,str])->tuple[dict[str,Any],str]:
         payload=json.loads(body)
     if not isinstance(payload,dict):
         raise ValueError("H023_PROVIDER_NON_OBJECT")
-    return payload,sha256(body).hexdigest()
+    return payload,sha256(body).hexdigest(),body.decode('utf-8')
 
 
 async def fetch_closed_hour(
     venue:str,target_ts:int,
-)->tuple[Decimal,Decimal,dict[str,str],str]:
+)->tuple[Decimal,Decimal,dict[str,str],str,str]:
     if venue=="OKX":
         request_url=OKX_URL
         params={
@@ -146,9 +146,9 @@ async def fetch_closed_hour(
         }
     else:
         raise ValueError("H023_SOURCE_VENUE_NOT_ALLOWED")
-    payload,body_digest=await asyncio.to_thread(_get_response,request_url,params)
+    payload,body_digest,raw_body=await asyncio.to_thread(_get_response,request_url,params)
     close,vol,evidence=parse_source_bar(venue,payload,target_ts)
-    return close,vol,evidence,body_digest
+    return close,vol,evidence,body_digest,raw_body
 
 
 async def capture_tick(pool:asyncpg.Pool,*,now_epoch:int)->dict[str,Any]:
@@ -167,7 +167,7 @@ async def capture_tick(pool:asyncpg.Pool,*,now_epoch:int)->dict[str,Any]:
     for venue in ("OKX","COINBASE"):
         if venue in done:continue
         try:
-            closing,vol,evidence,digest=await fetch_closed_hour(venue,target)
+            closing,vol,evidence,digest,raw_body=await fetch_closed_hour(venue,target)
             # Do not turn a late response into an earlier false timestamp.
             if eligible_hour(int(datetime.now(timezone.utc).timestamp()))!=target:
                 raise RuntimeError("H023_PROVIDER_RETURNED_AFTER_CAPTURE_DEADLINE")
@@ -176,12 +176,12 @@ async def capture_tick(pool:asyncpg.Pool,*,now_epoch:int)->dict[str,Any]:
                   """insert into veto.research_h023_capture
                      (experiment_key,venue,instrument,bar_open_ts,
                       closing_price,volume_base,provider_body_sha256,
-                      provider_row_json)
-                     values($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+                      provider_row_json,provider_body_raw)
+                     values($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)
                      on conflict(experiment_key,venue,bar_open_ts)
                      do nothing""",
                   EXPERIMENT,venue,VENUE_NAMES[venue],ts,
-                  closing,vol,digest,json.dumps(evidence),
+                  closing,vol,digest,json.dumps(evidence),raw_body,
                 )
                 if status=="INSERT 0 1":
                     collected+=1
