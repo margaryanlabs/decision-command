@@ -34,6 +34,7 @@ class H017Audit:
     expected_outcome_count:int
     recorded_outcome_count:int
     censored_outcomes:int
+    missed_worker_outcomes:int
     error_count:int
     errors:tuple[str,...]
     canonical_sha256:str
@@ -130,6 +131,20 @@ def audit_h017(
             errors.append("OUTCOME_FOR_MISSING_OR_UNMATURED_FORECAST:"+ts.isoformat())
             continue
         out_ts=_as_utc(row["outcome_ts"])
+        if row["status"]=="MISSED_WORKER_CENSORED":
+            # The real immediately-next source mark existed, but H017 was
+            # not evaluating on that tick. Resume is explicitly censored,
+            # NEVER retroactively scored on the intervening missed event.
+            # Verify the resumed timestamp is another ACCEPTED source mark.
+            observed_ts={item[0] for item in data}
+            if out_ts<=expected.realized_ts or out_ts not in observed_ts:
+                errors.append("WORKER_CENSOR_HAS_NO_LATER_ACCEPTED_MARK:"+ts.isoformat())
+            if any(row[k] is not None for k in (
+                "realized_abs_bps","baseline_error_bps2",
+                "challenger_error_bps2","delta_bps2"
+            )):
+                errors.append("WORKER_CENSOR_CONTAINS_FAKE_SCORE:"+ts.isoformat())
+            continue
         if out_ts!=expected.realized_ts or row["status"]!=expected.status:
             errors.append("WRONG_NEXT_EVENT_OR_CENSOR_STATUS:"+ts.isoformat())
             continue
@@ -177,7 +192,9 @@ def audit_h017(
         recorded_forecast_count=len(forecasts),
         expected_outcome_count=len(expected_outcomes),
         recorded_outcome_count=len(outcomes),
-        censored_outcomes=sum(1 for r in outcomes if r["status"]=="GAP_CENSORED"),
+        censored_outcomes=sum(1 for r in outcomes if r["status"] in
+                              ("GAP_CENSORED","MISSED_WORKER_CENSORED")),
+        missed_worker_outcomes=sum(1 for r in outcomes if r["status"]=="MISSED_WORKER_CENSORED"),
         error_count=len(errors),errors=tuple(errors[:100]),
         canonical_sha256=fingerprint,
     )
