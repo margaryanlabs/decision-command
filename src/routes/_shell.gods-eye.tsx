@@ -9,6 +9,7 @@ import { ADMISSION_MAX_AGE_MS } from "@/domain/evidence-freshness";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
+import { RegimeEvolution } from "@/components/markets/regime-evolution";
 import { decisionActionLabel, decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
@@ -355,6 +356,8 @@ function GodsEyePage() {
             <Link to="/app">{ru ? "Открыть решение" : "Open decision"} <ArrowRight /></Link>
           </div>
         </div>
+
+        <RegimeEvolution symbol={snapshot.symbol} />
 
         <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} mode="focus" />
 
