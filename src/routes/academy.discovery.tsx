@@ -1,6 +1,6 @@
 import {createFileRoute,Link} from "@tanstack/react-router";
 import {useEffect,useRef,useState} from "react";
-import {ArrowLeft,ArrowRight,BookOpen,Database,Download,FlaskConical,ShieldAlert,UploadCloud,GitBranch} from "lucide-react";
+import {ArrowLeft,ArrowRight,BookOpen,Database,Download,FlaskConical,ShieldAlert,UploadCloud,GitBranch,LockKeyhole} from "lucide-react";
 import {PublicNav} from "@/components/public/public-nav";
 import {ACADEMY_LANGUAGES,useAcademyLanguage,type AcademyLanguage} from "@/lib/academy-language";
 import {readCloseCsv,syntheticDemo,type CsvSeries} from "@/domain/education/research-lab";
@@ -10,6 +10,7 @@ import {fetchBinanceAcademyHistory} from "@/data/market/academy-binance-history"
 import {runDiscoveryBench,DISCOVERY_PROTOCOL,type DiscoveryResult} from "@/domain/education/discovery-bench";
 import {createDiscoveryCapsule,replayDiscoveryCapsule} from "@/domain/education/discovery-capsule";
 import {HypothesisRegistryPanel,type DiscoveryRunReport} from "@/components/academy/hypothesis-registry-panel";
+import {ReplicationPanel} from "@/components/academy/replication-panel";
 
 export const Route=createFileRoute("/academy/discovery")({
   head:()=>({meta:[
@@ -197,6 +198,7 @@ function DiscoveryWorkbench(){
         <div className="mt-7 flex flex-wrap gap-2">
           <a href="/academy/quantitative" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-3 text-xs font-semibold hover:bg-white/5"><BookOpen className="size-4 text-[#ff806d]"/>{t.quant}</a>
           <a href="/frontier" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#ff604a]/40 bg-[#ff604a]/[.07] px-3 text-xs font-semibold hover:bg-[#ff604a]/15"><GitBranch className="size-4 text-[#ff806d]"/>{t.journal}</a>
+          <a href="#replication-gate" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#ff604a]/30 px-3 text-xs font-semibold hover:bg-[#ff604a]/10"><LockKeyhole className="size-4 text-[#ff806d]"/>{language==="ru"?"Replication Gate 013":language==="hy"?"Անկախ ստուգում 013":"Replication Gate 013"}</a>
         </div>
       </header>
       <div className="mt-9 grid min-w-0 items-start gap-7 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
@@ -317,6 +319,7 @@ function DiscoveryWorkbench(){
           <div id="discovery-registry" className="scroll-mt-28">
             <HypothesisRegistryPanel language={language} series={series} runReport={runReport} examined={examined}/>
           </div>
+          <ReplicationPanel language={language} source={series}/>
           <p className="flex gap-3 border-t border-white/10 pt-5 text-xs leading-7 text-white/45"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#ff806d]"/>{t.disclaimer}</p>
         </article>
       </div>
