@@ -1,0 +1,35 @@
+/* VETO backend Market State, explicitly distinct from trading decisions. */
+.veto-canonical-matrix{margin:1.25rem 0 1.7rem;padding:clamp(1.1rem,2.7vw,2rem);border:1px solid rgba(255,255,255,.105);border-radius:23px;background:radial-gradient(ellipse at 93% -9%,rgba(255,105,85,.09),transparent 65%),linear-gradient(145deg,#101419,#080b0f);color:#f1f2f4}
+.veto-canonical-matrix__heading{display:flex;justify-content:space-between;align-items:flex-start;gap:1.5rem}
+.veto-canonical-matrix__kicker{display:inline-flex;align-items:center;gap:.55rem;font-size:.62rem;font-weight:800;letter-spacing:.14em;color:#ff8f7b}
+.veto-canonical-matrix__heading h2{font-size:clamp(1.4rem,2.8vw,2.7rem);line-height:1.08;letter-spacing:-.055em;font-weight:750;margin:.7rem 0}
+.veto-canonical-matrix__heading p{font-size:.75rem;line-height:1.7;color:#abb1bb;max-width:780px}
+.veto-canonical-matrix__badge{flex-shrink:0;display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;border:1px solid rgba(255,255,255,.09);padding:12px;border-radius:13px;font-size:1.1rem;font-weight:780;font-variant-numeric:tabular-nums}
+.veto-canonical-matrix__badge i{width:7px;height:7px;border-radius:100%;background:#ff8877}
+.veto-canonical-matrix__badge small{font-size:.59rem;font-weight:680;letter-spacing:.05em;color:#a2aab4}
+.veto-canonical-matrix__grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:1.5rem}
+.veto-canonical-matrix__grid button{min-width:0;min-height:173px;padding:13px;border:1px solid rgba(255,255,255,.075);border-radius:14px;background:rgba(255,255,255,.022);text-align:left;transition:border-color .18s,background .18s,transform .18s}
+.veto-canonical-matrix__grid button:hover{border-color:rgba(255,120,99,.38);transform:translateY(-2px)}
+.veto-canonical-matrix__grid button[aria-pressed=true]{border-color:rgba(255,115,95,.65);background:rgba(255,105,87,.085)}
+.veto-canonical-matrix__grid button:focus-visible{outline:2px solid #ff9e8a;outline-offset:2px}
+.veto-canonical-matrix__tile-head{display:flex;align-items:start;justify-content:space-between;gap:.2rem;flex-wrap:wrap}
+.veto-canonical-matrix__tile-head strong{font-size:1rem;letter-spacing:-.04em}
+.veto-canonical-matrix__tile-head small{font-size:.47rem;font-weight:850;letter-spacing:.06em;line-height:1.6;color:#858e99}
+.veto-canonical-matrix__tile-head small.is-current{color:#9bd9b5}
+.veto-canonical-matrix__verdict{font-size:1.05rem;font-weight:790;letter-spacing:-.03em;line-height:1.1;margin:1.6rem 0;color:#949ca8}
+.veto-canonical-matrix__verdict[data-state=VETO]{color:#ff8977}
+.veto-canonical-matrix__verdict[data-state=READY]{color:#b8c9db}
+.veto-canonical-matrix__verdict[data-state=WAIT],.veto-canonical-matrix__verdict[data-state=OBSERVE]{color:#edbe8f}
+.veto-canonical-matrix__metric{display:flex;align-items:center;justify-content:space-between;gap:.4rem;color:#a5adb8;font-size:.57rem}
+.veto-canonical-matrix__metric b{font-variant-numeric:tabular-nums;color:#eceff2;font-size:.63rem}
+.veto-canonical-matrix__track{background:rgba(255,255,255,.07);height:6px;margin-top:.45rem;border-radius:9px;overflow:hidden}
+.veto-canonical-matrix__track>span{display:block;height:100%;background:linear-gradient(90deg,#bc5247,#ff8d79);border-radius:9px}
+.veto-canonical-matrix__track>span.is-missing{width:0}
+.veto-canonical-matrix__metric.is-safety{margin-top:.75rem}
+.veto-canonical-matrix__empty{margin-top:1rem;display:flex;align-items:center;gap:.7rem;line-height:1.6;padding:12px;border:1px dashed rgba(255,255,255,.1);border-radius:12px;font-size:.72rem;color:#f3b096}
+.veto-canonical-matrix__foot{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;border-top:1px solid rgba(255,255,255,.075);margin-top:1.5rem;padding-top:1.25rem}
+.veto-canonical-matrix__foot p{max-width:810px;font-size:.65rem;line-height:1.65;color:#9ca5b0}
+.veto-canonical-matrix__foot a{display:inline-flex;align-items:center;gap:.5rem;font-size:.74rem;font-weight:780;color:#ff9b87}
+@media(max-width:1200px){.veto-canonical-matrix__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.veto-canonical-matrix__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.veto-canonical-matrix__grid button{padding:11px}.veto-canonical-matrix__heading{gap:1rem}.veto-canonical-matrix__badge{font-size:.85rem;padding:8px}.veto-canonical-matrix__heading h2{font-size:1.5rem}}
+@media(prefers-reduced-motion:reduce){.veto-canonical-matrix__grid button{transition:none}.veto-canonical-matrix__grid button:hover{transform:none}}
