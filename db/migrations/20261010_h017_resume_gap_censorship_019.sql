@@ -123,5 +123,66 @@ end;
 $$;
 
 
+-- Public RPC remains a caller-rights wrapper around this restricted,
+-- operator-published projection. Zero new table privileges are granted.
+create or replace function veto_forward_projection.h017_public_snapshot()
+returns jsonb language sql stable security definer set search_path=''
+as $
+select jsonb_build_object(
+  'schemaVersion',1,
+  'experimentKey',p.experiment_key,'sourceRunKey',p.source_run_key,
+  'protocol',p.protocol,'hypothesis',p.hypothesis,
+  'symbol',p.symbol,'sourceClass',p.reference_class,
+  'preregisteredAt',p.preregistered_at,
+  'primaryMetric',p.primary_metric,'metricDirection','HIGHER_DELTA_FAVORS_CHALLENGER',
+  'baselineWindow',p.baseline_window,'challengerWindow',p.challenger_window,
+  'minScoredForecasts',p.min_scored_forecasts,'minObservationDays',p.min_observation_days,
+  'sourceAuthenticity','NOT_INDEPENDENTLY_ATTESTED',
+  'researchAuthority','NOT_VALIDATED',
+  'liveTradingEnabled',false,
+  'forecastCount',(select count(*) from veto.research_h017_forecasts f where f.experiment_key=p.experiment_key),
+  'scoredCount',(select count(*) from veto.research_h017_outcomes o
+    where o.experiment_key=p.experiment_key and o.status='SCORED'),
+  'censoredCount',(select count(*) from veto.research_h017_outcomes o
+    where o.experiment_key=p.experiment_key
+      and o.status in ('GAP_CENSORED','MISSED_WORKER_CENSORED')),
+  'missedWorkerCount',(select count(*) from veto.research_h017_outcomes o
+    where o.experiment_key=p.experiment_key and o.status='MISSED_WORKER_CENSORED'),
+  'meanBaselineSquaredErrorBps2',(select avg(o.baseline_error_bps2)
+    from veto.research_h017_outcomes o where o.experiment_key=p.experiment_key and o.status='SCORED'),
+  'meanChallengerSquaredErrorBps2',(select avg(o.challenger_error_bps2)
+    from veto.research_h017_outcomes o where o.experiment_key=p.experiment_key and o.status='SCORED'),
+  'observedDeltaBps2',(select avg(o.delta_bps2)
+    from veto.research_h017_outcomes o where o.experiment_key=p.experiment_key and o.status='SCORED'),
+  'lastForecastTs',(select max(f.forecast_ts) from veto.research_h017_forecasts f where f.experiment_key=p.experiment_key),
+  'recentResults',coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'forecastTs',z.forecast_ts,'outcomeTs',z.outcome_ts,
+      'status',z.status,'actualAbsBps',z.realized_abs_bps,
+      'baselineBps',z.baseline_abs_bps,
+      'challengerBps',z.challenger_abs_bps,
+      'deltaBps2',z.delta_bps2
+    ) order by z.outcome_ts)
+    from (
+      select o.forecast_ts,o.outcome_ts,o.status,o.realized_abs_bps,
+          f.baseline_abs_bps,f.challenger_abs_bps,o.delta_bps2
+      from veto.research_h017_outcomes o
+      join veto.research_h017_forecasts f using(experiment_key,forecast_ts)
+      where o.experiment_key=p.experiment_key
+      order by o.outcome_ts desc limit 120
+    ) z
+  ),'[]'::jsonb),
+  'lastFrozenForecast',(
+    select jsonb_build_object('forecastTs',f.forecast_ts,'referencePrice',f.reference_price,
+      'baselineBps',f.baseline_abs_bps,'challengerBps',f.challenger_abs_bps)
+    from veto.research_h017_forecasts f
+    where f.experiment_key=p.experiment_key order by f.forecast_ts desc limit 1)
+)
+from veto.research_h017_protocols p
+join veto.research_forward_runs r on r.run_key=p.source_run_key
+where p.public_release=true and r.publish_public=true
+order by p.preregistered_at desc
+limit 1;
+$;
 comment on table veto.research_h017_outcomes is
 'Append-only, source-bound H017 one-step outcomes. GAP_CENSORED = next mark outside 60-150s; MISSED_WORKER_CENSORED = prospective worker absent when immediate next market mark arrived; neither contributes to squared-error metrics.';
