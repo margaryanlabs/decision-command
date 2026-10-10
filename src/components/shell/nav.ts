@@ -62,6 +62,7 @@ export const PUBLIC_NAV: NavItem[] = [
 export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "exploreSystem", fallback: "Explore VETO", to: "/explore", icon: Compass },
   { labelKey: "researchMission", fallback: "Research Lab", to: "/research-ops", icon: FlaskConical },
+  { labelKey: "alphaFactory", fallback: "Alpha Factory", to: "/alpha-factory", icon: Beaker },
   { labelKey: "godsEye", fallback: "God’s Eye", to: "/gods-eye", icon: Eye },
   { labelKey: "riskGate", fallback: "Risk", to: "/risk", icon: ShieldAlert },
   { labelKey: "execution", fallback: "Trade Review", to: "/terminal", icon: Terminal },
