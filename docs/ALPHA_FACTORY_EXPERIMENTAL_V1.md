@@ -1102,3 +1102,32 @@ schedule is staged, not activated, and needs both a reviewed
 default-branch release and an explicitly provided limited-privilege
 research DB secret. Vercel frontend READY preview does not mean Python
 workflow or live research is running.
+
+
+### Separate low-conflict release lane created
+
+To avoid merging the large conflicting Alpha Factory/Academy/frontend
+changes solely to start private pre-label data collection, an
+**independent, clean-base draft PR #520** was created:
+`feature/alpha-factory-p002-operator-isolated` → `main`.
+It contains the narrow research-only P002 worker, source-lock SQL,
+unit tests, and the ONLY scheduled six-hour workflow to be released
+after approval. The overlapping P002 workflow in THIS main feature
+branch (PR #452) was intentionally changed to **manual dispatch only**
+so merging both branches will not launch two duplicate cron observers.
+
+**Important GitHub Actions blocker:** on the isolated PR, actual run
+**38081731112** completed with `startup_failure`, empty workflow
+name and **zero jobs** (no runner/test execution); isolated PR remains
+DRAFT. Root cause UNCONFIRMED; the owner must inspect GitHub Actions
+settings, billing/payment authorization and repository/account workflow
+registration, then escalate to GitHub Support if needed. See
+`docs/AF-P002-GITHUB-ACTIONS-STARTUP-BLOCKER.md` in PR #520.
+
+The secret-free Python PR test workflow has been committed, but
+`startup_failure` means tests are **NOT yet independently executed in
+GitHub Actions**. Vercel's frontend build cannot substitute for that.
+
+The V0.13 source audit and PR #520 are both substantive progress,
+but **ongoing six-hour collection is NOT running yet**. No automatic
+Alpha discovery or profitable trading was activated.
