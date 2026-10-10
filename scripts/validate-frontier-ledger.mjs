@@ -13,7 +13,7 @@ assert.equal(ledger.publication_mode, "VERSIONED_EDITORIAL_LEDGER");
 assert.ok(Array.isArray(ledger.studies) && ledger.studies.length>0);
 assert.ok(Array.isArray(ledger.frontiers) && ledger.frontiers.length>=3);
 const seen=new Set();
-const statuses=new Set(["NOT_CONFIRMED","INCONCLUSIVE","AWAITING_DATA"]);
+const statuses=new Set(["NOT_CONFIRMED","INCONCLUSIVE","AWAITING_DATA","EXPLORATORY"]);
 for(const s of ledger.studies){
   assert.ok(typeof s.id==="string"&&/^[A-Z][A-Z0-9]{0,15}$/.test(s.id));
   assert.ok(!seen.has(s.id),"Duplicate study "+s.id);seen.add(s.id);
@@ -39,6 +39,10 @@ for(const s of ledger.studies){
     if(s.status==="INCONCLUSIVE"){
       assert.ok(s.delta_ci_95[0]<=0&&s.delta_ci_95[1]>=0,
         "An inconclusive incremental effect must have uncertainty crossing zero");
+    }
+    if(s.status==="EXPLORATORY"){
+      assert.ok(s.data_class==="REAL_HISTORICAL" && s.observations>0 &&
+        s.source.includes("/pull/"),"Exploratory claim requires a real observational source");
     }
     if(s.status==="NOT_CONFIRMED"){
       assert.ok(s.challenger_brier>=s.baseline_brier ||
