@@ -10,13 +10,14 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from datetime import datetime, timezone
 
 from .agents import OptionalLLM, review
 from .autonomy import CycleBudget, CycleLedger, run_cycle
 from .dashboard import export_dashboard
 from .l2_replay import audit_file
 from .scientists import PanelBudget, review_cycle, save_review
-from .missions import MissionBudget, execute_mission
+from .missions import MissionBudget, execute_mission, prepare_manifest
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -55,7 +56,20 @@ def fetch_binance(path: Path, *, symbol: str, limit: int = 1000) -> dict:
         temp.replace(path)
     finally:
         temp.unlink(missing_ok=True)
-    return {"status": "READ_ONLY_FETCH", "source": url.split("?")[0], "symbol": symbol, "bars": len(rows), "path": str(path), "csv_sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "fetched_at_ms": fetched_at_ms, "warning": "OHLCV_PROXY_NOT_HISTORICAL_L2"}
+    receipt = {
+        "venue": "BINANCE_USDM", "symbol": symbol, "csv": path.name,
+        "csv_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "acquired_at_utc": datetime.fromtimestamp(fetched_at_ms / 1000, tz=timezone.utc).isoformat(),
+        "fetched_at_ms": fetched_at_ms,
+        "source": url.split("?")[0],
+        "data_kind": "PUBLIC_USDM_15M_CLOSED_KLINES_NOT_HISTORICAL_L2",
+    }
+    receipt_path = path.with_suffix(".receipt.json")
+    receipt_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return {"status": "READ_ONLY_FETCH", "source": receipt["source"], "symbol": symbol,
+            "bars": len(rows), "path": str(path), "csv_sha256": receipt["csv_sha256"],
+            "fetched_at_ms": fetched_at_ms, "receipt": str(receipt_path),
+            "warning": "OHLCV_PROXY_NOT_HISTORICAL_L2"}
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -87,6 +101,8 @@ def main(argv: list[str] | None = None) -> None:
     panel.add_argument("--model", required=True)
     panel.add_argument("--max-calls", type=int, choices=(1, 2, 3), default=3)
     panel.add_argument("--approve-paid-ai", action="store_true")
+    manifest = commands.add_parser("prepare-mission", help="Build source-hash-checked mission from saved fetch receipts")
+    manifest.add_argument("--symbols", nargs="+", choices=("BTCUSDT", "ETHUSDT", "SOLUSDT"), required=True)
     missions = commands.add_parser("mission", help="Run bounded research on 1-3 frozen instrument datasets; no external calls")
     missions.add_argument("--manifest", required=True, type=Path)
     missions.add_argument("--negative-controls", type=int, choices=(1, 2, 3, 4), default=2)
@@ -126,6 +142,8 @@ def main(argv: list[str] | None = None) -> None:
             save_review(out, reviewed)
             output = {"status": "UNVERIFIED_AI_RESEARCH_DISCUSSION", "artifact": str(out),
                       "responses": len(reviewed["results"]), "production_admission": "BLOCKED"}
+        elif args.cmd == "prepare-mission":
+            output = prepare_manifest(args.home, symbols=tuple(args.symbols))
         elif args.cmd == "mission":
             result = execute_mission(args.manifest, home=args.home,
                                      budget=MissionBudget(negative_controls_per_dataset=args.negative_controls))
