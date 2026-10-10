@@ -1,7 +1,7 @@
-"""E3 offline research evidence gate: inspect local archived Binance USD-M depth JSONL.
+"""E3 streaming, offline Binance USD-M diff-depth JSONL archive inspector.
 
-Engineering diagnostic only. Does not download data, authenticate exchange
-snapshots, establish legal rights, or claim independent scientific replication.
+Engineering diagnostic only: no downloads, license validation, independent
+review, exchange authenticity guarantee or scientific discovery claim.
 """
 import argparse
 import hashlib
@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from research.financial_frontier_lab.e3_binance_futures_depth import (
-    BinanceDepthError, replay,
+    BinanceDepthError, apply_diff, from_snapshot,
 )
 
 
@@ -17,13 +17,22 @@ class ArchiveError(ValueError):
     pass
 
 
-def inspect_archive(snapshot_path, deltas_path, *, max_events=2_000_000):
-    """Read an explicitly supplied snapshot and ordered JSONL delta file.
+def _sha256(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
-    Fail closed on malformed lines, missing bridge, broken update chain,
-    crossed books, oversized inputs and empty files. File hashes are calculated
-    from original bytes; passing this gate is NOT proof of historical completeness.
+
+def inspect_archive(snapshot_path, deltas_path, *, max_events=2_000_000):
+    """Reconstruct incrementally; never hold the full JSONL stream in memory.
+
+    Strict local replay is not proof of completeness before/after the sample,
+    venue provenance, legal use, or exchange-specific checksum authenticity.
     """
+    if type(max_events) is not int or max_events <= 0:
+        raise ArchiveError("max_events must be positive")
     paths = [Path(snapshot_path), Path(deltas_path)]
     for path in paths:
         if not path.is_file() or path.is_symlink():
@@ -31,36 +40,42 @@ def inspect_archive(snapshot_path, deltas_path, *, max_events=2_000_000):
         if path.stat().st_size > 2_000_000_000:
             raise ArchiveError("archive exceeds local safety cap")
     try:
-        snapshot = json.loads(paths[0].read_text(encoding="utf-8"))
-    except (ValueError, UnicodeError) as exc:
-        raise ArchiveError("invalid snapshot JSON") from exc
-    events = []
+        with paths[0].open("r", encoding="utf-8") as source:
+            snapshot = json.load(source)
+        state = from_snapshot(snapshot)
+    except (ValueError, UnicodeError, BinanceDepthError) as exc:
+        raise ArchiveError("invalid snapshot: " + str(exc)) from exc
+    seen = 0
     digest = hashlib.sha256()
     try:
         with paths[1].open("rb") as source:
-            for line_number, raw in enumerate(source, 1):
-                digest.update(raw)
-                if line_number > max_events:
+            for raw in source:
+                seen += 1
+                if seen > max_events:
                     raise ArchiveError("too many events")
+                digest.update(raw)
                 if not raw.strip():
-                    raise ArchiveError("blank JSONL event")
-                events.append(json.loads(raw))
-    except (ValueError, UnicodeError) as exc:
-        raise ArchiveError("invalid delta JSONL") from exc
-    if not events:
+                    raise ArchiveError("blank JSONL event at line " + str(seen))
+                try:
+                    event = json.loads(raw)
+                    state = apply_diff(state, event)
+                except (ValueError, UnicodeError, BinanceDepthError) as exc:
+                    raise ArchiveError("invalid delta at line " + str(seen) +
+                                       ": " + str(exc)) from exc
+    except OSError as exc:
+        raise ArchiveError("cannot read archive") from exc
+    if not seen:
         raise ArchiveError("no events")
-    try:
-        state = replay(snapshot, events)
-    except BinanceDepthError as exc:
-        raise ArchiveError("reconstruction failed: " + str(exc)) from exc
+    if not state.bridged:
+        raise ArchiveError("no valid snapshot-to-stream bridge")
     return {
         "status": "OFFLINE_ENGINEERING_REPLAY_ONLY",
         "scientific_discovery": False,
         "licensed_archive_verified": False,
         "independent_oos_verified": False,
-        "snapshot_sha256": hashlib.sha256(paths[0].read_bytes()).hexdigest(),
+        "snapshot_sha256": _sha256(paths[0]),
         "delta_jsonl_sha256": digest.hexdigest(),
-        "events_seen": len(events),
+        "events_seen": seen,
         "events_applied": state.applied,
         "last_update_id": state.last_update_id,
         "best_bid": str(max(state.bids)),
@@ -74,8 +89,6 @@ def main():
     parser.add_argument("--deltas", required=True)
     parser.add_argument("--max-events", type=int, default=2_000_000)
     args = parser.parse_args()
-    if args.max_events <= 0:
-        parser.error("--max-events must be positive")
     try:
         result = inspect_archive(args.snapshot, args.deltas,
                                  max_events=args.max_events)
