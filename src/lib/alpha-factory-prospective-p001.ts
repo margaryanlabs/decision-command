@@ -7,7 +7,7 @@
 export const VETO_PROSPECTIVE_P001 = Object.freeze({
   protocol: "alpha-factory-prospective-p001-v1",
   researchId: "AF-P001-FIRST-FUTURE-LABEL",
-  status: "POINT_IN_TIME_SOURCE_LOCKED",
+  status: "FORWARD_OUTCOME_RECORDED_TINY_NEGATIVE_PILOT",
   source: "veto.admission_replay_snapshots",
   model: "admission-v0.3-empirical-edge",
   hypothesisPrecommit: "2026-10-10T18:15:42.820620Z",
@@ -23,18 +23,21 @@ export const VETO_PROSPECTIVE_P001 = Object.freeze({
   snapshotManifestSha256: "c691aaddee4ab9e1b4da67efa1e49f6938e12b8bc19334f5c27738cfeecf98ba",
   priorHypothesisReceiptHash: "ffebb2189687f6d469ff5a64be8fea7d12c9d2d68b152e10264dbc513b899f7c",
   frozenSourceReceiptHash: "c4768bda93bfa85c54f3c46ed7d7ff837e74d8540f169134a1a7b8d4917d79f3",
-  outcomeStatusAsOf: "2026-10-10T18:17:04.755299Z",
-  verifiedFutureLabelsAsOf: 0,
-  verifiedFutureOutcomes: null as null | {
-    verifiedAt: string;
-    maturedSourceRecords: number;
-    distinctEvents: number;
-    modelledSelectedNetBps: number | null;
-    modelledFixedLongNetBps: number;
-    modelledFixedShortNetBps: number;
-    bothForecastsAvailableEvents: number;
-    scientificStatus: "TINY_PILOT_NOT_SIGNIFICANT";
-    outcomeReceiptSha256: string;
+  outcomeStatusAsOf: "2026-10-10T18:26:20.727468Z",
+  verifiedFutureLabelsAsOf: 8,
+  verifiedFutureOutcomes: {
+    verifiedAt: "2026-10-10T18:26:20.727468Z",
+    maturedSourceRecords: 8,
+    distinctEvents: 4,
+    bothForecastsAvailableEvents: 4,
+    selectedDirection: { long: 0, short: 4 },
+    positiveModelledEventOutcomes: 0,
+    modelledSelectedNetBps: -10.69563,
+    modelledFixedLongNetBps: 9.14267,
+    modelledFixedShortNetBps: -10.69563,
+    scientificStatus: "TINY_PILOT_NOT_SIGNIFICANT" as const,
+    outcomeReceiptSha256: "409f41cdb2e593feb7b99930cbd5f1cc77f4ad65950d1bfcefc51618a32ce189",
+    sourceCaveat: "Actual later resolved market-return labels from the same VETO historical replay database, NOT exchange-attested executed fills.",
   },
   evaluationSafeguards: [
     "Hypothesis written to private, append-only research ledger before source freeze.",
@@ -48,6 +51,14 @@ export const VETO_PROSPECTIVE_P001 = Object.freeze({
   ],
   statusAuthority: "RESEARCH_ONLY_NO_EXECUTION_NO_MODEL_PROMOTION",
 });
+export function p001CounterfactualBars() {
+  const p = VETO_PROSPECTIVE_P001.verifiedFutureOutcomes;
+  return [
+    { key: "FROZEN-FORECAST-DIRECTION", value: p.modelledSelectedNetBps, label: "SELECTED HISTORICAL FORECAST" },
+    { key: "FIXED-LONG-COMPARATOR", value: p.modelledFixedLongNetBps, label: "ALWAYS LONG COMPARATOR" },
+    { key: "FIXED-SHORT-COMPARATOR", value: p.modelledFixedShortNetBps, label: "ALWAYS SHORT COMPARATOR" },
+  ].map(x=>({...x,magnitude: Math.abs(x.value)/11,sign:x.value>0?"POSITIVE":"NEGATIVE"}));
+}
 export function p001ScientificStages() {
   const p=VETO_PROSPECTIVE_P001;
   return [
