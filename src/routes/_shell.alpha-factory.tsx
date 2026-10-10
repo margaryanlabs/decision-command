@@ -12,6 +12,7 @@ import {
 import { importFrontierScientificCycle, type ImportedQuestion } from "@/lib/alpha-factory-frontier-bridge";
 import { acceptBrowserMarketSnapshot } from "@/lib/alpha-factory-market-client";
 import { evaluateParameterGrid, type GridEvolution } from "@/lib/alpha-factory-evolution";
+import { VETO_EVIDENCE_CATALOG_BASELINE, evidenceShares } from "@/lib/alpha-factory-evidence-catalog";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -611,6 +612,68 @@ function AlphaFactoryPage() {
               : "The private table was created and two infrastructure receipts passed integrity checks. This does not mean daily market experiments, scientific discoveries or performance have been ingested. Continuous memory requires a secured backend credential and a verified research runner."}</p>
             <p className="mt-2">{ru ? "Локальные записи этого браузера: " : "Records on this device: "}<strong className="font-mono text-[#e8e8ea]">{researchJournal.length}</strong>. {ru ? "Они не синхронизированы с защищённой базой." : "These have not been synchronized to the private database."}</p>
           </div>
+        </section>
+
+
+        <section className="alpha-panel mt-7" aria-label="VETO Historical Evidence Index">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#ec9385]">07 / VETO DATA ASSET · FROZEN EVIDENCE INDEX</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">{ru ? "Данные, которые уже есть у VETO" : "What VETO has already observed"}</h2>
+              <p className="mt-3 max-w-2xl text-xs leading-6 text-[#9ba6b3]">{ru
+                ? "Это настоящий снимок агрегированных записей из существующей базы VETO, проверенный 10 октября 2026 года. Счётчики не обновляются в реальном времени. Они показывают масштабы сохранённых бэктестов, а не число независимых научных открытий или реальные сделки."
+                : "A real, operator-verified aggregate snapshot of the existing VETO database, recorded October 10, 2026. These are frozen counts, not live counters, independent discoveries or real trading fills."}</p>
+            </div>
+            <span className="alpha-status">{ru ? "ЗАФИКСИРОВАННЫЙ СНИМОК" : "FROZEN VERIFIED SNAPSHOT"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric eyebrow={ru ? "Запусков исторической проверки" : "Historical backtest records"}
+              value={VETO_EVIDENCE_CATALOG_BASELINE.counts.backtestRuns.toLocaleString("en-US")}
+              note={ru ? "Окна и повторы пересекаются" : "May be overlapping test windows"} />
+            <Metric eyebrow={ru ? "Исследовательских кандидатов" : "Research candidates"}
+              value={String(VETO_EVIDENCE_CATALOG_BASELINE.counts.candidateHypotheses)}
+              note={ru ? "17 HOLD · 1 RESEARCH_ELIGIBLE" : "17 HOLD · 1 research eligible"} />
+            <Metric eyebrow={ru ? "Подтверждённых paper fills" : "Verified paper fills"}
+              value={String(VETO_EVIDENCE_CATALOG_BASELINE.counts.modelledPaperFills)}
+              note={ru ? "В этой таблице нет исполнений" : "No stored modeled fills in this source"} />
+            <Metric eyebrow={ru ? "Подтверждённая независимая альфа" : "Independently validated alpha"}
+              value="—" note={ru ? "Не следует из подсчёта записей" : "Cannot be inferred from run counts"} />
+          </div>
+          <div className="mt-5 rounded-2xl border border-white/[.08] bg-[#090d13] p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-xs font-semibold tracking-[.09em] text-[#e7e9ed]">{ru ? "РАСПРЕДЕЛЕНИЕ ЗАПИСЕЙ ПО ВЕРСИЯМ МОДЕЛЕЙ" : "RECORDED RUNS BY MODEL VERSION"}</p>
+              <span className="font-mono text-[10px] text-[#7f8c98]">{ru ? "Не прибыльность" : "Not profit"} · 2026-10-10</span>
+            </div>
+            <div className="mt-6 space-y-6" role="img" aria-label={ru ? "6009 записей admission v0.2, 3077 записей admission v0.3" : "6009 recorded admission v0.2 runs and 3077 v0.3 runs"}>
+              {evidenceShares().map((row, index) => (
+                <div key={row.model}>
+                  <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
+                    <span className="font-mono text-xs text-[#bdc6cf]">{row.model}</span>
+                    <span className="font-mono text-xs font-semibold text-[#f0f0f2]">{row.count.toLocaleString("en-US")} <span className="text-[#83909c]">/ {(100 * row.fraction).toFixed(1)}%</span></span>
+                  </div>
+                  <div className="h-3 overflow-hidden rounded-full bg-[#242e3b]">
+                    <div className={"h-full rounded-full " + (index === 0 ? "bg-[#e17061]" : "bg-[#99a9bb]")}
+                      style={{ width: (row.fraction * 100).toFixed(2) + "%" }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.08] pt-4">
+              <div className="min-w-0">
+                <p className="alpha-overline">{ru ? "ДАТА НАБЛЮДЕНИЯ" : "OBSERVED AT"}</p>
+                <p className="mt-1 font-mono text-xs text-[#d4dce4]">{VETO_EVIDENCE_CATALOG_BASELINE.observedAt.replace("T", " ").slice(0, 19)} UTC</p>
+              </div>
+              <div className="min-w-0 text-left sm:text-right">
+                <p className="alpha-overline">{ru ? "НАУЧНЫЙ ЖУРНАЛ / ЦЕПОЧКА" : "RESEARCH MEMORY RECEIPT"}</p>
+                <p className="mt-1 max-w-[330px] break-all font-mono text-[10px] text-[#a1aab7]">
+                  #{VETO_EVIDENCE_CATALOG_BASELINE.audit.sequence} · SHA256 {VETO_EVIDENCE_CATALOG_BASELINE.audit.rowSha256}
+                </p>
+              </div>
+            </div>
+          </div>
+          <p className="mt-4 text-xs leading-6 text-[#9aa5b2]">{ru
+            ? "Важно: 9 086 исторических запусков не означают 9 086 независимых экспериментов. Их периоды частично пересекаются. Статус RESEARCH_ELIGIBLE не означает подтверждённую доходность. Здесь нет доказательств работы торгового бота или paper-PnL."
+            : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.5 · RESEARCH MEMORY FOUNDATION</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
