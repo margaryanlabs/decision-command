@@ -1,0 +1,85 @@
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { resolve } from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseFrontierLedger, verifyFrontierLedgerDigest } from "../src/lib/frontier-public-ledger.ts";
+
+const path = (f) => readFileSync(resolve(process.cwd(), f), "utf8");
+const sample = JSON.parse(path("public/research/frontier-ledger-v1.json"));
+
+test("Project Zero public ledger has two documented hypotheses but zero manufactured live records", async () => {
+  const verified = parseFrontierLedger(sample);
+  assert.equal(verified.schemaVersion, "frontier-public-ledger-v1");
+  assert.equal(verified.publicationMode, "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO");
+  assert.equal(verified.feedStatus, "STATIC_EDITORIAL_SNAPSHOT_NOT_LIVE");
+  assert.equal(verified.tradeAuthority, "BLOCKED");
+  assert.equal(verified.verifiedDiscoveries, 0);
+  assert.equal(verified.hypotheses.length, 2);
+  assert.equal(verified.reportedStudies.length, 1);
+  for (const type of ["experiments", "cycles", "missions", "questions", "agentActivity"]) {
+    assert.equal(verified[type].length, 0, type);
+  }
+  assert.equal(await verifyFrontierLedgerDigest(sample), true);
+});
+
+test("Unknown scientific authority, fake recorded activity and fake discoveries fail closed", () => {
+  assert.throws(() => parseFrontierLedger({ ...sample, tradeAuthority: "ALLOW" }), /unexpected tradeAuthority/);
+  assert.throws(() => parseFrontierLedger({ ...sample, verifiedDiscoveries: 10 }), /Discovery claims/);
+  assert.throws(() => parseFrontierLedger({ ...sample, cycles: [{ id: "fake" }] }), /invalid status|unexpected status|unexpected productionAdmission|Editorial seed/);
+  assert.throws(() => parseFrontierLedger({ ...sample, agentActivity: [{ status: "CONFIRMED_DISCOVERY" }] }), /invalid cycleId|Orphaned|parent/);
+});
+
+test("Archived review cannot become trading evidence or sidestep referential integrity", () => {
+  const exported = {
+    ...sample,
+    publicationMode: "REVIEWED_LOCAL_LEDGER_EXPORT",
+    feedStatus: "STATIC_REVIEWED_SNAPSHOT_NOT_LIVE",
+    generatedAtUtc: "2026-10-10T10:45:00Z",
+    snapshotSha256: "a".repeat(64),
+    experiments: [],
+    cycles: [],
+    agentActivity: [{ cycleId: "missing", role: "mathematical_theorist", status: "UNVERIFIED_AI_PROPOSAL", recordedAtUtc: "2026-10-10T10:45:00Z" }],
+  };
+  assert.throws(() => parseFrontierLedger(exported), /Orphaned/);
+});
+
+test("Published UI fetches the reviewed ledger, fails closed on unavailable source and has no trade controls", () => {
+  const page = path("src/routes/research.tsx");
+  const component = path("src/components/research/frontier-command-center.tsx");
+  const publisher = path("research/financial_frontier_lab/publication.py");
+  const cli = path("research/financial_frontier_lab/cli.py");
+  assert.match(page, /<FrontierCommandCenter ru=\{ru\}/);
+  assert.match(page, /id: "command-center"/);
+  assert.match(component, /frontier-ledger-v1\.json/);
+  assert.match(component, /verifyFrontierLedgerDigest\(parsed, rawText\)/);
+  assert.match(component, /Evidence registry unavailable/);
+  assert.match(component, /No registered experiment runs published/);
+  assert.match(component, /UNVERIFIED MODEL OPINIONS/);
+  assert.doesNotMatch(component, /placeTrade\(|submitOrder\(|executeLiveTrade\(/);
+  assert.match(publisher, /--approve-publication|approve/);
+  assert.match(publisher, /Untrusted mission archive/);
+  assert.match(cli, /publish-ledger/);
+});
+
+test("Python-compatible publication byte checksum detects a modified JSON file", async () => {
+  const reviewed = {
+    ...sample,
+    publicationMode: "REVIEWED_LOCAL_LEDGER_EXPORT",
+    feedStatus: "STATIC_REVIEWED_SNAPSHOT_NOT_LIVE",
+    generatedAtUtc: "2026-10-10T10:45:00Z",
+    snapshotSha256: "0".repeat(64),
+  };
+  // The exporter writes exactly newline-terminated pretty JSON, sorted keys.
+  const sortKeys = (v) => Array.isArray(v) ? v.map(sortKeys)
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])]))
+      : v;
+  const placeholderText = JSON.stringify(sortKeys(reviewed), null, 2) + "\n";
+  const digest = createHash("sha256").update(Buffer.from(placeholderText, "utf8")).digest("hex");
+  const text = placeholderText.replace('"snapshotSha256": "' + "0".repeat(64) + '"',
+    '"snapshotSha256": "' + digest + '"');
+  const raw = JSON.parse(text);
+  assert.equal(await verifyFrontierLedgerDigest(raw, text), true);
+  assert.equal(await verifyFrontierLedgerDigest(raw, text.replace("Project Zero", "Project One")), false);
+});

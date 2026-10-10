@@ -1,0 +1,309 @@
+/**
+ * Public research evidence contract. Only static, reviewed JSON is accepted.
+ * Hashes check accidental evidence changes, not source authenticity.
+ * Never permits publication status to become trade/execution authority.
+ */
+export interface FrontierPublicHypothesis {
+  id: string;
+  titleEn: string;
+  titleRu: string;
+  assessmentEn: string;
+  assessmentRu: string;
+  status: "AWAITING_SEQUENCE_COMPLETE_L2" | "EXPLORATORY_PILOT_PREVIOUSLY_COMPLETED";
+}
+
+export interface FrontierPublicExperiment {
+  id: string;
+  hypothesisId: string;
+  recordedAtUtc: string;
+  status: "EXPLORATORY_EVALUATED_NOT_REPLICATED";
+  brierBaseline: number;
+  brierExtended: number;
+  brierDelta: number;
+  descriptiveCi: [number, number];
+  testObservations: number;
+  dataSha256: string;
+  productionAdmission: "BLOCKED";
+}
+
+export interface FrontierPublicCycle {
+  id: string;
+  experimentId: string;
+  recordedAtUtc: string;
+  status: "EXPLORATORY_EVALUATED_NOT_REPLICATED";
+  redTeamCompleted: boolean;
+  negativeControlsCompleted: boolean;
+  productionAdmission: "BLOCKED";
+}
+
+export interface FrontierPublicMission {
+  id: string;
+  status: "EXPLORATORY_NOT_INDEPENDENT_REPLICATION";
+  assets: Array<{
+    symbol: "BTCUSDT" | "ETHUSDT" | "SOLUSDT";
+    cycleId: string;
+    brierDelta: number;
+    descriptiveCi: [number, number];
+    status: "EXPLORATORY_NOT_INDEPENDENT_REPLICATION";
+  }>;
+  productionAdmission: "BLOCKED";
+}
+
+export interface FrontierPublicQuestion {
+  id: string;
+  parentCycleId: string;
+  status: "PROPOSED_UNVERIFIED_NOT_EXECUTABLE";
+}
+
+export interface FrontierPublicAgentActivity {
+  cycleId: string;
+  role: "mathematical_theorist" | "adversarial_scientist" | "independent_replication_planner";
+  status: "UNVERIFIED_AI_PROPOSAL" | "FAILED";
+  recordedAtUtc: string;
+}
+
+export interface FrontierPublicStudy {
+  id: string;
+  titleEn: string;
+  titleRu: string;
+  publishedOn: string;
+  status: "REPORTED_PILOT_NOT_CANONICAL_LEDGER_RUN";
+  reportPath: string;
+  noticeEn: string;
+  noticeRu: string;
+}
+
+export interface FrontierPublicLedger {
+  schemaVersion: "frontier-public-ledger-v1";
+  generatedAtUtc: string | null;
+  publicationMode: "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO" | "REVIEWED_LOCAL_LEDGER_EXPORT";
+  feedStatus: "STATIC_EDITORIAL_SNAPSHOT_NOT_LIVE" | "STATIC_REVIEWED_SNAPSHOT_NOT_LIVE";
+  tradeAuthority: "BLOCKED";
+  verifiedDiscoveries: 0;
+  snapshotSha256: string | null;
+  hypotheses: FrontierPublicHypothesis[];
+  experiments: FrontierPublicExperiment[];
+  cycles: FrontierPublicCycle[];
+  missions: FrontierPublicMission[];
+  questions: FrontierPublicQuestion[];
+  agentActivity: FrontierPublicAgentActivity[];
+  reportedStudies: FrontierPublicStudy[];
+  noticeEn: string;
+  noticeRu: string;
+}
+
+const object = (value: unknown): Record<string, unknown> => {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Untrusted Frontier ledger: invalid object");
+  }
+  return value as Record<string, unknown>;
+};
+const text = (value: unknown, max = 180): value is string =>
+  typeof value === "string" && value.length >= 1 && value.length <= max && !/[\u0000-\u001f]/.test(value);
+const stringOf = (r: Record<string, unknown>, key: string, max = 180): string => {
+  const v = r[key];
+  if (!text(v, max)) throw new Error(`Untrusted Frontier ledger: invalid ${key}`);
+  return v as string;
+};
+const arrayOf = (r: Record<string, unknown>, key: string, max = 50): unknown[] => {
+  const value = r[key];
+  if (!Array.isArray(value) || value.length > max) {
+    throw new Error(`Untrusted Frontier ledger: invalid ${key}`);
+  }
+  return value as unknown[];
+};
+const exact = (r: Record<string, unknown>, key: string, valid: readonly string[]): string => {
+  const v = stringOf(r, key);
+  if (!valid.includes(v)) throw new Error(`Untrusted Frontier ledger: unexpected ${key}`);
+  return v;
+};
+const numberOf = (r: Record<string, unknown>, key: string): number => {
+  const value = r[key];
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`Invalid numeric ${key}`);
+  return value;
+};
+const sha = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+const interval = (value: unknown): [number, number] => {
+  if (!Array.isArray(value) || value.length !== 2 ||
+    value.some((n) => typeof n !== "number" || !Number.isFinite(n)) ||
+    value[0] > value[1]) throw new Error("Invalid Frontier scientific uncertainty");
+  return value as [number, number];
+};
+const isoDate = (value: string): boolean =>
+  /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|\+00:00)$/.test(value) && Number.isFinite(Date.parse(value));
+
+/**
+ * Strict allowlist before rendering any response; no parser may elevate authority.
+ * If evidence is invalid the UI displays UNAVAILABLE instead of zeros.
+ */
+export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
+  const r = object(input);
+  exact(r, "schemaVersion", ["frontier-public-ledger-v1"]);
+  const publicationMode = exact(r, "publicationMode", [
+    "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO",
+    "REVIEWED_LOCAL_LEDGER_EXPORT",
+  ]);
+  exact(r, "feedStatus", ["STATIC_EDITORIAL_SNAPSHOT_NOT_LIVE", "STATIC_REVIEWED_SNAPSHOT_NOT_LIVE"]);
+  exact(r, "tradeAuthority", ["BLOCKED"]);
+  if (r["verifiedDiscoveries"] !== 0) throw new Error("Discovery claims require a separate validated publication schema");
+  if (publicationMode === "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO") {
+    if (r["generatedAtUtc"] !== null || r["snapshotSha256"] !== null) throw new Error("Editorial seed must not pretend to be a recorded export");
+  } else {
+    if (typeof r["generatedAtUtc"] !== "string" || !isoDate(r["generatedAtUtc"]) || !sha(r["snapshotSha256"])) {
+      throw new Error("Reviewed export must have a dated checksum");
+    }
+  }
+  const hypotheses = arrayOf(r, "hypotheses", 20).map((v) => {
+    const h = object(v);
+    exact(h, "status", ["AWAITING_SEQUENCE_COMPLETE_L2", "EXPLORATORY_PILOT_PREVIOUSLY_COMPLETED"]);
+    return {
+      id: stringOf(h, "id"),
+      titleEn: stringOf(h, "titleEn"),
+      titleRu: stringOf(h, "titleRu"),
+      assessmentEn: stringOf(h, "assessmentEn", 800),
+      assessmentRu: stringOf(h, "assessmentRu", 800),
+      status: h["status"],
+    } as FrontierPublicHypothesis;
+  });
+  const knownHypotheses = new Set(hypotheses.map((h) => h.id));
+  if (knownHypotheses.size !== hypotheses.length) throw new Error("Duplicate scientific hypothesis ID");
+  const experiments = arrayOf(r, "experiments").map((v) => {
+    const e = object(v);
+    exact(e, "status", ["EXPLORATORY_EVALUATED_NOT_REPLICATED"]);
+    exact(e, "productionAdmission", ["BLOCKED"]);
+    const dataSha256 = stringOf(e, "dataSha256");
+    if (!sha(dataSha256)) throw new Error("Missing dataset hash");
+    const recordedAtUtc = stringOf(e, "recordedAtUtc");
+    if (!isoDate(recordedAtUtc)) throw new Error("Experiment timestamp invalid");
+    const hypothesisId = stringOf(e, "hypothesisId");
+    if (!knownHypotheses.has(hypothesisId)) throw new Error("Unregistered hypothesis referenced");
+    const testObservations = numberOf(e, "testObservations");
+    if (!Number.isSafeInteger(testObservations) || testObservations < 1) throw new Error("Invalid sample size");
+    return {
+      id: stringOf(e, "id"),
+      hypothesisId,
+      recordedAtUtc,
+      status: "EXPLORATORY_EVALUATED_NOT_REPLICATED",
+      brierBaseline: numberOf(e, "brierBaseline"),
+      brierExtended: numberOf(e, "brierExtended"),
+      brierDelta: numberOf(e, "brierDelta"),
+      descriptiveCi: interval(e["descriptiveCi"]),
+      testObservations,
+      dataSha256,
+      productionAdmission: "BLOCKED",
+    } satisfies FrontierPublicExperiment;
+  });
+  const experimentIds = new Set(experiments.map((e) => e.id));
+  if (experimentIds.size !== experiments.length) throw new Error("Duplicate experimental evidence");
+  const cycles = arrayOf(r, "cycles").map((v) => {
+    const c = object(v);
+    exact(c, "status", ["EXPLORATORY_EVALUATED_NOT_REPLICATED"]);
+    exact(c, "productionAdmission", ["BLOCKED"]);
+    const experimentId = stringOf(c, "experimentId");
+    if (!experimentIds.has(experimentId)) throw new Error("Research cycle without evidence");
+    const recordedAtUtc = stringOf(c, "recordedAtUtc");
+    if (!isoDate(recordedAtUtc)) throw new Error("Research cycle timestamp invalid");
+    if (typeof c["redTeamCompleted"] !== "boolean" || typeof c["negativeControlsCompleted"] !== "boolean") throw new Error("Missing review activities");
+    return {
+      id: stringOf(c, "id"), experimentId, recordedAtUtc,
+      status: "EXPLORATORY_EVALUATED_NOT_REPLICATED",
+      redTeamCompleted: c["redTeamCompleted"],
+      negativeControlsCompleted: c["negativeControlsCompleted"],
+      productionAdmission: "BLOCKED",
+    } satisfies FrontierPublicCycle;
+  });
+  const cycleIds = new Set(cycles.map((c) => c.id));
+  if (cycleIds.size !== cycles.length) throw new Error("Duplicate scientific cycles");
+  const missions = arrayOf(r, "missions", 40).map((v) => {
+    const m = object(v);
+    exact(m, "status", ["EXPLORATORY_NOT_INDEPENDENT_REPLICATION"]);
+    exact(m, "productionAdmission", ["BLOCKED"]);
+    const assets = arrayOf(m, "assets", 3).map((value) => {
+      const a = object(value);
+      const symbol = exact(a, "symbol", ["BTCUSDT", "ETHUSDT", "SOLUSDT"]) as "BTCUSDT" | "ETHUSDT" | "SOLUSDT";
+      exact(a, "status", ["EXPLORATORY_NOT_INDEPENDENT_REPLICATION"]);
+      const cycleId = stringOf(a, "cycleId");
+      if (!cycleIds.has(cycleId)) throw new Error("Mission without valid parent cycle");
+      return {
+        symbol, cycleId, brierDelta: numberOf(a, "brierDelta"),
+        descriptiveCi: interval(a["descriptiveCi"]),
+        status: "EXPLORATORY_NOT_INDEPENDENT_REPLICATION",
+      } as const;
+    });
+    if (assets.length === 0 || new Set(assets.map((a) => a.symbol)).size !== assets.length) {
+      throw new Error("Invalid mission assets");
+    }
+    return {
+      id: stringOf(m, "id"),
+      status: "EXPLORATORY_NOT_INDEPENDENT_REPLICATION",
+      assets, productionAdmission: "BLOCKED",
+    } satisfies FrontierPublicMission;
+  });
+  const questions = arrayOf(r, "questions").map((v) => {
+    const q = object(v);
+    exact(q, "status", ["PROPOSED_UNVERIFIED_NOT_EXECUTABLE"]);
+    const parentCycleId = stringOf(q, "parentCycleId");
+    if (!cycleIds.has(parentCycleId)) throw new Error("Proposal without parent scientific evidence");
+    return {
+      id: stringOf(q, "id"), parentCycleId,
+      status: "PROPOSED_UNVERIFIED_NOT_EXECUTABLE",
+    } satisfies FrontierPublicQuestion;
+  });
+  const agentActivity = arrayOf(r, "agentActivity", 150).map((v) => {
+    const a = object(v);
+    const cycleId = stringOf(a, "cycleId");
+    if (!cycleIds.has(cycleId)) throw new Error("Orphaned AI scientific review");
+    const recordedAtUtc = stringOf(a, "recordedAtUtc");
+    if (!isoDate(recordedAtUtc)) throw new Error("AI review timestamp invalid");
+    return {
+      cycleId, recordedAtUtc,
+      role: exact(a, "role", ["mathematical_theorist", "adversarial_scientist", "independent_replication_planner"]) as FrontierPublicAgentActivity["role"],
+      status: exact(a, "status", ["UNVERIFIED_AI_PROPOSAL", "FAILED"]) as FrontierPublicAgentActivity["status"],
+    };
+  });
+  const reportedStudies = arrayOf(r, "reportedStudies", 20).map((v) => {
+    const p = object(v);
+    exact(p, "status", ["REPORTED_PILOT_NOT_CANONICAL_LEDGER_RUN"]);
+    const path = stringOf(p, "reportPath");
+    if (!/^\/research\/[a-z0-9-]+\.md$/.test(path)) throw new Error("Invalid study source path");
+    const publishedOn = stringOf(p, "publishedOn");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(publishedOn)) throw new Error("Invalid publication date");
+    return {
+      id: stringOf(p, "id"), titleEn: stringOf(p, "titleEn"), titleRu: stringOf(p, "titleRu"),
+      publishedOn, status: "REPORTED_PILOT_NOT_CANONICAL_LEDGER_RUN",
+      reportPath: path, noticeEn: stringOf(p, "noticeEn", 700), noticeRu: stringOf(p, "noticeRu", 700),
+    } satisfies FrontierPublicStudy;
+  });
+  if (publicationMode === "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO" &&
+      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length)) {
+    throw new Error("Editorial seed must not pretend to contain executed scientific activity");
+  }
+  if (new Set(missions.map((m) => m.id)).size !== missions.length) throw new Error("Duplicate scientific missions");
+  return {
+    schemaVersion: "frontier-public-ledger-v1",
+    generatedAtUtc: r["generatedAtUtc"] as string | null,
+    publicationMode: publicationMode as FrontierPublicLedger["publicationMode"],
+    feedStatus: r["feedStatus"] as FrontierPublicLedger["feedStatus"],
+    tradeAuthority: "BLOCKED", verifiedDiscoveries: 0,
+    snapshotSha256: r["snapshotSha256"] as string | null,
+    hypotheses, experiments, cycles, missions, questions, agentActivity, reportedStudies,
+    noticeEn: stringOf(r, "noticeEn", 1200), noticeRu: stringOf(r, "noticeRu", 1200),
+  };
+}
+
+/** Check bytes of a reviewed publication without re-serializing JSON numbers. */
+export async function verifyFrontierLedgerDigest(raw: unknown, rawText?: string): Promise<boolean> {
+  const doc = parseFrontierLedger(raw);
+  if (doc.publicationMode !== "REVIEWED_LOCAL_LEDGER_EXPORT") return true;
+  if (!rawText || !globalThis.crypto?.subtle || !doc.snapshotSha256) return false;
+  const key = '"snapshotSha256": "';
+  const offset = rawText.indexOf(key);
+  if (offset < 0 || rawText.indexOf(key, offset + key.length) >= 0) return false;
+  const valueStart = offset + key.length;
+  if (rawText.slice(valueStart, valueStart + 64) !== doc.snapshotSha256) return false;
+  const payload = rawText.slice(0, valueStart) + "0".repeat(64) + rawText.slice(valueStart + 64);
+  const bytes = new TextEncoder().encode(payload);
+  const hash = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  const actual = Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, "0")).join("");
+  return actual === doc.snapshotSha256;
+}

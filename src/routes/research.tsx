@@ -11,6 +11,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
+import { FrontierCommandCenter } from "@/components/research/frontier-command-center";
 import { useI18n } from "@/lib/i18n";
 import {
   FRONTIER_PUBLICATION as PUBLICATION,
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/research")({
 });
 
 const SECTIONS = [
+  { id: "command-center", en: "Research OS", ru: "Научная система" },
   { id: "discoveries", en: "Findings", ru: "Результаты" },
   { id: "experiments", en: "Experiments", ru: "Эксперименты" },
   { id: "method", en: "Method", ru: "Методология" },
@@ -123,6 +125,7 @@ function FinancialFrontier() {
       </div>
 
       <div className="mx-auto max-w-[1560px] px-4 pb-24 sm:px-8">
+        <FrontierCommandCenter ru={ru} />
         <section id="discoveries" className="scroll-mt-48 border-b border-white/[.08] py-14 sm:py-20">
           <SectionTitle eyebrow="01 / PUBLIC RESEARCH DATA" title={ru ? "Результаты, а не обещания." : "Evidence, not promises."}
             description={ru
