@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { Activity, ArrowRight, Clock3, FlaskConical, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useMarketStateTimeline } from "@/data/intelligence/use-market-state-timeline";
-import { calculateMr02Report, MR02_ASSETS, type Mr02Asset, type Mr02Row } from "@/domain/research-mr02-cross-asset";
+import { calculateMr02Report, MR02_ASSETS, type Mr02Asset, type Mr02Row, type Mr02Input } from "@/domain/research-mr02-cross-asset";
+import { ResearchSynchronyMr03 } from "@/components/research/research-synchrony-mr03";
 import { useI18n } from "@/lib/i18n";
 import "./cross-asset-research-mr02.css";
 
@@ -34,11 +35,12 @@ export function CrossAssetResearchMr02({compact=false}:{compact?:boolean}){
   const eth=useMarketStateTimeline("ETH",60);
   const sol=useMarketStateTimeline("SOL",60);
   const now=Math.min(btc.now,eth.now,sol.now);
-  const report=calculateMr02Report([
+  const inputs:Mr02Input[]=[
     {symbol:"BTC",points:btc.points,transport:btc.transport,sourceCapped:btc.sourceCapped},
     {symbol:"ETH",points:eth.points,transport:eth.transport,sourceCapped:eth.sourceCapped},
     {symbol:"SOL",points:sol.points,transport:sol.transport,sourceCapped:sol.sourceCapped},
-  ],now);
+  ];
+  const report=calculateMr02Report(inputs,now);
   const active=report.rows.find(row=>row.symbol===selected)??report.rows[0]!;
   const timeBars=report.buckets.map(slot=>({...slot,label:formatted(slot.at,ru)}));
   const verifiedCount=report.rows.filter(r=>r.status==="OBSERVED").length;
@@ -98,6 +100,7 @@ export function CrossAssetResearchMr02({compact=false}:{compact?:boolean}){
         </div>
       </article>
     </div>
+    <ResearchSynchronyMr03 inputs={inputs} report={report} now={now}/>
     <footer className="mr02-footer"><div><Clock3 size={15}/><span>{ru?"Последнее событие в группе":"Last observed event across sources"}: {report.lastObservedAt===null?"—":formatted(report.lastObservedAt,ru)}</span></div>
       <Link to="/alpha-factory">{ru?"Открыть Alpha Factory":"Run Alpha Factory"}<ArrowRight size={15}/></Link>
     </footer>
