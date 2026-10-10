@@ -17,7 +17,7 @@ test("Project Zero public ledger has two documented hypotheses but zero manufact
   assert.equal(verified.verifiedDiscoveries, 0);
   assert.equal(verified.hypotheses.length, 2);
   assert.equal(verified.reportedStudies.length, 1);
-  for (const type of ["experiments", "cycles", "missions", "questions", "agentActivity"]) {
+  for (const type of ["experiments", "cycles", "missions", "questions", "agentActivity", "workerRuns"]) {
     assert.equal(verified[type].length, 0, type);
   }
   assert.equal(await verifyFrontierLedgerDigest(sample), true);
@@ -82,4 +82,33 @@ test("Python-compatible publication byte checksum detects a modified JSON file",
   const raw = JSON.parse(text);
   assert.equal(await verifyFrontierLedgerDigest(raw, text), true);
   assert.equal(await verifyFrontierLedgerDigest(raw, text.replace("Project Zero", "Project One")), false);
+});
+
+test("Unreviewed worker attempts never appear as verified science or trading authority", () => {
+  assert.equal(parseFrontierLedger(sample).workerRuns.length, 0);
+  const tampered = {
+    ...sample,
+    workerRuns: [{
+      id: "fake-worker",
+      status: "EXPLORATORY_COMPLETE_REVIEW_REQUIRED",
+      startedAtUtc: "2026-10-10T12:00:00Z",
+      finishedAtUtc: "2026-10-10T12:00:01Z",
+      assets: ["BTCUSDT"],
+      validatedAcquisitions: 1,
+      missionId: "not-a-recorded-mission",
+      evidenceSha256: "a".repeat(64),
+      publicationAuthority: "MANUALLY_REVIEWED_METADATA_NOT_A_LIVE_FEED",
+    }],
+  };
+  assert.throws(() => parseFrontierLedger(tampered), /Completed scientific worker requires verified mission/);
+  const fabricatedAuthority = {
+    ...tampered,
+    workerRuns: [{
+      ...tampered.workerRuns[0],
+      status: "FAILED_CLOSED",
+      missionId: null,
+      publicationAuthority: "AUTONOMOUSLY_APPROVED",
+    }],
+  };
+  assert.throws(() => parseFrontierLedger(fabricatedAuthority), /unexpected publicationAuthority/);
 });

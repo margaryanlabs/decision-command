@@ -8,11 +8,12 @@ import {
   type FrontierPublicLedger,
 } from "@/lib/frontier-public-ledger";
 
-type View = "overview" | "experiments" | "scientists";
+type View = "overview" | "experiments" | "worker" | "scientists";
 
 const TABS: Array<{ id: View; en: string; ru: string }> = [
   { id: "overview", en: "Research registry", ru: "Реестр гипотез" },
   { id: "experiments", en: "Experiment history", ru: "История экспериментов" },
+  { id: "worker", en: "Research worker", ru: "Исследовательский worker" },
   { id: "scientists", en: "Scientific reviewers", ru: "Научные исследователи" },
 ];
 
@@ -89,10 +90,11 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-px bg-white/[.09] lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-px bg-white/[.09] lg:grid-cols-6">
               <Metric value={d.hypotheses.length} label={ru ? "Гипотезы" : "Hypotheses"} />
               <Metric value={d.experiments.length} label={ru ? "Записанные эксперименты" : "Ledger experiments"} />
               <Metric value={d.cycles.length} label={ru ? "Исследовательские циклы" : "Recorded cycles"} />
+              <Metric value={d.workerRuns.length} label={ru ? "Проверенные запуски" : "Reviewed worker runs"} />
               <Metric value={d.agentActivity.length} label={ru ? "Ответы научных ролей" : "AI-review records"} />
               <Metric value={d.verifiedDiscoveries} label={ru ? "Доказанные открытия" : "Verified discoveries"} emphasize />
             </div>
@@ -123,14 +125,16 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[.075] pb-4">
                   <div>
                     <div className="font-mono text-[10px] tracking-[.16em] text-[#ff7869]">
-                      {tab === "overview" ? "HYPOTHESIS REGISTER" : tab === "experiments" ? "IMMUTABLE EXPERIMENT LOG" : "SCIENTIFIC ROLE AUDIT"}
+                      {tab === "overview" ? "HYPOTHESIS REGISTER" : tab === "experiments" ? "IMMUTABLE EXPERIMENT LOG" : tab === "worker" ? "WORKER EVIDENCE AUDIT" : "SCIENTIFIC ROLE AUDIT"}
                     </div>
                     <h3 className="mt-2 text-lg font-semibold tracking-[-.03em]">
                       {tab === "overview"
                         ? (ru ? "Исследовательский портфель" : "Research portfolio")
                         : tab === "experiments"
                           ? (ru ? "Вычислительные доказательства" : "Actual computational records")
-                          : (ru ? "История научных проверок" : "Review activity history")}
+                          : tab === "worker"
+                            ? (ru ? "Проверенные запуски Research Worker" : "Reviewed research worker runs")
+                            : (ru ? "История научных проверок" : "Review activity history")}
                     </h3>
                   </div>
                   <span className="rounded-md border border-[#efbc77]/[.22] bg-[#efbc77]/[.055] px-2.5 py-1.5 font-mono text-[9px] text-[#efbc77]">
@@ -201,6 +205,39 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
                       <Fingerprint className="mt-1 size-4 shrink-0 text-[#ff806a]" />
                       <span>{ru ? "ID и SHA256 позволяют обнаруживать изменения опубликованных записей. Хеш не подтверждает подлинность биржевого источника и не заменяет независимую репликацию."
                         : "Record IDs and SHA256 help identify altered published evidence. A checksum does not verify exchange provenance or substitute for independent replication."}</span>
+                    </div>
+                  </div>
+                )}
+
+                {tab === "worker" && (
+                  <div className="mt-4 space-y-3">
+                    {d.workerRuns.length === 0 ? (
+                      <EmptyState icon={Database}
+                        title={ru ? "Публичных запусков пока нет" : "No reviewed worker runs published"}
+                        text={ru
+                          ? "Реальный worker запускается отдельно от сайта, а его результаты публикуются только после проверки. Сама настройка расписания не означает, что он уже работает."
+                          : "The research worker runs outside the website. Its records appear here only after explicit review and publication. A schedule in source code does not prove execution."} />
+                    ) : d.workerRuns.slice(-30).reverse().map((run) => (
+                      <div key={run.id} className="rounded-xl border border-white/[.09] bg-white/[.025] p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <span className="break-all font-mono text-[11px] text-[#ff806a]">RUN {run.id.slice(0, 20)}…</span>
+                          <span className={`rounded-md border px-2 py-1.5 font-mono text-[10px] ${run.status === "FAILED_CLOSED" ? "border-[#e89476]/25 text-[#e89476]" : "border-[#a9d8be]/25 text-[#a9d8be]"}`}>
+                            {run.status === "FAILED_CLOSED" ? "FAILED / SAFE" : "EXPLORATORY / REVIEWED"}
+                          </span>
+                        </div>
+                        <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-white/60">
+                          <span>{run.assets.join(" · ")}</span>
+                          <span>{run.validatedAcquisitions} {ru ? "валидированных источников" : "verified local inputs"}</span>
+                          <span>{new Date(run.finishedAtUtc).toISOString().slice(0, 16).replace("T", " ")} UTC</span>
+                        </div>
+                        <div className="mt-3 break-all font-mono text-[10px] text-white/40">RECEIPT SHA256 {run.evidenceSha256}</div>
+                      </div>
+                    ))}
+                    <div className="flex items-start gap-3 rounded-xl border border-white/[.07] bg-black/20 p-4 text-[11px] leading-6 text-white/50">
+                      <ShieldCheck className="mt-1 size-4 shrink-0 text-[#ff806a]" />
+                      <span>{ru
+                        ? "Эти сведения из проверенных файлов, а не из live-биржи. Фоновые научные расчёты не дают торговых полномочий."
+                        : "This panel reads reviewed publication files, not live exchange activity. A scheduled scientific calculation never grants trading authority."}</span>
                     </div>
                   </div>
                 )}

@@ -208,6 +208,49 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
             })
     if len(agent_activity) > 150:
         raise ValueError("Agent activity publication limit exceeded")
+    # Bounded worker receipts remain RESEARCH_ONLY even after manual review.
+    worker_runs = []
+    allowed_worker_statuses = {"EXPLORATORY_COMPLETE_REVIEW_REQUIRED", "FAILED_CLOSED"}
+    for file in _scan(home / "worker-runs"):
+        receipt = json.loads(file.read_text(encoding="utf-8"))
+        if (receipt.get("sha256") != digest({k: v for k, v in receipt.items() if k != "sha256"}) or
+                file.stem != receipt.get("runId") or
+                receipt.get("schema") != "financial-frontier-research-worker-v0.6" or
+                receipt.get("status") not in allowed_worker_statuses or
+                receipt.get("tradingAuthority") != "BLOCKED" or
+                receipt.get("researchAuthority") != "RESEARCH_ONLY" or
+                receipt.get("scientificDiscoveries") != [] or
+                receipt.get("publicPublication") != "MANUAL_APPROVAL_REQUIRED_NOT_PERFORMED"):
+            raise ValueError("Unsafe/tampered worker research record")
+        calls = receipt.get("callsUsed", {})
+        if (calls.get("llm") != 0 or calls.get("trade") != 0 or
+                type(calls.get("http")) is not int or not 0 <= calls["http"] <= 3):
+            raise ValueError("Worker research exceeded spending/authority limits")
+        items = receipt.get("acquired")
+        if not isinstance(items, list) or len(items) > 3:
+            raise ValueError("Invalid worker acquisition metadata")
+        symbols = receipt.get("assetsRequested")
+        if (not isinstance(symbols, list) or not 1 <= len(symbols) <= 3 or
+                len(set(symbols)) != len(symbols) or
+                any(symbol not in ("BTCUSDT", "ETHUSDT", "SOLUSDT") for symbol in symbols)):
+            raise ValueError("Unexpected worker asset set")
+        is_complete = receipt["status"] == "EXPLORATORY_COMPLETE_REVIEW_REQUIRED"
+        linked_mission = receipt.get("missionId")
+        if is_complete and linked_mission not in {m["id"] for m in missions}:
+            raise ValueError("Completed worker refers to missing scientific mission")
+        if not is_complete and linked_mission is not None:
+            raise ValueError("Failed worker cannot claim completed mission")
+        worker_runs.append({
+            "id": receipt["runId"],
+            "status": receipt["status"],
+            "startedAtUtc": receipt["startedAtUtc"],
+            "finishedAtUtc": receipt["finishedAtUtc"],
+            "assets": symbols,
+            "validatedAcquisitions": len(items),
+            "missionId": linked_mission,
+            "evidenceSha256": receipt["sha256"],
+            "publicationAuthority": "MANUALLY_REVIEWED_METADATA_NOT_A_LIVE_FEED",
+        })
     generated_at_utc = generated_at_utc or datetime.now(timezone.utc).isoformat()
     stamp = datetime.fromisoformat(generated_at_utc.replace("Z", "+00:00"))
     if stamp.tzinfo is None:
@@ -225,6 +268,7 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
         "missions": missions,
         "questions": questions,
         "agentActivity": agent_activity,
+        "workerRuns": worker_runs,
         "reportedStudies": PUBLIC_STUDIES,
         "noticeEn": "Only explicitly reviewed recorded evidence. No active background monitoring, independent replication or financial edge established.",
         "noticeRu": "Только проверенные опубликованные записи. Нет фонового мониторинга, независимой репликации или доказанного торгового преимущества.",

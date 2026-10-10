@@ -62,6 +62,18 @@ export interface FrontierPublicAgentActivity {
   recordedAtUtc: string;
 }
 
+export interface FrontierPublicWorkerRun {
+  id: string;
+  status: "EXPLORATORY_COMPLETE_REVIEW_REQUIRED" | "FAILED_CLOSED";
+  startedAtUtc: string;
+  finishedAtUtc: string;
+  assets: Array<"BTCUSDT" | "ETHUSDT" | "SOLUSDT">;
+  validatedAcquisitions: number;
+  missionId: string | null;
+  evidenceSha256: string;
+  publicationAuthority: "MANUALLY_REVIEWED_METADATA_NOT_A_LIVE_FEED";
+}
+
 export interface FrontierPublicStudy {
   id: string;
   titleEn: string;
@@ -87,6 +99,7 @@ export interface FrontierPublicLedger {
   missions: FrontierPublicMission[];
   questions: FrontierPublicQuestion[];
   agentActivity: FrontierPublicAgentActivity[];
+  workerRuns: FrontierPublicWorkerRun[];
   reportedStudies: FrontierPublicStudy[];
   noticeEn: string;
   noticeRu: string;
@@ -261,6 +274,53 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
       status: exact(a, "status", ["UNVERIFIED_AI_PROPOSAL", "FAILED"]) as FrontierPublicAgentActivity["status"],
     };
   });
+  const workerRuns = arrayOf(r, "workerRuns", 50).map((v) => {
+    const w = object(v);
+    const status = exact(w, "status", [
+      "EXPLORATORY_COMPLETE_REVIEW_REQUIRED", "FAILED_CLOSED",
+    ]) as FrontierPublicWorkerRun["status"];
+    exact(w, "publicationAuthority", ["MANUALLY_REVIEWED_METADATA_NOT_A_LIVE_FEED"]);
+    const evidenceSha256 = stringOf(w, "evidenceSha256");
+    if (!sha(evidenceSha256)) throw new Error("Unverified worker archive fingerprint");
+    const startedAtUtc = stringOf(w, "startedAtUtc");
+    const finishedAtUtc = stringOf(w, "finishedAtUtc");
+    if (!isoDate(startedAtUtc) || !isoDate(finishedAtUtc) ||
+        Date.parse(startedAtUtc) > Date.parse(finishedAtUtc)) {
+      throw new Error("Invalid scientific worker execution timestamps");
+    }
+    const assets = arrayOf(w, "assets", 3).map((symbol) => {
+      if (typeof symbol !== "string" ||
+          !["BTCUSDT", "ETHUSDT", "SOLUSDT"].includes(symbol)) {
+        throw new Error("Invalid worker acquisition asset");
+      }
+      return symbol as FrontierPublicWorkerRun["assets"][number];
+    });
+    if (!assets.length || new Set(assets).size !== assets.length) {
+      throw new Error("Invalid or repeated worker assets");
+    }
+    const validatedAcquisitions = numberOf(w, "validatedAcquisitions");
+    if (!Number.isSafeInteger(validatedAcquisitions) ||
+        validatedAcquisitions < 0 || validatedAcquisitions > assets.length) {
+      throw new Error("Incorrect validated acquisition count");
+    }
+    let missionId: string | null = null;
+    if (w["missionId"] !== null) missionId = stringOf(w, "missionId");
+    if (status === "EXPLORATORY_COMPLETE_REVIEW_REQUIRED" &&
+        (!missionId || !missions.some((m) => m.id === missionId))) {
+      throw new Error("Completed scientific worker requires verified mission");
+    }
+    if (status === "FAILED_CLOSED" && missionId) {
+      throw new Error("Failed scientific worker may not report successful mission");
+    }
+    return {
+      id: stringOf(w, "id"), status, startedAtUtc, finishedAtUtc,
+      assets, validatedAcquisitions, missionId, evidenceSha256,
+      publicationAuthority: "MANUALLY_REVIEWED_METADATA_NOT_A_LIVE_FEED",
+    } satisfies FrontierPublicWorkerRun;
+  });
+  if (new Set(workerRuns.map((w) => w.id)).size !== workerRuns.length) {
+    throw new Error("Duplicate scientific worker records");
+  }
   const reportedStudies = arrayOf(r, "reportedStudies", 20).map((v) => {
     const p = object(v);
     exact(p, "status", ["REPORTED_PILOT_NOT_CANONICAL_LEDGER_RUN"]);
@@ -275,7 +335,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     } satisfies FrontierPublicStudy;
   });
   if (publicationMode === "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO" &&
-      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length)) {
+      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length || workerRuns.length)) {
     throw new Error("Editorial seed must not pretend to contain executed scientific activity");
   }
   if (new Set(missions.map((m) => m.id)).size !== missions.length) throw new Error("Duplicate scientific missions");
@@ -286,7 +346,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     feedStatus: r["feedStatus"] as FrontierPublicLedger["feedStatus"],
     tradeAuthority: "BLOCKED", verifiedDiscoveries: 0,
     snapshotSha256: r["snapshotSha256"] as string | null,
-    hypotheses, experiments, cycles, missions, questions, agentActivity, reportedStudies,
+    hypotheses, experiments, cycles, missions, questions, agentActivity, workerRuns, reportedStudies,
     noticeEn: stringOf(r, "noticeEn", 1200), noticeRu: stringOf(r, "noticeRu", 1200),
   };
 }
