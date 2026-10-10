@@ -1087,7 +1087,7 @@ function AlphaFactoryPage() {
                 ? "После P001 выяснилось, что четыре актива были проверены почти одновременно — за 1,81 секунды. Новый P002 заранее определяет интервалы по шесть часов и конкретный актив для каждого. Если наблюдение пропущено, оно не подменяется удачным историческим примером."
                 : "P001 revealed that four assets were observed within 1.81 seconds. P002 pre-registers one deterministic asset every six hours, reducing same-moment duplication. A missed observation stays missing; it cannot be replaced with a favorable historical example."}</p>
             </div>
-            <span className="alpha-status">{ru ? "1 РЕАЛЬНЫЙ СНИМОК · АВТОСБОР НЕ ЗАПУЩЕН" : "ONE REAL SOURCE LOCK · SCHEDULER DORMANT"}</span>
+            <span className="alpha-status">{ru ? "DB CRON АКТИВЕН · ПЕРВЫЙ ЗАПУСК НЕ ПОДТВЕРЖДЁН" : "DB CRON ENABLED · FIRST RUN NOT VERIFIED"}</span>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric eyebrow={ru ? "Реальные слоты с будущими метками" : "Source locks before future outcomes"} value="1"
@@ -1176,8 +1176,8 @@ function AlphaFactoryPage() {
               ))}
             </div>
             <p className="mt-5 text-xs leading-6 text-[#a7b4c1]">{ru
-              ? "Первые две оценки BTC записаны в приватную исследовательскую память до появления будущих меток. Следующие ETH, SOL, BNB и XRP — запланированные места, НЕ подтверждённые измерения. Исследовательский GitHub Actions пока находится в черновой ветке и не работает автоматически."
-              : "BTC's original two proposals were recorded privately before the future outcome appeared. ETH, SOL, BNB and XRP are planned slots, NOT actual captures. The GitHub Actions schedule is staged in a draft branch and is NOT yet running."}</p>
+              ? "Два задания PostgreSQL pg_cron включены непосредственно в исследовательской базе: захват один раз в шесть часов и проверка созревших результатов каждый час. Это подтверждённые настройки, но первое фактическое выполнение по расписанию ещё не проверено. ETH, SOL, BNB и XRP пока не зафиксированы."
+              : "Two PostgreSQL pg_cron jobs are ENABLED in VETO's private research database: six-hour pre-label capture and hourly later-label reconciliation. This verifies the schedule is configured, NOT that a scheduled run has executed. ETH, SOL, BNB and XRP remain planned, NOT captured."}</p>
           </div>
           <div className="mt-5 rounded-2xl border border-white/[.09] bg-[#0b1016] p-5">
             <p className="font-mono text-xs font-semibold text-[#e8edf1]">{ru
@@ -1201,7 +1201,7 @@ function AlphaFactoryPage() {
             </div>
           </div>
           <div className="mt-4 rounded-xl border border-[#e48e7c]/[.25] bg-[#dd7d71]/[.055] p-4 text-xs leading-6 text-[#a9b6c3]">
-            <p className="font-semibold text-[#efaa9c]">{ru ? "ВАЖНО: ЭТО НЕ LIVE-ПРИБЫЛЬ И НЕ ЗАПУЩЕННЫЙ МОНИТОРИНГ" : "IMPORTANT: NOT LIVE PROFIT AND NOT ACTIVE MONITORING"}</p>
+            <p className="font-semibold text-[#efaa9c]">{ru ? "ВАЖНО: ЭТО НЕ LIVE-ПРИБЫЛЬ; ВЫПОЛНЕНИЕ CRON ЕЩЁ НЕ ПРОВЕРЕНО" : "IMPORTANT: NOT TRADING PROFITS; FIRST CRON RUN NOT VERIFIED"}</p>
             <p className="mt-2">{ru
               ? "Двадцать независимых по времени слотов за минимум 28 дней — предварительная цель накопления, а не научное доказательство альфы. Даже будущие метки не устранят неопределённость по обучающим данным. Ни один торговый лимит не изменён, ни одна сделка не исполнялась."
               : "At least 20 temporally separated slots over 28 days is only a preliminary data-collection target, never automatic evidence of alpha. Future labels alone will not resolve training-data provenance. Trading policy and live execution remain untouched."}</p>
