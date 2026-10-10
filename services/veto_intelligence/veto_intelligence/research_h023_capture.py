@@ -20,7 +20,8 @@ import math
 from typing import Any
 
 import asyncpg
-import httpx
+from urllib.parse import urlencode
+from urllib.request import Request,urlopen
 
 from .research_replication_022 import START_EPOCH,END_EPOCH,SECONDS,EXPERIMENT
 
@@ -107,38 +108,45 @@ def parse_source_bar(venue:str,payload:dict[str,Any],target_ts:int)->tuple[Decim
     return found[0]
 
 
-async def _get_response(client:httpx.AsyncClient,url:str,params:dict[str,str])->tuple[dict[str,Any],str]:
-    # Strict fixed host, path and query. No provider URLs from user/DB.
+def _get_response(url:str,params:dict[str,str])->tuple[dict[str,Any],str]:
+    """Bounded, public allowlisted HTTPS. Run ONLY under asyncio.to_thread."""
     if url not in (OKX_URL,COINBASE_URL):
         raise ValueError("H023_DISALLOWED_NETWORK_TARGET")
-    resp=await client.get(url,params=params)
-    resp.raise_for_status()
-    if len(resp.content)>350_000:
-        raise RuntimeError("H023_PROVIDER_RESPONSE_TOO_LARGE")
-    raw_digest=sha256(resp.content).hexdigest()
-    payload=resp.json()
+    target=url+"?"+urlencode(params)
+    request=Request(target,headers={
+      "Accept":"application/json",
+      "User-Agent":"VETO-H023-Public-Research/1.0",
+    },method="GET")
+    with urlopen(request,timeout=HTTP_TIMEOUT_SECONDS) as response:
+        body=response.read(350_001)
+        if len(body)>350_000:
+            raise RuntimeError("H023_PROVIDER_RESPONSE_TOO_LARGE")
+        payload=json.loads(body)
     if not isinstance(payload,dict):
         raise ValueError("H023_PROVIDER_NON_OBJECT")
-    return payload,raw_digest
+    return payload,sha256(body).hexdigest()
 
 
 async def fetch_closed_hour(
-  client:httpx.AsyncClient,venue:str,target_ts:int,
+    venue:str,target_ts:int,
 )->tuple[Decimal,Decimal,dict[str,str],str]:
     if venue=="OKX":
-        payload,body_digest=await _get_response(client,OKX_URL,{
+        request_url=OKX_URL
+        params={
             "instId":"BTC-USDT","bar":"1H","limit":"5",
             # OKX after=timestamp returns candles strictly OLDER than
             # the supplied UTC hour OPEN, so target+1h is the upper bound.
             "after":str((target_ts+SECONDS)*1000),
-        })
+        }
     elif venue=="COINBASE":
-        payload,body_digest=await _get_response(client,COINBASE_URL,{
+        request_url=COINBASE_URL
+        params={
             "start":str(target_ts),"end":str(target_ts+SECONDS),
             "granularity":"ONE_HOUR","limit":"5",
-        })
+        }
     else:
         raise ValueError("H023_SOURCE_VENUE_NOT_ALLOWED")
+    payload,body_digest=await asyncio.to_thread(_get_response,request_url,params)
     close,vol,evidence=parse_source_bar(venue,payload,target_ts)
     return close,vol,evidence,body_digest
 
@@ -154,44 +162,39 @@ async def capture_tick(pool:asyncpg.Pool,*,now_epoch:int)->dict[str,Any]:
                  where experiment_key=$1 and bar_open_ts=$2""",EXPERIMENT,ts)
     done={str(row["venue"]) for row in existing}
     collected=0;errors=0
-    # Rate-limited: at most 2 public GETs per eligible tick. No credentials.
-    async with httpx.AsyncClient(
-      timeout=httpx.Timeout(HTTP_TIMEOUT_SECONDS),
-      headers={"Accept":"application/json",
-               "User-Agent":"VETO-H023-Public-Research/1.0"},
-      follow_redirects=False,
-    ) as client:
-        for venue in ("OKX","COINBASE"):
-            if venue in done:continue
-            try:
-                closing,vol,evidence,digest=await fetch_closed_hour(client,venue,target)
-                # Do not turn a late response into an earlier false timestamp.
-                if eligible_hour(int(datetime.now(timezone.utc).timestamp()))!=target:
-                    raise RuntimeError("H023_PROVIDER_RETURNED_AFTER_CAPTURE_DEADLINE")
-                async with pool.acquire() as conn:
-                    status=await conn.execute(
-                      """insert into veto.research_h023_capture
-                         (experiment_key,venue,instrument,bar_open_ts,
-                          closing_price,volume_base,provider_body_sha256,
-                          provider_row_json)
-                         values($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
-                         on conflict(experiment_key,venue,bar_open_ts)
-                         do nothing""",
-                      EXPERIMENT,venue,VENUE_NAMES[venue],ts,
-                      closing,vol,digest,json.dumps(evidence),
-                    )
-                    if status=="INSERT 0 1":
-                        collected+=1
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:
-                errors+=1
-                print(json.dumps({"service":"research-h023-capture",
-                    "state":"PROVIDER_SOURCE_UNAVAILABLE",
-                    "venue":venue,"hour":_canonical_ts(target),
-                    "error":type(exc).__name__,
-                    "message":str(exc)[:140],
-                    "realTrading":False}))
+    # Rate-limited: at most 2 public HTTPS GETs per eligible tick.
+    # No asynchronous HTTP dependencies and no URL supplied by user/DB.
+    for venue in ("OKX","COINBASE"):
+        if venue in done:continue
+        try:
+            closing,vol,evidence,digest=await fetch_closed_hour(venue,target)
+            # Do not turn a late response into an earlier false timestamp.
+            if eligible_hour(int(datetime.now(timezone.utc).timestamp()))!=target:
+                raise RuntimeError("H023_PROVIDER_RETURNED_AFTER_CAPTURE_DEADLINE")
+            async with pool.acquire() as conn:
+                status=await conn.execute(
+                  """insert into veto.research_h023_capture
+                     (experiment_key,venue,instrument,bar_open_ts,
+                      closing_price,volume_base,provider_body_sha256,
+                      provider_row_json)
+                     values($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+                     on conflict(experiment_key,venue,bar_open_ts)
+                     do nothing""",
+                  EXPERIMENT,venue,VENUE_NAMES[venue],ts,
+                  closing,vol,digest,json.dumps(evidence),
+                )
+                if status=="INSERT 0 1":
+                    collected+=1
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            errors+=1
+            print(json.dumps({"service":"research-h023-capture",
+                "state":"PROVIDER_SOURCE_UNAVAILABLE",
+                "venue":venue,"hour":_canonical_ts(target),
+                "error":type(exc).__name__,
+                "message":str(exc)[:140],
+                "realTrading":False}))
     return {"state":"COMPLETED_SOURCE_WINDOW" if errors==0 else "DEGRADED",
             "target":_canonical_ts(target),"new":collected,"errors":errors}
 
