@@ -66,6 +66,20 @@ def test_missing_aggregate_kind_does_not_invent_evidence():
         _aggregate_cache_provenance([{**_row(),"source_query_utc":TIME.replace(tzinfo=None)}],"coarse")
 
 
+
+def test_future_dated_materialization_and_unresolved_source_order_are_refused():
+    bad_future={**_row(),"source_max_materialized_at":TIME+timedelta(seconds=1)}
+    with pytest.raises(ValueError,match="point-in-time ordering"):
+        _aggregate_cache_provenance([bad_future],"coarse")
+    bad_order={**_row(),"source_max_resolved_at":TIME-timedelta(seconds=8),
+               "source_max_materialized_at":TIME-timedelta(seconds=10)}
+    with pytest.raises(ValueError,match="point-in-time ordering"):
+        _aggregate_cache_provenance([bad_order],"coarse")
+    missing_resolution={**_row(),"source_max_resolved_at":None}
+    with pytest.raises(ValueError,match="Cannot time-verify"):
+        _aggregate_cache_provenance([missing_resolution],"coarse")
+
+
 def test_forecast_serialization_includes_exact_aggregate_snapshot_without_claiming_raw_source():
     forecaster=AdmissionEdgeForecaster()
     unattested=forecaster.lookup(symbol="BTC",regime="TREND",direction="LONG",factors={})
