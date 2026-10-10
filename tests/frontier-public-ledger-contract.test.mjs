@@ -25,7 +25,7 @@ test("Project Zero public ledger has two documented hypotheses but zero manufact
 test("Unknown scientific authority, fake recorded activity and fake discoveries fail closed", () => {
   assert.throws(() => parseFrontierLedger({ ...sample, tradeAuthority: "ALLOW" }), /unexpected tradeAuthority/);
   assert.throws(() => parseFrontierLedger({ ...sample, verifiedDiscoveries: 10 }), /Discovery claims/);
-  assert.throws(() => parseFrontierLedger({ ...sample, cycles: [{ id: "fake" }] }), /unexpected status|unexpected productionAdmission|Editorial seed/);
+  assert.throws(() => parseFrontierLedger({ ...sample, cycles: [{ id: "fake" }] }), /invalid status|unexpected status|unexpected productionAdmission|Editorial seed/);
   assert.throws(() => parseFrontierLedger({ ...sample, agentActivity: [{ status: "CONFIRMED_DISCOVERY" }] }), /Orphaned|parent/);
 });
 
