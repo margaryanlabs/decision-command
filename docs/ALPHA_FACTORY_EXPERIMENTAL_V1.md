@@ -1027,3 +1027,78 @@ No P002 further slots have been automatically captured; the scheduled
 workflow is still dormant on draft PR #452. One negative event cannot
 establish predictive validity, statistical significance, incorrect risk
 policy or live trading performance.
+
+
+## V0.13 / A005: training-fact temporal provenance and observational dependence
+
+A005 hypothesis preregistered into real **private** VETO research memory
+on **2026-10-10 19:50:04 UTC** before its fixed source SQL was executed.
+The frozen `research/alpha-factory/AF-A005-training-fact-temporal-integrity.sql`
+reads **the latest 4,000** rows plus a sentinel from
+`veto.admission_edge_training_facts`, model
+`admission-v0.3-empirical-edge`. `truncated=true`: the result DOES NOT
+describe the complete training history.
+
+### Real observed training-source facts
+
+- **4,000** fact rows = **2,000 LONG + 2,000 SHORT** signed market
+  references, spanning **2,000 unique symbol + event timestamp pairs**
+  across **10 assets**.
+- All **2,000** pairs had exactly one LONG and one SHORT, with signed
+  historical gross bps values cancelling precisely (this is expected
+  directional symmetry, NOT by itself a forecast double-count bug).
+- Those 2,000 symbol/time observations occupy **80 distinct
+  asset + five-minute time groups**, and only **8 distinct five-minute
+  UTC market periods**. These counts are DIFFERENT GROUPING GRAINS,
+  not a statistical effective-sample-size calculation and NOT eight
+  independent experiments. The source window spans roughly 19:07–19:42
+  UTC October 10, 2026.
+- Invalid temporal source facts observed:
+  **0** resolutions preceding source event; **0** materializations
+  preceding resolution; **0** materializations preceding source event;
+  **0** missing resolution timestamps; **0** missing materializations.
+- Label delay after source event: mean **462.7 sec**, median
+  **464.6 sec**, 95th percentile **605.3 sec**. The median delay
+  between label resolution and training fact materialization is
+  **0.0 sec**, because the facts were materialized alongside or just
+  after the resolved label.
+- Primary *source-timing* hypothesis passed in THIS bounded sample;
+  **it does NOT prove that exact historical forecast input cache
+  was point-in-time genuine.** Source facts can have correct dates while
+  downstream backtesting or caching leaks future information.
+- The model forecaster groups facts by direction and market regime,
+  so opposite-direction observations need NOT inflate the sample count
+  within a direction-specific bucket. A005 does not identify or allege
+  a confirmed admission-forecaster implementation bug.
+
+### Next required engineering control
+
+Store a source training-cache fingerprint at the moment a forecast is
+generated, including the training query version, model/cache version,
+max `source_resolved_at`, max `materialized_at`, bounded fact count,
+source event horizon, and a reproducible SHA-256 digest. Freeze it with
+the forecast before future outcome labels resolve. Later audit exact
+training materialization and whether the result was available before
+forecast time. Without this **forecast-specific, time-attested source
+manifest**, neither A005 nor P002 may claim validated forecasting alpha.
+
+Private A005 hash-chain receipts (registered hypothesis, observed
+source-fact test, and independent adversarial caveat):
+- `31d1f450c45aba0cb7ea856fbe2ea20a5a200d8bd1eed5a0ed55620f0ad74ae3`
+- `88fbe16a6da912edeaef757ab2a0a7878d50213160770b4202ce403df4992b3a`
+- `a866c1be9803113c69f1eef4546d114ba609f7fa3b59ebb4cacc5a2d29728788`
+
+The public guest `13 / Source-Training Provenance` section displays
+the observed grouping hierarchy and green *source-timestamp* checks,
+but displays the UNATTESTED cache warning. Private replay identifiers
+and training rows remain private. No orders, live risk edits, automatic
+model promotion or financial performance claim resulted.
+
+### Deployment remains gated
+
+PR #452 is still draft and not mergeable because other concurrent
+VETO developments changed main. The research P002 GitHub Actions
+schedule is staged, not activated, and needs both a reviewed
+default-branch release and an explicitly provided limited-privilege
+research DB secret. Vercel frontend READY preview does not mean Python
+workflow or live research is running.
