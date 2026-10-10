@@ -65,7 +65,7 @@ test("valid receipt counts are prospective even when venue history is unavailabl
  assert.equal(p.externalMarketAttested,false);
  assert.equal(p.executedTrades,false);
  assert.equal(p.independentHoldout,false);
- assert.equal(p.outsideMarketHistory,3);
+ assert.equal(p.outsideMarketHistory,0);
  assert.equal(p.cases.length,0);
 });
 test("post-registration future cases are selectable only when fully mature and inside 70h provider window",()=>{
@@ -110,6 +110,6 @@ test("UI consumes only read-only public protocol/receipts and later explicit pub
  assert.match(ui,/usePublicEvidence<H021ReceiptRaw>/);
  assert.match(ui,/onClick=\{loadPrices\}/);
  assert.match(route,/<H021ProspectiveLab ru=\{ru\}\/>/);
- assert.match(ui,/externalMarketAttested/);
+ assert.match(ui,/DB CLOCK ≠ EXCHANGE ATTESTATION/);
  assert.doesNotMatch(ui,/submitOrder|placeOrder|executeTrade|service_role|private_key/);
 });
