@@ -19,6 +19,8 @@ from typing import Any
 import asyncpg
 
 from .db import _transaction_pool_dsn
+from .research_h017_runner import h017_record_new_observation
+
 from .research_forward_core import (
     FORWARD_PROTOCOL, STRATEGIES, ForwardModel,
     next_forward_step, validate_observation,
@@ -185,6 +187,22 @@ async def research_forward_tick(pool: asyncpg.Pool, *, now: datetime | None = No
                               observation_count=observation_count+1,updated_at=now()
                         where run_key=$1""", key,event,wall,
                 )
+                # H017 is a distinct, preregistered pure-research protocol.
+                # Nested Postgres SAVEPOINT: errors in optional science MUST NOT
+                # roll back the parent 014 virtual account observation.
+                if os.environ.get("VETO_RESEARCH_H017_ENABLED","0").strip()=="1":
+                    try:
+                        async with conn.transaction():
+                            h017=await h017_record_new_observation(
+                                conn,source_run_key=key,event_ts=event)
+                        if h017["forecasted"] or h017["scored"] or h017["censored"]:
+                            print(json.dumps({"service":"research-h017",
+                                "status":"PROSPECTIVE_APPEND_ONLY","realTrading":False,
+                                "experimentEnabled":True,**h017}))
+                    except Exception as exc:
+                        print(json.dumps({"service":"research-h017",
+                            "status":"ISOLATED_DEGRADED","error":type(exc).__name__,
+                            "detail":str(exc)[:220],"realTrading":False}))
                 counts["observations"]+=1
     return counts
 
