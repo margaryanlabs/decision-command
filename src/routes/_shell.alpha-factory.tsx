@@ -1080,6 +1080,9 @@ function AlphaFactoryPage() {
                   ? "В этом коротком фрагменте LONG оказался лучше. Но четыре события не позволяют оценить статистическую значимость, реальную стоимость исполнения или будущую прибыльность. Даже воспроизводимое отрицательное наблюдение — полезный исследовательский результат."
                   : "Fixed LONG did better in this brief sample. Four correlated events cannot establish statistical significance, actual fill costs or future returns. A reproducible negative observation is still useful research."}</p>
               </div>
+              <p className="mt-3 text-xs leading-6 text-[#b0bdc8]">{ru
+                ? "Дополнительное ограничение: все четыре разных актива были оценены в интервале всего 1,81 секунды. Это один почти одновременный рыночный эпизод, а не четыре независимых эксперимента."
+                : "Critical limitation: all four assets were evaluated within just 1.81 seconds. These are simultaneous market observations, not four independent experimental episodes."}</p>
               <p className="mt-4 break-all font-mono text-[10px] leading-6 text-[#8f9eac]">
                 FORWARD RECEIPT SHA-256: {VETO_PROSPECTIVE_P001.verifiedFutureOutcomes.outcomeReceiptSha256}
               </p>
