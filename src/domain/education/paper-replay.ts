@@ -134,3 +134,26 @@ export function syntheticReplayBars():ReplayBar[]{
   }
   return bars;
 }
+
+/** Descriptive chart points built strictly from the already-revealed replay window. */
+export function replayPerformanceSeries(s:ReplaySession){
+  if(s.curve.length!==s.pointer-s.startIndex+1)throw new Error("Replay performance history is misaligned");
+  const initialClose=s.bars[s.startIndex]!.close;
+  let peak=s.startUsd,benchmarkPeak=s.startUsd;
+  return s.curve.map((row,i)=>{
+    const bar=s.bars[s.startIndex+i]!;
+    if(bar.time!==row.time||!Number.isFinite(row.equityUsd)||row.equityUsd<0)
+      throw new Error("Replay history has inconsistent timestamps or capital");
+    const benchmarkUsd=s.startUsd*bar.close/initialClose;
+    peak=Math.max(peak,row.equityUsd);
+    benchmarkPeak=Math.max(benchmarkPeak,benchmarkUsd);
+    return {
+      step:i,time:row.time,
+      equityUsd:row.equityUsd,
+      netReturnPct:100*(row.equityUsd/s.startUsd-1),
+      grossBenchmarkPct:100*(bar.close/initialClose-1),
+      drawdownPct:100*(row.equityUsd/peak-1),
+      benchmarkDrawdownPct:100*(benchmarkUsd/benchmarkPeak-1),
+    };
+  });
+}
