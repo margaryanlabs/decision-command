@@ -418,6 +418,7 @@ function ResearchReviewPage(){
        <p className="mt-3 text-xs leading-7 text-white/55">{t.passportNote}</p>
        <div className="mt-5 flex flex-wrap gap-3">
         <Link to="/research-health" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-bold text-white/70">{t.monitor}<ArrowRight className="size-4"/></Link>
+        <Link to="/research-replication" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#ff846e]/30 bg-[#ff846e]/[.04] px-4 text-xs font-bold text-[#ffbaa9]">Independent Replication Lab 022<ArrowRight className="size-4"/></Link>
         <Link to="/frontier/h017" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-bold text-white/70">{t.h017link}<ArrowRight className="size-4"/></Link>
        </div>
       </div>
