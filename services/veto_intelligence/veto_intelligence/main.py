@@ -46,6 +46,7 @@ from .metadata_sync import sync_metadata
 from .model_passport_runner import model_passport_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .paper_closed_loop_runner import paper_closed_loop_loop
+from .research_forward_runner import research_forward_loop
 from .paper_lifecycle_runner import paper_lifecycle_loop
 from .personal_edge_runner import personal_edge_learning_loop
 from .pilot_conversion_runner import pilot_conversion_loop
@@ -406,6 +407,16 @@ async def run():
             tasks.append(asyncio.create_task(autonomy_paper_loop(paper_pool,interval_seconds=5)))
             tasks.append(asyncio.create_task(paper_lifecycle_loop(paper_pool,interval_seconds=5)))
             print(f"VETO autonomous pipeline enabled with dedicated PAPER DB pool ({paper_pool_max} connections, transaction_pooler={'on' if paper_transaction_mode else 'off'}): authority-dispatched pretrade/autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
+        # Independent virtual-only research plane; opt-in, no order transport.
+        # The reviewed research-forward migrations and explicit pre-registration
+        # are mandatory. Reuse the existing VETO background pool to avoid new
+        # persistent infrastructure or a second worker.
+        if os.getenv("VETO_RESEARCH_FORWARD_ENABLED", "0").strip() == "1":
+            tasks.append(asyncio.create_task(
+                research_forward_loop(store.background_pool, interval_seconds=60),
+                name="research-forward-paper",
+            ))
+            print("VETO Research Forward PAPER enabled (paper-only; no live trading authority)")
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
