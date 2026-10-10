@@ -1,4 +1,4 @@
-# VETO Alpha Factory — experimental division, V0.5
+# VETO Alpha Factory — experimental division, V0.6
 
 **Owner:** Margaryan Labs · **Mode:** historical research with read-only public data · **Date:** 2026-10-10
 
@@ -365,3 +365,88 @@ worker, observe a real ingestion end-to-end, enable independent backtest
 replication, add external object-store receipt backups and sign evidence,
 then only much later consider governance admission. Never conflate Alpha
 Factory memory with VETO execution authority.
+
+
+## V0.6 — Existing VETO evidence bridge and 156-variant worker integration
+
+On 2026-10-10 an **actual read-only aggregate inventory** of the existing
+VETO production database was independently queried through connected
+Supabase and inserted as receipt sequence **3** in
+\`alpha-factory.infrastructure\`; the first two receipts were only
+database provisioning events. This third receipt is a **real data inventory,
+not a completed Alpha Factory experiment**.
+
+The frozen, verified as-of **2026-10-10 11:24:58 UTC** values:
+
+| Existing source category | Observed rows |
+| --- | ---: |
+| \`veto.backtest_runs\` completed historical test records | **9,086** |
+| \`admission-v0.2\` historical records | 6,009 |
+| \`admission-v0.3-empirical-edge\` historical records | 3,077 |
+| \`veto.research_candidates\` | **18** |
+| Candidate status \`RESEARCH_HOLD\` | 17 |
+| Candidate status \`RESEARCH_ELIGIBLE\` | 1 |
+| \`veto.experiment_registry\` | 0 |
+| \`veto.research_snapshots\` | 0 |
+| \`veto.paper_execution_fills\` | 0 |
+| \`veto.shadow_enrollments\` | 0 |
+
+**Critical:** 9,086 backtest records are often overlapping rolling windows,
+NOT 9,086 independent experiments, actual orders, unique strategies or
+profitable simulations. The \`RESEARCH_ELIGIBLE\` flag is NOT proof of
+out-of-sample profitability. The zero modeled fills are zero **in that
+specific existing VETO table as of this observation**, not a claim that
+no external trading ever took place.
+
+Receipt \`row_sha256\`:
+\`ccfaa37c657ca2c44be2e504b955400c3b12cd087d8abe5e1b5cc24d5b94e957\`.
+The previous receipt hash was checked and the new record was appended,
+without mutation to old events. The inventory source SQL, explicitly
+**not** a migration or continuous feed, is preserved in
+\`research/alpha-factory/veto-existing-dataset-baseline.sql\`.
+The public page now presents these metrics as a **frozen, dated,
+aggregate-only** evidence chart, not a live count.
+
+\`services/veto_intelligence/veto_intelligence/alpha_factory_dataset_bridge.py\`
+provides a reproducible, restricted-credential read-only query over
+these known existing tables. It can append a new idempotent
+\`DATASET_OBSERVED\` receipt when the counts/watermarks genuinely change,
+but only if the optional private DB credential and a successful runner
+are available. It does not access private strategy code or research
+features. Its aggregate manifest hash is **not** a SHA-256 of raw
+market-data rows and must never be marketed as one.
+
+\`scripts/alpha-factory-snapshot.mjs\` now runs **both** the nine fixed
+reference candidates and the independent 156-variant *development-only*
+screen after reading valid real Kraken data; the report includes a
+locked shortlist chosen before validation, unscored final holdout,
+per-candidate validation descriptions and strong scientific disclaimers.
+The Python private memory import adapter validates these invariants
+before accepting a compact summary. The runner has still NOT been
+observed executing end-to-end on Kraken in production.
+
+The staged GitHub workflow now:
+1. Runs Node scientific-boundary tests.
+2. Runs Python research-memory and dataset-bridge tests.
+3. Optionally inventories existing VETO data into private research
+   memory if an operator-provided limited-privilege DB secret exists.
+4. Acquires public Kraken hourly BTC/USD candles; fails closed on
+   upstream errors or missing data.
+5. Screens nine fixed and 156 parameter-grid candidates, with no
+   trade execution and no opening of the final holdout.
+6. Optionally persists the resulting non-authoritative research receipt
+   in Postgres; exports a private CI artifact.
+
+**Not running yet:** The workflow remains in draft PR #452, cannot run
+on the default branch until merged, and there have been GitHub Actions
+startup failures. The required dedicated server-only secret is not
+confirmed. Vercel successful preview builds do not validate that
+GitHub Actions can schedule or that Kraken is presently reachable.
+
+Follow-on science requirements: signed independent data provenance,
+purged rolling multi-asset validation, capacity/fill modelling,
+multiple-testing corrections, data licensing review, an independently
+anchored tamper-evident audit log, real prospective event-time evidence
+and an operator-reviewed, isolated paper ledger.
+
+**Non-negotiable: no recorded research event can initiate VETO trades.**
