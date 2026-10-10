@@ -48,7 +48,7 @@ class WorkerBudget:
             raise ValueError("Invalid/duplicated symbol or request budget exceeded")
 
 
-def _validated_acquisition(home: Path, *, symbol: str, now_ms: int, fetcher) -> dict:
+def _validated_acquisition(home: Path, *, symbol: str, now_ms: int, max_age_minutes: int, fetcher) -> dict:
     path = home / f"binance_futures_{symbol}_15m.csv"
     outcome = fetcher(path, symbol=symbol, limit=1000)
     if not isinstance(outcome, dict) or outcome.get("status") != "READ_ONLY_FETCH" or outcome.get("symbol") != symbol:
@@ -73,7 +73,7 @@ def _validated_acquisition(home: Path, *, symbol: str, now_ms: int, fetcher) -> 
     freshness = acquired - close_ms
     if freshness < 0:
         raise ValueError("Market data timestamp from future")
-    if freshness > 120 * 60_000:
+    if freshness > max_age_minutes * 60_000:
         raise ValueError("Stale market data: research run not allowed")
     return {
         "symbol": symbol, "dataSha256": checksum, "closedBars": len(bars),
@@ -128,7 +128,7 @@ def run_worker(
                     raise TimeoutError("Exceeded research wall-time budget")
                 stage = "PUBLIC_MARKET_ACQUISITION"
                 evidence.append(_validated_acquisition(home, symbol=symbol,
-                                    now_ms=actual_now_ms, fetcher=fetcher))
+                                    now_ms=actual_now_ms, max_age_minutes=budget.max_data_age_minutes, fetcher=fetcher))
             if time.monotonic() - started > budget.max_wall_seconds:
                 raise TimeoutError("Exceeded research wall-time budget")
             stage = "EXPERIMENTAL_MISSION"
@@ -145,6 +145,8 @@ def run_worker(
                 mission.get("cross_asset_diagnostics", {}).get("scientific_discoveries") != [] or
                 mission.get("trading_authority") is not False):
                 raise ValueError("Unsafe scientific mission result")
+            if time.monotonic() - started > budget.max_wall_seconds:
+                raise TimeoutError("Exceeded research wall-time budget after mission")
             mission_id = mission["mission_id"]
             status = "EXPLORATORY_COMPLETE_REVIEW_REQUIRED"
             stage = "ARCHIVE"
