@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Restore only a recent main-branch Financial Frontier worker artifact.
+# A GitHub artifact is an ephemeral continuity cache, NOT durable storage.
+set -Eeuo pipefail
+
+: "${GITHUB_REPOSITORY:?GitHub repository required}"
+: "${GITHUB_REPOSITORY_ID:?GitHub repository identity required}"
+: "${GITHUB_RUN_ID:?Current workflow run identity required}"
+: "${GH_TOKEN:?Read-only GitHub Actions token required}"
+
+workdir="$(mktemp -d)"
+trap 'rm -rf "${workdir}"' EXIT
+
+# GitHub API fetch failure is fatal: never silently reset research history.
+gh api -H "Accept: application/vnd.github+json" \
+  "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=financial-frontier-checkpoint&per_page=100" \
+  > "${workdir}/artifacts.json"
+
+candidate="$(python - "${workdir}/artifacts.json" <<'PY'
+import json, os, sys
+from pathlib import Path
+document = json.loads(Path(sys.argv[1]).read_text())
+current = int(os.environ["GITHUB_RUN_ID"])
+repo = int(os.environ["GITHUB_REPOSITORY_ID"])
+eligible = []
+for candidate in document.get("artifacts", []):
+    run = candidate.get("workflow_run") or {}
+    if (candidate.get("name") == "financial-frontier-checkpoint"
+            and candidate.get("expired") is False
+            and run.get("head_branch") == "main"
+            and run.get("head_repository_id") == repo
+            and run.get("id") != current
+            and isinstance(candidate.get("id"), int)
+            and isinstance(run.get("id"), int)):
+        eligible.append(candidate)
+if eligible:
+    last = max(eligible, key=lambda x: (x.get("created_at") or "", x["id"]))
+    print(str(last["id"]) + " " + str(last["workflow_run"]["id"]))
+PY
+)"
+
+if [[ -z "${candidate}" ]]; then
+  echo "WARNING: No eligible unexpired prior CHECKPOINT found. Historical continuity is NOT established."
+  echo "If this is not the first-ever authorized run, restore earlier data manually before publishing scientific history."
+  exit 0
+fi
+
+read -r artifact_id source_run_id <<< "${candidate}"
+[[ "${artifact_id}" =~ ^[0-9]+$ && "${source_run_id}" =~ ^[0-9]+$ ]] || exit 1
+
+# The artifact must originate from this exact reviewed research workflow.
+gh api -H "Accept: application/vnd.github+json" \
+  "repos/${GITHUB_REPOSITORY}/actions/runs/${source_run_id}" > "${workdir}/run.json"
+python - "${workdir}/run.json" <<'PY'
+import json, sys
+from pathlib import Path
+run = json.loads(Path(sys.argv[1]).read_text())
+expected = ".github/workflows/financial-frontier-daily-worker.yml"
+if (run.get("path") != expected or run.get("head_branch") != "main"
+        or run.get("event") not in ("schedule", "workflow_dispatch")):
+    raise SystemExit("REFUSED: prior checkpoint did not originate from approved workflow")
+PY
+
+gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}/zip" \
+  > "${workdir}/outer.zip"
+unzip -p "${workdir}/outer.zip" research-checkpoint.zip > "${workdir}/research-checkpoint.zip"
+
+# Hard ceiling before ZIP verification/decompression in checkpoint.py.
+archive_size="$(stat -c%s "${workdir}/research-checkpoint.zip")"
+[[ "${archive_size}" =~ ^[0-9]+$ ]] || exit 1
+if (( archive_size > 35000000 || archive_size < 100 )); then
+  echo "REFUSED: unsafe size for restored scientific checkpoint" >&2
+  exit 1
+fi
+python -m research.financial_frontier_lab.cli \
+  --home research/financial_frontier_lab/.local \
+  checkpoint-restore --archive "${workdir}/research-checkpoint.zip"
+echo "Verified a previous main-branch research checkpoint from workflow run ${source_run_id}."
+echo "This is continuity from a short-lived Actions artifact, NOT proof of permanent storage or scientific replication."
