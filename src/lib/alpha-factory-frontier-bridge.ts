@@ -41,7 +41,7 @@ export function importFrontierScientificCycle(value: unknown): ImportedQuestion 
       question["no_trade_authority"] !== true ||
       question["approval_required"] !== true ||
       question["status"] !== "PROPOSED_UNVERIFIED_NOT_EXECUTABLE" ||
-      value["discoveries"]?.length) {
+      (Array.isArray(value["discoveries"]) && value["discoveries"].length > 0)) {
     throw new Error("Source is not a blocked, non-executable scientific proposal");
   }
   return {
