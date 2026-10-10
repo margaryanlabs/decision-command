@@ -1,9 +1,13 @@
 import {createFileRoute,Link} from "@tanstack/react-router";
-import {useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {ArrowLeft,ArrowRight,BookOpen,Database,Download,FlaskConical,ShieldAlert,UploadCloud} from "lucide-react";
 import {PublicNav} from "@/components/public/public-nav";
 import {ACADEMY_LANGUAGES,useAcademyLanguage,type AcademyLanguage} from "@/lib/academy-language";
 import {readCloseCsv,syntheticDemo,type CsvSeries} from "@/domain/education/research-lab";
+import {EDUCATION_VENUE_COINS,type AcademyVenueCoin} from "@/domain/education/market-history-normalization";
+import {fetchAcademyPublicHistory} from "@/data/market/academy-public-history";
+import {fetchBinanceAcademyHistory} from "@/data/market/academy-binance-history";
+import {createFrontierEvidencePacket,inspectFrontierEvidencePacket} from "@/domain/education/frontier-evidence-packet";
 import {formatQuantResearchMemo,runQuantVolatilityProtocol,type QuantLookback,type QuantResult} from "@/domain/education/quant-volatility-protocol";
 
 export const Route=createFileRoute("/academy/quantitative")({
@@ -32,6 +36,21 @@ const LOCALES={
     export:"Экспортировать отчёт (.md)",read:"Исходные главы",lab:"Открыть Research Lab 009",sourceFlag:"ПРОИСХОЖДЕНИЕ НЕ ПОДТВЕРЖДЕНО",
     again:"После первой проверки любые подборы данных, порогов и окон — новые исследования, а не повторно независимые доказательства.",
     labelSynthetic:"Учебная детерминированная история",labelUploaded:"Локальный CSV пользователя",
+    labelVenue:"Публичные биржевые свечи (только чтение)",
+    venueTitle:"ИСТОРИЧЕСКИЕ ДАННЫЕ БИРЖ",
+    venueChoice:"Биржа",
+    venueFetch:"Загрузить публичные свечи 1H",
+    venueFetching:"Получаем историю…",
+    venueDisc:"BTC / ETH / SOL. Hyperliquid — до 500 последних часов, Binance USDⓈ-M — до ~180 дней. Оба источника — perpetual-свечи, не цена реального исполнения. Только явный запрос, без ключей, без торговли. Доступность зависит от региона, CORS и API. Проверка биржевой подписи не выполняется.",
+    venueLoaded:"Загружен исторический ряд",
+    handoffTitle:"FINANCIAL FRONTIER / SCIENTIFIC HANDOFF",
+    handoffDesc:"Передать результат в исследовательский процесс можно только как локальный проверяемый JSON-пакет с исходными ценами, математикой и пометкой QUARANTINED. Это НЕ публикация в VETO и НЕ разрешение запускать торговлю. JSON-файл сохраняется только по твоему действию.",
+    handoffExport:"Сохранить исследовательский пакет (.json)",
+    handoffImport:"Проверить сохранённый пакет",
+    handoffReview:"ИМПОРТИРОВАНО: ПОНИЖЕНО ДО LOCAL UNVERIFIED · НЕ ДЛЯ ТОРГОВЛИ",
+    handoffError:"Ошибка проверки пакета",
+    handoffReady:"Пакет готов. Нужна независимая проверка гипотезы и источника.",
+    frontierLedger:"Открыть публичный журнал Financial Frontier (файл автоматически не отправляется)",
   },
   en:{
     back:"Academy",tag:"VETO ACADEMY / QUANTITATIVE · BETA",title:"FIND UNCERTAINTY. DO NOT INVENT AN EDGE.",
@@ -50,6 +69,21 @@ const LOCALES={
     export:"Export local research memo (.md)",read:"Related book chapters",lab:"Research Lab 009",sourceFlag:"PROVENANCE UNVERIFIED",
     again:"After the first examination, changing datasets or parameters constitutes additional exploratory research, not a fresh independent validation.",
     labelSynthetic:"Deterministic educational series",labelUploaded:"User-supplied local CSV",
+    labelVenue:"Public exchange candles (read-only)",
+    venueTitle:"PUBLIC EXCHANGE HISTORY",
+    venueChoice:"Venue",
+    venueFetch:"Load public 1h candles",
+    venueFetching:"Fetching history…",
+    venueDisc:"BTC / ETH / SOL. Hyperliquid offers up to the last 500 hourly bars; Binance USDⓈ-M up to ~180 days. Both are perpetual trade candles, not executable prices. User-triggered, no keys, no trading. Geo/CORS/rate limits apply; no exchange signature verification.",
+    venueLoaded:"History loaded",
+    handoffTitle:"FINANCIAL FRONTIER / SCIENTIFIC HANDOFF",
+    handoffDesc:"A local JSON research packet holds the prices, reproducible model summary and QUARANTINED review status. This does NOT post results to VETO, grant trading authority or attest market origin. Only an explicit click creates a local file.",
+    handoffExport:"Export review-only packet (.json)",
+    handoffImport:"Inspect saved research packet",
+    handoffReview:"IMPORTED: DOWNGRADED TO LOCAL UNVERIFIED · NEVER EXECUTABLE",
+    handoffError:"Research packet rejected",
+    handoffReady:"Review packet verified locally. Independent scientific and source verification is still required.",
+    frontierLedger:"View Financial Frontier public research ledger (no automatic upload)",
   },
   hy:{
     back:"Ակադեմիա",tag:"VETO ACADEMY / QUANTITATIVE · ՓՈՐՁՆԱԿԱՆ",title:"ԳՏԻ՛Ր ԱՆՈՐՈՇՈՒԹՅՈՒՆԸ, ՄԻ՛ ՀՈՐԻՆԻՐ ԱՌԱՎԵԼՈՒԹՅՈՒՆ։",
@@ -68,6 +102,21 @@ const LOCALES={
     export:"Պահպանել տեղական հաշվետվություն (.md)",read:"Գրքի գլուխները",lab:"Research Lab 009",sourceFlag:"ԱՂԲՅՈՒՐԸ ՉԻ ՀԱՍՏԱՏՎԵԼ",
     again:"Առաջին ստուգումից հետո տվյալների կամ պարամետրերի փոփոխությունը նոր հետախուզական հետազոտություն է, ոչ անկախ ապացույց։",
     labelSynthetic:"Ուսումնական սինթետիկ շարք",labelUploaded:"Օգտատիրոջ տեղական CSV",
+    labelVenue:"Հանրային բորսայական մոմեր (միայն ընթերցում)",
+    venueTitle:"ԲՈՐՍԱՅԻ ՊԱՏՄԱԿԱՆ ՏՎՅԱԼՆԵՐ",
+    venueChoice:"Բորսա",
+    venueFetch:"Բեռնել հանրային 1H մոմերը",
+    venueFetching:"Տվյալները բեռնվում են…",
+    venueDisc:"BTC / ETH / SOL։ Hyperliquid՝ մինչև 500 ժամ, Binance USDⓈ-M՝ մինչև մոտ 180 օր։ Երկուսն էլ perpetual շուկայի մոմեր են, ոչ իրական կատարման գներ։ Միայն բացահայտ հարցմամբ, առանց բանալիների և առևտրի։ Տարածաշրջանային և API սահմանափակումները կարող են խանգարել։",
+    venueLoaded:"Պատմությունը բեռնվել է",
+    handoffTitle:"FINANCIAL FRONTIER / ՀԵՏԱԶՈՏԱԿԱՆ ՓԱԹԵԹ",
+    handoffDesc:"Տեղական JSON փաթեթը ներառում է գներն ու հաշվարկը՝ QUARANTINED կարգավիճակով։ Սա VETO-ին չի տալիս գործարքի իրավունք և չի հաստատում տվյալների սկզբնաղբյուրը։ Ֆայլը պահպանվում է միայն քո գործողությամբ։",
+    handoffExport:"Պահպանել հետազոտական փաթեթը (.json)",
+    handoffImport:"Ստուգել պահպանված փաթեթը",
+    handoffReview:"ՆԵՐՄՈՒԾՎԱԾ՝ LOCAL UNVERIFIED · ԱՌԱՆՑ ԱՌԵՎՏՐԻ",
+    handoffError:"Փաթեթը չի անցել ստուգումը",
+    handoffReady:"Տեղական ստուգումն անցավ։ Անհրաժեշտ է աղբյուրի և մեթոդի անկախ ուսումնասիրություն։",
+    frontierLedger:"Բացել Financial Frontier-ի հանրային հետազոտությունները (ֆայլը չի ուղարկվում)",
   }
 } as const satisfies Record<AcademyLanguage,Record<string,string>>;
 
@@ -87,17 +136,83 @@ function QuantitativeResearch(){
   const [holdoutReused,setHoldoutReused]=useState(false);
   const [notes,setNotes]=useState("");
   const epoch=useRef(0);
+  const marketAbort=useRef<AbortController|null>(null);
+  const [venue,setVenue]=useState<"hyperliquid"|"binance">("hyperliquid");
+  const [coin,setCoin]=useState<AcademyVenueCoin>("BTC");
+  const [loadingVenue,setLoadingVenue]=useState(false);
+  const [venueError,setVenueError]=useState("");
+  const [packetError,setPacketError]=useState("");
+  const [packetStatus,setPacketStatus]=useState("");
+  const [importedReview,setImportedReview]=useState(false);
+  useEffect(()=>()=>{epoch.current++;marketAbort.current?.abort();},[]);
+  function cancelPending(){
+    ++epoch.current;
+    marketAbort.current?.abort();
+    marketAbort.current=null;
+    setLoadingVenue(false);
+  }
+  async function loadVenue(){
+    cancelPending();
+    const current=++epoch.current;
+    const controller=new AbortController();
+    marketAbort.current=controller;
+    setLoadingVenue(true);
+    setVenueError("");setPacketError("");setPacketStatus("");
+    try{
+      const history=venue==="binance"
+        ?await fetchBinanceAcademyHistory(coin,controller.signal)
+        :await fetchAcademyPublicHistory(coin);
+      if(current!==epoch.current)return;
+      setSeries(history);setResult(null);setError("");
+      setImportedReview(false);
+    }catch(e){
+      if(current===epoch.current)setVenueError(e instanceof Error?e.message:"Public history unavailable");
+    }finally{
+      if(current===epoch.current){marketAbort.current=null;setLoadingVenue(false);}
+    }
+  }
+  async function exportHandoff(){
+    if(!result)return;
+    setPacketError("");setPacketStatus("");
+    try{
+      const packet=await createFrontierEvidencePacket(series,lookback);
+      const data=JSON.stringify(packet,null,2);
+      const url=URL.createObjectURL(new Blob([data],{type:"application/json;charset=utf-8"}));
+      const anchor=document.createElement("a");
+      anchor.href=url;anchor.download="veto-frontier-review-q010-"+series.kind+".json";
+      document.body.appendChild(anchor);anchor.click();anchor.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),1200);
+      setPacketStatus(t.handoffReady);
+    }catch(e){setPacketError(e instanceof Error?e.message:"Packet export failed");}
+  }
+  async function importHandoff(file:File|undefined){
+    if(!file)return;
+    cancelPending();const current=++epoch.current;
+    setPacketStatus("");setPacketError("");setVenueError("");
+    try{
+      if(file.size>600_000)throw new Error("Review packet exceeds 600 KB");
+      const reviewed=await inspectFrontierEvidencePacket(await file.text());
+      if(current!==epoch.current)return;
+      setSeries(reviewed.series);setLookback(reviewed.lookback);
+      setResult(reviewed.result);setError("");
+      setHasExamined(true);setHoldoutReused(true);setImportedReview(true);
+      setPacketStatus(t.handoffReady);
+    }catch(e){if(current===epoch.current)setPacketError(e instanceof Error?e.message:"Packet invalid");}
+  }
+
 
   function resetData(){
-    ++epoch.current;
+    cancelPending();
+    setVenueError("");setPacketStatus("");setPacketError("");setImportedReview(false);
     setSeries(syntheticDemo());
     setResult(null);
     setError("");
   }
   async function loadFile(file:File|undefined){
     if(!file)return;
+    cancelPending();
     const turn=++epoch.current;
-    setResult(null);setError("");
+    setResult(null);setError("");setVenueError("");setPacketStatus("");setPacketError("");setImportedReview(false);
     try{
       if(file.size>2_000_000)throw new Error("CSV > 2 MB");
       const source=readCloseCsv(await file.text());
@@ -156,7 +271,7 @@ function QuantitativeResearch(){
           <section className="min-w-0 rounded-2xl border border-white/10 bg-white/[.03] p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.13em] text-[#ff806d]"><Database className="size-4"/>{t.data}</h2>
             <div className="mt-4 rounded-xl border border-white/10 bg-[#0b0e10] p-4">
-              <p className="break-words text-xs font-bold leading-6 text-white">{series.kind==="synthetic"?t.labelSynthetic:t.labelUploaded}</p>
+              <p className="break-words text-xs font-bold leading-6 text-white">{series.kind==="synthetic"?t.labelSynthetic:series.kind==="venue"?t.labelVenue:t.labelUploaded}</p>
               <p className="mt-2 text-[11px] text-white/55">{nfmt(series.rows.length,language)} · {series.label}</p>
             </div>
             <label className="mt-5 inline-flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#ff604a]/40 bg-[#ff604a]/10 px-4 text-center text-sm font-semibold text-white hover:bg-[#ff604a]/15">
@@ -166,6 +281,27 @@ function QuantitativeResearch(){
             <button type="button" onClick={resetData} className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/65 hover:bg-white/5">{t.reset}</button>
             <p className="mt-4 break-words text-[11px] leading-6 text-white/45">{t.format}</p>
             <p className="mt-2 break-words text-[11px] leading-6 text-[#ff9685]">{t.privacy}</p>
+          </section>
+          <section className="min-w-0 rounded-2xl border border-[#ff604a]/20 bg-[#ff604a]/[.025] p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.13em] text-[#ff806d]"><Database className="size-4"/>{t.venueTitle}</h2>
+            <div role="group" aria-label={t.venueChoice} className="mt-5 grid grid-cols-2 gap-2">
+              {(["hyperliquid","binance"] as const).map(value=><button key={value} type="button" disabled={loadingVenue} aria-pressed={venue===value}
+                onClick={()=>{cancelPending();setVenue(value);setVenueError("");}}
+                className={`min-h-12 min-w-0 break-words rounded-lg border p-2 text-xs font-bold ${venue===value?"border-[#ff604a] bg-[#ff604a]/10 text-white":"border-white/15 text-white/65 hover:bg-white/5"}`}>
+                {value==="hyperliquid"?"Hyperliquid":"Binance USDⓈ-M"}
+              </button>)}
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Public perpetual symbol">
+              {EDUCATION_VENUE_COINS.map(item=><button key={item} type="button" disabled={loadingVenue} aria-pressed={coin===item}
+                onClick={()=>{cancelPending();setCoin(item);setVenueError("");}}
+                className={`min-h-11 rounded-lg border px-2 text-xs font-bold ${coin===item?"border-[#ff604a] bg-[#ff604a]/10 text-white":"border-white/15 text-white/65 hover:bg-white/5"}`}>{item}</button>)}
+            </div>
+            <button type="button" disabled={loadingVenue} onClick={()=>void loadVenue()} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ff604a] px-3 text-center text-xs font-black text-[#210805] hover:bg-[#ff806e] disabled:opacity-55">
+              <Database className="size-4"/>{loadingVenue?t.venueFetching:t.venueFetch}
+            </button>
+            {series.kind==="venue"&&<p className="mt-3 break-words font-mono text-[11px] leading-6 text-white/70">{t.venueLoaded}: {series.label} · {series.rows.length}</p>}
+            {venueError&&<p role="alert" className="mt-3 rounded-lg border border-[#ff604a]/40 p-3 text-xs leading-6 text-[#ff9685]">{venueError}</p>}
+            <p className="mt-4 text-[11px] leading-6 text-white/45">{t.venueDisc}</p>
           </section>
           <section className="min-w-0 rounded-2xl border border-white/10 bg-white/[.03] p-5 sm:p-6">
             <h2 className="text-[11px] font-bold uppercase tracking-[.13em] text-[#ff806d]">{t.method}</h2>
@@ -233,6 +369,26 @@ function QuantitativeResearch(){
                 <p className="mt-4 text-xs leading-7 text-white/55">{t.warning}</p>
               </div>
             </>}
+          </section>
+          <section className="min-w-0 rounded-2xl border border-[#ff604a]/30 bg-[#ff604a]/[.035] p-5 sm:p-8">
+            <h2 className="text-xs font-black uppercase tracking-[.13em] text-[#ff806d]">{t.handoffTitle}</h2>
+            <p className="mt-4 text-xs leading-7 text-white/65">{t.handoffDesc}</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" onClick={()=>void exportHandoff()} disabled={!result}
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#ff604a]/45 bg-[#ff604a]/10 px-4 text-xs font-bold text-white hover:bg-[#ff604a]/20 disabled:cursor-not-allowed disabled:opacity-35">
+                <Download className="size-4 text-[#ff806d]"/>{t.handoffExport}
+              </button>
+              <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/[.03] px-4 text-xs font-bold text-white/80 hover:bg-white/10">
+                <UploadCloud className="size-4"/>{t.handoffImport}
+                <input type="file" accept=".json,application/json" className="sr-only" onChange={e=>{const f=e.target.files?.[0];e.target.value="";void importHandoff(f);}}/>
+              </label>
+            </div>
+            {importedReview&&<p role="status" className="mt-4 rounded-xl border border-[#ff604a]/35 bg-[#ff604a]/10 px-4 py-3 text-xs font-bold leading-6 text-[#ff9889]">{t.handoffReview}</p>}
+            {packetError&&<p role="alert" className="mt-4 break-words text-xs leading-6 text-[#ff8d7c]">{t.handoffError}: {packetError}</p>}
+            {packetStatus&&<p role="status" className="mt-4 text-xs leading-6 text-white/65">{packetStatus}</p>}
+            <a href="/frontier" className="mt-5 inline-flex min-h-11 items-center gap-2 break-words text-xs font-semibold leading-6 text-[#ff9889] underline underline-offset-4 hover:text-white">
+              {t.frontierLedger}<ArrowRight className="size-4 shrink-0"/>
+            </a>
           </section>
           <section className="min-w-0 rounded-2xl border border-white/10 bg-white/[.02] p-5 sm:p-8">
             <h2 className="text-xs font-bold uppercase tracking-[.14em] text-[#ff806d]">{t.memo}</h2>
