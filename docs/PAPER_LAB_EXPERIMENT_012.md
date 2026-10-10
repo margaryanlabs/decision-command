@@ -82,3 +82,9 @@ The experiment gains a chart-first quantitative UX without asserting fake scient
 ### Verification still required
 
 Vercel preview **READY** alone verifies build/test execution, not mobile visual polish or exchange data API availability. Real browser smoke checks, accessibility review, and historical data fetch status must be verified before production release. This feature branch remains draft; no live-forward execution or persistent server-side simulation is advertised.
+
+## V0.3 read-only Financial Frontier registry bridge
+
+The Research Arena loads `/research/frontier-ledger.json` from VETO's public files and displays **actual published studies** (including inconclusive and negative results), observational sample counts, provenance class, source PR links, and Russian/English scientific conclusions. Armenian UI uses the English research title/result because the ledger does not currently publish Armenian translations. The response is schema-checked before display and is not replaced with invented fallback data on fetch errors.
+
+**Deliberate authority separation:** published research entries are not immediately executable strategies. No automatic strategy mapping, risk permissions, model promotion, external arbitrary code evaluation or researcher-provided orders are enabled. A rigorous mapping must first specify an executable versioned strategy and prospective independent testing protocol. The lab's five strategy templates remain labelled demonstrations and are not represented as trading implementations of E0/E1/etc.
