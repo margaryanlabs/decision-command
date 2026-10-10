@@ -1,13 +1,14 @@
-# P002 episodic scientific observations; no exchange trading, model promotion,
+# P002 MANUAL diagnostic only in PR #452; no exchange trading, model promotion,
 # capital permissions or user-controlled SQL. Scheduled GHA only exists on the
 # repository DEFAULT branch; currently this file lives in a DRAFT PR.
 # Missed six-hour windows are NEVER backfilled with chosen historical events.
 name: VETO Alpha Factory - Prospective P002 Episodes
 
+# Only manual forensics in this larger, still-conflicting draft branch.
+# The ONE authoritative 6-hour scheduled capture workflow is staged
+# separately in isolated PR #520; never run two cron owners concurrently.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "11 0,6,12,18 * * *"
 
 permissions:
   contents: read
