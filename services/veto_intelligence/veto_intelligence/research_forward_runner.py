@@ -79,7 +79,7 @@ async def research_forward_tick(pool: asyncpg.Pool, *, now: datetime | None = No
                 latest = await conn.fetchrow(
                     """select event_ts,mid_price::float mid_price
                          from veto.feature_snapshots
-                        where upper(symbol)=upper($1)
+                        where symbol=$1
                         order by event_ts desc limit 1""",
                     run["symbol"],
                 )
@@ -195,8 +195,10 @@ async def research_forward_loop(pool: asyncpg.Pool, *, interval_seconds: int = F
     while True:
         try:
             outcome=await research_forward_tick(pool)
-            if outcome["observations"] or outcome["stale"]:
-                print(json.dumps({"service":"research-forward-paper","protocol":FORWARD_PROTOCOL,
+            if outcome["runs_checked"] or outcome["observations"] or outcome["stale"]:
+                print(json.dumps({"service":"research-forward-paper",
+                                  "state":"NEW_OBSERVATION" if outcome["observations"] else "WAITING_FOR_NEW_MARK",
+                                  "protocol":FORWARD_PROTOCOL,
                                   "sourceAuthentic":False,"liveTrading":False,**outcome}))
         except asyncio.CancelledError:
             raise
