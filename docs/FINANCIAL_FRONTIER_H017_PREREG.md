@@ -62,3 +62,20 @@ After implementing H017 we identified a critical scientific difference between *
 The hardening migration is **installed** on the existing VETO Supabase project. The original blocked operator registration was **not** worked around: during the verification query on 10 October 2026, H017 had zero registered protocols, zero frozen forecasts and zero outcomes; BTC Forward Paper 014 continued collecting genuine post-bootstrap observations. The H017 flag remains OFF, and the H017 public page must show standby until explicit reviewed registration. Do not claim that the H017 prospective research experiment is running merely because the code or table exists.
 
 Independent scientific replication still requires independent market provenance and a future statistical design that accounts for overlapping one-minute volatility observations. Even complete internal reconciliation does not grant trade authority.
+
+## H017 / RESUMABLE PROSPECTIVE COLLECTION 019
+
+**Failure scenario fixed:** H017 is an independently OFF-by-default worker subtask while Forward Paper 014 can continue recording market marks. If H017 skips one or more accepted 014 events (feature flag disabled, code rollout, DB savepoint failure), a frozen forecast may be left without a measured next-event outcome. On restart, the pre-existing source-bound outcome guard correctly refused to score a later mark instead of the immediate next mark — but this also prevented the research worker from progressing forever.
+
+**Protocol-preserving change:** introduce `MISSED_WORKER_CENSORED` as a THIRD, explicit status alongside `SCORED` and `GAP_CENSORED`. It is NEVER a score.
+
+- If the pending forecast's actual immediately-next accepted source observation is **the current incoming mark**, calculate normal `SCORED` or `GAP_CENSORED` from the frozen earlier values (unchanged H017 mathematics).
+- If its actual immediately-next accepted mark was recorded while H017 was not running, record `MISSED_WORKER_CENSORED` at the **current new mark** and leave actual return, both errors and difference **NULL**. Do not retrospectively assess the missed mark, and do not label the currently observed mark as the forecast's intended target.
+- Database BEFORE INSERT guard enforces all four constraints: there *must* be an intervening accepted source event, the censored event timestamp must equal the **latest accepted** source mark, the row must refer to a frozen earlier forecast, and every error/result field must be NULL.
+- A restarted engine may independently freeze a NEW forecast at the current newly received mark based only on post-registration accepted source history. Its next eligible mark must still arrive after that new forecast.
+- `censoredCount` in the public RPC counts both gap censoring and missed-worker censoring; `missedWorkerCount` separately discloses the incident count. Graphs continue displaying ONLY `SCORED` outcomes. The public scientific stage is `DATA_QUALITY_HOLD` if any missed-worker event was recorded — 1,000 observations / seven days never override that limitation.
+- Independent read-only audit checks that missed-worker censorship has NO model performance fields, occurred on a *later accepted* source mark (not the intended next mark), and never appears as a success. Missing forecasts from the interrupted interval continue to be reported as incomplete experimental collection.
+
+**Scientific interpretation:** H017-019 records missingness rather than manufacturing measurements. Interruption can still bias the retained paired sample. The collected experiment therefore cannot claim statistically validated predictive skill even if its observed loss difference is positive, and a separate preregistered new run would be necessary for a clean replication.
+
+**Launch boundary:** this change does not create a H017 preregistration or enable its OFF-by-default worker flag. The earlier externally blocked registration remains untouched. The source BTC Forward Paper 014 continues independently with no real order authority. No historical observations were copied into H017.

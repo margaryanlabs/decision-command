@@ -121,6 +121,42 @@ class H017IndependentAudit(unittest.TestCase):
             audit_h017(preregistered_at=marks[0]["market_ts"],
                        observations=marks,forecasts=frozen,outcomes=outcomes)
 
+    def test_worker_downtime_censored_event_is_auditable_not_a_win(self):
+        marks,frozen,outcomes=fixture()
+        # A frozen forecast at observation 33 had its NEXT actual source
+        # event at index 33, while the worker resumed only at index 36.
+        # This must be censored even though the intervening source still
+        # exists in the canonical market event ledger.
+        outcomes[0]["status"]="MISSED_WORKER_CENSORED"
+        outcomes[0]["outcome_ts"]=marks[36]["market_ts"]
+        for key in ("realized_abs_bps","baseline_error_bps2",
+                    "challenger_error_bps2","delta_bps2"):
+            outcomes[0][key]=None
+        a=audit_h017(preregistered_at=START,observations=marks,
+                     forecasts=frozen,outcomes=outcomes)
+        self.assertEqual(a.missed_worker_outcomes,1)
+        self.assertEqual(a.censored_outcomes,1)
+        # An independent auditor still detects the missing regular live
+        # forecasts if the worker had been disabled during that period.
+        self.assertNotEqual(a.research_authority,"VALIDATED")
+        self.assertFalse(any("WRONG_NEXT_EVENT" in x for x in a.errors))
+
+    def test_forged_censored_late_win_or_unknown_source_is_rejected(self):
+        marks,frozen,outcomes=fixture()
+        outcomes[0]["status"]="MISSED_WORKER_CENSORED"
+        outcomes[0]["outcome_ts"]=marks[36]["market_ts"]
+        outcomes[0]["delta_bps2"]=15
+        x=audit_h017(preregistered_at=START,observations=marks,
+                     forecasts=frozen,outcomes=outcomes)
+        self.assertTrue(any("WORKER_CENSOR_CONTAINS_FAKE_SCORE" in e
+                            for e in x.errors))
+        outcomes[0]["delta_bps2"]=None
+        outcomes[0]["outcome_ts"]=marks[32]["market_ts"]
+        x=audit_h017(preregistered_at=START,observations=marks,
+                     forecasts=frozen,outcomes=outcomes)
+        self.assertTrue(any("WORKER_CENSOR_HAS_NO_LATER" in e
+                            for e in x.errors))
+
 
 if __name__=="__main__":
     unittest.main()

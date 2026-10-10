@@ -11,7 +11,7 @@ import json
 from datetime import datetime,timezone
 
 from .research_h017_core import (
-  PROTOCOL,ForwardVolForecast,make_h017_forecast,score_h017_forecast,
+  PROTOCOL,ForwardVolForecast,make_h017_forecast,decide_h017_outcome,
 )
 
 
@@ -55,8 +55,17 @@ async def h017_record_new_observation(conn,*,source_run_key:str,event_ts:datetim
         )
         if observed is None:
             raise RuntimeError("H017_MARK_NOT_PERSISTED")
-        outcome=score_h017_forecast(
-            frozen,observed_ts=event_ts,
+        first_unseen=await conn.fetchval(
+            """select min(market_ts)
+                 from veto.research_forward_observations
+                where run_key=$1 and market_ts>$2""",
+            source_run_key,frozen.timestamp,
+        )
+        if first_unseen is None:
+            raise RuntimeError("H017_NO_NEXT_SOURCE_MARK")
+        outcome=decide_h017_outcome(
+            frozen,first_unseen_source_ts=first_unseen,
+            observed_ts=event_ts,
             observed_price=float(observed["reference_price"]),
         )
         await conn.execute(
