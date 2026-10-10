@@ -47,7 +47,7 @@ test("No unconfirmed or future source candles, gaps or source tampering",()=>{
   const broken=source["XRP-USDT-SWAP"].filter((_,i)=>i!==15);
   assert.throws(()=>parseOkx(broken,"XRP",END),/Missing hourly/);
   const conflict=source["XRP-USDT-SWAP"].map(x=>x.slice());
-  const duplicate=conflict[5].slice();duplicate[4]="999.00";conflict.push(duplicate);
+  const duplicate=conflict[5].slice();duplicate[7]="99999999.00";conflict.push(duplicate);
   assert.throws(()=>parseOkx(conflict,"XRP",END),/Conflicting duplicate/);
 });
 test("Feature computation never reads a future candle",()=>{
