@@ -18,6 +18,7 @@ from uuid import uuid4
 
 from .engine import digest, read_bars
 from .missions import MissionBudget, execute_mission, prepare_manifest
+from .memory import save_memory
 
 VERSION = "financial-frontier-research-worker-v0.6"
 SYMBOLS = frozenset(("BTCUSDT", "ETHUSDT", "SOLUSDT"))
@@ -62,7 +63,10 @@ def _validated_acquisition(home: Path, *, symbol: str, now_ms: int, max_age_minu
         receipt.get("data_kind") != "PUBLIC_USDM_15M_CLOSED_KLINES_NOT_HISTORICAL_L2"):
         raise ValueError("Unsupported feed or provenance")
     acquired = receipt.get("fetched_at_ms")
-    if type(acquired) is not int or not 0 <= now_ms - acquired <= 300_000:
+    # The receipt is stamped DURING fetch, which normally finishes after the
+    # run's initial clock sample. Accept bounded forward elapsed time, not an
+    # unbounded/stale wall-clock; the candle must still be fully closed.
+    if type(acquired) is not int or not -300_000 <= now_ms - acquired <= 300_000:
         raise ValueError("Acquisition timestamp outside trusted worker window")
     bars, checksum = read_bars(path)
     if len(bars) < 900 or receipt.get("csv_sha256") != checksum or outcome.get("csv_sha256") != checksum:
@@ -119,6 +123,7 @@ def run_worker(
     stage = "INITIALIZE"
     status = "FAILED_CLOSED"
     mission_id = None
+    memory_sha = None
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(attempt_id + "\n")
@@ -147,6 +152,9 @@ def run_worker(
                 raise ValueError("Unsafe scientific mission result")
             if time.monotonic() - started > budget.max_wall_seconds:
                 raise TimeoutError("Exceeded research wall-time budget after mission")
+            stage = "SCIENTIFIC_MEMORY"
+            memory_receipt = save_memory(home)
+            memory_sha = memory_receipt["memorySha256"]
             mission_id = mission["mission_id"]
             status = "EXPLORATORY_COMPLETE_REVIEW_REQUIRED"
             stage = "ARCHIVE"
@@ -162,6 +170,7 @@ def run_worker(
                 "assetsRequested": list(symbols),
                 "acquired": evidence,
                 "missionId": mission_id,
+                "scientificMemorySha256": memory_sha,
                 "researchAuthority": "RESEARCH_ONLY",
                 "tradingAuthority": "BLOCKED",
                 "scientificDiscoveries": [],

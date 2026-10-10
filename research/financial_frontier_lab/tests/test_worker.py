@@ -9,6 +9,7 @@ import unittest
 
 from research.financial_frontier_lab.engine import Bar
 from research.financial_frontier_lab.worker import WorkerBudget, run_worker
+from research.financial_frontier_lab.publication import build_public_ledger
 from test_lab import bars
 
 
@@ -72,6 +73,15 @@ class ResearchWorkerTests(unittest.TestCase):
         self.assertFalse((self.home / ".worker.lock").exists())
         self.assertEqual(len(list((self.home / "missions").glob("*.json"))), 1)
         self.assertEqual(len(list((self.home / "worker-runs").glob("*.json"))), 1)
+        archives = list((self.home / "scientific-memory").glob("*.json"))
+        self.assertEqual(len(archives), 1)
+        self.assertEqual(result["scientificMemorySha256"], archives[0].stem)
+        self.assertFalse(json.loads(archives[0].read_text())["independentReplication"])
+        public = build_public_ledger(self.home)
+        self.assertIsNotNone(public["memorySummary"])
+        self.assertEqual(public["memorySummary"]["missionCount"], 1)
+        self.assertFalse(public["memorySummary"]["independentReplication"])
+        self.assertEqual(public["verifiedDiscoveries"], 0)
         run = json.loads(next((self.home / "worker-runs").glob("*.json")).read_text())
         self.assertEqual(run["sha256"], result["sha256"])
 

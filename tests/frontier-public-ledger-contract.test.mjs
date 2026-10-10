@@ -17,6 +17,7 @@ test("Project Zero public ledger has two documented hypotheses but zero manufact
   assert.equal(verified.verifiedDiscoveries, 0);
   assert.equal(verified.hypotheses.length, 2);
   assert.equal(verified.reportedStudies.length, 1);
+  assert.equal(verified.memorySummary, null);
   for (const type of ["experiments", "cycles", "missions", "questions", "agentActivity", "workerRuns"]) {
     assert.equal(verified[type].length, 0, type);
   }
@@ -111,4 +112,31 @@ test("Unreviewed worker attempts never appear as verified science or trading aut
     }],
   };
   assert.throws(() => parseFrontierLedger(fabricatedAuthority), /unexpected publicationAuthority/);
+});
+
+test("Scientific memory cannot fabricate mission history or independent proof", () => {
+  const injected = {
+    ...sample,
+    memorySummary: {
+      id: "a".repeat(64),
+      status: "EXPLORATORY_CONTINUITY_ONLY",
+      missionCount: 1,
+      assets: [],
+      highOverlapObservations: 0,
+      fullyOverlappingRetests: 0,
+      proposedQuestions: [],
+      independentReplication: false,
+      verifiedDiscoveries: 0,
+      productionAdmission: "BLOCKED",
+    },
+  };
+  assert.throws(() => parseFrontierLedger(injected), /actual published missions/);
+  const falseDiscovery = {
+    ...injected,
+    memorySummary: {
+      ...injected.memorySummary,
+      independentReplication: true,
+    },
+  };
+  assert.throws(() => parseFrontierLedger(falseDiscovery), /cannot assert independent validation/);
 });
