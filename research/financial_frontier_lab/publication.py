@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 
 from .engine import canonical, digest
 from .memory import compute_memory
+from .evidence_audit import audit_evidence
 
 SCHEMA = "frontier-public-ledger-v1"
 ALLOWED_HYPOTHESES = {
@@ -302,6 +303,20 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
                 raise ValueError("Worker receipt refers to missing scientific memory")
         if worker_run["status"] == "EXPLORATORY_COMPLETE_REVIEW_REQUIRED" and pinned and memory_summary is None:
             raise ValueError("Completed worker memory cannot be published without scientific continuity")
+    audit = audit_evidence(home)
+    integrity_assessment = {
+        "status": "LOCAL_EVIDENCE_CHAIN_VALIDATED_EXPLORATORY_ONLY",
+        "auditedSqliteExperiments": audit["sqliteExperiments"],
+        "auditedScientificCycles": audit["sqliteScientificCycles"],
+        "auditedMissions": audit["verifiedLocalMissions"],
+        "sourceFingerprintCount": audit["missionSourceFingerprints"],
+        "availableRawSourceFingerprints": audit["availableRawSourceFingerprints"],
+        "missingRawSourceFingerprints": audit["missingRawSourceFingerprints"],
+        "fullHistoricalReplayAvailable": audit["fullHistoricalReplayAvailable"],
+        "marketSourceAuthenticityVerified": False,
+        "independentReplication": False,
+        "tradeAuthority": "BLOCKED",
+    }
     generated_at_utc = generated_at_utc or datetime.now(timezone.utc).isoformat()
     stamp = datetime.fromisoformat(generated_at_utc.replace("Z", "+00:00"))
     if stamp.tzinfo is None:
@@ -321,6 +336,7 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
         "agentActivity": agent_activity,
         "workerRuns": worker_runs,
         "memorySummary": memory_summary,
+        "integrityAssessment": integrity_assessment,
         "reportedStudies": PUBLIC_STUDIES,
         "noticeEn": "Only explicitly reviewed recorded evidence. No active background monitoring, independent replication or financial edge established.",
         "noticeRu": "Только проверенные опубликованные записи. Нет фонового мониторинга, независимой репликации или доказанного торгового преимущества.",

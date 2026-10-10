@@ -90,7 +90,7 @@ class MissionTests(unittest.TestCase):
         self.assertEqual(manifest["status"], "MANIFEST_PREPARED_NOT_EXECUTED")
         self.assertEqual(len(json.loads(Path(manifest["manifest"]).read_text())["datasets"]), 1)
         with target.open("a", encoding="utf-8") as stream:
-            stream.write("\\n")
+            stream.write("\n")
         with self.assertRaisesRegex(ValueError, "differs"):
             prepare_manifest(self.root, symbols=("ETHUSDT",))
 

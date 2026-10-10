@@ -19,6 +19,7 @@ from uuid import uuid4
 from .engine import digest, read_bars
 from .missions import MissionBudget, execute_mission, prepare_manifest
 from .memory import save_memory
+from .source_archive import freeze_source
 
 VERSION = "financial-frontier-research-worker-v0.6"
 SYMBOLS = frozenset(("BTCUSDT", "ETHUSDT", "SOLUSDT"))
@@ -132,8 +133,12 @@ def run_worker(
                 if time.monotonic() - started > budget.max_wall_seconds:
                     raise TimeoutError("Exceeded research wall-time budget")
                 stage = "PUBLIC_MARKET_ACQUISITION"
-                evidence.append(_validated_acquisition(home, symbol=symbol,
-                                    now_ms=actual_now_ms, max_age_minutes=budget.max_data_age_minutes, fetcher=fetcher))
+                observed = _validated_acquisition(home, symbol=symbol,
+                                    now_ms=actual_now_ms, max_age_minutes=budget.max_data_age_minutes, fetcher=fetcher)
+                # Freeze raw bytes BEFORE next day's CSV filename is reused.
+                # A source fingerprint without its raw bytes is not replayable.
+                frozen = freeze_source(home, symbol, observed["dataSha256"])
+                evidence.append({**observed, "rawFileArchived": frozen["rawFileArchived"]})
             if time.monotonic() - started > budget.max_wall_seconds:
                 raise TimeoutError("Exceeded research wall-time budget")
             stage = "EXPERIMENTAL_MISSION"

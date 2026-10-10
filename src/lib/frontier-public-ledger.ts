@@ -111,6 +111,20 @@ export interface FrontierPublicStudy {
   noticeRu: string;
 }
 
+export interface FrontierIntegrityAssessment {
+  status: "LOCAL_EVIDENCE_CHAIN_VALIDATED_EXPLORATORY_ONLY";
+  auditedSqliteExperiments: number;
+  auditedScientificCycles: number;
+  auditedMissions: number;
+  sourceFingerprintCount: number;
+  availableRawSourceFingerprints: number;
+  missingRawSourceFingerprints: number;
+  fullHistoricalReplayAvailable: boolean;
+  marketSourceAuthenticityVerified: false;
+  independentReplication: false;
+  tradeAuthority: "BLOCKED";
+}
+
 export interface FrontierPublicLedger {
   schemaVersion: "frontier-public-ledger-v1";
   generatedAtUtc: string | null;
@@ -127,6 +141,7 @@ export interface FrontierPublicLedger {
   agentActivity: FrontierPublicAgentActivity[];
   workerRuns: FrontierPublicWorkerRun[];
   memorySummary: FrontierScientificMemory | null;
+  integrityAssessment: FrontierIntegrityAssessment | null;
   reportedStudies: FrontierPublicStudy[];
   noticeEn: string;
   noticeRu: string;
@@ -412,6 +427,40 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
       independentReplication: false, verifiedDiscoveries: 0, productionAdmission: "BLOCKED",
     };
   }
+  let integrityAssessment: FrontierIntegrityAssessment | null = null;
+  if (r["integrityAssessment"] !== null) {
+    const a = object(r["integrityAssessment"]);
+    exact(a, "status", ["LOCAL_EVIDENCE_CHAIN_VALIDATED_EXPLORATORY_ONLY"]);
+    exact(a, "tradeAuthority", ["BLOCKED"]);
+    if (a["marketSourceAuthenticityVerified"] !== false || a["independentReplication"] !== false ||
+        typeof a["fullHistoricalReplayAvailable"] !== "boolean") {
+      throw new Error("Local evidence checks cannot claim market authenticity or independence");
+    }
+    const auditedSqliteExperiments = numberOf(a, "auditedSqliteExperiments");
+    const auditedScientificCycles = numberOf(a, "auditedScientificCycles");
+    const auditedMissions = numberOf(a, "auditedMissions");
+    const sourceFingerprintCount = numberOf(a, "sourceFingerprintCount");
+    const availableRawSourceFingerprints = numberOf(a, "availableRawSourceFingerprints");
+    const missingRawSourceFingerprints = numberOf(a, "missingRawSourceFingerprints");
+    const measures = [auditedSqliteExperiments, auditedScientificCycles, auditedMissions,
+      sourceFingerprintCount, availableRawSourceFingerprints, missingRawSourceFingerprints];
+    if (measures.some((v) => !Number.isSafeInteger(v) || v < 0) ||
+        auditedSqliteExperiments !== experiments.length ||
+        auditedScientificCycles !== cycles.length || auditedMissions !== missions.length ||
+        availableRawSourceFingerprints + missingRawSourceFingerprints !== sourceFingerprintCount ||
+        a["fullHistoricalReplayAvailable"] !== (missingRawSourceFingerprints === 0)) {
+      throw new Error("Scientific integrity counts contradict actual published research");
+    }
+    integrityAssessment = {
+      status: "LOCAL_EVIDENCE_CHAIN_VALIDATED_EXPLORATORY_ONLY",
+      auditedSqliteExperiments, auditedScientificCycles, auditedMissions,
+      sourceFingerprintCount, availableRawSourceFingerprints,
+      missingRawSourceFingerprints,
+      fullHistoricalReplayAvailable: a["fullHistoricalReplayAvailable"] as boolean,
+      marketSourceAuthenticityVerified: false,
+      independentReplication: false, tradeAuthority: "BLOCKED",
+    };
+  }
   const reportedStudies = arrayOf(r, "reportedStudies", 20).map((v) => {
     const p = object(v);
     exact(p, "status", ["REPORTED_PILOT_NOT_CANONICAL_LEDGER_RUN"]);
@@ -426,7 +475,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     } satisfies FrontierPublicStudy;
   });
   if (publicationMode === "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO" &&
-      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length || workerRuns.length || memorySummary !== null)) {
+      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length || workerRuns.length || memorySummary !== null || integrityAssessment !== null)) {
     throw new Error("Editorial seed must not pretend to contain executed scientific activity");
   }
   if (new Set(missions.map((m) => m.id)).size !== missions.length) throw new Error("Duplicate scientific missions");
@@ -437,7 +486,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     feedStatus: r["feedStatus"] as FrontierPublicLedger["feedStatus"],
     tradeAuthority: "BLOCKED", verifiedDiscoveries: 0,
     snapshotSha256: r["snapshotSha256"] as string | null,
-    hypotheses, experiments, cycles, missions, questions, agentActivity, workerRuns, memorySummary, reportedStudies,
+    hypotheses, experiments, cycles, missions, questions, agentActivity, workerRuns, memorySummary, integrityAssessment, reportedStudies,
     noticeEn: stringOf(r, "noticeEn", 1200), noticeRu: stringOf(r, "noticeRu", 1200),
   };
 }
