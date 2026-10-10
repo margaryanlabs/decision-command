@@ -25,6 +25,7 @@ from .memory import save_memory
 from .checkpoint import create_checkpoint, restore_checkpoint
 from .evidence_audit import audit_evidence
 from .replay_audit import replay_experiments
+from .prospective import freeze_plan, evaluate_holdout
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -133,7 +134,21 @@ def main(argv: list[str] | None = None) -> None:
     replay = commands.add_parser("replay-e1a", help="Recompute recorded experiments from archived raw SHA256 files, research only")
     replay.add_argument("--experiment-id", default=None)
     replay.add_argument("--max-experiments", type=int, choices=(1, 2, 3), default=3)
+    prospective = commands.add_parser("preregister-e1a", help="Freeze model, source and future holdout BEFORE bars exist; local timestamp only")
+    prospective.add_argument("--symbol", required=True, choices=("BTCUSDT", "ETHUSDT", "SOLUSDT"))
+    prospective.add_argument("--holdout-bars", type=int, choices=(96, 192), default=96)
+    evaluate = commands.add_parser("evaluate-e1a-future", help="Single offline future holdout; no AI, trading or publish")
+    evaluate.add_argument("--plan-id", required=True)
+    evaluate.add_argument("--future-csv", required=True, type=Path)
     args = parser.parse_args(argv)
+    if args.cmd == "preregister-e1a":
+        print(json.dumps(freeze_plan(args.home, symbol=args.symbol,
+            holdout_bars=args.holdout_bars), indent=2, sort_keys=True))
+        return
+    if args.cmd == "evaluate-e1a-future":
+        print(json.dumps(evaluate_holdout(args.home, plan_id=args.plan_id,
+            future_csv=args.future_csv), indent=2, sort_keys=True))
+        return
     if args.cmd == "replay-e1a":
         print(json.dumps(replay_experiments(args.home,
               experiment_id=args.experiment_id,

@@ -125,6 +125,29 @@ export interface FrontierIntegrityAssessment {
   tradeAuthority: "BLOCKED";
 }
 
+export interface FrontierForwardStudy {
+  planId: string;
+  symbol: "BTCUSDT" | "ETHUSDT" | "SOLUSDT";
+  trainingDataSha256: string;
+  holdoutStartUtc: string;
+  holdoutBars: 96 | 192;
+  status: "LOCALLY_PREREGISTERED_NOT_INDEPENDENTLY_TIMESTAMPED" | "PROSPECTIVE_EXPLORATORY_RESULT_REVIEWED";
+  result: null | {
+    futureDataSha256: string;
+    brierDelta: number;
+    brierBaseline: number;
+    brierExtended: number;
+    descriptiveCi: [number, number];
+    observations: number;
+    sourceAuthenticityVerified: false;
+    independentReplication: false;
+    productionAdmission: "BLOCKED";
+  };
+  externalTimestampAttested: false;
+  independentReplication: false;
+  productionAdmission: "BLOCKED";
+}
+
 export interface FrontierPublicLedger {
   schemaVersion: "frontier-public-ledger-v1";
   generatedAtUtc: string | null;
@@ -142,6 +165,7 @@ export interface FrontierPublicLedger {
   workerRuns: FrontierPublicWorkerRun[];
   memorySummary: FrontierScientificMemory | null;
   integrityAssessment: FrontierIntegrityAssessment | null;
+  forwardStudies: FrontierForwardStudy[];
   reportedStudies: FrontierPublicStudy[];
   noticeEn: string;
   noticeRu: string;
@@ -461,6 +485,62 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
       independentReplication: false, tradeAuthority: "BLOCKED",
     };
   }
+  const forwardStudies = arrayOf(r, "forwardStudies", 12).map((value) => {
+    const p = object(value);
+    const status = exact(p, "status", [
+      "LOCALLY_PREREGISTERED_NOT_INDEPENDENTLY_TIMESTAMPED",
+      "PROSPECTIVE_EXPLORATORY_RESULT_REVIEWED",
+    ]) as FrontierForwardStudy["status"];
+    exact(p, "productionAdmission", ["BLOCKED"]);
+    if (p["externalTimestampAttested"] !== false || p["independentReplication"] !== false) {
+      throw new Error("Prospective research is not independently timestamped or replicated");
+    }
+    const planId = stringOf(p, "planId");
+    const trainingDataSha256 = stringOf(p, "trainingDataSha256");
+    if (!sha(planId) || !sha(trainingDataSha256)) throw new Error("Invalid prospective fingerprints");
+    const symbol = exact(p, "symbol", ["BTCUSDT", "ETHUSDT", "SOLUSDT"]) as FrontierForwardStudy["symbol"];
+    const holdoutStartUtc = stringOf(p, "holdoutStartUtc");
+    if (!isoDate(holdoutStartUtc)) throw new Error("Invalid frozen future start");
+    const holdoutBars = numberOf(p, "holdoutBars");
+    if (holdoutBars !== 96 && holdoutBars !== 192) throw new Error("Unexpected forward horizon");
+    let result: FrontierForwardStudy["result"] = null;
+    if (p["result"] !== null) {
+      const r = object(p["result"]);
+      if (status !== "PROSPECTIVE_EXPLORATORY_RESULT_REVIEWED" ||
+          r["sourceAuthenticityVerified"] !== false ||
+          r["independentReplication"] !== false) {
+        throw new Error("Unapproved prospective result research status");
+      }
+      exact(r, "productionAdmission", ["BLOCKED"]);
+      const futureDataSha256 = stringOf(r, "futureDataSha256");
+      if (!sha(futureDataSha256)) throw new Error("Invalid raw future sample identity");
+      const observations = numberOf(r, "observations");
+      if (observations !== holdoutBars) throw new Error("Mismatched frozen future horizon");
+      const brierDelta = numberOf(r, "brierDelta");
+      const brierBaseline = numberOf(r, "brierBaseline");
+      const brierExtended = numberOf(r, "brierExtended");
+      if (brierBaseline < 0 || brierBaseline > 1 || brierExtended < 0 || brierExtended > 1 ||
+          Math.abs(brierExtended - brierBaseline - brierDelta) > 1e-8) {
+        throw new Error("Invalid prospective Brier arithmetic");
+      }
+      result = {
+        futureDataSha256, brierDelta, brierBaseline, brierExtended,
+        descriptiveCi: interval(r["descriptiveCi"]), observations,
+        sourceAuthenticityVerified: false, independentReplication: false,
+        productionAdmission: "BLOCKED",
+      };
+    } else if (status !== "LOCALLY_PREREGISTERED_NOT_INDEPENDENTLY_TIMESTAMPED") {
+      throw new Error("False prospective evaluation without registered result");
+    }
+    return {
+      planId, symbol, trainingDataSha256, holdoutStartUtc, holdoutBars,
+      status, result, externalTimestampAttested: false, independentReplication: false,
+      productionAdmission: "BLOCKED",
+    } satisfies FrontierForwardStudy;
+  });
+  if (new Set(forwardStudies.map((p) => p.planId)).size !== forwardStudies.length) {
+    throw new Error("Duplicate frozen future plan identity");
+  }
   const reportedStudies = arrayOf(r, "reportedStudies", 20).map((v) => {
     const p = object(v);
     exact(p, "status", ["REPORTED_PILOT_NOT_CANONICAL_LEDGER_RUN"]);
@@ -475,7 +555,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     } satisfies FrontierPublicStudy;
   });
   if (publicationMode === "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO" &&
-      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length || workerRuns.length || memorySummary !== null || integrityAssessment !== null)) {
+      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length || workerRuns.length || memorySummary !== null || integrityAssessment !== null || forwardStudies.length)) {
     throw new Error("Editorial seed must not pretend to contain executed scientific activity");
   }
   if (new Set(missions.map((m) => m.id)).size !== missions.length) throw new Error("Duplicate scientific missions");
@@ -486,7 +566,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     feedStatus: r["feedStatus"] as FrontierPublicLedger["feedStatus"],
     tradeAuthority: "BLOCKED", verifiedDiscoveries: 0,
     snapshotSha256: r["snapshotSha256"] as string | null,
-    hypotheses, experiments, cycles, missions, questions, agentActivity, workerRuns, memorySummary, integrityAssessment, reportedStudies,
+    hypotheses, experiments, cycles, missions, questions, agentActivity, workerRuns, memorySummary, integrityAssessment, forwardStudies, reportedStudies,
     noticeEn: stringOf(r, "noticeEn", 1200), noticeRu: stringOf(r, "noticeRu", 1200),
   };
 }

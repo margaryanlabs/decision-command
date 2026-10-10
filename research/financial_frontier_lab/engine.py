@@ -63,7 +63,7 @@ class Bar:
     taker_buy_base: float
 
 
-def read_bars(path: Path, *, interval_ms: int = 900_000) -> tuple[list[Bar], str]:
+def read_bars(path: Path, *, interval_ms: int = 900_000, min_bars: int = 250) -> tuple[list[Bar], str]:
     raw = path.read_bytes()
     with path.open(newline="", encoding="utf-8") as file:
         reader = csv.DictReader(file)
@@ -72,8 +72,8 @@ def read_bars(path: Path, *, interval_ms: int = 900_000) -> tuple[list[Bar], str
             raise ValueError(f"Missing market-data CSV columns: {required - set(reader.fieldnames or [])}")
         bars = [Bar(int(row["open_ms"]), *(float(row[key]) for key in (
             "open", "high", "low", "close", "volume", "taker_buy_base"))) for row in reader]
-    if len(bars) < 250:
-        raise ValueError("At least 250 continuous closed 15m bars required")
+    if len(bars) < min_bars or min_bars < 2:
+        raise ValueError("Insufficient continuous closed 15m bars for requested protocol")
     for i, b in enumerate(bars):
         if b.open_ms < 0 or b.open_ms % interval_ms:
             raise ValueError("Invalid/alignment-broken timestamp")

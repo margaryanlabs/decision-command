@@ -19,6 +19,7 @@ test("Project Zero public ledger has two documented hypotheses but zero manufact
   assert.equal(verified.reportedStudies.length, 1);
   assert.equal(verified.memorySummary, null);
   assert.equal(verified.integrityAssessment, null);
+  assert.deepEqual(verified.forwardStudies, []);
   for (const type of ["experiments", "cycles", "missions", "questions", "agentActivity", "workerRuns"]) {
     assert.equal(verified[type].length, 0, type);
   }
@@ -175,4 +176,37 @@ test("Source replay coverage rejects invented integrity or claims of market auth
     }),
     /Scientific integrity counts contradict/,
   );
+});
+
+test("Prospective studies never fabricate holdout results or attest to external timestamps", () => {
+  const planned = {
+    ...sample,
+    publicationMode: "REVIEWED_LOCAL_LEDGER_EXPORT",
+    feedStatus: "STATIC_REVIEWED_SNAPSHOT_NOT_LIVE",
+    generatedAtUtc: "2026-10-10T18:00:00Z",
+    snapshotSha256: "a".repeat(64),
+    forwardStudies: [{
+      planId: "a".repeat(64), symbol: "BTCUSDT",
+      trainingDataSha256: "b".repeat(64),
+      holdoutStartUtc: "2026-10-12T19:00:00+00:00",
+      holdoutBars: 96, status: "LOCALLY_PREREGISTERED_NOT_INDEPENDENTLY_TIMESTAMPED",
+      result: null, externalTimestampAttested: false, independentReplication: false,
+      productionAdmission: "BLOCKED",
+    }],
+  };
+  assert.equal(parseFrontierLedger(planned).forwardStudies.length, 1);
+  assert.throws(() => parseFrontierLedger({
+    ...planned, forwardStudies: [{
+      ...planned.forwardStudies[0], externalTimestampAttested: true,
+    }],
+  }), /not independently timestamped/);
+  assert.throws(() => parseFrontierLedger({
+    ...planned, forwardStudies: [{
+      ...planned.forwardStudies[0], status: "PROSPECTIVE_EXPLORATORY_RESULT_REVIEWED",
+    }],
+  }), /False prospective evaluation/);
+  const page = path("src/components/research/frontier-command-center.tsx");
+  assert.match(page, /Forward validation/);
+  assert.match(page, /future observations/i);
+  assert.match(page, /No reviewed prospective trials have been published/);
 });
