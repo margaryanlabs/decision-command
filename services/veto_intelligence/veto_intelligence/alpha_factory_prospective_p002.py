@@ -151,6 +151,8 @@ def assess_reference(
         if (row["resolved_at"] is None) != (row["forward_return_bps"] is None):
             raise ValueError("Partially resolved forward label")
         if row["resolved_at"] is not None:
+            if timestamp(row["resolved_at"]) > present:
+                raise ValueError("Future label cannot be visible at research evaluation time")
             if timestamp(row["resolved_at"]) <= claimed_capture or timestamp(row["resolved_at"]) <= source_time:
                 raise ValueError("Lookahead or contradictory label timestamp")
             decimal(row["forward_return_bps"],"resolved return")
