@@ -85,12 +85,12 @@ export function parseReviewInvitations(value:unknown):ReviewRequest[]{
   return value.map(row=>{
     if(!row||typeof row!=="object")fail("Invalid review invitation");
     const v=row as Record<string,unknown>;
-    if(!uuid.test(String(v.id))||!uuid.test(String(v.owner_user_id))||
-      !uuid.test(String(v.reviewer_user_id))||!uuid.test(String(v.receipt_id))||
-      !sha.test(String(v.receipt_sha256))||!Number.isFinite(Date.parse(String(v.created_at)))||
-      v.scope!==REVIEW_SCOPE||v.reviewer_identity_verified!==false||
-      v.scientific_validation!==false||v.trading_authorized!==false||
-      v.owner_user_id===v.reviewer_user_id)
+    if(!uuid.test(String(v["id"]))||!uuid.test(String(v["owner_user_id"]))||
+      !uuid.test(String(v["reviewer_user_id"]))||!uuid.test(String(v["receipt_id"]))||
+      !sha.test(String(v["receipt_sha256"]))||!Number.isFinite(Date.parse(String(v["created_at"])))||
+      v["scope"]!==REVIEW_SCOPE||v["reviewer_identity_verified"]!==false||
+      v["scientific_validation"]!==false||v["trading_authorized"]!==false||
+      v["owner_user_id"]===v["reviewer_user_id"])
       fail("Unverified invitation has invalid contract");
     return row as ReviewRequest;
   });
@@ -100,12 +100,12 @@ export function parseReviewResponses(value:unknown):ReviewResponse[]{
   return value.map(row=>{
     if(!row||typeof row!=="object")fail("Invalid review response");
     const v=row as Record<string,unknown>;
-    if(!uuid.test(String(v.id))||!uuid.test(String(v.reviewer_user_id))||
-      !uuid.test(String(v.request_id))||!Number.isFinite(Date.parse(String(v.created_at)))||
-      !REVIEW_DISPOSITIONS.includes(v.disposition as ReviewDisposition)||
-      typeof v.review_note!=="string"||v.review_note.length>1200||
-      v.status!==REVIEW_STATUS||v.independently_verified!==false||
-      v.source_authenticated!==false||v.trading_authorized!==false)
+    if(!uuid.test(String(v["id"]))||!uuid.test(String(v["reviewer_user_id"]))||
+      !uuid.test(String(v["request_id"]))||!Number.isFinite(Date.parse(String(v["created_at"])))||
+      !REVIEW_DISPOSITIONS.includes(v["disposition"] as ReviewDisposition)||
+      typeof v["review_note"]!=="string"||v["review_note"].length>1200||
+      v["status"]!==REVIEW_STATUS||v["independently_verified"]!==false||
+      v["source_authenticated"]!==false||v["trading_authorized"]!==false)
       fail("A user-submitted opinion cannot assert externally verified science");
     return row as ReviewResponse;
   });
