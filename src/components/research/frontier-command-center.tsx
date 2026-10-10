@@ -8,11 +8,12 @@ import {
   type FrontierPublicLedger,
 } from "@/lib/frontier-public-ledger";
 
-type View = "overview" | "experiments" | "memory" | "worker" | "scientists";
+type View = "overview" | "experiments" | "forward" | "memory" | "worker" | "scientists";
 
 const TABS: Array<{ id: View; en: string; ru: string }> = [
   { id: "overview", en: "Research registry", ru: "Реестр гипотез" },
   { id: "experiments", en: "Experiment history", ru: "История экспериментов" },
+  { id: "forward", en: "Forward validation", ru: "Проверка на будущих данных" },
   { id: "memory", en: "Scientific memory", ru: "Научная память" },
   { id: "worker", en: "Research worker", ru: "Исследовательский worker" },
   { id: "scientists", en: "Scientific reviewers", ru: "Научные исследователи" },
@@ -126,13 +127,15 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[.075] pb-4">
                   <div>
                     <div className="font-mono text-[10px] tracking-[.16em] text-[#ff7869]">
-                      {tab === "overview" ? "HYPOTHESIS REGISTER" : tab === "experiments" ? "IMMUTABLE EXPERIMENT LOG" : tab === "memory" ? "LONGITUDINAL RESEARCH MEMORY" : tab === "worker" ? "WORKER EVIDENCE AUDIT" : "SCIENTIFIC ROLE AUDIT"}
+                      {tab === "overview" ? "HYPOTHESIS REGISTER" : tab === "experiments" ? "IMMUTABLE EXPERIMENT LOG" : tab === "forward" ? "PROSPECTIVE HOLDOUT PROTOCOL" : tab === "memory" ? "LONGITUDINAL RESEARCH MEMORY" : tab === "worker" ? "WORKER EVIDENCE AUDIT" : "SCIENTIFIC ROLE AUDIT"}
                     </div>
                     <h3 className="mt-2 text-lg font-semibold tracking-[-.03em]">
                       {tab === "overview"
                         ? (ru ? "Исследовательский портфель" : "Research portfolio")
                         : tab === "experiments"
                           ? (ru ? "Вычислительные доказательства" : "Actual computational records")
+                          : tab === "forward"
+                            ? (ru ? "Проверка на ещё неизвестных данных" : "Pre-registered future observations")
                           : tab === "memory"
                             ? (ru ? "Память научных экспериментов" : "Scientific continuity and overlap")
                           : tab === "worker"
@@ -241,6 +244,72 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
                       <span>{ru ? "ID и SHA256 позволяют обнаруживать изменения опубликованных записей. Хеш не подтверждает подлинность биржевого источника и не заменяет независимую репликацию."
                         : "Record IDs and SHA256 help identify altered published evidence. A checksum does not verify exchange provenance or substitute for independent replication."}</span>
                     </div>
+                  </div>
+                )}
+
+                {tab === "forward" && (
+                  <div className="mt-4 space-y-4">
+                    <div className="relative overflow-hidden rounded-xl border border-[#ff6652]/[.19] bg-[linear-gradient(135deg,rgba(255,85,61,.09),rgba(8,9,11,.85))] p-5">
+                      <div className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-[#ff806a]">
+                        E1A · PROSPECTIVE SCIENCE / NOT FINANCIAL ADVICE
+                      </div>
+                      <h4 className="mt-3 text-xl font-semibold tracking-[-.035em]">
+                        {ru ? "Гипотеза фиксируется раньше результата." : "The hypothesis must precede the result."}
+                      </h4>
+                      <p className="mt-3 max-w-3xl text-[11px] leading-6 text-white/55">
+                        {ru
+                          ? "Мы фиксируем исходную обучающую выборку, код и дату будущего теста. После закрытия всех свечей сравниваем два метода на заранее выбранных 96 или 192 наблюдениях — без переобучения на будущем отрезке."
+                          : "We freeze the training sample, implementation and future test date. After every candle closes, we compare two methods on a fixed 96- or 192-observation holdout, without training on its labels."}
+                      </p>
+                      <div className="mt-5 flex flex-wrap gap-2">
+                        {["FROZEN MODEL", "FUTURE LABELS", "NO TRADING", "HUMAN REVIEW"].map((s) => (
+                          <span key={s} className="rounded-md border border-white/[.12] bg-black/30 px-2.5 py-1.5 font-mono text-[9px] text-white/65">{s}</span>
+                        ))}
+                      </div>
+                    </div>
+                    {d.forwardStudies.length === 0 ? (
+                      <EmptyState icon={FlaskConical}
+                        title={ru ? "Новых опубликованных предварительно зарегистрированных проверок пока нет" : "No reviewed prospective trials have been published"}
+                        text={ru
+                          ? "Механизм разработан, но реальный план на будущий период ещё не опубликован. Мы не рисуем выдуманный прогноз и не выдаём исторический backtest за будущую проверку."
+                          : "The test mechanism exists, but no real future plan has been reviewed and published. A historical backtest is not presented as a prospective trial."} />
+                    ) : d.forwardStudies.map((trial) => (
+                      <div key={trial.planId} className="rounded-xl border border-white/[.09] bg-white/[.025] px-4 py-5 sm:px-5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <span className="font-mono text-[11px] font-semibold text-white">{trial.symbol}</span>
+                          <span className="rounded-md border border-[#efbc77]/20 px-2.5 py-1.5 font-mono text-[9px] text-[#efbc77]">
+                            {trial.result ? "EXPLORATORY / EVALUATED" : "LOCAL PLAN / AWAITING FUTURE"}
+                          </span>
+                        </div>
+                        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                          <Detail value={trial.holdoutStartUtc.slice(0, 16).replace("T", " ") + " UTC"} label={ru ? "Замороженное начало" : "Locked future start"} />
+                          <Detail value={String(trial.holdoutBars)} label={ru ? "Будущие наблюдения" : "Future observations"} />
+                          <Detail value={trial.result ? formatDelta(trial.result.brierDelta) : "AWAITING"}
+                            label={ru ? "Δ Brier · без торговых решений" : "Δ Brier · research only"} />
+                        </div>
+                        {trial.result && (
+                          <div className="mt-4 rounded-lg border border-white/[.09] bg-black/25 p-3">
+                            <div className="font-mono text-[10px] text-white/55">
+                              {ru ? "Описательный доверительный интервал 95%" : "Descriptive 95% bootstrap interval"}
+                            </div>
+                            <div className="mt-2 font-mono text-xs font-semibold text-white">
+                              [{formatDelta(trial.result.descriptiveCi[0])}, {formatDelta(trial.result.descriptiveCi[1])}]
+                            </div>
+                            <p className="mt-2 text-[11px] leading-5 text-[#efbc77]">
+                              {ru ? "Без независимого подтверждения и поправки на множественные проверки." : "Not independently replicated or multiple-test-adjusted."}
+                            </p>
+                          </div>
+                        )}
+                        <div className="mt-4 break-all border-t border-white/[.06] pt-4 font-mono text-[9px] text-white/45">
+                          PLAN SHA256 {trial.planId} · NO EXTERNAL TIMESTAMP ATTESTATION
+                        </div>
+                      </div>
+                    ))}
+                    <p className="text-[11px] leading-6 text-white/45">
+                      {ru
+                        ? "Время фиксации на локальном компьютере не подтверждает, что протокол действительно существовал до появления будущих цен. Нужен независимый временной штамп и внешняя проверка — здесь такого подтверждения пока нет."
+                        : "A local computer clock does not prove the protocol existed before future prices were known. Independent timestamp attestation and external replication remain separate requirements."}
+                    </p>
                   </div>
                 )}
 
