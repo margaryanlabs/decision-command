@@ -840,3 +840,58 @@ remain separate integration checks, not automatically validated by Vercel.
 This remains a DRAFT branch; main merge conflicts and staging restrictions
 must be resolved before public production release or running ongoing
 research. The database's additive private research receipts are real.
+
+
+### First fully resolved P001 outcome — observed AFTER source capture
+
+At **2026-10-10 18:26:20.727 UTC**, source labels for all **eight**
+frozen candidate rows were found in the original private VETO replay
+table. All eight `resolved_at` timestamps were **after** the
+pre-label source capture at 18:15:59.961 UTC, the source candidate
+fields matched their frozen source identifiers, and >300 seconds had
+elapsed. The read-only,
+`research/alpha-factory/AF-P001-evaluate-matured.sql` query returned
+`ready_for_scientific_readout=true` with 8/8 later labels and
+4/4 exact original asset/time pairs. No replacements or reselection.
+
+All FOUR frozen pairwise forecasts had selected SHORT; there were
+0 LONG selections and 0 ties. On these exact four future source
+outcomes, modelled (not executed) mean after-assumed-cost results:
+- Frozen higher-forecast direction: **-10.69563 bps**
+- Fixed LONG comparator on the same four events: **+9.14267 bps**
+- Fixed SHORT comparator: **-10.69563 bps**
+- Positive modeled chosen-direction outcomes: **0 / 4**
+
+This is a **negative tiny-sample observation**, NOT proof the model
+fails long-term, NOT independently audited trade fills or profit, and
+NOT a test of statistical significance. The sample is exceptionally
+small and LONG/SHORT candidates are paired on the same market events.
+The forecasting cache training lineage for each snapshot remains
+unattested. There is no automatic trading or policy authority.
+
+A separate private `FORWARD_OUTCOME` receipt was appended as event
+#21 / stream sequence 3 with source-integrity and >=300-second
+maturity checks derived from the original frozen reference. Receipt
+SHA-256:
+`409f41cdb2e593feb7b99930cbd5f1cc77f4ad65950d1bfcefc51618a32ce189`.
+The 3-event hash chain was rechecked: row hashes and previous links
+**both verified true**.
+
+The operator's SQL receipt used the idempotency key
+`AF-P001-FORWARD-OUTCOME-20261010`. The manual Python reconciler now
+recognizes this already-committed real receipt and reports it without
+appending an inconsistent duplicate event. This avoids falsely counting
+a single source cohort as multiple independent replications.
+
+V0.11 public preview has a clearly labeled negative historical
+source-label comparison: signed divergent modelled-bps bars,
+0/4 positive chosen directions, 8/8 later source labels and receipt
+hash. It does not disclose private replay row IDs or claim a
+profitability statistic.
+
+**Next:** preregister and continuously accumulate a much larger number
+of genuinely point-in-time, source-frozen events across independent
+dates and regimes; implement forecast-training snapshot attestation and
+future-label censoring; compare in advance against simple baselines.
+It would be scientific misconduct to tune an ENTER threshold or switch
+forecasts to LONG on this observed outcome and then call it validation.
