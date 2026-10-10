@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronUp, ExternalLink, Languages } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, ExternalLink, Languages } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 import { BOOK_CHAPTERS, CHAPTER_TEXT, ACADEMY_SOURCES, type ChapterId } from "@/lib/academy-manuscripts";
+import { getCompletedChapters, getReaderProgress, setCompletedChapters, setReaderProgress } from "@/lib/academy-reading-progress";
 
 export const Route = createFileRoute("/academy/book")({
   head: () => ({ meta: [
@@ -22,24 +23,27 @@ const UI = {
     part1:"I / ВЕЛИКАЯ ИЛЛЮЗИЯ",part2:"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА",part3:"III / АНАТОМИЯ КРИПТОВАЛЮТ",part4:"IV / МИКРОСТРУКТУРА РЫНКА",part5:"V / ТЕХНИЧЕСКИЙ АНАЛИЗ И ПРОВЕРКИ",part6:"VI / ДЕРИВАТИВЫ И МАРЖА",part7:"VII / МАТЕМАТИКА РИСКА",part8:"VIII / ПСИХОЛОГИЯ РЕШЕНИЙ",part9:"IX / ИССЛЕДОВАНИЕ СТРАТЕГИЙ", 
     chapterCount:"30 глав · читать бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
     disclosure:"Этот материал предназначен для образования, а не для получения индивидуальной инвестиционной рекомендации.",
+    completed:"Завершено", markRead:"Отметить главу прочитанной", unmarkRead:"Вернуть в чтение", completedBadge:"Прочитано",
   },
   en: {
-    back:"Back to Academy",volume:"BOOK / PARTS I–VIII",draft:"Editorial draft",
+    back:"Back to Academy",volume:"BOOK / PARTS I–IX",draft:"Editorial draft",
     note:"30 draft chapters covering markets, crypto, risk and strategy research. Editing continues.",
     progress:"Read",sources:"Primary source references",chapters:"Contents",next:"Next chapter",
     previous:"Previous",end:"More chapters in development",
     part1:"I / THE GREAT ILLUSION",part2:"II / MONEY AND FINANCIAL SYSTEM",part3:"III / CRYPTOCURRENCY ANATOMY",part4:"IV / MARKET MICROSTRUCTURE",part5:"V / TECHNICAL ANALYSIS AND TESTING",part6:"VI / DERIVATIVES AND MARGIN",part7:"VII / MATHEMATICS OF RISK",part8:"VIII / BEHAVIORAL FINANCE",part9:"IX / STRATEGY RESEARCH",
     chapterCount:"30 chapters · free to read",openChapters:"Open chapter list",closeChapters:"Close chapter list",
     disclosure:"Educational material only, not personalised investment advice.",
+    completed:"Completed", markRead:"Mark chapter as read", unmarkRead:"Mark as unfinished", completedBadge:"Read",
   },
   hy: {
-    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–VIII",draft:"Խմբագրական սևագիր",
+    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–IX",draft:"Խմբագրական սևագիր",
     note:"30 գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և ռազմավարության ստուգում։ Խմբագրումը շարունակվում է։",
     progress:"Կարդացված",sources:"Սկզբնաղբյուրներ",chapters:"Բովանդակություն",next:"Հաջորդ գլուխը",
     previous:"Նախորդը",end:"Գրքի շարունակությունը պատրաստվում է",
     part1:"I / ՄԵԾ ՊԱՏՐԱՆՔԸ",part2:"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ",part3:"III / ԿՐԻՊՏՈԱՐԺՈՒՅԹՆԵՐԻ ԿԱՌՈՒՑՎԱԾՔ",part4:"IV / ՇՈՒԿԱՅԻ ԿԱՌՈՒՑՎԱԾՔ",part5:"V / ՏԵԽՆԻԿԱԿԱՆ ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ",part6:"VI / ԱԾԱՆՑՅԱԼՆԵՐ ԵՎ ՄԱՐԺԱ",part7:"VII / ՌԻՍԿԻ ՄԱԹԵՄԱՏԻԿԱ",part8:"VIII / ՖԻՆԱՆՍԱԿԱՆ ՈՐՈՇՈՒՄՆԵՐ",part9:"IX / ՌԱԶՄԱՎԱՐՈՒԹՅԱՆ ՀԵՏԱԶՈՏՈՒԹՅՈՒՆ", 
     chapterCount:"30 գլուխ · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
     disclosure:"Միայն կրթական նպատակներով, ոչ անհատական ներդրումային խորհուրդ։",
+    completed:"Ավարտված", markRead:"Նշել գլուխը որպես կարդացված", unmarkRead:"Նշել որպես չավարտված", completedBadge:"Կարդացված",
   },
 } satisfies Record<AcademyLanguage,Record<string,string>>;
 
@@ -57,6 +61,7 @@ function BookReader(){
   const [chapterId,setChapterId]=useState<ChapterId>("01");
   const [openContents,setOpenContents]=useState(false);
   const [progress,setProgress]=useState(0);
+  const [completed,setCompleted]=useState<string[]>([]);
   const chapterIndex=BOOK_CHAPTERS.findIndex(ch=>ch.id===chapterId);
   const chapter=BOOK_CHAPTERS[chapterIndex] ?? BOOK_CHAPTERS[0];
   const previous=BOOK_CHAPTERS[chapterIndex-1];
@@ -79,22 +84,37 @@ function BookReader(){
   },[]);
 
   useEffect(()=>{
-    setProgress(0);
+    setCompleted(getCompletedChapters(window.localStorage,language));
+  },[language]);
+
+  useEffect(()=>{
     try{window.localStorage.setItem("veto-academy-last-chapter",chapter.id);}catch{/* optional storage */}
     const update=()=>{
+      if(completed.includes(chapter.id)){
+        setProgress(100);
+        return;
+      }
       const element=document.getElementById("veto-chapter-body");
       if(!element)return;
       const top=element.getBoundingClientRect().top+window.scrollY;
       const distance=Math.max(1,element.offsetHeight-window.innerHeight*.7);
       const value=Math.round(Math.max(0,Math.min(1,(window.scrollY-top+150)/distance))*100);
-      setProgress(value);
-      try{window.localStorage.setItem("veto-academy-progress-v3-"+language+"-"+chapter.id,String(value));}catch{/* optional storage */}
+      setProgress(setReaderProgress(window.localStorage,language,chapter.id,value));
     };
+    setProgress(getReaderProgress(window.localStorage,language,chapter.id));
     update();
     window.addEventListener("scroll",update,{passive:true});
     window.addEventListener("resize",update);
     return()=>{window.removeEventListener("scroll",update);window.removeEventListener("resize",update);};
-  },[chapter.id,language]);
+  },[chapter.id,language,completed]);
+
+  function toggleCompleted(){
+    const next=completed.includes(chapter.id)
+      ?completed.filter(id=>id!==chapter.id)
+      :[...completed,chapter.id];
+    setCompleted(setCompletedChapters(window.localStorage,language,next));
+    if(next.includes(chapter.id))setProgress(100);
+  }
 
   function choose(id:ChapterId){
     setChapterId(id);
@@ -112,7 +132,8 @@ function BookReader(){
       <button type="button" onClick={()=>choose(ch.id)} aria-current={chapterId===ch.id?"page":undefined}
         className={`flex min-h-[46px] w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff6552] ${chapterId===ch.id?"border-[#ff6552]/40 bg-[#ff6552]/10 text-white":"border-white/[.07] bg-white/[.02] text-white/60 hover:bg-white/[.055] hover:text-white"}`}>
         <span className="w-7 shrink-0 font-mono text-[11px] text-[#ff6552]">{ch.id}</span>
-        <span className="min-w-0 break-words text-xs font-semibold leading-5">{ch.title[language]}</span>
+        <span className="min-w-0 flex-1 break-words text-xs font-semibold leading-5">{ch.title[language]}</span>
+        {completed.includes(ch.id)&&<Check aria-label={t.completedBadge} className="size-4 shrink-0 text-[#ff6552]"/>}
       </button>
     </div>)}
   </div>;
@@ -143,6 +164,7 @@ function BookReader(){
           <span className="shrink-0 font-mono text-white/70">{t.progress} {progress}%</span>
         </div>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#ff553d]" style={{width:progress+"%"}}/></div>
+        <div role="status" className="mt-3 text-[11px] tracking-wide text-white/55">{t.completed}: <span className="font-semibold tabular-nums text-white">{completed.length}/{BOOK_CHAPTERS.length}</span></div>
 
         <button type="button" onClick={()=>setOpenContents(v=>!v)} aria-expanded={openContents}
           aria-controls="veto-mobile-toc" className="mt-4 flex min-h-[48px] w-full items-center justify-between rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.065] px-4 text-left text-sm font-semibold text-white lg:hidden">
@@ -166,7 +188,10 @@ function BookReader(){
             if(item.startsWith("# "))return <h1 key={index} className="break-words pb-3 text-[clamp(2rem,5.5vw,4.4rem)] font-black leading-[1.04] tracking-[-.045em] [overflow-wrap:anywhere]">{item.slice(2)}</h1>;
             if(item.startsWith("## "))return <h2 key={index} className="break-words pt-7 text-[clamp(1.4rem,3.1vw,2rem)] font-bold leading-tight tracking-[-.03em] [overflow-wrap:anywhere]">{item.slice(3)}</h2>;
             if(item.startsWith("### "))return <h3 key={index} className="break-words pt-4 text-lg font-semibold [overflow-wrap:anywhere]">{item.slice(4)}</h3>;
-            return <p key={index} className="whitespace-pre-line break-words text-[15px] leading-[1.85] text-white/75 [overflow-wrap:anywhere] sm:text-[17px]"><TextWithEmphasis text={item}/></p>;
+            const lines=item.split("\n").map(line=>line.trim());
+            if(lines.length>0&&lines.every(line=>/^\d+[.)]\s+/.test(line)))return <ol key={index} className="list-decimal space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^\d+[.)]\s+/,"")}/></li>)}</ol>;
+            if(lines.length>0&&lines.every(line=>/^[-*]\s+/.test(line)))return <ul key={index} className="list-disc space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^[-*]\s+/,"")}/></li>)}</ul>;
+            return <p key={index} className="whitespace-pre-line break-words text-[15px] leading-[1.9] text-white/75 [overflow-wrap:anywhere] sm:text-[18px]"><TextWithEmphasis text={item}/></p>;
           })}
         </div>
         {chapter.sources.length>0&&<section className="mt-14 border-t border-white/10 pt-8">
@@ -205,7 +230,14 @@ function BookReader(){
           <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Проверить стратегию на своём локальном CSV":language==="hy"?"Փորձարկել ռազմավարությունը սեփական CSV-ով":"Explore walk-forward with your own local CSV"}</span></span>
           <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
         </a>}
-        <div className="mt-9 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55">{t.disclosure}</div>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.045] p-4">
+          <span className="text-xs text-white/60">{chapter.id} / {BOOK_CHAPTERS.length} · {t.progress} {progress}%</span>
+          <button type="button" onClick={toggleCompleted} aria-pressed={completed.includes(chapter.id)}
+            className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border px-4 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff553d] ${completed.includes(chapter.id)?"border-[#ff553d] bg-[#ff553d] text-[#160504]":"border-white/20 bg-white/[.06] text-white hover:bg-white/[.12]"}`}>
+            <Check className="size-4" />{completed.includes(chapter.id)?t.unmarkRead:t.markRead}
+          </button>
+        </div>
+        <div className="mt-5 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55">{t.disclosure}</div>
         <nav aria-label="Reader pagination" className="mt-10 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
           {previous?<button onClick={()=>choose(previous.id)} className="flex min-h-[68px] min-w-0 items-center gap-2 rounded-xl border border-white/10 p-4 text-left hover:bg-white/5">
             <ArrowLeft className="size-4 shrink-0 text-[#ff6552]"/><span className="min-w-0"><span className="block text-[10px] uppercase text-white/40">{t.previous}</span><span className="line-clamp-2 text-xs font-semibold">{previous.title[language]}</span></span></button>:<div className="hidden min-[360px]:block"/>}

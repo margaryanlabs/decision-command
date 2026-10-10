@@ -18,6 +18,36 @@ A profitable week cannot prove skill. A losing trade cannot disprove a sound dec
 
 The US SEC warns about investment seminars advertising easy strategies and guaranteed returns. The CFTC warns that leverage magnifies risk. These warnings do not imply that every teacher is dishonest; they explain why earnings promises should be examined critically.
 
+## An account is not a profession
+
+Modern exchanges remove almost all friction from entering a trade: an account, a chart, a button, and perhaps leverage. This is technical simplicity, not economic competence. A profitable first bet can reward a poorly understood risk. That is why early success is not a licence to increase exposure.
+
+**The market does not test your qualifications before entry. It sends the bill afterward.** You can ignore perpetual funding, market depth, or exit conditions and still make money for a while. Education should teach you to identify what you cannot know, not merely to press BUY more confidently.
+
+If an asset rises after you buy it, ask whether your outcome beats a fair passive benchmark after comparable risk and costs. A gain can be real without demonstrating a repeatable personal edge. These are two different claims.
+
+## The price of trying
+
+Consider a hypothetical $100 account making ten round trips, each involving a constant $100 position. If the combined entry and exit fees are 0.2% of that position per round trip, each cycle costs $0.20. Ten cycles cost $2 even when all market price changes are zero. This arithmetic ignores spread, slippage, funding, and changing equity; it is not a real venue quote.
+
+Small fees matter over repeated turnover. Leverage increases exposure and potential losses. A small initial deposit does not make a leveraged position economically small.
+
+A performance claim needs a common measurement period, consistent cost treatment, maximum drawdown, and an appropriate benchmark. “Up 100%” without the route taken is a headline, not a research report.
+
+## Three pages before the first strategy deposit
+
+1. **Hypothesis.** What repeatable mechanism is proposed, what information exists before the decision, and what would falsify the claim?
+2. **Costs and risk boundary.** What fees, spread, slippage, funding, margin and total affordable loss are explicitly assumed?
+3. **Validation plan.** What data selected the rule, what data remained unused, what benchmark is matched, and what would count as using up the holdout?
+
+Writing these pages after a successful trade cannot retroactively verify the decision. A polished screenshot is not a substitute for a time-stamped process.
+
+## Not trading is an available action
+
+Sometimes keeping liquidity, reducing expensive debt, building an emergency reserve, or learning another skill is more appropriate than speculating. This is not a guarantee that waiting will be rewarded. Opportunities can disappear. But losing a speculative opportunity is not the same as irreversibly losing money needed for essential obligations.
+
+**You do not owe the market a demonstration of courage. You need to preserve the ability to decide again tomorrow.**
+
 ## Your first assignment
 
 Calculate the return needed to earn $300 on a $100 account in one month. Then write down the assumptions your calculation ignores: fees, losses, slippage and uncertainty.
