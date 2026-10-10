@@ -128,7 +128,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
   }
 
   connect(symbols: string[], listener: MarketDataListener): () => void {
-    if (typeof window === "undefined" || typeof WebSocket === "undefined") {
+    if (typeof window === "undefined") {
       return () => undefined;
     }
 
@@ -139,6 +139,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     let attempts = 0;
     let contextHealthy = false;
     let streamObserved = false;
+    let streamObservedAt = 0;
     let supportedSymbols = new Set<string>();
     let state: NormalizedMarketState = {
       provider: this.id,
@@ -164,7 +165,8 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
         const nextMarkets = Object.fromEntries(
           markets.map((market) => {
             const current = state.markets[market.symbol];
-            const keepStreamedPrice = streamObserved && current?.provenance?.source === "HYPERLIQUID"
+            const keepStreamedPrice = streamObserved && Date.now() - streamObservedAt < 15_000
+              && current?.provenance?.source === "HYPERLIQUID"
               && Date.now() - (current.provenance.priceObservedAt ?? 0) < 15_000;
             return [market.symbol, { ...market,
               price: keepStreamedPrice ? current.price : market.price,
@@ -179,7 +181,9 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
           markets: nextMarkets,
           unavailableSymbols,
           contextObservedAt,
-          connection: streamObserved ? "LIVE" : "CONNECTING",
+          // A fresh REST snapshot is a valid read-only market observation even
+          // when WebSocket is blocked. Never label the stream as LIVE in this case.
+          connection: streamObserved && Date.now() - streamObservedAt < 15_000 ? "LIVE" : "POLLING",
         });
       } catch {
         if (stopped) return;
@@ -194,12 +198,13 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     const open = () => {
       if (stopped) return;
       streamObserved = false;
-      emit({ connection: attempts === 0 ? "CONNECTING" : "DEGRADED" });
+      streamObservedAt = 0;
+      emit({ connection: contextHealthy ? "POLLING" : attempts === 0 ? "CONNECTING" : "DEGRADED" });
       socket = new WebSocket(WS_URL);
 
       socket.onopen = () => {
         attempts = 0;
-        emit({ connection: contextHealthy ? "CONNECTING" : "DEGRADED" });
+        emit({ connection: contextHealthy ? "POLLING" : "CONNECTING" });
         socket?.send(JSON.stringify({ method: "subscribe", subscription: { type: "allMids" } }));
       };
 
@@ -212,13 +217,14 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
           if (message.channel !== "allMids" || !message.data?.mids) return;
           // If none of the requested symbols are supported, the provider can still
           // be healthy; that is UNAVAILABLE for the assets, not ERROR for transport.
-          streamObserved = supportedSymbols.size === 0 || [...supportedSymbols].some((symbol) =>
+          streamObserved = supportedSymbols.size > 0 && [...supportedSymbols].some((symbol) =>
             Number.isFinite(Number(message.data?.mids?.[symbol])) && Number(message.data?.mids?.[symbol]) > 0,
           );
           if (!contextHealthy || !streamObserved) {
-            emit({ connection: "DEGRADED" });
+            emit({ connection: contextHealthy ? "POLLING" : "DEGRADED" });
             return;
           }
+          streamObservedAt = Date.now();
           const nextMarkets = { ...state.markets };
           for (const symbol of supportedSymbols) {
             const price = Number(message.data.mids[symbol]);
@@ -230,19 +236,22 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
           emit({ provider: this.id, markets: nextMarkets, connection: "LIVE" });
         } catch {
           streamObserved = false;
-          emit({ connection: "DEGRADED" });
+          streamObservedAt = 0;
+          emit({ connection: contextHealthy ? "POLLING" : "DEGRADED" });
         }
       };
 
       socket.onerror = () => {
         streamObserved = false;
-        emit({ connection: "DEGRADED" });
+        streamObservedAt = 0;
+        emit({ connection: contextHealthy ? "POLLING" : "DEGRADED" });
       };
       socket.onclose = () => {
         if (stopped) return;
         streamObserved = false;
+        streamObservedAt = 0;
         attempts += 1;
-        emit({ connection: attempts > 4 ? "OFFLINE" : "DEGRADED" });
+        emit({ connection: contextHealthy ? "POLLING" : attempts > 4 ? "OFFLINE" : "DEGRADED" });
         const wait = Math.min(20_000, 1_000 * 2 ** Math.min(attempts, 4));
         reconnectTimer = setTimeout(open, wait);
       };
@@ -250,8 +259,10 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
 
     listener(state);
     void refreshContext();
-    contextTimer = setInterval(() => void refreshContext(), 30_000);
-    open();
+    // Polling fallback refreshes before the 15s quote-trust window expires.
+    // One public, non-authenticated REST request per 10s for the entire symbol set.
+    contextTimer = setInterval(() => void refreshContext(), 10_000);
+    if (typeof WebSocket !== "undefined") open();
 
     return () => {
       stopped = true;
