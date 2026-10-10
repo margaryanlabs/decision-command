@@ -4,6 +4,7 @@ import {ArrowLeft,ArrowRight,BookOpen,CheckCircle2,Download,FlaskConical,ShieldA
 import {PublicNav} from "@/components/public/public-nav";
 import {ACADEMY_LANGUAGES,useAcademyLanguage,type AcademyLanguage} from "@/lib/academy-language";
 import {reviewEvidence014,type EvidenceReview014} from "@/domain/education/evidence-review-014";
+import {PrivateReviewVaultPanel} from "@/components/academy/private-review-vault";
 
 export const Route=createFileRoute("/academy/evidence")({
  head:()=>({meta:[
@@ -196,6 +197,7 @@ function EvidenceReviewPage(){
      </div>
     </>}
    </section>
+   <PrivateReviewVaultPanel language={language} review={result}/>
    <footer className="mt-8 flex flex-col gap-6 border-t border-white/10 pt-7">
     <p className="flex max-w-4xl items-start gap-3 text-xs leading-7 text-white/50"><ShieldAlert className="mt-1 size-5 shrink-0 text-[#ff806d]"/>{t.disclaimer}</p>
     <nav className="flex flex-wrap gap-3">
