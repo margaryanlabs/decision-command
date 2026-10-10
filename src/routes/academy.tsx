@@ -116,7 +116,7 @@ function Academy() {
         </section>
 
         <section id="curriculum" className="border-t border-white/10 pt-10">
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 06</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 07</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <Entry number="01" icon={BookOpen} title={t.book} description={t.bookDesc} status={t.status} link={t.read} />
             <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={language==="ru"?"FOUNDATION · БЕТА":language==="hy"?"FOUNDATION · ՓՈՐՁՆԱԿԱՆ":"FOUNDATION · BETA"} link={language==="ru"?"Начать обучение":language==="hy"?"Սկսել ուսուցումը":"Start learning"} target="/academy/foundation"/>
@@ -124,6 +124,7 @@ function Academy() {
             <Entry number="04" icon={FlaskConical} title="QUANTITATIVE" description={language==="ru"?"Протокол Quant Lab 010: прошлая волатильность, хронологическая проверка на новых данных и границы выводов.":language==="hy"?"Quant Lab 010՝ անցյալ տատանողականություն, ժամանակագրական ստուգում և մեթոդի սահմանափակումներ։":"Quant Lab 010: past-only volatility, chronological holdout, descriptive uncertainty and strict limits."} status="RESEARCH BETA" link={language==="ru"?"Открыть Quant Lab":language==="hy"?"Բացել Quant Lab-ը":"Open Quant Lab"} target="/academy/quantitative"/>
             <Entry number="05" icon={FlaskConical} title="DISCOVERY ENGINE" description={language==="ru"?"Discovery Bench 011: три зафиксированные модели, отбор только на train, независимая по времени проверка и публикация отрицательных результатов.":language==="hy"?"Discovery 011՝ երեք նախապես սահմանված մոդել, ընտրություն միայն ուսուցման տվյալներով և անկախ ժամանակային ստուգում։":"Discovery 011: three predefined challengers, train-only selection, chronological holdout and explicit failure outcomes."} status="RESEARCH BETA" link={language==="ru"?"Исследовать гипотезы":language==="hy"?"Ուսումնասիրել վարկածները":"Open Discovery Bench"} target="/academy/discovery"/>
             <Entry number="06" icon={FlaskConical} title={t.lab} description={t.labDesc} status={language==="ru"?"REALITY CHECK · ДОСТУПЕН":language==="hy"?"REALITY CHECK · ՀԱՍԱՆԵԼԻ Է":"REALITY CHECK · AVAILABLE"}/>
+            <Entry number="07" icon={FlaskConical} title="PAPER LAB 012" description={language==="ru"?"Графический симулятор: виртуальные $100–$1 млн, ручные заявки, автоматические правила, последовательная история и журнал расходов. Пока только исторический реплей.":language==="hy"?"Գրաֆիկական պատմական replay՝ վիրտուալ $100–$1 միլիոն, ձեռքով հայտեր, ավտոմատ կանոններ և ծախսերի մատյան։":"Visual historical replay: $100–$1M virtual starting capital, manual tickets, rule-driven simulations and a cost-aware ledger. Historical only."} status="HISTORICAL REPLAY / BETA" link={language==="ru"?"Открыть Paper Lab":language==="hy"?"Բացել Paper Lab-ը":"Open Paper Lab"} target="/paper-lab"/>
           </div>
         </section>
 
@@ -153,7 +154,7 @@ function Academy() {
   );
 }
 
-function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"|"/academy/discovery"}) {
+function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"|"/academy/discovery"|"/paper-lab"}) {
   return <article className="flex min-h-[240px] min-w-0 flex-col rounded-2xl border border-white/[.09] bg-gradient-to-b from-white/[.045] to-white/[.015] p-5 sm:min-h-[280px] sm:p-7">
     <div className="flex items-center justify-between text-[#ff553d]"><Icon className="size-6"/><span className="font-mono text-xs">{number}</span></div>
     <h3 className="mt-6 break-words text-2xl font-bold tracking-[-.04em]">{title}</h3>
