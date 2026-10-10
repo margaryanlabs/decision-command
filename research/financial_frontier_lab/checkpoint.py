@@ -9,10 +9,8 @@ assume trusted upstream data, scientific independence or archive origin.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 import hashlib
-import io
 import json
 import os
 import re
@@ -85,7 +83,25 @@ def _read_inputs(home: Path) -> list[tuple[str, bytes]]:
                 raise ValueError("Invalid research checkpoint source file")
             if len(items) >= MAX_FILES:
                 raise ValueError("Research checkpoint file limit exceeded")
-            items.append((rel, item.read_bytes()))
+            if rel == "registry.sqlite3":
+                # Capture a transactionally consistent SQLite image, including
+                # committed WAL pages. Reading the .sqlite3 file directly can
+                # silently drop experiment history in WAL mode.
+                with tempfile.TemporaryDirectory(prefix=".frontier-db-backup-") as tmp:
+                    snapshot = Path(tmp) / "snapshot.sqlite3"
+                    source = sqlite3.connect("file:" + item.resolve().as_posix() + "?mode=ro", uri=True, timeout=4)
+                    target = sqlite3.connect(snapshot)
+                    try:
+                        source.backup(target)
+                    finally:
+                        target.close()
+                        source.close()
+                    snapshot_bytes = snapshot.read_bytes()
+                    if len(snapshot_bytes) > MAX_FILE_BYTES:
+                        raise ValueError("SQLite transaction snapshot too large")
+                    items.append((rel, snapshot_bytes))
+            else:
+                items.append((rel, item.read_bytes()))
     items.sort(key=lambda x: x[0])
     if not any(name == "registry.sqlite3" for name, _ in items):
         raise ValueError("Research SQLite snapshot missing")
@@ -117,6 +133,8 @@ def create_checkpoint(home: Path, target: Path) -> dict:
         "files": records,
     }
     manifest["manifestSha256"] = _hash(_canonical(manifest))
+    if target.exists() or target.is_symlink():
+        raise ValueError("Refuse to overwrite a pre-existing scientific checkpoint")
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(prefix="frontier-checkpoint-", suffix=".zip",
                                      dir=target.parent, delete=False) as tmp:
