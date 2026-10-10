@@ -87,3 +87,28 @@ test("E2C journal and notebook distinguish a real-market exploratory result from
   assert.match(ledgerPage,/to="\/frontier\/e2c"/);
   assert.match(ledgerPage,/EXPLORATORY/);
 });
+
+test("E2D prospective protocol is displayed with no fictional measurements",()=>{
+  const ledger=JSON.parse(readFileSync("public/research/frontier-ledger.json","utf8"));
+  const e2d=ledger.studies.find(s=>s.id==="E2D");
+  assert.ok(e2d);
+  assert.equal(e2d.type,"PROSPECTIVE_STUDY");
+  assert.equal(e2d.data_class,"PROSPECTIVE_PROTOCOL");
+  assert.equal(e2d.status,"AWAITING_DATA");
+  assert.equal(e2d.observations,null);
+  assert.equal(e2d.baseline_brier,null);
+  assert.equal(e2d.challenger_brier,null);
+  assert.equal(e2d.delta_ci_95,null);
+  assert.equal(e2d.source,"https://github.com/margaryanlabs/decision-command/pull/502");
+  assert.match(e2d.result_en,/NO E2D outcome exists/);
+  const page=readFileSync("src/routes/frontier_.e2d.tsx","utf8");
+  assert.match(page,/createFileRoute\("\/frontier_\/e2d"\)/);
+  assert.match(page,/NO OUTCOMES/);
+  assert.match(page,/720/);
+  assert.match(page,/2,160/);
+  assert.match(page,/10 NOV/);
+  assert.doesNotMatch(page,/Math\.random\(/);
+  const journal=readFileSync("src/routes/frontier.tsx","utf8");
+  assert.match(journal,/to="\/frontier\/e2d"/);
+  assert.match(journal,/Future results do not yet exist/);
+});
