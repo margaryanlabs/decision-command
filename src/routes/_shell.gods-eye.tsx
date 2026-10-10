@@ -8,6 +8,7 @@ import { evidencePresentationStatus } from "@/domain/evidence-presentation";
 import { ADMISSION_MAX_AGE_MS } from "@/domain/evidence-freshness";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { AssetMark } from "@/components/shared/asset-identity";
+import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { decisionActionLabel, decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
@@ -354,6 +355,8 @@ function GodsEyePage() {
             <Link to="/app">{ru ? "Открыть решение" : "Open decision"} <ArrowRight /></Link>
           </div>
         </div>
+
+        <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} mode="focus" />
 
         <div className="gods-eye-consensus">
           <div className="gods-eye-consensus__verdict">
