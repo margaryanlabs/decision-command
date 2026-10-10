@@ -178,3 +178,47 @@ def execute_mission(manifest_path: Path, *, home: Path,
     finally:
         temporary.unlink(missing_ok=True)
     return {**result, "idempotent_replay": False}
+
+
+def prepare_manifest(home: Path, *, symbols: tuple[str, ...]) -> dict:
+    """Build a reproducible mission manifest from explicit Binance fetch receipts.
+
+    Does not fetch data or claim that upstream Binance archive completeness was proved.
+    Refuses stale/mismatched receipts and unsupported instrument names.
+    """
+    from datetime import datetime
+    if not isinstance(symbols, tuple) or not 1 <= len(symbols) <= 3:
+        raise ValueError("Select 1..3 Binance USD-M instruments")
+    if len(symbols) != len(set(symbols)) or any(s not in ALLOWED_SYMBOLS for s in symbols):
+        raise ValueError("Invalid or duplicate instrument")
+    datasets = []
+    for symbol in sorted(symbols):
+        basename = f"binance_futures_{symbol}_15m"
+        csv_path = home / (basename + ".csv")
+        receipt_path = home / (basename + ".receipt.json")
+        if not receipt_path.is_file():
+            raise ValueError(f"No local fetch receipt for {symbol}")
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if (receipt.get("venue") != VENUE or receipt.get("symbol") != symbol or
+                receipt.get("csv") != csv_path.name):
+            raise ValueError("Source receipt mismatch")
+        bars, checksum = read_bars(csv_path)
+        if receipt.get("csv_sha256") != checksum:
+            raise ValueError("Local market data differs from fetch receipt")
+        acquired_at = receipt.get("acquired_at_utc")
+        if not isinstance(acquired_at, str):
+            raise ValueError("Missing acquisition time")
+        acquired = datetime.fromisoformat(acquired_at.replace("Z", "+00:00"))
+        if acquired.tzinfo is None or bars[-1].open_ms + 900_000 > acquired.timestamp() * 1000:
+            raise ValueError("Acquisition receipt predates last closed bar")
+        datasets.append({
+            "venue": VENUE, "symbol": symbol, "csv": csv_path.name,
+            "acquired_at_utc": acquired_at,
+        })
+    manifest = {"datasets": datasets}
+    # Prepare only; the mission command performs full validation and execution.
+    target = home / "mission-manifest.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return {"status": "MANIFEST_PREPARED_NOT_EXECUTED", "manifest": str(target),
+            "instruments": list(sorted(symbols)), "paid_calls": 0, "trade_calls": 0}
