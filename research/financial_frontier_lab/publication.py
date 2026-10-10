@@ -16,6 +16,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from .engine import canonical, digest
+from .memory import compute_memory
 
 SCHEMA = "frontier-public-ledger-v1"
 ALLOWED_HYPOTHESES = {
@@ -251,6 +252,56 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
             "evidenceSha256": receipt["sha256"],
             "publicationAuthority": "MANUALLY_REVIEWED_METADATA_NOT_A_LIVE_FEED",
         })
+    # Scientific continuity is published ONLY when an actual content-addressed
+    # research memory file exists and recomputes from the reviewed mission set.
+    memory_summary = None
+    folder = home / "scientific-memory"
+    saved = _scan(folder)
+    if saved:
+        fresh = compute_memory(home)
+        exact_file = folder / (fresh["memorySha256"] + ".json")
+        if not exact_file.is_file() or exact_file.is_symlink():
+            raise ValueError("Scientific memory does not match current archived missions")
+        if json.loads(exact_file.read_text(encoding="utf-8")) != fresh:
+            raise ValueError("Scientific memory tampered or stale")
+        if len(saved) > 50:
+            raise ValueError("Excessive archived memory")
+        if set(fresh["includedMissionIds"]) != {row["id"] for row in missions}:
+            raise ValueError("Memory mission lineage inconsistent with public ledger")
+        if fresh["includedMissionIds"]:
+            memory_summary = {
+                "id": fresh["memorySha256"],
+                "status": "EXPLORATORY_CONTINUITY_ONLY",
+                "missionCount": len(fresh["includedMissionIds"]),
+                "assets": [{
+                    "symbol": row["symbol"],
+                    "missionCount": row["missionCount"],
+                    "totalObservedBars": row["totalObservedBars"],
+                    "uniqueTimeBars": row["uniqueTimeBars"],
+                    "latestOverlapFraction": row["latestOverlapFraction"],
+                    "mixedDeltaSigns": row["mixedDeltaSigns"],
+                    "latestBrierDelta": row["latestBrierDelta"],
+                } for row in fresh["assetMemory"]],
+                "highOverlapObservations": fresh["qualityFlags"]["highOverlapObservations"],
+                "fullyOverlappingRetests": fresh["qualityFlags"]["fullyOverlappingRetests"],
+                "proposedQuestions": [{
+                    "id": q["id"], "status": q["status"],
+                    "titleEn": q["questionEn"], "titleRu": q["questionRu"],
+                } for q in fresh["nextResearchQuestions"]],
+                "independentReplication": False,
+                "verifiedDiscoveries": 0,
+                "productionAdmission": "BLOCKED",
+            }
+    for worker_run in worker_runs:
+        record_file = home / "worker-runs" / (worker_run["id"] + ".json")
+        record = json.loads(record_file.read_text(encoding="utf-8"))
+        pinned = record.get("scientificMemorySha256")
+        if pinned is not None:
+            if (not isinstance(pinned, str) or
+                    not (home / "scientific-memory" / (pinned + ".json")).is_file()):
+                raise ValueError("Worker receipt refers to missing scientific memory")
+        if worker_run["status"] == "EXPLORATORY_COMPLETE_REVIEW_REQUIRED" and pinned and memory_summary is None:
+            raise ValueError("Completed worker memory cannot be published without scientific continuity")
     generated_at_utc = generated_at_utc or datetime.now(timezone.utc).isoformat()
     stamp = datetime.fromisoformat(generated_at_utc.replace("Z", "+00:00"))
     if stamp.tzinfo is None:
@@ -269,6 +320,7 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
         "questions": questions,
         "agentActivity": agent_activity,
         "workerRuns": worker_runs,
+        "memorySummary": memory_summary,
         "reportedStudies": PUBLIC_STUDIES,
         "noticeEn": "Only explicitly reviewed recorded evidence. No active background monitoring, independent replication or financial edge established.",
         "noticeRu": "Только проверенные опубликованные записи. Нет фонового мониторинга, независимой репликации или доказанного торгового преимущества.",
