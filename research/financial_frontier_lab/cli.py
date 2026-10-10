@@ -18,6 +18,7 @@ from .dashboard import export_dashboard
 from .l2_replay import audit_file
 from .scientists import PanelBudget, review_cycle, save_review
 from .missions import MissionBudget, execute_mission, prepare_manifest
+from .literature import search_literature, save_literature
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -106,6 +107,9 @@ def main(argv: list[str] | None = None) -> None:
     missions = commands.add_parser("mission", help="Run bounded research on 1-3 frozen instrument datasets; no external calls")
     missions.add_argument("--manifest", required=True, type=Path)
     missions.add_argument("--negative-controls", type=int, choices=(1, 2, 3, 4), default=2)
+    bibliography = commands.add_parser("literature-search", help="Explicit Crossref bibliographic search; not scientific prior-art verification")
+    bibliography.add_argument("--query", required=True)
+    bibliography.add_argument("--rows", type=int, choices=(1, 2, 3, 4, 5), default=5)
     args = parser.parse_args(argv)
     registry = Registry(args.home / "registry.sqlite3")
     try:
@@ -142,6 +146,14 @@ def main(argv: list[str] | None = None) -> None:
             save_review(out, reviewed)
             output = {"status": "UNVERIFIED_AI_RESEARCH_DISCUSSION", "artifact": str(out),
                       "responses": len(reviewed["results"]), "production_admission": "BLOCKED"}
+        elif args.cmd == "literature-search":
+            data = search_literature(args.query, rows=args.rows)
+            artifact = save_literature(args.home, data)
+            output = {"status": "BIBLIOGRAPHIC_CANDIDATES_NOT_PRIOR_ART_VERIFICATION",
+                      "source": data["source"],
+                      "artifact": str(artifact),
+                      "references": data["returned_candidates"],
+                      "novelty_verified": False}
         elif args.cmd == "prepare-mission":
             output = prepare_manifest(args.home, symbols=tuple(args.symbols))
         elif args.cmd == "mission":
