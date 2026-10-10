@@ -31,7 +31,7 @@ test("E1B notebook is source-backed and cannot display synthetic findings as mar
   assert.equal(e1b.baseline_brier,null);
   assert.equal(e1b.challenger_brier,null);
   assert.equal(e1b.source,"https://github.com/margaryanlabs/decision-command/pull/453");
-  assert.match(notebook,/createFileRoute\("\/frontier\/e1b"\)/);
+  assert.match(notebook,/createFileRoute\("\/frontier_\/e1b"\)/);
   assert.match(notebook,/CONCEPTUAL SCHEMATIC \/ NOT MARKET DATA/);
   assert.match(notebook,/NO HISTORICAL L2 RESULT/);
   assert.match(notebook,/11 SYNTHETIC/);
