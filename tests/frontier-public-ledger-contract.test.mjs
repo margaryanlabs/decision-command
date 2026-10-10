@@ -51,7 +51,7 @@ test("Published UI fetches the reviewed ledger, fails closed on unavailable sour
   assert.match(page, /<FrontierCommandCenter ru=\{ru\}/);
   assert.match(page, /id: "command-center"/);
   assert.match(component, /frontier-ledger-v1\.json/);
-  assert.match(component, /verifyFrontierLedgerDigest\(parsed\)/);
+  assert.match(component, /verifyFrontierLedgerDigest\(parsed, rawText\)/);
   assert.match(component, /Evidence registry unavailable/);
   assert.match(component, /No registered experiment runs published/);
   assert.match(component, /UNVERIFIED MODEL OPINIONS/);
