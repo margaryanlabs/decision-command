@@ -4,9 +4,7 @@ import json
 import unittest
 from decimal import Decimal
 from datetime import datetime,timezone
-from urllib.parse import urlparse,parse_qs
-
-import httpx
+from unittest.mock import patch
 
 from veto_intelligence.research_replication_022 import (
   START_EPOCH,END_EPOCH,SECONDS,
@@ -72,29 +70,28 @@ class H023ProspectiveGuards(unittest.TestCase):
 
 
 class H023HttpSourceTests(unittest.IsolatedAsyncioTestCase):
-    async def test_two_live_http_clients_are_strictly_public_and_hourly(self):
+    async def test_two_http_targets_are_strictly_public_and_hourly(self):
         t=START_EPOCH+2*SECONDS
         calls=[]
-        def handler(req:httpx.Request):
-            query=parse_qs(urlparse(str(req.url)).query)
-            calls.append((str(req.url),query))
-            if req.url.host=="www.okx.com":
-                assert req.url.path=="/api/v5/market/history-candles"
-                assert query["instId"]==["BTC-USDT"]
-                assert query["after"]==[str((t+SECONDS)*1000)]
-                return httpx.Response(200,json={"code":"0","data":[
+        def mocked(url,params):
+            calls.append((url,params))
+            if url==OKX_URL:
+                self.assertEqual(params["instId"],"BTC-USDT")
+                self.assertEqual(params["after"],str((t+SECONDS)*1000))
+                self.assertEqual(params["bar"],"1H")
+                return {"code":"0","data":[
                     [str(t*1000),"80","82","79","81","3","3","3","1"],
-                ]})
-            assert req.url.host=="api.coinbase.com"
-            assert query["start"]==[str(t)]
-            assert query["end"]==[str(t+SECONDS)]
-            assert query["granularity"]==["ONE_HOUR"]
-            return httpx.Response(200,json={"candles":[
+                ]},"a"*64
+            self.assertEqual(url,COINBASE_URL)
+            self.assertEqual(params["start"],str(t))
+            self.assertEqual(params["end"],str(t+SECONDS))
+            self.assertEqual(params["granularity"],"ONE_HOUR")
+            return {"candles":[
                 {"start":str(t),"close":"80.9","volume":"2.5"},
-            ]})
-        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            a=await fetch_closed_hour(client,"OKX",t)
-            b=await fetch_closed_hour(client,"COINBASE",t)
+            ]},"b"*64
+        with patch("veto_intelligence.research_h023_capture._get_response",side_effect=mocked):
+            a=await fetch_closed_hour("OKX",t)
+            b=await fetch_closed_hour("COINBASE",t)
         self.assertEqual(a[0],Decimal("81"))
         self.assertEqual(b[0],Decimal("80.9"))
         self.assertEqual(len(a[3]),64)
@@ -103,19 +100,23 @@ class H023HttpSourceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_provider_not_available_is_error_not_fake_data(self):
         t=START_EPOCH+SECONDS
-        async def failed(req:httpx.Request):
-            return httpx.Response(429,json={"error":"too many requests"})
-        async with httpx.AsyncClient(transport=httpx.MockTransport(failed)) as c:
-            with self.assertRaises(httpx.HTTPStatusError):
-                await fetch_closed_hour(c,"COINBASE",t)
+        def failed(url,params):
+            raise RuntimeError("H023_SOURCE_RATE_LIMITED")
+        with patch("veto_intelligence.research_h023_capture._get_response",side_effect=failed):
+            with self.assertRaisesRegex(RuntimeError,"SOURCE_RATE_LIMITED"):
+                await fetch_closed_hour("COINBASE",t)
 
     async def test_network_result_missing_target_hour_does_not_invent_source(self):
         t=START_EPOCH+SECONDS
-        async def unrelated(req:httpx.Request):
-            return httpx.Response(200,json={"candles":[]})
-        async with httpx.AsyncClient(transport=httpx.MockTransport(unrelated)) as c:
+        with patch("veto_intelligence.research_h023_capture._get_response",
+                   return_value=({"candles":[]},"a"*64)):
             with self.assertRaisesRegex(ValueError,"SOURCE_CANDLE_MISSING"):
-                await fetch_closed_hour(c,"COINBASE",t)
+                await fetch_closed_hour("COINBASE",t)
+
+    def test_http_requester_never_accepts_unregistered_network_host(self):
+        from veto_intelligence.research_h023_capture import _get_response
+        with self.assertRaisesRegex(ValueError,"DISALLOWED_NETWORK_TARGET"):
+            _get_response("https://evil.invalid/steal",{"token":"never"})
 
 
 if __name__=="__main__":
