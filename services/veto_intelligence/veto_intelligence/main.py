@@ -47,6 +47,7 @@ from .model_passport_runner import model_passport_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .paper_closed_loop_runner import paper_closed_loop_loop
 from .research_forward_runner import research_forward_loop
+from .research_h023_capture import capture_loop as research_h023_capture_loop
 from .paper_lifecycle_runner import paper_lifecycle_loop
 from .personal_edge_runner import personal_edge_learning_loop
 from .pilot_conversion_runner import pilot_conversion_loop
@@ -285,7 +286,7 @@ async def run():
             )
     massive_config=load_massive_runtime_config(raw_store_mode=effective_raw_store_mode)
     raw_sink=build_raw_market_sink(effective_raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None; strategy_pool:asyncpg.Pool|None=None; forward_pool:asyncpg.Pool|None=None
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None; strategy_pool:asyncpg.Pool|None=None; forward_pool:asyncpg.Pool|None=None; h023_pool:asyncpg.Pool|None=None
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
@@ -426,6 +427,22 @@ async def run():
                 name="research-forward-paper",
             ))
             print("VETO Research Forward PAPER enabled (one bounded private DB pool; no live trading authority)")
+        # External RESEARCH-ONLY source capture: one isolated optional
+        # DB connection, two public unauthenticated exchange reads per hour.
+        # It does NOT use the broker execution channel, register H017 or
+        # modify canonical financial market collection.
+        if os.getenv("VETO_RESEARCH_H023_CAPTURE_ENABLED", "0").strip() == "1":
+            h023_dsn,h023_transaction_mode=_transaction_pool_dsn(store.dsn)
+            h023_pool=await asyncpg.create_pool(
+                h023_dsn,min_size=0,max_size=1,command_timeout=20,
+                statement_cache_size=0 if h023_transaction_mode else 100,
+                max_inactive_connection_lifetime=15,
+            )
+            tasks.append(asyncio.create_task(
+                research_h023_capture_loop(h023_pool,interval_seconds=60),
+                name="research-h023-prospective-source",
+            ))
+            print("VETO H023 external prospective source capture enabled: public hourly BTC candles only; no orders; no historical catchup")
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
@@ -520,6 +537,9 @@ async def run():
         if store.background_pool:
             try: await persist_venue_health(store.background_pool,snapshot_venue_health())
             except Exception as exc: print(f"venue-health shutdown persistence error: {exc}")
+        if h023_pool is not None:
+            try: await h023_pool.close()
+            except Exception as exc: print(f"H023 source-pool shutdown error: {exc}")
         if forward_pool is not None:
             try: await forward_pool.close()
             except Exception as exc: print(f"forward-research-pool shutdown error: {exc}")
