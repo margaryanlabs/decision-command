@@ -16,6 +16,7 @@ import { VETO_EVIDENCE_CATALOG_BASELINE, evidenceShares } from "@/lib/alpha-fact
 import { VETO_EMPIRICAL_A001, a001CoverageChart, a001ReasonShares } from "@/lib/alpha-factory-empirical-a001";
 import { VETO_EMPIRICAL_A002, a002Buckets } from "@/lib/alpha-factory-empirical-a002";
 import { VETO_EMPIRICAL_A003, a003ScoreBars } from "@/lib/alpha-factory-empirical-a003";
+import { VETO_EMPIRICAL_A004, a004ForecastStatusBars, a004PostHocStabilityBars } from "@/lib/alpha-factory-empirical-a004";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -891,6 +892,92 @@ function AlphaFactoryPage() {
           </p>
         </section>
 
+        <section className="alpha-panel mt-7" aria-label="Alpha Factory A004 Forecast Edge Reality Check">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e48b7b]">10 / FORECAST EDGE REALITY CHECK · A004</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                {ru ? "Есть ли у прогнозов настоящее преимущество?" : "Does the forecast actually clear the risk hurdle?"}
+              </h2>
+              <p className="mt-3 text-xs leading-6 text-[#aebbc6]">
+                {ru
+                  ? "Проверили новую зафиксированную историческую выборку реальной базы VETO. У части решений есть прогноз. Но ни один из 966 прогнозов с известным последующим движением не преодолел требования текущей формулы допуска. Это не прибыльный сигнал: система могла правильно отказываться от слабых возможностей."
+                  : "A genuine new, frozen historical VETO cohort shows that some directional forecasts exist. But none of the 966 forecasts with resolved outcome labels cleared the inspected code's admission edge hurdle. No profitable edge is established; rejecting them may be appropriate."}
+              </p>
+            </div>
+            <span className="alpha-status">{ru ? "ПРОГНОЗЫ ИЗМЕРЕНЫ · АЛЬФА НЕ ДОКАЗАНА" : "FORECASTS MEASURED · ALPHA NOT PROVEN"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric eyebrow={ru ? "Исторических оценок" : "Historical replay evaluations"}
+              value={VETO_EMPIRICAL_A004.replayRows.toLocaleString("en-US")}
+              note={ru ? "1 076 пар LONG/SHORT" : "1,076 LONG/SHORT event pairs"} />
+            <Metric eyebrow={ru ? "Прогноз был доступен" : "Forecast available"}
+              value={VETO_EMPIRICAL_A004.forecast.available.toLocaleString("en-US")}
+              note={ru ? "Из 2 152 записей" : "Of 2,152 candidate rows"} />
+            <Metric eyebrow={ru ? "Прогноз преодолел издержки и риск" : "Forecasts clearing required edge"}
+              value="0" note={ru ? "Из 966 проверяемых прогнозов" : "Of 966 with outcome labels"} />
+            <Metric eyebrow={ru ? "Доказанное независимое преимущество" : "Independent predictive alpha"}
+              value="—" note={ru ? "Нет надёжного подтверждения" : "Not established"} />
+          </div>
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-white/[.09] bg-[#090d13] p-5">
+              <p className="font-mono text-xs font-semibold text-[#e9ecf0]">{ru ? "ДОСТУПНОСТЬ ПРОГНОЗОВ" : "FORECAST DATA AVAILABILITY"}</p>
+              <div className="mt-6 space-y-5">
+                {a004ForecastStatusBars().map((bar,index)=>(
+                  <div key={bar.label}>
+                    <div className="mb-2 flex flex-wrap justify-between gap-2">
+                      <span className="font-mono text-[10px] text-[#bfccd6]">{bar.label}</span>
+                      <span className="font-mono text-xs text-[#e9ebef]">{bar.n.toLocaleString("en-US")}</span>
+                    </div>
+                    <div className="h-3 overflow-hidden rounded-full bg-[#283340]">
+                      <div className={"h-full rounded-full "+(index===3?"bg-[#579887]":index===1?"bg-[#66788d]":"bg-[#df8371]")}
+                        style={{width:(Math.max(0,Math.min(1,bar.fraction))*100).toFixed(2)+"%"}}/>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 text-xs leading-6 text-[#97a5b2]">{ru
+                ? "920 записей без совпадающей исторической выборки для прогнозирования. Доступный прогноз ещё не означает достаточно сильный прогноз."
+                : "920 rows lacked matching model training history. Forecast availability alone does not mean predictive strength."}</p>
+            </div>
+            <div className="rounded-2xl border border-white/[.09] bg-[#090d13] p-5">
+              <p className="font-mono text-xs font-semibold text-[#e9ecf0]">{ru ? "ПОСТФАКТУМ: УСТОЙЧИВОСТЬ ПО 5-МИНУТНЫМ ОКНАМ" : "POST-HOC: FIVE-MINUTE COUNTERFACTUAL WINDOWS"}</p>
+              <p className="mt-2 text-[11px] leading-5 text-[#8f9eac]">{ru
+                ? "Только 616 событий с двумя прогнозами. Выбираем направление, где исторический прогноз был выше. Это иллюстрация, не торговая стратегия и не реальный PnL."
+                : "Only 616 matched events with both forecasts. The direction with the higher stored forecast is selected retrospectively. Illustrative counterfactuals only, not a trading strategy or actual PnL."}</p>
+              <div className="mt-5 space-y-4" role="img"
+                aria-label={ru ? "Доходности модели после условных издержек по четырём окнам: плюс 0.04, минус 0.61, плюс 0.41, плюс 1.46 базисных пункта" : "Modelled post-cost outcomes for four windows: +0.04, -0.61, +0.41 and +1.46 bps"}>
+                {a004PostHocStabilityBars().map(x=>(
+                  <div key={x.time}>
+                    <div className="mb-2 flex items-center justify-between gap-2 font-mono text-xs text-[#c2cbd4]">
+                      <span>{x.time} UTC · n={x.count}</span>
+                      <span className={x.sign==="NEGATIVE"?"text-[#f29d94]":"text-[#91bdae]"}>
+                        {x.modelledNetBps>0?"+":""}{x.modelledNetBps.toFixed(2)} bps
+                      </span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-[#25313c]">
+                      <div className={"h-full rounded-full "+(x.sign==="NEGATIVE"?"bg-[#d87871]":"bg-[#79a997]")}
+                        style={{width:(x.fraction*100).toFixed(2)+"%"}}/>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 text-xs leading-6 text-[#a8b6bf]">{ru
+                ? "Среднее выбранного направления: +0,32 bps. Простейший вариант «всегда SHORT» в этом же падающем отрезке: +1,78 bps. Результат выбранной модели хуже простой базы сравнения — доказанной альфы нет."
+                : "Retrospective chosen-direction mean: +0.32 bps. A naive always-SHORT benchmark in the same bearish slice: +1.78 bps. The chosen direction underperformed that simple comparator; no alpha is demonstrated."}</p>
+            </div>
+          </div>
+          <div className="mt-5 rounded-xl border border-[#e38c78]/25 bg-[#d87769]/[.055] p-4 text-xs leading-6 text-[#acb7c2]">
+            <p className="font-semibold text-[#f0ae9d]">{ru ? "НАУЧНЫЕ ОГРАНИЧЕНИЯ / БЕЗ ТОРГОВ" : "SCIENTIFIC SAFEGUARDS / NO TRADING"}</p>
+            <p className="mt-2">{ru
+              ? "Данные исторические, а LONG и SHORT относятся к одним и тем же рыночным событиям. Для подтверждения преимущества нужны независимые будущие наблюдения, зафиксированная на момент прогноза версия обучающих данных и реальные издержки исполнения. В исходной гипотезе было слишком строгое сравнение net-оценки с gross-порогом; отдельно проверена точная формула допуска из кода, и ни один прогноз её не прошёл. Риск-порог не меняли."
+              : "These are historical paired proposals, not independent prospective trades. To claim edge we need point-in-time training snapshots, independent future labels and actual execution costs. The original hypothesis used an overly strict net-versus-gross threshold; the exact code's gross forecast hurdle was checked separately and zero qualified. No risk policy was relaxed."}</p>
+          </div>
+          <p className="mt-4 break-all font-mono text-[10px] leading-5 text-[#8493a1]">
+            A004 · {VETO_EMPIRICAL_A004.observedRangeUTC.join(" / ")} · SHA-256 {VETO_EMPIRICAL_A004.integrity.findingHash}
+          </p>
+        </section>
+
         <section className="alpha-panel mt-7" aria-label="VETO Historical Evidence Index">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
@@ -952,7 +1039,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.9 · SCORE MECHANISM A003</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.10 · FORECAST EDGE A004</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
