@@ -4,6 +4,7 @@ import {Activity,ArrowLeft,ArrowRight,BarChart3,Beaker,BookOpen,Download,FlaskCo
 import {PublicNav} from "@/components/public/public-nav";
 import {ArenaAnalytics} from "@/components/academy/arena-analytics";
 import {ArenaEvidenceStrip} from "@/components/academy/arena-evidence-strip";
+import {FrontierBridge} from "@/components/academy/frontier-bridge";
 import {useAcademyLanguage,ACADEMY_LANGUAGES,type AcademyLanguage} from "@/lib/academy-language";
 import {fetchAcademyPublicHistory} from "@/data/market/academy-public-history";
 import {EDUCATION_VENUE_COINS,type AcademyVenueCoin} from "@/domain/education/market-history-normalization";
@@ -323,6 +324,7 @@ function ResearchArena(){
         </aside>
       </div>
       <ArenaAnalytics state={state} active={active} language={language}/>
+      <FrontierBridge language={language}/>
       {(error||notice)&&<div role="status" className={`mt-6 rounded-xl border p-4 text-xs ${error?"border-[#ff6652]/50 text-[#ff8d7e]":"border-white/10 text-white/60"}`}>{error??notice}</div>}
       <div className="mt-12 flex flex-wrap items-center gap-2 border-t border-white/10 pt-7 text-[10px] font-bold tracking-[.13em] text-white/30"><ShieldAlert className="size-4 text-[#ff6652]"/>{t.evidence} <span className="ml-auto">PROTOCOL VETO-ARENA-HISTORICAL-V02</span></div>
     </div>
