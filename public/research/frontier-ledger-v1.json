@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "frontier-public-ledger-v1",
+  "generatedAtUtc": null,
+  "publicationMode": "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO",
+  "feedStatus": "STATIC_EDITORIAL_SNAPSHOT_NOT_LIVE",
+  "tradeAuthority": "BLOCKED",
+  "verifiedDiscoveries": 0,
+  "snapshotSha256": null,
+  "hypotheses": [
+    {
+      "id": "FF-E1-L2-20261010",
+      "titleEn": "Structural order-book resilience",
+      "titleRu": "Структурная устойчивость стакана",
+      "assessmentEn": "Complete historical L2 and independent outcome evidence are still missing.",
+      "assessmentRu": "Полный исторический L2 и независимая проверка исходов пока отсутствуют.",
+      "status": "AWAITING_SEQUENCE_COMPLETE_L2"
+    },
+    {
+      "id": "FF-E1A-20261010",
+      "titleEn": "Aggressive taker-flow proxy",
+      "titleRu": "Прокси агрессивного потока сделок",
+      "assessmentEn": "Prior historical pilot inconclusive; provisional published E1a comparisons are not replication.",
+      "assessmentRu": "Предварительный пилот неубедителен; опубликованные сравнения E1a не являются репликацией.",
+      "status": "EXPLORATORY_PILOT_PREVIOUSLY_COMPLETED"
+    }
+  ],
+  "experiments": [],
+  "cycles": [],
+  "missions": [],
+  "questions": [],
+  "agentActivity": [],
+  "reportedStudies": [
+    {
+      "id": "FF-P04-20261010",
+      "titleEn": "BTC/ETH/SOL taker-flow diagnostic",
+      "titleRu": "Диагностика taker-flow BTC/ETH/SOL",
+      "publishedOn": "2026-10-10",
+      "status": "REPORTED_PILOT_NOT_CANONICAL_LEDGER_RUN",
+      "reportPath": "/research/financial-frontier-report-2026-10-10.md",
+      "noticeEn": "Values were reported in a dated exploratory study; its original raw data hashes were not archived.",
+      "noticeRu": "Числа взяты из датированного предварительного отчёта; хеши исходных данных не сохранены."
+    }
+  ],
+  "noticeEn": "Initial editorial seed based on documented Project Zero hypotheses and the P04 report. No private SQLite ledger, autonomous-agent history or actual executed research cycles have been uploaded. No continuous monitoring or verified discovery.",
+  "noticeRu": "Первичная публикация на основе документированных гипотез Project Zero и отчёта P04. Локальный SQLite-реестр, история агентов и выполненные исследовательские циклы ещё не опубликованы. Нет фонового мониторинга или подтверждённых открытий."
+}
