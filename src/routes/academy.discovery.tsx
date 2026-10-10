@@ -320,6 +320,12 @@ function DiscoveryWorkbench(){
             <HypothesisRegistryPanel language={language} series={series} runReport={runReport} examined={examined}/>
           </div>
           <ReplicationPanel language={language} source={series}/>
+          <Link to="/academy/evidence" className="group flex min-h-20 items-center justify-between gap-4 rounded-2xl border border-[#ff604a]/40 bg-[#ff604a]/[.075] p-5 hover:bg-[#ff604a]/15">
+            <div className="min-w-0"><p className="text-[10px] font-black tracking-[.14em] text-[#ff947e]">EVIDENCE REVIEW / 014</p>
+              <p className="mt-2 break-words text-sm font-semibold leading-6">{language==="ru"?"Следующий этап: проверить два исследовательских файла независимым пересчётом":language==="hy"?"Հաջորդ փուլ՝ անկախ վերահաշվարկել երկու հետազոտական ֆայլերը":"Next step: independently recompute your two research evidence files"}</p>
+            </div>
+            <ArrowRight className="size-5 shrink-0 text-[#ff8a76] transition group-hover:translate-x-1"/>
+          </Link>
           <p className="flex gap-3 border-t border-white/10 pt-5 text-xs leading-7 text-white/45"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#ff806d]"/>{t.disclaimer}</p>
         </article>
       </div>
