@@ -18,7 +18,7 @@ import { VETO_EMPIRICAL_A002, a002Buckets } from "@/lib/alpha-factory-empirical-
 import { VETO_EMPIRICAL_A003, a003ScoreBars } from "@/lib/alpha-factory-empirical-a003";
 import { VETO_EMPIRICAL_A004, a004ForecastStatusBars, a004PostHocStabilityBars } from "@/lib/alpha-factory-empirical-a004";
 import { VETO_PROSPECTIVE_P001, p001ScientificStages, p001CounterfactualBars } from "@/lib/alpha-factory-prospective-p001";
-import { VETO_PROSPECTIVE_P002, p002ScheduleMarkers, p002ScientificGates } from "@/lib/alpha-factory-prospective-p002";
+import { VETO_PROSPECTIVE_P002, p002ScheduleMarkers, p002ScientificGates, p002ActualVsBaselineBars } from "@/lib/alpha-factory-prospective-p002";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -997,16 +997,68 @@ function AlphaFactoryPage() {
             <span className="alpha-status">{ru ? "1 РЕАЛЬНЫЙ СНИМОК · АВТОСБОР НЕ ЗАПУЩЕН" : "ONE REAL SOURCE LOCK · SCHEDULER DORMANT"}</span>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Metric eyebrow={ru ? "Реальные слоты до результата" : "Truly pre-label source locks"} value="1"
+            <Metric eyebrow={ru ? "Реальные слоты с будущими метками" : "Source locks before future outcomes"} value="1"
               note="BTC · 2026-10-10 18:49:36 UTC" />
             <Metric eyebrow={ru ? "Зафиксированных вариантов" : "Frozen research candidates"} value="2"
               note={ru ? "Один актив и момент; LONG + SHORT" : "One symbol/time; LONG + SHORT"} />
-            <Metric eyebrow={ru ? "Метки результата при последней проверке" : "Resolved future labels as checked"} value="0"
-              note="2026-10-10 18:52:04 UTC" />
+            <Metric eyebrow={ru ? "Проверено будущих меток после фиксации" : "Future labels after source lock"} value="2 / 2"
+              note="2026-10-10 18:59:45 UTC" />
             <Metric eyebrow={ru ? "Оценочная продолжительность" : "Minimum evidence collection period"} value="28D"
               note={ru ? "Цель исследования, не срок заработка" : "Collection target, not a profit forecast"} />
           </div>
-          <div className="mt-5 rounded-2xl border border-white/[.09] bg-[#090d13] p-5 sm:p-6">
+          
+          <div className="mt-5 rounded-2xl border border-[#e58a7c]/[.24] bg-[#090d13] p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="alpha-overline !text-[#eda394]">P002 / FIRST REAL FUTURE-LABEL RESULT · 2026-10-10</p>
+                <h3 className="mt-2 text-xl font-semibold text-[#f1f2f4]">{ru
+                  ? "Первое наблюдение: зафиксированный LONG оказался хуже SHORT"
+                  : "First resolved episode: frozen LONG performed worse than SHORT"}</h3>
+                <p className="mt-3 max-w-3xl text-xs leading-6 text-[#afbac5]">{ru
+                  ? "Два прогноза BTC были сохранены до появления будущего результата. Спустя более 600 секунд обе исходные метки проверены, а прогнозы, источники и издержки сопоставлены с неизменённой записью. Замороженный выбор был LONG."
+                  : "Two BTC directional references were frozen before any future outcome label existed. After the 600-second research maturity gate, both source labels and original forecast, score and cost fields were reconciled. The frozen forecast choice was LONG."}</p>
+              </div>
+              <span className="rounded-full border border-[#db8b7c]/30 px-3 py-1 font-mono text-[10px] text-[#eea79b]">{ru ? "ОТРИЦАТЕЛЬНЫЙ ИСХОД · ОДНО СОБЫТИЕ" : "NEGATIVE OUTCOME · ONE EVENT"}</span>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <Metric eyebrow={ru ? "Будущие метки после фиксации" : "Later labels verified after capture"}
+                value="2 / 2" note={ru ? "Один рыночный момент BTC" : "One BTC market moment"} />
+              <Metric eyebrow={ru ? "Зафиксированный выбор" : "Frozen forecast selected"} value="LONG"
+                note={ru ? "До получения результата" : "Before any outcome was resolved"} />
+              <Metric eyebrow={ru ? "Доказанная прибыльная альфа" : "Independently proven alpha"} value="—"
+                note={ru ? "Один исход недостаточен" : "One event cannot prove any edge"} />
+            </div>
+            <div className="mt-6 rounded-xl border border-white/[.08] bg-[#0c111a] p-4 sm:p-5">
+              <p className="font-mono text-xs font-semibold text-[#edf1f4]">{ru
+                ? "УСЛОВНЫЙ РЕЗУЛЬТАТ ПОСЛЕ ПРЕДПОЛАГАЕМЫХ ИЗДЕРЖЕК" : "MODELLED OUTCOMES AFTER ASSUMED COSTS · BPS"}</p>
+              <div className="mt-5 space-y-4" role="img"
+                aria-label={ru ? "Выбранный LONG минус 1,01 базисного пункта, фиксированный LONG минус 1,01, фиксированный SHORT плюс 0,29" : "Chosen LONG minus 1.01 bps; fixed LONG minus 1.01; fixed SHORT plus 0.29"}>
+                {p002ActualVsBaselineBars().map(row=>(
+                  <div key={row.label}>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-[#c2cbd4]">{row.label}</span>
+                      <span className={"font-mono text-sm "+(row.positive?"text-[#89c6aa]":"text-[#ec9f93]")}>
+                        {row.value>0?"+":""}{row.value.toFixed(4)} bps
+                      </span>
+                    </div>
+                    <div className="relative h-3 rounded-full bg-[#283542]">
+                      <span className="absolute inset-y-0 left-1/2 w-px bg-[#d5dce5]/40" />
+                      <div className={"absolute inset-y-0 rounded-sm "+(row.positive?"left-1/2 bg-[#7bb399]":"right-1/2 bg-[#d87969]")}
+                        style={{width:(row.fraction*50).toFixed(2)+"%"}} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 text-xs leading-6 text-[#a7b5c3]">{ru
+                ? "SHORT оказался лучше всего на этом одном исторически измеренном следующем движении. Это не готовая стратегия и не биржевой PnL. Мы не будем менять направление прогнозов задним числом или снижать требования допуска."
+                : "Fixed SHORT fared better on this one subsequently observed market move. This is NOT a deployable strategy or exchange PnL. We will not switch historical forecasts after the fact or relax admission thresholds."}</p>
+            </div>
+            <p className="mt-4 break-all font-mono text-[10px] text-[#82909e]">
+              P002 FORWARD SHA-256: {VETO_PROSPECTIVE_P002.actualOutcomeAsOf.receiptSha}
+            </p>
+          </div>
+
+<div className="mt-5 rounded-2xl border border-white/[.09] bg-[#090d13] p-5 sm:p-6">
             <div className="flex flex-wrap justify-between gap-3">
               <p className="font-mono text-xs font-semibold tracking-wide text-[#edf0f3]">{ru
                 ? "ЗАФИКСИРОВАННОЕ РАСПИСАНИЕ · UTC" : "REGISTERED SIX-HOUR RESEARCH CLOCK · UTC"}</p>
@@ -1247,7 +1299,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.12 · SIX-HOUR P002 EPISODES</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.12 · P002 FIRST FUTURE EPISODE RESOLVED</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
