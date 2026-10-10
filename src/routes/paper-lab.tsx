@@ -2,6 +2,7 @@ import {createFileRoute, Link} from "@tanstack/react-router";
 import {useMemo,useState} from "react";
 import {Activity,ArrowLeft,ArrowRight,BarChart3,BookOpen,Download,FlaskConical,PauseCircle,Play,RotateCcw,ShieldAlert,TrendingUp,Wallet} from "lucide-react";
 import {PublicNav} from "@/components/public/public-nav";
+import {PaperLabAnalytics} from "@/components/academy/paper-lab-analytics";
 import {useAcademyLanguage,type AcademyLanguage,ACADEMY_LANGUAGES} from "@/lib/academy-language";
 import {fetchAcademyPublicHistory} from "@/data/market/academy-public-history";
 import {EDUCATION_VENUE_COINS,type AcademyVenueCoin} from "@/domain/education/market-history-normalization";
@@ -197,6 +198,7 @@ function PaperLab(){
               <p className="mt-3 text-[11px] leading-5 text-white/45">{t.autoNote}</p>
             </div>
           </div>
+          <PaperLabAnalytics session={s} language={language}/>
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0f13]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4"><h3 className="flex items-center gap-2 text-xs font-extrabold tracking-widest"><BarChart3 className="size-4 text-[#ff6652]"/>{t.fills}</h3><button type="button" onClick={save} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-xs font-semibold text-white/70 hover:bg-white/10"><Download className="size-4"/>{t.export}</button></div>
             <div className="overflow-x-auto">{s.fills.length?<table className="w-full min-w-[650px] border-collapse text-left text-xs"><thead><tr className="border-b border-white/10 text-[10px] uppercase tracking-widest text-white/40">{[t.time,t.type,t.price,t.qty,t.fee,t.sourceMode].map(z=><th className="px-4 py-4 font-semibold" key={z}>{z}</th>)}</tr></thead><tbody>{[...s.fills].reverse().slice(0,40).map(f=><tr key={f.id} className="border-b border-white/[.06] text-white/70"><td className="whitespace-nowrap px-4 py-3 font-mono">{stamp(f.time)}</td><td className={`px-4 py-3 font-bold ${f.side==="BUY"?"text-[#91ddb0]":"text-[#ff8674]"}`}>{f.side}</td><td className="px-4 py-3 font-mono">{money(f.price)}</td><td className="px-4 py-3 font-mono">{f.quantity.toFixed(6)}</td><td className="px-4 py-3 font-mono">{money(f.feeUsd)}</td><td className="px-4 py-3">{f.provenance==="MANUAL"?t.manualTag:t.ruleTag}</td></tr>)}</tbody></table>:<div className="p-10 text-center text-sm text-white/35">{t.empty}</div>}</div>
