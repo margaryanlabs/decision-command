@@ -93,6 +93,25 @@ function HistoricalDecisionLab(){
             <Metric label="VETO" value={num(snapshots.decisions.find(x=>x.state==="VETO")?.records??0)} note={ru?"Количество событий со статусом VETO":"Logged events in VETO state"} />
             <Metric label={ru?"ЗАПИСИ С ВЕРСИЕЙ МОДЕЛИ":"MODEL-ATTRIBUTED EVENTS"} value={num(snapshots.admissionRows)} note={ru?"Отдельно от записей без версии модели":"Separate from entries without model version"} />
           </div>
+          <section className="veto-h016-decision-chart" aria-label={ru ? "Распределение реальных решений" : "Observed decision distribution"}>
+            <div className="veto-h016-decision-chart__head">
+              <div><span>H016 / OBSERVATION DISTRIBUTION</span><h3>{ru ? "Что реально записывалось?" : "What was actually recorded?"}</h3></div>
+              <small>{ru ? "Доли записей, не частота прибыльных сделок" : "Share of records, not winning trade frequency"}</small>
+            </div>
+            <div className="veto-h016-decision-chart__rows">
+              {(["ENTER_LONG", "ENTER_SHORT", "WAIT", "VETO"] as const).map(state => {
+                const count = snapshots.decisions.find(item => item.state === state)?.records ?? 0;
+                const share = snapshots.cohort.accepted > 0 ? (100 * count / snapshots.cohort.accepted) : 0;
+                return <div className="veto-h016-decision-chart__row" key={state}>
+                  <div><strong>{state.replaceAll("_", " ")}</strong><span>{num(count)} / {num(snapshots.cohort.accepted)} · {share.toFixed(1)}%</span></div>
+                  <div className="veto-h016-decision-chart__track" role="progressbar" aria-label={state} aria-valuemin={0} aria-valuemax={snapshots.cohort.accepted} aria-valuenow={count}>
+                    <span data-state={state} style={{width:Math.max(0,Math.min(100,share))+"%"}}/>
+                  </div>
+                </div>;
+              })}
+            </div>
+            <p>{ru ? "Только события загруженной ограниченной выборки публичного журнала. Это не независимые сделки, alpha или доходность." : "Only events from the bounded public journal sample. These are not independent trades, alpha or investment returns."}</p>
+          </section>
           <div className="veto-h016-range">
             <div><Clock3 size={15}/><b>{ru?"Реальный временной диапазон":"Actual UTC sample window"}</b> <TimeSpan cohort={snapshots.cohort} ru={ru}/></div>
             <div>{ru?"Последние":"Latest"} {num(snapshots.cohort.accepted)} / {num(snapshots.cohort.cap)} · {snapshots.cohort.limitReached?(ru?"ДОСТИГНУТ ЛИМИТ":"SAMPLE CAP REACHED"):(ru?"НЕПОЛНЫЙ АРХИВ НЕ ПОДРАЗУМЕВАЕТСЯ":"NO FULL-ARCHIVE CLAIM")}</div>
