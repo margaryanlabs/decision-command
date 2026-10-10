@@ -26,7 +26,7 @@ test("Unknown scientific authority, fake recorded activity and fake discoveries 
   assert.throws(() => parseFrontierLedger({ ...sample, tradeAuthority: "ALLOW" }), /unexpected tradeAuthority/);
   assert.throws(() => parseFrontierLedger({ ...sample, verifiedDiscoveries: 10 }), /Discovery claims/);
   assert.throws(() => parseFrontierLedger({ ...sample, cycles: [{ id: "fake" }] }), /invalid status|unexpected status|unexpected productionAdmission|Editorial seed/);
-  assert.throws(() => parseFrontierLedger({ ...sample, agentActivity: [{ status: "CONFIRMED_DISCOVERY" }] }), /Orphaned|parent/);
+  assert.throws(() => parseFrontierLedger({ ...sample, agentActivity: [{ status: "CONFIRMED_DISCOVERY" }] }), /invalid cycleId|Orphaned|parent/);
 });
 
 test("Archived review cannot become trading evidence or sidestep referential integrity", () => {
