@@ -1,3 +1,6 @@
+-- Caution: broad factor-decomposition query was attempted but timed out in connected Supabase.
+-- It has NOT produced verified results. Use the bounded, verified 1000-row
+-- AF-A003-directional-pair-check.sql instead until this is optimized.
 -- AF-A003 additional descriptive decomposition: same preregistered fixed,
 -- capped, already-historical slice. No hypothetical policy overrides.
 with chosen as materialized (
