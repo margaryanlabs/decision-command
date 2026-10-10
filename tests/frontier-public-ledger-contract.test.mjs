@@ -210,3 +210,22 @@ test("Prospective studies never fabricate holdout results or attest to external 
   assert.match(page, /future observations/i);
   assert.match(page, /No reviewed prospective trials have been published/);
 });
+
+test("Three real staged market-data plans correspond to frozen private GitHub records, never future results", () => {
+  const manifest = JSON.parse(readFileSync(
+    "research/financial_frontier_lab/preregistered/2026-10-10/MANIFEST.json", "utf8"));
+  const data = readFileSync("src/data/frontier-real-forward-plans.ts", "utf8");
+  const component = readFileSync("src/components/research/frontier-command-center.tsx", "utf8");
+  assert.equal(manifest.studies.length, 3);
+  assert.deepEqual(manifest.studies.map(s => s.symbol), ["BTCUSDT","ETHUSDT","SOLUSDT"]);
+  assert.equal(manifest.externalTimestampAttested, false);
+  assert.equal(manifest.verifiedDiscoveries, 0);
+  assert.match(data, /resultsAvailable": false/);
+  for (const study of manifest.studies) {
+    assert.match(data, new RegExp(study.planSha256));
+    assert.match(data, new RegExp(study.dataSha256));
+  }
+  assert.match(component, /stagedRealForwardPlans/);
+  assert.match(component, /NOT evaluated results or approved scientific publications/);
+  assert.match(component, /COMMITTED · PENDING RESULT/);
+});
