@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import { resolve } from "node:path";
 import { validateKrakenSnapshot, buildReadOnlySnapshot } from "../src/lib/alpha-factory-automation.ts";
+import { evaluateParameterGrid } from "../src/lib/alpha-factory-evolution.ts";
 
 const API = "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=60";
 const limit = 1_200_000;
