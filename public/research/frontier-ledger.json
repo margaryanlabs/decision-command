@@ -70,6 +70,24 @@
       "delta_ci_95": null,
       "data_class": "NO_DIRECT_L2_TEST",
       "source": "https://github.com/margaryanlabs/decision-command/pull/447"
+    },
+    {
+      "id": "E1B",
+      "date": "2026-10-10",
+      "title_ru": "Условный риск: конкуренция восстановления ликвидности и ценового скачка",
+      "title_en": "Competing hazards: liquidity recovery versus adverse price jumps",
+      "status": "AWAITING_DATA",
+      "type": "DIRECT_L2_HYPOTHESIS",
+      "universe": "BTC · ETH · SOL / multi-venue",
+      "observations": null,
+      "window": null,
+      "result_ru": "Уточнена научная новизна: само восстановление ликвидности давно изучается. Новая проверяемая гипотеза — добавочная информация об угрозе ценового скачка после учёта волатильности, глубины и потока ордеров. Реальный L2-тест не проводился.",
+      "result_en": "Scientific novelty has been narrowed: liquidity recovery is already studied. The testable proposal asks whether past recovery histories add risk information beyond volatility, depth and order flow. No real L2 test was run.",
+      "baseline_brier": null,
+      "challenger_brier": null,
+      "delta_ci_95": null,
+      "data_class": "NO_DIRECT_L2_TEST",
+      "source": "https://github.com/margaryanlabs/decision-command/pull/447"
     }
   ],
   "frontiers": [
