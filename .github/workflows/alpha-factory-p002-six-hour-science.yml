@@ -1,11 +1,12 @@
 # Minimal, separate release path for Alpha Factory P002. This workflow is
 # research-only: no trading/exchange keys, admission-policy writes or capital.
 # GitHub scheduled triggers are enabled ONLY after this workflow reaches main.
-name: VETO Alpha Factory - Six-Hour Science Only
+name: VETO Alpha Factory - Manual Operator Diagnostics Only
 
+# DB-native pg_cron is the sole intended periodic researcher; this workflow
+# is a manual, secret-gated diagnostic fallback ONLY. Never run duplicate
+# scheduled collectors against the same append-only P002 stream.
 on:
-  schedule:
-    - cron: "11 0,6,12,18 * * *"
   workflow_dispatch:
 
 permissions:
