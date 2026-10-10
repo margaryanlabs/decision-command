@@ -88,6 +88,48 @@
       "delta_ci_95": null,
       "data_class": "NO_DIRECT_L2_TEST",
       "source": "https://github.com/margaryanlabs/decision-command/pull/453"
+    },
+    {
+      "id": "E2A",
+      "date": "2026-10-10",
+      "title_ru": "Границы предсказуемости: когда модель должна предупреждать, а когда воздержаться?",
+      "title_en": "Predictability boundary: selective warnings versus abstention",
+      "status": "INCONCLUSIVE",
+      "type": "HISTORICAL_TEST",
+      "universe": "BTC · ETH · SOL / Binance USD-M 1h",
+      "observations": 2685,
+      "window": "2026-09-02—2026-10-09",
+      "result_ru": "Реальный тест 2 685 часовых наблюдений: базовая OHLCV-модель отделила периоды повышенного риска (25,28% крупных движений против 9,38% остальных), но добавление taker-flow ухудшило Brier с 0,103220 до 0,103475. Это известный тип кластеризации риска, а не новый закон рынка; независимого подтверждения пока нет.",
+      "result_en": "A real 2,685-observation heldout hourly test: basic OHLCV risk stratification selected 25.28% future-move event rate versus 9.38% elsewhere. Taker-flow augmentation worsened Brier from 0.103220 to 0.103475. This resembles established risk clustering, not a discovered market law; independent replication is outstanding.",
+      "baseline_brier": 0.10322,
+      "challenger_brier": 0.103475,
+      "delta_ci_95": [
+        -0.000408,
+        0.000906
+      ],
+      "data_class": "REAL_HISTORICAL",
+      "source": "https://github.com/margaryanlabs/decision-command/pull/458"
+    },
+    {
+      "id": "E2B",
+      "date": "2026-10-10",
+      "title_ru": "Перенос прогноза риска с криптофьючерсов на спотовый рынок",
+      "title_en": "Transferring a futures-trained volatility-risk forecast to spot",
+      "status": "NOT_CONFIRMED",
+      "type": "HISTORICAL_TEST",
+      "universe": "Binance BTC · ETH · SOL / Spot 1h",
+      "observations": 2685,
+      "window": "2026-09-02—2026-10-09",
+      "result_ru": "Модель, обученная только на фьючерсах, показала Brier 0,103966 на споте против 0,110321 у постоянного прогноза. Добавление taker-flow ухудшило результат до 0,105158 (описательный 95% интервал изменения [+0,000311;+0,002211]). Но 99,52% меток крупных движений спота и фьючерсов совпадают: это НЕ независимое подтверждение закона рынка.",
+      "result_en": "Futures-trained model scored Brier 0.103966 on spot versus 0.110321 for constant risk. Adding taker flow worsened Brier to 0.105158 (descriptive 95% delta interval [+0.000311,+0.002211]). However 99.52% of spot/futures event labels match: this is NOT independent confirmation of a market law.",
+      "baseline_brier": 0.103966,
+      "challenger_brier": 0.105158,
+      "delta_ci_95": [
+        0.000311,
+        0.002211
+      ],
+      "data_class": "REAL_HISTORICAL",
+      "source": "https://github.com/margaryanlabs/decision-command/pull/464"
     }
   ],
   "frontiers": [
