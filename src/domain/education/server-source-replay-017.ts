@@ -88,12 +88,12 @@ export async function verifyHistoricalSource017(
   }catch{
     throw new ProvenanceError("BAD_CAPSULE","Discovery 011 capsule integrity or mathematical replay failed");
   }
-  const payload=doc.payload as Record<string,unknown>|undefined;
-  const source=payload?.source as Record<string,unknown>|undefined;
-  const label=source?.originalLabel;
+  const payload=doc['payload'] as Record<string,unknown>|undefined;
+  const source=payload?.['source'] as Record<string,unknown>|undefined;
+  const label=source?.['originalLabel'];
   const match=typeof label==="string"?
     /^BINANCE USDⓈ-M · (BTC|ETH|SOL) PERPETUAL · 1H · PUBLIC READ ONLY$/.exec(label):null;
-  if(!match||replay.originalCategory!=="venue"||source?.independentlyAuthenticated!==false)
+  if(!match||replay.originalCategory!=="venue"||source?.['independentlyAuthenticated']!==false)
     throw new ProvenanceError("UNSUPPORTED_SOURCE","Only explicit Binance USDⓈ-M BTC/ETH/SOL 1H public-venue Discovery 011 capsules are eligible");
   const instrument=match[1] as "BTC"|"ETH"|"SOL";
   const rows=replay.series.rows;
