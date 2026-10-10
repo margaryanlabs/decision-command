@@ -285,7 +285,7 @@ async def run():
             )
     massive_config=load_massive_runtime_config(raw_store_mode=effective_raw_store_mode)
     raw_sink=build_raw_market_sink(effective_raw_store_mode,clickhouse_url=config.clickhouse_url,clickhouse_database=config.clickhouse_database,clickhouse_username=config.clickhouse_username,clickhouse_password=config.clickhouse_password)
-    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None; strategy_pool:asyncpg.Pool|None=None
+    store=VetoStore(config.db_url,raw_sink=raw_sink); tasks=[]; lease_acquired=False; engine:MarketSafetyEngine|None=None; paper_pool:asyncpg.Pool|None=None; fio_pool:asyncpg.Pool|None=None; research_pool:asyncpg.Pool|None=None; strategy_pool:asyncpg.Pool|None=None; forward_pool:asyncpg.Pool|None=None
     try:
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
@@ -407,16 +407,25 @@ async def run():
             tasks.append(asyncio.create_task(autonomy_paper_loop(paper_pool,interval_seconds=5)))
             tasks.append(asyncio.create_task(paper_lifecycle_loop(paper_pool,interval_seconds=5)))
             print(f"VETO autonomous pipeline enabled with dedicated PAPER DB pool ({paper_pool_max} connections, transaction_pooler={'on' if paper_transaction_mode else 'off'}): authority-dispatched pretrade/autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
-        # Independent virtual-only research plane; opt-in, no order transport.
-        # The reviewed research-forward migrations and explicit pre-registration
-        # are mandatory. Reuse the existing VETO background pool to avoid new
-        # persistent infrastructure or a second worker.
+        # Isolated virtual-only research DB pool (one optional connection).
+        # Other VETO tasks compete for the background pool; prospective samples
+        # must not be silently starved by unrelated research work. Reuses the
+        # existing Railway process and Supavisor, no new service or bot authority.
         if os.getenv("VETO_RESEARCH_FORWARD_ENABLED", "0").strip() == "1":
+            forward_dsn,forward_transaction_mode=_transaction_pool_dsn(store.dsn)
+            forward_pool=await asyncpg.create_pool(
+                forward_dsn,
+                min_size=0,
+                max_size=1,
+                command_timeout=20,
+                statement_cache_size=0 if forward_transaction_mode else 100,
+                max_inactive_connection_lifetime=15,
+            )
             tasks.append(asyncio.create_task(
-                research_forward_loop(store.background_pool, interval_seconds=60),
+                research_forward_loop(forward_pool, interval_seconds=60),
                 name="research-forward-paper",
             ))
-            print("VETO Research Forward PAPER enabled (paper-only; no live trading authority)")
+            print("VETO Research Forward PAPER enabled (one bounded private DB pool; no live trading authority)")
         if config.personal_edge_enabled:
             tasks.append(asyncio.create_task(personal_edge_learning_loop(store.background_pool,interval_seconds=900)))
             print("VETO Personal Edge learning enabled; admission enforcement remains explicit and separate")
@@ -511,6 +520,9 @@ async def run():
         if store.background_pool:
             try: await persist_venue_health(store.background_pool,snapshot_venue_health())
             except Exception as exc: print(f"venue-health shutdown persistence error: {exc}")
+        if forward_pool is not None:
+            try: await forward_pool.close()
+            except Exception as exc: print(f"forward-research-pool shutdown error: {exc}")
         if paper_pool is not None:
             try: await paper_pool.close()
             except Exception as exc: print(f"paper-pool shutdown error: {exc}")
