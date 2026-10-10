@@ -90,6 +90,15 @@ function IntelligencePage() {
         </div>
       </section>
 
+      <Link to="/frontier" className="group relative flex flex-col gap-4 overflow-hidden rounded-[1.4rem] border border-primary/25 bg-[radial-gradient(circle_at_90%_20%,rgba(245,90,69,.1),transparent_18rem),linear-gradient(120deg,#121115,#090a0d)] p-5 transition hover:border-primary/50 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="pointer-events-none absolute right-20 top-[-100px] size-60 rounded-full border border-primary/10" aria-hidden="true"/>
+        <div className="relative min-w-0"><div className="veto-kicker">MARGARYAN LABS / FINANCIAL FRONTIER</div>
+          <h2 className="mt-2 text-xl font-semibold tracking-[-.045em] sm:text-2xl">{ru ? "Открытый научный журнал и эксперименты" : "Public science ledger and experiments"}</h2>
+          <p className="mt-2 max-w-2xl text-xs leading-6 text-muted-foreground">{ru ? "Исследуем скрытую устойчивость рынка. Публикуем методы, неудачи и границы неопределённости — без фиктивного edge." : "Studying hidden market resilience. Publishing methods, negative results and uncertainty—without fabricated alpha."}</p>
+        </div>
+        <span className="relative inline-flex min-h-11 shrink-0 items-center gap-3 self-start rounded-xl border border-primary/30 bg-primary/[.095] px-4 text-xs font-semibold text-primary transition group-hover:bg-primary/[.16] sm:self-center">{ru ? "Открыть Financial Frontier" : "Open Financial Frontier"}<ArrowRight className="size-4"/></span>
+      </Link>
+
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {WORKSPACES.map((workspace) => {
           const Icon = workspace.icon;
