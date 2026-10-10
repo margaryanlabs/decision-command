@@ -62,7 +62,10 @@ def _validated_acquisition(home: Path, *, symbol: str, now_ms: int, max_age_minu
         receipt.get("data_kind") != "PUBLIC_USDM_15M_CLOSED_KLINES_NOT_HISTORICAL_L2"):
         raise ValueError("Unsupported feed or provenance")
     acquired = receipt.get("fetched_at_ms")
-    if type(acquired) is not int or not 0 <= now_ms - acquired <= 300_000:
+    # The receipt is stamped DURING fetch, which normally finishes after the
+    # run's initial clock sample. Accept bounded forward elapsed time, not an
+    # unbounded/stale wall-clock; the candle must still be fully closed.
+    if type(acquired) is not int or not -300_000 <= now_ms - acquired <= 300_000:
         raise ValueError("Acquisition timestamp outside trusted worker window")
     bars, checksum = read_bars(path)
     if len(bars) < 900 or receipt.get("csv_sha256") != checksum or outcome.get("csv_sha256") != checksum:
