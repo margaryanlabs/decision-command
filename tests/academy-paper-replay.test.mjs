@@ -84,7 +84,8 @@ test("manual lab chart series reveals only past equity and aligned gross benchma
   const chart=replayPerformanceSeries(a);
   assert.equal(chart.length,2);
   assert.equal(chart.at(-1).time,series[a.pointer].time);
-  assert.ok(chart.at(-1).netReturnPct<chart.at(-1).grossBenchmarkPct);
+  assert.ok(Math.abs(chart.at(-1).netReturnPct - replayMetrics(a).netPct)<1e-10);
+  assert.ok(Math.abs(chart.at(-1).grossBenchmarkPct - 100*(series[a.pointer].close/series[a.startIndex].close-1))<1e-10);
   assert.ok(chart.every(p=>p.drawdownPct<=1e-9&&p.benchmarkDrawdownPct<=1e-9));
   const changed=series.map((x,i)=>i>a.pointer?{...x,close:x.close*2}:x);
   let b=createPaperReplay(changed,100,"SYNTHETIC");
