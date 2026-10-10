@@ -49,6 +49,20 @@ Fixed regularized pooled logistic models: training-only standardization, coeffic
 - Difference **15.90 percentage points**, descriptive 24h cluster bootstrap interval **[+11.64 pp, +20.27 pp]**.
 - This is evidence of *within-period* risk ranking, not a forecast of direction, crash or profitability. The high-risk subset still contains **405 non-events** and the lower-risk subset **201 missed events**; no claim of reliable early crisis warning is justified.
 
+### Additional ablations (post-hoc, exploratory; same untouched test cohort reused)
+
+To assess whether the 4-feature model merely echoes a simpler measure of market turbulence, the **same frozen training regime** was used to fit an additional fixed set of nested 1–2 feature logistic baselines. This analysis was conducted *after* seeing the first E2A metrics. It is a diagnostic/falsification exercise, not an independently pre-registered confirmatory comparison.
+
+| Exploratory model, test 2,685 | Brier ↓ | ROC AUC ↑ |
+| --- | ---: | ---: |
+| Latest normalized abs return only | 0.107406 | 0.6281 |
+| Latest normalized candle range only | **0.104229** | 0.6842 |
+| Trailing 24h return RMS only | 0.108226 | 0.6281 |
+| Abs return + candle range | 0.104275 | 0.6846 |
+| Four-feature original OHLCV baseline | **0.103220** | **0.7092** |
+
+The range-only model accounts for much of the apparent risk discrimination. The extra OHLCV features show a modest *nominal* improvement, but no independently computed difference interval against the range-only benchmark was available at the time of this report. These ablations strengthen the interpretation that already-known volatility clustering is the dominant mechanism, not a newly discovered law.
+
 ### Falsification and weakness check
 - The basic OHLCV model appears to stratify hourly return amplitude within this holdout. **But extreme-move autocorrelation and known volatility clustering are strong simple explanations.** This is not a new law and may deteriorate under different conditions.
 - Adding simple taker-buy imbalance did **not** outperform the simpler baseline on heldout Brier and AUC. A generic statement that "order flow predicts crises" is unsupported by this pilot.
