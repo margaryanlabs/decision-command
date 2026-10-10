@@ -25,6 +25,8 @@ test("P002 frozen first slot genuinely exists and subsequent captures are NOT cl
  assert.equal(p.scheduleIsRunning,false);
  assert.equal(p.databaseCronJobsConfigured,true);
  assert.equal(p.firstScheduledRunVerified,false);
+ assert.equal(p.dbCronSmokeSucceeded,true);
+ assert.equal(p.dbCronSmokeJobUnscheduleConfirmed,true);
  assert.equal(p.workflowStagedInDraft,true);
  assert.ok(Date.parse(p.hypothesisAt)<Date.parse(p.firstCapture.capturedUTC));
  assert.ok(Date.parse(p.firstCapture.capturedUTC)<Date.parse(p.lastCheckedUTC));
@@ -84,6 +86,9 @@ test("Repository source-lock and workflow keep trading authority and lookahead d
  assert.match(page,/p002ScheduleMarkers/);
  assert.match(page,/p002ScientificGates/);
  assert.match(page,/p002ActualVsBaselineBars/);
+ assert.match(page,/pg_cron · job #3 · ENABLED/);
+ assert.match(page,/pg_cron · job #4 · ENABLED/);
+ assert.match(page,/DATABASE SCHEDULER SMOKE/);
  assert.match(page,/FIRST REAL FUTURE-LABEL RESULT/);
  assert.match(page,/FIRST RUN NOT VERIFIED|ПЕРВЫЙ ЗАПУСК НЕ ПОДТВЕРЖДЁН/);
 });
