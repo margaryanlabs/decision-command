@@ -7,7 +7,7 @@ import {resolve} from "node:path";
 const root=resolve("services/veto_intelligence");
 const outcome=spawnSync("python3",[
   "-m","unittest","discover","-s",resolve(root,"tests"),
-  "-p","test_research_forward_paper.py","-v",
+  "-p","test_research_*.py","-v",
 ],{
   encoding:"utf8",
   timeout:60_000,
@@ -20,4 +20,4 @@ if(outcome.error){
   process.exit(1);
 }
 if(outcome.status!==0)process.exit(outcome.status??1);
-console.log("Forward Python core unit suite passed.");
+console.log("Forward Paper + H017 prospective research Python unit suites passed.");
