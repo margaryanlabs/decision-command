@@ -31,6 +31,7 @@ const ROUTES = [
   {n:"04",title:"PAPER OBSERVATORY",ru:"Будущие наблюдения",en:"Prospective observations",to:"/forward-paper",kind:"SOURCE-DEPENDENT",icon:TrendingUp},
   {n:"05",title:"HISTORICAL LAB",ru:"История решений",en:"Decision history",to:"/history-lab",kind:"PUBLIC RLS",icon:BookOpenCheck},
   {n:"06",title:"ALPHA FACTORY AF-01",ru:"Три автоматических исследования",en:"Run a frozen 3-asset batch",to:"/alpha-factory",kind:"ON-DEMAND BATCH",icon:FlaskConical},
+  {n:"07",title:"DISCOVERY ENGINE MR-04",ru:"Проверка исследовательских гипотез",en:"Hypothesis falsification lab",to:"/research-discovery",kind:"FIXED NEGATIVE CONTROLS",icon:GitBranch},
 ] as const;
 
 function utc(value:number,ru:boolean) {
