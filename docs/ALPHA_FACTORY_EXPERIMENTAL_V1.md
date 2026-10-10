@@ -1001,3 +1001,29 @@ with concurrent main until conflicts are resolved. Do not merge it
 blindly with other VETO UI, bot, or paper-trading work. A controlled
 reviewed merge and a verified private research-only secret are
 prerequisites for genuine recurring collection.
+
+
+### First P002 future-labeled BTC episode — October 10, 2026
+
+After BTC source capture on **2026-10-10 18:49:36 UTC**, both previously
+unresolved source future labels matured. At **18:59:45 UTC**, after the
+precommitted 600-second minimum, fixed SQL verified both original
+replay identifiers and unchanged frozen source scores, directions,
+forecast details and assumed costs.
+
+The original forecast chose LONG. Subsequent hypothetical outcomes
+after frozen assumed costs: **selected LONG -1.00690 bps**,
+**fixed LONG -1.00690 bps**, **fixed SHORT +0.29430 bps**.
+One BTC market event; the chosen forecast was worse than a basic
+fixed-direction comparator. These are NOT executed trades or profit.
+
+A strictly gated private research `FORWARD_OUTCOME` receipt was
+inserted as event **#24** / P002 sequence 3, SHA-256:
+`310409fbd9915e58a98e4351c91aa75a45625b3db8d538d1bccb554317935853`.
+
+Reproduction: `research/alpha-factory/AF-P002-first-slot-evaluate.sql`
+and `research/alpha-factory/AF-P002-first-slot-record-matured.sql`.
+No P002 further slots have been automatically captured; the scheduled
+workflow is still dormant on draft PR #452. One negative event cannot
+establish predictive validity, statistical significance, incorrect risk
+policy or live trading performance.
