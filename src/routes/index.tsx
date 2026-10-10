@@ -14,6 +14,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from "@/components/public/public-intelligence";
 import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
+import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -125,6 +126,8 @@ function Landing() {
         </section>
 
         <PublicDataEvidence />
+
+        <PublicForwardResearchTeaser />
 
         <PublicProofTeaser />
 
