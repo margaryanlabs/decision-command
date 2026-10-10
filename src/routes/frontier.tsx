@@ -113,7 +113,7 @@ function FinancialFrontierPage() {
   const [ledger,setLedger] = useState<Ledger|null>(null);
   const [loadState,setLoadState] = useState<"loading"|"ready"|"unavailable">("loading");
   const [filter,setFilter] = useState<"ALL"|"HISTORICAL_TEST"|"DIRECT_L2_HYPOTHESIS">("ALL");
-  const [selected,setSelected] = useState<string>("E1A");
+  const [selected,setSelected] = useState<string>("E1B");
   const [checkedAt,setCheckedAt] = useState<string|null>(null);
   const refresh = useCallback(async () => {
     try {
@@ -185,7 +185,7 @@ function FinancialFrontierPage() {
               <p className="frontier-evidence-card__summary">{ru?active.result_ru:active.result_en}</p>
               <div className="frontier-evidence-card__facts"><div><small>DATA CLASS</small><strong>{active.data_class.replaceAll("_"," ")}</strong></div><div><small>OBSERVATIONS</small><strong>{active.observations?.toLocaleString("en-US") ?? "NOT AVAILABLE"}</strong></div></div>
               <ResultBars study={active} ru={ru}/>
-              <div className="frontier-evidence-card__footer"><span>{active.window ?? (ru?"Нет независимой исторической выборки":"No independent historical sample")}</span><a href={active.source} target="_blank" rel="noopener noreferrer">{ru?"Исходные материалы":"Source and protocol"}<ExternalLink size={14}/></a></div>
+              <div className="frontier-evidence-card__footer"><span>{active.window ?? (ru?"Нет независимой исторической выборки":"No independent historical sample")}</span><span className="flex flex-wrap items-center gap-4">{active.id==="E1B" ? <Link to="/frontier/e1b" className="frontier-evidence-card__notebook">{ru?"Читать научный протокол":"Read the scientific notebook"}<ArrowRight size={14}/></Link> : null}<a href={active.source} target="_blank" rel="noopener noreferrer">{ru?"Исходные материалы":"Source and protocol"}<ExternalLink size={14}/></a></span></div>
             </> : <div className="frontier-no-data">{ru?"Для просмотра результатов загрузите журнал исследований.":"Load the research ledger to inspect results."}</div>}
           </article>
         </div>

@@ -1,6 +1,6 @@
 {
   "schema_version": "frontier-public-v1",
-  "published_at": "2026-10-10T09:44:41Z",
+  "published_at": "2026-10-10T10:13:03Z",
   "publication_mode": "VERSIONED_EDITORIAL_LEDGER",
   "research_authority": "Margaryan Labs / Financial Frontier",
   "lab_bridge": {
@@ -81,13 +81,13 @@
       "universe": "BTC · ETH · SOL / multi-venue",
       "observations": null,
       "window": null,
-      "result_ru": "Уточнена научная новизна: само восстановление ликвидности давно изучается. Новая проверяемая гипотеза — добавочная информация об угрозе ценового скачка после учёта волатильности, глубины и потока ордеров. Реальный L2-тест не проводился.",
-      "result_en": "Scientific novelty has been narrowed: liquidity recovery is already studied. The testable proposal asks whether past recovery histories add risk information beyond volatility, depth and order flow. No real L2 test was run.",
+      "result_ru": "Создан воспроизводимый offline-прототип: проверяет непрерывность полноформатного стакана Bybit, разделяет восстановление, неблагоприятные движения и цензурирование. 11 синтетических тестов пройдены локально. Реальный исторический L2-эксперимент пока НЕ выполнен; в VETO основной сборщик сохраняет лишь усечённые агрегированные снимки.",
+      "result_en": "An offline prototype now checks Bybit full-depth sequence continuity and separates recovery, adverse movements and censoring. Eleven synthetic invariant tests passed locally. A real historical L2 study has NOT been executed; the audited VETO collector preserves truncated coalesced snapshots.",
       "baseline_brier": null,
       "challenger_brier": null,
       "delta_ci_95": null,
       "data_class": "NO_DIRECT_L2_TEST",
-      "source": "https://github.com/margaryanlabs/decision-command/pull/447"
+      "source": "https://github.com/margaryanlabs/decision-command/pull/453"
     }
   ],
   "frontiers": [
