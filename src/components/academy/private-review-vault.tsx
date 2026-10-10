@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {Archive,CloudUpload,Database,LockKeyhole,ShieldAlert,ShieldCheck} from "lucide-react";
 import {supabase} from "@/lib/supabase";
+import {GovernanceReviewPanel} from "@/components/academy/governance-review-016";
 import type {AcademyLanguage} from "@/lib/academy-language";
 import type {EvidenceReview014} from "@/domain/education/evidence-review-014";
 import {createPrivateVaultSubmission,selectPrivateVaultHistory,
@@ -136,6 +137,7 @@ export function PrivateReviewVaultPanel({language,review}:{
        <p className="mt-2 text-[10px] text-white/40">{t.date}: {new Date(item.created_at).toLocaleString(language==="ru"?"ru-RU":language==="hy"?"hy-AM":"en-US")}</p>
       </li>)}
      </ol>}
+    <GovernanceReviewPanel language={language} userId={userId} receipts={rows}/>
    </>}
    {notice&&<p role="status" className="mt-5 rounded-xl border border-[#ff614a]/35 p-4 text-xs font-bold leading-6 text-[#ffbaa9]">{notice}</p>}
    {error&&<p role="alert" className="mt-5 flex items-start gap-3 rounded-xl border border-[#ff614a]/35 p-4 text-xs leading-6 text-[#ffb1a4]">
