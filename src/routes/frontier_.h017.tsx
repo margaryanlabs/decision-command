@@ -20,7 +20,7 @@ const I={
   back:"FINANCIAL FRONTIER",hero:"ПРОВЕРЯЕМ ГИПОТЕЗУ.",sub:"НЕ ПОДГОНЯЕМ РЕЗУЛЬТАТ.",
   explain:"Можно ли предсказать величину следующего движения BTC точнее, если использовать последние 8 наблюдений вместо 32? Мы заранее фиксируем обе формулы, затем записываем прогноз ДО появления следующей цены.",
   tag:"MARGARYAN LABS / PROSPECTIVE RESEARCH / H017",not:"НЕ ТОРГОВЫЙ СИГНАЛ · НЕ ПОДТВЕРЖДЕНО",stage:"СТАТУС ИССЛЕДОВАНИЯ",
-  no:"Протокол ещё не опубликован",warm:"НАКОПЛЕНИЕ 33 НОВЫХ НАБЛЮДЕНИЙ",collect:"ПРОГНОЗЫ ЗАПИСЫВАЮТСЯ",desc:"ТОЛЬКО ОПИСАТЕЛЬНОЕ СРАВНЕНИЕ",
+  no:"Протокол ещё не опубликован",warm:"НАКОПЛЕНИЕ 33 НОВЫХ НАБЛЮДЕНИЙ",collect:"ПРОГНОЗЫ ЗАПИСЫВАЮТСЯ",desc:"ТОЛЬКО ОПИСАТЕЛЬНОЕ СРАВНЕНИЕ",hold:"ОГРАНИЧЕНИЕ КАЧЕСТВА ДАННЫХ",missed:"Пропуски из-за простоя H017",missedInfo:"Некоторые исходы появились, пока исследовательский обработчик не работал. Их нельзя оценивать задним числом: они честно помечены как исключённые из анализа.",
   noDetail:"Ни одного публичного протокола H017 не найдено. Исторические данные не будут выдаваться за будущие прогнозы. Исследование запустится только после регистрации и включения серверного кода.",
   network:"Не удалось получить опубликованный научный протокол из базы. Никаких вымышленных графиков.",
   prereg:"Зарегистрировано",protocol:"Протокол",frozen:"Правила неизменны",models:"КОНТРОЛЬ И ГИПОТЕЗА",baseline:"КОНТРОЛЬ · 32 НАБЛЮДЕНИЯ",candidate:"ГИПОТЕЗА · 8 НАБЛЮДЕНИЙ",
@@ -40,7 +40,7 @@ const I={
   back:"FINANCIAL FRONTIER",hero:"REGISTER THE HYPOTHESIS.",sub:"DON'T REWRITE THE RESULT.",
   explain:"Can an eight-observation adaptive volatility estimate forecast BTC's next absolute move more accurately than a fixed 32-observation baseline? Both equations are frozen first, and each forecast is recorded BEFORE the next observation.",
   tag:"MARGARYAN LABS / PROSPECTIVE RESEARCH / H017",not:"NOT A TRADE SIGNAL · NOT VALIDATED",stage:"RESEARCH STATUS",
-  no:"No public protocol registered",warm:"WARMING UP 33 NEW OBSERVATIONS",collect:"RECORDING PROSPECTIVE FORECASTS",desc:"DESCRIPTIVE COMPARISON ONLY",
+  no:"No public protocol registered",warm:"WARMING UP 33 NEW OBSERVATIONS",collect:"RECORDING PROSPECTIVE FORECASTS",desc:"DESCRIPTIVE COMPARISON ONLY",hold:"DATA QUALITY HOLD",missed:"Research-worker missed outcomes",missedInfo:"Some outcomes arrived while the H017 research processor was offline. Those forecasts remain explicitly censored, never retroactively scored.",
   noDetail:"No published H017 registration is available. Historical data will never be relabeled as prospective forecasts. Collection begins only after pre-registration and explicit worker activation.",
   network:"The public research protocol is unavailable. No fabricated charts.",
   prereg:"Pre-registered",protocol:"Protocol",frozen:"Rules remain immutable",models:"FROZEN CONTROL AND HYPOTHESIS",baseline:"CONTROL · 32 OBSERVATIONS",candidate:"HYPOTHESIS · 8 OBSERVATIONS",
@@ -60,7 +60,7 @@ const I={
   back:"FINANCIAL FRONTIER",hero:"ԳՐԱՆՑԵՆՔ ՎԱՐԿԱԾԸ։",sub:"ՉՓՈԽԵՆՔ ԱՐԴՅՈՒՆՔԸ։",
   explain:"Կարո՞ղ է վերջին 8 դիտարկման տատանողականությունը հաջորդ BTC շարժը կանխատեսել ավելի լավ, քան 32 դիտարկման վերահսկիչը։ Երկու բանաձևերն էլ ամրագրվում են մինչև նոր արդյունքի ստանալը։",
   tag:"MARGARYAN LABS / PROSPECTIVE RESEARCH / H017",not:"ՈՉ ԱՌԵՎՏՐԱՅԻՆ ԱԶԴԱՆՇԱՆ · ՉԻ ՀԱՍՏԱՏՎԵԼ",stage:"ՓՈՐՁԻ ԿԱՐԳԱՎԻՃԱԿ",
-  no:"Հանրային արձանագրություն դեռ չկա",warm:"ՍՊԱՍՈՒՄ ԵՆՔ 33 ՆՈՐ ԴԻՏԱՐԿՄԱՆ",collect:"ՆՈՐ ԿԱՆԽԱՏԵՍՈՒՄՆԵՐ ԵՆ ԳՐԱՆՑՎՈՒՄ",desc:"ՄԻԱՅՆ ՆԿԱՐԱԳՐԱԿԱՆ ՀԱՄԵՄԱՏՈՒԹՅՈՒՆ",
+  no:"Հանրային արձանագրություն դեռ չկա",warm:"ՍՊԱՍՈՒՄ ԵՆՔ 33 ՆՈՐ ԴԻՏԱՐԿՄԱՆ",collect:"ՆՈՐ ԿԱՆԽԱՏԵՍՈՒՄՆԵՐ ԵՆ ԳՐԱՆՑՎՈՒՄ",desc:"ՄԻԱՅՆ ՆԿԱՐԱԳՐԱԿԱՆ ՀԱՄԵՄԱՏՈՒԹՅՈՒՆ",hold:"ՏՎՅԱԼՆԵՐԻ ՈՐԱԿԻ ՍԱՀՄԱՆԱՓԱԿՈՒՄ",missed:"Մշակիչի բաց թողած ելքեր",missedInfo:"Որոշ արդյունքներ ստացվել են այն ժամանակ, երբ գիտական մշակիչն անջատված էր։ Դրանք չեն գնահատվում հետադարձ կերպով։",
   noDetail:"H017 հանրային արձանագրություն դեռ չկա։ Հին տվյալները չեն ներկայացվի որպես նոր կանխատեսումներ։",
   network:"Չհաջողվեց ստանալ արձանագրությունը։ Հորինված տվյալներ չկան։",
   prereg:"Նախապես գրանցված",protocol:"Արձանագրություն",frozen:"Կանոնները չեն փոփոխվում",models:"ՎԵՐԱՀՍԿԻՉ ԵՎ ՎԱՐԿԱԾ",baseline:"ՎԵՐԱՀՍԿԻՉ · 32 ԴԻՏԱՐԿՈՒՄ",candidate:"ՎԱՐԿԱԾ · 8 ԴԻՏԱՐԿՈՒՄ",
@@ -104,7 +104,8 @@ function ResearchH017(){
  const review=h017Review(report,clock);
  const stage=review.stage==="WARMING_UP"?t.warm:
    review.stage==="COLLECTING"?t.collect:
-   review.stage==="DESCRIPTIVE_ONLY"?t.desc:t.no;
+   review.stage==="DESCRIPTIVE_ONLY"?t.desc:
+   review.stage==="DATA_QUALITY_HOLD"?t.hold:t.no;
  const scored=useMemo(()=>report?.recentResults.filter(x=>x.status==="SCORED").map((x,i)=>({
   index:i+1,time:x.outcomeTs,actual:x.actualAbsBps,baseline:x.baselineBps,
   candidate:x.challengerBps,delta:x.deltaBps2,
@@ -122,11 +123,12 @@ function ResearchH017(){
     <h1 className="relative mt-7 text-[clamp(2.5rem,8vw,7.9rem)] font-black leading-[.94] tracking-[-.078em]">{t.hero}<br/><span className="text-[#ff7462]">{t.sub}</span></h1>
     <p className="relative mt-6 max-w-4xl text-sm leading-8 text-white/50">{t.explain}</p>
    </header>
-   <div className="mt-5 grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
+   <div className="mt-5 grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-5">
     {[
       {k:t.forecasts,v:report?report.forecastCount.toLocaleString("en-US"):"—"},
       {k:t.scored,v:report?report.scoredCount.toLocaleString("en-US"):"—"},
       {k:t.censored,v:report?report.censoredCount.toLocaleString("en-US"):"—"},
+      {k:t.missed,v:report?report.missedWorkerCount.toLocaleString("en-US"):"—"},
       {k:t.days,v:report?review.days.toFixed(2):"—"},
     ].map(x=><div key={x.k} className="min-w-0 rounded-xl border border-white/10 bg-white/[.025] p-4"><p className="text-[10px] font-bold leading-5 tracking-[.06em] text-white/45">{x.k}</p><p className="mt-3 font-mono text-2xl font-black">{x.v}</p></div>)}
    </div>
@@ -137,6 +139,7 @@ function ResearchH017(){
     </article>
     <article className="rounded-2xl border border-white/10 bg-[#0d1117] p-5 sm:p-7"><p className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-[.13em] text-[#ff9783]"><LockKeyhole className="size-4"/>{t.frozen}</p><p className="mt-4 text-[11px] leading-7 text-white/45">{t.prereg}</p><p className="mt-2 font-mono text-sm font-bold text-white/80">{report?new Date(report.preregisteredAt).toISOString().replace("T"," ").slice(0,19)+" UTC":"—"}</p><p className="mt-4 text-[10px] leading-6 text-white/40">{t.source}</p><Link to="/forward-paper" className="mt-4 inline-flex min-h-11 items-center gap-2 text-xs font-extrabold text-[#ff967f]">{t.link}<ArrowRight className="size-4"/></Link></article>
    </section>
+   {report&&report.missedWorkerCount>0&&<div role="alert" className="mt-5 flex items-start gap-3 rounded-2xl border border-[#ff7462]/35 bg-[#ff7462]/[.065] p-5 text-xs leading-7 text-[#ffc0af]"><TriangleAlert className="mt-1 size-5 shrink-0"/><div><p className="font-black">{t.hold} · {t.missed}: {report.missedWorkerCount}</p><p className="mt-2 text-white/60">{t.missedInfo}</p></div></div>}
    <section className="mt-5 grid gap-3 md:grid-cols-3">
     <article className="min-w-0 rounded-xl border border-white/10 bg-[#0e1219] p-6"><span className="font-mono text-[10px] text-[#ff8b77]">01 / {t.baseline}</span><p className="mt-3 text-sm font-black tracking-[-.03em] text-white">MEAN |ln(Pₜ / Pₜ₋₁)| × 10,000</p><p className="mt-3 text-[11px] leading-7 text-white/45">{t.baselineInfo}</p></article>
     <article className="min-w-0 rounded-xl border border-[#ff806c]/25 bg-[#ff806c]/[.045] p-6"><span className="font-mono text-[10px] text-[#ff8b77]">02 / {t.candidate}</span><p className="mt-3 text-sm font-black tracking-[-.03em] text-white">MEAN |ln(Pₜ / Pₜ₋₁)| × 10,000</p><p className="mt-3 text-[11px] leading-7 text-white/45">{t.candidateInfo}</p></article>
