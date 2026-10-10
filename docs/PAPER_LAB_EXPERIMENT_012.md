@@ -51,3 +51,19 @@ TradingView has a chart-integrated paper account and order tickets. QuantConnect
 ## Activation status
 
 This PR should remain draft until Vercel preview, typecheck, UI/mobile and actual exchange feed are verified. It does not merge #452, modify live trading safeguards, modify Supabase, enable Actions or authorize any real order.
+
+## V0.2 Research Arena 013 — implemented in this draft
+
+A second dedicated route `/research-arena`, independently linked from Academy and Paper Lab, simulates **five synchronized virtual accounts on the same historical sample**: SMA8/21 momentum, 20-bar breakout, mean reversion, cost-aware buy-and-hold and unchanged cash control. This is a side-by-side controlled *illustration* of strategy divergence, not scientific confirmation of Financial Frontier candidate hypotheses.
+
+- Identical bars, start timestamps, virtual starting balance, fee and adverse slippage for all five accounts.
+- Trading signals use only revealed closes and fill at the *next* close with the same cost policy.
+- Unified synchronized stepper (1 / 20 / 100 historical candles), comparative capital curves, model-focus selector, ranking, drawdown, costs, fill ledger totals and local JSON export.
+- Dataset explicitly tagged SYNTHETIC_DEMONSTRATION or PUBLIC_EXCHANGE_CANDLES_UNVERIFIED. Public data are requested on click through the existing Academy reader; errors never silently turn into synthetic data.
+- RU/EN/HY responsive UI and Academy integration. No exchange credentials, writing to Supabase, background paper task or real-orders path.
+- `tests/academy-paper-arena.test.mjs` includes synchronized-clock accounting, cash/buy-hold controls, future-data perturbation, adverse cost comparison, untrusted export and tamper/fail-closed guard.
+- Parameters are frozen for the current local run; applying changes resets the experiment. Reloading erases the local run. User-specified Financial Frontier hypotheses cannot be executed as arbitrary code or misrepresented as validated models.
+
+**Scientific warning:** Ranking model performance on a viewed historical sample is exploration. Running many strategies and selecting the winner *without new precommitted observations* creates multiple-testing and post-selection bias. If the platform evolves into forward paper trading, model IDs must bind to a frozen versioned scientific spec, not mutable labels.
+
+**Preview and production boundary:** do not merge to main without verifying Vercel prebuild/tests, mobile layout and actual read-only exchange API accessibility. An independent, continuously-running authenticated forward paper worker with immutable timestamped event ledger remains NOT IMPLEMENTED.
