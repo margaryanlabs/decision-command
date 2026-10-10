@@ -1,0 +1,180 @@
+{
+  "protocol_id": "FINANCIAL_FRONTIER_E2D_PROSPECTIVE_V1",
+  "frozen_at_utc": "2026-10-10T15:40:00Z",
+  "research_only": true,
+  "scientific_status": "PREREGISTERED_PROTOCOL_AWAITING_FUTURE_DATA",
+  "data_evidence": "MODEL_COEFFICIENTS_FROZEN;ORIGINAL_TRAINING_RAW_DATA_HASH_NOT_CAPTURED",
+  "model_source": "https://github.com/margaryanlabs/decision-command/pull/458",
+  "e2c_source": "https://github.com/margaryanlabs/decision-command/pull/472",
+  "training": {
+    "venue": "Binance USD-M futures",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "interval": "1h",
+    "training_observations": 8049,
+    "validation_observations": 2682,
+    "first_candidate_bar_utc": "2026-04-06T12:00:00Z",
+    "train_validation_boundary_utc": "2026-07-27T08:00:00Z",
+    "validation_test_boundary_utc": "2026-09-02T15:00:00Z",
+    "label_embargo_hours": 1,
+    "training_algorithm": {
+      "family": "penalized_logistic",
+      "full_batch_gradient_iterations": 550,
+      "learning_rate": 0.12,
+      "non_intercept_l2_coefficient": 0.02,
+      "standardization": "training_only"
+    }
+  },
+  "targets": {
+    "exchange": "OKX",
+    "instrument_type": "USDT-SWAP",
+    "symbols": [
+      "XRP-USDT-SWAP",
+      "DOGE-USDT-SWAP",
+      "ADA-USDT-SWAP"
+    ],
+    "window_start_utc": "2026-10-11T00:00:00Z",
+    "window_end_exclusive_utc": "2026-11-10T00:00:00Z",
+    "bar_interval_ms": 3600000,
+    "decision_clock": "at closed 1h bar open_time + 1h",
+    "label_clock": "at following closed 1h bar open_time + 1h",
+    "source_api": "https://www.okx.com/api/v5/market/history-candles",
+    "source_fields": [
+      "ts",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "volumeCurrency",
+      "volumeQuoteCurrency",
+      "confirm"
+    ],
+    "only_confirmed_candles": true,
+    "label": "absolute next-hour log return > 1.5 * sqrt(mean(last 24 closed 1h log returns squared))",
+    "risks_are_unsigned": true
+  },
+  "features": {
+    "order": [
+      "last_hour_absolute_log_return_divided_by_trailing_24h_rms",
+      "current_candle_log_high_low_range_divided_by_trailing_24h_rms",
+      "trailing_24h_rms_times_1000",
+      "log_quote_volume_surprise_vs_previous_24h"
+    ],
+    "clip_features": {
+      "0": [
+        0,
+        10
+      ],
+      "1": [
+        0,
+        12
+      ],
+      "2": [
+        0,
+        100
+      ],
+      "3": [
+        -6,
+        6
+      ]
+    },
+    "standardized_feature_clip": [
+      -6,
+      6
+    ],
+    "volume_surprise_log_pseudocount": 1,
+    "volume_surprise_sd_pseudocount": 0.1,
+    "features_latest_observation_closed_at_or_before_decision": true
+  },
+  "predictors": {
+    "frozen_four_factor": {
+      "features": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "means": [
+        0.7397635153109827,
+        1.65890282876781,
+        4.838721227262037,
+        0.0018070879898951936
+      ],
+      "scales": [
+        0.7010236253262004,
+        0.9731329495918378,
+        2.454013163047547,
+        0.9804104857558996
+      ],
+      "coefficients": [
+        -1.9990962361127473,
+        -0.04934353751247505,
+        0.2963995073395348,
+        -0.22418845498735457,
+        0.14949592580924068
+      ]
+    },
+    "range_only": {
+      "features": [
+        1
+      ],
+      "means": [
+        1.65890282876781
+      ],
+      "scales": [
+        0.9731329495918378
+      ],
+      "coefficients": [
+        -1.9740958285127224,
+        0.3953029031499706
+      ]
+    },
+    "constant_training_event_rate": 0.12846316312585415,
+    "fixed_high_risk_cutoff": 0.16483099425274406
+  },
+  "analysis": {
+    "primary_score": "mean(four_factor_brier - range_only_brier) on matched valid instrument-hours",
+    "primary_success_condition": "Brier delta <0 with 95% UTC-hour-cluster block bootstrap CI entirely below zero; additionally no material source integrity gate failures",
+    "secondary_scores": [
+      "brier_vs_frozen_constant",
+      "log_loss",
+      "roc_auc",
+      "average_precision",
+      "calibration_intercept_slope",
+      "forecast_quantiles",
+      "high_risk_coverage",
+      "precision_at_fixed_cutoff",
+      "recall_at_fixed_cutoff",
+      "false_positive_fraction",
+      "missed_move_fraction"
+    ],
+    "bootstrap": {
+      "seed": 20261010,
+      "n_replicates": 1000,
+      "block_utc_hours": 24,
+      "jointly_resample_all_3_assets": true,
+      "bootstrap_interval": [
+        0.025,
+        0.975
+      ]
+    },
+    "minimum_valid_utc_hours": 500,
+    "minimum_valid_events": 50,
+    "completeness_policy": "fail closed on gaps, unconfirmed bars, missing 25h warmup, nonpositive quote turnover, invalid price, source time regression or duplicate conflicting candle",
+    "multiple_testing_policy": "Primary comparator is fixed range-only. All other models, calibration and asset splits are descriptive and exploratory.",
+    "scientific_claim_policy": "NO_NEW_LAW even when primary gate passes until fresh independent regime and stronger HAR/GARCH/volatility benchmark replication.",
+    "no_trade_or_allocation_authority": true
+  },
+  "future_evidence_gate": {
+    "no_results_before_utc": "2026-11-10T01:00:00Z",
+    "first_runnable_forecast_utc": "2026-10-11T01:00:00Z",
+    "data_quality_source_checksums_required": true,
+    "for_prospective_claim_require_external_timestamped_forecast_logs": true,
+    "without_externally_timestamped_forecasts_classify_as": "RETROSPECTIVE_REPLAY_OF_PRE_FROZEN_MODEL",
+    "publication_state_before_full_eval": "AWAITING_FUTURE_DATA"
+  }
+}
