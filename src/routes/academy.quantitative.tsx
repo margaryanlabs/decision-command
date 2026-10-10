@@ -50,6 +50,7 @@ const LOCALES={
     handoffReview:"ИМПОРТИРОВАНО: ПОНИЖЕНО ДО LOCAL UNVERIFIED · НЕ ДЛЯ ТОРГОВЛИ",
     handoffError:"Ошибка проверки пакета",
     handoffReady:"Пакет готов. Нужна независимая проверка гипотезы и источника.",
+    frontierLedger:"Открыть публичный журнал Financial Frontier (файл автоматически не отправляется)",
   },
   en:{
     back:"Academy",tag:"VETO ACADEMY / QUANTITATIVE · BETA",title:"FIND UNCERTAINTY. DO NOT INVENT AN EDGE.",
@@ -82,6 +83,7 @@ const LOCALES={
     handoffReview:"IMPORTED: DOWNGRADED TO LOCAL UNVERIFIED · NEVER EXECUTABLE",
     handoffError:"Research packet rejected",
     handoffReady:"Review packet verified locally. Independent scientific and source verification is still required.",
+    frontierLedger:"View Financial Frontier public research ledger (no automatic upload)",
   },
   hy:{
     back:"Ակադեմիա",tag:"VETO ACADEMY / QUANTITATIVE · ՓՈՐՁՆԱԿԱՆ",title:"ԳՏԻ՛Ր ԱՆՈՐՈՇՈՒԹՅՈՒՆԸ, ՄԻ՛ ՀՈՐԻՆԻՐ ԱՌԱՎԵԼՈՒԹՅՈՒՆ։",
@@ -114,6 +116,7 @@ const LOCALES={
     handoffReview:"ՆԵՐՄՈՒԾՎԱԾ՝ LOCAL UNVERIFIED · ԱՌԱՆՑ ԱՌԵՎՏՐԻ",
     handoffError:"Փաթեթը չի անցել ստուգումը",
     handoffReady:"Տեղական ստուգումն անցավ։ Անհրաժեշտ է աղբյուրի և մեթոդի անկախ ուսումնասիրություն։",
+    frontierLedger:"Բացել Financial Frontier-ի հանրային հետազոտությունները (ֆայլը չի ուղարկվում)",
   }
 } as const satisfies Record<AcademyLanguage,Record<string,string>>;
 
@@ -383,6 +386,9 @@ function QuantitativeResearch(){
             {importedReview&&<p role="status" className="mt-4 rounded-xl border border-[#ff604a]/35 bg-[#ff604a]/10 px-4 py-3 text-xs font-bold leading-6 text-[#ff9889]">{t.handoffReview}</p>}
             {packetError&&<p role="alert" className="mt-4 break-words text-xs leading-6 text-[#ff8d7c]">{t.handoffError}: {packetError}</p>}
             {packetStatus&&<p role="status" className="mt-4 text-xs leading-6 text-white/65">{packetStatus}</p>}
+            <a href="/frontier" className="mt-5 inline-flex min-h-11 items-center gap-2 break-words text-xs font-semibold leading-6 text-[#ff9889] underline underline-offset-4 hover:text-white">
+              {t.frontierLedger}<ArrowRight className="size-4 shrink-0"/>
+            </a>
           </section>
           <section className="min-w-0 rounded-2xl border border-white/10 bg-white/[.02] p-5 sm:p-8">
             <h2 className="text-xs font-bold uppercase tracking-[.14em] text-[#ff806d]">{t.memo}</h2>
