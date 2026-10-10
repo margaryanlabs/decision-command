@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, Database, Layers3, ShieldCheck, Waves } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicDataEvidence } from "@/components/public/public-intelligence";
+import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/data")({
@@ -21,6 +22,7 @@ function DataObservatory() {
       <h1 className="mt-6 max-w-5xl text-[clamp(2.6rem,7vw,6.5rem)] font-semibold leading-[.98] tracking-[-.065em]">{ru?"Проверяйте инфраструктуру. Не верьте лозунгам.":"Inspect the infrastructure. Question the claims."}</h1>
       <p className="mt-6 max-w-3xl text-sm leading-7 text-[#b3b7c0] sm:text-base">{ru?"Публикуем только агрегированные технические показатели. Покрытие бирж и масштабы архива не означают торговую доходность, право повторно распространять данные бирж или независимый инвестиционный аудит.":"Read-only, aggregated technical facts only. Venue coverage and historical scale do not imply trading profitability, unrestricted redistribution rights, or independent financial certification."}</p>
       <PublicDataEvidence/>
+      <VisualDatasetChart/>
       <section aria-label={ru?"Как формируются показатели":"How these figures are produced"} className="grid gap-4 border-b border-white/10 py-12 lg:grid-cols-3">
         <Explanation icon={Layers3} title={ru?"Источники и происхождение":"Source and lineage"} text={ru?"Показатели загружаются из публичного RLS-каталога veto_data_core_catalog. Исходные биржевые данные и личные записи пользователей не открываются.":"Metrics are read from the existing public RLS-protected veto_data_core_catalog; neither raw exchange datasets nor private user records are released."}/>
         <Explanation icon={Waves} title={ru?"Актуальность и ограничения":"Freshness and limitations"} text={ru?"Каждое число сопровождается временем отчёта. Устаревшие, отсутствующие и повреждённые метрики не подменяются красивыми числами.":"Every figure carries a reporting timestamp. Stale, missing and malformed reports fail closed instead of becoming fabricated counters."}/>
