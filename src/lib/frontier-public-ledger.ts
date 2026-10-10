@@ -295,7 +295,7 @@ function recursivelySorted(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(recursivelySorted);
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value as Record<string, unknown>)
-      .sort(([a], [b]) => a.localeCompare(b, "en"))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([key, entry]) => [key, recursivelySorted(entry)]));
   }
   return value;
