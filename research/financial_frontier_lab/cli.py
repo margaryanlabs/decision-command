@@ -13,6 +13,9 @@ from pathlib import Path
 
 from .agents import OptionalLLM, review
 from .autonomy import CycleBudget, CycleLedger, run_cycle
+from .dashboard import export_dashboard
+from .l2_replay import audit_file
+from .scientists import PanelBudget, review_cycle, save_review
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -73,6 +76,16 @@ def main(argv: list[str] | None = None) -> None:
     cycle.add_argument("--source", required=True)
     cycle.add_argument("--negative-controls", type=int, default=4, choices=range(1, 7), metavar="1..6")
     commands.add_parser("cycles", help="Inspect actual cycles and proposed unverified questions")
+    dash = commands.add_parser("dashboard", help="Export premium read-only offline Research Command Center")
+    dash.add_argument("--output", type=Path, default=Path("research/financial_frontier_lab/.local/research-command-center.html"))
+    l2 = commands.add_parser("audit-l2", help="Offline historical USD-M L2 snapshot/diff JSONL sequence audit")
+    l2.add_argument("--jsonl", type=Path, required=True)
+    l2.add_argument("--symbol", choices=("BTCUSDT", "ETHUSDT", "SOLUSDT"), required=True)
+    panel = commands.add_parser("scientist-panel", help="Optional paid multi-role AI scientific critique")
+    panel.add_argument("--cycle-id", required=True)
+    panel.add_argument("--model", required=True)
+    panel.add_argument("--max-calls", type=int, choices=(1, 2, 3), default=3)
+    panel.add_argument("--approve-paid-ai", action="store_true")
     args = parser.parse_args(argv)
     registry = Registry(args.home / "registry.sqlite3")
     try:
@@ -83,6 +96,32 @@ def main(argv: list[str] | None = None) -> None:
             output = {**registry.summary(), "autonomous_cycle_status": CycleLedger(registry.con).status()}
         elif args.cmd == "cycles":
             output = CycleLedger(registry.con).status()
+        elif args.cmd == "dashboard":
+            output = export_dashboard(args.home, args.output)
+        elif args.cmd == "audit-l2":
+            audited = audit_file(args.jsonl, symbol=args.symbol)
+            folder = args.home / "l2-audits"
+            folder.mkdir(parents=True, exist_ok=True)
+            target = folder / (audited["report_sha256"] + ".json")
+            encoded = json.dumps(audited, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+            if target.exists() and target.read_text(encoding="utf-8") != encoded:
+                raise ValueError("Immutable scientific audit does not match existing artifact")
+            if not target.exists():
+                target.write_text(encoded, encoding="utf-8")
+            output = {"status": "LOCAL_SEQUENCE_AUDITED_NOT_PREDICTIVE_VALIDATION",
+                      "artifact": str(target), "sha256": audited["report_sha256"],
+                      "production_admission": "BLOCKED"}
+        elif args.cmd == "scientist-panel":
+            cycle = CycleLedger(registry.con).load(args.cycle_id)
+            if cycle is None:
+                raise ValueError("Unknown recorded scientific cycle ID")
+            reviewed = review_cycle(cycle, model=args.model, approved=args.approve_paid_ai,
+                                    budget=PanelBudget(max_calls=args.max_calls))
+            from uuid import uuid4
+            out = args.home / "agent-reviews" / (args.cycle_id + "_" + uuid4().hex + ".json")
+            save_review(out, reviewed)
+            output = {"status": "UNVERIFIED_AI_RESEARCH_DISCUSSION", "artifact": str(out),
+                      "responses": len(reviewed["results"]), "production_admission": "BLOCKED"}
         elif args.cmd == "fetch-binance":
             path = args.home / f"binance_futures_{args.symbol}_15m.csv"
             output = fetch_binance(path, symbol=args.symbol, limit=args.limit)
