@@ -37,7 +37,7 @@ type Ledger = {
   schema_version: "frontier-public-v1"; published_at: string;
   publication_mode: string; research_authority: string;
   studies: Study[]; frontiers: Frontier[];
-  lab_bridge: { status: string; name: string; note_ru: string; note_en: string };
+  lab_bridge: { status: string; name: string; note_ru: string; note_en: string; source: string };
   method_steps: string[];
   links: { e1_pr: string; e1_doc: string; archive_docs: string; veto_research: string };
 };
@@ -201,7 +201,7 @@ function FinancialFrontierPage() {
         </div>
       </section>
       <section className="frontier-lab-bridge" id="frontier-laboratory">
-        <div className="frontier-lab-bridge__icon"><GitBranch size={30}/></div><div><span className="frontier-micro">IV. AI RESEARCH LABORATORY / CROSS-LAB PROTOCOL</span><h2>{ru?"Одна исследовательская экосистема. Разные научные дисциплины.":"One research ecosystem. Distinct scientific disciplines."}</h2><p>{ledger?(ru?ledger.lab_bridge.note_ru:ledger.lab_bridge.note_en):(ru?"Ожидается подтверждённый источник лаборатории.":"Waiting for a verified laboratory source.")}</p><div className="frontier-lab-bridge__chip">{ru?"СВЯЗЬ НЕ ПОДТВЕРЖДЕНА":"BRIDGE NOT VERIFIED"}</div></div>
+        <div className="frontier-lab-bridge__icon"><GitBranch size={30}/></div><div><span className="frontier-micro">IV. AI RESEARCH LABORATORY / CROSS-LAB PROTOCOL</span><h2>{ru?"Одна исследовательская экосистема. Разные научные дисциплины.":"One research ecosystem. Distinct scientific disciplines."}</h2><p>{ledger?(ru?ledger.lab_bridge.note_ru:ledger.lab_bridge.note_en):(ru?"Ожидается подтверждённый источник лаборатории.":"Waiting for a verified laboratory source.")}</p><div className="frontier-lab-bridge__chip">{ru?"ПРОТОТИП В ЧЕРНОВОМ PR":"DRAFT RESEARCH INTEGRATION"}</div>{ledger?.lab_bridge.source ? <a className="frontier-lab-bridge__source" href={ledger.lab_bridge.source} target="_blank" rel="noopener noreferrer">{ru?"Открыть лабораторию в GitHub":"View the laboratory in GitHub"}<ExternalLink size={15}/></a> : null}</div>
       </section>
       <footer className="frontier-footer"><ResearchMark compact/><div><span>SCIENCE → EVIDENCE → VETO</span><p>{ru?"Все вероятности требуют калибровки. Любая публикация может быть опровергнута.":"All probabilities require calibration. Every claim remains falsifiable."}</p></div><Link to="/intelligence" className="frontier-footer__link">{ru?"VETO Research":"VETO Research"}<ArrowUpRight size={17}/></Link></footer>
     </div>
