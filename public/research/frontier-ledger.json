@@ -4,10 +4,11 @@
   "publication_mode": "VERSIONED_EDITORIAL_LEDGER",
   "research_authority": "Margaryan Labs / Financial Frontier",
   "lab_bridge": {
-    "status": "AWAITING_VERIFIED_SOURCE",
-    "name": "AI Research Laboratory",
-    "note_ru": "Интеграция с общей AI Research Laboratory предусмотрена, но её репозиторий и протокол обмена пока не подтверждены.",
-    "note_en": "Integration with the wider AI Research Laboratory is planned; its repository and exchange contract have not yet been verified."
+    "status": "DRAFT_RESEARCH_BRANCH",
+    "name": "AI Research Laboratory / Financial Frontier Offline Lab",
+    "note_ru": "Найден связанный исследовательский прототип: автономная offline-лаборатория Financial Frontier находится в черновом PR #449 и опирается на E1 PR #447. Она ещё не запущена как постоянная система и не связана с production VETO.",
+    "note_en": "A related offline scientific-lab prototype exists in draft PR #449, stacked on E1 PR #447. It is not yet an always-on service or connected to production VETO.",
+    "source": "https://github.com/margaryanlabs/decision-command/pull/449"
   },
   "studies": [
     {
