@@ -80,14 +80,15 @@ function validateSource(v:unknown,start:number,end:number):v is Mr05Source{
     !Number.isSafeInteger(v["waitEntryMinutes"])||Number(v["waitEntryMinutes"])<0||
     !["OBSERVED_UNATTESTED","LOW_SAMPLE","SOURCE_STALE","LOW_WAIT_EVENTS"].includes(String(v["status"]))||
     (v["sourceLastAt"]!==null&&!iso(v["sourceLastAt"])))return false;
-  const last=v["sourceLastAt"]===null?null:Date.parse(v["sourceLastAt"]);
+  const last=v["sourceLastAt"]===null?null:Date.parse(v["sourceLastAt"] as string);
+  const rows=Number(v["sourceRows"]),waitMinutes=Number(v["waitEntryMinutes"]);
   const count=(v["minuteBits"] as number[]).reduce((s,n)=>s+n,0);
-  if(count!==v["waitEntryMinutes"]||count>v["sourceRows"]||
-    (last===null&&v["sourceRows"]!==0)||
+  if(count!==waitMinutes||count>rows||
+    (last===null&&rows!==0)||
     (last!==null&&(last<start||last>=end)))return false;
-  const derived=v["sourceRows"]<20?"LOW_SAMPLE":
+  const derived=rows<20?"LOW_SAMPLE":
     last===null||last<end-180_000?"SOURCE_STALE":
-      v["waitEntryMinutes"]<5?"LOW_WAIT_EVENTS":"OBSERVED_UNATTESTED";
+      waitMinutes<5?"LOW_WAIT_EVENTS":"OBSERVED_UNATTESTED";
   return v["status"]===derived;
 }
 function validateHour(v:unknown,registered:Mr05Protocol):v is Mr05Hour{
