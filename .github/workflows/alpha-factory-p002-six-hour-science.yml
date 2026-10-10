@@ -1,0 +1,55 @@
+# Minimal, separate release path for Alpha Factory P002. This workflow is
+# research-only: no trading/exchange keys, admission-policy writes or capital.
+# GitHub scheduled triggers are enabled ONLY after this workflow reaches main.
+name: VETO Alpha Factory - Six-Hour Science Only
+
+on:
+  schedule:
+    - cron: "11 0,6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veto-alpha-p002-source-observer
+  cancel-in-progress: false
+
+jobs:
+  six_hour_observation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      VETO_ALPHA_RESEARCH_DATABASE_URL: ${{ secrets.VETO_ALPHA_RESEARCH_DATABASE_URL }}
+    steps:
+      - name: Checkout reviewed code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Pin research client and test dependencies
+        run: python -m pip install --disable-pip-version-check "asyncpg==0.30.0" "pytest==8.4.2"
+      - name: Unit-test exact-source, future-blind protocol
+        run: PYTHONPATH=services/veto_intelligence python -m pytest -q services/veto_intelligence/tests/test_alpha_factory_prospective_p002.py
+      - name: Detect explicitly provisioned private research database
+        id: private_db
+        shell: bash
+        run: |
+          if [ -n "$VETO_ALPHA_RESEARCH_DATABASE_URL" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Dedicated private research connection was configured."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Research database secret absent; correctly skipping all database writes."
+          fi
+      - name: Verify frozen source, lock at most one new episode, and reconcile matured historical slots
+        if: steps.private_db.outputs.enabled == 'true'
+        run: PYTHONPATH=services/veto_intelligence python -m veto_intelligence.alpha_factory_prospective_p002
+      # Absence of the secret is a SAFE NO-OP; it is not evidence
+      # monitoring is working. Required database role must be narrow:
+      # SELECT existing replay facts, INSERT/SELECT only in the private
+      # append-only research ledger; absolutely no trades/risk writes.
+      # Delay beyond registered first-hour slot => capture omitted.
