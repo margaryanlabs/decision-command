@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from .engine import canonical, digest
 from .memory import compute_memory
 from .evidence_audit import audit_evidence
+from .public_forward import public_forward_studies
 
 SCHEMA = "frontier-public-ledger-v1"
 ALLOWED_HYPOTHESES = {
@@ -317,6 +318,7 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
         "independentReplication": False,
         "tradeAuthority": "BLOCKED",
     }
+    forward_studies = public_forward_studies(home)
     generated_at_utc = generated_at_utc or datetime.now(timezone.utc).isoformat()
     stamp = datetime.fromisoformat(generated_at_utc.replace("Z", "+00:00"))
     if stamp.tzinfo is None:
@@ -337,6 +339,7 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
         "workerRuns": worker_runs,
         "memorySummary": memory_summary,
         "integrityAssessment": integrity_assessment,
+        "forwardStudies": forward_studies,
         "reportedStudies": PUBLIC_STUDIES,
         "noticeEn": "Only explicitly reviewed recorded evidence. No active background monitoring, independent replication or financial edge established.",
         "noticeRu": "Только проверенные опубликованные записи. Нет фонового мониторинга, независимой репликации или доказанного торгового преимущества.",
