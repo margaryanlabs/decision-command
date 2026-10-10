@@ -27,6 +27,14 @@ export const Route = createFileRoute("/_shell/intelligence")({
 
 const WORKSPACES = [
   {
+    to: "/research" as const,
+    icon: FlaskConical,
+    en: "Financial Frontier · Project Zero",
+    ru: "Financial Frontier · Project Zero",
+    enText: "Published hypotheses, E1/E1a research, inconclusive tests and the scientific boundary to VETO. Public read-only.",
+    ruText: "Публичные гипотезы, исследования E1/E1a, неподтверждённые результаты и граница между наукой и торговым VETO.",
+  },
+  {
     to: "/fio" as const,
     icon: BrainCircuit,
     en: "FIO investigations",
