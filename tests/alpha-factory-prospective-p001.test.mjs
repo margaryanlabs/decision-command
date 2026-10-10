@@ -8,6 +8,9 @@ test("P001 reference manifest was frozen after hypothesis and before labels exis
  assert.equal(p.status,"FORWARD_OUTCOME_RECORDED_TINY_NEGATIVE_PILOT");
  assert.equal(p.frozenCandidateRows,8);
  assert.equal(p.distinctSymbolTimeEvents,4);
+ assert.equal(p.distinctSymbols,4);
+ assert.equal(p.eventTimeSpanSeconds,1.81);
+ assert.equal(p.statisticallyIndependentMarketEpisodes,false);
  assert.equal(p.frozenCandidateRows,p.distinctSymbolTimeEvents*2);
  assert.equal(p.forwardOutcomeKnownAtCapture,false);
  assert.equal(p.sourceRowsUnresolvedAtCapture,p.frozenCandidateRows);
