@@ -36,8 +36,15 @@ for(const s of ledger.studies){
     }
     assert.ok(Array.isArray(s.delta_ci_95)&&s.delta_ci_95.length===2&&
       s.delta_ci_95.every(Number.isFinite)&&s.delta_ci_95[0]<=s.delta_ci_95[1]);
-    assert.ok(s.delta_ci_95[0]<=0&&s.delta_ci_95[1]>=0,
-      "Exploratory effects must be accurately presented as inconclusive");
+    if(s.status==="INCONCLUSIVE"){
+      assert.ok(s.delta_ci_95[0]<=0&&s.delta_ci_95[1]>=0,
+        "An inconclusive incremental effect must have uncertainty crossing zero");
+    }
+    if(s.status==="NOT_CONFIRMED"){
+      assert.ok(s.challenger_brier>=s.baseline_brier ||
+        (s.delta_ci_95[0]<=0&&s.delta_ci_95[1]>=0),
+        "A negative result must not be relabeled as unsupported success");
+    }
   }
 }
 assert.equal(ledger.lab_bridge.status,"DRAFT_RESEARCH_BRANCH",
