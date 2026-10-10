@@ -47,7 +47,7 @@ class PublicLedgerTests(unittest.TestCase):
         payload = build_public_ledger(self.home, generated_at_utc="2026-10-10T12:00:00Z")
         self.assertEqual(payload["schemaVersion"], "frontier-public-ledger-v1")
         self.assertEqual(len(payload["hypotheses"]), 2)
-        for name in ("experiments", "cycles", "missions", "questions", "agentActivity"):
+        for name in ("experiments", "cycles", "missions", "questions", "agentActivity", "workerRuns"):
             self.assertEqual(payload[name], [])
         self.assertEqual(payload["verifiedDiscoveries"], 0)
         self.assertEqual(payload["tradeAuthority"], "BLOCKED")
@@ -95,6 +95,44 @@ class PublicLedgerTests(unittest.TestCase):
         review["results"][0]["text"] = "TAMPER"
         (dirname / "test.json").write_text(json.dumps(review))
         with self.assertRaisesRegex(ValueError, "Tampered"):
+            build_public_ledger(self.home)
+
+    def test_reviewed_worker_failure_metadata_is_redacted_and_never_a_discovery(self):
+        self.seed()
+        folder = self.home / "worker-runs"
+        folder.mkdir(parents=True)
+        run = {
+            "schema": "financial-frontier-research-worker-v0.6",
+            "runId": "run-failed-fixture",
+            "status": "FAILED_CLOSED",
+            "stage": "PUBLIC_MARKET_ACQUISITION",
+            "startedAtUtc": "2026-10-10T12:00:00Z",
+            "finishedAtUtc": "2026-10-10T12:00:01Z",
+            "budget": {"max_llm_calls": 0, "max_trade_calls": 0},
+            "assetsRequested": ["BTCUSDT"],
+            "acquired": [],
+            "missionId": None,
+            "researchAuthority": "RESEARCH_ONLY",
+            "tradingAuthority": "BLOCKED",
+            "scientificDiscoveries": [],
+            "publicPublication": "MANUAL_APPROVAL_REQUIRED_NOT_PERFORMED",
+            "callsUsed": {"http": 1, "llm": 0, "trade": 0},
+            "errorClass": "OSError",
+            "hiddenRawError": "DO_NOT_PUBLISH_PRIVATE_DETAILS",
+        }
+        run["sha256"] = digest(run)
+        filename = folder / "run-failed-fixture.json"
+        filename.write_text(json.dumps(run))
+        result = build_public_ledger(self.home)
+        self.assertEqual(len(result["workerRuns"]), 1)
+        self.assertEqual(result["workerRuns"][0]["status"], "FAILED_CLOSED")
+        self.assertEqual(result["workerRuns"][0]["missionId"], None)
+        self.assertNotIn("PRIVATE_DETAILS", json.dumps(result))
+        self.assertEqual(result["verifiedDiscoveries"], 0)
+        run["tradingAuthority"] = "ALLOW"
+        run["sha256"] = digest({k: v for k, v in run.items() if k != "sha256"})
+        filename.write_text(json.dumps(run))
+        with self.assertRaisesRegex(ValueError, "Unsafe"):
             build_public_ledger(self.home)
 
     def test_changed_database_row_fails_closed(self):
