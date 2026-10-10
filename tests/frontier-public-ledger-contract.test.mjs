@@ -18,6 +18,7 @@ test("Project Zero public ledger has two documented hypotheses but zero manufact
   assert.equal(verified.hypotheses.length, 2);
   assert.equal(verified.reportedStudies.length, 1);
   assert.equal(verified.memorySummary, null);
+  assert.equal(verified.integrityAssessment, null);
   for (const type of ["experiments", "cycles", "missions", "questions", "agentActivity", "workerRuns"]) {
     assert.equal(verified[type].length, 0, type);
   }
@@ -139,4 +140,39 @@ test("Scientific memory cannot fabricate mission history or independent proof", 
     },
   };
   assert.throws(() => parseFrontierLedger(falseDiscovery), /cannot assert independent validation/);
+});
+
+test("Source replay coverage rejects invented integrity or claims of market authenticity", () => {
+  const reviewed = {
+    ...sample,
+    publicationMode: "REVIEWED_LOCAL_LEDGER_EXPORT",
+    feedStatus: "STATIC_REVIEWED_SNAPSHOT_NOT_LIVE",
+    generatedAtUtc: "2026-10-10T12:00:00Z",
+    snapshotSha256: "a".repeat(64),
+    integrityAssessment: {
+      status: "LOCAL_EVIDENCE_CHAIN_VALIDATED_EXPLORATORY_ONLY",
+      auditedSqliteExperiments: 0, auditedScientificCycles: 0, auditedMissions: 0,
+      sourceFingerprintCount: 0, availableRawSourceFingerprints: 0,
+      missingRawSourceFingerprints: 0,
+      fullHistoricalReplayAvailable: true,
+      marketSourceAuthenticityVerified: false,
+      independentReplication: false,
+      tradeAuthority: "BLOCKED",
+    },
+  };
+  assert.equal(parseFrontierLedger(reviewed).integrityAssessment?.sourceFingerprintCount, 0);
+  assert.throws(
+    () => parseFrontierLedger({
+      ...reviewed,
+      integrityAssessment: { ...reviewed.integrityAssessment, marketSourceAuthenticityVerified: true },
+    }),
+    /cannot claim market authenticity/,
+  );
+  assert.throws(
+    () => parseFrontierLedger({
+      ...reviewed,
+      integrityAssessment: { ...reviewed.integrityAssessment, availableRawSourceFingerprints: 2 },
+    }),
+    /Scientific integrity counts contradict/,
+  );
 });
