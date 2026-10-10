@@ -20,6 +20,7 @@ import {
 import { useDecisionRadar, useDecisionPulse } from "@/data/intelligence/use-veto-live";
 import { useAssetObservations, type AssetObservation } from "@/data/market/use-asset-observations";
 import { MarketStateStrip } from "@/components/markets/market-state-strip";
+import { MarketEvidenceTransport } from "@/components/markets/market-evidence-transport";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
@@ -180,6 +181,8 @@ function MarketsPage() {
           ))}
         </div>
       </section>
+
+      <MarketEvidenceTransport snapshot={selectedSnapshot} transport={radar.markets.connection} runtime={radar.safety.runtime} safety={radar.safety.status} admission={radar.admission.status}/>
 
       <EvidenceAtlas snapshots={radar.snapshots} selected={selectedSnapshot.symbol} onSelect={setSelected} events={events} />
 
