@@ -6,6 +6,7 @@ import {fetchBinanceAcademyHistory} from "@/data/market/academy-binance-history"
 import type {VenueResearchSeries} from "@/domain/education/market-history-normalization";
 import {useH018Research,type H018Asset} from "@/data/research/use-h018-point-in-time";
 import {serializeH018,type H018Horizon,type H018Observation} from "@/domain/research-h018-point-in-time";
+import {H019CostedVetoPanel} from "@/components/research/h019-costed-veto-panel";
 import "./h018-point-in-time.css";
 
 type PriceSource="Hyperliquid"|"Binance USDⓈ-M";
@@ -137,6 +138,7 @@ export function H018PointInTimePanel({ru}:{ru:boolean}){
       })}</div>:<div className="h018-empty">{ru?"В текущем временном окне нет допустимых наблюдений.":"No eligible forward observations in this bounded window."}</div>}
       <div className="h018-failgate"><ShieldAlert size={19}/><div><b>{ru?"Это ещё не проверка доходности VETO":"This does not measure VETO trading profit"}</b>
         <p>{ru?"Для корректного результата нужна заранее зафиксированная политика входа/выхода, реальные комиссии, спред, funding и независимая проверка. Положительный процент относится к изменению цены при условном Always Long — не к прибыли VETO. При менее чем 30 часовых наблюдениях и двух состояниях результат считается INSUFFICIENT.":"A tradable result requires a precommitted execution policy, spread, fees, funding and independent validation. Positive share is the market's hypothetical always-long direction, NOT a VETO win rate. Fewer than 30 observations and two observed states is INSUFFICIENT."}</p></div></div>
+      <H019CostedVetoPanel report={report} ru={ru}/>
       <div className="h018-footer"><Link to="/academy/discovery"><FlaskConical size={16}/>{ru?"Методы научной проверки":"Discovery protocol"} <ArrowUpRight size={14}/></Link>
         <button type="button" onClick={exportReport}><Download size={16}/>{ru?"Экспортировать H018 JSON":"Export H018 research JSON"}</button></div>
     </div>:<div className="h018-preflight"><Clock3 size={28}/><strong>{ru?"Нужны два независимых источника фактов":"Two real evidence sources required"}</strong>
