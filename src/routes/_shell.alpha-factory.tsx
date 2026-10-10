@@ -18,6 +18,7 @@ import { VETO_EMPIRICAL_A002, a002Buckets } from "@/lib/alpha-factory-empirical-
 import { VETO_EMPIRICAL_A003, a003ScoreBars } from "@/lib/alpha-factory-empirical-a003";
 import { VETO_EMPIRICAL_A004, a004ForecastStatusBars, a004PostHocStabilityBars } from "@/lib/alpha-factory-empirical-a004";
 import { VETO_PROSPECTIVE_P001, p001ScientificStages, p001CounterfactualBars } from "@/lib/alpha-factory-prospective-p001";
+import { VETO_PROSPECTIVE_P002, p002ScheduleMarkers, p002ScientificGates } from "@/lib/alpha-factory-prospective-p002";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -980,6 +981,91 @@ function AlphaFactoryPage() {
         </section>
 
 
+
+        <section className="alpha-panel mt-7" aria-label="AF P002 six-hour prospective episode research protocol">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e78f80]">12 / P002 · CHRONOLOGICAL RESEARCH PROTOCOL</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                {ru ? "Исследования в разные моменты рынка, а не тысяча копий одного события"
+                    : "Separate market episodes, not thousands of duplicates"}
+              </h2>
+              <p className="mt-3 text-xs leading-6 text-[#aab5c1]">{ru
+                ? "После P001 выяснилось, что четыре актива были проверены почти одновременно — за 1,81 секунды. Новый P002 заранее определяет интервалы по шесть часов и конкретный актив для каждого. Если наблюдение пропущено, оно не подменяется удачным историческим примером."
+                : "P001 revealed that four assets were observed within 1.81 seconds. P002 pre-registers one deterministic asset every six hours, reducing same-moment duplication. A missed observation stays missing; it cannot be replaced with a favorable historical example."}</p>
+            </div>
+            <span className="alpha-status">{ru ? "1 РЕАЛЬНЫЙ СНИМОК · АВТОСБОР НЕ ЗАПУЩЕН" : "ONE REAL SOURCE LOCK · SCHEDULER DORMANT"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric eyebrow={ru ? "Реальные слоты до результата" : "Truly pre-label source locks"} value="1"
+              note="BTC · 2026-10-10 18:49:36 UTC" />
+            <Metric eyebrow={ru ? "Зафиксированных вариантов" : "Frozen research candidates"} value="2"
+              note={ru ? "Один актив и момент; LONG + SHORT" : "One symbol/time; LONG + SHORT"} />
+            <Metric eyebrow={ru ? "Метки результата при последней проверке" : "Resolved future labels as checked"} value="0"
+              note="2026-10-10 18:52:04 UTC" />
+            <Metric eyebrow={ru ? "Оценочная продолжительность" : "Minimum evidence collection period"} value="28D"
+              note={ru ? "Цель исследования, не срок заработка" : "Collection target, not a profit forecast"} />
+          </div>
+          <div className="mt-5 rounded-2xl border border-white/[.09] bg-[#090d13] p-5 sm:p-6">
+            <div className="flex flex-wrap justify-between gap-3">
+              <p className="font-mono text-xs font-semibold tracking-wide text-[#edf0f3]">{ru
+                ? "ЗАФИКСИРОВАННОЕ РАСПИСАНИЕ · UTC" : "REGISTERED SIX-HOUR RESEARCH CLOCK · UTC"}</p>
+              <span className="font-mono text-[10px] text-[#9dabb9]">{ru ? "4 возможности в сутки, НЕ 4 завершённых теста" : "Four opportunities per day, NOT four completed tests"}</span>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-5">
+              {p002ScheduleMarkers().map((slot)=>(
+                <div key={slot.at} className={"relative min-w-0 rounded-xl border p-4 "+
+                  (slot.complete?"border-[#7ab39d]/30 bg-[#7ab39d]/[.075]":"border-white/[.09] bg-white/[.025]")}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={"rounded-full px-2 py-0.5 font-mono text-[10px] "+
+                      (slot.complete?"bg-[#82bd9f]/20 text-[#ace0c7]":"bg-[#798ba0]/10 text-[#a0acb8]")}>
+                      {slot.complete?"LOCKED":"PLANNED"}
+                    </span>
+                    <span className={"h-2 w-2 rounded-full "+(slot.complete?"bg-[#8ac3a9]":"bg-[#657381]")} />
+                  </div>
+                  <p className="mt-5 font-mono text-xl font-semibold text-[#f0f3f5]">{slot.asset}</p>
+                  <p className="mt-2 font-mono text-[11px] leading-5 text-[#9baab7]">
+                    {slot.at.replace("T"," · ").replace("Z"," UTC")}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-5 text-xs leading-6 text-[#a7b4c1]">{ru
+              ? "Первые две оценки BTC записаны в приватную исследовательскую память до появления будущих меток. Следующие ETH, SOL, BNB и XRP — запланированные места, НЕ подтверждённые измерения. Исследовательский GitHub Actions пока находится в черновой ветке и не работает автоматически."
+              : "BTC's original two proposals were recorded privately before the future outcome appeared. ETH, SOL, BNB and XRP are planned slots, NOT actual captures. The GitHub Actions schedule is staged in a draft branch and is NOT yet running."}</p>
+          </div>
+          <div className="mt-5 rounded-2xl border border-white/[.09] bg-[#0b1016] p-5">
+            <p className="font-mono text-xs font-semibold text-[#e8edf1]">{ru
+              ? "НАУЧНЫЕ ПРЕДОХРАНИТЕЛИ · НЕ УСЛОВИЯ АВТОТОРГОВЛИ"
+              : "SCIENCE CONTROLS · NEVER AUTONOMOUS TRADING GATES"}</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {p002ScientificGates().map((gate,index)=>(
+                <div className="flex items-start gap-3 rounded-xl border border-white/[.08] p-3" key={gate.label}>
+                  <span className={"mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] "+
+                    (gate.pass?"border-[#7fb79f]/35 bg-[#7fb79f]/10 text-[#b9e9d1]":"border-white/[.16] text-[#8a99a7]")}>
+                    {gate.pass?"✓":index+1}
+                  </span>
+                  <div>
+                    <p className="text-xs leading-5 text-[#bdcad3]">{gate.label}</p>
+                    <p className="mt-1 font-mono text-[10px] text-[#8f9eab]">
+                      {gate.pass?"RECORDED":ru?"ЕЩЁ НЕ ПОДТВЕРЖДЕНО":"NOT VERIFIED"}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="mt-4 rounded-xl border border-[#e48e7c]/[.25] bg-[#dd7d71]/[.055] p-4 text-xs leading-6 text-[#a9b6c3]">
+            <p className="font-semibold text-[#efaa9c]">{ru ? "ВАЖНО: ЭТО НЕ LIVE-ПРИБЫЛЬ И НЕ ЗАПУЩЕННЫЙ МОНИТОРИНГ" : "IMPORTANT: NOT LIVE PROFIT AND NOT ACTIVE MONITORING"}</p>
+            <p className="mt-2">{ru
+              ? "Двадцать независимых по времени слотов за минимум 28 дней — предварительная цель накопления, а не научное доказательство альфы. Даже будущие метки не устранят неопределённость по обучающим данным. Ни один торговый лимит не изменён, ни одна сделка не исполнялась."
+              : "At least 20 temporally separated slots over 28 days is only a preliminary data-collection target, never automatic evidence of alpha. Future labels alone will not resolve training-data provenance. Trading policy and live execution remain untouched."}</p>
+          </div>
+          <p className="mt-4 break-all font-mono text-[10px] leading-6 text-[#8391a1]">
+            P002 · {VETO_PROSPECTIVE_P002.lastCheckedUTC} · SOURCE SHA-256 {VETO_PROSPECTIVE_P002.firstCapture.receiptSha}
+          </p>
+        </section>
+
         <section className="alpha-panel mt-7" aria-label="AF P001 prospective source reference pilot">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
@@ -1161,7 +1247,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.11 · P001 RECONCILED NEGATIVE PILOT</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.12 · SIX-HOUR P002 EPISODES</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
