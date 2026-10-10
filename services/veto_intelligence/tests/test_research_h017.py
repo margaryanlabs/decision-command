@@ -6,7 +6,7 @@ from datetime import datetime,timedelta,timezone
 from veto_intelligence.research_h017_core import (
     HYPOTHESIS_ID,PROTOCOL,WARMUP_RETURNS,
     MIN_GAP_SECONDS,MAX_GAP_SECONDS,
-    ForwardVolForecast,make_h017_forecast,score_h017_forecast,
+    ForwardVolForecast,make_h017_forecast,score_h017_forecast,decide_h017_outcome,
 )
 
 T0=datetime(2026,10,10,10,0,tzinfo=timezone.utc)
@@ -94,6 +94,44 @@ class H017CoreTests(unittest.TestCase):
         r=score_h017_forecast(f,observed_ts=T0+timedelta(seconds=61),observed_price=actual)
         self.assertGreater(r.delta_bps2,0)
         self.assertGreater(r.baseline_squared_error_bps2,r.challenger_squared_error_bps2)
+
+    def test_resumed_worker_marks_missed_intermediate_outcome_with_no_score(self):
+        seen=series(37)
+        frozen=make_h017_forecast(seen[:33],preregistered_at=T0-timedelta(seconds=1))
+        missed=decide_h017_outcome(
+            frozen,first_unseen_source_ts=seen[33][0],
+            observed_ts=seen[36][0],observed_price=seen[36][1],
+        )
+        self.assertEqual(missed.status,"MISSED_WORKER_CENSORED")
+        self.assertEqual(missed.forecast_ts,seen[32][0])
+        self.assertEqual(missed.realized_ts,seen[36][0])
+        self.assertIsNone(missed.baseline_squared_error_bps2)
+        self.assertIsNone(missed.challenger_squared_error_bps2)
+        self.assertIsNone(missed.delta_bps2)
+
+    def test_uninterrupted_worker_still_scores_exact_first_next_mark(self):
+        seen=series(34)
+        frozen=make_h017_forecast(seen[:33],preregistered_at=T0-timedelta(seconds=1))
+        outcome=decide_h017_outcome(
+            frozen,first_unseen_source_ts=seen[33][0],
+            observed_ts=seen[33][0],observed_price=seen[33][1],
+        )
+        self.assertEqual(outcome.status,"SCORED")
+        self.assertIsNotNone(outcome.delta_bps2)
+
+    def test_resume_disallows_unknown_or_preceding_source_successor(self):
+        seen=series(34)
+        frozen=make_h017_forecast(seen[:33],preregistered_at=T0-timedelta(seconds=1))
+        with self.assertRaisesRegex(ValueError,"H017_INVALID_SOURCE_SUCCESSION"):
+            decide_h017_outcome(
+                frozen,first_unseen_source_ts=seen[31][0],
+                observed_ts=seen[33][0],observed_price=seen[33][1],
+            )
+        with self.assertRaisesRegex(ValueError,"H017_INVALID_SOURCE_SUCCESSION"):
+            decide_h017_outcome(
+                frozen,first_unseen_source_ts=seen[33][0],
+                observed_ts=seen[32][0],observed_price=seen[33][1],
+            )
 
 
 if __name__=="__main__":
