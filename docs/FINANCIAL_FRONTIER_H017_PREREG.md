@@ -44,3 +44,21 @@ The existing Railway `veto-intelligence` worker processes H017 **only** if the d
 ### Publish-vs-performance separation
 
 No H017 results are available until the server really records qualifying new prices. Screens always fail closed on missing publication and never provide invented or backfilled forecast performance. The mere presence of a published protocol is NOT evidence that the server ran, captured a new observation, made a forecast or produced an outcome.
+
+## H017 / EVIDENCE INTEGRITY 018 — Independent source-bound reproducibility
+
+After implementing H017 we identified a critical scientific difference between **a database row that merely looks plausible** and a verifiable new-source scientific observation. The following guarantees are now enforced by an additive migration `db/migrations/20261010_h017_observation_integrity_018.sql`:
+
+- **Registration at actual database time:** `research_h017_register_at_db_clock` sets the `preregistered_at` timestamp from `clock_timestamp()` at insertion, ignoring any client-supplied date. This prevents backdating through ordinary insert operations. Privileged admins or a compromised DB are outside this threat model.
+- **Forecast bound to source:** at append time, `forecast_ts` must match a real accepted `veto.research_forward_observations` source mark **after the H017 registration**. The frozen `reference_price` must agree with that source mark within database floating-point precision; recorded forecast timestamps cannot move backward.
+- **Outcome bound to *immediately next* event:** `outcome_ts` must equal the first accepted Forward Paper 014 source mark AFTER the forecast, **not any cherry-picked later mark**. Outside the precommitted 60–150-second window, status MUST be `GAP_CENSORED` and every numeric score must be NULL. Inside the window, status MUST be `SCORED`; a second, independent PostgreSQL computation checks actual absolute log return, both squared losses, and the signed loss difference.
+- **Append-only:** the earlier precommit, forecast and outcome UPDATE/DELETE blockers remain active. Neither anonymous web users nor authenticated browser sessions receive direct table SELECT.
+- **Independent audit:** `research_h017_audit_core.py` recalculates *all* 33-source-bar warmup predictions and subsequent next-event outcomes from the immutable source ledger. Flags missing, altered, retroactively inserted or chronologically inconsistent forecasts, outcomes, costs and missing intervals. Produces a deterministic SHA-256 evidence fingerprint (a reproducibility checksum, **not** an externally signed or immutable timestamp).
+- **Read-only operator CLI:** `python -m veto_intelligence.research_h017_audit --experiment <EXPERIMENT_KEY>`. It runs only SELECT statements and refuses a silently truncated >20,000-event sample. Its result status `INTERNALLY_RECONCILED` means only internal mathematical consistency, never a validated new market principle. Discrepancies make the command exit nonzero.
+- **Release tests:** separate audit Python suite is included in the mandatory web prebuild, alongside Forward Paper 014 and H017 mathematical tests. A changed source mark or altered forecast/error must make the independent audit fail.
+
+### Rollout distinction
+
+The hardening migration is **installed** on the existing VETO Supabase project. The original blocked operator registration was **not** worked around: during the verification query on 10 October 2026, H017 had zero registered protocols, zero frozen forecasts and zero outcomes; BTC Forward Paper 014 continued collecting genuine post-bootstrap observations. The H017 flag remains OFF, and the H017 public page must show standby until explicit reviewed registration. Do not claim that the H017 prospective research experiment is running merely because the code or table exists.
+
+Independent scientific replication still requires independent market provenance and a future statistical design that accounts for overlapping one-minute volatility observations. Even complete internal reconciliation does not grant trade authority.
