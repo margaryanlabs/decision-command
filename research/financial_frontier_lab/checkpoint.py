@@ -26,6 +26,7 @@ MAX_FILES = 900
 MAX_FILE_BYTES = 9_000_000
 ALLOWED = re.compile(
     r"(?:registry\.sqlite3|mission-manifest\.json|"
+    r"datasets/[a-f0-9]{64}\.csv|"
     r"binance_futures_(?:BTCUSDT|ETHUSDT|SOLUSDT)_15m(?:\.csv|\.receipt\.json)|"
     r"(?:missions|cycles|experiments|worker-runs|scientific-memory)/[A-Za-z0-9_-]{1,88}\.json)"
 )
