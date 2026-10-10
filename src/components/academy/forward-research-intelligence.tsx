@@ -1,4 +1,5 @@
 import {useMemo} from "react";
+import {Link} from "@tanstack/react-router";
 import {
   Activity,ArrowRight,AlertTriangle,BookOpenCheck,ChartNoAxesCombined,
   Check,Clock,Database,FlaskConical,Scale,ShieldAlert,Target,TrendingDown,Waypoints,
@@ -28,6 +29,7 @@ const T={
     comparisons:"ПОПАРНОЕ СРАВНЕНИЕ МОДЕЛЕЙ",comparisonsSub:"Доходность каждого виртуального счёта за видимое окно. Нулевые результаты Cash — контроль отсутствия сделок.",
     position:"Сравнение с Buy & Hold",cash:"К Cash Control",return:"Доходность окна",fees:"Комиссии с начала эксперимента",exposure:"Доля наблюдений с позицией",drawdown:"Пиковая просадка в окне",
     reconcile:"Сверка счета",yes:"Согласовано",no:"Нужна проверка",history:"Показываем только последние наблюдения, а не полный исторический трек.",all:"Окно охватывает все записанные наблюдения.",
+    bridgeTag:"FINANCIAL FRONTIER / КОНТРОЛЬ ГИПОТЕЗ",bridgeTitle:"ИССЛЕДОВАНИЯ ≠ ТОРГОВЫЕ СИГНАЛЫ",bridgeText:"Здесь используются пять учебных базовых моделей. Исследования Financial Frontier E0–E2 — отдельные гипотезы с другими вопросами и источниками. Результаты НЕ подключаются к Forward Paper автоматически: для этого нужен новый зарегистрированный протокол и независимая проверка.",bridgeLink:"Исследовать Financial Frontier",
     stageInfo:"ОГРАНИЧЕНИЯ ВЫВОДОВ",notEdge:"НИЖЕ НЕТ ДОКАЗАТЕЛЬСТВА ALPHA",
     explain:"Доходность может отражать направление BTC, время пребывания в позиции и расходы. Это наблюдаемые факторы, но по ним нельзя установить причинное преимущество алгоритма.",
     warningSmall:"Выборка короткая. Значение p-value, Sharpe или точности прогноза сейчас вводило бы в заблуждение.",
@@ -60,6 +62,7 @@ const T={
     comparisons:"MODEL PAIRWISE COMPARISON",comparisonsSub:"Window-only virtual returns. Cash is the no-trading control; no result is a probability of future success.",
     position:"Versus Buy & Hold",cash:"Versus Cash Control",return:"Visible-window return",fees:"Lifetime modeled fees",exposure:"Share of observations exposed",drawdown:"Peak drawdown in window",
     reconcile:"Account check",yes:"Consistent",no:"Review required",history:"This is only the trailing window, not the complete lifetime track record.",all:"Visible window covers the entire recorded experiment.",
+    bridgeTag:"FINANCIAL FRONTIER / HYPOTHESIS GOVERNANCE",bridgeTitle:"RESEARCH IS NOT A TRADING SIGNAL",bridgeText:"These five educational baseline models are not the distinct E0–E2 Financial Frontier hypotheses. No findings are auto-promoted to Forward Paper, account authority or live execution. Every new hypothesis needs a separately pre-registered protocol and independent review.",bridgeLink:"Explore Financial Frontier",
     stageInfo:"LIMITATIONS",notEdge:"THERE IS NO PROVEN ALPHA BELOW",
     explain:"Results can reflect BTC direction, time spent exposed and modeled transaction costs. These are descriptive contributors, not evidence of causation or a statistical advantage.",
     warningSmall:"The observed sample is too short for defensible Sharpe ratios, p-values or predictive confidence scores.",
@@ -92,6 +95,7 @@ const T={
     comparisons:"ՄՈԴԵԼՆԵՐԻ ՀԱՄԵՄԱՏՈՒՄ",comparisonsSub:"Տվյալները միայն տեսանելի պատուհանի համար են։ Cash-ը առանց գործարքների վերահսկիչ մոդելն է։",
     position:"Buy & Hold-ից",cash:"Cash-ից",return:"Եկամտաբերություն",fees:"Ընդհանուր պայմանական վճարներ",exposure:"Դիրքով դիտարկումներ",drawdown:"Առավելագույն անկում",
     reconcile:"Հաշվի ստուգում",yes:"Համաձայնեցված է",no:"Պետք է ստուգել",history:"Միայն վերջին դիտարկումները, ոչ ամբողջ պատմությունը։",all:"Պատուհանը ներառում է բոլոր դիտարկումները։",
+    bridgeTag:"FINANCIAL FRONTIER / ՀԻՊՈԹԵԶՆԵՐ",bridgeTitle:"ՀԵՏԱԶՈՏՈՒԹՅՈՒՆԸ ԱՌԵՎՏՐԱՅԻՆ ԱԶԴԱՆՇԱՆ ՉԷ",bridgeText:"Այստեղ հինգ ուսումնական մոդելներն առանձին են Financial Frontier E0–E2 հետազոտություններից։ Հիպոթեզների փոխանցումը պահանջում է առանձին նախնական արձանագրություն և անկախ ստուգում։",bridgeLink:"Բացել Financial Frontier",
     stageInfo:"ՍԱՀՄԱՆԱՓԱԿՈՒՄՆԵՐ",notEdge:"ԱՊԱՑՈՒՑՎԱԾ ALPHA ՉԿԱ",
     explain:"Արդյունքները կարող են արտացոլել BTC-ի ուղղությունը, դիրքի տևողությունը և պայմանական ծախսերը։ Դրանք պատճառահետևանքային ապացույց չեն։",
     warningSmall:"Նմուշը դեռ չափազանց փոքր է հավաստի վիճակագրական եզրակացությունների համար։",
@@ -169,6 +173,14 @@ export function ForwardResearchIntelligence({snapshot,language}:{snapshot:Forwar
       </div>
       <div className="mt-5 flex flex-wrap gap-2">{a.reasons.map(r=><span key={r} className={`rounded-lg border px-3 py-2 text-[10px] leading-5 ${r==="ACCOUNTING_MISMATCH"||r==="STALE_SOURCE"?"border-[#ff705a]/40 bg-[#ff705a]/10 text-[#ff9a8d]":"border-white/10 bg-white/[.02] text-white/50"}`}>{reasonText(r)}</span>)}</div>
     </section>
+    <div className="mt-4 flex min-w-0 flex-col gap-5 rounded-2xl border border-[#ff705a]/20 bg-[linear-gradient(112deg,rgba(255,111,87,.065),rgba(255,111,87,.005))] p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+      <div className="min-w-0 max-w-4xl">
+        <p className="flex items-center gap-2 font-mono text-[10px] font-extrabold tracking-[.13em] text-[#ff927e]"><Waypoints className="size-4"/>{t.bridgeTag}</p>
+        <h3 className="mt-3 text-lg font-black tracking-[-.04em] text-white sm:text-xl">{t.bridgeTitle}</h3>
+        <p className="mt-3 text-xs leading-7 text-white/50">{t.bridgeText}</p>
+      </div>
+      <Link to="/frontier" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#ff7965]/30 bg-[#ff7965]/[.085] px-5 text-[11px] font-bold text-[#ffab9b] hover:border-[#ff7965]/60 hover:bg-[#ff7965]/15">{t.bridgeLink}<ArrowRight className="size-4"/></Link>
+    </div>
     <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-2">
       <article className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1117]">
         <div className="p-5 sm:p-7"><p className="flex items-center gap-2 text-[10px] font-black tracking-[.1em] text-[#ff927e]"><ChartNoAxesCombined className="size-4"/>{t.advantage}</p><p className="mt-3 text-xs leading-7 text-white/45">{t.advantageSub}</p></div>
