@@ -7,6 +7,7 @@ import {
 import { PublicNav } from "@/components/public/public-nav";
 import { RegimeEvolution } from "@/components/markets/regime-evolution";
 import { AlphaFactoryAutomation } from "@/components/research/alpha-factory-automation";
+import { CrossAssetResearchMr02 } from "@/components/research/cross-asset-research-mr02";
 import { useMarketStateTimeline } from "@/data/intelligence/use-market-state-timeline";
 import { analyzeMarketTransitions, MIN_VETO_TRANSITIONS } from "@/domain/research-transition-protocol";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
@@ -140,6 +141,7 @@ function ResearchMissionControl(){
         </div>
       </section>
       <RegimeEvolution symbol={symbol}/>
+      <CrossAssetResearchMr02 compact/>
       <AlphaFactoryAutomation compact/>
       <section className="veto-research-mission__future">
         <div><div className="veto-research-mission__eyebrow"><FlaskConical size={17}/> ALPHA FACTORY / RESEARCH ARENA</div>
