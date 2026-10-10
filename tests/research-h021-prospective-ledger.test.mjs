@@ -57,7 +57,7 @@ test("DB receipt accepts only genuine new first-party publisher claim after regi
  assert.equal(parseH021Receipt({...r,ledger_fingerprint:"not-attested"},FIRST,NOW),null);
  assert.equal(parseH021Receipt({...r,external_market_capture:true},FIRST,NOW),null);
 });
-test("valid receipt counts are prospective even when venue history is unavailable",()=>{
+test("valid receipts remain distinguishable from unrequested future market prices",()=>{
  const all=[receipt(0),receipt(1),receipt(2)];
  const p=projectH021(protocol(),all,NOW);
  assert.equal(p.status,"CAPTURING_NEW_EVENTS");
@@ -66,7 +66,7 @@ test("valid receipt counts are prospective even when venue history is unavailabl
  assert.equal(p.executedTrades,false);
  assert.equal(p.independentHoldout,false);
  assert.equal(p.outsideMarketHistory,0);
- assert.equal(p.cases.length,0);
+ assert.equal(p.cases.length,3);
 });
 test("post-registration future cases are selectable only when fully mature and inside 70h provider window",()=>{
  const futureNow=REG+11*3600000;
