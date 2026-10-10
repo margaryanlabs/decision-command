@@ -21,7 +21,7 @@ export const Route = createFileRoute("/frontier")({
   component: FinancialFrontierPage,
 });
 
-type StudyStatus = "NOT_CONFIRMED" | "INCONCLUSIVE" | "AWAITING_DATA";
+type StudyStatus = "NOT_CONFIRMED" | "INCONCLUSIVE" | "AWAITING_DATA" | "EXPLORATORY";
 type Study = {
   id: string; date: string; title_ru: string; title_en: string;
   status: StudyStatus; type: string; universe: string; observations: number | null;
@@ -54,7 +54,7 @@ function isLedger(value: unknown): value is Ledger {
     const s = raw as Record<string, unknown>;
     return typeof s["id"] === "string" && typeof s["title_ru"] === "string" &&
       typeof s["title_en"] === "string" && typeof s["source"] === "string" &&
-      ["NOT_CONFIRMED", "INCONCLUSIVE", "AWAITING_DATA"].includes(String(s["status"])) &&
+      ["NOT_CONFIRMED", "INCONCLUSIVE", "AWAITING_DATA", "EXPLORATORY"].includes(String(s["status"])) &&
       (s["observations"] === null || (typeof s["observations"] === "number" && Number.isFinite(s["observations"]))) &&
       (s["baseline_brier"] === null || (typeof s["baseline_brier"] === "number" && Number.isFinite(s["baseline_brier"]))) &&
       (s["challenger_brier"] === null || (typeof s["challenger_brier"] === "number" && Number.isFinite(s["challenger_brier"])));
@@ -67,6 +67,7 @@ function formatDate(iso: string, ru: boolean) {
 function statusLabel(value: StudyStatus, ru: boolean) {
   if (value === "NOT_CONFIRMED") return ru ? "НЕ ПОДТВЕРЖДЕНО" : "NOT CONFIRMED";
   if (value === "INCONCLUSIVE") return ru ? "НЕОДНОЗНАЧНО" : "INCONCLUSIVE";
+  if (value === "EXPLORATORY") return ru ? "ЭКСПЕРИМЕНТАЛЬНО" : "EXPLORATORY";
   return ru ? "ОЖИДАНИЕ ДАННЫХ" : "AWAITING DATA";
 }
 function ResearchMark({ compact = false }: {compact?: boolean}) {
@@ -120,7 +121,7 @@ function FinancialFrontierPage() {
   const [ledger,setLedger] = useState<Ledger|null>(null);
   const [loadState,setLoadState] = useState<"loading"|"ready"|"unavailable">("loading");
   const [filter,setFilter] = useState<"ALL"|"HISTORICAL_TEST"|"DIRECT_L2_HYPOTHESIS">("ALL");
-  const [selected,setSelected] = useState<string>("E1B");
+  const [selected,setSelected] = useState<string>("E2C");
   const [checkedAt,setCheckedAt] = useState<string|null>(null);
   const refresh = useCallback(async () => {
     try {
@@ -192,7 +193,7 @@ function FinancialFrontierPage() {
               <p className="frontier-evidence-card__summary">{ru?active.result_ru:active.result_en}</p>
               <div className="frontier-evidence-card__facts"><div><small>DATA CLASS</small><strong>{active.data_class.replaceAll("_"," ")}</strong></div><div><small>OBSERVATIONS</small><strong>{active.observations?.toLocaleString("en-US") ?? "NOT AVAILABLE"}</strong></div></div>
               <ResultBars study={active} ru={ru}/>
-              <div className="frontier-evidence-card__footer"><span>{active.window ?? (ru?"Нет независимой исторической выборки":"No independent historical sample")}</span><span className="flex flex-wrap items-center gap-4">{active.id==="E1B" ? <Link to="/frontier/e1b" className="frontier-evidence-card__notebook">{ru?"Читать научный протокол":"Read the scientific notebook"}<ArrowRight size={14}/></Link> : null}<a href={active.source} target="_blank" rel="noopener noreferrer">{ru?"Исходные материалы":"Source and protocol"}<ExternalLink size={14}/></a></span></div>
+              <div className="frontier-evidence-card__footer"><span>{active.window ?? (ru?"Нет независимой исторической выборки":"No independent historical sample")}</span><span className="flex flex-wrap items-center gap-4">{active.id==="E1B" ? <Link to="/frontier/e1b" className="frontier-evidence-card__notebook">{ru?"Читать научный протокол":"Read the scientific notebook"}<ArrowRight size={14}/></Link> : active.id==="E2C" ? <Link to="/frontier/e2c" className="frontier-evidence-card__notebook">{ru?"Разобрать эксперимент":"Explore the experiment"}<ArrowRight size={14}/></Link> : null}<a href={active.source} target="_blank" rel="noopener noreferrer">{ru?"Исходные материалы":"Source and protocol"}<ExternalLink size={14}/></a></span></div>
             </> : <div className="frontier-no-data">{ru?"Для просмотра результатов загрузите журнал исследований.":"Load the research ledger to inspect results."}</div>}
           </article>
         </div>

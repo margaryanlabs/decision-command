@@ -60,3 +60,30 @@ test("E2A and E2B research cards preserve empirical negative flow and overlap ca
   assert.match(view,/study\.delta_ci_95\[0\] > 0/);
   assert.match(view,/worsened Brier/);
 });
+
+test("E2C journal and notebook distinguish a real-market exploratory result from a discovery",()=>{
+  const record=JSON.parse(readFileSync("public/research/frontier-ledger.json","utf8"));
+  const e2c=record.studies.find(s=>s.id==="E2C");
+  assert.ok(e2c);
+  assert.equal(e2c.status,"EXPLORATORY");
+  assert.equal(e2c.type,"HISTORICAL_TEST");
+  assert.equal(e2c.observations,2685);
+  assert.equal(e2c.data_class,"REAL_HISTORICAL");
+  assert.ok(e2c.challenger_brier < e2c.baseline_brier);
+  assert.ok(e2c.delta_ci_95[1]<0,"Historical Brier difference interval must be accurately reported");
+  assert.equal(e2c.source,"https://github.com/margaryanlabs/decision-command/pull/472");
+  assert.match(e2c.result_ru,/нового закона не доказано/);
+  assert.match(e2c.result_en,/no new market law/i);
+  const page=readFileSync("src/routes/frontier_.e2c.tsx","utf8");
+  assert.match(page,/createFileRoute\("\/frontier_\/e2c"\)/);
+  assert.match(page,/NO LAW ESTABLISHED/);
+  assert.match(page,/99\.78/);
+  assert.match(page,/219/);
+  assert.match(page,/254/);
+  assert.match(page,/0\.6915/);
+  assert.match(page,/model retraining/);
+  assert.doesNotMatch(page,/Math\.random\(/);
+  const ledgerPage=readFileSync("src/routes/frontier.tsx","utf8");
+  assert.match(ledgerPage,/to="\/frontier\/e2c"/);
+  assert.match(ledgerPage,/EXPLORATORY/);
+});

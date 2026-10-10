@@ -1,6 +1,6 @@
 {
   "schema_version": "frontier-public-v1",
-  "published_at": "2026-10-10T10:13:03Z",
+  "published_at": "2026-10-10T11:25:09Z",
   "publication_mode": "VERSIONED_EDITORIAL_LEDGER",
   "research_authority": "Margaryan Labs / Financial Frontier",
   "lab_bridge": {
@@ -130,6 +130,27 @@
       ],
       "data_class": "REAL_HISTORICAL",
       "source": "https://github.com/margaryanlabs/decision-command/pull/464"
+    },
+    {
+      "id": "E2C",
+      "date": "2026-10-10",
+      "title_ru": "Проверка модели на другой бирже и новых активах: XRP, DOGE и ADA",
+      "title_en": "New exchange, unseen instruments: XRP, DOGE and ADA",
+      "status": "EXPLORATORY",
+      "type": "HISTORICAL_TEST",
+      "universe": "OKX XRP · DOGE · ADA / USDT-SWAP 1h",
+      "observations": 2685,
+      "window": "2026-09-02—2026-10-09",
+      "result_ru": "Модель обучалась только на Binance BTC/ETH/SOL. На ранее не использованных OKX XRP/DOGE/ADA Brier: диапазон свечи 0,105277 → четыре фактора 0,104235; ROC AUC 0,6915. Описательный 95% интервал разницы [−0,001780; −0,000297]. Из 296 предупреждений 219 ложные, 254 сильных движения пропущено. Те же календарные рыночные шоки, исследование не пререгистрировано; нового закона не доказано.",
+      "result_en": "A model trained only on Binance BTC/ETH/SOL was transferred without refitting to unseen OKX XRP/DOGE/ADA. Brier: candle-range-only 0.105277 versus four factors 0.104235; AUC 0.6915, descriptive 95% Brier-delta interval [−0.001780,−0.000297]. Of 296 risk alerts, 219 were false positives, while 254 large moves were missed. Shared calendar shocks and post-hoc selection; no new market law established.",
+      "baseline_brier": 0.105277,
+      "challenger_brier": 0.104235,
+      "delta_ci_95": [
+        -0.00178,
+        -0.000297
+      ],
+      "data_class": "REAL_HISTORICAL",
+      "source": "https://github.com/margaryanlabs/decision-command/pull/472"
     }
   ],
   "frontiers": [
