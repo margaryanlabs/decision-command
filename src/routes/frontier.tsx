@@ -97,7 +97,7 @@ function PhaseField() {
 }
 function ResultBars({ study, ru }: { study: Study; ru: boolean }) {
   const first = study.baseline_brier, second = study.challenger_brier;
-  if (first === null || second === null) return <div className="frontier-no-data"><CircleDashed size={20}/>{ru ? "Нет исторического L2-теста. Числа не показываются." : "No direct L2 historical test. No figures are displayed."}</div>;
+  if (first === null || second === null) return <div className="frontier-no-data"><CircleDashed size={20}/>{study.data_class==="PROSPECTIVE_PROTOCOL" ? (ru ? "Будущие результаты ещё не существуют. Модель заморожена, но эксперимент не завершён." : "Future results do not yet exist. The model is frozen; the experiment has not completed.") : (ru ? "Нет исторического L2-теста. Числа не показываются." : "No direct L2 historical test. No figures are displayed.")}</div>;
   return <div className="frontier-result" aria-label="Brier score comparison: lower is better">
     <div className="frontier-result__legend">{ru ? "Brier score · меньше = лучше" : "Brier score · lower is better"}</div>
     {[{label:ru?"Базовая модель":"Baseline",value:first,kind:"base"},{label:ru?"Расширенная":"Extended",value:second,kind:"challenger"}].map(row=><div className="frontier-result__row" key={row.kind}>
@@ -147,7 +147,7 @@ function FinancialFrontierPage() {
   const [ledger,setLedger] = useState<Ledger|null>(null);
   const [loadState,setLoadState] = useState<"loading"|"ready"|"unavailable">("loading");
   const [filter,setFilter] = useState<"ALL"|"HISTORICAL_TEST"|"DIRECT_L2_HYPOTHESIS">("ALL");
-  const [selected,setSelected] = useState<string>("E2C");
+  const [selected,setSelected] = useState<string>("E2D");
   const [checkedAt,setCheckedAt] = useState<string|null>(null);
   const refresh = useCallback(async () => {
     try {
@@ -221,7 +221,7 @@ function FinancialFrontierPage() {
               <p className="frontier-evidence-card__summary">{ru?active.result_ru:active.result_en}</p>
               <div className="frontier-evidence-card__facts"><div><small>DATA CLASS</small><strong>{active.data_class.replaceAll("_"," ")}</strong></div><div><small>OBSERVATIONS</small><strong>{active.observations?.toLocaleString("en-US") ?? "NOT AVAILABLE"}</strong></div></div>
               <ResultBars study={active} ru={ru}/>
-              <div className="frontier-evidence-card__footer"><span>{active.window ?? (ru?"Нет независимой исторической выборки":"No independent historical sample")}</span><span className="flex flex-wrap items-center gap-4">{active.id==="E1B" ? <Link to="/frontier/e1b" className="frontier-evidence-card__notebook">{ru?"Читать научный протокол":"Read the scientific notebook"}<ArrowRight size={14}/></Link> : active.id==="E2C" ? <Link to="/frontier/e2c" className="frontier-evidence-card__notebook">{ru?"Разобрать эксперимент":"Explore the experiment"}<ArrowRight size={14}/></Link> : null}<a href={active.source} target="_blank" rel="noopener noreferrer">{ru?"Исходные материалы":"Source and protocol"}<ExternalLink size={14}/></a></span></div>
+              <div className="frontier-evidence-card__footer"><span>{active.window ?? (ru?"Нет независимой исторической выборки":"No independent historical sample")}</span><span className="flex flex-wrap items-center gap-4">{active.id==="E1B" ? <Link to="/frontier/e1b" className="frontier-evidence-card__notebook">{ru?"Читать научный протокол":"Read the scientific notebook"}<ArrowRight size={14}/></Link> : active.id==="E2C" ? <Link to="/frontier/e2c" className="frontier-evidence-card__notebook">{ru?"Разобрать эксперимент":"Explore the experiment"}<ArrowRight size={14}/></Link> : active.id==="E2D" ? <Link to="/frontier/e2d" className="frontier-evidence-card__notebook">{ru?"Изучить будущий протокол":"View future protocol"}<ArrowRight size={14}/></Link> : null}<a href={active.source} target="_blank" rel="noopener noreferrer">{ru?"Исходные материалы":"Source and protocol"}<ExternalLink size={14}/></a></span></div>
             </> : <div className="frontier-no-data">{ru?"Для просмотра результатов загрузите журнал исследований.":"Load the research ledger to inspect results."}</div>}
           </article>
         </div>
