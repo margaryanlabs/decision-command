@@ -1,6 +1,6 @@
-# VETO Alpha Factory — experimental division, V0.1
+# VETO Alpha Factory — experimental division, V0.3
 
-**Owner:** Margaryan Labs · **Mode:** offline strategy research · **Date:** 2026-10-10
+**Owner:** Margaryan Labs · **Mode:** historical research with read-only public data · **Date:** 2026-10-10
 
 ## Where to open it
 
@@ -14,7 +14,7 @@ Financial Frontier, existing Model Governance, Edge Lab or any trading bot.
 
 ## Actually implemented
 
-- Premium, responsive, RU/EN private research workbench; desktop/mobile.
+- Premium, responsive, RU/EN guest-accessible research workbench; desktop/mobile.
 - User-uploaded chronological OHLC CSV, validated locally, at most 10k rows.
 - Optional deterministic **synthetic** example (clearly labeled as not market data).
 - Nine fixed candidate models (3 trends, 3 breakouts, 3 mean-reversion).
@@ -76,11 +76,11 @@ from this page to VETO. All outputs remain research artifacts.
 \`\`\`text
 Financial Frontier / AI Research Laboratory
    ↓ signed, reviewed hypothesis manifest (future integration)
-Alpha Factory Intake [UNIMPLEMENTED]
+Alpha Factory Intake [manual untrusted JSON review only]
    ↓ point-in-time data provenance + deterministic test plans
 Candidate Registry [V0.1: nine static candidate specs only]
    ↓ purged walk-forward, untouched OOS, realistic cost model (future)
-Strategy Arena [V0.1: client-side offline evaluation]
+Strategy Arena [V0.3: local evaluation of verified hourly Kraken or CSV]
    ↓ FDR, dependence / regime / drift review (future)
 Governance Approval [UNCONNECTED, separate human authority]
    ↓ private account/portfolio risk gates [NOT AUTOMATIC]
@@ -175,3 +175,35 @@ Future work requires durable append-only storage and scientific review
 before any automatic promotion. The first real bridge must authenticate
 independently reviewed lab artifacts; do not treat unsigned uploaded JSON
 as permission to train or trade.
+
+
+## V0.3 — One-click public market data in the guest interface
+
+The experiment page can obtain **actual public Kraken BTC/USD spot hourly
+OHLC**, no API keys, login, account linking or money required. This is not
+a trade signal or a market-data monitoring service; data is fetched on user
+request. A public, fixed-destination GET server endpoint:
+\`/api/alpha-factory/market-snapshot\` calls Kraken, validates format/venue
+symbol, timestamps, prices, continuity, freshness and complete candles,
+drops the exchange's **always-uncommitted latest candle**, then computes a
+SHA-256 content fingerprint. Data is bounded to at most 720 candle rows.
+The UI validates the response chronology, age and SHA-256 again before
+scoring the nine fixed candidate strategies locally in the browser.
+
+UI gives data source, observation timestamp (UTC), latest closed hourly
+bar, content fingerprint, and immediately runs the local research arena
+on successful observation. Errors stay visible and **never substitute
+synthetic candles**. The demo is still explicit and fictional.
+
+This is a *historical* 60/20/20 study, where the last 20% stays sealed.
+It does not establish an independent OOS discovery, forward performance,
+profitable alpha, exchange fill realism or a paper track record. HTTPS
+server-side access and format validation do not establish statistical
+validity or perfect market provenance.
+
+Test with \`npm run test:alpha-factory\`, then \`npm run build\`.
+Local upload stays in-browser. Only pressing **Load observed market data**
+initiates a read-only request through VETO's own server and Kraken. A
+runtime smoke test of the upstream public API is necessary in addition
+to the successful Vercel preview build. Do not describe the scheduled
+snapshot as active until the workflow is merged and GitHub Actions works.
