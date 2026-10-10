@@ -498,8 +498,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     const planId = stringOf(p, "planId");
     const trainingDataSha256 = stringOf(p, "trainingDataSha256");
     if (!sha(planId) || !sha(trainingDataSha256)) throw new Error("Invalid prospective fingerprints");
-    const symbol = exact(p, "symbol", ["BTCUSDT", "ETHUSDT", "SOLUSDT"])
-      as FrontierForwardStudy["symbol"];
+    const symbol = exact(p, "symbol", ["BTCUSDT", "ETHUSDT", "SOLUSDT"]) as FrontierForwardStudy["symbol"];
     const holdoutStartUtc = stringOf(p, "holdoutStartUtc");
     if (!isoDate(holdoutStartUtc)) throw new Error("Invalid frozen future start");
     const holdoutBars = numberOf(p, "holdoutBars");
