@@ -1,4 +1,4 @@
-# VETO Alpha Factory — experimental division, V0.3
+# VETO Alpha Factory — experimental division, V0.5
 
 **Owner:** Margaryan Labs · **Mode:** historical research with read-only public data · **Date:** 2026-10-10
 
@@ -269,3 +269,99 @@ replication; and false-discovery-rate + regime robustness review. Integrate
 only through an intentionally separate, explicitly reviewed science
 governance boundary. Never connect this UI or localStorage directly to
 VETO execution permission.
+
+
+## V0.5 — Research Memory: real private database table and independent receipt chain
+
+**Applied to the existing VETO production Supabase Postgres database on
+2026-10-10; this schema change has already happened.** The app/UI code
+remains in draft PR #452 and must not be mistaken for a production release.
+
+Database: \`veto.alpha_factory_research_memory\` (private, existing veto
+schema). This is an **isolated ledger inside the existing VETO database**,
+not a separately billed Supabase project or independently controlled
+archive. The ledger does not mutate existing VETO datasets, model
+governance, worker jobs, bots, orders or capital authority.
+
+### Schema guarantees / limitations
+
+- Only existing internal \`veto_worker\` and
+  \`veto_intelligence_runtime\` research roles have explicit read/append
+  policies. No \`anon\` or \`authenticated\` grants.
+- Database-assigned sequential numbers per research stream under an
+  advisory transaction lock, deterministic SHA-256 receipts bound to the
+  previous row hash and a unique idempotency key.
+- A database trigger rejects UPDATE and DELETE and the check constraints
+  enforce \`RESEARCH_ONLY\`, \`allows_execution=false\` and
+  \`allows_promotion=false\`. RLS forced. A DB owner with superuser-like
+  powers can still rewrite schema/data: **this is tamper-evident, not an
+  immutable blockchain, independent third-party attestation or cryptographic
+  signature**. PostgreSQL external audit backups remain future work.
+- Event kinds distinguish hypotheses, dataset observations, experiments,
+  negative controls, adversarial reviews, forward references/outcomes,
+  falsifications, unavailable sources, replication reviews.
+- The existing VETO platform already has
+  \`veto.experiment_registry\`, \`veto.research_snapshots\` and
+  \`veto.research_candidates\`. This new ledger is explicitly limited to
+  Alpha Factory *scientific audit receipts* and must not replace those
+  existing model decision/governance datasets.
+
+### Real database verification
+
+Two **infrastructure-only** receipts were inserted under
+\`alpha-factory.infrastructure\`, with sequential index 1 and 2. Their
+hashes were independently recomputed by SQL and the previous-hash link
+matched; the mutation trigger was exercised and blocked UPDATE/DELETE.
+Both grant zero execution/production promotion authority.
+
+**This is NOT proof of actual market experiments, profitable research,
+forward paper-trading, continuous autonomous operation, or an active
+production connection between the website and the database.** Do not
+show two setup receipts as two independent tests, discoveries or alpha.
+
+### Server-side ingestion path
+
+\`services/veto_intelligence/veto_intelligence/alpha_factory_memory.py\`
+
+The Python bridge accepts an **unsigned, explicitly exploratory** research
+report JSON, rejects any claim of execution/trade authority, stores a bounded
+summary of the nine prespecified strategies without leaking full curves,
+idempotently inserts into the private event chain and can independently
+verify DB hash integrity.
+
+\`\`\`sh
+cd services/veto_intelligence
+pip install -e '.[test]'
+pytest tests/test_alpha_factory_memory.py
+
+# Operator-only, server-side, with a limited-privilege database role:
+# export VETO_ALPHA_RESEARCH_DATABASE_URL='[REDACTED private DB URL]'
+python -m veto_intelligence.alpha_factory_memory \
+  --verify-stream alpha-factory.infrastructure
+
+# After a genuine public Kraken snapshot has been written by the
+# one-shot snapshot runner (not from the synthetic/demo UI):
+python -m veto_intelligence.alpha_factory_memory \
+  --report ../../.alpha-factory-output/research-report.json
+\`\`\`
+
+Never place any database DSN or role/service secret in the browser,
+public repository, Vercel public environment variables or research exports.
+
+A **secret-gated optional GitHub Actions step** is included in the draft
+research workflow: it writes a compact scientific report only if
+\`VETO_ALPHA_RESEARCH_DATABASE_URL\` is configured as a private repo
+Actions secret and a valid workflow run actually completes. There is
+currently **no proof** that the secret is configured or that GitHub Actions
+can start. No unattended ingestion is claimed.
+
+The public Alpha Factory UI shows a truthful **Research Memory** status
+panel: isolated DB infrastructure exists; real durable pipeline and
+private-to-UI integration remain unconnected. Browser-local journal data
+does not auto-upload to Postgres.
+
+Next: connect a dedicated restricted credential to a controlled research
+worker, observe a real ingestion end-to-end, enable independent backtest
+replication, add external object-store receipt backups and sign evidence,
+then only much later consider governance admission. Never conflate Alpha
+Factory memory with VETO execution authority.
