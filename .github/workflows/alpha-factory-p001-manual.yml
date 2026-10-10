@@ -1,0 +1,44 @@
+# A single controlled, manual scientific reconciliation of a PRE-EXISTING
+# point-in-time frozen VETO research receipt. No scheduled trading or bot access.
+# This workflow will not exist on the default branch until its draft PR merges.
+name: Alpha Factory - P001 Forward Evidence (Manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veto-alpha-p001-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VETO_ALPHA_RESEARCH_DATABASE_URL: ${{ secrets.VETO_ALPHA_RESEARCH_DATABASE_URL }}
+    steps:
+      - name: Checkout reviewed research code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python 3.12
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned PostgreSQL client and test runner
+        run: python -m pip install --disable-pip-version-check "asyncpg==0.30.0" "pytest==8.4.2"
+      - name: Test no-lookahead and research-only source integrity
+        run: PYTHONPATH=services/veto_intelligence python -m pytest -q services/veto_intelligence/tests/test_alpha_factory_prospective_p001.py
+      - name: Require an explicitly provisioned private research-only database secret
+        run: |
+          if [ -z "$VETO_ALPHA_RESEARCH_DATABASE_URL" ]; then
+            echo "Research database secret unavailable. No DB writes performed."
+            exit 1
+          fi
+      - name: Read exact locked source events and append a matured scientific receipt
+        run: PYTHONPATH=services/veto_intelligence python -m veto_intelligence.alpha_factory_prospective_p001
+      # No write permissions to GitHub. No exchange/capital/account credentials.
+      # No guest/public exports or publication of private replay identifiers.
