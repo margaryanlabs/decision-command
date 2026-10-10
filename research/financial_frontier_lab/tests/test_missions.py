@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from research.financial_frontier_lab.missions import MissionBudget, execute_mission
+from research.financial_frontier_lab.missions import MissionBudget, execute_mission, prepare_manifest
 from test_lab import bars
 
 
@@ -71,6 +71,28 @@ class MissionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "escapes"):
             execute_mission(path, home=self.home)
         self.assertFalse(self.home.exists())
+
+    def test_prepare_manifest_requires_matching_hashed_fetch_receipts(self):
+        path = self.manifest(("ETHUSDT",))
+        with self.assertRaisesRegex(ValueError, "receipt"):
+            prepare_manifest(self.root, symbols=("ETHUSDT",))
+        import hashlib
+        dataset = self.root / "ETHUSDT.csv"
+        target = self.root / "binance_futures_ETHUSDT_15m.csv"
+        dataset.replace(target)
+        receipt = {
+            "venue": "BINANCE_USDM", "symbol": "ETHUSDT", "csv": target.name,
+            "acquired_at_utc": "1970-01-06T00:00:00Z",
+            "csv_sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+        }
+        (self.root / "binance_futures_ETHUSDT_15m.receipt.json").write_text(json.dumps(receipt))
+        manifest = prepare_manifest(self.root, symbols=("ETHUSDT",))
+        self.assertEqual(manifest["status"], "MANIFEST_PREPARED_NOT_EXECUTED")
+        self.assertEqual(len(json.loads(Path(manifest["manifest"]).read_text())["datasets"]), 1)
+        with target.open("a", encoding="utf-8") as stream:
+            stream.write("\\n")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            prepare_manifest(self.root, symbols=("ETHUSDT",))
 
     def test_rejects_incomplete_bar_and_excessive_budget(self):
         path = self.manifest(("SOLUSDT",))
