@@ -75,8 +75,8 @@ test("deny forged numerical results even if both checksums and protocol names ap
   await assert.rejects(()=>reviewEvidence014(JSON.stringify(capsule),JSON.stringify(p),UTC),/governance|certified/);
   const plan=structuredClone(report);plan.plan.approval="TRADE";
   await assert.rejects(()=>reviewEvidence014(JSON.stringify(capsule),JSON.stringify(plan),UTC),/governance/);
-  const alias=structuredClone(report);alias.outcome.plan.frozenModel="SMA30_ABS_RETURN";
-  await assert.rejects(()=>reviewEvidence014(JSON.stringify(capsule),JSON.stringify(alias),UTC),/did not reproduce/);
+  const alias=structuredClone(report);alias.outcome.plan.frozenModel=report.plan.frozenModel==="SMA30_ABS_RETURN"?"EWMA_FAST_035":"SMA30_ABS_RETURN";
+  await assert.rejects(()=>reviewEvidence014(JSON.stringify(capsule),JSON.stringify(alias),UTC),/frozen model|did not reproduce/);
 });
 test("reject altered prices even with maliciously recomputed file checksum unless both stages match",async()=>{
  const {capsule,report}=await packet();
