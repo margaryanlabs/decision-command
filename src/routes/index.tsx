@@ -6,6 +6,7 @@ import {
   Crosshair,
   DatabaseZap,
   Gauge,
+  FlaskConical,
   Network,
   RadioTower,
   Shield,
@@ -120,6 +121,43 @@ function Landing() {
           </div>
 
           <InstitutionalPreview ru={ru} />
+        </section>
+
+        <section aria-label="Margaryan Labs Financial Frontier" className="relative mb-10 overflow-hidden rounded-[1.6rem] border border-[#ff553d]/[.16] bg-[linear-gradient(118deg,rgba(255,85,61,.055),rgba(12,14,16,.93)_46%,rgba(8,9,11,.98))] p-5 sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-36 size-80 rounded-full border border-[#ff553d]/[.15]" />
+          <div className="relative grid min-w-0 items-center gap-6 lg:grid-cols-[1.15fr_.85fr]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[.12em] text-[#ff7665]">
+                <FlaskConical className="size-4" /> MARGARYAN LABS <span className="text-white/25">/</span> FINANCIAL FRONTIER
+              </div>
+              <h2 className="mt-5 max-w-2xl text-2xl font-semibold leading-tight tracking-[-.05em] sm:text-4xl">
+                {ru ? "Не просто прогнозировать рынок. Проверять, почему он устроен именно так." : "Beyond prediction. Toward understanding how markets work."}
+              </h2>
+              <p className="mt-3 max-w-2xl text-xs leading-6 text-white/55 sm:text-sm">
+                {ru
+                  ? "Project Zero — научные гипотезы, математические эксперименты и честно опубликованные результаты. Первые тесты потока BTC/ETH/SOL не подтвердили устойчивого прогностического преимущества."
+                  : "Project Zero studies falsifiable hypotheses and mathematical experiments. Its first BTC/ETH/SOL flow tests did not establish a defensible predictive advantage."}
+              </p>
+              <Link to="/research" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.09] px-4 py-2 text-xs font-semibold text-[#ff7a68] transition hover:border-[#ff553d]/60 hover:bg-[#ff553d]/[.14]">
+                {ru ? "Открыть научную лабораторию" : "Explore the research"}
+                <ArrowUpRight className="size-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-white/[.085] bg-black/25 p-4">
+                <div className="font-mono text-2xl font-semibold text-white sm:text-3xl">E1<span className="text-[#ff6652]">/</span>E1a</div>
+                <div className="mt-2 text-[10px] uppercase tracking-[.08em] text-white/45">{ru ? "Направления" : "Research tracks"}</div>
+              </div>
+              <div className="rounded-xl border border-white/[.085] bg-black/25 p-4">
+                <div className="font-mono text-2xl font-semibold text-white sm:text-3xl">BTC<span className="text-[#ff6652]">·</span>ETH<span className="text-[#ff6652]">·</span>SOL</div>
+                <div className="mt-2 text-[10px] uppercase tracking-[.08em] text-white/45">{ru ? "Исторические проверки" : "Historical pilot"}</div>
+              </div>
+              <div className="col-span-2 rounded-xl border border-white/[.085] bg-black/25 p-4">
+                <div className="font-mono text-[11px] font-semibold text-[#efc187]">EXPLORATORY · 10.10.2026</div>
+                <div className="mt-2 text-[11px] leading-5 text-white/45">{ru ? "0 подтверждённых открытий. Без торговых полномочий и автоматической публикации." : "0 verified discoveries. No trading authority or automated publication."}</div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section className="border-y border-white/[.06] py-10">
