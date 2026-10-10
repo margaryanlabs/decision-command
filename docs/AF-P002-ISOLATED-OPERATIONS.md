@@ -1,5 +1,56 @@
 # VETO Alpha Factory P002 — isolated research operator (no trading)
 
+## CURRENT STATUS / DB-native research clock — 2026-10-10 20:18 UTC
+
+**LIVE DATABASE SCHEDULES ENABLED; first scheduled execution NOT YET verified.**
+GitHub Actions previously returned `startup_failure` without allocating
+jobs. Rather than relying on those failing Actions for this read-only
+research experiment, two fixed bounded SQL statements have been
+registered directly inside the *existing private* VETO Supabase PostgreSQL
+`pg_cron` extension, which is installed as v1.6.4 (UTC/GMT).
+
+| Job | ID | UTC cron | Current state |
+|---|---:|---|---|
+| `veto-alpha-p002-capture` | 3 | `11 0,6,12,18 * * *` | ACTIVE; first new source capture not observed |
+| `veto-alpha-p002-mature` | 4 | `31 * * * *` | ACTIVE; first scheduled run not observed |
+
+- First job is the exact precommitted, *atomic* source-lock SQL from
+  `research/alpha-factory/AF-P002-lock-six-hour-slot.sql`. The
+  requirement `forward_return_bps IS NULL AND resolved_at IS NULL`
+  is enforced inside that single SQL statement. A slot cannot be
+  opportunistically recollected or backfilled after its first hour.
+- Second job is
+  `research/alpha-factory/AF-P002-db-native-matured-outcomes.sql`.
+  It joins ONLY previously frozen private replay IDs and writes at
+  most one **FORWARD_OUTCOME** receipt each run, if original source
+  fields are unchanged, both direction-specific labels resolve
+  strictly after source capture and >=600 seconds have elapsed.
+  A missing/tied forecast ABSTAINS. If none qualify, zero rows written.
+- Both jobs are in `postgres`, `active=true`, with DB `cron.timezone=GMT`.
+  Their stored command SHA-256 fingerprints were independently inspected:
+  capture `52315983e727c153efb8720acddc10eb2487d65f5b1a4b6146de2f07f046213e`;
+  later outcome `965ca0d4972494233f294744e1593b28a80c4e1ce9d2e7b4f41cdd14bdca614c`.
+- No trading access, order routing, portfolio risk, client data,
+  Supabase auth or financial policy mutation is in these SQL statements.
+  **SECURITY LIMITATION:** Supabase `pg_cron` jobs currently execute as
+  the database's `postgres` user. Their statements are fixed and bounded,
+  but this is NOT a separately provisioned least-privilege SQL role;
+  operator should narrow cron execution permissions when validated.
+- **No proof of execution yet.** `active=true` means schedules were
+  registered; it does NOT prove the background worker ran. Verify
+  `cron.job_run_details` and new private receipt timestamps after
+  future UTC slots. The safe manual operator is still a DRAFT PR #520;
+  the default-branch GitHub six-hour cron was REMOVED to avoid duplicate
+  scheduled collectors.
+- Monitoring SQL with actual run details and the source SHA chain is
+  committed as `research/alpha-factory/AF-P002-db-cron-status.sql`.
+  Disabling one job is possible via `SELECT cron.unschedule('veto-alpha-p002-capture')`
+  or `cron.unschedule('veto-alpha-p002-mature')`, subject to owner privileges.
+  **Never claim continuous data collection until a real scheduled
+  execution is visible and its original frozen evidence is verified.**
+
+## Older GitHub Actions deployment plan (SUPERSEDED by the DB-native clock)
+
 This small PR is deliberately split from the larger VETO Alpha Factory
 design/research PR #452. It does **not** modify VETO frontend, trade
 admission, brokerage, portfolio, order routing, model thresholds, or
