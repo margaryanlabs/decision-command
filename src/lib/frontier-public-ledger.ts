@@ -74,6 +74,32 @@ export interface FrontierPublicWorkerRun {
   publicationAuthority: "MANUALLY_REVIEWED_METADATA_NOT_A_LIVE_FEED";
 }
 
+export interface FrontierScientificMemory {
+  id: string;
+  status: "EXPLORATORY_CONTINUITY_ONLY";
+  missionCount: number;
+  assets: Array<{
+    symbol: "BTCUSDT" | "ETHUSDT" | "SOLUSDT";
+    missionCount: number;
+    totalObservedBars: number;
+    uniqueTimeBars: number;
+    latestOverlapFraction: number;
+    mixedDeltaSigns: boolean;
+    latestBrierDelta: number;
+  }>;
+  highOverlapObservations: number;
+  fullyOverlappingRetests: number;
+  proposedQuestions: Array<{
+    id: string;
+    status: "PROPOSED_REQUIRES_PROTOCOL_AND_HUMAN_APPROVAL";
+    titleEn: string;
+    titleRu: string;
+  }>;
+  independentReplication: false;
+  verifiedDiscoveries: 0;
+  productionAdmission: "BLOCKED";
+}
+
 export interface FrontierPublicStudy {
   id: string;
   titleEn: string;
@@ -100,6 +126,7 @@ export interface FrontierPublicLedger {
   questions: FrontierPublicQuestion[];
   agentActivity: FrontierPublicAgentActivity[];
   workerRuns: FrontierPublicWorkerRun[];
+  memorySummary: FrontierScientificMemory | null;
   reportedStudies: FrontierPublicStudy[];
   noticeEn: string;
   noticeRu: string;
@@ -321,6 +348,70 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
   if (new Set(workerRuns.map((w) => w.id)).size !== workerRuns.length) {
     throw new Error("Duplicate scientific worker records");
   }
+  let memorySummary: FrontierScientificMemory | null = null;
+  if (r["memorySummary"] !== null) {
+    const m = object(r["memorySummary"]);
+    exact(m, "status", ["EXPLORATORY_CONTINUITY_ONLY"]);
+    exact(m, "productionAdmission", ["BLOCKED"]);
+    if (m["independentReplication"] !== false || m["verifiedDiscoveries"] !== 0) {
+      throw new Error("Scientific memory cannot assert independent validation or discovery");
+    }
+    const id = stringOf(m, "id");
+    if (!sha(id)) throw new Error("Invalid research memory fingerprint");
+    const missionCount = numberOf(m, "missionCount");
+    if (!Number.isSafeInteger(missionCount) || missionCount < 1 || missionCount !== missions.length) {
+      throw new Error("Research memory must reference actual published missions");
+    }
+    const assets = arrayOf(m, "assets", 3).map((value) => {
+      const row = object(value);
+      const symbol = exact(row, "symbol", ["BTCUSDT", "ETHUSDT", "SOLUSDT"]) as "BTCUSDT" | "ETHUSDT" | "SOLUSDT";
+      const c = numberOf(row, "missionCount");
+      const observed = numberOf(row, "totalObservedBars");
+      const unique = numberOf(row, "uniqueTimeBars");
+      const overlap = numberOf(row, "latestOverlapFraction");
+      if ([c, observed, unique].some((v) => !Number.isSafeInteger(v) || v <= 0) ||
+          c > missionCount || unique > observed || overlap < 0 || overlap > 1 ||
+          typeof row["mixedDeltaSigns"] !== "boolean") {
+        throw new Error("Invalid scientific coverage metrics");
+      }
+      return {
+        symbol, missionCount: c, totalObservedBars: observed,
+        uniqueTimeBars: unique, latestOverlapFraction: overlap,
+        mixedDeltaSigns: row["mixedDeltaSigns"] as boolean,
+        latestBrierDelta: numberOf(row, "latestBrierDelta"),
+      };
+    });
+    if (!assets.length || new Set(assets.map((a) => a.symbol)).size !== assets.length) {
+      throw new Error("Duplicate or empty memory assets");
+    }
+    for (const asset of assets) {
+      const actualCount = missions.filter((run) => run.assets.some((a) => a.symbol === asset.symbol)).length;
+      if (actualCount !== asset.missionCount) throw new Error("Scientific memory/mission count mismatch");
+    }
+    const highOverlap = numberOf(m, "highOverlapObservations");
+    const fullyOverlapping = numberOf(m, "fullyOverlappingRetests");
+    const entries = assets.reduce((sum, asset) => sum + asset.missionCount, 0);
+    if (![highOverlap, fullyOverlapping].every((v) =>
+      Number.isSafeInteger(v) && v >= 0 && v <= entries)) {
+      throw new Error("Impossible scientific overlap diagnostics");
+    }
+    const proposedQuestions = arrayOf(m, "proposedQuestions", 8).map((item) => {
+      const q = object(item);
+      exact(q, "status", ["PROPOSED_REQUIRES_PROTOCOL_AND_HUMAN_APPROVAL"]);
+      return {
+        id: stringOf(q, "id"),
+        titleEn: stringOf(q, "titleEn", 400),
+        titleRu: stringOf(q, "titleRu", 400),
+        status: "PROPOSED_REQUIRES_PROTOCOL_AND_HUMAN_APPROVAL" as const,
+      };
+    });
+    memorySummary = {
+      id, missionCount, assets, highOverlapObservations: highOverlap,
+      fullyOverlappingRetests: fullyOverlapping,
+      proposedQuestions, status: "EXPLORATORY_CONTINUITY_ONLY",
+      independentReplication: false, verifiedDiscoveries: 0, productionAdmission: "BLOCKED",
+    };
+  }
   const reportedStudies = arrayOf(r, "reportedStudies", 20).map((v) => {
     const p = object(v);
     exact(p, "status", ["REPORTED_PILOT_NOT_CANONICAL_LEDGER_RUN"]);
@@ -335,7 +426,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     } satisfies FrontierPublicStudy;
   });
   if (publicationMode === "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO" &&
-      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length || workerRuns.length)) {
+      (experiments.length || cycles.length || missions.length || questions.length || agentActivity.length || workerRuns.length || memorySummary !== null)) {
     throw new Error("Editorial seed must not pretend to contain executed scientific activity");
   }
   if (new Set(missions.map((m) => m.id)).size !== missions.length) throw new Error("Duplicate scientific missions");
@@ -346,7 +437,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     feedStatus: r["feedStatus"] as FrontierPublicLedger["feedStatus"],
     tradeAuthority: "BLOCKED", verifiedDiscoveries: 0,
     snapshotSha256: r["snapshotSha256"] as string | null,
-    hypotheses, experiments, cycles, missions, questions, agentActivity, workerRuns, reportedStudies,
+    hypotheses, experiments, cycles, missions, questions, agentActivity, workerRuns, memorySummary, reportedStudies,
     noticeEn: stringOf(r, "noticeEn", 1200), noticeRu: stringOf(r, "noticeRu", 1200),
   };
 }
