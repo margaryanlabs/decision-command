@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PublicNav } from "@/components/public/public-nav";
+import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { useI18n } from "@/lib/i18n";
 import "../frontier-research.css";
 
@@ -188,6 +189,7 @@ function FinancialFrontierPage() {
         <div><span className="frontier-micro">{ru?"ОСНОВНОЙ ЭКСПЕРИМЕНТ":"MAIN EXPERIMENT"}</span><strong>E1</strong><small>{ru?"L2 — ожидаются проверяемые данные":"L2 — awaiting verifiable data"}</small></div>
         <div><span className="frontier-micro">{ru?"ПОСЛЕДНЯЯ ПУБЛИКАЦИЯ":"LAST PUBLICATION"}</span><strong className="frontier-summary__date">{ledger ? formatDate(ledger.published_at,ru) : "—"}</strong><small>{ru?"Не потоковые рыночные данные":"Editorial timestamp, not market feed"}</small></div>
       </section>
+      <ResearchFlowBeacon compact />
       <ResearchStatusOverview studies={studies} loaded={ledger !== null} ru={ru} />
       <section className="frontier-section" id="frontier-questions">
         <div className="frontier-section__header"><div><span className="frontier-micro">I. RESEARCH TERRITORIES</span><h2>{ru?"Вопросы, которые мы не знаем как решить.":"Questions we don't yet know how to answer."}</h2></div><span className="frontier-section__aside">MARGARYAN LABS / 001–003</span></div>
