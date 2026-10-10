@@ -233,7 +233,7 @@ def build_public_ledger(home: Path, *, generated_at_utc: str | None = None) -> d
     # 64 zeroes. This avoids Python-vs-JavaScript differences in float formatting
     # or Unicode key ordering when browsers independently validate publication.
     output["snapshotSha256"] = "0" * 64
-    serialized = json.dumps(output, sort_keys=True, indent=2, ensure_ascii=False) + "\\n"
+    serialized = json.dumps(output, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
     output["snapshotSha256"] = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
     return output
 
