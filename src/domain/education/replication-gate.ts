@@ -165,7 +165,7 @@ function validatePlan(plan:FrozenReplicationPlan){
 export function evaluateReplication(
   frozen:FrozenReplicationPlan,
   confirmation:CsvSeries,
-  knownAttempts=REPLICATION_PROTOCOL.presetFamilyTests,
+  knownAttempts:number=REPLICATION_PROTOCOL.presetFamilyTests,
 ):ReplicationEvidence{
   validatePlan(frozen);
   const interval=validateRows(confirmation,REPLICATION_PROTOCOL.minimumRows);
