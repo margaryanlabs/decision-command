@@ -45,19 +45,19 @@ type Ledger = {
 function isLedger(value: unknown): value is Ledger {
   if (value == null || typeof value !== "object") return false;
   const a = value as Record<string, unknown>;
-  if (a.schema_version !== "frontier-public-v1" || typeof a.published_at !== "string" ||
-      !Number.isFinite(Date.parse(a.published_at)) || !Array.isArray(a.studies) ||
-      !Array.isArray(a.frontiers) || typeof a.links !== "object" || a.links === null ||
-      typeof a.lab_bridge !== "object" || a.lab_bridge === null) return false;
-  return a.studies.every((raw: unknown) => {
+  if (a["schema_version"] !== "frontier-public-v1" || typeof a["published_at"] !== "string" ||
+      !Number.isFinite(Date.parse(a["published_at"])) || !Array.isArray(a["studies"]) ||
+      !Array.isArray(a["frontiers"]) || typeof a["links"] !== "object" || a["links"] === null ||
+      typeof a["lab_bridge"] !== "object" || a["lab_bridge"] === null) return false;
+  return a["studies"].every((raw: unknown) => {
     if (raw === null || typeof raw !== "object") return false;
     const s = raw as Record<string, unknown>;
-    return typeof s.id === "string" && typeof s.title_ru === "string" &&
-      typeof s.title_en === "string" && typeof s.source === "string" &&
-      ["NOT_CONFIRMED", "INCONCLUSIVE", "AWAITING_DATA"].includes(String(s.status)) &&
-      (s.observations === null || (typeof s.observations === "number" && Number.isFinite(s.observations))) &&
-      (s.baseline_brier === null || (typeof s.baseline_brier === "number" && Number.isFinite(s.baseline_brier))) &&
-      (s.challenger_brier === null || (typeof s.challenger_brier === "number" && Number.isFinite(s.challenger_brier)));
+    return typeof s["id"] === "string" && typeof s["title_ru"] === "string" &&
+      typeof s["title_en"] === "string" && typeof s["source"] === "string" &&
+      ["NOT_CONFIRMED", "INCONCLUSIVE", "AWAITING_DATA"].includes(String(s["status"])) &&
+      (s["observations"] === null || (typeof s["observations"] === "number" && Number.isFinite(s["observations"]))) &&
+      (s["baseline_brier"] === null || (typeof s["baseline_brier"] === "number" && Number.isFinite(s["baseline_brier"]))) &&
+      (s["challenger_brier"] === null || (typeof s["challenger_brier"] === "number" && Number.isFinite(s["challenger_brier"])));
   });
 }
 function formatDate(iso: string, ru: boolean) {
