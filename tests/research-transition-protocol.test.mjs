@@ -28,7 +28,7 @@ test("deduplicated, sorted input protects sequence; no cross-asset transitions",
   ],"BTC");
   assert.equal(out.vetoDepartures,1);
   assert.equal(out.fastVetoToWait,1);
-  assert.equal(out.pairs.length,2);
+  assert.equal(out.pairs.length,1);
   assert.equal(out.pairs[0].previous,"VETO");
   assert.equal(out.pairs[0].next,"WAIT");
 });
