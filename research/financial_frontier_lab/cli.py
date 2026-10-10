@@ -16,6 +16,7 @@ from .autonomy import CycleBudget, CycleLedger, run_cycle
 from .dashboard import export_dashboard
 from .l2_replay import audit_file
 from .scientists import PanelBudget, review_cycle, save_review
+from .missions import MissionBudget, execute_mission
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -86,6 +87,9 @@ def main(argv: list[str] | None = None) -> None:
     panel.add_argument("--model", required=True)
     panel.add_argument("--max-calls", type=int, choices=(1, 2, 3), default=3)
     panel.add_argument("--approve-paid-ai", action="store_true")
+    missions = commands.add_parser("mission", help="Run bounded research on 1-3 frozen instrument datasets; no external calls")
+    missions.add_argument("--manifest", required=True, type=Path)
+    missions.add_argument("--negative-controls", type=int, choices=(1, 2, 3, 4), default=2)
     args = parser.parse_args(argv)
     registry = Registry(args.home / "registry.sqlite3")
     try:
@@ -122,6 +126,18 @@ def main(argv: list[str] | None = None) -> None:
             save_review(out, reviewed)
             output = {"status": "UNVERIFIED_AI_RESEARCH_DISCUSSION", "artifact": str(out),
                       "responses": len(reviewed["results"]), "production_admission": "BLOCKED"}
+        elif args.cmd == "mission":
+            result = execute_mission(args.manifest, home=args.home,
+                                     budget=MissionBudget(negative_controls_per_dataset=args.negative_controls))
+            output = {
+                "mission_id": result["mission_id"],
+                "status": result["status"],
+                "idempotent_replay": result["idempotent_replay"],
+                "asset_results": result["runs"],
+                "cross_asset_assessment": result["cross_asset_diagnostics"],
+                "output": str(args.home / "missions" / (result["mission_id"] + ".json")),
+                "confirmed_discoveries": 0, "production_admission": "BLOCKED",
+            }
         elif args.cmd == "fetch-binance":
             path = args.home / f"binance_futures_{args.symbol}_15m.csv"
             output = fetch_binance(path, symbol=args.symbol, limit=args.limit)
