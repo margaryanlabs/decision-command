@@ -19,6 +19,7 @@ from .l2_replay import audit_file
 from .scientists import PanelBudget, review_cycle, save_review
 from .missions import MissionBudget, execute_mission, prepare_manifest
 from .literature import search_literature, save_literature
+from .publication import publish_public_ledger
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -110,7 +111,14 @@ def main(argv: list[str] | None = None) -> None:
     bibliography = commands.add_parser("literature-search", help="Explicit Crossref bibliographic search; not scientific prior-art verification")
     bibliography.add_argument("--query", required=True)
     bibliography.add_argument("--rows", type=int, choices=(1, 2, 3, 4, 5), default=5)
+    pub = commands.add_parser("publish-ledger", help="Explicit review-gated public JSON export; never deploys")
+    pub.add_argument("--output", type=Path, default=Path("public/research/frontier-ledger-v1.json"))
+    pub.add_argument("--approve-publication", action="store_true", help="I reviewed these scientific records for public release")
     args = parser.parse_args(argv)
+    if args.cmd == "publish-ledger":
+        output = publish_public_ledger(args.home, args.output, approve=args.approve_publication)
+        print(json.dumps(output, indent=2, ensure_ascii=False, sort_keys=True))
+        return
     registry = Registry(args.home / "registry.sqlite3")
     try:
         registry.seed()
