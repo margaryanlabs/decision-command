@@ -103,6 +103,34 @@ def make_h017_forecast(
     )
 
 
+def decide_h017_outcome(
+    previous:ForwardVolForecast, *,
+    first_unseen_source_ts:datetime,
+    observed_ts:datetime,
+    observed_price:float,
+)->ForwardVolOutcome:
+    """Never score a later source event if the worker missed next tick.
+
+    If an earlier accepted event followed the frozen forecast while this
+    research worker was offline, the *current* event closes that pending
+    forecast with a zero-metric incident record. No retroactive score is
+    computed, even if the missed event is still in PostgreSQL.
+    """
+    first=_aware(first_unseen_source_ts)
+    now=_aware(observed_ts)
+    prior=_aware(previous.timestamp)
+    _finite_price(observed_price)
+    if first<=prior or now<first:
+        raise ValueError("H017_INVALID_SOURCE_SUCCESSION")
+    if first<now:
+        return ForwardVolOutcome(
+            prior,now,None,None,None,None,"MISSED_WORKER_CENSORED",
+        )
+    return score_h017_forecast(
+        previous,observed_ts=now,observed_price=observed_price,
+    )
+
+
 def score_h017_forecast(
     previous:ForwardVolForecast, *,
     observed_ts:datetime,
