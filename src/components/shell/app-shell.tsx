@@ -50,6 +50,7 @@ const TOOL_GROUPS = [
       "/behavior",
       "/playbooks",
       "/edge-lab",
+      "/alpha-factory",
     ],
   },
   {
