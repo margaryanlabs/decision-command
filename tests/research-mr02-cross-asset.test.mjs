@@ -79,3 +79,21 @@ test("SSR and first hydration zero clock render stable loading cohort, never fat
     assert.deepEqual(r.rows.map(x=>x.status),["CONNECTING","CONNECTING","CONNECTING"]);
   }
 });
+
+test("SSR sentinel ignores malformed input and never manufactures evidence",()=>{
+  const r=calculateMr02Report([
+    input("BTC",[mk("BTC",10)]),
+    input("BTC",[mk("BTC",20)]),
+  ],0);
+  assert.deepEqual(r.rows.map(row=>row.observed),[0,0,0]);
+  assert.deepEqual(r.rows.map(row=>row.status),["CONNECTING","CONNECTING","CONNECTING"]);
+  assert.equal(r.allSourcesObserved,false);
+  assert.equal(r.tradingEnabled,false);
+  assert.equal(r.validatedAlpha,false);
+});
+
+test("a valid client clock still rejects duplicate cohorts",()=>{
+  assert.throws(()=>calculateMr02Report([
+    input("BTC",[]),input("BTC",[]),
+  ],now),/INVALID_MR02_COHORT/);
+});
