@@ -1,0 +1,29 @@
+name: Financial Frontier E3 Research Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "research/financial_frontier_lab/**"
+      - "tests/test_financial_frontier_e3_*.py"
+      - ".github/workflows/financial-frontier-e3.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  research-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile research modules and tests
+        run: python -m compileall -q research/financial_frontier_lab tests
+      - name: Run E3 tests with standard-library unittest
+        run: python -m unittest discover -s tests -p 'test_financial_frontier_e3_*.py' -v
