@@ -10,7 +10,6 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import json
-import math
 import os
 from typing import Any, Mapping
 
@@ -226,6 +225,35 @@ async def reconcile_p001(dsn: str) -> dict[str, Any]:
                 raise ValueError("Wrong prospective reference protocol")
             if data.get("training_manifest_independently_attested") is not False:
                 raise ValueError("Unexpected training-manifest attestation")
+            # A human operator may have already reconciled the exact pilot
+            # atomically in private Postgres. Never append a competing
+            # second receipt with different timestamps/metrics.
+            existing = await conn.fetchrow(
+                """select event_kind,row_sha256,payload from veto.alpha_factory_research_memory
+                   where stream_id=$1 and idempotency_key=$2""",
+                STREAM, OUTCOME_ID,
+            )
+            if existing is not None:
+                recorded = as_dict(existing["payload"])
+                if (
+                    existing["event_kind"] != "FORWARD_OUTCOME"
+                    or recorded.get("protocol") != PROTOCOL
+                    or recorded.get("point_in_time_locked_source_receipt_sha256")
+                        != reference["row_sha256"]
+                    or recorded.get("ready_for_scientific_readout") is not True
+                    or recorded.get("training_manifest_independently_attested") is True
+                    or recorded.get("trading_permission") != "NONE"
+                    or recorded.get("modelled_metrics_if_mature") is None
+                ):
+                    raise ValueError("Existing forward outcome has unsupported provenance")
+                return {
+                    "status": "EXISTING_VERIFIED_PRIVATE_OUTCOME",
+                    "event_sha256": existing["row_sha256"],
+                    "research_only": True,
+                    "sample_events": PAIRS,
+                    "execution_allowed": False,
+                    "inserted": False,
+                }
             row_ids = [i["replay_id"] for i in snapshots]
             rows = await conn.fetch(
                 """select id,symbol,event_ts,created_at,decision,score,confidence,
