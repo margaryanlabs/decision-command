@@ -99,6 +99,64 @@ def report_receipt(report: Mapping[str, Any]) -> ResearchReceipt:
         raise ValueError("Expected exactly nine locked research candidates")
     if experiment.get("sealedHoldoutBars", 0) <= 0:
         raise ValueError("No sealed research holdout")
+    grid = report.get("evolution")
+    grid_summary = None
+    if grid is not None:
+        if not isinstance(grid, dict) or (
+            grid.get("protocol") != "alpha-factory-grid-development-selection-v0.4" or
+            grid.get("authority") != "RESEARCH_ONLY" or
+            grid.get("candidateCount") != 156 or
+            grid.get("screenedOnlyOn") != "DEVELOPMENT" or
+            grid.get("validationUse") != "DESCRIPTIVE_REPORT_AFTER_SELECTION" or
+            grid.get("holdoutUse") != "UNOPENED" or
+            grid.get("assessment") != "EXPLORATORY_GRID_SEARCH_NOT_CONFIRMED_ALPHA" or
+            grid.get("dataRows") != prov["candles"]
+        ):
+            raise ValueError("Invalid or authoritative strategy evolution report")
+        split = grid.get("split")
+        selected = grid.get("shortlisted")
+        if (not isinstance(split, dict) or
+            split.get("developmentEndExclusive") != experiment.get("developmentBars") or
+            split.get("validationEndExclusive") !=
+                experiment.get("developmentBars", 0) + experiment.get("validationBars", 0) or
+            split.get("sealedHoldoutBars") != experiment.get("sealedHoldoutBars") or
+            not isinstance(selected, list) or len(selected) > 6 or
+            grid.get("selectedCount") != len(selected)):
+            raise ValueError("Evolution selection/holdout mismatch")
+        chosen_ids = set()
+        selected_summary = []
+        for s in selected:
+            if not isinstance(s, dict) or not isinstance(s.get("spec"), dict):
+                raise ValueError("Invalid selected strategy")
+            sid = s["spec"].get("id")
+            if (not isinstance(sid, str) or not sid.startswith("GRID-") or
+                len(sid) > 100 or sid in chosen_ids or
+                s.get("status") != "EXPLORATORY_ONLY_NO_ADMISSION"):
+                raise ValueError("Unapproved or repeated grid candidate")
+            chosen_ids.add(sid)
+            for field in ("developmentReturnPct", "validationReturnPct",
+                          "validationDrawdownPct", "developmentEntries"):
+                n = s.get(field)
+                if isinstance(n, bool) or not isinstance(n, (float, int)) or not -1e9 < n < 1e9:
+                    raise ValueError("Nonfinite or unreasonable grid research metric")
+            selected_summary.append({
+                "id": sid,
+                "development_return_pct": s["developmentReturnPct"],
+                "validation_return_pct": s["validationReturnPct"],
+                "validation_drawdown_pct": s["validationDrawdownPct"],
+                "development_entries": s["developmentEntries"],
+            })
+        grid_summary = {
+            "protocol": grid["protocol"],
+            "prespecified_variants": 156,
+            "selected_count": len(selected_summary),
+            "development_screen_only": True,
+            "final_holdout_scored": False,
+            "shortlist": selected_summary,
+            "evidence_status": "UNSIGNED_EXPLORATORY_RESEARCH_ONLY",
+            "no_model_promotion": True,
+        }
+
     # Avoid storing arbitrarily large downloaded curves in the long-term DB.
     safe_summary = {
         "protocol": report["protocolVersion"],
@@ -111,6 +169,7 @@ def report_receipt(report: Mapping[str, Any]) -> ResearchReceipt:
         "validation_bars": experiment.get("validationBars"),
         "sealed_holdout_bars": experiment.get("sealedHoldoutBars"),
         "turnover_cost_bps": experiment.get("allInTurnoverCostBps"),
+        "evolution": grid_summary,
         "models": [
             {
                 "id": item.get("spec", {}).get("id") if isinstance(item, dict) and isinstance(item.get("spec"), dict) else None,
