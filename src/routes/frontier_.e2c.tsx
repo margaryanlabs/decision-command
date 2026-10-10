@@ -22,8 +22,9 @@ export const Route = createFileRoute("/frontier_/e2c")({
 
 type Asset = "ALL" | "XRP" | "DOGE" | "ADA";
 type Row = { name: Asset; n: number; events: number; climate: number; range: number; four: number; auc: number; high: number };
+const DEFAULT_RESULT: Row = { name: "ALL", n: 2685, events: 331, climate: .108107, range: .105277, four: .104235, auc: .6915, high: 296 };
 const RESULTS: Row[] = [
-  { name: "ALL", n: 2685, events: 331, climate: .108107, range: .105277, four: .104235, auc: .6915, high: 296 },
+  DEFAULT_RESULT,
   { name: "XRP", n: 895, events: 107, climate: .105340, range: .102411, four: .101089, auc: .6987, high: 130 },
   { name: "DOGE", n: 895, events: 113, climate: .110321, range: .107143, four: .106126, auc: .6946, high: 105 },
   { name: "ADA", n: 895, events: 111, climate: .108661, range: .106278, four: .105488, auc: .6938, high: 61 },
@@ -49,7 +50,7 @@ function ScoreCompare({ value, ru }: { value: Row; ru: boolean }) {
 function E2CResearchNotebook(){
   const {locale}=useI18n(),ru=locale==="ru";
   const [asset,setAsset]=useState<Asset>("ALL");
-  const selected=RESULTS.find(row=>row.name===asset)??RESULTS[0];
+  const selected=RESULTS.find(row=>row.name===asset)??DEFAULT_RESULT;
   return <main className="frontier-root frontier-e2c">
     <PublicNav/>
     <div className="frontier-wrap">
