@@ -1193,3 +1193,28 @@ installed database schedules, the real successful database scheduler
 smoke, and the separately unconfirmed status of the first actual
 new scheduled scientific observation. Database research receipts are
 append-only; no production trading configuration changed.
+
+
+### V0.14 extended pg_cron proof — actual scheduled execution of exact science SQL
+
+Two temporary one-minute pg_cron jobs ran the SAME byte-for-byte
+database command text as intended research jobs #3 and #4:
+
+- #6 / run **90** / **2026-10-10 20:25 UTC**: P002 pre-outcome
+  capture SQL, `status=succeeded`, `0 rows`;
+- #7 / run **92** / **2026-10-10 20:25 UTC**: matured-outcome
+  reconciliation SQL, `status=succeeded`, `0 rows`.
+
+Both temporary duplicates were IMMEDIATELY UNSCHEDULED, confirmed
+`true`; a subsequent `cron.job` listing showed ONLY fixed permanent
+research jobs #3 and #4 remain ACTIVE. Zero rows were the correct
+outcome because the temporary test did not fall inside a registered
+six-hour source capture hour and the original BTC P002 forward label
+was already recorded.
+
+This proves the exact SQL can run under **real pg_cron worker
+permissions**, not only as an operator SQL editor query. It is still
+distinct from witnessing job #3 or #4's own FIRST regular tick at its
+registered schedule, and it has not produced a new independent source
+episode. No trading or portfolio state changed; private P002 still has
+the same three original receipts.
