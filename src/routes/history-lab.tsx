@@ -7,6 +7,7 @@ import {
 import { PublicNav } from "@/components/public/public-nav";
 import { useHistoricalDecisionStability } from "@/data/intelligence/use-historical-decision-stability";
 import { H018PointInTimePanel } from "@/components/research/h018-point-in-time-panel";
+import { H020EventStudy } from "@/components/research/h020-event-study";
 import { HistoricalTransitionAttributionPanel } from "@/components/public/historical-root-cause-panel";
 import {
   HISTORICAL_ASSETS, serializeHistoricalResearchReceipt, type HistoricalCohort,
@@ -16,7 +17,7 @@ import "../historical-research.css";
 
 export const Route = createFileRoute("/history-lab")({
   head: () => ({ meta: [
-    { title: "VETO Historical Research Lab H016–H018 — Decision Stability, Causes & Forward Market Observation" },
+    { title: "VETO Historical Research Lab H016–H020 — Decision Stability, Causes & Minute-Level Market Evidence" },
     { name: "description", content: "Read-only, timestamped scientific diagnostics from VETO's real public decision journal. Study WAIT/VETO transitions, evidence attribution and right-censored reversals. Not price alpha or PnL." },
   ] }),
   component: HistoricalDecisionLab,
@@ -54,7 +55,7 @@ function HistoricalDecisionLab(){
     <PublicNav/>
     <main className="mx-auto max-w-[1536px] px-4 pb-24 pt-10 sm:px-8 sm:pt-16">
       <header className="veto-h016-hero">
-        <div className="veto-h016-kicker"><Microscope size={16}/> MARGARYAN LABS / FINANCIAL FRONTIER / H016 + H017 + H018</div>
+        <div className="veto-h016-kicker"><Microscope size={16}/> MARGARYAN LABS / FINANCIAL FRONTIER / H016 → H020</div>
         <div className="veto-h016-hero-grid">
           <div>
             <h1>HISTORICAL<br/><span>DECISION</span> LAB<span className="veto-h016-period">.</span></h1>
@@ -169,8 +170,9 @@ function HistoricalDecisionLab(){
       </section>
       <HistoricalTransitionAttributionPanel symbol={asset} ru={ru}/>
       <H018PointInTimePanel ru={ru}/>
+      <H020EventStudy ru={ru}/>
       <section className="veto-h016-section">
-        <div className="veto-h016-kicker"><FlaskConical size={16}/> 05 / RESEARCH INTEGRITY</div>
+        <div className="veto-h016-kicker"><FlaskConical size={16}/> 06 / RESEARCH INTEGRITY</div>
         <h2>{ru?"Результат должен воспроизводиться.":"The study must be reproducible."}</h2>
         <div className="veto-h016-study-footer">
           <div className="veto-h016-study-text">
