@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {parseForwardPublicSnapshot,forwardSampleFreshness,FORWARD_PUBLIC_MODELS} from "../src/domain/education/forward-paper-public.ts";
 import {forwardQuality} from "../src/domain/education/forward-paper-evidence.ts";
+import {analyzeForwardExperiment} from "../src/domain/education/forward-research-intelligence.ts";
 
 const BASE="2026-10-10T10:00:00.000Z";
 const FIRST="2026-10-10T10:01:00.000Z";
@@ -117,4 +118,83 @@ test("public evidence window never implies a full sample or independently certif
   assert.equal(q.smallSample,false);
   f.recentFills[0].time="2026-10-10T10:03:00Z";
   assert.throws(()=>parseForwardPublicSnapshot(f),/IMPOSSIBLE/);
+});
+
+test("scientific review refuses validated-alpha labels despite coherent positive accounts",()=>{
+  const s=parseForwardPublicSnapshot(fixture());
+  const r=analyzeForwardExperiment(s,Date.parse(SECOND)+1000);
+  assert.equal(r.researchAuthority,"NOT_VALIDATED");
+  assert.equal(r.allowedToClaimEdge,false);
+  assert.equal(r.scientificStatus,"COLLECTING");
+  assert.equal(r.sampleCoverage,"FULL_RUN");
+  assert.equal(r.activeCandidates,3);
+  assert.equal(r.series.length,2);
+  assert.ok(r.models.every(m=>m.ledgerReconciles));
+  assert.ok(r.reasons.includes("NOT_ENOUGH_EVENTS"));
+  assert.ok(r.reasons.includes("NOT_ENOUGH_TIME"));
+  assert.ok(r.reasons.includes("NON_EXECUTABLE_MARKS"));
+  assert.ok(r.reasons.includes("NO_INDEPENDENT_REPLICATION"));
+  assert.equal(r.models.find(m=>m.strategy==="buy-hold").passiveDifferencePp,0);
+});
+test("all candidate comparisons use costed passive portfolio, NOT gross source marks",()=>{
+  const d=fixture();
+  const passive=d.models.find(m=>m.strategy==="buy-hold");
+  passive.cashUsd=1050;passive.equityCurve[1].equityUsd=1050;
+  const sma=d.models.find(m=>m.strategy==="sma");
+  sma.cashUsd=1060;sma.equityCurve[1].equityUsd=1060;
+  const r=analyzeForwardExperiment(parseForwardPublicSnapshot(d),Date.parse(SECOND)+2000);
+  assert.equal(r.sourceReferenceReturnPct,1);
+  assert.equal(r.models.find(m=>m.strategy==="sma").windowReturnPct,6);
+  assert.equal(r.models.find(m=>m.strategy==="sma").passiveDifferencePp,1);
+  assert.equal(r.models.find(m=>m.strategy==="cash").passiveDifferencePp,-5);
+  assert.equal(r.models.find(m=>m.strategy==="buy-hold").passiveDifferencePp,0);
+  assert.equal(r.series.at(-1)["sma-excess"],1);
+  assert.equal(r.allowedToClaimEdge,false);
+});
+test("trailing-window metrics NEVER mislabel cumulative lifetime return as window edge",()=>{
+  const d=fixture();
+  d.observationCount=500;
+  const sma=d.models.find(m=>m.strategy==="sma");
+  sma.equityCurve[0].equityUsd=2000;
+  sma.equityCurve[1].equityUsd=2100;
+  sma.cashUsd=2100;
+  const r=analyzeForwardExperiment(parseForwardPublicSnapshot(d),Date.parse(SECOND));
+  assert.equal(r.sampleCoverage,"TRAILING_120_ONLY");
+  assert.ok(r.reasons.includes("PARTIAL_WINDOW"));
+  assert.equal(r.models.find(m=>m.strategy==="sma").windowReturnPct,5);
+  assert.equal(r.models.find(m=>m.strategy==="sma").passiveDifferencePp,5);
+  assert.equal(r.allowedToClaimEdge,false);
+});
+test("accounting mismatch is an explicit DATA_QUALITY_HOLD, never ignored for an apparent winner",()=>{
+  const d=fixture();
+  d.models[0].equityCurve[1].equityUsd=1000000;
+  const r=analyzeForwardExperiment(parseForwardPublicSnapshot(d),Date.parse(SECOND));
+  assert.ok(r.reasons.includes("ACCOUNTING_MISMATCH"));
+  assert.equal(r.scientificStatus,"DATA_QUALITY_HOLD");
+  assert.equal(r.models.find(m=>m.strategy==="sma").ledgerReconciles,false);
+});
+test("source stale, negative age and nominal capture gates cannot be mistaken for model edge",()=>{
+  const s=parseForwardPublicSnapshot(fixture());
+  const old=analyzeForwardExperiment(s,Date.parse(SECOND)+300000);
+  assert.equal(old.scientificStatus,"DATA_QUALITY_HOLD");
+  assert.ok(old.reasons.includes("STALE_SOURCE"));
+  assert.ok(old.reasons.includes("SOURCE_CLOCK_SKEW"));
+  assert.equal(old.allowedToClaimEdge,false);
+  const halted=fixture();halted.status="HALTED";
+  assert.equal(analyzeForwardExperiment(parseForwardPublicSnapshot(halted),Date.parse(SECOND)).scientificStatus,"RISK_HALTED");
+});
+test("notional scaling preserves window-return percentages and cost ratios",()=>{
+  const d=fixture();const a=analyzeForwardExperiment(parseForwardPublicSnapshot(d),Date.parse(SECOND));
+  const bigger=fixture();
+  bigger.startingEquityUsd=2000;
+  for(const m of bigger.models){
+    m.cashUsd*=2;m.equityCurve.forEach(p=>{p.equityUsd*=2;p.exposureUsd*=2;});
+    m.feesUsd*=2;m.quantity*=2;m.costBasisUsd*=2;
+  }
+  const b=analyzeForwardExperiment(parseForwardPublicSnapshot(bigger),Date.parse(SECOND));
+  for(let i=0;i<5;i++){
+    assert.equal(a.models[i].windowReturnPct,b.models[i].windowReturnPct);
+    assert.equal(a.models[i].passiveDifferencePp,b.models[i].passiveDifferencePp);
+    assert.equal(a.models[i].lifetimeFeeCostPctOfInitial,b.models[i].lifetimeFeeCostPctOfInitial);
+  }
 });
