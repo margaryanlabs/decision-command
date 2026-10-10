@@ -895,3 +895,12 @@ dates and regimes; implement forecast-training snapshot attestation and
 future-label censoring; compare in advance against simple baselines.
 It would be scientific misconduct to tune an ENTER threshold or switch
 forecasts to LONG on this observed outcome and then call it validation.
+
+
+**Additional independence check:** the original frozen 8 rows represented
+four distinct symbols / asset-time events, but their event timestamps span
+only **1.810 seconds**. The four source events share essentially the
+same market moment; even counting them as four economically independent
+episodes is unjustified. The observed model-negative versus LONG-positive
+comparison is therefore **a one-moment multi-asset pilot**, not evidence
+about model quality across dates or regimes.
