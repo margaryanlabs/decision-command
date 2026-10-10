@@ -116,7 +116,7 @@ function Academy() {
         </section>
 
         <section id="curriculum" className="border-t border-white/10 pt-10">
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 07</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 08</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <Entry number="01" icon={BookOpen} title={t.book} description={t.bookDesc} status={t.status} link={t.read} />
             <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={language==="ru"?"FOUNDATION · БЕТА":language==="hy"?"FOUNDATION · ՓՈՐՁՆԱԿԱՆ":"FOUNDATION · BETA"} link={language==="ru"?"Начать обучение":language==="hy"?"Սկսել ուսուցումը":"Start learning"} target="/academy/foundation"/>
@@ -126,6 +126,7 @@ function Academy() {
             <Entry number="06" icon={FlaskConical} title={t.lab} description={t.labDesc} status={language==="ru"?"REALITY CHECK · ДОСТУПЕН":language==="hy"?"REALITY CHECK · ՀԱՍԱՆԵԼԻ Է":"REALITY CHECK · AVAILABLE"}/>
             <Entry number="07" icon={FlaskConical} title="PAPER LAB 012" description={language==="ru"?"Графический симулятор: виртуальные $100–$1 млн, ручные заявки, автоматические правила, последовательная история и журнал расходов. Пока только исторический реплей.":language==="hy"?"Գրաֆիկական պատմական replay՝ վիրտուալ $100–$1 միլիոն, ձեռքով հայտեր, ավտոմատ կանոններ և ծախսերի մատյան։":"Visual historical replay: $100–$1M virtual starting capital, manual tickets, rule-driven simulations and a cost-aware ledger. Historical only."} status="HISTORICAL REPLAY / BETA" link={language==="ru"?"Открыть Paper Lab":language==="hy"?"Բացել Paper Lab-ը":"Open Paper Lab"} target="/paper-lab"/>
           </div>
+            <Entry number="08" icon={FlaskConical} title="RESEARCH ARENA 013" description={language==="ru"?"Пять виртуальных стратегий одновременно: один рынок, единые издержки, сравнение капиталов, рисков и комиссии. Только исторический реплей.":language==="hy"?"Հինգ վիրտուալ ռազմավարություն՝ նույն շուկայի և ծախսերի պայմաններով։ Միայն պատմական replay։":"Five virtual model accounts compared on the same candles and costs with a transparent performance scoreboard. Historical replay only."} status="RESEARCH SIMULATION / BETA" link={language==="ru"?"Открыть Research Arena":language==="hy"?"Բացել Research Arena":"Open Research Arena"} target="/research-arena"/>
         </section>
 
         <nav aria-label="Academy lab navigation" className="sticky top-16 z-20 -mx-3 mt-9 border-y border-white/10 bg-[#090a0c]/95 py-2 shadow-[0_18px_35px_rgba(0,0,0,.3)] backdrop-blur-xl min-[380px]:-mx-5 sm:top-20 sm:-mx-8">
@@ -154,7 +155,7 @@ function Academy() {
   );
 }
 
-function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"|"/academy/discovery"|"/paper-lab"}) {
+function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"|"/academy/discovery"|"/paper-lab"|"/research-arena"}) {
   return <article className="flex min-h-[240px] min-w-0 flex-col rounded-2xl border border-white/[.09] bg-gradient-to-b from-white/[.045] to-white/[.015] p-5 sm:min-h-[280px] sm:p-7">
     <div className="flex items-center justify-between text-[#ff553d]"><Icon className="size-6"/><span className="font-mono text-xs">{number}</span></div>
     <h3 className="mt-6 break-words text-2xl font-bold tracking-[-.04em]">{title}</h3>
