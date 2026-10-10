@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { VETO_EMPIRICAL_A001, a001CoverageChart } from "../src/lib/alpha-factory-empirical-a001.ts";
+import { VETO_EMPIRICAL_A001, a001CoverageChart, a001ReasonShares } from "../src/lib/alpha-factory-empirical-a001.ts";
 
 test("research A001 was recorded as a dated non-blind exploratory real-data audit", () => {
   const a = VETO_EMPIRICAL_A001;
@@ -53,4 +53,28 @@ test("A001 reproduction SQL is strict read-only with correct fixed version and c
   assert.match(query,/admission-v0\\.2/);
   assert.match(query,/median_adjacent_overlap_fraction/);
   assert.doesNotMatch(query,/\\b(delete|truncate|insert into|update veto\\.|alter table|drop table|execute)\\b/i);
+});
+
+
+test("independent 12k replay diagnostic has exact source counts and remains post-hoc",()=>{
+  const d=VETO_EMPIRICAL_A001.diagnosticReplaySample;
+  assert.equal(d.status,"POST_HOC_DESCRIPTIVE_DIAGNOSTIC_NOT_CAUSAL_PROOF");
+  assert.equal(d.sampledRows,12000);
+  assert.equal(d.waitRows,11964);
+  assert.equal(d.vetoRows,36);
+  assert.equal(d.enterRows,0);
+  assert.equal(d.waitRows+d.vetoRows+d.enterRows,d.sampledRows);
+  assert.equal(d.rowsBelowDefaultAdmissionScore64,d.sampledRows);
+  assert.equal(d.missingForecastEdgeReason,5593);
+  assert.equal(d.edgeFailsCostRiskHurdleReason,6407);
+  assert.equal(d.incompleteIndependentEvidenceReason,5593);
+  assert.equal(d.degradedMarketDataReason,1308);
+  assert.equal(d.meanEvidenceCoveragePct,79.04);
+  assert.equal(d.sourcePolicyDefaultMayDifferFromHistoricalEffectivePolicy,true);
+  assert.match(d.receiptSha256,/^[a-f0-9]{64}$/);
+  assert.deepEqual(a001ReasonShares().map(x=>x.count),[6407,5593,1308]);
+  assert.ok(a001ReasonShares().every(x=>x.pct>=0&&x.pct<=100));
+  const page=readFileSync("src/routes/_shell.alpha-factory.tsx","utf8");
+  assert.match(page,/a001ReasonShares/);
+  assert.match(page,/historical policies may have differed|исторические настройки могли отличаться/i);
 });
