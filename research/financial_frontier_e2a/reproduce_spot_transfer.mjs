@@ -161,4 +161,57 @@ const report={
     "No heldout venue outside Binance, no multi-cycle crisis validation, no robust calibration/cost analysis.",
     "No historical orderbook L2; this does not validate E1B liquidity-replenishment research."],
 };
+
+/**
+ * Descriptive, joint cross-asset 24-hour circular block bootstrap.
+ * Resamples market hours as correlated BTC/ETH/SOL clusters, not assets as iid.
+ * These uncertainty intervals are NOT a formally controlled discovery test.
+ */
+const byHour=new Map();
+for(const row of spotTest){
+  const group=byHour.get(row.t)??[];
+  group.push({...row,baseline_p:frozenBaseline(row),flow_p:frozenFlow(row)});
+  byHour.set(row.t,group);
+}
+const stamps=Array.from(byHour.keys()).sort((a,b)=>a-b);
+let seed=20261010;
+const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+const diffsToClimatology=[],diffsToFlow=[],enrichments=[];
+for(let iter=0;iter<700;iter++){
+  const rows=[];
+  while(rows.length<spotTest.length){
+    const start=Math.floor(rand()*stamps.length);
+    for(let k=0;k<24&&rows.length<spotTest.length;k++)
+      rows.push(...byHour.get(stamps[(start+k)%stamps.length]));
+  }
+  rows.length=spotTest.length;
+  diffsToClimatology.push(avg(rows.map(r=>(r.baseline_p-r.y)**2-(constant-r.y)**2)));
+  diffsToFlow.push(avg(rows.map(r=>(r.flow_p-r.y)**2-(r.baseline_p-r.y)**2)));
+  const high=rows.filter(r=>r.baseline_p>=threshold);
+  const low=rows.filter(r=>r.baseline_p<threshold);
+  if(high.length&&low.length)
+    enrichments.push(avg(high.map(r=>r.y))-avg(low.map(r=>r.y)));
+}
+function descriptiveCi(values){
+  values.sort((a,b)=>a-b);
+  return [values[Math.floor((values.length-1)*.025)],
+          values[Math.floor((values.length-1)*.975)]];
+}
+report.bootstrap_24hour_joint_spot={
+  iterations:700,
+  spot_baseline_minus_constant_brier_ci95:descriptiveCi(diffsToClimatology),
+  spot_flow_minus_baseline_brier_ci95:descriptiveCi(diffsToFlow),
+  selected_minus_nonselected_event_rate_ci95:descriptiveCi(enrichments),
+  uncertainty_class:"DESCRIPTIVE_EXPLORATORY_NOT_INDEPENDENT_CONFIRMATION",
+};
+report.spot_vs_perpetual_label_agreement=packs.map(p=>{
+  const matchingSpot=new Map(
+    p.spot.rows.filter(r=>r.t>=splitTest&&r.t<=timestamps.at(-1))
+      .map(r=>[r.t,r.y])
+  );
+  const futures=p.perp.rows.filter(r=>r.t>=splitTest&&r.t<=timestamps.at(-1));
+  return {symbol:p.sym,same_label_count:futures.filter(r=>r.y===matchingSpot.get(r.t)).length,
+    matched_cases:futures.length};
+});
+
 console.log(JSON.stringify(report,null,2));
