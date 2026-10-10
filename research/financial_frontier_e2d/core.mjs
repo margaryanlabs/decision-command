@@ -173,7 +173,8 @@ export function evaluate(m,forecastLog,barsBySymbol,asOfMs){
     return average(rows.map(r=>(fn(r)-r.y)**2));
   }
   const high=rows.filter(r=>r.high_risk),low=rows.filter(r=>!r.high_risk);
-  if(!high.length||!low.length)throw Error("Degenerate risk buckets");
+  // Empty high-risk buckets are a valid scientific failure of transport;
+  // record zero coverage instead of silently dropping an inconvenient result.
   const deltas=rows.map(r=>(r.p_four-r.y)**2-(r.p_range-r.y)**2);
   const diff=average(deltas);
   // Circular contiguous-hour block bootstrap preserves shared shocks
@@ -213,8 +214,8 @@ export function evaluate(m,forecastLog,barsBySymbol,asOfMs){
     delta_ci95_descriptive:interval,
     primary_gate_passes:positive>=m.analysis.minimum_valid_events&&
       rows.length>=m.analysis.minimum_valid_utc_hours*m.targets.symbols.length&&
-      interval[1]<0,
-    selected_n:high.length,selected_event_rate:average(high.map(r=>r.y)),
+      high.length>0&&low.length>0&&interval[1]<0,
+    selected_n:high.length,selected_event_rate:high.length?average(high.map(r=>r.y)):null,
     selected_false_alarms:high.length-high.filter(r=>r.y===1).length,
     missed_events:low.filter(r=>r.y===1).length,unselected_n:low.length,
     high_risk_coverage:coverage,
