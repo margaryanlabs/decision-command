@@ -1,7 +1,8 @@
 """Research checkpoint e2e and adversarial tests; no external services."""
 from __future__ import annotations
 
-import io
+import csv
+import hashlib
 import json
 from pathlib import Path
 import sqlite3
@@ -12,7 +13,9 @@ import zipfile
 from research.financial_frontier_lab.checkpoint import (
     create_checkpoint, restore_checkpoint,
 )
-from research.financial_frontier_lab.engine import Registry
+from research.financial_frontier_lab.engine import Registry, Bar
+from research.financial_frontier_lab.source_archive import freeze_source
+from test_lab import bars
 
 
 class ScientificCheckpointTests(unittest.TestCase):
@@ -105,6 +108,21 @@ class ScientificCheckpointTests(unittest.TestCase):
                              "committed_in_WAL")
         finally:
             read.close()
+
+    def test_frozen_raw_csv_survives_cross_runner_checkpoint(self):
+        csv_path = self.home / "binance_futures_BTCUSDT_15m.csv"
+        with csv_path.open("w", newline="") as output:
+            writer = csv.writer(output)
+            writer.writerow(Bar.__dataclass_fields__)
+            for row in bars(320):
+                writer.writerow([getattr(row, field) for field in Bar.__dataclass_fields__])
+        sha = hashlib.sha256(csv_path.read_bytes()).hexdigest()
+        freeze_source(self.home, "BTCUSDT", sha)
+        create_checkpoint(self.home, self.archive)
+        restore_checkpoint(self.archive, self.dest)
+        immutable = self.dest / "datasets" / (sha + ".csv")
+        self.assertTrue(immutable.is_file())
+        self.assertEqual(hashlib.sha256(immutable.read_bytes()).hexdigest(), sha)
 
     def test_symlinks_and_missing_evidence_fail_closed(self):
         (self.home / "cycles").mkdir()
