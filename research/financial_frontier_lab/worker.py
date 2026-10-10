@@ -18,6 +18,7 @@ from uuid import uuid4
 
 from .engine import digest, read_bars
 from .missions import MissionBudget, execute_mission, prepare_manifest
+from .memory import save_memory
 
 VERSION = "financial-frontier-research-worker-v0.6"
 SYMBOLS = frozenset(("BTCUSDT", "ETHUSDT", "SOLUSDT"))
@@ -122,6 +123,7 @@ def run_worker(
     stage = "INITIALIZE"
     status = "FAILED_CLOSED"
     mission_id = None
+    memory_sha = None
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(attempt_id + "\n")
@@ -151,6 +153,9 @@ def run_worker(
             if time.monotonic() - started > budget.max_wall_seconds:
                 raise TimeoutError("Exceeded research wall-time budget after mission")
             mission_id = mission["mission_id"]
+            stage = "SCIENTIFIC_MEMORY"
+            memory_receipt = save_memory(home)
+            memory_sha = memory_receipt["memorySha256"]
             status = "EXPLORATORY_COMPLETE_REVIEW_REQUIRED"
             stage = "ARCHIVE"
         except Exception as exc:
@@ -165,6 +170,7 @@ def run_worker(
                 "assetsRequested": list(symbols),
                 "acquired": evidence,
                 "missionId": mission_id,
+                "scientificMemorySha256": memory_sha,
                 "researchAuthority": "RESEARCH_ONLY",
                 "tradingAuthority": "BLOCKED",
                 "scientificDiscoveries": [],
