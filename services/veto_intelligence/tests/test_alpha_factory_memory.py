@@ -157,3 +157,62 @@ def test_chain_verification_checks_row_hash_and_sequence_continuity():
     db.rows[0]["row_sha256"] = "b" * 64
     with pytest.raises(ValueError, match="verification"):
         asyncio.run(verify_receipts(db, "alpha-factory.btcusd.1h"))
+
+
+def test_development_only_evolution_grid_is_bounded_in_private_memory():
+    report = fixture()
+    report["evolution"] = {
+        "protocol": "alpha-factory-grid-development-selection-v0.4",
+        "authority": "RESEARCH_ONLY",
+        "candidateCount": 156,
+        "screenedOnlyOn": "DEVELOPMENT",
+        "validationUse": "DESCRIPTIVE_REPORT_AFTER_SELECTION",
+        "holdoutUse": "UNOPENED",
+        "assessment": "EXPLORATORY_GRID_SEARCH_NOT_CONFIRMED_ALPHA",
+        "dataRows": 719,
+        "selectedCount": 1,
+        "split": {"developmentEndExclusive": 431,
+                  "validationEndExclusive": 575, "sealedHoldoutBars": 144},
+        "shortlisted": [{
+            "spec": {"id": "GRID-TREND-8-36", "family": "TREND", "fast": 8, "slow": 36},
+            "status": "EXPLORATORY_ONLY_NO_ADMISSION",
+            "developmentReturnPct": 1.5, "validationReturnPct": -1.0,
+            "validationDrawdownPct": 5.0, "developmentEntries": 4,
+        }],
+    }
+    receipt = report_receipt(report)
+    assert receipt.payload["evolution"]["prespecified_variants"] == 156
+    assert receipt.payload["evolution"]["final_holdout_scored"] is False
+    assert receipt.payload["evolution"]["no_model_promotion"] is True
+    assert receipt.payload["evolution"]["shortlist"][0]["validation_return_pct"] == -1.0
+    assert receipt.payload["promotable"] is False
+
+    for key, malicious in [
+        ("holdoutUse", "SCORED"),
+        ("authority", "LIVE"),
+        ("candidateCount", 157),
+        ("selectedCount", 150),
+        ("assessment", "CONFIRMED_ALPHA"),
+    ]:
+        changed = fixture()
+        changed["evolution"] = {**report["evolution"], key: malicious}
+        with pytest.raises(ValueError):
+            report_receipt(changed)
+
+
+def test_grid_rejects_mutated_validation_split_or_duplicate_selected_models():
+    report = fixture()
+    report["evolution"] = {
+        "protocol": "alpha-factory-grid-development-selection-v0.4",
+        "authority": "RESEARCH_ONLY", "candidateCount": 156,
+        "screenedOnlyOn": "DEVELOPMENT",
+        "validationUse": "DESCRIPTIVE_REPORT_AFTER_SELECTION",
+        "holdoutUse": "UNOPENED",
+        "assessment": "EXPLORATORY_GRID_SEARCH_NOT_CONFIRMED_ALPHA",
+        "dataRows": 719,
+        "selectedCount": 0, "shortlisted": [],
+        "split": {"developmentEndExclusive": 431,
+                  "validationEndExclusive": 576, "sealedHoldoutBars": 144},
+    }
+    with pytest.raises(ValueError, match="selection/holdout"):
+        report_receipt(report)
