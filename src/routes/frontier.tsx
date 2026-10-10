@@ -244,6 +244,14 @@ function FinancialFrontierPage() {
           <Link to="/frontier/h017" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#ff735f]/35 bg-[#ff735f]/[.09] px-5 text-xs font-extrabold text-[#ffac9e]">{ru?"Открыть протокол H017":"Open H017 protocol"}<ArrowRight className="size-4"/></Link>
         </div>
       </section>
+      <section className="mx-auto mt-8 max-w-6xl rounded-[22px] border border-[#a8bdc9]/25 bg-[radial-gradient(ellipse_at_10%_15%,rgba(153,191,214,.075),transparent_62%),linear-gradient(120deg,#121922,#0a0e13)] p-6 sm:p-10">
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <div className="max-w-3xl"><p className="font-mono text-[10px] font-black tracking-[.14em] text-[#bdcddc]">H022 · PRECOMMITTED EXTERNAL HOLDOUT · 11 OCT — 10 DEC 2026</p>
+          <h2 className="mt-4 text-2xl font-black tracking-[-.055em] text-white sm:text-4xl">{ru?"Новый уровень: проверить на двух внешних биржах.":"A new level: test on two external venues."}</h2>
+          <p className="mt-4 text-sm leading-7 text-white/55">{ru?"Независимые источники OKX и Coinbase, неизменяемый будущий период и правила оценки 8 против 32. Пока данные не получены, никаких нарисованных результатов.":"A fixed 60-day future window, OKX and Coinbase BTC source feeds and a frozen 8-versus-32 volatility question. The experiment is not completed and results are not invented."}</p></div>
+          <Link to="/research-replication" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#b1c6d8]/30 bg-[#afc0d0]/[.07] px-5 text-xs font-extrabold text-[#d0e1ed]">{ru?"Протокол Replication Lab":"Replication Lab 022"}<ArrowRight className="size-4"/></Link>
+        </div>
+      </section>
       <section className="frontier-lab-bridge" id="frontier-laboratory">
         <div className="frontier-lab-bridge__icon"><GitBranch size={30}/></div><div><span className="frontier-micro">IV. AI RESEARCH LABORATORY / CROSS-LAB PROTOCOL</span><h2>{ru?"Одна исследовательская экосистема. Разные научные дисциплины.":"One research ecosystem. Distinct scientific disciplines."}</h2><p>{ledger?(ru?ledger.lab_bridge.note_ru:ledger.lab_bridge.note_en):(ru?"Ожидается подтверждённый источник лаборатории.":"Waiting for a verified laboratory source.")}</p><div className="frontier-lab-bridge__chip">{ru?"ПРОТОТИП В ЧЕРНОВОМ PR":"DRAFT RESEARCH INTEGRATION"}</div>{ledger?.lab_bridge.source ? <a className="frontier-lab-bridge__source" href={ledger.lab_bridge.source} target="_blank" rel="noopener noreferrer">{ru?"Открыть лабораторию в GitHub":"View the laboratory in GitHub"}<ExternalLink size={15}/></a> : null}<Link className="frontier-lab-bridge__source" to="/academy/discovery">{ru?"Открыть учебный Discovery Bench — локальная проверка, без публикации":"Open educational Discovery Bench — local, not published"}<ArrowRight size={15}/></Link></div>
       </section>
