@@ -5,7 +5,7 @@ import { PublicNav } from "@/components/public/public-nav";
 import { useI18n } from "@/lib/i18n";
 import "../frontier-research.css";
 
-export const Route = createFileRoute("/frontier/e1b")({
+export const Route = createFileRoute("/frontier_/e1b")({
   head: () => ({
     meta: [
       { title: "E1B — Conditional Liquidity Recovery | Financial Frontier" },
