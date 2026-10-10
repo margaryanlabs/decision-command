@@ -40,7 +40,7 @@ export function VisualDatasetChart() {
     <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,.85fr)]">
       <div className="min-w-0 rounded-2xl border border-white/[.075] bg-black/25 p-3 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold tracking-[.07em] text-[#aab0bb]">
-          <span>{ru?"ПОДТВЕРЖДЁННЫЕ ПУБЛИЧНЫЕ СЧЁТЧИКИ":"VERIFIED PUBLIC COUNTERS"}</span>
+          <span>{ru?"АКТУАЛЬНЫЕ ПУБЛИЧНЫЕ СЧЁТЧИКИ":"CURRENT PUBLIC COUNTERS"}</span>
           <span>{observed.length}/3 {ru?"актуальны":"current"}</span>
         </div>
         {observed.length > 0 ? <div className="h-[245px] w-full sm:h-[300px]" role="img" aria-label={ru?"Сравнение количества записей по категориям":"Count comparison by record class"}>
