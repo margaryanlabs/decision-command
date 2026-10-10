@@ -35,13 +35,13 @@ export function validateKrakenSnapshot(payload: unknown, observedAtMs: number): 
   if (!Number.isFinite(observedAtMs) || observedAtMs < 1_600_000_000_000) {
     throw new Error("Invalid observation clock");
   }
-  if (!isObject(payload) || !Array.isArray(payload.error) || payload.error.length ||
-      !isObject(payload.result)) throw new Error("Kraken public API returned an error or malformed payload");
-  const keys = Object.keys(payload.result).filter((key) => key !== "last");
-  if (keys.length !== 1 || !Array.isArray(payload.result[keys[0]!])) {
+  if (!isObject(payload) || !Array.isArray(payload["error"]) || payload["error"].length ||
+      !isObject(payload["result"])) throw new Error("Kraken public API returned an error or malformed payload");
+  const keys = Object.keys(payload["result"]).filter((key) => key !== "last");
+  if (keys.length !== 1 || !Array.isArray(payload["result"][keys[0]!])) {
     throw new Error("Kraken OHLC expected exactly one pair");
   }
-  const raw = payload.result[keys[0]!] as unknown[];
+  const raw = payload["result"][keys[0]!] as unknown[];
   if (raw.length < 301 || raw.length > 721) {
     throw new Error("Kraken OHLC requires 301–721 rows including forming candle");
   }
