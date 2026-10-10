@@ -1,0 +1,69 @@
+/* Alpha Factory / VETO experimental division.
+   Scoped to route. Zero global overrides, accessible in reduced-motion mode. */
+.alpha-root {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 100vh;
+  color: #eef0f3;
+  background:
+    radial-gradient(ellipse at 78% 8%, rgba(198,56,48,.10), transparent 31%),
+    linear-gradient(180deg, #080a0d 0%, #090c10 40%, #06080b 100%);
+}
+.alpha-root * { box-sizing: border-box; }
+.alpha-grid { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .42;
+  background-image: linear-gradient(rgba(255,255,255,.026) 1px, transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.026) 1px,transparent 1px);
+  background-size: 65px 65px; mask-image: linear-gradient(180deg,black,transparent 60%); }
+.alpha-logo { width: 43px; height: 43px; border: 1px solid rgba(240,115,94,.48);
+  background: linear-gradient(140deg, rgba(231,88,70,.18),rgba(231,88,70,.02));
+  color: #f18675; border-radius: 11px; display: grid; place-items: center; }
+.alpha-overline { color: #858f9e; font: 700 10px/1.6 ui-monospace,SFMono-Regular,monospace; letter-spacing: .12em; text-transform: uppercase; }
+.alpha-hero { display: grid; grid-template-columns: minmax(0,1.16fr) minmax(265px,.84fr);
+  min-height: 415px; gap: 20px; padding: 54px 10px 46px; align-items: center; }
+.alpha-title { margin-top: 22px; font-size: clamp(3.7rem,7vw,7.8rem); line-height: .94;
+  letter-spacing: -.078em; font-weight: 760; }
+.alpha-title span { color: #e66d5f; }
+.alpha-orbit { position:relative; margin:0 auto; width:min(100%,380px); aspect-ratio:1;
+  display:grid; place-items:center; }
+.alpha-orbit__outer,.alpha-orbit__middle { position:absolute; border-radius:50%; border:1px solid rgba(242,120,96,.25); }
+.alpha-orbit__outer { inset:2%; border-style:dashed; animation: alpha-spin 52s linear infinite; }
+.alpha-orbit__middle { inset:18%; border-color:rgba(255,255,255,.12); box-shadow: 0 0 0 18px rgba(255,255,255,.009); animation:alpha-spin 30s linear infinite reverse; }
+.alpha-orbit__core { width:45%; aspect-ratio:1; border:1px solid rgba(242,120,96,.41); border-radius:50%;
+  color:#f17e70; display:grid; place-items:center; background:radial-gradient(circle,rgba(210,79,63,.18),rgba(9,13,17,.9) 70%);
+  box-shadow:0 0 110px 15px rgba(226,73,55,.095),inset 0 0 42px rgba(223,98,81,.08); }
+.alpha-orbit__a,.alpha-orbit__b,.alpha-orbit__c { position:absolute; font:700 9px ui-monospace,monospace; letter-spacing:.15em;color:#8d98a5;background:#090c10;padding:3px 7px; }
+.alpha-orbit__a {top:14%;left:8%}.alpha-orbit__b{top:21%;right:2%}.alpha-orbit__c{bottom:11%;left:24%}
+.alpha-chip { display:inline-flex;align-items:center;gap:7px;padding:7px 10px;
+  color:#aeb5bf;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);
+  border-radius:7px;font-size:10px;line-height:1.35; }
+.alpha-metric { min-width:0;min-height:130px;padding:19px;border-radius:11px;border:1px solid rgba(255,255,255,.085);
+  background:linear-gradient(150deg,rgba(255,255,255,.03),rgba(255,255,255,.01)); }
+.alpha-panel {min-width:0;padding:clamp(18px,2.5vw,30px);border:1px solid rgba(255,255,255,.095);
+  border-radius:13px;background:linear-gradient(140deg,rgba(255,255,255,.035),rgba(10,13,18,.85) 55%);}
+.alpha-primary,.alpha-secondary,.alpha-upload {display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:42px;padding:10px 15px;border-radius:8px;font-size:12px;line-height:1.3;font-weight:700;
+  cursor:pointer;transition:border-color .18s,background .18s,transform .18s;}
+.alpha-primary {color:#100c0a;background:#f07866;border:1px solid #f07866;}
+.alpha-primary:hover:not(:disabled){background:#ff9581;transform:translateY(-1px);}
+.alpha-primary:disabled {opacity:.35;cursor:not-allowed;}
+.alpha-secondary,.alpha-upload {color:#dde1e6;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.035);}
+.alpha-secondary:hover,.alpha-upload:hover{border-color:rgba(245,132,109,.52);background:rgba(230,98,78,.07);}
+.alpha-primary:focus-visible,.alpha-secondary:focus-visible,.alpha-upload:focus-within{outline:2px solid #ee8f7d;outline-offset:3px;}
+.alpha-stage {display:flex;align-items:start;gap:13px;min-width:0; padding:13px 0;border-bottom:1px solid rgba(255,255,255,.065);}
+.alpha-stage>div{flex:1;min-width:0}.alpha-stage p{font-size:12px;font-weight:700;}
+.alpha-stage small{display:block;margin-top:5px;color:#8c98a5;font-size:10px;line-height:1.6;}
+.alpha-stage>span{font:700 10px ui-monospace,monospace;color:#626d79;}
+.alpha-empty {border:1px dashed rgba(255,255,255,.14);border-radius:13px;background:linear-gradient(140deg,rgba(226,101,79,.035),transparent);min-height:275px;text-align:center;padding:60px 20px;}
+.alpha-strategy { min-width:0; border:1px solid rgba(255,255,255,.105);border-radius:12px;
+  padding:20px;background:linear-gradient(150deg,#14171d,#0b0e13);transition:border-color .2s,transform .2s; }
+.alpha-strategy:hover {border-color:rgba(239,120,100,.40);transform:translateY(-2px);}
+.alpha-status {align-self:start;display:inline-flex;align-items:center;padding:5px 8px;border-radius:5px;flex-shrink:0;
+  border:1px solid rgba(239,169,112,.23);background:rgba(223,144,90,.035);color:#dcb996;
+  font:700 9px/1.4 ui-monospace,monospace;letter-spacing:.035em;}
+.alpha-alert {display:flex;align-items:center;gap:10px;padding:13px 15px;border-radius:8px;
+  border:1px solid rgba(238,164,91,.25);background:rgba(216,146,74,.065);color:#e4b98c;font-size:12px;line-height:1.6;}
+@keyframes alpha-spin {to{transform:rotate(360deg)}}
+@media (max-width:880px) {.alpha-hero{grid-template-columns:1fr;min-height:0;padding:45px 0 20px;}.alpha-orbit{width:270px;max-height:260px;}.alpha-title{font-size:clamp(3.4rem,12vw,6rem);}}
+@media (max-width:480px) {.alpha-hero{padding-top:36px;}.alpha-title{font-size:clamp(3rem,13.1vw,4.2rem);}.alpha-orbit{width:220px;max-height:218px;}.alpha-panel{padding:17px;}.alpha-primary,.alpha-secondary,.alpha-upload{width:100%;}.alpha-stage{gap:9px;}}
+@media (prefers-reduced-motion:reduce) {.alpha-orbit__outer,.alpha-orbit__middle{animation:none;}.alpha-strategy,.alpha-primary,.alpha-secondary,.alpha-upload{transition:none}.alpha-strategy:hover,.alpha-primary:hover:not(:disabled){transform:none}}
