@@ -4,7 +4,7 @@
  * This is descriptive software telemetry, NOT market returns, avoided losses,
  * market-wide probabilities or evidence that the underlying safety gate erred.
  */
-import { cleanHistoricalCohort, type HistoricalRawEvent, type HistoricalEvent } from "./historical-decision-stability";
+import { cleanHistoricalCohort, type HistoricalRawEvent, type HistoricalEvent } from "./historical-decision-stability.ts";
 
 export const ATTRIBUTION_LIMIT = 200;
 export type AttributionRawEvent = HistoricalRawEvent & {
