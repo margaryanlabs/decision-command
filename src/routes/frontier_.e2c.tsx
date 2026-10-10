@@ -22,7 +22,7 @@ export const Route = createFileRoute("/frontier_/e2c")({
 
 type Asset = "ALL" | "XRP" | "DOGE" | "ADA";
 type Row = { name: Asset; n: number; events: number; climate: number; range: number; four: number; auc: number; high: number };
-const DEFAULT_RESULT: Row = { name: "ALL", n: 2685, events: 331, climate: .108107, range: .105277, four: .104235, auc: .6915, high: 296 };
+const DEFAULT_RESULT: Row = { name: "ALL", n: 2685, events: 331, climate: .108107, range: .105277, four: .104235, auc: 0.6915, high: 296 };
 const RESULTS: Row[] = [
   DEFAULT_RESULT,
   { name: "XRP", n: 895, events: 107, climate: .105340, range: .102411, four: .101089, auc: .6987, high: 130 },
