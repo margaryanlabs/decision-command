@@ -22,6 +22,7 @@ from .literature import search_literature, save_literature
 from .publication import publish_public_ledger
 from .worker import WorkerBudget, run_worker
 from .memory import save_memory
+from .checkpoint import create_checkpoint, restore_checkpoint
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -122,7 +123,17 @@ def main(argv: list[str] | None = None) -> None:
                         default=["BTCUSDT", "ETHUSDT", "SOLUSDT"])
     worker.add_argument("--allow-public-data-fetch", action="store_true",
                         help="Explicitly authorize up to 3 public read-only HTTP calls")
+    create = commands.add_parser("checkpoint-create", help="Make a private verified archive for the next ephemeral research runner")
+    create.add_argument("--archive", type=Path, required=True)
+    restore = commands.add_parser("checkpoint-restore", help="Restore trusted verified archive into a NEW empty research home")
+    restore.add_argument("--archive", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.cmd == "checkpoint-create":
+        print(json.dumps(create_checkpoint(args.home, args.archive), indent=2, ensure_ascii=False, sort_keys=True))
+        return
+    if args.cmd == "checkpoint-restore":
+        print(json.dumps(restore_checkpoint(args.archive, args.home), indent=2, ensure_ascii=False, sort_keys=True))
+        return
     if args.cmd == "memory":
         print(json.dumps(save_memory(args.home), indent=2, ensure_ascii=False, sort_keys=True))
         return
