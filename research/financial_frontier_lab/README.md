@@ -133,3 +133,53 @@ Synthetic-only tests cover sequence reconstruction, gap/crossed-book fail-closed
 - VETO production integration — `BLOCKED`.
 
 **Next research quality gate:** confirm a provider/venue's L2 historical archive is licensed, sequence-complete and replayable; pre-register experiments and preserve a genuinely unseen OOS test period. Do not use VETO trade authorization for exploratory findings.
+
+## v0.4 — scientific missions, reproducible acquisition receipts, literature frontier
+
+This is an incremental **Project Zero** upgrade, not a new independent project. The v0.4 runner can execute a bounded multi-asset mission on already collected, verified-local-hash public Binance USD-M 15m bar CSVs. It creates **real computational experiments** (or refuses invalid input), runs v0.2 fail-closed red-team checks and misaligned-flow controls for each instrument, and compares their Brier deltas **descriptively**.
+
+### End-to-end explicit workflow (from repository root)
+
+```bash
+python -m research.financial_frontier_lab.cli fetch-binance --symbol BTCUSDT --limit 1000
+python -m research.financial_frontier_lab.cli fetch-binance --symbol ETHUSDT --limit 1000
+python -m research.financial_frontier_lab.cli fetch-binance --symbol SOLUSDT --limit 1000
+python -m research.financial_frontier_lab.cli prepare-mission --symbols BTCUSDT ETHUSDT SOLUSDT
+python -m research.financial_frontier_lab.cli mission \
+  --manifest research/financial_frontier_lab/.local/mission-manifest.json \
+  --negative-controls 2
+python -m research.financial_frontier_lab.cli dashboard
+```
+
+Each explicit `fetch-binance` call obtains only **closed** 15-minute Binance USD-M candlesticks and saves a local `*.receipt.json` with the source, instrument, acquisition time and SHA256 data fingerprint. `prepare-mission` validates receipts against bytes of saved data, refuses edited files and generates a typed manifest. This is **local checksum provenance, not proof of upstream provider authenticity**.
+
+Each `mission` call has a hard maximum **three datasets**, each its own E1a frozen analysis and 1–4 controls, **zero network requests**, zero LLM calls and zero trade operations. It writes an immutable SHA256-identified JSON mission artifact plus individual SQLite cycles. Re-running identical inputs replays evidence without repeating experiments. Descriptive Brier differences across BTC, ETH and SOL **are not independent replication**: the assets share a venue and correlated risk, while prior work already examined similar data. A prospective independent confirmatory holdout is still missing.
+
+### Bibliographic scientific frontier discovery
+
+```bash
+# Explicit public HTTPS Crossref API query; one request, up to five metadata items.
+python -m research.financial_frontier_lab.cli literature-search \
+  --query 'order book replenishment market microstructure' --rows 5
+```
+
+Uses Crossref's public REST API (`https://api.crossref.org/works`) to retrieve **candidate bibliographic metadata**: DOI, title, author, publication year, type and source hash. Does **NOT** fetch/read paper full text, verify the paper's mathematical claims, assert novelty, or determine whether research is exhaustive. The remote API can rate-limit or be unavailable; it is never called by the offline mission and is not used as validated scientific evidence automatically. Literature output remains locally archived and clearly marked `CANDIDATE_REFERENCE_NOT_YET_EVALUATED`.
+
+### Command Center v0.4
+
+The offline dashboard now includes `04 / Missions`, showing only content-integrity-checked actual multi-asset mission runs (asset, measured Brier deltas, descriptive confidence interval and scientific admission gate). **Zero** confirmed scientific discoveries remains the default; nothing represents a live 24/7 agent or production trading authority.
+
+### Hard scientific and financial limits
+
+The v0.4 mission is **not** a self-running server, automatic hypothesis selection engine, confirmatory trial, novelty proof or profit-generation system. Automatic funding and paid OpenRouter usage are not enabled. The existing v0.3 text-only scientist panel remains a separately consented CLI command. VETO trading, strategy, risk and admission engines are untouched.
+
+Real historical sequence-complete L2 archives and an independently verified external holdout remain prerequisites for direct E1 research. The alternative E1a OHLCV/taker-flow proxy is not equivalent to L2 replenishment. All questions proposed by agents remain unverified until manually registered, reviewed and tested with an appropriately frozen protocol.
+
+### Validation
+
+```bash
+PYTHONPATH=services/veto_intelligence:. python -m unittest discover \
+  -s research/financial_frontier_lab/tests -p 'test_*.py' -v
+```
+
+**GitHub Actions currently fails at workflow startup (zero jobs)**, unrelated to a passing Python test suite. A green GitHub CI status must not be claimed until it executes. Any numerical experiment on already-viewed data remains exploratory even if diagnostics are positive.
