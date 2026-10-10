@@ -10,6 +10,7 @@ import {
   type ArenaReport, type Candle, type DatasetKind, type StrategyResult,
 } from "@/lib/alpha-factory";
 import { importFrontierScientificCycle, type ImportedQuestion } from "@/lib/alpha-factory-frontier-bridge";
+import { acceptBrowserMarketSnapshot } from "@/lib/alpha-factory-market-client";
 import { useI18n } from "@/lib/i18n";
 import "@/alpha-factory.css";
 
@@ -89,6 +90,8 @@ function AlphaFactoryPage() {
   const [bars, setBars] = useState<Candle[]>([]);
   const [source, setSource] = useState<DatasetKind | null>(null);
   const [fileLabel, setFileLabel] = useState<string>("");
+  const [marketObserved, setMarketObserved] = useState<string>("");
+  const [marketLatestClose, setMarketLatestClose] = useState<string>("");
   const [hash, setHash] = useState<string>("");
   const [bps, setBps] = useState(9);
   const [report, setReport] = useState<ArenaReport | null>(null);
@@ -97,6 +100,48 @@ function AlphaFactoryPage() {
   const [frontier, setFrontier] = useState<ImportedQuestion | null>(null);
   const [frontierError, setFrontierError] = useState("");
   const selected = useMemo(() => report ? [...report.strategies].sort((a, b) => b.validationReturnPct - a.validationReturnPct) : [], [report]);
+
+  async function onPublicSample() {
+    setBusy(true);
+    setReport(null);
+    setError("");
+    setBars([]);
+    setSource(null);
+    setHash("");
+    setMarketObserved("");
+    setMarketLatestClose("");
+    try {
+      // Same-origin, read-only public research endpoint; no credentials or
+      // exchange account, and never a trading, signal or capital API.
+      const response = await fetch("/api/alpha-factory/market-snapshot", {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      });
+      const body: unknown = await response.json();
+      if (!response.ok) {
+        const code = body && typeof body === "object" && "code" in body ? String(body.code) : "PUBLIC_SOURCE_UNAVAILABLE";
+        throw new Error((ru ? "Биржевые данные сейчас недоступны: " : "Public market data unavailable: ") + code);
+      }
+      const snapshot = await acceptBrowserMarketSnapshot(body, async (data) => {
+        const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(data));
+        return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+      });
+      const result = evaluateArena(snapshot.candles, snapshot.source, bps);
+      setBars(snapshot.candles);
+      setHash(snapshot.datasetSha256);
+      setFileLabel("KRAKEN XBT/USD · SPOT · 1H · PUBLIC CLOSED CANDLES");
+      setSource(snapshot.source);
+      setMarketObserved(snapshot.observedAt);
+      setMarketLatestClose(snapshot.latestClosedAt);
+      setReport(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function onUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -107,6 +152,8 @@ function AlphaFactoryPage() {
     setError("");
     setBars([]);
     setSource(null);
+    setMarketObserved("");
+    setMarketLatestClose("");
     try {
       if (file.size > 3_000_000) throw new Error(ru ? "Максимальный размер файла — 3 МБ." : "Maximum file size is 3 MB.");
       const text = await file.text();
@@ -140,6 +187,8 @@ function AlphaFactoryPage() {
   }
 
   function demo() {
+    setMarketObserved("");
+    setMarketLatestClose("");
     setBars(syntheticCandles());
     setHash("SYNTHETIC-DEMO-NOT-A-MARKET-DATASET");
     setSource("DEMO_SYNTHETIC");
@@ -167,7 +216,9 @@ function AlphaFactoryPage() {
       filename: fileLabel,
       exportedAt: new Date().toISOString(),
       promotionAuthority: "NONE",
-      researchBridge: "NOT_CONNECTED",
+      researchBridge: "MANUAL_UNVERIFIED_INTAKE_ONLY",
+      marketObservedAt: marketObserved || null,
+      latestClosedAt: marketLatestClose || null,
       exchangeExecution: "DISABLED",
     };
     const href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
@@ -212,15 +263,29 @@ function AlphaFactoryPage() {
           <Metric eyebrow={ru ? "Модели в протоколе" : "Prespecified models"} value="09" note={ru ? "3 семейства · параметры фиксированы" : "3 families · locked parameters"} />
           <Metric eyebrow={ru ? "Подтверждённая доходность" : "Verified live alpha"} value="—" note={ru ? "Не заявлена, подтверждений нет" : "No verified claim"} />
           <Metric eyebrow={ru ? "Реальный капитал" : "Capital at risk"} value="$0" note={ru ? "Ордеров и подключения к бирже нет" : "No trading or broker access"} />
-          <Metric eyebrow={ru ? "Режим" : "Operational mode"} value="OFFLINE" note={ru ? "Только контролируемые эксперименты" : "Controlled offline experiments only"} />
+          <Metric eyebrow={ru ? "Режим" : "Operational mode"} value="RESEARCH" note={ru ? "Исторические данные · без исполнения" : "Historical offline backtests only"} />
         </section>
 
         <section className="mt-8 grid gap-4 xl:grid-cols-[minmax(0,1fr)_345px]">
           <div className="alpha-panel">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><p className="alpha-overline">01 / EXPERIMENT INPUT</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{ru ? "Загрузите настоящие данные" : "Bring your own market data"}</h2><p className="mt-2 max-w-xl text-xs leading-6 text-[#919aa6]">{ru ? "CSV OHLCV, строго возрастающие UTC timestamps. Минимум 300 свечей, максимум 10 000. Ничего не отправляется на сервер." : "Chronological OHLCV CSV. 300–10,000 candles. Your input never leaves the browser."}</p></div>
+              <div><p className="alpha-overline">01 / REAL MARKET DATA + LOCAL RESEARCH</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{ru ? "Реальные данные или свой CSV" : "Public market data or your CSV"}</h2><p className="mt-2 max-w-xl text-xs leading-6 text-[#919aa6]">{ru ? "Получите публичные часовые свечи BTC/USD с Kraken в один клик или загрузите свой CSV. Загруженный CSV остаётся в браузере; исторические результаты не доказывают преимущество." : "One-click public Kraken BTC/USD hourly candles or local CSV upload. Your CSV stays in your browser; historical results do not establish an edge."}</p></div>
               <label className="alpha-upload"><FileUp className="size-4" /> {busy ? "…" : (ru ? "Выбрать CSV" : "Upload CSV")}<input type="file" accept=".csv,text/csv" onChange={(e) => void onUpload(e)} disabled={busy} className="sr-only" /></label>
             </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e16d59]/25 bg-[#e16d59]/[.055] px-4 py-4">
+              <div>
+                <p className="font-mono text-xs font-semibold text-[#edf0f3]">KRAKEN / XBT-USD / SPOT / 1H</p>
+                <p className="mt-1 text-[11px] leading-5 text-[#9aa4af]">{ru ? "Реальные публичные свечи с биржи. Последняя формирующаяся свеча исключена." : "Observed public exchange candles. The unfinished last candle is excluded."}</p>
+              </div>
+              <button type="button" onClick={() => void onPublicSample()} disabled={busy}
+                className="alpha-primary"><Database className="size-4" />{busy ? (ru ? "Проверяем…" : "Loading…") : (ru ? "Загрузить реальные данные" : "Load observed market data")}<ArrowRight className="size-4" /></button>
+            </div>
+            {marketObserved ? <div className="mt-3 rounded-lg border border-white/[.09] bg-[#070a0e] p-3 text-[11px] leading-6 text-[#acb5bd]">
+              <p><span className="text-[#e9ab9e]">{ru ? "ИСТОЧНИК ПРОВЕРЕН НА ФОРМАТ И ВРЕМЯ" : "SOURCE FORMAT / TIME CHECKS PASSED"}</span> · Kraken public spot OHLC</p>
+              <p>{ru ? "Получено (UTC): " : "Observed (UTC): "}{marketObserved} · {ru ? "Последнее закрытие: " : "Last closed at: "}{marketLatestClose}</p>
+              <p className="break-all font-mono text-[#7e8995]">SHA-256: {hash}</p>
+              <p className="mt-1 text-[#8d98a6]">{ru ? "Обратное тестирование, НЕ текущий сигнал и НЕ paper trading." : "Historical backtest, NOT a current trade signal or paper-trading result."}</p>
+            </div> : null}
             <div className="mt-5 rounded-lg border border-dashed border-white/[.13] bg-[#070a0e] p-4">
               <p className="font-mono text-[11px] text-[#9ca8b4]">timestamp,open,high,low,close,volume</p>
               <p className="mt-1 font-mono text-[11px] text-[#6f7c88]">2025-01-01T00:00:00Z,100,102,99,101,456.7</p>
@@ -235,7 +300,7 @@ function AlphaFactoryPage() {
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-5">
               <div className="min-w-0">
                 <p className="truncate font-mono text-[11px] text-[#d7dce1]">{source ? fileLabel : (ru ? "Нет набора данных" : "No dataset loaded")}</p>
-                <p className="mt-1 text-[11px] text-[#788492]">{source ? bars.length + (ru ? " свечей · " : " candles · ") + (source === "DEMO_SYNTHETIC" ? (ru ? "СИНТЕТИКА" : "SYNTHETIC") : "USER CSV") : (ru ? "Выберите CSV или демонстрацию" : "Upload a CSV or load the demo")}</p>
+                <p className="mt-1 text-[11px] text-[#788492]">{source ? bars.length + (ru ? " свечей · " : " candles · ") + (source === "DEMO_SYNTHETIC" ? (ru ? "СИНТЕТИКА" : "SYNTHETIC") : source === "KRAKEN_PUBLIC_SPOT_XBTUSD_1H" ? "KRAKEN PUBLIC SPOT" : "USER CSV") : (ru ? "Выберите CSV или демонстрацию" : "Upload a CSV or load the demo")}</p>
               </div>
               <button type="button" onClick={run} disabled={!source || busy} className="alpha-primary"><Play className="size-4 fill-current" />{ru ? "Запустить исследование" : "Run experiment"} <ArrowRight className="size-4" /></button>
             </div>
@@ -314,7 +379,7 @@ function AlphaFactoryPage() {
             </>
           )}
         </section>
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.1</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.3 · PUBLIC READ-ONLY DATA</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
