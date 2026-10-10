@@ -570,6 +570,49 @@ function AlphaFactoryPage() {
             : "Outcomes use idealized close reference prices with estimated open/close costs. No fills, executable timing, independent storage or tamper-proof localStorage."}</p>
         </section>
 
+        <section className="alpha-panel mt-7" aria-label="VETO Research Memory">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e98a79]">06 / VETO RESEARCH MEMORY · SCIENTIFIC TRACE</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">{ru ? "Научная память исследований" : "Scientific research memory"}</h2>
+              <p className="mt-3 text-xs leading-6 text-[#a0aab5]">{ru
+                ? "Теперь у Alpha Factory есть отдельный закрытый серверный журнал научных событий в базе VETO: последовательная нумерация, SHA-256 цепочка и запрет изменения событий. Это пока инфраструктура: публичная страница не подключена к приватному журналу, а автоматическое сохранение требует отдельного защищённого подключения."
+                : "Alpha Factory now has a private server-side scientific event ledger in VETO's database, with sequential receipt numbers, a SHA-256 chain and mutation guards. This is infrastructure only: the public page does not access private receipts and automatic persistence requires a separately secured connection."}</p>
+            </div>
+            <span className="alpha-status">{ru ? "СЕРВЕРНЫЙ КОННЕКТОР НЕ АКТИВЕН" : "SERVER INGEST NOT ACTIVE"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 md:grid-cols-3">
+            <div className="rounded-xl border border-white/[.09] bg-[#0b0f15] p-4">
+              <Database className="size-5 text-[#e98978]" />
+              <h3 className="mt-4 text-sm font-semibold text-[#eaecf0]">{ru ? "Отдельный журнал" : "Independent research ledger"}</h3>
+              <p className="mt-2 text-xs leading-6 text-[#929daa]">{ru
+                ? "Закрытая таблица в существующей базе VETO. Обычный пользователь не получает доступ к экспериментальным записям."
+                : "A private table in the existing VETO database. Guest accounts cannot access internal research receipts."}</p>
+            </div>
+            <div className="rounded-xl border border-white/[.09] bg-[#0b0f15] p-4">
+              <GitBranch className="size-5 text-[#e98978]" />
+              <h3 className="mt-4 text-sm font-semibold text-[#eaecf0]">{ru ? "Цепочка доказательств" : "Chained evidence receipts"}</h3>
+              <p className="mt-2 text-xs leading-6 text-[#929daa]">{ru
+                ? "Каждая серверная запись ссылается на хеш предыдущей. Это позволяет обнаруживать изменения внутри цепочки, но не заменяет независимый архив или подпись."
+                : "Each database event hashes its predecessor. This detects inconsistent chains but is not a cryptographic signature or independent immutable archive."}</p>
+            </div>
+            <div className="rounded-xl border border-white/[.09] bg-[#0b0f15] p-4">
+              <ShieldCheck className="size-5 text-[#e98978]" />
+              <h3 className="mt-4 text-sm font-semibold text-[#eaecf0]">{ru ? "Жёсткая граница риска" : "Enforced research boundary"}</h3>
+              <p className="mt-2 text-xs leading-6 text-[#929daa]">{ru
+                ? "Записи о гипотезах не могут предоставить доступ к капиталу, управляющим моделям или исполнению ордеров."
+                : "Research receipts never authorize capital allocation, model promotion or order execution."}</p>
+            </div>
+          </div>
+          <div className="mt-5 rounded-xl border border-[#d96f60]/20 bg-[#d96f60]/[.045] p-4 text-xs leading-6 text-[#9fa9b5]">
+            <p className="font-semibold text-[#f0b0a5]">{ru ? "ЧТО ПОДТВЕРЖДЕНО / ЧТО ЕЩЁ НЕТ" : "PROVISIONED / STILL DISCONNECTED"}</p>
+            <p className="mt-2">{ru
+              ? "Приватная таблица создана, два инфраструктурных события записаны и проверены на целостность. Реальные ежедневные эксперименты, новые научные открытия и историческая доходность в базу этим не внесены. Для непрерывной памяти необходимо запустить защищённый исследовательский процесс с серверным секретом и проверить GitHub Actions."
+              : "The private table was created and two infrastructure receipts passed integrity checks. This does not mean daily market experiments, scientific discoveries or performance have been ingested. Continuous memory requires a secured backend credential and a verified research runner."}</p>
+            <p className="mt-2">{ru ? "Локальные записи этого браузера: " : "Records on this device: "}<strong className="font-mono text-[#e8e8ea]">{researchJournal.length}</strong>. {ru ? "Они не синхронизированы с защищённой базой." : "These have not been synchronized to the private database."}</p>
+          </div>
+        </section>
+
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.4 · GRID + PROSPECTIVE LOCAL JOURNAL</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
