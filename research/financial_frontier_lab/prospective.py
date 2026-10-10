@@ -22,6 +22,7 @@ from .engine import (
     canonical, digest, read_bars,
 )
 from .source_archive import freeze_source
+from . import engine as frozen_engine
 
 BAR_MS = 900_000
 DAY_MS = 86_400_000
