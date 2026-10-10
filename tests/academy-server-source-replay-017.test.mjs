@@ -30,7 +30,7 @@ function provider(series,status=200,mutate=(v)=>v){
    const url=new URL(String(input));
    assert.equal(url.origin,"https://fapi.binance.com");
    assert.equal(url.pathname,"/fapi/v1/klines");
-   assert.equal(url.searchParams.get("symbol"),series.label.split(" · ")[1]+"USDT");
+   assert.equal(url.searchParams.get("symbol"),series.label.match(/· (BTC|ETH|SOL) PERPETUAL/)?.[1]+"USDT");
    assert.equal(url.searchParams.get("interval"),"1h");
    assert.equal(url.searchParams.get("startTime"),String(series.rows[0].time-H));
    assert.equal(url.searchParams.get("endTime"),String(series.rows.at(-1).time-1));
