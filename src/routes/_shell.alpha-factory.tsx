@@ -19,6 +19,7 @@ import { VETO_EMPIRICAL_A003, a003ScoreBars } from "@/lib/alpha-factory-empirica
 import { VETO_EMPIRICAL_A004, a004ForecastStatusBars, a004PostHocStabilityBars } from "@/lib/alpha-factory-empirical-a004";
 import { VETO_PROSPECTIVE_P001, p001ScientificStages, p001CounterfactualBars } from "@/lib/alpha-factory-prospective-p001";
 import { VETO_PROSPECTIVE_P002, p002ScheduleMarkers, p002ScientificGates, p002ActualVsBaselineBars } from "@/lib/alpha-factory-prospective-p002";
+import { VETO_TRAINING_PROVENANCE_A005, a005LineageStages, a005TimeIntegrityGates } from "@/lib/alpha-factory-training-provenance-a005";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -982,6 +983,98 @@ function AlphaFactoryPage() {
 
 
 
+
+        <section className="alpha-panel mt-7" aria-label="AF A005 model training provenance reality check">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e79887]">13 / A005 · SOURCE-TRAINING PROVENANCE</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">{ru
+                ? "Сколько рыночных фактов у нас действительно есть?"
+                : "What does the model's historical training evidence actually represent?"}</h2>
+              <p className="mt-3 text-xs leading-6 text-[#a9b6c4]">{ru
+                ? "Проанализировали 4 000 последних реально сохранённых обучающих фактов VETO. Все исходные метки в этом срезе появились до материализации фактов — но количество строк не равно числу независимых событий."
+                : "Audited the latest 4,000 real, materialized VETO forecast-training fact rows. The observed outcome timestamps precede fact materialization, but fact-row count is not the number of independent market experiments."}</p>
+            </div>
+            <span className="alpha-status">{ru ? "ИСТОЧНИКИ ПРОВЕРЕНЫ · ИСТОРИЯ ОБУЧЕНИЯ НЕ АТТЕСТОВАНА" : "SOURCE TIMESTAMPS PASS · CACHE UNATTESTED"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric eyebrow={ru ? "Реальные обучающие строки" : "Stored training facts"} value="4,000"
+              note={ru ? "Последний ограниченный срез" : "Latest bounded snapshot"} />
+            <Metric eyebrow={ru ? "Различные активы и моменты" : "Distinct asset/time events"} value="2,000"
+              note={ru ? "Каждое LONG + SHORT — одна пара" : "Opposite directions share one event"} />
+            <Metric eyebrow={ru ? "UTC-периодов по 5 минут" : "Five-minute market-time groups"} value="8"
+              note={ru ? "НЕ восемь независимых экспериментов" : "NOT eight independent experiments"} />
+            <Metric eyebrow={ru ? "Нарушений порядка времени" : "Invalid source time ordering"}
+              value="0" note={ru ? "Не доказывает отсутствие утечки в истории" : "Does not attest historical cache inputs"} />
+          </div>
+          <div className="mt-5 grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+            <div className="rounded-2xl border border-white/[.09] bg-[#090d13] p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-mono text-xs font-semibold tracking-wider text-[#edf0f3]">{ru
+                  ? "ЛЕСТНИЦА ВЗАИМОЗАВИСИМЫХ НАБЛЮДЕНИЙ"
+                  : "HIERARCHY OF CORRELATED OBSERVATIONS"}</p>
+                <span className="font-mono text-[10px] text-[#9daab7]">REAL SOURCE · 4,000 ROWS</span>
+              </div>
+              <div className="mt-6 space-y-5">
+                {a005LineageStages().map((stage,i)=>(
+                  <div key={stage.level}>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] tracking-wide text-[#b7c3ce]">{stage.level}</span>
+                      <span className="font-mono text-base font-semibold text-[#edf1f4]">{stage.value.toLocaleString("en-US")}</span>
+                    </div>
+                    <div className="h-3 overflow-hidden rounded-full bg-[#273440]">
+                      <div className={"h-full rounded-full "+(i===0?"bg-[#df8f7a]":i===1?"bg-[#bd8c80]":i===2?"bg-[#8c99a8]":"bg-[#7baca3]")}
+                        style={{width:Math.max(0.75,100*stage.value/VETO_TRAINING_PROVENANCE_A005.sample.latestRows).toFixed(2)+"%"}}/>
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-5 text-[#8797a6]">{stage.note}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 rounded-lg border border-white/[.07] p-3 text-[11px] leading-5 text-[#a5b2be]">{ru
+                ? "Эта визуализация показывает разные уровни группировки, а НЕ уменьшение эффективного статистического размера выборки. 4 000 записей распределены по 2 000 моментам актива, 80 группам «актив + 5 минут» и 8 временным интервалам."
+                : "Different group-by granularities, NOT an estimate of effective statistical sample size: 4,000 candidate rows, 2,000 asset/events, 80 asset × five-minute groups and 8 UTC market-time windows."}</p>
+            </div>
+            <div className="rounded-2xl border border-white/[.09] bg-[#090d13] p-5">
+              <p className="font-mono text-xs font-semibold tracking-wider text-[#edf0f3]">{ru
+                ? "ПРОВЕРКА ЦЕПОЧКИ ВРЕМЕНИ ИСТОЧНИКА"
+                : "SOURCE EVENT → RESOLUTION → MATERIALIZATION"}</p>
+              <p className="mt-3 text-xs leading-6 text-[#9cabb9]">{ru
+                ? "Время появления будущей метки и время загрузки факта соответствовали хронологии в изученных строках."
+                : "Within this source sample, timestamps respect the required source-to-label-to-materialization order."}</p>
+              <div className="mt-5 flex flex-col gap-3">
+                {a005TimeIntegrityGates().map(g=>(
+                  <div key={g.label} className="flex items-center justify-between gap-3 rounded-xl border border-[#79b099]/[.2] bg-[#6ea88b]/[.035] p-3">
+                    <p className="text-xs text-[#aebac5]">{g.label}</p>
+                    <span className="shrink-0 rounded-md border border-[#79b79b]/20 px-2 py-1 font-mono text-sm text-[#a5d7be]">{g.count}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/[.08] p-3">
+                  <p className="font-mono text-[10px] text-[#8899a8]">{ru ? "Медиана до получения метки" : "Median outcome maturation"}</p>
+                  <p className="mt-2 font-mono text-xl text-[#e8edf1]">7.74 min</p>
+                </div>
+                <div className="rounded-xl border border-white/[.08] p-3">
+                  <p className="font-mono text-[10px] text-[#8899a8]">{ru ? "95-й процентиль" : "P95 label maturity"}</p>
+                  <p className="mt-2 font-mono text-xl text-[#e8edf1]">10.09 min</p>
+                </div>
+              </div>
+              <p className="mt-4 text-[11px] leading-5 text-[#9aa9b7]">{ru
+                ? "Внутри каждой пары исторические LONG/SHORT-доходности противоположны по знаку. Это нормальная математика двух направлений, а не доказательство ошибки обучения."
+                : "The paired LONG/SHORT historical signed gross returns cancel for all 2,000 events. This is direction symmetry, NOT by itself a per-bucket forecaster double-counting bug."}</p>
+            </div>
+          </div>
+          <div className="mt-5 rounded-xl border border-[#e6a085]/[.24] bg-[#d78371]/[.055] p-4 text-xs leading-6 text-[#adb9c5]">
+            <p className="font-semibold text-[#f2ad99]">{ru ? "КЛЮЧЕВОЙ ПРОБЕЛ: ПОДТВЕРЖДЕНИЕ ИСТОРИИ ОБУЧЕНИЯ" : "CRITICAL GAP: POINT-IN-TIME TRAINING-CACHE PROVENANCE"}</p>
+            <p className="mt-2">{ru
+              ? "Даже если все обучающие факты записаны с правильными датами, у нас пока нет доказательства, какой конкретно снимок обучающего кэша был доступен каждому прогнозу на момент его создания. Для следующего этапа требуется неизменяемый хеш исходных обучающих фактов в момент прогноза. До этого статистическая «альфа» остаётся недоказанной."
+              : "The source timestamps pass, but no independently frozen digest identifies the EXACT forecast-training cache contents available to each historic prediction. That forecast-specific input snapshot must be attested BEFORE subsequent outcomes; until then even a future-labelled pilot cannot establish genuine predictive alpha."}</p>
+          </div>
+          <div className="mt-4 break-all font-mono text-[10px] leading-5 text-[#82909e]">
+            A005 · 2026-10-10 19:07—19:42 UTC · {VETO_TRAINING_PROVENANCE_A005.sample.latestRows.toLocaleString("en-US")} latest facts · SHA-256 {VETO_TRAINING_PROVENANCE_A005.auditReceipts.findingSha256}
+          </div>
+        </section>
+
         <section className="alpha-panel mt-7" aria-label="AF P002 six-hour prospective episode research protocol">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
@@ -1299,7 +1392,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.12 · P002 FIRST FUTURE EPISODE RESOLVED</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.13 · A005 TRAINING PROVENANCE</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
