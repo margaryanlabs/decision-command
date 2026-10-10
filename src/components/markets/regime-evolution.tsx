@@ -25,15 +25,15 @@ const LOCAL_UTC = (timestamp:number,ru:boolean) => new Date(timestamp).toLocaleT
 )+" UTC";
 
 function ChartTooltip({active,payload,ru,mode}:{
-  active?:boolean;payload?:readonly {payload?:Record<string,unknown>}[];
+  active:boolean | undefined;payload:readonly {payload?:Record<string,unknown>}[] | undefined;
   ru:boolean;mode:ChartMode;
 }){
   const point=payload?.[0]?.payload;
-  if(!active||!point||typeof point.at!=="number")return null;
+  if(!active||!point||typeof point['at']!=="number")return null;
   return <div className="veto-regime-tooltip">
-    <strong>{LOCAL_UTC(point.at,ru)}</strong>
-    {mode==="states"?<span>{String(point.state??"—")}</span>:
-      <span>{String(point.metric??"—")} · {typeof point.value==="number"?point.value.toFixed(1):"—"}/100</span>}
+    <strong>{LOCAL_UTC(point['at'],ru)}</strong>
+    {mode==="states"?<span>{String(point['state']??"—")}</span>:
+      <span>{String(point['metric']??"—")} · {typeof point['value']==="number"?point['value'].toFixed(1):"—"}/100</span>}
     <small>{ru?"Наблюдение, не торговая рекомендация":"Observation, not a trading recommendation"}</small>
   </div>;
 }
@@ -49,12 +49,12 @@ export function RegimeEvolution({symbol}:{symbol:string}){
   const {points,counts,lastObservedAt,sourceCapped,transport,now}=useMarketStateTimeline(symbol,windowMinutes);
   const start=now-windowMinutes*60_000;
   const current=lastObservedAt!==null&&now-lastObservedAt<=5*60_000;
-  const stateDots=points.map(point=>({...point,y:MARKET_STATE_ORDINAL[point.state]}));
+  const stateDots=points.map(point=>({...point,y:MARKET_STATE_ORDINAL[point['state']]}));
   const qualityDots=points.filter(point=>point.quality!==null).map(point=>({
-    id:point.id+"-quality",at:point.at,value:point.quality!,metric:ru?"Качество данных":"Data quality",
+    id:point.id+"-quality",at:point['at'],value:point.quality!,metric:ru?"Качество данных":"Data quality",
   }));
   const safetyDots=points.filter(point=>point.safety!==null).map(point=>({
-    id:point.id+"-safety",at:point.at,value:point.safety!,metric:"Safety",
+    id:point.id+"-safety",at:point['at'],value:point.safety!,metric:"Safety",
   }));
   const available=mode==="states"?stateDots.length:qualityDots.length+safetyDots.length;
   const dataPoints=points.length;
