@@ -40,8 +40,31 @@ PY
 )"
 
 if [[ -z "${candidate}" ]]; then
-  echo "WARNING: No eligible unexpired prior CHECKPOINT found. Historical continuity is NOT established."
-  echo "If this is not the first-ever authorized run, restore earlier data manually before publishing scientific history."
+  # A missing or expired artifact AFTER a previously started scientific run
+  # is NOT the first bootstrap. Fail closed rather than reset history.
+  gh api -H "Accept: application/vnd.github+json" \
+    "repos/${GITHUB_REPOSITORY}/actions/workflows/financial-frontier-daily-worker.yml/runs?branch=main&per_page=100" \
+    > "${workdir}/previous-runs.json"
+  python - "${workdir}/previous-runs.json" <<'PY'
+import json, os, sys
+from pathlib import Path
+doc = json.loads(Path(sys.argv[1]).read_text())
+current = int(os.environ["GITHUB_RUN_ID"])
+older = [
+    run for run in doc.get("workflow_runs", [])
+    if run.get("id") != current
+       and run.get("head_branch") == "main"
+       and run.get("event") in ("schedule", "workflow_dispatch")
+       and run.get("conclusion") not in ("startup_failure", None)
+]
+if older:
+    raise SystemExit(
+        "REFUSED: prior research workflow exists but no eligible valid checkpoint. "
+        "Recover archived evidence manually; never restart scientific memory silently."
+    )
+PY
+  echo "FIRST BOOTSTRAP: no prior runnable worker and no checkpoint archive."
+  echo "NOTE: Ephemeral 14-day artifacts are NOT durable scientific storage."
   exit 0
 fi
 
