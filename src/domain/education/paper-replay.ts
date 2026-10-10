@@ -5,7 +5,7 @@
  */
 export type ReplayBar = { time: number; close: number };
 export type ReplaySide = "BUY" | "SELL";
-export type ReplayStrategy = "sma" | "breakout";
+export type ReplayStrategy = "sma" | "breakout" | "mean-reversion" | "buy-hold" | "cash";
 export type ReplayIntent = { side: ReplaySide; fraction: number; provenance: "MANUAL" | "RULE" };
 export type ReplayFill = {
   id: string; time: number; side: ReplaySide; provenance: ReplayIntent["provenance"];
@@ -51,13 +51,21 @@ export function paperEquity(s:ReplaySession):number{
   return s.cashUsd+s.quantity*s.bars[s.pointer]!.close;
 }
 export function replaySignal(s:ReplaySession):ReplayIntent|null {
-  const i=s.pointer,p=s.bars.map(x=>x.close),current=p[i]!;
+  const i=s.pointer,p=s.bars.slice(0,i+1).map(x=>x.close),current=p[i]!;
+  if(s.strategy==="cash")return null;
+  if(s.strategy==="buy-hold")return (i===s.startIndex && s.quantity<=1e-12)?{side:"BUY",fraction:1,provenance:"RULE"}:null;
+  if(s.strategy==="mean-reversion"){
+    const mean=p.slice(i-20,i+1).reduce((a,b)=>a+b,0)/21;
+    if(s.quantity<=1e-12 && current<mean*.98)return {side:"BUY",fraction:1,provenance:"RULE"};
+    if(s.quantity>1e-12 && current>mean*1.005)return {side:"SELL",fraction:1,provenance:"RULE"};
+    return null;
+  }
   if(s.strategy==="sma"){
     const short=p.slice(i-7,i+1).reduce((a,b)=>a+b,0)/8;
     const long=p.slice(i-20,i+1).reduce((a,b)=>a+b,0)/21;
     if (s.quantity<=1e-12 && short>long*1.001) return {side:"BUY",fraction:1,provenance:"RULE"};
     if (s.quantity>1e-12 && short<long*.999) return {side:"SELL",fraction:1,provenance:"RULE"};
-  } else {
+  } else if(s.strategy==="breakout") {
     const high=Math.max(...p.slice(i-20,i)),low=Math.min(...p.slice(i-10,i));
     if(s.quantity<=1e-12 && current>high*1.002) return {side:"BUY",fraction:1,provenance:"RULE"};
     if(s.quantity>1e-12 && current<low*.998) return {side:"SELL",fraction:1,provenance:"RULE"};
