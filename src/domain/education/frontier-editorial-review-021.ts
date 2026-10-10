@@ -60,7 +60,7 @@ export function reviewPublishedFrontierLedger(data:unknown):FrontierEditorialRev
      !/^https:\/\/github\.com\/margaryanlabs\/decision-command\/pull\/\d+$/.test(raw["source"])||
      !["REAL_HISTORICAL","NO_DIRECT_L2_TEST"].includes(String(raw["data_class"]))||
      !["HISTORICAL_TEST","DIRECT_L2_HYPOTHESIS"].includes(String(raw["type"]))||
-     (raw["observations"]!==null&&(!Number.isSafeInteger(raw["observations"])||raw["observations"]<=0))||
+     (raw["observations"]!==null&&(typeof raw["observations"]!=="number"||!Number.isSafeInteger(raw["observations"])||raw["observations"]<=0))||
      (raw["baseline_brier"]!==null&&(!nonNeg(raw["baseline_brier"])||raw["baseline_brier"]>1))||
      (raw["challenger_brier"]!==null&&(!nonNeg(raw["challenger_brier"])||raw["challenger_brier"]>1))||
      (raw["delta_ci_95"]!==null&&(!Array.isArray(raw["delta_ci_95"])||raw["delta_ci_95"].length!==2||
