@@ -145,11 +145,11 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
   ]);
   exact(r, "feedStatus", ["STATIC_EDITORIAL_SNAPSHOT_NOT_LIVE", "STATIC_REVIEWED_SNAPSHOT_NOT_LIVE"]);
   exact(r, "tradeAuthority", ["BLOCKED"]);
-  if (r.verifiedDiscoveries !== 0) throw new Error("Discovery claims require a separate validated publication schema");
+  if (r["verifiedDiscoveries"] !== 0) throw new Error("Discovery claims require a separate validated publication schema");
   if (publicationMode === "EDITORIAL_SEED_FROM_DOCUMENTED_PROJECT_ZERO") {
-    if (r.generatedAtUtc !== null || r.snapshotSha256 !== null) throw new Error("Editorial seed must not pretend to be a recorded export");
+    if (r["generatedAtUtc"] !== null || r["snapshotSha256"] !== null) throw new Error("Editorial seed must not pretend to be a recorded export");
   } else {
-    if (typeof r.generatedAtUtc !== "string" || !isoDate(r.generatedAtUtc) || !sha(r.snapshotSha256)) {
+    if (typeof r["generatedAtUtc"] !== "string" || !isoDate(r["generatedAtUtc"]) || !sha(r["snapshotSha256"])) {
       throw new Error("Reviewed export must have a dated checksum");
     }
   }
@@ -162,7 +162,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
       titleRu: stringOf(h, "titleRu"),
       assessmentEn: stringOf(h, "assessmentEn", 800),
       assessmentRu: stringOf(h, "assessmentRu", 800),
-      status: h.status,
+      status: h["status"],
     } as FrontierPublicHypothesis;
   });
   const knownHypotheses = new Set(hypotheses.map((h) => h.id));
@@ -187,7 +187,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
       brierBaseline: numberOf(e, "brierBaseline"),
       brierExtended: numberOf(e, "brierExtended"),
       brierDelta: numberOf(e, "brierDelta"),
-      descriptiveCi: interval(e.descriptiveCi),
+      descriptiveCi: interval(e["descriptiveCi"]),
       testObservations,
       dataSha256,
       productionAdmission: "BLOCKED",
@@ -203,12 +203,12 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
     if (!experimentIds.has(experimentId)) throw new Error("Research cycle without evidence");
     const recordedAtUtc = stringOf(c, "recordedAtUtc");
     if (!isoDate(recordedAtUtc)) throw new Error("Research cycle timestamp invalid");
-    if (typeof c.redTeamCompleted !== "boolean" || typeof c.negativeControlsCompleted !== "boolean") throw new Error("Missing review activities");
+    if (typeof c["redTeamCompleted"] !== "boolean" || typeof c["negativeControlsCompleted"] !== "boolean") throw new Error("Missing review activities");
     return {
       id: stringOf(c, "id"), experimentId, recordedAtUtc,
       status: "EXPLORATORY_EVALUATED_NOT_REPLICATED",
-      redTeamCompleted: c.redTeamCompleted,
-      negativeControlsCompleted: c.negativeControlsCompleted,
+      redTeamCompleted: c["redTeamCompleted"],
+      negativeControlsCompleted: c["negativeControlsCompleted"],
       productionAdmission: "BLOCKED",
     } satisfies FrontierPublicCycle;
   });
@@ -226,7 +226,7 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
       if (!cycleIds.has(cycleId)) throw new Error("Mission without valid parent cycle");
       return {
         symbol, cycleId, brierDelta: numberOf(a, "brierDelta"),
-        descriptiveCi: interval(a.descriptiveCi),
+        descriptiveCi: interval(a["descriptiveCi"]),
         status: "EXPLORATORY_NOT_INDEPENDENT_REPLICATION",
       } as const;
     });
@@ -281,11 +281,11 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
   if (new Set(missions.map((m) => m.id)).size !== missions.length) throw new Error("Duplicate scientific missions");
   return {
     schemaVersion: "frontier-public-ledger-v1",
-    generatedAtUtc: r.generatedAtUtc as string | null,
+    generatedAtUtc: r["generatedAtUtc"] as string | null,
     publicationMode: publicationMode as FrontierPublicLedger["publicationMode"],
-    feedStatus: r.feedStatus as FrontierPublicLedger["feedStatus"],
+    feedStatus: r["feedStatus"] as FrontierPublicLedger["feedStatus"],
     tradeAuthority: "BLOCKED", verifiedDiscoveries: 0,
-    snapshotSha256: r.snapshotSha256 as string | null,
+    snapshotSha256: r["snapshotSha256"] as string | null,
     hypotheses, experiments, cycles, missions, questions, agentActivity, reportedStudies,
     noticeEn: stringOf(r, "noticeEn", 1200), noticeRu: stringOf(r, "noticeRu", 1200),
   };
@@ -307,7 +307,7 @@ export async function verifyFrontierLedgerDigest(raw: unknown): Promise<boolean>
   if (doc.publicationMode !== "REVIEWED_LOCAL_LEDGER_EXPORT") return true;
   if (!globalThis.crypto?.subtle) return false;
   const copy = { ...object(raw) };
-  delete copy.snapshotSha256;
+  delete copy["snapshotSha256"];
   const bytes = new TextEncoder().encode(JSON.stringify(recursivelySorted(copy)));
   const hash = await globalThis.crypto.subtle.digest("SHA-256", bytes);
   const actual = [...new Uint8Array(hash)].map((x) => x.toString(16).padStart(2, "0")).join("");
