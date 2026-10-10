@@ -55,9 +55,9 @@ create policy frontier_review_requests_owner_insert
     and trading_authorized = false
     and exists (
       select 1 from public.veto_frontier_review_receipts as receipt
-      where receipt.id = receipt_id
+      where receipt.id = veto_frontier_review_requests.receipt_id
         and receipt.owner_user_id = (select auth.uid())
-        and receipt.receipt_sha256 = receipt_sha256
+        and receipt.receipt_sha256 = veto_frontier_review_requests.receipt_sha256
     )
   );
 
@@ -105,7 +105,7 @@ create policy frontier_review_responses_participant_select
   using (
     exists (
       select 1 from public.veto_frontier_review_requests as request
-      where request.id = request_id
+      where request.id = veto_frontier_review_responses.request_id
         and (
           request.owner_user_id = (select auth.uid())
           or request.reviewer_user_id = (select auth.uid())
@@ -126,7 +126,7 @@ create policy frontier_review_responses_reviewer_insert
     and trading_authorized = false
     and exists (
       select 1 from public.veto_frontier_review_requests as request
-      where request.id = request_id
+      where request.id = veto_frontier_review_responses.request_id
         and request.reviewer_user_id = (select auth.uid())
         and request.owner_user_id <> (select auth.uid())
     )
