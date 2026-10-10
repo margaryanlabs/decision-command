@@ -37,7 +37,7 @@ const TOOL_GROUPS = [
   {
     en: "Intelligence",
     ru: "Интеллект",
-    paths: ["/gods-eye", "/fio", "/network", "/discover", "/ai"],
+    paths: ["/explore", "/gods-eye", "/fio", "/network", "/discover", "/ai"],
   },
   {
     en: "Learn",
