@@ -58,7 +58,7 @@ function FoundationPath(){
   const [selectedAnswer,setSelectedAnswer]=useState<number|null>(null);
   const [milestones,setMilestones]=useState<string[]>([]);
   const index=FOUNDATION_LESSONS.findIndex(lesson=>lesson.id===lessonId);
-  const lesson=FOUNDATION_LESSONS[index>=0?index:0];
+  const lesson=FOUNDATION_LESSONS[index>=0?index:0]!;
   const localized=lesson.locale[language];
   const mastered=milestones.includes(lesson.id);
   const isCorrect=selectedAnswer!==null&&gradeFoundationAnswer(lesson.correct,selectedAnswer);
@@ -185,7 +185,7 @@ function FoundationPath(){
           </section>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <p className="max-w-[690px] text-xs leading-6 text-white/45"><ShieldAlert className="mr-2 inline size-4 text-[#ff604a]"/>{t.disclaimer}</p>
-            {index<FOUNDATION_LESSONS.length-1&&<button type="button" onClick={()=>chooseLesson(FOUNDATION_LESSONS[index+1].id)}
+            {index<FOUNDATION_LESSONS.length-1&&<button type="button" onClick={()=>chooseLesson(FOUNDATION_LESSONS[index+1]!.id)}
               className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-semibold hover:bg-white/5">
               {t.next}<ArrowRight className="size-4 text-[#ff604a]"/>
             </button>}
