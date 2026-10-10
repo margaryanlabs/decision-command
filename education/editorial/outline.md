@@ -235,3 +235,11 @@ The existing 30-chapter preview remains a draft, **not** a completed book or 80�
 Chapter 01 has been expanded in RU, EN and HY around the distinction between a lucky profit and demonstrated edge, repeatable trade costs, hypothetical 0.2%-per-round-trip arithmetic and a simple research protocol. RU remains canonical; EN/HY parity, source phrasing and Armenian terminology must be reviewed independently. None of these changes add live financial advice, a trading signal, an exam grade, an account credential, or an exchange connection.
 
 Release verification: run test:academy and typecheck/build, inspect 280/320/360/390/430px, Fold/desktop and 200% zoom, verify hash deep links and local progress reentry in three languages. GitHub Actions `startup_failure` with no launched jobs must be investigated separately from Vercel build success.
+
+## Foundation pilot: nine self-study units, not full course completion (October 2026)
+
+Existing Academy now has a reachable `/academy/foundation` pathway from its course card. Units 001–009 use book chapters 01–30, respectively, and labs 001–009; each unit includes a localized learning thesis, linked chapter ranges, one lab visit, a written practice prompt and ONE formative multiple-choice question with explanatory feedback. The nine milestones are browser-local, separate for RU/EN/HY, with no pass certificate and no implication of competence with real capital.
+
+These are NOT finished instructor-led lessons, institutional qualification assessments or the planned 80–100 hours. The original English Foundation editorial outlines remain the deeper source. Next editorial milestones: native-language expert review, richer worked case studies, source-by-source claim verification, a multi-question bank per unit (without vanity scores), and independent evaluation standards. Avoid using “graduate”, “certified”, or “proven trading skills”.
+
+Technical: autonomous trading infrastructure and connected exchange interfaces untouched. CI `startup_failure` with zero GitHub-hosted jobs remains an independent platform issue. `npm run build` prebuild includes route generation, typecheck and Foundation test contract.

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "prebuild": "npm run typecheck && npm run test:firewall && npm run test:decision-experience && npm run test:institutional && npm run test:academy && npm run test:design-system",
+    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:firewall && npm run test:decision-experience && npm run test:institutional && npm run test:academy && npm run test:design-system",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
@@ -17,7 +17,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test:decision-experience": "node --experimental-strip-types --test tests/decision-presentation.test.mjs tests/decision-memory.test.mjs tests/decision-memory-analogues.test.mjs tests/product-intelligence.test.mjs",
-    "test:academy": "node --experimental-strip-types --test tests/academy-risk-math.test.mjs tests/academy-money-math.test.mjs tests/academy-bond-math.test.mjs tests/academy-crypto-math.test.mjs tests/academy-execution-math.test.mjs tests/academy-strategy-math.test.mjs tests/academy-manuscripts.test.mjs tests/academy-monte-carlo-math.test.mjs tests/academy-behavior-math.test.mjs tests/academy-research-lab.test.mjs tests/academy-public-history.test.mjs tests/academy-binance-history.test.mjs tests/academy-research-capsule.test.mjs tests/academy-reading-progress.test.mjs"
+    "test:academy": "node --experimental-strip-types --test tests/academy-risk-math.test.mjs tests/academy-money-math.test.mjs tests/academy-bond-math.test.mjs tests/academy-crypto-math.test.mjs tests/academy-execution-math.test.mjs tests/academy-strategy-math.test.mjs tests/academy-manuscripts.test.mjs tests/academy-monte-carlo-math.test.mjs tests/academy-behavior-math.test.mjs tests/academy-research-lab.test.mjs tests/academy-public-history.test.mjs tests/academy-binance-history.test.mjs tests/academy-research-capsule.test.mjs tests/academy-reading-progress.test.mjs tests/academy-foundation-path.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
