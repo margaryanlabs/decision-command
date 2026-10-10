@@ -1,0 +1,23 @@
+{
+  "schema": "financial-frontier-prospective-e1a-v1.1",
+  "hypothesisId": "FF-E1A-20261010",
+  "protocolSha256": "0551e8bf4303b0da417b99a2a142c4b115dbe2b822c06e7eaf823a5da8fed0d3",
+  "implementationSha256": "f2d6895b349fa347a42a80e66b2c8042dfc2c237c537f7afca62f81476bded9c",
+  "venue": "BINANCE_USDM",
+  "symbol": "ETHUSDT",
+  "trainingDataSha256": "98584f76dcfc0bc4f5c718f7b8ce3d293903ca0ee33626088b8daba9a5421699",
+  "trainingLastOpenMs": 1791655200000,
+  "trainingClosedBars": 999,
+  "frozenAtMs": 1791656360671,
+  "holdoutStartOpenMs": 1791743400000,
+  "holdoutObservationBars": 96,
+  "label": "NEXT_15M_ABS_RETURN_GT_1_5X_TRAILING_RMS",
+  "primaryMetric": "DELTA_EXTENDED_MINUS_BASELINE_BRIER_LOWER_IS_BETTER",
+  "frozenFeatureProtocol": "E1A_CURRENT_TAKER_FLOW_VS_VOLATILITY_BASELINE",
+  "statistics": "DESCRIPTIVE_8_BAR_BOOTSTRAP_NOT_MULTIPLE_TEST_ADJUSTED",
+  "status": "LOCAL_PREREGISTRATION_NOT_EXTERNAL_TIMESTAMPED",
+  "scientificAuthority": "RESEARCH_ONLY",
+  "independentReplication": false,
+  "productionAdmission": "BLOCKED",
+  "planSha256": "c237502db53f68364b0c6bd70f269d1e21d101df76f402b4fdcabd40bc2be096"
+}
