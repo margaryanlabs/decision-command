@@ -115,6 +115,31 @@ function ResultBars({ study, ru }: { study: Study; ru: boolean }) {
     </div>
   </div>;
 }
+function ResearchStatusOverview({ studies, loaded, ru }: { studies: Study[]; loaded: boolean; ru: boolean }) {
+  const statuses: readonly StudyStatus[] = ["NOT_CONFIRMED", "INCONCLUSIVE", "AWAITING_DATA", "EXPLORATORY"];
+  return <section className="frontier-status-chart" aria-label={ru ? "Распределение результатов исследований" : "Distribution of research outcomes"}>
+    <div className="frontier-status-chart-head">
+      <div><span className="frontier-micro">RESEARCH / EVIDENCE DISTRIBUTION</span>
+        <h2>{ru ? "Что действительно показали исследования?" : "What does the research actually show?"}</h2>
+        <p>{ru ? "Доли статусов в опубликованном журнале, не вероятность успеха стратегии и не доходность." : "Shares of published study statuses, not a strategy win rate or investment return."}</p>
+      </div>
+      <span className="frontier-status-total">{loaded ? String(studies.length).padStart(2, "0") : "—"}<small>{ru ? "исследований" : "studies"}</small></span>
+    </div>
+    {loaded && studies.length > 0 ? <div className="frontier-status-bars">
+      {statuses.map(status => {
+        const count = studies.filter(s => s.status === status).length;
+        const percent = 100 * count / studies.length;
+        return <div key={status} className="frontier-status-row">
+          <div><span>{statusLabel(status,ru)}</span><strong>{count} / {studies.length}</strong></div>
+          <div className="frontier-status-track" role="progressbar" aria-label={statusLabel(status,ru)} aria-valuemin={0} aria-valuemax={studies.length} aria-valuenow={count}>
+            <span style={{ width: percent + "%" }} />
+          </div>
+        </div>;
+      })}
+    </div> : <div className="frontier-status-empty">{ru ? "Нет доступного проверенного журнала — визуализация не строится." : "No verified published ledger available — chart withheld."}</div>}
+  </section>;
+}
+
 function FinancialFrontierPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -163,6 +188,7 @@ function FinancialFrontierPage() {
         <div><span className="frontier-micro">{ru?"ОСНОВНОЙ ЭКСПЕРИМЕНТ":"MAIN EXPERIMENT"}</span><strong>E1</strong><small>{ru?"L2 — ожидаются проверяемые данные":"L2 — awaiting verifiable data"}</small></div>
         <div><span className="frontier-micro">{ru?"ПОСЛЕДНЯЯ ПУБЛИКАЦИЯ":"LAST PUBLICATION"}</span><strong className="frontier-summary__date">{ledger ? formatDate(ledger.published_at,ru) : "—"}</strong><small>{ru?"Не потоковые рыночные данные":"Editorial timestamp, not market feed"}</small></div>
       </section>
+      <ResearchStatusOverview studies={studies} loaded={ledger !== null} ru={ru} />
       <section className="frontier-section" id="frontier-questions">
         <div className="frontier-section__header"><div><span className="frontier-micro">I. RESEARCH TERRITORIES</span><h2>{ru?"Вопросы, которые мы не знаем как решить.":"Questions we don't yet know how to answer."}</h2></div><span className="frontier-section__aside">MARGARYAN LABS / 001–003</span></div>
         <div className="frontier-directions">
