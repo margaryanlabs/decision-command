@@ -10,6 +10,7 @@ import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { RegimeEvolution } from "@/components/markets/regime-evolution";
+import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { decisionActionLabel, decisionReason, priceLabel } from "@/components/command/decision-experience";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive, type NormalizedMultimodelLiveRow } from "@/data/intelligence/use-multimodel-live";
@@ -358,6 +359,7 @@ function GodsEyePage() {
         </div>
 
         <RegimeEvolution symbol={snapshot.symbol} />
+        <ResearchFlowBeacon compact />
 
         <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} mode="focus" />
 
