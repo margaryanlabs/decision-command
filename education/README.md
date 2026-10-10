@@ -33,3 +33,12 @@ Research memo → Russian draft → maths and factual review → source verifica
 `/academy` — Academy front page, book/course/lab status; `/academy/book` — reader with RU/EN/HY selector and local reading progress.
 
 The full book (target 500–700 pages) and course (target 80–100 hours) **are not finished**. A chapter preview and a working editorial pipeline are the first deliverable.
+
+## Reader release: local chapter milestones (October 2026)
+
+- Reader displays which chapters readers **explicitly mark as read**. This is a reading milestone, **not** a quiz pass, educational certificate, or evidence of financial competence.
+- The chapter-progress bars, last-opened chapter and completed chapters are stored in the current browser only; nothing is sent to VETO, an exchange, Supabase, a trading account, or an analytics service.
+- Completion is distinct for RU, EN and HY because these are differently edited manuscript versions. Previously stored V3 per-chapter progress and last-opened chapter remain readable.
+- If the browser clears storage, is blocked from using it, or the reader switches devices, the milestones are not transferable. Readers can mark a chapter unfinished. Full account sync/export is **not** promised.
+- Reader recognizes numbered and bullet-list exercise blocks as semantic lists. This does not turn manuscript Markdown into a fully-featured publishing engine; tables, bibliography and full typographic QA remain on the editorial roadmap.
+- Chapter 01 gained an expanded treatment of evidence vs gains, turnover costs, a three-page validation protocol and the right not to trade in all three editions. The English and Armenian text still require a human editorial/financial-terminology review before being marked final.
