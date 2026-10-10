@@ -23,8 +23,13 @@ for(const s of ledger.studies){
   assert.ok(Number.isFinite(Date.parse(s.date+"T00:00:00Z")));
   assert.ok(Date.parse(s.date+"T00:00:00Z")<=Date.parse(ledger.published_at));
   assert.ok(/^https:\/\/github\.com\/margaryanlabs\/decision-command\//.test(s.source),"No verifiable study provenance "+s.id);
-  assert.ok(s.data_class==="REAL_HISTORICAL"||s.data_class==="NO_DIRECT_L2_TEST");
-  if(s.data_class==="NO_DIRECT_L2_TEST"){
+  assert.ok(s.data_class==="REAL_HISTORICAL"||s.data_class==="NO_DIRECT_L2_TEST"||s.data_class==="PROSPECTIVE_PROTOCOL");
+  if(s.data_class==="NO_DIRECT_L2_TEST"||s.data_class==="PROSPECTIVE_PROTOCOL"){
+    if(s.data_class==="PROSPECTIVE_PROTOCOL"){
+      assert.equal(s.status,"AWAITING_DATA","Future experiments may not show established outcomes");
+      assert.ok(s.type==="PROSPECTIVE_STUDY");
+      assert.ok(s.result_en.includes("NO E2D outcome exists"));
+    }
     assert.equal(s.observations,null,"Untested L2 must not display a sample count");
     assert.equal(s.baseline_brier,null,"Untested L2 must not display a score");
     assert.equal(s.challenger_brier,null,"Untested L2 must not display a score");
