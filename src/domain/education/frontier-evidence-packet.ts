@@ -104,9 +104,9 @@ export async function inspectFrontierEvidencePacket(raw:string):Promise<Frontier
   try{parsed=JSON.parse(raw)}catch{throw new Error("Invalid research packet JSON")}
   if(!parsed||typeof parsed!=="object")throw new Error("Invalid research packet");
   const obj=parsed as Record<string,unknown>;
-  if(!obj.payload||typeof obj.payload!=="object"||typeof obj.sha256!=="string"||
-    !/^[a-f0-9]{64}$/.test(obj.sha256))throw new Error("Research packet schema/digest missing");
-  const payload=obj.payload as Partial<Payload>;
+  if(!obj["payload"]||typeof obj["payload"]!=="object"||typeof obj["sha256"]!=="string"||
+    !/^[a-f0-9]{64}$/.test(obj["sha256"]))throw new Error("Research packet schema/digest missing");
+  const payload=obj["payload"] as Partial<Payload>;
   if(payload.schemaVersion!==1||payload.method!==METHOD||
     payload.hypothesisId!=="ACADEMY-Q010-TRAILING-VOL-NEXT-ABS-RETURN"||
     ![10,20,40].includes(payload.lookback as number)||
@@ -121,7 +121,7 @@ export async function inspectFrontierEvidencePacket(raw:string):Promise<Frontier
     !payload.source||payload.source.sourceAuthenticated!==false)
     throw new Error("Research governance flags are invalid");
   const checksum=await hashPayload(payload);
-  if(checksum!==obj.sha256)throw new Error("Research packet SHA-256 mismatch");
+  if(checksum!==obj["sha256"])throw new Error("Research packet SHA-256 mismatch");
   if(!Array.isArray(payload.rows)||payload.rows.length<140||payload.rows.length>5000)
     throw new Error("Invalid research packet observations");
   const rows=payload.rows.map((pair)=>{
