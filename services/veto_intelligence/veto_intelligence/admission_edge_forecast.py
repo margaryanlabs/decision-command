@@ -263,6 +263,21 @@ def _aggregate_cache_provenance(rows: list, kind: str) -> dict[str, object]:
         key=lambda item: json.dumps(item, sort_keys=True, separators=(",", ":")),
     )
     sample = selected[0]
+    # Aggregate metadata must be internally time-consistent. This is a
+    # fail-closed hygiene check, NOT a source-fact-content proof.
+    queried_at = sample["source_query_utc"]
+    latest_resolved = sample["source_max_resolved_at"]
+    latest_materialized = sample["source_max_materialized_at"]
+    if (
+        not isinstance(queried_at, datetime) or queried_at.tzinfo is None
+        or not isinstance(latest_resolved, datetime) or latest_resolved.tzinfo is None
+        or not isinstance(latest_materialized, datetime)
+        or latest_materialized.tzinfo is None
+        or int(sample["source_fact_count"]) < 1
+    ):
+        raise ValueError("Cannot time-verify aggregate cache refresh metadata")
+    if latest_resolved > latest_materialized or latest_materialized > queried_at:
+        raise ValueError("Aggregate source metadata violates point-in-time ordering")
     metadata = {
         "schema_version": "veto-admission-aggregate-cache-v1",
         "kind": kind,
