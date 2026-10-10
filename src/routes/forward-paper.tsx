@@ -20,7 +20,7 @@ export const Route=createFileRoute("/forward-paper")({
 
 const LABELS={
   ru:{
-    breadcrumb:"RESEARCH ARENA",eyebrow:"MARGARYAN LABS / FORWARD RESEARCH / 014",
+    breadcrumb:"VETO ACADEMY",eyebrow:"MARGARYAN LABS / FORWARD RESEARCH / 014",
     headA:"FORWARD",headB:"PAPER.",deck:"ДАННЫЕ ПОСТУПАЮТ. МОДЕЛИ ПРОВЕРЯЮТСЯ. ВЫВОДЫ НЕ ПОДМЕНЯЮТСЯ.",
     summary:"Здесь отображаются исключительно новые рыночные наблюдения, записанные после регистрации эксперимента. Пять независимых виртуальных счетов и объективные контрольные модели. Историческая симуляция не выдаётся за форвард.",
     state:"РЕЖИМ",fresh:"НОВЫЕ НАБЛЮДЕНИЯ ПОСТУПАЮТ",stale:"ПОСЛЕДНИЙ МАРК УСТАРЕЛ",halt:"ИССЛЕДОВАНИЕ ОСТАНОВЛЕНО",
@@ -35,13 +35,13 @@ const LABELS={
     noTrade:"КОНТРОЛЬ БЕЗ ТОРГОВЛИ",noVerified:"Публичный источник VETO не подтверждён подписью биржи.",
     limitations:"КРИТИЧЕСКИЕ ОГРАНИЧЕНИЯ",limits:"Записи используют свежие канонические цены VETO, но не исполнимые биржевые котировки. Условные fills на следующем наблюдении, без стакана, funding, очереди и реальной задержки. Выбор победителя не доказывает alpha. Стратегии не торгуют реальными деньгами и не имеют торгового доступа.",
     how:"Как работает эксперимент",step1:"Регистрируем модели",step2:"Получаем новые цены",step3:"Исполняем виртуальные заявки",step4:"Обновляем графики и риски",
-    openArena:"Открыть историческую Research Arena",footer:"EXPERIMENTAL PAPER ONLY / NO REAL ORDERS / NOT SCIENTIFICALLY VALIDATED",
+    openArena:"Открыть VETO Academy",footer:"EXPERIMENTAL PAPER ONLY / NO REAL ORDERS / NOT SCIENTIFICALLY VALIDATED",
     updated:"Последний источник UTC",pending:"Ожидание верификации",retry:"Повторить проверку",
     icon:"АВТОРИЗАЦИЯ: ТОЛЬКО ПУБЛИЧНЫЕ ИТОГИ",run:"Протокол",counter:"Источник",
     m_sma:"SMA 8/21",m_breakout:"Пробой",m_reversion:"Возврат к среднему",m_hold:"Buy & Hold",m_cash:"Cash Control",
   },
   en:{
-    breadcrumb:"RESEARCH ARENA",eyebrow:"MARGARYAN LABS / FORWARD RESEARCH / 014",
+    breadcrumb:"VETO ACADEMY",eyebrow:"MARGARYAN LABS / FORWARD RESEARCH / 014",
     headA:"FORWARD",headB:"PAPER.",deck:"NEW OBSERVATIONS. FROZEN RULES. NO SHORTCUTS TO EVIDENCE.",
     summary:"Only observations received after prospective experiment registration appear here. Five independent virtual accounts, including passive and cash controls. Retrospective data are never relabeled as forward.",
     state:"STATE",fresh:"FRESH OBSERVATIONS",stale:"MARKET SOURCE STALE",halt:"RESEARCH HALTED",
@@ -56,13 +56,13 @@ const LABELS={
     noTrade:"NO-TRADE CONTROL",noVerified:"VETO public source is not exchange-signed.",
     limitations:"SCIENTIFIC BOUNDARIES",limits:"Fresh VETO canonical marks are not executable exchange quotes. Fills are modeled at next observation; order book, funding, queues and real latency are absent. Winner selection does not prove alpha. Strategies cannot trade real money or gain trading permissions.",
     how:"Experimental protocol",step1:"Pre-register models",step2:"Observe new prices",step3:"Model hypothetical fills",step4:"Update risk and equity",
-    openArena:"Open historical Research Arena",footer:"EXPERIMENTAL PAPER ONLY / NO REAL ORDERS / NOT SCIENTIFICALLY VALIDATED",
+    openArena:"Open VETO Academy",footer:"EXPERIMENTAL PAPER ONLY / NO REAL ORDERS / NOT SCIENTIFICALLY VALIDATED",
     updated:"Last observation UTC",pending:"Awaiting verification",retry:"Retry data check",
     icon:"PERMISSIONS: PUBLIC SUMMARY ONLY",run:"Protocol",counter:"Source",
     m_sma:"SMA 8/21",m_breakout:"Breakout",m_reversion:"Mean reversion",m_hold:"Buy & Hold",m_cash:"Cash Control",
   },
   hy:{
-    breadcrumb:"RESEARCH ARENA",eyebrow:"MARGARYAN LABS / FORWARD RESEARCH / 014",
+    breadcrumb:"VETO ACADEMY",eyebrow:"MARGARYAN LABS / FORWARD RESEARCH / 014",
     headA:"FORWARD",headB:"PAPER.",deck:"ՆՈՐ ԴԻՏԱՐԿՈՒՄՆԵՐ։ ՖԻՔՍՎԱԾ ԿԱՆՈՆՆԵՐ։ ԳԻՏԱԿԱՆ ՍՏՈՒԳՈՒՄ։",
     summary:"Միայն փորձի գրանցումից հետո դիտարկված գները։ Հինգ առանձին վիրտուալ հաշիվ՝ պասիվ և կանխիկ վերահսկիչ մոդելներով։",
     state:"ՎԻՃԱԿ",fresh:"ԹԱՐՄ ԴԻՏԱՐԿՈՒՄՆԵՐ",stale:"ՇՈՒԿԱՅԻ ՏՎՅԱԼԸ ՀՆԱՑԱԾ Է",halt:"ՓՈՐՁԱՐԿՈՒՄԸ ԿԱՆԳՆԱԾ Է",
@@ -77,7 +77,7 @@ const LABELS={
     noTrade:"ԱՌԱՆՑ ԳՈՐԾԱՐՔԻ ՎԵՐԱՀՍԿՈՒՄ",noVerified:"VETO-ի տվյալները բորսայի ստորագրությամբ չեն հաստատվում։",
     limitations:"ԳԻՏԱԿԱՆ ՍԱՀՄԱՆԱՓԱԿՈՒՄՆԵՐ",limits:"VETO-ի թարմ գները իրական կատարվող գներ չեն։ Գործարքները վիրտուալ են։ Չկան իրական order book, funding, հերթեր կամ ուշացումներ։ Արդյունքները շահույթի ապացույց չեն։",
     how:"Փորձարկման ընթացք",step1:"Գրանցել մոդելները",step2:"Դիտարկել նոր գները",step3:"Վիրտուալ կատարումներ",step4:"Թարմացնել ռիսկի գրաֆիկները",
-    openArena:"Բացել պատմական Research Arena",footer:"EXPERIMENTAL PAPER ONLY / NO REAL ORDERS / NOT SCIENTIFICALLY VALIDATED",
+    openArena:"Բացել VETO Academy",footer:"EXPERIMENTAL PAPER ONLY / NO REAL ORDERS / NOT SCIENTIFICALLY VALIDATED",
     updated:"Վերջին գրանցումը UTC",pending:"Սպասում է ստուգման",retry:"Կրկին ստուգել",
     icon:"ՄԻԱՅՆ ՀՐԱՊԱՐԱԿԱՅԻՆ ԱՐԴՅՈՒՆՔՆԵՐ",run:"Արձանագրություն",counter:"Աղբյուր",
     m_sma:"SMA 8/21",m_breakout:"Ճեղքում",m_reversion:"Միջինի վերադարձ",m_hold:"Buy & Hold",m_cash:"Cash Control",
@@ -147,7 +147,7 @@ function ForwardPaper(){
     <PublicNav/>
     <div className="mx-auto w-full max-w-[1550px] px-3 pb-24 pt-5 sm:px-6 lg:px-10">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
-        <Link to="/research-arena" className="flex min-h-11 items-center gap-2 text-xs font-semibold text-white/65 hover:text-white"><ArrowLeft className="size-4"/>{t.breadcrumb}</Link>
+        <Link to="/academy" className="flex min-h-11 items-center gap-2 text-xs font-semibold text-white/65 hover:text-white"><ArrowLeft className="size-4"/>{t.breadcrumb}</Link>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#ff6958]/35 bg-[#ff6958]/10 px-3 text-[10px] font-extrabold tracking-[.09em] text-[#ff9587]"><span className={`size-2 rounded-full ${isCurrent?"bg-[#b1cbb2]":"bg-[#ff6958]"}`}/>{status}</div>
           <div className="flex rounded-xl border border-white/10 p-1">{ACADEMY_LANGUAGES.map(l=><button key={l.code} type="button" onClick={()=>changeLanguage(l.code)} aria-pressed={l.code===language} className={`min-h-9 rounded-lg px-3 text-[10px] font-bold ${l.code===language?"bg-[#ff6958] text-black":"text-white/50"}`}>{l.code.toUpperCase()}</button>)}</div>
@@ -176,7 +176,7 @@ function ForwardPaper(){
           <p className="relative mx-auto mt-4 max-w-2xl text-sm leading-8 text-white/50">{phase==="ERROR"?t.error:t.idleDetail}</p>
           <div className="relative mt-7 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={()=>{setPhase("LOADING");setRecheck(x=>x+1);}} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-5 text-xs font-bold hover:bg-white/15"><RefreshCw className="size-4"/>{t.retry}</button>
-            <Link to="/research-arena" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#ff6958] px-5 text-xs font-black text-black">{t.openArena}<ArrowRight className="size-4"/></Link>
+            <Link to="/academy" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#ff6958] px-5 text-xs font-black text-black">{t.openArena}<ArrowRight className="size-4"/></Link>
           </div>
         </section>:
         <>
@@ -221,7 +221,7 @@ function ForwardPaper(){
         <div className="rounded-2xl border border-white/10 bg-white/[.025] p-5 sm:p-7"><h3 className="text-[10px] font-black tracking-[.15em] text-[#ff8575]">{t.how}</h3><div className="mt-5 grid gap-3 sm:grid-cols-4">{[t.step1,t.step2,t.step3,t.step4].map((label,i)=><div key={label} className="flex items-start gap-2"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ff6958]/10 font-mono text-xs font-black text-[#ff8575]">{i+1}</span><span className="pt-1 text-[11px] font-bold leading-5 text-white/65">{label}</span></div>)}</div><p className="mt-6 flex items-start gap-2 text-[11px] leading-6 text-white/40"><LockKeyhole className="mt-1 size-4 shrink-0 text-[#ff8575]"/>{t.icon}</p></div>
         <div className="rounded-2xl border border-[#ff6958]/20 bg-[#ff6958]/[.035] p-5 sm:p-7"><h3 className="flex items-center gap-2 text-[10px] font-black tracking-[.15em] text-[#ff8575]"><ShieldAlert className="size-4"/>{t.limitations}</h3><p className="mt-4 text-[11px] leading-7 text-white/55">{t.limits}</p></div>
       </section>
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[10px] font-bold tracking-widest text-white/30"><span>{t.footer}</span><Link to="/research-arena" className="inline-flex min-h-11 items-center gap-2 text-[#ff8272] hover:text-white">{t.openArena}<ArrowRight className="size-4"/></Link></div>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[10px] font-bold tracking-widest text-white/30"><span>{t.footer}</span><Link to="/academy" className="inline-flex min-h-11 items-center gap-2 text-[#ff8272] hover:text-white">{t.openArena}<ArrowRight className="size-4"/></Link></div>
     </div>
   </main>;
 }
