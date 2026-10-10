@@ -76,7 +76,7 @@ function Academy() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const { language, changeLanguage } = useAcademyLanguage();
   const t = COPY[language];
-  if (pathname.startsWith("/academy/book") || pathname.startsWith("/academy/foundation") || pathname.startsWith("/academy/professional") || pathname.startsWith("/academy/quantitative")) return <Outlet />;
+  if (pathname.startsWith("/academy/book") || pathname.startsWith("/academy/foundation") || pathname.startsWith("/academy/professional") || pathname.startsWith("/academy/quantitative") || pathname.startsWith("/academy/discovery")) return <Outlet />;
 
   return (
     <main className="min-h-screen min-w-0 overflow-x-clip bg-[#050607] text-[#f3f3f1]">
@@ -116,13 +116,14 @@ function Academy() {
         </section>
 
         <section id="curriculum" className="border-t border-white/10 pt-10">
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 05</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 06</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <Entry number="01" icon={BookOpen} title={t.book} description={t.bookDesc} status={t.status} link={t.read} />
             <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={language==="ru"?"FOUNDATION · БЕТА":language==="hy"?"FOUNDATION · ՓՈՐՁՆԱԿԱՆ":"FOUNDATION · BETA"} link={language==="ru"?"Начать обучение":language==="hy"?"Սկսել ուսուցումը":"Start learning"} target="/academy/foundation"/>
             <Entry number="03" icon={GraduationCap} title={language==="ru"?"PROFESSIONAL":language==="hy"?"ՄԱՍՆԱԳԻՏԱԿԱՆ":"PROFESSIONAL"} description={language==="ru"?"Три интерактивных исследовательских кейса: стакан, фьючерсы и бэктест. Только модельные данные.":language==="hy"?"Երեք ուսումնական դեպք՝ պատվերների գիրք, ֆյուչերսներ և բեքթեստ։ Միայն պայմանական տվյալներ։":"Three interactive case studies: order books, perpetuals and backtests. Synthetic data only."} status="BETA" link={language==="ru"?"Изучить кейсы":language==="hy"?"Բացել դեպքերը":"Open casebook"} target="/academy/professional"/>
             <Entry number="04" icon={FlaskConical} title="QUANTITATIVE" description={language==="ru"?"Протокол Quant Lab 010: прошлая волатильность, хронологическая проверка на новых данных и границы выводов.":language==="hy"?"Quant Lab 010՝ անցյալ տատանողականություն, ժամանակագրական ստուգում և մեթոդի սահմանափակումներ։":"Quant Lab 010: past-only volatility, chronological holdout, descriptive uncertainty and strict limits."} status="RESEARCH BETA" link={language==="ru"?"Открыть Quant Lab":language==="hy"?"Բացել Quant Lab-ը":"Open Quant Lab"} target="/academy/quantitative"/>
-            <Entry number="05" icon={FlaskConical} title={t.lab} description={t.labDesc} status={language==="ru"?"REALITY CHECK · ДОСТУПЕН":language==="hy"?"REALITY CHECK · ՀԱՍԱՆԵԼԻ Է":"REALITY CHECK · AVAILABLE"}/>
+            <Entry number="05" icon={FlaskConical} title="DISCOVERY ENGINE" description={language==="ru"?"Discovery Bench 011: три зафиксированные модели, отбор только на train, независимая по времени проверка и публикация отрицательных результатов.":language==="hy"?"Discovery 011՝ երեք նախապես սահմանված մոդել, ընտրություն միայն ուսուցման տվյալներով և անկախ ժամանակային ստուգում։":"Discovery 011: three predefined challengers, train-only selection, chronological holdout and explicit failure outcomes."} status="RESEARCH BETA" link={language==="ru"?"Исследовать гипотезы":language==="hy"?"Ուսումնասիրել վարկածները":"Open Discovery Bench"} target="/academy/discovery"/>
+            <Entry number="06" icon={FlaskConical} title={t.lab} description={t.labDesc} status={language==="ru"?"REALITY CHECK · ДОСТУПЕН":language==="hy"?"REALITY CHECK · ՀԱՍԱՆԵԼԻ Է":"REALITY CHECK · AVAILABLE"}/>
           </div>
         </section>
 
@@ -152,7 +153,7 @@ function Academy() {
   );
 }
 
-function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"}) {
+function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"|"/academy/discovery"}) {
   return <article className="flex min-h-[240px] min-w-0 flex-col rounded-2xl border border-white/[.09] bg-gradient-to-b from-white/[.045] to-white/[.015] p-5 sm:min-h-[280px] sm:p-7">
     <div className="flex items-center justify-between text-[#ff553d]"><Icon className="size-6"/><span className="font-mono text-xs">{number}</span></div>
     <h3 className="mt-6 break-words text-2xl font-bold tracking-[-.04em]">{title}</h3>
