@@ -11,6 +11,7 @@ from research.financial_frontier_lab.prospective import (
     BAR_MS, DAY_MS, evaluate_holdout, freeze_plan,
 )
 from research.financial_frontier_lab.checkpoint import create_checkpoint, restore_checkpoint
+from research.financial_frontier_lab.public_forward import public_forward_studies
 from research.financial_frontier_lab.engine import Registry
 from test_lab import bars
 
@@ -74,6 +75,10 @@ class ProspectiveTests(unittest.TestCase):
         self.assertEqual(len(data["implementationSha256"]), 64)
         self.assertTrue((self.home / "datasets" / (data["trainingDataSha256"] + ".csv")).exists())
         self.assertTrue(self.plan()["idempotent"])
+        planned = public_forward_studies(self.home)
+        self.assertEqual(len(planned), 1)
+        self.assertIsNone(planned[0]["result"])
+        self.assertFalse(planned[0]["externalTimestampAttested"])
 
     def test_one_true_future_holdout_recomputes_without_refitting_future(self):
         plan = self.plan()
@@ -97,6 +102,10 @@ class ProspectiveTests(unittest.TestCase):
                                   future_csv=future, now_ms=ready + BAR_MS)
         self.assertTrue(second["idempotentReplay"])
         self.assertEqual(result["resultSha256"], second["resultSha256"])
+        audited = public_forward_studies(self.home)
+        self.assertEqual(len(audited), 1)
+        self.assertEqual(audited[0]["result"]["observations"], 96)
+        self.assertEqual(audited[0]["status"], "PROSPECTIVE_EXPLORATORY_RESULT_REVIEWED")
 
     def test_tampered_preregistration_and_wrong_future_time_fail(self):
         plan = self.plan()
