@@ -1,0 +1,116 @@
+{
+  "schema_version": "frontier-public-v1",
+  "published_at": "2026-10-10T09:44:41Z",
+  "publication_mode": "VERSIONED_EDITORIAL_LEDGER",
+  "research_authority": "Margaryan Labs / Financial Frontier",
+  "lab_bridge": {
+    "status": "AWAITING_VERIFIED_SOURCE",
+    "name": "AI Research Laboratory",
+    "note_ru": "Интеграция с общей AI Research Laboratory предусмотрена, но её репозиторий и протокол обмена пока не подтверждены.",
+    "note_en": "Integration with the wider AI Research Laboratory is planned; its repository and exchange contract have not yet been verified."
+  },
+  "studies": [
+    {
+      "id": "E0",
+      "date": "2026-10-10",
+      "title_ru": "Можно ли предвидеть резкие движения по дневной рыночной структуре?",
+      "title_en": "Can daily market structure anticipate abrupt moves?",
+      "status": "NOT_CONFIRMED",
+      "type": "HISTORICAL_TEST",
+      "universe": "BTC · ETH · SOL",
+      "observations": 585,
+      "window": "2026-03-28—2026-10-08",
+      "result_ru": "Расширение набора факторов не улучшило прогноз относительно базовой модели.",
+      "result_en": "Additional factors did not improve the forecast over the baseline.",
+      "baseline_brier": 0.113702,
+      "challenger_brier": 0.114072,
+      "delta_ci_95": [
+        -0.000172,
+        0.000952
+      ],
+      "data_class": "REAL_HISTORICAL",
+      "source": "https://github.com/margaryanlabs/decision-command/pull/447"
+    },
+    {
+      "id": "E1A",
+      "date": "2026-10-10",
+      "title_ru": "Торговый поток как приближение уязвимости ликвидности",
+      "title_en": "Trade flow as a proxy for liquidity fragility",
+      "status": "INCONCLUSIVE",
+      "type": "HISTORICAL_TEST",
+      "universe": "BTC · ETH · SOL / 15m",
+      "observations": 870,
+      "window": "2026-10-06—2026-10-09",
+      "result_ru": "Номинальное улучшение Brier, но интервал неопределённости включает ноль. Это не подтверждение гипотезы E1.",
+      "result_en": "Nominal Brier improvement, but the uncertainty interval crosses zero. This does not validate E1.",
+      "baseline_brier": 0.107451,
+      "challenger_brier": 0.107225,
+      "delta_ci_95": [
+        -0.001254,
+        0.000973
+      ],
+      "data_class": "REAL_HISTORICAL",
+      "source": "https://github.com/margaryanlabs/decision-command/pull/447"
+    },
+    {
+      "id": "E1",
+      "date": "2026-10-10",
+      "title_ru": "Время восстановления стакана после истощения ликвидности",
+      "title_en": "Order-book recovery time after liquidity depletion",
+      "status": "AWAITING_DATA",
+      "type": "DIRECT_L2_HYPOTHESIS",
+      "universe": "BTC · ETH · SOL · multi-venue",
+      "observations": null,
+      "window": null,
+      "result_ru": "Математический прототип готов в исследовательской ветке. Для проверки необходим непрерывный исторический L2-поток с контролем последовательности.",
+      "result_en": "The mathematical prototype is in the research branch. Testing requires continuous sequence-verified historical L2 updates.",
+      "baseline_brier": null,
+      "challenger_brier": null,
+      "delta_ci_95": null,
+      "data_class": "NO_DIRECT_L2_TEST",
+      "source": "https://github.com/margaryanlabs/decision-command/pull/447"
+    }
+  ],
+  "frontiers": [
+    {
+      "id": "RESILIENCE",
+      "label_ru": "Структурная устойчивость",
+      "label_en": "Structural resilience",
+      "question_ru": "Может ли скорость восстановления ликвидности предшествовать стрессу?",
+      "question_en": "Can liquidity recovery dynamics anticipate stress?",
+      "status": "FIRST_PRIORITY"
+    },
+    {
+      "id": "PREDICTABILITY",
+      "label_ru": "Границы предсказуемости",
+      "label_en": "Predictability boundary",
+      "question_ru": "Когда математически оправдан отказ от прогноза?",
+      "question_en": "When is refusing to forecast mathematically justified?",
+      "status": "PROTOCOL"
+    },
+    {
+      "id": "INFORMATION",
+      "label_ru": "Передача информации",
+      "label_en": "Information transmission",
+      "question_ru": "Существует ли дополнительная информация между спотом, деривативами и макро?",
+      "question_en": "Is there incremental information across spot, derivatives and macro?",
+      "status": "SCOPING"
+    }
+  ],
+  "method_steps": [
+    "QUESTION",
+    "FALSIFIABLE_HYPOTHESIS",
+    "POINT_IN_TIME_DATA",
+    "BASELINES",
+    "HELD_OUT_TEST",
+    "UNCERTAINTY",
+    "INDEPENDENT_REPLICATION",
+    "GOVERNED_INTEGRATION"
+  ],
+  "links": {
+    "e1_pr": "https://github.com/margaryanlabs/decision-command/pull/447",
+    "e1_doc": "https://github.com/margaryanlabs/decision-command/blob/research/financial-frontier-e1-20261010/docs/research/FINANCIAL_FRONTIER_E1_2026-10-10.md",
+    "archive_docs": "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+    "veto_research": "/intelligence"
+  }
+}
