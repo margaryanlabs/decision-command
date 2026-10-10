@@ -2,7 +2,7 @@
  * H021 — DB-clock future-event registration, distinct from H020 retrospective case selection.
  * A public DB receipt is NOT independent exchange attestation or evidence of executed trading.
  */
-import {parseH020Event,H020_COOLDOWN_MS,H020_MAX_PER_SIDE,type H020Event,type H020Symbol} from "./research-h020-event-minute.ts";
+import {H020_MINUTE,H020_LOOKBACK_MS,H020_COOLDOWN_MS,H020_MAX_PER_SIDE,type H020Event,type H020Symbol} from "./research-h020-event-minute.ts";
 
 export const H021_ID="VETO-H021-PROSPECTIVE-PUBLISHED-TRANSITIONS-V1" as const;
 export type H021ProtocolRaw={
@@ -104,13 +104,18 @@ export function projectH021(protocol:unknown,raw:readonly H021ReceiptRaw[],now=D
  // older DB receipts remain auditable but are NOT silently treated as price observations.
  const selectable:H020Event[]=[];
  for(const r of mature){
-  const event=parseH020Event({
-   proof_slug:r.slug,symbol:r.symbol,created_at:new Date(r.publishedAt).toISOString(),
-   observed_at:new Date(r.observedAt).toISOString(),summary_code:r.reason,
-   event_kind:"DECISION_CHANGED",decision:r.direction==="WAIT_TO_VETO"?"VETO":"WAIT",
-   previous_decision:r.direction==="WAIT_TO_VETO"?"WAIT":"VETO",
-  },r.symbol,now);
-  if(event)selectable.push(event);
+  // H021 is already server-validated against its immutable prospective DB
+  // receipt; H020's *historical publisher* parser is a different input contract.
+  // Repeat H020's exact time bounds without making a second claim of provenance.
+  const entryMinute=(Math.floor(r.publishedAt/H020_MINUTE)+1)*H020_MINUTE;
+  if(r.publishedAt<now-H020_LOOKBACK_MS||
+     entryMinute+60*H020_MINUTE+5000>now)continue;
+  selectable.push({
+   slug:r.slug,symbol:r.symbol,publishedMs:r.publishedAt,
+   observedMs:r.observedAt,direction:r.direction,
+   decision:r.direction==="WAIT_TO_VETO"?"VETO":"WAIT",
+   reason:r.reason,entryMinute,
+  });
  }
  const countBySymbol:Record<H020Symbol,Record<"WAIT_TO_VETO"|"VETO_TO_WAIT",number>>={
   BTC:{WAIT_TO_VETO:0,VETO_TO_WAIT:0},ETH:{WAIT_TO_VETO:0,VETO_TO_WAIT:0},SOL:{WAIT_TO_VETO:0,VETO_TO_WAIT:0},
