@@ -38,7 +38,9 @@ export function validateKrakenSnapshot(payload: unknown, observedAtMs: number): 
   if (!isObject(payload) || !Array.isArray(payload["error"]) || payload["error"].length ||
       !isObject(payload["result"])) throw new Error("Kraken public API returned an error or malformed payload");
   const keys = Object.keys(payload["result"]).filter((key) => key !== "last");
-  if (keys.length !== 1 || !Array.isArray(payload["result"][keys[0]!])) {
+  // A valid single-pair response is not enough: reject unexpected symbols.
+  if (keys.length !== 1 || !["XXBTZUSD", "XBTUSD", "XBT/USD"].includes(keys[0]!) ||
+      !Array.isArray(payload["result"][keys[0]!])) {
     throw new Error("Kraken OHLC expected exactly one pair");
   }
   const raw = payload["result"][keys[0]!] as unknown[];
