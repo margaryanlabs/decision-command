@@ -68,3 +68,14 @@ test("reject duplicates, cross assets, invented states, future and old records",
   assert.ok(r.buckets.every(b=>b.ETH===null));
   assert.throws(()=>calculateMr02Report([input("BTC",[]),input("BTC",[])],now),/COHORT/);
 });
+
+test("SSR and first hydration zero clock render stable loading cohort, never fatal",()=>{
+  for(const clock of [0,-1,Number.NaN,Number.POSITIVE_INFINITY]){
+    const r=calculateMr02Report([input("BTC",[mk("BTC",10)])],clock);
+    assert.equal(r.allSourcesObserved,false);
+    assert.equal(r.validatedAlpha,false);
+    assert.equal(r.lastObservedAt,null);
+    assert.equal(r.buckets.length,0);
+    assert.deepEqual(r.rows.map(x=>x.status),["CONNECTING","CONNECTING","CONNECTING"]);
+  }
+});
