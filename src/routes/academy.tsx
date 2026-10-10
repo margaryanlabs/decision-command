@@ -32,7 +32,7 @@ const COPY: Record<AcademyLanguage, {
     read:"Читать 30 глав", study:"Как устроена программа", upcoming:"В разработке", book:"КНИГА",
     course:"КУРС", lab:"ЛАБОРАТОРИИ",
     bookDesc:"30 глав: финансовые рынки, крипто, риски, психология и исследования стратегий. RU / EN / HY. Черновики.",
-    courseDesc:"Первая проверка знаний Foundation уже доступна. Полный курс Professional и Quantitative ещё создаётся.",
+    courseDesc:"Foundation: девять учебных блоков с главами, лабораториями и мини-проверками. Это бета-программа, не сертификат.",
     labDesc:"Девять лабораторий: финансы, риск, психология и Research Lab с локальной проверкой CSV, walk-forward и стрессом комиссий.",
     status:"Публичный предпросмотр · 30 глав (черновики)", principle:"Не обещаем прибыль. Учим проверять утверждения.",
     disclaimer:"Образовательный проект. Не инвестиционная рекомендация. Прохождение курса не гарантирует доходность.",
@@ -44,7 +44,7 @@ const COPY: Record<AcademyLanguage, {
     read:"Read 30 chapters", study:"Explore the learning path", upcoming:"In development", book:"THE BOOK",
     course:"THE COURSE", lab:"THE LABS",
     bookDesc:"30 draft chapters in three languages: finance, crypto, risk and systematic strategy research.",
-    courseDesc:"The first Foundation knowledge check is live. Full Professional and Quantitative courses are still in development.",
+    courseDesc:"Foundation beta: nine study units with book chapters, labs and formative checks. Not an accredited qualification.",
     labDesc:"Nine labs: finance, risk, behavior and client-side CSV research with rolling walk-forward and fee stress.",
     status:"Public preview · 30 draft chapters", principle:"No profit promises. Learn to test the claims.",
     disclaimer:"For education, not personalised investment advice. Completing a course cannot guarantee returns.",
@@ -56,7 +56,7 @@ const COPY: Record<AcademyLanguage, {
     read:"Կարդալ 30 գլուխները", study:"Ծանոթանալ ծրագրին", upcoming:"Մշակման փուլում", book:"ԳԻՐՔ",
     course:"ԴԱՍԸՆԹԱՑ", lab:"ԼԱԲՈՐԱՏՈՐԻԱՆԵՐ",
     bookDesc:"30 խմբագրական գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և ռազմավարության հետազոտություն։",
-    courseDesc:"Foundation-ի առաջին գիտելիքի ստուգումն արդեն հասանելի է։ Մնացած դասընթացները դեռ պատրաստվում են։",
+    courseDesc:"Foundation-ի ինը ուսումնական բաժիններն ունեն գրքի գլուխներ, լաբորատորիաներ և ստուգիչ հարցեր։ Սա փորձնական ծրագիր է։",
     labDesc:"Ինը լաբորատորիա՝ ֆինանսներ, ռիսկ, հոգեբանություն և տեղական CSV հետազոտություն։",
     status:"Հանրային նախնական տարբերակ · 30 գլուխ (սևագիր)", principle:"Չենք խոստանում շահույթ։ Սովորեցնում ենք ստուգել պնդումները։",
     disclaimer:"Միայն կրթական նպատակներով։ Անհատական ներդրումային խորհուրդ չէ և եկամուտ չի երաշխավորում։",
@@ -76,7 +76,7 @@ function Academy() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const { language, changeLanguage } = useAcademyLanguage();
   const t = COPY[language];
-  if (pathname.startsWith("/academy/book")) return <Outlet />;
+  if (pathname.startsWith("/academy/book") || pathname.startsWith("/academy/foundation")) return <Outlet />;
 
   return (
     <main className="min-h-screen min-w-0 overflow-x-clip bg-[#050607] text-[#f3f3f1]">
@@ -119,7 +119,7 @@ function Academy() {
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 03</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <Entry number="01" icon={BookOpen} title={t.book} description={t.bookDesc} status={t.status} link={t.read} />
-            <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={language==="ru"?"FOUNDATION · ДОСТУПЕН":language==="hy"?"FOUNDATION · ՀԱՍԱՆԵԼԻ Է":"FOUNDATION · AVAILABLE"}/>
+            <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={language==="ru"?"FOUNDATION · БЕТА":language==="hy"?"FOUNDATION · ՓՈՐՁՆԱԿԱՆ":"FOUNDATION · BETA"} link={language==="ru"?"Начать обучение":language==="hy"?"Սկսել ուսուցումը":"Start learning"} target="/academy/foundation"/>
             <Entry number="03" icon={FlaskConical} title={t.lab} description={t.labDesc} status={language==="ru"?"REALITY CHECK · ДОСТУПЕН":language==="hy"?"REALITY CHECK · ՀԱՍԱՆԵԼԻ Է":"REALITY CHECK · AVAILABLE"}/>
           </div>
         </section>
@@ -150,11 +150,11 @@ function Academy() {
   );
 }
 
-function Entry({number,icon:Icon,title,description,status,link}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string}) {
+function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"}) {
   return <article className="flex min-h-[240px] min-w-0 flex-col rounded-2xl border border-white/[.09] bg-gradient-to-b from-white/[.045] to-white/[.015] p-5 sm:min-h-[280px] sm:p-7">
     <div className="flex items-center justify-between text-[#ff553d]"><Icon className="size-6"/><span className="font-mono text-xs">{number}</span></div>
     <h3 className="mt-6 break-words text-2xl font-bold tracking-[-.04em]">{title}</h3>
     <p className="mt-3 flex-1 text-sm leading-7 text-white/55">{description}</p>
-    {link?<Link to="/academy/book" className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#ff553d]">{link}<ArrowRight className="size-4"/></Link>:<div className="mt-7 text-[10px] uppercase tracking-[.18em] text-white/40">{status}</div>}
+    {link?<Link to={target??"/academy/book"} className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#ff553d]">{link}<ArrowRight className="size-4"/></Link>:<div className="mt-7 text-[10px] uppercase tracking-[.18em] text-white/40">{status}</div>}
   </article>;
 }
