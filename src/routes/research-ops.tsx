@@ -28,6 +28,7 @@ const ROUTES = [
   {n:"03",title:"EVIDENCE REVIEW",ru:"Воспроизводимость",en:"Reproducibility",to:"/academy/evidence",kind:"INDEPENDENT CHECK",icon:ShieldCheck},
   {n:"04",title:"PAPER OBSERVATORY",ru:"Будущие наблюдения",en:"Prospective observations",to:"/forward-paper",kind:"SOURCE-DEPENDENT",icon:TrendingUp},
   {n:"05",title:"HISTORICAL LAB",ru:"История решений",en:"Decision history",to:"/history-lab",kind:"PUBLIC RLS",icon:BookOpenCheck},
+  {n:"06",title:"ALPHA FACTORY AF-01",ru:"Три автоматических исследования",en:"Run a frozen 3-asset batch",to:"/alpha-factory",kind:"ON-DEMAND BATCH",icon:FlaskConical},
 ] as const;
 
 function utc(value:number,ru:boolean) {
@@ -65,6 +66,7 @@ function ResearchMissionControl(){
               :"Not another wall of text. A research workbench built on recorded VETO observations — experiments, real charts, limitations and reproducible questions."}</p>
             <div className="veto-research-mission__hero-actions">
               <a href="#mission-experiment" className="veto-research-mission__primary">{ru?"Запустить исследование":"Inspect an experiment"}<ArrowRight size={16}/></a>
+              <Link to="/alpha-factory" className="veto-research-mission__secondary">{ru?"Запустить Alpha Factory":"Run Alpha Factory"}<ArrowUpRight size={16}/></Link>
               <Link to="/frontier" className="veto-research-mission__secondary">{ru?"Научный журнал":"Research ledger"}<ArrowUpRight size={16}/></Link>
             </div>
           </div>
