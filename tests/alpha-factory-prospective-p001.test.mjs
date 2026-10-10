@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { VETO_PROSPECTIVE_P001,p001ScientificStages } from "../src/lib/alpha-factory-prospective-p001.ts";
+import { VETO_PROSPECTIVE_P001,p001ScientificStages,p001CounterfactualBars } from "../src/lib/alpha-factory-prospective-p001.ts";
 
 test("P001 reference manifest was frozen after hypothesis and before labels existed",()=>{
  const p=VETO_PROSPECTIVE_P001;
- assert.equal(p.status,"POINT_IN_TIME_SOURCE_LOCKED");
+ assert.equal(p.status,"FORWARD_OUTCOME_RECORDED_TINY_NEGATIVE_PILOT");
  assert.equal(p.frozenCandidateRows,8);
  assert.equal(p.distinctSymbolTimeEvents,4);
  assert.equal(p.frozenCandidateRows,p.distinctSymbolTimeEvents*2);
@@ -23,14 +23,30 @@ test("P001 reference manifest was frozen after hypothesis and before labels exis
 
 test("No futures or alpha are fabricated before observed outcomes mature",()=>{
  const p=VETO_PROSPECTIVE_P001;
- assert.equal(p.verifiedFutureLabelsAsOf,0);
- assert.equal(p.verifiedFutureOutcomes,null);
- assert.deepEqual(p001ScientificStages().map(s=>s.ready),[true,true,false,false]);
+ assert.equal(p.verifiedFutureLabelsAsOf,8);
+ assert.equal(p.verifiedFutureOutcomes.maturedSourceRecords,8);
+ assert.equal(p.verifiedFutureOutcomes.distinctEvents,4);
+ assert.equal(p.verifiedFutureOutcomes.selectedDirection.short,4);
+ assert.equal(p.verifiedFutureOutcomes.selectedDirection.long,0);
+ assert.equal(p.verifiedFutureOutcomes.positiveModelledEventOutcomes,0);
+ assert.equal(p.verifiedFutureOutcomes.bothForecastsAvailableEvents,4);
+ assert.ok(p.verifiedFutureOutcomes.modelledSelectedNetBps<0);
+ assert.ok(p.verifiedFutureOutcomes.modelledFixedLongNetBps>0);
+ assert.equal(p.verifiedFutureOutcomes.modelledSelectedNetBps,
+   p.verifiedFutureOutcomes.modelledFixedShortNetBps);
+ assert.equal(p.verifiedFutureOutcomes.scientificStatus,"TINY_PILOT_NOT_SIGNIFICANT");
+ assert.match(p.verifiedFutureOutcomes.outcomeReceiptSha256,/^[a-f0-9]{64}$/);
+ assert.deepEqual(p001ScientificStages().map(s=>s.ready),[true,true,true,true]);
+ assert.equal(p001CounterfactualBars().length,3);
+ assert.ok(p001CounterfactualBars().every(x=>x.magnitude>=0&&x.magnitude<=1));
+
  assert.ok(p.evaluationSafeguards.some(x=>x.includes("NULL")));
  assert.ok(p.evaluationSafeguards.some(x=>x.includes("five minutes")));
  const page=readFileSync("src/routes/_shell.alpha-factory.tsx","utf8");
  assert.match(page,/VETO_PROSPECTIVE_P001/);
  assert.match(page,/p001ScientificStages/);
+ assert.match(page,/p001CounterfactualBars/);
+ assert.match(page,/reconciled the same original four|только с исходными четырьмя/i);
  assert.match(page,/training cache is not independently attested|обучающие снимки/);
 });
 
