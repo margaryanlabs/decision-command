@@ -43,5 +43,6 @@
   ],
   "noticeEn": "Initial editorial seed based on documented Project Zero hypotheses and the P04 report. No private SQLite ledger, autonomous-agent history or actual executed research cycles have been uploaded. No continuous monitoring or verified discovery.",
   "noticeRu": "Первичная публикация на основе документированных гипотез Project Zero и отчёта P04. Локальный SQLite-реестр, история агентов и выполненные исследовательские циклы ещё не опубликованы. Нет фонового мониторинга или подтверждённых открытий.",
-  "workerRuns": []
+  "workerRuns": [],
+  "memorySummary": null
 }
