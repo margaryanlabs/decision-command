@@ -2,7 +2,15 @@
 
 ## CURRENT STATUS / DB-native research clock — 2026-10-10 20:18 UTC
 
-**LIVE DATABASE SCHEDULES ENABLED; first scheduled execution NOT YET verified.**
+**LIVE DATABASE SCHEDULES ENABLED; their first actual scientific run NOT YET verified.**
+A separate harmless pg_cron 1-minute SMOKE query `select 1`
+**SUCCEEDED** at **2026-10-10 20:21:00 UTC**, logged
+`status=succeeded`, run ID **86**, result `1 row`.
+The test schedule `veto-alpha-p002-smoke` (job #5) was
+**immediately UNSCHEDULED** and is no longer active. This independently
+confirms the DB-native cron WORKER is operational; it does **not yet**
+prove either P002 source-lock or outcome-reconciliation command has
+executed on its own 6-hour / hourly timetable.
 GitHub Actions previously returned `startup_failure` without allocating
 jobs. Rather than relying on those failing Actions for this read-only
 research experiment, two fixed bounded SQL statements have been
