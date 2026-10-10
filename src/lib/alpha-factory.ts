@@ -271,3 +271,73 @@ export function evaluateArena(
     strategies: results,
   };
 }
+
+
+/**
+ * Isolated chronological subwindow score for research candidate screening.
+ * The scoring engine reads ONLY candles with indices < endExclusive; later
+ * validation or sealed candles cannot change development candidate selection.
+ * Never interpret these hypothetical close-to-close scores as simulated fills.
+ */
+export function scoreResearchWindow(
+  bars: readonly Candle[],
+  spec: StrategySpec,
+  startInclusive: number,
+  endExclusive: number,
+  allInTurnoverCostBps = 9,
+) {
+  if (!Number.isInteger(startInclusive) || !Number.isInteger(endExclusive) ||
+      startInclusive < 56 || endExclusive > bars.length || endExclusive - startInclusive < 20 ||
+      !Number.isFinite(allInTurnoverCostBps) || allInTurnoverCostBps < 0 || allInTurnoverCostBps > 500) {
+    throw new Error("Invalid bounded research window or trading-friction model");
+  }
+  const data = bars.slice(0, endExclusive);
+  const exposure = positions(spec, data);
+  let equity = 1, peak = 1, maxDrawdown = 0, turnover = 0, entries = 0, lastPosition = 0;
+  const fee = allInTurnoverCostBps / 10000;
+  const barReturns: number[] = [];
+  for (let i = startInclusive; i < endExclusive; i++) {
+    const position = exposure[i]!;
+    const change = Math.abs(position - lastPosition);
+    turnover += change;
+    if (position !== 0 && position !== lastPosition) entries++;
+    const gross = position * (data[i]!.close / data[i - 1]!.close - 1);
+    const net = Math.max(-1, gross - fee * change);
+    equity *= 1 + net;
+    peak = Math.max(peak, equity);
+    maxDrawdown = Math.max(maxDrawdown, peak > 0 ? 1 - equity / peak : 1);
+    barReturns.push(net);
+    lastPosition = position;
+  }
+  if (lastPosition) {
+    turnover += Math.abs(lastPosition);
+    equity = Math.max(0, equity * (1 - fee * Math.abs(lastPosition)));
+    const finalIndex = barReturns.length - 1;
+    barReturns[finalIndex] = (1 + barReturns[finalIndex]!) * (1 - fee * Math.abs(lastPosition)) - 1;
+    maxDrawdown = Math.max(maxDrawdown, peak > 0 ? 1 - equity / peak : 1);
+  }
+  return {
+    returnPct: (equity - 1) * 100,
+    maxDrawdownPct: maxDrawdown * 100,
+    entries,
+    turnover,
+    observations: endExclusive - startInclusive,
+    // Forecasts on different bars can be dependent and overlapping.
+    barReturns,
+  };
+}
+
+/**
+ * Intentionally use the previous fully closed candle's predecessors, not
+ * the latest closed candle itself. Output is a non-trading stance for the next
+ * hourly reference return; it assumes NO observable executable fill.
+ */
+export function nextReferenceExposure(bars: readonly Candle[], spec: StrategySpec): -1 | 0 | 1 {
+  if (bars.length < 60) throw new Error("Insufficient past observations");
+  const last = bars[bars.length - 1]!;
+  const dummy: Candle = {
+    time: last.time + 3_600_000, open: last.close, close: last.close,
+    high: last.close, low: last.close,
+  };
+  return positions(spec, [...bars, dummy])[bars.length] as -1 | 0 | 1;
+}
