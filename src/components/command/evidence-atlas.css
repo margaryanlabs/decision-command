@@ -1,0 +1,67 @@
+/* VETO Stage II: source-bound visual intelligence; no invented market series. */
+.veto-atlas{min-width:0;margin:1.1rem 0 1.7rem;padding:clamp(1.15rem,2.6vw,2.3rem);border:1px solid rgba(255,255,255,.10);border-radius:25px;background:radial-gradient(ellipse 65% 70% at 95% -8%,rgba(255,99,79,.095),transparent 80%),linear-gradient(145deg,#111419,#080b0f 78%);color:#e9edf0;box-shadow:0 25px 75px rgba(0,0,0,.20)}
+.veto-atlas__header,.veto-atlas-focus__heading{display:flex;align-items:start;justify-content:space-between;gap:1.2rem;flex-wrap:wrap}
+.veto-atlas-kicker{display:inline-flex;align-items:center;gap:.6rem;font-size:.63rem;letter-spacing:.16em;color:#ff8775;font-weight:800;line-height:1.5}
+.veto-atlas__header h2{margin:.9rem 0 .4rem;font-weight:720;font-size:clamp(1.35rem,3vw,2.5rem);letter-spacing:-.045em;line-height:1.04}
+.veto-atlas__header p{max-width:600px;color:#a5acb6;font-size:.79rem;line-height:1.6}
+.veto-atlas__live{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(255,255,255,.11);border-radius:99px;background:rgba(255,255,255,.025);padding:9px 12px;color:#b5bdc7;font-variant-numeric:tabular-nums;font-size:.68rem;white-space:nowrap}
+.veto-atlas__live i{width:7px;height:7px;border-radius:100%;background:#dd9472}
+.veto-atlas__universe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:1.6rem 0}
+.veto-atlas__universe button{padding:13px;min-width:0;text-align:left;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.024);transition:border-color .18s,background .18s,transform .18s;cursor:pointer}
+.veto-atlas__universe button:hover{transform:translateY(-2px);border-color:rgba(255,122,103,.40)}
+.veto-atlas__universe button[aria-pressed=true]{border-color:rgba(255,114,92,.6);background:rgba(255,104,78,.085);box-shadow:inset 0 1px 0 rgba(255,255,255,.055)}
+.veto-atlas__universe button:focus-visible{outline:2px solid #ff917e;outline-offset:2px}
+.veto-atlas__universe button:disabled{cursor:default}
+.veto-atlas__asset-head{display:flex;align-items:center;justify-content:space-between;gap:.25rem;margin-bottom:1.4rem}
+.veto-atlas__asset-head strong{font-size:1rem;letter-spacing:-.02em}
+.veto-atlas__asset-head b{font-size:.53rem;font-weight:850;letter-spacing:.03em;color:#8f98a5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.veto-atlas__asset-head b[data-state=VETO]{color:#ff8878}
+.veto-atlas__asset-head b[data-state=WAIT]{color:#e8bb86}
+.veto-atlas__asset-head b[data-state=ENTER_LONG],.veto-atlas__asset-head b[data-state=ENTER_SHORT]{color:#98d6b5}
+.veto-atlas-meter{min-width:0}
+.veto-atlas-meter+.veto-atlas-meter{margin-top:1.1rem}
+.veto-atlas-meter.is-compact+.veto-atlas-meter.is-compact{margin-top:.8rem}
+.veto-atlas-meter__caption{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.74rem;color:#b9c1cc}
+.veto-atlas-meter__caption strong{color:#f1f4f5;font-variant-numeric:tabular-nums;font-size:.85rem}
+.veto-atlas-meter.is-compact .veto-atlas-meter__caption{font-size:.59rem}
+.veto-atlas-meter.is-compact .veto-atlas-meter__caption strong{font-size:.6rem}
+.veto-atlas-meter__track{margin-top:.7rem;height:8px;border-radius:20px;background:rgba(255,255,255,.075);overflow:hidden}
+.veto-atlas-meter.is-compact .veto-atlas-meter__track{margin-top:.35rem;height:5px}
+.veto-atlas-meter__track>span{height:100%;display:block;max-width:100%;background:linear-gradient(90deg,#c14e44,#ff8d7a);border-radius:20px}
+.veto-atlas-meter__track>em{display:block;width:100%;height:100%;background:repeating-linear-gradient(90deg,transparent,transparent 9px,rgba(255,255,255,.09) 9px,rgba(255,255,255,.09) 10px)}
+.veto-atlas__below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:13px}
+.veto-atlas-focus,.veto-atlas-history{min-width:0;background:rgba(0,0,0,.27);border:1px solid rgba(255,255,255,.07);border-radius:19px;padding:clamp(1rem,2vw,1.6rem)}
+.veto-atlas--focus .veto-atlas__below{grid-template-columns:1fr}
+.veto-atlas-focus__heading h3{font-size:clamp(1.05rem,1.8vw,1.45rem);font-weight:700;letter-spacing:-.035em;margin:.7rem 0}
+.veto-atlas-focus__heading p{font-size:.7rem;line-height:1.6;color:#a0a8b4;max-width:580px}
+.veto-atlas-focus__time{display:inline-flex;align-items:center;gap:.35rem;font-size:.56rem;white-space:nowrap;letter-spacing:.05em;color:#a9b0ba}
+.veto-atlas-focus__metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem;margin-top:1.6rem}
+.veto-atlas-focus__metrics>.veto-atlas-meter:nth-child(5){grid-column:1 / -1}
+.veto-atlas-focus__metrics .veto-atlas-meter+.veto-atlas-meter{margin-top:0}
+.veto-atlas-focus__missing{display:flex;align-items:center;gap:.7rem;color:#dba996;font-size:.72rem;line-height:1.6;margin-top:1.5rem}
+.veto-atlas-focus__missing svg{flex:none}
+.veto-atlas-focus__footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;margin-top:1.7rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.08);color:#9199a3;font-size:.58rem;font-weight:750;letter-spacing:.08em}
+.veto-atlas-history__heading{display:flex;align-items:start;justify-content:space-between;gap:1rem}
+.veto-atlas-history__heading strong{display:block;font-size:1.04rem;font-weight:700;letter-spacing:-.02em}
+.veto-atlas-history__heading small{display:block;font-size:.69rem;color:#a9b0bb;line-height:1.5;margin-top:.5rem}
+.veto-atlas-history__heading>span{font-size:.64rem;color:#ecaa98;white-space:nowrap;font-variant-numeric:tabular-nums}
+.veto-atlas-history__plot{display:grid;grid-template-columns:57px minmax(0,1fr);gap:.7rem;margin-top:1.5rem}
+.veto-atlas-history__labels{display:flex;flex-direction:column;justify-content:space-around;color:#a6afb9;font-size:.62rem;letter-spacing:.05em;font-weight:750}
+.veto-atlas-history__plot svg{width:100%;height:210px;overflow:visible}
+.veto-atlas-history__axis{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-left:70px;font-size:.55rem;letter-spacing:.03em;color:#8f97a1}
+.veto-atlas-history__events{display:grid;gap:6px;margin-top:1.25rem;max-height:160px;overflow:auto}
+.veto-atlas-history__events>div{display:grid;grid-template-columns:1fr auto auto;gap:.65rem;align-items:center;padding:.55rem .65rem;border:1px solid rgba(255,255,255,.065);border-radius:8px;color:#adb6c0;font-size:.59rem}
+.veto-atlas-history__events strong{color:#debc8b}
+.veto-atlas-history__events strong[data-state=VETO]{color:#ff8274}
+.veto-atlas-history__events strong[data-state=ENTER_LONG],.veto-atlas-history__events strong[data-state=ENTER_SHORT]{color:#98d6b5}
+.veto-atlas-history__empty{display:flex;min-height:230px;align-items:center;justify-content:center;gap:.65rem;text-align:center;flex-direction:column;color:#a0a8b2}
+.veto-atlas-history__empty svg{color:#f0a48c}
+.veto-atlas-history__empty strong{font-size:.82rem;color:#d7dce0}
+.veto-atlas-history__empty span{font-size:.72rem;max-width:300px;line-height:1.5}
+.veto-atlas-history__caveat{margin-top:1.5rem;padding-top:1.1rem;border-top:1px solid rgba(255,255,255,.07);font-size:.64rem;line-height:1.65;color:#858e9a}
+.veto-atlas__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;border-top:1px solid rgba(255,255,255,.07);margin-top:1.4rem;padding-top:1.3rem;color:#a1a8b2;font-size:.65rem;line-height:1.5}
+.veto-atlas__foot a{display:flex;align-items:center;gap:.5rem;color:#ff9a89;font-weight:750}
+@media(max-width:1380px){.veto-atlas__universe{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1040px){.veto-atlas__universe{grid-template-columns:repeat(3,minmax(0,1fr))}.veto-atlas__below{grid-template-columns:1fr}}
+@media(max-width:640px){.veto-atlas__universe{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:.5rem;margin:1rem 0}.veto-atlas__universe>button{min-width:164px;scroll-snap-align:start}.veto-atlas-focus__metrics{gap:1.2rem .9rem}.veto-atlas-history__plot{grid-template-columns:42px minmax(0,1fr);gap:.4rem}.veto-atlas-history__plot svg{height:180px}.veto-atlas-history__axis{padding-left:48px;font-size:.47rem}.veto-atlas-history__events>div{font-size:.53rem;gap:.4rem}.veto-atlas__header h2{font-size:1.6rem}}
+@media(prefers-reduced-motion:reduce){.veto-atlas__universe button{transition:none}.veto-atlas__universe button:hover{transform:none}}
