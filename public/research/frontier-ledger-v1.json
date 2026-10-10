@@ -45,5 +45,6 @@
   "noticeRu": "Первичная публикация на основе документированных гипотез Project Zero и отчёта P04. Локальный SQLite-реестр, история агентов и выполненные исследовательские циклы ещё не опубликованы. Нет фонового мониторинга или подтверждённых открытий.",
   "workerRuns": [],
   "memorySummary": null,
-  "integrityAssessment": null
+  "integrityAssessment": null,
+  "forwardStudies": []
 }
