@@ -45,7 +45,7 @@ export const Route=createFileRoute("/api/frontier-provenance")({
     try{
      const body=JSON.parse(await boundedPost(request,SOURCE_MAX_BODY_BYTES+200)) as unknown;
      if(!body||typeof body!=="object"||Array.isArray(body)||
-       typeof (body as Record<string,unknown>).capsule!=="string")
+       typeof (body as Record<string,unknown>)['capsule']!=="string")
        return failure("CAPSULE_REQUIRED",422);
      const evidence=await verifyHistoricalSource017((body as {capsule:string}).capsule);
      return Response.json({ok:true,evidence,authority:"READ_ONLY_NO_TRADING"},{
