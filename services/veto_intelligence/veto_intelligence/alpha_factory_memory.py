@@ -157,10 +157,15 @@ async def append_receipt(connection: Any, receipt: ResearchReceipt) -> dict[str,
                where stream_id=$1 and idempotency_key=$2""",
             receipt.stream_id, receipt.idempotency_key,
         )
-        if existing is None or (existing["event_kind"] != receipt.kind or
+        if existing is None:
+            raise ValueError("Idempotency collision or missing persisted research receipt")
+        stored_payload = existing["payload"]
+        if isinstance(stored_payload, str):
+            stored_payload = json.loads(stored_payload)
+        if (existing["event_kind"] != receipt.kind or
             existing["hypothesis_id"] != receipt.hypothesis_id or
             existing["dataset_sha256"] != receipt.dataset_sha256 or
-            dict(existing["payload"]) != receipt.payload):
+            stored_payload != receipt.payload):
             raise ValueError("Idempotency collision or altered persisted research record")
         return {**dict(existing), "payload": None, "inserted": False}
     return {**dict(row), "inserted": True}
