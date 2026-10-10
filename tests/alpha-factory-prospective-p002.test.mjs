@@ -23,6 +23,8 @@ test("P002 frozen first slot genuinely exists and subsequent captures are NOT cl
  assert.equal(p002ActualVsBaselineBars().length,3);
  assert.ok(p002ActualVsBaselineBars().every(x=>x.fraction>=0&&x.fraction<=1));
  assert.equal(p.scheduleIsRunning,false);
+ assert.equal(p.databaseCronJobsConfigured,true);
+ assert.equal(p.firstScheduledRunVerified,false);
  assert.equal(p.workflowStagedInDraft,true);
  assert.ok(Date.parse(p.hypothesisAt)<Date.parse(p.firstCapture.capturedUTC));
  assert.ok(Date.parse(p.firstCapture.capturedUTC)<Date.parse(p.lastCheckedUTC));
@@ -46,7 +48,7 @@ test("Schedule rotates assets deterministically and marks all uncaptured future 
  assert.equal(p.trialDaysGoal,28);
  assert.equal(p.separatedSlotsGoal,20);
  assert.equal(p.trainingCacheAttested,false);
- assert.deepEqual(p002ScientificGates().map(x=>x.pass),[true,true,true,false,false,false]);
+ assert.deepEqual(p002ScientificGates().map(x=>x.pass),[true,true,true,true,false,false,false]);
 });
 
 test("Repository source-lock and workflow keep trading authority and lookahead disabled",()=>{
@@ -83,5 +85,5 @@ test("Repository source-lock and workflow keep trading authority and lookahead d
  assert.match(page,/p002ScientificGates/);
  assert.match(page,/p002ActualVsBaselineBars/);
  assert.match(page,/FIRST REAL FUTURE-LABEL RESULT/);
- assert.match(page,/NOT yet running|не работает автоматически/);
+ assert.match(page,/FIRST RUN NOT VERIFIED|ПЕРВЫЙ ЗАПУСК НЕ ПОДТВЕРЖДЁН/);
 });
