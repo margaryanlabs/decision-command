@@ -756,3 +756,87 @@ validated prospective trading track record.
 
 **Production trading, model promotion, portfolio and admission rules
 remain unchanged.** The preview UI remains in draft PR #452.
+
+
+## V0.11 / AF-P001: the first **genuinely pre-outcome** locked VETO research reference
+
+On **October 10, 2026 at 18:15:42 UTC**, the fixed research hypothesis
+and exact future reconciliation rule were appended to the **existing PRIVATE**
+VETO research ledger (`alpha-factory.prospective-p001`), before any source
+reference was chosen. On **October 10, 2026 at 18:15:59.961 UTC**,
+a single PostgreSQL statement atomically selected and froze **eight**
+fresh replay candidate rows (four distinct asset/time events, LONG and SHORT
+for each), while both `forward_return_bps` and `resolved_at` were NULL.
+The reference contains no bank, user, account, trade or portfolio identifiers.
+
+Private audit:
+- preregistration chain hash:
+  `ffebb2189687f6d469ff5a64be8fea7d12c9d2d68b152e10264dbc513b899f7c`;
+- frozen source receipt hash:
+  `c4768bda93bfa85c54f3c46ed7d7ff837e74d8540f169134a1a7b8d4917d79f3`;
+- exact bounded eight-row source manifest hash:
+  `c691aaddee4ab9e1b4da67efa1e49f6938e12b8bc19334f5c27738cfeecf98ba`.
+
+Frozen source references are PRIVATE in the append-only RLS-protected
+research memory; only safe aggregate counts and receipt hashes are exposed
+in `src/lib/alpha-factory-prospective-p001.ts` and the responsive
+**11 / Scientific Method · P001** frontend area. Public users cannot see
+private identifiers. This is the first record in this series whose
+future labels were **truly not available when the record was frozen**.
+
+Strict scientific limitations:
+- This is an **eight-candidate / four-event technical pilot**, NOT an
+  adequately powered statistically independent market edge experiment.
+- Model forecast training-cache provenance has NOT been independently
+  attested as of each candidate prediction. The source record is
+  time-frozen, but its original forecasting model is not externally audited.
+- Frozen LONG and SHORT proposals refer to the same underlying market
+  outcomes, so they count as FOUR events, not eight independent samples.
+- Existing production bot, order authority, model promotion, risk gates,
+  capital and client data have NOT been modified.
+- Simulated future labels and assumed costs, when later available, are
+  **counterfactuals only**, NOT independently verified live paper fills.
+
+Reproduce the fixed 90-second source-lock selection protocol with
+`research/alpha-factory/AF-P001-lock-unresolved.sql` (idempotency guard;
+already executed once) and the **read-only** maturity/source verification
+in `research/alpha-factory/AF-P001-evaluate-matured.sql`.
+
+### Controlled follow-up worker (staged, not scheduled)
+
+`services/veto_intelligence/veto_intelligence/alpha_factory_prospective_p001.py`
+reads the exact locked replay IDs, verifies the existing private
+append-only SHA chain, verifies original input fields against the frozen
+reference, checks source forward-label resolution **after capture**,
+requires at least 300 seconds elapsed, checks paired labels agree on the
+same market event, and preserves abstentions when a forecast was unavailable.
+Only after every source row passes does it append a **FORWARD_OUTCOME**
+research receipt with explicit `alpha_validated=false`,
+`actual_trading_fills=0`, no execution authority, fixed-long/fixed-short
+comparators and no statistically significant conclusion.
+
+Missing labels, premature time, drifted source fields, manipulated
+predictions, disagreeing paired returns and duplicate source IDs all
+fail closed or remain **PENDING**. A manual, opt-in GitHub Actions workflow,
+`.github/workflows/alpha-factory-p001-manual.yml`, is STAGED within
+this unmerged draft PR. It will not run until the workflow is present in
+main AND the owner provisions the private least-privilege
+`VETO_ALPHA_RESEARCH_DATABASE_URL` server secret and GitHub Actions starts.
+
+The initial read-only status check as of
+**2026-10-10 18:19:54 UTC** showed the exact original eight source
+rows, all with labels still pending. This is the truthful outcome:
+**no future-return comparison had been reported at that time**.
+Later read-only checks are not a guarantee that the source worker has
+resolved any labels. Do NOT substitute fake outcomes or infer profit.
+
+For tests:
+`PYTHONPATH=services/veto_intelligence python -m pytest -q
+services/veto_intelligence/tests/test_alpha_factory_prospective_p001.py`
+and `npm run test:alpha-factory`. The existing preview build validates
+the frontend; GitHub scheduled workflow and private Python DB-access
+remain separate integration checks, not automatically validated by Vercel.
+
+This remains a DRAFT branch; main merge conflicts and staging restrictions
+must be resolved before public production release or running ongoing
+research. The database's additive private research receipts are real.
