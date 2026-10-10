@@ -539,3 +539,107 @@ The hosted environment and Actions billing/permissions must be checked
 by the repository owner or operator. Until restored and reviewed
 **no unattended job, real Kraken ingestion or automatic private
 memory append from GitHub Actions is proven to be running**.
+
+
+## V0.7–V0.8 — A001 investigation, A002 replication and safe research watch
+
+### A001 (exploratory retrospective, October 10, 2026)
+
+Private database stream \`alpha-factory.empirical-a001\` records a
+*proposed* hypothesis, real historical report analysis, adversarial review
+and a post-hoc 12k replay diagnostic. Those events form a SHA-256-linked,
+private database audit trail, but are **not independently attested**.
+
+Observed historical \`veto.backtest_runs\` report versions at
+2026-10-10 12:25:00 UTC cutoff:
+- **v0.3**: 3,085 historical report rows; all 3,085 report zero
+  \`ENTER\` sample and WAIT-majority outcome. Model walk-forward verdict
+  \`WATCH\` across all inspected v0.3 report rows.
+- **v0.2**: 6,009 historical report rows; zero \`ENTER\` samples across
+  report rows, but only 3,782 / 6,009 are WAIT-majority. 6,007 verdicts
+  were \`DISQUALIFIED\`. This is a descriptive version comparison, **not a
+  randomized negative control**.
+- A 12,000-row bounded replay sample of v0.3 had 11,964 WAIT, 36 VETO,
+  zero ENTER, all scores below the **current default** admission score
+  threshold 64. 6,407 rows carried
+  \`EDGE_DOES_NOT_CLEAR_COST_AND_RISK_HURDLE\`, 5,593
+  \`FORECAST_EDGE_UNOBSERVED\`, 5,593
+  \`INCOMPLETE_INDEPENDENT_EVIDENCE\`, and 1,308
+  \`DEGRADED_MARKET_DATA\`. Reasons can overlap.
+- One earlier example had been inspected before formal preregistration;
+  do not claim a blinded test, statistical p-value or trading outage.
+- The original default \`AdmissionPolicy.min_admission_score=64\` is code
+  context; it is **not proof** each historical run used the same
+  effective policy.
+
+### A002 (fixed post-cutoff but ALREADY HISTORICAL window)
+
+Before querying a different replay slice, a second research hypothesis
+was registered under \`alpha-factory.empirical-a002\` at
+**2026-10-10 15:42:58 UTC**. The data existed earlier, so this is
+pre-analysis recorded, **NOT prospective financial prediction**.
+
+Fixed, bounded query:
+\`research/alpha-factory/AF-A002-postcutoff-replay.sql\`.
+It covers replay \`created_at\` AND \`event_ts\` within
+[2026-10-10 12:40, 15:30) UTC for v0.3, reading **at most 15,000 newest
+rows**, with a one-row truncation sentinel.
+
+Observed:
+- \`potential_truncation=true\` — earlier records in the range
+  were NOT included in the sample.
+- 15,000 / 15,000 returned rows have WAIT (zero ENTER, zero VETO).
+- All 15,000 report score below the code-default threshold 64;
+  max score 56.9, mean 46.027.
+- 7,572 marked forecast unobserved; 7,428 marked insufficient net edge
+  after risk/friction. Another 2,022 marked degraded data.
+- Exact sampled event range: 2026-10-10 13:18:03 to 15:29:59 UTC.
+- Repeated event-time buckets are graphically displayed but are
+  **not independent samples**, and no causal explanation is claimed.
+
+Private-memory receipts for A002: hypothesis (seq 1), result (seq 2),
+adversarial review (seq 3); all block trades/promotions.
+
+### Research-only rolling coverage watchdog
+
+New \`services/veto_intelligence/veto_intelligence/alpha_factory_admission_watch.py\`
+defines an independent, bounded research scan of the last **three fully
+closed UTC hours** of *both* replay event time and row creation time.
+It scans at most 10,000 latest VETO v0.3 replay rows plus one sentinel
+to mark truncation. No rows -> \`NO_DATA_IN_WINDOW\`; low count ->
+\`INSUFFICIENT_EVIDENCE\`; capped result -> \`CAPPED_*\`; descriptive
+low-actionability -> \`LOW_ACTIONABILITY_RESEARCH_REVIEW\`, never
+automatic live policy changes.
+
+**Manual smoke test against the real DB only, not an autonomous job:**
+window [2026-10-10 12:00, 15:00) UTC, 10,000 sampled rows, capped,
+all 10,000 WAIT and below code default score 64; 5,106 forecast-edge
+unobserved, 4,894 below cost/risk hurdle. Receipt inserted as A002
+\`REPLICATION_REVIEW\`, explicit
+\`execution_mode=MANUAL_SQL_SMOKE_ONLY_NOT_SCHEDULED_RUN\`.
+
+Scheduled workflow integration is **staged in draft PR #452** only.
+The Python monitor runs when a controlled GitHub Actions runner is
+available AND \`VETO_ALPHA_RESEARCH_DATABASE_URL\` is set as a private
+least-privileged server-only secret. Both remain unverified. No currently
+running 24/7 watcher, alerts, capital authority, exposure limit changes
+or forced trade recommendations have been enabled.
+
+The monitor records a scientific-research RECEIPT to
+\`alpha-factory.admission-coverage-watch\`, with authority NONE and
+idempotent fingerprint of a bounded aggregate. It does not retrieve
+individual users, raw live secrets or exchange account credentials and
+cannot mutate underlying VETO replay facts.
+
+Test: \`PYTHONPATH=services/veto_intelligence python -m pytest -q
+services/veto_intelligence/tests/test_alpha_factory_admission_watch.py\`.
+Run only with a dedicated, least-privileged database URL. The weekly or
+daily workflow's scheduled frequency is not evidence of hourly operation.
+A dedicated always-on scheduler would require a separate cost, security
+and evidence review.
+
+Do NOT market any of the above as a profitable alpha discovery, validated
+broker paper executions, or proof that VETO's existing admission limits
+should be relaxed. The constructive finding is instead **a repeatable,
+measurable research coverage bottleneck** requiring source provenance
+and policy lineage investigation.
