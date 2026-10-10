@@ -202,11 +202,14 @@ def inspect_zip(
         missing_seq = 0
         previous_u: int | None = None
         with bundle.open(member) as raw:
-            for line in raw:
-                if not line.strip():
-                    continue
+            while True:
+                line = raw.readline(MAX_LINE_BYTES + 1)
+                if not line:
+                    break
                 if len(line) > MAX_LINE_BYTES:
                     raise SourceError("One record exceeds bounded length")
+                if not line.strip():
+                    continue
                 try:
                     packet = json.loads(line)
                 except (json.JSONDecodeError, UnicodeDecodeError) as exc:
