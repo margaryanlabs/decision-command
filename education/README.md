@@ -119,3 +119,19 @@ The diagnostic aggregates non-overlapping 10-bar error differences, computes the
 Local-only reuse history stores SHA-256 of confirmation time/price pairs and warns when known data are reused. Browser storage may be altered, reset or denied; in those cases the interface explicitly warns that it cannot establish independence. The user can export a self-described JSON review report containing raw confirmation closes, frozen plan, selected metrics and disclaimers. It is not cryptographically attested, independently timestamped, or automatically submitted to Financial Frontier.
 
 See the full Russian methodology `education/course/quantitative/protocol-013.ru.md`, and deterministic tests `tests/academy-replication-gate.test.mjs`, included in `npm run test:academy`. The RU/EN/HY UI copy is beta. Real browser/mobile/Fold accessibility, external source licensing, and independent validation must be completed before stronger claims.
+
+## Evidence Review 014 — adversarial reproduction desk (October 2026)
+
+The existing Academy and Financial Frontier research method chain now includes a **human-triggered, trilingual RU/EN/HY, browser-only** `/academy/evidence` route, linked from both the Academy landing page and Discovery Bench 011/Replication Gate 013. Reviewers upload **two distinct JSON artifacts** exported by the existing workflow: a `Discovery Capsule 011` with original time/close observations and the `Replication 013` report with new price observations, frozen model and numerical outcome. Nothing is uploaded to a server, signed, transferred to Financial Frontier or promoted to production strategies.
+
+New `src/domain/education/evidence-review-014.ts` independently:
+1. Recalculates Discovery 011 SHA-256 and train/OOS model selection using raw prices.
+2. Reconstructs the original training winner, training MAE, cadence and complete original time boundaries and compares with the frozen Replication 013 plan.
+3. Enforces that the second dataset begins **strictly after the last source observation** and has uniform cadence, positive finite prices, and bounded row counts.
+4. Recalculates all future-only paired forecasts, baseline/frozen-model MAE, early/late changes, conditional block-sign illustration and declared familywise Bonferroni multiplier from the second supplied dataset.
+5. Rejects claimed orders, trading authorization, auto-promotion, artificial peer-review authority, mismatched models, forged summary metrics, invalid source labels, altered prices, unsupported protocols, malformed JSON and source overlaps.
+6. Produces a **local read-only review receipt** including fingerprints of the exact two files, a seven-item mathematical/governance reproduction checklist, four explicitly **NOT_ATTESTED** external facts and a final SHA-256 local review receipt checksum.
+
+**Hard scope boundary:** This does **not** attest public market price origin, data licensing, exchange contract identity, truly unseen holdout, full historical attempt family, correct inferential assumptions, profitability, trading authority, peer review or independent immutable timestamp. A researcher can forge prices and produce two numerically self-consistent files, which the verifier cannot authenticate as real-market science. Review status is strictly `MATHEMATICALLY_REPRODUCED_UNVERIFIED`, never `VALIDATED_ALPHA` or `TRADE_APPROVED`. Checksums are evidence of content *consistency*, not proof of external truth.
+
+New `tests/academy-evidence-review-014.test.mjs` is in `npm run test:academy` run by Vercel production builds. A substantial methods chapter is `education/course/quantitative/protocol-014.ru.md`. Native language translation/visual accessibility, hardware UX tests, external source attestations, server-side audit and professional scientific peer review remain open.
