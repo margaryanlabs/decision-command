@@ -59,6 +59,7 @@ function PublicProofPage(){
             <div className="veto-proof-hero-actions">
               <a href="#baselines" className="veto-proof-primary">{ru?"Проверить сравнения":"Inspect the comparisons"} <ArrowRight size={17}/></a>
               <Link to="/frontier" className="veto-proof-secondary">{ru?"Научный журнал":"Research ledger"} <ArrowUpRight size={16}/></Link>
+              <Link to="/history-lab" className="veto-proof-secondary">H016 · {ru?"Историческая лаборатория":"Historical Decision Lab"} <ArrowUpRight size={16}/></Link>
             </div>
           </div>
           <div className="veto-proof-summary">
