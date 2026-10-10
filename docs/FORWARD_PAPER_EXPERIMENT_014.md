@@ -2,6 +2,15 @@
 
 **Implementation status:** experimental code in **draft PR #466 only**; NOT running until a reviewed migration, explicit bootstrap and worker flag are applied. NOT real trading, not a verified trading edge, not a guarantee of 24/7 uptime. The front end refuses to fabricate any dataset when the server-side experiment is absent.
 
+## Verified rollout state — 10 October 2026
+
+- **DB: installed**, VETO Supabase production project `veto-decision-command-production` (`iabqsmenoiksrnyoxabz`). The script was first syntax-checked in a rolled-back transaction, then applied as the additive named migration `veto_research_forward_paper_014`.
+- **Schema check: PASS.** Tables exist; `research_forward_runs=0`, `observations=0`, `virtual_fills=0`. No experiment has been pre-registered and **no server process is executing forward trades/simulations**.
+- **Public data check: PASS.** RPC returns `NULL` by default, user model tables have RLS, anonymous direct reads of the research runs table are forbidden, authenticated direct reads of fills are forbidden. Public read RPC can only expose operator-approved `publish_public=true` summaries.
+- **Source check:** BTC/ETH/SOL canonical marks were arriving in `veto.feature_snapshots` within a few seconds of the verified read; this only confirms data *at that query time*, not uptime or trade execution authenticity.
+- **Runtime: NOT ENABLED.** The worker integration and viewer live in a GitHub **draft PR #466**; no worker flag or bootstrap has been enabled on production. This is not 24/7 running paper trading yet.
+- **Validation:** Vercel typecheck and Academy JS suites passed for the draft preview. Python forward mathematical unit tests have been written but not independently executed against the deployed Python runtime. Supabase security advisor could not finish (project lint read timeout); manual RLS/grant checks passed, full advisor review remains required.
+
 ## Why this is not another historical backtest
 
 The original Paper Lab 012 and Research Arena 013 look at past candles in the browser. This independent forward research experiment records a **newly observed canonical VETO market snapshot** into a Postgres ledger after an explicit operator pre-registration timestamp. It **never backfills** missed ticks or existing history into a "live track record". A paper intent decided using observations through time `t` is *only* modeled as filled when a **fresh future observation** `t+1` is received. A stale, repeated or future-dated source is rejected.
