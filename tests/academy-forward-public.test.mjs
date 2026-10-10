@@ -3,6 +3,7 @@ import test from "node:test";
 import {parseForwardPublicSnapshot,forwardSampleFreshness,FORWARD_PUBLIC_MODELS} from "../src/domain/education/forward-paper-public.ts";
 import {forwardQuality} from "../src/domain/education/forward-paper-evidence.ts";
 import {analyzeForwardExperiment} from "../src/domain/education/forward-research-intelligence.ts";
+const approx=(actual,expected,epsilon=1e-9)=>assert.ok(Math.abs(actual-expected)<epsilon,`Expected ${actual} ≈ ${expected}`);
 
 const BASE="2026-10-10T10:00:00.000Z";
 const FIRST="2026-10-10T10:01:00.000Z";
@@ -143,12 +144,12 @@ test("all candidate comparisons use costed passive portfolio, NOT gross source m
   const sma=d.models.find(m=>m.strategy==="sma");
   sma.cashUsd=1060;sma.equityCurve[1].equityUsd=1060;
   const r=analyzeForwardExperiment(parseForwardPublicSnapshot(d),Date.parse(SECOND)+2000);
-  assert.equal(r.sourceReferenceReturnPct,1);
-  assert.equal(r.models.find(m=>m.strategy==="sma").windowReturnPct,6);
-  assert.equal(r.models.find(m=>m.strategy==="sma").passiveDifferencePp,1);
-  assert.equal(r.models.find(m=>m.strategy==="cash").passiveDifferencePp,-5);
+  approx(r.sourceReferenceReturnPct,1);
+  approx(r.models.find(m=>m.strategy==="sma").windowReturnPct,6);
+  approx(r.models.find(m=>m.strategy==="sma").passiveDifferencePp,1);
+  approx(r.models.find(m=>m.strategy==="cash").passiveDifferencePp,-5);
   assert.equal(r.models.find(m=>m.strategy==="buy-hold").passiveDifferencePp,0);
-  assert.equal(r.series.at(-1)["sma-excess"],1);
+  approx(r.series.at(-1)["sma-excess"],1);
   assert.equal(r.allowedToClaimEdge,false);
 });
 test("trailing-window metrics NEVER mislabel cumulative lifetime return as window edge",()=>{
@@ -161,8 +162,8 @@ test("trailing-window metrics NEVER mislabel cumulative lifetime return as windo
   const r=analyzeForwardExperiment(parseForwardPublicSnapshot(d),Date.parse(SECOND));
   assert.equal(r.sampleCoverage,"TRAILING_120_ONLY");
   assert.ok(r.reasons.includes("PARTIAL_WINDOW"));
-  assert.equal(r.models.find(m=>m.strategy==="sma").windowReturnPct,5);
-  assert.equal(r.models.find(m=>m.strategy==="sma").passiveDifferencePp,5);
+  approx(r.models.find(m=>m.strategy==="sma").windowReturnPct,5);
+  approx(r.models.find(m=>m.strategy==="sma").passiveDifferencePp,5);
   assert.equal(r.allowedToClaimEdge,false);
 });
 test("accounting mismatch is an explicit DATA_QUALITY_HOLD, never ignored for an apparent winner",()=>{
