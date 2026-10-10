@@ -1,0 +1,49 @@
+# MARGARYAN LABS · Financial Frontier Autonomous Research Lab (Foundation 0.1)
+
+**Location:** `margaryanlabs/decision-command`, stacked on existing Project Zero E1 research PR #447. **Not a separate VETO platform.**
+
+This is an **executable research-only foundation** for the Project Zero scientific-discovery workflow. It preserves prior hypotheses and does not import or modify production decision, admission, execution, bot or customer APIs. It does **not** claim 100 active agents, autonomous 24/7 execution, a novel finding, a calibrated trading edge, or confirmatory statistics.
+
+## Real capabilities now
+
+- Local SQLite hypothesis/experiment registry seeded with existing E1 historical-L2 research plan and exploratory E1a proxy. Previously reported E1a metrics are **not** fabricated into this new run's ledger.
+- Public read-only Binance USD-M 15m **closed** kline acquisition for BTCUSDT, ETHUSDT and SOLUSDT. No keys or VETO credentials required.
+- Strict fail-closed CSV validation: timestamps, continuous interval, nonfinite, invalid OHLC, volume/taker bounds; SHA256 provenance.
+- Frozen, deterministic exploratory E1a runner (60% train, unused 20% validation/buffer, 20% holdout minus purge) with training-only normalization and two logistic baselines; Brier and **descriptive** seeded circular block bootstrap interval.
+- Independent role-specific deterministic scientific review (methodologist, falsifier, question discovery). Each run is explicitly **RESEARCH_ONLY / NOT APPROVED**.
+- Optional opt-in OpenRouter critique (max 2 LLM calls × 650 output tokens; paid credits; no model outputs executed or trusted as evidence). No background scheduler.
+- Content-addressed experiment JSON, idempotent append-only registry. Replay with identical inputs produces identical scientific report.
+
+## Run (Python >=3.12; repository root)
+
+```bash
+python -m unittest discover -s research/financial_frontier_lab/tests -p 'test_*.py' -v
+python -m research.financial_frontier_lab.cli init
+python -m research.financial_frontier_lab.cli fetch-binance --symbol BTCUSDT --limit 1000
+python -m research.financial_frontier_lab.cli run-e1a \
+  --csv research/financial_frontier_lab/.local/binance_futures_BTCUSDT_15m.csv \
+  --source 'Binance USD-M BTCUSDT public 15m closed klines'
+python -m research.financial_frontier_lab.cli status
+```
+
+OpenRouter **optional** and **consumes credits**. Requires `OPENROUTER_API_KEY` environment variable and `--ai --model your-model-id`. Never put secrets into Git.
+
+No external data calls occur unless `fetch-binance` or `--ai` is explicitly invoked. Network refusal or regional blocking is surfaced as error, not silently bypassed.
+
+## What remains unverified / gated
+
+- E1 **direct historical L2** recovery is **not** measured here. Aggregated taker flows cannot reconstruct L2. It requires sequence-complete, properly licensed historical L2 (and validity checks across venues, gaps, split/censoring).
+- Existing exploratory E1a pilot found Brier change −0.000226 and bootstrap interval crossing zero, as reported in `docs/research/FINANCIAL_FRONTIER_E1_2026-10-10.md`; **not a discovery**. This runner uses a simpler frozen method and is not a replication of that historical pilot.
+- The 20% holdout in this MVP is an **exploratory test set**, not an untouched independent confirmatory dataset. No multiple-testing adjustment or truly independent replication.
+- Current local SQLite registry is single-writer, file-based. Not a distributed multi-agent scheduler. Role separation is genuine code separation, not independently hosted AI scientists.
+- Candidate questions from the critic are **not automatically registered as discoveries**. Novelty requires literature review and independent scientific checking.
+- No deployment into VETO, no auto-trading, no production migration, no Supabase or Railway cost increase.
+
+## Next gates
+
+1. Verify historical multi-venue L2 availability and license, wire E1 replay to existing `research_e1_resilience.py` behind offline-only adapters.
+2. Add pre-registration governance + lock truly untouched external holdouts, multihypothesis corrections, calibration and cross-venue replication.
+3. Add an audited human-approved LLM hypothesis-generation cycle, scientific-literature provenance and cost controls, rather than pretending simulation is validation.
+4. Add opt-in compute scheduler/workers and a research dashboard once a reproducible scientific experiment is established.
+
+Research results may be proposed to VETO only through the existing shadow/governance process; **never** through this package.
