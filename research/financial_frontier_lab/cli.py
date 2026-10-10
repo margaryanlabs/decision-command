@@ -20,6 +20,7 @@ from .scientists import PanelBudget, review_cycle, save_review
 from .missions import MissionBudget, execute_mission, prepare_manifest
 from .literature import search_literature, save_literature
 from .publication import publish_public_ledger
+from .worker import WorkerBudget, run_worker
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -114,7 +115,24 @@ def main(argv: list[str] | None = None) -> None:
     pub = commands.add_parser("publish-ledger", help="Explicit review-gated public JSON export; never deploys")
     pub.add_argument("--output", type=Path, default=Path("public/research/frontier-ledger-v1.json"))
     pub.add_argument("--approve-publication", action="store_true", help="I reviewed these scientific records for public release")
+    worker = commands.add_parser("worker", help="One bounded research batch: 1-3 public market requests, zero paid AI/trades")
+    worker.add_argument("--symbols", nargs="+", choices=("BTCUSDT", "ETHUSDT", "SOLUSDT"),
+                        default=["BTCUSDT", "ETHUSDT", "SOLUSDT"])
+    worker.add_argument("--allow-public-data-fetch", action="store_true",
+                        help="Explicitly authorize up to 3 public read-only HTTP calls")
     args = parser.parse_args(argv)
+    if args.cmd == "worker":
+        outcome = run_worker(args.home, symbols=tuple(args.symbols),
+                             allow_public_network=args.allow_public_data_fetch,
+                             budget=WorkerBudget())
+        print(json.dumps({
+            "status": outcome["status"], "run_id": outcome["runId"],
+            "mission_id": outcome["missionId"],
+            "data_sources": outcome["acquired"],
+            "public_publication": outcome["publicPublication"],
+            "production_admission": "BLOCKED",
+        }, indent=2, ensure_ascii=False, sort_keys=True))
+        return
     if args.cmd == "publish-ledger":
         output = publish_public_ledger(args.home, args.output, approve=args.approve_publication)
         print(json.dumps(output, indent=2, ensure_ascii=False, sort_keys=True))
