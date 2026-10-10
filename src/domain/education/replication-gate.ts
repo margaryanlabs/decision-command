@@ -8,7 +8,7 @@
  */
 import {DataValidationError,type CsvSeries} from "./research-lab.ts";
 import {
-  runDiscoveryBench,DISCOVERY_PROTOCOL,type DiscoveryResult,
+  runDiscoveryBench,DISCOVERY_PROTOCOL,
   type DiscoveryCandidate,
 } from "./discovery-bench.ts";
 import type {VenueResearchSeries} from "./market-history-normalization.ts";
