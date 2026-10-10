@@ -256,8 +256,21 @@ async def process(dsn: str) -> dict[str, Any]:
                        where stream_id=$1 and idempotency_key=$2""",
                     STREAM,receipt.idempotency_key)
                 if prior:
-                    if prior["event_kind"]!="FORWARD_OUTCOME" or json_object(prior["payload"])!=outcome:
-                        raise ValueError("Stored slot result changed: refuse overwrite")
+                    # A trusted operator might already have recorded the same
+                    # exact frozen slot using the gated read-only SQL auditor.
+                    # Never write a second competing result for that source.
+                    previous = json_object(prior["payload"])
+                    if (
+                        prior["event_kind"] != "FORWARD_OUTCOME"
+                        or previous.get("protocol") != PROTOCOL
+                        or previous.get("source_receipt_sha256") != obs["row_sha256"]
+                        or previous.get("source_rows") != 2
+                        or previous.get("slot_index") != data["slot_index"]
+                        or previous.get("execution_authority") != "NONE"
+                        or previous.get("point_in_time_training_attested") is not False
+                        or previous.get("actual_trading_fills") != 0
+                    ):
+                        raise ValueError("Stored prospective slot result has incompatible provenance")
                     outcomes.append({"status":"ALREADY_RECORDED","slot":data["slot_index"]})
                 else:
                     stored = await append_receipt(conn,receipt)
