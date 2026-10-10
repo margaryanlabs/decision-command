@@ -14,7 +14,9 @@ create table if not exists veto.research_h023_capture (
     closing_price numeric(30,12) not null check(closing_price>0),
     volume_base numeric(30,12) not null check(volume_base>=0),
     provider_body_sha256 text not null
-      check(provider_body_sha256 ~ '^[a-f0-9]{64}
+      check(provider_body_sha256 ~ '^[a-f0-9]{64}$'),
+    provider_body_raw text not null
+      check(length(provider_body_raw) between 5 and 350000),
     provider_row_json jsonb not null check(jsonb_typeof(provider_row_json)='object'),
     ingested_at timestamptz not null default clock_timestamp(),
     source_class text not null default 'EXTERNAL_PUBLIC_CANDLES_UNATTESTED'
