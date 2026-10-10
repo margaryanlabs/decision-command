@@ -1,0 +1,49 @@
+# P002 episodic scientific observations; no exchange trading, model promotion,
+# capital permissions or user-controlled SQL. Scheduled GHA only exists on the
+# repository DEFAULT branch; currently this file lives in a DRAFT PR.
+# Missed six-hour windows are NEVER backfilled with chosen historical events.
+name: VETO Alpha Factory - Prospective P002 Episodes
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "11 0,6,12,18 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veto-alpha-p002-readonly-episodes
+  cancel-in-progress: false
+
+jobs:
+  prospective_research_only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      VETO_ALPHA_RESEARCH_DATABASE_URL: ${{ secrets.VETO_ALPHA_RESEARCH_DATABASE_URL }}
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Python 3.12
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check "asyncpg==0.30.0" "pytest==8.4.2"
+      - name: Verify P002 no-lookahead and scientific boundaries
+        run: PYTHONPATH=services/veto_intelligence python -m pytest -q services/veto_intelligence/tests/test_alpha_factory_prospective_p002.py
+      - name: Refuse operation without limited-scope private secret
+        run: |
+          if [ -z "$VETO_ALPHA_RESEARCH_DATABASE_URL" ]; then
+            echo "Dedicated Alpha Factory research DB secret is absent; no DB write attempted."
+            exit 1
+          fi
+      - name: Lock ONE new scheduled pre-outcome episode and reconcile older matured slots
+        run: PYTHONPATH=services/veto_intelligence python -m veto_intelligence.alpha_factory_prospective_p002
+      # No upload of replay row IDs to GitHub artifacts or guest-facing site.
+      # No push permission and no permission to external exchanges.
+      # GitHub Actions timing is best-effort: if the run misses the registered
+      # 60-minute capture window, research capture is skipped for that slot.
