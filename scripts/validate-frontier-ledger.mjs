@@ -40,6 +40,7 @@ for(const s of ledger.studies){
       "Exploratory effects must be accurately presented as inconclusive");
   }
 }
-assert.equal(ledger.lab_bridge.status,"AWAITING_VERIFIED_SOURCE",
-  "Do not imply the AI Research Laboratory integration is live without proving the source");
+assert.equal(ledger.lab_bridge.status,"DRAFT_RESEARCH_BRANCH",
+  "Do not imply the AI Research Laboratory is running or deployed");
+assert.equal(ledger.lab_bridge.source,"https://github.com/margaryanlabs/decision-command/pull/449");
 console.log("Financial Frontier editorial ledger valid:",ledger.studies.length,"study records");
