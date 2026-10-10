@@ -1,0 +1,45 @@
+# Research-only scheduled observations: no secrets, exchange accounts, code generation,
+# portfolio mutation, trade execution or automatic model promotion.
+# IMPORTANT: GitHub scheduled workflows only run after this file reaches main.
+# Existing GitHub Actions may have startup failures; verify Runs before claiming
+# this job is operating. Missed scheduled runs are not backfilled.
+name: Alpha Factory - Observed Research Snapshot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "24 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpha-factory-observed-snapshot
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout reviewed code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Node 22
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - name: Research boundary tests
+        run: node --experimental-strip-types --test tests/alpha-factory.test.mjs tests/alpha-factory-automation.test.mjs
+      - name: Produce read-only research snapshot
+        run: node --experimental-strip-types scripts/alpha-factory-snapshot.mjs
+        env:
+          ALPHA_FACTORY_OUTPUT_DIR: .alpha-factory-output
+      - name: Preserve bounded private audit artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: alpha-factory-research-${{ github.run_id }}
+          path: .alpha-factory-output/
+          if-no-files-found: error
+          retention-days: 21
