@@ -1034,8 +1034,8 @@ function AlphaFactoryPage() {
                 <div>
                   <p className="alpha-overline !text-[#ec9b8a]">P001 / FORWARD OUTCOME · FIRST COMPLETE SOURCE LABELS</p>
                   <h3 className="mt-2 text-xl font-semibold text-[#edf0f3]">{ru
-                    ? "Первые будущие результаты: гипотеза не выдержала проверку"
-                    : "First later-observed outcomes: the directional hypothesis fails this pilot"}</h3>
+                    ? "Первые будущие результаты: четыре выбора SHORT оказались неудачными"
+                    : "First later labels: four frozen SHORT choices performed poorly"}</h3>
                   <p className="mt-2 max-w-3xl text-xs leading-6 text-[#a6b4c0]">{ru
                     ? "Все 8 будущих меток появились ПОСЛЕ фиксации. Результаты сопоставлены только с исходными четырьмя событиями. Все четыре зафиксированных прогноза выбрали SHORT, а направление рынка оказалось неблагоприятным для них."
                     : "All eight source outcome labels arrived AFTER the pre-label lock. We reconciled the same original four asset/time events without reselection. All four frozen forecast pairs selected SHORT, which performed poorly in the subsequent source labels."}</p>
