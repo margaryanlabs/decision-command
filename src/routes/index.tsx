@@ -12,6 +12,7 @@ import {
   Waves,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from "@/components/public/public-intelligence";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -79,8 +80,8 @@ function Landing() {
             </h1>
             <p className="mt-5 max-w-3xl text-[clamp(1.55rem,3vw,3.55rem)] font-medium leading-[.98] tracking-[-.05em]">
               {ru
-                ? "Стоит ли эта сделка капитала прямо сейчас?"
-                : "Does this trade deserve capital right now?"}
+                ? "Рынок меняется. Решение требует доказательств."
+                : "Markets move. Decisions demand evidence."}
             </p>
             <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               {ru
@@ -119,8 +120,10 @@ function Landing() {
             </div>
           </div>
 
-          <InstitutionalPreview ru={ru} />
+          <PublicMarketPulse />
         </section>
+
+        <PublicDataEvidence />
 
         <section className="border-y border-white/[.06] py-10">
           <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -230,7 +233,7 @@ function Landing() {
                 <ArrowRight className="size-4" />
               </Link>
               <span className="inline-flex items-center rounded-xl border border-white/[.075] bg-white/[.018] px-4 py-3 text-[10px] font-semibold tracking-[.08em] text-muted-foreground">
-                SIGNAL → PAPER → EXECUTION AGENT → GUARDED LIVE
+                EXAMPLE · NOT A LIVE ORDER OR EXECUTION
               </span>
             </div>
           </div>
@@ -313,6 +316,8 @@ function Landing() {
             />
           </div>
         </section>
+
+        <PublicResearchExperience />
 
         <section className="rounded-[1.6rem] border border-white/[.07] bg-white/[.018] p-5 sm:p-8">
           <div className="grid gap-8 lg:grid-cols-[.75fr_1.25fr] lg:items-center">
@@ -399,7 +404,7 @@ function InstitutionalPreview({ ru }: { ru: boolean }) {
             <span className="label-xs text-foreground/65">PRE-TRADE DECISION FIREWALL</span>
           </div>
           <div className="num text-[9px] uppercase tracking-[.12em] text-muted-foreground">
-            V78 · EXPLAINABLE GATE
+            ILLUSTRATIVE · NOT LIVE
           </div>
         </div>
 
