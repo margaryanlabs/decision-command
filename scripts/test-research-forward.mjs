@@ -1,23 +1,22 @@
 /**
- * Run the real Python forward-core unit suite during the Vercel/Node build.
- * Fail closed if Python is missing; never report unexecuted tests as passed.
+ * Deterministic Python scientific-core tests in Vercel build, no optional
+ * pytest-only institutional suites. Every specified suite MUST execute.
  */
 import {spawnSync} from "node:child_process";
 import {resolve} from "node:path";
 const root=resolve("services/veto_intelligence");
-const outcome=spawnSync("python3",[
-  "-m","unittest","discover","-s",resolve(root,"tests"),
-  "-p","test_research_forward_paper.py","-v",
-],{
-  encoding:"utf8",
-  timeout:60_000,
-  env:{...process.env,PYTHONPATH:root},
-});
-if(outcome.stdout)process.stdout.write(outcome.stdout);
-if(outcome.stderr)process.stderr.write(outcome.stderr);
-if(outcome.error){
-  console.error("Forward Python test runner unavailable:",outcome.error.message);
-  process.exit(1);
+const suites=["test_research_forward_paper.py","test_research_h017.py"];
+for(const file of suites){
+  const result=spawnSync("python3",[
+    "-m","unittest","discover","-s",resolve(root,"tests"),"-p",file,"-v",
+  ],{encoding:"utf8",timeout:60_000,env:{...process.env,PYTHONPATH:root}});
+  if(result.stdout)process.stdout.write(result.stdout);
+  if(result.stderr)process.stderr.write(result.stderr);
+  if(result.error){
+    console.error("Python scientific suite failed to start:",file,result.error.message);
+    process.exit(1);
+  }
+  if(result.status!==0)process.exit(result.status??1);
+  console.log("PASS:",file);
 }
-if(outcome.status!==0)process.exit(outcome.status??1);
-console.log("Forward Python core unit suite passed.");
+console.log("Forward 014 and Financial Frontier H017 core tests passed.");
