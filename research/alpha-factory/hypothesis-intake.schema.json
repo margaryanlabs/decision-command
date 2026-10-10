@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://margaryanlabs.example/schemas/alpha-factory/hypothesis-intake-v1.json",
+  "title": "Alpha Factory research hypothesis intake — proposed read-only contract",
+  "description": "Non-executable review artifact only. Valid payloads do not grant trading, data or research execution permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "hypothesis_id",
+    "hypothesis_version",
+    "research_origin",
+    "thesis",
+    "economic_mechanism",
+    "as_of",
+    "dataset",
+    "test_plan",
+    "falsification",
+    "approval"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "alpha-hypothesis-intake-v1"
+    },
+    "hypothesis_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]+$"
+    },
+    "hypothesis_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "research_origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lab",
+        "artifact_uri",
+        "sha256"
+      ],
+      "properties": {
+        "lab": {
+          "type": "string",
+          "minLength": 2
+        },
+        "artifact_uri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "thesis": {
+      "type": "string",
+      "minLength": 30
+    },
+    "economic_mechanism": {
+      "type": "string",
+      "minLength": 30
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "lineage_sha256",
+        "knowledge_cutoff",
+        "universe",
+        "timestamp_availability"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lineage_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "knowledge_cutoff": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "universe": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "timestamp_availability": {
+          "type": "string",
+          "enum": [
+            "EVENT_TIME_AND_AVAILABLE_AT_VERIFIED",
+            "UNVERIFIED"
+          ]
+        }
+      }
+    },
+    "test_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "specification_id",
+        "baseline",
+        "cost_model",
+        "metric",
+        "holdout_policy"
+      ],
+      "properties": {
+        "specification_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cost_model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metric": {
+          "type": "string",
+          "minLength": 1
+        },
+        "holdout_policy": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "falsification": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 10
+      }
+    },
+    "approval": {
+      "const": "RESEARCH_INTAKE_ONLY"
+    }
+  }
+}
