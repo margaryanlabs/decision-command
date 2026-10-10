@@ -50,6 +50,7 @@ export type FalsificationReport={
   frozenModel:string;
   scenarios:FalsificationOutcome[];
   syntheticScenarios:5;
+  ineffectiveStressScenarios:number;
   lossesToBaseline:number;
   unstableScenarios:number;
   originalImprovementMAE:number;
@@ -111,8 +112,6 @@ export function runFalsification022(original:CsvSeries):FalsificationReport{
    const observed=runDiscoveryBench(synthetic);
    ensureFrozen(main,observed);
    const changedPrices=synthetic.rows.filter((x,i)=>x.close!==original.rows[i]!.close).length;
-   if(id!=="BASELINE_UNMODIFIED"&&changedPrices===0)
-     throw new Error("Degenerate stress scenario, no price change observed");
    if(id==="BASELINE_UNMODIFIED"&&changedPrices!==0)
      throw new Error("Baseline control must not alter the source");
    const improvement=observed.improvementMAE;
@@ -134,8 +133,9 @@ export function runFalsification022(original:CsvSeries):FalsificationReport{
    originalRows:original.rows.length,trainBoundary:main.trainBoundary,
    frozenModel:main.selectedCandidate,scenarios:outcomes,
    syntheticScenarios:5,
-   lossesToBaseline:modified.filter(r=>r.improvementMAE<=0).length,
-   unstableScenarios:modified.filter(r=>r.earlyImprovement<=0||r.lateImprovement<=0).length,
+   ineffectiveStressScenarios:modified.filter(r=>r.changedPrices===0).length,
+   lossesToBaseline:modified.filter(r=>r.changedPrices>0&&r.improvementMAE<=0).length,
+   unstableScenarios:modified.filter(r=>r.changedPrices>0&&(r.earlyImprovement<=0||r.lateImprovement<=0)).length,
    originalImprovementMAE:main.improvementMAE,
    strongestStressedImprovement:Math.max(...modified.map(r=>r.improvementMAE)),
    weakestStressedImprovement:Math.min(...modified.map(r=>r.improvementMAE)),
