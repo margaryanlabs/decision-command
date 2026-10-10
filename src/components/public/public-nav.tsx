@@ -32,12 +32,13 @@ export function PublicNav() {
       <div className="mx-auto flex h-[72px] max-w-[1600px] min-w-0 items-center justify-between gap-2 px-3 min-[380px]:gap-3 min-[380px]:px-5 sm:px-8">
         <Link to="/" onClick={() => trackNav("home")} aria-label="VETO home" className="shrink-0"><Wordmark size="md" /></Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Public navigation">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="Public navigation">
           <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO NOW</Link>
           <Link to="/bot" onClick={() => trackNav("veto_agent")} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground"><Bot className="size-3.5" />{copy.agent}</Link>
           <Link to="/markets" onClick={() => trackNav("markets")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
           <Link to="/academy" onClick={() => trackNav("academy")} className="rounded-xl px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-white/[.035]">ACADEMY</Link>
           <Link to="/data" onClick={() => trackNav("data_observatory")} className="rounded-xl px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-white/[.035]">DATA</Link>
+          <Link to="/forward-paper" onClick={() => trackNav("forward_research")} className="rounded-xl border border-[#ff6b59]/25 bg-[#ff6b59]/[.05] px-3 py-2 text-xs font-semibold text-[#ff907d] transition hover:border-[#ff6b59]/50 hover:bg-[#ff6b59]/10">FORWARD</Link>
           <Link to="/frontier" onClick={() => trackNav("financial_frontier")} className="rounded-xl border border-primary/20 bg-primary/[.035] px-3 py-2 text-xs font-semibold tracking-[.07em] text-primary transition hover:border-primary/40 hover:bg-primary/[.08]">FRONTIER</Link>
           <Link to="/proof" onClick={() => trackNav("proof_of_intelligence")} className="rounded-xl px-3 py-2 text-xs font-semibold text-[#ff947f] transition hover:bg-white/[.035] hover:text-foreground">PROOF</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
@@ -58,10 +59,11 @@ export function PublicNav() {
         </div>
       </div>
 
-      <div className="border-t border-white/[.04] lg:hidden">
+      <div className="border-t border-white/[.04] xl:hidden">
         <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile public navigation">
           <Link to="/academy" onClick={() => trackNav("academy")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-foreground">ACADEMY</Link>
           <Link to="/data" onClick={() => trackNav("data_observatory")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-foreground">DATA</Link>
+          <Link to="/forward-paper" onClick={() => trackNav("forward_research")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#ff6b59]/30 bg-[#ff6b59]/[.055] px-3 py-2 text-[11px] font-semibold text-[#ff907d]">FORWARD</Link>
           <Link to="/frontier" onClick={() => trackNav("financial_frontier")} className="shrink-0 rounded-lg border border-primary/15 bg-primary/[.05] px-3 py-2 text-[11px] font-semibold text-primary">FRONTIER</Link>
           <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/[.04] px-3 py-2 text-[11px] font-semibold text-primary"><Radio className="size-3" />VETO NOW</Link>
           <Link to="/bot" onClick={() => trackNav("veto_agent")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground"><Bot className="size-3" />{copy.agent}</Link>
