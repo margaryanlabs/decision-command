@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertManifest, hash, parseOkx, forecastRecords, evaluate } from "./core.mjs";
+import { HOUR, assertManifest, hash, parseOkx, forecastRecords, evaluate } from "./core.mjs";
 
 function options(argv){
   const args={};
@@ -59,8 +59,12 @@ for(const symbol of manifest.targets.symbols){
 if(args["--mode"]==="forecast"){
   if(asOfMs<Date.parse(manifest.future_evidence_gate.first_runnable_forecast_utc))
     throw Error("Cannot forecast before E2D starts");
+  const lastCompletedOpen=Math.floor(asOfMs/HOUR)*HOUR-HOUR;
+  // NEVER backfill earlier hours with a freshly generated timestamp:
+  // missed hourly predictions are genuinely missing, not retroactively repaired.
   const batch=manifest.targets.symbols.flatMap(s=>
-    forecastRecords(manifest,s,market[s],asOfMs));
+    forecastRecords(manifest,s,market[s],asOfMs).filter(row=>
+      row.decision_bar_open_ms===lastCompletedOpen));
   // A forecast row is a point-in-time candidate, NOT proof of timely submission.
   // To claim genuine prequential testing, externally timestamp its hash/commit
   // before any corresponding target bar closes.
