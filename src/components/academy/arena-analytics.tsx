@@ -138,7 +138,7 @@ export function ArenaAnalytics({state,active,language}:Props){
               <YAxis allowDecimals={false} width={38} tickLine={false} axisLine={false} tick={{fill:"#73808e",fontSize:10}}/>
               <Tooltip {...tooltipStyle} formatter={v=>[Number(v)+" "+t.bars,t.position]}/>
               <Bar dataKey="count" minPointSize={0} radius={[4,4,0,0]} isAnimationActive={false}>
-                {a.histogram.map((bin,i)=><Cell key={bin.range} fill={i<3?"#c27372":i===3?"#65717e":"#a2bbad"} fillOpacity={i===3?.64:.89}/>)}
+                {a.histogram.map((bin,i)=><Cell key={bin.range} fill={i<3?"#c27372":i===3?"#65717e":"#a2bbad"} fillOpacity={i === 3 ? 0.64 : 0.89}/>)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
