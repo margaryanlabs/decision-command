@@ -1179,6 +1179,44 @@ function AlphaFactoryPage() {
               ? "Два задания PostgreSQL pg_cron включены непосредственно в исследовательской базе: захват один раз в шесть часов и проверка созревших результатов каждый час. Это подтверждённые настройки, но первое фактическое выполнение по расписанию ещё не проверено. ETH, SOL, BNB и XRP пока не зафиксированы."
               : "Two PostgreSQL pg_cron jobs are ENABLED in VETO's private research database: six-hour pre-label capture and hourly later-label reconciliation. This verifies the schedule is configured, NOT that a scheduled run has executed. ETH, SOL, BNB and XRP remain planned, NOT captured."}</p>
           </div>
+          
+          <div className="mt-5 rounded-2xl border border-[#6cbaa2]/[.25] bg-[#0b1217] p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="alpha-overline !text-[#8ac6ae]">DB-NATIVE SCIENCE CLOCK / CRON OPERATIONS</p>
+                <h3 className="mt-2 text-xl font-semibold text-[#eaf0f0]">{ru
+                  ? "Сбор исследований запланирован в самом PostgreSQL"
+                  : "Research scheduling is now installed directly in PostgreSQL"}</h3>
+              </div>
+              <span className="rounded-full border border-[#7fc1a4]/30 bg-[#5f9d85]/[.09] px-3 py-1 font-mono text-[10px] text-[#a6ddbd]">SCHEDULES ACTIVE · UTC</span>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-white/[.09] bg-[#080e14] p-4">
+                <p className="font-mono text-[10px] text-[#92a5b4]">{ru ? "ЗАХВАТ ПРОГНОЗОВ" : "PRE-OUTCOME CAPTURE"}</p>
+                <p className="mt-2 font-mono text-lg text-[#eff3f3]">00:11 / 06:11</p>
+                <p className="font-mono text-sm text-[#c6d1d9]">12:11 / 18:11 UTC</p>
+                <p className="mt-2 text-[11px] text-[#86bda7]">pg_cron · job #3 · ENABLED</p>
+              </div>
+              <div className="rounded-xl border border-white/[.09] bg-[#080e14] p-4">
+                <p className="font-mono text-[10px] text-[#92a5b4]">{ru ? "ПРОВЕРКА ИСХОДОВ" : "LATER-LABEL RECONCILIATION"}</p>
+                <p className="mt-2 font-mono text-lg text-[#eff3f3]">HH:31 UTC</p>
+                <p className="mt-1 font-mono text-[11px] text-[#a5b6c3]">{ru ? "Ежечасно, по сохранённым ID" : "Hourly, on frozen source IDs"}</p>
+                <p className="mt-2 text-[11px] text-[#86bda7]">pg_cron · job #4 · ENABLED</p>
+              </div>
+              <div className="rounded-xl border border-[#73a38e]/[.25] bg-[#5c8f78]/[.055] p-4">
+                <p className="font-mono text-[10px] text-[#b8cbbf]">{ru ? "ТЕСТ ПЛАНИРОВЩИКА" : "DATABASE SCHEDULER SMOKE"}</p>
+                <p className="mt-2 font-mono text-lg text-[#9bd8b8]">PASS ✓</p>
+                <p className="mt-1 font-mono text-[11px] text-[#9cb4ad]">2026-10-10 20:21 UTC</p>
+                <p className="mt-2 text-[11px] text-[#96adab]">{ru ? "Тестовое задание удалено" : "Temporary smoke job removed"}</p>
+              </div>
+            </div>
+            <p className="mt-5 text-xs leading-6 text-[#9eafbb]">{ru
+              ? "Фактически проверено: PostgreSQL запускает задания по расписанию. Но первые выполнения именно научных заданий #3 и #4 ещё нужно подтвердить отдельными журналами cron и новыми записями Research Memory. Риск-порог, торговый бот и биржевые счета не изменены."
+              : "The PostgreSQL scheduler itself has executed a harmless scheduled test successfully. This does NOT yet establish that research jobs #3 and #4 ran or captured a new market episode; their own run logs and additional immutable research receipts must be checked. Trading policies, the bot and exchange accounts are unchanged."}</p>
+            <p className="mt-4 font-mono text-[10px] text-[#7b8c9b]">
+              VERIFIED {VETO_PROSPECTIVE_P002.databaseCronVerifiedUTC} · SMOKE {VETO_PROSPECTIVE_P002.dbCronSmokeUTC}
+            </p>
+          </div>
           <div className="mt-5 rounded-2xl border border-white/[.09] bg-[#0b1016] p-5">
             <p className="font-mono text-xs font-semibold text-[#e8edf1]">{ru
               ? "НАУЧНЫЕ ПРЕДОХРАНИТЕЛИ · НЕ УСЛОВИЯ АВТОТОРГОВЛИ"
