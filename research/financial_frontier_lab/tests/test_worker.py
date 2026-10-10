@@ -20,9 +20,9 @@ def mocked_fetch(*, acquired_ms: int, stale_ms: int = 0, failure: bool = False):
             raise AssertionError("Unexpected market request")
         # 950 continuous, CLOSED synthetic 15-minute bars with no future features.
         sample = bars(950)
-        if stale_ms:
-            # Pure timestamp age shift; preserve 15m grid to validate staleness.
-            sample = [Bar(row.open_ms - stale_ms, row.open, row.high, row.low, row.close,
+        if True:
+            # Shift from Unix epoch so a three-hour stale interval remains positive.
+            sample = [Bar(row.open_ms + 86_400_000 - stale_ms, row.open, row.high, row.low, row.close,
                           row.volume, row.taker_buy_base) for row in sample]
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", newline="") as file:
@@ -48,7 +48,7 @@ class ResearchWorkerTests(unittest.TestCase):
         self.t = tempfile.TemporaryDirectory()
         self.addCleanup(self.t.cleanup)
         self.home = Path(self.t.name) / "research"
-        self.acquired_ms = 950 * 900_000 + 15 * 60_000
+        self.acquired_ms = 950 * 900_000 + 86_400_000 + 15 * 60_000
 
     def test_no_public_http_without_explicit_approval(self):
         calls = []
