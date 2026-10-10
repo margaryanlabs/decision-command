@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -59,4 +60,26 @@ test("Published UI fetches the reviewed ledger, fails closed on unavailable sour
   assert.match(publisher, /--approve-publication|approve/);
   assert.match(publisher, /Untrusted mission archive/);
   assert.match(cli, /publish-ledger/);
+});
+
+test("Python-compatible publication byte checksum detects a modified JSON file", async () => {
+  const reviewed = {
+    ...sample,
+    publicationMode: "REVIEWED_LOCAL_LEDGER_EXPORT",
+    feedStatus: "STATIC_REVIEWED_SNAPSHOT_NOT_LIVE",
+    generatedAtUtc: "2026-10-10T10:45:00Z",
+    snapshotSha256: "0".repeat(64),
+  };
+  // The exporter writes exactly newline-terminated pretty JSON, sorted keys.
+  const sortKeys = (v) => Array.isArray(v) ? v.map(sortKeys)
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])]))
+      : v;
+  const placeholderText = JSON.stringify(sortKeys(reviewed), null, 2) + "\n";
+  const digest = createHash("sha256").update(Buffer.from(placeholderText, "utf8")).digest("hex");
+  const text = placeholderText.replace('"snapshotSha256": "' + "0".repeat(64) + '"',
+    '"snapshotSha256": "' + digest + '"');
+  const raw = JSON.parse(text);
+  assert.equal(await verifyFrontierLedgerDigest(raw, text), true);
+  assert.equal(await verifyFrontierLedgerDigest(raw, text.replace("Project Zero", "Project One")), false);
 });
