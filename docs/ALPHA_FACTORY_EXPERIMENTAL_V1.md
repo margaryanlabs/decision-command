@@ -1,4 +1,4 @@
-# VETO Alpha Factory — experimental division, V0.6
+# VETO Alpha Factory — experimental division, V0.7
 
 **Owner:** Margaryan Labs · **Mode:** historical research with read-only public data · **Date:** 2026-10-10
 
@@ -450,3 +450,92 @@ anchored tamper-evident audit log, real prospective event-time evidence
 and an operator-reviewed, isolated paper ledger.
 
 **Non-negotiable: no recorded research event can initiate VETO trades.**
+
+
+## V0.7 — First completed, reproducible real-data research cycle (AF-A001)
+
+**Actually executed** against the existing VETO Supabase production database,
+not against fictional candles or a new Kraken download. This is a
+**research-methodology / admission-coverage audit**, not a trading-strategy
+discovery, live fill verification, or independent profitability evidence.
+
+The isolated private stream \`alpha-factory.empirical-a001\` now has four
+cryptographically chained **tamper-evident database receipts**:
+
+1. \`HYPOTHESIS_PROPOSED\` before the fixed analysis cutoff
+   (recorded 2026-10-10 12:23:42 UTC). The hypothesis was NOT
+   fully blind because one recent example had already been inspected.
+2. \`EXPERIMENT_REPORTED\` (12:25:49 UTC) with the observed primary
+   threshold test and v0.2 negative-control baseline.
+3. \`ADVERSARIAL_REVIEW\` (12:26:24 UTC) identifying why counts
+   cannot establish independent profits, cause, bot downtime or
+   risk-policy defects.
+4. \`REPLICATION_REVIEW\` (12:33:04 UTC) containing a separate,
+   **post-hoc** 12,000-record historical replay diagnosis.
+
+The original three-event infrastructure ledger \`alpha-factory.infrastructure\`
+is unchanged. All **seven** receipts were independently rehashed
+from the database fields by SQL; there were zero broken row hashes or
+predecessor links. A DB superuser/owner could still rewrite history:
+external WORM archive / independent signed attestation is not implemented.
+
+### Primary AF-A001 evidence
+
+Between the existing \`veto.backtest_runs\` reports for model
+\`admission-v0.3-empirical-edge\` before 12:25 UTC:
+
+- **3,085/3,085** historical completed backtest reports have no
+  ENTER observations and majority WAIT; **3,085/3,085** reported
+  \`INSUFFICIENT_ENTER_SAMPLE\`; verdict \`WATCH\`.
+- Pre-registered descriptive rule (80% for both) was met, but the
+  cohort is **not independent** (median immediately-adjacent window
+  overlap **88.7%**, with **99.74%** of adjacent windows overlapping
+  at least 50%).
+- The v0.2 comparison set has **6,009/6,009** zero-ENTER reports,
+  but only **3,782/6,009 (62.94%)** WAIT-majority; **6,007** were
+  DISQUALIFIED. Median adjacent window overlap: **92.9%**.
+- This is NOT proof that the VETO live bot is broken or that its
+  trading admission thresholds should be loosened. It shows a
+  measurable **research entry-coverage gap** in these stored
+  historical report cohorts.
+
+Secondary, post-hoc analysis of the latest **12,000** v0.3 replay
+snapshots before the cutoff found **11,964 WAIT / 36 VETO /
+0 ENTER**; all 12,000 historical scores were below the
+current code's default threshold **64**, but actual historic policy
+values may differ. Reason codes: **6,407** edge below cost/risk
+hurdle; **5,593** no forecast edge observed (and incomplete independent
+evidence); **1,308** degraded market data. Reasons overlap; they
+are NOT established exclusive causal mechanisms. Mean observed
+coverage was **79.04%**.
+
+The complete report, reproducible fixed read-only SQL, exact receipt
+hashes, scientific caveats and proposed next tests are committed at:
+- \`research/alpha-factory/AF-A001-report-20261010.md\`
+- \`research/alpha-factory/AF-A001-wait-dominance.sql\`
+
+**Important reproduction fix:** SQL needs \`100.0 * count(...)\`
+rather than \`100 * count(...)\` to prevent Postgres integer
+division truncation; this was corrected and the committed query
+re-executed to confirm 62.94%, 99.74% and 99.97%.
+
+The guest Alpha Factory workbench has a visual empirical finding section
+and a clearly marked separate post-hoc diagnostic, with evidence chain
+SHA-256 references, and displays no private individual replay rows.
+
+### Actual CI evidence
+
+GitHub API investigation of the last 40 repository workflow runs
+(2026-10-10) shows **all** \`startup_failure\`, including \`main\`,
+Alpha Factory, Financial Frontier and Paper Lab branches. Example run
+\`38052553606\` has **zero jobs**; this failure occurred before any
+test scripts or research worker could execute. This is **repository/
+Actions orchestration-level**, not yet evidence of any individual
+test failing or a build-code fix that can resolve it. Vercel preview
+builds operate independently and cannot substitute for a verified
+scheduled GitHub Actions run.
+
+The hosted environment and Actions billing/permissions must be checked
+by the repository owner or operator. Until restored and reviewed
+**no unattended job, real Kraken ingestion or automatic private
+memory append from GitHub Actions is proven to be running**.
