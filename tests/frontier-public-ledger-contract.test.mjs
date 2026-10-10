@@ -17,6 +17,7 @@ test("Project Zero public ledger has two documented hypotheses but zero manufact
   assert.equal(verified.verifiedDiscoveries, 0);
   assert.equal(verified.hypotheses.length, 2);
   assert.equal(verified.reportedStudies.length, 1);
+  assert.equal(verified.memorySummary, null);
   for (const type of ["experiments", "cycles", "missions", "questions", "agentActivity", "workerRuns"]) {
     assert.equal(verified[type].length, 0, type);
   }
