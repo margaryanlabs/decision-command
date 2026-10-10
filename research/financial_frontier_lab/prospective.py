@@ -225,6 +225,29 @@ def evaluate_holdout(home: Path, *, plan_id: str, future_csv: Path,
         "researchAuthority": "RESEARCH_ONLY",
     }
     result["resultSha256"] = digest(result)
+
+    # Preserve every frozen FUTURE raw input, not only its SHA256 summary.
+    # Prospective segments may be <250 bars; the generic historical archiver
+    # deliberately rejects those. Here the complete segment was validated
+    # independently with exact time bounds, label closure and market continuity.
+    raw_archive = home / "prospective-datasets"
+    if raw_archive.is_symlink():
+        raise ValueError("Untrusted prospective raw data archive")
+    raw_archive.mkdir(parents=True, exist_ok=True)
+    saved_future = raw_archive / (future_sha + ".csv")
+    if saved_future.is_symlink():
+        raise ValueError("Untrusted prospective evidence path")
+    if len(list(raw_archive.glob("*.csv"))) >= 50 and not saved_future.is_file():
+        raise ValueError("Prospective archive quota reached; review retention")
+    future_bytes = future_csv.read_bytes()
+    if hashlib.sha256(future_bytes).hexdigest() != future_sha:
+        raise ValueError("Future data changed during evaluation")
+    if saved_future.exists():
+        if hashlib.sha256(saved_future.read_bytes()).hexdigest() != future_sha:
+            raise ValueError("Prospective archive changed after freezing")
+    else:
+        with saved_future.open("xb") as out:
+            out.write(future_bytes)
     directory = home / "prospective-results"
     directory.mkdir(parents=True, exist_ok=True)
     file = directory / (plan_id + ".json")
@@ -236,6 +259,12 @@ def evaluate_holdout(home: Path, *, plan_id: str, future_csv: Path,
             raise ValueError("Previously saved prospective result was modified")
         if stored["futureDataSha256"] != future_sha:
             raise ValueError("Cannot repeatedly select alternative future holdout sources")
+        stable = {k: v for k, v in result.items()
+                  if k not in ("resultSha256", "evaluatedAfterMs")}
+        previous = {k: v for k, v in stored.items()
+                    if k not in ("resultSha256", "evaluatedAfterMs")}
+        if canonical(stable) != canonical(previous):
+            raise ValueError("Deterministic future result no longer matches original report")
         return {**stored, "idempotentReplay": True}
     with file.open("x", encoding="utf-8") as output:
         output.write(json.dumps(result, sort_keys=True, indent=2, ensure_ascii=False) + "\n")
