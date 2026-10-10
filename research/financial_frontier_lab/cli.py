@@ -23,6 +23,7 @@ from .publication import publish_public_ledger
 from .worker import WorkerBudget, run_worker
 from .memory import save_memory
 from .checkpoint import create_checkpoint, restore_checkpoint
+from .evidence_audit import audit_evidence
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -127,7 +128,11 @@ def main(argv: list[str] | None = None) -> None:
     create.add_argument("--archive", type=Path, required=True)
     restore = commands.add_parser("checkpoint-restore", help="Restore trusted verified archive into a NEW empty research home")
     restore.add_argument("--archive", type=Path, required=True)
+    commands.add_parser("evidence-audit", help="Verify saved scientific ledger, missions, memory, worker and source replay coverage")
     args = parser.parse_args(argv)
+    if args.cmd == "evidence-audit":
+        print(json.dumps(audit_evidence(args.home), indent=2, ensure_ascii=False, sort_keys=True))
+        return
     if args.cmd == "checkpoint-create":
         print(json.dumps(create_checkpoint(args.home, args.archive), indent=2, ensure_ascii=False, sort_keys=True))
         return
