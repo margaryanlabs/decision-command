@@ -43,11 +43,14 @@ export type ProvenanceEvidence017={
   automaticPromotion:false;
   receiptSha256:string;
 };
+export type ProvenanceErrorCode=
+  "BAD_CAPSULE"|"UNSUPPORTED_SOURCE"|"INVALID_TIME_RANGE"|
+  "PROVIDER_UNAVAILABLE"|"SOURCE_MISMATCH"|"INCOMPLETE_PROVIDER_DATA";
 export class ProvenanceError extends Error{
-  constructor(public code:
-    "BAD_CAPSULE"|"UNSUPPORTED_SOURCE"|"INVALID_TIME_RANGE"|
-    "PROVIDER_UNAVAILABLE"|"SOURCE_MISMATCH"|"INCOMPLETE_PROVIDER_DATA",
-    message:string){super(message);this.name="ProvenanceError";}
+  readonly code:ProvenanceErrorCode;
+  constructor(code:ProvenanceErrorCode,message:string){
+    super(message);this.name="ProvenanceError";this.code=code;
+  }
 }
 async function digest(v:unknown):Promise<string>{
   const data=new TextEncoder().encode(JSON.stringify(v));
