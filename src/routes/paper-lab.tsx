@@ -224,6 +224,7 @@ function PaperLab(){
             <p className="mt-4 text-xs leading-7 text-white/65">{t.limits}</p>
             <div className="mt-4 border-t border-white/10 pt-3 text-[11px] text-white/50">Fee: {s.feeBps} bps/side · Slippage: {s.slippageBps} bps/side · Long only · No leverage</div>
           </div>
+          <Link to="/research-arena" className="group flex min-h-16 items-center justify-between rounded-2xl border border-[#ff6652]/35 bg-[#ff6652]/[.08] px-5 text-xs font-extrabold tracking-[.11em] text-[#ff8d7e] transition hover:border-[#ff6652] hover:bg-[#ff6652]/15"><span className="inline-flex items-center gap-2"><FlaskConical className="size-5"/>RESEARCH ARENA / 013</span><ArrowRight className="size-5 transition group-hover:translate-x-1"/></Link>
           <Link to="/academy/discovery" className="flex min-h-12 items-center justify-between rounded-2xl border border-white/10 px-5 text-xs font-bold text-white/60 hover:text-white"><span className="inline-flex items-center gap-2"><BookOpen className="size-4"/>DISCOVERY BENCH 011</span><ArrowRight className="size-4"/></Link>
         </aside>
       </section>
