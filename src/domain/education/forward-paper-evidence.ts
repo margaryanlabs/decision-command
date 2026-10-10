@@ -46,10 +46,12 @@ export function parseForwardEvidence(
     throw new Error("INVALID_FORWARD_EVIDENCE");
   let before=Date.parse(context.precommittedAt);
   const market=doc["recentMarks"].map((v:unknown,index:number)=>{
-    if(!o(v)||!timestamp(v["time"])||!timestamp(v["receivedAt"])||
+    if(!o(v))throw new Error("INVALID_FORWARD_MARK");
+    const gap=v["gapSeconds"];
+    if(!timestamp(v["time"])||!timestamp(v["receivedAt"])||
       !positive(v["priceUsd"])||!n(v["sourceAgeSeconds"])||
       v["sourceAgeSeconds"]< -5||v["sourceAgeSeconds"]>90||
-      (v["gapSeconds"]!==null&&(!positive(v["gapSeconds"])||v["gapSeconds"]<60)))
+      (gap!==null&&(!n(gap)||gap<60)))
       throw new Error("INVALID_FORWARD_MARK");
     const at=Date.parse(v["time"]);
     if(at<=before||at>Date.parse(context.lastMarketTs))throw new Error("NON_MONOTONIC_MARK_TIMELINE");
