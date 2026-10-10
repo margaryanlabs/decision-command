@@ -1131,3 +1131,65 @@ GitHub Actions**. Vercel's frontend build cannot substitute for that.
 The V0.13 source audit and PR #520 are both substantive progress,
 but **ongoing six-hour collection is NOT running yet**. No automatic
 Alpha discovery or profitable trading was activated.
+
+
+## V0.14 / Real DB-native research scheduling — ACTIVE, first P002 scheduled run pending confirmation
+
+GitHub Actions in this VETO repo returned two `startup_failure`
+runs with zero jobs, so relying on Actions to capture source
+snapshots would silently miss important six-hour market windows.
+
+The EXISTING Supabase production database **already has pg_cron 1.6.4
+installed**, with timezone GMT. On **2026-10-10 at 20:18 UTC**,
+two **REAL ENABLED scheduled jobs** were independently checked:
+
+| ID | Job | Schedule UTC | Command SHA256 |
+| --- | --- | --- | --- |
+| 3 | `veto-alpha-p002-capture` | `11 0,6,12,18 * * *` | `52315983e727c153efb8720acddc10eb2487d65f5b1a4b6146de2f07f046213e` |
+| 4 | `veto-alpha-p002-mature` | `31 * * * *` | `965ca0d4972494233f294744e1593b28a80c4e1ce9d2e7b4f41cdd14bdca614c` |
+
+**These jobs are already installed and active; they are NOT code-only
+draft workflows.** The first query executes the exact previously
+preregistered deterministic P002 atomic source capture:
+`research/alpha-factory/AF-P002-lock-six-hour-slot.sql`.
+
+The second executes a bounded source-preserving *exact frozen source ID*
+outcome verifier and appends at most one future-outcome receipt per
+hour after both source labels resolve strictly after original capture
+and >=600 seconds have elapsed. Executable source:
+`research/alpha-factory/AF-P002-db-native-matured-outcomes.sql`
+in clean, isolated PR #520. Neither script has trading commands,
+portfolio, order routing, exchange keys, model promotion or risk
+threshold modifications.
+
+To verify that pg_cron actually executes background jobs, a TEMPORARY
+`* * * * *` **harmless** `select 1` job ran successfully as
+`runid=86`, `status=succeeded`, at **2026-10-10 20:21 UTC**.
+The temporary job #5 was then **UNSCHEDULED**, confirmed true.
+
+This proves the **database scheduler worker executes**, but it
+does **not** yet prove the two science jobs have completed an actual
+scheduled capture or future-label result. Their status is
+**ACTIVE CONFIGURED, FIRST SCIENCE-RUN UNCONFIRMED** until run details
+and additional research memory receipts are observed.
+
+Importantly the SQL jobs currently run as `postgres` (fixed,
+non-user-controlled statements in a private schema); the narrow
+research-only database role intended for GitHub Actions is NOT
+the identity of these database-owned cron jobs. This is a privilege
+limitation to review before long-term hardening. No frontend client
+receives any secret or source replay identifier.
+
+To avoid duplicate collection, the overlapping GitHub Actions P002
+schedules in both PR #452 and PR #520 have been changed to
+**MANUAL-ONLY**; only DB-native pg_cron is the scheduled P002 collector.
+The independent source-provenance worker remains draft-only in
+PR #521. It adds a SHA-256 digest of exactly loaded model AGGREGATE
+buckets, but is NOT merged or running and does NOT prove full
+point-in-time raw training inputs.
+
+The user-facing responsive V0.14 timeline indicates the two
+installed database schedules, the real successful database scheduler
+smoke, and the separately unconfirmed status of the first actual
+new scheduled scientific observation. Database research receipts are
+append-only; no production trading configuration changed.
