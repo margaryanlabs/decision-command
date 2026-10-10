@@ -1,6 +1,6 @@
 {
   "schema_version": "frontier-public-v1",
-  "published_at": "2026-10-10T11:25:09Z",
+  "published_at": "2026-10-10T15:45:00Z",
   "publication_mode": "VERSIONED_EDITORIAL_LEDGER",
   "research_authority": "Margaryan Labs / Financial Frontier",
   "lab_bridge": {
@@ -151,6 +151,24 @@
       ],
       "data_class": "REAL_HISTORICAL",
       "source": "https://github.com/margaryanlabs/decision-command/pull/472"
+    },
+    {
+      "id": "E2D",
+      "date": "2026-10-10",
+      "title_ru": "Замороженная модель против будущего рынка: проспективное испытание",
+      "title_en": "Frozen predictions versus future markets: prospective protocol",
+      "status": "AWAITING_DATA",
+      "type": "PROSPECTIVE_STUDY",
+      "universe": "OKX XRP · DOGE · ADA / USDT-SWAP 1h",
+      "observations": null,
+      "window": "2026-10-11—2026-11-09 / FUTURE · NOT YET OBSERVED",
+      "result_ru": "10 октября 2026 года численные коэффициенты, входные параметры, пороги и сравнительная модель были зафиксированы ДО начала будущего периода. План: 720 часовых прогнозов для каждого из трёх активов и полный отчёт не ранее 10 ноября 2026 года, 01:00 UTC. Прогнозы пока не собраны, независимый почасовой журнал времени предсказаний ещё не развёрнут. НИКАКИХ результатов E2D нет.",
+      "result_en": "On October 10 2026 the numerical weights, feature rules, thresholds and baseline were frozen BEFORE the prospective test period. Plan: 720 hourly decisions for each of three new-asset OKX instruments. Full result embargo until November 10 2026 01:00 UTC. No forecasts have yet been collected; independently timestamped hourly capture is not deployed. NO E2D outcome exists.",
+      "baseline_brier": null,
+      "challenger_brier": null,
+      "delta_ci_95": null,
+      "data_class": "PROSPECTIVE_PROTOCOL",
+      "source": "https://github.com/margaryanlabs/decision-command/pull/502"
     }
   ],
   "frontiers": [
