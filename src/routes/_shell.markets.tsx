@@ -20,6 +20,7 @@ import {
 import { useDecisionRadar, useDecisionPulse } from "@/data/intelligence/use-veto-live";
 import { useAssetObservations, type AssetObservation } from "@/data/market/use-asset-observations";
 import { MarketStateStrip } from "@/components/markets/market-state-strip";
+import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
 import { useI18n } from "@/lib/i18n";
@@ -179,6 +180,8 @@ function MarketsPage() {
           ))}
         </div>
       </section>
+
+      <EvidenceAtlas snapshots={radar.snapshots} selected={selectedSnapshot.symbol} onSelect={setSelected} events={events} />
 
       <div className="markets-command-stage">
         <DecisionHero snapshot={selectedSnapshot} />
