@@ -32,7 +32,7 @@ function usePublicLedger() {
         if (rawText.length > 350_000) throw new Error("Excessive evidence payload");
         const parsed: unknown = JSON.parse(rawText);
         const data = parseFrontierLedger(parsed);
-        const signatureMatches = await verifyFrontierLedgerDigest(parsed);
+        const signatureMatches = await verifyFrontierLedgerDigest(parsed, rawText);
         if (!signatureMatches) throw new Error("Ledger integrity mismatch");
         if (!controller.signal.aborted) setState({ kind: "ready", data });
       } catch {
