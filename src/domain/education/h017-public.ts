@@ -61,14 +61,14 @@ export function parseH017Report(value:unknown):H017Report{
     value["meanChallengerSquaredErrorBps2"]!==null||
     value["observedDeltaBps2"]!==null))
     throw new Error("H017_UNSCORED_MUST_NOT_HAVE_METRICS");
-  if(value["scoredCount"]>0&&(!finite(value["meanBaselineSquaredErrorBps2"])||
+  if(Number(value["scoredCount"])>0&&(!finite(value["meanBaselineSquaredErrorBps2"])||
      !finite(value["meanChallengerSquaredErrorBps2"])||
      !finite(value["observedDeltaBps2"])||
      value["meanBaselineSquaredErrorBps2"]<0||
      value["meanChallengerSquaredErrorBps2"]<0))
     throw new Error("H017_BAD_METRIC");
   if((value["forecastCount"]===0&&value["lastFrozenForecast"]!==null)||
-    (value["forecastCount"]>0&&!obj(value["lastFrozenForecast"])))
+    (Number(value["forecastCount"])>0&&!obj(value["lastFrozenForecast"])))
     throw new Error("H017_MISSING_LAST_FORECAST");
   if(obj(value["lastFrozenForecast"])){
     const z=value["lastFrozenForecast"];
