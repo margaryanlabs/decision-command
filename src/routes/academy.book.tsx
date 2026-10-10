@@ -188,9 +188,9 @@ function BookReader(){
             if(item.startsWith("# "))return <h1 key={index} className="break-words pb-3 text-[clamp(2rem,5.5vw,4.4rem)] font-black leading-[1.04] tracking-[-.045em] [overflow-wrap:anywhere]">{item.slice(2)}</h1>;
             if(item.startsWith("## "))return <h2 key={index} className="break-words pt-7 text-[clamp(1.4rem,3.1vw,2rem)] font-bold leading-tight tracking-[-.03em] [overflow-wrap:anywhere]">{item.slice(3)}</h2>;
             if(item.startsWith("### "))return <h3 key={index} className="break-words pt-4 text-lg font-semibold [overflow-wrap:anywhere]">{item.slice(4)}</h3>;
-            const lines=item.split("\\n").map(line=>line.trim());
-            if(lines.length>0&&lines.every(line=>/^\\d+[.)]\\s+/.test(line)))return <ol key={index} className="list-decimal space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^\\d+[.)]\\s+/,"")}/></li>)}</ol>;
-            if(lines.length>0&&lines.every(line=>/^[-*]\\s+/.test(line)))return <ul key={index} className="list-disc space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^[-*]\\s+/,"")}/></li>)}</ul>;
+            const lines=item.split("\n").map(line=>line.trim());
+            if(lines.length>0&&lines.every(line=>/^\d+[.)]\s+/.test(line)))return <ol key={index} className="list-decimal space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^\d+[.)]\s+/,"")}/></li>)}</ol>;
+            if(lines.length>0&&lines.every(line=>/^[-*]\s+/.test(line)))return <ul key={index} className="list-disc space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^[-*]\s+/,"")}/></li>)}</ul>;
             return <p key={index} className="whitespace-pre-line break-words text-[15px] leading-[1.9] text-white/75 [overflow-wrap:anywhere] sm:text-[18px]"><TextWithEmphasis text={item}/></p>;
           })}
         </div>
