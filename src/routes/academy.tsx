@@ -116,7 +116,7 @@ function Academy() {
         </section>
 
         <section id="curriculum" className="border-t border-white/10 pt-10">
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 07</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#ff553d]">/ 08</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <Entry number="01" icon={BookOpen} title={t.book} description={t.bookDesc} status={t.status} link={t.read} />
             <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={language==="ru"?"FOUNDATION · БЕТА":language==="hy"?"FOUNDATION · ՓՈՐՁՆԱԿԱՆ":"FOUNDATION · BETA"} link={language==="ru"?"Начать обучение":language==="hy"?"Սկսել ուսուցումը":"Start learning"} target="/academy/foundation"/>
@@ -125,6 +125,7 @@ function Academy() {
             <Entry number="05" icon={FlaskConical} title="DISCOVERY ENGINE" description={language==="ru"?"Discovery Bench 011: три зафиксированные модели, отбор только на train, независимая по времени проверка и публикация отрицательных результатов.":language==="hy"?"Discovery 011՝ երեք նախապես սահմանված մոդել, ընտրություն միայն ուսուցման տվյալներով և անկախ ժամանակային ստուգում։":"Discovery 011: three predefined challengers, train-only selection, chronological holdout and explicit failure outcomes."} status="RESEARCH BETA" link={language==="ru"?"Исследовать гипотезы":language==="hy"?"Ուսումնասիրել վարկածները":"Open Discovery Bench"} target="/academy/discovery"/>
             <Entry number="06" icon={FlaskConical} title="EVIDENCE REVIEW" description={language==="ru"?"Научная проверка 014: загрузите два файла исследований — математические результаты пересчитываются и ложные утверждения отклоняются. Не подтверждает происхождение данных.":language==="hy"?"Գիտական ստուգում 014՝ երկու ֆայլերի հաշվարկների վերարտադրություն, առանց տվյալների ծագման անկախ հաստատման։":"Evidence Review 014: inspect two research files, reproduce math, reject false claims. Does not authenticate their market origin."} status="RESEARCH BETA" link={language==="ru"?"Проверить доказательства":language==="hy"?"Ստուգել ապացույցները":"Review the evidence"} target="/academy/evidence"/>
             <Entry number="07" icon={FlaskConical} title={t.lab} description={t.labDesc} status={language==="ru"?"REALITY CHECK · ДОСТУПЕН":language==="hy"?"REALITY CHECK · ՀԱՍԱՆԵԼԻ Է":"REALITY CHECK · AVAILABLE"}/>
+            <Entry number="08" icon={FlaskConical} title="FORWARD PAPER 014" description={language==="ru"?"Экспериментальные виртуальные счета на новых рыночных данных: пять стратегий, три аналитических графика, история капитала и научные ограничения. Без реальных сделок.":language==="hy"?"Նոր շուկայական տվյալներով վիրտուալ հաշիվներ՝ հինգ ռազմավարություն, երեք գրաֆիկ և հստակ գիտական սահմաններ։":"Prospective virtual accounts with five models, three interactive charts, timestamped results and explicit scientific limitations. No real trades."} status="FORWARD RESEARCH / OPT-IN" link={language==="ru"?"Открыть Forward Paper":language==="hy"?"Բացել Forward Paper":"Open Forward Paper"} target="/forward-paper"/>
           </div>
         </section>
 
@@ -154,7 +155,7 @@ function Academy() {
   );
 }
 
-function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"|"/academy/discovery"|"/academy/evidence"}) {
+function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"|"/academy/discovery"|"/academy/evidence"|"/forward-paper"}) {
   return <article className="flex min-h-[240px] min-w-0 flex-col rounded-2xl border border-white/[.09] bg-gradient-to-b from-white/[.045] to-white/[.015] p-5 sm:min-h-[280px] sm:p-7">
     <div className="flex items-center justify-between text-[#ff553d]"><Icon className="size-6"/><span className="font-mono text-xs">{number}</span></div>
     <h3 className="mt-6 break-words text-2xl font-bold tracking-[-.04em]">{title}</h3>
