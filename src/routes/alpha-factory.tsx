@@ -20,6 +20,7 @@ function AlphaFactoryPage(){
     <main className="mx-auto max-w-[1580px] min-w-0 px-3 pb-24 pt-6 min-[380px]:px-5 sm:px-8 sm:pt-10">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.08] pb-5">
         <span className="inline-flex items-center gap-2 text-[10px] font-extrabold tracking-[.12em] text-[#ff9b85]"><FlaskConical size={17}/> MARGARYAN LABS / FINANCIAL FRONTIER / AF-01</span>
+        <Link to="/research-discovery" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#ff9a83]/25 bg-[#ff9a83]/[.04] px-4 text-xs font-bold text-[#ffb19e]">{ru?"Discovery Engine · MR-04":"Discovery Engine · MR-04"}<ArrowUpRight size={15}/></Link>
         <Link to="/research-ops" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/[.13] bg-white/[.035] px-4 text-xs font-bold text-white/85">{ru?"Центр исследований":"Research Mission Control"}<ArrowUpRight size={15}/></Link>
       </div>
       <AlphaFactoryConsole/>

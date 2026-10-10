@@ -5,6 +5,8 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { useMarketStateTimeline } from "@/data/intelligence/use-market-state-timeline";
 import { calculateMr02Report, MR02_ASSETS, type Mr02Asset, type Mr02Row, type Mr02Input } from "@/domain/research-mr02-cross-asset";
 import { ResearchSynchronyMr03 } from "@/components/research/research-synchrony-mr03";
+import { calculateMr03 } from "@/domain/research-mr03-synchrony";
+import { HypothesisDiscoveryMr04 } from "@/components/research/hypothesis-discovery-mr04";
 import { useI18n } from "@/lib/i18n";
 import "./cross-asset-research-mr02.css";
 
@@ -28,7 +30,7 @@ function formatted(at:number,ru:boolean){
     timeZone:"UTC",hour:"2-digit",minute:"2-digit",
   })+" UTC";
 }
-export function CrossAssetResearchMr02({compact=false}:{compact?:boolean}){
+export function CrossAssetResearchMr02({compact=false,showDiscovery=false}:{compact?:boolean;showDiscovery?:boolean}){
   const {locale}=useI18n(),ru=locale==="ru";
   const [selected,setSelected]=useState<Mr02Asset>("BTC");
   const btc=useMarketStateTimeline("BTC",60);
@@ -42,11 +44,13 @@ export function CrossAssetResearchMr02({compact=false}:{compact?:boolean}){
   ];
   const report=calculateMr02Report(inputs,now);
   const active=report.rows.find(row=>row.symbol===selected)??report.rows[0]!;
+  const discoverySource=showDiscovery?calculateMr03(inputs,report,now):null;
   const timeBars=report.buckets.map(slot=>({...slot,label:formatted(slot.at,ru)}));
   const verifiedCount=report.rows.filter(r=>r.status==="OBSERVED").length;
   const hasAny=report.rows.some(r=>r.observed>0);
   return <section className={"mr02"+(compact?" mr02--compact":"")}
       aria-label={ru?"Исследование состояний трех рынков MR-02":"MR-02 cross-market observational science"}>
+    {discoverySource&&<HypothesisDiscoveryMr04 source={discoverySource}/>}
     <header className="mr02-head">
       <div>
         <div className="mr02-kicker"><FlaskConical size={16}/> FINANCIAL FRONTIER / MR-02 · MULTI-ASSET OBSERVATION</div>
@@ -101,6 +105,7 @@ export function CrossAssetResearchMr02({compact=false}:{compact?:boolean}){
       </article>
     </div>
     <ResearchSynchronyMr03 inputs={inputs} report={report} now={now}/>
+    {!showDiscovery&&<div className="mr02-footer"><div><FlaskConical size={17}/><span>{ru?"Следующий этап: автоматический скрининг 3 гипотез и проверка противоречий":"Next: screen three fixed hypotheses and inspect contradictions"}</span></div><Link to="/research-discovery">{ru?"Открыть Discovery Engine":"Open Discovery Engine"}<ArrowRight size={15}/></Link></div>}
     <footer className="mr02-footer"><div><Clock3 size={15}/><span>{ru?"Последнее событие в группе":"Last observed event across sources"}: {report.lastObservedAt===null?"—":formatted(report.lastObservedAt,ru)}</span></div>
       <Link to="/alpha-factory">{ru?"Открыть Alpha Factory":"Run Alpha Factory"}<ArrowRight size={15}/></Link>
     </footer>
