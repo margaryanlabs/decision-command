@@ -4,6 +4,7 @@ import {Activity,ArrowLeft,ArrowRight,BarChart3,Clock,Database,FlaskConical,Lock
 import {Line,LineChart,Area,AreaChart,ResponsiveContainer,CartesianGrid,Tooltip,XAxis,YAxis,ReferenceLine} from "recharts";
 import {PublicNav} from "@/components/public/public-nav";
 import {ForwardEvidenceObservatory} from "@/components/academy/forward-evidence-observatory";
+import {ForwardResearchIntelligence} from "@/components/academy/forward-research-intelligence";
 import {useAcademyLanguage,ACADEMY_LANGUAGES} from "@/lib/academy-language";
 import {supabase} from "@/lib/supabase";
 import {
@@ -219,6 +220,7 @@ function ForwardPaper(){
           </section>
         </>}
       {phase==="PUBLISHED"&&state&&<ForwardEvidenceObservatory state={state} language={language}/>}
+      {phase==="PUBLISHED"&&state&&<ForwardResearchIntelligence snapshot={state} language={language}/>}
       <section className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,.7fr)]">
         <div className="rounded-2xl border border-white/10 bg-white/[.025] p-5 sm:p-7"><h3 className="text-[10px] font-black tracking-[.15em] text-[#ff8575]">{t.how}</h3><div className="mt-5 grid gap-3 sm:grid-cols-4">{[t.step1,t.step2,t.step3,t.step4].map((label,i)=><div key={label} className="flex items-start gap-2"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ff6958]/10 font-mono text-xs font-black text-[#ff8575]">{i+1}</span><span className="pt-1 text-[11px] font-bold leading-5 text-white/65">{label}</span></div>)}</div><p className="mt-6 flex items-start gap-2 text-[11px] leading-6 text-white/40"><LockKeyhole className="mt-1 size-4 shrink-0 text-[#ff8575]"/>{t.icon}</p></div>
         <div className="rounded-2xl border border-[#ff6958]/20 bg-[#ff6958]/[.035] p-5 sm:p-7"><h3 className="flex items-center gap-2 text-[10px] font-black tracking-[.15em] text-[#ff8575]"><ShieldAlert className="size-4"/>{t.limitations}</h3><p className="mt-4 text-[11px] leading-7 text-white/55">{t.limits}</p></div>
