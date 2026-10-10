@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # only to fetch the previous ephemeral checkpoint
 
 concurrency:
   group: financial-frontier-research-worker
@@ -28,17 +29,30 @@ jobs:
           python-version: '3.12'
       - name: Offline synthetic research tests
         run: python -m unittest discover -s research/financial_frontier_lab/tests -p 'test_*.py' -v
+      - name: Restore latest bounded research checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/financial-frontier-restore-checkpoint.sh
       - name: Run bounded READ-ONLY scientific batch
         run: |
           python -m research.financial_frontier_lab.cli \
             --home research/financial_frontier_lab/.local \
             worker --allow-public-data-fetch --symbols BTCUSDT ETHUSDT SOLUSDT
-      - name: Archive research provenance (NO automatic web publication)
+      - name: Prepare private research checkpoint (NO site publication)
+        if: always()
+        run: |
+          if test -f research/financial_frontier_lab/.local/registry.sqlite3; then
+            python -m research.financial_frontier_lab.cli \
+              --home research/financial_frontier_lab/.local \
+              checkpoint-create --archive "${{ runner.temp }}/research-checkpoint.zip"
+          else
+            echo "No initialized research SQLite registry. Checkpoint not created."
+          fi
+      - name: Retain restricted checkpoint for the next runner (14 days ONLY)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: financial-frontier-research-evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: research/financial_frontier_lab/.local/
-          include-hidden-files: true
+          name: financial-frontier-checkpoint
+          path: ${{ runner.temp }}/research-checkpoint.zip
           if-no-files-found: warn
           retention-days: 14
