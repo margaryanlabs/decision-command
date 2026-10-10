@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { stagedRealForwardPlans } from "@/data/frontier-real-forward-plans";
 import {
   ArrowUpRight, Bot, Database, FileClock, Fingerprint,
   FlaskConical, LockKeyhole, Network, ShieldAlert, ShieldCheck,
@@ -267,12 +268,62 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
                         ))}
                       </div>
                     </div>
+                    <div className="rounded-xl border border-[#ff765f]/20 bg-[linear-gradient(155deg,#151416,#0d0e10)] p-4 sm:p-6">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#ff806a]">
+                            PROJECT ZERO / PRIVATE SOURCE COMMITMENT
+                          </div>
+                          <h4 className="mt-2 text-lg font-semibold text-white">
+                            {ru ? "Три протокола зафиксированы до будущих наблюдений" : "Three future-study plans committed before observation"}
+                          </h4>
+                        </div>
+                        <div className="rounded-full border border-[#efbc77]/25 bg-[#efbc77]/[.07] px-3 py-1.5 font-mono text-[9px] text-[#efbc77]">
+                          COMMITTED · PENDING RESULT
+                        </div>
+                      </div>
+                      <p className="mt-3 text-[11px] leading-6 text-white/55">
+                        {ru
+                          ? "Это реальные закрытые рыночные данные BTC, ETH и SOL, сохранённые с протоколом проверки в приватном GitHub. Это ещё НЕ результат исследования и НЕ одобренная публичная научная публикация."
+                          : "Real previously closed BTC, ETH and SOL market observations were saved alongside fixed future protocols in private GitHub. These are NOT evaluated results or approved scientific publications."}
+                      </p>
+                      <div className="mt-5 grid gap-3 lg:grid-cols-3">
+                        {stagedRealForwardPlans.plans.map((plan) => (
+                          <div key={plan.planSha256} className="rounded-xl border border-white/[.09] bg-black/20 px-4 py-4">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-sm font-bold text-white">{plan.symbol.replace("USDT", " / USDT")}</span>
+                              <span className="rounded border border-[#ff7b68]/25 px-2 py-1 font-mono text-[9px] text-[#ff8d79]">
+                                0 RESULT
+                              </span>
+                            </div>
+                            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[.08]">
+                              <div className="h-full w-1/3 rounded-full bg-[#ff6652]" />
+                            </div>
+                            <div className="mt-3 flex justify-between font-mono text-[9px] text-white/50">
+                              <span>INPUT LOCKED</span><span>FUTURE</span><span>REVIEW</span>
+                            </div>
+                            <div className="mt-5 space-y-2 border-t border-white/[.07] pt-3 font-mono text-[10px] text-white/60">
+                              <div>{plan.trainingBars} {ru ? "закрытых свечей" : "closed train candles"}</div>
+                              <div>{ru ? "Начало" : "Start"} · {plan.holdoutStartUtc.slice(0, 16).replace("T", " ")} UTC</div>
+                              <div>{ru ? "Результат не раньше" : "Earliest result"} · {plan.firstEligibleResultUtc.slice(0, 16).replace("T", " ")} UTC</div>
+                              <div className="break-all pt-1 text-[9px] text-white/35">PLAN {plan.planSha256.slice(0, 24)}…</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-4 border-t border-white/[.07] pt-3 font-mono text-[10px] leading-6 text-white/40">
+                        SOURCE COMMIT {stagedRealForwardPlans.sourceCommit.slice(0, 12)} ·
+                        {ru
+                          ? " закрытые исходные данные · код зафиксирован · внешний независимый timestamp не подтверждён · торговля заблокирована"
+                          : " closed market inputs · source code frozen · no independent timestamp attestation · trading blocked"}
+                      </p>
+                    </div>
                     {d.forwardStudies.length === 0 ? (
                       <EmptyState icon={FlaskConical}
                         title={ru ? "Новых опубликованных предварительно зарегистрированных проверок пока нет" : "No reviewed prospective trials have been published"}
                         text={ru
-                          ? "Механизм разработан, но реальный план на будущий период ещё не опубликован. Мы не рисуем выдуманный прогноз и не выдаём исторический backtest за будущую проверку."
-                          : "The test mechanism exists, but no real future plan has been reviewed and published. A historical backtest is not presented as a prospective trial."} />
+                          ? "Три реальных плана уже сохранены в приватном GitHub, но ещё не опубликованы в утверждённом научном реестре. Будущих результатов пока нет."
+                          : "Three plans exist in private GitHub but have not entered the approved public evidence ledger. No future outcomes have been observed or reviewed."} />
                     ) : d.forwardStudies.map((trial) => (
                       <div key={trial.planId} className="rounded-xl border border-white/[.09] bg-white/[.025] px-4 py-5 sm:px-5">
                         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,0 +1,13 @@
+{
+  "venue": "BINANCE_USDM",
+  "symbol": "BTCUSDT",
+  "csv": "training.csv",
+  "csv_sha256": "dc6d5ae758d8ee668e6978b0f005e080467c60b4844fe141f57d1394b6a63cc8",
+  "acquired_at_utc": "2026-10-10T18:19:20.671Z",
+  "fetched_at_ms": 1791656360671,
+  "source": "https://fapi.binance.com/fapi/v1/klines",
+  "retrieval_method": "CONNECTED_BINANCE_READ_ONLY_MARKET_API",
+  "data_kind": "PUBLIC_USDM_15M_CLOSED_KLINES_NOT_HISTORICAL_L2",
+  "first_open_ms": 1790757000000,
+  "last_open_ms": 1791655200000
+}

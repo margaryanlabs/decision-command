@@ -26,6 +26,8 @@ from .checkpoint import create_checkpoint, restore_checkpoint
 from .evidence_audit import audit_evidence
 from .replay_audit import replay_experiments
 from .prospective import freeze_plan, evaluate_holdout
+from .staged_preregistration import audit_staged_preregistrations, import_staged_preregistrations
+from .future_market import collect_future_bars
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -140,7 +142,26 @@ def main(argv: list[str] | None = None) -> None:
     evaluate = commands.add_parser("evaluate-e1a-future", help="Single offline future holdout; no AI, trading or publish")
     evaluate.add_argument("--plan-id", required=True)
     evaluate.add_argument("--future-csv", required=True, type=Path)
+    commands.add_parser("audit-real-preregistrations",
+                        help="Verify 10-Oct-2026 BTC ETH SOL real public-data plans and source bytes, no network")
+    commands.add_parser("import-real-preregistrations",
+                        help="Import the 3 fixed future protocols and frozen raw train data to local scientific registry")
+    future_fetch = commands.add_parser("collect-e1a-future",
+        help="AFTER the fixed holdout closes, fetch precisely the registered public 15m candles")
+    future_fetch.add_argument("--plan-id", required=True)
+    future_fetch.add_argument("--allow-public-data-fetch", action="store_true")
     args = parser.parse_args(argv)
+    if args.cmd == "collect-e1a-future":
+        print(json.dumps(collect_future_bars(args.home,
+            plan_id=args.plan_id,
+            allow_public_network=args.allow_public_data_fetch), indent=2, sort_keys=True))
+        return
+    if args.cmd == "audit-real-preregistrations":
+        print(json.dumps(audit_staged_preregistrations(), indent=2, sort_keys=True))
+        return
+    if args.cmd == "import-real-preregistrations":
+        print(json.dumps(import_staged_preregistrations(args.home), indent=2, sort_keys=True))
+        return
     if args.cmd == "preregister-e1a":
         print(json.dumps(freeze_plan(args.home, symbol=args.symbol,
             holdout_bars=args.holdout_bars), indent=2, sort_keys=True))
