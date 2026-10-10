@@ -227,3 +227,11 @@ October 2026 addition: a second, independent public **Binance USDⓈ-M USDT-sett
 A new **portable JSON research capsule** contains source self-description, rows, settings, all walk-forward folds and SHA-256 integrity checksum. Import verifies the checksum and full research output, then **downgrades source trust** to an unverified local replay. SHA-256 does not authenticate an exchange and no claim of immutable backend storage is made. User can save/replay a file manually; nothing is pushed to Supabase.
 
 Full contract and source docs: `education/research/historical-intelligence-readonly-contract.md`. No Foundation chapter count or completed-book claim changes: **30 draft chapters / nine labs**, with read-only historical extension inside lab 009. Physical narrow-screen / Fold screenshots and live network availability by region remain unverified; a successful Vercel build is necessary but not sufficient for UX QA.
+
+## Reader milestone / chapter 01 editorial pass — October 2026
+
+The existing 30-chapter preview remains a draft, **not** a completed book or 80–100-hour academy. Reader enhancements provide a clear chapter-completion action, a chapter counter and semantic exercise lists. Progress remains browser-local with graceful fallback when storage is unavailable. Completion is a personal reading mark, **not** proof of comprehension.
+
+Chapter 01 has been expanded in RU, EN and HY around the distinction between a lucky profit and demonstrated edge, repeatable trade costs, hypothetical 0.2%-per-round-trip arithmetic and a simple research protocol. RU remains canonical; EN/HY parity, source phrasing and Armenian terminology must be reviewed independently. None of these changes add live financial advice, a trading signal, an exam grade, an account credential, or an exchange connection.
+
+Release verification: run test:academy and typecheck/build, inspect 280/320/360/390/430px, Fold/desktop and 200% zoom, verify hash deep links and local progress reentry in three languages. GitHub Actions `startup_failure` with no launched jobs must be investigated separately from Vercel build success.
