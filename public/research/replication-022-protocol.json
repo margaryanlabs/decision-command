@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "protocol": "financial-frontier-independent-holdout-022-v1",
+  "experimentId": "H022_BTC_ABSLOG_8_VS_32_1H_CROSS_VENUE_V1",
+  "registrationClass": "VERSIONED_PUBLIC_GIT_COMMIT_PRE_HOLDOUT",
+  "registeredOn": "2026-10-10",
+  "status": "PRECOMMITTED_AWAITING_FUTURE_DATA",
+  "researchAuthority": "NOT_VALIDATED",
+  "independentlyPeerReviewed": false,
+  "liveTradingEnabled": false,
+  "predecessor": {
+    "hypothesis": "H017_BTC_VOLATILITY_ADAPTIVE_8_VS_32",
+    "sameQuestion": true,
+    "sameHorizon": false,
+    "sameSamplingSource": false,
+    "assertion": "CROSS_HORIZON_PORTABILITY_TEST_NOT_DIRECT_H017_REPLICATION",
+    "h017Running": false
+  },
+  "question": "Do 8 trailing absolute one-hour BTC log returns forecast the magnitude of the next complete hourly close-to-close return with lower squared error than 32 trailing absolute returns, on two outside exchanges?",
+  "nullHypothesis": "The 8-hour trailing mean has no lower expected next-hour squared forecast error than the fixed 32-hour mean across external venues and held-out calendar days.",
+  "predictor": {
+    "dataWindow": "CLOSED_1H_CANDLES",
+    "horizonSeconds": 3600,
+    "baselineReturns": 32,
+    "candidateReturns": 8,
+    "formula": "mean(abs(ln(close[t]/close[t-1]))*10000) over the last N returns; forecast event t+1",
+    "metric": "PAIRED_MSE_NEXT_ABSOLUTE_LOG_RETURN_BPS_SQUARED",
+    "difference": "baseline_squared_error_minus_challenger_squared_error",
+    "positiveDeltaInterpretation": "DESCRIPTIVELY_LOWER_CHALLENGER_SQUARED_ERROR_ONLY"
+  },
+  "holdout": {
+    "startUtc": "2026-10-11T00:00:00Z",
+    "endExclusiveUtc": "2026-12-10T00:00:00Z",
+    "hoursExpected": 1440,
+    "fullPeriodRequired": true,
+    "minimumPairedScoresPerVenue": 1000,
+    "maximumMissingSourceFraction": 0.05,
+    "noBackfillWithOtherVenue": true,
+    "noTuningDuringHoldout": true
+  },
+  "sources": [
+    {
+      "venue": "OKX",
+      "instrument": "BTC-USDT",
+      "instrumentType": "SPOT",
+      "quoteCurrency": "USDT",
+      "bar": "1H",
+      "api": "https://www.okx.com/api/v5/market/history-candles",
+      "sourceIndependence": "SEPARATE_VENUE_NOT_INDEPENDENT_MACRO_REGIME",
+      "requiresSignedVenueReceipt": false
+    },
+    {
+      "venue": "COINBASE",
+      "instrument": "BTC-USD",
+      "instrumentType": "SPOT",
+      "quoteCurrency": "USD",
+      "bar": "ONE_HOUR",
+      "api": "https://api.coinbase.com/api/v3/brokerage/market/products/BTC-USD/candles",
+      "sourceIndependence": "SEPARATE_VENUE_NOT_INDEPENDENT_MACRO_REGIME",
+      "requiresSignedVenueReceipt": false
+    }
+  ],
+  "exclusionRules": [
+    "Ignore any unclosed exchange candle (OKX confirm!=1).",
+    "Reject timestamps outside the fixed holdout, duplicates, nonpositive/nonfinite prices, unaligned hourly starts.",
+    "Never create returns or fill missing timestamps using interpolation, other venues or historical prices predating the holdout.",
+    "After any missing one-hour candle, restart the 33-candle warmup independently on that venue.",
+    "Exclude the first 33+ hour warmup from scored pairs; only the actual next complete hourly event can score a forecast.",
+    "If the retained sample is under 1000 paired scores per venue or more than 5% of expected candles are absent, return INSUFFICIENT_EVIDENCE.",
+    "Do not change the horizon, asset, venues, window parameters, metric, dates or missingness policy after holding out."
+  ],
+  "aggregateRule": "Score each venue separately and show each descriptive difference; no p-value, no pooled best-case, no convergence success label.",
+  "scientificInterpretation": "EXPLORATORY_PRE_REGISTERED_EXTERNAL_DATA_HOLDOUT; no independent calendar shocks, no statistical significance, no venue signed provenance and not a direct one-minute H017 replication.",
+  "endpointsDocs": [
+    "https://app.okx.com/docs-v5/en/",
+    "https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/public/get-public-product-candles"
+  ],
+  "publication": {
+    "sourceCodeVersion": "H022_V1_FROZEN_LOGIC",
+    "resultJsonPublic": false,
+    "resultsVerified": false,
+    "firstRunUtc": null,
+    "observationCount": 0
+  }
+}
