@@ -179,6 +179,23 @@ def audit_evidence(home: Path) -> dict:
             raise ValueError("Market source contains a not-yet-closed candle")
         payload_matches.add(sha)
 
+    saved = home / "datasets"
+    if saved.exists():
+        if saved.is_symlink() or not saved.is_dir():
+            raise ValueError("Untrusted immutable source archive directory")
+        files = list(saved.glob("*.csv"))
+        if len(files) > 180:
+            raise ValueError("Immutable source archive capacity exceeded")
+        for archive in files:
+            if (archive.is_symlink() or not archive.is_file() or
+                    len(archive.stem) != 64 or
+                    archive.stat().st_size > 6_000_000):
+                raise ValueError("Invalid saved market source archive")
+            _, sha = read_bars(archive)
+            if archive.stem != sha:
+                raise ValueError("Archived raw data fingerprint mismatch")
+            payload_matches.add(sha)
+
     coverage = len(mission_data_fingerprints & payload_matches)
     missing = len(mission_data_fingerprints - payload_matches)
     return {
