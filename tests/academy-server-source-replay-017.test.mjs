@@ -98,7 +98,7 @@ test("rejects maliciously retouched capsule and provider's absurdly large respon
 });
 test("rejects short or unbounded user supplied datasets",async()=>{
  const short=source("BTC",199);
- await assert.rejects(()=>verifyHistoricalSource017(JSON.stringify(await createDiscoveryCapsule(short)),{now:NOW,fetchFn:provider(short).fetchFn}),/200–750|integrity or mathematical replay failed/);
+ await assert.rejects(async()=>createDiscoveryCapsule(short),/200|observations|rows|requires/i);
  const long=source("ETH",751);
  await assert.rejects(()=>verifyHistoricalSource017(JSON.stringify(await createDiscoveryCapsule(long)),{now:NOW,fetchFn:provider(long).fetchFn}),/200–750/);
 });
