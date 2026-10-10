@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from "@/components/public/public-intelligence";
+import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -124,6 +125,8 @@ function Landing() {
         </section>
 
         <PublicDataEvidence />
+
+        <PublicProofTeaser />
 
         <section className="border-y border-white/[.06] py-10">
           <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
