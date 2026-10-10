@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { VETO_PROSPECTIVE_P002, p002ScheduleMarkers,p002ScientificGates } from "../src/lib/alpha-factory-prospective-p002.ts";
+import { VETO_PROSPECTIVE_P002, p002ScheduleMarkers,p002ScientificGates,p002ActualVsBaselineBars } from "../src/lib/alpha-factory-prospective-p002.ts";
 
 test("P002 frozen first slot genuinely exists and subsequent captures are NOT claimed",()=>{
  const p=VETO_PROSPECTIVE_P002;
@@ -10,8 +10,18 @@ test("P002 frozen first slot genuinely exists and subsequent captures are NOT cl
  assert.equal(p.firstCapture.candidateRows,2);
  assert.equal(p.firstCapture.distinctEvents,1);
  assert.equal(p.firstCapture.noForwardLabelsAtCapture,true);
- assert.equal(p.resolvedFutureLabelsAsOf,0);
- assert.equal(p.actualOutcomeAsOf,null);
+ assert.equal(p.resolvedFutureLabelsAsOf,2);
+ assert.equal(p.actualOutcomeAsOf.selectedDirection,"LONG");
+ assert.equal(p.actualOutcomeAsOf.verifiedSourceRows,2);
+ assert.equal(p.actualOutcomeAsOf.sourceMarketEvents,1);
+ assert.equal(p.actualOutcomeAsOf.selectedNetBps,-1.0069);
+ assert.equal(p.actualOutcomeAsOf.longNetBps,-1.0069);
+ assert.equal(p.actualOutcomeAsOf.shortNetBps,0.2943);
+ assert.equal(p.actualOutcomeAsOf.selectedPositive,false);
+ assert.equal(p.actualOutcomeAsOf.sourceReceiptUnchanged,true);
+ assert.match(p.actualOutcomeAsOf.receiptSha,/^[a-f0-9]{64}$/);
+ assert.equal(p002ActualVsBaselineBars().length,3);
+ assert.ok(p002ActualVsBaselineBars().every(x=>x.fraction>=0&&x.fraction<=1));
  assert.equal(p.scheduleIsRunning,false);
  assert.equal(p.workflowStagedInDraft,true);
  assert.ok(Date.parse(p.hypothesisAt)<Date.parse(p.firstCapture.capturedUTC));
@@ -36,7 +46,7 @@ test("Schedule rotates assets deterministically and marks all uncaptured future 
  assert.equal(p.trialDaysGoal,28);
  assert.equal(p.separatedSlotsGoal,20);
  assert.equal(p.trainingCacheAttested,false);
- assert.deepEqual(p002ScientificGates().map(x=>x.pass),[true,true,false,false,false,false]);
+ assert.deepEqual(p002ScientificGates().map(x=>x.pass),[true,true,true,false,false,false]);
 });
 
 test("Repository source-lock and workflow keep trading authority and lookahead disabled",()=>{
@@ -69,5 +79,7 @@ test("Repository source-lock and workflow keep trading authority and lookahead d
  assert.match(page,/VETO_PROSPECTIVE_P002/);
  assert.match(page,/p002ScheduleMarkers/);
  assert.match(page,/p002ScientificGates/);
+ assert.match(page,/p002ActualVsBaselineBars/);
+ assert.match(page,/FIRST REAL FUTURE-LABEL RESULT/);
  assert.match(page,/NOT yet running|не работает автоматически/);
 });
