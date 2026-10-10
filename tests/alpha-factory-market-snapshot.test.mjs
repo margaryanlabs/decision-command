@@ -73,7 +73,7 @@ test("client rejects stale, modified, mismatched and fraudulent authority envelo
   const forged = { ...good, authority: "LIVE_EXECUTION" };
   assert.throws(() => parseBrowserMarketSnapshot(forged, now + 100), /metadata/);
   const modified = structuredClone(good);
-  modified.candles[1].close += 1000;
+  modified.candles[1].close += 0.0001;
   await assert.rejects(acceptBrowserMarketSnapshot(modified, sha, now + 100), /fingerprint/);
   const duplicate = structuredClone(good);
   duplicate.candles[100].time = duplicate.candles[99].time;
