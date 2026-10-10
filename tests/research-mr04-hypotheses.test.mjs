@@ -4,9 +4,9 @@ import { MR04_PROTOCOL, MR04_HYPOTHESES, MR04_PHASE_SHIFTS, screenMr04Hypotheses
 const now=Date.UTC(2026,9,10,16),start=now-3600000;
 const b=(at=[])=>Array.from({length:60},(_,i)=>at.includes(i)?1:0);
 const observations=({
-  BTC=b([1,4,8,15,22,31,34,38,45,52]),
-  ETH=b([1,4,8,15,22,31,34,38,45,52]),
-  SOL=b([1,4,8,15,22,31,34,38,45,52]),
+  BTC:b([1,4,8,15,22,31,34,38,45,52]),
+  ETH:b([1,4,8,15,22,31,34,38,45,52]),
+  SOL:b([1,4,8,15,22,31,34,38,45,52]),
 });
 function mr03(values=observations,override={}){
   return {protocol:"veto-mr03-wait-entry-phase-control-v1",status:"EXPLORATORY",
