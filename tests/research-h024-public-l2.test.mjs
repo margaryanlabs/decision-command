@@ -93,7 +93,7 @@ test("public UI shows unsigned status and no invented venue fills",()=>{
  const ui=readFileSync("src/components/research/h024-quote-witness-panel.tsx","utf8");
  const h021=readFileSync("src/components/research/h021-prospective-lab.tsx","utf8");
  assert.match(h021,/<H024QuoteWitnessPanel ru=\{ru\} h021=\{report\}\/>/);
- assert.match(ui,/source.*after/i);
+ assert.match(ui,/AFTER publication/i);
  assert.match(ui,/NO ORDERS/);
  assert.doesNotMatch(ui,/placeOrder|executeTrade|service_role|private_key/);
 });

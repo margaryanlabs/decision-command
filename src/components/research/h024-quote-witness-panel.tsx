@@ -16,8 +16,7 @@ export function H024QuoteWitnessPanel({ru,h021}:{ru:boolean;h021:H021Report|null
   "/veto_research_h024_quote?select=proof_id,protocol_id,venue,symbol,provider_time,captured_at,bid_price,ask_price,bid_quantity,ask_quantity,spread_bps,body_sha256,evidence_label,exchange_signed,executed_order,validated_alpha&order=captured_at.desc&limit=500",60_000);
  const data=useMemo(()=>projectH024(protocol.rows[0]??null,quotes.rows,h021),[protocol.rows,quotes.rows,h021]);
  const unavailable=protocol.transport!=="LIVE"||quotes.transport==="DEGRADED"||
-   protocol.transport==="DEGRADED"||quotes.transport==="MISSING_ENV"||
-   protocol.transport==="MISSING_ENV"||quotes.transport==="CONNECTING";
+   quotes.transport==="MISSING_ENV"||quotes.transport==="CONNECTING";
  const state=unavailable?"SOURCE_NOT_CONFIRMED":data.status;
  const seen=data.witnesses.slice(0,12);
  return <section id="h024" aria-labelledby="h024-title" className="mt-6 rounded-[22px] border border-[#ff9b7a]/25 bg-gradient-to-br from-[#1d1a1b] via-[#101113] to-[#0b0c0e] p-4 sm:p-8">
