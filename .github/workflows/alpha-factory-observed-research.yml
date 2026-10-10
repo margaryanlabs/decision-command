@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: "22"
       - name: Research boundary tests
-        run: node --experimental-strip-types --test tests/alpha-factory.test.mjs tests/alpha-factory-automation.test.mjs
+        run: npm run test:alpha-factory
       - name: Produce read-only research snapshot
         run: node --experimental-strip-types scripts/alpha-factory-snapshot.mjs
         env:
