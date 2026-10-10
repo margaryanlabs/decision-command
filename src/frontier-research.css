@@ -179,3 +179,20 @@
 
 /* E2C status: empirically measured yet not independently confirmed across regimes. */
 .frontier-badge--exploratory{border-color:rgba(248,125,101,.48);color:#ff9e8c;background:rgba(247,96,72,.09)}
+
+
+/* Evidence status composition — derived only from the validated public ledger. */
+.frontier-status-chart{margin:clamp(2rem,5vw,4rem) 0;padding:clamp(1.25rem,3vw,2.4rem);border:1px solid rgba(255,255,255,.12);border-radius:24px;background:radial-gradient(ellipse at 90% 10%,rgba(255,92,76,.07),transparent 60%),#0c0e12;color:#f2f3f4}
+.frontier-status-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:2rem}
+.frontier-status-chart h2{margin:.9rem 0;font-weight:730;font-size:clamp(1.45rem,3.25vw,2.8rem);letter-spacing:-.052em;line-height:1.08}
+.frontier-status-chart p{color:#a8afb9;font-size:.82rem;line-height:1.7;max-width:680px}
+.frontier-status-total{display:flex;flex-direction:column;gap:.25rem;color:#fb8e7a;font-variant-numeric:tabular-nums;font-size:clamp(2.2rem,5vw,4.5rem);font-weight:750;line-height:1}
+.frontier-status-total small{font-size:.63rem;font-weight:750;letter-spacing:.13em;color:#989fa8;text-transform:uppercase}
+.frontier-status-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 2rem;margin-top:2rem}
+.frontier-status-row{min-width:0}
+.frontier-status-row>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:1rem;color:#c7cbd1;font-size:.68rem;font-weight:650;letter-spacing:.05em}
+.frontier-status-row strong{font-variant-numeric:tabular-nums;color:#fb907f}
+.frontier-status-track{height:10px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.075);margin-top:.85rem}
+.frontier-status-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#fa6756,#ffad9e)}
+.frontier-status-empty{margin-top:2rem;border:1px dashed rgba(255,255,255,.12);border-radius:14px;padding:2.4rem 1rem;text-align:center;color:#a7adb5;font-size:.85rem}
+@media(max-width:690px){.frontier-status-bars{grid-template-columns:1fr}.frontier-status-chart-head{gap:1rem}.frontier-status-total{flex-shrink:0}}

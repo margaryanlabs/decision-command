@@ -60,6 +60,7 @@ export const PUBLIC_NAV: NavItem[] = [
  * five primary destinations.
  */
 export const SECONDARY_NAV: NavItem[] = [
+  { labelKey: "exploreSystem", fallback: "Explore VETO", to: "/explore", icon: Compass },
   { labelKey: "godsEye", fallback: "God’s Eye", to: "/gods-eye", icon: Eye },
   { labelKey: "riskGate", fallback: "Risk", to: "/risk", icon: ShieldAlert },
   { labelKey: "execution", fallback: "Trade Review", to: "/terminal", icon: Terminal },
