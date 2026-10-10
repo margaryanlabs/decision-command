@@ -204,6 +204,38 @@ export function FrontierCommandCenter({ ru }: { ru: boolean }) {
                     {d.missions.length > 0 && <div className="mt-4 rounded-xl border border-white/[.08] bg-black/20 px-4 py-4 text-xs leading-6 text-white/60">
                       {d.missions.length} {ru ? "исследовательских миссий по нескольким активам; это не независимые эксперименты." : "multi-asset missions recorded; these do not imply independent replication."}
                     </div>}
+                    <div className="rounded-xl border border-white/[.09] bg-[linear-gradient(115deg,rgba(255,85,61,.06),rgba(6,8,10,.5))] p-5">
+                      <div className="flex items-center gap-2 font-mono text-[10px] tracking-[.12em] text-[#ff806a]">
+                        <Fingerprint className="size-4" />
+                        EVIDENCE INTEGRITY / v0.9
+                      </div>
+                      {!d.integrityAssessment ? (
+                        <p className="mt-4 text-xs leading-6 text-white/55">
+                          {ru
+                            ? "Проверенный исследовательский архив ещё не опубликован. Результаты предварительного отчёта P04 нельзя считать подтверждённой восстановимой историей."
+                            : "No reviewed research integrity audit has been published. Earlier P04 pilot observations are not verified recoverable experimental history."}
+                        </p>
+                      ) : (
+                        <>
+                          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                            <Detail value={String(d.integrityAssessment.auditedMissions)} label={ru ? "Проверенные миссии" : "Audited missions"} />
+                            <Detail value={String(d.integrityAssessment.availableRawSourceFingerprints)}
+                              label={ru ? "Доступные исходные наборы" : "Available raw dataset fingerprints"} />
+                            <Detail value={String(d.integrityAssessment.missingRawSourceFingerprints)}
+                              label={ru ? "Недостающие исходные наборы" : "Missing raw dataset fingerprints"} />
+                          </div>
+                          <div className="mt-4 rounded-lg border border-white/[.08] px-3 py-3 text-[11px] leading-5 text-white/60">
+                            {d.integrityAssessment.missingRawSourceFingerprints > 0
+                              ? (ru
+                                ? "Архив не содержит все прежние исходные свечи. Полная историческая воспроизводимость не подтверждена."
+                                : "Older source candles are missing. Full historical replay is not available.")
+                              : (ru
+                                ? "Все зарегистрированные отпечатки исходных наборов имеют локальные файлы. Это не доказывает подлинность данных биржи."
+                                : "Registered source fingerprints have local payloads. This is not an exchange-data authenticity proof.")}
+                          </div>
+                        </>
+                      )}
+                    </div>
                     <div className="flex items-start gap-3 rounded-xl border border-white/[.08] bg-black/20 p-4 text-xs leading-6 text-white/50">
                       <Fingerprint className="mt-1 size-4 shrink-0 text-[#ff806a]" />
                       <span>{ru ? "ID и SHA256 позволяют обнаруживать изменения опубликованных записей. Хеш не подтверждает подлинность биржевого источника и не заменяет независимую репликацию."
