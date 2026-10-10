@@ -9,6 +9,7 @@ import {
   evaluateArena, parseCandleCsv, syntheticCandles,
   type ArenaReport, type Candle, type DatasetKind, type StrategyResult,
 } from "@/lib/alpha-factory";
+import { importFrontierScientificCycle, type ImportedQuestion } from "@/lib/alpha-factory-frontier-bridge";
 import { useI18n } from "@/lib/i18n";
 import "@/alpha-factory.css";
 
@@ -93,6 +94,8 @@ function AlphaFactoryPage() {
   const [report, setReport] = useState<ArenaReport | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [frontier, setFrontier] = useState<ImportedQuestion | null>(null);
+  const [frontierError, setFrontierError] = useState("");
   const selected = useMemo(() => report ? [...report.strategies].sort((a, b) => b.validationReturnPct - a.validationReturnPct) : [], [report]);
 
   async function onUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -118,6 +121,21 @@ function AlphaFactoryPage() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function importScientificCycle(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setFrontier(null);
+    setFrontierError("");
+    try {
+      if (file.size > 120_000) throw new Error(ru ? "Лимит научного отчёта 120 КБ." : "120 KB research artifact limit.");
+      const json: unknown = JSON.parse(await file.text());
+      setFrontier(importFrontierScientificCycle(json));
+    } catch (exc) {
+      setFrontierError(exc instanceof Error ? exc.message : String(exc));
     }
   }
 
@@ -236,6 +254,37 @@ function AlphaFactoryPage() {
             </div>
             <Link to="/frontier" className="alpha-secondary mt-6 inline-flex w-full justify-center"><BookOpen className="size-4" />{ru ? "Открыть Financial Frontier" : "Visit Financial Frontier"}<ArrowRight className="size-3.5" /></Link>
           </div>
+        </section>
+
+        <section className="alpha-panel mt-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="alpha-overline">02 / FINANCIAL FRONTIER INTAKE · PROPOSED BRIDGE</p>
+              <h2 className="mt-2 text-2xl font-semibold">{ru ? "Приём научных гипотез" : "Scientific hypothesis intake"}</h2>
+              <p className="mt-2 text-xs leading-6 text-[#9aa4b0]">
+                {ru ? "Импортируйте научный cycle JSON из Financial Frontier Lab. Мы читаем только предложенный исследовательский вопрос — без исполнения чужого кода, автоматического создания стратегии и допуска к деньгам."
+                    : "Import a Financial Frontier Lab cycle JSON. This only reads the proposed scientific question: no foreign code execution, automatic trading models, or capital authority."}
+              </p>
+            </div>
+            <label className="alpha-upload"><FileUp className="size-4" />{ru ? "Импортировать научный JSON" : "Import scientific JSON"}<input type="file" accept=".json,application/json" onChange={(e) => void importScientificCycle(e)} className="sr-only" /></label>
+          </div>
+          {frontier ? (
+            <div className="mt-5 grid gap-4 rounded-xl border border-[#e16d59]/25 bg-[#e16d59]/[.055] p-4 md:grid-cols-[1fr_220px] md:p-5">
+              <div className="min-w-0">
+                <div className="alpha-overline !text-[#e9a197]">{ru ? "ЛОКАЛЬНЫЙ НЕПРОВЕРЕННЫЙ ИМПОРТ" : "UNVERIFIED LOCAL IMPORT"}</div>
+                <h3 className="mt-3 text-lg font-semibold text-[#edf0f3]">{frontier.researchQuestion}</h3>
+                <p className="mt-3 text-xs leading-6 text-[#a1a9b3]">{ru ? "Требуемое подтверждение: " : "Required evidence: "}{frontier.requiredEvidence}</p>
+                <p className="mt-2 text-xs leading-6 text-[#a1a9b3]">{ru ? "Условие опровержения: " : "Falsification: "}{frontier.falsification}</p>
+                <p className="mt-3 break-all font-mono text-[10px] text-[#8692a0]">CYCLE: {frontier.parentCycle}</p>
+              </div>
+              <div className="rounded-xl border border-white/[.08] bg-black/20 p-4">
+                <p className="alpha-overline">{ru ? "Допуск к исполнению" : "Trading authority"}</p>
+                <div className="mt-3 font-mono text-xl font-bold text-[#f09c8c]">NONE</div>
+                <p className="mt-3 text-[11px] leading-5 text-[#8b97a5]">{ru ? "Проверка источника и научный рецензент необходимы. Это не автоматически одобренный эксперимент." : "Source verification and scientific review required. Not an approved experiment."}</p>
+              </div>
+            </div>
+          ) : <div className="mt-5 rounded-xl border border-dashed border-white/[.11] p-5 text-xs text-[#8994a2]">{ru ? "Научный артефакт ещё не загружен. Прямая синхронизация с лабораторией пока не включена." : "No cycle artifact imported. Automatic synchronization is not yet connected."}</div>}
+          {frontierError ? <p role="alert" className="mt-3 text-xs text-[#f18e83]">{frontierError}</p> : null}
         </section>
 
         <section className="mt-8">
