@@ -52,3 +52,16 @@ The navigation shows 9 units and saved **formative check milestones**. A correct
 Editorial acceptance still requires an expert verification of figures, translations (especially HY), links and sample assumptions. The existing /academy/book reader, protected VETO workspaces, trade bot and market service are unchanged. Test with `npm run test:academy`, typecheck, production build and real browser QA including keyboard navigation/280px outer Fold/200% zoom.
 
 The build pipeline now generates TanStack route types BEFORE the TypeScript prebuild check, using the same installed router generator as the Vite plugin; no generated `routeTree.gen.ts` manual patch.
+
+## Professional Casebook preview — October 2026
+
+The existing Academy now includes a **read-only Professional research casebook** at `/academy/professional` with three synthetic, parameterized cases:
+1. Order-book depth: sorted fixed asks, exact fills, partial-fill remainder, VWAP, bps of adverse execution price and fees applied only to filled notional.
+2. Linear long perpetual: modelled exposure, hypothetical adverse P&L, two fees, signed funding, and an explicitly **null** liquidation price. It does not model whether a real venue would have closed earlier.
+3. Strategy turnover: illustrative fixed-notional gross minus simple fee points and benchmark comparison; always **NOT STATISTICALLY VALIDATED**.
+
+The authored Russian educational instructor manuscript is `education/course/professional/casebook.ru.md`. RU/EN/HY have localized on-site scenario explanations and input/result labels but **EN/HY are not complete translated books**. A human native-language review remains a release gate.
+
+Readers can explicitly export their own Markdown research note **locally** with `SYNTHETIC EDUCATIONAL SCENARIO` / `LOCAL UNVERIFIED` labels. Export is an opt-in browser-only action: no uploads, no wallet connection, no data purchase, no saved student submissions, no login or investment advice.
+
+The path is a **three-case beta**, not a full Professional curriculum, accreditation, validated market research, live historical execution replay or price/profit prediction. Existing VETO trading bot, authorized portfolio APIs, Supabase, billing and exchange services remain untouched. Verify actual mobile/Fold/desktop appearance independently; Vercel READY alone is not visual/device proof. New pure-model tests are required by `npm run test:academy`. The separate GitHub Actions `startup_failure` remains unresolved and is NOT characterized as a successful workflow.

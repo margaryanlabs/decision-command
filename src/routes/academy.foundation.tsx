@@ -185,6 +185,11 @@ function FoundationPath(){
           </section>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <p className="max-w-[690px] text-xs leading-6 text-white/45"><ShieldAlert className="mr-2 inline size-4 text-[#ff604a]"/>{t.disclaimer}</p>
+            {index===FOUNDATION_LESSONS.length-1&&<Link to="/academy/professional"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#ff604a]/40 bg-[#ff604a]/[.09] px-5 text-sm font-semibold text-white hover:bg-[#ff604a]/20">
+              {language==="ru"?"Исследовать Professional Casebook":language==="hy"?"Ուսումնասիրել Professional դեպքերը":"Explore Professional Casebook"}
+              <ArrowRight className="size-4 text-[#ff604a]"/>
+            </Link>}
             {index<FOUNDATION_LESSONS.length-1&&<button type="button" onClick={()=>chooseLesson(FOUNDATION_LESSONS[index+1]!.id)}
               className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-semibold hover:bg-white/5">
               {t.next}<ArrowRight className="size-4 text-[#ff604a]"/>

@@ -243,3 +243,9 @@ Existing Academy now has a reachable `/academy/foundation` pathway from its cour
 These are NOT finished instructor-led lessons, institutional qualification assessments or the planned 80–100 hours. The original English Foundation editorial outlines remain the deeper source. Next editorial milestones: native-language expert review, richer worked case studies, source-by-source claim verification, a multi-question bank per unit (without vanity scores), and independent evaluation standards. Avoid using “graduate”, “certified”, or “proven trading skills”.
 
 Technical: autonomous trading infrastructure and connected exchange interfaces untouched. CI `startup_failure` with zero GitHub-hosted jobs remains an independent platform issue. `npm run build` prebuild includes route generation, typecheck and Foundation test contract.
+
+## Professional Casebook / three research cases — October 2026
+
+The first Professional beta has a public, navigation-linked `/academy/professional` path and Russian instructor manuscript `education/course/professional/casebook.ru.md`. Three editable but **purely synthetic**, read-only scenarios cover frozen order-book matching, simplified linear perpetual long stress and fixed-reference-notional turnover costs. Their formulas and forbidden inferences are regression tested.
+
+Publication boundaries: NO exchange account connection or key, NO order path, NO real execution quote, NO liquidation-price prediction, NO alpha significance or Professional certification. Exported local Markdown explicitly preserves synthetic/local-unverified provenance. Human expert review of source claims and RU/EN/HY language parity is pending. These are three worked cases, not the promised complete course. Future independent research must use authenticated point-in-time data, realistic execution modelling, OOS design and adjusted uncertainty before claiming market reliability.
