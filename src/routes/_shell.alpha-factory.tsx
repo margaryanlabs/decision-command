@@ -1,0 +1,272 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  Activity, ArrowRight, Beaker, BookOpen, CheckCircle2, CircleDot,
+  Database, Download, FileUp, FlaskConical, GitBranch, LockKeyhole,
+  Play, ShieldAlert, ShieldCheck, Waves, XCircle,
+} from "lucide-react";
+import { useMemo, useState, type ChangeEvent } from "react";
+import {
+  evaluateArena, parseCandleCsv, syntheticCandles,
+  type ArenaReport, type Candle, type DatasetKind, type StrategyResult,
+} from "@/lib/alpha-factory";
+import { useI18n } from "@/lib/i18n";
+import "@/alpha-factory.css";
+
+export const Route = createFileRoute("/_shell/alpha-factory")({
+  head: () => ({
+    meta: [
+      { title: "Alpha Factory — VETO Experimental Research" },
+      { name: "description", content: "Offline strategy research arena with honest validation, sealed holdout and zero live-trading authority." },
+    ],
+  }),
+  component: AlphaFactoryPage,
+});
+
+function Graph({ result }: { result: StrategyResult }) {
+  const values = result.equity;
+  const minimum = Math.min(...values);
+  const maximum = Math.max(...values);
+  const spread = Math.max(0.001, maximum - minimum);
+  const points = values.map((v, i) => {
+    const x = i * 300 / Math.max(1, values.length - 1);
+    const y = 84 - (v - minimum) * 64 / spread;
+    return x.toFixed(1) + "," + y.toFixed(1);
+  }).join(" ");
+  return (
+    <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="Hypothetical validation equity curve" className="h-20 w-full">
+      <line x1="0" y1="84" x2="300" y2="84" stroke="currentColor" strokeOpacity=".14" />
+      <polyline points={points} fill="none" stroke={result.validationReturnPct >= 0 ? "#e8685c" : "#a5abb4"} strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function Metric({ eyebrow, value, note }: { eyebrow: string; value: string; note?: string }) {
+  return <div className="alpha-metric">
+    <div className="alpha-overline">{eyebrow}</div>
+    <div className="mt-4 text-2xl font-semibold tracking-[-.04em] text-[#eef0f2] sm:text-3xl">{value}</div>
+    {note ? <div className="mt-2 text-[11px] leading-5 text-[#7d8793]">{note}</div> : null}
+  </div>;
+}
+function percent(x: number) {
+  return (x > 0 ? "+" : "") + x.toFixed(2) + "%";
+}
+function StrategyCard({ result, ru }: { result: StrategyResult; ru: boolean }) {
+  const correlation = result.meanAbsolutePeerCorrelation;
+  return (
+    <article className="alpha-strategy group">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div className="alpha-overline">{result.spec.family.replaceAll("_", " / ")}</div>
+          <h3 className="mt-2 font-mono text-base font-semibold tracking-tight text-[#f2f3f5]">{result.spec.id}</h3>
+        </div>
+        <span className="alpha-status">{result.state === "RESEARCH_ONLY" ? (ru ? "ИССЛЕДОВАНИЕ" : "RESEARCH") : (ru ? "МАЛО ДАННЫХ" : "LOW SAMPLE")}</span>
+      </div>
+      <div className="mt-5 flex items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] uppercase tracking-[.12em] text-[#87909b]">{ru ? "Доходность валидации" : "Validation return"}</p>
+          <div className={"mt-1 text-3xl font-semibold tracking-[-.05em] " + (result.validationReturnPct >= 0 ? "text-[#ef8b7c]" : "text-[#d2d5d9]")}>
+            {percent(result.validationReturnPct)}
+          </div>
+        </div>
+        <div className="min-w-0 flex-1 max-w-[150px] opacity-80 group-hover:opacity-100"><Graph result={result} /></div>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-3 border-t border-white/[.08] pt-4">
+        <div><p className="alpha-overline">{ru ? "Просадка" : "Drawdown"}</p><p className="mt-1 font-mono text-sm">{result.maxDrawdownPct.toFixed(2)}%</p></div>
+        <div><p className="alpha-overline">{ru ? "Входы" : "Entries"}</p><p className="mt-1 font-mono text-sm">{result.entries}</p></div>
+        <div><p className="alpha-overline">{ru ? "|Корр.|" : "Abs. corr."}</p><p className="mt-1 font-mono text-sm">{correlation === null ? "—" : correlation.toFixed(2)}</p></div>
+      </div>
+      {correlation !== null && correlation > 0.8 ? (
+        <p className="mt-3 flex items-center gap-2 text-[11px] text-[#e4b686]"><ShieldAlert className="size-3.5 shrink-0" />{ru ? "Сильная зависимость от других моделей" : "High dependence on other models"}</p>
+      ) : null}
+    </article>
+  );
+}
+
+function AlphaFactoryPage() {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const [bars, setBars] = useState<Candle[]>([]);
+  const [source, setSource] = useState<DatasetKind | null>(null);
+  const [fileLabel, setFileLabel] = useState<string>("");
+  const [hash, setHash] = useState<string>("");
+  const [bps, setBps] = useState(9);
+  const [report, setReport] = useState<ArenaReport | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const selected = useMemo(() => report ? [...report.strategies].sort((a, b) => b.validationReturnPct - a.validationReturnPct) : [], [report]);
+
+  async function onUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setReport(null);
+    setError("");
+    setBars([]);
+    setSource(null);
+    try {
+      if (file.size > 3_000_000) throw new Error(ru ? "Максимальный размер файла — 3 МБ." : "Maximum file size is 3 MB.");
+      const text = await file.text();
+      const parsed = parseCandleCsv(text);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      const fingerprint = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      setBars(parsed);
+      setHash(fingerprint);
+      setSource("USER_CSV");
+      setFileLabel(file.name);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function demo() {
+    setBars(syntheticCandles());
+    setHash("SYNTHETIC-DEMO-NOT-A-MARKET-DATASET");
+    setSource("DEMO_SYNTHETIC");
+    setFileLabel("SYNTHETIC HOURLY EXAMPLE · GENERATED LOCALLY");
+    setReport(null);
+    setError("");
+  }
+
+  function run() {
+    if (!source) return;
+    setError("");
+    try {
+      setReport(evaluateArena(bars, source, bps));
+    } catch (err) {
+      setReport(null);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function download() {
+    if (!report || !source) return;
+    const payload = {
+      ...report,
+      datasetFingerprintSha256: hash,
+      filename: fileLabel,
+      exportedAt: new Date().toISOString(),
+      promotionAuthority: "NONE",
+      researchBridge: "NOT_CONNECTED",
+      exchangeExecution: "DISABLED",
+    };
+    const href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.download = "veto-alpha-factory-experiment.json";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+
+  return (
+    <div className="alpha-root">
+      <div className="alpha-grid" aria-hidden="true" />
+      <div className="relative z-10 mx-auto max-w-[1600px] px-4 pb-16 pt-7 sm:px-7 lg:px-10 lg:pt-10">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.09] pb-6">
+          <div className="flex items-center gap-3">
+            <div className="alpha-logo"><Beaker className="size-5" /></div>
+            <div><p className="text-[13px] font-bold tracking-[.16em] text-white">VETO <span className="text-[#ed6b59]">/</span> ALPHA FACTORY</p><p className="mt-1 font-mono text-[9px] uppercase tracking-[.2em] text-[#818d9b]">MARGARYAN LABS · EXPERIMENTAL DIVISION</p></div>
+          </div>
+          <div className="flex items-center gap-2 rounded-lg border border-[#e46a54]/25 bg-[#dc5f4f]/[.055] px-3 py-2 font-mono text-[10px] font-semibold tracking-wider text-[#f29c8e]">
+            <LockKeyhole className="size-3.5" /> {ru ? "ТОРГОВЛЯ ЗАБЛОКИРОВАНА" : "TRADING DISABLED"}
+          </div>
+        </header>
+
+        <section className="alpha-hero">
+          <div className="relative z-10">
+            <p className="alpha-overline !text-[#f18b79]">PROJECT 001 / AUTONOMOUS FINANCIAL EXPERIMENTATION</p>
+            <h1 className="alpha-title">{ru ? "Фабрика" : "The Alpha"}<br/><span>{ru ? "стратегий." : "Factory."}</span></h1>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#a0a9b5] sm:text-base">{ru
+              ? "Научная гипотеза — ещё не торговая стратегия. Стратегия — ещё не доказательство прибыли. Здесь мы проверяем фиксированные идеи на данных, учитываем издержки и оставляем капитал за пределами эксперимента."
+              : "A hypothesis is not a strategy. A strategy is not proof of profit. Test fixed ideas against data, include trading friction, and keep real capital outside the laboratory."}</p>
+            <div className="mt-7 flex flex-wrap gap-2">
+              <span className="alpha-chip"><ShieldCheck className="size-3.5" /> {ru ? "Без API-ключей" : "No API keys"}</span>
+              <span className="alpha-chip"><Database className="size-3.5" /> {ru ? "Вычисления в браузере" : "Local computation"}</span>
+              <span className="alpha-chip"><GitBranch className="size-3.5" /> {ru ? "20% данных не используются" : "20% sealed holdout"}</span>
+            </div>
+          </div>
+          <div className="alpha-orbit" aria-hidden="true"><div className="alpha-orbit__outer" /><div className="alpha-orbit__middle" /><div className="alpha-orbit__core"><Activity className="size-14" strokeWidth={1} /></div><span className="alpha-orbit__a">RESEARCH</span><span className="alpha-orbit__b">TEST</span><span className="alpha-orbit__c">VETO</span></div>
+        </section>
+
+        <section className="grid gap-3 md:grid-cols-4" aria-label={ru ? "Состояние лаборатории" : "Laboratory state"}>
+          <Metric eyebrow={ru ? "Модели в протоколе" : "Prespecified models"} value="09" note={ru ? "3 семейства · параметры фиксированы" : "3 families · locked parameters"} />
+          <Metric eyebrow={ru ? "Подтверждённая доходность" : "Verified live alpha"} value="—" note={ru ? "Не заявлена, подтверждений нет" : "No verified claim"} />
+          <Metric eyebrow={ru ? "Реальный капитал" : "Capital at risk"} value="$0" note={ru ? "Ордеров и подключения к бирже нет" : "No trading or broker access"} />
+          <Metric eyebrow={ru ? "Режим" : "Operational mode"} value="OFFLINE" note={ru ? "Только контролируемые эксперименты" : "Controlled offline experiments only"} />
+        </section>
+
+        <section className="mt-8 grid gap-4 xl:grid-cols-[minmax(0,1fr)_345px]">
+          <div className="alpha-panel">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div><p className="alpha-overline">01 / EXPERIMENT INPUT</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{ru ? "Загрузите настоящие данные" : "Bring your own market data"}</h2><p className="mt-2 max-w-xl text-xs leading-6 text-[#919aa6]">{ru ? "CSV OHLCV, строго возрастающие UTC timestamps. Минимум 300 свечей, максимум 10 000. Ничего не отправляется на сервер." : "Chronological OHLCV CSV. 300–10,000 candles. Your input never leaves the browser."}</p></div>
+              <label className="alpha-upload"><FileUp className="size-4" /> {busy ? "…" : (ru ? "Выбрать CSV" : "Upload CSV")}<input type="file" accept=".csv,text/csv" onChange={(e) => void onUpload(e)} disabled={busy} className="sr-only" /></label>
+            </div>
+            <div className="mt-5 rounded-lg border border-dashed border-white/[.13] bg-[#070a0e] p-4">
+              <p className="font-mono text-[11px] text-[#9ca8b4]">timestamp,open,high,low,close,volume</p>
+              <p className="mt-1 font-mono text-[11px] text-[#6f7c88]">2025-01-01T00:00:00Z,100,102,99,101,456.7</p>
+            </div>
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+              <button type="button" onClick={demo} className="alpha-secondary"><FlaskConical className="size-4" />{ru ? "Синтетический пример" : "Run synthetic demo data"}</button>
+              <label className="block">
+                <span className="alpha-overline">{ru ? "Издержки / оборот (bps)" : "Cost per turnover (bps)"}</span>
+                <input aria-label={ru ? "Издержки в базисных пунктах" : "Trading costs in basis points"} type="number" min="0" max="500" step="0.5" value={bps} onChange={(e) => { setBps(Number(e.target.value)); setReport(null); }} className="mt-2 block w-32 rounded-lg border border-white/[.13] bg-[#06080b] p-2.5 font-mono text-sm text-[#f5f5f5] outline-none focus:border-[#e87060]" />
+              </label>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-5">
+              <div className="min-w-0">
+                <p className="truncate font-mono text-[11px] text-[#d7dce1]">{source ? fileLabel : (ru ? "Нет набора данных" : "No dataset loaded")}</p>
+                <p className="mt-1 text-[11px] text-[#788492]">{source ? bars.length + (ru ? " свечей · " : " candles · ") + (source === "DEMO_SYNTHETIC" ? (ru ? "СИНТЕТИКА" : "SYNTHETIC") : "USER CSV") : (ru ? "Выберите CSV или демонстрацию" : "Upload a CSV or load the demo")}</p>
+              </div>
+              <button type="button" onClick={run} disabled={!source || busy} className="alpha-primary"><Play className="size-4 fill-current" />{ru ? "Запустить исследование" : "Run experiment"} <ArrowRight className="size-4" /></button>
+            </div>
+            {error ? <p role="alert" className="mt-4 flex items-center gap-2 text-sm text-[#f48e83]"><XCircle className="size-4" />{error}</p> : null}
+            {source === "DEMO_SYNTHETIC" ? <p className="mt-4 text-xs text-[#e1aa83]">{ru ? "ВНИМАНИЕ: демонстрационные данные полностью вымышлены. Результаты не относятся к рынку." : "WARNING: simulated prices are fictional. Results are NOT evidence of market performance."}</p> : null}
+          </div>
+
+          <div className="alpha-panel">
+            <p className="alpha-overline">02 / RESEARCH → CAPITAL</p>
+            <h2 className="mt-2 text-xl font-semibold">{ru ? "Разделение полномочий" : "Authority boundaries"}</h2>
+            <div className="mt-6 space-y-4">
+              <div className="alpha-stage"><CircleDot className="size-4 text-[#f08b77]" /><div><p>{ru ? "Financial Frontier" : "Financial Frontier"}</p><small>{ru ? "Научные гипотезы · отдельная лаборатория" : "Scientific hypotheses · separate laboratory"}</small></div><span>01</span></div>
+              <div className="alpha-stage"><Beaker className="size-4 text-[#f08b77]" /><div><p>Alpha Factory</p><small>{ru ? "Здесь: фиксированные модели и OOS" : "Here: fixed candidates and OOS checks"}</small></div><span>02</span></div>
+              <div className="alpha-stage"><LockKeyhole className="size-4 text-[#86909d]" /><div><p>VETO Governance</p><small>{ru ? "Автоматическая передача выключена" : "No automatic promotion"}</small></div><span>03</span></div>
+              <div className="alpha-stage"><ShieldAlert className="size-4 text-[#86909d]" /><div><p>VETO Execution</p><small>{ru ? "Недоступно из экспериментальной лаборатории" : "Impossible from this lab"}</small></div><span>04</span></div>
+            </div>
+            <Link to="/frontier" className="alpha-secondary mt-6 inline-flex w-full justify-center"><BookOpen className="size-4" />{ru ? "Открыть Financial Frontier" : "Visit Financial Frontier"}<ArrowRight className="size-3.5" /></Link>
+          </div>
+        </section>
+
+        <section className="mt-8">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div><p className="alpha-overline">03 / STRATEGY ARENA</p><h2 className="mt-2 text-3xl font-semibold tracking-[-.05em]">{ru ? "Испытательный полигон" : "Experimental arena"}</h2><p className="mt-2 max-w-3xl text-xs leading-6 text-[#8895a3]">{ru ? "60% — разработка; следующие 20% — сравнение; последние 20% запечатаны. Доходность на валидации не является гарантией будущей прибыли." : "60% development, 20% validation, final 20% sealed. Validation returns do not establish future profitability."}</p></div>
+            {report ? <button type="button" onClick={download} className="alpha-secondary"><Download className="size-4" />{ru ? "Экспортировать evidence JSON" : "Export evidence JSON"}</button> : null}
+          </div>
+
+          {!report ? (
+            <div className="alpha-empty"><Waves className="mx-auto size-11 text-[#e77a68]" strokeWidth={1.1} /><h3 className="mt-5 text-xl font-semibold">{ru ? "Ожидание реальных экспериментов" : "Waiting for an experiment"}</h3><p className="mx-auto mt-2 max-w-lg text-xs leading-6 text-[#8793a0]">{ru ? "Показатели не придуманы. Загрузите временной ряд или запустите явно обозначенную синтетическую демонстрацию." : "No fabricated performance. Load a real chronological dataset, or run a clearly marked synthetic demo."}</p></div>
+          ) : (
+            <>
+              <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <Metric eyebrow={ru ? "Свечей в проверке" : "Validation bars"} value={String(report.validationBars)} note={ru ? "Не независимые сделки" : "Not independent trades"} />
+                <Metric eyebrow={ru ? "Запечатано" : "Sealed holdout"} value={String(report.sealedHoldoutBars)} note={ru ? "Не использовано в расчёте" : "Never scored or optimized"} />
+                <Metric eyebrow={ru ? "Результатов" : "Candidate reports"} value={String(report.strategies.length).padStart(2, "0")} note={ru ? "Заранее фиксированные модели" : "Prespecified candidates"} />
+                <Metric eyebrow={ru ? "Бенчмарк Buy & Hold" : "Buy & hold benchmark"} value={percent(report.strategies[0]!.benchmarkReturnPct)} note={ru ? "Тот же период валидации" : "Same validation window"} />
+              </div>
+              {report.source === "DEMO_SYNTHETIC" ? <div className="alpha-alert mb-4"><ShieldAlert className="size-4 shrink-0" />{ru ? "РЕЗУЛЬТАТЫ СИНТЕТИЧЕСКИЕ — не доказательство работы на финансовом рынке." : "SYNTHETIC RESULTS — NOT actual market performance."}</div> : null}
+              {report.validationBars < 100 ? <div className="alpha-alert mb-4">{ru ? "Недостаточная длина валидационного окна. Все модели остаются INSUFFICIENT_SAMPLE." : "Insufficient validation length. All models remain INSUFFICIENT_SAMPLE."}</div> : null}
+              <div className="mb-4 flex items-center gap-2 text-xs text-[#8994a1]"><CheckCircle2 className="size-4 text-[#d57e70]" />{ru ? "Сортировка по доходности — не рейтинг для допуска капитала" : "Sorted by return — NOT a capital eligibility ranking"}</div>
+              <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">{selected.map((row) => <StrategyCard key={row.spec.id} result={row} ru={ru} />)}</div>
+              <div className="mt-4 rounded-xl border border-white/[.10] bg-[#0c1015] p-5 text-xs leading-6 text-[#929ca9]">
+                <p className="font-semibold text-[#e6e8ec]">{ru ? "Ограничения эксперимента" : "Experiment limitations"}</p>
+                <p className="mt-2">{ru ? "Вычисляется гипотетическая доходность с задержкой сигнала на один бар и издержками за изменение позиции. Нет симуляции стакана, объёма исполнения, funding, стоимости заимствований, очереди ордеров, статистической значимости и учёта множественных гипотез. Открытие запечатанного holdout или повторный выбор параметров требует отдельного научного протокола. Выбор модели по этому экрану не даёт допуска к реальной торговле." : "Hypothetical one-bar-lag returns with cost per position change. No order book fills, capacity, funding, borrow fees, queue priority, statistical significance or multiple-testing correction. Sealed holdout and parameter changes require a separate scientific protocol. No result grants live-trading authority."}</p>
+              </div>
+            </>
+          )}
+        </section>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.1</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+      </div>
+    </div>
+  );
+}
