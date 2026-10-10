@@ -102,7 +102,7 @@ export function screenMr04Hypotheses(mr03:Mr03Report):Mr04Report {
   if(mr03.protocol!=="veto-mr03-wait-entry-phase-control-v1"||
       mr03.status!=="EXPLORATORY"||!mr03.sourceComplete||
       !Number.isSafeInteger(mr03.windowStart)||!Number.isSafeInteger(mr03.windowEnd)||
-      mr03.windowEnd!-mr03.windowStart!==60*60_000||
+      (mr03.windowEnd??0)-(mr03.windowStart??0)!==60*60_000||
       mr03.markets.length!==3||
       new Set(mr03.markets.map(x=>x.symbol)).size!==3)
     return empty("SOURCE_INCOMPLETE",["FRESH_COMPLETE_THREE_MARKET_SOURCE_REQUIRED"]);
