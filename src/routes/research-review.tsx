@@ -14,6 +14,7 @@ import {useAcademyLanguage,ACADEMY_LANGUAGES} from "@/lib/academy-language";
 import {supabase} from "@/lib/supabase";
 import {parseResearchMonitor,type ResearchHealthReport} from "@/domain/education/research-monitor-020";
 import {parseH017Report,type H017Report} from "@/domain/education/h017-public";
+import {reviewPublishedFrontierLedger,type FrontierEditorialReview} from "@/domain/education/frontier-editorial-review-021";
 import {
   reviewScientificEvidence,
   type ResearchReviewGate,type ResearchGateId,type ReviewDisposition,
@@ -56,6 +57,7 @@ const locale={
   fresh:"Последнее обновление",monitor:"Исходные данные мониторинга",h017link:"Протокол H017",
   legacy:"FINANCIAL FRONTIER / ИСТОРИЧЕСКИЕ ИССЛЕДОВАНИЯ",
   legacyDesc:"Ранее опубликованные E0–E2 — отдельные исторические исследования; они не превращаются в подтверждённые прогнозы H017 и не рассматриваются здесь как независимая репликация.",
+  registry:"РЕЕСТР ОПУБЛИКОВАННЫХ ИССЛЕДОВАНИЙ",registryMissing:"Реестр научных исследований недоступен. Не подменяем его предположениями.",registryStats:"Архивные эксперименты",registryNoData:"Без прямых L2-данных",registryInconclusive:"Интервал включает ноль",registryDescriptive:"Интервал не включает ноль",registryNote:"Даже когда описательный интервал не включает ноль, это ещё не независимое доказательство нового принципа рынка: выбор модели, календарные шоки и повторные проверки могут влиять на результат.",dataGap:"НЕТ ПРЯМЫХ ДАННЫХ",ciCross:"ИНТЕРВАЛ ВКЛЮЧАЕТ НОЛЬ",ciNonzero:"НЕЗАВИСИМАЯ РЕПЛИКАЦИЯ ОТСУТСТВУЕТ",
   noH017:"H017 пока не зарегистрирован и не собирает исходы. Это не ошибка действующего Forward Paper.",
   h017Unavailable:"Публичные данные H017 недоступны; никакие нулевые показатели не подразумеваются.",
   label:{
@@ -113,6 +115,7 @@ const locale={
   fresh:"Last refresh",monitor:"Research source monitor",h017link:"H017 preregistered experiment",
   legacy:"FINANCIAL FRONTIER / HISTORICAL STUDIES",
   legacyDesc:"Existing E0–E2 studies have different historical designs; none is promoted to H017 or counted as independent prospective replication.",
+  registry:"PUBLISHED STUDY REGISTER",registryMissing:"Historical publication registry unavailable; no fabricated audit outcomes.",registryStats:"Published historical studies",registryNoData:"No actual direct L2 test",registryInconclusive:"Interval includes zero",registryDescriptive:"Nonzero descriptive interval",registryNote:"Even when a descriptive interval excludes zero, post-hoc selection, shared market shocks and repeat comparisons prevent any independent market-law claim.",dataGap:"NO DIRECT SOURCE TEST",ciCross:"INTERVAL CROSSES ZERO",ciNonzero:"NOT INDEPENDENTLY REPLICATED",
   noH017:"H017 is not registered/publishing scored outcomes yet. This does not mean the source Forward Paper is broken.",
   h017Unavailable:"H017 public projection could not be read; no zero scores are assumed.",
   label:{
@@ -170,6 +173,7 @@ const locale={
   fresh:"Վերջին թարմացումը",monitor:"Հետազոտության մոնիտոր",h017link:"H017 արձանագրություն",
   legacy:"FINANCIAL FRONTIER / ՊԱՏՄԱԿԱՆ ՀԵՏԱԶՈՏՈՒԹՅՈՒՆՆԵՐ",
   legacyDesc:"E0–E2 պատմական փորձերը չեն համարվում H017-ի անկախ կրկնություն։",
+  registry:"ՀՐԱՊԱՐԱԿՎԱԾ ՀԵՏԱԶՈՏՈՒԹՅՈՒՆՆԵՐ",registryMissing:"Հետազոտությունների ռեեստրը հասանելի չէ։ Հորինված արդյունքներ չկան։",registryStats:"Պատմական հետազոտություններ",registryNoData:"L2 ուղիղ տվյալ չկա",registryInconclusive:"Միջակայքը ներառում է զրոն",registryDescriptive:"Ոչ զրոյական միջակայք",registryNote:"Ոչ զրոյական միջակայքը դեռ չի ապացուցում շուկայի նոր օրենք։ Պահանջվում է անկախ վերարտադրություն։",dataGap:"ՈՒՂՂԱԿԻ ՏՎՅԱԼ ՉԿԱ",ciCross:"ՄԻՋԱԿԱՅՔԸ ՆԵՐԱՌՈՒՄ Է ԶՐՈՆ",ciNonzero:"ԱՆԿԱԽ ՎԵՐԱՐՏԱԴՐՈՒԹՅՈՒՆ ՉԿԱ",
   noH017:"H017 դեռ հրապարակված չէ։ Սա չի նշանակում, որ Forward Paper-ը չի աշխատում։",
   h017Unavailable:"H017 հրապարակված տվյալները հասանելի չեն։ Սխալ զրո արդյունք չի ցուցադրվում։",
   label:{
@@ -229,6 +233,8 @@ function ResearchReviewPage(){
  const [h017,setH017]=useState<H017Report|null>(null);
  const [phase,setPhase]=useState<"LOADING"|"READY"|"EMPTY"|"ERROR">("LOADING");
  const [h017State,setH017State]=useState<"AWAITING"|"READY"|"UNKNOWN">("AWAITING");
+ const [ledger,setLedger]=useState<FrontierEditorialReview|null>(null);
+ const [ledgerFailed,setLedgerFailed]=useState(false);
  const [clock,setClock]=useState(Date.now()),[retry,setRetry]=useState(0);
  useEffect(()=>{
   let active=true;
@@ -252,6 +258,19 @@ function ResearchReviewPage(){
   void load();const timer=window.setInterval(()=>void load(),60_000);
   return ()=>{active=false;window.clearInterval(timer);};
  },[retry]);
+ useEffect(()=>{
+  const controller=new AbortController();
+  const load=async()=>{
+   try{
+    const r=await fetch("/research/frontier-ledger.json",{cache:"no-store",signal:controller.signal});
+    if(!r.ok)throw new Error("EDITORIAL_LEDGER_NOT_PUBLISHED");
+    const report=reviewPublishedFrontierLedger(await r.json());
+    if(!controller.signal.aborted){setLedger(report);setLedgerFailed(false);}
+   }catch{
+    if(!controller.signal.aborted){setLedger(null);setLedgerFailed(true);}
+   }
+  };void load();return()=>controller.abort();
+ },[retry]);
  useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),10_000);return()=>window.clearInterval(timer);},[]);
  const review=useMemo(()=>phase==="READY"?reviewScientificEvidence(monitor,h017,clock):null,[monitor,h017,clock,phase]);
  const counts=review?[
@@ -265,6 +284,7 @@ function ResearchReviewPage(){
   const packet={
    schemaVersion:1,createdAt:new Date().toISOString(),
    report:review,sourceProjection:monitor,prospectivePublicProjection:h017,
+   historicalEditorialReview:ledger,
    h017ProjectionStatus:h017State,
    disclaimer:"INTERNAL automated methodological review only. Not independent peer review, source attestation, trading endorsement or scientifically validated alpha.",
   };
@@ -361,6 +381,37 @@ function ResearchReviewPage(){
       </div>)}</div>
       <p className="mt-6 max-w-5xl text-xs leading-7 text-white/45">{t.nextDesc}</p>
       <p className="mt-5 rounded-xl border border-[#ff806b]/25 bg-[#ff806b]/[.04] px-4 py-3 text-[11px] leading-6 text-[#ffc0ae]">{t.legacyDesc}</p>
+     </section>
+     <section className="mt-5 rounded-2xl border border-white/10 bg-[#0e1219] p-5 sm:p-8">
+       <p className="font-mono text-[10px] font-black tracking-[.13em] text-[#ff967e]">{t.registry}</p>
+       <p className="mt-3 max-w-5xl text-xs leading-7 text-white/45">{t.legacyDesc}</p>
+       {!ledger?<div role="status" className="mt-5 rounded-xl border border-white/10 bg-white/[.02] p-6 text-xs text-white/50">{ledgerFailed?t.registryMissing:t.loading}</div>:<>
+         <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+           {[
+             {k:t.registryStats,v:ledger.totalStudies},
+             {k:t.registryNoData,v:ledger.awaitingDirectData},
+             {k:t.registryInconclusive,v:ledger.intervalsIncludingZero},
+             {k:t.registryDescriptive,v:ledger.descriptiveIntervalsExcludingZero},
+           ].map(x=><div key={x.k} className="rounded-xl border border-white/10 bg-white/[.02] p-4"><p className="text-[10px] leading-5 text-white/45">{x.k}</p><p className="mt-3 font-mono text-3xl font-black">{x.v}</p></div>)}
+         </div>
+         <div className="mt-5 grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+           {ledger.studies.map(study=><article key={study.id} className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-[#12161d] p-5">
+             <div className="flex flex-wrap items-center justify-between gap-3">
+               <span className="font-mono text-xs font-black text-[#ff9b83]">{study.id}</span>
+               <span className="rounded-lg border border-white/10 px-2 py-1 font-mono text-[9px] text-white/50">{study.status}</span>
+             </div>
+             <h3 className="mt-4 text-sm font-black leading-6 tracking-[-.01em]">{language==="ru"?study.titleRu:study.titleEn}</h3>
+             <p className="mt-3 font-mono text-[10px] font-extrabold leading-5 text-[#ffb29d]">{study.review==="MISSING_DIRECT_DATA"?t.dataGap:study.review==="DESCRIPTIVE_INTERVAL_INCLUDES_ZERO"?t.ciCross:t.ciNonzero}</p>
+             <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 font-mono text-[10px] text-white/50">
+              <span>OBS {study.observationCount?.toLocaleString("en-US")??"—"}</span>
+              <span>Brier Δ {study.brierDelta===null?"—":study.brierDelta.toFixed(6)}</span>
+              <span className="col-span-2">95% CI {study.ci95?"["+study.ci95.map(v=>v.toFixed(6)).join(", ")+"]":"—"}</span>
+             </div>
+             <a href={study.provenance} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex min-h-11 items-center gap-2 pt-5 text-[11px] font-bold text-[#d6a9a0] hover:text-white">GITHUB EVIDENCE <ArrowRight className="size-3.5"/></a>
+           </article>)}
+         </div>
+         <p className="mt-5 rounded-xl border border-[#ff7966]/25 bg-[#ff7966]/[.04] px-4 py-3 text-xs leading-7 text-white/55">{t.registryNote}</p>
+       </>}
      </section>
      <section className="mt-5 flex flex-wrap items-start justify-between gap-5 rounded-2xl border border-[#ff806b]/25 bg-[#ff806b]/[.035] p-5 sm:p-8">
       <div className="max-w-3xl"><p className="font-mono text-[10px] font-black tracking-[.12em] text-[#ff987f]">{t.passport}</p>
