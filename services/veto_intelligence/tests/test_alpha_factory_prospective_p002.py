@@ -81,10 +81,19 @@ def test_utc_six_hour_windows_are_non_overlapping_and_asset_rotation_is_fixed():
 
 def test_source_future_labels_can_be_captured_before_maturity_but_not_reported():
     p,s=reference()
+    for row in s:
+        row["resolved_at"]=None
+        row["forward_return_bps"]=None
     pending=check(p,s,age_minutes=5)
     assert pending["status"]=="PENDING_MATURITY"
-    assert pending["resolved_source_rows"]==2
+    assert pending["resolved_source_rows"]==0
     assert pending["execution_authority"]=="NONE"
+
+
+def test_matured_status_refuses_labels_with_a_timestamp_later_than_current_evaluation():
+    p,s=reference()
+    with pytest.raises(ValueError,match="Future label cannot be visible"):
+        check(p,s,age_minutes=10)
 
 
 def test_missing_future_labels_remain_pending_not_fabricated():
