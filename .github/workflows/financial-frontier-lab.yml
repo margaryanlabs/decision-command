@@ -1,0 +1,23 @@
+name: Financial Frontier Lab (research-only)
+
+on:
+  pull_request:
+    paths:
+      - 'research/financial_frontier_lab/**'
+      - '.github/workflows/financial-frontier-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-research-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Execute offline synthetic protocol tests only
+        run: python -m unittest discover -s research/financial_frontier_lab/tests -p 'test_*.py' -v
