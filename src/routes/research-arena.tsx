@@ -39,6 +39,7 @@ const TXT={
     rank:"ПОЗИЦИЯ",counter:"ПРОТИВ КЭШ",relative:"ПРОТИВ BUY & HOLD",compare:"СРАВНИВАЕМЫЕ ГИПОТЕЗЫ",
     na:"Н/Д",success:"Впереди по наблюдаемой доходности",none:"Пока недостаточно пройденных свечей",
     export:"Скачать протокол JSON",method:"НАУЧНАЯ ЧЕСТНОСТЬ",notes:"Важное ограничение: рейтинг сортируется по доходности только на просмотренной истории. Это не независимый эксперимент, не подтверждённое альфа-преимущество и не форвардный paper trading. Есть только LONG без плеча; нет стакана, funding, bid/ask, задержек и очередей заявок. Успех победителя может быть случайностью или подгонкой.",
+    forward:"Forward Paper · ожидает запуска",
     frontier:"Исследования Financial Frontier",paper:"Ручной Paper Lab",evidence:"ПРОТОКОЛ ИССЛЕДОВАНИЯ · НЕ ДЛЯ ТОРГОВЛИ",
     m_sma:"Инерция SMA 8/21",m_breakout:"Пробой 20 свечей",m_reversion:"Возврат к среднему",m_hold:"Покупка и удержание",m_cash:"Контроль: наличные",
     d_sma:"Движение продолжается, когда короткая средняя обходит длинную.",
@@ -69,6 +70,7 @@ const TXT={
     rank:"RANK",counter:"VS CASH",relative:"VS BUY & HOLD",compare:"COMPARATIVE HYPOTHESES",
     na:"N/A",success:"Leads observed virtual returns",none:"Advance the experiment to see results",
     export:"Download protocol JSON",method:"EVIDENCE FIRST",notes:"Ranking is only on observed historical returns. Not an independent test, validated alpha or forward paper trading. Long-only, no leverage; order book, funding, bid/ask, latency and queue priority are not modeled. Leading outcomes can be selection bias or chance.",
+    forward:"Forward Paper · standby",
     frontier:"Financial Frontier research",paper:"Manual Paper Lab",evidence:"EXPERIMENTAL RESEARCH ONLY · NO TRADE AUTHORITY",
     m_sma:"SMA 8/21 momentum",m_breakout:"20-bar breakout",m_reversion:"Mean reversion",m_hold:"Buy and hold",m_cash:"Cash control",
     d_sma:"Momentum persists when fast moving average rises above slow average.",
@@ -99,6 +101,7 @@ const TXT={
     rank:"ԴԻՐՔ",counter:"ԸՆԴԴԵՄ ԿԱՆԽԻԿ",relative:"ԸՆԴԴԵՄ BUY & HOLD",compare:"ՀԱՄԵՄԱՏՎՈՂ ՎԱՐԿԱԾՆԵՐ",
     na:"Չկա",success:"Առաջատար ըստ դիտված եկամտաբերության",none:"Շարունակիր փորձը արդյունքների համար",
     export:"Արտահանել JSON",method:"ԳԻՏԱԿԱՆ ՍԱՀՄԱՆ",notes:"Դասակարգումը միայն անցյալում դիտված արդյունքներով է։ Սա անկախ ստուգում, ապացուցված առավելություն կամ forward paper trading չէ։ Միայն LONG, առանց լծակի։ Չկան order book, funding, bid/ask և իրական ուշացումներ։",
+    forward:"Forward Paper · դեռ չի գործարկվել",
     frontier:"Financial Frontier հետազոտություններ",paper:"Ձեռքով Paper Lab",evidence:"ՄԻԱՅՆ ՓՈՐՁԱՐԱՐԱԿԱՆ · ՈՉ ԱՌԵՎՏՐԻ ՀԱՄԱՐ",
     m_sma:"SMA 8/21 իմպուլս",m_breakout:"20 մոմի ճեղքում",m_reversion:"Միջինի վերադարձ",m_hold:"Գնել և պահել",m_cash:"Կանխիկ՝ վերահսկիչ",
     d_sma:"Կարճ միջինի գերազանցումը երկարին կարող է ցույց տալ միտում։",
@@ -317,6 +320,7 @@ function ResearchArena(){
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs"><span className="text-white/45">{t.success}</span><strong className="font-mono">{winner.id===active?"01":"—"}</strong></div>
             </div>
             <div className="mt-4 grid gap-2">
+              <Link to="/forward-paper" className="flex min-h-14 items-center justify-between rounded-xl border border-[#ff6958]/35 bg-[#ff6958]/[.06] px-3 text-xs font-extrabold text-[#ff907e] hover:bg-[#ff6958]/15">{t.forward}<ArrowRight className="size-4"/></Link>
               <Link to="/paper-lab" className="flex min-h-12 items-center justify-between rounded-xl border border-white/10 px-3 text-xs font-semibold text-white/70 hover:bg-white/10">{t.paper}<ArrowRight className="size-4"/></Link>
               <Link to="/frontier" className="flex min-h-12 items-center justify-between rounded-xl border border-white/10 px-3 text-xs font-semibold text-white/70 hover:bg-white/10">{t.frontier}<ArrowRight className="size-4"/></Link>
             </div>
