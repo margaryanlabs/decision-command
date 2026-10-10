@@ -33,10 +33,10 @@ export function parseH020PublicBars(raw:unknown,venue:H020Venue,event:H020Event)
    }else{
      if(!r||typeof r!=="object"||Array.isArray(r))throw new H020MinuteSourceError("MALFORMED_CANDLE");
      const item=r as Record<string,unknown>;
-     if(item.s!==event.symbol||item.i!=="1m")throw new H020MinuteSourceError("MALFORMED_CANDLE");
-     openTime=toNumber(item.t);closeTime=toNumber(item.T);open=toNumber(item.o);
-     high=toNumber(item.h);low=toNumber(item.l);close=toNumber(item.c);
-     volume=toNumber(item.v);trades=toNumber(item.n);
+     if(item["s"]!==event.symbol||item["i"]!=="1m")throw new H020MinuteSourceError("MALFORMED_CANDLE");
+     openTime=toNumber(item["t"]);closeTime=toNumber(item["T"]);open=toNumber(item["o"]);
+     high=toNumber(item["h"]);low=toNumber(item["l"]);close=toNumber(item["c"]);
+     volume=toNumber(item["v"]);trades=toNumber(item["n"]);
    }
    if(openTime!==event.entryMinute+i*H020_MINUTE||
      closeTime!==openTime+H020_MINUTE-1)throw new H020MinuteSourceError("CANDLE_GAP");
