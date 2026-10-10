@@ -49,7 +49,7 @@ export function projectMarketStateTimeline(input: {
   // All rows originate from an explicitly RLS-readable, timestamp-filtered
   // historical relation. Still revalidate before a number reaches the chart.
   for (const row of rows) {
-    if (!row || row.symbol !== symbol || !(row.market_state in MARKET_STATE_ORDINAL)) continue;
+    if (!row || row.symbol !== symbol || !Object.hasOwn(MARKET_STATE_ORDINAL, row.market_state)) continue;
     const at = timestampMs(row.entered_at);
     if (at === null || at > now + 1_000 || at < since) continue;
     const state = row.market_state as HistoricalMarketState;
@@ -60,8 +60,8 @@ export function projectMarketStateTimeline(input: {
       id, symbol, at, enteredAt: row.entered_at,
       state, ordinal: MARKET_STATE_ORDINAL[state],
       previous: typeof row.previous_state === "string" ? row.previous_state : null,
-      quality: finiteRange(row.data_quality_score, 0, 100) ? row.data_quality_score : null,
-      safety: finiteRange(row.safety_score, 0, 100) ? row.safety_score : null,
+      quality: state !== "NO_DATA" && finiteRange(row.data_quality_score, 0, 100) ? row.data_quality_score : null,
+      safety: state !== "NO_DATA" && finiteRange(row.safety_score, 0, 100) ? row.safety_score : null,
     });
   }
   points.sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id));
