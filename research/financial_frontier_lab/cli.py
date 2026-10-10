@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path
 
 from .agents import OptionalLLM, review
+from .autonomy import CycleBudget, CycleLedger, run_cycle
 from .engine import Bar, Registry, read_bars, run_e1a
 
 DEFAULT_HOME = Path("research/financial_frontier_lab/.local")
@@ -67,30 +68,55 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("--source", required=True, help="Dataset venue/instrument/time provenance label")
     run.add_argument("--ai", action="store_true", help="Opt-in OpenRouter text-only red-team; uses credits")
     run.add_argument("--model", default=os.environ.get("FF_LLM_MODEL", ""))
+    cycle = commands.add_parser("cycle", help="One bounded autonomous OFFLINE E1a cycle with controls, red-team and proposal")
+    cycle.add_argument("--csv", type=Path, required=True)
+    cycle.add_argument("--source", required=True)
+    cycle.add_argument("--negative-controls", type=int, default=4, choices=range(1, 7), metavar="1..6")
+    commands.add_parser("cycles", help="Inspect actual cycles and proposed unverified questions")
     args = parser.parse_args(argv)
     registry = Registry(args.home / "registry.sqlite3")
-    registry.seed()
-    if args.cmd == "init":
-        output = {"status": "INITIALIZED_RESEARCH_ONLY", "registry": str(args.home / "registry.sqlite3"), **registry.summary()}
-    elif args.cmd == "status":
-        output = registry.summary()
-    elif args.cmd == "fetch-binance":
-        path = args.home / f"binance_futures_{args.symbol}_15m.csv"
-        output = fetch_binance(path, symbol=args.symbol, limit=args.limit)
-    else:
-        bars, data_sha = read_bars(args.csv)
-        report = run_e1a(bars, data_sha256=data_sha, source=args.source)
-        critique = review(report)
-        if args.ai:
-            if not args.model:
-                raise ValueError("--ai requires --model or FF_LLM_MODEL")
-            critique["optional_llm_proposals"] = OptionalLLM(args.model).propose(report)
-        first_record = registry.record(report)
-        out = args.home / "experiments" / f"{report['experiment_id']}.json"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        # Content-addressed deterministic artifact. Changes on a second run are rejected by registry.
-        out.write_text(json.dumps({"report": report, "scientific_review": critique}, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
-        output = {"status": report["status"], "created_new_experiment": first_record, "report": str(out), "experiment_id": report["experiment_id"], "metrics": report["results"], "gate": critique["deployment_gate"]}
+    try:
+        registry.seed()
+        if args.cmd == "init":
+            output = {"status": "INITIALIZED_RESEARCH_ONLY", "registry": str(args.home / "registry.sqlite3"), **registry.summary()}
+        elif args.cmd == "status":
+            output = {**registry.summary(), "autonomous_cycle_status": CycleLedger(registry.con).status()}
+        elif args.cmd == "cycles":
+            output = CycleLedger(registry.con).status()
+        elif args.cmd == "fetch-binance":
+            path = args.home / f"binance_futures_{args.symbol}_15m.csv"
+            output = fetch_binance(path, symbol=args.symbol, limit=args.limit)
+        elif args.cmd == "cycle":
+            result = run_cycle(args.csv, source=args.source, home=args.home,
+                               budget=CycleBudget(max_negative_controls=args.negative_controls))
+            output = {
+                "cycle_id": result["cycle_id"],
+                "state": result["science_state"],
+                "idempotent_replay": result["idempotent_replay"],
+                "steps": result["steps_executed"],
+                "report_file": str(args.home / "cycles" / (result["cycle_id"] + ".json")),
+                "results": result["evidence"]["actual_results"],
+                "next_question": result["proposed_next_question"]["question"],
+                "novelty": result["proposed_next_question"]["novelty"],
+                "discoveries": [],
+                "deployment_gate": "BLOCKED",
+            }
+        else:
+            bars, data_sha = read_bars(args.csv)
+            report = run_e1a(bars, data_sha256=data_sha, source=args.source)
+            critique = review(report)
+            if args.ai:
+                if not args.model:
+                    raise ValueError("--ai requires --model or FF_LLM_MODEL")
+                critique["optional_llm_proposals"] = OptionalLLM(args.model).propose(report)
+            first_record = registry.record(report)
+            out = args.home / "experiments" / f"{report['experiment_id']}.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            # Content-addressed deterministic artifact. Changes on a second run are rejected by registry.
+            out.write_text(json.dumps({"report": report, "scientific_review": critique}, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+            output = {"status": report["status"], "created_new_experiment": first_record, "report": str(out), "experiment_id": report["experiment_id"], "metrics": report["results"], "gate": critique["deployment_gate"]}
+    finally:
+        registry.con.close()
     print(json.dumps(output, indent=2, ensure_ascii=False, sort_keys=True))
 
 
