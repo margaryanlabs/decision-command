@@ -1,6 +1,6 @@
 /** Strict read-only public admissions for H017. No validation/trade authority. */
 export type H017Sample={
-  forecastTs:string;outcomeTs:string;status:"SCORED"|"GAP_CENSORED";
+  forecastTs:string;outcomeTs:string;status:"SCORED"|"GAP_CENSORED"|"MISSED_WORKER_CENSORED";
   actualAbsBps:number|null;baselineBps:number;challengerBps:number;
   deltaBps2:number|null;
 };
@@ -17,7 +17,7 @@ export type H017Report={
   minScoredForecasts:1000;minObservationDays:7;
   sourceAuthenticity:"NOT_INDEPENDENTLY_ATTESTED";
   researchAuthority:"NOT_VALIDATED";liveTradingEnabled:false;
-  forecastCount:number;scoredCount:number;censoredCount:number;
+  forecastCount:number;scoredCount:number;censoredCount:number;missedWorkerCount:number;
   meanBaselineSquaredErrorBps2:number|null;
   meanChallengerSquaredErrorBps2:number|null;
   observedDeltaBps2:number|null;lastForecastTs:string|null;
@@ -48,7 +48,8 @@ export function parseH017Report(value:unknown):H017Report{
     value["metricDirection"]!=="HIGHER_DELTA_FAVORS_CHALLENGER"||
     value["baselineWindow"]!==32||value["challengerWindow"]!==8||
     value["minScoredForecasts"]!==1000||value["minObservationDays"]!==7||
-    !nat(value["forecastCount"])||!nat(value["scoredCount"])||!nat(value["censoredCount"])||
+    !nat(value["forecastCount"])||!nat(value["scoredCount"])||!nat(value["censoredCount"])||!nat(value["missedWorkerCount"])||
+    Number(value["missedWorkerCount"])>Number(value["censoredCount"])||
     Number(value["scoredCount"])+Number(value["censoredCount"])>Number(value["forecastCount"])||
     !canNull(value["meanBaselineSquaredErrorBps2"])||
     !canNull(value["meanChallengerSquaredErrorBps2"])||
@@ -81,7 +82,7 @@ export function parseH017Report(value:unknown):H017Report{
   let previous=0,scoredWindow=0,censoredWindow=0;
   const recentResults:H017Sample[]=value["recentResults"].map((v:unknown)=>{
     if(!obj(v)||!validTime(v["forecastTs"])||!validTime(v["outcomeTs"])||
-      (v["status"]!=="SCORED"&&v["status"]!=="GAP_CENSORED")||
+      (v["status"]!=="SCORED"&&v["status"]!=="GAP_CENSORED"&&v["status"]!=="MISSED_WORKER_CENSORED")||
       !finite(v["baselineBps"])||v["baselineBps"]<0||
       !finite(v["challengerBps"])||v["challengerBps"]<0)
       throw new Error("H017_INVALID_OUTCOME");
@@ -111,11 +112,12 @@ export function parseH017Report(value:unknown):H017Report{
     throw new Error("H017_WINDOW_COUNT_MISMATCH");
   return {...value,recentResults} as H017Report;
 }
-export type H017Stage="AWAITING_REGISTRATION"|"WARMING_UP"|"COLLECTING"|"DESCRIPTIVE_ONLY";
+export type H017Stage="AWAITING_REGISTRATION"|"WARMING_UP"|"COLLECTING"|"DESCRIPTIVE_ONLY"|"DATA_QUALITY_HOLD";
 export function h017Review(s:H017Report|null,now=Date.now()){
   if(!s)return {stage:"AWAITING_REGISTRATION" as H017Stage,days:0,eligible:false,allowedToClaimEdge:false};
   const days=Math.max(0,(now-Date.parse(s.preregisteredAt))/86400000);
   const stage:H017Stage=s.forecastCount===0?"WARMING_UP":
+    s.missedWorkerCount>0?"DATA_QUALITY_HOLD":
     s.scoredCount<s.minScoredForecasts||days<s.minObservationDays?
     "COLLECTING":"DESCRIPTIVE_ONLY";
   return {stage,days,eligible:stage==="DESCRIPTIVE_ONLY",allowedToClaimEdge:false};
