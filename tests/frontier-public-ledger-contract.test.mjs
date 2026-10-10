@@ -113,3 +113,30 @@ test("Unreviewed worker attempts never appear as verified science or trading aut
   };
   assert.throws(() => parseFrontierLedger(fabricatedAuthority), /unexpected publicationAuthority/);
 });
+
+test("Scientific memory cannot fabricate mission history or independent proof", () => {
+  const injected = {
+    ...sample,
+    memorySummary: {
+      id: "a".repeat(64),
+      status: "EXPLORATORY_CONTINUITY_ONLY",
+      missionCount: 1,
+      assets: [],
+      highOverlapObservations: 0,
+      fullyOverlappingRetests: 0,
+      proposedQuestions: [],
+      independentReplication: false,
+      verifiedDiscoveries: 0,
+      productionAdmission: "BLOCKED",
+    },
+  };
+  assert.throws(() => parseFrontierLedger(injected), /actual published missions/);
+  const falseDiscovery = {
+    ...injected,
+    memorySummary: {
+      ...injected.memorySummary,
+      independentReplication: true,
+    },
+  };
+  assert.throws(() => parseFrontierLedger(falseDiscovery), /cannot assert independent validation/);
+});
