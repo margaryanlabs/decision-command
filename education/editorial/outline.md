@@ -265,3 +265,11 @@ Publication status: **NOT STATISTICALLY VALIDATED / NOT EXCHANGE AUTHENTICATED /
 All outcomes, including failure to improve over a trivial baseline, are valid educational results and display `NOT_STATISTICALLY_VALIDATED`. This is NOT automated strategy mining; the model family, lookbacks and alpha parameters are hard-coded. Repeated evaluation with chosen dates/assets creates researcher-selection bias which the interface cannot audit. It does not authenticate data, determine direction, simulate fills, or prove profit.
 
 Financial Frontier is linked for **manual** scientific review; local export never submits or promotes a candidate. Production VETO decision, capital, execution and portfolio engines remain unchanged. Independent blind replication, rigorous dependence-aware multiple-testing methods, expert review and live-tradability analysis are required for any stronger claim.
+
+## Research preregistration 012 — local beta only
+
+Discovery Bench 011 now contains a `#discovery-registry` browser-only preregistration and evaluation log for educational scientific discipline. Read `education/course/quantitative/protocol-012.ru.md`.
+
+The registry stores a falsifiable claim, explicit null and rejection criterion, exact SHA-256 of source rows, a local timestamp and every subsequent Discovery 011 result (including failures). An event hash chain catches accidental changes; it is **fully editable and rehashable by the browser owner** and neither provides an independent clock nor attests price provenance. The interface conservatively labels known repeated holdouts, post-hoc claims, mismatched data and unregistered runs. It must never be described as independently precommitted experimental evidence.
+
+Explicit release status: educational prototype, zero server/cloud persistence, **no** research-priority autonomy, no systematic large-scale hypothesis exploration, no independent source/holdout validation or peer review, and no path to VETO trading decisions.

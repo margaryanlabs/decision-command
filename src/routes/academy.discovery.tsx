@@ -9,6 +9,7 @@ import {fetchAcademyPublicHistory} from "@/data/market/academy-public-history";
 import {fetchBinanceAcademyHistory} from "@/data/market/academy-binance-history";
 import {runDiscoveryBench,DISCOVERY_PROTOCOL,type DiscoveryResult} from "@/domain/education/discovery-bench";
 import {createDiscoveryCapsule,replayDiscoveryCapsule} from "@/domain/education/discovery-capsule";
+import {HypothesisRegistryPanel,type DiscoveryRunReport} from "@/components/academy/hypothesis-registry-panel";
 
 export const Route=createFileRoute("/academy/discovery")({
   head:()=>({meta:[
@@ -107,6 +108,8 @@ function DiscoveryWorkbench(){
   const [examined,setExamined]=useState(false);
   const [reused,setReused]=useState(false);
   const [replay,setReplay]=useState(false);
+  const [runReport,setRunReport]=useState<DiscoveryRunReport|null>(null);
+  const reportCounter=useRef(0);
   const [notice,setNotice]=useState("");
   const epoch=useRef(0),request=useRef<AbortController|null>(null);
   useEffect(()=>()=>{epoch.current++;request.current?.abort();},[]);
@@ -146,6 +149,7 @@ function DiscoveryWorkbench(){
     try{
       const next=runDiscoveryBench(series);
       setResult(next);setReused(examined);setExamined(true);
+      setRunReport({id:++reportCounter.current,series,result:next,examinedBefore:examined});
     }catch(e){setResult(null);setError(e instanceof Error?e.message:"Study failed");}
   }
   async function exportPacket(){
@@ -229,6 +233,9 @@ function DiscoveryWorkbench(){
             <button type="button" onClick={run} className="mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#ff604a] px-4 text-center text-xs font-black text-black hover:bg-[#ff806e]">
               {examined?t.rerun:t.run}<ArrowRight className="size-4"/>
             </button>
+            <a href="#discovery-registry" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[#ff604a]/25 px-3 text-center text-[11px] font-bold leading-5 text-[#ffb6a9] hover:bg-[#ff604a]/10">
+              {language==="ru"?"Сначала зарегистрировать проверяемую гипотезу ↓":language==="hy"?"Նախ գրանցել հերքելի վարկածը ↓":"Preregister a falsifiable hypothesis first ↓"}
+            </a>
             {examined&&<p className="mt-3 text-xs leading-6 text-[#ff9888]">{t.rerunWarn}</p>}
           </section>
         </aside>
@@ -307,6 +314,9 @@ function DiscoveryWorkbench(){
             {notice&&<p role="status" className="mt-5 break-words text-xs leading-6 text-white/60">{notice}</p>}
             <a href="/frontier" className="mt-6 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#ff9a8b] underline underline-offset-4 hover:text-white">{t.journal}<ArrowRight className="size-4"/></a>
           </section>
+          <div id="discovery-registry" className="scroll-mt-28">
+            <HypothesisRegistryPanel language={language} series={series} runReport={runReport} examined={examined}/>
+          </div>
           <p className="flex gap-3 border-t border-white/10 pt-5 text-xs leading-7 text-white/45"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#ff806d]"/>{t.disclaimer}</p>
         </article>
       </div>
