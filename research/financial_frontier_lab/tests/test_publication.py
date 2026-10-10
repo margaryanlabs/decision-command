@@ -52,7 +52,10 @@ class PublicLedgerTests(unittest.TestCase):
         self.assertEqual(payload["verifiedDiscoveries"], 0)
         self.assertEqual(payload["tradeAuthority"], "BLOCKED")
         self.assertEqual(payload["publicationMode"], "REVIEWED_LOCAL_LEDGER_EXPORT")
-        self.assertEqual(payload["snapshotSha256"], digest({k: v for k, v in payload.items() if k != "snapshotSha256"}))
+        import hashlib
+        placeholder = {**payload, "snapshotSha256": "0" * 64}
+        encoded = json.dumps(placeholder, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+        self.assertEqual(payload["snapshotSha256"], hashlib.sha256(encoded.encode()).hexdigest())
         result = publish_public_ledger(self.home, self.out, approve=True)
         self.assertEqual(result["status"], "LOCAL_FILE_WRITTEN_REVIEW_BEFORE_GIT_COMMIT")
         self.assertTrue(self.out.exists())
