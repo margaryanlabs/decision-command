@@ -904,3 +904,100 @@ same market moment; even counting them as four economically independent
 episodes is unjustified. The observed model-negative versus LONG-positive
 comparison is therefore **a one-moment multi-asset pilot**, not evidence
 about model quality across dates or regimes.
+
+
+## V0.12 / AF-P002 — PREDECLARED time-separated episode collection
+
+The P001 forward pilot locked genuine prediction references before
+outcome labels existed, then found an **adverse** observed subsequent
+result. Crucially, its four asset/time events all occurred within
+**1.810 seconds**, so they were NOT independent market experiments.
+
+**P002 fixes the sampling design instead of loosening any risk gate.**
+A new protocol was deposited in VETO's private append-only research
+memory at **2026-10-10 18:49:07.947 UTC**, BEFORE P002's first replay
+references were chosen. Its exact protocol hash is:
+`469cb32c31737aee7de2cb639e781ad646c8dd29239af3c0c12aeab09415bc6d`.
+
+### Predeclared sampling protocol
+
+- At most **ONE asset/time event per SIX-HOUR UTC slot**; slot starts
+  00:00, 06:00, 12:00, 18:00 UTC.
+- Fixed asset rotation, starting 2026-10-10 18:00 UTC:
+  BTC, ETH, SOL, BNB, XRP, DOGE, AVAX, LINK, AAVE, SUI, repeat.
+  This predetermined choice is NOT based on known edge, eventual return
+  or post-hoc fit.
+- Atomic read-and-insert: find the most recent two-sided LONG/SHORT
+  replay event for the predetermined symbol with event and creation
+  timestamps in the preceding 90 seconds, both source forward
+  returns and `resolved_at` still NULL. Reject incomplete pairs.
+  The ONE selected pair and its score, costs, forecasts, method/version,
+  event timestamps and source IDs are frozen into the private journal in
+  the SAME SQL statement as receipt creation. Unique slot idempotency
+  prohibits adding a second opportunistic snapshot.
+- Capture only during the registered slot's FIRST UTC HOUR. Late
+  scheduled workflow runs result in NO capture rather than backfilled
+  historical selections. Missing source events remain missing.
+- Later comparisons must use the SAME exact replay IDs, verify
+  unmodified source scores, costs and forecasts, and require
+  source `resolved_at > captured_at`, matching paired price returns,
+  and at least **600 seconds** after capture. Missing labels remain pending.
+- The only permitted choice is the frozen direction with higher
+  available `directional_edge_bps`, else **ABSTAIN**. Compare after
+  assumed costs to predeclared fixed LONG and fixed SHORT. No
+  retrospective side switching, model promotion, orders or capital.
+- A minimum of **28 calendar days** and **20 time-separated resolved
+  slots** is a minimum *collection milestone*, not proof of a valid
+  model or an invitation to deploy capital. Point-in-time *training
+  cache* lineage remains UNATTESTED; no α / statistical significance
+  claims are allowed on that basis alone.
+
+### Actual first point-in-time source lock — real DB
+
+At **2026-10-10 18:49:36.313 UTC**,
+`research/alpha-factory/AF-P002-lock-six-hour-slot.sql` successfully
+created private memory event #23 (P002 stream sequence 2), freezing
+a single **BTC** asset/time event (2 rows: LONG and SHORT). At capture
+both future labels were NULL. The source receipt hash is
+`e3141610d428334d550aa314b42d94ba0309b029fe26b831b4a5b59338f33810`,
+and the manifest fingerprint is
+`92a5c9a5ce49ec5a064790dd91bec181889c4dc43dc2a1658ad81af1f53f5018`.
+This is a REAL source observation, not synthetic test data.
+Future outcome labels were still absent at a read-only source check
+on **2026-10-10 18:54:10 UTC**. Do not claim that a future result or
+statistical signal is known unless the source follow-up verifies it.
+
+### Implementation staged on draft PR #452
+
+- `services/veto_intelligence/veto_intelligence/alpha_factory_prospective_p002.py`:
+  fixed-query controlled capture, read-only exact-source reconciliation
+  of older slots, maturity checks and private append-only outcome receipts;
+  fail-closed on future-dated or altered labels or contradictory paired
+  price movements. No public data or trading permissions.
+- `services/veto_intelligence/tests/test_alpha_factory_prospective_p002.py`:
+  no-lookahead, six-hour rotation, abstain, drift, source missing,
+  paired data and future-label tests.
+- `.github/workflows/alpha-factory-p002-episodic.yml`:
+  opt-in scheduled **4x/day** GitHub Actions research worker at UTC
+  00:11/06:11/12:11/18:11; limited-privilege
+  `VETO_ALPHA_RESEARCH_DATABASE_URL` secret required. The runner can
+  miss a slot if GitHub is late. Workflow does NOT run from draft PR,
+  and it is not yet active.
+- `src/lib/alpha-factory-prospective-p002.ts` and the
+  `12 / Chronological Research Protocol` premium UI show the real
+  first source receipt, the future planned slots (labelled dormant),
+  scientific quality gates and appropriate negative/null states.
+  Private replay IDs are not published.
+- `tests/alpha-factory-prospective-p002.test.mjs` added to frontend
+  build guard. Vercel preview build does not execute private Python
+  follow-up tests or demonstrate scheduled GitHub Actions activity.
+
+The previous V0.11 P001 negative result remains unchanged and must not
+be generalized. All previous A001-A004 audits remain exploratory and
+source frozen; all existing VETO trade/portfolio policies remain intact.
+
+**Release blocker:** PR #452 is an unmerged DRAFT and is NOT mergeable
+with concurrent main until conflicts are resolved. Do not merge it
+blindly with other VETO UI, bot, or paper-trading work. A controlled
+reviewed merge and a verified private research-only secret are
+prerequisites for genuine recurring collection.
