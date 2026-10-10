@@ -38,3 +38,25 @@ test("E1B notebook is source-backed and cannot display synthetic findings as mar
   assert.match(journal,/to="\/frontier\/e1b"/);
   assert.doesNotMatch(notebook,/Math\.random\(/);
 });
+
+test("E2A and E2B research cards preserve empirical negative flow and overlap caution",()=>{
+  const ledger=JSON.parse(readFileSync("public/research/frontier-ledger.json","utf8"));
+  const e2a=ledger.studies.find(s=>s.id==="E2A");
+  const e2b=ledger.studies.find(s=>s.id==="E2B");
+  assert.ok(e2a&&e2b,"Both empirical studies must be published together");
+  assert.equal(e2a.data_class,"REAL_HISTORICAL");
+  assert.equal(e2b.data_class,"REAL_HISTORICAL");
+  assert.equal(e2a.status,"INCONCLUSIVE");
+  assert.equal(e2b.status,"NOT_CONFIRMED");
+  assert.equal(e2a.observations,2685);
+  assert.equal(e2b.observations,2685);
+  assert.ok(e2a.challenger_brier>e2a.baseline_brier);
+  assert.ok(e2b.challenger_brier>e2b.baseline_brier);
+  assert.ok(e2b.delta_ci_95[0]>0,"Do not claim flow helps when the interval is detrimental");
+  assert.match(e2b.result_ru,/99,52%/);
+  assert.match(e2b.result_en,/99\.52%/);
+  assert.match(e2b.result_en,/NOT independent/);
+  const view=readFileSync("src/routes/frontier.tsx","utf8");
+  assert.match(view,/study\.delta_ci_95\[0\] > 0/);
+  assert.match(view,/worsened Brier/);
+});
