@@ -4,13 +4,18 @@ import {
   Database, Download, FileUp, FlaskConical, GitBranch, LockKeyhole,
   Play, ShieldAlert, ShieldCheck, Waves, XCircle,
 } from "lucide-react";
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
   evaluateArena, parseCandleCsv, syntheticCandles,
   type ArenaReport, type Candle, type DatasetKind, type StrategyResult,
 } from "@/lib/alpha-factory";
 import { importFrontierScientificCycle, type ImportedQuestion } from "@/lib/alpha-factory-frontier-bridge";
 import { acceptBrowserMarketSnapshot } from "@/lib/alpha-factory-market-client";
+import { evaluateParameterGrid, type GridEvolution } from "@/lib/alpha-factory-evolution";
+import {
+  registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
+  type ProspectiveReference,
+} from "@/lib/alpha-factory-prospective";
 import { useI18n } from "@/lib/i18n";
 import "@/alpha-factory.css";
 
@@ -84,6 +89,15 @@ function StrategyCard({ result, ru }: { result: StrategyResult; ru: boolean }) {
   );
 }
 
+const LOCAL_JOURNAL_KEY = "veto-alpha-factory-prospective-reference-v0.4";
+function readLocalJournal(): ProspectiveReference[] {
+  const raw = window.localStorage.getItem(LOCAL_JOURNAL_KEY);
+  return raw ? parseLocalJournal(JSON.parse(raw) as unknown) : [];
+}
+function writeLocalJournal(journal: readonly ProspectiveReference[]) {
+  window.localStorage.setItem(LOCAL_JOURNAL_KEY, JSON.stringify(parseLocalJournal(journal)));
+}
+
 function AlphaFactoryPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -99,11 +113,21 @@ function AlphaFactoryPage() {
   const [busy, setBusy] = useState(false);
   const [frontier, setFrontier] = useState<ImportedQuestion | null>(null);
   const [frontierError, setFrontierError] = useState("");
+  const [evolution, setEvolution] = useState<GridEvolution | null>(null);
+  const [researchJournal, setResearchJournal] = useState<ProspectiveReference[]>([]);
+  const [journalError, setJournalError] = useState("");
+  useEffect(() => {
+    try { setResearchJournal(readLocalJournal()); }
+    catch (error) {
+      setJournalError(error instanceof Error ? error.message : String(error));
+    }
+  }, []);
   const selected = useMemo(() => report ? [...report.strategies].sort((a, b) => b.validationReturnPct - a.validationReturnPct) : [], [report]);
 
   async function onPublicSample() {
     setBusy(true);
     setReport(null);
+    setEvolution(null);
     setError("");
     setBars([]);
     setSource(null);
@@ -136,6 +160,17 @@ function AlphaFactoryPage() {
       setMarketObserved(snapshot.observedAt);
       setMarketLatestClose(snapshot.latestClosedAt);
       setReport(result);
+      // Strictly settle old, previously locked observations only using
+      // later real CLOSED bars. The local ledger cannot trigger an order.
+      try {
+        const older = readLocalJournal();
+        const updated = reconcileObservedMarket(older, snapshot.candles, snapshot.observedAt);
+        writeLocalJournal(updated);
+        setResearchJournal(updated);
+        setJournalError("");
+      } catch (journalExc) {
+        setJournalError(journalExc instanceof Error ? journalExc.message : String(journalExc));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -187,6 +222,7 @@ function AlphaFactoryPage() {
   }
 
   function demo() {
+    setEvolution(null);
     setMarketObserved("");
     setMarketLatestClose("");
     setBars(syntheticCandles());
@@ -199,12 +235,65 @@ function AlphaFactoryPage() {
 
   function run() {
     if (!source) return;
+    setEvolution(null);
     setError("");
     try {
       setReport(evaluateArena(bars, source, bps));
     } catch (err) {
       setReport(null);
       setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function runEvolution() {
+    if (!source || !bars.length) return;
+    setError("");
+    setEvolution(null);
+    try {
+      setEvolution(evaluateParameterGrid(bars, bps));
+    } catch (exc) {
+      setError(exc instanceof Error ? exc.message : String(exc));
+    }
+  }
+
+  function lockFutureReference() {
+    if (source !== "KRAKEN_PUBLIC_SPOT_XBTUSD_1H" || !marketObserved ||
+        !evolution?.shortlisted.length) {
+      setJournalError(ru ? "Сначала загрузите реальные данные и выполните отбор моделей." : "First load real market data and screen candidates.");
+      return;
+    }
+    try {
+      // Browser wall clock is used for issuance, never backdated to
+      // historical observation time. Post-hoc target candles fail closed.
+      const issuedAt = new Date().toISOString();
+      const next = registerReferenceForecast(
+        readLocalJournal(), bars, evolution.shortlisted[0]!.spec, hash, issuedAt, bps,
+      );
+      writeLocalJournal(next);
+      setResearchJournal(next);
+      setJournalError("");
+    } catch (exc) {
+      setJournalError(exc instanceof Error ? exc.message : String(exc));
+    }
+  }
+
+  function exportJournal() {
+    try {
+      const items = readLocalJournal();
+      const content = {
+        warning: "USER-EDITABLE BROWSER JOURNAL. NOT AN AUDITED TRACK RECORD, PAPER BROKER OR LIVE PNL.",
+        authority: "RESEARCH_ONLY",
+        exportedAt: new Date().toISOString(),
+        records: items,
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(content, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "veto-alpha-factory-local-reference-journal.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (exc) {
+      setJournalError(exc instanceof Error ? exc.message : String(exc));
     }
   }
 
@@ -294,7 +383,7 @@ function AlphaFactoryPage() {
               <button type="button" onClick={demo} className="alpha-secondary"><FlaskConical className="size-4" />{ru ? "Синтетический пример" : "Run synthetic demo data"}</button>
               <label className="block">
                 <span className="alpha-overline">{ru ? "Издержки / оборот (bps)" : "Cost per turnover (bps)"}</span>
-                <input aria-label={ru ? "Издержки в базисных пунктах" : "Trading costs in basis points"} type="number" min="0" max="500" step="0.5" value={bps} onChange={(e) => { setBps(Number(e.target.value)); setReport(null); }} className="mt-2 block w-32 rounded-lg border border-white/[.13] bg-[#06080b] p-2.5 font-mono text-sm text-[#f5f5f5] outline-none focus:border-[#e87060]" />
+                <input aria-label={ru ? "Издержки в базисных пунктах" : "Trading costs in basis points"} type="number" min="0" max="500" step="0.5" value={bps} onChange={(e) => { setBps(Number(e.target.value)); setReport(null); setEvolution(null); }} className="mt-2 block w-32 rounded-lg border border-white/[.13] bg-[#06080b] p-2.5 font-mono text-sm text-[#f5f5f5] outline-none focus:border-[#e87060]" />
               </label>
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-5">
@@ -379,7 +468,106 @@ function AlphaFactoryPage() {
             </>
           )}
         </section>
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.3 · PUBLIC READ-ONLY DATA</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+
+        <section className="alpha-panel mt-8" aria-label="Strategy Evolution Engine">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e98a79]">04 / STRATEGY EVOLUTION · DEVELOPMENT GRID</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">{ru ? "Исследовательский отбор 156 моделей" : "156-model research screening"}</h2>
+              <p className="mt-3 text-xs leading-6 text-[#9aa3b0]">{ru
+                ? "Не «156 найденных альф», а 156 заранее определённых комбинаций параметров. Выбираем максимум шесть только на первых 60% истории; затем показываем их следующие 20%. Последние 20% остаются полностью закрытыми. Рейтинг не является статистическим доказательством."
+                : "Not 156 discovered edges: 156 predeclared parameter combinations. Screen at most six on the first 60% only, then describe their next 20%. Final 20% is never scored. This ranking is not statistical proof."}</p>
+            </div>
+            <button type="button" onClick={runEvolution} disabled={!source || busy}
+              className="alpha-primary"><Beaker className="size-4" />{ru ? "Исследовать 156 моделей" : "Screen 156 models"}<ArrowRight className="size-4" /></button>
+          </div>
+          {evolution ? (
+            <div className="mt-6">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Metric eyebrow={ru ? "Задано вариантов" : "Predeclared variants"} value={String(evolution.candidateCount)}
+                  note={ru ? "Не научные открытия" : "Not independent discoveries"} />
+                <Metric eyebrow={ru ? "Прошли развитие" : "Development eligibility"} value={String(evolution.eligibleDevelopmentCount)}
+                  note={ru ? "Эвристика, без p-value" : "Heuristic, no p-value"} />
+                <Metric eyebrow={ru ? "Выбрано на валидацию" : "Locked shortlist"} value={String(evolution.selectedCount)}
+                  note={ru ? "До изучения validation" : "Chosen before validation"} />
+              </div>
+              <div className="mt-5 grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+                {evolution.shortlisted.map((row, index) => (
+                  <div className="alpha-strategy" key={row.spec.id}>
+                    <p className="alpha-overline">#{String(index + 1).padStart(2, "0")} / {row.spec.family}</p>
+                    <h3 className="mt-2 font-mono text-sm font-semibold text-[#e6e8ed]">{row.spec.id}</h3>
+                    <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/[.08] pt-4">
+                      <div><p className="alpha-overline">{ru ? "Развитие" : "Development"}</p><p className="mt-1 font-mono text-xl">{percent(row.developmentReturnPct)}</p></div>
+                      <div><p className="alpha-overline">{ru ? "Валидация" : "Validation"}</p><p className="mt-1 font-mono text-xl text-[#f19a8b]">{percent(row.validationReturnPct)}</p></div>
+                    </div>
+                    <p className="mt-3 text-[11px] leading-5 text-[#919daa]">
+                      {ru ? "Просадка валидации: " : "Validation DD: "}{row.validationDrawdownPct.toFixed(2)}%
+                      {" · "}{ru ? "Входов: " : "Entries: "}{row.validationEntries}
+                    </p>
+                    {row.developmentPositiveValidationNegative ? <p className="mt-3 text-[11px] text-[#f0a28e]">{ru ? "⚠ Положительный результат развития не сохранился на валидации" : "⚠ Positive development did not carry into validation"}</p> : null}
+                  </div>
+                ))}
+              </div>
+              {evolution.shortlisted.length === 0 ? <p className="mt-4 text-sm text-[#c1a4a0]">{ru ? "Не удалось выбрать ни одну пригодную для исследовательского списка модель." : "No candidate met the minimum research screening rules."}</p> : null}
+              <div className="mt-5 rounded-xl border border-white/[.10] bg-[#090c10] p-4 text-xs leading-6 text-[#9aa3ae]">
+                <p className="font-semibold text-[#e4e8ec]">{ru ? "Научная честность" : "Scientific controls"}</p>
+                {ru
+                  ? "Подбор на истории вызывает смещение отбора. Варианты зависимы, p-value с поправкой на множественные проверки нет; повторные запуски на том же периоде не считаются независимыми опытами. Никакой доступ к капиталу не предоставляется."
+                  : "Grid search creates data-snooping bias. Candidates are dependent and no multiple-testing-adjusted p-value is supplied. Repeated runs on the same period are not independent experiments. Capital permission is never granted."}
+              </div>
+            </div>
+          ) : (
+            <p className="mt-5 rounded-xl border border-dashed border-white/[.12] p-5 text-xs leading-6 text-[#8c97a4]">
+              {ru ? "Загрузите 500–2 000 свечей (Kraken подходит) и запустите ограниченный отбор. Не подставляем фиктивные результаты."
+                  : "Load 500–2,000 candles (Kraken works), then run bounded screening. No fabricated results."}
+            </p>
+          )}
+        </section>
+
+        <section className="alpha-panel mt-7" aria-label="Prospective Research Journal">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e98a79]">05 / PROSPECTIVE REFERENCE JOURNAL</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">{ru ? "Журнал будущих наблюдений" : "Prospective observation journal"}</h2>
+              <p className="mt-3 text-xs leading-6 text-[#9aa3b0]">{ru
+                ? "Фиксируем исследовательское направление ДО закрытия следующей часовой свечи. После повторной загрузки настоящих данных фиксируем исход. Данные хранятся только в этом браузере: это НЕ подтверждённый paper trading, НЕ журнал исполнений, НЕ торговый результат."
+                : "Lock a research stance BEFORE the next hourly candle closes. Refresh observed data later to settle its reference outcome. Records live only in this browser: NOT verified paper trading, fills or real PnL."}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="alpha-secondary" onClick={exportJournal}><Download className="size-4" />{ru ? "Экспорт журнала" : "Export journal"}</button>
+              <button type="button" className="alpha-primary" disabled={!evolution?.shortlisted.length || source !== "KRAKEN_PUBLIC_SPOT_XBTUSD_1H" || busy}
+                onClick={lockFutureReference}><CircleDot className="size-4" />{ru ? "Зафиксировать прогноз" : "Lock next reference"}</button>
+            </div>
+          </div>
+          {journalError ? <p role="alert" className="mt-4 text-sm leading-6 text-[#f19c8d]">{journalError}</p> : null}
+          <p className="mt-4 font-mono text-[11px] text-[#a2abb7]">
+            {ru ? "Записей в браузере" : "Local observations"}: {researchJournal.length}
+            {" · "}{ru ? "В ожидании" : "Pending"}: {researchJournal.filter((x) => x.state === "PENDING").length}
+            {" · "}{ru ? "Наблюдены" : "Observed"}: {researchJournal.filter((x) => x.state === "OBSERVED").length}
+          </p>
+          {researchJournal.length ? (
+            <div className="mt-4 space-y-2">
+              {[...researchJournal].reverse().slice(0, 8).map((row) => (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[.08] bg-[#090c10] px-4 py-3" key={row.id}>
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-semibold text-[#e7ebef]">{row.modelId} / {row.exposure === 1 ? "LONG" : row.exposure === -1 ? "SHORT" : "WAIT"}</p>
+                    <p className="mt-1 text-[10px] text-[#8995a1]">{new Date(row.targetOpenTimeMs).toISOString()} · {ru ? "Выдано:" : "Locked:"} {row.issuedAt}</p>
+                  </div>
+                  <div className="text-right font-mono text-[11px] text-[#e9a69a]">{row.state === "PENDING"
+                    ? (ru ? "ОЖИДАЕМ НОВУЮ СВЕЧУ" : "WAITING FOR NEXT CLOSED CANDLE")
+                    : (ru ? "НАБЛЮДЕНИЕ" : "OBSERVED REFERENCE") + ": " + percent(row.observation!.hypotheticalNetPct)}</div>
+                </div>
+              ))}
+            </div>
+          ) : <div className="mt-5 rounded-xl border border-dashed border-white/[.12] p-5 text-xs leading-6 text-[#8f99a5]">
+            {ru ? "Нет подтверждённых будущих наблюдений. Загрузите Kraken, запустите 156-модельный отбор и нажмите «Зафиксировать прогноз» до закрытия следующей свечи." : "No forward observations yet. Load Kraken, screen 156 variants and lock a reference before the next hourly candle closes."}
+          </div>}
+          <p className="mt-4 text-[11px] leading-6 text-[#8d98a4]">{ru
+            ? "Оценка использует гипотетические цены закрытия и фиксированную модель издержек открытия/закрытия. Нет доказанных сделок, достоверного времени исполнения, независимого хранения или защиты от изменения localStorage."
+            : "Outcomes use idealized close reference prices with estimated open/close costs. No fills, executable timing, independent storage or tamper-proof localStorage."}</p>
+        </section>
+
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.4 · GRID + PROSPECTIVE LOCAL JOURNAL</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
