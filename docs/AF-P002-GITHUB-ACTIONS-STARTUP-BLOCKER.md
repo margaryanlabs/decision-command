@@ -54,3 +54,33 @@ observation.
 Vercel READY status checks execute the frontend build, not the private
 Python/GitHub Actions runner. All independent source-test outcomes still
 need a genuine Python CI runner or manually auditable local test run.
+
+
+## Alternative activation: DB-native pg_cron verified (October 10, 2026)
+
+The GitHub Actions zero-job startup issue remains unresolved for CI,
+but it is no longer the sole gate for collecting scientific market
+reference evidence. The EXISTING VETO Supabase PostgreSQL has a working
+pg_cron 1.6.4 scheduler, GMT. Two bounded, research-only jobs were
+actually registered and verified `active=true`:
+`veto-alpha-p002-capture` job #3 (11 minutes after each six-hour UTC
+slot) and `veto-alpha-p002-mature` job #4 (every hour at :31).
+
+A temporary one-minute `select 1` scheduled smoke succeeded
+as run #86 at 2026-10-10 20:21 UTC, and job #5 was unscheduled.
+This verifies pg_cron launches jobs, NOT that the scientific jobs
+have yet executed or produced new evidence. The scheduled P002
+GitHub Actions workflow was reduced to manual dispatch only,
+preventing duplicate cron owners if PR #520 later merges.
+
+Fixed source and harmless read-only verification are documented at
+`docs/AF-P002-ISOLATED-OPERATIONS.md`. The first new P002
+scheduled source receipt and its later outcome still require
+inspection via `research/alpha-factory/AF-P002-db-cron-status.sql`.
+The Python unit tests remain blocked by GitHub Actions startup until
+the repository issue is independently corrected.
+
+**Security caveat:** current DB-native pg_cron executes fixed SQL as
+`postgres`, not as a restricted secret-scoped DB role; review owner
+and permissions as a hardening task. It cannot access exchange
+credentials and the fixed scripts contain no live trading operations.
