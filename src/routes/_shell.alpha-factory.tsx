@@ -14,6 +14,7 @@ import { acceptBrowserMarketSnapshot } from "@/lib/alpha-factory-market-client";
 import { evaluateParameterGrid, type GridEvolution } from "@/lib/alpha-factory-evolution";
 import { VETO_EVIDENCE_CATALOG_BASELINE, evidenceShares } from "@/lib/alpha-factory-evidence-catalog";
 import { VETO_EMPIRICAL_A001, a001CoverageChart, a001ReasonShares } from "@/lib/alpha-factory-empirical-a001";
+import { VETO_EMPIRICAL_A002, a002Buckets } from "@/lib/alpha-factory-empirical-a002";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -732,6 +733,80 @@ function AlphaFactoryPage() {
           </p>
         </section>
 
+
+        <section className="alpha-panel mt-7" aria-label="AF A002 admission coverage research">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="alpha-overline !text-[#e88e81]">08 / RESEARCH WATCH · A002</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                {ru ? "Проверили проблему на следующем временном срезе" : "Rechecked the anomaly on a later time slice"}
+              </h2>
+              <p className="mt-3 text-xs leading-6 text-[#a8b3be]">
+                {ru
+                  ? "На новом, но уже историческом срезе базы исследовательский допуск снова не сформировал ни одного ENTER. Это подтверждает повторение наблюдения в выбранной выборке, но не доказывает, что причины одинаковые или что бот не работает."
+                  : "A later, but still historical, research cohort again recorded no ENTER. The coverage pattern repeated in this sample, but the reason is not proven and no live bot failure can be inferred."}
+              </p>
+            </div>
+            <span className="alpha-status">{ru ? "ОГРАНИЧЕННЫЙ СРЕЗ · НЕ LIVE" : "CAPPED HISTORICAL SAMPLE"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric eyebrow={ru ? "Сохранённых replay-записей" : "Recorded replay observations"}
+              value={VETO_EMPIRICAL_A002.observedRows.toLocaleString("en-US")}
+              note={ru ? "Последние 15 000, остальные исключены" : "Most recent 15,000; prior rows excluded"} />
+            <Metric eyebrow={ru ? "WAIT в исследовательских записях" : "WAIT in sampled decisions"}
+              value="100%" note="15,000 / 15,000" />
+            <Metric eyebrow={ru ? "Оценка ниже 64" : "Score below current default 64"}
+              value="100%" note={ru ? "Историческая политика может отличаться" : "Historical policy may differ"} />
+            <Metric eyebrow={ru ? "Максимум оценки" : "Maximum observed score"}
+              value={VETO_EMPIRICAL_A002.maxScore.toFixed(2)} note={ru ? "Только в ограниченной выборке" : "Bounded sample only"} />
+          </div>
+          <div className="mt-5 rounded-2xl border border-white/[.08] bg-[#090d13] p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-mono text-xs font-semibold tracking-[.08em] text-[#edf0f3]">
+                {ru ? "НАБЛЮДАЕМЫЕ ЗАПИСИ ПО 10 МИНУТАМ" : "SAMPLED OBSERVATIONS / 10-MIN UTC"}
+              </p>
+              <span className="font-mono text-[10px] text-[#95a2af]">13:10–15:20 UTC · 2026-10-10</span>
+            </div>
+            <div className="mt-6 overflow-x-auto pb-2">
+              <div className="flex h-40 min-w-[620px] items-end gap-2 border-b border-white/[.15] px-1 pb-2" role="img"
+                aria-label={ru ? "14 временных корзин из 15 000 исторических записей; во всех только WAIT" : "14 time buckets from 15,000 historical observations; all report WAIT"}>
+                {a002Buckets().map((bar) => (
+                  <div className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" key={bar.time}>
+                    <span className="font-mono text-[9px] text-[#92a2b1]">{bar.n.toLocaleString("en-US")}</span>
+                    <div className="w-full rounded-t bg-gradient-to-t from-[#7d332d] via-[#c86558] to-[#eb8f7b]"
+                      style={{height: Math.max(5,bar.fraction*112).toFixed(1)+"px"}} />
+                    <span className="font-mono text-[9px] text-[#9dabb8]">{bar.time}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-5 grid gap-3 border-t border-white/[.08] pt-4 text-xs sm:grid-cols-2">
+              <div>
+                <p className="alpha-overline">{ru ? "НЕТ ПРОГНОЗНОГО ПРЕИМУЩЕСТВА" : "FORECAST EDGE UNOBSERVED"}</p>
+                <p className="mt-1 font-mono text-2xl text-[#f0f2f5]">{VETO_EMPIRICAL_A002.withoutNetEdge.toLocaleString("en-US")}</p>
+                <p className="mt-1 text-[11px] text-[#97a3af]">{ru ? "Причина указана в исторических отчётах" : "Historical gate reason, not a causal attribution"}</p>
+              </div>
+              <div>
+                <p className="alpha-overline">{ru ? "НИЖЕ ИЗДЕРЖЕК И ПРЕМИИ ЗА РИСК" : "BELOW COST AND RISK HURDLE"}</p>
+                <p className="mt-1 font-mono text-2xl text-[#f0f2f5]">{VETO_EMPIRICAL_A002.belowCostRiskHurdle.toLocaleString("en-US")}</p>
+                <p className="mt-1 text-[11px] text-[#97a3af]">{ru ? "Результат исследовательской оценки, не сделка" : "Research evaluation, not a trade fill"}</p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 rounded-xl border border-[#e18a78]/[.23] bg-[#d86f5f]/[.055] p-4 text-xs leading-6 text-[#a9b3bf]">
+            <p className="font-semibold text-[#edaf9f]">{ru ? "ВАЖНО: ГРАНИЦЫ ВЫВОДА" : "IMPORTANT: RESEARCH LIMITS"}</p>
+            <p className="mt-2">{ru
+              ? "Запрос взял последние 15 000 записей из окна 12:40–15:30 UTC, поэтому более ранние строки этого окна не проверены. Данные существовали до регистрации гипотезы — это не настоящий прогноз будущего. Повторяющиеся решения не являются независимыми опытами. Безопасные торговые ограничения мы не меняли."
+              : "This query took the newest 15,000 rows from 12:40–15:30 UTC; earlier rows inside that window are excluded. The data existed before preregistration, so this was not a prospective forecast. Repeated observations are not independent trials. Risk gates remain unchanged."}</p>
+            <p className="mt-2">{ru
+              ? "Подготовлен серверный Watchdog: он будет проверять следующие закрытые трёхчасовые окна, обнаруживать отсутствие данных и сохранять только исследовательские события. Нужен отдельный защищённый секрет и работающий GitHub Actions — автоматическое наблюдение пока НЕ запущено."
+              : "A server-side coverage watchdog is staged to check future completed three-hour windows, detect missing data and store research-only receipts. It still requires a private credential and a working scheduled runner; continuous monitoring is NOT active."}</p>
+          </div>
+          <p className="mt-4 break-all font-mono text-[10px] leading-5 text-[#8a96a3]">
+            A002 · {VETO_EMPIRICAL_A002.observedUTC} · SHA-256 {VETO_EMPIRICAL_A002.chain.resultHash}
+          </p>
+        </section>
+
         <section className="alpha-panel mt-7" aria-label="VETO Historical Evidence Index">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
@@ -793,7 +868,7 @@ function AlphaFactoryPage() {
             : "Important: 9,086 backtest rows are NOT 9,086 independent trials. Test periods overlap. RESEARCH_ELIGIBLE does not imply a profitable model. No actual bot or paper PnL evidence is established here."}</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.7 · A001 EMPIRICAL RESEARCH</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.09] pt-6 font-mono text-[10px] tracking-wider text-[#77818c]"><span>VETO / ALPHA FACTORY / RESEARCH PROTOTYPE V0.8 · A002 RESEARCH WATCH</span><span>RESEARCH ≠ VALIDATED EDGE ≠ EXECUTION AUTHORITY</span></footer>
       </div>
     </div>
   );
