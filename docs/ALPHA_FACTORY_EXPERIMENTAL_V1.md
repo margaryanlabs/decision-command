@@ -38,10 +38,15 @@ node --experimental-strip-types --test tests/alpha-factory.test.mjs
 npm run build
 \`\`\`
 
-The UI is not a running cloud agent. It does **not** claim continuous
-research, production coverage, live exchange observations or predictive alpha.
-No new backend service, cron, API key, Supabase tables or order route is
-activated by this experiment.
+The UI is not a continuously running cloud agent. A separate **proposed** GitHub
+Actions workflow now supports one bounded public Kraken BTC/USD hourly
+research snapshot per scheduled day, with a manual dispatch option. It will
+only run after the workflow lands on `main` and if GitHub Actions can start.
+The snapshots use actual public spot OHLC with strict continuity/freshness
+and omit the uncommitted candle, but they are retrospective tests, NOT
+forward paper trading. The scheduled workflow is NOT proof of a live feed,
+production coverage, predictive alpha or profitable execution. No API keys,
+Supabase tables, order routes or private VETO controls are changed.
 
 ## Scientific limitations
 
@@ -112,3 +117,58 @@ model's prose nor a high score grants capital access.
    capacity, data licenses and infrastructure spending before real capital.
 
 **Non-negotiable invariant:** Research data never authorizes trades.
+
+
+## V0.2 — Observed research snapshots and safe laboratory intake
+
+Added without joining existing production background loops:
+
+- \`src/lib/alpha-factory-automation.ts\`: validated point-in-time hourly
+  public Kraken OHLC response; rejects malformed, stale, discontinuous, or
+  unfinished candles. Retrospective research snapshots, not a strategy bot.
+- \`scripts/alpha-factory-snapshot.mjs\`: one-shot read-only public HTTP
+  acquisition, complete closed candles, SHA-256 fingerprint, nine candidate
+  observational report with cost sensitivity and an editable scientific
+  Markdown briefing. Retained only as a **private CI artifact**.
+- \`.github/workflows/alpha-factory-observed-research.yml\`: scheduled once
+  per day at approximately 05:24 UTC and manually dispatchable **only after
+  merge to the default branch**. GitHub scheduled workflows can be delayed,
+  skipped or fail to start. No automatic external notifications are created.
+  All changes remain in the PR until explicitly merged.
+- \`src/lib/alpha-factory-frontier-bridge.ts\`: accepts a user-uploaded
+  proposed-next-question JSON envelope from Financial Frontier Lab PR #449.
+  Imported content is labeled **UNVERIFIED LOCAL PROPOSAL**, cannot execute
+  source code and cannot automatically produce trading strategies.
+- Explicit RU/EN UI for research intake; source validation is NOT scientific
+  approval, and local upload is NOT direct ongoing lab synchronization.
+- Dedicated tests and prebuild gate for integrity/authority; deploy preview
+  must complete before code can be considered releasable.
+
+### Snapshot command
+
+\`\`\`sh
+node --experimental-strip-types --test tests/alpha-factory.test.mjs \
+  tests/alpha-factory-automation.test.mjs \
+  tests/alpha-factory-frontier-bridge.test.mjs
+node --experimental-strip-types scripts/alpha-factory-snapshot.mjs
+\`\`\`
+
+The second command performs a real read-only HTTPS request to Kraken;
+it intentionally fails closed if the venue is unavailable or returns a gap.
+No synthetic fallback is permitted in that worker.
+
+### Operating costs and research boundaries
+
+GitHub-hosted workflow execution and artifact storage can count against
+organization billing; inspect quotas before enabling/relying on cadence.
+Artifacts are retained for 21 days in this version. The resulting daily
+reports overlap heavily (rolling ~30-day market windows). They **cannot**
+be summed, compounded or interpreted as daily or monthly investment P&L.
+There is still no forward paper-accounting ledger, external holdout,
+experiment registry database, formal false-discovery control, scientific
+source authentication, or user-approved production admission.
+
+Future work requires durable append-only storage and scientific review
+before any automatic promotion. The first real bridge must authenticate
+independently reviewed lab artifacts; do not treat unsigned uploaded JSON
+as permission to train or trade.
