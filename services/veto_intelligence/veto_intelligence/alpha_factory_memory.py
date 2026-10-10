@@ -15,7 +15,12 @@ import re
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from .connection import open_connection
+import asyncpg
+
+
+async def open_connection(dsn: str):
+    # A single bounded connection; never touches the continuously running VETO worker pool.
+    return await asyncpg.connect(dsn, statement_cache_size=0, timeout=15.0)
 
 VERSION = "alpha-factory-research-memory-v1"
 STREAM = "alpha-factory.btcusd.1h"
