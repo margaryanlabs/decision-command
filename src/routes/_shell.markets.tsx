@@ -23,6 +23,7 @@ import { MarketStateStrip } from "@/components/markets/market-state-strip";
 import { MarketEvidenceTransport } from "@/components/markets/market-evidence-transport";
 import { CanonicalMarketMatrix } from "@/components/markets/canonical-market-matrix";
 import { RegimeEvolution } from "@/components/markets/regime-evolution";
+import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
@@ -189,6 +190,7 @@ function MarketsPage() {
       <CanonicalMarketMatrix selected={selectedSnapshot.symbol} onSelect={setSelected} />
 
       <RegimeEvolution symbol={selectedSnapshot.symbol} />
+      <ResearchFlowBeacon compact />
 
       <EvidenceAtlas snapshots={radar.snapshots} selected={selectedSnapshot.symbol} onSelect={setSelected} events={events} />
 

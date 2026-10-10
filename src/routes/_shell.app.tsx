@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Activity, Bookmark, Bot, ChevronRight, Compass, Eye, History, Layers3, RadioTower, Wallet, type LucideIcon } from "lucide-react";
 import { CommandCockpit } from "@/components/command/command-cockpit";
+import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { DecisionWorkspace } from "@/components/command/decision-experience";
@@ -98,6 +99,7 @@ function CommandDashboard() {
       <section id="veto-decision-current" className="veto-ds-command-section" aria-label={locale === "ru" ? "Текущее решение" : "Current decision"}>
         <DecisionWorkspace />
       </section>
+      <ResearchFlowBeacon compact />
       <section id="veto-decision-support" className="decision-support-command veto-ds-command-section">
         <div className="decision-support-command__ai">
           <ContextualAiActions />

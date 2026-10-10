@@ -16,6 +16,7 @@ import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from 
 import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
 import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
+import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -107,6 +108,7 @@ function Landing() {
                 {ru ? "Все рынки" : "All markets"}
                 <ArrowUpRight className="size-4" />
               </Link>
+              <Link to="/research-ops" className="inline-flex items-center gap-2 rounded-xl border border-[#ff7563]/50 bg-[#ff7563]/[.10] px-5 py-3 text-sm font-semibold text-[#ffb19e] transition hover:bg-[#ff7563]/[.16]">{ru ? "Научная лаборатория" : "Research Lab"}<ArrowUpRight className="size-4"/></Link>
               <Link to="/explore" className="inline-flex items-center gap-2 rounded-xl border border-[#ff6657]/35 bg-[#ff6657]/[.07] px-5 py-3 text-sm font-semibold text-[#ffab99] transition hover:border-[#ff6657]/55">{ru ? "Карта возможностей" : "Explore VETO"}<ArrowUpRight className="size-4" /></Link>
               <Link
                 to="/why-veto"
@@ -126,6 +128,8 @@ function Landing() {
 
           <PublicMarketPulse />
         </section>
+
+        <ResearchFlowBeacon />
 
         <PublicDataEvidence />
 

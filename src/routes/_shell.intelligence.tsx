@@ -9,6 +9,7 @@ import {
   Network,
 } from "lucide-react";
 import { AtlasGateway } from "@/components/intelligence/atlas-gateway";
+import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { useI18n } from "@/lib/i18n";
 
@@ -89,6 +90,8 @@ function IntelligencePage() {
           </p>
         </div>
       </section>
+
+      <ResearchFlowBeacon compact />
 
       <Link to="/frontier" className="group relative flex flex-col gap-4 overflow-hidden rounded-[1.4rem] border border-primary/25 bg-[radial-gradient(circle_at_90%_20%,rgba(245,90,69,.1),transparent_18rem),linear-gradient(120deg,#121115,#090a0d)] p-5 transition hover:border-primary/50 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="pointer-events-none absolute right-20 top-[-100px] size-60 rounded-full border border-primary/10" aria-hidden="true"/>
