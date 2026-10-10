@@ -90,6 +90,7 @@ export const ADVANCED_NAV: NavItem[] = [
   { labelKey: "behavior", fallback: "Behavior", to: "/behavior", icon: Brain },
   { labelKey: "growth", fallback: "Growth Funnel", to: "/growth", icon: ChartNoAxesCombined },
   { labelKey: "edgeLab", fallback: "Edge Lab", to: "/edge-lab", icon: Beaker },
+  { labelKey: "alphaFactory", fallback: "Alpha Factory · Experimental", to: "/alpha-factory", icon: FlaskConical },
   { labelKey: "rules", fallback: "Rules", to: "/automations", icon: Workflow },
   { labelKey: "vetoAi", fallback: "VETO AI", to: "/ai", icon: Sparkles },
 ];
