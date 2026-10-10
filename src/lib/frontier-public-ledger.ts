@@ -291,25 +291,19 @@ export function parseFrontierLedger(input: unknown): FrontierPublicLedger {
   };
 }
 
-function recursivelySorted(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(recursivelySorted);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([key, entry]) => [key, recursivelySorted(entry)]));
-  }
-  return value;
-}
-
-/** Validate a REVIEWED export against the Python canonical SHA256 fingerprint. */
-export async function verifyFrontierLedgerDigest(raw: unknown): Promise<boolean> {
+/** Check bytes of a reviewed publication without re-serializing JSON numbers. */
+export async function verifyFrontierLedgerDigest(raw: unknown, rawText?: string): Promise<boolean> {
   const doc = parseFrontierLedger(raw);
   if (doc.publicationMode !== "REVIEWED_LOCAL_LEDGER_EXPORT") return true;
-  if (!globalThis.crypto?.subtle) return false;
-  const copy = { ...object(raw) };
-  delete copy["snapshotSha256"];
-  const bytes = new TextEncoder().encode(JSON.stringify(recursivelySorted(copy)));
+  if (!rawText || !globalThis.crypto?.subtle || !doc.snapshotSha256) return false;
+  const key = '"snapshotSha256": "';
+  const offset = rawText.indexOf(key);
+  if (offset < 0 || rawText.indexOf(key, offset + key.length) >= 0) return false;
+  const valueStart = offset + key.length;
+  if (rawText.slice(valueStart, valueStart + 64) !== doc.snapshotSha256) return false;
+  const payload = rawText.slice(0, valueStart) + "0".repeat(64) + rawText.slice(valueStart + 64);
+  const bytes = new TextEncoder().encode(payload);
   const hash = await globalThis.crypto.subtle.digest("SHA-256", bytes);
-  const actual = [...new Uint8Array(hash)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const actual = Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, "0")).join("");
   return actual === doc.snapshotSha256;
 }
