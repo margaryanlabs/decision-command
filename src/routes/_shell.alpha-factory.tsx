@@ -13,7 +13,7 @@ import { importFrontierScientificCycle, type ImportedQuestion } from "@/lib/alph
 import { acceptBrowserMarketSnapshot } from "@/lib/alpha-factory-market-client";
 import { evaluateParameterGrid, type GridEvolution } from "@/lib/alpha-factory-evolution";
 import { VETO_EVIDENCE_CATALOG_BASELINE, evidenceShares } from "@/lib/alpha-factory-evidence-catalog";
-import { VETO_EMPIRICAL_A001, a001CoverageChart } from "@/lib/alpha-factory-empirical-a001";
+import { VETO_EMPIRICAL_A001, a001CoverageChart, a001ReasonShares } from "@/lib/alpha-factory-empirical-a001";
 import {
   registerReferenceForecast, reconcileObservedMarket, parseLocalJournal,
   type ProspectiveReference,
@@ -679,6 +679,42 @@ function AlphaFactoryPage() {
                   : "9,094 versioned reports are not independent experiments. The hypothesis was registered after viewing one example, so this was not fully blinded."}</p>
               </div>
             </div>
+          </div>
+
+          <div className="mt-5 rounded-2xl border border-[#e17061]/[.16] bg-[#0b1016] p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="alpha-overline !text-[#e79988]">A001 / SECONDARY DIAGNOSTIC · POST-HOC</p>
+                <h3 className="mt-2 text-lg font-semibold text-[#eaedf1]">{ru ? "Почему исследовательский допуск не выдавал ENTER?" : "Why did research admission have no ENTER samples?"}</h3>
+              </div>
+              <span className="rounded-full border border-white/[.12] px-3 py-1 font-mono text-[10px] text-[#a4afba]">{ru ? "12 000 replay-записей" : "12,000 replay rows"}</span>
+            </div>
+            <p className="mt-3 max-w-3xl text-xs leading-6 text-[#a5b0bd]">{ru
+              ? "Дополнительная выборка из 12 000 последних исторических записей модели v0.3: WAIT — 11 964; VETO — 36; ENTER — 0. Все оценки ниже значения 64, заданного политикой допуска по умолчанию. Но исторические настройки могли отличаться."
+              : "Secondary sample of 12,000 recent historical v0.3 replay rows: 11,964 WAIT, 36 VETO, zero ENTER. Every score is below the current default admission threshold of 64. Effective historical policies may have differed."}</p>
+            <div className="mt-6 space-y-4" role="img"
+              aria-label={ru ? "6407 сигналов не преодолели издержки, 5593 без измеренного прогнозного преимущества, 1308 с деградацией данных" : "6407 below cost and risk hurdle, 5593 forecast edge unobserved, 1308 degraded data"}>
+              {a001ReasonShares().map((row) => (
+                <div key={row.label}>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] tracking-wide text-[#c2cad3]">{row.label}</span>
+                    <span className="font-mono text-xs text-[#e2e6ec]">{row.count.toLocaleString("en-US")} · {row.pct.toFixed(1)}%</span>
+                  </div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-[#29333f]">
+                    <div className="h-full rounded-full bg-[#d48071]"
+                      style={{ width: Math.max(0, Math.min(100, row.pct)).toFixed(2) + "%" }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-5 border-t border-white/[.1] pt-4 text-xs leading-6 text-[#929faa]">
+              {ru
+                ? "Причины могут пересекаться (например, деградация данных). Исследование описательное и проведено после основного результата. Не доказана ошибка движка, неисправность торгового бота или необходимость снижать ограничения. Следующий шаг — проследить происхождение признаков и фактические политики по каждой записи."
+                : "Reason categories can overlap (e.g. degraded data). This is post-hoc descriptive analysis. It does not establish a faulty engine, live bot outage, or justify relaxed thresholds. The next test must trace feature provenance and effective policies record by record."}
+            </div>
+            <p className="mt-3 break-all font-mono text-[10px] text-[#748497]">
+              POST-HOC RECEIPT SHA-256: {VETO_EMPIRICAL_A001.diagnosticReplaySample.receiptSha256}
+            </p>
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e17061]/25 bg-[#e17061]/[.045] p-4">
             <div>
