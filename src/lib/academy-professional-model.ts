@@ -115,6 +115,28 @@ export function createProfessionalMemo(caseId:ProfessionalCaseId,locale:Professi
   if(!["ru","en","hy"].includes(locale))throw new RangeError("unknown locale");
   if(numbers.length>8||numbers.some(x=>!Number.isFinite(x)))throw new RangeError("invalid memo parameters");
   const safeNotes=notes.slice(0,1600).replace(/[\u0000-\u001f]/g," ").trim();
+  let result: Record<string,number|string|null>;
+  if(caseId==="execution"){
+    if(numbers.length!==2)throw new RangeError("execution requires exactly two inputs");
+    const book=simulateToyBookSweep(numbers[0]!,numbers[1]!);
+    result={requested:book.requested,filled:book.filled,unfilled:book.unfilled,
+      notional:book.fillNotional,vwap:book.averagePrice,
+      slippage_bps:book.slippageBps,fee:book.takerFee,complete:String(book.complete)};
+  } else if(caseId==="perpetual"){
+    if(numbers.length!==5)throw new RangeError("perpetual requires exactly five inputs");
+    const p=stressToyPerpetual(numbers[0]!,numbers[1]!,numbers[2]!,numbers[3]!,numbers[4]!);
+    result={notional:p.notional,market_pnl:p.marketPnl,round_trip_fees:p.roundTripFees,
+      funding_cash_flow:p.fundingCashFlow,assumed_no_liquidation_residual:p.hypotheticalResidual,
+      liquidation_price:p.liquidationPrice};
+  }else{
+    if(numbers.length!==4)throw new RangeError("research requires exactly four inputs");
+    const a=auditToyTurnover(numbers[0]!,numbers[1]!,numbers[2]!,numbers[3]!);
+    result={simple_cost_percentage_points:a.simplifiedCostPercentPoints,
+      approximate_net_return_percent:a.approximateNetReturnPercent,
+      difference_vs_hypothetical_benchmark_points:a.comparisonDeltaPoints,
+      status:a.status};
+  }
+  const outcome=Object.entries(result).map(([name,value])=>"- "+name+": "+String(value));
   const header=[
     "# VETO ACADEMY — PROFESSIONAL CASEBOOK / EDUCATIONAL MEMO",
     "",
@@ -124,6 +146,10 @@ export function createProfessionalMemo(caseId:ProfessionalCaseId,locale:Professi
     "- Trust: LOCAL UNVERIFIED",
     "- Result: NOT AN EXECUTABLE QUOTE OR VALIDATED ALPHA",
     "- Parameters: "+numbers.join(", "),
+    "",
+    "## Recomputed synthetic model output",
+    "",
+    ...outcome,
     "",
     "## Student observations",
     "",
