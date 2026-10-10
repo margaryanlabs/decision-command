@@ -208,7 +208,7 @@ const tags:Record<ReviewDisposition,"pass"|"warn"|"block"|"waiting">={
   PASS_INTERNAL:"pass",WARNING:"warn",BLOCKED:"block",NOT_RUN:"waiting",
 };
 const chartTip={contentStyle:{background:"#0c1119",border:"1px solid rgba(255,255,255,.18)",borderRadius:12,color:"#fff",fontSize:11}};
-function GateCard({g,t}:{g:ResearchReviewGate;t:typeof locale["en"]}){
+function GateCard({g,t}:{g:ResearchReviewGate;t:{label:Record<ResearchGateId,string>;reason:Record<string,string>;pass:string;warn:string;block:string;waiting:string}}){
  return <article className="flex min-w-0 gap-4 rounded-2xl border border-white/[.09] bg-[#11151c] px-5 py-5">
   <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[.07] bg-white/[.025]">
    {g.disposition==="PASS_INTERNAL"?<CheckCircle2 className="size-5 text-[#a7d6b7]"/>:
@@ -218,7 +218,7 @@ function GateCard({g,t}:{g:ResearchReviewGate;t:typeof locale["en"]}){
   <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2">
    <p className="text-xs font-black tracking-[-.01em] text-white">{t.label[g.id]}</p>
    <span className="rounded-full border px-2.5 py-1 font-mono text-[9px] font-bold" style={{color:color[g.disposition],borderColor:color[g.disposition]+"45",background:color[g.disposition]+"10"}}>{t[tags[g.disposition]]}</span></div>
-   <p className="mt-3 text-[11px] leading-6 text-white/50">{t.reason[g.evidence as keyof typeof t.reason]??g.evidence}</p>
+   <p className="mt-3 text-[11px] leading-6 text-white/50">{t.reason[g.evidence]??g.evidence}</p>
    <p className="mt-3 font-mono text-[9px] tracking-[.07em] text-white/30">{g.source}</p>
   </div>
  </article>;
@@ -345,7 +345,7 @@ function ResearchReviewPage(){
       <p className="font-mono text-[10px] font-black tracking-[.13em] text-[#ff967e]">{t.matrix}</p>
       <p className="mt-3 max-w-4xl text-xs leading-7 text-white/45">{t.matrixSub}</p>
       <div className="mt-7 grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">{keys.map(key=>{
-       const g=review.gates.find(x=>x.id===key)!;return <GateCard key={key} g={g} t={t as typeof locale["en"]}/>;
+       const g=review.gates.find(x=>x.id===key)!;return <GateCard key={key} g={g} t={t}/>;
       })}</div>
      </section>
      <section className="mt-5 rounded-2xl border border-white/10 bg-[#10141b] p-5 sm:p-8">
@@ -353,7 +353,11 @@ function ResearchReviewPage(){
       <div className="mt-6 grid gap-3 md:grid-cols-4">{t.steps.map((x,i)=><div key={x} className="relative min-w-0 rounded-xl border border-white/10 bg-white/[.025] p-5">
         <div className="mb-4 flex size-9 items-center justify-center rounded-lg bg-[#ff806b]/[.085] font-mono text-sm font-black text-[#ff9f8a]">{i+1}</div>
         <p className="text-[11px] font-black leading-6 tracking-[.04em] text-white/80">{x}</p>
-        <span className="mt-3 inline-flex rounded-full border border-white/10 px-2 py-1 font-mono text-[9px] text-white/45">{i===0?t.pass:i===1?h017State==="READY"?t.pass:t.waiting:t.block}</span>
+        <span className="mt-3 inline-flex rounded-full border border-white/10 px-2 py-1 font-mono text-[9px] text-white/45">{i===0?
+         (review.gates.find(g=>g.id==="SOURCE_RECORDS")?.disposition==="PASS_INTERNAL"&&
+          review.gates.find(g=>g.id==="ACCOUNT_RECONCILIATION")?.disposition==="PASS_INTERNAL"?t.pass:t.block)
+         :i===1?(review.gates.find(g=>g.id==="PREREGISTRATION")?.disposition==="PASS_INTERNAL"?t.pass:t.waiting)
+         :t.block}</span>
       </div>)}</div>
       <p className="mt-6 max-w-5xl text-xs leading-7 text-white/45">{t.nextDesc}</p>
       <p className="mt-5 rounded-xl border border-[#ff806b]/25 bg-[#ff806b]/[.04] px-4 py-3 text-[11px] leading-6 text-[#ffc0ae]">{t.legacyDesc}</p>
