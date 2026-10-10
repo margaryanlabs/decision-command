@@ -30,16 +30,16 @@ with base as (
 select model_version,
  count(*)::integer as backtest_records,
  count(*) filter (where enter_n=0)::integer as zero_enter_records,
- round(100*count(*) filter(where enter_n=0)/nullif(count(*),0),2) as zero_enter_pct,
+ round(100.0*count(*) filter(where enter_n=0)/nullif(count(*),0),2) as zero_enter_pct,
  count(*) filter (where wait_n>observed_n/2.0)::integer as wait_dominant_records,
- round(100*count(*) filter(where wait_n>observed_n/2.0)/nullif(count(*),0),2) as wait_dominant_pct,
+ round(100.0*count(*) filter(where wait_n>observed_n/2.0)/nullif(count(*),0),2) as wait_dominant_pct,
  count(*) filter(where walk_forward_verdict='WATCH')::integer as watch_reports,
  count(*) filter(where walk_forward_verdict='DISQUALIFIED')::integer as disqualified_reports,
  count(*) filter(where insufficient_enter)::integer as insufficient_enter_reports,
  count(distinct start_ts)::integer as distinct_window_starts,
  round((percentile_cont(0.5) within group (order by preceding_overlap_fraction))::numeric,3)
      as median_adjacent_overlap_fraction,
- round(100*count(*) filter(where preceding_overlap_fraction>=0.5)
+ round(100.0*count(*) filter(where preceding_overlap_fraction>=0.5)
     /nullif(count(*) filter(where preceding_overlap_fraction is not null),0),2)
      as adjacent_windows_overlap_50pct_plus
 from scored
