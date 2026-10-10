@@ -60,8 +60,8 @@ begin
   limit 1;
 
   -- User input cannot fake sequence number, predecessor, clock, authority, or digest.
-  new.sequence_number := pg_catalog.coalesce(previous_sequence, 0) + 1;
-  new.prev_sha256 := pg_catalog.coalesce(previous_hash, pg_catalog.repeat('0',64));
+  new.sequence_number := coalesce(previous_sequence, 0) + 1;
+  new.prev_sha256 := coalesce(previous_hash, pg_catalog.repeat('0',64));
   new.observed_at := pg_catalog.clock_timestamp();
   new.authority := 'RESEARCH_ONLY';
   new.allows_execution := false;
