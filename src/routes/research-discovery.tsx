@@ -2,6 +2,7 @@ import {createFileRoute,Link} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,FlaskConical,ShieldCheck,Workflow} from "lucide-react";
 import {PublicNav} from "@/components/public/public-nav";
 import {CrossAssetResearchMr02} from "@/components/research/cross-asset-research-mr02";
+import {ProspectiveResearchMr05} from "@/components/research/prospective-research-mr05";
 import {useI18n} from "@/lib/i18n";
 
 export const Route=createFileRoute("/research-discovery")({
@@ -33,6 +34,7 @@ function ResearchDiscoveryPage(){
         </div>
       </header>
       <CrossAssetResearchMr02 showDiscovery/>
+      <ProspectiveResearchMr05 compact/>
       <section className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-[#ff9e87]/20 bg-[#ff9e87]/[.045] p-5 sm:p-7">
         <div className="flex max-w-3xl items-start gap-3"><ShieldCheck size={22} className="mt-1 shrink-0 text-[#ffd0c0]"/><div>
           <h2 className="text-xl font-bold tracking-[-.04em]">{ru?"От гипотезы к проверке, а не к ордеру":"From hypothesis to audit — not an order"}</h2>
