@@ -30,6 +30,24 @@ def export_dashboard(home: Path, output: Path) -> dict:
                 "questions": cycles["proposed_questions"], "discoveries": []}
         finally:
             registry.con.close()
+    # Only recorded, integrity-checked scientific mission artifacts are displayed.
+    from .engine import digest
+    mission_records = []
+    for filename in sorted((home / "missions").glob("*.json"))[:50]:
+        if filename.stat().st_size > 250_000:
+            raise ValueError("Oversized scientific mission evidence")
+        item = json.loads(filename.read_text(encoding="utf-8"))
+        expected = digest({k: v for k, v in item.items() if k != "payload_sha256"})
+        if item.get("payload_sha256") != expected or filename.stem != item.get("mission_id"):
+            raise ValueError("Scientific mission provenance/integrity mismatch")
+        mission_records.append({
+            "id": item["mission_id"], "status": item["status"],
+            "assets": [{"symbol": x["symbol"], "brier_delta": x["brier_delta"],
+                        "ci_includes_zero": x["ci_includes_zero"]}
+                       for x in item["runs"]],
+            "production_gate": item["production_gate"],
+        })
+    dataset["missions"] = mission_records
     # No script-end injection through untrusted hypothesis metadata.
     embedded = json.dumps(dataset, ensure_ascii=False, sort_keys=True).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
     html = r'''<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -60,8 +78,9 @@ h2{font-size:19px;letter-spacing:-.04em;margin:40px 0 15px}.pipeline{display:gri
 <button class="on" data-view="overview">01 / Overview</button>
 <button data-view="hypotheses">02 / Hypotheses</button>
 <button data-view="experiments">03 / Experiments</button>
-<button data-view="questions">04 / Questions</button>
-<button data-view="safety">05 / Governance</button>
+<button data-view="missions">04 / Missions</button>
+<button data-view="questions">05 / Questions</button>
+<button data-view="safety">06 / Governance</button>
 </nav><p>OFFLINE SCIENTIFIC INFRASTRUCTURE<br>NO EXECUTION AUTHORITY<br>NO CLAIMED DISCOVERIES</p></aside><main>
 <div class="eyebrow">/ AUTONOMOUS SCIENTIFIC DISCOVERY SYSTEM</div><h1>Research beyond<br>conventional models.</h1>
 <p class="lead">A falsification-first financial research laboratory. New questions are welcome; new scientific claims require independent evidence. No trading decisions are made here.</p>
@@ -75,9 +94,10 @@ h2{font-size:19px;letter-spacing:-.04em;margin:40px 0 15px}.pipeline{display:gri
 </div></section>
 <section data-sections="overview hypotheses"><h2>Hypothesis registry</h2><div class="block" id="hyp-list"></div></section>
 <section data-sections="overview experiments"><h2>Executed experiments & cycles</h2><div class="block" id="exp-list"></div></section>
+<section data-sections="overview missions"><h2>Multi-asset scientific missions</h2><div class="block" id="mission-list"></div></section>
 <section data-sections="questions"><h2>Unverified research questions</h2><div class="block" id="q-list"></div></section>
 <section data-sections="overview safety"><h2>Scientific governance</h2><div class="safety"><div class="block safe"><strong>No manufactured discoveries</strong><p>Backtest uplift, hypothetical models, language-model responses and genuine empirical replication are never conflated.</p></div><div class="block safe"><strong>VETO firewall</strong><p>This file has no HTTP server, production credentials, trading access, write-back actions or hidden background jobs.</p></div></div></section>
-<footer>FINANCIAL FRONTIER / RESEARCH COMMAND CENTER v0.3<br>Static read-only snapshot generated from actual local SQLite evidence. No live monitoring is implied.</footer></main></div>
+<footer>FINANCIAL FRONTIER / RESEARCH COMMAND CENTER v0.4<br>Static read-only snapshot generated from actual local SQLite evidence. No live monitoring is implied.</footer></main></div>
 <script type="application/json" id="data">__DATA__</script>
 <script>(()=>{'use strict';const d=JSON.parse(document.getElementById('data').textContent);
 const $=id=>document.getElementById(id),mk=(tag,txt,cls)=>{let n=document.createElement(tag);n.textContent=String(txt);if(cls)n.className=cls;return n};
@@ -87,6 +107,10 @@ if(!d.hypotheses.length)$('hyp-list').append(mk('div','No research hypotheses re
 d.hypotheses.forEach(x=>item($('hyp-list'),x.title,x.id+' · '+x.source,x.status));
 if(!d.cycles.length)$('exp-list').append(mk('div','No completed research cycles. This is not a live background process.','empty'));
 d.cycles.forEach(x=>item($('exp-list'),'Experiment '+x.id.slice(0,16),'Brier Δ: '+String(x.record.results.delta_extended_minus_baseline)+' · '+x.recorded_at,x.record.production_decision));
+if(!d.missions.length)$('mission-list').append(mk('div','No scientific missions completed. No multi-asset analysis can be claimed.','empty'));
+d.missions.forEach(m=>item($('mission-list'),'Mission '+m.id.slice(0,16),
+    m.assets.map(a=>a.symbol+' / Brier delta '+a.brier_delta+' / CI crosses zero: '+a.ci_includes_zero).join(' · '),
+    m.production_gate));
 if(!d.questions.length)$('q-list').append(mk('div','No queued scientific proposals. Proposals require a new approved protocol.','empty'));
 d.questions.forEach(x=>item($('q-list'),x.id.slice(0,24),x.parent_cycle,x.status));
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-sections]').forEach(x=>x.classList.toggle('hide',!x.dataset.sections.split(' ').includes(b.dataset.view)));window.scrollTo(0,0)});
