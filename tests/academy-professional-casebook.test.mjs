@@ -70,6 +70,14 @@ test("research memo explicitly preserves synthetic/local provenance and truncate
   assert.match(m,/LOCAL UNVERIFIED/);
   assert.match(m,/NOT AN EXECUTABLE QUOTE OR VALIDATED ALPHA/);
   assert.match(m,/доказательств/);
+  assert.match(m,/approximate_net_return_percent: 8/);
+  assert.match(m,/difference_vs_hypothetical_benchmark_points: 0/);
+  assert.match(m,/NOT_STATISTICALLY_VALIDATED/);
+  const sweep=createProfessionalMemo("execution","en",[6,10],"frozen book");
+  assert.match(sweep,/notional: 601\.3/);
+  assert.match(sweep,/unfilled: 0/);
+  assert.throws(()=>createProfessionalMemo("research","ru",[12,8,20],"x"),RangeError);
+
   const large=createProfessionalMemo("execution","en",[6,10],"x".repeat(10000));
   assert.ok(large.length<2500);
   assert.throws(()=>createProfessionalMemo("research","ru",[NaN],"x"),RangeError);
