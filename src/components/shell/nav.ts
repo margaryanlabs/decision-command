@@ -53,6 +53,7 @@ export const PRIMARY_NAV: NavItem[] = [
 export const PUBLIC_NAV: NavItem[] = [
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
   { labelKey: "live", fallback: "Public Live", to: "/live", icon: RadioTower },
+  { labelKey: "alphaFactory", fallback: "Alpha Factory · Experimental", to: "/alpha-factory", icon: FlaskConical },
 ];
 
 /**
