@@ -52,6 +52,27 @@ export const VETO_EMPIRICAL_A001 = Object.freeze({
     resultSha256: "54986f6dcb0b1ad1f33e573f207eef12b35f1fbda6eb22de08b17b83a25c460c",
     reviewSha256: "f435cb8c89885d6f513c44a2d2d2e512308afd0cdb62f84c558257cf7262dafa",
   },
+  diagnosticReplaySample: {
+    // Read-only post-hoc secondary cohort, not in original preregistration.
+    source: "veto.admission_replay_snapshots",
+    modelVersion: "admission-v0.3-empirical-edge",
+    queryScope: "latest 12,000 by event_ts/id before 2026-10-10T12:25:00Z",
+    reportedAt: "2026-10-10T12:33:04.269315Z",
+    sampledRows: 12000,
+    waitRows: 11964,
+    vetoRows: 36,
+    enterRows: 0,
+    rowsBelowDefaultAdmissionScore64: 12000,
+    missingForecastEdgeReason: 5593,
+    edgeFailsCostRiskHurdleReason: 6407,
+    incompleteIndependentEvidenceReason: 5593,
+    degradedMarketDataReason: 1308,
+    meanEvidenceCoveragePct: 79.04,
+    finding: "ALL_SAMPLE_SCORES_BELOW_DEFAULT_64_GATE",
+    sourcePolicyDefaultMayDifferFromHistoricalEffectivePolicy: true,
+    receiptSha256: "94ed64aaea3b90e05bb40feb0bfb01d4752b8817a1b55cb8832243dc5193743c",
+    status: "POST_HOC_DESCRIPTIVE_DIAGNOSTIC_NOT_CAUSAL_PROOF",
+  },
   warnings: [
     "These counts refer to historical backtest REPORTS, not independent trades or live execution.",
     "Every window has an ENTER count of zero in these two cohorts. This alone cannot identify the root cause.",
@@ -60,6 +81,14 @@ export const VETO_EMPIRICAL_A001 = Object.freeze({
     "Do not weaken admission thresholds, unlock capital or assert a trading-bot outage based on this finding.",
   ],
 });
+export function a001ReasonShares() {
+  const d = VETO_EMPIRICAL_A001.diagnosticReplaySample;
+  return [
+    { label: "EDGE BELOW COST/RISK HURDLE", count: d.edgeFailsCostRiskHurdleReason, pct: 100 * d.edgeFailsCostRiskHurdleReason / d.sampledRows },
+    { label: "FORECAST EDGE UNOBSERVED", count: d.missingForecastEdgeReason, pct: 100 * d.missingForecastEdgeReason / d.sampledRows },
+    { label: "DEGRADED MARKET DATA", count: d.degradedMarketDataReason, pct: 100 * d.degradedMarketDataReason / d.sampledRows },
+  ];
+}
 export function a001CoverageChart() {
   const a = VETO_EMPIRICAL_A001;
   return [
