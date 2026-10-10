@@ -143,3 +143,33 @@ is needed before out-of-sample claims.
 This isolated PR can be reviewed independently of PR #452's conflicting
 frontend branches. The original PR #452 must later reconcile overlapping
 files rather than blindly merging the same operator code twice.
+
+
+### Stronger job-code execution proof — 2026-10-10 20:25 UTC
+
+Two temporary one-minute pg_cron jobs were created by copying the
+**EXACT SAME SQL COMMANDS** already installed in production jobs #3
+and #4. Both were actually executed by the database worker:
+
+| Temporary proof | Job ID | Run ID | Status | Result |
+| --- | ---: | ---: | --- | --- |
+| Fixed six-hour source-capture SQL | 6 | 90 | **succeeded** | `0 rows` |
+| Fixed later-outcome reconciliation SQL | 7 | 92 | **succeeded** | `0 rows` |
+
+The zero-row results are **EXPECTED and correct**: the test ran
+outside the registered source-capture hour and the only old frozen
+P002 BTC slot already had its later outcome receipt. No backfilled
+observations or duplicate research outcome were inserted.
+
+**Both temporary test jobs were unscheduled successfully**. A
+follow-up `cron.job` query confirmed ONLY the two intended,
+unchanged and ACTIVE research jobs #3 and #4 remain.
+
+This verifies the exact science queries can execute through
+**PostgreSQL's real cron worker**, independently of broken GitHub
+Actions. Still, the *first regular timetable run of job #3 or #4*
+and its resulting future source receipt is not yet confirmed; these
+are separately labeled in the user-facing Alpha Factory timeline.
+
+The jobs execute fixed private-source SQL as PostgreSQL `postgres`;
+they do not access exchange order APIs or edit risk/portfolio state.
