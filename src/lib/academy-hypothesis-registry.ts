@@ -152,22 +152,33 @@ async function append(
   if(doc.events.length>=REGISTRY_CAP)throw new Error("Registry full: export before starting another local archive");
   const seq=doc.events.length+1,previousHash=doc.events.at(-1)?.sha256??"GENESIS";
   const sha=await sha256({seq,kind,previousHash,value});
-  return {version:REGISTRY_VERSION,events:[...doc.events,{seq,kind,previousHash,value,sha256:sha}]} satisfies DiscoveryRegistry;
+  const appended={version:REGISTRY_VERSION,events:[...doc.events,{seq,kind,previousHash,value,sha256:sha}]} satisfies DiscoveryRegistry;
+  // Crucial: verify the NEW event as well as the existing chain, including
+  // duplicate identifiers. Otherwise a duplicate could be stored once.
+  return validateDiscoveryRegistry(appended);
 }
 export async function addDiscoveryRegistration(
   registry:DiscoveryRegistry,
   args:{id:string;title:string;nullHypothesis:string;falsification:string;
        series:CsvSeries;postHoc:boolean;createdAt:string},
 ):Promise<DiscoveryRegistry>{
+  const prior=await validateDiscoveryRegistry(registry);
+  const sourceDigest=await datasetDigest(args.series);
+  // A fresh page reload does not re-create a blind holdout once this browser's
+  // ledger has recorded examination of the same time/price sequence.
+  const previouslyExamined=prior.events.some(e=>e.kind==="EVALUATE"&&
+    (e.value as Evaluation).sourceDigest===sourceDigest);
   const value:Registration={
     id:args.id,title:text(args.title,130),nullHypothesis:text(args.nullHypothesis,500),
     falsification:text(args.falsification,500),
-    sourceDigest:await datasetDigest(args.series),
+    sourceDigest,
     claimedSource:text(args.series.label,110),
-    protocol:DISCOVERY_PROTOCOL.id,postHoc:args.postHoc,createdAt:args.createdAt,
+    protocol:DISCOVERY_PROTOCOL.id,
+    postHoc:args.postHoc||previouslyExamined,
+    createdAt:args.createdAt,
   };
   assertRegistration(value);
-  return append(registry,"REGISTER",value);
+  return append(prior,"REGISTER",value);
 }
 export async function addDiscoveryEvaluation(
   registry:DiscoveryRegistry,args:{
