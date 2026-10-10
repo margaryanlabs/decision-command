@@ -63,7 +63,7 @@ class Bar:
     taker_buy_base: float
 
 
-def read_bars(path: Path, *, interval_ms: int = 900_000) -> tuple[list[Bar], str]:
+def read_bars(path: Path, *, interval_ms: int = 900_000, min_bars: int = 250) -> tuple[list[Bar], str]:
     raw = path.read_bytes()
     with path.open(newline="", encoding="utf-8") as file:
         reader = csv.DictReader(file)
