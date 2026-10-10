@@ -1,5 +1,5 @@
-import {useState} from "react";
-import {Database,Download,LockKeyhole,ShieldAlert,FlaskConical,UploadCloud} from "lucide-react";
+import {useEffect,useState} from "react";
+import {Download,LockKeyhole,ShieldAlert,FlaskConical,UploadCloud} from "lucide-react";
 import type {AcademyLanguage} from "@/lib/academy-language";
 import type {CsvSeries} from "@/domain/education/research-lab";
 import {readCloseCsv} from "@/domain/education/research-lab";
@@ -79,8 +79,9 @@ export function ReplicationPanel({language,source}:{language:AcademyLanguage;sou
   const [reused,setReused]=useState(false);
   const [historyUnverified,setHistoryUnverified]=useState(false);
   const [counted,setCounted]=useState(3);
-  // A source-change always invalidates a plan: this is intentionally
-  // controlled by the parent's source identity (key).
+  // Replacing the Discovery source invalidates the selected model and future data.
+  useEffect(()=>{setPlan(null);setConfirmation(null);setResult(null);
+    setError("");setReused(false);},[source]);
   function freeze(){
     setError("");setResult(null);setReused(false);setConfirmation(null);
     try{setPlan(freezeDiscoveryForReplication(source));}
