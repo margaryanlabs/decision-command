@@ -113,7 +113,9 @@ export function registerReferenceForecast(
       !validTimestamp(issuedAt)) throw new Error("Invalid prospective research input");
   const last = bars[bars.length - 1]!;
   const issuedMs = Date.parse(issuedAt);
-  if (issuedMs < last.time + HOUR_MS || issuedMs - last.time > 3 * HOUR_MS) {
+  // A forecast MUST be frozen after its reference close but BEFORE the target closes.
+  // A delayed/backfilled browser observation cannot masquerade as a forecast.
+  if (issuedMs < last.time + HOUR_MS || issuedMs >= last.time + 2 * HOUR_MS) {
     throw new Error("Cannot issue a prospective forecast on future or stale candles");
   }
   const targetOpenTimeMs = last.time + HOUR_MS;
