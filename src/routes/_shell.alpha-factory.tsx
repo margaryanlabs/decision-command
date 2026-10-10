@@ -1211,8 +1211,8 @@ function AlphaFactoryPage() {
               </div>
             </div>
             <p className="mt-5 text-xs leading-6 text-[#9eafbb]">{ru
-              ? "Фактически проверено: PostgreSQL запускает задания по расписанию. Но первые выполнения именно научных заданий #3 и #4 ещё нужно подтвердить отдельными журналами cron и новыми записями Research Memory. Риск-порог, торговый бот и биржевые счета не изменены."
-              : "The PostgreSQL scheduler itself has executed a harmless scheduled test successfully. This does NOT yet establish that research jobs #3 and #4 ran or captured a new market episode; their own run logs and additional immutable research receipts must be checked. Trading policies, the bot and exchange accounts are unchanged."}</p>
+              ? "Две научные SQL-команды также выполнились успешно непосредственно внутри pg_cron в 20:25 UTC: тестовые задания #6 и #7 закономерно вставили 0 записей вне нужного окна и были удалены. Исходные задания #3 и #4 остаются активными; их первый штатный запуск и новое рыночное событие пока не подтверждены."
+              : "Both exact research SQL commands executed successfully in temporary pg_cron jobs #6/#7 at 20:25 UTC, correctly inserting zero rows outside the allowed capture window. The temporary jobs were removed. Real schedule jobs #3/#4 are active, but their first regular run and a NEW market episode have not yet been independently observed."}</p>
             <p className="mt-4 font-mono text-[10px] text-[#7b8c9b]">
               VERIFIED {VETO_PROSPECTIVE_P002.databaseCronVerifiedUTC} · SMOKE {VETO_PROSPECTIVE_P002.dbCronSmokeUTC}
             </p>
