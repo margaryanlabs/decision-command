@@ -50,6 +50,15 @@ test("Repository source-lock and workflow keep trading authority and lookahead d
  assert.match(source,/limit 1/);
  assert.match(source,/on conflict\(stream_id,idempotency_key\) do nothing/i);
  assert.match(source,/AF-P002-SLOT-/);
+ const firstReview=readFileSync("research/alpha-factory/AF-P002-first-slot-evaluate.sql","utf8");
+ const outcomeSql=readFileSync("research/alpha-factory/AF-P002-first-slot-record-matured.sql","utf8");
+ assert.match(firstReview,/original_source_rows_unchanged/);
+ assert.match(firstReview,/future_labels_resolved_strictly_after_capture/);
+ assert.match(firstReview,/interval '600 seconds'/);
+ assert.match(outcomeSql,/ready_to_commit_result/);
+ assert.match(outcomeSql,/AF-P002-OUTCOME-000000/);
+ assert.match(outcomeSql,/on conflict\(stream_id,idempotency_key\) do nothing/);
+ assert.doesNotMatch(firstReview,/\b(insert into|update veto\.|delete from|drop table)\b/i);
  assert.match(script,/Source label timestamp|Future label cannot be visible/i);
  assert.match(script,/MIN_MATURITY = timedelta\(seconds=600\)/);
  assert.match(script,/append_receipt/);
