@@ -12,8 +12,9 @@ const BINANCE="https://fapi.binance.com/fapi/v1/klines";
 const HYPERLIQUID="https://api.hyperliquid.xyz/info";
 export type H020MinuteSourceErrorCode="SOURCE_REJECTED"|"SOURCE_UNAVAILABLE"|"CANDLE_GAP"|"MALFORMED_CANDLE";
 export class H020MinuteSourceError extends Error{
- constructor(public readonly code:H020MinuteSourceErrorCode){
-  super(code);this.name="H020MinuteSourceError";
+ readonly code:H020MinuteSourceErrorCode;
+ constructor(code:H020MinuteSourceErrorCode){
+  super(code);this.name="H020MinuteSourceError";this.code=code;
  }
 }
 const toNumber=(x:unknown)=>{
