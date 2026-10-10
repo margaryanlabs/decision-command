@@ -6,6 +6,8 @@ import {
   LockKeyhole,RefreshCw,ShieldAlert,ShieldCheck,Waypoints,
 } from "lucide-react";
 import {PublicNav} from "@/components/public/public-nav";
+import {supabase} from "@/lib/supabase";
+import {parseH023Status,h023Coverage,type H023CaptureStatus} from "@/domain/education/h023-capture-status";
 import {useAcademyLanguage,ACADEMY_LANGUAGES} from "@/lib/academy-language";
 import {
   parseH022Protocol,evaluateH022Readiness,type FrozenReplicationProtocol,
@@ -34,7 +36,8 @@ const copy={
   formula:"ЦЕЛЕВАЯ МЕТРИКА",formulaText:"Разность средних квадратов ошибок двух моделей в базисных пунктах². Положительное значение лишь описательно означает меньшую ошибку модели 8 на конкретной выборке.",
   venues:"ДВА ВНЕШНИХ ИСТОЧНИКА",venuesDesc:"Рыночные свечи берутся из публичных API каждой биржи. Пока будущие данные не получены и независимо не перепроверены, источники не показываются как выполненный эксперимент.",
   venueState:"ИСТОЧНИК ЗАРЕЗЕРВИРОВАН · РЕЗУЛЬТАТОВ НЕТ",
-  noRun:"НЕ СОБРАНЫ И НЕ ПРОВЕРЕНЫ",observations:"Подтверждённых исходов", independent:"НЕЗАВИСИМЫЕ РЫНОЧНЫЕ ШОКИ НЕ ДОКАЗАНЫ",
+  noRun:"НЕ СОБРАНЫ И НЕ ПРОВЕРЕНЫ",observations:"Подтверждённых исходов",
+  captureTitle:"ЖУРНАЛ СВОЕВРЕМЕННЫХ ИСХОДНЫХ СВЕЧЕЙ H023",captureDesc:"Только фактически полученные закрытые часовые свечи, внесённые в базу не позднее 15 минут после закрытия часа. Это НЕ число прогнозов, не биржевая подпись и не точность модели.",captureUnavailable:"Онлайн-журнал H023 пока недоступен. Прогресс сбора неизвестен — не подменяем его нулём.",captured:"Часовых свечей принято",coverage:"Доля подтверждённых по времени поступлений",lastHour:"Последний час, принятый базой",captureNone:"Новых подтверждённых своевременных свечей пока не зарегистрировано.",receipt:"Время регистрации DB", independent:"НЕЗАВИСИМЫЕ РЫНОЧНЫЕ ШОКИ НЕ ДОКАЗАНЫ",
   independenceTitle:"ЧТО ЗНАЧИТ «НЕЗАВИСИМЫЙ»?",
   independenceText:"OKX и Coinbase — разные торговые площадки, но BTC на них реагирует на общие мировые события. USD и USDT также не тождественны. Поэтому два источника ещё не означают двух независимых экономических экспериментов.",
   horizonTitle:"НЕ ПОДМЕНЯЕМ H017",
@@ -69,7 +72,8 @@ const copy={
   formula:"PRIMARY LOSS METRIC",formulaText:"Difference between paired mean squared forecast errors in basis-points². A positive value is only a descriptive lower candidate error on that sample, never certified skill.",
   venues:"TWO EXTERNAL VENUE SOURCES",venuesDesc:"Hourly candles are sourced from each venue's public API. Until future data are retrieved and independently checked, API links are not presented as completed evidence.",
   venueState:"SOURCE SELECTED · NO VERIFIED RESULTS",
-  noRun:"NOT CAPTURED OR VERIFIED",observations:"Verified scored outcomes",independent:"COMMON MACRO SHOCKS NOT EXCLUDED",
+  noRun:"NOT CAPTURED OR VERIFIED",observations:"Verified scored outcomes",
+  captureTitle:"H023 ON-TIME SOURCE CAPTURE LEDGER",captureDesc:"Only actually received complete hourly candles appended within 15 minutes after each hour closes. These are NOT forecasts, exchange signatures or accuracy results.",captureUnavailable:"H023 source ledger is unavailable. Collection coverage is unknown — never silently render zero.",captured:"Closed candles received",coverage:"On-time hourly source coverage",lastHour:"Latest DB-accepted hour",captureNone:"No timely source observations accepted yet.",receipt:"DB-recorded receipt",independent:"COMMON MACRO SHOCKS NOT EXCLUDED",
   independenceTitle:"WHAT COUNTS AS INDEPENDENT?",
   independenceText:"OKX and Coinbase are different venues, but BTC responds to common global shocks. USD and USDT are also not identical quotes. Two API sources are not two independent economic experiments.",
   horizonTitle:"THIS IS NOT H017",
@@ -104,7 +108,8 @@ const copy={
   formula:"ՉԱՓՄԱՆ ՀԻՄՆԱԿԱՆ ՄԵՏՐԻԿԱ",formulaText:"Երկու մոդելների քառակուսային սխալների միջին տարբերությունը։ Դրական արդյունքը ինքնին գիտական հաստատում չէ։",
   venues:"ԵՐԿՈՒ ԱՐՏԱՔԻՆ ԲՈՐՍԱՆԵՐ",venuesDesc:"Ժամային տվյալները պետք է ստացվեն յուրաքանչյուր բորսայի հանրային API-ից։ Արդյունքներ դեռ չեն հաստատվել։",
   venueState:"ԱՂԲՅՈՒՐԸ ԸՆՏՐՎԱԾ Է · ԱՐԴՅՈՒՆՔ ՉԿԱ",
-  noRun:"ԴԵՌ ՉԻ ՀԱՎԱՔՎԵԼ",observations:"Հաստատված ելքեր",independent:"ԸՆԴՀԱՆՈՒՐ ՇՈՒԿԱՅԱԿԱՆ ԱԶԴԵՑՈՒԹՅՈՒՆ",
+  noRun:"ԴԵՌ ՉԻ ՀԱՎԱՔՎԵԼ",observations:"Հաստատված ելքեր",
+  captureTitle:"H023 / ԱՂԲՅՈՒՐԻ ԺԱՄԱՆԱԿԱՅԻՆ ՄԱՏՅԱՆ",captureDesc:"Միայն ժամի փակումից հետո 15 րոպեի ընթացքում բազայում գրանցված իրական ժամային տվյալներ։ Ոչ կանխատեսումներ կամ բորսայական ստորագրություններ։",captureUnavailable:"H023 տվյալները հասանելի չեն. հավաքագրման վիճակը անհայտ է։",captured:"Գրանցված ժամային մոմեր",coverage:"Ժամանակին ստացված տվյալների բաժին",lastHour:"Վերջին ընդունված ժամը",captureNone:"Նոր ժամային տվյալներ դեռ չեն ընդունվել։",receipt:"Բազայի ընդունման ժամը",independent:"ԸՆԴՀԱՆՈՒՐ ՇՈՒԿԱՅԱԿԱՆ ԱԶԴԵՑՈՒԹՅՈՒՆ",
   independenceTitle:"ԻՆՉ Է ՆՇԱՆԱԿՈՒՄ ԱՆԿԱԽ",
   independenceText:"OKX և Coinbase բորսաները տարբեր են, սակայն BTC-ն արձագանքում է նույն համաշխարհային իրադարձություններին։ USD և USDT արժույթները նույնը չեն։",
   horizonTitle:"ՍԱ H017-Ի ՈՒՂՂԱԿԻ ԿՐԿՆՈՒԹՅՈՒՆԸ ՉԷ",
@@ -132,6 +137,8 @@ function ReplicationLab022(){
  const [status,setStatus]=useState<"LOADING"|"READY"|"ERROR">("LOADING");
  const [now,setNow]=useState(Date.now());
  const [reload,setReload]=useState(0);
+ const [capture,setCapture]=useState<H023CaptureStatus|null>(null);
+ const [captureState,setCaptureState]=useState<"LOADING"|"READY"|"UNKNOWN">("LOADING");
  useEffect(()=>{
   const ctrl=new AbortController();
   const run=async()=>{
@@ -146,9 +153,24 @@ function ReplicationLab022(){
    }
   };void run();return()=>ctrl.abort();
  },[reload]);
+ useEffect(()=>{
+   let active=true;
+   const check=async()=>{
+     if(!supabase){if(active){setCapture(null);setCaptureState("UNKNOWN");}return;}
+     try{
+       const {data,error}=await supabase.rpc("veto_research_h023_public_status");
+       if(error||data==null)throw (error??new Error("H023_STATUS_NOT_PUBLISHED"));
+       const parsed=parseH023Status(data);
+       if(active){setCapture(parsed);setCaptureState("READY");}
+     }catch{if(active){setCapture(null);setCaptureState("UNKNOWN");}}
+   };
+   void check();const id=window.setInterval(()=>void check(),60_000);
+   return ()=>{active=false;window.clearInterval(id);};
+ },[reload]);
  useEffect(()=>{const id=window.setInterval(()=>setNow(Date.now()),10_000);
   return ()=>window.clearInterval(id);},[]);
  const readiness=useMemo(()=>protocol?evaluateH022Readiness(protocol,now):null,[protocol,now]);
+ const sourceCoverage=capture?h023Coverage(capture):null;
  const metricCards=protocol?[
   {value:protocol.holdout.hoursExpected.toLocaleString("en-US"),label:t.duration},
   {value:protocol.holdout.minimumPairedScoresPerVenue.toLocaleString("en-US"),label:t.minimum},
@@ -188,6 +210,24 @@ function ReplicationLab022(){
       </article>
      </section>
      <div className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">{metricCards.map(x=><div key={x.label} className="min-w-0 rounded-xl border border-white/10 bg-[#11151b] p-5"><p className="font-mono text-2xl font-black sm:text-3xl">{x.value}</p><p className="mt-3 text-[10px] leading-6 text-white/50">{x.label}</p></div>)}</div>
+     <section className="mt-5 rounded-2xl border border-[#9caac5]/25 bg-[radial-gradient(ellipse_at_85%_0%,rgba(127,150,186,.08),transparent_60%),linear-gradient(120deg,#141923,#0b1017)] p-5 sm:p-8">
+       <div className="flex flex-wrap items-start justify-between gap-3">
+         <div className="max-w-4xl"><p className="font-mono text-[10px] font-black tracking-[.14em] text-[#c1cee4]">{t.captureTitle}</p><p className="mt-3 text-xs leading-7 text-white/55">{t.captureDesc}</p></div>
+         <span className="rounded-lg border border-white/10 bg-white/[.03] px-3 py-2 font-mono text-[10px] text-white/50">PROVIDER PUBLIC API · UNATTESTED</span>
+       </div>
+       {!sourceCoverage||!capture?<p role="status" className="mt-5 rounded-xl border border-white/10 p-5 text-xs leading-6 text-white/50">{captureState==="UNKNOWN"?t.captureUnavailable:t.loading}</p>:
+       <>
+         <div className="mt-6 grid gap-3 sm:grid-cols-3">
+           <div className="rounded-xl border border-white/10 bg-white/[.025] p-5"><p className="text-[10px] leading-5 text-white/45">{t.captured}</p><p className="mt-3 font-mono text-3xl font-black text-white">{sourceCoverage.observed.toLocaleString("en-US")}</p></div>
+           <div className="rounded-xl border border-white/10 bg-white/[.025] p-5"><p className="text-[10px] leading-5 text-white/45">{t.coverage}</p><p className="mt-3 font-mono text-3xl font-black text-white">{sourceCoverage.coveragePct.toFixed(1)}%</p></div>
+           <div className="rounded-xl border border-white/10 bg-white/[.025] p-5"><p className="text-[10px] leading-5 text-white/45">EXTERNAL PROVENANCE VERIFIED</p><p className="mt-3 font-mono text-3xl font-black text-[#ffab98]">NO</p></div>
+         </div>
+         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-gradient-to-r from-[#8c9fb6] to-[#c6d2dc]" style={{width:`${sourceCoverage.coveragePct}%`}}/></div>
+         <div className="mt-5 grid gap-3 sm:grid-cols-2">{capture.venues.map(v=><article key={v.venue} className="min-w-0 rounded-xl border border-white/10 bg-white/[.03] p-5"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-mono text-xs font-black">{v.venue} · {v.instrument}</p><span className="font-mono text-xl font-black text-[#c9d5e5]">{v.observations}</span></div>
+           <p className="mt-3 text-[11px] text-white/45">{t.lastHour}: {v.lastBarOpen??"—"}</p><p className="mt-2 text-[11px] text-white/45">{t.receipt}: {v.lastIngestedAt??"—"}</p></article>)}</div>
+         {!sourceCoverage.anyEvidence&&<p className="mt-5 text-xs leading-6 text-white/40">{t.captureNone}</p>}
+       </>}
+     </section>
      <section className="mt-5 grid min-w-0 gap-5 lg:grid-cols-2">
       <article className="rounded-2xl border border-white/10 bg-[#0d1118] p-5 sm:p-8">
        <p className="flex items-center gap-2 font-mono text-[10px] font-black tracking-[.14em] text-[#ff9884]"><Waypoints className="size-4"/>{t.researchQuestion}</p>
