@@ -12,7 +12,7 @@
     "test:firewall": "node --experimental-strip-types --test tests/decision-firewall.test.mjs",
     "test:institutional": "node --experimental-strip-types --test tests/institutional-controls.test.mjs tests/capital-authority.test.mjs tests/dependency-diagnostics.test.mjs tests/release-readiness.test.mjs tests/cex-vault-policy.test.mjs",
     "test:runtime": "node tests/runtime-smoke.mjs",
-    "test:design-system": "node --experimental-strip-types --test tests/design-system-contract.test.mjs tests/evidence-presentation.test.mjs tests/sparkline-geometry.test.mjs tests/financial-frontier-contract.test.mjs tests/public-dataset-proof.test.mjs tests/public-proof-of-intelligence.test.mjs tests/historical-decision-stability.test.mjs",
+    "test:design-system": "node --experimental-strip-types --test tests/design-system-contract.test.mjs tests/evidence-presentation.test.mjs tests/sparkline-geometry.test.mjs tests/financial-frontier-contract.test.mjs tests/public-dataset-proof.test.mjs tests/public-proof-of-intelligence.test.mjs tests/historical-decision-stability.test.mjs tests/historical-transition-attribution.test.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",

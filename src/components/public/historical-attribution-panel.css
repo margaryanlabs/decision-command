@@ -1,0 +1,54 @@
+
+.veto-h017{padding:clamp(2.6rem,6vw,6.6rem) 0;border-top:1px solid #ffffff20;border-bottom:1px solid #ffffff20}
+.veto-h017-header{display:flex;gap:2rem;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:2rem}
+.veto-h017-header>div:first-child{max-width:1000px}
+.veto-h017-header h2{font-size:clamp(2.3rem,4.7vw,5rem);line-height:1;letter-spacing:-.062em;font-weight:740;margin-top:1.1rem}
+.veto-h017-lede{max-width:830px;line-height:1.8;font-size:clamp(.8rem,1.2vw,.95rem);color:#b0b7bf;margin-top:1.1rem}
+.veto-h017-tag{border:1px solid #ffffff25;padding:.6rem .8rem;border-radius:999px;display:flex;align-items:center;gap:.5rem;font-size:.61rem;font-weight:730;letter-spacing:.09em;color:#a7d8bb}
+.veto-h017-meta{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem;border:1px solid #ffffff1b;background:#ffffff04;border-radius:12px;padding:1rem 1.25rem;color:#9199a5;font-size:.64rem;line-height:1.7;letter-spacing:.04em}
+.veto-h017-meta b{color:#f99d8a}
+.veto-h017-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin:1rem 0 1.4rem}
+.veto-h017-overview-cell{min-width:0;background:linear-gradient(140deg,#16181b,#0c0e11);border:1px solid #ffffff1b;border-radius:1.1rem;padding:clamp(1rem,2vw,1.55rem);display:flex;flex-direction:column;min-height:155px}
+.veto-h017-overview-cell small{font-size:.59rem;font-weight:750;letter-spacing:.11em;color:#acb4bf}
+.veto-h017-overview-cell b{font-size:clamp(2rem,3.6vw,4rem);font-weight:760;letter-spacing:-.07em;line-height:1.15;margin:.8rem 0}
+.veto-h017-overview-cell span{font-size:.65rem;line-height:1.55;color:#a2a8b1;margin-top:auto}
+.veto-h017-overview-cell.is-warn{border-color:#ff8c783b;background:radial-gradient(ellipse at 90% 0,#ff89621c,transparent 90%),#131114}
+.veto-h017-overview-cell.is-warn b{color:#ffa593}
+.veto-h017-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.veto-h017-panel{min-width:0;border:1px solid #ffffff1b;background:linear-gradient(165deg,#141619,#0a0c0f);padding:clamp(1.1rem,2.4vw,2rem);border-radius:1.3rem}
+.veto-h017-panel-kicker{display:inline-flex;align-items:center;gap:.55rem;font-weight:780;letter-spacing:.12em;color:#ff9783;font-size:.62rem}
+.veto-h017-panel h3{font-size:clamp(1.3rem,2.5vw,2.45rem);letter-spacing:-.045em;font-weight:700;line-height:1.2;margin-top:1.1rem}
+.veto-h017-panel>p{font-size:.75rem;line-height:1.8;color:#a5acb6;margin:.7rem 0 1.7rem;max-width:660px}
+.veto-h017-bars{display:grid;gap:1.1rem}
+.veto-h017-bar-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;color:#cbd0d4;font-size:.73rem;line-height:1.5}
+.veto-h017-bar-head strong{font-size:.95rem;color:#f8f8f8}
+.veto-h017-track{height:11px;background:#ffffff14;border-radius:100px;overflow:hidden;margin-top:.47rem}
+.veto-h017-track span{height:100%;display:block;background:linear-gradient(90deg,#f05448,#ff9b7e);border-radius:100px}
+.veto-h017-bar.is-slate .veto-h017-track span{background:linear-gradient(90deg,#8299ad,#b2d4c9)}
+.veto-h017-interpretation{margin:1.2rem 0 2.1rem;background:linear-gradient(112deg,#211914,#101113);border:1px solid #f9ac6740;border-radius:1.25rem;padding:clamp(1.1rem,2.4vw,1.9rem);display:flex;align-items:flex-start;gap:1.1rem}
+.veto-h017-interpretation-icon{border:1px solid #ffc09c40;color:#ffae7f;background:#ff9e6a15;border-radius:10px;padding:.7rem;flex-shrink:0}
+.veto-h017-interpretation strong{font-size:1rem;color:#ffccaf}
+.veto-h017-interpretation p{font-size:.76rem;line-height:1.85;color:#c5b9b1;margin:.8rem 0}
+.veto-h017-interpretation small{display:block;font-size:.62rem;line-height:1.65;color:#a7a09e}
+.veto-h017-cases{border:1px solid #ffffff1c;background:linear-gradient(130deg,#131518,#0d0e10);border-radius:1.35rem;padding:clamp(1rem,2.4vw,2rem)}
+.veto-h017-cases-head{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.veto-h017-cases-head h3{font-size:clamp(1.35rem,2.6vw,2.6rem);font-weight:710;letter-spacing:-.05em;margin-top:.75rem}
+.veto-h017-cases-head button{display:inline-flex;align-items:center;gap:.6rem;border:1px solid #ff907d55;background:#fd6e5721;padding:.75rem 1rem;border-radius:10px;font-size:.75rem;font-weight:690;color:#ffbaa6;cursor:pointer;transition:background .2s}
+.veto-h017-cases-head button:hover{background:#ff715834}
+.veto-h017-case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.veto-h017-case{border:1px solid #ffffff1a;background:#ffffff04;border-radius:1rem;padding:1.25rem;min-width:0}
+.veto-h017-case-top{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.62rem;color:#ff9a86;font-weight:780;letter-spacing:.09em}
+.veto-h017-case-top b{font-size:1rem;letter-spacing:-.02em;color:#f2f2f2}
+.veto-h017-case-reasons{display:flex;justify-content:space-between;align-items:center;gap:.6rem;font-size:.83rem;font-weight:680;color:#ededee;margin-top:1.2rem}
+.veto-h017-case-reasons span{max-width:44%;line-height:1.4;overflow-wrap:anywhere}
+.veto-h017-case-reasons svg{flex-shrink:0;color:#ff907e}
+.veto-h017-case-time{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;color:#9198a1;font-size:.64rem;margin:1.05rem 0}
+.veto-h017-case-links{display:flex;gap:.65rem;flex-wrap:wrap;border-top:1px solid #ffffff1c;padding-top:1rem}
+.veto-h017-case-links a{display:inline-flex;align-items:center;gap:.25rem;color:#ff9781;border:1px solid #ff9b783d;border-radius:7px;padding:.45rem .65rem;font-size:.67rem;font-weight:720;transition:background .2s}
+.veto-h017-case-links a:hover{background:#ff94771b}
+.veto-h017-disclaimer{display:flex;align-items:flex-start;gap:.9rem;border:1px solid #ffffff1b;border-radius:1rem;padding:1rem;margin-top:1.4rem;color:#a9b1bb;background:#ffffff04}
+.veto-h017-disclaimer svg{flex-shrink:0;color:#ff8e79;margin-top:3px}
+.veto-h017-disclaimer p{font-size:.69rem;line-height:1.8}
+@media(max-width:960px){.veto-h017-columns{grid-template-columns:1fr}.veto-h017-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.veto-h017-case-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.veto-h017-overview{grid-template-columns:1fr}.veto-h017-overview-cell{min-height:135px}.veto-h017-interpretation{flex-direction:column}.veto-h017-interpretation-icon{padding:.5rem}.veto-h017-header h2{font-size:clamp(2rem,9vw,3rem)}}
+@media(prefers-reduced-motion:reduce){.veto-h017-cases-head button,.veto-h017-case-links a{transition:none}}
