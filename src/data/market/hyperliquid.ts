@@ -200,7 +200,17 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
       streamObserved = false;
       streamObservedAt = 0;
       emit({ connection: contextHealthy ? "POLLING" : attempts === 0 ? "CONNECTING" : "DEGRADED" });
-      socket = new WebSocket(WS_URL);
+      try {
+        socket = new WebSocket(WS_URL);
+      } catch {
+        // Browser or network policy may forbid WebSocket construction.
+        // Keep independent public REST observations available without lying
+        // that a streaming connection was ever established.
+        attempts += 1;
+        emit({ connection: contextHealthy ? "POLLING" : "DEGRADED" });
+        reconnectTimer = setTimeout(open, Math.min(20_000, 1_000 * 2 ** Math.min(attempts, 4)));
+        return;
+      }
 
       socket.onopen = () => {
         attempts = 0;
