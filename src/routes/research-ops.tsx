@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { RegimeEvolution } from "@/components/markets/regime-evolution";
+import { AlphaFactoryAutomation } from "@/components/research/alpha-factory-automation";
 import { useMarketStateTimeline } from "@/data/intelligence/use-market-state-timeline";
 import { analyzeMarketTransitions, MIN_VETO_TRANSITIONS } from "@/domain/research-transition-protocol";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
@@ -139,12 +140,14 @@ function ResearchMissionControl(){
         </div>
       </section>
       <RegimeEvolution symbol={symbol}/>
+      <AlphaFactoryAutomation compact/>
       <section className="veto-research-mission__future">
         <div><div className="veto-research-mission__eyebrow"><FlaskConical size={17}/> ALPHA FACTORY / RESEARCH ARENA</div>
           <h2>{ru?"Следующая граница — автоматизированная проверка гипотез.":"Next: automated hypothesis validation."}</h2>
           <p>{ru?"Research Arena и расширенный Paper Trading Lab пока рассматриваются отдельно. Здесь уже действует исследование на реальных архивных данных; это не означает, что автономная Alpha Factory запущена."
             :"Research Arena and expanded Paper Trading Lab remain separate review tracks. This experiment uses real archived data; it does not imply the autonomous Alpha Factory is running."}</p></div>
         <div className="veto-research-mission__future-links">
+          <Link to="/alpha-factory">{ru?"Alpha Factory — запустить пакет":"Run Alpha Factory"}<ArrowRight size={16}/></Link>
           <Link to="/forward-paper">{ru?"Проспективный Paper Observatory":"Prospective Paper Observatory"}<ArrowRight size={16}/></Link>
           <Link to="/academy/discovery">{ru?"Discovery Bench":"Discovery Bench"}<ArrowRight size={16}/></Link>
           <Link to="/explore">{ru?"Все возможности VETO":"All VETO capabilities"}<ArrowRight size={16}/></Link>

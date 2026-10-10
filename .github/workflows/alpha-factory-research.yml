@@ -1,0 +1,43 @@
+name: VETO Alpha Factory Research (quarantined)
+
+on:
+  # UTC. Scheduled execution is best-effort; GitHub may delay/disable cron.
+  schedule:
+    - cron: "17 3,9,15,21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veto-alpha-factory-af02-research
+  cancel-in-progress: false
+
+jobs:
+  source-backed-research:
+    name: AF-02 / public market evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NODE_OPTIONS: "--no-warnings"
+    steps:
+      - name: Checkout exact research revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Use Node 24 for TypeScript strip-only scientific mathematics
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - name: Verify the engine without any exchange network access
+        run: node --experimental-strip-types --test tests/alpha-factory-af01.test.mjs tests/alpha-factory-runner.test.mjs
+      - name: Run public only, frozen independent research
+        run: node --experimental-strip-types scripts/alpha-factory-runner.mjs --output-dir .research-artifacts/af02
+      - name: Preserve inspectable study evidence even for partial source failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: veto-af02-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .research-artifacts/af02/
+          if-no-files-found: warn
+          retention-days: 14

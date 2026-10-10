@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, FlaskConical, ShieldCheck } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { AlphaFactoryConsole } from "@/components/research/alpha-factory-console";
+import { AlphaFactoryAutomation } from "@/components/research/alpha-factory-automation";
 import { useI18n } from "@/lib/i18n";
 
 export const Route=createFileRoute("/alpha-factory")({
@@ -21,6 +22,7 @@ function AlphaFactoryPage(){
         <Link to="/research-ops" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/[.13] bg-white/[.035] px-4 text-xs font-bold text-white/85">{ru?"Центр исследований":"Research Mission Control"}<ArrowUpRight size={15}/></Link>
       </div>
       <AlphaFactoryConsole/>
+      <AlphaFactoryAutomation/>
       <div className="mt-7 grid gap-3 border-t border-white/10 pt-7 sm:grid-cols-3">
         {[
           {to:"/academy/discovery" as const,n:"01",en:"Research Protocol",ru:"Исследовательский протокол",desc:ru?"Математика Discovery 011, отбор train и независимая проверка OOS.":"Discovery 011 maths, train selection, separate OOS check."},
