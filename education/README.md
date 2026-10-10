@@ -65,3 +65,17 @@ The authored Russian educational instructor manuscript is `education/course/prof
 Readers can explicitly export their own Markdown research note **locally** with `SYNTHETIC EDUCATIONAL SCENARIO` / `LOCAL UNVERIFIED` labels. Export is an opt-in browser-only action: no uploads, no wallet connection, no data purchase, no saved student submissions, no login or investment advice.
 
 The path is a **three-case beta**, not a full Professional curriculum, accreditation, validated market research, live historical execution replay or price/profit prediction. Existing VETO trading bot, authorized portfolio APIs, Supabase, billing and exchange services remain untouched. Verify actual mobile/Fold/desktop appearance independently; Vercel READY alone is not visual/device proof. New pure-model tests are required by `npm run test:academy`. The separate GitHub Actions `startup_failure` remains unresolved and is NOT characterized as a successful workflow.
+
+## Quantitative research lab 010 — first scientific-method pilot (October 2026)
+
+The existing Academy now links a trilingual **Quantitative beta** via `/academy/quantitative`. It is a **new educational route inside VETO**, not a standalone product, live trading model or an integration of unverified research into the VETO decision/bot backend.
+
+The interface offers a deterministic synthetic demo and **user-chosen local `timestamp,close` CSV only** (140–5000 strictly regular UTC bars). Gaps/duplicate or nonpositive prices fail closed. No CSV uploads, market-provider/API calls, private keys, wallets or trading actions are included. The source label and report explicitly say that CSV formatting cannot authenticate a venue.
+
+**Protocol locked in source:** only past log returns (lookback 10/20/40), 60% chronological train portion, train-only median threshold of trailing population volatility, later 40% OOS descriptive group comparison of next bar's *absolute* log return. No directional trade is generated. Any group with fewer than 10 observations triggers `INSUFFICIENT_GROUPS`.
+
+**Uncertainty illustration:** 400 deterministic, circular 10-pair OOS block bootstrap replications (seed 42); 5th/95th percentiles are shown as an exploratory 90% resampling range **only when possible**. The range is not a calibrated p-value, multiple-testing correction, causal effect or reliable confidence interval under arbitrary nonstationarity. UI always says `NOT STATISTICALLY VALIDATED`. Every rerun within the page session warns that the holdout was viewed and is reused. This warning cannot certify the absence of selection in other sessions.
+
+A Russian editorial methodology chapter resides at `education/course/quantitative/protocol-010.ru.md`. RU/EN/HY interface copy is preliminary and all language parity/technical text requires expert review. The fuller book remains thirty drafts and Quantitative is **one experimental lab**, not a complete degree or research program.
+
+QA: `tests/academy-quant-volatility.test.mjs` enforces train-only threshold, correct future label timestamps, fixed cadence, null-group handling, deterministic bootstrap and memo provenance; it participates in `npm run test:academy` and prebuild. Verify 280px/Fold/mobile/desktop in an actual browser independently of Vercel build; GitHub Actions startup_failure is an independent unresolved platform defect. No change to VETO financial backend or user accounts.

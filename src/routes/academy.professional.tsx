@@ -290,6 +290,10 @@ function ProfessionalCasebook(){
             </button>
             <p className="mt-6 text-xs leading-7 text-white/45">{t.warning}</p>
           </section>
+          <Link to="/academy/quantitative" className="mt-7 flex min-h-[64px] min-w-0 items-center justify-between gap-4 rounded-xl border border-[#ff604a]/35 bg-[#ff604a]/[.07] p-4 text-sm font-semibold text-white transition hover:bg-[#ff604a]/15">
+            <span className="min-w-0 break-words">{language==="ru"?"Продолжить: Quantitative Research — проверка гипотез":language==="hy"?"Շարունակել՝ Quantitative Research և վարկածների ստուգում":"Next: Quantitative Research — test the hypothesis"}</span>
+            <ArrowRight className="size-5 shrink-0 text-[#ff806d]"/>
+          </Link>
         </article>
       </div>
     </div>
