@@ -681,3 +681,78 @@ NOT prove profitable signals, a malfunctioning bot, bad admission policy,
 historical effective threshold, statistically independent replication,
 or a causal forecast problem. No live risk gates were lowered, no
 orders executed, no production app merged, no hourly scheduler activated.
+
+
+## V0.10 / AF-A004 — genuine observed forecast-availability and edge audit
+
+AF-A004 hypothesis was registered into private VETO research memory on
+2026-10-10 at 18:02:46 UTC **before** this fixed slice was queried,
+but after historical labels were generated. This is a **pre-analysis
+registered retrospective investigation, not a prospective experiment**.
+
+Fixed read-only query:
+`research/alpha-factory/AF-A004-forecast-edge-quality.sql`:
+v0.3 `veto.admission_replay_snapshots` records whose event_ts AND
+created_at fall inside [2026-10-10 17:35, 17:55) UTC; cap 12,000
+latest records plus sentinel. Actual count **2,152**, **NOT
+TRUNCATED**, comprising 1,076 unique symbol/time events (paired LONG
+and SHORT) over 10 symbols.
+
+Primary results: 2,148 WAIT, 4 VETO, zero ENTER;
+1,232 forecasts available, 920 unavailable with
+`NO_MATCHING_HISTORY`. 1,716 forward outcome labels resolved;
+**966 forecasts both available and resolved**.
+
+Crucially, **0/966 of those 966 forecasts cleared the actual
+code's signed GROSS edge versus required-edge hurdle**, and 966/966
+failed it. The originally registered hypothesis used a stricter
+net-edge-versus-gross hurdle comparison; both comparisons report
+failure in this sample, but only gross-versus-required matches
+`admission.py`. This discrepancy is disclosed and is NOT a reason
+to relax the gate.
+
+Among 966 available/resolved historical candidate rows:
+mean predicted directional edge **-1.5899 bps**, mean observed
+directional gross result **0 bps** (paired LONG/SHORT arithmetic),
+mean estimated cost **0.7284 bps**, mean hypothetical
+directional outcome after assumed cost **-0.7284 bps**,
+454/966 candidate rows had positive modelled after-cost outcomes.
+Candidate rows are not independent events.
+
+A deliberately **POST-HOC**, non-preregistered secondary diagnostic:
+`research/alpha-factory/AF-A004-paired-forecast-check.sql`,
+pairs LONG/SHORT by exact symbol/event_ts, and selects the side with
+higher STORED directional forecast ONLY AS AN ILLUSTRATIVE REPLAY.
+There are 616 event pairs with both forecasts available and outcomes
+resolved; 275 chose LONG, 341 SHORT, 0 ties. Mean hypothetical
+after-cost outcome **+0.3156 bps** (287/616 positive), but the
+fixed SHORT comparator had **+1.7807 bps** in the same bearish
+slice, so the chosen forecast UNDERPERFORMED this trivial
+comparator. The four five-minute blocks were
++0.0359 / -0.6124 / +0.4056 / +1.4595 bps:
+the simulated advantage is not stable. This is not a real paper
+trade, nor proof of tradable alpha or statistical significance.
+
+A signed event-time manifest of EXACTLY WHICH training facts and
+cache version was available at each forecast event is NOT present in
+these research records. The current repository's empirical
+forecast cache draws on `veto.admission_edge_training_facts`
+with prior matured outcomes as intended, but observing the code
+and persisted output is not point-in-time independent attestation
+for each row. Possible training-window overlap must be investigated
+before prospective scientific claims.
+
+A004 private SHA chain receipts:
+- hypothesis: `31631ec23e38f2d550acc4d331faa80a59381b317f76911e75e9b935e3f8ae8e`
+- actual historical result: `d5005fae5ffadabe1cf8345bd6a34b993be9f07a4e11ee6cb03bfaebffbf924b`
+- posthoc adversarial review: `abca2146f7852f831afdfe073606fcd60edfe5ee8fe47646e34da35cc25272ac`
+
+**Next scientific milestone:** lock a prospective forecast snapshot while
+the outcome label is STILL UNRESOLVED, with a point-in-time training
+manifest, then wait for genuinely later resolution and compare against
+trivial fixed directions and costs on unique symbol/timestamp events.
+No historical replay selection is permitted to be published as a
+validated prospective trading track record.
+
+**Production trading, model promotion, portfolio and admission rules
+remain unchanged.** The preview UI remains in draft PR #452.
