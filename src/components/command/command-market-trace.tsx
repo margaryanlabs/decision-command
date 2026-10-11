@@ -108,6 +108,7 @@ function CommandMarketTraceView({ symbol }: { symbol: string }) {
     <div className="veto-home-trace__status">
       <span data-status={fresh && ready ? "recent" : "historic"}>{ready && fresh ? (ru ? "СВЕЖАЯ ИСТОРИЯ" : "RECENT HISTORY") : source.state === "LOADING" || source.symbol !== symbol
         ? (ru ? "ЗАГРУЖАЕМ" : "LOADING") : ready ? (ru ? "ИСТОРИЧЕСКАЯ ЗАПИСЬ" : "HISTORICAL OBSERVATION") : (ru ? "НЕТ РЯДА" : "NO SERIES")}</span>
+      <span className="veto-home-trace__coverage" data-complete={ready && points.length >= windowHours * 4}>{ready ? (ru ? "Свечей: " : "Closed bars: ") + points.length + " / " + windowHours * 4 : "—"}</span>
       <span><Clock3 size={12} />{source.symbol === symbol && last && ready ? timeLabel(last.completedAt, ru) : "—"}</span>
     </div>
     {ready && path && first && last && low !== null && high !== null
