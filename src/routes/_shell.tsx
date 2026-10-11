@@ -4,7 +4,6 @@ import { AppShell } from "@/components/shell/app-shell";
 import { WorkspaceRuntimeBanner } from "@/components/system/workspace-runtime-banner";
 import { useVetoSession } from "@/data/auth/use-veto-session";
 import { useI18n } from "@/lib/i18n";
-import { ActiveAssetProvider } from "@/lib/active-asset-context";
 
 export const Route = createFileRoute("/_shell")({
   component: ShellLayout,
@@ -87,11 +86,5 @@ function PrivateWorkspaceBoundary() {
 }
 
 function ShellLayout() {
-  return (
-    <ActiveAssetProvider>
-      <AppShell>
-        <PrivateWorkspaceBoundary />
-      </AppShell>
-    </ActiveAssetProvider>
-  );
+  return <AppShell><PrivateWorkspaceBoundary /></AppShell>;
 }

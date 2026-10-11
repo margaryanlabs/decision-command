@@ -30,6 +30,8 @@ import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 import { useVetoSession } from "@/data/auth/use-veto-session";
 import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
 import { GlobalDecisionStrip } from "@/components/command/global-decision-strip";
+import { AssetScopeSelect } from "@/components/system/unified-asset-scope";
+import { PlanAccessBadge } from "@/components/system/plan-access-badge";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
 const TOOL_GROUPS = [
@@ -479,6 +481,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
+            <div className="hidden min-[590px]:block"><AssetScopeSelect compact/></div>
+            <PlanAccessBadge compact/>
             <label className="hidden min-h-10 items-center gap-1 rounded-xl border border-white/[.09] bg-black px-2 text-muted-foreground transition hover:text-foreground sm:flex">
               <Languages aria-hidden="true" className="size-3.5 shrink-0" />
               <select
