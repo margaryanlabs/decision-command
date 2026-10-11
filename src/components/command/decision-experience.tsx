@@ -1071,28 +1071,28 @@ export function DecisionWorkspace() {
             };
   return (
     <div className="veto-observatory veto-command-cockpit">
-      <section className="decision-command-deck" aria-label={ru ? "Главная панель MY VETO" : "My VETO overview"}>
-        <div className="decision-command-deck__copy">
-          <div className="observatory-label">MY VETO / DECISION INTELLIGENCE</div>
-          <h1>{ru ? "Сначала решение. Затем действие." : "First the decision. Then the action."}</h1>
-          <p>{ru
-            ? "Один актив. Проверяемое решение. Риск, источники и следующее допустимое действие — перед глазами."
-            : "One asset. A verifiable verdict. Risk, source integrity and the next admissible step in one place."}</p>
-        </div>
-        <div className="my-veto-brief" aria-label={ru ? "Проверенный статус источников" : "Evidence authority summary"}>
-          <div><span>{ru ? "РЫНОЧНАЯ ЦЕНА" : "MARKET QUOTE"}</span>
-            <strong>{quoteVisible ? priceLabel(snapshot.price, ru) : "—"}</strong>
-            <small data-status={snapshot.priceState}>{quoteCurrent ? (ru ? "Котировка актуальна" : "Quote current")
-              : quoteVisible ? (ru ? "Последняя известная · не LIVE" : "Last observed · not LIVE")
-              : (ru ? "Котировка недоступна" : "Quote unavailable")}</small>
+      <header className="my-veto-overview-bar" aria-label={ru ? "Рабочее пространство VETO" : "VETO command workspace"}>
+        <div className="my-veto-overview-bar__identity">
+          <span className="my-veto-overview-bar__sigil" aria-hidden="true">V</span>
+          <div>
+            <div className="observatory-label">MY VETO / COMMAND</div>
+            <h1>{ru ? "Центр решений" : "Decision Command"}</h1>
           </div>
-          <div><span>{ru ? "РЕШЕНИЕ" : "DECISION"}</span>
-            <strong data-state={presentedState}>{decisionActionLabel(presentedState, ru)}</strong>
-            <small>{decisionCurrent ? (ru ? "Подтверждено данными" : "Source-verified") : evidencePhaseLabel(snapshot.evidencePhase, ru)}</small>
-          </div>
-          <Link to="/runtime">{ru ? "Проверить источники" : "Inspect source status"}<ArrowUpRight size={16}/></Link>
         </div>
-      </section>
+        <div className="my-veto-overview-bar__status">
+          <span className="my-veto-overview-bar__badge" data-live={quoteCurrent}>
+            <i aria-hidden="true" />{quoteCurrent ? (ru ? "Цена актуальна" : "Price current") :
+              quoteVisible ? (ru ? "Цена не LIVE" : "Quote not live") : (ru ? "Нет котировки" : "Quote unavailable")}
+          </span>
+          <span className="my-veto-overview-bar__badge" data-live={decisionCurrent}>
+            <i aria-hidden="true" />{decisionCurrent ? (ru ? "Решение подтверждено" : "Decision verified") :
+              (ru ? "Нет текущего решения" : "No current decision")}
+          </span>
+          <Link to="/runtime" className="my-veto-overview-bar__runtime">
+            {ru ? "Источники" : "Sources"}<ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
 
       <div className="decision-command-stage">
         <DecisionHero snapshot={presented} />
