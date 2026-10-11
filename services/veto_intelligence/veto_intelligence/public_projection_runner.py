@@ -32,7 +32,7 @@ def _loop_sleep_seconds(*, interval_seconds: float, elapsed_seconds: float) -> f
     """Maintain a bounded start-to-start cadence without a busy retry loop."""
     if interval_seconds <= 0:
         raise ValueError("interval_seconds must be positive")
-    return max(PUBLIC_LOOP_MIN_SLEEP_SECONDS, interval_seconds - max(0.0, elapsed_seconds))
+    return max(min(PUBLIC_LOOP_MIN_SLEEP_SECONDS, interval_seconds), interval_seconds - max(0.0, elapsed_seconds))
 
 
 def _failed_projection_sleep_seconds(*, interval_seconds: float, failures: int) -> float:
@@ -76,7 +76,7 @@ async def data_health_projection_loop(
                 "error": type(exc).__name__,
                 "detail": str(exc),
                 "latency_ms": round((time.monotonic() - started) * 1000),
-                "retry_seconds": interval_seconds,
+                "retry_seconds": _failed_projection_sleep_seconds(interval_seconds=interval_seconds, failures=consecutive_failures),
             }))
         elapsed = time.monotonic() - started
         delay = (_failed_projection_sleep_seconds(
@@ -113,7 +113,7 @@ async def public_projection_loop(
                 "pipeline": "public_projections", "state": "DEGRADED",
                 "error": type(exc).__name__, "detail": str(exc),
                 "latency_ms": round((time.monotonic() - started) * 1000),
-                "retry_seconds": interval_seconds,
+                "retry_seconds": _failed_projection_sleep_seconds(interval_seconds=interval_seconds, failures=consecutive_failures),
             }))
         elapsed = time.monotonic() - started
         delay = (_failed_projection_sleep_seconds(
