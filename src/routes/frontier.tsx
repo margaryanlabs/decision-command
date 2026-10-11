@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PublicNav } from "@/components/public/public-nav";
+import { ResearchSectionNav } from "@/components/research/research-section-nav";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { useI18n } from "@/lib/i18n";
 import "../frontier-research.css";
@@ -169,6 +170,7 @@ function FinancialFrontierPage() {
   const active = studies.find(s => s.id === selected) ?? studies[studies.length-1] ?? null;
   return <main className="frontier-root">
     <PublicNav />
+    <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
     <div className="frontier-wrap">
       <div className="frontier-topline"><ResearchMark compact/><div className="frontier-topline__right"><span className="frontier-live-dot"/>{ru?"ПУБЛИЧНЫЙ НАУЧНЫЙ ЖУРНАЛ":"PUBLIC RESEARCH LEDGER"} <span className="frontier-topline__slash">/</span> 2026</div></div>
       <header className="frontier-hero">
