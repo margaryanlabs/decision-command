@@ -274,3 +274,14 @@ test("Public VETO v2 adapts evidence layouts to small screens without decorative
   assert.match(liveStyle, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(liveStyle, /prefers-reduced-motion:reduce/);
 });
+
+
+test("Regime map never draws an unavailable regime as a fake observation", () => {
+  const context = root("src/components/command/decision-context.tsx");
+  const pulse = root("src/components/command/decision-experience.tsx");
+  assert.match(context, /regime \? <div className="regime-visual">/);
+  assert.match(context, /regime-unavailable/);
+  assert.match(context, /useLiveRegimeProof\(symbol\)/);
+  assert.match(pulse, /pulse-empty__market-link/);
+  assert.match(root("src/components/public/public-live-v2.css"), /regime-unavailable/);
+});
