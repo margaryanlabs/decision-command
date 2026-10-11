@@ -25,6 +25,21 @@ async function adminFetch(path: string, init?: RequestInit) {
   });
 }
 
+/** Fail closed before creating an external invoice if the canonical ledger
+ * or entitlement table is missing, inaccessible or not yet migrated. Presence
+ * of a service key is NOT sufficient proof of durable commerce readiness. */
+export async function verifyCommerceStorageReady(): Promise<boolean> {
+  if (!commercePersistenceConfigured()) return false;
+  try {
+    const signal = AbortSignal.timeout(6000);
+    const [orders, entitlements] = await Promise.all([
+      adminFetch("veto_payment_orders?select=order_id&limit=0", {method:"GET",signal}),
+      adminFetch("veto_entitlements?select=entitlement_id&limit=0", {method:"GET",signal}),
+    ]);
+    return orders.ok && entitlements.ok;
+  } catch { return false; }
+}
+
 export async function grantFinishedNowPaymentEntitlement(orderId: string) {
   const query = `veto_payment_orders?order_id=eq.${encodeURIComponent(orderId)}&select=order_id,user_id,plan_id,payment_status&limit=1`;
   const response = await adminFetch(query);
