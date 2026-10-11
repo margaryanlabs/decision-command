@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { PublicNav } from "@/components/public/public-nav";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
+import { TechnicalTerms } from "@/components/system/technical-terms";
 import {
   DecisionHero,
   DecisionEvidence,
@@ -94,6 +95,7 @@ function VetoLivePage() {
           ))}
         </div>
         <MarketSourceStatus compact/>
+        <TechnicalTerms compact/>
         <div
           className={
             "live-signal-banner " +
