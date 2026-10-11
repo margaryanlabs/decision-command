@@ -9,10 +9,12 @@ export function DependencyStatusCallout({
   reasonCode,
   label = "INTELLIGENCE DEPENDENCY",
   publicFeedLive,
+  detailsTo = "/runtime",
 }: {
   reasonCode: string;
   label?: string;
   publicFeedLive?: boolean;
+  detailsTo?: "/runtime" | "/system-status";
 }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -132,7 +134,7 @@ export function DependencyStatusCallout({
             {action}
           </div>
           <Link
-            to="/runtime"
+            to={detailsTo}
             className="dependency-status-callout__link mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           >
             {ru ? "Открыть состояние системы" : "Open System Status"}

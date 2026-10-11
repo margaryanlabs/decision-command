@@ -42,6 +42,7 @@ export function PublicNav() {
     { to: "/forward-paper", label: ru ? "Проверка вперёд" : "Forward Testing", key: "forward_research" },
     { to: "/bot", label: copy.agent, key: "veto_agent" },
     { to: "/proof", label: ru ? "Доказательства" : "Proof", key: "proof_of_intelligence" },
+    { to: "/system-status", label: ru ? "Состояние источников" : "Source Status", key: "public_source_health" },
     { to: "/pricing", label: copy.pricing, key: "pricing" },
   ] as const;
 

@@ -19,8 +19,14 @@ import { Wordmark } from "@/components/shared/logo";
 import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { trackProductEvent } from "@/lib/product-analytics";
+import { safePrivateDestination } from "@/domain/private-access-routing";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    next: typeof search['next'] === "string" ? safePrivateDestination(search['next']) : undefined,
+    mode: search['mode'] === "signin" ? ("signin" as const) : undefined,
+    intent: search['intent'] === "confirm" || search['intent'] === "recovery" ? search['intent'] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Create your VETO — Private Decision Command" },
@@ -159,9 +165,10 @@ function friendlyAuthError(value: unknown, locale: Locale) {
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { next, mode: requestedMode } = Route.useSearch();
   const { locale, setLocale } = useI18n();
   const copy = useMemo<AuthCopy>(() => ({ ...EN, ...(LOCAL[locale] ?? {}) }), [locale]);
-  const [mode, setMode] = useState<Mode>("signup");
+  const [mode, setMode] = useState<Mode>(() => requestedMode === "signin" ? "signin" : "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -272,7 +279,7 @@ function AuthPage() {
         }
         trackProductEvent("signin_complete", { locale });
         setConfirmationPending(false);
-        await navigate({ to: "/app" });
+        await navigate({ to: safePrivateDestination(next) as "/app", replace: true });
       }
     } catch (value) {
       setError(friendlyAuthError(value, locale));
@@ -343,7 +350,7 @@ function AuthPage() {
 
               <form onSubmit={submit} className="mt-6 space-y-4">
                 {showEmail ? <label className="block"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-muted-foreground">{copy.email}</span><div className="group relative mt-2"><Mail className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition group-focus-within:text-primary" /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-13 w-full rounded-2xl border border-white/[.075] bg-black/25 py-3.5 pl-11 pr-4 text-sm outline-none transition placeholder:text-muted-foreground/45 focus:border-primary/35 focus:bg-black/35 focus:ring-4 focus:ring-primary/[.045]" placeholder="you@example.com" /></div></label> : null}
-                {showPasswordField ? <label className="block"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-muted-foreground">{mode === "reset" ? copy.newPassword : copy.password}</span><div className="group relative mt-2"><KeyRound className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition group-focus-within:text-primary" /><input type={showPassword ? "text" : "password"} required minLength={12} autoComplete={mode === "signup" || mode === "reset" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-13 w-full rounded-2xl border border-white/[.075] bg-black/25 py-3.5 pl-11 pr-12 text-sm outline-none transition placeholder:text-muted-foreground/45 focus:border-primary/35 focus:bg-black/35 focus:ring-4 focus:ring-primary/[.045]" placeholder={copy.passwordHint} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition hover:bg-white/[.04] hover:text-foreground" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div></label> : null}
+                {showPasswordField ? <label className="block"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-muted-foreground">{mode === "reset" ? copy.newPassword : copy.password}</span><div className="group relative mt-2"><KeyRound className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition group-focus-within:text-primary" /><input type={showPassword ? "text" : "password"} required minLength={mode === "signin" ? undefined : 12} autoComplete={mode === "signup" || mode === "reset" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-13 w-full rounded-2xl border border-white/[.075] bg-black/25 py-3.5 pl-11 pr-12 text-sm outline-none transition placeholder:text-muted-foreground/45 focus:border-primary/35 focus:bg-black/35 focus:ring-4 focus:ring-primary/[.045]" placeholder={copy.passwordHint} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition hover:bg-white/[.04] hover:text-foreground" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div></label> : null}
 
                 {mode === "signin" ? <button type="button" onClick={() => { setMode("recover"); clearState(); }} className="text-xs text-muted-foreground transition hover:text-primary">{copy.forgot}</button> : null}
                 {mode === "recover" ? <button type="button" onClick={() => { setMode("signin"); clearState(); }} className="text-xs text-muted-foreground transition hover:text-primary">← {copy.back}</button> : null}
