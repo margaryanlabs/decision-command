@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { observedClosedCandles, PUBLIC_CANDLE_INTERVAL_MS } from "../src/domain/observed-closed-candles.ts";
 import assert from "node:assert/strict";
 
 const root = (file) => readFileSync(resolve(process.cwd(), file), "utf8");
@@ -266,10 +267,11 @@ test("MY VETO suppresses cached verdicts and blocks unverified capital CTA", () 
 test("MY VETO market chart uses observed closed candles only, no synthetic gaps or prices", () => {
   const source = root("src/components/command/command-market-trace.tsx");
   assert.match(source, /fetchCandles\(symbol, "15m", 98\)/);
-  assert.match(source, /row\.closeTime <= now/);
-  assert.match(source, /row\.low > 0 && row\.low <= row\.close && row\.close <= row\.high/);
-  assert.match(source, /row\.openTime - tail\[tail\.length - 1\]!\.at !== FIFTEEN_MINUTES/);
-  assert.match(source, /tail\.length = 0/);
+  const projector = root("src/domain/observed-closed-candles.ts");
+  assert.match(projector, /row\.closeTime <= now/);
+  assert.match(projector, /row\.low > 0 && row\.low <= row\.close && row\.close <= row\.high/);
+  assert.match(projector, /row\.openTime - tail\[tail\.length - 1\]!\.at !== PUBLIC_CANDLE_INTERVAL_MS/);
+  assert.match(projector, /tail\.length = 0/);
   assert.match(source, /source\.symbol === symbol \? source\.points/);
   assert.match(source, /points\.length >= 8/);
   assert.match(source, /No artificial points or zero-valued quotes/);
@@ -304,4 +306,40 @@ test("Fail-closed MY VETO presentation strips expired source provenance and trad
   const route = root("src/routes/_shell.app.tsx");
   assert.match(route, /<UnifiedAssetScope compact\/>/);
   assert.match(route, /my-veto-command-v3/);
+});
+
+
+const CANDLE_TEST_AT = Date.parse("2026-10-11T15:00:00Z");
+const candleFixture = (i, overrides = {}) => {
+  const openTime = CANDLE_TEST_AT - (12 - i) * PUBLIC_CANDLE_INTERVAL_MS;
+  return {
+    openTime, closeTime: openTime + PUBLIC_CANDLE_INTERVAL_MS - 1,
+    open: 100 + i, close: 100.5 + i,
+    high: 102 + i, low: 99 + i, volume: 12 + i,
+    trades: 12, ...overrides,
+  };
+};
+
+test("Observed market projector keeps authentic, ordered closed exchange OHLC with volume", () => {
+  const values = Array.from({length:12}, (_,i) => candleFixture(i));
+  const projected = observedClosedCandles([...values].reverse(), CANDLE_TEST_AT);
+  assert.equal(projected.length, 12);
+  assert.deepEqual(projected.map(x=>x.at), values.map(x=>x.openTime));
+  assert.equal(projected[0].open, 100);
+  assert.equal(projected[0].close, 100.5);
+  assert.equal(projected[0].high, 102);
+  assert.equal(projected[0].low, 99);
+  assert.equal(projected[0].volume, 12);
+});
+
+test("Observed market projector never draws missing intervals, incomplete bars, future data or invalid prices", () => {
+  const values = Array.from({length:12}, (_,i) => candleFixture(i));
+  const gap = observedClosedCandles(values.filter((_,i)=>i!==8), CANDLE_TEST_AT);
+  assert.equal(gap.length, 3, "last contiguous segment must not connect across missing candle");
+  assert.equal(observedClosedCandles([...values.slice(0,-1), candleFixture(11,{closeTime:CANDLE_TEST_AT+500})],CANDLE_TEST_AT).length,11);
+  assert.equal(observedClosedCandles([...values.slice(0,-1), candleFixture(11,{high:99})],CANDLE_TEST_AT).length,11);
+  assert.equal(observedClosedCandles([...values.slice(0,-1), candleFixture(11,{volume:NaN})],CANDLE_TEST_AT).length,11);
+  assert.equal(observedClosedCandles([...values.slice(0,-1), candleFixture(11,{open:-1})],CANDLE_TEST_AT).length,11);
+  assert.deepEqual(observedClosedCandles(values,NaN),[]);
+  assert.deepEqual(observedClosedCandles([],CANDLE_TEST_AT),[]);
 });
