@@ -76,3 +76,35 @@ export async function getActiveEntitlements(userId: string) {
   if (!response.ok) throw new Error(`ENTITLEMENT_READ_FAILED:${response.status}`);
   return response.json() as Promise<Array<{ plan_id: string; expires_at: string; source_provider: string }>>;
 }
+
+/** Customer-visible status is scoped to the verified JWT subject on the server;
+ * no payment address, provider token or private payload is returned. */
+export async function getUserPaymentOrderStatus(userId: string, orderId: string) {
+  if (!/^veto_pro_monthly_[0-9a-f-]{36}$/i.test(orderId)) throw new Error("INVALID_ORDER_ID");
+  const query = new URLSearchParams({
+    user_id: "eq." + userId,
+    order_id: "eq." + orderId,
+    select: "order_id,plan_id,payment_status,created_at,updated_at",
+    limit: "1",
+  });
+  const lookup = await adminFetch(`veto_payment_orders?${query}`);
+  if (!lookup.ok) throw new Error("PAYMENT_STATUS_LOOKUP_FAILED:" + lookup.status);
+  const orders = await lookup.json() as Array<{order_id: string; plan_id: string; payment_status: string; created_at: string; updated_at: string}>;
+  const order = orders[0];
+  if (!order) return null;
+  const entitlementQuery = new URLSearchParams({
+    user_id: "eq." + userId,
+    source_order_id: "eq." + orderId,
+    select: "plan_id,status,expires_at",
+    limit: "1",
+  });
+  const verified = await adminFetch(`veto_entitlements?${entitlementQuery}`);
+  if (!verified.ok) throw new Error("ENTITLEMENT_STATUS_LOOKUP_FAILED:" + verified.status);
+  const entries = await verified.json() as Array<{plan_id: string; status: string; expires_at: string}>;
+  const entitlement = entries.find(row =>
+    row.plan_id === "pro_monthly" && row.status === "active" && Date.parse(row.expires_at) > Date.now(),
+  );
+  return { orderId: order.order_id, planId: order.plan_id, status: order.payment_status,
+    createdAt: order.created_at, updatedAt: order.updated_at,
+    proVerified: Boolean(entitlement), expiresAt: entitlement?.expires_at ?? null };
+}
