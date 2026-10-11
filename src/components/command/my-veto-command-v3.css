@@ -417,3 +417,31 @@
  .my-veto-command-v3 .my-veto-overview-bar__badge {min-width:0;white-space:normal;line-height:1.3;font-size:10px;min-height:42px;padding:7px 9px;}
  .my-veto-command-v3 .my-veto-overview-bar__runtime {grid-column:1/-1;min-height:38px;}
 }
+
+
+/* Actual observed high/low and close-to-close movement, not probabilistic alpha. */
+.my-veto-command-v3 .veto-home-trace__range {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+  min-width:0;margin-top:13px;border:1px solid rgba(255,255,255,.08);
+  border-radius:11px;overflow:hidden;background:rgba(0,0,0,.18);
+}
+.my-veto-command-v3 .veto-home-trace__range > span {
+  display:flex;flex-direction:column;justify-content:center;gap:6px;
+  padding:12px 14px;min-width:0;
+}
+.my-veto-command-v3 .veto-home-trace__range > span + span {border-left:1px solid rgba(255,255,255,.075);}
+.my-veto-command-v3 .veto-home-trace__range small {
+  color:#93a1ae;font-size:9px;font-weight:750;letter-spacing:.085em;line-height:1.4;
+}
+.my-veto-command-v3 .veto-home-trace__range strong {
+  color:#e8f0f2;font-size:clamp(12px,1.17vw,16px);line-height:1.2;
+  font-weight:790;letter-spacing:-.035em;font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.my-veto-command-v3 .veto-home-trace__range strong[data-sign="up"] {color:#a1d7b7;}
+.my-veto-command-v3 .veto-home-trace__range strong[data-sign="down"] {color:#f1a49a;}
+@media(max-width:420px) {
+ .my-veto-command-v3 .veto-home-trace__range {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .my-veto-command-v3 .veto-home-trace__range > span:nth-child(3) {grid-column:1/-1;border-left:0;border-top:1px solid rgba(255,255,255,.08);}
+ .my-veto-command-v3 .veto-home-trace__range strong {font-size:15px;}
+}
