@@ -42,7 +42,7 @@ function CheckoutPage() {
       setResult(data);
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : String(cause);
-      setError(code === "NOWPAYMENTS_NOT_CONFIGURED" ? (ru ? "NOWPayments ещё не подключён. Добавьте API key на сервер." : "NOWPayments is not configured yet. Add the server API key.") : code);
+      setError(code === "NOWPAYMENTS_NOT_CONFIGURED" ? (ru ? "Оплата сейчас недоступна. Платёжный шлюз не настроен; не отправляйте деньги по сторонним реквизитам." : "Checkout is unavailable. The verified payment gateway is not configured; do not transfer funds to external addresses.") : code);
     } finally { setLoading(false); }
   }
 
@@ -52,6 +52,9 @@ function CheckoutPage() {
     <h1 className="mt-5 text-4xl font-semibold tracking-[-.05em] sm:text-6xl">{ru ? "Откройте полный контур VETO PRO." : "Unlock the full VETO PRO decision loop."}</h1>
     <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground">{ru ? "VETO PRO: $99 за 30 дней. После подтверждённого finished IPN открывается приватный decision workspace с deep evidence, portfolio context, Decision Memory и VETO Agent paper execution." : "VETO PRO: $99 for 30 days. A verified finished IPN unlocks the private decision workspace with deep evidence, portfolio context, Decision Memory and VETO Agent paper execution."}</p>
 
+    <div role="note" className="mt-8 rounded-xl border border-[#f2b27c]/25 bg-[#f2b27c]/[.04] p-4 text-sm leading-6 text-[#e7c6a4]">
+      {ru?"Оформление PRO зависит от подключения NOWPayments, защищённого подтверждения платежа и сохранения подписки в базе. Регистрация аккаунта сама по себе не открывает PRO. Если платёжный шлюз ещё не готов, VETO не должен предлагать перевод денег.":"PRO requires a configured payment provider, signed payment confirmation and database entitlement. Registering an account is not a paid subscription. If the gateway is not ready, no funds should be sent."}
+    </div>
     <div className="mt-10 rounded-3xl border border-white/[.08] bg-white/[.025] p-6 sm:p-8">
       {!p ? <>
         <div className="flex items-center justify-between gap-4"><div><div className="text-xs text-muted-foreground">VETO PRO · 30 DAYS</div><div className="mt-2 text-4xl font-semibold">$99</div></div><ShieldCheck className="size-8 text-primary"/></div>
