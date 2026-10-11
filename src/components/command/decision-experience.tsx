@@ -288,6 +288,13 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const now = useEvidenceClock();
+  const decisionCurrent = snapshot.isLive && !snapshot.hydrating && snapshot.updatedAt > 0
+    && now >= snapshot.updatedAt - 5_000 && now - snapshot.updatedAt <= 60_000;
+  const quoteObserved = snapshot.price !== null && Number.isFinite(snapshot.price)
+    && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE");
+  const quoteCurrent = quoteObserved && snapshot.priceState === "LIVE" && !snapshot.hydrating
+    && snapshot.priceUpdatedAt !== null && snapshot.priceUpdatedAt > 0
+    && now >= snapshot.priceUpdatedAt - 5_000 && now - snapshot.priceUpdatedAt <= 35_000;
   const meta = STATE[snapshot.state];
   const seconds =
     snapshot.decision.expiresAt === null
@@ -314,8 +321,9 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
         <div className="decision-hero-asset">
           <AssetIdentity symbol={snapshot.symbol} size={42} />
           <div className="decision-hero-quote">
-            <strong>{priceLabel(snapshot.price, ru)}</strong>
-            {snapshot.change24h !== null ? (
+            <strong>{quoteObserved ? priceLabel(snapshot.price, ru) : "—"}</strong>
+            <small className="my-veto-quote-caveat" data-current={quoteCurrent}>{quoteCurrent ? (ru ? "ЦЕНА АКТУАЛЬНА" : "QUOTE CURRENT") : quoteObserved ? (ru ? "ПОСЛЕДНЯЯ ЦЕНА · НЕ LIVE" : "LAST OBSERVED · NOT LIVE") : (ru ? "НЕТ КОТИРОВКИ" : "QUOTE UNAVAILABLE")}</small>
+            {quoteObserved && snapshot.change24h !== null && Number.isFinite(snapshot.change24h) ? (
               <span className={snapshot.change24h >= 0 ? "is-positive" : "is-negative"}>
                 {snapshot.change24h >= 0 ? "+" : ""}
                 {snapshot.change24h.toFixed(2)}%
@@ -355,7 +363,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
           <div className="decision-observation-meta">
             <span>
               <Clock3 />
-              {snapshot.updatedAt
+              {decisionCurrent && snapshot.updatedAt
                 ? freshnessSeconds !== null && freshnessSeconds < 60
                   ? ru
                     ? `обновлено ${freshnessSeconds}с назад`
@@ -365,8 +373,8 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
                       timeZone: "UTC",
                     }) + " UTC"
                 : ru
-                  ? "Решение ещё не опубликовано"
-                  : "Decision not published"}
+                  ? "Нет текущего подтверждённого решения"
+                  : "No current verified decision"}
             </span>
             {expiry ? (
               <span>
@@ -413,10 +421,17 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
             ? "Уверенность данных не означает вероятность прибыли."
             : "Confidence is not a probability of profit."}
         </span>
-        <Link to="/terminal/$symbol" params={{ symbol: snapshot.symbol }}>
-          {ru ? "Проверить сделку" : "Review a trade"}
-          <ArrowUpRight />
-        </Link>
+        {decisionCurrent && snapshot.state.startsWith("ENTER") ? (
+          <Link to="/terminal/$symbol" params={{ symbol: snapshot.symbol }}>
+            {ru ? "Проверить сделку" : "Review a trade"}
+            <ArrowUpRight />
+          </Link>
+        ) : (
+          <Link to="/gods-eye">
+            {ru ? "Проверить доказательства" : "Inspect evidence"}
+            <ArrowUpRight />
+          </Link>
+        )}
       </footer>
     </section>
   );
@@ -1190,7 +1205,7 @@ export function DecisionWorkspace() {
         <DecisionPersonalContext
           key={snapshot.symbol}
           symbol={snapshot.symbol}
-          marketState={snapshot.state}
+          marketState={presentedState}
         />
       </section>
 
@@ -1200,8 +1215,8 @@ export function DecisionWorkspace() {
           <small>{ru ? "Модели · источники · факторы · история решения" : "Models · sources · factors · decision history"}</small>
         </summary>
         <div className="deep-evidence-stack">
-          <DecisionEvidence snapshot={snapshot} />
-          <DecisionPulse events={events} live={radar.snapshots.some((item) => item.isLive)} />
+          <DecisionEvidence snapshot={presented} />
+          <DecisionPulse events={events} live={decisionCurrent} />
           <DecisionContext symbol={snapshot.symbol} />
         </div>
       </details>
