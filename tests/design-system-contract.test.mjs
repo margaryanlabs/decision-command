@@ -254,8 +254,8 @@ test("Public VETO v2 distinguishes quote observations from capital authority", (
   const live = root("src/routes/live.tsx");
   const hook = root("src/data/intelligence/use-veto-live.ts");
   assert.match(landing, /s\.priceState === "LIVE"/);
-  assert.match(landing, /s\.priceState === "STALE"/);
-  assert.match(landing, /item\.isLive && item\.updatedAt > 0/);
+  assert.match(landing, /current\?\.priceState === "STALE"/);
+  assert.match(landing, /s && s\.isLive && s\.updatedAt > 0/);
   assert.match(live, /snapshot\.priceState === "LIVE"/);
   assert.match(live, /snapshot\.priceState === "STALE"/);
   assert.match(live, /snapshot\.isLive \? decisionActionLabel/);
@@ -269,8 +269,8 @@ test("Public VETO v2 adapts evidence layouts to small screens without decorative
   const pulse = root("src/components/public/public-intelligence.css");
   const liveStyle = root("src/components/public/public-live-v2.css");
   assert.match(landing, /veto-home-hero__actions/);
-  assert.match(landing, /veto-home-hero__secondary/);
-  assert.match(pulse, /veto-pulse-quote/);
+  assert.match(landing, /veto-home-hero__subroutes/);
+  assert.match(root("src/components/public/public-intelligence.tsx"), /veto-theatre-price__meta/);
   assert.match(liveStyle, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(liveStyle, /prefers-reduced-motion:reduce/);
 });
@@ -284,4 +284,25 @@ test("Regime map never draws an unavailable regime as a fake observation", () =>
   assert.match(context, /useLiveRegimeProof\(symbol\)/);
   assert.match(pulse, /pulse-empty__market-link/);
   assert.match(root("src/components/public/public-live-v2.css"), /regime-unavailable/);
+});
+
+
+test("New public homepage tells a verifiable market-to-decision story before research", () => {
+  const page = root("src/routes/index.tsx");
+  const theatre = root("src/components/public/public-intelligence.tsx");
+  const css = root("src/components/public/veto-home-hero.css");
+  assert.match(page, /Not every signal/);
+  assert.match(page, /veto-home-hero__name/);
+  assert.match(page, /veto-home-hero__statement/);
+  assert.match(page, /veto-home-method__grid/);
+  assert.ok(page.indexOf("<PublicDataEvidence />") < page.indexOf("<ResearchFlowBeacon />"), "source proof must appear before research promotion");
+  for (const name of ["OBSERVE", "DECIDE", "VERIFY"]) assert.ok(page.includes(name));
+  assert.match(css, /veto-theatre-core__ring/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(theatre, /role="tablist"/);
+  assert.match(theatre, /aria-selected=\{activeSymbol === symbol\}/);
+  assert.match(theatre, /isCurrentDecision\(current\)/);
+  assert.match(theatre, /decisionLive \&\& current \? current\.state\.replaceAll/);
+  assert.match(theatre, /evidenceScore\(current\?\.confidence \?\? null, decisionLive\)/);
+  assert.doesNotMatch(theatre, /Math\.random|syntheticChart|fakeSignal/);
 });
