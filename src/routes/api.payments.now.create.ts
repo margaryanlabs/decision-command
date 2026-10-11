@@ -1,17 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createNowPayment, nowPaymentsCallbackUrl, nowPaymentsConfigured, nowPaymentsIpnConfigured, persistPaymentCreated, VETO_PLANS, type VetoPlanId } from "@/lib/nowpayments.server";
 import { verifySupabaseUser } from "@/lib/supabase-auth.server";
-import { commercePersistenceConfigured, getActiveEntitlements } from "@/lib/commerce.server";
+import { commercePersistenceConfigured, getActiveEntitlements, verifyCommerceStorageReady } from "@/lib/commerce.server";
 
 const ALLOWED_PAY_CURRENCIES = new Set(["usdttrc20", "usdterc20", "usdc", "btc", "eth"]);
 
 export const Route = createFileRoute("/api/payments/now/create")({
   server: {
     handlers: {
-      GET: async () => Response.json({ok:true,ready:nowPaymentsConfigured() && nowPaymentsIpnConfigured() && commercePersistenceConfigured() && nowPaymentsCallbackUrl() !== null},{headers:{"cache-control":"no-store"}}),
+      GET: async () => { const configured=nowPaymentsConfigured() && nowPaymentsIpnConfigured() && commercePersistenceConfigured() && nowPaymentsCallbackUrl() !== null; const ready=configured && await verifyCommerceStorageReady(); return Response.json({ok:true,ready},{headers:{"cache-control":"no-store"}}); },
       POST: async ({ request }) => {
         if (!nowPaymentsConfigured() || !nowPaymentsIpnConfigured() || !commercePersistenceConfigured() || !nowPaymentsCallbackUrl()) {
           return Response.json({ ok: false, code: "NOWPAYMENTS_NOT_CONFIGURED" }, { status: 503 });
+        }
+        // Real DB probe BEFORE provider invoice creation: no orphan payment
+        // addresses if tables, grants or the database itself are unavailable.
+        if (!await verifyCommerceStorageReady()) {
+          return Response.json({ ok: false, code: "COMMERCE_STORAGE_UNAVAILABLE" }, { status: 503, headers: { "cache-control": "no-store" } });
         }
         const user = await verifySupabaseUser(request);
         if (!user) return Response.json({ ok: false, code: "AUTH_REQUIRED" }, { status: 401 });
