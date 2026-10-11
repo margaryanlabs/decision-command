@@ -38,6 +38,29 @@ function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [result, setResult] = useState<PaymentResponse>();
+  // Poll only our own JWT-scoped stored order. This never creates payments,
+  // and does not confuse a provider "finished" message with paid access.
+  const paymentStatus=useQuery({
+    queryKey:["veto-customer-order-status",result?.orderId],
+    enabled:Boolean(result?.orderId && supabase),
+    retry:1,
+    refetchInterval:(query)=>{
+      const order=query.state.data?.order;
+      return order?.proVerified || ["failed","expired","refunded"].includes(order?.status ?? "") ? false : 15_000;
+    },
+    queryFn:async({signal})=>{
+      const session=await supabase?.auth.getSession();
+      const token=session?.data.session?.access_token;
+      if(!token)throw new Error("AUTH_REQUIRED");
+      const response=await fetch("/api/payments/now/status?"+new URLSearchParams({orderId:result!.orderId!}),{
+        signal,headers:{authorization:`Bearer ${token}`},
+      });
+      const data=await response.json() as {ok:boolean;order?:{orderId:string;status:string;proVerified:boolean;expiresAt:string|null};code?:string};
+      if(!response.ok||!data.ok||!data.order)throw new Error(data.code??"PAYMENT_STATUS_NOT_VERIFIED");
+      return data as {ok:true;order:{orderId:string;status:string;proVerified:boolean;expiresAt:string|null}};
+    },
+  });
+
 
   async function createPayment() {
     if (!canCreatePayment || alreadyPro) return;
@@ -112,7 +135,21 @@ function CheckoutPage() {
         <div className="flex items-center gap-2 text-pos"><CheckCircle2 className="size-5"/><span className="text-sm font-semibold">{ru ? "Платёж создан" : "Payment created"}</span></div>
         <div className="mt-7 grid gap-4 sm:grid-cols-2"><Info label={ru?"Отправить":"Send"} value={`${p.pay_amount ?? "—"} ${(p.pay_currency || "").toUpperCase()}`}/><Info label={ru?"Статус":"Status"} value={p.payment_status}/></div>
         <div className="mt-4 rounded-2xl border border-white/[.08] bg-black/20 p-4"><div className="text-[10px] uppercase tracking-[.12em] text-muted-foreground">{ru?"Адрес оплаты":"Payment address"}</div><div className="mt-2 break-all font-mono text-xs">{p.pay_address || "—"}</div>{p.pay_address ? <button onClick={()=>navigator.clipboard.writeText(p.pay_address!)} className="mt-3 inline-flex items-center gap-2 text-xs text-primary"><Copy className="size-3"/>{ru?"Скопировать":"Copy"}</button> : null}</div>
-        <p className="mt-5 text-xs leading-6 text-muted-foreground">{ru ? "Следите за статусом платежа здесь. Доступ PRO появится только после подписанного подтверждения NOWPayments и записи подписки. Не переводите средства повторно без проверки." : "Track your payment status here. PRO access activates only after signed provider confirmation and a durable entitlement. Do not send a second payment before verifying status."}</p>
+        <div className="mt-5 rounded-xl border border-white/[.12] bg-black/20 p-4" role="status" aria-live="polite">
+          <div className="text-[10px] font-bold tracking-[.12em] text-[#ffb29a]">{ru ? "ПОДТВЕРЖДЕНИЕ ПОДПИСКИ" : "VERIFIED SUBSCRIPTION STATUS"}</div>
+          <strong className="mt-2 block text-sm text-white">{paymentStatus.data?.order.proVerified
+            ? (ru ? "PRO активирован — подтверждено сервером" : "PRO enabled — server verified")
+            : paymentStatus.isError ? (ru ? "Статус временно недоступен — не платите повторно" : "Status temporarily unavailable — do not pay again")
+            : ["failed","expired","refunded"].includes(paymentStatus.data?.order.status??"")
+              ? (ru ? "Платёж не завершён — повторная отправка запрещена" : "Payment not completed — do not resend funds")
+              : (ru ? "Ожидание подтверждения NOWPayments и записи доступа" : "Waiting for NOWPayments and durable entitlement")}</strong>
+          <p className="mt-2 text-xs text-[#aab7c0]">
+            {ru ? "Номер заказа" : "Order"}: {result?.orderId || "—"}
+            {paymentStatus.data?.order.status ? " · " + paymentStatus.data.order.status.toUpperCase() : ""}
+          </p>
+          {paymentStatus.data?.order.proVerified ? <Link to="/app" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground">{ru ? "Открыть Мой VETO" : "Open My VETO"}</Link> : null}
+        </div>
+        <p className="mt-4 text-xs leading-6 text-muted-foreground">{ru ? "Подписка активируется только после подписанного уведомления провайдера и успешной проверки заказа. Не отправляйте средства повторно без подтверждения." : "Your subscription activates only after a signed provider notification and confirmed durable order. Never resend funds without verification."}</p>
       </>}
     </div>
     <Link to="/live" className="mt-6 inline-flex text-sm font-semibold text-primary">← VETO LIVE</Link>
