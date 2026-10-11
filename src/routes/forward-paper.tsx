@@ -146,7 +146,7 @@ function ForwardPaper(){
   const status=state?.status==="HALTED"?t.halt:isCurrent?t.fresh:phase==="PUBLISHED"?t.stale:t.idle;
   const activeModel=measured?.models.find(m=>m.strategy===active)??null;
 
-  return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#06080b] text-white">
+  return <main className="veto-research-detail min-h-screen min-w-0 overflow-x-clip bg-[#06080b] text-white">
     <PublicNav/>
     <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
     <div className="mx-auto w-full max-w-[1550px] px-3 pb-24 pt-5 sm:px-6 lg:px-10">
