@@ -9,13 +9,24 @@ class HealthState:
     def __init__(self):
         self.started_at=datetime.now(timezone.utc)
         self.ready=False
+        self.handoff_pending=False
         self.detail="starting"
 
     def mark_ready(self,detail:str="worker initialized"):
-        self.ready=True; self.detail=detail
+        self.ready=True; self.handoff_pending=False; self.detail=detail
 
     def mark_not_ready(self,detail:str):
-        self.ready=False; self.detail=detail
+        self.ready=False; self.handoff_pending=False; self.detail=detail
+
+    def mark_handoff_pending(self):
+        """Railway can drain the prior leader only after accepting new standby.
+
+        DB lease still fences all market ingestion. This is only deployment
+        acceptance, NOT an assertion of fresh market data or worker ownership.
+        """
+        self.ready=False
+        self.handoff_pending=True
+        self.detail="waiting for primary-worker lease handoff"
 
 
 async def _handle(reader:asyncio.StreamReader,writer:asyncio.StreamWriter,state:HealthState):
@@ -29,7 +40,23 @@ async def _handle(reader:asyncio.StreamReader,writer:asyncio.StreamWriter,state:
         if path=="/healthz":
             code=200; body={"status":"ok","uptime_seconds":int((datetime.now(timezone.utc)-state.started_at).total_seconds())}
         elif path=="/readyz":
-            code=200 if state.ready else 503; body={"status":"ready" if state.ready else "not_ready","detail":state.detail}
+            # An exclusive-leader Railway rollout must accept a standby before
+            # Railway drains the old lease holder. Never claim market readiness.
+            accepted=state.ready or state.handoff_pending
+            code=200 if accepted else 503
+            body={
+                "status":"ready" if state.ready else (
+                    "handoff_pending" if state.handoff_pending else "not_ready"
+                ),
+                "market_ready":state.ready,
+                "has_worker_lease":state.ready,
+                "detail":state.detail,
+            }
+        elif path=="/market-readyz":
+            # Strict readiness, suitable for actual source-health monitoring.
+            code=200 if state.ready else 503
+            body={"status":"ready" if state.ready else "not_ready",
+                  "market_ready":state.ready,"detail":state.detail}
         else:
             code=404; body={"status":"not_found"}
         payload=json.dumps(body,separators=(",",":"),ensure_ascii=False).encode()
