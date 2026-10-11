@@ -163,7 +163,7 @@ function ResearchVisual() {
 }
 
 const VISUALS = [DecisionVisual, IntelligenceVisual, RiskVisual, ResearchVisual];
-const MODULE_ROUTES = ["/live", "/live", "/risk", "/alpha-factory"] as const;
+const MODULE_ROUTES = ["/experience-lab", "/experience-lab", "/risk", "/alpha-factory"] as const;
 
 export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   const { locale } = useI18n();
