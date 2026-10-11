@@ -591,12 +591,18 @@ async def publish_live_proof_once(
     symbols: Sequence[str],
 ) -> tuple[CanonicalLiveSnapshot, ...]:
     rows: list[CanonicalLiveSnapshot] = []
+    failed: list[str] = []
     for symbol in symbols:
         try:
             snapshot = await publish_symbol_snapshot(pool, symbol)
         except Exception as exc:
+            failed.append(symbol)
             print(f"live-proof {symbol} error: {type(exc).__name__}: {exc}")
             continue
         if snapshot is not None:
             rows.append(snapshot)
+    # A missing/invalid snapshot is normal (fail closed), but an actual query
+    # exception must trigger the projection worker's bounded overload cooldown.
+    if failed:
+        raise RuntimeError(f"LIVE_PROOF_PARTIAL_FAILURE: {len(failed)}/{len(symbols)} symbols")
     return tuple(rows)
