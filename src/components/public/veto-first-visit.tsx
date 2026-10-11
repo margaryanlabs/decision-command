@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import "../../veto-onboarding.css";
+import { MarketMiniTerminal, RiskMiniFirewall, ResearchMiniLab, type SandboxAsset } from "./veto-intro-sandbox";
 
 const SEEN_KEY = "veto:first-visit-introduction:v1";
 
@@ -21,7 +22,7 @@ const CONTENT: Record<"ru" | "en", Copy[]> = {
       eyebrow: "02 / MARKET INTELLIGENCE",
       title: "У рынка много сигналов.",
       accent: "У вас — одна картина.",
-      body: "Потоки, ликвидность, волатильность, деривативы и макроконтекст собираются вместе. Источники, свежесть и неопределённость важны не меньше самой цифры.",
+      body: "Попробуйте учебный терминал: переключите BTC, ETH и SOL, выберите период. Здесь нет выдуманных live-котировок. Затем перейдите к проверке решения.",
       proof: "Контекст вместо шума",
       destination: "Смотреть живой рынок",
     },
@@ -29,7 +30,7 @@ const CONTENT: Record<"ru" | "en", Copy[]> = {
       eyebrow: "03 / CAPITAL GOVERNANCE",
       title: "Сильный сигнал",
       accent: "не отменяет риск.",
-      body: "Перед действием VETO проверяет лимиты, концентрацию, состояние данных и стоимость исполнения. WAIT и VETO — полноценные решения, а не ошибка системы.",
+      body: "Измените размер позиции, отметьте проверку данных или выберите сценарий WAIT / VETO / REVIEW. Увидьте, как лимит риска меняет результат — без настоящих сделок.",
       proof: "Сначала риск. Потом действие.",
       destination: "Исследовать риск",
     },
@@ -37,7 +38,7 @@ const CONTENT: Record<"ru" | "en", Copy[]> = {
       eyebrow: "04 / FINANCIAL FRONTIER",
       title: "Гипотеза. Эксперимент.",
       accent: "Доказательство.",
-      body: "Financial Frontier исследует идеи. Alpha Factory и Paper Trading позволяют проверять их без риска реальными средствами, а Decision Memory сохраняет решения и результаты.",
+      body: "Выберите гипотезу и откройте её протокол проверки. Financial Frontier отделяет научную идею от доказанного результата: без данных и экспериментов нельзя заявлять об открытии.",
       proof: "Исследование → проверка → обучение",
       destination: "На главную VETO",
     },
@@ -55,7 +56,7 @@ const CONTENT: Record<"ru" | "en", Copy[]> = {
       eyebrow: "02 / MARKET INTELLIGENCE",
       title: "Markets produce signals.",
       accent: "You need one clear view.",
-      body: "Flow, liquidity, volatility, derivatives, and macro context converge. Source quality, freshness, and uncertainty matter just as much as any number.",
+      body: "Try the training terminal: select BTC, ETH, or SOL and switch intervals. There are no fake live quotes. Then take the scenario into a sample risk review.",
       proof: "Context over noise",
       destination: "Explore live markets",
     },
@@ -63,7 +64,7 @@ const CONTENT: Record<"ru" | "en", Copy[]> = {
       eyebrow: "03 / CAPITAL GOVERNANCE",
       title: "Even strong signals",
       accent: "must pass risk.",
-      body: "Before action, VETO checks limits, concentration, evidence quality, and execution costs. WAIT and VETO are legitimate decisions, not system failures.",
+      body: "Change the sample position size, toggle evidence or choose WAIT / VETO / REVIEW scenarios. See how risk constraints change the verdict, without placing any orders.",
       proof: "Risk first. Action second.",
       destination: "Explore risk",
     },
@@ -71,7 +72,7 @@ const CONTENT: Record<"ru" | "en", Copy[]> = {
       eyebrow: "04 / FINANCIAL FRONTIER",
       title: "Hypothesis. Experiment.",
       accent: "Evidence.",
-      body: "Financial Frontier develops research ideas. Alpha Factory and Paper Trading test them without risking real funds; Decision Memory preserves choices and measured outcomes.",
+      body: "Choose a hypothesis and inspect its testing protocol. Financial Frontier separates a promising idea from verified evidence: no discovery claims without actual experiments.",
       proof: "Research → test → learn",
       destination: "Enter VETO",
     },
@@ -169,6 +170,9 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   const language = locale === "ru" ? "ru" : "en";
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
+  const [sampleAsset, setSampleAsset] = useState<SandboxAsset>("BTC");
+  const [samplePosition, setSamplePosition] = useState(3000);
+  const [sampleEvidenceReady, setSampleEvidenceReady] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
@@ -216,6 +220,7 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   const back = () => setStep((current) => Math.max(0, current - 1));
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if (event.target instanceof Element && event.target.closest("[data-intro-swipe-ignore]")) { swipeStartRef.current = null; return; }
     const touch = event.touches[0];
     swipeStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
   };
@@ -223,7 +228,7 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
     const start = swipeStartRef.current;
     const touch = event.changedTouches[0];
     swipeStartRef.current = null;
-    if (!start || !touch) return;
+    if (!start || !touch || (event.target instanceof Element && event.target.closest("[data-intro-swipe-ignore]"))) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     // Only deliberate horizontal gestures should change pages. Vertical scrolling stays native.
@@ -233,9 +238,10 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   };
 
   const handleKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    const fromFormControl = event.target instanceof HTMLElement && Boolean(event.target.closest("input, textarea, select, [role=slider]"));
     if (event.key === "Escape") { event.preventDefault(); finish(); }
-    if (event.key === "ArrowRight") { event.preventDefault(); next(); }
-    if (event.key === "ArrowLeft") { event.preventDefault(); back(); }
+    if (!fromFormControl && event.key === "ArrowRight") { event.preventDefault(); next(); }
+    if (!fromFormControl && event.key === "ArrowLeft") { event.preventDefault(); back(); }
     if (event.key !== "Tab" || !dialogRef.current) return;
     const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]'));
     const first = focusable[0], last = focusable[focusable.length - 1];
@@ -263,8 +269,8 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
             <div className="veto-intro-proof"><span className="veto-intro-proof-icon">✦</span><span>{slide.proof}</span><Link to={moduleRoute} onClick={finish} className="veto-intro-open-module">{language === "ru" ? "Открыть раздел" : "Explore module"} <ArrowRight size={14} /></Link></div>
           </div>
           <div className="veto-intro-visual" key={"visual-" + step}>
-            <Visual />
-            <span className="veto-intro-visual-label">{language === "ru" ? "Схематическая иллюстрация · не рыночные данные" : "Concept illustration · not live market data"}</span>
+            {step === 0 ? <Visual /> : step === 1 ? <MarketMiniTerminal asset={sampleAsset} onAssetChange={setSampleAsset} language={language} onInspectRisk={() => setStep(2)} /> : step === 2 ? <RiskMiniFirewall asset={sampleAsset} positionUsd={samplePosition} onPositionChange={setSamplePosition} evidenceReady={sampleEvidenceReady} onEvidenceChange={setSampleEvidenceReady} language={language} /> : <ResearchMiniLab language={language} />}
+            <span className="veto-intro-visual-label">{step === 0 ? (language === "ru" ? "Иллюстрация, не рыночные данные" : "Concept image · not market data") : (language === "ru" ? "Интерактивный пример · не реальная торговля" : "Interactive sandbox · never real trading")}</span>
           </div>
         </div>
         <footer className="veto-intro-footer">
