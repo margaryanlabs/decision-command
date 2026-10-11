@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PublicNav } from "@/components/public/public-nav";
 import { VetoIntelligenceWire } from "@/components/public/veto-intelligence-wire";
+import { VetoChiefIntelligence } from "@/components/public/veto-chief-intelligence";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
 
 export const Route = createFileRoute("/intelligence-wire")({
@@ -16,6 +17,7 @@ function IntelligenceWire() {
     <PublicNav />
     <main className="mx-auto max-w-[1580px] px-4 pb-20 pt-5 sm:px-8">
       <MarketSourceStatus compact />
+      <VetoChiefIntelligence />
       <VetoIntelligenceWire />
     </main>
   </div>;
