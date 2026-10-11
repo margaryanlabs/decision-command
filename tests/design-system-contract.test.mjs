@@ -405,3 +405,16 @@ test("MY VETO's seven checkpoint pipeline is manually inspectable and never anim
   assert.match(style, /\.veto-live-show__beam \{display:none;animation:none;\}/);
   assert.match(style, /\.veto-live-show__stage:focus-visible/);
 });
+
+
+test("MY VETO inspected checkpoint reveals actual measured value, lineage status and full detail", () => {
+  const pipeline = root("src/components/command/live-intelligence-show.tsx");
+  const style = root("src/components/command/live-intelligence-show.css");
+  assert.match(pipeline, /const selectedStage = stages\.find\(\(stage\) => stage\.id === focus\)/);
+  assert.match(pipeline, /className="veto-live-show__inspection" aria-live="polite"/);
+  assert.match(pipeline, /selectedStage\.value/);
+  assert.match(pipeline, /selectedStage\.detail/);
+  assert.match(pipeline, /data-tone=\{selectedStage\.tone\}/);
+  assert.match(style, /\.veto-live-show__inspection-trust\[data-tone="live"\]/);
+  assert.match(style, /@media\(max-width:540px\)/);
+});
