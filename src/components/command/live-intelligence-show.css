@@ -259,3 +259,36 @@
   .veto-live-show__stage {padding:12px;min-height:126px;}
   .veto-live-show__stage > strong {font-size:15px;}
 }
+
+
+/* Explain what the user clicked. An actual expanded read-model, not a rotating
+ * highlight that could be confused for server-side analysis progress. */
+.veto-live-show__inspection {
+  display:grid;grid-template-columns:minmax(130px,.65fr) minmax(0,1.4fr) minmax(145px,.65fr);
+  align-items:center;gap:14px;min-width:0;margin-top:11px;padding:14px 16px;
+  border:1px solid rgba(255,255,255,.105);border-radius:14px;
+  background:linear-gradient(120deg,rgba(15,21,25,.95),rgba(7,11,14,.95));
+}
+.veto-live-show__inspection-label {display:flex;flex-direction:column;gap:6px;min-width:0;}
+.veto-live-show__inspection-label > span {font-size:9px;font-weight:750;letter-spacing:.10em;color:#dc9c8d;line-height:1.4;}
+.veto-live-show__inspection-label > strong {font-size:15px;font-weight:730;letter-spacing:-.03em;color:#f0f3f4;}
+.veto-live-show__inspection-summary {min-width:0;padding-left:13px;border-left:1px solid rgba(255,255,255,.075);}
+.veto-live-show__inspection-summary > strong {font-size:17px;color:#e8f1f2;font-weight:790;}
+.veto-live-show__inspection-summary > p {max-width:640px;margin-top:6px;font-size:11px;line-height:1.6;color:#b1bec7;overflow-wrap:anywhere;}
+.veto-live-show__inspection-trust {
+  justify-self:end;display:flex;align-items:center;max-width:210px;
+  padding:9px 11px;border-radius:9px;font-size:10px;font-weight:720;line-height:1.35;
+  color:#bac6cd;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.02);
+}
+.veto-live-show__inspection-trust[data-tone="live"] {color:#a8dec0;border-color:rgba(130,205,159,.19);}
+.veto-live-show__inspection-trust[data-tone="verified"] {color:#c0cad4;border-color:rgba(192,202,212,.15);}
+@media(max-width:1050px) {
+ .veto-live-show__inspection {grid-template-columns:minmax(130px,.6fr) minmax(0,1.4fr);}
+ .veto-live-show__inspection-trust {grid-column:1/-1;justify-self:start;}
+}
+@media(max-width:540px) {
+ .veto-live-show__inspection {grid-template-columns:1fr;gap:8px;padding:13px;}
+ .veto-live-show__inspection-label {flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px 11px;}
+ .veto-live-show__inspection-summary {border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.075);padding-top:10px;}
+ .veto-live-show__inspection-trust {grid-column:auto;}
+}
