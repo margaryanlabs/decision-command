@@ -74,6 +74,7 @@ function ResearchMissionControl(){
               :"Not another wall of text. A research workbench built on recorded VETO observations — experiments, real charts, limitations and reproducible questions."}</p>
             <div className="veto-research-mission__hero-actions">
               <a href="#mission-experiment" className="veto-research-mission__primary">{ru?"Запустить исследование":"Inspect an experiment"}<ArrowRight size={16}/></a>
+              <Link to="/research-terminal" className="veto-research-mission__secondary">{ru?"Единый научный терминал":"Unified Research Terminal"}<ArrowUpRight size={16}/></Link>
               <Link to="/alpha-factory" className="veto-research-mission__secondary">{ru?"Запустить Alpha Factory":"Run Alpha Factory"}<ArrowUpRight size={16}/></Link>
               <Link to="/frontier" className="veto-research-mission__secondary">{ru?"Научный журнал":"Research ledger"}<ArrowUpRight size={16}/></Link>
             </div>

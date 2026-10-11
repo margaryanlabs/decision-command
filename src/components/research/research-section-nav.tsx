@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, Beaker, BookOpen, CheckCheck, Database, FlaskConical, Microscope, ShieldCheck } from "lucide-react";
+import { Activity, Beaker, BookOpen, CheckCheck, Database, FlaskConical, Microscope, ShieldCheck, PanelsTopLeft } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
  * Route-safe TanStack Links; no duplicate source of truth for research pages.
  */
 const items=[
+  {to:"/research-terminal",en:"Research Terminal",ru:"Единый терминал",icon:PanelsTopLeft},
   {to:"/research-ops",en:"Mission Control",ru:"Центр",icon:Activity},
   {to:"/research-discovery",en:"Discovery",ru:"Гипотезы",icon:Microscope},
   {to:"/research-prospective",en:"Prospective",ru:"Будущие данные",icon:CheckCheck},
@@ -24,7 +25,7 @@ export function ResearchSectionNav(){
     <div className="veto-lab-nav__identity">
       <span className="veto-lab-nav__pulse" aria-hidden="true"/>
       <b>VETO / RESEARCH</b>
-      <small>{ru?"8 рабочих пространств":"8 workspaces"}</small>
+      <small>{ru?"9 исследовательских разделов":"9 research destinations"}</small>
     </div>
     <div className="veto-lab-nav__rail">
       {items.map(item=>{
