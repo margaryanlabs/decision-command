@@ -20,6 +20,7 @@ import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { VetoFirstVisit } from "@/components/public/veto-first-visit";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
+import { VetoIntelligenceWire } from "@/components/public/veto-intelligence-wire";
 import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import "@/components/public/veto-home-hero.css";
 
@@ -110,6 +111,7 @@ function Landing() {
         </section>
         <UnifiedAssetScope compact />
         <MarketSourceStatus compact />
+        <VetoIntelligenceWire compact />
         <section id="veto-method" className="veto-home-method" aria-labelledby="veto-method-title">
           <div className="veto-home-method__head">
             <div><div className="veto-home-method__eyebrow">THE VETO METHOD / 01—03</div><h2 id="veto-method-title">{ru ? "Меньше догадок. Больше проверяемых решений." : "Less guessing. More accountable decisions."}</h2></div>

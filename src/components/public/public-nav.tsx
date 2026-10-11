@@ -39,6 +39,7 @@ export function PublicNav() {
   const additional = [
     { to: "/explore", label: ru ? "Карта VETO" : "Explore VETO", key: "visual_explorer" },
     { to: "/frontier", label: "Financial Frontier", key: "financial_frontier" },
+    { to: "/intelligence-wire", label: ru ? "Канал аналитики" : "Intelligence Wire", key: "intelligence_wire" },
     { to: "/forward-paper", label: ru ? "Проверка вперёд" : "Forward Testing", key: "forward_research" },
     { to: "/bot", label: copy.agent, key: "veto_agent" },
     { to: "/proof", label: ru ? "Доказательства" : "Proof", key: "proof_of_intelligence" },
