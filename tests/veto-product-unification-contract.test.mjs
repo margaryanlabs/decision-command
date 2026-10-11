@@ -60,7 +60,7 @@ test("owner-only subscription reads, never public write grants or client-key tie
   assert.match(rls,/user_id = \(select auth.uid\(\)\)/);
   assert.doesNotMatch(rls,/grant (update|delete|insert)|to anon/i);
   assert.match(route,/verifySupabaseUser\(request\)/);
-  assert.match(route,/Bearer/);
+  assert.match(route,/authorization:token/);
   assert.match(route,/veto_entitlements/);
   assert.match(route,/cache-control/);
   assert.doesNotMatch(route,/request\.url\.searchParams\.get\("userId"/);
