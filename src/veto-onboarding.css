@@ -284,3 +284,36 @@
   .veto-intro-story,.veto-intro-visual{animation:none}
   .veto-intro-next,.veto-intro-progress-dot span{transition:none}
 }
+
+
+/* The introduction points into real routes and works on touch devices. */
+.veto-intro-proof{flex-wrap:wrap;column-gap:10px;row-gap:5px}
+.veto-intro-open-module{
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  margin-left:clamp(0px,1.5vw,12px);padding:4px 0 4px 14px;
+  border-left:1px solid rgba(255,255,255,.16);
+  color:#ff9788;font-family:var(--font-sans,system-ui,sans-serif);
+  font-size:11px;font-weight:700;letter-spacing:0;
+  text-decoration:none;transition:color .2s ease,transform .2s ease;
+}
+.veto-intro-open-module:hover{color:#fff;transform:translateX(2px)}
+.veto-intro-open-module:focus-visible{outline:2px solid #ff8c7e;outline-offset:4px;border-radius:3px}
+.veto-intro-radar-ring--b{animation:veto-intro-pulse 5s ease-in-out infinite}
+.veto-intro-radar-node{animation:veto-intro-node 3.6s ease-in-out infinite}
+.veto-intro-radar-node--two{animation-delay:1s}
+.veto-intro-radar-node--three{animation-delay:2s}
+.veto-intro-chart path[stroke="#ff7467"]{
+  stroke-dasharray:850;stroke-dashoffset:850;animation:veto-intro-trace 1.9s ease-out forwards;
+}
+@keyframes veto-intro-pulse{0%,100%{opacity:.68;transform:scale(1)}50%{opacity:1;transform:scale(1.028)}}
+@keyframes veto-intro-node{0%,100%{opacity:.65;transform:scale(.84)}50%{opacity:1;transform:scale(1.16)}}
+@keyframes veto-intro-trace{to{stroke-dashoffset:0}}
+@media(max-width:640px){
+  .veto-intro-proof{gap:6px 9px}
+  .veto-intro-open-module{margin-left:0;padding-left:10px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .veto-intro-radar-ring--b,.veto-intro-radar-node,.veto-intro-chart path[stroke="#ff7467"]{animation:none}
+  .veto-intro-chart path[stroke="#ff7467"]{stroke-dashoffset:0}
+  .veto-intro-open-module{transition:none}
+}
