@@ -90,8 +90,8 @@ function Landing() {
                 : "VETO observes the market, examines evidence and applies risk controls before a decision can act. Every verdict exposes its reasons, limits and conditions for reconsideration."}
             </p>
             <div className="veto-home-hero__actions">
-              <Link to="/live">{ru ? "Посмотреть VETO NOW" : "Explore VETO NOW"}<ArrowRight className="size-4" /></Link>
-              <Link to="/explore">{ru ? "Исследовать платформу" : "Explore the platform"}<ArrowUpRight className="size-4" /></Link>
+              <Link to="/live">{ru ? "Смотреть рынок бесплатно" : "Explore live markets"}<ArrowRight className="size-4" /></Link>
+              <Link to="/app">{ru ? "Мой VETO" : "My VETO"}<ArrowUpRight className="size-4" /></Link>
             </div>
             <div className="veto-home-hero__note" aria-label={ru ? "Принципы решений" : "Decision principles"}>
               <span><DatabaseZap size={14}/>{ru ? "Данные из источников" : "Source-backed data"}</span>
@@ -100,8 +100,9 @@ function Landing() {
             </div>
             <div className="veto-home-hero__subroutes">
               <Link to="/markets">{ru ? "Рынки" : "Markets"}<ArrowUpRight /></Link>
-              <Link to="/research-terminal">{ru ? "Исследования" : "Research"}<ArrowUpRight /></Link>
+              <Link to="/research-terminal">{ru ? "Открытые исследования" : "Public research"}<ArrowUpRight /></Link>
               <Link to="/proof">{ru ? "Доказательства" : "Proof"}<ArrowUpRight /></Link>
+              <Link to="/pricing">{ru ? "PRO — персональные функции" : "PRO — personal features"}<ArrowUpRight /></Link>
               <button type="button" className="veto-home-hero__tour" onClick={() => setWelcomeReplaySignal(n => n + 1)}>{ru ? "Показать тур по VETO" : "Take the VETO tour"}<ArrowUpRight /></button>
             </div>
           </div>
