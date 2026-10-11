@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 const FIFTEEN_MINUTES = 15 * 60_000;
 type WindowHours = 4 | 12 | 24;
 type SourceState = "LOADING" | "OBSERVED" | "UNAVAILABLE";
-type Observation = { at: number; close: number; completedAt: number };
+type Observation = { at: number; completedAt: number; open: number; high: number; low: number; close: number; volume: number };
 
 function timeLabel(value: number, ru: boolean) {
   return new Date(value).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {
@@ -26,16 +26,20 @@ export function observedClosedCandles(rows: Candle[], now: number): Observation[
     Number.isFinite(row.openTime) && Number.isFinite(row.closeTime)
     && row.closeTime > row.openTime && row.closeTime <= now
     && row.closeTime >= now - 25 * 60 * 60_000
+    && Number.isFinite(row.open) && row.open > 0
     && Number.isFinite(row.close) && row.close > 0
+    && Number.isFinite(row.volume) && row.volume >= 0
     && Number.isFinite(row.low) && Number.isFinite(row.high)
-    && row.low > 0 && row.low <= row.close && row.close <= row.high,
+    && row.low > 0 && row.low <= row.close && row.close <= row.high
+    && row.low <= row.open && row.open <= row.high,
   ).sort((a, b) => a.openTime - b.openTime);
   const tail: Observation[] = [];
   for (const row of verified) {
     if (tail.length > 0 && row.openTime - tail[tail.length - 1]!.at !== FIFTEEN_MINUTES) {
       tail.length = 0;
     }
-    tail.push({ at: row.openTime, close: row.close, completedAt: row.closeTime });
+    tail.push({ at: row.openTime, completedAt: row.closeTime,
+      open: row.open, high: row.high, low: row.low, close: row.close, volume: row.volume });
   }
   return tail.slice(-96);
 }
@@ -44,6 +48,7 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const [windowHours, setWindowHours] = useState<WindowHours>(12);
+  const [chartMode, setChartMode] = useState<"candles" | "line">("candles");
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [source, setSource] = useState<{ symbol: string; points: Observation[]; state: SourceState }>({
     symbol, points: [], state: "LOADING",
@@ -70,8 +75,8 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
 
   const points = source.symbol === symbol ? source.points.slice(-windowHours * 4) : [];
   const ready = points.length >= 8;
-  const low = ready ? Math.min(...points.map((row) => row.close)) : null;
-  const high = ready ? Math.max(...points.map((row) => row.close)) : null;
+  const low = ready ? Math.min(...points.map((row) => row.low)) : null;
+  const high = ready ? Math.max(...points.map((row) => row.high)) : null;
   const last = ready ? (points[points.length - 1] ?? null) : null;
   const first = ready ? (points[0] ?? null) : null;
   const rising = Boolean(first && last && last.close >= first.close);
@@ -92,6 +97,11 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
     }).join(" ");
   }, [points, ready, low, high]);
 
+  const maxVolume = ready ? Math.max(0,...points.map((row) => row.volume)) : 0;
+  const xyFor = (price: number) => high !== null && low !== null && high > low
+    ? 206 - (price - low) / (high - low) * 170 : 121;
+  const xFor = (index: number) => 13 + index * (794 / Math.max(1, points.length - 1));
+  const candleWidth = Math.min(10, Math.max(2.2, 794 / Math.max(1, points.length) * .68));
   return <section className="veto-home-trace" aria-label={ru ? "Подтверждённая история рыночной цены" : "Observed market price history"}>
     <div className="veto-home-trace__head">
       <div>
@@ -100,9 +110,16 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
         <p>{ru ? "Закрытые 15-минутные свечи публичного рынка Hyperliquid. Не прогноз, не исполнение и не решение VETO."
           : "Verified closed 15-minute public Hyperliquid candles. Not a forecast, execution or VETO decision."}</p>
       </div>
-      <div className="veto-home-trace__intervals" role="group" aria-label={ru ? "Период графика" : "Chart history window"}>
-        {([4, 12, 24] as const).map((hours) =>
-          <button key={hours} type="button" aria-pressed={windowHours === hours} onClick={() => setWindowHours(hours)}>{hours}H</button>)}
+      <div className="veto-home-trace__controls">
+        <div className="veto-home-trace__intervals" role="group" aria-label={ru ? "Период графика" : "Chart history window"}>
+          {([4, 12, 24] as const).map((hours) =>
+            <button key={hours} type="button" aria-pressed={windowHours === hours} onClick={() => {setWindowHours(hours);setHoverIndex(null);}}>{hours}H</button>)}
+        </div>
+        <div className="veto-home-trace__modes" role="group" aria-label={ru ? "Вид графика" : "Chart type"}>
+          {(["candles","line"] as const).map((mode) => <button key={mode} type="button" aria-pressed={chartMode === mode} onClick={() => setChartMode(mode)}>
+            {mode === "candles" ? (ru ? "Свечи" : "Candles") : (ru ? "Линия" : "Line")}
+          </button>)}
+        </div>
       </div>
     </div>
     <div className="veto-home-trace__status">
@@ -130,12 +147,35 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
         <div className="veto-home-trace__grid" aria-hidden="true"/>
         <svg viewBox="0 0 820 236" preserveAspectRatio="none" aria-hidden="true">
           {[36,121,206].map((y) => <line key={y} x1="13" x2="807" y1={y} y2={y} stroke="rgba(255,255,255,.085)" strokeDasharray="3 9" />)}
-          <path d={path} fill="none" stroke={rising ? "#93d5b3" : "#f1a39b"} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {chartMode === "line"
+            ? <path d={path} fill="none" stroke={rising ? "#93d5b3" : "#f1a39b"} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            : points.map((candle, index) => {
+                const x = xFor(index);
+                const openY = xyFor(candle.open);
+                const closeY = xyFor(candle.close);
+                const rise = candle.close >= candle.open;
+                const stroke = rise ? "#8bc6a7" : "#e79a91";
+                return <g key={candle.at}>
+                  <line x1={x} y1={xyFor(candle.high)} x2={x} y2={xyFor(candle.low)} stroke={stroke} strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+                  <rect x={x - candleWidth / 2} y={Math.min(openY,closeY)} width={candleWidth}
+                    height={Math.max(1,Math.abs(openY-closeY))} fill={stroke} opacity={rise ? .96 : .86} rx=".75" />
+                </g>;
+              })}
+
           <line x1={selectedX} x2={selectedX} y1="13" y2="220" stroke="#ee9f8b" strokeOpacity={hoverIndex === null ? 0 : .65} strokeDasharray="4 6"/>
           <circle cx={selectedX} cy={selectedY} r="5.5" fill={rising ? "#93d5b3" : "#f1a39b"} />
         </svg>
+        <div className="veto-home-trace__volume" aria-label={ru ? "Объёмы фактических закрытых свечей" : "Observed closed-candle volume"}>
+          <span>{ru ? "ОБЪЁМ / РЕАЛЬНЫЕ СВЕЧИ" : "VOLUME / CLOSED CANDLES"}</span>
+          <svg viewBox="0 0 820 39" preserveAspectRatio="none" aria-hidden="true">
+            {points.map((candle,index) => <rect key={candle.at}
+              x={xFor(index) - candleWidth / 2} y={maxVolume > 0 ? 39 - candle.volume / maxVolume * 32 : 39}
+              width={candleWidth} height={maxVolume > 0 ? candle.volume / maxVolume * 32 : 0}
+              fill={candle.close >= candle.open ? "#7fb9a0" : "#d88e83"} opacity=".53" />)}
+          </svg>
+        </div>
         {hoverIndex !== null && selected ? <div className="veto-home-trace__tooltip" style={{left: Math.max(15, Math.min(85, selectedX / 820 * 100)) + "%"}} aria-live="polite">
-          <span>{timeLabel(selected.at + FIFTEEN_MINUTES, ru)}</span><strong>{dollars(selected.close, ru)}</strong>
+          <span>{timeLabel(selected.completedAt, ru)}</span><strong>{dollars(selected.close, ru)}</strong><small>{dollars(selected.open, ru)} O · {dollars(selected.high, ru)} H · {dollars(selected.low, ru)} L</small><small>VOL {new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(selected.volume)}</small>
         </div> : null}
         <div className="veto-home-trace__legend"><span>{dollars(first.close, ru)}</span><strong>{dollars(last.close, ru)}</strong></div>
       </div>
