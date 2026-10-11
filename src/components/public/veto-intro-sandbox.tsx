@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Activity, ArrowRight, FlaskConical, Info, LockKeyhole, ShieldAlert, SlidersHorizontal } from "lucide-react";
 import "./veto-intro-sandbox.css";
+import { calculateTrainingFirewall } from "@/lib/onboarding-risk-model";
 
 export type SandboxAsset = "BTC" | "ETH" | "SOL";
 type Language = "ru" | "en";
@@ -52,12 +53,6 @@ export function MarketMiniTerminal({ asset, onAssetChange, onInspectRisk, langua
     </section>
   );
 }
-export type FirewallVerdict = "WAIT" | "VETO" | "REVIEW";
-export const calculateTrainingFirewall = (usd: number, verified: boolean) => {
-  const estimatedLossUsd = usd * (.02 + .0025);
-  const verdict: FirewallVerdict = !verified ? "WAIT" : estimatedLossUsd > 100 ? "VETO" : "REVIEW";
-  return { estimatedLossUsd, verdict, budget:100, equity:10000, stopPct:2, frictionPct:.25 };
-};
 export function RiskMiniFirewall({asset,positionUsd,onPositionChange,evidenceReady,onEvidenceChange,language}:{
   asset:SandboxAsset;positionUsd:number;onPositionChange:(usd:number)=>void;evidenceReady:boolean;onEvidenceChange:(v:boolean)=>void;language:Language;
 }) {
