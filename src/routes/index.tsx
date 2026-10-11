@@ -20,6 +20,7 @@ import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { VetoFirstVisit } from "@/components/public/veto-first-visit";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
+import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -138,6 +139,7 @@ function Landing() {
           <PublicMarketPulse />
         </section>
 
+        <UnifiedAssetScope compact/>
         <MarketSourceStatus compact/>
         <ResearchFlowBeacon />
         <section className="mb-9 flex flex-col justify-between gap-5 rounded-[1.4rem] border border-[#ff8974]/25 bg-[radial-gradient(ellipse_at_92%_20%,rgba(255,105,86,.10),transparent_56%),#101317] p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Alpha Factory research laboratory">
