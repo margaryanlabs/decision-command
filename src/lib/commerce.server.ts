@@ -40,7 +40,7 @@ export async function grantFinishedNowPaymentEntitlement(orderId: string) {
   const expiresAt = new Date(startsAt.getTime() + plan.entitlementDays * 86_400_000);
   const insert = await adminFetch("veto_entitlements?on_conflict=user_id,source_order_id", {
     method: "POST",
-    headers: { prefer: "return=minimal,resolution=merge-duplicates" },
+    headers: { prefer: "return=minimal,resolution=ignore-duplicates" },
     body: JSON.stringify({
       user_id: order.user_id,
       plan_id: order.plan_id,
@@ -52,7 +52,22 @@ export async function grantFinishedNowPaymentEntitlement(orderId: string) {
     }),
   });
   if (!insert.ok) throw new Error(`ENTITLEMENT_WRITE_FAILED:${insert.status}:${await insert.text()}`);
-  return { granted: true as const, expiresAt: expiresAt.toISOString() };
+  // Provider retries are common; on_conflict above MUST IGNORE duplicates.
+  // Re-fetch the immutable original expiry. Replaying the same finished order
+  // can never reset the starts_at clock or add another paid 30-day period.
+  const params = new URLSearchParams({
+    user_id: "eq." + order.user_id,
+    source_order_id: "eq." + order.order_id,
+    select: "expires_at,status",
+    limit: "1",
+  });
+  const check = await adminFetch(`veto_entitlements?${params}`);
+  if (!check.ok) throw new Error(`ENTITLEMENT_VERIFY_FAILED:${check.status}`);
+  const rows = await check.json() as Array<{expires_at: string; status: string}>;
+  const saved = rows[0];
+  if (!saved || !Number.isFinite(Date.parse(saved.expires_at))) throw new Error("ENTITLEMENT_NOT_DURABLY_STORED");
+  return { granted: saved.status === "active" && Date.parse(saved.expires_at) > Date.now(),
+    expiresAt: saved.expires_at };
 }
 
 export async function getActiveEntitlements(userId: string) {
