@@ -108,6 +108,8 @@ function HistoricalClosedChart({ symbol, language }: { symbol: SandboxAsset; lan
   const ru = language === "ru";
   const t = COPY[language];
   const [refresh, setRefresh] = useState(0);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => { const timer = window.setInterval(() => setClock(Date.now()), 30_000); return () => window.clearInterval(timer); }, []);
   const [series, setSeries] = useState<ObservedSeries>({ symbol, closes: [], completedAt: null, status: "LOADING" });
   useEffect(() => {
     let cancelled = false;
@@ -147,7 +149,7 @@ function HistoricalClosedChart({ symbol, language }: { symbol: SandboxAsset; lan
       return (index ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2);
     }).join(" ");
   }, [points]);
-  const status = series.symbol !== symbol ? "LOADING" : series.status;
+  const status = series.symbol !== symbol ? "LOADING" : series.status === "OBSERVED" && series.completedAt !== null && clock - series.completedAt > 45 * 60_000 ? "HISTORICAL" : series.status;
   return <div className="veto-obs-history">
     <header className="veto-obs-history-header">
       <div><span>{t.candle}</span><strong>{symbol} / USD · HYPERLIQUID</strong></div>
