@@ -113,8 +113,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: vetoCommandPolishCss },
       { rel: "stylesheet", href: vetoDesignSystemCss },
       // Touch, safe-area and small-screen constraints must load after ALL visual skins.
-      { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "stylesheet", href: researchVisualSystemCss },
+      { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
