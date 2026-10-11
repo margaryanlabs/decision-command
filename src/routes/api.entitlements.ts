@@ -34,8 +34,8 @@ export const Route=createFileRoute("/api/entitlements")({
       if(!rows.ok)throw Error("ENTITLEMENT_READ_HTTP_"+rows.status);
       const entitlements:unknown=await rows.json();
       if(!Array.isArray(entitlements)||entitlements.some(x=>!x||typeof x!=="object"||
-        typeof (x as Record<string,unknown>).plan_id!=="string"||
-        typeof (x as Record<string,unknown>).expires_at!=="string"))throw Error("ENTITLEMENT_INVALID_PAYLOAD");
+        typeof (x as Record<string,unknown>)['plan_id']!=="string"||
+        typeof (x as Record<string,unknown>)['expires_at']!=="string"))throw Error("ENTITLEMENT_INVALID_PAYLOAD");
       const active=entitlements as Array<{plan_id:string;expires_at:string;source_provider:string}>;
       return Response.json({ok:true,entitlements:active,pro:active.some(row=>row.plan_id==="pro_monthly")},{
         headers:{"cache-control":"private, no-store"},
