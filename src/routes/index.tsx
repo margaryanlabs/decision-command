@@ -104,6 +104,7 @@ function Landing() {
               <Link to="/research-terminal">{ru ? "Открытые исследования" : "Public research"}<ArrowUpRight /></Link>
               <Link to="/proof">{ru ? "Доказательства" : "Proof"}<ArrowUpRight /></Link>
               <Link to="/pricing">{ru ? "PRO — персональные функции" : "PRO — personal features"}<ArrowUpRight /></Link>
+              <Link to="/experience-lab">{ru ? "Попробовать VETO" : "Try VETO Experience Lab"}<ArrowUpRight /></Link>
               <button type="button" className="veto-home-hero__tour" onClick={() => setWelcomeReplaySignal(n => n + 1)}>{ru ? "Показать тур по VETO" : "Take the VETO tour"}<ArrowUpRight /></button>
             </div>
           </div>
