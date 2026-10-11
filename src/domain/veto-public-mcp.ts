@@ -1,0 +1,79 @@
+/**
+ * Stateless, public-data-only MCP JSON-RPC implementation.
+ * Deliberately no DB credentials, user sessions, trading writes or model API.
+ * This module is also imported by protocol regression tests.
+ */
+type Rpc = {jsonrpc?:unknown; id?:unknown; method?:unknown; params?:unknown};
+export type McpReadTarget = "wire" | "archive";
+export type McpLoader = (target:McpReadTarget)=>Promise<unknown>;
+export const VETO_PUBLIC_TOOLS=[
+  {
+    name:"veto_public_briefings",
+    title:"VETO public research briefings",
+    description:"Read published, timestamped editorial source observations (historical and research, NOT a live trading signal). Never infer real-time quotes or investment performance. Public content only.",
+    inputSchema:{type:"object",properties:{limit:{type:"integer",minimum:1,maximum:10,description:"Up to 10 published capsules"}},additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
+    name:"veto_historical_data_archive",
+    title:"VETO historical data archive",
+    description:"Fetch the last explicitly DATED public infrastructure-count snapshot. This is not current live market data, audited PnL or user trading history.",
+    inputSchema:{type:"object",properties:{},additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+] as const;
+const fail=(id:unknown,code:number,message:string)=>({jsonrpc:"2.0",id:id??null,error:{code,message}});
+const ok=(id:unknown,result:unknown)=>({jsonrpc:"2.0",id,result});
+function isObject(v:unknown):v is Record<string,unknown>{return typeof v==="object"&&v!==null&&!Array.isArray(v);}
+function safeText(v:unknown,max=2000):string{return typeof v==="string"?v.slice(0,max):"";}
+export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader):Promise<Record<string,unknown>|null>{
+  if(!isObject(body))return fail(null,-32600,"Invalid Request");
+  const req=body as Rpc;
+  if(req.jsonrpc!=="2.0"||typeof req.method!=="string")return fail(req.id,-32600,"Invalid Request");
+  const id=req.id;
+  if(req.method==="notifications/initialized"&&id===undefined)return null;
+  if(id===undefined||(typeof id!=="string"&&typeof id!=="number"))return fail(null,-32600,"Invalid Request");
+  if(req.method==="initialize")return ok(id,{
+    protocolVersion:"2025-06-18",
+    capabilities:{tools:{listChanged:false}},
+    serverInfo:{name:"veto-public-intelligence",version:"1.0.0"},
+    instructions:"Read-only, public, point-in-time VETO metadata. No personal trading, live quote feed, verified alpha, or decision authority. Always disclose as-of date and provenance.",
+  });
+  if(req.method==="ping")return ok(id,{});
+  if(req.method==="tools/list")return ok(id,{tools:VETO_PUBLIC_TOOLS});
+  if(req.method!=="tools/call")return fail(id,-32601,"Method not found");
+  if(!isObject(req.params)||typeof req.params.name!=="string")return fail(id,-32602,"Invalid params");
+  const name=req.params.name;
+  const args=isObject(req.params.arguments)?req.params.arguments:{};
+  if(name!=="veto_public_briefings"&&name!=="veto_historical_data_archive")return fail(id,-32602,"Unknown public tool");
+  if(Object.keys(args).some(key=>name==="veto_historical_data_archive"||key!=="limit"))return fail(id,-32602,"Unexpected arguments");
+  if(name==="veto_public_briefings"&&args.limit!==undefined&&(!Number.isInteger(args.limit)||Number(args.limit)<1||Number(args.limit)>10))
+    return fail(id,-32602,"Invalid limit");
+  try{
+    let result:Record<string,unknown>;
+    if(name==="veto_public_briefings"){
+      const data=await load("wire");
+      if(!isObject(data)||data.schemaVersion!==1||!Array.isArray(data.entries))throw new Error("WIRE_UNAVAILABLE");
+      const entries=data.entries.filter((row:unknown)=>isObject(row)&&typeof row.asOf==="string").slice(0,args.limit as number|undefined??5).map((v:Record<string,unknown>)=>({
+        id:safeText(v.id,90),asOf:safeText(v.asOf,40),topic:safeText(v.topic,50),
+        status:safeText(v.status,50),titleRu:safeText(v.titleRu,240),titleEn:safeText(v.titleEn,240),
+        bodyRu:safeText(v.bodyRu,1600),bodyEn:safeText(v.bodyEn,1600),
+        sourceLabel:safeText(v.sourceLabel,200),sourcePath:safeText(v.sourcePath,150),
+        authority:"EDITORIAL_ONLY_NOT_TRADE_EVIDENCE",
+      }));
+      result={kind:"VETO_PUBLISHED_EDITORIAL",generatedAt:safeText(data.generatedAt,60),isLive:false,entries};
+    }else{
+      const data=await load("archive");
+      if(!isObject(data)||data.schemaVersion!==1||!Array.isArray(data.rows))throw new Error("ARCHIVE_UNAVAILABLE");
+      const rows=data.rows.slice(0,10).filter(isObject).map(row=>({
+        component_id:safeText(row.component_id,100),implementation_state:safeText(row.implementation_state,50),
+        truth:safeText(row.truth,1800),updated_at:safeText(row.updated_at,50),
+      }));
+      result={kind:"VETO_HISTORICAL_DATA_ARCHIVE",capturedAt:safeText(data.capturedAt,60),
+        isLive:false,isCurrentMarketData:false,provesTradingReturns:false,rows};
+    }
+    return ok(id,{content:[{type:"text",text:JSON.stringify(result)}],isError:false});
+  }catch{
+    return ok(id,{content:[{type:"text",text:"The published public snapshot could not be retrieved. Do not infer live market data."}],isError:true});
+  }
+}
