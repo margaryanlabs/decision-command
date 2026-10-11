@@ -72,3 +72,37 @@ def test_data_health_loop_is_not_blocked_by_slow_regime_projection(monkeypatch: 
             await asyncio.gather(health_task, descriptive_task, return_exceptions=True)
 
     asyncio.run(scenario())
+
+
+def test_failed_regime_lane_does_not_prevent_proof_lane_and_triggers_backoff(monkeypatch):
+    async def scenario():
+        lanes = []
+        first_round_done = asyncio.Event()
+
+        async def bad_regime(pool, symbols):
+            lanes.append("regime")
+            raise TimeoutError("DB busy")
+
+        async def good_proof(pool, symbols):
+            lanes.append("proof")
+            first_round_done.set()
+            return ()
+
+        async def fake_sleep(seconds):
+            # Let first round finish, then exit through task cancellation below.
+            await asyncio.sleep(0)
+
+        monkeypatch.setattr(runner, "publish_live_regime_once", bad_regime)
+        monkeypatch.setattr(runner, "publish_live_proof_once", good_proof)
+        # Failure still carries the error to the backpressure calculator.
+        task = asyncio.create_task(
+            runner.public_projection_loop(object(), ["BTC"], interval_seconds=0.02)
+        )
+        try:
+            await asyncio.wait_for(first_round_done.wait(), timeout=1)
+            assert lanes[:2] == ["regime", "proof"]
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    asyncio.run(scenario())

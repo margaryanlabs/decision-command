@@ -119,11 +119,17 @@ async def publish_symbol_regime(conn: asyncpg.Connection, symbol: str) -> bool:
 
 async def publish_live_regime_once(pool: asyncpg.Pool, symbols: Sequence[str]) -> tuple[str, ...]:
     published: list[str] = []
+    failed: list[str] = []
     async with pool.acquire() as conn:
         for symbol in symbols:
             try:
                 if await publish_symbol_regime(conn, symbol):
                     published.append(symbol.upper())
             except Exception as exc:
+                failed.append(symbol)
                 print(f"live-regime {symbol} error: {type(exc).__name__}: {exc}")
+    # A partially successful batch still needs a failure signal. Otherwise the
+    # caller resets the overload breaker and retries this DB-heavy batch in 12s.
+    if failed:
+        raise RuntimeError(f"LIVE_REGIME_PARTIAL_FAILURE: {len(failed)}/{len(symbols)} symbols")
     return tuple(published)

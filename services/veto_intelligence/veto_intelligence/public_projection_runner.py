@@ -100,21 +100,26 @@ async def public_projection_loop(
     while True:
         started = time.monotonic()
         failed = False
-        try:
-            await publish_live_regime_once(pool, symbols)
-            await publish_live_proof_once(pool, symbols)
-            consecutive_failures = 0
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            failed = True
-            consecutive_failures += 1
-            print(json.dumps({
-                "pipeline": "public_projections", "state": "DEGRADED",
-                "error": type(exc).__name__, "detail": str(exc),
-                "latency_ms": round((time.monotonic() - started) * 1000),
-                "retry_seconds": _failed_projection_sleep_seconds(interval_seconds=interval_seconds, failures=consecutive_failures),
-            }))
+        # Regime and proof are independent read-only/public projection lanes.
+        # A failure in one must not starve the other, and partial errors must
+        # trigger the same bounded backpressure as total failures.
+        for lane, publish in (
+            ("regime", publish_live_regime_once),
+            ("proof", publish_live_proof_once),
+        ):
+            try:
+                await publish(pool, symbols)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                failed = True
+                print(json.dumps({
+                    "pipeline": "public_projections", "lane": lane,
+                    "state": "DEGRADED", "error": type(exc).__name__,
+                    "detail": str(exc),
+                    "latency_ms": round((time.monotonic() - started) * 1000),
+                }))
+        consecutive_failures = consecutive_failures + 1 if failed else 0
         elapsed = time.monotonic() - started
         delay = (_failed_projection_sleep_seconds(
             interval_seconds=interval_seconds,
