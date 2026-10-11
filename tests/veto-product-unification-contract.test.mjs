@@ -73,6 +73,29 @@ test("checkout fails closed until signed payment notification and order persiste
   assert.match(api,/nowPaymentsIpnConfigured\(\)/);
   assert.match(api,/commercePersistenceConfigured\(\)/);
   assert.match(api,/!persistence.persisted/);
-  assert.match(checkout,/disabled=\{loading\|\|!checkoutReady\|\|alreadyPro\}/);
-  assert.match(checkout,/Your PRO subscription is already verified/);
+  assert.match(checkout,/disabled=\{loading\|\|!canCreatePayment\}/);
+  assert.match(checkout,/access.level === "PUBLIC"/);
+  assert.match(api,/nowPaymentsCallbackUrl\(\)/);
+  assert.match(api,/getActiveEntitlements\(user.id\)/);
+  assert.match(checkout,/Your PRO subscription is verified/);
+});
+
+test("signed provider payments are linked to exact saved order and immutable original subscription expiry",()=>{
+ const provider=file("src/lib/nowpayments.server.ts");
+ const grants=file("src/lib/commerce.server.ts");
+ const status=file("src/routes/api.payments.now.status.ts");
+ const checkout=file("src/routes/checkout.tsx");
+ assert.match(provider,/verifyNowPaymentsIpn/);
+ assert.match(provider,/function nowPaymentsCallbackUrl/);
+ assert.doesNotMatch(file("src/routes/api.payments.now.create.ts"),/new URL\(request.url\).origin/);
+ assert.match(provider,/order.provider_payment_id !== paymentId/);
+ assert.match(provider,/const verified = await getNowPayment\(paymentId\)/);
+ assert.match(provider,/PAYMENT_IPN_NOT_PERSISTED/);
+ assert.match(grants,/resolution=ignore-duplicates/);
+ assert.match(grants,/ENTITLEMENT_NOT_DURABLY_STORED/);
+ assert.match(status,/verifySupabaseUser\(request\)/);
+ assert.match(status,/getUserPaymentOrderStatus\(user.id,orderId\)/);
+ assert.match(checkout,/veto-customer-order-status/);
+ assert.match(checkout,/order.proVerified/);
+ assert.doesNotMatch(status,/pay_address/);
 });
