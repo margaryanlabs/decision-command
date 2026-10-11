@@ -289,3 +289,19 @@ test("Global command strip cannot offer a trade action from expired or cached ob
   assert.match(proof, /label=\{snapshot\.isLive \? "DECISION LIVE" : "DECISION NOT CURRENT"\}/);
   assert.match(proof, /visualBars && <div className="my-veto-proof-bar"/);
 });
+
+
+test("Fail-closed MY VETO presentation strips expired source provenance and trade control links", () => {
+  const workspace = root("src/components/command/decision-experience.tsx");
+  assert.match(workspace, /state: "UNAVAILABLE" as const,\s+updatedAt: 0/);
+  assert.match(workspace, /modelVersion: null,\s+reasonCodes: \["LIVE_DATA_UNAVAILABLE"\]/);
+  assert.match(workspace, /evidenceId: null,\s+source: "NONE" as const/);
+  assert.match(workspace, /marketState=\{presentedState\}/);
+  assert.match(workspace, /<DecisionEvidence snapshot=\{presented\} \/>/);
+  assert.match(workspace, /decisionCurrent && snapshot\.state\.startsWith\("ENTER"\)/);
+  assert.match(workspace, /<Link to="\/gods-eye">/);
+  assert.match(workspace, /my-veto-quote-caveat/);
+  const route = root("src/routes/_shell.app.tsx");
+  assert.match(route, /<UnifiedAssetScope compact\/>/);
+  assert.match(route, /my-veto-command-v3/);
+});
