@@ -19,9 +19,10 @@ export const Route = createFileRoute("/system-status")({
   component: SystemStatusPage,
 });
 
-function formatTimestamp(value: string | undefined, ru: boolean) {
-  if (!value || !Number.isFinite(Date.parse(value))) return "—";
-  return new Date(value).toLocaleString(ru ? "ru-RU" : "en-US", {
+function formatTimestamp(value: string | number | undefined, ru: boolean) {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Date.parse(value) : NaN;
+  if (!Number.isFinite(parsed) || parsed <= 0) return "—";
+  return new Date(parsed).toLocaleString(ru ? "ru-RU" : "en-US", {
     timeZone: "UTC", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
   }) + " UTC";
 }
