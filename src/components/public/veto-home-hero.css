@@ -366,3 +366,9 @@
  .veto-theatre-trail__chart,.veto-theatre-trail__empty {height:100px;min-height:100px;}
  .veto-theatre-trail__header {font-size:9px;}
 }
+
+/* Tour replay remains available after first visit and can be operated from keyboard. */
+.veto-home-hero__tour {display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:10px 12px;cursor:pointer;color:#fcb19d;background:transparent;border:1px solid rgba(255,255,255,.11);border-radius:9px;font-size:11px;font-weight:700;}
+.veto-home-hero__tour:hover {background:rgba(255,137,106,.08);border-color:rgba(255,137,106,.3);}
+.veto-home-hero__tour svg {width:15px;height:15px;}
+.veto-home-hero__tour:focus-visible {outline:2px solid #ffad98;outline-offset:3px;}

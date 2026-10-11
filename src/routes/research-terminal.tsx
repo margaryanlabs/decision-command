@@ -2,6 +2,9 @@ import {createFileRoute} from "@tanstack/react-router";
 import {PublicNav} from "@/components/public/public-nav";
 import {ResearchSectionNav} from "@/components/research/research-section-nav";
 import {UnifiedResearchTerminal} from "@/components/research/unified-research-terminal";
+import {UnifiedAssetScope} from "@/components/system/unified-asset-scope";
+import {MarketSourceStatus} from "@/components/system/market-source-status";
+import {TechnicalTerms} from "@/components/system/technical-terms";
 
 export const Route=createFileRoute("/research-terminal")({
   head:()=>({meta:[
@@ -14,6 +17,9 @@ function ResearchTerminalPage(){
   return <div className="min-h-screen min-w-0 bg-[#050607] text-white">
     <PublicNav/>
     <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
+    <div className="mx-auto max-w-[1650px] px-3 min-[380px]:px-5 sm:px-8"><MarketSourceStatus compact/></div>
+    <div className="mx-auto max-w-[1650px] px-3 min-[380px]:px-5 sm:px-8"><UnifiedAssetScope research compact/></div>
     <UnifiedResearchTerminal/>
+    <div className="mx-auto max-w-[1650px] px-3 min-[380px]:px-5 sm:px-8"><TechnicalTerms/></div>
   </div>;
 }

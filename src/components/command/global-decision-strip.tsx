@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { EvidenceBadge } from "@/components/shared/evidence-badge";
 import { useVetoLive } from "@/data/intelligence/use-veto-live";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { useI18n } from "@/lib/i18n";
 
@@ -18,7 +19,7 @@ function compactState(state: string, ru: boolean) {
   if (state === "ENTER_SHORT") return "ENTER SHORT";
   if (state === "WAIT") return "WAIT";
   if (state === "VETO") return "VETO";
-  return ru ? "КОНТЕКСТ" : "CONTEXT";
+  return ru ? "НЕТ РЕШЕНИЯ" : "NO CURRENT DECISION";
 }
 
 function primaryAction(state: string, symbol: string, ru: boolean) {
@@ -58,7 +59,16 @@ export function GlobalDecisionStrip() {
   const ru = locale === "ru";
   const { symbol, symbols, setSymbol } = useActiveAsset();
   const { snapshot } = useVetoLive(symbol);
-  const action = primaryAction(snapshot.state, symbol, ru);
+  const now = useEvidenceClock();
+  const decisionCurrent = snapshot.isLive && !snapshot.hydrating && snapshot.updatedAt > 0
+    && now >= snapshot.updatedAt - 5_000 && now - snapshot.updatedAt <= 60_000;
+  const displayedState = decisionCurrent ? snapshot.state : "UNAVAILABLE";
+  const quoteVisible = snapshot.price !== null && Number.isFinite(snapshot.price)
+    && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE");
+  const quoteCurrent = quoteVisible && snapshot.priceState === "LIVE" && !snapshot.hydrating
+    && snapshot.priceUpdatedAt !== null && snapshot.priceUpdatedAt > 0
+    && now >= snapshot.priceUpdatedAt - 5_000 && now - snapshot.priceUpdatedAt <= 35_000;
+  const action = primaryAction(displayedState, symbol, ru);
   const ActionIcon = action.icon;
 
   const actionNode =
@@ -118,27 +128,28 @@ export function GlobalDecisionStrip() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span
-              className={`text-sm font-semibold tracking-[-.02em] ${stateTone(snapshot.state)}`}
+              className={`text-sm font-semibold tracking-[-.02em] ${stateTone(displayedState)}`}
             >
-              {compactState(snapshot.state, ru)}
+              {compactState(displayedState, ru)}
             </span>
-            {snapshot.price != null ? (
+            {quoteVisible ? (
               <span className="font-mono text-[11px] text-foreground/85">
                 {new Intl.NumberFormat("en-US", {
                   style: "currency",
                   currency: "USD",
-                  maximumFractionDigits: snapshot.price >= 1000 ? 0 : 2,
-                }).format(snapshot.price)}
+                  maximumFractionDigits: snapshot.price! >= 1000 ? 0 : 2,
+                }).format(snapshot.price!)}
               </span>
             ) : null}
-            {snapshot.confidence != null ? (
+            {quoteVisible && !quoteCurrent ? <span className="text-[10px] text-[#ddbc92]">{ru ? "котировка не LIVE" : "quote not live"}</span> : null}
+            {decisionCurrent && snapshot.confidence != null ? (
               <span className="text-[10px] text-muted-foreground">
                 {ru ? "confidence" : "confidence"} {Math.round(snapshot.confidence)}/100
               </span>
             ) : null}
           </div>
           <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-            {snapshot.nextTrigger ??
+            {(decisionCurrent ? snapshot.nextTrigger : null) ??
               (ru
                 ? "VETO продолжает переоценку при каждом подтверждённом изменении evidence."
                 : "VETO re-evaluates on every verified evidence change.")}
@@ -147,16 +158,16 @@ export function GlobalDecisionStrip() {
 
         <div className="hidden items-center gap-1.5 xl:flex">
           <EvidenceBadge
-            label={snapshot.priceState === "LIVE" ? "PRICE LIVE" : "MARKET"}
+            label={quoteCurrent ? "PRICE LIVE" : "PRICE NOT CURRENT"}
             observedAt={snapshot.priceUpdatedAt}
-            live={snapshot.priceState === "LIVE"}
+            live={quoteCurrent}
           />
           <EvidenceBadge
-            label={snapshot.modelVersion ? "MODEL" : "SYSTEM"}
+            label={decisionCurrent && snapshot.modelVersion ? "MODEL LIVE" : "DECISION NOT CURRENT"}
             observedAt={snapshot.updatedAt || null}
-            live={snapshot.isLive}
+            live={decisionCurrent}
           />
-          {snapshot.safetyScore != null ? (
+          {decisionCurrent && snapshot.safetyScore != null ? (
             <span className="inline-flex h-6 items-center rounded-full border border-white/[.08] bg-white/[.025] px-2 font-mono text-[9px] text-foreground/80">
               SAFETY {Math.round(snapshot.safetyScore)}/100
             </span>

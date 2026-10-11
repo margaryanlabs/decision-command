@@ -37,7 +37,23 @@ function symbolFromPath(pathname: string) {
 
 export function ActiveAssetProvider({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [symbol, setSymbolState] = useState(storedSymbol);
+  // SSR and initial hydration share the same value; browser preference is
+  // restored after mount so there is no stale markup/hydration mismatch.
+  const [symbol, setSymbolState] = useState(DEFAULT_SYMBOL);
+
+  useEffect(() => {
+    const pathSymbol = symbolFromPath(pathname);
+    setSymbolState(pathSymbol ?? storedSymbol());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      const value = normalizeAssetSymbol(event.newValue ?? "");
+      if (allowed.has(value)) setSymbolState(value);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  // Read the browser storage exactly once on mount, not on every route change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setSymbol = useCallback((next: string) => {
     const normalized = normalizeAssetSymbol(next);
@@ -49,9 +65,12 @@ export function ActiveAssetProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Route identity wins only when navigation changes. When a user selects
+    // a new symbol inside /asset or /terminal, don't snap it back to the old
+    // URL in the render before the router finishes navigation.
     const routeSymbol = symbolFromPath(pathname);
-    if (routeSymbol && routeSymbol !== symbol) setSymbol(routeSymbol);
-  }, [pathname, setSymbol, symbol]);
+    if (routeSymbol) setSymbol(routeSymbol);
+  }, [pathname, setSymbol]);
 
   const value = useMemo(
     () => ({ symbol, symbols: [...DECISION_SYMBOLS], setSymbol }),

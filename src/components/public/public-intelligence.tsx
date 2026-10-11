@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { fetchCandles } from "@/data/market/market-intelligence";
+import { observedClosedCandles } from "@/domain/observed-closed-candles";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import { Activity, ArrowRight, ArrowUpRight, BookOpen, Clock3, Database, FlaskConical, Radio, ShieldCheck, Waypoints } from "lucide-react";
 import { VetoMark } from "@/components/shared/logo";
 import { useI18n } from "@/lib/i18n";
@@ -61,18 +63,11 @@ function PublicObservedCandleTrail({ symbol, ru }: { symbol: string; ru: boolean
       try {
         const now = Date.now();
         const rows = await fetchCandles(symbol, "15m", 48);
-        const verified = rows
-          .filter((c) => c.closeTime <= now && c.closeTime >= now - 13 * 60 * 60_000
-            && Number.isFinite(c.close) && c.close > 0 && Number.isFinite(c.openTime) && c.openTime < c.closeTime)
-          .sort((a, b) => a.openTime - b.openTime)
-          .slice(-48);
-        const contiguous = verified.length >= 8 && verified.every((c, i) =>
-          i === 0 || (c.openTime > verified[i - 1]!.openTime
-            && c.openTime - verified[i - 1]!.openTime <= 15 * 60_000 + 1_000),
-        );
+        const verified = observedClosedCandles(rows, now).slice(-48);
+        const contiguous = verified.length >= 8;
         if (!cancelled) setSeries({
           symbol, closes: contiguous ? verified.map((c) => c.close) : [],
-          observedAt: contiguous ? (verified.at(-1)?.closeTime ?? null) : null,
+          observedAt: contiguous ? (verified.at(-1)?.completedAt ?? null) : null,
           status: contiguous ? "OBSERVED" : "UNAVAILABLE",
         });
       } catch {
@@ -124,12 +119,14 @@ function evidenceScore(value: number | null, live: boolean) {
 export function PublicMarketPulse() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [activeSymbol, setActiveSymbol] = useState<(typeof HERO_SYMBOLS)[number]>("BTC");
+  const { symbol: globalSymbol, setSymbol } = useActiveAsset();
+  const activeSymbol: (typeof HERO_SYMBOLS)[number] = HERO_SYMBOLS.includes(globalSymbol as (typeof HERO_SYMBOLS)[number]) ? (globalSymbol as (typeof HERO_SYMBOLS)[number]) : "BTC";
+  const setActiveSymbol = (next: (typeof HERO_SYMBOLS)[number]) => setSymbol(next);
   const radar = useDecisionRadar([...HERO_SYMBOLS]);
   const snapshots = radar.snapshots;
   const current = radar.bySymbol[activeSymbol] ?? snapshots[0];
   const isCurrentDecision = (s: (typeof snapshots)[number] | undefined) => Boolean(
-    s && s.isLive && s.updatedAt > 0 && radar.now - s.updatedAt <= 60_000 && s.updatedAt <= radar.now + 5_000,
+    s && s.isLive && !s.hydrating && s.updatedAt > 0 && radar.now - s.updatedAt <= 60_000 && s.updatedAt <= radar.now + 5_000,
   );
   const decisionLive = isCurrentDecision(current);
   const quoteLive = current?.priceState === "LIVE" && current.price !== null && Number.isFinite(current.price);

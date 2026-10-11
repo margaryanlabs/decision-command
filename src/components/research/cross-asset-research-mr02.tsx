@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import { Link } from "@tanstack/react-router";
 import { Activity, ArrowRight, Clock3, FlaskConical, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -32,7 +32,8 @@ function formatted(at:number,ru:boolean){
 }
 export function CrossAssetResearchMr02({compact=false,showDiscovery=false}:{compact?:boolean;showDiscovery?:boolean}){
   const {locale}=useI18n(),ru=locale==="ru";
-  const [selected,setSelected]=useState<Mr02Asset>("BTC");
+  const { symbol: globalSymbol, setSymbol: setSelected } = useActiveAsset();
+  const selected: Mr02Asset = MR02_ASSETS.includes(globalSymbol as Mr02Asset) ? globalSymbol as Mr02Asset : "BTC";
   const btc=useMarketStateTimeline("BTC",60);
   const eth=useMarketStateTimeline("ETH",60);
   const sol=useMarketStateTimeline("SOL",60);

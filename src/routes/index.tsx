@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -17,6 +18,9 @@ import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
 import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
+import { VetoFirstVisit } from "@/components/public/veto-first-visit";
+import { MarketSourceStatus } from "@/components/system/market-source-status";
+import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import "@/components/public/veto-home-hero.css";
 
 export const Route = createFileRoute("/")({
@@ -36,6 +40,7 @@ export const Route = createFileRoute("/")({
 function Landing() {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const [welcomeReplaySignal, setWelcomeReplaySignal] = useState(0);
 
   const capabilities = [
     {
@@ -70,6 +75,7 @@ function Landing() {
 
   return (
     <div className="veto-public-home min-h-screen bg-background text-foreground">
+      <VetoFirstVisit replaySignal={welcomeReplaySignal} />
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
         <section className="veto-home-hero grid" aria-labelledby="veto-home-heading">
           <div className="veto-home-hero__copy rise">
@@ -96,10 +102,13 @@ function Landing() {
               <Link to="/markets">{ru ? "Рынки" : "Markets"}<ArrowUpRight /></Link>
               <Link to="/research-terminal">{ru ? "Исследования" : "Research"}<ArrowUpRight /></Link>
               <Link to="/proof">{ru ? "Доказательства" : "Proof"}<ArrowUpRight /></Link>
+              <button type="button" className="veto-home-hero__tour" onClick={() => setWelcomeReplaySignal(n => n + 1)}>{ru ? "Показать тур по VETO" : "Take the VETO tour"}<ArrowUpRight /></button>
             </div>
           </div>
           <div className="veto-home-hero__aside"><PublicMarketPulse /></div>
         </section>
+        <UnifiedAssetScope compact />
+        <MarketSourceStatus compact />
         <section id="veto-method" className="veto-home-method" aria-labelledby="veto-method-title">
           <div className="veto-home-method__head">
             <div><div className="veto-home-method__eyebrow">THE VETO METHOD / 01—03</div><h2 id="veto-method-title">{ru ? "Меньше догадок. Больше проверяемых решений." : "Less guessing. More accountable decisions."}</h2></div>

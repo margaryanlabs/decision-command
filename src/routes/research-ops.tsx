@@ -10,6 +10,7 @@ import { RegimeEvolution } from "@/components/markets/regime-evolution";
 import { AlphaFactoryAutomation } from "@/components/research/alpha-factory-automation";
 import { ProspectiveResearchMr05 } from "@/components/research/prospective-research-mr05";
 import { ResearchSourceAtlas } from "@/components/research/research-source-atlas";
+import { MarketSourceStatus } from "@/components/system/market-source-status";
 import { CrossAssetResearchMr02 } from "@/components/research/cross-asset-research-mr02";
 import { useMarketStateTimeline } from "@/data/intelligence/use-market-state-timeline";
 import { analyzeMarketTransitions, MIN_VETO_TRANSITIONS } from "@/domain/research-transition-protocol";
@@ -149,6 +150,7 @@ function ResearchMissionControl(){
       </section>
       <RegimeEvolution symbol={symbol}/>
       <CrossAssetResearchMr02 compact/>
+      <MarketSourceStatus compact/>
       <ProspectiveResearchMr05 compact/>
       <ResearchSourceAtlas/>
       <AlphaFactoryAutomation compact/>

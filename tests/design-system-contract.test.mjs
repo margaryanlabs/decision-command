@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { observedClosedCandles, PUBLIC_CANDLE_INTERVAL_MS } from "../src/domain/observed-closed-candles.ts";
 import assert from "node:assert/strict";
 
 const root = (file) => readFileSync(resolve(process.cwd(), file), "utf8");
@@ -312,11 +313,197 @@ test("VETO hero 15-minute trend is built only from public closed exchange candle
   const source = root("src/components/public/public-intelligence.tsx");
   const chartCss = root("src/components/public/veto-home-hero.css");
   assert.match(source, /fetchCandles\(symbol, "15m", 48\)/);
-  assert.match(source, /c\.closeTime <= now/);
-  assert.match(source, /verified\.every\(\(c, i\)/);
+  assert.match(root("src/domain/observed-closed-candles.ts"), /row\.closeTime <= now/);
+  assert.match(source, /observedClosedCandles\(rows, now\)/);
   assert.match(source, /status: contiguous \? "OBSERVED" : "UNAVAILABLE"/);
   assert.match(source, /series\.symbol === symbol \? series\.closes : \[\]/);
   assert.match(source, /No continuous verified series\. No synthetic chart\./);
   assert.match(chartCss, /veto-theatre-trail__chart/);
   assert.match(chartCss, /veto-theatre-trail__empty/);
 });
+
+
+test("MY VETO command v3 puts authoritative decision ahead of deep evidence and research promotion", () => {
+  const workspace = root("src/components/command/decision-experience.tsx");
+  const route = root("src/routes/_shell.app.tsx");
+  const style = root("src/components/command/my-veto-command-v3.css");
+  assert.match(route, /my-veto-command-v3/);
+  assert.match(route, /<DecisionWorkspace\s*\/>/);
+  assert.match(workspace, /<DecisionHero snapshot=\{presented\} \/>/);
+  assert.ok(workspace.indexOf('<div className="decision-command-stage">') < workspace.indexOf('<EvidenceAtlas snapshots='), "atlas must be an optional deep-dive after the decision");
+  assert.match(workspace, /<CommandMarketTrace symbol=\{snapshot\.symbol\} \/>/);
+  assert.ok(route.indexOf('<section id="veto-decision-support"') < route.indexOf('<ResearchFlowBeacon compact />'), "research promo must follow primary decisions");
+  assert.match(style, /min-height:460px !important/);
+  assert.match(style, /@media \(max-width:530px\)/);
+  assert.match(style, /:focus-visible/);
+});
+
+test("MY VETO suppresses cached verdicts and blocks unverified capital CTA", () => {
+  const source = root("src/components/command/decision-experience.tsx");
+  assert.match(source, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(source, /const presentedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
+  assert.match(source, /state: "UNAVAILABLE" as const/);
+  assert.match(source, /admission: null/);
+  assert.match(source, /directionalAdmissions: \[\]/);
+  assert.match(source, /const nextStep =\s*presentedState === "ENTER_LONG"/);
+  assert.match(source, /const quoteCurrent = snapshot\.priceState === "LIVE" && !snapshot\.hydrating/);
+  assert.match(source, /radar\.now - snapshot\.priceUpdatedAt <= 35_000/);
+});
+
+test("MY VETO market chart uses observed closed candles only, no synthetic gaps or prices", () => {
+  const source = root("src/components/command/command-market-trace.tsx");
+  assert.match(source, /fetchCandles\(symbol, "15m", 98\)/);
+  const projector = root("src/domain/observed-closed-candles.ts");
+  assert.match(projector, /row\.closeTime <= now/);
+  assert.match(projector, /row\.low > 0 && row\.low <= row\.close && row\.close <= row\.high/);
+  assert.match(projector, /row\.openTime - tail\[tail\.length - 1\]!\.at !== PUBLIC_CANDLE_INTERVAL_MS/);
+  assert.match(projector, /tail\.length = 0/);
+  assert.match(source, /source\.symbol === symbol \? source\.points/);
+  assert.match(source, /points\.length >= 8/);
+  assert.match(source, /No artificial points or zero-valued quotes/);
+  assert.match(source, /aria-pressed=\{windowHours === hours\}/);
+});
+
+
+test("Global command strip cannot offer a trade action from expired or cached observations", () => {
+  const strip = root("src/components/command/global-decision-strip.tsx");
+  const proof = root("src/components/command/decision-experience.tsx");
+  assert.match(strip, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(strip, /const displayedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
+  assert.match(strip, /primaryAction\(displayedState, symbol, ru\)/);
+  assert.match(strip, /compactState\(displayedState, ru\)/);
+  assert.match(strip, /\(decisionCurrent \? snapshot\.nextTrigger : null\)/);
+  assert.match(strip, /quoteCurrent \? "PRICE LIVE" : "PRICE NOT CURRENT"/);
+  assert.match(proof, /label=\{snapshot\.isLive \? "DECISION LIVE" : "DECISION NOT CURRENT"\}/);
+  assert.match(proof, /visualBars && <div className="my-veto-proof-bar"/);
+});
+
+
+test("Fail-closed MY VETO presentation strips expired source provenance and trade control links", () => {
+  const workspace = root("src/components/command/decision-experience.tsx");
+  assert.match(workspace, /state: "UNAVAILABLE" as const,\s+updatedAt: 0/);
+  assert.match(workspace, /modelVersion: null,\s+reasonCodes: \["LIVE_DATA_UNAVAILABLE"\]/);
+  assert.match(workspace, /evidenceId: null,\s+source: "NONE" as const/);
+  assert.match(workspace, /marketState=\{presentedState\}/);
+  assert.match(workspace, /<DecisionEvidence snapshot=\{presented\} \/>/);
+  assert.match(workspace, /decisionCurrent && snapshot\.state\.startsWith\("ENTER"\)/);
+  assert.match(workspace, /<Link to="\/gods-eye">/);
+  assert.match(workspace, /my-veto-quote-caveat/);
+  const route = root("src/routes/_shell.app.tsx");
+  assert.match(route, /<UnifiedAssetScope compact\/>/);
+  assert.match(route, /my-veto-command-v3/);
+});
+
+
+const CANDLE_TEST_AT = Date.parse("2026-10-11T15:00:00Z");
+const candleFixture = (i, overrides = {}) => {
+  const openTime = CANDLE_TEST_AT - (12 - i) * PUBLIC_CANDLE_INTERVAL_MS;
+  return {
+    openTime, closeTime: openTime + PUBLIC_CANDLE_INTERVAL_MS - 1,
+    open: 100 + i, close: 100.5 + i,
+    high: 102 + i, low: 99 + i, volume: 12 + i,
+    trades: 12, ...overrides,
+  };
+};
+
+test("Observed market projector keeps authentic, ordered closed exchange OHLC with volume", () => {
+  const values = Array.from({length:12}, (_,i) => candleFixture(i));
+  const projected = observedClosedCandles([...values].reverse(), CANDLE_TEST_AT);
+  assert.equal(projected.length, 12);
+  assert.deepEqual(projected.map(x=>x.at), values.map(x=>x.openTime));
+  assert.equal(projected[0].open, 100);
+  assert.equal(projected[0].close, 100.5);
+  assert.equal(projected[0].high, 102);
+  assert.equal(projected[0].low, 99);
+  assert.equal(projected[0].volume, 12);
+});
+
+test("Observed market projector never draws missing intervals, incomplete bars, future data or invalid prices", () => {
+  const values = Array.from({length:12}, (_,i) => candleFixture(i));
+  const gap = observedClosedCandles(values.filter((_,i)=>i!==8), CANDLE_TEST_AT);
+  assert.equal(gap.length, 3, "last contiguous segment must not connect across missing candle");
+  assert.equal(observedClosedCandles([...values.slice(0,-1), candleFixture(11,{closeTime:CANDLE_TEST_AT+500})],CANDLE_TEST_AT).length,11);
+  assert.equal(observedClosedCandles([...values.slice(0,-1), candleFixture(11,{high:99})],CANDLE_TEST_AT).length,11);
+  assert.equal(observedClosedCandles([...values.slice(0,-1), candleFixture(11,{volume:NaN})],CANDLE_TEST_AT).length,11);
+  assert.equal(observedClosedCandles([...values.slice(0,-1), candleFixture(11,{open:-1})],CANDLE_TEST_AT).length,11);
+  assert.deepEqual(observedClosedCandles(values,NaN),[]);
+  assert.deepEqual(observedClosedCandles([],CANDLE_TEST_AT),[]);
+});
+
+
+test("Unified asset scope stays visible and decision comes before redundant secondary asset universe",()=>{
+  const workspace=root("src/components/command/decision-experience.tsx");
+  const route=root("src/routes/_shell.app.tsx");
+  const css=root("src/components/command/my-veto-command-v3.css");
+  assert.match(route,/<UnifiedAssetScope compact\/>/);
+  assert.ok(workspace.indexOf('className="decision-command-stage"') < workspace.indexOf('className="decision-universe-console my-veto-alternate-assets"'),"Current decision should come before optional universe switcher");
+  assert.match(workspace,/<details className="decision-universe-console my-veto-alternate-assets"/);
+  assert.match(css,/\.uas--compact \.uas-tools/);
+  assert.match(css,/\.uas--compact \.uas-boundary/);
+  assert.match(css,/\.my-veto-alternate-assets > summary/);
+});
+
+
+test("MY VETO first fold has one primary verdict and a condensed status masthead", () => {
+  const workspace = root("src/components/command/decision-experience.tsx");
+  const styles = root("src/components/command/my-veto-command-v3.css");
+  const start = workspace.indexOf("export function DecisionWorkspace()");
+  const command = workspace.slice(start);
+  assert.match(command, /<header className="my-veto-overview-bar"/);
+  assert.ok(command.indexOf('<header className="my-veto-overview-bar"') < command.indexOf('<div className="decision-command-stage">'), "workspace title must precede real decision");
+  assert.doesNotMatch(command, /<section className="decision-command-deck"/, "no duplicate decorative headline and verdict above the hero");
+  assert.doesNotMatch(command, /<div className="my-veto-brief"/, "no second quote/verdict card");
+  assert.match(command, /<DecisionHero snapshot=\{presented\} \/>/);
+  assert.match(command, /data-live=\{quoteCurrent\}/);
+  assert.match(command, /data-live=\{decisionCurrent\}/);
+  assert.match(styles, /@media\(max-width:530px\)/);
+  assert.match(styles, /\.my-veto-overview-bar__status/);
+});
+
+
+test("The VETO market cockpit exposes measured OHLC range, window coverage and base-asset volume", () => {
+  const trace = root("src/components/command/command-market-trace.tsx");
+  const styles = root("src/components/command/my-veto-command-v3.css");
+  assert.match(trace, /const observedChangePct = first && last && first\.close > 0/);
+  assert.match(trace, /Math\.min\(\.\.\.points\.map\(\(row\) => row\.low\)\)/);
+  assert.match(trace, /Math\.max\(\.\.\.points\.map\(\(row\) => row\.high\)\)/);
+  assert.match(trace, /observedChangePct\.toFixed\(2\)/);
+  assert.match(trace, /data-complete=\{ready && points\.length >= windowHours \* 4\}/);
+  assert.match(trace, /<Clock3 size=\{12\}/);
+  assert.match(trace, /selected\.volume\)\} \{symbol\}/);
+  assert.match(trace, /export const CommandMarketTrace = memo\(CommandMarketTraceView\)/);
+  assert.match(styles, /@media\(max-width:420px\)/);
+  assert.match(styles, /\.veto-home-trace__range/);
+});
+
+
+test("MY VETO's seven checkpoint pipeline is manually inspectable and never animates stale data as LIVE", () => {
+  const pipeline = root("src/components/command/live-intelligence-show.tsx");
+  const style = root("src/components/command/live-intelligence-show.css");
+  assert.match(pipeline, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(pipeline, /const quoteCurrent = snapshot\.priceState === "LIVE" && !snapshot\.hydrating/);
+  assert.match(pipeline, /const admission = decisionCurrent \? snapshot\.descriptiveAdmission : null/);
+  assert.match(pipeline, /value: decisionCurrent \? stateLabel\(snapshot\.state\) : "UNAVAILABLE"/);
+  assert.match(pipeline, /data-current=\{decisionCurrent\}/);
+  assert.match(pipeline, /aria-pressed=\{focus === stage\.id\}/);
+  assert.match(pipeline, /onClick=\{\(\) => setFocus\(stage\.id\)\}/);
+  assert.doesNotMatch(pipeline, /setInterval\(\(\) => \{\s*setFocus/);
+  assert.match(style, /\.veto-live-show__beam \{display:none;animation:none;\}/);
+  assert.match(style, /\.veto-live-show__stage:focus-visible/);
+});
+
+
+test("MY VETO inspected checkpoint reveals actual measured value, lineage status and full detail", () => {
+  const pipeline = root("src/components/command/live-intelligence-show.tsx");
+  const style = root("src/components/command/live-intelligence-show.css");
+  assert.match(pipeline, /const selectedStage = stages\.find\(\(stage\) => stage\.id === focus\)/);
+  assert.match(pipeline, /className="veto-live-show__inspection" aria-live="polite"/);
+  assert.match(pipeline, /selectedStage\.value/);
+  assert.match(pipeline, /selectedStage\.detail/);
+  assert.match(pipeline, /data-tone=\{selectedStage\.tone\}/);
+  assert.match(style, /\.veto-live-show__inspection-trust\[data-tone="live"\]/);
+  assert.match(style, /@media\(max-width:540px\)/);
+});
+
+
+test("Public hero tabs share one active asset and first-visit onboarding survives the homepage merger",()=>{const pulse=root("src/components/public/public-intelligence.tsx"),home=root("src/routes/index.tsx"),nav=root("src/components/public/public-nav.tsx");assert.match(pulse,/useActiveAsset\(\)/);assert.match(pulse,/observedClosedCandles\(rows, now\)/);assert.match(home,/<UnifiedAssetScope compact \/>/);assert.match(home,/<MarketSourceStatus compact \/>/);assert.match(home,/<VetoFirstVisit replaySignal=\{welcomeReplaySignal\} \/>/);assert.match(nav,/to: "\/app"/);});

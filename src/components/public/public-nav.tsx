@@ -31,6 +31,7 @@ export function PublicNav() {
   const primary = [
     { to: "/live", label: "VETO NOW", key: "veto_now" },
     { to: "/markets", label: copy.markets, key: "markets" },
+    { to: "/app", label: ru ? "Мой VETO" : "My VETO", key: "my_veto" },
     { to: "/research-terminal", label: ru ? "Исследования" : "Research", key: "research_terminal" },
     { to: "/academy", label: ru ? "Академия" : "Academy", key: "academy" },
     { to: "/data", label: ru ? "Данные" : "Data", key: "data_observatory" },

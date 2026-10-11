@@ -92,3 +92,9 @@
   .veto-home-hero__actions > a {flex:1 1 auto;}
 }
 @media (prefers-reduced-motion:reduce) {.veto-home-hero__secondary a {transition:none}}
+
+/* Asset selection is shared with VETO LIVE, private command and science. */
+.veto-market-pulse .veto-pulse-row{width:100%;cursor:pointer;text-align:left;font:inherit;transition:background-color .16s,border-color .16s}
+.veto-market-pulse .veto-pulse-row[data-selected="true"]{border-color:rgba(255,143,116,.28);background:rgba(255,126,96,.05)}
+.veto-market-pulse .veto-pulse-row:hover{background:rgba(255,255,255,.04)}
+.veto-market-pulse .veto-pulse-row:focus-visible{outline:2px solid #ffae98;outline-offset:2px}

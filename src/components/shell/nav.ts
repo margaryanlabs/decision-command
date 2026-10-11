@@ -46,13 +46,14 @@ export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
   { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
   { labelKey: "botControl", fallback: "Agent", to: "/bots", icon: Bot },
-  { labelKey: "research", fallback: "Research", to: "/intelligence", icon: Search },
+  { labelKey: "research", fallback: "Research", to: "/research-terminal", icon: Search },
 ];
 
 /** Public shell is intentionally smaller than the authenticated workspace. */
 export const PUBLIC_NAV: NavItem[] = [
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
   { labelKey: "live", fallback: "Public Live", to: "/live", icon: RadioTower },
+  { labelKey: "research", fallback: "Research", to: "/research-terminal", icon: Search },
 ];
 
 /**

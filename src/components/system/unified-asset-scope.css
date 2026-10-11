@@ -1,0 +1,21 @@
+/* Product Unification — scoped institutional UI; never overrides global safety CSS */
+.uas{font-family:Inter,"Segoe UI","Noto Sans Armenian",system-ui,sans-serif;margin:1.2rem 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,330px);gap:1.2rem;align-items:center;min-width:0;padding:clamp(1rem,2vw,1.6rem);border:1px solid rgba(223,231,241,.15);background:linear-gradient(145deg,#12171c,#090d10);border-radius:18px;color:#f1f4f7}
+.uas *{box-sizing:border-box}.uas-overline{font-size:.68rem;font-weight:850;letter-spacing:.105em;color:#ffb09c}
+.uas-heading h2{font-size:clamp(1.4rem,2.3vw,2.2rem);font-weight:820;letter-spacing:-.06em;line-height:1.1;margin:.5rem 0 .8rem}
+.uas-heading p{color:#bac6d1;font-size:.82rem;line-height:1.7;max-width:730px}
+.uas-tools{display:flex;flex-direction:column;gap:.7rem;align-items:stretch;min-width:0}
+.uas-select{display:flex;gap:.7rem;align-items:center;justify-content:space-between;min-height:47px;border:1px solid rgba(255,154,128,.25);border-radius:12px;padding:.5rem .75rem;background:#0d1217;color:#eff3f7;min-width:0}
+.uas-select>span{display:flex;gap:.5rem;align-items:center;color:#b8c5d0;font-size:.73rem;font-weight:800;white-space:nowrap}
+.uas-select select{cursor:pointer;min-width:0;width:100%;max-width:130px;background:transparent;border:0;color:#fff;text-align:right;font-size:.92rem;font-weight:830;outline-offset:2px}
+.uas-select select option{background:#101318;color:#fff}.uas-select--compact{height:39px;min-height:39px;border-color:rgba(255,255,255,.13);padding:.3rem .6rem}
+.uas-select--compact>span{font-size:.69rem}.uas-select--compact select{font-size:.78rem;max-width:90px}
+.uas-freshness{display:flex;flex-direction:column;gap:.36rem;padding:.7rem .85rem;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:rgba(0,0,0,.14)}
+.uas-freshness span{display:flex;align-items:center;gap:.6rem;color:#ebc09c;font-size:.75rem;font-weight:780}.uas[data-source-state=OBSERVED] .uas-freshness span{color:#b4dfc4}
+.uas-freshness small{color:#aebcc8;font-size:.7rem;line-height:1.4}
+.uas-links{grid-column:1/-1;display:flex;gap:.7rem;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.1);padding-top:1rem}
+.uas-links>a{display:flex;align-items:center;gap:.5rem;min-height:42px;padding:.55rem .8rem;border-radius:10px;border:1px solid rgba(255,255,255,.13);font-size:.76rem;font-weight:800;color:#edf1f6}
+.uas-links>a:hover{border-color:rgba(255,133,107,.34);color:#ffbaa4;background:rgba(255,120,90,.07)}
+.uas-links>a>svg:last-child{color:#ffa28d}.uas-boundary{grid-column:1/-1;display:flex;gap:.6rem;align-items:start;color:#b5c3cc;font-size:.75rem;line-height:1.65}
+.uas-boundary svg{flex:none;color:#f5b29d;margin-top:1px}.uas a:focus-visible,.uas select:focus-visible{outline:2px solid #ffae97;outline-offset:2px}
+@media(max-width:850px){.uas{grid-template-columns:1fr}.uas-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.uas-links,.uas-boundary{grid-column:1}}
+@media(max-width:540px){.uas-tools{grid-template-columns:1fr}.uas-links>a{flex:1 1 100%;justify-content:space-between}}

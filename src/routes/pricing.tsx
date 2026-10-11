@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BrainCircuit, Check, DatabaseZap, Layers3, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { useI18n } from "@/lib/i18n";
+import { PlanAccessBadge } from "@/components/system/plan-access-badge";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -33,11 +34,11 @@ function PricingPage() {
       price: "$99",
       cadence: ru ? "/ 30 дней · launch price" : "/ 30 days · launch price",
       headline: ru ? "От наблюдения — к полной личной системе решений." : "Move from watching the market to your own decision system.",
-      detail: ru ? "Deep evidence, Kronos, risk policy, portfolio-aware admission, Decision Memory и управляемый paper execution в одном workspace." : "Deep evidence, Kronos, risk policy, portfolio-aware admission, Decision Memory and governed paper execution in one workspace.",
-      cta: ru ? "Оплатить криптой" : "Pay with crypto",
+      detail: ru ? "Персональные решения, анализ риска портфеля, история решений и управляемые бумажные эксперименты. Доступ зависит от подтверждённой подписки и готовности источников." : "Personal decision review, portfolio risk, decision history and controlled paper experiments; access depends on a verified subscription and source readiness.",
+      cta: ru ? "Условия VETO PRO" : "View VETO PRO terms",
       to: "/checkout" as const,
       featured: true,
-      items: ru ? ["Всё из Public", "Deep Evidence + Kronos", "Decision Alerts", "Private risk policy", "Portfolio-aware admission", "Decision Memory + Replay", "VETO Agent · paper execution"] : ["Everything in Public", "Deep Evidence + Kronos", "Decision Alerts", "Private risk policy", "Portfolio-aware admission", "Decision Memory + Replay", "VETO Agent · paper execution"],
+      items: ru ? ["Все бесплатные рынки и исследования", "Более глубокое объяснение решений", "Личные правила ограничения риска", "Проверка риска всего портфеля", "История личных решений", "Контролируемые бумажные эксперименты"] : ["All public market data and research", "Deeper decision explanations", "Personal risk limits", "Portfolio-wide risk checks", "Personal decision history", "Governed paper experiments"],
     },
     {
       name: "DESK",
@@ -58,6 +59,7 @@ function PricingPage() {
       <section className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:py-24">
         <div className="max-w-4xl">
           <div className="veto-eyebrow">VETO / COMMERCIAL ACCESS</div>
+          <div className="mt-5"><PlanAccessBadge/></div>
           <h1 className="veto-section-title mt-6 text-[clamp(3.2rem,7vw,7rem)] font-semibold">{ru ? "Платите за более качественные решения, а не за ещё больше сигналов." : "Pay for better capital decisions, not more alerts."}</h1>
           <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">{ru ? "VETO не продаёт обещание доходности и не сводится к firewall. Это decision intelligence система, которая соединяет live market context, risk governance, portfolio-aware admission, контролируемое исполнение и обучение на outcomes." : "VETO is not a signal subscription and does not promise returns. It is a decision-intelligence system combining live market context, risk governance, portfolio-aware admission, controlled execution and outcome learning."}</p>
           <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">
@@ -69,6 +71,19 @@ function PricingPage() {
         <div className="mt-12 grid gap-4 xl:grid-cols-3">
           {plans.map((plan) => <Plan key={plan.name} {...plan} />)}
         </div>
+
+        <section className="mt-12 rounded-[1.5rem] border border-white/10 bg-white/[.02] p-5 sm:p-8" aria-label={ru?"Что бесплатно и за что платить":"Free vs paid access"}>
+          <div className="max-w-3xl">
+            <div className="veto-eyebrow">PUBLIC VS PRO / PRODUCT ACCESS</div>
+            <h2 className="mt-3 text-2xl font-bold tracking-[-.045em] sm:text-4xl">{ru?"Бесплатно — понять рынок. Платно — применить VETO к своим решениям.":"Free to understand markets. Paid for personalized decision control."}</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">{ru?"Публичные рыночные наблюдения, научные исследования и базовые объяснения остаются доступными без подписки. Для персональных инструментов нужна подтверждённая подписка; часть возможностей зависит от источников и может быть временно недоступна.":"Public observations, published research and basic explanations remain available without payment. Personal workflows require verified access; individual capabilities may depend on connected sources."}</p>
+          </div>
+          <div className="mt-6 grid gap-3 md:grid-cols-2">
+            <div className="rounded-xl border border-white/10 p-5"><strong className="text-lg text-white">PUBLIC · $0</strong><p className="mt-2 text-sm leading-7 text-muted-foreground">{ru?"Рынки, VETO NOW, базовые сигналы безопасности, публичная Академия, данные и опубликованные исследования.":"Markets, VETO NOW, public safety context, Academy, published datasets and research."}</p><Link to="/live" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#ffa58f]">{ru?"Посмотреть бесплатно":"Explore free"}<ArrowRight className="size-4"/></Link></div>
+            <div className="rounded-xl border border-[#ff876c]/25 bg-[#ff7355]/[.045] p-5"><strong className="text-lg text-white">MY VETO PRO · $99 / 30 DAYS</strong><p className="mt-2 text-sm leading-7 text-muted-foreground">{ru?"Персональный портфельный контекст, правила риска, архив решений, расширенные доказательства и контролируемая бумажная торговля — после подтверждения доступа.":"Personal portfolio context, risk policy, decision memory, detailed evidence and governed paper workflows after verified access."}</p><Link to="/checkout" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#ffa58f]">{ru?"Проверить возможность подключения":"Check enrollment availability"}<ArrowRight className="size-4"/></Link></div>
+          </div>
+          <p className="mt-5 text-xs leading-6 text-[#bbc4cd]">{ru?"Важно: наличие приватного кабинета ещё не означает активную платную подписку. Оплата может быть недоступна до проверки платёжного провайдера.":"A registered workspace is not the same as an active paid subscription. Checkout may be unavailable until merchant configuration has been verified."}</p>
+        </section>
 
         <section className="mt-20 grid gap-5 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
           <div>
@@ -91,7 +106,7 @@ function PricingPage() {
               <h2 className="mt-5 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">{ru ? "Сначала посмотрите, как VETO принимает решение по BTC. Потом платите." : "Watch how VETO decides on BTC first. Pay only after you see the value."}</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{ru ? "Live остаётся публичным доказательством intelligence-слоя. PRO открывает deep evidence, портфельный контекст, Decision Memory, alerts и VETO Agent для governed paper execution." : "Live remains the public proof of the intelligence layer. PRO unlocks deep evidence, portfolio context, Decision Memory, alerts and VETO Agent for governed paper execution."}</p>
             </div>
-            <Link to="/checkout" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{ru ? "VETO PRO · оплатить криптой" : "VETO PRO · pay with crypto"} <Sparkles className="size-4"/></Link>
+            <Link to="/checkout" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{ru ? "VETO PRO · условия подключения" : "VETO PRO · enrollment details"} <Sparkles className="size-4"/></Link>
           </div>
         </section>
 
