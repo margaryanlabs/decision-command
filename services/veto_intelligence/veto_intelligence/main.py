@@ -285,7 +285,7 @@ async def wait_for_primary_lease(dsn:str,wid:str,state:HealthState,wait_seconds:
     deadline=asyncio.get_running_loop().time()+wait_seconds
     while True:
         if await acquire_worker_lease(dsn,wid): return True
-        state.mark_not_ready("waiting for primary-worker lease handoff")
+        state.mark_handoff_pending()
         if asyncio.get_running_loop().time()>=deadline: return False
         await asyncio.sleep(2)
 
@@ -331,6 +331,9 @@ async def run():
         lease_acquired=await wait_for_primary_lease(store.dsn,wid,state,config.lease_wait_seconds)
         if not lease_acquired: state.mark_not_ready("primary lease wait timeout"); raise RuntimeError("Could not acquire VETO primary-worker lease before timeout.")
         lease_acquired_at=datetime.now(timezone.utc)
+        # Stop reporting deployment standby after DB lease acquisition.
+        # Only post-lease fresh market events can make strict readiness true.
+        state.mark_not_ready("waiting for first post-lease market event")
         await store.connect(); assert store.pool; assert store.background_pool
         research_dsn,research_transaction_mode=_transaction_pool_dsn(store.dsn)
         research_pool=await asyncpg.create_pool(
