@@ -70,8 +70,8 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
   const ready = points.length >= 8;
   const low = ready ? Math.min(...points.map((row) => row.close)) : null;
   const high = ready ? Math.max(...points.map((row) => row.close)) : null;
-  const last = ready ? points[points.length - 1] : null;
-  const first = ready ? points[0] : null;
+  const last = ready ? (points[points.length - 1] ?? null) : null;
+  const first = ready ? (points[0] ?? null) : null;
   const rising = Boolean(first && last && last.close >= first.close);
   const fresh = source.symbol === symbol && last !== null && last.completedAt <= Date.now()
     && Date.now() - last.completedAt <= 32 * 60_000;
