@@ -16,6 +16,18 @@ def test_public_loop_sleep_maintains_start_to_start_cadence() -> None:
         runner._loop_sleep_seconds(interval_seconds=0.0, elapsed_seconds=0.0)
 
 
+def test_failed_projection_enters_bounded_cooldown_without_changing_source_freshness() -> None:
+    assert runner.PUBLIC_PROJECTION_INTERVAL_SECONDS >= 10.0
+    assert runner.PUBLIC_HEALTH_INTERVAL_SECONDS == 3.0
+    assert runner._failed_projection_sleep_seconds(interval_seconds=3.0, failures=1) == 6.0
+    assert runner._failed_projection_sleep_seconds(interval_seconds=3.0, failures=4) == 48.0
+    assert runner._failed_projection_sleep_seconds(interval_seconds=3.0, failures=40) == 60.0
+    with pytest.raises(ValueError):
+        runner._failed_projection_sleep_seconds(interval_seconds=0.0, failures=1)
+    with pytest.raises(ValueError):
+        runner._failed_projection_sleep_seconds(interval_seconds=3.0, failures=0)
+
+
 def test_data_health_loop_is_not_blocked_by_slow_regime_projection(monkeypatch: pytest.MonkeyPatch) -> None:
     async def scenario() -> None:
         health_calls = 0
