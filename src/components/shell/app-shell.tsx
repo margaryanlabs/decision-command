@@ -165,6 +165,16 @@ function SidebarBody({
         {primaryItems.map((i) => (
           <NavLink key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />
         ))}
+        {!authenticated && (
+          <Link
+            to="/system-status"
+            onClick={onNavigate}
+            className="veto-nav-item flex min-h-11 items-center gap-3 rounded-lg px-3 text-[13px] text-sidebar-foreground/75 hover:bg-white/[.045] hover:text-foreground"
+          >
+            <span className="grid size-7 shrink-0 place-items-center"><Layers3 className="size-[14px]" aria-hidden="true" /></span>
+            {!collapsed && (locale === "ru" ? "Состояние данных" : "Source status")}
+          </Link>
+        )}
       </div>
 
       {authenticated && collapsed ? (
@@ -573,6 +583,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : (
               <Link
                 to="/auth"
+                search={{ mode: "signin", next: "/app" }}
+                aria-label={locale === "ru" ? "Войти в VETO" : "Sign in to VETO"}
                 className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary/25 bg-primary/[.08] px-3 text-[10px] font-semibold uppercase tracking-[.08em] text-primary transition hover:bg-primary/[.12]"
               >
                 <LogIn className="size-3.5" />
