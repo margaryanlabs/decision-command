@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Activity, Bookmark, Bot, ChevronRight, Compass, Eye, History, Layers3, RadioTower, Wallet, type LucideIcon } from "lucide-react";
 import { CommandCockpit } from "@/components/command/command-cockpit";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
+import "@/components/command/my-veto-command-v3.css";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { DecisionWorkspace } from "@/components/command/decision-experience";
@@ -94,12 +95,11 @@ function CommandDashboard() {
   const { locale } = useI18n();
   const [contextOpen, setContextOpen] = useState(false);
   return (
-    <div className="decision-command-page veto-ds-command-layout space-y-5">
+    <div className="decision-command-page veto-ds-command-layout my-veto-command-v3 space-y-5">
       <DecisionSectionNavigation ru={locale === "ru"} />
       <section id="veto-decision-current" className="veto-ds-command-section" aria-label={locale === "ru" ? "Текущее решение" : "Current decision"}>
         <DecisionWorkspace />
       </section>
-      <ResearchFlowBeacon compact />
       <section id="veto-decision-support" className="decision-support-command veto-ds-command-section">
         <div className="decision-support-command__ai">
           <ContextualAiActions />
@@ -196,6 +196,8 @@ function CommandDashboard() {
           />
         </div>
       </section>
+
+      <ResearchFlowBeacon compact />
 
       <details id="veto-decision-system" className="workspace-disclosure command-system-disclosure veto-ds-command-section">
         <summary>
