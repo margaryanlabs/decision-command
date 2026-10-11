@@ -45,3 +45,14 @@ def test_data_health_is_one_set_based_database_round_trip() -> None:
     assert "on conflict(dataset,instrument_id)" in sql.lower()
     assert "updated_at=excluded.updated_at" in sql.lower()
     assert "observed_at is null then 'PENDING'" in sql
+
+
+def test_data_health_lookup_uses_indexable_symbol_predicate() -> None:
+    """The old upper(feature_snapshots.symbol) forced a broad time-index scan."""
+    pool = FakePool()
+    asyncio.run(publish_data_health(pool, ["BTC", "ETH"]))  # type: ignore[arg-type]
+    sql = pool.conn.calls[0][0].lower()
+    assert "where f.symbol=upper(s.symbol)" in sql
+    assert "order by f.event_ts desc limit 1" in sql
+    assert "upper(symbol)=upper(s.symbol)" not in sql
+    assert "f.event_ts" in sql
