@@ -27,7 +27,7 @@ const LABELS: Record<string, [string, string]> = {
 function RegimeMap({ symbol }: { symbol: string }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const { regime } = useLiveRegimeProof(symbol);
+  const { regime, transport } = useLiveRegimeProof(symbol);
   const probabilities = regime?.probabilities ?? {};
   const hasAxes = ["TREND", "RANGE_CHOP", "RISK_ON", "RISK_OFF"].every(
     (key) => typeof probabilities[key] === "number",
@@ -48,7 +48,7 @@ function RegimeMap({ symbol }: { symbol: string }) {
         </div>
         <VetoGlyph name="regime" />
       </header>
-      <div className="regime-visual">
+      {regime ? <div className="regime-visual">
         <svg
           viewBox="0 0 400 260"
           role="img"
@@ -89,7 +89,17 @@ function RegimeMap({ symbol }: { symbol: string }) {
             {continuityModeEnabled ? (ru ? "Verified regime context" : "Verified regime context") : (ru ? "Ожидаем подтверждённый режим" : "Awaiting a verified regime")}
           </p>
         ) : null}
-      </div>
+      </div> : <div className="regime-unavailable" role="status">
+        <div className="regime-unavailable__icon"><VetoGlyph name="regime" /></div>
+        <div>
+          <span className="observatory-label">{ru ? "СТАТУС ДАННЫХ РЕЖИМА" : "REGIME EVIDENCE STATUS"} · {transport}</span>
+          <strong>{ru ? "Режим пока не подтверждён" : "Regime not yet verified"}</strong>
+          <p>{ru
+            ? "Не рисуем точку на карте без свежих измерений. Рыночные котировки и история могут быть доступны отдельно."
+            : "No position is plotted without fresh verified regime measurements. Market quotes and history can be checked separately."}</p>
+        </div>
+        <Link to="/markets">{ru ? "Проверить источники" : "Inspect market sources"}<ArrowUpRight className="size-4" /></Link>
+      </div>}
       {regime ? (
         <div className="regime-caption">
           <strong>{label(regime.primary_regime)}</strong>
