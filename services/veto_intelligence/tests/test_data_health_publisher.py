@@ -29,7 +29,8 @@ class FakePool:
     def __init__(self) -> None:
         self.conn = FakeConnection()
 
-    def acquire(self) -> AcquireContext:
+    def acquire(self, *, timeout: float | None = None) -> AcquireContext:
+        assert timeout is not None and timeout <= 10
         return AcquireContext(self.conn)
 
 
