@@ -33,6 +33,12 @@ export function nowPaymentsConfigured() {
   return Boolean(apiKey());
 }
 
+/** Explicit launch gate. Setting API credentials alone must never turn on
+ * real customer charges before the merchant/IPN sandbox rehearsal succeeds. */
+export function vetoPaymentsEnabled() {
+  return process.env["VETO_PAYMENTS_ENABLED"] === "true";
+}
+
 export function nowPaymentsIpnConfigured() {
   return Boolean(ipnSecret());
 }
