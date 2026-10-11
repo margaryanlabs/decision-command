@@ -81,6 +81,7 @@ test("checkout fails closed until signed payment notification and order persiste
 });
 
 test("signed provider payments are linked to exact saved order and immutable original subscription expiry",()=>{
+ const api=file("src/routes/api.payments.now.create.ts");
  const provider=file("src/lib/nowpayments.server.ts");
  const grants=file("src/lib/commerce.server.ts");
  const status=file("src/routes/api.payments.now.status.ts");
