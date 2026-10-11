@@ -1,0 +1,247 @@
+/* VETO Experience Lab / public training-only product tour.
+   The isolated sandbox models never read accounts or submit orders. */
+.veto-lab{min-width:0;overflow-x:clip;background:
+ radial-gradient(ellipse 58% 20% at 87% -2%,rgba(246,87,67,.085),transparent 80%),
+ radial-gradient(ellipse 35% 15% at 5% 34%,rgba(107,132,154,.045),transparent 90%),
+ #050607;color:#f4f2ef}
+.veto-lab__main{position:relative}
+.veto-lab__hero{position:relative;padding:clamp(31px,5.3vw,77px) 0 clamp(30px,4.3vw,62px);border-bottom:1px solid rgba(255,255,255,.095)}
+.veto-lab__eyebrow,.veto-lab__micro{display:flex;align-items:center;gap:9px;font-family:var(--font-mono,monospace);color:rgba(255,255,255,.52);letter-spacing:.14em;font-size:10px;font-weight:760}
+.veto-lab__eyebrow svg{color:#ff7e70}
+.veto-lab__hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,5vw,80px);align-items:center;margin-top:clamp(32px,5.3vw,82px)}
+.veto-lab__hero-copy{min-width:0}
+.veto-lab__availability{display:flex;align-items:center;gap:10px;margin:0 0 23px;font-family:var(--font-mono,monospace);font-size:10px;letter-spacing:.14em;color:#9ad6b0}
+.veto-lab__availability>span{display:block;width:7px;height:7px;border-radius:50%;background:#65e5a2;box-shadow:0 0 12px rgba(101,229,162,.43)}
+.veto-lab__hero h1{margin:0;max-width:960px;font-size:clamp(45px,5.6vw,89px);line-height:.985;letter-spacing:-.075em;font-weight:750}
+.veto-lab__hero h1 em{font-style:normal;color:#ff7d70}
+.veto-lab__lead{max-width:630px;margin:27px 0 0;color:#aeb2b4;font-size:clamp(14px,1.12vw,17px);line-height:1.82;text-wrap:pretty}
+.veto-lab__hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:11px;margin-top:35px}
+.veto-lab__button{display:inline-flex;align-items:center;justify-content:center;gap:13px;min-height:48px;padding:12px 19px;border-radius:10px;border:1px solid transparent;font-size:13px;font-weight:740;text-decoration:none;cursor:pointer;transition:transform .2s,border-color .2s,background .2s,box-shadow .2s}
+.veto-lab__button--primary{color:#240905;background:#f66d5b;border-color:rgba(255,155,130,.55);box-shadow:0 10px 45px rgba(249,101,84,.10)}
+.veto-lab__button--primary:hover{background:#ff9483;box-shadow:0 14px 47px rgba(249,101,84,.2);transform:translateY(-1px)}
+.veto-lab__button--outline{color:#f4f1ed;border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.035)}
+.veto-lab__button--outline:hover{border-color:rgba(255,123,105,.46);background:rgba(255,115,97,.075)}
+.veto-lab__hero-display{isolation:isolate;position:relative;min-height:390px;border:1px solid rgba(255,255,255,.13);border-radius:18px;background:
+ radial-gradient(circle at 53% 49%,rgba(250,89,72,.17),transparent 35%),
+ linear-gradient(140deg,#15181b,#07090b 62%,#0f0d0f);overflow:hidden;
+ box-shadow:0 32px 110px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.05)}
+.veto-lab__hero-display:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(90deg,rgba(255,255,255,.026) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.026) 1px,transparent 1px);
+ background-size:48px 48px;mask-image:linear-gradient(#000,transparent 100%)}
+.veto-lab__display-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 22px;padding:21px 0;border-bottom:1px solid rgba(255,255,255,.10);
+ font-family:var(--font-mono,monospace);font-size:9px;letter-spacing:.10em;color:#a8acae}
+.veto-lab__sample-badge{display:inline-block;border:1px solid rgba(255,170,98,.30);border-radius:5px;background:rgba(243,153,90,.035);padding:5px 8px;color:#ecb383;font-family:var(--font-mono,monospace);font-size:9px;font-weight:760;letter-spacing:.04em;white-space:nowrap}
+.veto-lab__display-core{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:255px}
+.veto-lab__display-core img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 0 25px rgba(248,89,78,.2))}
+.veto-lab__display-core>div:not(.veto-lab__display-rings){display:flex;flex-direction:column;align-items:center;gap:8px}
+.veto-lab__display-core span{font-size:30px;font-weight:850;letter-spacing:-.07em}
+.veto-lab__display-core strong{color:#ada6a4;font-family:var(--font-mono,monospace);font-size:9px;letter-spacing:.16em}
+.veto-lab__display-rings{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.veto-lab__display-rings i{position:absolute;width:160px;height:160px;border-radius:50%;border:1px solid rgba(255,112,96,.32);box-shadow:inset 0 0 38px rgba(255,89,73,.06)}
+.veto-lab__display-rings i:nth-child(2){width:255px;height:255px;border-color:rgba(255,255,255,.09)}
+.veto-lab__display-rings i:nth-child(3){width:350px;height:350px;border-color:rgba(255,255,255,.055)}
+.veto-lab__display-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 18px 17px}
+.veto-lab__display-stages span{padding:11px 4px;border-top:1px solid rgba(255,255,255,.12);text-align:center;color:#8e9499;font-family:var(--font-mono,monospace);font-size:9px;letter-spacing:.05em;white-space:nowrap}
+.veto-lab__display-stages .is-lit{border-color:#fa7a6b;color:#ff9c8e}
+.veto-lab__boundary{display:flex;align-items:flex-start;gap:11px;margin:38px 0 0;padding:17px 20px;border:1px solid rgba(239,178,112,.19);border-radius:11px;background:rgba(246,159,87,.035);font-size:12px;line-height:1.7;color:#aaa9a7}
+.veto-lab__boundary svg{flex-shrink:0;margin-top:2px;color:#efb184}
+.veto-lab__experience{padding:65px 0 80px}
+.veto-lab__section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:27px}
+.veto-lab__section-heading h2{max-width:800px;margin:12px 0 0;font-size:clamp(26px,3vw,43px);line-height:1.07;letter-spacing:-.055em;font-weight:730}
+.veto-lab__reset{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:11px 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(255,255,255,.025);color:#bdc2c4;font-size:12px;cursor:pointer}
+.veto-lab__reset:hover{border-color:rgba(255,132,115,.4);color:#fff}
+.veto-lab__stage-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.veto-lab__stage{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:97px;padding:16px;border:1px solid rgba(255,255,255,.095);border-radius:12px;background:rgba(255,255,255,.021);color:#a7abae;text-align:left;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.veto-lab__stage:hover{background:rgba(255,255,255,.038);transform:translateY(-1px);border-color:rgba(255,255,255,.19)}
+.veto-lab__stage.is-active{border-color:rgba(249,104,88,.44);background:linear-gradient(128deg,rgba(255,102,84,.1),rgba(255,102,84,.025));box-shadow:inset 0 1px rgba(255,127,106,.05)}
+.veto-lab__stage>svg:not(.veto-lab__stage-arrow){flex:0 0 auto;color:#e3b0a9}
+.veto-lab__stage.is-active>svg:not(.veto-lab__stage-arrow){color:#ff8778}
+.veto-lab__stage-number{position:absolute;right:13px;top:10px;font-family:monospace;font-size:9px;color:#727c80}
+.veto-lab__stage-text{display:flex;flex-direction:column;gap:7px;min-width:0}
+.veto-lab__stage-text strong{color:#e6e5e2;font-size:13px;letter-spacing:-.02em}
+.veto-lab__stage-text small{color:#92999d;font-size:11px;line-height:1.35}
+.veto-lab__stage-arrow{display:none}
+.veto-lab__workstation{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,.37fr);gap:15px;align-items:start}
+.veto-lab__workspace-main{min-width:0;border:1px solid rgba(255,255,255,.12);border-radius:15px;overflow:hidden;
+ background:radial-gradient(ellipse at 80% -7%,rgba(247,103,89,.06),transparent 48%),linear-gradient(155deg,#0e1012,#08090b 80%);
+ box-shadow:0 22px 70px rgba(0,0,0,.25)}
+.veto-lab__workspace-head{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px 22px;border-bottom:1px solid rgba(255,255,255,.07);
+ font-family:var(--font-mono,monospace);font-size:10px;color:#878f95;letter-spacing:.075em}
+.veto-lab__workspace-head strong{font-size:9px;font-weight:700;color:#f09c8d;letter-spacing:.04em}
+.veto-lab__module-shell{padding:18px 22px 21px;animation:veto-lab-enter .38s cubic-bezier(.23,1,.34,1) both}
+.veto-lab__module-shell .veto-sandbox{
+ width:100%;max-height:none!important;min-height:0;aspect-ratio:auto;border-radius:12px;
+ background:linear-gradient(145deg,rgba(21,23,26,.95),rgba(7,9,11,.97));
+ overflow:visible;box-shadow:none}
+.veto-lab__module-shell .veto-sandbox--terminal .veto-sandbox-chart{height:clamp(150px,21vw,235px)}
+.veto-lab__module-shell .veto-sandbox-head{min-height:62px;padding:17px 23px}
+.veto-lab__module-shell .veto-sandbox-assets{padding:16px 23px 13px}
+.veto-lab__module-shell .veto-sandbox-chartbox{margin:0 23px 16px;padding:18px}
+.veto-lab__module-shell .veto-sandbox-meta,.veto-lab__module-shell .veto-sandbox-risk-stats,
+.veto-lab__module-shell .veto-sandbox-presets{margin-left:23px;margin-right:23px;margin-bottom:13px}
+.veto-lab__module-shell .veto-sandbox-main-button{min-height:44px;margin:0 23px 12px}
+.veto-lab__module-shell .veto-sandbox-disclaimer{margin:8px 23px 20px;font-size:11px}
+.veto-lab__module-shell .veto-sandbox-risk-top{padding:19px 23px 15px}
+.veto-lab__module-shell .veto-sandbox-verdict,.veto-lab__module-shell .veto-sandbox-risk-budget{min-height:150px}
+.veto-lab__module-shell .veto-sandbox-risk-control{margin:0 23px 14px;padding:19px}
+.veto-lab__module-shell .veto-sandbox-risk-control input[type="range"]{min-height:16px}
+.veto-lab__module-shell .veto-sandbox-risk-stats>div{min-height:75px;padding:14px}
+.veto-lab__module-shell .veto-sandbox-presets button{min-height:44px}
+.veto-lab__module-shell .veto-sandbox-lab-content{padding:24px;grid-template-columns:.76fr 1.24fr;min-height:335px}
+.veto-lab__module-shell .veto-sandbox-hypotheses{flex-direction:column}
+.veto-lab__module-shell .veto-sandbox-hypotheses button{min-height:90px;padding:17px;font-size:13px}
+.veto-lab__module-shell .veto-sandbox-lab-card{padding:23px;gap:16px}
+.veto-lab__module-shell .veto-sandbox-lab-card h3{font-size:clamp(23px,2vw,32px)}
+.veto-lab__module-shell .veto-sandbox-lab-card>p{font-size:14px}
+.veto-lab__module-shell .veto-sandbox-research-steps div{min-height:87px;padding:14px}
+.veto-lab__module-shell .veto-sandbox-research-steps span{font-size:10px}
+.veto-lab__workspace-footer{display:flex;justify-content:space-between;gap:12px;padding:20px 22px;border-top:1px solid rgba(255,255,255,.08)}
+.veto-lab__workspace-footer button,.veto-lab__workspace-footer a{display:flex;align-items:center;justify-content:center;gap:11px;min-height:43px;padding:9px 17px;
+ border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(255,255,255,.038);color:#f0eeec;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
+.veto-lab__workspace-footer button:last-child,.veto-lab__workspace-footer a:last-child{border-color:rgba(249,134,112,.46);background:#e66c5a;color:#200d09}
+.veto-lab__workspace-footer button:disabled{opacity:.38;cursor:not-allowed;background:transparent;border-color:rgba(255,255,255,.06)}
+.veto-lab__workspace-footer button:not(:disabled):hover,.veto-lab__workspace-footer a:hover{filter:brightness(1.13)}
+.veto-lab__aside{display:flex;flex-direction:column;gap:14px}
+.veto-lab__aside-card{padding:24px;border:1px solid rgba(255,255,255,.11);border-radius:14px;background:linear-gradient(135deg,#101316,#090b0e)}
+.veto-lab__aside-card--accent{background:radial-gradient(circle at 92% -4%,rgba(248,100,84,.11),transparent 60%),#101214;border-color:rgba(255,119,97,.23)}
+.veto-lab__aside-index{margin-top:22px;font-family:var(--font-mono,monospace);font-size:43px;font-weight:700;letter-spacing:-.08em;color:#ff8777}
+.veto-lab__aside-index i{font-size:14px;font-style:normal;color:#6f757a;letter-spacing:0}
+.veto-lab__aside-card h3{margin:13px 0 0;font-size:clamp(19px,2vw,25px);font-weight:680;line-height:1.15;letter-spacing:-.045em}
+.veto-lab__aside-card p{margin:15px 0 0;color:#aaaeb0;font-size:12px;line-height:1.83}
+.veto-lab__aside-rule{display:flex;align-items:center;gap:8px;margin-top:26px;padding:13px;border:1px solid rgba(255,124,107,.16);border-radius:8px;color:#e3b7ad;font-size:11px;line-height:1.6}
+.veto-lab__aside-rule svg{flex-shrink:0;color:#ff8e7d}
+.veto-lab__aside-card>a{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;color:#e4e6e5;font-size:12px;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.10);padding:0 0 14px}
+.veto-lab__aside-card>a:hover{color:#ff9c8b}
+.veto-lab__aside-safe{display:flex;align-items:flex-start;gap:10px;padding:18px;border:1px solid rgba(255,255,255,.06);border-radius:11px;background:rgba(255,255,255,.017)}
+.veto-lab__aside-safe svg{color:#8c959a;flex-shrink:0}
+.veto-lab__aside-safe p{margin:0;color:#929da1;font-size:11px;line-height:1.6}
+/* Local non-persistent training journal */
+.veto-lab__memory{min-height:520px;padding:27px 28px;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:
+ radial-gradient(circle at 95% 1%,rgba(251,111,89,.08),transparent 50%),#0c0f12}
+.veto-lab__memory-head{display:flex;justify-content:space-between;align-items:flex-start;gap:13px}
+.veto-lab__memory-head h3{margin:15px 0 0;font-size:clamp(25px,3.1vw,42px);line-height:1;letter-spacing:-.06em}
+.veto-lab__memory-head p{max-width:600px;margin:13px 0 0;font-size:12px;line-height:1.8;color:#aab0b4}
+.veto-lab__snapshot{margin-top:23px;padding:17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;background:rgba(255,255,255,.025)}
+.veto-lab__snapshot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:13px}
+.veto-lab__snapshot-grid>div{display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:68px;padding:11px;border:1px solid rgba(255,255,255,.065);border-radius:8px;background:rgba(0,0,0,.12)}
+.veto-lab__snapshot-grid small{font-size:9px;color:#8f969d}
+.veto-lab__snapshot-grid strong{font-size:12px;color:#e6e5e0;line-height:1.45}
+.veto-lab__verdict-card{margin-top:12px;padding:13px 14px;border-radius:9px;border:1px solid rgba(238,175,96,.24);background:rgba(238,175,96,.04)}
+.veto-lab__verdict-card[data-verdict=VETO]{border-color:rgba(255,108,92,.32);background:rgba(255,108,92,.05)}
+.veto-lab__verdict-card[data-verdict=REVIEW]{border-color:rgba(102,207,147,.29);background:rgba(102,207,147,.04)}
+.veto-lab__verdict-card>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.veto-lab__verdict-card>div span{font-size:9px;font-family:monospace;letter-spacing:.13em;color:#858d91}
+.veto-lab__verdict-card strong{font-size:25px;color:#eac085;letter-spacing:-.045em}
+.veto-lab__verdict-card[data-verdict=VETO] strong{color:#ff8678}
+.veto-lab__verdict-card[data-verdict=REVIEW] strong{color:#84dab2}
+.veto-lab__verdict-card p{margin:8px 0 0;color:#bcbec0;font-size:12px;line-height:1.6}
+.veto-lab__memory-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.veto-lab__memory-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:41px;padding:10px 13px;border-radius:8px;border:1px solid rgba(255,124,104,.38);background:rgba(255,106,89,.10);color:#f9c2b6;font-size:11px;font-weight:700;cursor:pointer}
+.veto-lab__memory-actions button:disabled{cursor:not-allowed;opacity:.35}
+.veto-lab__memory-actions button:not(:disabled):hover{background:rgba(255,106,89,.17)}
+.veto-lab__memory-actions button+button{border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.035);color:#d5d6d6}
+.veto-lab__ledger{margin-top:20px}
+.veto-lab__ledger-head{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-bottom:11px;border-bottom:1px solid rgba(255,255,255,.10);
+ font-family:var(--font-mono,monospace);font-size:9px;letter-spacing:.12em;color:#a9adb0}
+.veto-lab__ledger p{color:#91999f;font-size:12px;line-height:1.6}
+.veto-lab__ledger>small{display:block;margin-top:12px;color:#767e86;font-size:10px;line-height:1.5}
+.veto-lab__ledger ul{display:flex;flex-direction:column;gap:7px;padding:0;margin:14px 0;list-style:none}
+.veto-lab__ledger li{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:10px 12px;border:1px solid rgba(255,255,255,.10);border-radius:8px;background:rgba(255,255,255,.019);font-size:12px}
+.veto-lab__ledger li small{color:#92989c;font-size:11px}
+.veto-lab__ledger li>span:last-child{text-align:right;color:#b5bac0;font-family:monospace}
+.veto-lab__ledger li strong{font-size:11px;letter-spacing:.06em;color:#edbb8e}
+.veto-lab__ledger li strong[data-verdict=VETO]{color:#fd8275}
+.veto-lab__ledger li strong[data-verdict=REVIEW]{color:#91d9b1}
+.veto-lab__memory-disclaimer{margin-top:21px;color:#8b939a;font-size:11px;line-height:1.7}
+.veto-lab__closing{display:flex;align-items:center;justify-content:space-between;gap:40px;padding:42px 44px;border:1px solid rgba(255,113,96,.20);border-radius:16px;
+ background:radial-gradient(circle at 97% -20%,rgba(255,118,102,.11),transparent 52%),linear-gradient(135deg,#151718,#080a0c)}
+.veto-lab__closing h2{margin:17px 0 0;font-size:clamp(25px,2.8vw,39px);letter-spacing:-.05em}
+.veto-lab__closing p{max-width:650px;margin:12px 0 0;color:#a4a9ad;font-size:12px;line-height:1.85}
+.veto-lab__closing>div:last-child{display:flex;flex-direction:column;gap:11px;min-width:240px}
+.veto-lab__closing .veto-lab__button{justify-content:space-between}
+.veto-lab button:focus-visible,.veto-lab a:focus-visible{outline:2px solid #ff897c;outline-offset:3px}
+@keyframes veto-lab-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:1150px){
+ .veto-lab__hero-grid{grid-template-columns:1fr 1fr;gap:25px}
+ .veto-lab__hero-display{min-height:330px}
+ .veto-lab__display-core{height:210px}
+ .veto-lab__workstation{grid-template-columns:minmax(0,1fr) 260px}
+ .veto-lab__stage{padding:14px 10px;gap:8px}
+ .veto-lab__stage-text small{font-size:10px}
+ .veto-lab__aside-card{padding:19px}
+ .veto-lab__module-shell .veto-sandbox-lab-content{padding:16px}
+}
+@media(max-width:950px){
+ .veto-lab__hero-grid{grid-template-columns:1fr}
+ .veto-lab__hero-display{max-width:750px;width:100%;min-height:330px}
+ .veto-lab__hero h1{font-size:clamp(44px,8vw,76px)}
+ .veto-lab__stage-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .veto-lab__stage{min-height:82px}
+ .veto-lab__workstation{grid-template-columns:1fr}
+ .veto-lab__aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .veto-lab__aside-safe{grid-column:1/-1}
+}
+@media(max-width:650px){
+ .veto-lab__hero{padding-top:35px}
+ .veto-lab__eyebrow,.veto-lab__micro{font-size:9px}
+ .veto-lab__hero-grid{margin-top:30px;gap:25px}
+ .veto-lab__hero h1{font-size:clamp(39px,10vw,62px);line-height:1.04;letter-spacing:-.065em}
+ .veto-lab__lead{margin-top:18px;font-size:13px}
+ .veto-lab__hero-actions{margin-top:24px}
+ .veto-lab__button{width:100%;justify-content:space-between;min-height:45px}
+ .veto-lab__hero-display{min-height:290px;border-radius:13px}
+ .veto-lab__display-header{margin:0 13px;padding:14px 0;font-size:8px}
+ .veto-lab__display-core{height:182px}
+ .veto-lab__display-core img{width:42px;height:42px}
+ .veto-lab__display-core span{font-size:24px}
+ .veto-lab__display-rings i:nth-child(3){width:270px;height:270px}
+ .veto-lab__display-stages{gap:3px;margin:0 10px 10px}
+ .veto-lab__display-stages span{font-size:7px;padding:10px 1px;letter-spacing:0}
+ .veto-lab__boundary{margin-top:24px;padding:12px;font-size:11px}
+ .veto-lab__experience{padding:40px 0 55px}
+ .veto-lab__section-heading{align-items:flex-start;flex-direction:column;gap:16px;margin-bottom:18px}
+ .veto-lab__section-heading h2{font-size:28px}
+ .veto-lab__stage-nav{gap:7px;margin-bottom:10px}
+ .veto-lab__stage{min-height:70px;padding:12px 9px;gap:8px;border-radius:9px}
+ .veto-lab__stage>svg:not(.veto-lab__stage-arrow){width:17px}
+ .veto-lab__stage-number{right:7px;top:5px;font-size:8px}
+ .veto-lab__stage-text strong{font-size:10px}
+ .veto-lab__stage-text small{font-size:9px}
+ .veto-lab__workspace-head{padding:14px 12px;font-size:8px}
+ .veto-lab__workspace-head strong{font-size:8px}
+ .veto-lab__module-shell{padding:9px}
+ .veto-lab__module-shell .veto-sandbox-head{min-height:46px;padding:10px 12px}
+ .veto-lab__module-shell .veto-sandbox-assets{padding:9px 12px}
+ .veto-lab__module-shell .veto-sandbox-chartbox{margin:0 12px 8px;padding:10px}
+ .veto-lab__module-shell .veto-sandbox--terminal .veto-sandbox-chart{height:clamp(126px,31vw,190px)}
+ .veto-lab__module-shell .veto-sandbox-meta,.veto-lab__module-shell .veto-sandbox-risk-stats,
+ .veto-lab__module-shell .veto-sandbox-presets{margin-left:12px;margin-right:12px;margin-bottom:8px}
+ .veto-lab__module-shell .veto-sandbox-main-button{margin:0 12px 6px}
+ .veto-lab__module-shell .veto-sandbox-disclaimer{margin:8px 12px 13px;font-size:9px}
+ .veto-lab__module-shell .veto-sandbox-risk-top{padding:11px 12px 9px}
+ .veto-lab__module-shell .veto-sandbox-verdict,.veto-lab__module-shell .veto-sandbox-risk-budget{min-height:100px}
+ .veto-lab__module-shell .veto-sandbox-risk-control{margin:0 12px 9px;padding:12px}
+ .veto-lab__module-shell .veto-sandbox-risk-stats>div{min-height:54px;padding:8px}
+ .veto-lab__module-shell .veto-sandbox-lab-content{grid-template-columns:1fr;padding:11px}
+ .veto-lab__module-shell .veto-sandbox-hypotheses{flex-direction:row}
+ .veto-lab__module-shell .veto-sandbox-hypotheses button{min-height:60px;padding:8px;font-size:10px}
+ .veto-lab__module-shell .veto-sandbox-lab-card{padding:14px;gap:10px}
+ .veto-lab__module-shell .veto-sandbox-lab-card h3{font-size:21px}
+ .veto-lab__module-shell .veto-sandbox-lab-card>p{font-size:12px}
+ .veto-lab__module-shell .veto-sandbox-research-steps div{min-height:63px;padding:8px}
+ .veto-lab__workspace-footer{padding:12px;gap:8px}
+ .veto-lab__workspace-footer button,.veto-lab__workspace-footer a{padding:9px 12px;font-size:10px}
+ .veto-lab__aside{grid-template-columns:1fr}
+ .veto-lab__aside-safe{grid-column:auto}
+ .veto-lab__memory{padding:16px 12px;min-height:0}
+ .veto-lab__memory-head{flex-direction:column}
+ .veto-lab__snapshot{padding:12px}
+ .veto-lab__snapshot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .veto-lab__memory-actions button{font-size:10px}
+ .veto-lab__closing{padding:25px 18px;flex-direction:column;align-items:stretch;gap:25px}
+ .veto-lab__closing>div:last-child{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .veto-lab__module-shell{animation:none}
+ .veto-lab__button,.veto-lab__stage,.veto-lab__reset{transition:none}
+}
