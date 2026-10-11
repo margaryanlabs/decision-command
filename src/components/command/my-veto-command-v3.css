@@ -277,3 +277,27 @@
 .my-veto-command-v3 .decision-hero-quote .my-veto-quote-caveat[data-current="true"] {color:#a4d2b5;}
 .my-veto-command-v3 .decision-hero-footer a {min-height:43px;display:inline-flex;align-items:center;gap:8px;}
 .my-veto-command-v3 .decision-hero-footer a:focus-visible {outline:2px solid #ffa38b;outline-offset:2px;}
+
+/* Actual exchange OHLC and volume: same source as the observed close-line. */
+.my-veto-command-v3 .veto-home-trace__controls {display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none;}
+.my-veto-command-v3 .veto-home-trace__modes {display:flex;gap:4px;padding:3px;border:1px solid rgba(255,255,255,.10);border-radius:9px;}
+.my-veto-command-v3 .veto-home-trace__modes > button {padding:6px 10px;min-height:31px;border-radius:7px;color:#b5bfc9;font-size:11px;font-weight:700;}
+.my-veto-command-v3 .veto-home-trace__modes > button[aria-pressed="true"] {background:rgba(248,128,108,.16);color:#ffb19c;}
+.my-veto-command-v3 .veto-home-trace__plot {height:335px;}
+.my-veto-command-v3 .veto-home-trace__plot > svg {height:236px;}
+.my-veto-command-v3 .veto-home-trace__volume {
+  position:absolute;left:13px;right:13px;top:240px;bottom:auto;height:62px;
+  display:flex;flex-direction:column;gap:3px;overflow:hidden;
+}
+.my-veto-command-v3 .veto-home-trace__volume span {color:#889aa5;font-size:9px;letter-spacing:.095em;font-weight:670;}
+.my-veto-command-v3 .veto-home-trace__volume svg {display:block;width:100%;height:40px;}
+.my-veto-command-v3 .veto-home-trace__tooltip small {color:#c9b7a6;font-size:9px;white-space:normal;line-height:1.5;}
+@media (max-width:530px) {
+ .my-veto-command-v3 .veto-home-trace__controls {width:100%;align-items:stretch;flex-direction:row;justify-content:space-between;flex-wrap:wrap;}
+ .my-veto-command-v3 .veto-home-trace__modes {flex:1;justify-content:space-between;}
+ .my-veto-command-v3 .veto-home-trace__modes > button {flex:1;}
+ .my-veto-command-v3 .veto-home-trace__plot {height:306px;}
+ .my-veto-command-v3 .veto-home-trace__plot > svg {height:207px;}
+ .my-veto-command-v3 .veto-home-trace__volume {top:213px;}
+ .my-veto-command-v3 .veto-home-trace__tooltip {max-width:90%;white-space:normal;}
+}
