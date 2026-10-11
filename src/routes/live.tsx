@@ -1,7 +1,7 @@
 import { DecisionContext } from "@/components/command/decision-context";
 import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router";
 import { ArrowUpRight, RadioTower } from "lucide-react";
-import { useState } from "react";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { PublicNav } from "@/components/public/public-nav";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
@@ -39,7 +39,7 @@ function LivePageRoute() {
 function VetoLivePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [symbol, setSymbol] = useState("BTC");
+  const { symbol, setSymbol } = useActiveAsset();
   const radar = useDecisionRadar();
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
   const timeline = useDecisionPulse(radar.snapshots);
