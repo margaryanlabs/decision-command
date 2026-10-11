@@ -103,7 +103,7 @@ function Landing() {
               <Link to="/live" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition hover:brightness-110">
                 {ru?"Смотреть рынок бесплатно":"Explore live markets"}<ArrowRight className="size-4"/>
               </Link>
-              <Link to="/auth" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.17] bg-white/[.035] px-5 py-3 text-sm font-semibold text-white hover:bg-white/[.06]">
+              <Link to="/app" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.17] bg-white/[.035] px-5 py-3 text-sm font-semibold text-white hover:bg-white/[.06]">
                 {ru?"Мой VETO":"My VETO"}<ArrowUpRight className="size-4"/>
               </Link>
               <Link to="/research-terminal" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.12] bg-white/[.025] px-5 py-3 text-sm font-semibold text-white/80 hover:border-white/[.22] hover:text-white">
