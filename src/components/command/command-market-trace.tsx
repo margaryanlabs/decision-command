@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Clock3, RadioTower, ShieldAlert } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
@@ -21,10 +21,15 @@ function dollars(value: number, ru: boolean) {
   }).format(value);
 }
 
-export function CommandMarketTrace({ symbol }: { symbol: string }) {
+function CommandMarketTraceView({ symbol }: { symbol: string }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const [windowHours, setWindowHours] = useState<WindowHours>(12);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [chartMode, setChartMode] = useState<"candles" | "line">("candles");
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [source, setSource] = useState<{ symbol: string; points: Observation[]; state: SourceState }>({
@@ -57,13 +62,14 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
   const last = ready ? (points[points.length - 1] ?? null) : null;
   const first = ready ? (points[0] ?? null) : null;
   const rising = Boolean(first && last && last.close >= first.close);
+  const observedChangePct = first && last && first.close > 0 ? ((last.close / first.close) - 1) * 100 : null;
   const selectedIndex = Math.max(0, Math.min(points.length - 1, hoverIndex ?? points.length - 1));
   const selected = ready ? (points[selectedIndex] ?? null) : null;
   const selectedX = points.length > 1 ? 13 + selectedIndex * (794 / (points.length - 1)) : 13;
   const selectedY = selected && low !== null && high !== null
     ? (high > low ? 206 - ((selected.close - low) / (high - low)) * 170 : 121) : 121;
-  const fresh = source.symbol === symbol && last !== null && last.completedAt <= Date.now()
-    && Date.now() - last.completedAt <= 32 * 60_000;
+  const fresh = source.symbol === symbol && last !== null && last.completedAt <= clock
+    && clock - last.completedAt <= 32 * 60_000;
   const path = useMemo(() => {
     if (!ready || low === null || high === null) return "";
     const span = high - low;
@@ -105,6 +111,15 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
       <span><Clock3 size={12} />{source.symbol === symbol && last && ready ? timeLabel(last.completedAt, ru) : "—"}</span>
     </div>
     {ready && path && first && last && low !== null && high !== null
+      ? <div className="veto-home-trace__range" aria-label={ru ? "Измерения выбранного периода" : "Observed window measurements"}>
+          <span><small>{ru ? "МАКСИМУМ" : "OBSERVED HIGH"}</small><strong>{dollars(high, ru)}</strong></span>
+          <span><small>{ru ? "МИНИМУМ" : "OBSERVED LOW"}</small><strong>{dollars(low, ru)}</strong></span>
+          <span><small>{ru ? "ИЗМЕНЕНИЕ ЗАКРЫТИЯ" : "CLOSE-TO-CLOSE"}</small>
+            <strong data-sign={rising ? "up" : "down"}>{observedChangePct === null ? "—" : (observedChangePct >= 0 ? "+" : "") + observedChangePct.toFixed(2) + "%"}</strong>
+          </span>
+        </div>
+      : null}
+    {ready && path && first && last && low !== null && high !== null
       ? <div className="veto-home-trace__plot" role="group" tabIndex={0}
         aria-label={(ru ? "Цена " : "Price ") + symbol + (ru ? ". Стрелки влево/вправо показывают фактическую цену свечи. Записей: " : ". Use arrow keys to inspect actual candle closes. Records: ") + points.length}
         onPointerMove={(event) => {
@@ -143,7 +158,7 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
           <circle cx={selectedX} cy={selectedY} r="5.5" fill={rising ? "#93d5b3" : "#f1a39b"} />
         </svg>
         <div className="veto-home-trace__volume" aria-label={ru ? "Объёмы фактических закрытых свечей" : "Observed closed-candle volume"}>
-          <span>{ru ? "ОБЪЁМ / РЕАЛЬНЫЕ СВЕЧИ" : "VOLUME / CLOSED CANDLES"}</span>
+          <span>{ru ? "ОБЪЁМ / " + symbol + " · ЗАКРЫТЫЕ СВЕЧИ" : "VOLUME / " + symbol + " · CLOSED CANDLES"}</span>
           <svg viewBox="0 0 820 39" preserveAspectRatio="none" aria-hidden="true">
             {points.map((candle,index) => <rect key={candle.at}
               x={xFor(index) - candleWidth / 2} y={maxVolume > 0 ? 39 - candle.volume / maxVolume * 32 : 39}
@@ -152,7 +167,7 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
           </svg>
         </div>
         {hoverIndex !== null && selected ? <div className="veto-home-trace__tooltip" style={{left: Math.max(15, Math.min(85, selectedX / 820 * 100)) + "%"}} aria-live="polite">
-          <span>{timeLabel(selected.completedAt, ru)}</span><strong>{dollars(selected.close, ru)}</strong><small>{dollars(selected.open, ru)} O · {dollars(selected.high, ru)} H · {dollars(selected.low, ru)} L</small><small>VOL {new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(selected.volume)}</small>
+          <span>{timeLabel(selected.completedAt, ru)}</span><strong>{dollars(selected.close, ru)}</strong><small>{dollars(selected.open, ru)} O · {dollars(selected.high, ru)} H · {dollars(selected.low, ru)} L</small><small>VOL {new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(selected.volume)} {symbol}</small>
         </div> : null}
         <div className="veto-home-trace__legend"><span>{dollars(first.close, ru)}</span><strong>{dollars(last.close, ru)}</strong></div>
       </div>
@@ -169,3 +184,6 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
     </div>
   </section>;
 }
+
+/** Shared asset ticker changes frequently; market chart repaints only on source/window/clock updates. */
+export const CommandMarketTrace = memo(CommandMarketTraceView);
