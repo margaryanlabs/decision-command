@@ -120,8 +120,12 @@ def test_bounded_projection_times_out_hung_pool_or_sql_without_synthetic_health(
         with pytest.raises(TimeoutError):
             await runner._bounded_projection(never_finishes(), deadline_seconds=0.015)
         # The old SQL read does not get converted into a fake LIVE response.
-        with pytest.raises(ValueError):
-            await runner._bounded_projection(quick(), deadline_seconds=0)
+        invalid = quick()
+        try:
+            with pytest.raises(ValueError):
+                await runner._bounded_projection(invalid, deadline_seconds=0)
+        finally:
+            invalid.close()
 
     asyncio.run(run())
 
