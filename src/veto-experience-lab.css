@@ -245,3 +245,7 @@
  .veto-lab__module-shell{animation:none}
  .veto-lab__button,.veto-lab__stage,.veto-lab__reset{transition:none}
 }
+
+/* Anchor aligns the interactive workstation beneath the sticky public navigation. */
+#lab-workspace{scroll-margin-top:125px}
+@media(prefers-reduced-motion:no-preference){html:has(.veto-lab) {scroll-behavior:smooth}}
