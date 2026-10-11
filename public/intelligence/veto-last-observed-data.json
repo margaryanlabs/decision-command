@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "source": "veto_data_core_catalog — production Supabase point-in-time operator read",
+  "capturedAt": "2026-10-11T11:24:27Z",
+  "notice": "Historical observation only. This snapshot is not a live feed, proof of trading performance, or a substitute for the live REST source.",
+  "rows": [
+    {
+      "component_id": "clickhouse",
+      "implementation_state": "LIVE",
+      "data_rights_status": "PROVIDER_SPECIFIC",
+      "truth": "ClickHouse production data plane measured from active physical parts; 707241888 active rows across raw/feature tables; critical freshness tracked separately.",
+      "updated_at": "2026-10-11T11:24:07.703645Z"
+    },
+    {
+      "component_id": "outcome-core",
+      "implementation_state": "LIVE",
+      "data_rights_status": "PRIVATE_OR_VETO_DERIVED",
+      "truth": "Canonical decision graph: 12245 decision records and 68136 measured decision outcomes.",
+      "updated_at": "2026-10-11T11:24:27.2553Z"
+    },
+    {
+      "component_id": "multi-venue-streams",
+      "implementation_state": "LIVE",
+      "data_rights_status": "PROVIDER_SPECIFIC",
+      "truth": "Configured auxiliary providers: binance,coinbase,deribit,hyperliquid,okx; physically observed raw providers: binance,coinbase,deribit,hyperliquid,okx.",
+      "updated_at": "2026-10-11T11:24:08.214008Z"
+    }
+  ]
+}
