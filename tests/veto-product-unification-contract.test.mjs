@@ -27,7 +27,9 @@ test("shared asset drives public Live, science dossier and draft trade review",(
   assert.match(mr02,/useActiveAsset\(\)/);
   assert.match(mr02,/MR02_ASSETS.includes\(globalSymbol/);
   assert.match(intent,/useActiveAsset\(\)/);
-  assert.match(pulse,/onClick=\{\(\)=>setSymbol\(s.symbol\)\}/);
+  assert.match(pulse,/useActiveAsset\(\)/);
+  assert.match(pulse,/setActiveSymbol = \(next: \(typeof HERO_SYMBOLS\)\[number\]\) => setSymbol\(next\)/);
+  assert.match(pulse,/onClick=\{\(\) => setActiveSymbol\(symbol\)\}/);
 });
 test("selected asset lens never equates scientific evidence with trading permission",()=>{
   assert.match(scope,/useMarketState\(\)/);

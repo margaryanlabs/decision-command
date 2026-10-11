@@ -1,0 +1,85 @@
+
+/* Public navigation v2: concise first-level routes, every original destination retained. */
+.veto-public-nav { isolation: isolate; }
+.veto-public-nav__top { max-width: 1600px; }
+.veto-public-nav__brand { min-width: 0; }
+.veto-public-nav__desktop { justify-content: center; }
+.veto-public-nav__link {
+  display: inline-flex; align-items: center; justify-content: center; gap: .42rem;
+  white-space: nowrap; min-height: 40px; padding: .6rem .83rem; border-radius: .75rem;
+  color: #b3bac3; font-size: 12px; font-weight: 590;
+  transition: color .2s ease, background .2s ease;
+}
+.veto-public-nav__link:hover, .veto-public-nav__link[data-status="active"] { color: #f6f4f2; background: rgba(255,255,255,.055); }
+.veto-public-nav__link:first-child { color: #ff9b89; }
+.veto-public-nav__cta { box-shadow: 0 10px 30px rgba(239,91,69,.16); }
+.veto-public-nav__more { position: relative; flex: none; }
+.veto-public-nav__more > summary {
+  display: inline-flex; min-height: 40px; align-items: center; justify-content: center;
+  gap: .38rem; cursor: pointer; list-style: none; border: 1px solid rgba(255,255,255,.09);
+  border-radius: .75rem; padding: .55rem .75rem; color: #d5d8db;
+  background: rgba(255,255,255,.025); font-size: 12px; font-weight: 650;
+}
+.veto-public-nav__more > summary::-webkit-details-marker { display: none; }
+.veto-public-nav__more[open] > summary { border-color: rgba(255,117,95,.42); color: #ffa492; }
+.veto-public-nav__drawer {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 90;
+  display: grid; min-width: 242px; max-height: min(70dvh, 560px); overflow-y: auto;
+  gap: 4px; padding: 10px; border: 1px solid rgba(255,255,255,.14);
+  border-radius: 17px; background: #11151a;
+  box-shadow: 0 30px 70px rgba(0,0,0,.65);
+}
+.veto-public-nav__drawer a {
+  display: flex; min-height: 42px; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 10px 13px; border-radius: 10px;
+  color: #c8cdd4; font-size: 13px; text-decoration: none;
+}
+.veto-public-nav__drawer a:hover, .veto-public-nav__drawer a[data-status="active"] {
+  color: #fff; background: rgba(255,111,89,.09);
+}
+.veto-public-nav__drawer a svg { flex: none; opacity: .62; }
+.veto-public-nav__mobile { justify-content: space-between; }
+.veto-public-nav__quick {
+  flex: 1 1 0; min-width: 0; min-height: 40px; display: flex;
+  align-items: center; justify-content: center; text-align: center;
+  border-radius: 11px; padding: 8px 5px;
+  color: #b0b9c2; font-size: clamp(10px,2.65vw,12px);
+  font-weight: 670; line-height: 1.2; text-decoration: none;
+}
+.veto-public-nav__quick:first-child { color: #ff9e8b; }
+.veto-public-nav__quick:hover, .veto-public-nav__quick[data-status="active"] {
+  color: #fff; background: rgba(255,255,255,.06);
+}
+.veto-public-nav__more--mobile > summary { padding: 9px 11px; min-height: 40px; font-size: 11px; }
+.veto-public-nav__drawer--mobile { width: min(340px,calc(100vw - 24px)); }
+.veto-public-nav__locale-mobile {
+  display: flex; align-items: center; gap: .7rem; padding: 10px 13px;
+  border-top: 1px solid rgba(255,255,255,.08); color: #c8cdd4;
+}
+.veto-public-nav__locale-mobile select { width: 100%; padding: 8px; border-radius: 8px; color: #f4f4f5; background: #151a20; }
+.veto-public-nav :is(a,button,summary,select):focus-visible {
+  outline: 2px solid #ff977e; outline-offset: 3px;
+}
+@media (max-width: 420px) {
+  .veto-public-nav__top { height: 62px; }
+  .veto-public-nav__more--mobile > summary span { display: none; }
+  .veto-public-nav__more--mobile > summary { width: 42px; padding-inline: 0; }
+  .veto-public-nav__quick { letter-spacing: -.02em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veto-public-nav__link { transition: none; }
+}
+
+
+/* Main brand palette: VETO's white/coral identity, not inherited mint. */
+.veto-public-nav {--primary:#f47862;--primary-foreground:#200e0b;--surface:#111519;--foreground:#f7f5f3;}
+.veto-public-nav .veto-public-nav__cta {
+  background:linear-gradient(125deg,#ff9c85,#ef6552 85%);
+  color:#1a0b08;
+  box-shadow:0 10px 32px rgba(241,100,76,.19),inset 0 1px rgba(255,255,255,.24);
+}
+.veto-public-nav .veto-public-nav__cta:hover {filter:brightness(1.09);}
+.veto-public-nav__brand {--primary:#ff806a;--surface:#111519;--foreground:#f6f4f2;}
+@media(prefers-reduced-motion:reduce) {
+ .veto-public-nav .veto-public-nav__cta {transition:none;}
+}

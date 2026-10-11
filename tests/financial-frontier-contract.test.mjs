@@ -16,7 +16,7 @@ test("public scientific route provides evidence boundaries rather than live-data
   assert.match(route,/AWAITING_DATA/);
   assert.match(route,/No direct L2 historical test/);
   assert.doesNotMatch(route,/Math\.random\(/);
-  assert.match(nav,/to="\/frontier"/);
+  assert.match(nav,/to:\s*"\/frontier"/);
   assert.match(research,/to="\/frontier"/);
 });
 

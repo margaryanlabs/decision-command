@@ -30,7 +30,7 @@ test("enterprise jargon has plain definitions, never hides safety meaning",()=>{
 });
 test("public/private navigation keeps research, markets, account and pricing discoverable",()=>{
   for(const path of ["/live","/markets","/research-terminal","/academy","/pricing"])
-    assert.ok(publicNav.includes('to="'+path+'"'),path);
+    assert.ok(publicNav.includes('to="'+path+'"') || publicNav.includes('to: "'+path+'"'),path);
   assert.match(privateNav,/fallback: "Research", to: "\/research-terminal"/);
   assert.match(publicNav,/Explore VETO/);
 });

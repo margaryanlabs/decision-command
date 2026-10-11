@@ -38,7 +38,7 @@ test("research app navigation has unified entry while retaining existing destina
   assert.match(nav,/to:"\/research-ops"/);
   assert.match(nav,/to:"\/research-discovery"/);
   assert.match(nav,/to:"\/research-prospective"/);
-  assert.match(publicNav,/to="\/research-terminal"/);
+  assert.match(publicNav,/to:\s*"\/research-terminal"/);
 });
 test("research terminal uses scoped styles, keyboard focus, responsive layouts and motion safety",()=>{
   assert.match(css,/\.vrt-layout/);

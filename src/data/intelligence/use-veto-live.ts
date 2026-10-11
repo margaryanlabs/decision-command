@@ -279,7 +279,8 @@ export function useDecisionRadar(symbols: string[] = [...PRODUCTION_DECISION_SYM
       price: snapshot.price ?? cached.price,
       change24h: snapshot.change24h ?? cached.change24h,
       priceUpdatedAt: snapshot.priceUpdatedAt ?? cached.priceUpdatedAt,
-      priceState: snapshot.priceState === "LIVE" ? "LIVE" : cached.priceState,
+      // A persisted quote is only context after reconnect; cached LIVE must never be resurrected as fresh.
+      priceState: snapshot.priceState === "LIVE" ? "LIVE" : (snapshot.price ?? cached.price) !== null ? "STALE" : snapshot.priceState,
     };
   });
 

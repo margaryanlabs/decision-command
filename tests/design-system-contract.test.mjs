@@ -237,6 +237,92 @@ test("Shared finance charts reject NaN and use accessible compact chart text", (
 });
 
 
+test("Public VETO v2 navigation preserves all legacy destinations without horizontal scrolling", () => {
+  const nav = root("src/components/public/public-nav.tsx");
+  const css = root("src/components/public/public-nav-v2.css");
+  for (const route of ["/live", "/markets", "/research-terminal", "/academy", "/data", "/explore", "/frontier", "/forward-paper", "/bot", "/proof", "/pricing", "/auth"]) {
+    assert.ok(nav.includes('"' + route + '"'), "missing public navigation route " + route);
+  }
+  assert.match(nav, /veto-public-nav__more--mobile/);
+  assert.match(nav, /LOCALE_OPTIONS\.map\(/);
+  assert.doesNotMatch(nav, /overflow-x-auto/);
+  assert.match(css, /max-width:\s*420px/);
+  assert.match(css, /:focus-visible/);
+});
+
+test("Public VETO v2 distinguishes quote observations from capital authority", () => {
+  const landing = root("src/components/public/public-intelligence.tsx");
+  const live = root("src/routes/live.tsx");
+  const hook = root("src/data/intelligence/use-veto-live.ts");
+  assert.match(landing, /s\.priceState === "LIVE"/);
+  assert.match(landing, /current\?\.priceState === "STALE"/);
+  assert.match(landing, /s && s\.isLive && !s\.hydrating && s\.updatedAt > 0/);
+  assert.match(live, /snapshot\.priceState === "LIVE"/);
+  assert.match(live, /snapshot\.priceState === "STALE"/);
+  assert.match(live, /snapshot\.isLive \? decisionActionLabel/);
+  assert.match(live, /veto-now-overview__boundary/);
+  assert.match(hook, /priceState: snapshot\.priceState === "LIVE" \? "LIVE" : \(snapshot\.price \?\? cached\.price\) !== null \? "STALE"/);
+  assert.doesNotMatch(hook, /snapshot\.priceState === "LIVE" \? "LIVE" : cached\.priceState/);
+});
+
+test("Public VETO v2 adapts evidence layouts to small screens without decorative fake charts", () => {
+  const landing = root("src/routes/index.tsx");
+  const pulse = root("src/components/public/public-intelligence.css");
+  const liveStyle = root("src/components/public/public-live-v2.css");
+  assert.match(landing, /veto-home-hero__actions/);
+  assert.match(landing, /veto-home-hero__subroutes/);
+  assert.match(root("src/components/public/public-intelligence.tsx"), /veto-theatre-price__meta/);
+  assert.match(liveStyle, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(liveStyle, /prefers-reduced-motion:reduce/);
+});
+
+
+test("Regime map never draws an unavailable regime as a fake observation", () => {
+  const context = root("src/components/command/decision-context.tsx");
+  const pulse = root("src/components/command/decision-experience.tsx");
+  assert.match(context, /regime \? <div className="regime-visual">/);
+  assert.match(context, /regime-unavailable/);
+  assert.match(context, /useLiveRegimeProof\(symbol\)/);
+  assert.match(pulse, /pulse-empty__market-link/);
+  assert.match(root("src/components/public/public-live-v2.css"), /regime-unavailable/);
+});
+
+
+test("New public homepage tells a verifiable market-to-decision story before research", () => {
+  const page = root("src/routes/index.tsx");
+  const theatre = root("src/components/public/public-intelligence.tsx");
+  const css = root("src/components/public/veto-home-hero.css");
+  assert.match(page, /Not every signal/);
+  assert.match(page, /veto-home-hero__name/);
+  assert.match(page, /veto-home-hero__statement/);
+  assert.match(page, /veto-home-method__grid/);
+  assert.ok(page.indexOf("<PublicDataEvidence />") < page.indexOf("<ResearchFlowBeacon />"), "source proof must appear before research promotion");
+  for (const name of ["OBSERVE", "DECIDE", "VERIFY"]) assert.ok(page.includes(name));
+  assert.match(css, /veto-theatre-core__ring/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(theatre, /role="tablist"/);
+  assert.match(theatre, /aria-selected=\{activeSymbol === symbol\}/);
+  assert.match(theatre, /isCurrentDecision\(current\)/);
+  assert.match(theatre, /decisionLive \&\& current \? current\.state\.replaceAll/);
+  assert.match(theatre, /evidenceScore\(current\?\.confidence \?\? null, decisionLive\)/);
+  assert.doesNotMatch(theatre, /Math\.random|syntheticChart|fakeSignal/);
+});
+
+
+test("VETO hero 15-minute trend is built only from public closed exchange candles", () => {
+  const source = root("src/components/public/public-intelligence.tsx");
+  const chartCss = root("src/components/public/veto-home-hero.css");
+  assert.match(source, /fetchCandles\(symbol, "15m", 48\)/);
+  assert.match(root("src/domain/observed-closed-candles.ts"), /row\.closeTime <= now/);
+  assert.match(source, /observedClosedCandles\(rows, now\)/);
+  assert.match(source, /status: contiguous \? "OBSERVED" : "UNAVAILABLE"/);
+  assert.match(source, /series\.symbol === symbol \? series\.closes : \[\]/);
+  assert.match(source, /No continuous verified series\. No synthetic chart\./);
+  assert.match(chartCss, /veto-theatre-trail__chart/);
+  assert.match(chartCss, /veto-theatre-trail__empty/);
+});
+
+
 test("MY VETO command v3 puts authoritative decision ahead of deep evidence and research promotion", () => {
   const workspace = root("src/components/command/decision-experience.tsx");
   const route = root("src/routes/_shell.app.tsx");
@@ -418,3 +504,6 @@ test("MY VETO inspected checkpoint reveals actual measured value, lineage status
   assert.match(style, /\.veto-live-show__inspection-trust\[data-tone="live"\]/);
   assert.match(style, /@media\(max-width:540px\)/);
 });
+
+
+test("Public hero tabs share one active asset and first-visit onboarding survives the homepage merger",()=>{const pulse=root("src/components/public/public-intelligence.tsx"),home=root("src/routes/index.tsx"),nav=root("src/components/public/public-nav.tsx");assert.match(pulse,/useActiveAsset\(\)/);assert.match(pulse,/observedClosedCandles\(rows, now\)/);assert.match(home,/<UnifiedAssetScope compact \/>/);assert.match(home,/<MarketSourceStatus compact \/>/);assert.match(home,/<VetoFirstVisit replaySignal=\{welcomeReplaySignal\} \/>/);assert.match(nav,/to: "\/app"/);});

@@ -21,6 +21,7 @@ import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { VetoFirstVisit } from "@/components/public/veto-first-visit";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
 import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
+import "@/components/public/veto-home-hero.css";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -76,75 +77,70 @@ function Landing() {
     <div className="veto-public-home min-h-screen bg-background text-foreground">
       <VetoFirstVisit replaySignal={welcomeReplaySignal} />
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
-        <section className="grid min-h-[calc(100vh-72px)] items-center gap-10 py-10 xl:grid-cols-[.83fr_1.17fr] xl:gap-14 xl:py-14">
-          <div className="rise">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="veto-kicker">DECISION COMMAND FOR DIGITAL ASSETS</div>
-              <span className="rounded-full border border-pos/20 bg-pos/[.045] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] text-pos">
-                INTELLIGENCE · RISK · EXECUTION · LEARNING
-              </span>
-            </div>
-
-            <h1 className="veto-display mt-6 text-[clamp(4.8rem,9vw,9.5rem)] font-semibold">
-              VETO.
-            </h1>
-            <p className="mt-5 max-w-3xl text-[clamp(1.55rem,3vw,3.55rem)] font-medium leading-[.98] tracking-[-.05em]">
-              {ru
-                ? "Рынок меняется. Решение требует доказательств."
-                : "Markets move. Decisions demand evidence."}
+        <section className="veto-home-hero grid" aria-labelledby="veto-home-heading">
+          <div className="veto-home-hero__copy rise">
+            <div className="veto-home-hero__eyebrow">MARGARYAN LABS <em>/</em> DECISION INTELLIGENCE</div>
+            <h1 id="veto-home-heading" className="veto-home-hero__name">VETO<span className="period">.</span></h1>
+            <p className="veto-home-hero__statement">
+              {ru ? <>Не каждый сигнал <em>заслуживает капитал.</em></> : <>Not every signal <em>deserves capital.</em></>}
             </p>
-            <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+            <p className="veto-home-hero__description">
               {ru
-                ? "VETO объединяет живые рыночные данные, независимые модели, режим и риск в одно понятное решение: входить, не входить или ждать. Затем это решение проходит portfolio/risk gates, может получить governed paper execution authority и сохраняется в Decision Memory вместе с последующими outcomes."
-                : "VETO combines live market data, independent models, regime and risk into one clear decision: enter, do not enter, or wait. That decision then passes portfolio and risk gates, can earn governed paper-execution authority, and is preserved in Decision Memory alongside later outcomes."}
+                ? "VETO наблюдает рынок, проверяет доказательства и риск — прежде чем решение получит право на действие. В каждом выводе видны причины, ограничения и условия пересмотра."
+                : "VETO observes the market, examines evidence and applies risk controls before a decision can act. Every verdict exposes its reasons, limits and conditions for reconsideration."}
             </p>
-
-            <div className="mt-9 flex flex-wrap gap-3" aria-label={ru?"С чего начать работу с VETO":"Start with VETO"}>
-              <Link to="/live" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition hover:brightness-110">
-                {ru?"Смотреть рынок бесплатно":"Explore live markets"}<ArrowRight className="size-4"/>
-              </Link>
-              <Link to="/app" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.17] bg-white/[.035] px-5 py-3 text-sm font-semibold text-white hover:bg-white/[.06]">
-                {ru?"Мой VETO":"My VETO"}<ArrowUpRight className="size-4"/>
-              </Link>
-              <Link to="/research-terminal" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.12] bg-white/[.025] px-5 py-3 text-sm font-semibold text-white/80 hover:border-white/[.22] hover:text-white">
-                {ru?"Открытые исследования":"Public research"}<ArrowUpRight className="size-4"/>
-              </Link>
+            <div className="veto-home-hero__actions">
+              <Link to="/live">{ru ? "Смотреть рынок бесплатно" : "Explore live markets"}<ArrowRight className="size-4" /></Link>
+              <Link to="/app">{ru ? "Мой VETO" : "My VETO"}<ArrowUpRight className="size-4" /></Link>
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-3 text-[12px] leading-5 text-[#aebdc9]">
-              <span className="inline-flex items-center rounded-md border border-[#a6cfb5]/20 px-2 py-1 text-[#b7dbc2]">{ru?"Рынки и исследования — бесплатно":"Markets & research — free"}</span>
-              <Link to="/pricing" className="underline decoration-white/20 underline-offset-4 hover:text-white">{ru?"PRO — персональные функции":"PRO — personalized tools"}</Link>
-              <details className="relative group">
-                <summary className="cursor-pointer text-[#e6ebf0] hover:text-[#ffc0ab]">{ru?"Другие возможности ▾":"More options ▾"}</summary>
-                <div className="absolute left-0 top-full z-30 mt-2 grid min-w-[210px] gap-1 rounded-xl border border-white/[.15] bg-[#10151b] p-2 shadow-2xl">
-                  <Link to="/explore" className="rounded-lg px-3 py-2 hover:bg-white/[.05]">{ru?"Карта VETO":"Explore all tools"}</Link>
-                  <Link to="/why-veto" className="rounded-lg px-3 py-2 hover:bg-white/[.05]">{ru?"Как VETO работает":"How VETO works"}</Link>
-                  <button type="button" className="rounded-lg px-3 py-2 text-left hover:bg-white/[.05]" onClick={()=>setWelcomeReplaySignal(n=>n+1)}>{ru?"Краткий тур по VETO":"Take the VETO tour"}</button>
-                </div>
-              </details>
+            <div className="veto-home-hero__note" aria-label={ru ? "Принципы решений" : "Decision principles"}>
+              <span><DatabaseZap size={14}/>{ru ? "Данные из источников" : "Source-backed data"}</span>
+              <span><Shield size={14}/>{ru ? "Ограничение риска" : "Risk governance"}</span>
+              <span><Brain size={14}/>{ru ? "История решений" : "Decision memory"}</span>
             </div>
-
-            <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
-              <Metric label="DECISION" value="NOW" detail="one answer before the trade" />
-              <Metric label="RISK" value="GOVERNED" detail="hard gates can refuse capital" />
-              <Metric label="EXECUTION" value="PAPER-FIRST" detail="authority must be earned" />
-              <Metric label="LEARNING" value="RECORDED" detail="memory + observed outcomes" />
+            <div className="veto-home-hero__subroutes">
+              <Link to="/markets">{ru ? "Рынки" : "Markets"}<ArrowUpRight /></Link>
+              <Link to="/research-terminal">{ru ? "Открытые исследования" : "Public research"}<ArrowUpRight /></Link>
+              <Link to="/proof">{ru ? "Доказательства" : "Proof"}<ArrowUpRight /></Link>
+              <Link to="/pricing">{ru ? "PRO — персональные функции" : "PRO — personal features"}<ArrowUpRight /></Link>
+              <button type="button" className="veto-home-hero__tour" onClick={() => setWelcomeReplaySignal(n => n + 1)}>{ru ? "Показать тур по VETO" : "Take the VETO tour"}<ArrowUpRight /></button>
             </div>
           </div>
-
-          <PublicMarketPulse />
+          <div className="veto-home-hero__aside"><PublicMarketPulse /></div>
+        </section>
+        <UnifiedAssetScope compact />
+        <MarketSourceStatus compact />
+        <section id="veto-method" className="veto-home-method" aria-labelledby="veto-method-title">
+          <div className="veto-home-method__head">
+            <div><div className="veto-home-method__eyebrow">THE VETO METHOD / 01—03</div><h2 id="veto-method-title">{ru ? "Меньше догадок. Больше проверяемых решений." : "Less guessing. More accountable decisions."}</h2></div>
+            <Link to="/why-veto">{ru ? "Методология" : "Our methodology"}<ArrowUpRight size={17}/></Link>
+          </div>
+          <div className="veto-home-method__grid">
+            <Link to="/markets" className="veto-home-method__card">
+              <span>01 / OBSERVE</span><Waves size={24}/><h3>{ru ? "Что происходит" : "What's happening"}</h3>
+              <p>{ru ? "Котировки, рыночное состояние, источники и качество наблюдений." : "Market prices, regime, evidence sources and observation quality."}</p>
+              <ArrowUpRight className="veto-home-method__arrow" size={18}/>
+            </Link>
+            <Link to="/live" className="veto-home-method__card">
+              <span>02 / DECIDE</span><Shield size={24}/><h3>{ru ? "Чего не делать" : "What not to do"}</h3>
+              <p>{ru ? "Почему система допускает, ждёт или блокирует действие." : "Why the system allows, waits or refuses an action."}</p>
+              <ArrowUpRight className="veto-home-method__arrow" size={18}/>
+            </Link>
+            <Link to="/proof" className="veto-home-method__card">
+              <span>03 / VERIFY</span><DatabaseZap size={24}/><h3>{ru ? "Что произошло потом" : "What happened next"}</h3>
+              <p>{ru ? "Решения, последующие наблюдения и проверяемая история." : "Recorded decisions, subsequent observations and traceable history."}</p>
+              <ArrowUpRight className="veto-home-method__arrow" size={18}/>
+            </Link>
+          </div>
         </section>
 
-        <UnifiedAssetScope compact/>
-        <MarketSourceStatus compact/>
+        <PublicDataEvidence />
+
         <ResearchFlowBeacon />
         <section className="mb-9 flex flex-col justify-between gap-5 rounded-[1.4rem] border border-[#ff8974]/25 bg-[radial-gradient(ellipse_at_92%_20%,rgba(255,105,86,.10),transparent_56%),#101317] p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Alpha Factory research laboratory">
           <div className="max-w-3xl"><div className="veto-kicker">ALPHA FACTORY / AF-01 · ON-DEMAND SCIENCE</div><h2 className="mt-3 text-2xl font-black tracking-[-.05em] sm:text-3xl">{ru?"Три актива. Два протокола. Реальная проверка.":"Three assets. Two protocols. Actual experiments."}</h2><p className="mt-3 text-xs leading-6 text-white/60">{ru?"BTC, ETH, SOL · исторические свечи бирж · train/OOS · комиссии · экспорт воспроизводимых данных. Без автоматической торговли.":"BTC, ETH, SOL · public exchange history · train/OOS · fees · exportable source evidence. No automated live orders."}</p></div>
           <Link to="/alpha-factory" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#ff765f] px-5 text-xs font-extrabold text-[#1a0602] transition hover:bg-[#ff9b85]">{ru?"Открыть Alpha Factory":"Open Alpha Factory"}<ArrowRight size={17}/></Link>
         </section>
-
-        <PublicDataEvidence />
-
-        <VisualDatasetChart />
 
         <PublicForwardResearchTeaser />
 
@@ -342,6 +338,8 @@ function Landing() {
           </div>
         </section>
 
+        <VisualDatasetChart />
+
         <PublicResearchExperience />
 
         <section className="rounded-[1.6rem] border border-white/[.07] bg-white/[.018] p-5 sm:p-8">
@@ -535,16 +533,6 @@ function InstitutionalPreview({ ru }: { ru: boolean }) {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <div>
-      <div className="label-xs">{label}</div>
-      <div className="num mt-2 text-xl font-semibold tracking-[-.04em]">{value}</div>
-      <div className="mt-1 text-[9px] text-muted-foreground">{detail}</div>
     </div>
   );
 }

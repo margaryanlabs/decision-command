@@ -51,6 +51,6 @@ test("public observatory never queries private flywheel or exposes raw user data
  assert.match(home,/<PublicDataEvidence\s*\/>/);
  assert.match(home,/<PublicResearchExperience\s*\/>/);
  assert.match(home,/<PublicMarketPulse\s*\/>/);
- assert.match(nav,/to="\/data"/);
+ assert.match(nav,/to:\s*"\/data"/);
  assert.doesNotMatch(home,/V78 · EXPLAINABLE GATE/);
 });

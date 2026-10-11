@@ -727,6 +727,10 @@ export function DecisionPulse({
                 ? "Лента начнётся, когда VETO опубликует подтверждённое решение."
                 : "The stream starts when VETO publishes a trusted decision."}
           </p>
+          <Link to="/markets" className="pulse-empty__market-link">
+            {ru ? "Посмотреть доступные рыночные данные" : "Inspect available market data"}
+            <ArrowUpRight className="size-4" />
+          </Link>
         </div>
       )}
       <Link to="/alerts" className="pulse-footer">
