@@ -99,33 +99,28 @@ function Landing() {
                 : "VETO combines live market data, independent models, regime and risk into one clear decision: enter, do not enter, or wait. That decision then passes portfolio and risk gates, can earn governed paper-execution authority, and is preserved in Decision Memory alongside later outcomes."}
             </p>
 
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link
-                to="/live"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:translate-y-[-1px]"
-              >
-                {ru ? "Посмотреть VETO сейчас" : "See VETO Now"}
-                <ArrowRight className="size-4" />
+            <div className="mt-9 flex flex-wrap gap-3" aria-label={ru?"С чего начать работу с VETO":"Start with VETO"}>
+              <Link to="/live" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition hover:brightness-110">
+                {ru?"Смотреть рынок бесплатно":"Explore live markets"}<ArrowRight className="size-4"/>
               </Link>
-              <Link
-                to="/markets"
-                className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/[.045] px-5 py-3 text-sm font-medium text-primary transition hover:border-primary/35 hover:bg-primary/[.075]"
-              >
-                {ru ? "Все рынки" : "All markets"}
-                <ArrowUpRight className="size-4" />
+              <Link to="/auth" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.17] bg-white/[.035] px-5 py-3 text-sm font-semibold text-white hover:bg-white/[.06]">
+                {ru?"Мой VETO":"My VETO"}<ArrowUpRight className="size-4"/>
               </Link>
-              <Link to="/research-ops" className="inline-flex items-center gap-2 rounded-xl border border-[#ff7563]/50 bg-[#ff7563]/[.10] px-5 py-3 text-sm font-semibold text-[#ffb19e] transition hover:bg-[#ff7563]/[.16]">{ru ? "Научная лаборатория" : "Research Lab"}<ArrowUpRight className="size-4"/></Link>
-              <Link to="/explore" className="inline-flex items-center gap-2 rounded-xl border border-[#ff6657]/35 bg-[#ff6657]/[.07] px-5 py-3 text-sm font-semibold text-[#ffab99] transition hover:border-[#ff6657]/55">{ru ? "Карта возможностей" : "Explore VETO"}<ArrowUpRight className="size-4" /></Link>
-              <button type="button" className="veto-intro-replay" onClick={() => setWelcomeReplaySignal((n) => n + 1)}>
-                {ru ? "Краткий тур по VETO" : "Take the VETO tour"}
-                <ArrowRight className="size-4" />
-              </button>
-              <Link
-                to="/why-veto"
-                className="rounded-xl border border-white/[.09] bg-white/[.025] px-5 py-3 text-sm font-medium transition hover:border-white/[.15] hover:bg-white/[.045]"
-              >
-                {ru ? "Как VETO решает" : "How VETO decides"}
+              <Link to="/research-terminal" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.12] bg-white/[.025] px-5 py-3 text-sm font-semibold text-white/80 hover:border-white/[.22] hover:text-white">
+                {ru?"Открытые исследования":"Public research"}<ArrowUpRight className="size-4"/>
               </Link>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-3 text-[12px] leading-5 text-[#aebdc9]">
+              <span className="inline-flex items-center rounded-md border border-[#a6cfb5]/20 px-2 py-1 text-[#b7dbc2]">{ru?"Рынки и исследования — бесплатно":"Markets & research — free"}</span>
+              <Link to="/pricing" className="underline decoration-white/20 underline-offset-4 hover:text-white">{ru?"PRO — персональные функции":"PRO — personalized tools"}</Link>
+              <details className="relative group">
+                <summary className="cursor-pointer text-[#e6ebf0] hover:text-[#ffc0ab]">{ru?"Другие возможности ▾":"More options ▾"}</summary>
+                <div className="absolute left-0 top-full z-30 mt-2 grid min-w-[210px] gap-1 rounded-xl border border-white/[.15] bg-[#10151b] p-2 shadow-2xl">
+                  <Link to="/explore" className="rounded-lg px-3 py-2 hover:bg-white/[.05]">{ru?"Карта VETO":"Explore all tools"}</Link>
+                  <Link to="/why-veto" className="rounded-lg px-3 py-2 hover:bg-white/[.05]">{ru?"Как VETO работает":"How VETO works"}</Link>
+                  <button type="button" className="rounded-lg px-3 py-2 text-left hover:bg-white/[.05]" onClick={()=>setWelcomeReplaySignal(n=>n+1)}>{ru?"Краткий тур по VETO":"Take the VETO tour"}</button>
+                </div>
+              </details>
             </div>
 
             <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
