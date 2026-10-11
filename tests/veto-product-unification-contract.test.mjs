@@ -88,6 +88,8 @@ test("signed provider payments are linked to exact saved order and immutable ori
  const checkout=file("src/routes/checkout.tsx");
  assert.match(provider,/verifyNowPaymentsIpn/);
  assert.match(provider,/function nowPaymentsCallbackUrl/);
+ assert.match(provider,/function vetoPaymentsEnabled/);
+ assert.match(api,/vetoPaymentsEnabled\(\)/);
  assert.doesNotMatch(file("src/routes/api.payments.now.create.ts"),/new URL\(request.url\).origin/);
  assert.match(provider,/order.provider_payment_id !== paymentId/);
  assert.match(provider,/const verified = await getNowPayment\(paymentId\)/);
