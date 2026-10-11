@@ -168,7 +168,7 @@ function FinancialFrontierPage() {
   const studies = ledger?.studies ?? [];
   const filtered = studies.filter(s => filter === "ALL" || s.type === filter);
   const active = studies.find(s => s.id === selected) ?? studies[studies.length-1] ?? null;
-  return <main className="frontier-root">
+  return <main className="frontier-root veto-research-detail">
     <PublicNav />
     <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
     <div className="frontier-wrap">
