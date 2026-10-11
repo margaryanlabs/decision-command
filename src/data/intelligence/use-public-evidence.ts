@@ -11,7 +11,10 @@ export function usePublicEvidence<T>(path: string, interval = 3_000) {
     queryKey: ["veto-public-evidence", path],
     queryFn: ({ signal }) => fetchPublicReadModelRows<T>(path, signal),
     enabled: publicReadModelConfigured,
-    refetchInterval: interval,
+    // When PostgREST returns 500/timeout, slow subsequent reads to avoid
+    // amplifying the database overload. Recovery retries remain bounded.
+    refetchInterval: (query) => query.state.status === "error" ? Math.max(interval, 60_000) : interval,
+    refetchIntervalInBackground: false,
     staleTime: 1_000,
     retry: false,
   });
