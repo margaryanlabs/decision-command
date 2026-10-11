@@ -23,8 +23,10 @@ async def publish_data_health(pool: asyncpg.Pool, symbols: list[str]) -> None:
                      'Persisted market observations',30
                 from unnest($1::text[]) s(symbol)
                 left join lateral (
-                  select event_ts,source_venues from veto.feature_snapshots
-                   where upper(symbol)=upper(s.symbol) order by event_ts desc limit 1
+                  select f.event_ts,f.source_venues from veto.feature_snapshots f
+                   -- Canonical storage uses uppercase market symbols; keep the
+                   -- indexed column bare so (symbol,event_ts DESC) is usable.
+                   where f.symbol=upper(s.symbol) order by f.event_ts desc limit 1
                 ) f on true
               union all
               select 'regime',split_part(instrument_id,'-',1),observed_at,regime_model_version,
