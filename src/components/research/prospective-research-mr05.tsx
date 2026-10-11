@@ -52,6 +52,21 @@ export function ProspectiveResearchMr05({compact=false}:{compact?:boolean}){
     report.stage==="SOURCE_QUALITY_HOLD"?(ru?"Проверка качества данных":"Source quality hold"):
     ru?"Накопление наблюдений":"Prospective observations";
   const evidence=report.completeWindows>0;
+  if(compact)return <section className="mr05 mr05--teaser" aria-label={ru?"MR-05: перспектива исследований":"MR-05 prospective research preview"}>
+    <div className="mr05--teaser__intro">
+      <div className="mr05-eyebrow"><CalendarClock size={16}/> FINANCIAL FRONTIER / MR-05 · PROSPECTIVE</div>
+      <h2>{ru?"Результат начинается после регистрации.":"Evidence begins after registration."}</h2>
+      <p>{ru
+        ?"Новые часы фиксируются сервером. Уже сохранённые наблюдения показываем отдельно от незапущенных и неполных; старые данные не выдаются за независимое подтверждение."
+        :"The server records newly elapsed hours. Completed, restricted and missing captures remain distinct; old history never counts as independent confirmation."}</p>
+    </div>
+    <div className="mr05--teaser__status">
+      <div><strong>{report.capturedWindows}</strong><span>{ru?"сохранённых часов":"stored hours"}</span></div>
+      <div><strong>{report.completeWindows}</strong><span>{ru?"часов с полными источниками":"source-complete hours"}</span></div>
+      <small>{sourceStatus}</small>
+    </div>
+    <Link to="/research-prospective" className="mr05--teaser__link">{ru?"Полные графики MR-05":"Explore MR-05 charts"}<ArrowRight size={16}/></Link>
+  </section>;
   return <section id="mr05-prospective" className={"mr05"+(compact?" mr05--compact":"")} aria-label="MR-05 DB-clock prospective research">
     <div className="mr05-head">
       <div className="mr05-head__copy">
