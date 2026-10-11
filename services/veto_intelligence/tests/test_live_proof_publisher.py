@@ -130,3 +130,33 @@ def test_no_data_is_publishable_even_when_quality_is_invalid():
 def test_invalid_quality_cannot_publish_non_no_data_states():
     assert _market_state_publishable("READY", "INVALID") is False
     assert _market_state_publishable("WAIT", "INVALID") is False
+
+
+def test_proof_partial_db_error_propagates_without_replacing_missing_evidence(monkeypatch):
+    import asyncio
+    import pytest
+    from veto_intelligence import live_proof_publisher as module
+
+    attempted = []
+
+    async def mocked(pool, symbol):
+        attempted.append(symbol)
+        if symbol == "ETH":
+            raise TimeoutError("DB overloaded")
+        return None
+
+    monkeypatch.setattr(module, "publish_symbol_snapshot", mocked)
+    with pytest.raises(RuntimeError, match="LIVE_PROOF_PARTIAL_FAILURE: 1/2"):
+        asyncio.run(module.publish_live_proof_once(object(), ("BTC", "ETH")))
+    assert attempted == ["BTC", "ETH"]
+
+
+def test_absent_proof_not_an_overload_error(monkeypatch):
+    import asyncio
+    from veto_intelligence import live_proof_publisher as module
+
+    async def mocked(pool, symbol):
+        return None
+
+    monkeypatch.setattr(module, "publish_symbol_snapshot", mocked)
+    assert asyncio.run(module.publish_live_proof_once(object(), ("BTC",))) == ()
