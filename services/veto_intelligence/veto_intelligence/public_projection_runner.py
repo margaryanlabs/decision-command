@@ -26,6 +26,8 @@ PUBLIC_PROJECTION_STARTUP_DELAY_SECONDS = 20.0
 PUBLIC_LOOP_MIN_SLEEP_SECONDS = 1.0
 PUBLIC_FAILURE_MIN_SLEEP_SECONDS = 3.0
 PUBLIC_FAILURE_MAX_SLEEP_SECONDS = 60.0
+HEALTH_PROJECTION_DEADLINE_SECONDS = 15.0
+DESCRIPTIVE_LANE_DEADLINE_SECONDS = 40.0
 
 
 def _loop_sleep_seconds(*, interval_seconds: float, elapsed_seconds: float) -> float:
@@ -51,6 +53,18 @@ def _failed_projection_sleep_seconds(*, interval_seconds: float, failures: int) 
     )
 
 
+async def _bounded_projection(awaitable, *, deadline_seconds: float):
+    """Bound both connection pool admission and SQL; no indefinite read stalls.
+
+    Cancels the current PostgreSQL operation on timeout, leaving persisted
+    evidence unchanged and allowing the existing failure backoff to run.
+    """
+    if deadline_seconds <= 0:
+        raise ValueError("deadline_seconds must be positive")
+    async with asyncio.timeout(deadline_seconds):
+        return await awaitable
+
+
 async def data_health_projection_loop(
     pool: asyncpg.Pool,
     symbols: Sequence[str],
@@ -63,7 +77,10 @@ async def data_health_projection_loop(
         started = time.monotonic()
         failed = False
         try:
-            await publish_data_health(pool, list(symbols))
+            await _bounded_projection(
+                publish_data_health(pool, list(symbols)),
+                deadline_seconds=HEALTH_PROJECTION_DEADLINE_SECONDS,
+            )
             consecutive_failures = 0
         except asyncio.CancelledError:
             raise
@@ -108,7 +125,10 @@ async def public_projection_loop(
             ("proof", publish_live_proof_once),
         ):
             try:
-                await publish(pool, symbols)
+                await _bounded_projection(
+                    publish(pool, symbols),
+                    deadline_seconds=DESCRIPTIVE_LANE_DEADLINE_SECONDS,
+                )
             except asyncio.CancelledError:
                 raise
             except Exception as exc:

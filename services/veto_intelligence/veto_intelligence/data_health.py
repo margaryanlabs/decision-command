@@ -10,7 +10,9 @@ async def publish_data_health(pool: asyncpg.Pool, symbols: list[str]) -> None:
     so operators can distinguish source freshness from projection liveness without
     sequential per-row write skew.
     """
-    async with pool.acquire() as conn:
+    # A busy Supavisor pool must not block the health lane indefinitely.
+    # The outer loop also applies a 15s deadline to SQL and any app stalls.
+    async with pool.acquire(timeout=8) as conn:
         await conn.execute(
             """with health_rows as (
               select 'market'::text as dataset,symbol as instrument_id,event_ts as observed_at,

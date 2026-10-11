@@ -106,3 +106,32 @@ def test_failed_regime_lane_does_not_prevent_proof_lane_and_triggers_backoff(mon
             await asyncio.gather(task, return_exceptions=True)
 
     asyncio.run(scenario())
+
+
+def test_bounded_projection_times_out_hung_pool_or_sql_without_synthetic_health():
+    async def never_finishes():
+        await asyncio.Event().wait()
+
+    async def quick():
+        return "persisted"
+
+    async def run():
+        assert await runner._bounded_projection(quick(), deadline_seconds=0.05) == "persisted"
+        with pytest.raises(TimeoutError):
+            await runner._bounded_projection(never_finishes(), deadline_seconds=0.015)
+        # The old SQL read does not get converted into a fake LIVE response.
+        invalid = quick()
+        try:
+            with pytest.raises(ValueError):
+                await runner._bounded_projection(invalid, deadline_seconds=0)
+        finally:
+            invalid.close()
+
+    asyncio.run(run())
+
+
+def test_deadlines_and_backoff_preserve_independent_health_and_research_lanes():
+    assert 5 <= runner.HEALTH_PROJECTION_DEADLINE_SECONDS <= 20
+    assert runner.DESCRIPTIVE_LANE_DEADLINE_SECONDS > runner.HEALTH_PROJECTION_DEADLINE_SECONDS
+    assert runner.PUBLIC_HEALTH_INTERVAL_SECONDS == 3.0
+    assert runner._failed_projection_sleep_seconds(interval_seconds=3.0, failures=5) == 60.0
