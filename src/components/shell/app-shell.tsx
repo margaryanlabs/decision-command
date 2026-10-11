@@ -33,6 +33,7 @@ import { GlobalDecisionStrip } from "@/components/command/global-decision-strip"
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
 const TOOL_GROUPS = [
+  { en: "Research labs", ru: "Научные лаборатории", paths: ["/research-ops", "/alpha-factory", "/research-discovery", "/research-prospective"] },
   { en: "Trade", ru: "Сделка", paths: ["/risk", "/terminal", "/flow", "/alerts"] },
   {
     en: "Intelligence",

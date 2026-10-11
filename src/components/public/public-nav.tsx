@@ -32,18 +32,24 @@ export function PublicNav() {
       <div className="mx-auto flex h-[72px] max-w-[1600px] min-w-0 items-center justify-between gap-2 px-3 min-[380px]:gap-3 min-[380px]:px-5 sm:px-8">
         <Link to="/" onClick={() => trackNav("home")} aria-label="VETO home" className="shrink-0"><Wordmark size="md" /></Link>
 
-        <nav className="hidden items-center gap-1 2xl:flex" aria-label="Public navigation">
-          <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/[.035] px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/20 hover:bg-primary/[.06]"><Radio className="size-3.5" />VETO NOW</Link>
-          <Link to="/explore" onClick={() => trackNav("visual_explorer")} className="rounded-xl border border-primary/15 bg-primary/[.045] px-3 py-2 text-xs font-semibold text-[#ff9a87] transition hover:border-primary/35 hover:bg-primary/[.08]">{locale==="ru"?"Обзор VETO":"EXPLORE"}</Link>
-          <Link to="/bot" onClick={() => trackNav("veto_agent")} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground"><Bot className="size-3.5" />{copy.agent}</Link>
-          <Link to="/markets" onClick={() => trackNav("markets")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
-          <Link to="/academy" onClick={() => trackNav("academy")} className="rounded-xl px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-white/[.035]">ACADEMY</Link>
-          <Link to="/data" onClick={() => trackNav("data_observatory")} className="rounded-xl px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-white/[.035]">DATA</Link>
-          <Link to="/research-terminal" onClick={() => trackNav("research_terminal")} className="rounded-xl border border-[#ff6b59]/25 bg-[#ff6b59]/[.05] px-3 py-2 text-xs font-semibold text-[#ff9c87] transition hover:border-[#ff6b59]/50">{locale==="ru"?"RESEARCH OS":"RESEARCH OS"}</Link>
-          <Link to="/forward-paper" onClick={() => trackNav("forward_research")} className="rounded-xl border border-[#ff6b59]/25 bg-[#ff6b59]/[.05] px-3 py-2 text-xs font-semibold text-[#ff907d] transition hover:border-[#ff6b59]/50 hover:bg-[#ff6b59]/10">FORWARD</Link>
-          <Link to="/frontier" onClick={() => trackNav("financial_frontier")} className="rounded-xl border border-primary/20 bg-primary/[.035] px-3 py-2 text-xs font-semibold tracking-[.07em] text-primary transition hover:border-primary/40 hover:bg-primary/[.08]">FRONTIER</Link>
-          <Link to="/proof" onClick={() => trackNav("proof_of_intelligence")} className="rounded-xl px-3 py-2 text-xs font-semibold text-[#ff947f] transition hover:bg-white/[.035] hover:text-foreground">PROOF</Link>
-          <Link to="/pricing" onClick={() => trackNav("pricing")} className="rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="Public navigation">
+          <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-primary/15 bg-primary/[.04] px-3 text-xs font-bold text-[#ff9e87]"><Radio className="size-3.5"/>{locale==="ru"?"Обзор":"Overview"}</Link>
+          <Link to="/markets" onClick={() => trackNav("markets")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{copy.markets}</Link>
+          <Link to="/auth" onClick={() => trackNav("my_veto")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{locale==="ru"?"Мой VETO":"My VETO"}</Link>
+          <Link to="/research-terminal" onClick={() => trackNav("research_terminal")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{locale==="ru"?"Исследования":"Research"}</Link>
+          <Link to="/academy" onClick={() => trackNav("academy")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{locale==="ru"?"Академия":"Academy"}</Link>
+          <Link to="/pricing" onClick={() => trackNav("pricing")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{copy.pricing}</Link>
+          <details className="group relative">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-xl px-2 text-xs font-semibold text-muted-foreground hover:bg-white/[.05]">{locale==="ru"?"Ещё":"More"} <span className="ml-1" aria-hidden="true">⌄</span></summary>
+            <div className="absolute right-0 top-full z-[70] mt-2 grid min-w-[225px] gap-1 rounded-xl border border-white/15 bg-[#10151b] p-2 shadow-2xl">
+              <Link to="/explore" className="rounded-lg px-3 py-2 text-xs hover:bg-white/10">{locale==="ru"?"Все возможности":"Explore VETO"}</Link>
+              <Link to="/data" className="rounded-lg px-3 py-2 text-xs hover:bg-white/10">{locale==="ru"?"Данные и источники":"Data & evidence"}</Link>
+              <Link to="/frontier" className="rounded-lg px-3 py-2 text-xs hover:bg-white/10">Financial Frontier</Link>
+              <Link to="/forward-paper" className="rounded-lg px-3 py-2 text-xs hover:bg-white/10">Paper Observatory</Link>
+              <Link to="/proof" className="rounded-lg px-3 py-2 text-xs hover:bg-white/10">{locale==="ru"?"Доказательства":"Proof"}</Link>
+              <Link to="/bot" className="rounded-lg px-3 py-2 text-xs hover:bg-white/10">{copy.agent}</Link>
+            </div>
+          </details>
         </nav>
 
         <div className="flex min-w-0 items-center gap-2">
@@ -62,19 +68,17 @@ export function PublicNav() {
       </div>
 
       <div className="border-t border-white/[.04] 2xl:hidden">
-        <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile public navigation">
-          <Link to="/explore" onClick={() => trackNav("visual_explorer_mobile")} className="shrink-0 rounded-lg border border-primary/15 bg-primary/[.06] px-3 py-2 text-[11px] font-semibold text-[#ff9a87]">{locale==="ru"?"КАРТА VETO":"EXPLORE"}</Link>
-          <Link to="/research-terminal" onClick={() => trackNav("research_terminal_mobile")} className="shrink-0 rounded-lg border border-[#ff6b59]/30 bg-[#ff6b59]/[.07] px-3 py-2 text-[11px] font-semibold text-[#ff9c87]">{locale==="ru"?"ТЕРМИНАЛ":"RESEARCH OS"}</Link>
-          <Link to="/academy" onClick={() => trackNav("academy")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-foreground">ACADEMY</Link>
-          <Link to="/data" onClick={() => trackNav("data_observatory")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-foreground">DATA</Link>
-          <Link to="/forward-paper" onClick={() => trackNav("forward_research")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#ff6b59]/30 bg-[#ff6b59]/[.055] px-3 py-2 text-[11px] font-semibold text-[#ff907d]">FORWARD</Link>
-          <Link to="/frontier" onClick={() => trackNav("financial_frontier")} className="shrink-0 rounded-lg border border-primary/15 bg-primary/[.05] px-3 py-2 text-[11px] font-semibold text-primary">FRONTIER</Link>
-          <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/[.04] px-3 py-2 text-[11px] font-semibold text-primary"><Radio className="size-3" />VETO NOW</Link>
-          <Link to="/bot" onClick={() => trackNav("veto_agent")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground"><Bot className="size-3" />{copy.agent}</Link>
-          <Link to="/markets" onClick={() => trackNav("markets")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.markets}</Link>
-          <Link to="/proof" onClick={() => trackNav("proof_of_intelligence")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold text-[#ff947f]">PROOF</Link>
-          <Link to="/pricing" onClick={() => trackNav("pricing")} className="shrink-0 rounded-lg px-3 py-2 text-[11px] text-muted-foreground hover:bg-white/[.035] hover:text-foreground">{copy.pricing}</Link>
-          <label className="relative inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/[.06] px-3 py-2 text-[11px] text-muted-foreground sm:hidden"><Globe2 className="size-3" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[110px] appearance-none bg-transparent pr-3 outline-none">{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.label}</option>)}</select><span className="pointer-events-none absolute right-2 text-[8px]">⌄</span></label>
+        <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:thin]" aria-label="Mobile public navigation">
+          <Link to="/live" className="shrink-0 rounded-lg border border-primary/20 bg-primary/[.06] px-3 py-2.5 text-xs font-bold text-[#ff9e86]">{locale==="ru"?"Обзор":"Overview"}</Link>
+          <Link to="/markets" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{copy.markets}</Link>
+          <Link to="/auth" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{locale==="ru"?"Мой VETO":"My VETO"}</Link>
+          <Link to="/research-terminal" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{locale==="ru"?"Исследования":"Research"}</Link>
+          <Link to="/academy" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{locale==="ru"?"Академия":"Academy"}</Link>
+          <Link to="/pricing" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{copy.pricing}</Link>
+          <Link to="/explore" className="shrink-0 rounded-lg px-3 py-2.5 text-xs text-muted-foreground">{locale==="ru"?"Все разделы":"All tools"}</Link>
+          <label className="relative inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/[.08] px-3 py-2 text-xs text-muted-foreground sm:hidden">
+            <Globe2 className="size-3"/><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[110px] appearance-none bg-transparent pr-3 outline-none">{LOCALE_OPTIONS.map(item=><option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.label}</option>)}</select>
+          </label>
         </nav>
       </div>
     </header>
