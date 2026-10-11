@@ -52,3 +52,25 @@ test("user gets free markets, personal workspace and research rather than six co
   assert.match(home,/PRO — персональные функции/);
   assert.match(home,/<UnifiedAssetScope compact\s*\/>/);
 });
+
+test("owner-only subscription reads, never public write grants or client-key tier claims",()=>{
+  const rls=file("db/migrations/20261011_veto_entitlements_self_read.sql");
+  const route=file("src/routes/api.entitlements.ts");
+  assert.match(rls,/to authenticated/);
+  assert.match(rls,/user_id = \(select auth.uid\(\)\)/);
+  assert.doesNotMatch(rls,/grant (update|delete|insert)|to anon/i);
+  assert.match(route,/verifySupabaseUser\(request\)/);
+  assert.match(route,/Bearer/);
+  assert.match(route,/veto_entitlements/);
+  assert.match(route,/cache-control/);
+  assert.doesNotMatch(route,/request\.url\.searchParams\.get\("userId"/);
+});
+test("checkout fails closed until signed payment notification and order persistence are ready",()=>{
+  const api=file("src/routes/api.payments.now.create.ts");
+  const checkout=file("src/routes/checkout.tsx");
+  assert.match(api,/nowPaymentsIpnConfigured\(\)/);
+  assert.match(api,/commercePersistenceConfigured\(\)/);
+  assert.match(api,/!persistence.persisted/);
+  assert.match(checkout,/disabled=\{loading\|\|!checkoutReady\|\|alreadyPro\}/);
+  assert.match(checkout,/Your PRO subscription is already verified/);
+});
