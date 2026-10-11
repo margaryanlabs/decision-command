@@ -48,9 +48,10 @@ export function CrossAssetResearchMr02({compact=false,showDiscovery=false}:{comp
   const timeBars=report.buckets.map(slot=>({...slot,label:formatted(slot.at,ru)}));
   const verifiedCount=report.rows.filter(r=>r.status==="OBSERVED").length;
   const hasAny=report.rows.some(r=>r.observed>0);
-  return <section className={"mr02"+(compact?" mr02--compact":"")}
-      aria-label={ru?"Исследование состояний трех рынков MR-02":"MR-02 cross-market observational science"}>
+  return <>
     {discoverySource&&<HypothesisDiscoveryMr04 source={discoverySource}/>}
+    <section className={"mr02"+(compact?" mr02--compact":"")}
+      aria-label={ru?"Исследование состояний трех рынков MR-02":"MR-02 cross-market observational science"}>
     <header className="mr02-head">
       <div>
         <div className="mr02-kicker"><FlaskConical size={16}/> FINANCIAL FRONTIER / MR-02 · MULTI-ASSET OBSERVATION</div>
@@ -109,5 +110,6 @@ export function CrossAssetResearchMr02({compact=false,showDiscovery=false}:{comp
     <footer className="mr02-footer"><div><Clock3 size={15}/><span>{ru?"Последнее событие в группе":"Last observed event across sources"}: {report.lastObservedAt===null?"—":formatted(report.lastObservedAt,ru)}</span></div>
       <Link to="/alpha-factory">{ru?"Открыть Alpha Factory":"Run Alpha Factory"}<ArrowRight size={15}/></Link>
     </footer>
-  </section>;
+    </section>
+  </>;
 }
