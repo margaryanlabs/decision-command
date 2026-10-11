@@ -14,6 +14,11 @@ export function getPublicReadModelConfig() {
   return { url: rawUrl.replace(/\/$/, ""), key: rawKey };
 }
 
+/**
+ * Bounded recovery for read-only public evidence. Only transient connectivity,
+ * 429 and 5xx are eligible; auth/RLS/404/invalid JSON fail immediately.
+ * React Query still owns deduplication and cache. No unsafe stale promotion.
+ */
 export async function fetchPublicReadModelRows<T>(
   pathAndQuery: string,
   signal: AbortSignal,
@@ -21,20 +26,48 @@ export async function fetchPublicReadModelRows<T>(
   const config = getPublicReadModelConfig();
   if (!config) throw new Error("SUPABASE_ENV_MISSING");
   const path = pathAndQuery.startsWith("/") ? pathAndQuery : `/${pathAndQuery}`;
-  const response = await fetch(`${config.url}/rest/v1${path}`, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-    headers: {
-      apikey: config.key,
-      // A publishable key is an API key, not a user access-token JWT.
-      ...(config.key.startsWith("eyJ") ? { Authorization: `Bearer ${config.key}` } : {}),
-    },
-  });
-  if (!response.ok) throw new Error(`READ_MODEL_HTTP_${response.status}`);
-  const data: unknown = await response.json();
-  if (!Array.isArray(data) || data.some((row) => !row || typeof row !== "object" || Array.isArray(row))) {
-    throw new Error("READ_MODEL_INVALID_PAYLOAD");
+  const endpoint = `${config.url}/rest/v1${path}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (signal.aborted) throw signal.reason ?? new Error("READ_MODEL_ABORTED");
+    try {
+      const response = await fetch(endpoint, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
+        headers: {
+          apikey: config.key,
+          ...(config.key.startsWith("eyJ") ? { Authorization: `Bearer ${config.key}` } : {}),
+        },
+      });
+      // Permissions, routing or bad schema are not connection blips.
+      if (!response.ok) {
+        if (attempt === 0 && (response.status === 429 || response.status >= 500)) {
+          await backoff(signal, 300);
+          continue;
+        }
+        throw new Error(`READ_MODEL_HTTP_${response.status}`);
+      }
+      const data: unknown = await response.json();
+      if (!Array.isArray(data) || data.some((row) => !row || typeof row !== "object" || Array.isArray(row))) {
+        throw new Error("READ_MODEL_INVALID_PAYLOAD");
+      }
+      return data as T[];
+    } catch (error) {
+      if (signal.aborted) throw error;
+      const code = error instanceof Error ? error.message : "";
+      const retryable = error instanceof TypeError || error instanceof DOMException && error.name === "TimeoutError";
+      if (attempt !== 0 || !retryable || code.startsWith("READ_MODEL_")) throw error;
+      await backoff(signal, 300);
+    }
   }
-  return data as T[];
+  throw new Error("READ_MODEL_RETRY_EXHAUSTED");
+}
+function backoff(signal: AbortSignal, ms: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(signal.reason ?? new Error("READ_MODEL_ABORTED")); return; }
+    const finish = () => { clearTimeout(timer); signal.removeEventListener("abort", cancel); };
+    const cancel = () => { finish(); reject(signal.reason ?? new Error("READ_MODEL_ABORTED")); };
+    const timer = setTimeout(() => { finish(); resolve(); }, ms);
+    signal.addEventListener("abort", cancel, { once: true });
+  });
 }
 
 export function readModelTransportReason(transport: PublicReadModelTransport): string {
