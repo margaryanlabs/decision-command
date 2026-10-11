@@ -176,13 +176,13 @@ function ExperienceLab() {
   const reset = () => { setMode("market"); setAsset("BTC"); setPositionUsd(3000); setEvidenceReady(false); setJournal([]); };
   const save = () => {
     const record: LocalCase = {
-      id: Date.now(),
+      id: 0,
       savedAt: new Date().toISOString(),
       asset, positionUsd, evidenceReady,
       verdict: result.verdict,
       estimatedLossUsd: result.estimatedLossUsd,
     };
-    setJournal((items) => [record, ...items].slice(0, LOCAL_LIMIT));
+    setJournal((items) => [{ ...record, id: (items[0]?.id ?? 0) + 1 }, ...items].slice(0, LOCAL_LIMIT));
   };
   const exportJournal = () => {
     if (typeof window === "undefined" || journal.length === 0) return;
@@ -213,7 +213,7 @@ function ExperienceLab() {
               <h1>{t.headlineA}<br /><em>{t.headlineB}</em></h1>
               <p className="veto-lab__lead">{t.lead}</p>
               <div className="veto-lab__hero-actions">
-                <button type="button" onClick={() => setMode("market")} className="veto-lab__button veto-lab__button--primary">{t.start}<ArrowRight size={18}/></button>
+                <a href="#lab-workspace" onClick={() => setMode("market")} className="veto-lab__button veto-lab__button--primary">{t.start}<ArrowRight size={18}/></a>
                 <Link to="/live" className="veto-lab__button veto-lab__button--outline">{t.live}<ChevronRight size={17}/></Link>
               </div>
             </div>
@@ -230,7 +230,7 @@ function ExperienceLab() {
           <p className="veto-lab__boundary"><LockKeyhole size={15}/>{t.sampleNotice}</p>
         </header>
 
-        <section className="veto-lab__experience" aria-label={t.chooseStep}>
+        <section id="lab-workspace" className="veto-lab__experience" aria-label={t.chooseStep}>
           <div className="veto-lab__section-heading">
             <div><span className="veto-lab__micro">{t.progress}</span><h2>{t.sectionHeading}</h2></div>
             <button type="button" className="veto-lab__reset" onClick={reset}><RotateCcw size={15}/>{t.reset}</button>
