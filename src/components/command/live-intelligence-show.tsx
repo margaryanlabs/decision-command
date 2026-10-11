@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Activity,
   BrainCircuit,
@@ -18,6 +18,7 @@ import { useDecisionQuality } from "@/data/intelligence/use-decision-quality";
 import { useVetoLive } from "@/data/intelligence/use-veto-live";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { useI18n } from "@/lib/i18n";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import "./live-intelligence-show.css";
 
 type StageTone = "live" | "verified" | "context";
@@ -55,16 +56,18 @@ export function LiveIntelligenceShow() {
   const { snapshot, timeline } = useVetoLive(symbol);
   const quality = useDecisionQuality();
   const flywheel = useDatasetFlywheel();
-  const [focus, setFocus] = useState(0);
+  const [focus, setFocus] = useState("market");
+  const now = useEvidenceClock();
+  const decisionCurrent = snapshot.isLive && !snapshot.hydrating && snapshot.updatedAt > 0
+    && now >= snapshot.updatedAt - 5_000 && now - snapshot.updatedAt <= 60_000;
+  const quoteCurrent = snapshot.priceState === "LIVE" && !snapshot.hydrating
+    && snapshot.price !== null && Number.isFinite(snapshot.price)
+    && snapshot.priceUpdatedAt !== null && snapshot.priceUpdatedAt > 0
+    && now >= snapshot.priceUpdatedAt - 5_000 && now - snapshot.priceUpdatedAt <= 35_000;
+  const quoteObserved = snapshot.price !== null && Number.isFinite(snapshot.price)
+    && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE");
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setFocus((current) => (current + 1) % 7);
-    }, 1450);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const admission = snapshot.descriptiveAdmission;
+  const admission = decisionCurrent ? snapshot.descriptiveAdmission : null;
   const edge = admission?.net_edge_bps ?? null;
   const hurdle = admission?.required_edge_bps ?? null;
   const lastTransition = timeline.at(-1) ?? null;
@@ -73,39 +76,39 @@ export function LiveIntelligenceShow() {
     {
       id: "market",
       label: ru ? "РЫНОК" : "MARKET",
-      value: snapshot.priceState === "LIVE" ? "LIVE" : "CONTEXT",
-      detail: snapshot.price != null
+      value: quoteCurrent ? "LIVE" : quoteObserved ? "HISTORY" : "UNAVAILABLE",
+      detail: quoteObserved
         ? new Intl.NumberFormat("en-US", {
             style: "currency",
             currency: "USD",
             maximumFractionDigits: snapshot.price >= 1000 ? 0 : 2,
           }).format(snapshot.price)
         : ru ? "без синтетической цены" : "no synthetic price",
-      tone: snapshot.priceState === "LIVE" ? "live" : "context",
+      tone: quoteCurrent ? "live" : "context",
       icon: RadioTower,
     },
     {
       id: "evidence",
       label: "EVIDENCE",
-      value: snapshot.evidenceCoverage == null ? "CONTEXT" : `${Math.round(snapshot.evidenceCoverage)}%`,
-      detail: snapshot.dataStatus,
-      tone: snapshot.evidenceCoverage != null ? "live" : "verified",
+      value: !decisionCurrent || snapshot.evidenceCoverage == null ? "—" : `${Math.round(snapshot.evidenceCoverage)}%`,
+      detail: decisionCurrent ? snapshot.dataStatus : (ru ? "текущее доказательство недоступно" : "no current verified evidence"),
+      tone: decisionCurrent && snapshot.evidenceCoverage != null ? "live" : "context",
       icon: DatabaseZap,
     },
     {
       id: "models",
       label: ru ? "МОДЕЛИ" : "MODELS",
-      value: snapshot.confidence == null ? "VERIFIED" : `${Math.round(snapshot.confidence)}/100`,
-      detail: snapshot.modelVersion ?? (ru ? "проверенный lineage" : "verified lineage"),
-      tone: snapshot.modelVersion ? "live" : "verified",
+      value: !decisionCurrent || snapshot.confidence == null ? "—" : `${Math.round(snapshot.confidence)}/100`,
+      detail: decisionCurrent && snapshot.modelVersion ? snapshot.modelVersion : (ru ? "нет свежего измерения" : "no current model evidence"),
+      tone: decisionCurrent && snapshot.modelVersion ? "live" : "context",
       icon: BrainCircuit,
     },
     {
       id: "risk",
       label: "RISK",
-      value: snapshot.safetyScore == null ? "CONTEXT" : `${Math.round(snapshot.safetyScore)}/100`,
-      detail: snapshot.safetyVerdict ?? (ru ? "рыночный risk context" : "market risk context"),
-      tone: snapshot.safetyScore != null ? "live" : "verified",
+      value: !decisionCurrent || snapshot.safetyScore == null ? "—" : `${Math.round(snapshot.safetyScore)}/100`,
+      detail: decisionCurrent && snapshot.safetyVerdict ? snapshot.safetyVerdict : (ru ? "ожидаем проверенный риск" : "awaiting verified risk"),
+      tone: decisionCurrent && snapshot.safetyScore != null ? "live" : "context",
       icon: ShieldCheck,
     },
     {
@@ -115,15 +118,15 @@ export function LiveIntelligenceShow() {
       detail: hurdle == null
         ? (ru ? "hurdle подтверждается" : "hurdle context")
         : `${ru ? "нужно" : "needs"} ≥ ${hurdle.toFixed(2)} bps`,
-      tone: edge != null ? "live" : "verified",
+      tone: decisionCurrent && edge != null ? "live" : "context",
       icon: Target,
     },
     {
       id: "decision",
       label: ru ? "РЕШЕНИЕ" : "DECISION",
-      value: stateLabel(snapshot.state),
-      detail: snapshot.nextTrigger ?? (ru ? "непрерывная переоценка" : "continuous re-evaluation"),
-      tone: snapshot.isLive ? "live" : "verified",
+      value: decisionCurrent ? stateLabel(snapshot.state) : "UNAVAILABLE",
+      detail: decisionCurrent ? (snapshot.nextTrigger ?? (ru ? "переоценка при новых данных" : "re-evaluates on new evidence")) : (ru ? "свежего решения нет" : "no current decision"),
+      tone: decisionCurrent ? "live" : "context",
       icon: Gauge,
     },
     {
@@ -133,10 +136,13 @@ export function LiveIntelligenceShow() {
       detail: flywheel.row
         ? `${compact(flywheel.row.counterfactual_records)} counterfactuals`
         : (ru ? "closed-loop proof" : "closed-loop proof"),
-      tone: flywheel.row ? "live" : "verified",
+      tone: "verified",
       icon: Activity,
     },
   ], [
+    decisionCurrent,
+    quoteCurrent,
+    quoteObserved,
     admission,
     edge,
     flywheel.row,
@@ -146,30 +152,30 @@ export function LiveIntelligenceShow() {
   ]);
 
   return (
-    <section className="veto-live-show" aria-label={ru ? "Live Intelligence Show" : "Live Intelligence Show"}>
+    <section className="veto-live-show" data-current={decisionCurrent} aria-label={ru ? "Контроль источников VETO" : "VETO evidence checkpoint status"}>
       <div className="veto-live-show__glow" />
       <div className="veto-live-show__head">
         <div>
           <div className="flex items-center gap-2">
-            <span className="veto-live-show__live-dot" />
+            <span className="veto-live-show__live-dot" data-current={decisionCurrent} />
             <span className="veto-eyebrow">VETO / LIVE INTELLIGENCE PIPELINE</span>
           </div>
           <h2>
             {ru
-              ? "Смотри, как VETO превращает рынок в решение."
-              : "Watch VETO turn market evidence into a decision."}
+              ? "Состояние семи контрольных точек VETO."
+              : "The seven evidence checkpoints behind VETO."}
           </h2>
           <p>
             {ru
-              ? "Все значения ниже приходят из реальных production read-models. Анимация показывает движение pipeline, а не симулирует данные."
-              : "Every value below comes from real production read-models. Motion visualizes the pipeline; it does not simulate data."}
+              ? "Каждая точка показывает наблюдаемые измерения. Нет свежих данных — нет оценки. Подсветкой управляете вы, а не декоративная анимация."
+              : "Each checkpoint shows observed measurements. Missing or expired data stays unavailable. Select a checkpoint to inspect it."}
           </p>
         </div>
         <div className="veto-live-show__asset">
           <AssetMark symbol={symbol} size={34} />
           <div>
             <span>{symbol}</span>
-            <strong>{stateLabel(snapshot.state)}</strong>
+            <strong>{decisionCurrent ? stateLabel(snapshot.state) : "UNAVAILABLE"}</strong>
           </div>
           <Sparkles className="size-4 text-primary" />
         </div>
@@ -182,11 +188,15 @@ export function LiveIntelligenceShow() {
         {stages.map((stage, index) => {
           const Icon = stage.icon;
           return (
-            <article
+            <button
+              type="button"
               key={stage.id}
               className="veto-live-show__stage"
               data-tone={stage.tone}
-              data-focus={focus === index ? "true" : "false"}
+              data-focus={focus === stage.id ? "true" : "false"}
+              aria-pressed={focus === stage.id}
+              title={stage.detail}
+              onClick={() => setFocus(stage.id)}
             >
               <div className="veto-live-show__stage-top">
                 <span className="veto-live-show__stage-icon"><Icon /></span>
@@ -195,7 +205,7 @@ export function LiveIntelligenceShow() {
               <small>{stage.label}</small>
               <strong>{stage.value}</strong>
               <p>{stage.detail}</p>
-            </article>
+            </button>
           );
         })}
       </div>
@@ -205,9 +215,9 @@ export function LiveIntelligenceShow() {
       <div className="veto-live-show__footer">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <EvidenceBadge
-            label={snapshot.priceState === "LIVE" ? "MARKET LIVE" : "MARKET CONTEXT"}
+            label={quoteCurrent ? "MARKET LIVE" : "MARKET NOT CURRENT"}
             observedAt={snapshot.priceUpdatedAt}
-            live={snapshot.priceState === "LIVE"}
+            live={quoteCurrent}
           />
           <EvidenceBadge
             label={quality.latest?.methodology_version ?? "DECISION QUALITY"}
