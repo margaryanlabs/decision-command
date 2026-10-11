@@ -28,6 +28,7 @@ import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
 import { FunnelAnalytics } from "@/components/system/funnel-analytics";
 import { PublicNav } from "@/components/public/public-nav";
 import { I18nProvider } from "@/lib/i18n";
+import { ActiveAssetProvider } from "@/lib/active-asset-context";
 
 function NotFoundComponent() {
   return (
@@ -147,6 +148,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
+        <ActiveAssetProvider>
         <CloudMemoryHydrator />
         <FunnelAnalytics />
         {landing ? (
@@ -156,6 +158,7 @@ function RootComponent() {
         ) : null}
         <Outlet />
         <Toaster position="bottom-right" />
+        </ActiveAssetProvider>
       </I18nProvider>
     </QueryClientProvider>
   );

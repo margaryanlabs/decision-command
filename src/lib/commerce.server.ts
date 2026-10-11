@@ -2,8 +2,13 @@ import { VETO_PLANS, type VetoPlanId } from "@/lib/nowpayments.server";
 
 function config() {
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   return { url, key };
+}
+
+export function commercePersistenceConfigured() {
+  const {url,key}=config();
+  return Boolean(url && key);
 }
 
 async function adminFetch(path: string, init?: RequestInit) {
@@ -13,7 +18,7 @@ async function adminFetch(path: string, init?: RequestInit) {
     ...init,
     headers: {
       apikey: key,
-      authorization: `Bearer ${key}`,
+      ...(key.startsWith("eyJ") ? { authorization: `Bearer ${key}` } : {}),
       "content-type": "application/json",
       ...(init?.headers || {}),
     },

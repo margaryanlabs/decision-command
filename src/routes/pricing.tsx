@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BrainCircuit, Check, DatabaseZap, Layers3, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { useI18n } from "@/lib/i18n";
+import { PlanAccessBadge } from "@/components/system/plan-access-badge";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -58,6 +59,7 @@ function PricingPage() {
       <section className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:py-24">
         <div className="max-w-4xl">
           <div className="veto-eyebrow">VETO / COMMERCIAL ACCESS</div>
+          <div className="mt-5"><PlanAccessBadge/></div>
           <h1 className="veto-section-title mt-6 text-[clamp(3.2rem,7vw,7rem)] font-semibold">{ru ? "Платите за более качественные решения, а не за ещё больше сигналов." : "Pay for better capital decisions, not more alerts."}</h1>
           <p className="mt-6 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">{ru ? "VETO не продаёт обещание доходности и не сводится к firewall. Это decision intelligence система, которая соединяет live market context, risk governance, portfolio-aware admission, контролируемое исполнение и обучение на outcomes." : "VETO is not a signal subscription and does not promise returns. It is a decision-intelligence system combining live market context, risk governance, portfolio-aware admission, controlled execution and outcome learning."}</p>
           <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">

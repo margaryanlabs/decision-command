@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Activity, ArrowRight, ArrowUpRight, BookOpen, Database, FlaskConical, ShieldCheck, Waypoints } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import { usePublicDatasetProof } from "@/data/intelligence/use-public-dataset-proof";
 import { formatPublicEvidenceNumber, type PublicEvidenceNumber } from "@/domain/public-dataset-proof";
 import { useDecisionRadar } from "@/data/intelligence/use-veto-live";
@@ -43,18 +44,19 @@ export function PublicMarketPulse() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const radar = useDecisionRadar(["BTC", "ETH", "SOL"]);
-  const snapshots = radar.snapshots.slice(0, 3);
+  const {symbol:selectedSymbol,setSymbol}=useActiveAsset();
+  const snapshots = [...radar.snapshots].sort((a,b)=>Number(b.symbol===selectedSymbol)-Number(a.symbol===selectedSymbol)).slice(0,3);
   return <section className="veto-market-pulse" aria-label={ru ? "Текущие решения VETO" : "VETO observed market decisions"}>
     <div className="veto-pulse-head"><div className="veto-evidence-kicker"><Activity size={14}/>VETO / LIVE OBSERVATORY</div><span className="veto-pulse-head-note">{ru ? "Публичные наблюдения · без торговых команд" : "Public observations · no trade execution"}</span></div>
     <div className="veto-pulse-statement">{ru ? "Решение важнее прогноза." : "Decision before prediction."}</div>
     <div className="veto-pulse-list">{snapshots.map(s => {
       const fresh = s.isLive && s.updatedAt > 0 && Date.now() - s.updatedAt <= 60_000 && s.updatedAt <= Date.now() + 5_000;
       const state = fresh ? s.state : "—";
-      return <div className="veto-pulse-row" key={s.symbol}>
+      return <button type="button" className="veto-pulse-row" data-selected={s.symbol===selectedSymbol} aria-pressed={s.symbol===selectedSymbol} aria-label={ru?`Выбрать ${s.symbol} для всего VETO`:`Select ${s.symbol} across VETO`} onClick={()=>setSymbol(s.symbol)} key={s.symbol}>
         <div className="veto-pulse-symbol"><span className="veto-pulse-orb"/><b>{s.symbol}</b><small>{fresh ? (ru ? "ДАННЫЕ АКТУАЛЬНЫ" : "FRESH EVIDENCE") : (ru ? "ОЖИДАНИЕ ДАННЫХ" : "AWAITING EVIDENCE")}</small></div>
         <div className={fresh ? "veto-pulse-decision" : "veto-pulse-decision is-unavailable"}>{state}</div>
         <div className="veto-pulse-time">{s.updatedAt ? new Date(s.updatedAt).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC" : "—"}</div>
-      </div>;
+      </button>;
     })}</div>
     <div className="veto-pulse-footer"><span>{ru ? "WAIT и VETO — допустимые результаты. Не торговый сигнал." : "WAIT and VETO are valid outcomes. Not trading signals."}</span><Link to="/live">{ru ? "Открыть решения и источники" : "Inspect decisions & evidence"}<ArrowRight size={15}/></Link></div>
   </section>;

@@ -35,7 +35,7 @@ export function PublicNav() {
         <nav className="hidden items-center gap-1 xl:flex" aria-label="Public navigation">
           <Link to="/live" onClick={() => trackNav("veto_now")} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-primary/15 bg-primary/[.04] px-3 text-xs font-bold text-[#ff9e87]"><Radio className="size-3.5"/>{locale==="ru"?"Обзор":"Overview"}</Link>
           <Link to="/markets" onClick={() => trackNav("markets")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{copy.markets}</Link>
-          <Link to="/auth" onClick={() => trackNav("my_veto")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{locale==="ru"?"Мой VETO":"My VETO"}</Link>
+          <Link to="/app" onClick={() => trackNav("my_veto")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{locale==="ru"?"Мой VETO":"My VETO"}</Link>
           <Link to="/research-terminal" onClick={() => trackNav("research_terminal")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{locale==="ru"?"Исследования":"Research"}</Link>
           <Link to="/academy" onClick={() => trackNav("academy")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{locale==="ru"?"Академия":"Academy"}</Link>
           <Link to="/pricing" onClick={() => trackNav("pricing")} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-foreground/80 hover:bg-white/[.05]">{copy.pricing}</Link>
@@ -71,7 +71,7 @@ export function PublicNav() {
         <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:thin]" aria-label="Mobile public navigation">
           <Link to="/live" className="shrink-0 rounded-lg border border-primary/20 bg-primary/[.06] px-3 py-2.5 text-xs font-bold text-[#ff9e86]">{locale==="ru"?"Обзор":"Overview"}</Link>
           <Link to="/markets" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{copy.markets}</Link>
-          <Link to="/auth" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{locale==="ru"?"Мой VETO":"My VETO"}</Link>
+          <Link to="/app" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{locale==="ru"?"Мой VETO":"My VETO"}</Link>
           <Link to="/research-terminal" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{locale==="ru"?"Исследования":"Research"}</Link>
           <Link to="/academy" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{locale==="ru"?"Академия":"Academy"}</Link>
           <Link to="/pricing" className="shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold">{copy.pricing}</Link>

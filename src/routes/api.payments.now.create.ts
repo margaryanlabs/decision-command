@@ -1,14 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createNowPayment, nowPaymentsConfigured, persistPaymentCreated, VETO_PLANS, type VetoPlanId } from "@/lib/nowpayments.server";
+import { createNowPayment, nowPaymentsConfigured, nowPaymentsIpnConfigured, persistPaymentCreated, VETO_PLANS, type VetoPlanId } from "@/lib/nowpayments.server";
 import { verifySupabaseUser } from "@/lib/supabase-auth.server";
+import { commercePersistenceConfigured } from "@/lib/commerce.server";
 
 const ALLOWED_PAY_CURRENCIES = new Set(["usdttrc20", "usdterc20", "usdc", "btc", "eth"]);
 
 export const Route = createFileRoute("/api/payments/now/create")({
   server: {
     handlers: {
+      GET: async () => Response.json({ok:true,ready:nowPaymentsConfigured() && nowPaymentsIpnConfigured() && commercePersistenceConfigured()},{headers:{"cache-control":"no-store"}}),
       POST: async ({ request }) => {
-        if (!nowPaymentsConfigured()) {
+        if (!nowPaymentsConfigured() || !nowPaymentsIpnConfigured() || !commercePersistenceConfigured()) {
           return Response.json({ ok: false, code: "NOWPAYMENTS_NOT_CONFIGURED" }, { status: 503 });
         }
         const user = await verifySupabaseUser(request);
@@ -34,6 +36,9 @@ export const Route = createFileRoute("/api/payments/now/create")({
             payment: created.payment,
             userId: user.id,
           });
+          // If the order is not retained, never return a payment address to
+          // the customer: there is no safe path to the paid entitlement.
+          if (!persistence.persisted) throw new Error("PAYMENT_ORDER_NOT_PERSISTED");
           return Response.json({
             ok: true,
             provider: "NOWPAYMENTS",

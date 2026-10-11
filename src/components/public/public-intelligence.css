@@ -45,3 +45,9 @@
 @media(max-width:850px){.veto-evidence-metrics,.veto-research-grid {grid-template-columns:1fr 1fr}.veto-research-cell:last-child {grid-column:1/-1}.veto-evidence-stat:last-child{grid-column:1/-1;min-height:200px}}
 @media(max-width:550px){.veto-evidence-metrics,.veto-research-grid {grid-template-columns:1fr}.veto-evidence-stat:last-child,.veto-research-cell:last-child{grid-column:auto}.veto-evidence-stat {min-height:195px}.veto-market-pulse {padding:1rem;border-radius:1.1rem}.veto-pulse-row {grid-template-columns:1fr auto 55px;gap:.4rem}.veto-pulse-time{font-size:.51rem}.veto-pulse-symbol small {font-size:.49rem}.veto-evidence-intro h2,.veto-research-map h2{font-size:clamp(1.8rem,8vw,2.4rem)}}
 @media(prefers-reduced-motion:reduce){.veto-research-cell{transition:none}.veto-research-cell:hover{transform:none}}
+
+/* Asset selection is shared with VETO LIVE, private command and science. */
+.veto-market-pulse .veto-pulse-row{width:100%;cursor:pointer;text-align:left;font:inherit;transition:background-color .16s,border-color .16s}
+.veto-market-pulse .veto-pulse-row[data-selected="true"]{border-color:rgba(255,143,116,.28);background:rgba(255,126,96,.05)}
+.veto-market-pulse .veto-pulse-row:hover{background:rgba(255,255,255,.04)}
+.veto-market-pulse .veto-pulse-row:focus-visible{outline:2px solid #ffae98;outline-offset:2px}

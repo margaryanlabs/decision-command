@@ -7,12 +7,13 @@ import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { saveDecisionIntent } from "@/domain/decision-intent";
 import type { TradeSide } from "@/domain/trading";
 import { useI18n } from "@/lib/i18n";
+import { useActiveAsset } from "@/lib/active-asset-context";
 
 export function DecisionEntry() {
   const navigate = useNavigate();
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [symbol, setSymbol] = useState("BTC");
+  const { symbol, setSymbol } = useActiveAsset();
   const [side, setSide] = useState<TradeSide>("LONG");
   const [sizeUsd, setSizeUsd] = useState(10_000);
 
