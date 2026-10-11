@@ -1,4 +1,5 @@
 import { DecisionContext } from "@/components/command/decision-context";
+import { CommandMarketTrace } from "@/components/command/command-market-trace";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { DecisionPersonalContext } from "@/components/intelligence/decision-personal-context";
 import { useState } from "react";
@@ -971,63 +972,95 @@ export function DecisionWorkspace() {
   const radar = useDecisionRadar(symbols);
   const events = useDecisionPulse(radar.snapshots);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
+  // Persisted snapshots are presentation context only. Never render them as a
+  // current trade recommendation during reconnect or after evidence expiry.
+  const decisionCurrent = snapshot.isLive && snapshot.updatedAt > 0
+    && radar.now >= snapshot.updatedAt - 5_000 && radar.now - snapshot.updatedAt <= 60_000;
+  const presentedState = decisionCurrent ? snapshot.state : "UNAVAILABLE";
+  const presented = decisionCurrent ? snapshot : {
+    ...snapshot,
+    state: "UNAVAILABLE" as const,
+    confidence: null,
+    evidenceCoverage: null,
+    safetyScore: null,
+    dataIntegrity: null,
+    integrity: { feed: null, time: null, venues: null },
+    summaryCode: "LIVE_DATA_UNAVAILABLE",
+    nextTrigger: null,
+    isLive: false,
+    decision: {
+      ...snapshot.decision,
+      state: "UNAVAILABLE" as const,
+      observedAt: 0,
+      expiresAt: null,
+      confidence: null,
+      triggers: [],
+      summaryCode: "LIVE_DATA_UNAVAILABLE",
+      reasonCodes: ["LIVE_DATA_UNAVAILABLE"],
+      admission: null,
+    },
+    descriptiveAdmission: null,
+    directionalAdmissions: [],
+  };
+  const quoteCurrent = snapshot.priceState === "LIVE"
+    && snapshot.price !== null && Number.isFinite(snapshot.price);
+  const quoteVisible = snapshot.price !== null
+    && Number.isFinite(snapshot.price)
+    && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE");
+  const decisionEvents = events
+    .filter((event) => event.symbol === snapshot.symbol && Number.isFinite(Date.parse(event.observedAt))
+      && Date.parse(event.observedAt) <= radar.now + 5_000)
+    .slice(-4).reverse();
   const nextStep =
-    snapshot.state === "ENTER_LONG" || snapshot.state === "ENTER_SHORT"
+    presentedState === "ENTER_LONG" || presentedState === "ENTER_SHORT"
       ? {
-          title: ru ? `Проверить сделку по ${snapshot.symbol} перед капиталом` : `Review the ${snapshot.symbol} trade before capital`,
-          detail: ru ? "Допуск пройден. Следующий слой — размер, плечо, тезис, персональный риск и исполнение." : "Admission cleared. Next: size, leverage, thesis, personal risk and execution.",
+          title: ru ? "Проверить сделку перед капиталом" : "Review the trade before capital",
+          detail: ru ? "Рыночный допуск ещё не является разрешением на исполнение. Далее — размер, портфельный риск и независимые ограничения." : "Market admission is not execution authority. Size, portfolio and execution gates must still be checked.",
           kind: "terminal" as const,
-          label: ru ? "Проверить сделку" : "Open Trade Review",
+          label: ru ? "Проверить сделку" : "Review the trade",
         }
-      : snapshot.state === "VETO"
+      : presentedState === "VETO"
         ? {
-            title: ru ? `Разобрать блокеры по ${snapshot.symbol}` : `Inspect ${snapshot.symbol} blockers`,
-            detail: ru ? "VETO не допускает капитал. Откройте контроль риска и посмотрите конкретные жёсткие блокировки и условия их снятия." : "VETO is withholding capital. Open Risk Gate to inspect hard vetoes and release conditions.",
+            title: ru ? "Разобрать блокирующие условия" : "Inspect active blockers",
+            detail: ru ? "VETO удерживает капитал. Просмотрите проверяемые ограничения и условия их пересмотра." : "VETO is withholding capital. Inspect the evidence and reconsideration conditions.",
             kind: "risk" as const,
             label: ru ? "Показать блокеры" : "Show blockers",
           }
-        : snapshot.state === "WAIT"
+        : presentedState === "WAIT"
           ? {
-              title: ru ? `Понять, что должно измениться по ${snapshot.symbol}` : `See what must change for ${snapshot.symbol}`,
-              detail: ru ? "Сейчас нет достаточной асимметрии. VETO AI объяснит ближайшие условия пересмотра только по подтверждённым данным." : "There is not enough asymmetry yet. VETO AI can explain the nearest re-evaluation conditions from verified evidence only.",
+              title: ru ? "Понять условия пересмотра" : "See the reconsideration conditions",
+              detail: ru ? "Условия решения ещё не достаточны для допуска. Можно изучить следующую проверку без догадок о будущем." : "Current evidence does not clear market admission. Inspect the next conditions without inventing forecasts.",
               kind: "ai" as const,
               label: ru ? "Что должно измениться?" : "What must change?",
             }
           : {
-              title: ru ? `Проверить доказательства по ${snapshot.symbol}` : `Inspect ${snapshot.symbol} evidence`,
-              detail: ru ? "Направленное решение не публикуется. Откройте полный слой доказательств без синтетического сигнала." : "No directional decision is published. Inspect the full evidence layer without a synthetic signal.",
+              title: ru ? "Проверить состояние доказательств" : "Inspect the evidence state",
+              detail: ru ? "Свежего подтверждённого решения нет. Котировки и сохранённая история могут быть доступны, но не дают торговых полномочий." : "There is no current verified decision. Quotes and recorded history can be inspected, but cannot authorize capital.",
               kind: "eye" as const,
-              label: ru ? "Открыть доказательства" : "Inspect evidence",
+              label: ru ? "Открыть источники" : "Inspect market sources",
             };
   return (
     <div className="veto-observatory veto-command-cockpit">
-      <section className="decision-command-deck" aria-label={ru ? "Панель управления решением" : "Decision command deck"}>
+      <section className="decision-command-deck" aria-label={ru ? "Главная панель MY VETO" : "My VETO overview"}>
         <div className="decision-command-deck__copy">
-          <div className="observatory-label">VETO / DECISION COMMAND</div>
-          <h1>{ru ? "Одно решение. Все доказательства. Следующее действие." : "One decision. All evidence. The next action."}</h1>
-          <p>
-            {ru
-              ? "Главный экран VETO собирает решение, его доказательство, состояние источников и следующий допустимый шаг в одном контуре."
-              : "VETO brings the decision, its proof, source health and the next admissible action into one operating surface."}
-          </p>
+          <div className="observatory-label">MY VETO / DECISION INTELLIGENCE</div>
+          <h1>{ru ? "Сначала решение. Затем действие." : "First the decision. Then the action."}</h1>
+          <p>{ru
+            ? "Один актив. Проверяемое решение. Риск, источники и следующее допустимое действие — перед глазами."
+            : "One asset. A verifiable verdict. Risk, source integrity and the next admissible step in one place."}</p>
         </div>
-        <div className="decision-command-deck__status">
-          <div className="decision-command-deck__asset">
-            <span>{ru ? "АКТИВНЫЙ АКТИВ" : "ACTIVE ASSET"}</span>
-            <div>
-              <AssetIdentity symbol={snapshot.symbol} size={34} />
-              <strong>{priceLabel(snapshot.price, ru)}</strong>
-            </div>
+        <div className="my-veto-brief" aria-label={ru ? "Проверенный статус источников" : "Evidence authority summary"}>
+          <div><span>{ru ? "РЫНОЧНАЯ ЦЕНА" : "MARKET QUOTE"}</span>
+            <strong>{quoteVisible ? priceLabel(snapshot.price, ru) : "—"}</strong>
+            <small data-status={snapshot.priceState}>{quoteCurrent ? (ru ? "Котировка актуальна" : "Quote current")
+              : snapshot.priceState === "STALE" ? (ru ? "Котировка устарела" : "Quote stale")
+              : (ru ? "Котировка недоступна" : "Quote unavailable")}</small>
           </div>
-          <div className={"decision-command-deck__verdict decision-command-deck__verdict--" + STATE[snapshot.state].className}>
-            <span>{ru ? "РЕШЕНИЕ СЕЙЧАС" : "DECISION NOW"}</span>
-            <strong>{decisionActionLabel(snapshot.state, ru)}</strong>
-            <small>{decisionActionCaption(snapshot.state, ru)}</small>
+          <div><span>{ru ? "РЕШЕНИЕ" : "DECISION"}</span>
+            <strong data-state={presentedState}>{decisionActionLabel(presentedState, ru)}</strong>
+            <small>{decisionCurrent ? (ru ? "Подтверждено данными" : "Source-verified") : evidencePhaseLabel(snapshot.evidencePhase, ru)}</small>
           </div>
-          <Link to="/markets" className="decision-command-deck__markets">
-            {ru ? "Открыть весь рынок" : "Open market radar"}
-            <ArrowRight />
-          </Link>
+          <Link to="/runtime">{ru ? "Проверить источники" : "Inspect source status"}<ArrowUpRight size={16}/></Link>
         </div>
       </section>
 
@@ -1056,12 +1089,10 @@ export function DecisionWorkspace() {
         </div>
       </section>
 
-      <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} />
-
       <div className="decision-command-stage">
-        <DecisionHero snapshot={snapshot} />
+        <DecisionHero snapshot={presented} />
         <div className="decision-command-stage__rail">
-          <DecisionProofPanel snapshot={snapshot} />
+          <DecisionProofPanel snapshot={presented} />
           <section
             className={"decision-command-action-panel decision-command-action-panel--" + nextStep.kind}
             aria-label={ru ? "Следующее действие" : "Next action"}
@@ -1103,6 +1134,35 @@ export function DecisionWorkspace() {
           </section>
         </div>
       </div>
+
+      <div className="decision-market-context" aria-label={ru ? "Рынок и реальные переходы решения" : "Market and recorded decision changes"}>
+        <CommandMarketTrace symbol={snapshot.symbol} />
+        <section className="my-veto-events">
+          <div className="my-veto-events__head"><div className="observatory-label">DECISION MEMORY / TIMELINE</div><h2>{ru ? "Как менялось решение" : "How the decision changed"}</h2>
+            <p>{ru ? "Последние опубликованные или записанные в браузере события. Это не история сделок и не текущий сигнал."
+              : "Recent published or browser-session observations. Not executed trades or current admission."}</p>
+          </div>
+          {decisionEvents.length
+            ? <ol>{decisionEvents.map((event) => <li key={event.id}>
+                <time dateTime={event.observedAt}>{new Date(event.observedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</time>
+                <strong data-state={event.state}>{event.state.replaceAll("_"," ")}</strong>
+                <span>{event.source.replaceAll("_"," ")}</span>
+              </li>)}</ol>
+            : <div className="my-veto-events__empty"><Clock3 size={21}/>
+                <strong>{ru ? "Переходов пока нет" : "No observed changes yet"}</strong>
+                <span>{ru ? "Лента заполнится только реальными событиями." : "Only real observed events will appear here."}</span>
+              </div>}
+          <Link to="/behavior-memory">{ru ? "Память решений" : "Decision memory"}<ArrowUpRight size={15}/></Link>
+        </section>
+      </div>
+
+      <details className="my-veto-atlas-disclosure">
+        <summary><span><strong>{ru ? "Атлас доказательств и история наблюдений" : "Evidence atlas and observed history"}</strong>
+          <small>{ru ? "Источники, факторы качества и хронология — без моделируемых значений." : "Source coverage, integrity and history — with no synthetic values."}</small></span>
+          <ArrowUpRight size={17}/>
+        </summary>
+        <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} />
+      </details>
 
       <section className="decision-evidence-command">
         <div className="decision-evidence-command__head">
