@@ -63,8 +63,8 @@ export async function grantFinishedNowPaymentEntitlement(orderId: string) {
   });
   const check = await adminFetch(`veto_entitlements?${params}`);
   if (!check.ok) throw new Error(`ENTITLEMENT_VERIFY_FAILED:${check.status}`);
-  const rows = await check.json() as Array<{expires_at: string; status: string}>;
-  const saved = rows[0];
+  const verifiedRows = await check.json() as Array<{expires_at: string; status: string}>;
+  const saved = verifiedRows[0];
   if (!saved || !Number.isFinite(Date.parse(saved.expires_at))) throw new Error("ENTITLEMENT_NOT_DURABLY_STORED");
   return { granted: saved.status === "active" && Date.parse(saved.expires_at) > Date.now(),
     expiresAt: saved.expires_at };
