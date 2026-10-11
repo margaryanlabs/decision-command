@@ -39,24 +39,58 @@ export function PublicDataEvidence() {
     </div>
   </section>;
 }
+function marketPrice(value: number | null, ru: boolean) {
+  if (value == null || !Number.isFinite(value) || value <= 0) return "—";
+  return new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
+    style: "currency", currency: "USD", maximumFractionDigits: value >= 100 ? 0 : 2,
+  }).format(value);
+}
+
 export function PublicMarketPulse() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const radar = useDecisionRadar(["BTC", "ETH", "SOL"]);
   const snapshots = radar.snapshots.slice(0, 3);
-  return <section className="veto-market-pulse" aria-label={ru ? "Текущие решения VETO" : "VETO observed market decisions"}>
-    <div className="veto-pulse-head"><div className="veto-evidence-kicker"><Activity size={14}/>VETO / LIVE OBSERVATORY</div><span className="veto-pulse-head-note">{ru ? "Публичные наблюдения · без торговых команд" : "Public observations · no trade execution"}</span></div>
-    <div className="veto-pulse-statement">{ru ? "Решение важнее прогноза." : "Decision before prediction."}</div>
+  const quoted = snapshots.filter((item) => item.priceState === "LIVE" && item.price !== null).length;
+  const decisions = snapshots.filter((item) =>
+    item.isLive && item.updatedAt > 0 && radar.now - item.updatedAt <= 60_000 && item.updatedAt <= radar.now + 5_000,
+  ).length;
+  return <section className="veto-market-pulse" aria-label={ru ? "Обсерватория рыночных данных и решений" : "Market data and decisions observatory"}>
+    <div className="veto-pulse-head">
+      <div className="veto-evidence-kicker"><Activity size={14}/>VETO / MARKET OBSERVATORY</div>
+      <Link to="/live" className="veto-pulse-head-link">{ru ? "Открыть терминал" : "Open terminal"}<ArrowUpRight size={14}/></Link>
+    </div>
+    <div className="veto-pulse-statement">{ru ? "Рынок виден. Решение нужно доказать." : "Observe the market. Prove the decision."}</div>
+    <div className="veto-pulse-readiness" aria-label={ru ? "Состояние источников" : "Evidence source state"}>
+      <div><strong>{quoted}<span> / {snapshots.length}</span></strong><small>{ru ? "Свежие котировки" : "Fresh market quotes"}</small></div>
+      <div><strong>{decisions}<span> / {snapshots.length}</span></strong><small>{ru ? "Актуальные решения" : "Current decisions"}</small></div>
+    </div>
+    <p className="veto-pulse-explainer">{ru
+      ? "Котировки и решения проверяются отдельно. Доступная цена ещё не означает разрешение на сделку."
+      : "Quotes and decisions have independent freshness checks. A visible price is not trade authorization."}</p>
     <div className="veto-pulse-list">{snapshots.map(s => {
-      const fresh = s.isLive && s.updatedAt > 0 && Date.now() - s.updatedAt <= 60_000 && s.updatedAt <= Date.now() + 5_000;
-      const state = fresh ? s.state : "—";
+      const freshDecision = s.isLive && s.updatedAt > 0 && radar.now - s.updatedAt <= 60_000 && s.updatedAt <= radar.now + 5_000;
+      const priced = (s.priceState === "LIVE" || s.priceState === "STALE") && s.price !== null;
+      const quoteStatus = s.priceState === "LIVE"
+        ? (ru ? "КОТИРОВКА АКТУАЛЬНА" : "QUOTE CURRENT")
+        : s.priceState === "STALE" ? (ru ? "КОТИРОВКА УСТАРЕЛА" : "QUOTE STALE")
+        : (ru ? "НЕТ КОТИРОВКИ" : "QUOTE UNAVAILABLE");
       return <div className="veto-pulse-row" key={s.symbol}>
-        <div className="veto-pulse-symbol"><span className="veto-pulse-orb"/><b>{s.symbol}</b><small>{fresh ? (ru ? "ДАННЫЕ АКТУАЛЬНЫ" : "FRESH EVIDENCE") : (ru ? "ОЖИДАНИЕ ДАННЫХ" : "AWAITING EVIDENCE")}</small></div>
-        <div className={fresh ? "veto-pulse-decision" : "veto-pulse-decision is-unavailable"}>{state}</div>
-        <div className="veto-pulse-time">{s.updatedAt ? new Date(s.updatedAt).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC" : "—"}</div>
+        <div className="veto-pulse-symbol"><span className="veto-pulse-orb" data-active={s.priceState === "LIVE"}/><b>{s.symbol}</b><small>{quoteStatus}</small></div>
+        <div className="veto-pulse-quote">
+          <strong>{priced ? marketPrice(s.price, ru) : "—"}</strong>
+          {priced && s.change24h !== null ? <small className={s.change24h >= 0 ? "is-positive" : "is-negative"}>{s.change24h > 0 ? "+" : ""}{s.change24h.toFixed(2)}% / 24h</small> : <small>{ru ? "Рыночное наблюдение" : "Market observation"}</small>}
+        </div>
+        <div className="veto-pulse-verdict">
+          <span className={freshDecision ? "veto-pulse-decision" : "veto-pulse-decision is-unavailable"}>{freshDecision ? s.state.replaceAll("_", " ") : (ru ? "НЕТ РЕШЕНИЯ" : "NO DECISION")}</span>
+          <small>{freshDecision ? (ru ? "ПОДТВЕРЖДЕНО" : "VERIFIED") : (ru ? "ТРЕБУЕТ ДАННЫХ" : "EVIDENCE NEEDED")}</small>
+        </div>
       </div>;
     })}</div>
-    <div className="veto-pulse-footer"><span>{ru ? "WAIT и VETO — допустимые результаты. Не торговый сигнал." : "WAIT and VETO are valid outcomes. Not trading signals."}</span><Link to="/live">{ru ? "Открыть решения и источники" : "Inspect decisions & evidence"}<ArrowRight size={15}/></Link></div>
+    <div className="veto-pulse-footer">
+      <span>{ru ? "WAIT, VETO и отсутствие решения — разные состояния. Данные без симуляции." : "WAIT, VETO and unavailable are distinct states. No simulated data."}</span>
+      <Link to="/live">{ru ? "Решения и источники" : "Decisions and sources"}<ArrowRight size={15}/></Link>
+    </div>
   </section>;
 }
 const RESEARCH = [
