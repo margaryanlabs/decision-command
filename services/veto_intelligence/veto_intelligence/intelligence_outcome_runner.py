@@ -81,11 +81,20 @@ async def measure_due_intelligence_outcomes(
                where a.generated_at <= $1::timestamptz - interval '1 hour'
                  and exists (
                    select 1
-                   from (values ('1h'),('4h'),('24h'),('7d')) as h(horizon)
-                   where not exists (
-                     select 1 from veto.intelligence_outcomes o
-                     where o.assessment_id=a.assessment_id and o.horizon=h.horizon
-                   )
+                   -- Only select unfinished horizons whose observation window
+                   -- has actually matured. Future 7d holes are NOT actionable
+                   -- for an assessment created an hour ago.
+                   from (values
+                     ('1h', interval '1 hour'),
+                     ('4h', interval '4 hours'),
+                     ('24h', interval '24 hours'),
+                     ('7d', interval '7 days')
+                   ) as h(horizon, due_after)
+                   where a.generated_at + h.due_after <= $1::timestamptz
+                     and not exists (
+                       select 1 from veto.intelligence_outcomes o
+                       where o.assessment_id=a.assessment_id and o.horizon=h.horizon
+                     )
                  )
                order by a.generated_at
                limit $2""",
