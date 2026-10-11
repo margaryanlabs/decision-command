@@ -268,3 +268,12 @@
 }
 .my-veto-command-v3 .veto-home-trace__tooltip span {font-size:10px;color:#a7b5bf;}
 .my-veto-command-v3 .veto-home-trace__tooltip strong {font-size:13px;font-variant-numeric:tabular-nums;color:#f6c5b7;}
+
+/* An observed quote is not the same thing as a current decision or live exchange tick. */
+.my-veto-command-v3 .decision-hero-quote .my-veto-quote-caveat {
+  display:block;margin-top:4px;font-size:10px;line-height:1.45;
+  letter-spacing:.045em;font-weight:730;color:#c6ad93;
+}
+.my-veto-command-v3 .decision-hero-quote .my-veto-quote-caveat[data-current="true"] {color:#a4d2b5;}
+.my-veto-command-v3 .decision-hero-footer a {min-height:43px;display:inline-flex;align-items:center;gap:8px;}
+.my-veto-command-v3 .decision-hero-footer a:focus-visible {outline:2px solid #ffa38b;outline-offset:2px;}
