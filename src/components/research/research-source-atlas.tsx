@@ -1,8 +1,8 @@
 import {Link} from "@tanstack/react-router";
 import {Activity,ArrowUpRight,BarChart3,Database,ShieldCheck,ShieldAlert} from "lucide-react";
-import {Bar,BarChart,CartesianGrid,Cell,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
+import {Bar,BarChart,CartesianGrid,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
 import {usePublicEvidence} from "@/data/intelligence/use-public-evidence";
-import {MR05_ID,MR05_ASSETS,projectMr05,buildMr05ChartTimeline,type Mr05Protocol,type Mr05Hour} from "@/domain/research-mr05-prospective";
+import {MR05_ID,projectMr05,buildMr05ChartTimeline,type Mr05Protocol,type Mr05Hour} from "@/domain/research-mr05-prospective";
 import {useI18n} from "@/lib/i18n";
 import "./research-source-atlas.css";
 
