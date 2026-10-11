@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Clock3, RadioTower, ShieldAlert } from "lucide-react";
-import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
+import { fetchCandles } from "@/data/market/market-intelligence";
+import { observedClosedCandles, PUBLIC_CANDLE_INTERVAL_MS, type PublicCandleObservation } from "@/domain/observed-closed-candles";
 import { useI18n } from "@/lib/i18n";
 
-const FIFTEEN_MINUTES = 15 * 60_000;
+const FIFTEEN_MINUTES = PUBLIC_CANDLE_INTERVAL_MS;
 type WindowHours = 4 | 12 | 24;
 type SourceState = "LOADING" | "OBSERVED" | "UNAVAILABLE";
-type Observation = { at: number; completedAt: number; open: number; high: number; low: number; close: number; volume: number };
+type Observation = PublicCandleObservation;
 
 function timeLabel(value: number, ru: boolean) {
   return new Date(value).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {
@@ -18,30 +19,6 @@ function dollars(value: number, ru: boolean) {
   return new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: value >= 1000 ? 0 : 2,
   }).format(value);
-}
-
-/** Only real, chronological CLOSED exchange candles. Disconnected records are not joined. */
-export function observedClosedCandles(rows: Candle[], now: number): Observation[] {
-  const verified = rows.filter((row) =>
-    Number.isFinite(row.openTime) && Number.isFinite(row.closeTime)
-    && row.closeTime > row.openTime && row.closeTime <= now
-    && row.closeTime >= now - 25 * 60 * 60_000
-    && Number.isFinite(row.open) && row.open > 0
-    && Number.isFinite(row.close) && row.close > 0
-    && Number.isFinite(row.volume) && row.volume >= 0
-    && Number.isFinite(row.low) && Number.isFinite(row.high)
-    && row.low > 0 && row.low <= row.close && row.close <= row.high
-    && row.low <= row.open && row.open <= row.high,
-  ).sort((a, b) => a.openTime - b.openTime);
-  const tail: Observation[] = [];
-  for (const row of verified) {
-    if (tail.length > 0 && row.openTime - tail[tail.length - 1]!.at !== FIFTEEN_MINUTES) {
-      tail.length = 0;
-    }
-    tail.push({ at: row.openTime, completedAt: row.closeTime,
-      open: row.open, high: row.high, low: row.low, close: row.close, volume: row.volume });
-  }
-  return tail.slice(-96);
 }
 
 export function CommandMarketTrace({ symbol }: { symbol: string }) {
