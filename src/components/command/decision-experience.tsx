@@ -1094,31 +1094,6 @@ export function DecisionWorkspace() {
         </div>
       </section>
 
-      <section className="decision-universe-console" aria-label={ru ? "Вселенная активов" : "Asset universe"}>
-        <div className="decision-universe-console__label">
-          <span>{ru ? "ВСЕЛЕННАЯ" : "UNIVERSE"}</span>
-          <small>{ru ? "Выберите актив — весь экран пересчитается" : "Select an asset — the whole command surface follows"}</small>
-        </div>
-        <div
-          className="workspace-asset-tabs"
-          role="group"
-          aria-label={ru ? "Выбор актива" : "Select an asset"}
-        >
-          {radar.snapshots.map((item) => (
-            <button
-              key={item.symbol}
-              type="button"
-              aria-pressed={symbol === item.symbol}
-              onClick={() => setSymbol(item.symbol)}
-            >
-              <AssetMark symbol={item.symbol} size={24} />
-              <strong>{item.symbol}</strong>
-              <span>{priceLabel(item.price, ru)}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
       <div className="decision-command-stage">
         <DecisionHero snapshot={presented} />
         <div className="decision-command-stage__rail">
@@ -1164,6 +1139,31 @@ export function DecisionWorkspace() {
           </section>
         </div>
       </div>
+
+      <details className="decision-universe-console my-veto-alternate-assets" aria-label={ru ? "Вселенная активов" : "Asset universe"}>
+        <summary className="decision-universe-console__label">
+          <span>{ru ? "ВСЕЛЕННАЯ" : "UNIVERSE"}</span>
+          <small>{ru ? "Выберите актив — весь экран пересчитается" : "Select an asset — the whole command surface follows"}</small>
+        </summary>
+        <div
+          className="workspace-asset-tabs"
+          role="group"
+          aria-label={ru ? "Выбор актива" : "Select an asset"}
+        >
+          {radar.snapshots.map((item) => (
+            <button
+              key={item.symbol}
+              type="button"
+              aria-pressed={symbol === item.symbol}
+              onClick={() => setSymbol(item.symbol)}
+            >
+              <AssetMark symbol={item.symbol} size={24} />
+              <strong>{item.symbol}</strong>
+              <span>{priceLabel(item.price, ru)}</span>
+            </button>
+          ))}
+        </div>
+      </details>
 
       <div className="decision-market-context" aria-label={ru ? "Рынок и реальные переходы решения" : "Market and recorded decision changes"}>
         <CommandMarketTrace symbol={snapshot.symbol} />
