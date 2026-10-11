@@ -17,7 +17,7 @@ function Time({ value, ru }: { value: string | null; ru: boolean }) {
 }
 function EvidenceCard({ label, metric, ru, caption }: { label: string; metric: PublicEvidenceNumber; ru: boolean; caption: string }) {
   return <article className="veto-evidence-stat">
-    <div className="veto-evidence-stat-top"><span>{label}</span><span className={metric.status === "CURRENT" ? "veto-evidence-indicator is-current" : "veto-evidence-indicator"}>{metric.status === "CURRENT" ? (ru ? "ПРОВЕРЕНО" : "REPORTED") : (ru ? "НЕТ СВЕЖИХ ДАННЫХ" : "NOT CURRENT")}</span></div>
+    <div className="veto-evidence-stat-top"><span>{label}</span><span className={metric.status === "CURRENT" ? "veto-evidence-indicator is-current" : "veto-evidence-indicator"}>{metric.status === "CURRENT" ? (ru ? "СВЕЖИЙ ОТЧЁТ" : "RECENT REPORT") : metric.status === "STALE" ? (ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL SNAPSHOT") : (ru ? "НЕТ ДАННЫХ" : "UNAVAILABLE")}</span></div>
     <div className="veto-evidence-number">{formatPublicEvidenceNumber(metric.value, ru ? "ru" : "en")}</div>
     <p>{caption}</p>
     <small>{ru ? "Источник обновлён: " : "Source refreshed: "}<Time value={metric.updatedAt} ru={ru}/></small>
@@ -26,7 +26,7 @@ function EvidenceCard({ label, metric, ru, caption }: { label: string; metric: P
 export function PublicDataEvidence() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const { evidence, state } = usePublicDatasetProof();
+  const { evidence, state, error } = usePublicDatasetProof();
   return <section className="veto-public-evidence" aria-labelledby="dataset-proof-heading" id="dataset">
     <div className="veto-evidence-intro">
       <div><div className="veto-evidence-kicker"><Database size={14}/>{ru ? "ПРОВЕРЯЕМАЯ ИНФРАСТРУКТУРА" : "MEASURABLE INFRASTRUCTURE"}</div>
@@ -38,9 +38,10 @@ export function PublicDataEvidence() {
       <EvidenceCard label="DECISION RECORDS" metric={evidence.decisionRecords} ru={ru} caption={ru ? "Записи системных решений; не исполненные ордера." : "System decision records, not executed orders."}/>
       <EvidenceCard label="MEASURED OUTCOMES" metric={evidence.measuredOutcomes} ru={ru} caption={ru ? "Наблюдения после решений, а не доказанная доходность." : "Post-decision observations, not verified investment returns."}/>
     </div>
+    {state === "HISTORICAL" ? <div role="status" className="my-4 rounded-xl border border-amber-300/20 bg-amber-300/[.045] p-3 text-xs leading-5 text-amber-100/80">{ru ? "Соединение с базой временно не подтверждено. Показаны последние сохранённые и датированные показатели — это не текущие значения. Рыночные решения и сигналы по ним не рассчитываются." : "Live database access is not confirmed. Showing the last dated, historical counts, not current totals. These figures cannot be used to calculate trading signals."}</div> : state === "UNAVAILABLE" ? <div role="status" className="my-4 rounded-xl border border-white/10 p-3 text-xs text-white/60">{ru ? "Показатели временно недоступны." : "Data metrics are temporarily unavailable."}{error ? ` [${error}]` : ""}</div> : null}
     <div className="veto-evidence-foot">
       <span><ShieldCheck size={14}/>{ru ? "Агрегированные показатели из публичного каталога VETO · обновление источника отдельно от страницы" : "Aggregates from VETO's public catalog · source freshness shown per metric"}</span>
-      <span>{ru ? "Реально наблюдаемые биржевые потоки: " : "Observed market-data feeds: "}{evidence.observedVenues.length > 0 ? evidence.observedVenues.join(" · ").toUpperCase() : (ru ? "не подтверждено" : "unavailable")}</span>
+      <span>{ru ? "Реально наблюдаемые биржевые потоки: " : "Observed market-data feeds: "}{state === "READY" && evidence.venuesStatus === "CURRENT" && evidence.observedVenues.length > 0 ? evidence.observedVenues.join(" · ").toUpperCase() : (ru ? "текущая работа не подтверждена" : "current operation unverified")}</span>
     </div>
   </section>;
 }
