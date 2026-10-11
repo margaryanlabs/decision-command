@@ -1,4 +1,5 @@
 import { resolvePublicSupabaseConfig } from "./supabase-public-config";
+import { acquirePublicReadPermit, notePublicReadOverload, notePublicReadSuccess } from "./read-model-pressure";
 
 export type PublicReadModelTransport = "MISSING_ENV" | "CONNECTING" | "LIVE" | "EMPTY" | "DEGRADED";
 
@@ -29,6 +30,7 @@ export async function fetchPublicReadModelRows<T>(
   const endpoint = `${config.url}/rest/v1${path}`;
   for (let attempt = 0; attempt < 2; attempt++) {
     if (signal.aborted) throw signal.reason ?? new Error("READ_MODEL_ABORTED");
+    const release = await acquirePublicReadPermit(signal);
     try {
       const response = await fetch(endpoint, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
@@ -39,9 +41,9 @@ export async function fetchPublicReadModelRows<T>(
       });
       // Permissions, routing or bad schema are not connection blips.
       if (!response.ok) {
-        if (attempt === 0 && (response.status === 429 || response.status >= 500)) {
-          await backoff(signal, 300);
-          continue;
+        if (response.status === 429 || response.status >= 500) {
+          // A loaded DB needs less work, not a wave of immediate retries.
+          notePublicReadOverload();
         }
         throw new Error(`READ_MODEL_HTTP_${response.status}`);
       }
@@ -49,13 +51,17 @@ export async function fetchPublicReadModelRows<T>(
       if (!Array.isArray(data) || data.some((row) => !row || typeof row !== "object" || Array.isArray(row))) {
         throw new Error("READ_MODEL_INVALID_PAYLOAD");
       }
+      notePublicReadSuccess();
       return data as T[];
     } catch (error) {
       if (signal.aborted) throw error;
       const code = error instanceof Error ? error.message : "";
       const retryable = error instanceof TypeError || error instanceof DOMException && error.name === "TimeoutError";
       if (attempt !== 0 || !retryable || code.startsWith("READ_MODEL_")) throw error;
+      notePublicReadOverload();
       await backoff(signal, 300);
+    } finally {
+      release();
     }
   }
   throw new Error("READ_MODEL_RETRY_EXHAUSTED");
