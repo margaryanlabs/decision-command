@@ -42,7 +42,7 @@ export type ExperiencePublicObservation = {
 const MAX_DECISION_AGE_MS = 60_000;
 const MAX_PRICE_AGE_MS = 180_000;
 const ALLOWED_SYMBOLS = new Set(["BTC", "ETH", "SOL"]);
-const ALLOWED_STATES = new Set(["WAIT", "VETO", "ALLOW", "MODIFY", "BUY", "SELL", "HOLD", "OBSERVE", "REVIEW", "NO_TRADE"]);
+const ALLOWED_STATES = new Set(["ENTER_LONG", "ENTER_SHORT", "WAIT", "VETO"]);
 
 function validTime(value: number | null | undefined, now: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= now + 5_000;
