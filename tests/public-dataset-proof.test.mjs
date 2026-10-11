@@ -44,7 +44,10 @@ test("public observatory never queries private flywheel or exposes raw user data
  const page=readFileSync("src/routes/data.tsx","utf8");
  const home=readFileSync("src/routes/index.tsx","utf8");
  const nav=readFileSync("src/components/public/public-nav.tsx","utf8");
- assert.match(hook,/from\("veto_data_core_catalog"\)/);
+ assert.match(hook,/\/veto_data_core_catalog\?select=/);
+ assert.match(hook,/fetchPublicReadModelRows/);
+ assert.match(hook,/historicalEvidence/);
+ assert.match(hook,/veto-last-observed-data\.json/);
  assert.doesNotMatch(hook,/\.from\("veto_dataset_flywheel_status"\)/);
  assert.doesNotMatch(hook,/service_role|serviceRoleKey|private.*select/);
  assert.match(page,/createFileRoute\("\/data"\)/);
@@ -53,4 +56,18 @@ test("public observatory never queries private flywheel or exposes raw user data
  assert.match(home,/<PublicMarketPulse\s*\/>/);
  assert.match(nav,/to:\s*"\/data"/);
  assert.doesNotMatch(home,/V78 · EXPLAINABLE GATE/);
+});
+
+test("bundled outage fallback has verifiable UTC time and cannot be promoted to current",()=>{
+ const snapshot=JSON.parse(readFileSync("public/intelligence/veto-last-observed-data.json","utf8"));
+ assert.equal(snapshot.schemaVersion,1);
+ const asOf=Date.parse(snapshot.capturedAt);
+ assert.ok(Number.isFinite(asOf));
+ assert.ok(asOf<=Date.now());
+ assert.equal(snapshot.rows.length,3);
+ const proof=parsePublicDatasetEvidence(snapshot.rows,asOf);
+ assert.ok(proof.rawAndFeatureRows.value>0);
+ const hook=readFileSync("src/data/intelligence/use-public-dataset-proof.ts","utf8");
+ assert.match(hook,/status: metric\.value === null \? "UNAVAILABLE" : "STALE"/);
+ assert.match(hook,/liveSucceeded/);
 });
