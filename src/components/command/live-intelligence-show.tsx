@@ -150,6 +150,7 @@ export function LiveIntelligenceShow() {
     ru,
     snapshot,
   ]);
+  const selectedStage = stages.find((stage) => stage.id === focus) ?? stages[0] ?? null;
 
   return (
     <section className="veto-live-show" data-current={decisionCurrent} aria-label={ru ? "Контроль источников VETO" : "VETO evidence checkpoint status"}>
@@ -209,6 +210,22 @@ export function LiveIntelligenceShow() {
           );
         })}
       </div>
+
+      {selectedStage ? <div className="veto-live-show__inspection" aria-live="polite">
+        <div className="veto-live-show__inspection-label">
+          <span>{ru ? "ВЫБРАННАЯ КОНТРОЛЬНАЯ ТОЧКА" : "SELECTED EVIDENCE CHECKPOINT"}</span>
+          <strong>{selectedStage.label}</strong>
+        </div>
+        <div className="veto-live-show__inspection-summary">
+          <strong>{selectedStage.value}</strong>
+          <p>{selectedStage.detail}</p>
+        </div>
+        <span className="veto-live-show__inspection-trust" data-tone={selectedStage.tone}>
+          {selectedStage.tone === "live" ? (ru ? "Текущий источник подтверждён" : "Current source verified") :
+            selectedStage.tone === "verified" ? (ru ? "Историческая запись" : "Historical record") :
+            (ru ? "Нет текущего подтверждения" : "No current verification")}
+        </span>
+      </div> : null}
 
       <LiveDecisionTheatre />
 
