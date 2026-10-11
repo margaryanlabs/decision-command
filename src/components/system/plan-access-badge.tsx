@@ -38,11 +38,14 @@ export function usePlanAccess():{level:AccessLevel;expiresAt:string|null}{
 export function PlanAccessBadge({compact=false}:{compact?:boolean}){
   const {locale}=useI18n(),ru=locale==="ru";
   const {level}=usePlanAccess();
-  const [Icon,label]=level==="PRO"?[Crown,ru?"PRO подтверждён":"PRO verified"]:
-    level==="PUBLIC"?[ShieldCheck,ru?"Бесплатный доступ":"Public access"]:
-    level==="SIGNED_OUT"?[LockKeyhole,ru?"Войти":"Sign in"]:
-    level==="UNKNOWN"?[ShieldQuestion,ru?"Не удалось проверить тариф":"Plan not verified"]:
-    [ShieldQuestion,ru?"Проверка тарифа":"Checking plan"];
+  const Icon=level==="PRO"?Crown:
+    level==="PUBLIC"?ShieldCheck:
+    level==="SIGNED_OUT"?LockKeyhole:ShieldQuestion;
+  const label=level==="PRO"?(ru?"PRO подтверждён":"PRO verified"):
+    level==="PUBLIC"?(ru?"Бесплатный доступ":"Public access"):
+    level==="SIGNED_OUT"?(ru?"Войти":"Sign in"):
+    level==="UNKNOWN"?(ru?"Не удалось проверить тариф":"Plan not verified"):
+    ru?"Проверка тарифа":"Checking plan";
   const to=level==="SIGNED_OUT"?"/auth":"/pricing";
   return <Link to={to} title={ru?"Подписка подтверждается только сервером":"Paid access must be verified by the server"} className={"veto-access-badge"+(compact?" veto-access-badge--compact":"")} data-level={level}>
     <Icon size={14}/><span>{label}</span>
