@@ -974,7 +974,7 @@ export function DecisionWorkspace() {
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
   // Persisted snapshots are presentation context only. Never render them as a
   // current trade recommendation during reconnect or after evidence expiry.
-  const decisionCurrent = snapshot.isLive && snapshot.updatedAt > 0
+  const decisionCurrent = snapshot.isLive && !snapshot.hydrating && snapshot.updatedAt > 0
     && radar.now >= snapshot.updatedAt - 5_000 && radar.now - snapshot.updatedAt <= 60_000;
   const presentedState = decisionCurrent ? snapshot.state : "UNAVAILABLE";
   const presented = decisionCurrent ? snapshot : {
@@ -1002,8 +1002,10 @@ export function DecisionWorkspace() {
     descriptiveAdmission: null,
     directionalAdmissions: [],
   };
-  const quoteCurrent = snapshot.priceState === "LIVE"
-    && snapshot.price !== null && Number.isFinite(snapshot.price);
+  const quoteCurrent = snapshot.priceState === "LIVE" && !snapshot.hydrating
+    && snapshot.price !== null && Number.isFinite(snapshot.price)
+    && snapshot.priceUpdatedAt !== null && snapshot.priceUpdatedAt > 0
+    && radar.now >= snapshot.priceUpdatedAt - 5_000 && radar.now - snapshot.priceUpdatedAt <= 35_000;
   const quoteVisible = snapshot.price !== null
     && Number.isFinite(snapshot.price)
     && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE");
@@ -1053,7 +1055,7 @@ export function DecisionWorkspace() {
           <div><span>{ru ? "РЫНОЧНАЯ ЦЕНА" : "MARKET QUOTE"}</span>
             <strong>{quoteVisible ? priceLabel(snapshot.price, ru) : "—"}</strong>
             <small data-status={snapshot.priceState}>{quoteCurrent ? (ru ? "Котировка актуальна" : "Quote current")
-              : snapshot.priceState === "STALE" ? (ru ? "Котировка устарела" : "Quote stale")
+              : quoteVisible ? (ru ? "Последняя известная · не LIVE" : "Last observed · not LIVE")
               : (ru ? "Котировка недоступна" : "Quote unavailable")}</small>
           </div>
           <div><span>{ru ? "РЕШЕНИЕ" : "DECISION"}</span>
