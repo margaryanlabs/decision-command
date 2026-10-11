@@ -17,6 +17,7 @@ import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
 import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
+import "@/components/public/veto-home-hero.css";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -70,63 +71,67 @@ function Landing() {
   return (
     <div className="veto-public-home min-h-screen bg-background text-foreground">
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
-        <section className="veto-home-hero grid items-center gap-8 py-8 xl:min-h-[min(780px,calc(100svh-72px))] xl:grid-cols-[.88fr_1.12fr] xl:gap-12 xl:py-14">
-          <div className="rise">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="veto-kicker">DECISION COMMAND FOR DIGITAL ASSETS</div>
-              <span className="rounded-full border border-pos/20 bg-pos/[.045] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[.13em] text-pos">
-                INTELLIGENCE · RISK · EXECUTION · LEARNING
-              </span>
-            </div>
-
-            <h1 className="veto-display mt-6 text-[clamp(4.8rem,9vw,9.5rem)] font-semibold">
-              VETO.
-            </h1>
-            <p className="mt-5 max-w-3xl text-[clamp(1.55rem,3vw,3.55rem)] font-medium leading-[.98] tracking-[-.05em]">
-              {ru
-                ? "Рынок меняется. Решение требует доказательств."
-                : "Markets move. Decisions demand evidence."}
+        <section className="veto-home-hero grid" aria-labelledby="veto-home-heading">
+          <div className="veto-home-hero__copy rise">
+            <div className="veto-home-hero__eyebrow">MARGARYAN LABS <em>/</em> DECISION INTELLIGENCE</div>
+            <h1 id="veto-home-heading" className="veto-home-hero__name">VETO<span className="period">.</span></h1>
+            <p className="veto-home-hero__statement">
+              {ru ? <>Не каждый сигнал <em>заслуживает капитал.</em></> : <>Not every signal <em>deserves capital.</em></>}
             </p>
-            <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+            <p className="veto-home-hero__description">
               {ru
-                ? "VETO проверяет рынок, факторы и риск до сделки. Показывает доказательства решения, ограничения капитала и результаты последующих наблюдений. Без обещаний прибыли и непрозрачных сигналов."
-                : "VETO evaluates market evidence and risk before a trade. Inspect what supports a decision, what blocks capital and what happened afterward. No promises of returns or black-box signals."}
+                ? "VETO наблюдает рынок, проверяет доказательства и риск — прежде чем решение получит право на действие. В каждом выводе видны причины, ограничения и условия пересмотра."
+                : "VETO observes the market, examines evidence and applies risk controls before a decision can act. Every verdict exposes its reasons, limits and conditions for reconsideration."}
             </p>
-
-            <div className="veto-home-hero__actions mt-8 flex flex-wrap gap-3">
-              <Link to="/live" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:-translate-y-px">
-                {ru ? "Открыть VETO NOW" : "Open VETO NOW"}<ArrowRight className="size-4" />
-              </Link>
-              <Link to="/explore" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.16] bg-white/[.03] px-5 py-3 text-sm font-semibold text-foreground transition hover:border-primary/40">
-                {ru ? "Как работает VETO" : "How VETO works"}<ArrowUpRight className="size-4" />
-              </Link>
+            <div className="veto-home-hero__actions">
+              <Link to="/live">{ru ? "Посмотреть VETO NOW" : "Explore VETO NOW"}<ArrowRight className="size-4" /></Link>
+              <Link to="/explore">{ru ? "Исследовать платформу" : "Explore the platform"}<ArrowUpRight className="size-4" /></Link>
             </div>
-            <div className="veto-home-hero__secondary mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-              <Link to="/markets">{ru ? "Рынки" : "Markets"} <ArrowUpRight className="inline size-3" /></Link>
-              <Link to="/research-terminal">{ru ? "Исследовательский терминал" : "Research Terminal"} <ArrowUpRight className="inline size-3" /></Link>
-              <Link to="/why-veto">{ru ? "Методология" : "Methodology"} <ArrowUpRight className="inline size-3" /></Link>
+            <div className="veto-home-hero__note" aria-label={ru ? "Принципы решений" : "Decision principles"}>
+              <span><DatabaseZap size={14}/>{ru ? "Данные из источников" : "Source-backed data"}</span>
+              <span><Shield size={14}/>{ru ? "Ограничение риска" : "Risk governance"}</span>
+              <span><Brain size={14}/>{ru ? "История решений" : "Decision memory"}</span>
             </div>
-
-            <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
-              <Metric label={ru ? "РЫНОК" : "MARKET"} value="OBSERVE" detail={ru ? "Наблюдаем источники" : "Observe sources"} />
-              <Metric label={ru ? "ДОКАЗАТЕЛЬСТВА" : "EVIDENCE"} value="VERIFY" detail={ru ? "Проверяем факторы" : "Verify factors"} />
-              <Metric label={ru ? "РИСК" : "RISK"} value="GOVERN" detail={ru ? "Ограничиваем капитал" : "Govern capital"} />
-              <Metric label={ru ? "РЕЗУЛЬТАТЫ" : "OUTCOMES"} value="LEARN" detail={ru ? "Сохраняем наблюдения" : "Record outcomes"} />
+            <div className="veto-home-hero__subroutes">
+              <Link to="/markets">{ru ? "Рынки" : "Markets"}<ArrowUpRight /></Link>
+              <Link to="/research-terminal">{ru ? "Исследования" : "Research"}<ArrowUpRight /></Link>
+              <Link to="/proof">{ru ? "Доказательства" : "Proof"}<ArrowUpRight /></Link>
             </div>
           </div>
-
-          <PublicMarketPulse />
+          <div className="veto-home-hero__aside"><PublicMarketPulse /></div>
         </section>
+        <section id="veto-method" className="veto-home-method" aria-labelledby="veto-method-title">
+          <div className="veto-home-method__head">
+            <div><div className="veto-home-method__eyebrow">THE VETO METHOD / 01—03</div><h2 id="veto-method-title">{ru ? "Меньше догадок. Больше проверяемых решений." : "Less guessing. More accountable decisions."}</h2></div>
+            <Link to="/why-veto">{ru ? "Методология" : "Our methodology"}<ArrowUpRight size={17}/></Link>
+          </div>
+          <div className="veto-home-method__grid">
+            <Link to="/markets" className="veto-home-method__card">
+              <span>01 / OBSERVE</span><Waves size={24}/><h3>{ru ? "Что происходит" : "What's happening"}</h3>
+              <p>{ru ? "Котировки, рыночное состояние, источники и качество наблюдений." : "Market prices, regime, evidence sources and observation quality."}</p>
+              <ArrowUpRight className="veto-home-method__arrow" size={18}/>
+            </Link>
+            <Link to="/live" className="veto-home-method__card">
+              <span>02 / DECIDE</span><Shield size={24}/><h3>{ru ? "Чего не делать" : "What not to do"}</h3>
+              <p>{ru ? "Почему система допускает, ждёт или блокирует действие." : "Why the system allows, waits or refuses an action."}</p>
+              <ArrowUpRight className="veto-home-method__arrow" size={18}/>
+            </Link>
+            <Link to="/proof" className="veto-home-method__card">
+              <span>03 / VERIFY</span><DatabaseZap size={24}/><h3>{ru ? "Что произошло потом" : "What happened next"}</h3>
+              <p>{ru ? "Решения, последующие наблюдения и проверяемая история." : "Recorded decisions, subsequent observations and traceable history."}</p>
+              <ArrowUpRight className="veto-home-method__arrow" size={18}/>
+            </Link>
+          </div>
+        </section>
+
+        <PublicDataEvidence />
+        <VisualDatasetChart />
 
         <ResearchFlowBeacon />
         <section className="mb-9 flex flex-col justify-between gap-5 rounded-[1.4rem] border border-[#ff8974]/25 bg-[radial-gradient(ellipse_at_92%_20%,rgba(255,105,86,.10),transparent_56%),#101317] p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Alpha Factory research laboratory">
           <div className="max-w-3xl"><div className="veto-kicker">ALPHA FACTORY / AF-01 · ON-DEMAND SCIENCE</div><h2 className="mt-3 text-2xl font-black tracking-[-.05em] sm:text-3xl">{ru?"Три актива. Два протокола. Реальная проверка.":"Three assets. Two protocols. Actual experiments."}</h2><p className="mt-3 text-xs leading-6 text-white/60">{ru?"BTC, ETH, SOL · исторические свечи бирж · train/OOS · комиссии · экспорт воспроизводимых данных. Без автоматической торговли.":"BTC, ETH, SOL · public exchange history · train/OOS · fees · exportable source evidence. No automated live orders."}</p></div>
           <Link to="/alpha-factory" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#ff765f] px-5 text-xs font-extrabold text-[#1a0602] transition hover:bg-[#ff9b85]">{ru?"Открыть Alpha Factory":"Open Alpha Factory"}<ArrowRight size={17}/></Link>
         </section>
-
-        <PublicDataEvidence />
-
-        <VisualDatasetChart />
 
         <PublicForwardResearchTeaser />
 
@@ -517,16 +522,6 @@ function InstitutionalPreview({ ru }: { ru: boolean }) {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <div>
-      <div className="label-xs">{label}</div>
-      <div className="num mt-2 text-xl font-semibold tracking-[-.04em]">{value}</div>
-      <div className="mt-1 text-[9px] text-muted-foreground">{detail}</div>
     </div>
   );
 }
