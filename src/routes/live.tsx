@@ -4,6 +4,7 @@ import { ArrowUpRight, RadioTower } from "lucide-react";
 import { useState } from "react";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { PublicNav } from "@/components/public/public-nav";
+import { MarketSourceStatus } from "@/components/system/market-source-status";
 import {
   DecisionHero,
   DecisionEvidence,
@@ -92,6 +93,7 @@ function VetoLivePage() {
             </button>
           ))}
         </div>
+        <MarketSourceStatus compact/>
         <div
           className={
             "live-signal-banner " +
