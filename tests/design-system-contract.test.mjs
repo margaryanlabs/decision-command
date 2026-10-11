@@ -343,3 +343,16 @@ test("Observed market projector never draws missing intervals, incomplete bars, 
   assert.deepEqual(observedClosedCandles(values,NaN),[]);
   assert.deepEqual(observedClosedCandles([],CANDLE_TEST_AT),[]);
 });
+
+
+test("Unified asset scope stays visible and decision comes before redundant secondary asset universe",()=>{
+  const workspace=root("src/components/command/decision-experience.tsx");
+  const route=root("src/routes/_shell.app.tsx");
+  const css=root("src/components/command/my-veto-command-v3.css");
+  assert.match(route,/<UnifiedAssetScope compact\/>/);
+  assert.ok(workspace.indexOf('className="decision-command-stage"') < workspace.indexOf('className="decision-universe-console my-veto-alternate-assets"'),"Current decision should come before optional universe switcher");
+  assert.match(workspace,/<details className="decision-universe-console my-veto-alternate-assets"/);
+  assert.match(css,/\.uas--compact \.uas-tools/);
+  assert.match(css,/\.uas--compact \.uas-boundary/);
+  assert.match(css,/\.my-veto-alternate-assets > summary/);
+});
