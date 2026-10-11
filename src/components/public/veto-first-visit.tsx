@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import "../../veto-onboarding.css";
@@ -38,7 +39,7 @@ const CONTENT: Record<"ru" | "en", Copy[]> = {
       accent: "Доказательство.",
       body: "Financial Frontier исследует идеи. Alpha Factory и Paper Trading позволяют проверять их без риска реальными средствами, а Decision Memory сохраняет решения и результаты.",
       proof: "Исследование → проверка → обучение",
-      destination: "Начать знакомство",
+      destination: "На главную VETO",
     },
   ],
   en: [
@@ -72,7 +73,7 @@ const CONTENT: Record<"ru" | "en", Copy[]> = {
       accent: "Evidence.",
       body: "Financial Frontier develops research ideas. Alpha Factory and Paper Trading test them without risking real funds; Decision Memory preserves choices and measured outcomes.",
       proof: "Research → test → learn",
-      destination: "Enter the platform",
+      destination: "Enter VETO",
     },
   ],
 };
@@ -161,6 +162,7 @@ function ResearchVisual() {
 }
 
 const VISUALS = [DecisionVisual, IntelligenceVisual, RiskVisual, ResearchVisual];
+const MODULE_ROUTES = ["/live", "/live", "/risk", "/alpha-factory"] as const;
 
 export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   const { locale } = useI18n();
@@ -170,9 +172,11 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const slides = CONTENT[language];
   const slide = slides[step] ?? slides[0]!;
   const Visual = VISUALS[step] ?? DecisionVisual;
+  const moduleRoute = MODULE_ROUTES[step] ?? "/live";
 
   useEffect(() => {
     if (replaySignal > 0) {
@@ -211,6 +215,23 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   };
   const back = () => setStep((current) => Math.max(0, current - 1));
 
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    swipeStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    const touch = event.changedTouches[0];
+    swipeStartRef.current = null;
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    // Only deliberate horizontal gestures should change pages. Vertical scrolling stays native.
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    if (dx < 0) setStep((current) => Math.min(slides.length - 1, current + 1));
+    else setStep((current) => Math.max(0, current - 1));
+  };
+
   const handleKeys = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") { event.preventDefault(); finish(); }
     if (event.key === "ArrowRight") { event.preventDefault(); next(); }
@@ -226,7 +247,7 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   if (!open) return null;
   return (
     <div className="veto-intro-backdrop" role="presentation">
-      <div className="veto-intro-panel" role="dialog" aria-modal="true" aria-labelledby="veto-intro-title" aria-describedby="veto-intro-description" ref={dialogRef} onKeyDown={handleKeys}>
+      <div className="veto-intro-panel" role="dialog" aria-modal="true" aria-labelledby="veto-intro-title" aria-describedby="veto-intro-description" ref={dialogRef} onKeyDown={handleKeys} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
         <div className="veto-intro-ambient" aria-hidden="true" />
         <header className="veto-intro-header">
           <div className="veto-intro-brand"><img src="/veto-mark.svg" alt="" /><strong>VETO<span>.</span></strong><span className="veto-intro-header-sub">DECISION INTELLIGENCE</span></div>
@@ -235,11 +256,11 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
           </button>
         </header>
         <div className="veto-intro-content">
-          <div className="veto-intro-story" key={"story-" + step}>
+          <div className="veto-intro-story" key={"story-" + step} aria-live="polite" aria-atomic="true">
             <p className="veto-intro-eyebrow"><span className="veto-intro-eyebrow-dash" />{slide.eyebrow}</p>
             <h2 id="veto-intro-title">{slide.title}<br /><em>{slide.accent}</em></h2>
             <p id="veto-intro-description" className="veto-intro-description">{slide.body}</p>
-            <div className="veto-intro-proof"><span className="veto-intro-proof-icon">✦</span>{slide.proof}</div>
+            <div className="veto-intro-proof"><span className="veto-intro-proof-icon">✦</span><span>{slide.proof}</span><Link to={moduleRoute} onClick={finish} className="veto-intro-open-module">{language === "ru" ? "Открыть раздел" : "Explore module"} <ArrowRight size={14} /></Link></div>
           </div>
           <div className="veto-intro-visual" key={"visual-" + step}>
             <Visual />
@@ -261,7 +282,7 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
               <ArrowRight size={18} />
             </button>
           </div>
-          <span className="veto-intro-counter">{String(step + 1).padStart(2, "0")} / 04</span>
+          <span className="veto-intro-counter" aria-live="polite">{String(step + 1).padStart(2, "0")} / 04</span>
         </footer>
       </div>
     </div>
