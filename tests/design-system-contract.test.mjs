@@ -389,3 +389,19 @@ test("The VETO market cockpit exposes measured OHLC range, window coverage and b
   assert.match(styles, /@media\(max-width:420px\)/);
   assert.match(styles, /\.veto-home-trace__range/);
 });
+
+
+test("MY VETO's seven checkpoint pipeline is manually inspectable and never animates stale data as LIVE", () => {
+  const pipeline = root("src/components/command/live-intelligence-show.tsx");
+  const style = root("src/components/command/live-intelligence-show.css");
+  assert.match(pipeline, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(pipeline, /const quoteCurrent = snapshot\.priceState === "LIVE" && !snapshot\.hydrating/);
+  assert.match(pipeline, /const admission = decisionCurrent \? snapshot\.descriptiveAdmission : null/);
+  assert.match(pipeline, /value: decisionCurrent \? stateLabel\(snapshot\.state\) : "UNAVAILABLE"/);
+  assert.match(pipeline, /data-current=\{decisionCurrent\}/);
+  assert.match(pipeline, /aria-pressed=\{focus === stage\.id\}/);
+  assert.match(pipeline, /onClick=\{\(\) => setFocus\(stage\.id\)\}/);
+  assert.doesNotMatch(pipeline, /setInterval\(\(\) => \{\s*setFocus/);
+  assert.match(style, /\.veto-live-show__beam \{display:none;animation:none;\}/);
+  assert.match(style, /\.veto-live-show__stage:focus-visible/);
+});
