@@ -100,14 +100,15 @@ function PublicObservedCandleTrail({ symbol, ru }: { symbol: string; ru: boolean
   const isCurrent = series.symbol === symbol && series.observedAt !== null
     && Date.now() - series.observedAt <= 35 * 60_000 && series.observedAt <= Date.now();
   const up = points.length >= 2 && points[points.length - 1]! >= points[0]!;
+  const loading = series.symbol !== symbol || series.status === "LOADING";
   return <div className="veto-theatre-trail" aria-label={ru ? "График реальных закрытых 15-минутных свечей" : "Observed closed 15-minute candles"}>
-    <div className="veto-theatre-trail__header"><span>{ru ? "ИСТОРИЯ ЦЕНЫ" : "OBSERVED PRICE HISTORY"} <b>15M / HYPERLIQUID</b></span><span>{isCurrent ? (ru ? "СВЕЖИЕ СВЕЧИ" : "RECENT CANDLES") : series.status === "LOADING" ? (ru ? "ЗАГРУЗКА" : "LOADING") : (ru ? "ИСТОРИЯ НЕДОСТУПНА" : "HISTORY UNAVAILABLE")}</span></div>
+    <div className="veto-theatre-trail__header"><span>{ru ? "ИСТОРИЯ ЦЕНЫ" : "OBSERVED PRICE HISTORY"} <b>15M / HYPERLIQUID</b></span><span>{isCurrent ? (ru ? "СВЕЖИЕ СВЕЧИ" : "RECENT CANDLES") : path ? (ru ? "ИСТОРИЧЕСКИЙ РЯД" : "HISTORICAL SERIES") : loading ? (ru ? "ЗАГРУЗКА" : "LOADING") : (ru ? "ИСТОРИЯ НЕДОСТУПНА" : "HISTORY UNAVAILABLE")}</span></div>
     {path ? <div className="veto-theatre-trail__chart" data-trend={up ? "up" : "down"} role="img" aria-label={ru ? symbol + ": реальные исторические цены, график " + (up ? "вырос" : "снизился") : symbol + ": actual observed candle closes, " + (up ? "higher" : "lower") + " over sampled interval"}>
       <svg viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" y1="79" x2="320" y2="79" stroke="rgba(255,255,255,.08)" strokeDasharray="3 6" />
         <path d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
       </svg>
-    </div> : <div className="veto-theatre-trail__empty" role="status">{series.status === "LOADING" && series.symbol === symbol
+    </div> : <div className="veto-theatre-trail__empty" role="status">{loading
       ? (ru ? "Читаем публичные свечи..." : "Fetching public market candles...")
       : (ru ? "Нет непрерывного проверенного ряда. График не моделируется." : "No continuous verified series. No synthetic chart.")}</div>}
     <div className="veto-theatre-trail__foot"><span>{ru ? "Закрытые свечи · не прогноз" : "Closed candles · not a forecast"}</span><span>{series.symbol === symbol && series.observedAt && path ? new Date(series.observedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC" : "—"}</span></div>
