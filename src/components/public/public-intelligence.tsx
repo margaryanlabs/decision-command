@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { fetchCandles } from "@/data/market/market-intelligence";
 import { Activity, ArrowRight, ArrowUpRight, BookOpen, Clock3, Database, FlaskConical, Radio, ShieldCheck, Waypoints } from "lucide-react";
 import { VetoMark } from "@/components/shared/logo";
 import { useI18n } from "@/lib/i18n";
@@ -46,6 +47,71 @@ function marketPrice(value: number | null, ru: boolean) {
   return new Intl.NumberFormat(ru ? "ru-RU" : "en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: value >= 100 ? 0 : 2,
   }).format(value);
+}
+
+
+/** Exchange-observed, CLOSED candles only. No synthetic or interpolated quotes. */
+function PublicObservedCandleTrail({ symbol, ru }: { symbol: string; ru: boolean }) {
+  const [series, setSeries] = useState<{ symbol: string; closes: number[]; observedAt: number | null; status: "LOADING" | "OBSERVED" | "UNAVAILABLE" }>({
+    symbol, closes: [], observedAt: null, status: "LOADING",
+  });
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const now = Date.now();
+        const rows = await fetchCandles(symbol, "15m", 48);
+        const verified = rows
+          .filter((c) => c.closeTime <= now && c.closeTime >= now - 13 * 60 * 60_000
+            && Number.isFinite(c.close) && c.close > 0 && Number.isFinite(c.openTime) && c.openTime < c.closeTime)
+          .sort((a, b) => a.openTime - b.openTime)
+          .slice(-48);
+        const contiguous = verified.length >= 8 && verified.every((c, i) =>
+          i === 0 || (c.openTime > verified[i - 1]!.openTime
+            && c.openTime - verified[i - 1]!.openTime <= 15 * 60_000 + 1_000),
+        );
+        if (!cancelled) setSeries({
+          symbol, closes: contiguous ? verified.map((c) => c.close) : [],
+          observedAt: contiguous ? (verified.at(-1)?.closeTime ?? null) : null,
+          status: contiguous ? "OBSERVED" : "UNAVAILABLE",
+        });
+      } catch {
+        if (!cancelled) setSeries({symbol, closes: [], observedAt: null, status: "UNAVAILABLE"});
+      }
+    };
+    setSeries({symbol, closes: [], observedAt: null, status: "LOADING"});
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 120_000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [symbol]);
+  const points = series.symbol === symbol ? series.closes : [];
+  const path = useMemo(() => {
+    if (points.length < 8) return "";
+    const low = Math.min(...points);
+    const high = Math.max(...points);
+    if (!Number.isFinite(low) || !Number.isFinite(high) || low <= 0) return "";
+    const span = high - low;
+    return points.map((v, i) => {
+      const x = 4 + i / (points.length - 1) * 312;
+      const y = span === 0 ? 43 : 78 - ((v - low) / span) * 70;
+      return (i ? "L" : "M") + x.toFixed(2) + "," + y.toFixed(2);
+    }).join(" ");
+  }, [points]);
+  const isCurrent = series.symbol === symbol && series.observedAt !== null
+    && Date.now() - series.observedAt <= 35 * 60_000 && series.observedAt <= Date.now();
+  const up = points.length >= 2 && points[points.length - 1]! >= points[0]!;
+  return <div className="veto-theatre-trail" aria-label={ru ? "График реальных закрытых 15-минутных свечей" : "Observed closed 15-minute candles"}>
+    <div className="veto-theatre-trail__header"><span>{ru ? "ИСТОРИЯ ЦЕНЫ" : "OBSERVED PRICE HISTORY"} <b>15M / HYPERLIQUID</b></span><span>{isCurrent ? (ru ? "СВЕЖИЕ СВЕЧИ" : "RECENT CANDLES") : series.status === "LOADING" ? (ru ? "ЗАГРУЗКА" : "LOADING") : (ru ? "ИСТОРИЯ НЕДОСТУПНА" : "HISTORY UNAVAILABLE")}</span></div>
+    {path ? <div className="veto-theatre-trail__chart" data-trend={up ? "up" : "down"} role="img" aria-label={ru ? symbol + ": реальные исторические цены, график " + (up ? "вырос" : "снизился") : symbol + ": actual observed candle closes, " + (up ? "higher" : "lower") + " over sampled interval"}>
+      <svg viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" y1="79" x2="320" y2="79" stroke="rgba(255,255,255,.08)" strokeDasharray="3 6" />
+        <path d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+      </svg>
+    </div> : <div className="veto-theatre-trail__empty" role="status">{series.status === "LOADING" && series.symbol === symbol
+      ? (ru ? "Читаем публичные свечи..." : "Fetching public market candles...")
+      : (ru ? "Нет непрерывного проверенного ряда. График не моделируется." : "No continuous verified series. No synthetic chart.")}</div>}
+    <div className="veto-theatre-trail__foot"><span>{ru ? "Закрытые свечи · не прогноз" : "Closed candles · not a forecast"}</span><span>{series.symbol === symbol && series.observedAt && path ? new Date(series.observedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC" : "—"}</span></div>
+  </div>;
 }
 
 const HERO_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
@@ -127,6 +193,7 @@ export function PublicMarketPulse() {
               : (ru ? "Нет данных 24ч" : "24h unavailable")}</span>
           </div>
         </div>
+        <PublicObservedCandleTrail symbol={activeSymbol} ru={ru} />
         <div className="veto-theatre-source-note">{ru ? "Цена не является разрешением на сделку." : "A market quote is not trade authorization."}</div>
       </div>
       <div className="veto-theatre-stage__right">
