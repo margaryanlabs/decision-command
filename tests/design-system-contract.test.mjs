@@ -356,3 +356,20 @@ test("Unified asset scope stays visible and decision comes before redundant seco
   assert.match(css,/\.uas--compact \.uas-boundary/);
   assert.match(css,/\.my-veto-alternate-assets > summary/);
 });
+
+
+test("MY VETO first fold has one primary verdict and a condensed status masthead", () => {
+  const workspace = root("src/components/command/decision-experience.tsx");
+  const styles = root("src/components/command/my-veto-command-v3.css");
+  const start = workspace.indexOf("export function DecisionWorkspace()");
+  const command = workspace.slice(start);
+  assert.match(command, /<header className="my-veto-overview-bar"/);
+  assert.ok(command.indexOf('<header className="my-veto-overview-bar"') < command.indexOf('<div className="decision-command-stage">'), "workspace title must precede real decision");
+  assert.doesNotMatch(command, /<section className="decision-command-deck"/, "no duplicate decorative headline and verdict above the hero");
+  assert.doesNotMatch(command, /<div className="my-veto-brief"/, "no second quote/verdict card");
+  assert.match(command, /<DecisionHero snapshot=\{presented\} \/>/);
+  assert.match(command, /data-live=\{quoteCurrent\}/);
+  assert.match(command, /data-live=\{decisionCurrent\}/);
+  assert.match(styles, /@media\(max-width:530px\)/);
+  assert.match(styles, /\.my-veto-overview-bar__status/);
+});
