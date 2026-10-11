@@ -92,6 +92,10 @@ test("signed provider payments are linked to exact saved order and immutable ori
  assert.match(provider,/const verified = await getNowPayment\(paymentId\)/);
  assert.match(provider,/PAYMENT_IPN_NOT_PERSISTED/);
  assert.match(grants,/resolution=ignore-duplicates/);
+ assert.match(grants,/function verifyCommerceStorageReady/);
+ assert.match(grants,/veto_payment_orders\?select=order_id&limit=0/);
+ assert.match(grants,/veto_entitlements\?select=entitlement_id&limit=0/);
+ assert.match(api,/await verifyCommerceStorageReady\(\)/);
  assert.match(grants,/ENTITLEMENT_NOT_DURABLY_STORED/);
  assert.match(status,/verifySupabaseUser\(request\)/);
  assert.match(status,/getUserPaymentOrderStatus\(user.id,orderId\)/);
