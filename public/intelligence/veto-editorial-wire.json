@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "channel": "VETO INTELLIGENCE WIRE",
+  "policy": "SOURCE_BACKED_EDITORIAL_ONLY",
+  "generatedAt": "2026-10-11T11:54:11Z",
+  "entries": [
+    {
+      "id": "data-plane-baseline-20261011",
+      "topic": "DATA",
+      "status": "OBSERVED_SNAPSHOT",
+      "asOf": "2026-10-11T11:54:11Z",
+      "titleRu": "10 рыночных состояний и 62 записи здоровья данных",
+      "titleEn": "10 market-state rows and 62 data-health rows",
+      "bodyRu": "Срез производственной базы VETO: 10 строк market-state и 62 строки data-health на момент проверки. Это факт существования опубликованных read models, но не гарантия свежести каждого инструмента. Текущая свежесть ниже рассчитывается отдельно.",
+      "bodyEn": "VETO production database snapshot: 10 market-state rows and 62 data-health rows at inspection time. This confirms published read models exist, not that every instrument is current. Per-source health is assessed separately below.",
+      "sourceLabel": "VETO production public read models",
+      "sourcePath": "/data"
+    },
+    {
+      "id": "research-candidate-baseline-20261011",
+      "topic": "RESEARCH",
+      "status": "OBSERVED_SNAPSHOT",
+      "asOf": "2026-10-11T11:54:11Z",
+      "titleRu": "18 исследовательских кандидатов — не 18 доказанных стратегий",
+      "titleEn": "18 research candidates — not 18 proven strategies",
+      "bodyRu": "В veto_research_candidate_projection присутствуют 18 записей. Это исследовательские гипотезы и проекции; их число не доказывает статистическую значимость, воспроизводимость или доходность.",
+      "bodyEn": "The veto_research_candidate_projection dataset contains 18 rows. These are candidates and projections, not evidence of statistical significance, replication or investment returns.",
+      "sourceLabel": "VETO research read model",
+      "sourcePath": "/research-terminal"
+    },
+    {
+      "id": "infrastructure-catalog-20261011",
+      "topic": "INFRASTRUCTURE",
+      "status": "OBSERVED_SNAPSHOT",
+      "asOf": "2026-10-11T11:54:11Z",
+      "titleRu": "7 компонентов в каталоге данных VETO",
+      "titleEn": "7 entries in VETO's data infrastructure catalog",
+      "bodyRu": "В опубликованном каталоге veto_data_core_catalog было 7 компонентов. Наличие в каталоге не равняется доступности, полноте покрытия или лицензии на распространение исходных биржевых данных.",
+      "bodyEn": "The public veto_data_core_catalog contained 7 components. Catalog presence does not establish live coverage, service availability, or rights to redistribute raw exchange data.",
+      "sourceLabel": "VETO data observatory",
+      "sourcePath": "/data"
+    }
+  ]
+}
