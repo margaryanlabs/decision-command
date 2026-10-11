@@ -37,6 +37,7 @@ export function PublicNav() {
     { to: "/data", label: ru ? "Данные" : "Data", key: "data_observatory" },
   ] as const;
   const additional = [
+    { to: "/experience-lab", label: ru ? "Попробовать VETO" : "Try VETO / Experience Lab", key: "experience_lab" },
     { to: "/explore", label: ru ? "Карта VETO" : "Explore VETO", key: "visual_explorer" },
     { to: "/frontier", label: "Financial Frontier", key: "financial_frontier" },
     { to: "/intelligence-wire", label: ru ? "Канал аналитики" : "Intelligence Wire", key: "intelligence_wire" },
