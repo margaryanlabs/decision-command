@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { Activity, ArrowRight, ArrowUpRight, BookOpen, Database, FlaskConical, ShieldCheck, Waypoints } from "lucide-react";
+import { useState, type KeyboardEvent } from "react";
+import { Activity, ArrowRight, ArrowUpRight, BookOpen, Clock3, Database, FlaskConical, Radio, ShieldCheck, Waypoints } from "lucide-react";
+import { VetoMark } from "@/components/shared/logo";
 import { useI18n } from "@/lib/i18n";
 import { usePublicDatasetProof } from "@/data/intelligence/use-public-dataset-proof";
 import { formatPublicEvidenceNumber, type PublicEvidenceNumber } from "@/domain/public-dataset-proof";
@@ -46,50 +48,120 @@ function marketPrice(value: number | null, ru: boolean) {
   }).format(value);
 }
 
+const HERO_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
+
+function evidenceScore(value: number | null, live: boolean) {
+  return live && value !== null && Number.isFinite(value) && value >= 0 && value <= 100 ? Math.round(value) : null;
+}
+
 export function PublicMarketPulse() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const radar = useDecisionRadar(["BTC", "ETH", "SOL"]);
-  const snapshots = radar.snapshots.slice(0, 3);
-  const quoted = snapshots.filter((item) => item.priceState === "LIVE" && item.price !== null).length;
-  const decisions = snapshots.filter((item) =>
-    item.isLive && item.updatedAt > 0 && radar.now - item.updatedAt <= 60_000 && item.updatedAt <= radar.now + 5_000,
-  ).length;
-  return <section className="veto-market-pulse" aria-label={ru ? "Обсерватория рыночных данных и решений" : "Market data and decisions observatory"}>
-    <div className="veto-pulse-head">
-      <div className="veto-evidence-kicker"><Activity size={14}/>VETO / MARKET OBSERVATORY</div>
-      <Link to="/live" className="veto-pulse-head-link">{ru ? "Открыть терминал" : "Open terminal"}<ArrowUpRight size={14}/></Link>
-    </div>
-    <div className="veto-pulse-statement">{ru ? "Рынок виден. Решение нужно доказать." : "Observe the market. Prove the decision."}</div>
-    <div className="veto-pulse-readiness" aria-label={ru ? "Состояние источников" : "Evidence source state"}>
-      <div><strong>{quoted}<span> / {snapshots.length}</span></strong><small>{ru ? "Свежие котировки" : "Fresh market quotes"}</small></div>
-      <div><strong>{decisions}<span> / {snapshots.length}</span></strong><small>{ru ? "Актуальные решения" : "Current decisions"}</small></div>
-    </div>
-    <p className="veto-pulse-explainer">{ru
-      ? "Котировки и решения проверяются отдельно. Доступная цена ещё не означает разрешение на сделку."
-      : "Quotes and decisions have independent freshness checks. A visible price is not trade authorization."}</p>
-    <div className="veto-pulse-list">{snapshots.map(s => {
-      const freshDecision = s.isLive && s.updatedAt > 0 && radar.now - s.updatedAt <= 60_000 && s.updatedAt <= radar.now + 5_000;
-      const priced = (s.priceState === "LIVE" || s.priceState === "STALE") && s.price !== null;
-      const quoteStatus = s.priceState === "LIVE"
-        ? (ru ? "КОТИРОВКА АКТУАЛЬНА" : "QUOTE CURRENT")
-        : s.priceState === "STALE" ? (ru ? "КОТИРОВКА УСТАРЕЛА" : "QUOTE STALE")
-        : (ru ? "НЕТ КОТИРОВКИ" : "QUOTE UNAVAILABLE");
-      return <div className="veto-pulse-row" key={s.symbol}>
-        <div className="veto-pulse-symbol"><span className="veto-pulse-orb" data-active={s.priceState === "LIVE"}/><b>{s.symbol}</b><small>{quoteStatus}</small></div>
-        <div className="veto-pulse-quote">
-          <strong>{priced ? marketPrice(s.price, ru) : "—"}</strong>
-          {priced && s.change24h !== null ? <small className={s.change24h >= 0 ? "is-positive" : "is-negative"}>{s.change24h > 0 ? "+" : ""}{s.change24h.toFixed(2)}% / 24h</small> : <small>{ru ? "Рыночное наблюдение" : "Market observation"}</small>}
+  const [activeSymbol, setActiveSymbol] = useState<(typeof HERO_SYMBOLS)[number]>("BTC");
+  const radar = useDecisionRadar([...HERO_SYMBOLS]);
+  const snapshots = radar.snapshots;
+  const current = radar.bySymbol[activeSymbol] ?? snapshots[0];
+  const isCurrentDecision = (s: (typeof snapshots)[number] | undefined) => Boolean(
+    s && s.isLive && s.updatedAt > 0 && radar.now - s.updatedAt <= 60_000 && s.updatedAt <= radar.now + 5_000,
+  );
+  const decisionLive = isCurrentDecision(current);
+  const quoteLive = current?.priceState === "LIVE" && current.price !== null && Number.isFinite(current.price);
+  const quoteKnown = Boolean(current && current.price !== null && Number.isFinite(current.price) && (current.priceState === "LIVE" || current.priceState === "STALE"));
+  const quoted = snapshots.filter((s) => s.priceState === "LIVE" && s.price !== null).length;
+  const decisions = snapshots.filter((s) => isCurrentDecision(s)).length;
+  const confidence = evidenceScore(current?.confidence ?? null, decisionLive);
+  const coverage = evidenceScore(current?.evidenceCoverage ?? null, decisionLive);
+  const safety = evidenceScore(current?.safetyScore ?? null, decisionLive);
+  const observed = current?.updatedAt && decisionLive ? new Date(current.updatedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "UTC",
+  }) + " UTC" : null;
+  const decision = decisionLive && current ? current.state.replaceAll("_", " ") : (ru ? "НЕТ РЕШЕНИЯ" : "NOT AVAILABLE");
+  const metrics = [
+    { label: ru ? "Доверие к evidence" : "Evidence confidence", value: confidence, key: "confidence" },
+    { label: ru ? "Покрытие источников" : "Source coverage", value: coverage, key: "coverage" },
+    { label: ru ? "Безопасность рынка" : "Market safety", value: safety, key: "safety" },
+  ];
+  const onKeyTabs = (event: KeyboardEvent<HTMLButtonElement>, symbol: (typeof HERO_SYMBOLS)[number]) => {
+    const index = HERO_SYMBOLS.indexOf(symbol);
+    const next = event.key === "ArrowRight" ? (index + 1) % HERO_SYMBOLS.length
+      : event.key === "ArrowLeft" ? (index + HERO_SYMBOLS.length - 1) % HERO_SYMBOLS.length
+      : event.key === "Home" ? 0 : event.key === "End" ? HERO_SYMBOLS.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    const nextSymbol = HERO_SYMBOLS[next];
+    setActiveSymbol(nextSymbol);
+    const tabs = event.currentTarget.closest('[role="tablist"]');
+    (tabs?.querySelector('[data-symbol="' + nextSymbol + '"]') as HTMLButtonElement | null)?.focus();
+  };
+
+  return <section className="veto-market-pulse veto-market-pulse--theatre" aria-label={ru ? "Интерактивный терминал VETO: рынок и решения" : "Interactive VETO market and decision terminal"}>
+    <header className="veto-theatre-header">
+      <div className="veto-theatre-header__brand"><span className="veto-theatre-beacon" data-active={quoted > 0}/><span>VETO <b>/</b> INTELLIGENCE CORE</span></div>
+      <span className="veto-theatre-header__truth">{quoted > 0
+        ? (ru ? "НАБЛЮДАЕМЫЕ ДАННЫЕ" : "SOURCE OBSERVATIONS")
+        : (ru ? "ОЖИДАНИЕ ИСТОЧНИКОВ" : "AWAITING SOURCES")}</span>
+      <span className="veto-theatre-header__index">01 <b>/</b> 03</span>
+    </header>
+    <div className="veto-theatre-stage">
+      <div className="veto-theatre-stage__left">
+        <div className="veto-theatre-kicker">{ru ? "ПРОВЕРКА АКТИВА" : "ASSET INTELLIGENCE"} <span>/ 001</span></div>
+        <div role="tablist" className="veto-theatre-tabs" aria-label={ru ? "Выберите актив" : "Select an asset"}>
+          {HERO_SYMBOLS.map((symbol) => <button
+            key={symbol} type="button" role="tab" data-symbol={symbol}
+            id={"veto-hero-tab-" + symbol}
+            aria-controls="veto-hero-active-observation"
+            aria-selected={activeSymbol === symbol}
+            tabIndex={activeSymbol === symbol ? 0 : -1}
+            onClick={() => setActiveSymbol(symbol)}
+            onKeyDown={(event) => onKeyTabs(event, symbol)}
+          >{symbol}</button>)}
         </div>
-        <div className="veto-pulse-verdict">
-          <span className={freshDecision ? "veto-pulse-decision" : "veto-pulse-decision is-unavailable"}>{freshDecision ? s.state.replaceAll("_", " ") : (ru ? "НЕТ РЕШЕНИЯ" : "NO DECISION")}</span>
-          <small>{freshDecision ? (ru ? "ПОДТВЕРЖДЕНО" : "VERIFIED") : (ru ? "ТРЕБУЕТ ДАННЫХ" : "EVIDENCE NEEDED")}</small>
+        <div id="veto-hero-active-observation" className="veto-theatre-price" role="tabpanel" aria-labelledby={"veto-hero-tab-" + activeSymbol}>
+          <span className="veto-theatre-price__label">{ru ? "Наблюдаемая цена" : "Observed market price"} <b>USD</b></span>
+          <strong>{quoteKnown && current ? marketPrice(current.price, ru) : "—"}</strong>
+          <div className="veto-theatre-price__meta">
+            <span className={quoteLive ? "is-live" : ""}><Radio size={12} />{quoteLive ? (ru ? "АКТУАЛЬНО" : "CURRENT") : current?.priceState === "STALE" ? (ru ? "УСТАРЕЛО" : "STALE") : (ru ? "НЕ ПОДТВЕРЖДЕНО" : "UNVERIFIED")}</span>
+            <span className={(quoteKnown && current?.change24h != null && current.change24h < 0) ? "is-down" : "is-up"}>{quoteKnown && current?.change24h !== null && current?.change24h !== undefined && Number.isFinite(current.change24h)
+              ? (current.change24h > 0 ? "+" : "") + current.change24h.toFixed(2) + "% / 24h"
+              : (ru ? "Нет данных 24ч" : "24h unavailable")}</span>
+          </div>
         </div>
-      </div>;
-    })}</div>
-    <div className="veto-pulse-footer">
-      <span>{ru ? "WAIT, VETO и отсутствие решения — разные состояния. Данные без симуляции." : "WAIT, VETO and unavailable are distinct states. No simulated data."}</span>
-      <Link to="/live">{ru ? "Решения и источники" : "Decisions and sources"}<ArrowRight size={15}/></Link>
+        <div className="veto-theatre-source-note">{ru ? "Цена не является разрешением на сделку." : "A market quote is not trade authorization."}</div>
+      </div>
+      <div className="veto-theatre-stage__right">
+        <div className="veto-theatre-core" data-observed={decisionLive} data-state={decisionLive ? current?.state : "UNAVAILABLE"} aria-label={ru ? "Статус подтверждённого решения" : "Verified decision status"}>
+          <div className="veto-theatre-core__field" aria-hidden="true"/>
+          <div className="veto-theatre-core__ring veto-theatre-core__ring--one" aria-hidden="true" />
+          <div className="veto-theatre-core__ring veto-theatre-core__ring--two" aria-hidden="true" />
+          <div className="veto-theatre-core__orbit-node veto-theatre-core__orbit-node--top" aria-hidden="true" />
+          <div className="veto-theatre-core__orbit-node veto-theatre-core__orbit-node--bottom" aria-hidden="true" />
+          <div className="veto-theatre-core__content">
+            <VetoMark className="veto-theatre-core__mark" />
+            <small>VETO <span>/</span> DECISION</small>
+            <strong aria-live="polite">{decision}</strong>
+            <span className="veto-theatre-core__state">{decisionLive ? (ru ? "СВЕЖЕЕ ДОКАЗАТЕЛЬСТВО" : "FRESH EVIDENCE") : (ru ? "НЕТ СВЕЖЕГО ПОДТВЕРЖДЕНИЯ" : "NO FRESH VERIFICATION")}</span>
+          </div>
+          <span className="veto-theatre-core__caption veto-theatre-core__caption--left">DATA / 01</span>
+          <span className="veto-theatre-core__caption veto-theatre-core__caption--right">RISK / 03</span>
+        </div>
+      </div>
+    </div>
+    <div className="veto-theatre-proof" aria-label={ru ? "Верифицированные параметры" : "Verified evidence measurements"}>
+      {metrics.map((metric) => <div className="veto-theatre-proof__metric" key={metric.key}>
+        <div><span>{metric.label}</span><strong>{metric.value == null ? "—" : metric.value + "%"}</strong></div>
+        <div className="veto-theatre-proof__track" role={metric.value == null ? undefined : "meter"} aria-label={metric.label} aria-valuemin={metric.value == null ? undefined : 0} aria-valuemax={metric.value == null ? undefined : 100} aria-valuenow={metric.value ?? undefined}>
+          <span style={{width: metric.value == null ? "0%" : metric.value + "%"}} data-observed={metric.value !== null}/>
+        </div>
+      </div>)}
+    </div>
+    <footer className="veto-theatre-footer">
+      <div className="veto-theatre-footer__trust"><Clock3 size={14}/><span>{observed ? (ru ? "Решение обновлено: " : "Decision observed: ") + observed : (ru ? "Время решения будет показано после подтверждения" : "Decision timestamp pending trusted evidence")}</span></div>
+      <Link to="/live">{ru ? "Исследовать решение" : "Inspect the decision"}<ArrowUpRight size={16}/></Link>
+    </footer>
+    <div className="veto-theatre-ribbon">
+      <span>{ru ? "РЫНОЧНЫЕ ДАННЫЕ" : "MARKET FEEDS"} <b>{quoted}/{snapshots.length}</b></span>
+      <span>{ru ? "ПОДТВЕРЖДЁННЫЕ РЕШЕНИЯ" : "VERIFIED DECISIONS"} <b>{decisions}/{snapshots.length}</b></span>
+      <Link to="/data">{ru ? "ИСТОЧНИКИ" : "SOURCES"}<ArrowRight size={14}/></Link>
     </div>
   </section>;
 }
