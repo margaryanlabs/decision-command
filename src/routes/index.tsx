@@ -17,6 +17,7 @@ import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
 import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
+import { MarketSourceStatus } from "@/components/system/market-source-status";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -129,6 +130,7 @@ function Landing() {
           <PublicMarketPulse />
         </section>
 
+        <MarketSourceStatus compact/>
         <ResearchFlowBeacon />
         <section className="mb-9 flex flex-col justify-between gap-5 rounded-[1.4rem] border border-[#ff8974]/25 bg-[radial-gradient(ellipse_at_92%_20%,rgba(255,105,86,.10),transparent_56%),#101317] p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Alpha Factory research laboratory">
           <div className="max-w-3xl"><div className="veto-kicker">ALPHA FACTORY / AF-01 · ON-DEMAND SCIENCE</div><h2 className="mt-3 text-2xl font-black tracking-[-.05em] sm:text-3xl">{ru?"Три актива. Два протокола. Реальная проверка.":"Three assets. Two protocols. Actual experiments."}</h2><p className="mt-3 text-xs leading-6 text-white/60">{ru?"BTC, ETH, SOL · исторические свечи бирж · train/OOS · комиссии · экспорт воспроизводимых данных. Без автоматической торговли.":"BTC, ETH, SOL · public exchange history · train/OOS · fees · exportable source evidence. No automated live orders."}</p></div>
