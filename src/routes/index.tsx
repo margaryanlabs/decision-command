@@ -70,7 +70,7 @@ function Landing() {
   return (
     <div className="veto-public-home min-h-screen bg-background text-foreground">
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
-        <section className="grid min-h-[calc(100vh-72px)] items-center gap-10 py-10 xl:grid-cols-[.83fr_1.17fr] xl:gap-14 xl:py-14">
+        <section className="veto-home-hero grid items-center gap-8 py-8 xl:min-h-[min(780px,calc(100svh-72px))] xl:grid-cols-[.88fr_1.12fr] xl:gap-12 xl:py-14">
           <div className="rise">
             <div className="flex flex-wrap items-center gap-3">
               <div className="veto-kicker">DECISION COMMAND FOR DIGITAL ASSETS</div>
@@ -89,40 +89,29 @@ function Landing() {
             </p>
             <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               {ru
-                ? "VETO объединяет живые рыночные данные, независимые модели, режим и риск в одно понятное решение: входить, не входить или ждать. Затем это решение проходит portfolio/risk gates, может получить governed paper execution authority и сохраняется в Decision Memory вместе с последующими outcomes."
-                : "VETO combines live market data, independent models, regime and risk into one clear decision: enter, do not enter, or wait. That decision then passes portfolio and risk gates, can earn governed paper-execution authority, and is preserved in Decision Memory alongside later outcomes."}
+                ? "VETO проверяет рынок, факторы и риск до сделки. Показывает доказательства решения, ограничения капитала и результаты последующих наблюдений. Без обещаний прибыли и непрозрачных сигналов."
+                : "VETO evaluates market evidence and risk before a trade. Inspect what supports a decision, what blocks capital and what happened afterward. No promises of returns or black-box signals."}
             </p>
 
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link
-                to="/live"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:translate-y-[-1px]"
-              >
-                {ru ? "Посмотреть VETO сейчас" : "See VETO Now"}
-                <ArrowRight className="size-4" />
+            <div className="veto-home-hero__actions mt-8 flex flex-wrap gap-3">
+              <Link to="/live" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:-translate-y-px">
+                {ru ? "Открыть VETO NOW" : "Open VETO NOW"}<ArrowRight className="size-4" />
               </Link>
-              <Link
-                to="/markets"
-                className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/[.045] px-5 py-3 text-sm font-medium text-primary transition hover:border-primary/35 hover:bg-primary/[.075]"
-              >
-                {ru ? "Все рынки" : "All markets"}
-                <ArrowUpRight className="size-4" />
+              <Link to="/explore" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[.16] bg-white/[.03] px-5 py-3 text-sm font-semibold text-foreground transition hover:border-primary/40">
+                {ru ? "Как работает VETO" : "How VETO works"}<ArrowUpRight className="size-4" />
               </Link>
-              <Link to="/research-ops" className="inline-flex items-center gap-2 rounded-xl border border-[#ff7563]/50 bg-[#ff7563]/[.10] px-5 py-3 text-sm font-semibold text-[#ffb19e] transition hover:bg-[#ff7563]/[.16]">{ru ? "Научная лаборатория" : "Research Lab"}<ArrowUpRight className="size-4"/></Link>
-              <Link to="/explore" className="inline-flex items-center gap-2 rounded-xl border border-[#ff6657]/35 bg-[#ff6657]/[.07] px-5 py-3 text-sm font-semibold text-[#ffab99] transition hover:border-[#ff6657]/55">{ru ? "Карта возможностей" : "Explore VETO"}<ArrowUpRight className="size-4" /></Link>
-              <Link
-                to="/why-veto"
-                className="rounded-xl border border-white/[.09] bg-white/[.025] px-5 py-3 text-sm font-medium transition hover:border-white/[.15] hover:bg-white/[.045]"
-              >
-                {ru ? "Как VETO решает" : "How VETO decides"}
-              </Link>
+            </div>
+            <div className="veto-home-hero__secondary mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+              <Link to="/markets">{ru ? "Рынки" : "Markets"} <ArrowUpRight className="inline size-3" /></Link>
+              <Link to="/research-terminal">{ru ? "Исследовательский терминал" : "Research Terminal"} <ArrowUpRight className="inline size-3" /></Link>
+              <Link to="/why-veto">{ru ? "Методология" : "Methodology"} <ArrowUpRight className="inline size-3" /></Link>
             </div>
 
             <div className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[.065] pt-6 sm:grid-cols-4">
-              <Metric label="DECISION" value="NOW" detail="one answer before the trade" />
-              <Metric label="RISK" value="GOVERNED" detail="hard gates can refuse capital" />
-              <Metric label="EXECUTION" value="PAPER-FIRST" detail="authority must be earned" />
-              <Metric label="LEARNING" value="RECORDED" detail="memory + observed outcomes" />
+              <Metric label={ru ? "РЫНОК" : "MARKET"} value="OBSERVE" detail={ru ? "Наблюдаем источники" : "Observe sources"} />
+              <Metric label={ru ? "ДОКАЗАТЕЛЬСТВА" : "EVIDENCE"} value="VERIFY" detail={ru ? "Проверяем факторы" : "Verify factors"} />
+              <Metric label={ru ? "РИСК" : "RISK"} value="GOVERN" detail={ru ? "Ограничиваем капитал" : "Govern capital"} />
+              <Metric label={ru ? "РЕЗУЛЬТАТЫ" : "OUTCOMES"} value="LEARN" detail={ru ? "Сохраняем наблюдения" : "Record outcomes"} />
             </div>
           </div>
 
