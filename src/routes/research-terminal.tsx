@@ -1,0 +1,19 @@
+import {createFileRoute} from "@tanstack/react-router";
+import {PublicNav} from "@/components/public/public-nav";
+import {ResearchSectionNav} from "@/components/research/research-section-nav";
+import {UnifiedResearchTerminal} from "@/components/research/unified-research-terminal";
+
+export const Route=createFileRoute("/research-terminal")({
+  head:()=>({meta:[
+    {title:"VETO Research Terminal — Unified Scientific Workstation | Margaryan Labs"},
+    {name:"description",content:"Explore VETO's real scientific market evidence, fixed research hypotheses, server-registered future data, controlled experiments and source integrity from a single read-only command terminal."},
+  ]}),
+  component:ResearchTerminalPage,
+});
+function ResearchTerminalPage(){
+  return <div className="min-h-screen min-w-0 bg-[#050607] text-white">
+    <PublicNav/>
+    <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
+    <UnifiedResearchTerminal/>
+  </div>;
+}
