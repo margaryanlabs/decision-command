@@ -6,6 +6,7 @@ import {
   LockKeyhole,RefreshCw,ShieldAlert,ShieldCheck,Waypoints,
 } from "lucide-react";
 import {PublicNav} from "@/components/public/public-nav";
+import {ResearchSectionNav} from "@/components/research/research-section-nav";
 import {supabase} from "@/lib/supabase";
 import {parseH023Status,h023Coverage,type H023CaptureStatus} from "@/domain/education/h023-capture-status";
 import {useAcademyLanguage,ACADEMY_LANGUAGES} from "@/lib/academy-language";
@@ -177,7 +178,8 @@ function ReplicationLab022(){
   {value:(protocol.holdout.maximumMissingSourceFraction*100).toFixed(0)+"%",label:t.maxMiss},
   {value:"0",label:t.observations},
  ]:[];
- return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#07090d] text-white"><PublicNav/>
+ return <main className="veto-research-detail min-h-screen min-w-0 overflow-x-clip bg-[#07090d] text-white"><PublicNav/>
+  <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
   <div className="mx-auto max-w-[1560px] px-4 pb-28 pt-5 sm:px-8 lg:px-12">
    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
     <Link to="/research-review" className="inline-flex min-h-11 items-center gap-2 text-xs font-bold text-white/55 hover:text-white"><ArrowLeft className="size-4"/>{t.back}</Link>

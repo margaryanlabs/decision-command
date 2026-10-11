@@ -294,7 +294,7 @@ function ResearchReviewPage(){
   a.download="veto-research-methodology-021.json";a.click();
   window.setTimeout(()=>URL.revokeObjectURL(url),5000);
  };
- return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#080a0e] text-white"><PublicNav/>
+ return <main className="veto-research-detail min-h-screen min-w-0 overflow-x-clip bg-[#080a0e] text-white"><PublicNav/>
     <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
   <div className="mx-auto max-w-[1550px] px-4 pb-28 pt-6 sm:px-8 lg:px-12">
    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.1] pb-5">

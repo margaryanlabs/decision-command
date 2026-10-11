@@ -174,7 +174,7 @@ function ResearchHealthPage(){
   const node=document.createElement("a");node.href=url;node.download=`veto-research-monitor-${report.symbol}-020.json`;
   node.click();window.setTimeout(()=>URL.revokeObjectURL(url),5000);
  };
- return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#07090d] text-white"><PublicNav/>
+ return <main className="veto-research-detail min-h-screen min-w-0 overflow-x-clip bg-[#07090d] text-white"><PublicNav/>
     <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
   <div className="mx-auto max-w-[1540px] px-4 pb-28 pt-5 sm:px-8 lg:px-12">
    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
