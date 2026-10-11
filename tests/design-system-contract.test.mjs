@@ -275,3 +275,17 @@ test("MY VETO market chart uses observed closed candles only, no synthetic gaps 
   assert.match(source, /No artificial points or zero-valued quotes/);
   assert.match(source, /aria-pressed=\{windowHours === hours\}/);
 });
+
+
+test("Global command strip cannot offer a trade action from expired or cached observations", () => {
+  const strip = root("src/components/command/global-decision-strip.tsx");
+  const proof = root("src/components/command/decision-experience.tsx");
+  assert.match(strip, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(strip, /const displayedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
+  assert.match(strip, /primaryAction\(displayedState, symbol, ru\)/);
+  assert.match(strip, /compactState\(displayedState, ru\)/);
+  assert.match(strip, /\(decisionCurrent \? snapshot\.nextTrigger : null\)/);
+  assert.match(strip, /quoteCurrent \? "PRICE LIVE" : "PRICE NOT CURRENT"/);
+  assert.match(proof, /label=\{snapshot\.isLive \? "DECISION LIVE" : "DECISION NOT CURRENT"\}/);
+  assert.match(proof, /visualBars && <div className="my-veto-proof-bar"/);
+});
