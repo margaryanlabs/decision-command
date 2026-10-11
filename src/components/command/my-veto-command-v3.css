@@ -244,3 +244,15 @@
 @media(prefers-reduced-motion:reduce) {
  .my-veto-command-v3 :is(.my-veto-atlas-disclosure summary svg,.veto-home-trace__intervals > button) {transition:none;}
 }
+
+.my-veto-command-v3 .my-veto-proof-bar {
+  display:block;height:5px;overflow:hidden;margin-top:10px;
+  background:rgba(255,255,255,.085);border-radius:8px;
+}
+.my-veto-command-v3 .my-veto-proof-bar > i {
+  display:block;height:100%;border-radius:8px;
+  background:linear-gradient(90deg,#dd7567,#ffac8b);
+}
+.my-veto-command-v3 .decision-proof__checks article[data-tone="good"] .my-veto-proof-bar > i {
+  background:linear-gradient(90deg,#709b86,#9bd7b5);
+}
