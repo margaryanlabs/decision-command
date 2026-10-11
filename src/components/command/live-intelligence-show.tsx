@@ -81,8 +81,8 @@ export function LiveIntelligenceShow() {
         ? new Intl.NumberFormat("en-US", {
             style: "currency",
             currency: "USD",
-            maximumFractionDigits: snapshot.price >= 1000 ? 0 : 2,
-          }).format(snapshot.price)
+            maximumFractionDigits: snapshot.price! >= 1000 ? 0 : 2,
+          }).format(snapshot.price!)
         : ru ? "без синтетической цены" : "no synthetic price",
       tone: quoteCurrent ? "live" : "context",
       icon: RadioTower,
