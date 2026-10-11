@@ -27,7 +27,7 @@ function ago(at: string | undefined, now: number, ru: boolean) {
   return ru ? `${h} ч ${m % 60} мин` : `${h}h ${m % 60}m`;
 }
 function Asset({ symbol, now, ru, transport, row }: {
-  symbol: typeof ASSETS[number]; now: number; ru: boolean; transport: string; row?: StateRow;
+  symbol: typeof ASSETS[number]; now: number; ru: boolean; transport: string; row: StateRow | undefined;
 }) {
   const status = classifySource(transport, row?.event_ts, now);
   const label = status === "CONNECTING" ? (ru ? "Проверяем" : "Checking")
