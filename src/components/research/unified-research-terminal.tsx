@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {
   Activity, ArrowRight, ArrowUpRight, BarChart3, BookOpen, CheckCircle2,
@@ -92,11 +92,16 @@ function Methodology({ru}:{ru:boolean}){
 }
 export function UnifiedResearchTerminal(){
   const {locale}=useI18n(),ru=locale==="ru";
-  const [workspace,setWorkspace]=useState<ResearchTerminalWorkspace>(()=>
-    typeof window==="undefined"?"overview":
-      isWorkspace(new URLSearchParams(window.location.search).get("view"))?
-        new URLSearchParams(window.location.search).get("view") as ResearchTerminalWorkspace:"overview"
-  );
+  const [workspace,setWorkspace]=useState<ResearchTerminalWorkspace>("overview");
+  useEffect(()=>{
+    const sync=()=>{
+      const next=new URLSearchParams(window.location.search).get("view");
+      setWorkspace(isWorkspace(next)?next:"overview");
+    };
+    sync();
+    window.addEventListener("popstate",sync);
+    return ()=>window.removeEventListener("popstate",sync);
+  },[]);
   // Back/forward navigation restores the matching workspace. No accidental
   // query-related data changes or reload of research pipeline services.
   const selected=workspaces.find(w=>w.id===workspace)??workspaces[0];
