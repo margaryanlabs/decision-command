@@ -234,3 +234,44 @@ test("Shared finance charts reject NaN and use accessible compact chart text", (
   assert.match(css, /\.recharts-cartesian-axis-tick text/);
   assert.match(css, /\.recharts-legend-item-text/);
 });
+
+
+test("MY VETO command v3 puts authoritative decision ahead of deep evidence and research promotion", () => {
+  const workspace = root("src/components/command/decision-experience.tsx");
+  const route = root("src/routes/_shell.app.tsx");
+  const style = root("src/components/command/my-veto-command-v3.css");
+  assert.match(route, /my-veto-command-v3/);
+  assert.match(route, /<DecisionWorkspace\s*\/>/);
+  assert.match(workspace, /<DecisionHero snapshot=\{presented\} \/>/);
+  assert.ok(workspace.indexOf('<div className="decision-command-stage">') < workspace.indexOf('<EvidenceAtlas snapshots='), "atlas must be an optional deep-dive after the decision");
+  assert.match(workspace, /<CommandMarketTrace symbol=\{snapshot\.symbol\} \/>/);
+  assert.ok(route.indexOf('<section id="veto-decision-support"') < route.indexOf('<ResearchFlowBeacon compact />'), "research promo must follow primary decisions");
+  assert.match(style, /min-height:460px !important/);
+  assert.match(style, /@media \(max-width:530px\)/);
+  assert.match(style, /:focus-visible/);
+});
+
+test("MY VETO suppresses cached verdicts and blocks unverified capital CTA", () => {
+  const source = root("src/components/command/decision-experience.tsx");
+  assert.match(source, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(source, /const presentedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
+  assert.match(source, /state: "UNAVAILABLE" as const/);
+  assert.match(source, /admission: null/);
+  assert.match(source, /directionalAdmissions: \[\]/);
+  assert.match(source, /const nextStep =\s*presentedState === "ENTER_LONG"/);
+  assert.match(source, /const quoteCurrent = snapshot\.priceState === "LIVE" && !snapshot\.hydrating/);
+  assert.match(source, /radar\.now - snapshot\.priceUpdatedAt <= 35_000/);
+});
+
+test("MY VETO market chart uses observed closed candles only, no synthetic gaps or prices", () => {
+  const source = root("src/components/command/command-market-trace.tsx");
+  assert.match(source, /fetchCandles\(symbol, "15m", 98\)/);
+  assert.match(source, /row\.closeTime <= now/);
+  assert.match(source, /row\.low > 0 && row\.low <= row\.close && row\.close <= row\.high/);
+  assert.match(source, /row\.openTime - tail\[tail\.length - 1\]!\.at !== FIFTEEN_MINUTES/);
+  assert.match(source, /tail\.length = 0/);
+  assert.match(source, /source\.symbol === symbol \? source\.points/);
+  assert.match(source, /points\.length >= 8/);
+  assert.match(source, /No artificial points or zero-valued quotes/);
+  assert.match(source, /aria-pressed=\{windowHours === hours\}/);
+});
