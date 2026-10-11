@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, FlaskConical, ShieldCheck } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
+import { ResearchSectionNav } from "@/components/research/research-section-nav";
 import { AlphaFactoryConsole } from "@/components/research/alpha-factory-console";
 import { AlphaFactoryAutomation } from "@/components/research/alpha-factory-automation";
 import { ProspectiveResearchMr05 } from "@/components/research/prospective-research-mr05";
@@ -18,6 +19,7 @@ function AlphaFactoryPage(){
   const {locale}=useI18n(),ru=locale==="ru";
   return <div className="min-h-screen min-w-0 bg-[#050607] text-white">
     <PublicNav/>
+    <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
     <main className="mx-auto max-w-[1580px] min-w-0 px-3 pb-24 pt-6 min-[380px]:px-5 sm:px-8 sm:pt-10">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.08] pb-5">
         <span className="inline-flex items-center gap-2 text-[10px] font-extrabold tracking-[.12em] text-[#ff9b85]"><FlaskConical size={17}/> MARGARYAN LABS / FINANCIAL FRONTIER / AF-01</span>

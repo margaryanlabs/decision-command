@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { projectMr05, MR05_ID, MR05_SHIFTS } from "../src/domain/research-mr05-prospective.ts";
+import { buildMr05ChartTimeline, projectMr05, MR05_ID, MR05_SHIFTS } from "../src/domain/research-mr05-prospective.ts";
 const reg="2026-10-10T18:25:00Z",first="2026-10-10T19:00:00Z";
 const controls={source:"public.veto_market_state_history",
   target:"WAIT_STATE_ARRIVAL_WITH_PREVIOUS_NOT_WAIT",
@@ -105,4 +105,45 @@ test("missing public RPC never implies registered or executed",()=>{
   assert.equal(projectMr05(null,[],"CONNECTING").stage,"CONNECTING");
   assert.equal(projectMr05(null,[],"EMPTY").stage,"NOT_REGISTERED");
   assert.equal(projectMr05(null,[],"DEGRADED").stage,"UNTRUSTED");
+});
+
+test("MR05 visual timeline inserts missing captures as NULL, never zero or interpolated",()=>{
+  const a=hour("2026-10-10T19:00:00Z"),b=hour("2026-10-10T21:00:00Z");
+  const r=projectMr05(protocol,[b,a]);
+  const plot=buildMr05ChartTimeline(r,"BTC-ETH");
+  assert.equal(plot.length,3);
+  assert.equal(plot[0].sourceStatus,"OBSERVED_UNATTESTED");
+  assert.equal(plot[0].observed,6);
+  assert.equal(plot[0].waitBTC,6);
+  assert.equal(plot[1].sourceStatus,"MISSING_CAPTURE");
+  assert.equal(plot[1].observed,null);
+  assert.equal(plot[1].control,null);
+  assert.equal(plot[1].excess,null);
+  assert.equal(plot[1].waitBTC,null);
+  assert.equal(plot[1].waitETH,null);
+  assert.equal(plot[1].waitSOL,null);
+  assert.equal(plot[2].sourceStatus,"OBSERVED_UNATTESTED");
+});
+test("MR05 evidence raster only copies already validated saved source-minute cells",()=>{
+  const raw=hour();
+  const r=projectMr05(protocol,[raw]);
+  assert.deepEqual(r.rows[0].sourceCells.BTC,raw.observed_sources.BTC.minuteBits);
+  assert.equal(r.rows[0].sourceQuality.ETH,"OBSERVED_UNATTESTED");
+  assert.equal(r.rows[0].sourceCells.BTC.length,60);
+  assert.equal(r.rows[0].sourceCells.BTC.filter(Boolean).length,6);
+});
+test("MR05 incomplete source is never plotted as a trustworthy zero entry series",()=>{
+  const orig=hour();
+  const weak={...orig.observed_sources.SOL,minuteBits:bits([5,10]),
+    waitEntryMinutes:2,status:"LOW_WAIT_EVENTS"};
+  const incomplete={...orig,source_status:"SOURCE_INCOMPLETE",
+    observed_sources:{...orig.observed_sources,SOL:weak}};
+  const r=projectMr05(protocol,[incomplete]);
+  const plot=buildMr05ChartTimeline(r,"BTC-SOL");
+  assert.equal(plot.length,1);
+  assert.equal(plot[0].sourceStatus,"SOURCE_INCOMPLETE");
+  assert.equal(plot[0].observed,null);
+  assert.equal(plot[0].waitSOL,null);
+  assert.equal(r.rows[0].sourceCells.SOL.filter(Boolean).length,2);
+  assert.deepEqual(buildMr05ChartTimeline(projectMr05(protocol,[{...orig,source_signed:true}]),"BTC-SOL"),[]);
 });

@@ -4,9 +4,9 @@ import {
   ArrowRight, CalendarClock, Check, Clock3, Database, LockKeyhole, Microscope,
   ShieldAlert, ShieldCheck, Workflow,
 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { usePublicEvidence } from "@/data/intelligence/use-public-evidence";
-import { projectMr05, type Mr05Hour, type Mr05Protocol, MR05_ID } from "@/domain/research-mr05-prospective";
+import { buildMr05ChartTimeline, projectMr05, MR05_ASSETS, type Mr05Hour, type Mr05Protocol, MR05_ID } from "@/domain/research-mr05-prospective";
 import { useI18n } from "@/lib/i18n";
 import "./prospective-research-mr05.css";
 
@@ -32,19 +32,19 @@ export function ProspectiveResearchMr05({compact=false}:{compact?:boolean}){
       hours.transport==="EMPTY"?"LIVE":hours.transport;
   const report=projectMr05(protocol.rows[0]??null,hours.rows,transport);
   const [selectedPair,setSelectedPair]=useState<typeof pairNames[number]>("BTC-ETH");
+  const [selectedAt,setSelectedAt]=useState<number|null>(null);
   const [expanded,setExpanded]=useState(false);
-  const trend=report.rows.map(r=>{
-    const p=r.pairs?.find(p=>p.pair===selectedPair);
-    return{
-      at:r.at,
-      time:new Date(r.at).toLocaleTimeString(ru?"ru-RU":"en-US",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"}),
-      observed:p?.observed??null,
-      control:p?.controlMean??null,
-      excess:p?.excess??null,
-      status:r.sourceStatus,
-    };
-  });
+  const timeline=buildMr05ChartTimeline(report,selectedPair);
+  const graphData=timeline.map(r=>({
+    ...r,
+    time:new Date(r.at).toLocaleString(ru?"ru-RU":"en-US",{
+      timeZone:"UTC",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",
+    }),
+  }));
+  const missingWindows=timeline.filter(r=>r.sourceStatus==="MISSING_CAPTURE").length;
+  const incompleteWindows=timeline.filter(r=>r.sourceStatus==="SOURCE_INCOMPLETE").length;
   const latest=report.rows.at(-1)??null;
+  const chosen=report.rows.find(r=>r.at===selectedAt)??latest;
   const sourceStatus=report.stage==="CONNECTING"?(ru?"Проверяем регистрацию…":"Checking registration…"):
     report.stage==="NOT_REGISTERED"?(ru?"Регистрация отсутствует":"Protocol not registered"):
     report.stage==="UNTRUSTED"?(ru?"Данные недостоверны":"Evidence unavailable"):
@@ -52,6 +52,21 @@ export function ProspectiveResearchMr05({compact=false}:{compact?:boolean}){
     report.stage==="SOURCE_QUALITY_HOLD"?(ru?"Проверка качества данных":"Source quality hold"):
     ru?"Накопление наблюдений":"Prospective observations";
   const evidence=report.completeWindows>0;
+  if(compact)return <section className="mr05 mr05--teaser" aria-label={ru?"MR-05: перспектива исследований":"MR-05 prospective research preview"}>
+    <div className="mr05--teaser__intro">
+      <div className="mr05-eyebrow"><CalendarClock size={16}/> FINANCIAL FRONTIER / MR-05 · PROSPECTIVE</div>
+      <h2>{ru?"Результат начинается после регистрации.":"Evidence begins after registration."}</h2>
+      <p>{ru
+        ?"Новые часы фиксируются сервером. Уже сохранённые наблюдения показываем отдельно от незапущенных и неполных; старые данные не выдаются за независимое подтверждение."
+        :"The server records newly elapsed hours. Completed, restricted and missing captures remain distinct; old history never counts as independent confirmation."}</p>
+    </div>
+    <div className="mr05--teaser__status">
+      <div><strong>{report.capturedWindows}</strong><span>{ru?"сохранённых часов":"stored hours"}</span></div>
+      <div><strong>{report.completeWindows}</strong><span>{ru?"часов с полными источниками":"source-complete hours"}</span></div>
+      <small>{sourceStatus}</small>
+    </div>
+    <Link to="/research-prospective" className="mr05--teaser__link">{ru?"Полные графики MR-05":"Explore MR-05 charts"}<ArrowRight size={16}/></Link>
+  </section>;
   return <section id="mr05-prospective" className={"mr05"+(compact?" mr05--compact":"")} aria-label="MR-05 DB-clock prospective research">
     <div className="mr05-head">
       <div className="mr05-head__copy">
@@ -100,15 +115,15 @@ export function ProspectiveResearchMr05({compact=false}:{compact?:boolean}){
         </div>
         {evidence?<div className="mr05-plot" role="img" aria-label={selectedPair+" prospective hour by hour observed/control overlaps"}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={trend} margin={{top:16,right:8,bottom:8,left:0}} barGap={4}>
+            <BarChart data={graphData} margin={{top:16,right:8,bottom:8,left:0}} barGap={4}>
               <CartesianGrid stroke="rgba(255,255,255,.07)" strokeDasharray="4 7" vertical={false}/>
-              <XAxis dataKey="time" tick={{fill:"#abb7c5",fontSize:10}} axisLine={false} tickLine={false}/>
-              <YAxis allowDecimals={false} tick={{fill:"#abb7c5",fontSize:10}} axisLine={false} tickLine={false} width={35}/>
+              <XAxis dataKey="time" tick={{fill:"#b9c6d1",fontSize:11}} axisLine={false} tickLine={false} minTickGap={14}/>
+              <YAxis allowDecimals={false} tick={{fill:"#b9c6d1",fontSize:11}} axisLine={false} tickLine={false} width={40}/>
               <ReferenceLine y={0} stroke="rgba(255,255,255,.3)"/>
-              <Tooltip contentStyle={{background:"#12171e",border:"1px solid rgba(255,255,255,.25)",borderRadius:12,fontSize:11}}/>
-              <Legend iconSize={9} wrapperStyle={{fontSize:10}}/>
-              <Bar dataKey="observed" name="Observed" fill={pairColors[selectedPair]} radius={[5,5,0,0]} isAnimationActive={false}/>
-              <Bar dataKey="control" name="Shifted mean" fill="#7d96a7" radius={[5,5,0,0]} isAnimationActive={false}/>
+              <Tooltip contentStyle={{background:"#12171e",border:"1px solid rgba(255,255,255,.25)",borderRadius:12,fontSize:12}}/>
+              <Legend iconSize={9} wrapperStyle={{fontSize:12}}/>
+              <Bar dataKey="observed" name="Observed" fill="#ff9e89" radius={[5,5,0,0]} isAnimationActive={false}/>
+              <Bar dataKey="control" name="Shifted mean" fill="#a5b8c8" radius={[5,5,0,0]} isAnimationActive={false}/>
             </BarChart>
           </ResponsiveContainer>
         </div>:<div className="mr05-chart__empty" role="status"><Microscope size={27}/>
@@ -134,6 +149,72 @@ export function ProspectiveResearchMr05({compact=false}:{compact?:boolean}){
         </div>
       </aside>
     </div>
+    <section className="mr05-evidence" aria-label={ru?"Часовая непрерывность и журнал событий":"Hourly continuity and event raster"}>
+      <header className="mr05-evidence__head">
+        <div><span>MR-05 / EVIDENCE CONTINUITY</span>
+          <h3>{ru?"Где данные настоящие, а где их нет":"Where evidence exists — and where it doesn't"}</h3>
+          <p>{ru
+            ?"Каждая клетка — один завершённый час по UTC. Пропущенные запуски не превращаются в нулевые значения. Жёлтый — сохранённый час с ограничениями качества."
+            :"Each cell is a completed UTC hour. Failed or missed captures remain unknown, never converted into zero. Amber marks captured but restricted evidence."}</p>
+        </div>
+        <div className="mr05-evidence__totals">
+          <span><i data-state="OBSERVED_UNATTESTED"/> {report.completeWindows} {ru?"полных":"complete"}</span>
+          <span><i data-state="SOURCE_INCOMPLETE"/> {incompleteWindows} {ru?"ограниченных":"limited"}</span>
+          <span><i data-state="MISSING_CAPTURE"/> {missingWindows} {ru?"пропущено":"missing"}</span>
+        </div>
+      </header>
+      {timeline.length>0?<div className="mr05-evidence__hours" role="group" aria-label={ru?"Выбор сохранённого часа для просмотра":"Select a captured hour for examination"}>
+        {timeline.map(cell=><button key={cell.at} type="button" disabled={cell.sourceStatus==="MISSING_CAPTURE"}
+          className="mr05-evidence__hour" data-state={cell.sourceStatus}
+          aria-pressed={chosen?.at===cell.at}
+          title={utc(cell.at,ru)+" · "+cell.sourceStatus}
+          onClick={()=>setSelectedAt(cell.at)}>
+          <span className="sr-only">{utc(cell.at,ru)} {cell.sourceStatus}</span>
+        </button>)}
+      </div>:<div className="mr05-evidence__missing">{ru?"Пока нет сохранённых почасовых наблюдений.":"No stored hourly snapshots yet."}</div>}
+      {chosen&&<div className="mr05-evidence__selected">
+        <div className="mr05-evidence__selected-head">
+          <div><span>RECORDED UTC HOUR</span><strong>{utc(chosen.at,ru)}</strong></div>
+          <span data-state={chosen.sourceStatus}>{chosen.sourceStatus.replaceAll("_"," ")}</span>
+        </div>
+        {MR05_ASSETS.map(symbol=><div className="mr05-evidence__asset" key={symbol}>
+          <div className="mr05-evidence__asset-head">
+            <b>{symbol}</b>
+            <span>{chosen.sourceRows[symbol]} {ru?"событий":"state rows"} · {chosen.waitMinutes[symbol]} WAIT</span>
+            <span data-quality={chosen.sourceQuality[symbol]}>{chosen.sourceQuality[symbol].replaceAll("_"," ")}</span>
+          </div>
+          <div className="mr05-evidence__minute-bins" role="img" aria-label={symbol+" stored WAIT entry minutes, "+chosen.sourceQuality[symbol]}>
+            {chosen.sourceCells[symbol].map((bit,i)=><span key={i}
+              data-observed={bit===1} title={String(i).padStart(2,"0")+"m: "+(bit===1?"recorded WAIT arrival":"no WAIT arrival recorded")}/>)}
+          </div>
+        </div>)}
+        <p className="mr05-evidence__fineprint">{ru
+          ?"Минутная сетка — сохранённые сервером записи, а не непрерывная котировка. Для ограниченных источников отсутствие события не является доказательством полного охвата."
+          :"Minute cells are DB-captured journal entries, not continuous exchange prices. For restricted source hours, empty cells do not certify complete coverage."}</p>
+      </div>}
+    </section>
+    <section className="mr05-density" aria-label={ru?"График реальной плотности переходов WAIT":"Recorded WAIT-entry intensity chart"}>
+      <div className="mr05-density__head"><span>MR-05 / SOURCE OBSERVATION DENSITY</span>
+        <h3>{ru?"Интенсивность событий WAIT":"Recorded WAIT-entry intensity"}</h3>
+        <p>{ru
+          ?"За час: число минут хотя бы с одним событием WAIT. График строится только для полных сохранённых часов. Пробелы разрывают линии."
+          :"Minutes per hour with a recorded WAIT arrival. Only complete saved hours are plotted; unknown or restricted hours break the lines."}</p>
+      </div>
+      {report.completeWindows>0?<div className="mr05-density__chart" role="img" aria-label="Time series of valid BTC ETH SOL per-hour WAIT arrival minutes without gap interpolation">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={graphData} margin={{top:12,right:14,bottom:5,left:0}}>
+            <CartesianGrid vertical={false} stroke="rgba(255,255,255,.08)" strokeDasharray="4 7"/>
+            <XAxis dataKey="time" tick={{fill:"#b9c6d1",fontSize:11}} axisLine={false} tickLine={false} minTickGap={14}/>
+            <YAxis allowDecimals={false} domain={[0,60]} tick={{fill:"#b9c6d1",fontSize:11}} axisLine={false} tickLine={false} width={37}/>
+            <Tooltip contentStyle={{background:"#121820",border:"1px solid rgba(255,255,255,.22)",borderRadius:12,fontSize:12}}/>
+            <Legend iconSize={10} wrapperStyle={{fontSize:12}}/>
+            <Line type="linear" dataKey="waitBTC" name="BTC" stroke="#ff9b86" strokeWidth={2.3} dot={{r:3}} activeDot={{r:5}} connectNulls={false} isAnimationActive={false}/>
+            <Line type="linear" dataKey="waitETH" name="ETH" stroke="#c2ccd9" strokeWidth={2.3} dot={{r:3}} activeDot={{r:5}} connectNulls={false} isAnimationActive={false}/>
+            <Line type="linear" dataKey="waitSOL" name="SOL" stroke="#a4d9b8" strokeWidth={2.3} dot={{r:3}} activeDot={{r:5}} connectNulls={false} isAnimationActive={false}/>
+          </LineChart>
+        </ResponsiveContainer>
+      </div>:<div className="mr05-density__empty">{ru?"Пока нет часов с полной подтверждённой выборкой.":"No source-complete captured hours yet."}</div>}
+    </section>
     <div className="mr05-ledger">
       <button type="button" onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded}>
         <span><Database size={18}/> {ru?"Журнал неизменяемых результатов":"Append-only hourly evidence ledger"} <small>({report.capturedWindows})</small></span>

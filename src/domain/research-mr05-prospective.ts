@@ -36,6 +36,8 @@ export type Mr05PairResult={
 export type Mr05HourResult={
   at:number;capturedAt:number;sourceStatus:Mr05Hour["source_status"];
   sourceRows:Record<Mr05Symbol,number>;waitMinutes:Record<Mr05Symbol,number>;
+  sourceCells:Record<Mr05Symbol,(0|1)[]>;
+  sourceQuality:Record<Mr05Symbol,Mr05SourceStatus>;
   pairs:Mr05PairResult[]|null;
 };
 export type Mr05Report={
@@ -154,6 +156,8 @@ export function projectMr05(
       sourceStatus:r.source_status,
       sourceRows:Object.fromEntries(MR05_ASSETS.map(s=>[s,sources[s].sourceRows])) as Record<Mr05Symbol,number>,
       waitMinutes:Object.fromEntries(MR05_ASSETS.map(s=>[s,sources[s].waitEntryMinutes])) as Record<Mr05Symbol,number>,
+      sourceCells:Object.fromEntries(MR05_ASSETS.map(s=>[s,[...sources[s].minuteBits]])) as Record<Mr05Symbol,(0|1)[]>,
+      sourceQuality:Object.fromEntries(MR05_ASSETS.map(s=>[s,sources[s].status])) as Record<Mr05Symbol,Mr05SourceStatus>,
       pairs:r.source_status==="OBSERVED_UNATTESTED"?MR05_PAIRS.map(([a,b])=>
         pairResult(sources[a],sources[b],a+"-"+b)):null,
     };
@@ -163,4 +167,38 @@ export function projectMr05(
     ...prepared,stage:completeWindows?"PROSPECTIVE_OBSERVATIONS":"SOURCE_QUALITY_HOLD",
     rows,capturedWindows:rows.length,completeWindows,
   };
+}
+
+/**
+ * Visual plotting only. Missing hourly captures remain NULL rather than
+ * interpolated or painted 0. The DB-proven hourly ledger is authoritative.
+ */
+export type Mr05TimelineCell={
+  at:number;
+  sourceStatus:"OBSERVED_UNATTESTED"|"SOURCE_INCOMPLETE"|"MISSING_CAPTURE";
+  observed:number|null;control:number|null;excess:number|null;
+  waitBTC:number|null;waitETH:number|null;waitSOL:number|null;
+};
+export function buildMr05ChartTimeline(
+  report:Mr05Report,pair:"BTC-ETH"|"BTC-SOL"|"ETH-SOL",
+):Mr05TimelineCell[]{
+  if(report.stage==="UNTRUSTED"||report.stage==="CONNECTING"||report.rows.length===0)return [];
+  const map=new Map(report.rows.map(r=>[r.at,r]));
+  const min=report.rows[0]!.at,max=report.rows.at(-1)!.at;
+  if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||max-min>72*3_600_000)return [];
+  const data:Mr05TimelineCell[]=[];
+  for(let at=min;at<=max;at+=3_600_000){
+    const row=map.get(at);
+    const p=row?.pairs?.find(p=>p.pair===pair);
+    const complete=!!row?.pairs;
+    data.push({
+      at,sourceStatus:row?.sourceStatus??"MISSING_CAPTURE",
+      observed:p?.observed??null,control:p?.controlMean??null,
+      excess:p?.excess??null,
+      waitBTC:complete?row!.waitMinutes.BTC:null,
+      waitETH:complete?row!.waitMinutes.ETH:null,
+      waitSOL:complete?row!.waitMinutes.SOL:null,
+    });
+  }
+  return data;
 }

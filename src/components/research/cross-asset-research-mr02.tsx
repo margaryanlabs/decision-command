@@ -48,9 +48,10 @@ export function CrossAssetResearchMr02({compact=false,showDiscovery=false}:{comp
   const timeBars=report.buckets.map(slot=>({...slot,label:formatted(slot.at,ru)}));
   const verifiedCount=report.rows.filter(r=>r.status==="OBSERVED").length;
   const hasAny=report.rows.some(r=>r.observed>0);
-  return <section className={"mr02"+(compact?" mr02--compact":"")}
-      aria-label={ru?"Исследование состояний трех рынков MR-02":"MR-02 cross-market observational science"}>
+  return <>
     {discoverySource&&<HypothesisDiscoveryMr04 source={discoverySource}/>}
+    <section className={"mr02"+(compact?" mr02--compact":"")}
+      aria-label={ru?"Исследование состояний трех рынков MR-02":"MR-02 cross-market observational science"}>
     <header className="mr02-head">
       <div>
         <div className="mr02-kicker"><FlaskConical size={16}/> FINANCIAL FRONTIER / MR-02 · MULTI-ASSET OBSERVATION</div>
@@ -76,10 +77,10 @@ export function CrossAssetResearchMr02({compact=false,showDiscovery=false}:{comp
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={timeBars} margin={{top:16,right:10,bottom:10,left:0}} barGap={3}>
               <CartesianGrid vertical={false} stroke="rgba(255,255,255,.08)" strokeDasharray="4 8"/>
-              <XAxis dataKey="label" tick={{fill:"#9ca9b7",fontSize:9}} axisLine={false} tickLine={false}/>
-              <YAxis allowDecimals={false} tick={{fill:"#a6b2c2",fontSize:10}} axisLine={false} tickLine={false} width={34}/>
-              <Tooltip contentStyle={{background:"#0e141b",border:"1px solid rgba(255,255,255,.2)",borderRadius:12,fontSize:11}}/>
-              <Legend iconSize={9} wrapperStyle={{fontSize:11}}/>
+              <XAxis dataKey="label" tick={{fill:"#9ca9b7",fontSize:11}} axisLine={false} tickLine={false}/>
+              <YAxis allowDecimals={false} tick={{fill:"#a6b2c2",fontSize:11}} axisLine={false} tickLine={false} width={34}/>
+              <Tooltip contentStyle={{background:"#0e141b",border:"1px solid rgba(255,255,255,.2)",borderRadius:12,fontSize:12}}/>
+              <Legend iconSize={9} wrapperStyle={{fontSize:12}}/>
               {MR02_ASSETS.map(symbol=><Bar key={symbol} dataKey={symbol} name={symbol}
                 fill={colors[symbol]} radius={[3,3,0,0]} isAnimationActive={false}/>)}
             </BarChart>
@@ -109,5 +110,6 @@ export function CrossAssetResearchMr02({compact=false,showDiscovery=false}:{comp
     <footer className="mr02-footer"><div><Clock3 size={15}/><span>{ru?"Последнее событие в группе":"Last observed event across sources"}: {report.lastObservedAt===null?"—":formatted(report.lastObservedAt,ru)}</span></div>
       <Link to="/alpha-factory">{ru?"Открыть Alpha Factory":"Run Alpha Factory"}<ArrowRight size={15}/></Link>
     </footer>
-  </section>;
+    </section>
+  </>;
 }

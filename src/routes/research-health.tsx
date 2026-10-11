@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import {Activity,AlertTriangle,ArrowLeft,ArrowRight,Check,Clock3,Database,Download,FlaskConical,RefreshCw,ShieldAlert,WifiOff} from "lucide-react";
 import {ResponsiveContainer,Line,LineChart,Bar,BarChart,Cell,Tooltip,XAxis,YAxis,CartesianGrid,ReferenceLine} from "recharts";
 import {PublicNav} from "@/components/public/public-nav";
+import { ResearchSectionNav } from "@/components/research/research-section-nav";
 import {useAcademyLanguage,ACADEMY_LANGUAGES} from "@/lib/academy-language";
 import {supabase} from "@/lib/supabase";
 import {parseResearchMonitor,assessResearchMonitor,type ResearchHealthReport,type ResearchMonitorFinding,type ResearchMonitorStage} from "@/domain/education/research-monitor-020";
@@ -174,6 +175,7 @@ function ResearchHealthPage(){
   node.click();window.setTimeout(()=>URL.revokeObjectURL(url),5000);
  };
  return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#07090d] text-white"><PublicNav/>
+    <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
   <div className="mx-auto max-w-[1540px] px-4 pb-28 pt-5 sm:px-8 lg:px-12">
    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
     <Link to="/forward-paper" className="inline-flex min-h-11 items-center gap-2 text-xs font-bold text-white/55 hover:text-white"><ArrowLeft className="size-4"/>{t.back}</Link>

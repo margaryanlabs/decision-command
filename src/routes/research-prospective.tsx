@@ -1,6 +1,7 @@
 import {createFileRoute,Link} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Clock4,ShieldCheck} from "lucide-react";
 import {PublicNav} from "@/components/public/public-nav";
+import { ResearchSectionNav } from "@/components/research/research-section-nav";
 import {ProspectiveResearchMr05} from "@/components/research/prospective-research-mr05";
 import {useI18n} from "@/lib/i18n";
 
@@ -15,6 +16,7 @@ function Mr05Page(){
   const {locale}=useI18n();const ru=locale==="ru";
   return <div className="min-h-screen min-w-0 bg-[#050607] text-white">
     <PublicNav/>
+    <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
     <main className="mx-auto max-w-[1600px] min-w-0 px-3 pb-24 pt-8 min-[380px]:px-5 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-6">
         <span className="inline-flex items-center gap-2 text-[10px] font-black tracking-[.12em] text-[#ffa08c]"><Clock4 size={17}/> MARGARYAN LABS / FINANCIAL FRONTIER / PROSPECTIVE OBSERVATORY</span>

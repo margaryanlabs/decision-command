@@ -50,9 +50,9 @@ export function ResearchSynchronyMr03({
             <BarChart data={rows} margin={{top:16,right:10,bottom:5,left:0}} barGap={5}>
               <CartesianGrid stroke="rgba(255,255,255,.08)" strokeDasharray="4 6" vertical={false}/>
               <XAxis dataKey="pair" tick={{fill:"#b8c0cc",fontSize:11}} axisLine={false} tickLine={false}/>
-              <YAxis allowDecimals={false} tick={{fill:"#9ba9b8",fontSize:10}} axisLine={false} tickLine={false} width={37}/>
-              <Tooltip formatter={(value,name)=>[value,String(name)]} contentStyle={{background:"#12181f",border:"1px solid #37414b",borderRadius:12,fontSize:11}}/>
-              <Legend iconSize={9} wrapperStyle={{fontSize:10}}/>
+              <YAxis allowDecimals={false} tick={{fill:"#9ba9b8",fontSize:11}} axisLine={false} tickLine={false} width={37}/>
+              <Tooltip formatter={(value,name)=>[value,String(name)]} contentStyle={{background:"#12181f",border:"1px solid #37414b",borderRadius:12,fontSize:12}}/>
+              <Legend iconSize={9} wrapperStyle={{fontSize:12}}/>
               <Bar dataKey="observed" name={ru?"Фактически":"Observed"} fill="#ff9078" radius={[5,5,0,0]} isAnimationActive={false}/>
               <Bar dataKey="control" name={ru?"Средний контроль":"Shifted mean"} fill="#a0b7c4" radius={[5,5,0,0]} isAnimationActive={false}/>
             </BarChart>
