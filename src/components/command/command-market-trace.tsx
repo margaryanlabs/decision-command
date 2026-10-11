@@ -44,6 +44,7 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const [windowHours, setWindowHours] = useState<WindowHours>(12);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [source, setSource] = useState<{ symbol: string; points: Observation[]; state: SourceState }>({
     symbol, points: [], state: "LOADING",
   });
@@ -60,6 +61,7 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
         if (!cancelled) setSource({ symbol, points: [], state: "UNAVAILABLE" });
       }
     };
+    setHoverIndex(null);
     setSource({ symbol, points: [], state: "LOADING" });
     void refresh();
     const timer = window.setInterval(() => void refresh(), 120_000);
@@ -73,6 +75,11 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
   const last = ready ? (points[points.length - 1] ?? null) : null;
   const first = ready ? (points[0] ?? null) : null;
   const rising = Boolean(first && last && last.close >= first.close);
+  const selectedIndex = Math.max(0, Math.min(points.length - 1, hoverIndex ?? points.length - 1));
+  const selected = ready ? (points[selectedIndex] ?? null) : null;
+  const selectedX = points.length > 1 ? 13 + selectedIndex * (794 / (points.length - 1)) : 13;
+  const selectedY = selected && low !== null && high !== null
+    ? (high > low ? 206 - ((selected.close - low) / (high - low)) * 170 : 121) : 121;
   const fresh = source.symbol === symbol && last !== null && last.completedAt <= Date.now()
     && Date.now() - last.completedAt <= 32 * 60_000;
   const path = useMemo(() => {
@@ -104,13 +111,32 @@ export function CommandMarketTrace({ symbol }: { symbol: string }) {
       <span><Clock3 size={12} />{source.symbol === symbol && last && ready ? timeLabel(last.completedAt, ru) : "—"}</span>
     </div>
     {ready && path && first && last && low !== null && high !== null
-      ? <div className="veto-home-trace__plot" role="img" aria-label={(ru ? "Цена " : "Price ") + symbol + (ru ? ": фактические закрытые свечи, точек: " : ": observed closed candles, points: ") + points.length}>
+      ? <div className="veto-home-trace__plot" role="group" tabIndex={0}
+        aria-label={(ru ? "Цена " : "Price ") + symbol + (ru ? ". Стрелки влево/вправо показывают фактическую цену свечи. Записей: " : ". Use arrow keys to inspect actual candle closes. Records: ") + points.length}
+        onPointerMove={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (bounds.width <= 0) return;
+          setHoverIndex(Math.max(0, Math.min(points.length - 1,
+            Math.round((event.clientX - bounds.left) / bounds.width * (points.length - 1)))));
+        }}
+        onPointerLeave={() => setHoverIndex(null)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            setHoverIndex((index) => event.key === "Home" ? 0 : event.key === "End" ? points.length - 1
+              : Math.max(0, Math.min(points.length - 1, (index ?? points.length - 1) + (event.key === "ArrowLeft" ? -1 : 1))));
+          }
+        }}>
         <div className="veto-home-trace__grid" aria-hidden="true"/>
         <svg viewBox="0 0 820 236" preserveAspectRatio="none" aria-hidden="true">
           {[36,121,206].map((y) => <line key={y} x1="13" x2="807" y1={y} y2={y} stroke="rgba(255,255,255,.085)" strokeDasharray="3 9" />)}
           <path d={path} fill="none" stroke={rising ? "#93d5b3" : "#f1a39b"} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-          <circle cx="807" cy={high === low ? 121 : 206 - ((last.close - low) / (high - low)) * 170} r="5.5" fill={rising ? "#93d5b3" : "#f1a39b"} />
+          <line x1={selectedX} x2={selectedX} y1="13" y2="220" stroke="#ee9f8b" strokeOpacity={hoverIndex === null ? 0 : .65} strokeDasharray="4 6"/>
+          <circle cx={selectedX} cy={selectedY} r="5.5" fill={rising ? "#93d5b3" : "#f1a39b"} />
         </svg>
+        {hoverIndex !== null && selected ? <div className="veto-home-trace__tooltip" style={{left: Math.max(15, Math.min(85, selectedX / 820 * 100)) + "%"}} aria-live="polite">
+          <span>{timeLabel(selected.at + FIFTEEN_MINUTES, ru)}</span><strong>{dollars(selected.close, ru)}</strong>
+        </div> : null}
         <div className="veto-home-trace__legend"><span>{dollars(first.close, ru)}</span><strong>{dollars(last.close, ru)}</strong></div>
       </div>
       : <div className="veto-home-trace__empty" role="status"><ShieldAlert aria-hidden="true" size={23}/>
