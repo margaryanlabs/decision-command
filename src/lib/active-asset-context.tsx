@@ -65,9 +65,12 @@ export function ActiveAssetProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Route identity wins only when navigation changes. When a user selects
+    // a new symbol inside /asset or /terminal, don't snap it back to the old
+    // URL in the render before the router finishes navigation.
     const routeSymbol = symbolFromPath(pathname);
-    if (routeSymbol && routeSymbol !== symbol) setSymbol(routeSymbol);
-  }, [pathname, setSymbol, symbol]);
+    if (routeSymbol) setSymbol(routeSymbol);
+  }, [pathname, setSymbol]);
 
   const value = useMemo(
     () => ({ symbol, symbols: [...DECISION_SYMBOLS], setSymbol }),
