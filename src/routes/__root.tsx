@@ -20,6 +20,7 @@ import institutionalWorkstationCss from "../institutional-workstation.css?url";
 import vetoCommandPolishCss from "../veto-command-polish.css?url";
 import vetoDesignSystemCss from "../veto-design-system.css?url";
 import responsiveSafetyCss from "../responsive-safety.css?url";
+import researchVisualSystemCss from "../research-visual-system.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -113,6 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: vetoDesignSystemCss },
       // Touch, safe-area and small-screen constraints must load after ALL visual skins.
       { rel: "stylesheet", href: responsiveSafetyCss },
+      { rel: "stylesheet", href: researchVisualSystemCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
