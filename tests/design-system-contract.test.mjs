@@ -373,3 +373,19 @@ test("MY VETO first fold has one primary verdict and a condensed status masthead
   assert.match(styles, /@media\(max-width:530px\)/);
   assert.match(styles, /\.my-veto-overview-bar__status/);
 });
+
+
+test("The VETO market cockpit exposes measured OHLC range, window coverage and base-asset volume", () => {
+  const trace = root("src/components/command/command-market-trace.tsx");
+  const styles = root("src/components/command/my-veto-command-v3.css");
+  assert.match(trace, /const observedChangePct = first && last && first\.close > 0/);
+  assert.match(trace, /Math\.min\(\.\.\.points\.map\(\(row\) => row\.low\)\)/);
+  assert.match(trace, /Math\.max\(\.\.\.points\.map\(\(row\) => row\.high\)\)/);
+  assert.match(trace, /observedChangePct\.toFixed\(2\)/);
+  assert.match(trace, /data-complete=\{ready && points\.length >= windowHours \* 4\}/);
+  assert.match(trace, /<Clock3 size=\{12\}/);
+  assert.match(trace, /selected\.volume\)\} \{symbol\}/);
+  assert.match(trace, /export const CommandMarketTrace = memo\(CommandMarketTraceView\)/);
+  assert.match(styles, /@media\(max-width:420px\)/);
+  assert.match(styles, /\.veto-home-trace__range/);
+});
