@@ -25,12 +25,15 @@ test("local training memory is limited and exported on demand, never sent to a b
   assert.match(lab, /LOCAL_LIMIT = 6/);
   assert.match(lab, /new Blob/);
   assert.match(lab, /URL\.createObjectURL/);
-  assert.match(lab, /NO LIVE PRICES OR TRADES/);
+  assert.match(lab, /PUBLIC OBSERVATIONS ARE NOT INCLUDED/);
+  assert.match(lab, /NO LIVE TRADES/);
   assert.doesNotMatch(lab, /fetch\(|\.insert\(|\.upsert\(|\bapi\.payments\b/);
 });
 test("VETO Experience Lab promises no real live trading authority", () => {
   assert.match(lab, /Никаких торговых рекомендаций/);
   assert.match(lab, /No trading advice/);
-  assert.match(lab, /no real prices|no real prices/i);
+  assert.match(lab, /Two isolated layers/);
+  assert.match(lab, /marketView==="observed"/);
+  assert.match(lab, /marketView==="simulation"/);
   assert.match(lab, /real trade authority|real trading|execution/i);
 });
