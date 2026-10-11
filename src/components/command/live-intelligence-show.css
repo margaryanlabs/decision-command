@@ -165,7 +165,7 @@
   font-size: 14px;
   letter-spacing: -.02em;
 }
-.veto-live-show__stage > p {
+.veto-live-show__stage > .veto-live-show__stage-detail {
   margin-top: .4rem;
   display: -webkit-box;
   overflow: hidden;
@@ -253,7 +253,7 @@
 .veto-live-show__stage:hover {border-color:rgba(255,255,255,.18);}
 .veto-live-show__stage[data-tone="context"] > strong {color:#acb6c0;}
 .veto-live-show__stage > small {font-size:10px;letter-spacing:.10em;}
-.veto-live-show__stage > p {font-size:11px;line-height:1.5;-webkit-line-clamp:3;}
+.veto-live-show__stage > .veto-live-show__stage-detail {font-size:11px;line-height:1.5;-webkit-line-clamp:3;}
 @media(max-width:530px) {
   .veto-live-show__pipeline {gap:7px;}
   .veto-live-show__stage {padding:12px;min-height:126px;}
