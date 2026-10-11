@@ -445,3 +445,10 @@
  .my-veto-command-v3 .veto-home-trace__range > span:nth-child(3) {grid-column:1/-1;border-left:0;border-top:1px solid rgba(255,255,255,.08);}
  .my-veto-command-v3 .veto-home-trace__range strong {font-size:15px;}
 }
+
+.my-veto-command-v3 .veto-home-trace__status > .veto-home-trace__coverage {
+  padding:5px 8px;border:1px solid rgba(255,255,255,.095);border-radius:7px;
+  background:rgba(255,255,255,.025);font-variant-numeric:tabular-nums;
+  color:#edc29e;font-weight:730;
+}
+.my-veto-command-v3 .veto-home-trace__status > .veto-home-trace__coverage[data-complete="true"] {color:#a8d8be;}
