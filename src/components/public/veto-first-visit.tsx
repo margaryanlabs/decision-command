@@ -171,8 +171,8 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const slides = CONTENT[language];
-  const slide = slides[step];
-  const Visual = VISUALS[step];
+  const slide = slides[step] ?? slides[0]!;
+  const Visual = VISUALS[step] ?? DecisionVisual;
 
   useEffect(() => {
     if (replaySignal > 0) {
@@ -217,8 +217,8 @@ export function VetoFirstVisit({ replaySignal }: { replaySignal: number }) {
     if (event.key === "ArrowLeft") { event.preventDefault(); back(); }
     if (event.key !== "Tab" || !dialogRef.current) return;
     const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]'));
-    if (!focusable.length) return;
     const first = focusable[0], last = focusable[focusable.length - 1];
+    if (!first || !last) return;
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   };
