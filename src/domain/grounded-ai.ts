@@ -6,6 +6,7 @@ import { calculateDecisionBaseline, decisionMemoryEvidence } from "@/domain/deci
 import { aggregateAssetExposure, simulateVenueOutages } from "@/domain/cross-venue-risk";
 import { calculateConsolidatedRisk } from "@/domain/consolidated-risk";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
+import { reviewPublicVetoDecision, reviewVetoDataHealth, type SystemObservation } from "@/domain/assistant-evidence";
 
 export type GroundedDecisionSnapshot = {
   symbol: string;
@@ -13,6 +14,8 @@ export type GroundedDecisionSnapshot = {
   confidence: number | null;
   price: number | null;
   updatedAt: number;
+  priceUpdatedAt?: number|null;
+  reasonCodes?: string[];
   isLive: boolean;
   evidenceCoverage: number | null;
   safetyScore: number | null;
@@ -30,6 +33,7 @@ export type GroundedAIContext = {
   routing?: VenueRoutingDecision;
   decisionMemory?: DecisionMemoryRecord[];
   currentDecisions?: GroundedDecisionSnapshot[];
+  sourceHealth?: SystemObservation;
   locale: "en" | "ru" | string;
 };
 export type GroundedAIAnswer = { answer: string; sources: string[]; confidence: "HIGH" | "MEDIUM" | "LIMITED" };
@@ -60,15 +64,14 @@ const venueStatusLabel=(status:string,isRu:boolean)=>{
  if(key==="STALE") return isRu?"обновляется":"refreshing";
  return isRu?"нет данных":"unavailable";
 };
-export function groundedSuggestions(locale:string){return locale==="ru"?["Что VETO сейчас говорит по XRP?","Где сейчас самый большой риск в моём портфеле?","Есть ли дублированная экспозиция между биржами?","Какая биржа сейчас предпочтительнее для BTC и почему?","Что Decision Memory уже доказала о моих решениях?"]:["What is VETO saying about XRP right now?","Where is the largest risk in my portfolio right now?","Do I have duplicated exposure across venues?","Which venue is currently preferred for BTC and why?","What has Decision Memory actually proven about my decisions?"]}
+export function groundedSuggestions(locale:string){return locale==="ru"?["Почему данные не отображаются?","Что VETO сейчас говорит по XRP?","Где сейчас самый большой риск в моём портфеле?","Есть ли дублированная экспозиция между биржами?","Какая биржа сейчас предпочтительнее для BTC и почему?","Что Decision Memory уже доказала о моих решениях?"]:["Why are VETO data panels empty?","What is VETO saying about XRP right now?","Where is the largest risk in my portfolio right now?","Do I have duplicated exposure across venues?","Which venue is currently preferred for BTC and why?","What has Decision Memory actually proven about my decisions?"]}
 export function answerGroundedQuestion(question:string,ctx:GroundedAIContext):GroundedAIAnswer{
  const q=question.toLowerCase(), risk=calculateConsolidatedRisk(ctx.accounts), assets=aggregateAssetExposure(ctx.accounts), outages=simulateVenueOutages(ctx.accounts), duplicates=assets.filter(a=>a.duplicateExposure), largest=assets[0], worst=outages[0], isRu=ru(ctx), memory=ctx.decisionMemory??[], baseline=calculateDecisionBaseline(memory),decisionSymbol=mentionedDecisionSymbol(question),decision=decisionSymbol?(ctx.currentDecisions??[]).find(row=>row.symbol===decisionSymbol):undefined;
  if(decisionSymbol&&!/venue|route|routing|бирж|маршрут|исполн/.test(q)){
   if(!decision)return{answer:isRu?`По ${decisionSymbol} текущий VETO decision ещё не загружен. Я не буду подменять его прогнозом.`:`The current VETO decision for ${decisionSymbol} is not loaded yet. I will not replace it with a forecast.`,sources:["VETO Decision Radar"],confidence:"LIMITED"};
-  const confidence=decision.confidence==null?"—":`${decision.confidence.toFixed(0)}%`,coverage=decision.evidenceCoverage==null?"—":`${decision.evidenceCoverage.toFixed(0)}%`,safety=decision.safetyScore==null?"—":`${decision.safetyScore.toFixed(0)}/100`,price=decision.price==null?"—":usd(decision.price),freshness=decision.isLive?(isRu?"текущее":"current"):(isRu?"последнее подтверждённое, обновляется":"last verified, refreshing");
-  const consensus=consensusLabel(decision,isRu);
-  return{answer:isRu?`${decisionSymbol}: ${decisionLabel(decision.state,true)}. Цена ${price}; уверенность ${confidence}; покрытие evidence ${coverage}; Market Safety ${safety}; ${consensus}. Это ${freshness} решение VETO.${decision.nextTrigger?` Пересмотр: ${decision.nextTrigger}`:""}`:`${decisionSymbol}: ${decisionLabel(decision.state,false)}. Price ${price}; confidence ${confidence}; evidence coverage ${coverage}; Market Safety ${safety}; ${consensus}. This is the ${freshness} VETO decision.${decision.nextTrigger?` Re-evaluate when: ${decision.nextTrigger}`:""}`,sources:source("VETO Decision Radar","Trade Admission","Market Safety",decision.consensusFresh?"God’s Eye multimodel consensus":"",decision.modelVersion?`Model ${decision.modelVersion}`:""),confidence:decision.isLive?"HIGH":"MEDIUM"};
+  return reviewPublicVetoDecision(decision,isRu?"ru":"en");
  }
+ if(/(почему.*(пуст|нет данных|не работ)|источн|статус платформы|data health|source health|data unavailable|source status|why.*empty|diagnostic|диагност|состояние данных)/.test(q)) return reviewVetoDataHealth(ctx.sourceHealth,isRu?"ru":"en");
  if(/decision memory|baseline|решени|поведен|behavior|overtrad|override|veto/.test(q)){
   const evidence=decisionMemoryEvidence(memory);
   if(baseline.confidence==="INSUFFICIENT")return{answer:isRu?`Decision Memory пока не имеет права делать персональные поведенческие выводы: записано ${baseline.sampleSize} решений, подтверждённых исходов ${baseline.resolvedDecisions}. Для EARLY baseline нужно минимум 10 resolved decisions; до этого VETO только сохраняет контекст и не выдумывает паттерны.`:evidence.summary,sources:["Decision Memory","Evidence threshold"],confidence:"LIMITED"};

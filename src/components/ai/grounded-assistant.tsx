@@ -5,6 +5,8 @@ import { AssetIdentity } from "@/components/shared/asset-identity";
 import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
 import { useConsolidatedLedger } from "@/data/account/use-consolidated-ledger";
 import { useDecisionRadar } from "@/data/intelligence/use-veto-live";
+import { useDataHealth } from "@/data/intelligence/use-data-health";
+import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
 import { useMultimodelConsensusUniverse } from "@/data/intelligence/use-multimodel-live";
 import { useVenueComparison } from "@/data/venues/use-venue-comparison";
 import {
@@ -66,6 +68,8 @@ export function GroundedAssistant({
   const ledger = useConsolidatedLedger();
   const venue = useVenueComparison(focusSymbol);
   const radar = useDecisionRadar();
+  const publicHealth = useDataHealth();
+  const runtimeHealth = useRuntimeHealth();
   const multimodel = useMultimodelConsensusUniverse();
   const memory = useMemo(
     () => reconcileDecisionMemory(loadDecisionMemory(), ledger.events),
@@ -97,6 +101,8 @@ export function GroundedAssistant({
         confidence: snapshot.confidence,
         price: snapshot.price,
         updatedAt: snapshot.updatedAt,
+        priceUpdatedAt: snapshot.priceUpdatedAt,
+        reasonCodes: snapshot.reasonCodes,
         isLive: snapshot.isLive,
         evidenceCoverage: snapshot.evidenceCoverage,
         safetyScore: snapshot.safetyScore,
@@ -107,6 +113,15 @@ export function GroundedAssistant({
         disagreementScore: multimodel.bySymbol[snapshot.symbol]?.disagreement_score ?? null,
         activeProviders: multimodel.bySymbol[snapshot.symbol]?.active_providers ?? [],
       })),
+      sourceHealth: {
+        readTransport:publicHealth.transport,
+        effectiveLive:publicHealth.transport==="LIVE"?publicHealth.rows.filter(row=>row.effectiveStatus==="LIVE").length:null,
+        totalRows:publicHealth.transport==="LIVE"?publicHealth.rows.length:null,
+        degradedDatasets:publicHealth.datasets.filter(row=>row.status!=="LIVE").map(row=>row.dataset),
+        lastProjectionAt:publicHealth.rows.length?Math.max(...publicHealth.rows.map(row=>Date.parse(row.updated_at)).filter(Number.isFinite)):null,
+        runtimeStatus:runtimeHealth.effective,
+        runtimeReason:runtimeHealth.reasonCode,
+      },
       locale,
     }),
     [
@@ -117,6 +132,11 @@ export function GroundedAssistant({
       memory,
       radar.snapshots,
       multimodel.bySymbol,
+      publicHealth.transport,
+      publicHealth.rows,
+      publicHealth.datasets,
+      runtimeHealth.effective,
+      runtimeHealth.reasonCode,
       locale,
     ],
   );
