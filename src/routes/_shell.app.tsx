@@ -9,6 +9,7 @@ import { DecisionWorkspace } from "@/components/command/decision-experience";
 import { LiveIntelligenceShow } from "@/components/command/live-intelligence-show";
 import { ContextualAiActions } from "@/components/ai/contextual-ai-actions";
 import { useI18n } from "@/lib/i18n";
+import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 
 export const Route = createFileRoute("/_shell/app")({
   head: () => ({
@@ -95,6 +96,7 @@ function CommandDashboard() {
   const [contextOpen, setContextOpen] = useState(false);
   return (
     <div className="decision-command-page veto-ds-command-layout space-y-5">
+      <UnifiedAssetScope compact/>
       <DecisionSectionNavigation ru={locale === "ru"} />
       <section id="veto-decision-current" className="veto-ds-command-section" aria-label={locale === "ru" ? "Текущее решение" : "Current decision"}>
         <DecisionWorkspace />
