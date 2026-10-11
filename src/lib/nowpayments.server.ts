@@ -33,8 +33,28 @@ export function nowPaymentsConfigured() {
   return Boolean(apiKey());
 }
 
+/** Explicit launch gate. Setting API credentials alone must never turn on
+ * real customer charges before the merchant/IPN sandbox rehearsal succeeds. */
+export function vetoPaymentsEnabled() {
+  return process.env["VETO_PAYMENTS_ENABLED"] === "true";
+}
+
 export function nowPaymentsIpnConfigured() {
   return Boolean(ipnSecret());
+}
+
+/** Never infer IPN callback from Host/X-Forwarded-Host or preview deployments.
+ * Payment callbacks must be pinned to the verified public production origin.
+ */
+export function nowPaymentsCallbackUrl(): string | null {
+  const configured = (process.env["VITE_PUBLIC_APP_URL"] || process.env["PUBLIC_APP_URL"] || "").trim();
+  if (!configured) return null;
+  try {
+    const url = new URL(configured);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash
+      || (url.pathname !== "/" && url.pathname !== "") || url.port) return null;
+    return url.origin + "/api/payments/now/ipn";
+  } catch { return null; }
 }
 
 export function createOrderId(planId: VetoPlanId) {
@@ -153,20 +173,75 @@ export async function persistPaymentCreated(input: { orderId: string; planId: Ve
   });
 }
 
+/** An IPN is signed, but must also be bound to the actual saved, verified
+ * payment identity. A server-side provider recheck is required before PRO.
+ * Replayed or out-of-order events must never extend a completed subscription.
+ */
 export async function persistPaymentIpn(payload: Record<string, unknown>) {
   const paymentId = String(payload["payment_id"] || "");
   const orderId = String(payload["order_id"] || "");
-  const status = String(payload["payment_status"] || "");
+  const status = String(payload["payment_status"] || "").toLowerCase();
   if (!paymentId || !orderId || !status) throw new Error("NOWPAYMENTS_IPN_MISSING_IDENTIFIERS");
-  await supabaseWrite(`veto_payment_orders?order_id=eq.${encodeURIComponent(orderId)}`, {
-    method: "PATCH",
-    body: JSON.stringify({
-      provider_payment_id: paymentId,
-      payment_status: status,
-      provider_payload: payload,
-      updated_at: new Date().toISOString(),
-      finished_at: status === "finished" ? new Date().toISOString() : null,
-    }),
+  if (!/^veto_pro_monthly_[0-9a-f-]{36}$/i.test(orderId)) throw new Error("INVALID_VETO_ORDER_ID");
+  if (!["waiting", "confirming", "confirmed", "sending", "partially_paid", "finished", "failed", "refunded", "expired"].includes(status)) {
+    throw new Error("UNKNOWN_PAYMENT_STATUS");
+  }
+  const { url, key } = supabaseConfig();
+  if (!url || !key) throw new Error("SUPABASE_SERVER_ENV_MISSING");
+  const headers = {
+    apikey: key,
+    ...(key.startsWith("eyJ") ? { authorization: `Bearer ${key}` } : {}),
+  };
+  const query = new URLSearchParams({
+    order_id: "eq." + orderId,
+    select: "order_id,provider,provider_payment_id,price_amount,price_currency,pay_amount,pay_currency,payment_status",
+    limit: "1",
   });
+  const orderResponse = await fetch(`${url}/rest/v1/veto_payment_orders?${query}`, {
+    headers, signal: AbortSignal.timeout(8000),
+  });
+  if (!orderResponse.ok) throw new Error("PAYMENT_ORDER_LOOKUP_FAILED:" + orderResponse.status);
+  const rows = await orderResponse.json() as Array<{
+    order_id: string; provider: string; provider_payment_id: string;
+    price_amount: number; price_currency: string; pay_amount: number | null;
+    pay_currency: string | null; payment_status: string;
+  }>;
+  const order = rows[0];
+  if (!order || order.provider !== "NOWPAYMENTS" || order.provider_payment_id !== paymentId)
+    throw new Error("PAYMENT_ORDER_IDENTITY_MISMATCH");
+
+  // A validly signed webhook is not by itself proof that the original price
+  // was actually paid. For finished payments, verify directly with provider.
+  if (status === "finished") {
+    const verified = await getNowPayment(paymentId);
+    const priced = Number(verified.price_amount);
+    if (String(verified.payment_id) !== paymentId || verified.order_id !== orderId
+      || verified.payment_status !== "finished"
+      || !Number.isFinite(priced) || Math.abs(priced - Number(order.price_amount)) > 0.01
+      || String(verified.price_currency).toLowerCase() !== String(order.price_currency).toLowerCase()
+      || String(verified.pay_currency || "").toLowerCase() !== String(order.pay_currency || "").toLowerCase()) {
+      throw new Error("PROVIDER_FINISHED_PAYMENT_MISMATCH");
+    }
+  }
+
+  if (order.payment_status === "finished") {
+    // IPN retries must not mutate a finished payment or renew its entitlement.
+    return { paymentId, orderId, status: "finished" };
+  }
+  if (status !== "finished" && ["failed", "refunded", "expired"].includes(order.payment_status)) {
+    return { paymentId, orderId, status: order.payment_status };
+  }
+  const persistence = await supabaseWrite(
+    `veto_payment_orders?order_id=eq.${encodeURIComponent(orderId)}&provider_payment_id=eq.${encodeURIComponent(paymentId)}&payment_status=neq.finished`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        payment_status: status,
+        provider_payload: payload,
+        updated_at: new Date().toISOString(),
+        ...(status === "finished" ? { finished_at: new Date().toISOString() } : {}),
+      }),
+    },
+  );
+  if (!persistence.persisted) throw new Error("PAYMENT_IPN_NOT_PERSISTED");
   return { paymentId, orderId, status };
 }

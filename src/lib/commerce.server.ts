@@ -25,6 +25,21 @@ async function adminFetch(path: string, init?: RequestInit) {
   });
 }
 
+/** Fail closed before creating an external invoice if the canonical ledger
+ * or entitlement table is missing, inaccessible or not yet migrated. Presence
+ * of a service key is NOT sufficient proof of durable commerce readiness. */
+export async function verifyCommerceStorageReady(): Promise<boolean> {
+  if (!commercePersistenceConfigured()) return false;
+  try {
+    const signal = AbortSignal.timeout(6000);
+    const [orders, entitlements] = await Promise.all([
+      adminFetch("veto_payment_orders?select=order_id&limit=0", {method:"GET",signal}),
+      adminFetch("veto_entitlements?select=entitlement_id&limit=0", {method:"GET",signal}),
+    ]);
+    return orders.ok && entitlements.ok;
+  } catch { return false; }
+}
+
 export async function grantFinishedNowPaymentEntitlement(orderId: string) {
   const query = `veto_payment_orders?order_id=eq.${encodeURIComponent(orderId)}&select=order_id,user_id,plan_id,payment_status&limit=1`;
   const response = await adminFetch(query);
@@ -40,7 +55,7 @@ export async function grantFinishedNowPaymentEntitlement(orderId: string) {
   const expiresAt = new Date(startsAt.getTime() + plan.entitlementDays * 86_400_000);
   const insert = await adminFetch("veto_entitlements?on_conflict=user_id,source_order_id", {
     method: "POST",
-    headers: { prefer: "return=minimal,resolution=merge-duplicates" },
+    headers: { prefer: "return=minimal,resolution=ignore-duplicates" },
     body: JSON.stringify({
       user_id: order.user_id,
       plan_id: order.plan_id,
@@ -52,7 +67,22 @@ export async function grantFinishedNowPaymentEntitlement(orderId: string) {
     }),
   });
   if (!insert.ok) throw new Error(`ENTITLEMENT_WRITE_FAILED:${insert.status}:${await insert.text()}`);
-  return { granted: true as const, expiresAt: expiresAt.toISOString() };
+  // Provider retries are common; on_conflict above MUST IGNORE duplicates.
+  // Re-fetch the immutable original expiry. Replaying the same finished order
+  // can never reset the starts_at clock or add another paid 30-day period.
+  const params = new URLSearchParams({
+    user_id: "eq." + order.user_id,
+    source_order_id: "eq." + order.order_id,
+    select: "expires_at,status",
+    limit: "1",
+  });
+  const check = await adminFetch(`veto_entitlements?${params}`);
+  if (!check.ok) throw new Error(`ENTITLEMENT_VERIFY_FAILED:${check.status}`);
+  const verifiedRows = await check.json() as Array<{expires_at: string; status: string}>;
+  const saved = verifiedRows[0];
+  if (!saved || !Number.isFinite(Date.parse(saved.expires_at))) throw new Error("ENTITLEMENT_NOT_DURABLY_STORED");
+  return { granted: saved.status === "active" && Date.parse(saved.expires_at) > Date.now(),
+    expiresAt: saved.expires_at };
 }
 
 export async function getActiveEntitlements(userId: string) {
@@ -60,4 +90,36 @@ export async function getActiveEntitlements(userId: string) {
   const response = await adminFetch(`veto_entitlements?user_id=eq.${encodeURIComponent(userId)}&status=eq.active&expires_at=gt.${encodeURIComponent(now)}&select=plan_id,expires_at,source_provider&order=expires_at.desc`);
   if (!response.ok) throw new Error(`ENTITLEMENT_READ_FAILED:${response.status}`);
   return response.json() as Promise<Array<{ plan_id: string; expires_at: string; source_provider: string }>>;
+}
+
+/** Customer-visible status is scoped to the verified JWT subject on the server;
+ * no payment address, provider token or private payload is returned. */
+export async function getUserPaymentOrderStatus(userId: string, orderId: string) {
+  if (!/^veto_pro_monthly_[0-9a-f-]{36}$/i.test(orderId)) throw new Error("INVALID_ORDER_ID");
+  const query = new URLSearchParams({
+    user_id: "eq." + userId,
+    order_id: "eq." + orderId,
+    select: "order_id,plan_id,payment_status,created_at,updated_at",
+    limit: "1",
+  });
+  const lookup = await adminFetch(`veto_payment_orders?${query}`);
+  if (!lookup.ok) throw new Error("PAYMENT_STATUS_LOOKUP_FAILED:" + lookup.status);
+  const orders = await lookup.json() as Array<{order_id: string; plan_id: string; payment_status: string; created_at: string; updated_at: string}>;
+  const order = orders[0];
+  if (!order) return null;
+  const entitlementQuery = new URLSearchParams({
+    user_id: "eq." + userId,
+    source_order_id: "eq." + orderId,
+    select: "plan_id,status,expires_at",
+    limit: "1",
+  });
+  const verified = await adminFetch(`veto_entitlements?${entitlementQuery}`);
+  if (!verified.ok) throw new Error("ENTITLEMENT_STATUS_LOOKUP_FAILED:" + verified.status);
+  const entries = await verified.json() as Array<{plan_id: string; status: string; expires_at: string}>;
+  const entitlement = entries.find(row =>
+    row.plan_id === "pro_monthly" && row.status === "active" && Date.parse(row.expires_at) > Date.now(),
+  );
+  return { orderId: order.order_id, planId: order.plan_id, status: order.payment_status,
+    createdAt: order.created_at, updatedAt: order.updated_at,
+    proVerified: Boolean(entitlement), expiresAt: entitlement?.expires_at ?? null };
 }

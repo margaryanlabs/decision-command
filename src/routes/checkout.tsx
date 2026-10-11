@@ -31,13 +31,39 @@ function CheckoutPage() {
   }});
   const checkoutReady=gateway.data?.ok===true&&gateway.data.ready===true;
   const alreadyPro=access.level==="PRO";
+  const canCreatePayment=checkoutReady && access.level === "PUBLIC";
+  const customerSignedOut=access.level === "SIGNED_OUT";
+  const planUnknown=access.level === "UNKNOWN" || access.level === "CHECKING";
   const [currency, setCurrency] = useState("usdttrc20");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [result, setResult] = useState<PaymentResponse>();
+  // Poll only our own JWT-scoped stored order. This never creates payments,
+  // and does not confuse a provider "finished" message with paid access.
+  const paymentStatus=useQuery<{ok:true;order:{orderId:string;status:string;proVerified:boolean;expiresAt:string|null}}>({
+    queryKey:["veto-customer-order-status",result?.orderId],
+    enabled:Boolean(result?.orderId && supabase),
+    retry:1,
+    refetchInterval:(query)=>{
+      const order=query.state.data?.order;
+      return order?.proVerified || ["failed","expired","refunded"].includes(order?.status ?? "") ? false : 15_000;
+    },
+    queryFn:async({signal})=>{
+      const session=await supabase?.auth.getSession();
+      const token=session?.data.session?.access_token;
+      if(!token)throw new Error("AUTH_REQUIRED");
+      const response=await fetch("/api/payments/now/status?"+new URLSearchParams({orderId:result!.orderId!}),{
+        signal,headers:{authorization:`Bearer ${token}`},
+      });
+      const data=await response.json() as {ok:boolean;order?:{orderId:string;status:string;proVerified:boolean;expiresAt:string|null};code?:string};
+      if(!response.ok||!data.ok||!data.order)throw new Error(data.code??"PAYMENT_STATUS_NOT_VERIFIED");
+      return data as {ok:true;order:{orderId:string;status:string;proVerified:boolean;expiresAt:string|null}};
+    },
+  });
+
 
   async function createPayment() {
-    if (!checkoutReady || alreadyPro) return;
+    if (!canCreatePayment || alreadyPro) return;
     setLoading(true); setError(undefined);
     try {
       const session = await supabase?.auth.getSession();
@@ -59,10 +85,16 @@ function CheckoutPage() {
 
   const p = result?.payment;
   return <main className="veto-checkout-page min-h-screen bg-[#050608] text-foreground"><PublicNav/><section className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
-    <div className="veto-eyebrow">VETO / NOWPAYMENTS</div>
+    <div className="veto-eyebrow">VETO / VERIFIED COMMERCIAL ACCESS</div>
     <div className="mt-4"><PlanAccessBadge/></div>
     <h1 className="mt-5 text-4xl font-semibold tracking-[-.05em] sm:text-6xl">{ru ? "Откройте полный контур VETO PRO." : "Unlock the full VETO PRO decision loop."}</h1>
     <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground">{ru ? "VETO PRO: $99 за 30 дней. После подтверждённого finished IPN открывается приватный decision workspace с deep evidence, portfolio context, Decision Memory и VETO Agent paper execution." : "VETO PRO: $99 for 30 days. A verified finished IPN unlocks the private decision workspace with deep evidence, portfolio context, Decision Memory and VETO Agent paper execution."}</p>
+
+    <div className="mt-7 grid gap-3 sm:grid-cols-3" aria-label={ru ? "Этапы подключения" : "Enrollment steps"}>
+      <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><span className="text-[10px] font-bold tracking-[.12em] text-[#ffb39f]">01 / ACCOUNT</span><p className="mt-2 text-xs leading-5 text-[#c4cdd5]">{ru ? "Регистрация и подтверждение почты" : "Register and verify your email"}</p></div>
+      <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><span className="text-[10px] font-bold tracking-[.12em] text-[#ffb39f]">02 / PAYMENT</span><p className="mt-2 text-xs leading-5 text-[#c4cdd5]">{ru ? "Оплата только через подтверждённый шлюз" : "Pay only through the verified gateway"}</p></div>
+      <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><span className="text-[10px] font-bold tracking-[.12em] text-[#ffb39f]">03 / ACCESS</span><p className="mt-2 text-xs leading-5 text-[#c4cdd5]">{ru ? "PRO включается после серверной проверки" : "PRO opens after server verification"}</p></div>
+    </div>
 
     <div role="note" className="mt-8 rounded-xl border border-[#f2b27c]/25 bg-[#f2b27c]/[.04] p-4 text-sm leading-6 text-[#e7c6a4]">
       {ru?"Оформление PRO зависит от подключения NOWPayments, защищённого подтверждения платежа и сохранения подписки в базе. Регистрация аккаунта сама по себе не открывает PRO. Если платёжный шлюз ещё не готов, VETO не должен предлагать перевод денег.":"PRO requires a configured payment provider, signed payment confirmation and database entitlement. Registering an account is not a paid subscription. If the gateway is not ready, no funds should be sent."}
@@ -89,13 +121,35 @@ function CheckoutPage() {
           <option value="usdttrc20">USDT · TRC20</option><option value="usdterc20">USDT · ERC20</option><option value="usdc">USDC</option><option value="btc">BTC</option><option value="eth">ETH</option>
         </select>
         {error ? <div className="mt-4 rounded-xl border border-neg/20 bg-neg/[.05] p-3 text-xs text-neg">{error}</div> : null}
-        {!checkoutReady||alreadyPro?<div role="status" className="mt-4 rounded-xl border border-[#f3b38b]/25 bg-[#f3b38b]/[.04] p-4 text-sm leading-6 text-[#f0c0a1]">{alreadyPro?(ru?"Ваша подписка PRO уже подтверждена. Повторная оплата не нужна.":"Your PRO subscription is already verified; no new payment is necessary."):(ru?"Приём платежей пока недоступен: требуется проверить платёжный шлюз и сохранение подписки. Не отправляйте средства по сторонним адресам.":"Checkout is disabled until the payment provider and entitlement persistence are verified. Do not transfer funds to third-party addresses.")}</div>:null}
-        <button onClick={createPayment} disabled={loading||!checkoutReady||alreadyPro} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground disabled:opacity-60">{loading ? <Loader2 className="size-4 animate-spin"/> : null}{ru ? "Создать крипто-платёж" : "Create crypto payment"}</button>
+        {!canCreatePayment ? <div role="status" aria-live="polite" className="mt-4 rounded-xl border border-[#f3b38b]/25 bg-[#f3b38b]/[.04] p-4 text-sm leading-6 text-[#f0c0a1]">
+          {alreadyPro ? (ru ? "Ваша подписка PRO подтверждена. Не оплачивайте повторно." : "Your PRO subscription is verified. Do not pay again.")
+            : !checkoutReady ? (ru ? "Продажи PRO ещё не активированы: платёжный провайдер, IPN и защищённая запись подписки должны быть готовы. Пожалуйста, не отправляйте средства по сторонним реквизитам." : "PRO payments are not accepting funds yet. Merchant processing, signed IPN and durable entitlements must be ready first. Never send funds to third-party addresses.")
+            : customerSignedOut ? (ru ? "Сначала создайте аккаунт или войдите, чтобы платёж был привязан именно к вам." : "Create an account or sign in before paying so the order belongs to you.")
+            : planUnknown ? (ru ? "Не удалось подтвердить ваш текущий тариф. Мы не позволим оплатить повторно, пока проверка недоступна." : "Your current plan cannot be verified. Checkout stays locked to prevent accidental duplicate charges.")
+            : (ru ? "Проверяем возможность безопасной оплаты." : "Verifying safe checkout availability.")}
+        </div> : null}
+        {customerSignedOut ? <Link to="/auth" className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#ff9c81]/30 px-4 text-sm font-semibold text-[#ffad98]">{ru ? "Создать бесплатный аккаунт" : "Create a free account"}</Link> : null}
+        {!checkoutReady ? <Link to="/live" className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-white/15 px-4 text-sm font-semibold text-[#c4cdd7]">{ru ? "Смотреть рынки бесплатно" : "Explore free market intelligence"}</Link> : null}
+        <button type="button" onClick={createPayment} disabled={loading||!canCreatePayment} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-45">{loading ? <Loader2 className="size-4 animate-spin"/> : null}{ru ? "Создать защищённый крипто-платёж" : "Create verified crypto payment"}</button>
       </> : <>
         <div className="flex items-center gap-2 text-pos"><CheckCircle2 className="size-5"/><span className="text-sm font-semibold">{ru ? "Платёж создан" : "Payment created"}</span></div>
         <div className="mt-7 grid gap-4 sm:grid-cols-2"><Info label={ru?"Отправить":"Send"} value={`${p.pay_amount ?? "—"} ${(p.pay_currency || "").toUpperCase()}`}/><Info label={ru?"Статус":"Status"} value={p.payment_status}/></div>
         <div className="mt-4 rounded-2xl border border-white/[.08] bg-black/20 p-4"><div className="text-[10px] uppercase tracking-[.12em] text-muted-foreground">{ru?"Адрес оплаты":"Payment address"}</div><div className="mt-2 break-all font-mono text-xs">{p.pay_address || "—"}</div>{p.pay_address ? <button onClick={()=>navigator.clipboard.writeText(p.pay_address!)} className="mt-3 inline-flex items-center gap-2 text-xs text-primary"><Copy className="size-3"/>{ru?"Скопировать":"Copy"}</button> : null}</div>
-        <p className="mt-5 text-xs leading-6 text-muted-foreground">{ru ? "Не закрывайте этот экран до отправки платежа. После подтверждения сети NOWPayments пришлёт подписанный IPN, и VETO выдаст entitlement автоматически." : "Keep this page until you send the payment. After network confirmation, NOWPayments sends a signed IPN and VETO grants the entitlement automatically."}</p>
+        <div className="mt-5 rounded-xl border border-white/[.12] bg-black/20 p-4" role="status" aria-live="polite">
+          <div className="text-[10px] font-bold tracking-[.12em] text-[#ffb29a]">{ru ? "ПОДТВЕРЖДЕНИЕ ПОДПИСКИ" : "VERIFIED SUBSCRIPTION STATUS"}</div>
+          <strong className="mt-2 block text-sm text-white">{paymentStatus.data?.order.proVerified
+            ? (ru ? "PRO активирован — подтверждено сервером" : "PRO enabled — server verified")
+            : paymentStatus.isError ? (ru ? "Статус временно недоступен — не платите повторно" : "Status temporarily unavailable — do not pay again")
+            : ["failed","expired","refunded"].includes(paymentStatus.data?.order.status??"")
+              ? (ru ? "Платёж не завершён — повторная отправка запрещена" : "Payment not completed — do not resend funds")
+              : (ru ? "Ожидание подтверждения NOWPayments и записи доступа" : "Waiting for NOWPayments and durable entitlement")}</strong>
+          <p className="mt-2 text-xs text-[#aab7c0]">
+            {ru ? "Номер заказа" : "Order"}: {result?.orderId || "—"}
+            {paymentStatus.data?.order.status ? " · " + paymentStatus.data.order.status.toUpperCase() : ""}
+          </p>
+          {paymentStatus.data?.order.proVerified ? <Link to="/app" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground">{ru ? "Открыть Мой VETO" : "Open My VETO"}</Link> : null}
+        </div>
+        <p className="mt-4 text-xs leading-6 text-muted-foreground">{ru ? "Подписка активируется только после подписанного уведомления провайдера и успешной проверки заказа. Не отправляйте средства повторно без подтверждения." : "Your subscription activates only after a signed provider notification and confirmed durable order. Never resend funds without verification."}</p>
       </>}
     </div>
     <Link to="/live" className="mt-6 inline-flex text-sm font-semibold text-primary">← VETO LIVE</Link>

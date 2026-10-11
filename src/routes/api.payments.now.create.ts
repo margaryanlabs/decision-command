@@ -1,17 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createNowPayment, nowPaymentsConfigured, nowPaymentsIpnConfigured, persistPaymentCreated, VETO_PLANS, type VetoPlanId } from "@/lib/nowpayments.server";
+import { createNowPayment, nowPaymentsCallbackUrl, nowPaymentsConfigured, vetoPaymentsEnabled, nowPaymentsIpnConfigured, persistPaymentCreated, VETO_PLANS, type VetoPlanId } from "@/lib/nowpayments.server";
 import { verifySupabaseUser } from "@/lib/supabase-auth.server";
-import { commercePersistenceConfigured } from "@/lib/commerce.server";
+import { commercePersistenceConfigured, getActiveEntitlements, verifyCommerceStorageReady } from "@/lib/commerce.server";
 
 const ALLOWED_PAY_CURRENCIES = new Set(["usdttrc20", "usdterc20", "usdc", "btc", "eth"]);
 
 export const Route = createFileRoute("/api/payments/now/create")({
   server: {
     handlers: {
-      GET: async () => Response.json({ok:true,ready:nowPaymentsConfigured() && nowPaymentsIpnConfigured() && commercePersistenceConfigured()},{headers:{"cache-control":"no-store"}}),
+      GET: async () => { const configured=vetoPaymentsEnabled() && nowPaymentsConfigured() && nowPaymentsIpnConfigured() && commercePersistenceConfigured() && nowPaymentsCallbackUrl() !== null; const ready=configured && await verifyCommerceStorageReady(); return Response.json({ok:true,ready},{headers:{"cache-control":"no-store"}}); },
       POST: async ({ request }) => {
-        if (!nowPaymentsConfigured() || !nowPaymentsIpnConfigured() || !commercePersistenceConfigured()) {
+        if (!vetoPaymentsEnabled() || !nowPaymentsConfigured() || !nowPaymentsIpnConfigured() || !commercePersistenceConfigured() || !nowPaymentsCallbackUrl()) {
           return Response.json({ ok: false, code: "NOWPAYMENTS_NOT_CONFIGURED" }, { status: 503 });
+        }
+        // Real DB probe BEFORE provider invoice creation: no orphan payment
+        // addresses if tables, grants or the database itself are unavailable.
+        if (!await verifyCommerceStorageReady()) {
+          return Response.json({ ok: false, code: "COMMERCE_STORAGE_UNAVAILABLE" }, { status: 503, headers: { "cache-control": "no-store" } });
         }
         const user = await verifySupabaseUser(request);
         if (!user) return Response.json({ ok: false, code: "AUTH_REQUIRED" }, { status: 401 });
@@ -23,12 +28,24 @@ export const Route = createFileRoute("/api/payments/now/create")({
         const payCurrency = (body.payCurrency || "usdttrc20").toLowerCase();
         if (!ALLOWED_PAY_CURRENCIES.has(payCurrency)) return Response.json({ ok: false, code: "UNSUPPORTED_PAY_CURRENCY" }, { status: 400 });
 
-        const origin = new URL(request.url).origin;
+        // An already subscribed account must not be charged again simply
+        // because a stale browser or a direct POST bypassed the UI.
         try {
+          const entitlements = await getActiveEntitlements(user.id);
+          if (entitlements.some((e) => e.plan_id === "pro_monthly" && Date.parse(e.expires_at) > Date.now())) {
+            return Response.json({ ok: false, code: "ALREADY_PRO" }, { status: 409, headers: { "cache-control": "no-store" } });
+          }
+        } catch {
+          return Response.json({ ok: false, code: "ENTITLEMENT_VERIFICATION_UNAVAILABLE" }, { status: 503, headers: { "cache-control": "no-store" } });
+        }
+
+        try {
+          const callbackUrl = nowPaymentsCallbackUrl();
+          if (!callbackUrl) return Response.json({ ok: false, code: "PAYMENT_CALLBACK_NOT_CONFIGURED" }, { status: 503 });
           const created = await createNowPayment({
             planId,
             payCurrency,
-            callbackUrl: `${origin}/api/payments/now/ipn`,
+            callbackUrl,
           });
           const persistence = await persistPaymentCreated({
             orderId: created.orderId,
@@ -46,7 +63,7 @@ export const Route = createFileRoute("/api/payments/now/create")({
             plan: created.plan,
             payment: created.payment,
             persistence,
-          });
+          }, { headers: { "cache-control": "private, no-store" } });
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           console.error("NOWPayments create failed", message);
