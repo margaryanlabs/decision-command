@@ -23,9 +23,9 @@ import { safePrivateDestination } from "@/domain/private-access-routing";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>) => ({
-    next: typeof search.next === "string" ? safePrivateDestination(search.next) : undefined,
-    mode: search.mode === "signin" ? ("signin" as const) : undefined,
-    intent: search.intent === "confirm" || search.intent === "recovery" ? search.intent : undefined,
+    next: typeof search['next'] === "string" ? safePrivateDestination(search['next']) : undefined,
+    mode: search['mode'] === "signin" ? ("signin" as const) : undefined,
+    intent: search['intent'] === "confirm" || search['intent'] === "recovery" ? search['intent'] : undefined,
   }),
   head: () => ({
     meta: [
