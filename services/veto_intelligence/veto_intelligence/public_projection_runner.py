@@ -21,16 +21,34 @@ DECISION_MEMORY_MIN_SLEEP_SECONDS = 5.0
 DECISION_MEMORY_STARTUP_DELAY_SECONDS = 60.0
 DECISION_MEMORY_MAX_BURST_SECONDS = 60.0
 PUBLIC_HEALTH_INTERVAL_SECONDS = 3.0
-PUBLIC_PROJECTION_INTERVAL_SECONDS = 3.0
+PUBLIC_PROJECTION_INTERVAL_SECONDS = 12.0
 PUBLIC_PROJECTION_STARTUP_DELAY_SECONDS = 20.0
-PUBLIC_LOOP_MIN_SLEEP_SECONDS = 0.1
+PUBLIC_LOOP_MIN_SLEEP_SECONDS = 1.0
+PUBLIC_FAILURE_MIN_SLEEP_SECONDS = 3.0
+PUBLIC_FAILURE_MAX_SLEEP_SECONDS = 60.0
 
 
 def _loop_sleep_seconds(*, interval_seconds: float, elapsed_seconds: float) -> float:
     """Maintain a bounded start-to-start cadence without a busy retry loop."""
     if interval_seconds <= 0:
         raise ValueError("interval_seconds must be positive")
-    return max(PUBLIC_LOOP_MIN_SLEEP_SECONDS, interval_seconds - max(0.0, elapsed_seconds))
+    return max(min(PUBLIC_LOOP_MIN_SLEEP_SECONDS, interval_seconds), interval_seconds - max(0.0, elapsed_seconds))
+
+
+def _failed_projection_sleep_seconds(*, interval_seconds: float, failures: int) -> float:
+    """Quiet window after a failed DB call; never hammer an overloaded DB.
+
+    A successful cycle immediately restores its normal cadence. No source
+    statuses or synthetic evidence are altered while backing off.
+    """
+    if interval_seconds <= 0:
+        raise ValueError("interval_seconds must be positive")
+    if failures < 1:
+        raise ValueError("failures must be positive")
+    return min(
+        PUBLIC_FAILURE_MAX_SLEEP_SECONDS,
+        max(PUBLIC_FAILURE_MIN_SLEEP_SECONDS, interval_seconds * (2 ** min(failures, 6))),
+    )
 
 
 async def data_health_projection_loop(
@@ -40,26 +58,35 @@ async def data_health_projection_loop(
     interval_seconds: float = PUBLIC_HEALTH_INTERVAL_SECONDS,
 ) -> None:
     """Publish the operator health surface independently of descriptive research work."""
+    consecutive_failures = 0
     while True:
         started = time.monotonic()
+        failed = False
         try:
             await publish_data_health(pool, list(symbols))
+            consecutive_failures = 0
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            failed = True
+            consecutive_failures += 1
             print(json.dumps({
                 "pipeline": "data_health_projection",
                 "state": "DEGRADED",
                 "error": type(exc).__name__,
                 "detail": str(exc),
                 "latency_ms": round((time.monotonic() - started) * 1000),
-                "retry_seconds": interval_seconds,
+                "retry_seconds": _failed_projection_sleep_seconds(interval_seconds=interval_seconds, failures=consecutive_failures),
             }))
         elapsed = time.monotonic() - started
-        await asyncio.sleep(_loop_sleep_seconds(
+        delay = (_failed_projection_sleep_seconds(
+            interval_seconds=interval_seconds,
+            failures=consecutive_failures,
+        ) if failed else _loop_sleep_seconds(
             interval_seconds=interval_seconds,
             elapsed_seconds=elapsed,
         ))
+        await asyncio.sleep(delay)
 
 
 async def public_projection_loop(
@@ -69,25 +96,34 @@ async def public_projection_loop(
     interval_seconds: float = PUBLIC_PROJECTION_INTERVAL_SECONDS,
 ) -> None:
     """Project regime/proof evidence without owning the fast health cadence."""
+    consecutive_failures = 0
     while True:
         started = time.monotonic()
+        failed = False
         try:
             await publish_live_regime_once(pool, symbols)
             await publish_live_proof_once(pool, symbols)
+            consecutive_failures = 0
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            failed = True
+            consecutive_failures += 1
             print(json.dumps({
                 "pipeline": "public_projections", "state": "DEGRADED",
                 "error": type(exc).__name__, "detail": str(exc),
                 "latency_ms": round((time.monotonic() - started) * 1000),
-                "retry_seconds": interval_seconds,
+                "retry_seconds": _failed_projection_sleep_seconds(interval_seconds=interval_seconds, failures=consecutive_failures),
             }))
         elapsed = time.monotonic() - started
-        await asyncio.sleep(_loop_sleep_seconds(
+        delay = (_failed_projection_sleep_seconds(
+            interval_seconds=interval_seconds,
+            failures=consecutive_failures,
+        ) if failed else _loop_sleep_seconds(
             interval_seconds=interval_seconds,
             elapsed_seconds=elapsed,
         ))
+        await asyncio.sleep(delay)
 
 
 def _decision_memory_sleep_seconds(*, interval_seconds: float, elapsed_seconds: float) -> float:
