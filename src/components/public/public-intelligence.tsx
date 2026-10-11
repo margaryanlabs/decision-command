@@ -89,6 +89,7 @@ export function PublicMarketPulse() {
     if (next < 0) return;
     event.preventDefault();
     const nextSymbol = HERO_SYMBOLS[next];
+    if (!nextSymbol) return;
     setActiveSymbol(nextSymbol);
     const tabs = event.currentTarget.closest('[role="tablist"]');
     (tabs?.querySelector('[data-symbol="' + nextSymbol + '"]') as HTMLButtonElement | null)?.focus();
