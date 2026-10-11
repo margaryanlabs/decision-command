@@ -306,3 +306,17 @@ test("New public homepage tells a verifiable market-to-decision story before res
   assert.match(theatre, /evidenceScore\(current\?\.confidence \?\? null, decisionLive\)/);
   assert.doesNotMatch(theatre, /Math\.random|syntheticChart|fakeSignal/);
 });
+
+
+test("VETO hero 15-minute trend is built only from public closed exchange candles", () => {
+  const source = root("src/components/public/public-intelligence.tsx");
+  const chartCss = root("src/components/public/veto-home-hero.css");
+  assert.match(source, /fetchCandles\(symbol, "15m", 48\)/);
+  assert.match(source, /c\.closeTime <= now/);
+  assert.match(source, /verified\.every\(\(c, i\)/);
+  assert.match(source, /status: contiguous \? "OBSERVED" : "UNAVAILABLE"/);
+  assert.match(source, /series\.symbol === symbol \? series\.closes : \[\]/);
+  assert.match(source, /No continuous verified series\. No synthetic chart\./);
+  assert.match(chartCss, /veto-theatre-trail__chart/);
+  assert.match(chartCss, /veto-theatre-trail__empty/);
+});
