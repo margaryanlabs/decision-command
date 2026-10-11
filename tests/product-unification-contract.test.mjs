@@ -16,11 +16,13 @@ test("bounded retry never retries auth/404/invalid payload or invents observatio
   assert.match(read,/signal\.aborted/);
   assert.doesNotMatch(read,/return \[\{.*symbol.*\}\]/);
 });
-test("time labels explicitly separate recorded state changes from live price feed",()=>{
-  assert.match(stripe,/market-state transition/);
+test("time labels distinguish published market state from exchange-price freshness",()=>{
+  assert.match(stripe,/State-model event time is NOT the source tick time/);
   assert.match(stripe,/useRuntimeHealth/);
-  assert.match(stripe,/now-t<=180_000/);
-  assert.match(stripe,/NO|OLDER|MISSING/);
+  assert.match(stripe,/veto_market_state_latest/);
+  assert.doesNotMatch(stripe,/veto_market_state_history\\?select/);
+  assert.match(stripe,/now - t <= 180_000/);
+  assert.match(stripe,/OLDER|MISSING/);
 });
 test("enterprise jargon has plain definitions, never hides safety meaning",()=>{
   const guide=load("src/components/system/technical-terms.tsx");
