@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import {Activity,ArrowLeft,ArrowRight,BarChart3,Clock,Database,FlaskConical,LockKeyhole,RefreshCw,ShieldAlert,TrendingDown,WifiOff} from "lucide-react";
 import {Line,LineChart,Area,AreaChart,ResponsiveContainer,CartesianGrid,Tooltip,XAxis,YAxis,ReferenceLine} from "recharts";
 import {PublicNav} from "@/components/public/public-nav";
+import { ResearchSectionNav } from "@/components/research/research-section-nav";
 import {ForwardEvidenceObservatory} from "@/components/academy/forward-evidence-observatory";
 import {ForwardResearchIntelligence} from "@/components/academy/forward-research-intelligence";
 import {useAcademyLanguage,ACADEMY_LANGUAGES} from "@/lib/academy-language";
@@ -147,6 +148,7 @@ function ForwardPaper(){
 
   return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#06080b] text-white">
     <PublicNav/>
+    <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
     <div className="mx-auto w-full max-w-[1550px] px-3 pb-24 pt-5 sm:px-6 lg:px-10">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
         <Link to="/academy" className="flex min-h-11 items-center gap-2 text-xs font-semibold text-white/65 hover:text-white"><ArrowLeft className="size-4"/>{t.breadcrumb}</Link>
