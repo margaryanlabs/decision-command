@@ -8,15 +8,16 @@ import { PublicNav } from "@/components/public/public-nav";
 import { useI18n } from "@/lib/i18n";
 import { MarketMiniTerminal, RiskMiniFirewall, ResearchMiniLab, type SandboxAsset } from "@/components/public/veto-intro-sandbox";
 import { calculateTrainingFirewall } from "@/lib/onboarding-risk-model";
+import { VetoExperienceObserved } from "@/components/public/veto-experience-observed";
 import "../veto-experience-lab.css";
 
 export const Route = createFileRoute("/experience-lab")({
   head: () => ({
     meta: [
       { title: "VETO Experience Lab — Interactive Decision Intelligence Demo" },
-      { name: "description", content: "Explore VETO with a free interactive, simulated market terminal, pre-trade risk firewall, scientific research workbench, and local-only decision journal. No live prices or trades." },
+      { name: "description", content: "Try a public, source-backed read-only VETO market observer alongside a clearly separate training terminal, Risk Firewall and research lab. No trades or capital permission." },
       { property: "og:title", content: "VETO Experience Lab — Try Intelligence Before Capital" },
-      { property: "og:description", content: "Free interactive product walkthrough. Market → Risk → Research → Decision Memory. Demo only: synthetic data, no live trade authority." },
+      { property: "og:description", content: "Interactive VETO tour with independent public source observations, synthetic risk training and local-only decision memory. No live trading authority." },
     ],
   }),
   component: ExperienceLab,
@@ -46,10 +47,13 @@ const COPY = {
     topLabel: "ОТКРЫТО · БЕЗ РЕГИСТРАЦИИ",
     headlineA: "Не покупайте обещания.",
     headlineB: "Проверьте принцип.",
-    lead: "Четыре связанных рабочих экрана. Меняйте активы, ограничения риска и гипотезы — и смотрите, почему VETO может предпочесть WAIT вместо сделки.",
-    sampleNotice: "Учебная среда. Графики синтетические, проверка условная, результаты локальные. Без реальных котировок, прибыли, подключений, API-ключей и исполнения.",
+    lead: "Проверьте реальные публичные наблюдения отдельно от учебного терминала, а затем самостоятельно изучите Risk Firewall, научные гипотезы и журнал решений.",
+    sampleNotice: "Два изолированных слоя: симуляция использует синтетический график и учебный риск, а отдельная вкладка показывает доступные публичные наблюдения VETO со временем источника. Никаких сделок и доступа к капиталу.",
     progress: "МАРШРУТ / ОТ НАБЛЮДЕНИЯ ДО РЕШЕНИЯ",
-    workspace: "РАБОЧАЯ ЗОНА / ДЕМОНСТРАЦИЯ",
+    workspace: "РАБОЧАЯ ЗОНА / НАБЛЮДЕНИЕ И СИМУЛЯЦИЯ",
+    sampleTab: "Учебная симуляция",
+    observedTab: "Публичные наблюдения VETO",
+    observedBoundary: "Наблюдения доступны только для чтения. Они не меняют учебный Risk Firewall.",
     context: "ПОЧЕМУ ЭТО ВАЖНО",
     next: "Следующий этап",
     previous: "Назад",
@@ -61,7 +65,7 @@ const COPY = {
     finish: "Изучить продукт",
     noPermission: "В этой лаборатории невозможно отправить ордер или изменить реальные средства.",
     hintMarketTitle: "Рынок сам по себе ничего не разрешает",
-    hintMarketBody: "Нажмите BTC, ETH или SOL, затем переключите 1H/1D/1W. Это график сценария, а не источник свежих цен. Затем перейдите к Risk Firewall.",
+    hintMarketBody: "Вкладка «Симуляция» показывает вымышленный график. «Публичные наблюдения VETO» запрашивает отдельные данные и проверяет свежесть. Ни цена, ни наблюдение не дают торгового допуска.",
     hintRiskTitle: "Доказательство важнее уверенности",
     hintRiskBody: "При отсутствии данных результат — WAIT. Если условная потеря превышает 1% от учебного капитала — VETO. REVIEW означает только дальнейший анализ.",
     hintResearchTitle: "Гипотеза — ещё не открытие",
@@ -70,7 +74,7 @@ const COPY = {
     hintMemoryBody: "Сохраните учебный снимок решения только в этой вкладке. Он не отправляется в VETO, не отображает реальный рынок и не является торговым сигналом.",
     systemBoundary: "ГРАНИЦА ПРОДУКТА",
     gateway: "Как это выглядит в реальной платформе?",
-    gatewayBody: "Настоящий VETO использует проверяемые источники и отдельные уровни допуска. Этот открытый стенд объясняет принципы, не подменяя настоящую аналитику.",
+    gatewayBody: "Режим чтения может показывать публичные наблюдения VETO, но торговые полномочия и персональный риск существуют только внутри защищённой платформы, отдельно от этого стенда.",
     sectionHeading: "Один маршрут. Четыре уровня мышления.",
     routeSample: "01 НАБЛЮДАТЬ → 02 ОГРАНИЧИТЬ → 03 ПРОВЕРИТЬ → 04 ЗАПОМНИТЬ",
     memoryTitle: "Учебная память решений",
@@ -94,17 +98,20 @@ const COPY = {
     storage: "Снимки существуют только в памяти текущей вкладки. Перезагрузка их удаляет.",
     disclaimer: "Никаких торговых рекомендаций: $10 000 учебного капитала, 1% лимит, 2% условный стоп и 0,25% модельные издержки. Нет подключений к биржам.",
     chooseStep: "Этапы демонстрации",
-    learningOnly: "Демонстрация не отображает данные из инфраструктуры VETO.",
+    learningOnly: "Публичные данные видны только в режиме чтения и никогда не используются как вход учебного Risk Firewall.",
   },
   en: {
     kicker: "MARGARYAN LABS / VETO EXPERIENCE LAB",
     topLabel: "OPEN ACCESS · NO ACCOUNT REQUIRED",
     headlineA: "Don't buy a prediction.",
     headlineB: "Test the principle.",
-    lead: "Four connected workspaces. Change assets, risk limits and research hypotheses — and discover why WAIT can be a disciplined decision.",
-    sampleNotice: "Training environment. Synthetic charts, assumed evidence, local-only outcomes. No real prices, profits, exchange connections, API keys or execution.",
+    lead: "Inspect real public observations independently of the training terminal, then explore risk, research protocols and the decision journal — without trading.",
+    sampleNotice: "Two isolated layers: the simulator contains synthetic prices and training-only risk; a separate read-only tab can show available VETO public observations with source timestamps. No execution or capital access.",
     progress: "THE PATH / FROM OBSERVATION TO DECISION",
-    workspace: "WORKSPACE / HANDS-ON DEMONSTRATION",
+    workspace: "WORKSPACE / PUBLIC OBSERVATION + TRAINING",
+    sampleTab: "Training simulation",
+    observedTab: "Observed VETO evidence",
+    observedBoundary: "Read-only observations never change or approve the training Risk Firewall.",
     context: "WHY THIS MATTERS",
     next: "Next stage",
     previous: "Previous",
@@ -116,7 +123,7 @@ const COPY = {
     finish: "Explore the real product",
     noPermission: "This lab cannot submit an order or move real funds.",
     hintMarketTitle: "A market chart is not permission",
-    hintMarketBody: "Select BTC, ETH or SOL, then change 1H/1D/1W. This illustrates a scenario — not fresh quotes. Continue to the risk firewall.",
+    hintMarketBody: "Simulation shows a synthetic chart. Public VETO Observations loads separate data with freshness controls. Neither the observed price nor decision permits a real trade.",
     hintRiskTitle: "Evidence outranks confidence",
     hintRiskBody: "Without evidence, the verdict is WAIT. Above 1% of training capital, it is VETO. REVIEW only allows further consideration.",
     hintResearchTitle: "A hypothesis is not a finding",
@@ -125,7 +132,7 @@ const COPY = {
     hintMemoryBody: "Save a training snapshot in this tab only. Nothing is sent to VETO, and no real market observations or trading signals are recorded.",
     systemBoundary: "PRODUCT BOUNDARY",
     gateway: "How does the real system work?",
-    gatewayBody: "Actual VETO requires source-backed market evidence and separate capital-authority gates. This public experience teaches the concepts without claiming real intelligence.",
+    gatewayBody: "The read-only view can show actual public VETO observations. Personal risk and execution permissions remain exclusively inside the governed application, not this Experience Lab.",
     sectionHeading: "One journey. Four layers of thinking.",
     routeSample: "01 OBSERVE → 02 GOVERN → 03 TEST → 04 REMEMBER",
     memoryTitle: "Your training Decision Memory",
@@ -149,7 +156,7 @@ const COPY = {
     storage: "Snapshots only exist in this tab's memory. Reloading clears them.",
     disclaimer: "No trading advice: $10,000 sample equity, 1% budget, assumed 2% stop and 0.25% friction. No exchange connection.",
     chooseStep: "Demo stages",
-    learningOnly: "This interactive demo does not display actual VETO infrastructure data.",
+    learningOnly: "The read-only public observation view is isolated from the training risk calculator.",
   },
 } as const;
 
@@ -158,6 +165,7 @@ function ExperienceLab() {
   const language = locale === "ru" ? "ru" : "en";
   const t = COPY[language];
   const [mode, setMode] = useState<LabMode>("market");
+  const [marketView, setMarketView] = useState<"simulation" | "observed">("simulation");
   const [asset, setAsset] = useState<SandboxAsset>("BTC");
   const [positionUsd, setPositionUsd] = useState(3000);
   const [evidenceReady, setEvidenceReady] = useState(false);
@@ -173,7 +181,7 @@ function ExperienceLab() {
   }[mode];
   const setNext = () => setMode(MODES[Math.min(activeIndex + 1, MODES.length - 1)] ?? "market");
   const setPrevious = () => setMode(MODES[Math.max(activeIndex - 1, 0)] ?? "market");
-  const reset = () => { setMode("market"); setAsset("BTC"); setPositionUsd(3000); setEvidenceReady(false); setJournal([]); };
+  const reset = () => { setMarketView("simulation"); setMode("market"); setAsset("BTC"); setPositionUsd(3000); setEvidenceReady(false); setJournal([]); };
   const save = () => {
     const record: LocalCase = {
       id: 0,
@@ -187,7 +195,7 @@ function ExperienceLab() {
   const exportJournal = () => {
     if (typeof window === "undefined" || journal.length === 0) return;
     const payload = {
-      disclaimer: "EDUCATIONAL SYNTHETIC DEMO. NO LIVE PRICES OR TRADES. NOT ACTUAL VETO DECISION MEMORY.",
+      disclaimer: "EDUCATIONAL SYNTHETIC RISK DEMO. PUBLIC OBSERVATIONS ARE NOT INCLUDED. NO LIVE TRADES. NOT ACTUAL VETO DECISION MEMORY.",
       model: { equityUsd: 10000, budgetUsd: 100, stopPercent: 2, frictionPercent: 0.25 },
       cases: journal,
     };
@@ -247,7 +255,16 @@ function ExperienceLab() {
             <div className="veto-lab__workspace-main">
               <div className="veto-lab__workspace-head"><span>{t.workspace}</span><strong>{module.number} / 04 · {language==="ru"?module.ru:module.en}</strong></div>
               <div className="veto-lab__module-shell" key={mode}>
-                {mode==="market" && <MarketMiniTerminal language={language} asset={asset} onAssetChange={setAsset} onInspectRisk={()=>setMode("risk")}/>}
+                {mode==="market" && <div className="veto-lab__market-view">
+                  <div className="veto-lab__view-switch" role="group" aria-label={language==="ru"?"Режим рыночных данных":"Market data mode"}>
+                    <button type="button" onClick={()=>setMarketView("simulation")} className={marketView==="simulation"?"is-active":""} aria-pressed={marketView==="simulation"}>{t.sampleTab}<span>SYNTHETIC</span></button>
+                    <button type="button" onClick={()=>setMarketView("observed")} className={marketView==="observed"?"is-active":""} aria-pressed={marketView==="observed"}>{t.observedTab}<span>READ ONLY</span></button>
+                  </div>
+                  {marketView==="simulation"
+                    ? <MarketMiniTerminal language={language} asset={asset} onAssetChange={setAsset} onInspectRisk={()=>setMode("risk")}/>
+                    : <VetoExperienceObserved language={language} symbol={asset} onSymbolChange={setAsset}/>}
+                  <p className="veto-lab__view-boundary"><LockKeyhole size={13}/>{t.observedBoundary}</p>
+                </div>}
                 {mode==="risk" && <RiskMiniFirewall language={language} asset={asset} positionUsd={positionUsd} onPositionChange={setPositionUsd} evidenceReady={evidenceReady} onEvidenceChange={setEvidenceReady}/>}
                 {mode==="research" && <ResearchMiniLab language={language}/>}
                 {mode==="memory" && <section className="veto-lab__memory" aria-labelledby="veto-lab-memory-title">
