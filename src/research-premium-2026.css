@@ -17,6 +17,9 @@
   --vr-coral: #ffae9b;
   --vr-good: #a9ddbb;
   --vr-warn: #ffc487;
+  font-family: Inter, "Segoe UI", "Noto Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   font-feature-settings: "kern" 1, "tnum" 1;
 }
 .veto-research-subnav-wrap{isolation:isolate;position:relative;z-index:1;min-width:0}
@@ -139,8 +142,9 @@
 .mr02-chart__canvas,.mr04-lab__plot,.mr05-plot,.mr05-density__plot{
  width:100%;min-width:0;
 }
-.recharts-wrapper,.recharts-surface{max-width:100%}
-.recharts-default-legend{line-height:1.6}
+:is(.veto-research-mission,.mr02,.mr03,.mr04,.mr05,.vra,.af01) .recharts-wrapper,
+:is(.veto-research-mission,.mr02,.mr03,.mr04,.mr05,.vra,.af01) .recharts-surface{max-width:100%}
+:is(.veto-research-mission,.mr02,.mr03,.mr04,.mr05,.vra,.af01) .recharts-default-legend{line-height:1.6}
 .mr05-chart__head h3,.mr04-lab__charthead h4{line-height:1.2}
 @media(max-width:1180px){
  .veto-lab-nav{flex-wrap:wrap;gap:.5rem}
@@ -175,3 +179,10 @@
  .veto-lab-nav__link,.veto-research-mission__territory{transition:none}
  .veto-lab-nav__rail{scroll-behavior:auto}
 }
+
+/* Long-form research methods: preserve monospace identifiers, but stop squeezing prose to 9px. */
+.veto-research-detail [class*="text-[9px]"],.veto-research-detail [class*="text-[10px]"]{font-size:clamp(.71rem,.82vw,.78rem)}
+.veto-research-detail [class*="text-[11px]"]{font-size:clamp(.75rem,.85vw,.84rem)}
+.veto-research-detail{font-family:Inter,"Segoe UI","Noto Sans",system-ui,sans-serif}
+.veto-research-detail :is(button,a,select):focus-visible{outline:2px solid #ff9b89;outline-offset:3px}
+.veto-research-detail [class*="font-mono"]{font-variant-numeric:tabular-nums}
