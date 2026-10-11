@@ -234,3 +234,43 @@ test("Shared finance charts reject NaN and use accessible compact chart text", (
   assert.match(css, /\.recharts-cartesian-axis-tick text/);
   assert.match(css, /\.recharts-legend-item-text/);
 });
+
+
+test("Public VETO v2 navigation preserves all legacy destinations without horizontal scrolling", () => {
+  const nav = root("src/components/public/public-nav.tsx");
+  const css = root("src/components/public/public-nav-v2.css");
+  for (const route of ["/live", "/markets", "/research-terminal", "/academy", "/data", "/explore", "/frontier", "/forward-paper", "/bot", "/proof", "/pricing", "/auth"]) {
+    assert.ok(nav.includes('"' + route + '"'), "missing public navigation route " + route);
+  }
+  assert.match(nav, /veto-public-nav__more--mobile/);
+  assert.match(nav, /LOCALE_OPTIONS\.map\(/);
+  assert.doesNotMatch(nav, /overflow-x-auto/);
+  assert.match(css, /max-width:\s*420px/);
+  assert.match(css, /:focus-visible/);
+});
+
+test("Public VETO v2 distinguishes quote observations from capital authority", () => {
+  const landing = root("src/components/public/public-intelligence.tsx");
+  const live = root("src/routes/live.tsx");
+  const hook = root("src/data/intelligence/use-veto-live.ts");
+  assert.match(landing, /s\.priceState === "LIVE"/);
+  assert.match(landing, /s\.priceState === "STALE"/);
+  assert.match(landing, /item\.isLive && item\.updatedAt > 0/);
+  assert.match(live, /snapshot\.priceState === "LIVE"/);
+  assert.match(live, /snapshot\.priceState === "STALE"/);
+  assert.match(live, /snapshot\.isLive \? decisionActionLabel/);
+  assert.match(live, /veto-now-overview__boundary/);
+  assert.match(hook, /priceState: snapshot\.priceState === "LIVE" \? "LIVE" : \(snapshot\.price \?\? cached\.price\) !== null \? "STALE"/);
+  assert.doesNotMatch(hook, /snapshot\.priceState === "LIVE" \? "LIVE" : cached\.priceState/);
+});
+
+test("Public VETO v2 adapts evidence layouts to small screens without decorative fake charts", () => {
+  const landing = root("src/routes/index.tsx");
+  const pulse = root("src/components/public/public-intelligence.css");
+  const liveStyle = root("src/components/public/public-live-v2.css");
+  assert.match(landing, /veto-home-hero__actions/);
+  assert.match(landing, /veto-home-hero__secondary/);
+  assert.match(pulse, /veto-pulse-quote/);
+  assert.match(liveStyle, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(liveStyle, /prefers-reduced-motion:reduce/);
+});
