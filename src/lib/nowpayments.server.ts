@@ -41,7 +41,7 @@ export function nowPaymentsIpnConfigured() {
  * Payment callbacks must be pinned to the verified public production origin.
  */
 export function nowPaymentsCallbackUrl(): string | null {
-  const configured = (process.env.VITE_PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || "").trim();
+  const configured = (process.env["VITE_PUBLIC_APP_URL"] || process.env["PUBLIC_APP_URL"] || "").trim();
   if (!configured) return null;
   try {
     const url = new URL(configured);
