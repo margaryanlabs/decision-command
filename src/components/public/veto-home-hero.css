@@ -290,3 +290,50 @@
   .veto-home-hero__actions > a,.veto-theatre-tabs button {transition:none;}
   .veto-home-hero__actions > a:hover {transform:none;}
 }
+
+
+/* One concise proof-path directly below the first screen. */
+.veto-home-method {
+  position:relative;display:block;margin:0 0 clamp(36px,5vw,72px);
+  padding:clamp(23px,3.7vw,45px) 0 clamp(31px,4.5vw,55px);
+  border-top:1px solid rgba(255,255,255,.12);
+  border-bottom:1px solid rgba(255,255,255,.10);
+}
+.veto-home-method__head {display:flex;align-items:end;justify-content:space-between;gap:16px;}
+.veto-home-method__eyebrow {color:#ff9682;letter-spacing:.16em;font-weight:740;font-size:11px;}
+.veto-home-method__head h2 {max-width:850px;margin-top:12px;font-size:clamp(27px,3.25vw,48px);letter-spacing:-.058em;font-weight:650;line-height:1.12;text-wrap:balance;}
+.veto-home-method__head > a {display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;font-size:12px;font-weight:680;color:#ff9b89;text-decoration:none;}
+.veto-home-method__grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:30px;}
+.veto-home-method__card {
+  display:flex;position:relative;min-width:0;min-height:210px;flex-direction:column;align-items:flex-start;
+  padding:clamp(18px,2.3vw,32px);
+  border:1px solid rgba(255,255,255,.11);border-radius:19px;background:linear-gradient(145deg,#121519,#0a0d10);
+  text-decoration:none;color:#e8e6e5;overflow:hidden;
+  transition:transform .2s ease,border-color .2s ease,background .2s ease;
+}
+.veto-home-method__card::before {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 110% 0%,rgba(255,122,101,.085),transparent 64%);}
+.veto-home-method__card:hover {transform:translateY(-3px);border-color:rgba(255,129,106,.37);}
+.veto-home-method__card > span {font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;color:#ff9e8b;letter-spacing:.07em;font-weight:740;}
+.veto-home-method__card > svg:not(.veto-home-method__arrow) {position:absolute;right:25px;top:24px;color:#ff9180;stroke-width:1.45;}
+.veto-home-method__card h3 {font-size:clamp(18px,1.65vw,26px);font-weight:670;line-height:1.15;letter-spacing:-.035em;margin-top:clamp(50px,5.5vw,66px);}
+.veto-home-method__card p {margin-top:10px;padding-right:16px;max-width:315px;font-size:12px;line-height:1.7;color:#a6b0b9;}
+.veto-home-method__arrow {position:absolute;right:20px;bottom:20px;color:#ed987f;}
+.veto-theatre-core__mark {
+  --primary:#ff8571;
+  --foreground:#f8f1ee;
+  --surface:#191418;
+  --hairline:rgba(255,158,138,.2);
+}
+@media(max-width:1050px) {
+  .veto-home-method__grid {gap:10px;}
+  .veto-home-method__card {min-height:225px;}
+}
+@media(max-width:700px) {
+  .veto-home-method__head {align-items:flex-start;flex-direction:column;}
+  .veto-home-method__head h2 {font-size:clamp(27px,6vw,36px);}
+  .veto-home-method__grid {grid-template-columns:1fr;margin-top:20px;}
+  .veto-home-method__card {min-height:160px;border-radius:16px;}
+  .veto-home-method__card h3 {margin-top:37px;font-size:23px;}
+  .veto-home-method__card p {max-width:440px;}
+}
+@media(prefers-reduced-motion:reduce) {.veto-home-method__card {transition:none;}.veto-home-method__card:hover {transform:none;}}
