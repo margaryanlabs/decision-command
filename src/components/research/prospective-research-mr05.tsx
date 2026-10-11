@@ -120,8 +120,8 @@ export function ProspectiveResearchMr05({compact=false}:{compact?:boolean}){
               <XAxis dataKey="time" tick={{fill:"#b9c6d1",fontSize:11}} axisLine={false} tickLine={false} minTickGap={14}/>
               <YAxis allowDecimals={false} tick={{fill:"#b9c6d1",fontSize:11}} axisLine={false} tickLine={false} width={40}/>
               <ReferenceLine y={0} stroke="rgba(255,255,255,.3)"/>
-              <Tooltip contentStyle={{background:"#12171e",border:"1px solid rgba(255,255,255,.25)",borderRadius:12,fontSize:11}}/>
-              <Legend iconSize={9} wrapperStyle={{fontSize:10}}/>
+              <Tooltip contentStyle={{background:"#12171e",border:"1px solid rgba(255,255,255,.25)",borderRadius:12,fontSize:12}}/>
+              <Legend iconSize={9} wrapperStyle={{fontSize:12}}/>
               <Bar dataKey="observed" name="Observed" fill="#ff9e89" radius={[5,5,0,0]} isAnimationActive={false}/>
               <Bar dataKey="control" name="Shifted mean" fill="#a5b8c8" radius={[5,5,0,0]} isAnimationActive={false}/>
             </BarChart>
