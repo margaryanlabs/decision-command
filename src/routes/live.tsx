@@ -1,3 +1,4 @@
+import "@/components/public/public-live-v2.css";
 import { DecisionContext } from "@/components/command/decision-context";
 import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router";
 import { ArrowUpRight, RadioTower } from "lucide-react";
