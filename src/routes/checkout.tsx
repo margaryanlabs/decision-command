@@ -40,7 +40,7 @@ function CheckoutPage() {
   const [result, setResult] = useState<PaymentResponse>();
   // Poll only our own JWT-scoped stored order. This never creates payments,
   // and does not confuse a provider "finished" message with paid access.
-  const paymentStatus=useQuery({
+  const paymentStatus=useQuery<{ok:true;order:{orderId:string;status:string;proVerified:boolean;expiresAt:string|null}}>({
     queryKey:["veto-customer-order-status",result?.orderId],
     enabled:Boolean(result?.orderId && supabase),
     retry:1,
