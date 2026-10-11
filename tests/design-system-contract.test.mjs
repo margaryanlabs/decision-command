@@ -256,7 +256,7 @@ test("Public VETO v2 distinguishes quote observations from capital authority", (
   const hook = root("src/data/intelligence/use-veto-live.ts");
   assert.match(landing, /s\.priceState === "LIVE"/);
   assert.match(landing, /current\?\.priceState === "STALE"/);
-  assert.match(landing, /s && s\.isLive && s\.updatedAt > 0/);
+  assert.match(landing, /s && s\.isLive && !s\.hydrating && s\.updatedAt > 0/);
   assert.match(live, /snapshot\.priceState === "LIVE"/);
   assert.match(live, /snapshot\.priceState === "STALE"/);
   assert.match(live, /snapshot\.isLive \? decisionActionLabel/);
