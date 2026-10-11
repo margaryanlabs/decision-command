@@ -198,13 +198,13 @@ export function LiveIntelligenceShow() {
               title={stage.detail}
               onClick={() => setFocus(stage.id)}
             >
-              <div className="veto-live-show__stage-top">
+              <span className="veto-live-show__stage-top">
                 <span className="veto-live-show__stage-icon"><Icon /></span>
                 <span>{String(index + 1).padStart(2, "0")}</span>
-              </div>
+              </span>
               <small>{stage.label}</small>
               <strong>{stage.value}</strong>
-              <p>{stage.detail}</p>
+              <span className="veto-live-show__stage-detail">{stage.detail}</span>
             </button>
           );
         })}
