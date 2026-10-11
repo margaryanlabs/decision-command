@@ -1,0 +1,292 @@
+/*
+ * VETO HOME / ACT ONE
+ * Cinematic first screen built from REAL evidence. The rings communicate the
+ * decision pipeline as a graphic, not a simulated trading chart.
+ */
+.veto-public-home {
+  --veto-hero-red:#ff7764;
+  --veto-hero-red-strong:#f15e4b;
+  --veto-hero-off:#7c8792;
+  color:#f1f1f2;
+  background:#07090c;
+}
+.veto-public-home > main {position:relative; isolation:isolate;}
+.veto-home-hero {
+  position:relative;
+  isolation:isolate;
+  min-height:clamp(600px,calc(100svh - 90px),940px);
+  padding-block:clamp(45px,5vw,82px) clamp(42px,5vw,75px);
+  grid-template-columns:minmax(0,.89fr) minmax(0,1.11fr);
+  gap:clamp(28px,4vw,74px);
+}
+.veto-home-hero::before {
+  content:"";pointer-events:none;z-index:-1;position:absolute;
+  inset:-15px -7vw -3rem;
+  background:
+    radial-gradient(ellipse at 75% 40%,rgba(230,70,52,.12),transparent 49%),
+    radial-gradient(ellipse at 8% 95%,rgba(114,45,42,.055),transparent 54%),
+    linear-gradient(180deg,rgba(255,255,255,.007),transparent 65%);
+}
+.veto-home-hero::after {
+  content:"";pointer-events:none;position:absolute;z-index:-1;
+  inset:-15px -7vw -3rem;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.019) 1px,transparent 1px);
+  background-size:90px 90px;
+  mask-image:linear-gradient(115deg,transparent 7%,#000 70%,transparent 96%);
+}
+.veto-home-hero__copy {min-width:0;max-width:685px;align-self:center;}
+.veto-home-hero__eyebrow {display:flex;align-items:center;gap:11px;flex-wrap:wrap;color:#d8d4d3;font-size:11px;font-weight:730;letter-spacing:.18em;}
+.veto-home-hero__eyebrow::before {content:"";display:block;width:26px;height:2px;background:#ff7968;box-shadow:0 0 23px rgba(255,100,80,.5);}
+.veto-home-hero__eyebrow em {font-style:normal;color:#ff9f91;}
+.veto-home-hero__name {
+  font-size:clamp(94px,10.45vw,182px);font-weight:810;
+  line-height:.88;letter-spacing:-.112em;
+  color:#f6f5f4;margin:clamp(25px,3vw,44px) 0 0;
+  text-shadow:0 13px 70px rgba(255,255,255,.04);
+}
+.veto-home-hero__name .period {color:var(--veto-hero-red);text-shadow:0 0 75px rgba(249,90,69,.21);}
+.veto-home-hero__statement {
+  font-size:clamp(29px,3.15vw,56px);line-height:1.025;font-weight:700;
+  letter-spacing:-.066em;color:#f3f2f1;max-width:660px;margin-top:clamp(22px,3vw,36px);
+  text-wrap:balance;
+}
+.veto-home-hero__statement em {display:block;font-style:normal;color:#ff8f7c;}
+.veto-home-hero__description {
+  max-width:525px;margin-top:clamp(18px,2.2vw,28px);
+  font-size:clamp(13px,1.08vw,16px);line-height:1.8;
+  color:#aeb4ba;
+}
+.veto-home-hero__actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(23px,3vw,37px);}
+.veto-home-hero__actions > a {
+  display:inline-flex;min-height:52px;align-items:center;justify-content:center;gap:12px;
+  border-radius:12px;padding:14px 21px;font-size:13px;font-weight:760;text-decoration:none;
+  transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.veto-home-hero__actions > a:first-child {
+  background:linear-gradient(115deg,#ff927d,#f46852);color:#200e0c;
+  box-shadow:0 19px 48px rgba(234,71,52,.17),inset 0 1px rgba(255,255,255,.27);
+}
+.veto-home-hero__actions > a:first-child:hover {transform:translateY(-2px);box-shadow:0 24px 65px rgba(234,71,52,.26);}
+.veto-home-hero__actions > a:nth-child(2) {
+  color:#f3f1f1;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.035);
+}
+.veto-home-hero__actions > a:nth-child(2):hover {border-color:rgba(255,154,129,.5);background:rgba(255,125,98,.065);}
+.veto-home-hero__note {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;
+  margin-top:23px;color:#8f9aa4;font-size:11px;line-height:1.5;
+}
+.veto-home-hero__note span {display:inline-flex;align-items:center;gap:7px;}
+.veto-home-hero__note svg {color:#ef907f;}
+.veto-home-hero__subroutes {
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px 21px;
+  margin-top:clamp(28px,3vw,45px);padding-top:17px;
+  border-top:1px solid rgba(255,255,255,.1);
+}
+.veto-home-hero__subroutes a {display:inline-flex;align-items:center;gap:5px;text-decoration:none;font-size:12px;font-weight:600;color:#b5bec6;}
+.veto-home-hero__subroutes a:hover {color:#ffac99;}
+.veto-home-hero__subroutes svg {width:13px;height:13px;opacity:.78;}
+.veto-home-hero__aside {min-width:0;align-self:center;}
+/* The visual stage is an evidence panel, NOT a fictitious price chart. */
+.veto-public-home .veto-market-pulse--theatre {
+  min-height:595px;padding:0;border-radius:26px;
+  border:1px solid rgba(247,212,205,.14);
+  background:
+    radial-gradient(ellipse at 75% 36%,rgba(243,96,71,.085),transparent 43%),
+    radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.026),transparent 42%),
+    linear-gradient(160deg,#15171b,#0b0d11 79%);
+  box-shadow:0 45px 100px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.075);
+  overflow:hidden;
+}
+.veto-public-home .veto-market-pulse--theatre::before {
+  opacity:.28;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:linear-gradient(90deg,transparent 15%,#000);
+}
+.veto-theatre-header {
+  display:flex;position:relative;z-index:1;align-items:center;gap:12px;
+  min-height:62px;padding:15px 23px;border-bottom:1px solid rgba(255,255,255,.085);
+}
+.veto-theatre-header__brand {
+  display:inline-flex;align-items:center;gap:10px;min-width:0;
+  color:#eeeceb;font-size:11px;font-weight:770;letter-spacing:.105em;white-space:nowrap;
+}
+.veto-theatre-header__brand b,.veto-theatre-header__index b {color:#6a7784;font-weight:500;padding-inline:3px;}
+.veto-theatre-beacon {display:block;flex:none;width:7px;height:7px;border-radius:50%;background:#79838c;box-shadow:0 0 0 5px rgba(255,255,255,.02);}
+.veto-theatre-beacon[data-active="true"] {background:#a3d5b3;box-shadow:0 0 0 5px rgba(111,212,157,.09),0 0 20px rgba(146,226,186,.3);}
+.veto-theatre-header__truth {margin-left:auto;font-size:10px;line-height:1.3;font-weight:660;letter-spacing:.05em;text-align:right;color:#acb3b8;}
+.veto-theatre-header__index {font-family:ui-monospace,SFMono-Regular,monospace;font-size:10px;color:#aeb4bb;white-space:nowrap;}
+.veto-theatre-stage {
+  display:grid;position:relative;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);
+  align-items:stretch;min-height:360px;
+}
+.veto-theatre-stage__left {
+  display:flex;flex-direction:column;align-items:flex-start;
+  position:relative;z-index:1;padding:clamp(22px,2vw,34px) 4px 26px clamp(20px,2vw,34px);
+}
+.veto-theatre-kicker {font-size:10px;line-height:1.4;font-weight:770;letter-spacing:.15em;color:#ffad9d;}
+.veto-theatre-kicker span {font-weight:500;color:#64707a;}
+.veto-theatre-tabs {
+  display:inline-flex;align-items:center;gap:5px;padding:4px;border:1px solid rgba(255,255,255,.10);
+  margin-top:26px;border-radius:11px;background:rgba(0,0,0,.23);
+}
+.veto-theatre-tabs button {
+  min-height:40px;min-width:58px;border:1px solid transparent;border-radius:8px;
+  color:#a4adb5;font-size:12px;font-weight:740;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.veto-theatre-tabs button[aria-selected="true"] {
+  color:#fff2ef;background:rgba(248,108,84,.15);border-color:rgba(255,137,114,.32);
+}
+.veto-theatre-tabs button:hover {color:#fff;}
+.veto-theatre-price {max-width:100%;margin-top:clamp(27px,4.3vw,45px);}
+.veto-theatre-price__label {
+  display:flex;gap:9px;align-items:center;color:#a5acb4;
+  font-size:11px;font-weight:620;letter-spacing:.03em;
+}
+.veto-theatre-price__label b {font-size:10px;font-weight:550;color:#737d88;}
+.veto-theatre-price > strong {
+  display:block;max-width:100%;margin-top:8px;
+  font-size:clamp(28px,2.8vw,43px);font-weight:760;line-height:1.1;
+  letter-spacing:-.065em;font-variant-numeric:tabular-nums;color:#f2f2f1;overflow-wrap:anywhere;
+}
+.veto-theatre-price__meta {display:flex;gap:7px 16px;align-items:center;flex-wrap:wrap;margin-top:15px;}
+.veto-theatre-price__meta span {display:inline-flex;gap:5px;align-items:center;font-size:10px;font-weight:720;color:#98a3ac;}
+.veto-theatre-price__meta .is-live,.veto-theatre-price__meta .is-up {color:#a1d4b6;}
+.veto-theatre-price__meta .is-down {color:#f3a19b;}
+.veto-theatre-source-note {max-width:300px;margin-top:auto;padding-top:22px;color:#8e9aa5;font-size:10px;line-height:1.6;}
+.veto-theatre-stage__right {min-width:0;display:grid;place-items:center;position:relative;overflow:hidden;}
+.veto-theatre-core {
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:min(100%,342px);aspect-ratio:1 / 1;
+}
+.veto-theatre-core__field {
+  position:absolute;inset:14%;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(255,123,97,.08),transparent 65%);
+  box-shadow:0 0 80px rgba(229,84,64,.055);
+}
+.veto-theatre-core__ring {
+  position:absolute;border:1px solid rgba(247,164,144,.22);
+  border-radius:50%;pointer-events:none;
+}
+.veto-theatre-core__ring--one {
+  inset:6%;border-style:dashed;opacity:.72;animation:veto-hero-orbit 50s linear infinite;
+}
+.veto-theatre-core__ring--two {
+  inset:18%;border-color:rgba(251,181,165,.26);
+  box-shadow:0 0 0 18px rgba(255,255,255,.013),0 0 0 48px rgba(255,255,255,.008);
+}
+.veto-theatre-core__ring--two::after {
+  content:"";position:absolute;inset:-7px;border-radius:50%;
+  border-top:1px solid rgba(255,129,106,.6);border-left:1px solid transparent;
+  transform:rotate(-22deg);
+}
+.veto-theatre-core__orbit-node {position:absolute;width:9px;height:9px;border-radius:50%;background:#f28e79;border:2px solid #241719;z-index:2;box-shadow:0 0 20px rgba(255,113,83,.4);}
+.veto-theatre-core__orbit-node--top {top:5%;left:48%;}
+.veto-theatre-core__orbit-node--bottom {bottom:18%;right:18%;width:5px;height:5px;}
+.veto-theatre-core__content {
+  position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:9px;width:70%;min-height:210px;text-align:center;
+}
+.veto-theatre-core__mark {width:40px;height:40px;opacity:.92;}
+.veto-theatre-core__content small {font-size:9px;font-weight:780;letter-spacing:.18em;color:#a2aeb8;}
+.veto-theatre-core__content small span {color:#ef8b76;}
+.veto-theatre-core__content > strong {
+  max-width:100%;font-size:clamp(16px,1.65vw,27px);font-weight:790;letter-spacing:-.043em;
+  line-height:1.2;color:#b5c0ca;overflow-wrap:anywhere;
+}
+.veto-theatre-core[data-observed="true"] .veto-theatre-core__content > strong {color:#ffab99;}
+.veto-theatre-core__state {font-size:9px;max-width:170px;font-weight:700;letter-spacing:.06em;color:#8795a2;line-height:1.55;}
+.veto-theatre-core__caption {position:absolute;font-family:ui-monospace,SFMono-Regular,monospace;font-size:9px;letter-spacing:.09em;color:#7c8893;}
+.veto-theatre-core__caption--left {left:2%;top:17%;}
+.veto-theatre-core__caption--right {right:0;bottom:24%;}
+.veto-theatre-proof {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;
+  background:rgba(255,255,255,.085);border-top:1px solid rgba(255,255,255,.09);
+}
+.veto-theatre-proof__metric {min-width:0;padding:19px 18px 18px;background:#111418;}
+.veto-theatre-proof__metric > div:first-child {
+  display:flex;justify-content:space-between;align-items:baseline;
+  flex-wrap:wrap;gap:7px;min-height:36px;
+}
+.veto-theatre-proof__metric span {font-size:11px;line-height:1.35;color:#a6aeb7;font-weight:580;}
+.veto-theatre-proof__metric strong {font-size:18px;line-height:1;font-weight:750;letter-spacing:-.04em;color:#f1ede9;font-variant-numeric:tabular-nums;}
+.veto-theatre-proof__track {height:4px;overflow:hidden;margin-top:10px;background:rgba(255,255,255,.08);border-radius:9px;}
+.veto-theatre-proof__track > span {display:block;height:100%;border-radius:9px;background:#696f7a;}
+.veto-theatre-proof__track > span[data-observed="true"] {background:linear-gradient(90deg,#d45e51,#ffa18b);}
+.veto-theatre-footer {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:15px 20px;border-top:1px solid rgba(255,255,255,.08);
+}
+.veto-theatre-footer__trust {display:flex;align-items:center;gap:8px;color:#9aa3af;font-size:10px;line-height:1.5;}
+.veto-theatre-footer__trust svg {flex:none;color:#cc9f96;}
+.veto-theatre-footer > a {display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:#ffab98;font-size:11px;font-weight:770;}
+.veto-theatre-ribbon {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px 14px;
+  padding:11px 21px;background:rgba(0,0,0,.28);border-top:1px solid rgba(255,255,255,.075);
+}
+.veto-theatre-ribbon span,.veto-theatre-ribbon a {display:inline-flex;align-items:center;gap:8px;font-size:9px;letter-spacing:.07em;font-weight:700;color:#939eaa;text-decoration:none;}
+.veto-theatre-ribbon b {color:#eae7e5;font-size:10px;}
+.veto-theatre-ribbon a {color:#ffa08c;}
+.veto-public-home :is(.veto-home-hero a,.veto-theatre-tabs button,.veto-theatre-footer a):focus-visible {outline:2px solid #ffa28d;outline-offset:4px;}
+@keyframes veto-hero-orbit {to {transform:rotate(360deg);}}
+@media(max-width:1330px) {
+  .veto-home-hero {gap:26px;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);}
+  .veto-home-hero__name {font-size:clamp(100px,10vw,156px);}
+  .veto-home-hero__statement {font-size:clamp(31px,3.1vw,49px);}
+  .veto-theatre-header__index {display:none;}
+  .veto-theatre-proof__metric {padding:16px 11px;}
+  .veto-theatre-proof__metric span {font-size:10px;}
+  .veto-theatre-proof__metric strong {font-size:17px;}
+}
+@media(max-width:1050px) {
+  .veto-home-hero {grid-template-columns:minmax(0,1fr);min-height:0;gap:33px;padding-top:48px;}
+  .veto-home-hero__copy {max-width:800px;}
+  .veto-home-hero__name {font-size:clamp(100px,16vw,160px);}
+  .veto-home-hero__statement {font-size:clamp(37px,5.3vw,60px);max-width:810px;}
+  .veto-home-hero__aside {width:100%;}
+  .veto-public-home .veto-market-pulse--theatre {max-width:860px;min-height:0;margin-inline:auto;}
+  .veto-theatre-core {width:min(100%,350px);}
+}
+@media(max-width:610px) {
+  .veto-home-hero {padding-block:34px 43px;gap:29px;}
+  .veto-home-hero__eyebrow {font-size:10px;letter-spacing:.1em;}
+  .veto-home-hero__name {font-size:clamp(83px,20vw,128px);margin-top:23px;}
+  .veto-home-hero__statement {font-size:clamp(28px,7.7vw,43px);margin-top:24px;}
+  .veto-home-hero__description {font-size:13px;line-height:1.7;}
+  .veto-home-hero__actions > a {flex:1 1 165px;padding-inline:12px;font-size:12px;}
+  .veto-home-hero__subroutes {gap:12px;margin-top:28px;}
+  .veto-home-hero__subroutes a {font-size:11px;}
+  .veto-public-home .veto-market-pulse--theatre {border-radius:19px;}
+  .veto-theatre-header {padding:14px 16px;min-height:53px;}
+  .veto-theatre-header__brand {font-size:10px;letter-spacing:.07em;}
+  .veto-theatre-header__truth {font-size:9px;max-width:130px;}
+  .veto-theatre-stage {grid-template-columns:minmax(0,1fr);min-height:0;}
+  .veto-theatre-stage__left {padding:20px 20px 6px;}
+  .veto-theatre-tabs {margin-top:15px;}
+  .veto-theatre-price {margin-top:18px;}
+  .veto-theatre-price > strong {font-size:clamp(29px,8.1vw,40px);}
+  .veto-theatre-source-note {margin-top:9px;padding-top:0;}
+  .veto-theatre-stage__right {height:210px;}
+  .veto-theatre-core {width:260px;}
+  .veto-theatre-core__content {gap:5px;min-height:110px;}
+  .veto-theatre-core__content > strong {font-size:20px;}
+  .veto-theatre-core__mark {height:29px;width:29px;}
+  .veto-theatre-core__caption {font-size:8px;}
+  .veto-theatre-proof__metric {padding:14px 11px;}
+  .veto-theatre-proof__metric > div:first-child {min-height:46px;}
+  .veto-theatre-proof__metric span {font-size:10px;}
+  .veto-theatre-proof__metric strong {font-size:16px;}
+  .veto-theatre-footer {padding:14px;align-items:flex-start;flex-direction:column;}
+  .veto-theatre-ribbon {padding:13px 15px;gap:8px 14px;}
+}
+@media(max-width:360px) {
+  .veto-home-hero__name {font-size:80px;}
+  .veto-theatre-header__truth {display:none;}
+  .veto-theatre-tabs button {min-width:52px;}
+  .veto-theatre-ribbon {gap:10px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .veto-theatre-core__ring--one {animation:none;}
+  .veto-home-hero__actions > a,.veto-theatre-tabs button {transition:none;}
+  .veto-home-hero__actions > a:hover {transform:none;}
+}
