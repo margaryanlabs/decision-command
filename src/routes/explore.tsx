@@ -25,6 +25,7 @@ type Entry = {
   href: string | null; icon: typeof Activity;
 };
 const ENTRIES: readonly Entry[] = [
+  { id: "experience-lab", title: "VETO Experience Lab", ru: "Бесплатный интерактивный терминал, Risk Firewall, научная лаборатория и локальный журнал учебных решений. Никаких реальных сделок.", en: "Free interactive sample terminal, Risk Firewall, science lab and local-only sample Decision Memory. No real trades.", group: "learning", status: "public", href: "/experience-lab", icon: Sparkles },
   { id: "live", title: "Live Observatory", ru: "Решения и их история, только при наличии свежих данных.", en: "Observed decisions, history and evidence when a fresh source exists.", group: "markets", status: "source", href: "/live", icon: Radio },
   { id: "markets", title: "Markets", ru: "Рынки, котировки и контекст торговых инструментов.", en: "Market prices, venue observations and trading context.", group: "markets", status: "public", href: "/markets", icon: ChartNoAxesCombined },
   { id: "proof", title: "Proof of Intelligence", ru: "Сравнение моделей с базовыми политиками — если хватает проверенных наблюдений.", en: "Model comparisons with fixed baselines, only when eligible observations exist.", group: "markets", status: "source", href: "/proof", icon: ShieldCheck },
