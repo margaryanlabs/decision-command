@@ -137,7 +137,7 @@ export function GlobalDecisionStrip() {
                 {new Intl.NumberFormat("en-US", {
                   style: "currency",
                   currency: "USD",
-                  maximumFractionDigits: snapshot.price >= 1000 ? 0 : 2,
+                  maximumFractionDigits: snapshot.price! >= 1000 ? 0 : 2,
                 }).format(snapshot.price!)}
               </span>
             ) : null}
@@ -149,7 +149,7 @@ export function GlobalDecisionStrip() {
             ) : null}
           </div>
           <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-            {snapshot.nextTrigger ??
+            {(decisionCurrent ? snapshot.nextTrigger : null) ??
               (ru
                 ? "VETO продолжает переоценку при каждом подтверждённом изменении evidence."
                 : "VETO re-evaluates on every verified evidence change.")}
