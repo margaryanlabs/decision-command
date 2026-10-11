@@ -778,7 +778,7 @@ function formatBps(value: number | null | undefined) {
   return `${value > 0 ? "+" : ""}${value.toFixed(2)} bps`;
 }
 
-export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot }) {
+export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot: VetoLiveSnapshot; visualBars?: boolean }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const admission = snapshot.descriptiveAdmission;
@@ -821,7 +821,7 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <EvidenceBadge
-            label={snapshot.isLive ? "DECISION LIVE" : "VERIFIED"}
+            label={snapshot.isLive ? "DECISION LIVE" : "DECISION NOT CURRENT"}
             observedAt={snapshot.updatedAt || null}
             live={snapshot.isLive}
           />
@@ -843,6 +843,7 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
           <span>{ru ? "НЕЗАВИСИМЫЕ ПОДТВЕРЖДЕНИЯ" : "INDEPENDENT EVIDENCE"}</span>
           <strong>{coverage === null ? "—" : `${Math.round(coverage)}%`}</strong>
           <small>{ru ? "цель ≥ 80%" : "target ≥ 80%"}</small>
+          {visualBars && <div className="my-veto-proof-bar" role={coverage === null ? undefined : "meter"} aria-label={ru ? "Покрытие данных" : "Source coverage"} aria-valuemin={coverage === null ? undefined : 0} aria-valuemax={coverage === null ? undefined : 100} aria-valuenow={coverage ?? undefined}><i style={{width: coverage === null ? "0%" : Math.max(0, Math.min(100, coverage)) + "%"}} /></div>}
         </article>
         <article data-tone={qualityPass ? "good" : "warn"}>
           <span>{ru ? "МОЖНО ЛИ ДОВЕРЯТЬ ДАННЫМ?" : "CAN VETO TRUST THE DATA?"}</span>
@@ -852,6 +853,7 @@ export function DecisionProofPanel({ snapshot }: { snapshot: VetoLiveSnapshot })
               ? (ru ? `поток ${Math.round(snapshot.integrity.feed)} · время ${Math.round(snapshot.integrity.time)}` : `feed ${Math.round(snapshot.integrity.feed)} · time ${Math.round(snapshot.integrity.time)}`)
               : (ru ? "проверка источников" : "source verification")}
           </small>
+          {visualBars && <div className="my-veto-proof-bar" role={quality === null ? undefined : "meter"} aria-label={ru ? "Целостность данных" : "Data integrity"} aria-valuemin={quality === null ? undefined : 0} aria-valuemax={quality === null ? undefined : 100} aria-valuenow={quality ?? undefined}><i style={{width: quality === null ? "0%" : Math.max(0, Math.min(100, quality)) + "%"}} /></div>}
         </article>
       </div>
 
@@ -1094,7 +1096,7 @@ export function DecisionWorkspace() {
       <div className="decision-command-stage">
         <DecisionHero snapshot={presented} />
         <div className="decision-command-stage__rail">
-          <DecisionProofPanel snapshot={presented} />
+          <DecisionProofPanel snapshot={presented} visualBars />
           <section
             className={"decision-command-action-panel decision-command-action-panel--" + nextStep.kind}
             aria-label={ru ? "Следующее действие" : "Next action"}
