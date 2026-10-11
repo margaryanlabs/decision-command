@@ -74,6 +74,6 @@ test("public report queries use only RLS-public sources and do not modify tradin
   assert.doesNotMatch(hook,/veto_user_decision_memory|service_role|\.insert\(|\.update\(/);
   assert.match(screen,/createFileRoute\("\/proof"\)/);
   assert.match(home,/<PublicProofTeaser\s*\/>/);
-  assert.match(nav,/to="\/proof"/);
+  assert.match(nav,/to:\s*"\/proof"/);
   assert.match(teaser,/to="\/proof"/);
 });
