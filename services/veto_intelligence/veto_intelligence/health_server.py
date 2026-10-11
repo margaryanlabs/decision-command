@@ -49,7 +49,6 @@ async def _handle(reader:asyncio.StreamReader,writer:asyncio.StreamWriter,state:
                     "handoff_pending" if state.handoff_pending else "not_ready"
                 ),
                 "market_ready":state.ready,
-                "has_worker_lease":state.ready,
                 "detail":state.detail,
             }
         elif path=="/market-readyz":
