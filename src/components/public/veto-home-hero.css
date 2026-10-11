@@ -4,6 +4,9 @@
  * decision pipeline as a graphic, not a simulated trading chart.
  */
 .veto-public-home {
+  --primary:#f47862;
+  --primary-foreground:#240b07;
+  --ring:#f59683;
   --veto-hero-red:#ff7764;
   --veto-hero-red-strong:#f15e4b;
   --veto-hero-off:#7c8792;
