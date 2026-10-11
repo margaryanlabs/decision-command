@@ -222,14 +222,53 @@ async def _research_versions(store:VetoStore)->tuple[str,...]:
         if version not in seen: out.append(version); seen.add(version)
     return tuple(out)
 
-async def shadow_loop(store:VetoStore):
+# Offline research outcomes are important, but must not occupy the same
+# scarce PostgreSQL resources as ingestion checkpoints and current market state.
+# A model's evaluation may run for >30s under pressure; a 5-second concurrent
+# fan-out over all models caused recurrent I/O contention and 57014 timeouts.
+SHADOW_MODEL_QUIET_SECONDS = 20.0
+SHADOW_MODEL_FAILURE_QUIET_SECONDS = 45.0
+
+
+async def _shadow_pause(seconds: float) -> None:
+    await asyncio.sleep(seconds)
+
+
+async def shadow_loop(store: VetoStore):
+    """Fair, serial, lossless scheduling of due research shadow outcomes.
+
+    No models are disabled or results forged: each enrolled model is attempted
+    once per round. Failures do not starve subsequent models. The quiet gap is
+    measured AFTER completion, not from the beginning of a slow query.
+    """
     assert store.background_pool
     while True:
         try:
-            versions=await _research_versions(store); await asyncio.gather(*(evaluate_due_signals(store.background_pool,model_version=version) for version in versions))
-        except asyncio.CancelledError: raise
-        except Exception as exc: print(f"shadow-evaluator error: {exc}")
-        await asyncio.sleep(5)
+            versions = await _research_versions(store)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"shadow-registry-read error: {type(exc).__name__}: {exc}")
+            await _shadow_pause(SHADOW_MODEL_FAILURE_QUIET_SECONDS)
+            continue
+
+        if not versions:
+            await _shadow_pause(SHADOW_MODEL_FAILURE_QUIET_SECONDS)
+            continue
+
+        for version in versions:
+            delay = SHADOW_MODEL_QUIET_SECONDS
+            try:
+                await evaluate_due_signals(
+                    store.background_pool,
+                    model_version=version,
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                delay = SHADOW_MODEL_FAILURE_QUIET_SECONDS
+                print(f"shadow-evaluator error [{version}]: {type(exc).__name__}: {exc}")
+            await _shadow_pause(delay)
 
 async def enrolled_research_loop(store:VetoStore):
     assert store.background_pool
