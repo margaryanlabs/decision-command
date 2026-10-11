@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -17,6 +18,7 @@ import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
 import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
+import { VetoFirstVisit } from "@/components/public/veto-first-visit";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
 
 export const Route = createFileRoute("/")({
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/")({
 function Landing() {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const [welcomeReplaySignal, setWelcomeReplaySignal] = useState(0);
 
   const capabilities = [
     {
@@ -70,6 +73,7 @@ function Landing() {
 
   return (
     <div className="veto-public-home min-h-screen bg-background text-foreground">
+      <VetoFirstVisit replaySignal={welcomeReplaySignal} />
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
         <section className="grid min-h-[calc(100vh-72px)] items-center gap-10 py-10 xl:grid-cols-[.83fr_1.17fr] xl:gap-14 xl:py-14">
           <div className="rise">
@@ -111,6 +115,10 @@ function Landing() {
               </Link>
               <Link to="/research-ops" className="inline-flex items-center gap-2 rounded-xl border border-[#ff7563]/50 bg-[#ff7563]/[.10] px-5 py-3 text-sm font-semibold text-[#ffb19e] transition hover:bg-[#ff7563]/[.16]">{ru ? "Научная лаборатория" : "Research Lab"}<ArrowUpRight className="size-4"/></Link>
               <Link to="/explore" className="inline-flex items-center gap-2 rounded-xl border border-[#ff6657]/35 bg-[#ff6657]/[.07] px-5 py-3 text-sm font-semibold text-[#ffab99] transition hover:border-[#ff6657]/55">{ru ? "Карта возможностей" : "Explore VETO"}<ArrowUpRight className="size-4" /></Link>
+              <button type="button" className="veto-intro-replay" onClick={() => setWelcomeReplaySignal((n) => n + 1)}>
+                {ru ? "Краткий тур по VETO" : "Take the VETO tour"}
+                <ArrowRight className="size-4" />
+              </button>
               <Link
                 to="/why-veto"
                 className="rounded-xl border border-white/[.09] bg-white/[.025] px-5 py-3 text-sm font-medium transition hover:border-white/[.15] hover:bg-white/[.045]"
