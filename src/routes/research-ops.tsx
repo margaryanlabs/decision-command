@@ -5,6 +5,7 @@ import {
   CircleDashed, Database, FlaskConical, GitBranch, Microscope, ShieldCheck, TrendingUp,
 } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
+import { ResearchSectionNav } from "@/components/research/research-section-nav";
 import { RegimeEvolution } from "@/components/markets/regime-evolution";
 import { AlphaFactoryAutomation } from "@/components/research/alpha-factory-automation";
 import { ProspectiveResearchMr05 } from "@/components/research/prospective-research-mr05";
@@ -60,6 +61,7 @@ function ResearchMissionControl(){
 
   return <div className="veto-research-mission min-h-screen bg-[#050607] text-white">
     <PublicNav/>
+    <div className="veto-research-subnav-wrap mx-auto max-w-[1600px] min-w-0 px-3 min-[380px]:px-5 sm:px-8"><ResearchSectionNav/></div>
     <main className="mx-auto max-w-[1540px] min-w-0 px-4 pb-24 pt-10 sm:px-8">
       <header className="veto-research-mission__hero">
         <div className="veto-research-mission__eyebrow"><GitBranch size={16}/> MARGARYAN LABS / VETO INTELLIGENCE / FINANCIAL FRONTIER</div>
