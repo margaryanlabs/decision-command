@@ -3,6 +3,7 @@ import {Link} from "@tanstack/react-router";
 import {Crown, LockKeyhole, ShieldCheck, ShieldQuestion} from "lucide-react";
 import {useVetoSession} from "@/data/auth/use-veto-session";
 import {useI18n} from "@/lib/i18n";
+import "./plan-access-badge.css";
 
 type ActiveEntitlement={plan_id:string;expires_at:string;source_provider:string};
 type AccessResponse={ok?:boolean;entitlements?:ActiveEntitlement[];code?:string};
