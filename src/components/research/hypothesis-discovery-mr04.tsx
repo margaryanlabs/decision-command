@@ -123,10 +123,10 @@ export function HypothesisDiscoveryMr04({source}: {source:Mr03Report}){
             <BarChart data={comparison} margin={{top:16,right:10,bottom:7,left:0}} barGap={5}>
               <CartesianGrid vertical={false} stroke="rgba(255,255,255,.08)" strokeDasharray="4 7"/>
               <XAxis dataKey="pair" tick={{fill:"#bdc6d0",fontSize:11}} axisLine={false} tickLine={false}/>
-              <YAxis tick={{fill:"#a5b1c0",fontSize:10}} axisLine={false} tickLine={false} width={36}/>
+              <YAxis tick={{fill:"#a5b1c0",fontSize:11}} axisLine={false} tickLine={false} width={36}/>
               <ReferenceLine y={0} stroke="rgba(255,255,255,.37)"/>
-              <Tooltip contentStyle={{background:"#12181f",border:"1px solid rgba(255,255,255,.22)",borderRadius:11,fontSize:11}}/>
-              <Legend iconSize={9} wrapperStyle={{fontSize:10}}/>
+              <Tooltip contentStyle={{background:"#12181f",border:"1px solid rgba(255,255,255,.22)",borderRadius:11,fontSize:12}}/>
+              <Legend iconSize={9} wrapperStyle={{fontSize:12}}/>
               <Bar dataKey="early" name={ru?"Ранние 30 мин":"Early 30 min"} fill="#ff9a81" radius={[4,4,0,0]} isAnimationActive={false}/>
               <Bar dataKey="later" name={ru?"Поздние 30 мин":"Later 30 min"} fill="#a8bdc9" radius={[4,4,0,0]} isAnimationActive={false}/>
             </BarChart>
