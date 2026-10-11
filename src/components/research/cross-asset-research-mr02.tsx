@@ -77,10 +77,10 @@ export function CrossAssetResearchMr02({compact=false,showDiscovery=false}:{comp
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={timeBars} margin={{top:16,right:10,bottom:10,left:0}} barGap={3}>
               <CartesianGrid vertical={false} stroke="rgba(255,255,255,.08)" strokeDasharray="4 8"/>
-              <XAxis dataKey="label" tick={{fill:"#9ca9b7",fontSize:9}} axisLine={false} tickLine={false}/>
-              <YAxis allowDecimals={false} tick={{fill:"#a6b2c2",fontSize:10}} axisLine={false} tickLine={false} width={34}/>
-              <Tooltip contentStyle={{background:"#0e141b",border:"1px solid rgba(255,255,255,.2)",borderRadius:12,fontSize:11}}/>
-              <Legend iconSize={9} wrapperStyle={{fontSize:11}}/>
+              <XAxis dataKey="label" tick={{fill:"#9ca9b7",fontSize:11}} axisLine={false} tickLine={false}/>
+              <YAxis allowDecimals={false} tick={{fill:"#a6b2c2",fontSize:11}} axisLine={false} tickLine={false} width={34}/>
+              <Tooltip contentStyle={{background:"#0e141b",border:"1px solid rgba(255,255,255,.2)",borderRadius:12,fontSize:12}}/>
+              <Legend iconSize={9} wrapperStyle={{fontSize:12}}/>
               {MR02_ASSETS.map(symbol=><Bar key={symbol} dataKey={symbol} name={symbol}
                 fill={colors[symbol]} radius={[3,3,0,0]} isAnimationActive={false}/>)}
             </BarChart>
