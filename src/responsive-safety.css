@@ -305,3 +305,99 @@ body {
     scroll-behavior: auto;
   }
 }
+
+/* A mobile command bar is not a squeezed desktop toolbar. Keep only the
+   drawer, brand, shared asset, search and account action in its first row.
+   This layer is intentionally last so theme skins cannot re-expand controls. */
+@media (max-width: 1023px) {
+  .veto-commandbar {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .veto-commandbar .veto-mobile-menu,
+  .veto-commandbar .veto-mobile-search {
+    flex: 0 0 40px;
+    width: 40px;
+    padding: 0;
+    border-radius: 11px;
+  }
+
+  .veto-commandbar .veto-mobile-brand {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    min-width: 28px;
+  }
+
+  .veto-commandbar .veto-command-actions {
+    gap: 7px;
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .veto-commandbar .veto-mobile-asset {
+    flex: 0 0 86px;
+    width: 86px;
+    min-width: 0;
+  }
+
+  .veto-commandbar .veto-mobile-asset .uas-select {
+    width: 100%;
+    min-height: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 3px 7px;
+    border-color: rgba(255,255,255,.13);
+    border-radius: 11px;
+  }
+
+  .veto-commandbar .veto-mobile-asset .uas-select > span {
+    display: none;
+  }
+
+  .veto-commandbar .veto-mobile-asset .uas-select select {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 0;
+    font-weight: 800;
+    text-align: center;
+    text-overflow: ellipsis;
+    background: transparent !important;
+  }
+
+  .veto-commandbar .veto-mobile-search,
+  .veto-commandbar .veto-mobile-menu {
+    color: rgba(245,245,247,.86);
+    background: rgba(255,255,255,.025);
+  }
+
+  .veto-client-shell .veto-mobile-nav {
+    grid-auto-rows: minmax(64px, auto);
+  }
+
+  .veto-client-shell .veto-mobile-nav > a {
+    white-space: nowrap;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+}
+
+/* The 320px viewport keeps all essential actions; none may be clipped. */
+@media (max-width: 359px) {
+  .veto-commandbar .veto-mobile-brand {
+    display: none;
+  }
+
+  .veto-commandbar .veto-command-actions {
+    gap: 5px;
+  }
+
+  .veto-commandbar .veto-mobile-asset {
+    flex-basis: 78px;
+    width: 78px;
+  }
+}

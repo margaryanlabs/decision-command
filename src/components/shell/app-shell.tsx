@@ -440,7 +440,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="veto-topbar veto-commandbar sticky top-0 z-30 flex h-[76px] items-center gap-3 border-b border-white/[.07] bg-black/90 px-3 backdrop-blur-2xl sm:px-5 lg:px-7">
           <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-            <SheetTrigger aria-label={locale === "ru" ? "Открыть навигацию" : "Open navigation"} className="grid size-10 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
+            <SheetTrigger aria-label={locale === "ru" ? "Открыть навигацию" : "Open navigation"} className="veto-mobile-menu grid size-10 shrink-0 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
               <Menu className="size-4" />
             </SheetTrigger>
             <SheetContent side="left" className="w-72 border-white/[.07] bg-black p-0">
@@ -459,7 +459,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               />
             </SheetContent>
           </Sheet>
-          <Link to={homeTo} className="lg:hidden">
+          <Link to={homeTo} className="veto-mobile-brand shrink-0 lg:hidden" aria-label="VETO">
             <VetoMark />
           </Link>
           <div className="hidden min-w-[132px] flex-col lg:flex">
@@ -472,7 +472,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <button
             onClick={() => setPaletteOpen(true)}
-            className="veto-command-search flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/[.09] bg-black px-3 text-left text-sm text-muted-foreground transition hover:border-white/[.16] hover:text-foreground sm:max-w-2xl"
+            className="veto-command-search hidden h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/[.09] bg-black px-3 text-left text-sm text-muted-foreground transition hover:border-white/[.16] hover:text-foreground lg:flex lg:max-w-2xl"
           >
             <Search className="size-4" />
             <span className="truncate">{t("search")}</span>
@@ -480,10 +480,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               ⌘K
             </kbd>
           </button>
-          <div className="ml-auto flex items-center gap-2">
-            <div className="hidden min-[590px]:block"><AssetScopeSelect compact/></div>
-            <PlanAccessBadge compact/>
-            <label className="hidden min-h-10 items-center gap-1 rounded-xl border border-white/[.09] bg-black px-2 text-muted-foreground transition hover:text-foreground sm:flex">
+          <div className="veto-command-actions ml-auto flex min-w-0 shrink-0 items-center gap-2">
+            <div className="veto-mobile-asset lg:hidden"><AssetScopeSelect compact /></div>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label={t("search")}
+              className="veto-mobile-search grid size-10 shrink-0 place-items-center rounded-xl border border-white/[.09] bg-black text-muted-foreground lg:hidden"
+            >
+              <Search className="size-4" />
+            </button>
+            <div className="hidden lg:block"><AssetScopeSelect compact /></div>
+            <div className="hidden lg:block"><PlanAccessBadge compact /></div>
+            <label className="hidden min-h-10 items-center gap-1 rounded-xl border border-white/[.09] bg-black px-2 text-muted-foreground transition hover:text-foreground lg:flex">
               <Languages aria-hidden="true" className="size-3.5 shrink-0" />
               <select
                 aria-label={t("language")}
@@ -514,14 +523,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   to="/alerts"
                   aria-label="Observed alerts"
-                  className="grid size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16]"
+                  className="hidden size-9 place-items-center rounded-xl border border-white/[.09] bg-black transition hover:border-white/[.16] lg:grid"
                 >
                   <Bell className="size-4" />
                 </Link>
                 <Sheet open={aiOpen} onOpenChange={setAiOpen}>
                   <SheetTrigger
                     aria-label={locale === "ru" ? "Открыть VETO AI" : "Open VETO AI"}
-                    className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12]"
+                    className="hidden size-9 place-items-center rounded-xl border border-primary/25 bg-primary/[.08] text-primary shadow-[0_0_28px_rgba(255,85,61,.075)] transition hover:bg-primary/[.12] lg:grid"
                   >
                     <Brain className="size-4" />
                   </SheetTrigger>
@@ -581,7 +590,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav
           className={cn(
             "veto-mobile-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden",
-            authenticated ? "grid-cols-5" : "grid-cols-2",
+            authenticated ? "grid-cols-5" : "grid-cols-3",
           )}
           aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}
         >

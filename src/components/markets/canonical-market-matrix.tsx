@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ArrowRight, Database, ShieldAlert } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useMarketState } from "@/data/intelligence/use-market-state";
@@ -20,6 +21,8 @@ export function CanonicalMarketMatrix({
   const source=useMarketState();
   const cells=projectPublicMarketMatrix(source.rows,source.trustedBySymbol,PRODUCTION_DECISION_SYMBOLS,now);
   const count=cells.filter(c=>c.verified).length;
+  const [showUnavailable,setShowUnavailable]=useState(false);
+  const showGrid=count>0||showUnavailable;
   return <section className="veto-canonical-matrix" aria-label={ru?"Проверенный рыночный статус движка":"Verified worker market-state matrix"}>
     <div className="veto-canonical-matrix__heading">
       <div>
@@ -31,7 +34,7 @@ export function CanonicalMarketMatrix({
       </div>
       <div className="veto-canonical-matrix__badge"><i/>{count} / {cells.length}<small>{ru?"актуальных":"current"}</small></div>
     </div>
-    <div className="veto-canonical-matrix__grid" role="group" aria-label={ru?"Выберите актив":"Select asset"}>
+    {showGrid&&<div className="veto-canonical-matrix__grid" role="group" aria-label={ru?"Выберите актив":"Select asset"}>
       {cells.map(c=><button key={c.symbol} type="button" aria-pressed={selected===c.symbol} onClick={()=>onSelect(c.symbol)}>
         <div className="veto-canonical-matrix__tile-head"><strong>{c.symbol}</strong><small className={c.verified?"is-current":"is-missing"}>{c.verified?(ru?"СВЕЖИЕ ДАННЫЕ":"CURRENT"):(ru?"НЕТ СВЕЖИХ ДАННЫХ":"NO CURRENT DATA")}</small></div>
         <div className="veto-canonical-matrix__verdict" data-state={c.state}>{c.state==="UNAVAILABLE"?"—":c.state}</div>
@@ -39,10 +42,16 @@ export function CanonicalMarketMatrix({
         <div className="veto-canonical-matrix__track"><span style={{width:c.quality===null?"0%":c.quality+"%"}} className={c.quality===null?"is-missing":""}/></div>
         <div className="veto-canonical-matrix__metric is-safety"><span>{ru?"Safety score":"Safety score"}</span><b>{c.safety===null?"—":c.safety.toFixed(0)+"/100"}</b></div>
       </button>)}
-    </div>
-    {count===0&&<div className="veto-canonical-matrix__empty" role="status"><ShieldAlert size={17}/>{source.transport==="CONNECTING"
-      ?(ru?"Получаем проверенные записи движка.":"Loading the verified engine read model.")
-      :(ru?"Нет актуальных публичных записей. Старые показатели не отображаются как текущие.":"No current public records. Stale values are not shown as current.")}</div>}
+    </div>}
+    {count===0&&<div className="veto-canonical-matrix__empty" role="status">
+      <ShieldAlert size={17}/>
+      <span>{source.transport==="CONNECTING"
+        ?(ru?"Подключаем проверенные данные движка. Состояния пока не подтверждены.":"Connecting verified engine data. States are not yet confirmed.")
+        :(ru?"Подтверждённых актуальных состояний сейчас нет. Исторические значения не выдаются за текущие.":"No verified current market states. Historical values are never presented as live.")}</span>
+      <button type="button" aria-expanded={showUnavailable} onClick={()=>setShowUnavailable(value=>!value)}>
+        {showUnavailable?(ru?"Скрыть пустые карточки":"Hide empty cards"):(ru?`Посмотреть ${cells.length} активов`:`Inspect ${cells.length} assets`)}
+      </button>
+    </div>}
     <footer className="veto-canonical-matrix__foot">
       <p>{ru
         ?"READY / WAIT / OBSERVE — состояния рыночной безопасности, НЕ сигналы на покупку или продажу. Графики не дают права на исполнение."

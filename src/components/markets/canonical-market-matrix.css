@@ -33,3 +33,11 @@
 @media(max-width:1200px){.veto-canonical-matrix__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){.veto-canonical-matrix__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.veto-canonical-matrix__grid button{padding:11px}.veto-canonical-matrix__heading{gap:1rem}.veto-canonical-matrix__badge{font-size:.85rem;padding:8px}.veto-canonical-matrix__heading h2{font-size:1.5rem}}
 @media(prefers-reduced-motion:reduce){.veto-canonical-matrix__grid button{transition:none}.veto-canonical-matrix__grid button:hover{transform:none}}
+
+/* A missing read model is one honest status, not ten empty "live" cards. */
+.veto-canonical-matrix__empty{flex-wrap:wrap;align-items:center}
+.veto-canonical-matrix__empty>svg{flex:none}
+.veto-canonical-matrix__empty>span{flex:1 1 200px;min-width:0}
+.veto-canonical-matrix__empty button{min-height:40px;margin-left:auto;padding:.5rem .7rem;border:1px solid rgba(255,145,120,.22);border-radius:9px;color:#ffb39f;font-size:.72rem;font-weight:700;background:rgba(255,105,87,.035)}
+.veto-canonical-matrix__empty button:focus-visible{outline:2px solid #ff9e8a;outline-offset:2px}
+@media(max-width:680px){.veto-canonical-matrix__heading{flex-wrap:wrap}.veto-canonical-matrix__badge{margin-left:0}.veto-canonical-matrix__empty button{width:100%;margin-left:0}}
