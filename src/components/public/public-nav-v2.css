@@ -69,3 +69,17 @@
 @media (prefers-reduced-motion: reduce) {
   .veto-public-nav__link { transition: none; }
 }
+
+
+/* Main brand palette: VETO's white/coral identity, not inherited mint. */
+.veto-public-nav {--primary:#f47862;--primary-foreground:#200e0b;--surface:#111519;--foreground:#f7f5f3;}
+.veto-public-nav .veto-public-nav__cta {
+  background:linear-gradient(125deg,#ff9c85,#ef6552 85%);
+  color:#1a0b08;
+  box-shadow:0 10px 32px rgba(241,100,76,.19),inset 0 1px rgba(255,255,255,.24);
+}
+.veto-public-nav .veto-public-nav__cta:hover {filter:brightness(1.09);}
+.veto-public-nav__brand {--primary:#ff806a;--surface:#111519;--foreground:#f6f4f2;}
+@media(prefers-reduced-motion:reduce) {
+ .veto-public-nav .veto-public-nav__cta {transition:none;}
+}
