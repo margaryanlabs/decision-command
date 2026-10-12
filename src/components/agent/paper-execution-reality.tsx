@@ -61,7 +61,7 @@ export function PaperExecutionReality({symbol,ru}:{symbol:string;ru:boolean}) {
   const max=Math.max(...top.map(row=>row.size*row.price),1);
   const desc=side==="BUY"?"ASK / SELL LIQUIDITY":"BID / BUY LIQUIDITY";
   const isReady=!!assessment;
-  return <section id="veto-execution-reality" className="overflow-hidden rounded-[23px] border border-[#334453] bg-[#0c151e]">
+  return <section id="veto-execution-reality" className="overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)]">
     <header className="relative overflow-hidden border-b border-white/[.075] px-5 py-6 sm:px-7">
       <div className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-[#85b9ca]/[.065] blur-[65px]" aria-hidden="true"/>
       <div className="relative flex flex-wrap items-start justify-between gap-4">
@@ -92,10 +92,10 @@ export function PaperExecutionReality({symbol,ru}:{symbol:string;ru:boolean}) {
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#829bab]">{ru?"Виртуальный объём по средней цене":"Paper notional at midpoint"}</p>
             <div className="mt-2 grid grid-cols-4 gap-1.5">{[100,1000,10000,100000].map(value=><button type="button" aria-pressed={size===value} onClick={()=>setSize(value)} key={value}
-              className={"min-h-12 rounded-lg border px-1 font-mono text-xs transition "+(size===value?"border-[#8aaac0]/45 bg-[#223946] text-white":"border-white/10 bg-white/[.025] text-[#91a7b8] hover:bg-white/[.06]")}>{value>=1000?"$"+(value/1000)+"k":"$100"}</button>)}</div>
+              className={"min-h-12 rounded-lg border px-1 font-mono text-xs transition "+(size===value?"border-[var(--paper-accent-border)]/45 bg-[var(--paper-accent-muted)] text-white":"border-white/10 bg-white/[.025] text-[#91a7b8] hover:bg-white/[.06]")}>{value>=1000?"$"+(value/1000)+"k":"$100"}</button>)}</div>
           </div>
         </div>
-        <div className="mt-6 rounded-2xl border border-white/[.065] bg-[#13222e] p-4 sm:p-5">
+        <div className="mt-6 rounded-2xl border border-white/[.065] bg-[var(--paper-inset)] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-[10px] font-semibold tracking-[.15em] text-[#9eafc1]">{ru?"СТАКАН В МОМЕНТЕ":"OBSERVED ORDER BOOK"}</p>
               <h3 className="mt-2 font-mono text-2xl font-semibold text-white">{symbol}<span className="text-sm text-[#7798aa]"> / USD</span></h3></div>
@@ -127,11 +127,11 @@ export function PaperExecutionReality({symbol,ru}:{symbol:string;ru:boolean}) {
             [ru?"Видимый объём исполнен":"Visible fill",assessment?fmt(assessment.completionPct,1)+"%":"—"],
             ["VWAP",assessment?money(assessment.estimatedVwap,4):"—"],
             [ru?"Ухудшение к mid":"Adverse impact",assessment?.impactBps!==null&&assessment?fmt(assessment.impactBps,2)+" bps":"—"],
-          ] as const).map(([label,value])=><div key={label} className="rounded-xl border border-white/[.075] bg-[#13212c] p-3"><p className="text-[10px] text-[#96acba]">{label}</p><p className="mt-2 break-words font-mono text-lg font-semibold text-[#e7f0f3]">{value}</p></div>)}
+          ] as const).map(([label,value])=><div key={label} className="rounded-xl border border-white/[.075] bg-[var(--paper-inset)] p-3"><p className="text-[10px] text-[#96acba]">{label}</p><p className="mt-2 break-words font-mono text-lg font-semibold text-[#e7f0f3]">{value}</p></div>)}
         </div>
         <div className="mt-6"><div className="flex items-center justify-between gap-3 text-[11px]"><span className="text-[#b4c5d0]">{ru?"Дополнительная задержка / ухудшение":"Additional adverse latency scenario"}</span><b className="font-mono text-[#d7b99b]">{latency} bps</b></div>
           <div className="mt-3 grid grid-cols-4 gap-2">{[0,5,15,30].map(value=><button key={value} type="button" aria-pressed={latency===value} onClick={()=>setLatency(value)}
-            className={"min-h-10 rounded-lg border font-mono text-xs "+(latency===value?"border-[#b8ad9e]/45 bg-[#353d45] text-white":"border-white/10 text-[#92a6b3] hover:bg-white/[.05]")}>{value}</button>)}</div>
+            className={"min-h-10 rounded-lg border font-mono text-xs "+(latency===value?"border-[#b8ad9e]/45 bg-[var(--paper-raised)] text-white":"border-white/10 text-[#92a6b3] hover:bg-white/[.05]")}>{value}</button>)}</div>
         </div>
         <div className="mt-6 space-y-3 rounded-xl border border-white/[.07] bg-black/20 p-4 text-xs">
           <div className="flex items-center justify-between gap-2 text-[#a0b2c0]"><span>{ru?"Оценка комиссии (10 bps)":"Modeled fee (10 bps)"}</span><b className="font-mono text-white">{isReady?money(assessment.estimatedFeeUsd):"—"}</b></div>
