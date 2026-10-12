@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
-import { BarChart3, CandlestickChart, ChartNoAxesCombined, CircleHelp, RefreshCw, ShieldCheck, Waves } from "lucide-react";
+import { BarChart3, CandlestickChart, ChartNoAxesCombined, CircleHelp, Expand, Minimize2, MoveLeft, MoveRight, Plus, Minus, RefreshCw, ShieldCheck, Waves } from "lucide-react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 
 type Interval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
 type ChartMode = "CANDLES" | "LINE";
-type Indicator = "EMA20" | "EMA50";
+type Indicator = "EMA20" | "EMA50" | "BB20";
 type TradeMarker = { side: string; created_at: string; modeled_price: number; reason?: string };
 type Source = { symbol: string; interval: Interval; rows: Candle[]; fetchedAt: number; error: boolean };
 const INTERVALS: Interval[] = ["1m", "5m", "15m", "1h", "4h", "1d"];
@@ -52,6 +52,9 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
   const [mode, setMode] = useState<ChartMode>("CANDLES");
   const [showVolume, setShowVolume] = useState(true);
   const [indicators, setIndicators] = useState<Indicator[]>(["EMA20"]);
+  const [barCount, setBarCount] = useState(72);
+  const [rightOffset, setRightOffset] = useState(0);
+  const [focus, setFocus] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [refreshId, setRefreshId] = useState(0);
@@ -68,14 +71,27 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
       }
     };
     setHover(null);
+    setRightOffset(0);
     setSource({symbol, interval, rows:[], fetchedAt:0, error:false});
     void load();
     const timer = window.setInterval(() => {setClock(Date.now());void load();},60_000);
     return () => {cancelled = true;window.clearInterval(timer);};
   }, [symbol, interval, refreshId]);
 
-  const rows = source.symbol === symbol && source.interval === interval ? source.rows : [];
+  const history = source.symbol === symbol && source.interval === interval ? source.rows : [];
+  // Pan and zoom only viewport the actual observed candles, never synthesize missing history.
+  const first = Math.max(0, history.length-rightOffset-barCount);
+  const lastExclusive = Math.max(0,history.length-rightOffset);
+  const rows = history.slice(first,lastExclusive);
   const ready = rows.length >= 8;
+  useEffect(()=>{
+    if(!focus)return;
+    const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setFocus(false);};
+    document.addEventListener("keydown",onKey);
+    const previous=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    return ()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=previous;};
+  },[focus]);
   const stale = ready && clock - rows[rows.length-1]!.closeTime > SPAN[interval] + 3*60_000;
   const last = rows.at(-1);
   const selectedIndex = ready ? Math.max(0,Math.min(rows.length-1,hover ?? rows.length-1)) : -1;
@@ -93,6 +109,17 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
     const maxVolume = Math.max(...rows.map(c => c.volume),1);
     const moving20 = ema(rows,20,SPAN[interval]);
     const moving50 = ema(rows,50,SPAN[interval]);
+    // Source-close Bollinger(20), no interpolation across missing exchange bars.
+    const upper: Array<number|null> = [], lower: Array<number|null> = [];
+    for(let i=0;i<rows.length;i++){
+      if(i<19 || rows[i]!.openTime-rows[i-19]!.openTime!==19*SPAN[interval]){
+        upper.push(null);lower.push(null);continue;
+      }
+      const window=rows.slice(i-19,i+1).map(c=>c.close);
+      const mean=window.reduce((sum,n)=>sum+n,0)/20;
+      const sigma=Math.sqrt(window.reduce((sum,n)=>sum+(n-mean)**2,0)/20);
+      upper.push(mean+2*sigma);lower.push(Math.max(0,mean-2*sigma));
+    }
     const buildPath = (values: Array<number|null>) => {
       let result = "";
       for(let i=0;i<values.length;i++) {
@@ -103,7 +130,7 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
       }
       return result;
     };
-    return {min,max,priceY,x,width,maxVolume,ma20:buildPath(moving20),ma50:buildPath(moving50)};
+    return {min,max,priceY,x,width,maxVolume,ma20:buildPath(moving20),ma50:buildPath(moving50),bbUp:buildPath(upper),bbLow:buildPath(lower)};
   },[rows,interval]);
 
   const change = ready ? ((last!.close / rows[0]!.open)-1)*100 : null;
@@ -116,7 +143,12 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
     const x = (event.clientX - rect.left) / rect.width * 1080;
     setHover(Math.max(0,Math.min(rows.length-1,Math.floor((x-30)/956*rows.length))));
   }
-  return <section className="relative min-w-0 overflow-hidden rounded-[24px] border border-[var(--paper-border)] bg-[var(--paper-panel)] shadow-[0_22px_70px_rgba(0,0,0,.18)]">
+  const step=Math.max(10,Math.round(barCount*.5));
+  const older=()=>{setRightOffset(v=>Math.min(Math.max(0,history.length-barCount),v+step));setHover(null);};
+  const newer=()=>{setRightOffset(v=>Math.max(0,v-step));setHover(null);};
+  const zoomIn=()=>{setBarCount(v=>Math.max(24,v-20));setRightOffset(0);setHover(null);};
+  const zoomOut=()=>{setBarCount(v=>Math.min(180,v+20));setRightOffset(0);setHover(null);};
+  return <section aria-label={ru?"Рыночный свечной терминал":"Market candle terminal"} className={"paper-chart-window relative min-w-0 overflow-hidden rounded-[24px] border border-[var(--paper-border)] bg-[var(--paper-panel)] shadow-[0_22px_70px_rgba(0,0,0,.18)] "+(focus?"paper-chart-window--focus flex flex-col":"")}>
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[.075] px-4 py-4 sm:px-6">
       <div className="flex min-w-0 items-start gap-3">
         <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-[#c3d5e2]"><CandlestickChart size={22}/></div>
@@ -135,6 +167,7 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
           <span className={"size-1.5 rounded-full "+(ready&&!stale?"bg-emerald-300":"bg-amber-300")}/>{!ready?"UNAVAILABLE":stale?"HISTORY STALE":"OBSERVED"} 
         </span>
         <button type="button" onClick={()=>setRefreshId(v=>v+1)} aria-label={ru?"Обновить свечи":"Refresh candles"} className="grid size-10 place-items-center rounded-lg border border-white/10 text-slate-300 transition hover:bg-white/[.06]"><RefreshCw size={15}/></button>
+        <button type="button" aria-label={focus?(ru?"Выйти из фокус-режима":"Exit focus mode"):(ru?"Увеличить график":"Focus chart")} onClick={()=>setFocus(v=>!v)} className="grid size-10 place-items-center rounded-lg border border-[var(--paper-border)] text-slate-200 hover:bg-white/[.07]">{focus?<Minimize2 size={17}/>:<Expand size={17}/>}</button>
       </div>
     </header>
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.06] px-4 py-3 sm:px-6">
@@ -145,10 +178,18 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
         <button type="button" aria-pressed={mode==="CANDLES"} onClick={()=>setMode("CANDLES")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="CANDLES"?"bg-white/10 text-white":"text-slate-400 hover:bg-white/[.05]")}><CandlestickChart size={14}/>{ru?"Свечи":"Candles"}</button>
         <button type="button" aria-pressed={mode==="LINE"} onClick={()=>setMode("LINE")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="LINE"?"bg-white/10 text-white":"text-slate-400 hover:bg-white/[.05]")}><ChartNoAxesCombined size={14}/>{ru?"Линия":"Line"}</button>
         <button type="button" aria-pressed={showVolume} onClick={()=>setShowVolume(v=>!v)} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(showVolume?"bg-white/[.075] text-[#b8d3df]":"text-slate-500")}><BarChart3 size={14}/>{ru?"Объём":"Volume"}</button>
-        {(["EMA20","EMA50"] as Indicator[]).map(value=><button type="button" key={value} aria-pressed={indicators.includes(value)} onClick={()=>toggle(value)} className={"min-h-9 rounded-lg border px-3 font-mono text-[11px] "+(indicators.includes(value)?"border-[var(--paper-accent-border)]/40 bg-[var(--paper-accent-muted)] text-[#bbd6e4]":"border-white/10 text-slate-500")}>{value}</button>)}
+        {(["EMA20","EMA50","BB20"] as Indicator[]).map(value=><button type="button" key={value} aria-pressed={indicators.includes(value)} onClick={()=>toggle(value)} className={"min-h-9 rounded-lg border px-3 font-mono text-[11px] "+(indicators.includes(value)?"border-[var(--paper-accent-border)]/40 bg-[var(--paper-accent-muted)] text-[#bbd6e4]":"border-white/10 text-slate-500")}>{value}</button>)}
+      </div>
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label={ru?"Масштаб и навигация по свечам":"Candle chart zoom and pan"}>
+        <button type="button" onClick={older} disabled={history.length<=barCount || rightOffset>=Math.max(0,history.length-barCount)} className="paper-chart-tool" aria-label={ru?"Более ранние свечи":"Older candles"}><MoveLeft size={15}/></button>
+        <button type="button" onClick={newer} disabled={rightOffset===0} className="paper-chart-tool" aria-label={ru?"Более новые свечи":"Newer candles"}><MoveRight size={15}/></button>
+        <span className="px-2 font-mono text-[10px] text-[#98adba]">{rows.length}/{history.length} {ru?"свечей":"bars"}</span>
+        <button type="button" onClick={zoomOut} disabled={barCount>=180} className="paper-chart-tool" aria-label={ru?"Отдалить свечи":"Zoom out"}><Minus size={15}/></button>
+        <button type="button" onClick={zoomIn} disabled={barCount<=24} className="paper-chart-tool" aria-label={ru?"Приблизить свечи":"Zoom in"}><Plus size={15}/></button>
+        <button type="button" onClick={()=>{setRightOffset(0);setBarCount(72);setHover(null);}} className="ml-1 rounded-lg border border-[var(--paper-border)] px-2.5 py-2 text-[10px] text-[#becfda] hover:bg-white/[.05]">{ru?"Сброс":"Reset"}</button>
       </div>
     </div>
-    <div className="relative min-w-0">
+    <div className={"relative min-w-0 "+(focus?"paper-chart-focus-visual flex-1 overflow-auto":"")}>
       {ready && selected && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/[.06] bg-[var(--paper-panel-deep)] px-5 py-3 font-mono text-[11px]">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-[#94a9b9]">{label(selected.openTime)}</span>
@@ -177,6 +218,7 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
             {mode==="LINE" && <path d={rows.map((c,i)=>(i?"L":"M")+plotted!.x(i).toFixed(1)+" "+plotted!.priceY(c.close).toFixed(1)).join(" ")} fill="none" stroke="#95c4d2" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>}
             {indicators.includes("EMA20") && plotted!.ma20 && <path d={plotted!.ma20} fill="none" stroke="#8da5ee" strokeWidth="1.55" opacity=".95"/>}
             {indicators.includes("EMA50") && plotted!.ma50 && <path d={plotted!.ma50} fill="none" stroke="#d6b681" strokeWidth="1.55" opacity=".92"/>}
+            {indicators.includes("BB20") && plotted!.bbUp && <g><path d={plotted!.bbUp} fill="none" stroke="#9baac9" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/><path d={plotted!.bbLow} fill="none" stroke="#9baac9" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/></g>}
             {fills.filter(f=>f.side==="BUY"||f.side==="CLOSE").slice(-80).map((f,i)=>{const time=Date.parse(f.created_at);if(!Number.isFinite(time))return null;const index=rows.findIndex(c=>c.openTime<=time && c.openTime+SPAN[interval]>time);if(index<0)return null;const c=rows[index]!,buy=f.side==="BUY",x=plotted!.x(index),y=buy?plotted!.priceY(c.low)+16:plotted!.priceY(c.high)-16;return <g key={f.created_at+f.side+i}><circle cx={x} cy={y} r="9.5" fill={buy?"#1d5145":"#603b43"} stroke={buy?GREEN:RED} strokeWidth="1.5"/><text x={x} y={y+3.5} textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">{buy?"B":"S"}</text></g>})}
             {hover !== null && selected && <g><line x1={plotted!.x(selectedIndex)} x2={plotted!.x(selectedIndex)} y1="43" y2="424" stroke="#c3d1da" strokeOpacity=".55" strokeDasharray="4 5"/><line x1="25" x2="997" y1={plotted!.priceY(selected.close)} y2={plotted!.priceY(selected.close)} stroke="#c3d1da" strokeOpacity=".35" strokeDasharray="4 5"/></g>}
           </g>
