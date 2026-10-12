@@ -293,7 +293,13 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
     assert store.pool
     while True:
         try:
-            async with store.pool.acquire() as conn: last_market=await fetch_latest_observed_market_ts(conn,since=lease_acquired_at)
+            # A saturated DB pool must never keep readiness falsely pending
+            # forever. Cancel the read and fail closed until the next cycle.
+            async with store.pool.acquire(timeout=5) as conn:
+                last_market = await asyncio.wait_for(
+                    fetch_latest_observed_market_ts(conn, since=lease_acquired_at),
+                    timeout=4,
+                )
             if last_market is None: state.mark_not_ready("waiting for first post-lease market event")
             else:
                 age=max(0.0,(datetime.now(timezone.utc)-last_market).total_seconds()); state.mark_ready(f"fresh market feed · {age:.1f}s") if age<=10 else state.mark_not_ready(f"market feed stale · {age:.1f}s")
