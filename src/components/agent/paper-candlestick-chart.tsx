@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Activity, BarChart3, CandlestickChart, ChartNoAxesCombined, CircleHelp, RefreshCw, ShieldCheck, Waves } from "lucide-react";
+import { useEffect, useMemo, useState, type PointerEvent } from "react";
+import { BarChart3, CandlestickChart, ChartNoAxesCombined, CircleHelp, RefreshCw, ShieldCheck, Waves } from "lucide-react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 
 type Interval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
@@ -110,7 +110,7 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
   const recentTime = last?.closeTime ? new Date(last.closeTime).toLocaleString(ru?"ru-RU":"en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC" : "—";
   const label = (at: number) => new Date(at).toLocaleString(ru?"ru-RU":"en-US",{day:"2-digit",month:"short",hour:interval==="1d"?undefined:"2-digit",minute:interval==="1d"?undefined:"2-digit",timeZone:"UTC"});
   function toggle(v: Indicator) {setIndicators(prev => prev.includes(v)?prev.filter(x=>x!==v):[...prev,v]);}
-  function onMove(event: React.PointerEvent<SVGSVGElement>) {
+  function onMove(event: PointerEvent<SVGSVGElement>) {
     if (!plotted || rows.length < 1) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width * 1080;
