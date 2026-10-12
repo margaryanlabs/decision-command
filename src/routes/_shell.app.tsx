@@ -94,135 +94,104 @@ function DecisionSectionNavigation({ ru }: { ru: boolean }) {
 
 function CommandDashboard() {
   const { locale } = useI18n();
+  const ru = locale === "ru";
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
+
   return (
     <div className="decision-command-page veto-ds-command-layout my-veto-command-v3 space-y-5">
-      <UnifiedAssetScope compact/>
-      <DecisionSectionNavigation ru={locale === "ru"} />
-      <section id="veto-decision-current" className="veto-ds-command-section" aria-label={locale === "ru" ? "Текущее решение" : "Current decision"}>
+      {/* One task first. No experimental/research controls compete with the
+          selected asset and its evidence-gated decision on initial render. */}
+      <UnifiedAssetScope compact />
+      <section id="veto-decision-current" className="veto-ds-command-section"
+        aria-label={ru ? "Текущее решение" : "Current decision"}>
         <DecisionWorkspace />
       </section>
-      <section id="veto-decision-support" className="decision-support-command veto-ds-command-section">
-        <div className="decision-support-command__ai">
-          <ContextualAiActions />
-        </div>
-        <div className="decision-support-command__live">
-          <LiveIntelligenceShow />
-        </div>
-      </section>
 
-      <section id="veto-decision-journey" className="decision-loop-directory decision-loop-directory--command veto-ds-command-section">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <div className="veto-eyebrow">
-              {locale === "ru" ? "ПОЛНЫЙ ЦИКЛ VETO" : "VETO DECISION LOOP"}
-            </div>
-            <h2 className="mt-2 text-lg font-semibold tracking-[-.025em] sm:text-xl">
-              {locale === "ru"
-                ? "Из решения — сразу в нужный рабочий контур."
-                : "Move from the decision into the exact control room you need."}
-            </h2>
-          </div>
-          <p className="max-w-xl text-[11px] leading-5 text-muted-foreground">
-            {locale === "ru"
-              ? "Evidence, капитал, агент, casebook, память решений и outcomes собраны в одну понятную операционную карту."
-              : "Evidence, capital, agent, casebook, decision memory and outcomes form one clear operating map."}
-          </p>
-        </div>
-        <div className="decision-loop-directory__grid">
-          <LoopLink
-            to="/gods-eye"
-            icon={Eye}
-            stage="01 / EVIDENCE"
-            title={locale === "ru" ? "Глаз Бога" : "God’s Eye"}
-            detail={
-              locale === "ru"
-                ? "Live market, event, model и cross-asset evidence."
-                : "Live market, event, model and cross-asset evidence."
-            }
-          />
-          <LoopLink
-            to="/portfolio"
-            icon={Wallet}
-            stage="02 / CAPITAL"
-            title={locale === "ru" ? "Портфель" : "Portfolio"}
-            detail={
-              locale === "ru"
-                ? "Read-only capital, exposure, margin и cross-venue risk."
-                : "Read-only capital, exposure, margin and cross-venue risk."
-            }
-          />
-          <LoopLink
-            to="/bots"
-            icon={Bot}
-            stage="03 / AGENT"
-            title={locale === "ru" ? "VETO Agent" : "VETO Agent"}
-            detail={
-              locale === "ru"
-                ? "Paper authority, execution gates, route и kill switch."
-                : "Paper authority, execution gates, route and kill switch."
-            }
-          />
-          <LoopLink
-            to="/casebook"
-            icon={Bookmark}
-            stage="04 / CASEBOOK"
-            title={locale === "ru" ? "Casebook" : "Casebook"}
-            detail={
-              locale === "ru"
-                ? "Сохраняй Replay, сравнивай кейсы и ищи повторения."
-                : "Save Replays, compare cases and inspect repetition."
-            }
-          />
-          <LoopLink
-            to="/behavior-memory"
-            icon={History}
-            stage="05 / MEMORY"
-            title={locale === "ru" ? "Память решений" : "Decision Memory"}
-            detail={
-              locale === "ru"
-                ? "Что система знала до результата и почему решила так."
-                : "What the system knew before the outcome and why it decided that way."
-            }
-          />
-          <LoopLink
-            to="/analytics"
-            icon={Activity}
-            stage="06 / OUTCOMES"
-            title={locale === "ru" ? "Outcomes" : "Outcomes"}
-            detail={
-              locale === "ru"
-                ? "Calibration, результаты и качество решений во времени."
-                : "Calibration, outcomes and decision quality over time."
-            }
-          />
-        </div>
-      </section>
+      <nav aria-label={ru ? "Основные действия VETO" : "VETO primary actions"}
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Link to="/markets" className="flex min-h-14 items-center justify-between rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm font-semibold hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          <span className="flex items-center gap-2"><Compass size={17} />{ru ? "Изучить рынки" : "Explore markets"}</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>
+        <Link to="/portfolio" className="flex min-h-14 items-center justify-between rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm font-semibold hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          <span className="flex items-center gap-2"><Wallet size={17} />{ru ? "Мой портфель" : "My portfolio"}</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>
+        <Link to="/research-terminal" className="flex min-h-14 items-center justify-between rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm font-semibold hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          <span className="flex items-center gap-2"><Activity size={17} />{ru ? "Исследования" : "Research"}</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>
+      </nav>
 
-      <ResearchFlowBeacon compact />
-
-      <details id="veto-decision-system" className="workspace-disclosure command-system-disclosure veto-ds-command-section">
+      <details className="workspace-disclosure veto-ds-command-section"
+        onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
         <summary>
-          {locale === "ru" ? "Системный и capital context" : "System & capital context"}
+          {ru ? "Дополнительные инструменты и подробный анализ" : "Advanced tools and detailed analysis"}
         </summary>
-        <div>
-          <CommandCockpit />
-        </div>
-      </details>
+        {advancedOpen && (
+          <div className="space-y-6 pt-3">
+            <p className="max-w-3xl text-xs leading-5 text-muted-foreground">
+              {ru
+                ? "Эти разделы используют те же данные выбранного актива. Исследования, исторические записи и внешние модели не дают разрешения на реальную сделку."
+                : "These tools share the selected asset context. Research, historical records and external models do not authorize live trading."}
+            </p>
+            <DecisionSectionNavigation ru={ru} />
+            <section id="veto-decision-support" className="decision-support-command veto-ds-command-section">
+              <div className="decision-support-command__ai"><ContextualAiActions /></div>
+              <div className="decision-support-command__live"><LiveIntelligenceShow /></div>
+            </section>
 
-      <details
-        className="workspace-disclosure"
-        onToggle={(event) => setContextOpen(event.currentTarget.open)}
-      >
-        <summary>
-          {locale === "ru" ? "Расширенные controls капитала" : "Advanced capital controls"}
-        </summary>
-        {contextOpen ? (
-          <div>
-            <InstitutionalCommand />
-            <DecisionEntry />
+            <section id="veto-decision-journey" className="decision-loop-directory decision-loop-directory--command veto-ds-command-section">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                  <div className="veto-eyebrow">{ru ? "ПОЛНЫЙ ЦИКЛ VETO" : "VETO DECISION LOOP"}</div>
+                  <h2 className="mt-2 text-lg font-semibold tracking-[-.025em] sm:text-xl">
+                    {ru ? "Выберите рабочий контур." : "Choose the next workbench."}
+                  </h2>
+                </div>
+                <p className="max-w-xl text-[11px] leading-5 text-muted-foreground">
+                  {ru
+                    ? "Аналитика, капитал, агент, история и результаты доступны по отдельности."
+                    : "Evidence, capital, agent, history and outcomes are available independently."}
+                </p>
+              </div>
+              <div className="decision-loop-directory__grid">
+                <LoopLink to="/gods-eye" icon={Eye} stage="01 / EVIDENCE"
+                  title={ru ? "Глубокий анализ рынка" : "Deep market evidence"}
+                  detail={ru ? "Данные бирж, события, модели и риски." : "Venue data, events, models and risks."} />
+                <LoopLink to="/portfolio" icon={Wallet} stage="02 / CAPITAL"
+                  title={ru ? "Портфель" : "Portfolio"}
+                  detail={ru ? "Капитал, маржа и риск позиции." : "Capital, margin and position risk."} />
+                <LoopLink to="/bots" icon={Bot} stage="03 / AGENT"
+                  title="VETO Agent"
+                  detail={ru ? "Режимы и ограничения автоматизации." : "Automation modes and restrictions."} />
+                <LoopLink to="/casebook" icon={Bookmark} stage="04 / CASEBOOK"
+                  title={ru ? "Примеры решений" : "Decision cases"}
+                  detail={ru ? "Сохранённые примеры и повторение ситуаций." : "Recorded examples and similar situations."} />
+                <LoopLink to="/behavior-memory" icon={History} stage="05 / MEMORY"
+                  title={ru ? "Память решений" : "Decision Memory"}
+                  detail={ru ? "Что VETO знал в момент решения." : "What VETO knew at decision time."} />
+                <LoopLink to="/analytics" icon={Activity} stage="06 / OUTCOMES"
+                  title={ru ? "Проверка результатов" : "Outcomes"}
+                  detail={ru ? "Результаты с ограничениями и временем наблюдений." : "Outcomes with limitations and timestamps."} />
+              </div>
+            </section>
+            <ResearchFlowBeacon compact />
+
+            <details id="veto-decision-system" className="workspace-disclosure command-system-disclosure veto-ds-command-section">
+              <summary>{ru ? "Состояние системы и капитала" : "System and capital context"}</summary>
+              <div><CommandCockpit /></div>
+            </details>
+            <details className="workspace-disclosure"
+              onToggle={(event) => setContextOpen(event.currentTarget.open)}>
+              <summary>{ru ? "Расширенное управление капиталом" : "Advanced capital controls"}</summary>
+              {contextOpen && (
+                <div><InstitutionalCommand /><DecisionEntry /></div>
+              )}
+            </details>
           </div>
-        ) : null}
+        )}
       </details>
     </div>
   );
