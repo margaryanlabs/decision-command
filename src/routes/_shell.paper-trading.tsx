@@ -14,6 +14,7 @@ import { useActiveAsset } from "@/lib/active-asset-context";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { ServerPaperPortfolio } from "@/components/agent/server-paper-portfolio";
+import { ServerPaperLab } from "@/components/agent/server-paper-lab";
 import {
   beginPaperSession, executePaperFill, readPaperSession,
   paperMarkedEquity, paperQuoteTrusted, PAPER_STARTING_CASH,
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_shell/paper-trading")({
 });
 
 const STORAGE = "veto:paper:manual-tab:v1:";
-type DeskView = "terminal" | "research" | "account";
+type DeskView = "server" | "terminal" | "research" | "account";
 type AgentNote = { at: number; action: string; reason: string; symbol: string };
 const STRATEGIES: Array<{ id: PaperAgentStrategy; name: string; ru: string; en: string }> = [
   { id: "MOMENTUM", name: "Velocity 4/12", ru: "Ускорение цены · подтверждение средних 4 и 12", en: "Observed price acceleration · 4/12 confirmation" },
@@ -126,7 +127,7 @@ function PaperTradingTerminal() {
   const now = useEvidenceClock();
   const market = live.bySymbol[symbol];
   const trusted = paperQuoteTrusted(market, live.connection, now, symbol);
-  const [view, setView] = useState<DeskView>("terminal");
+  const [view, setView] = useState<DeskView>("server");
   const [session, setSession] = useState<PaperSession | null>(null);
   const [ticks, setTicks] = useState<PaperAgentTick[]>([]);
   const [agentEnabled, setAgentEnabled] = useState(false);
@@ -269,12 +270,14 @@ function PaperTradingTerminal() {
         </div>
       </div>
       <div className="relative mt-7 flex flex-wrap items-center gap-2 border-t border-white/10 pt-5" role="tablist" aria-label="Paper arena">
-        {([["terminal", t.terminal], ["research", t.research], ["account", t.account]] as const).map(([id, label]) =>
+        {([["server", ru ? "24/7 АГЕНТ" : "24/7 AGENT"], ["terminal", ru ? "Браузерная практика" : "Browser practice"], ["research", t.research], ["account", t.account]] as const).map(([id, label]) =>
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
             className={"min-h-11 rounded-xl px-4 text-xs font-semibold transition " + (view === id ?
               "bg-[#ec7569] text-[#1a0d0b]" : "bg-white/[.045] text-slate-300 hover:bg-white/10")}>{label}</button>)}
       </div>
     </div>
+
+    {view === "server" && <ServerPaperLab ru={ru} />}
 
     {view === "terminal" && <>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
