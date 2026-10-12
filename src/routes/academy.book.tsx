@@ -9,39 +9,39 @@ import { getCompletedChapters, getReaderProgress, setCompletedChapters, setReade
 export const Route = createFileRoute("/academy/book")({
   head: () => ({ meta: [
     { title: "VETO REAL TRADING — Finance Without Illusions" },
-    { name: "description", content: "Thirty research draft chapters of VETO REAL TRADING in Russian, English and Armenian, free to read." },
+    { name: "description", content: "Thirty-three research draft chapters of VETO REAL TRADING in Russian, English and Armenian, free to read." },
   ] }),
   component: BookReader,
 });
 
 const UI = {
   ru: {
-    back:"В Академию",volume:"КНИГА / ЧАСТИ I–IX",draft:"Редакционный черновик",
-    note:"30 глав: рынки, крипто, риск, психология и исследование стратегий. Книга ещё в работе.",
+    back:"В Академию",volume:"КНИГА / ЧАСТИ I–X",draft:"Редакционный черновик",
+    note:"33 главы: рынки, крипто, риск, психология и исследование стратегий. Книга ещё в работе.",
     progress:"Прочитано",sources:"Проверяемые первоисточники",chapters:"Оглавление",next:"Следующая глава",
     previous:"Назад",end:"Продолжение книги готовится",
-    part1:"I / ВЕЛИКАЯ ИЛЛЮЗИЯ",part2:"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА",part3:"III / АНАТОМИЯ КРИПТОВАЛЮТ",part4:"IV / МИКРОСТРУКТУРА РЫНКА",part5:"V / ТЕХНИЧЕСКИЙ АНАЛИЗ И ПРОВЕРКИ",part6:"VI / ДЕРИВАТИВЫ И МАРЖА",part7:"VII / МАТЕМАТИКА РИСКА",part8:"VIII / ПСИХОЛОГИЯ РЕШЕНИЙ",part9:"IX / ИССЛЕДОВАНИЕ СТРАТЕГИЙ", 
-    chapterCount:"30 глав · читать бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
+    part1:"I / ВЕЛИКАЯ ИЛЛЮЗИЯ",part2:"II / ДЕНЬГИ И ФИНАНСОВАЯ СИСТЕМА",part3:"III / АНАТОМИЯ КРИПТОВАЛЮТ",part4:"IV / МИКРОСТРУКТУРА РЫНКА",part5:"V / ТЕХНИЧЕСКИЙ АНАЛИЗ И ПРОВЕРКИ",part6:"VI / ДЕРИВАТИВЫ И МАРЖА",part7:"VII / МАТЕМАТИКА РИСКА",part8:"VIII / ПСИХОЛОГИЯ РЕШЕНИЙ",part9:"IX / ИССЛЕДОВАНИЕ СТРАТЕГИЙ",part10:"X / ЦЕНА ВЫБОРА", 
+    chapterCount:"33 главы · читать бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
     disclosure:"Этот материал предназначен для образования, а не для получения индивидуальной инвестиционной рекомендации.",
     completed:"Завершено", markRead:"Отметить главу прочитанной", unmarkRead:"Вернуть в чтение", completedBadge:"Прочитано",
   },
   en: {
-    back:"Back to Academy",volume:"BOOK / PARTS I–IX",draft:"Editorial draft",
-    note:"30 draft chapters covering markets, crypto, risk and strategy research. Editing continues.",
+    back:"Back to Academy",volume:"BOOK / PARTS I–X",draft:"Editorial draft",
+    note:"33 draft chapters covering markets, crypto, risk and strategy research. Editing continues.",
     progress:"Read",sources:"Primary source references",chapters:"Contents",next:"Next chapter",
     previous:"Previous",end:"More chapters in development",
-    part1:"I / THE GREAT ILLUSION",part2:"II / MONEY AND FINANCIAL SYSTEM",part3:"III / CRYPTOCURRENCY ANATOMY",part4:"IV / MARKET MICROSTRUCTURE",part5:"V / TECHNICAL ANALYSIS AND TESTING",part6:"VI / DERIVATIVES AND MARGIN",part7:"VII / MATHEMATICS OF RISK",part8:"VIII / BEHAVIORAL FINANCE",part9:"IX / STRATEGY RESEARCH",
-    chapterCount:"30 chapters · free to read",openChapters:"Open chapter list",closeChapters:"Close chapter list",
+    part1:"I / THE GREAT ILLUSION",part2:"II / MONEY AND FINANCIAL SYSTEM",part3:"III / CRYPTOCURRENCY ANATOMY",part4:"IV / MARKET MICROSTRUCTURE",part5:"V / TECHNICAL ANALYSIS AND TESTING",part6:"VI / DERIVATIVES AND MARGIN",part7:"VII / MATHEMATICS OF RISK",part8:"VIII / BEHAVIORAL FINANCE",part9:"IX / STRATEGY RESEARCH",part10:"X / THE PRICE OF CHOICE",
+    chapterCount:"33 chapters · free to read",openChapters:"Open chapter list",closeChapters:"Close chapter list",
     disclosure:"Educational material only, not personalised investment advice.",
     completed:"Completed", markRead:"Mark chapter as read", unmarkRead:"Mark as unfinished", completedBadge:"Read",
   },
   hy: {
-    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–IX",draft:"Խմբագրական սևագիր",
-    note:"30 գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և ռազմավարության ստուգում։ Խմբագրումը շարունակվում է։",
+    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–X",draft:"Խմբագրական սևագիր",
+    note:"33 գլուխ՝ ֆինանսներ, կրիպտո, ռիսկեր և ռազմավարության ստուգում։ Խմբագրումը շարունակվում է։",
     progress:"Կարդացված",sources:"Սկզբնաղբյուրներ",chapters:"Բովանդակություն",next:"Հաջորդ գլուխը",
     previous:"Նախորդը",end:"Գրքի շարունակությունը պատրաստվում է",
-    part1:"I / ՄԵԾ ՊԱՏՐԱՆՔԸ",part2:"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ",part3:"III / ԿՐԻՊՏՈԱՐԺՈՒՅԹՆԵՐԻ ԿԱՌՈՒՑՎԱԾՔ",part4:"IV / ՇՈՒԿԱՅԻ ԿԱՌՈՒՑՎԱԾՔ",part5:"V / ՏԵԽՆԻԿԱԿԱՆ ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ",part6:"VI / ԱԾԱՆՑՅԱԼՆԵՐ ԵՎ ՄԱՐԺԱ",part7:"VII / ՌԻՍԿԻ ՄԱԹԵՄԱՏԻԿԱ",part8:"VIII / ՖԻՆԱՆՍԱԿԱՆ ՈՐՈՇՈՒՄՆԵՐ",part9:"IX / ՌԱԶՄԱՎԱՐՈՒԹՅԱՆ ՀԵՏԱԶՈՏՈՒԹՅՈՒՆ", 
-    chapterCount:"30 գլուխ · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
+    part1:"I / ՄԵԾ ՊԱՏՐԱՆՔԸ",part2:"II / ՓՈՂ ԵՎ ՖԻՆԱՆՍԱԿԱՆ ՀԱՄԱԿԱՐԳ",part3:"III / ԿՐԻՊՏՈԱՐԺՈՒՅԹՆԵՐԻ ԿԱՌՈՒՑՎԱԾՔ",part4:"IV / ՇՈՒԿԱՅԻ ԿԱՌՈՒՑՎԱԾՔ",part5:"V / ՏԵԽՆԻԿԱԿԱՆ ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ",part6:"VI / ԱԾԱՆՑՅԱԼՆԵՐ ԵՎ ՄԱՐԺԱ",part7:"VII / ՌԻՍԿԻ ՄԱԹԵՄԱՏԻԿԱ",part8:"VIII / ՖԻՆԱՆՍԱԿԱՆ ՈՐՈՇՈՒՄՆԵՐ",part9:"IX / ՌԱԶՄԱՎԱՐՈՒԹՅԱՆ ՀԵՏԱԶՈՏՈՒԹՅՈՒՆ",part10:"X / ԸՆՏՐՈՒԹՅԱՆ ԳԻՆԸ", 
+    chapterCount:"33 գլուխ · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
     disclosure:"Միայն կրթական նպատակներով, ոչ անհատական ներդրումային խորհուրդ։",
     completed:"Ավարտված", markRead:"Նշել գլուխը որպես կարդացված", unmarkRead:"Նշել որպես չավարտված", completedBadge:"Կարդացված",
   },
@@ -67,7 +67,7 @@ function BookReader(){
   const previous=BOOK_CHAPTERS[chapterIndex-1];
   const next=BOOK_CHAPTERS[chapterIndex+1];
   const sections=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
-  const partTitle=chapter.part===1?t.part1:chapter.part===2?t.part2:chapter.part===3?t.part3:chapter.part===4?t.part4:chapter.part===5?t.part5:chapter.part===6?t.part6:chapter.part===7?t.part7:chapter.part===8?t.part8:t.part9;
+  const partTitle=chapter.part===1?t.part1:chapter.part===2?t.part2:chapter.part===3?t.part3:chapter.part===4?t.part4:chapter.part===5?t.part5:chapter.part===6?t.part6:chapter.part===7?t.part7:chapter.part===8?t.part8:chapter.part===9?t.part9:t.part10;
 
   useEffect(()=>{
     const restore=()=>{
@@ -128,7 +128,7 @@ function BookReader(){
   const contents=<div className="space-y-1.5">
     {BOOK_CHAPTERS.map((ch,index)=><div key={ch.id}>
       {(index===0||BOOK_CHAPTERS[index-1]?.part!==ch.part)&&
-        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#ff6552]">{ch.part===1?t.part1:ch.part===2?t.part2:ch.part===3?t.part3:ch.part===4?t.part4:ch.part===5?t.part5:ch.part===6?t.part6:ch.part===7?t.part7:ch.part===8?t.part8:t.part9}</div>}
+        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#ff6552]">{ch.part===1?t.part1:ch.part===2?t.part2:ch.part===3?t.part3:ch.part===4?t.part4:ch.part===5?t.part5:ch.part===6?t.part6:ch.part===7?t.part7:ch.part===8?t.part8:ch.part===9?t.part9:t.part10}</div>}
       <button type="button" onClick={()=>choose(ch.id)} aria-current={chapterId===ch.id?"page":undefined}
         className={`flex min-h-[46px] w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff6552] ${chapterId===ch.id?"border-[#ff6552]/40 bg-[#ff6552]/10 text-white":"border-white/[.07] bg-white/[.02] text-white/60 hover:bg-white/[.055] hover:text-white"}`}>
         <span className="w-7 shrink-0 font-mono text-[11px] text-[#ff6552]">{ch.id}</span>
@@ -181,7 +181,7 @@ function BookReader(){
           <span>VETO PRESS · 2026</span><span>{chapter.id} / {BOOK_CHAPTERS.length}</span>
         </div>
         <div className="mt-4 text-[10px] font-bold uppercase leading-5 tracking-[.14em] text-[#ff6552]">{partTitle}</div>
-        <p className="mb-8 mt-5 border-b border-white/10 pb-7 text-xs leading-6 text-white/50 sm:mb-12 sm:text-sm sm:leading-7">{t.note}</p>
+        <div aria-hidden="true" className="my-9 h-px w-24 bg-gradient-to-r from-[#ff553d] via-[#ff553d]/40 to-transparent sm:my-12" />
         <div className="space-y-5 sm:space-y-6">
           {sections.map((paragraph,index)=>{
             const item=paragraph.trim();
@@ -191,7 +191,10 @@ function BookReader(){
             const lines=item.split("\n").map(line=>line.trim());
             if(lines.length>0&&lines.every(line=>/^\d+[.)]\s+/.test(line)))return <ol key={index} className="list-decimal space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^\d+[.)]\s+/,"")}/></li>)}</ol>;
             if(lines.length>0&&lines.every(line=>/^[-*]\s+/.test(line)))return <ul key={index} className="list-disc space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^[-*]\s+/,"")}/></li>)}</ul>;
-            return <p key={index} className="whitespace-pre-line break-words text-[15px] leading-[1.9] text-white/75 [overflow-wrap:anywhere] sm:text-[18px]"><TextWithEmphasis text={item}/></p>;
+            const literaryOpening=index===2&&["01","02","03","31","32","33"].includes(chapter.id);
+            return <p key={index} className={literaryOpening
+              ?"whitespace-pre-line break-words border-l-2 border-[#ff553d]/65 pl-4 text-[clamp(1.12rem,2.4vw,1.42rem)] font-medium leading-[1.8] tracking-[-.01em] text-white/90 [overflow-wrap:anywhere] sm:pl-6"
+              :"whitespace-pre-line break-words text-[15px] leading-[1.9] text-white/75 [overflow-wrap:anywhere] sm:text-[18px]"}><TextWithEmphasis text={item}/></p>;
           })}
         </div>
         {chapter.sources.length>0&&<section className="mt-14 border-t border-white/10 pt-8">
