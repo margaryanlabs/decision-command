@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:institutional && npm run test:academy && npm run test:design-system",
+    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:institutional && npm run test:academy && npm run test:design-system && npm run test:worker-syntax",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
+    "test:worker-syntax": "node scripts/check-veto-worker-python-syntax.mjs",
     "test:firewall": "node --experimental-strip-types --test tests/decision-firewall.test.mjs",
     "test:institutional": "node --experimental-strip-types --test tests/institutional-controls.test.mjs tests/capital-authority.test.mjs tests/dependency-diagnostics.test.mjs tests/release-readiness.test.mjs tests/cex-vault-policy.test.mjs",
     "test:runtime": "node tests/runtime-smoke.mjs",
