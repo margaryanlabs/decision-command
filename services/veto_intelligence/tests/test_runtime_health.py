@@ -2,6 +2,7 @@ import unittest
 from datetime import datetime, timezone
 
 from veto_intelligence.runtime_health import (
+    PRIMARY_MARKET_SOURCE_MAX_AGE_SECONDS,
     acquire_worker_lease,
     fetch_latest_observed_market_ts,
     fetch_latest_signal_ts,
@@ -21,6 +22,12 @@ class RecordingConnection:
 
 
 class RuntimeLeaseTests(unittest.IsolatedAsyncioTestCase):
+    def test_multi_asset_source_tolerance_exceeds_sparse_ten_second_trades(self):
+        # An event-driven illiquid primary trade feed may naturally pause
+        # longer than the 10s health heartbeat without stopping the worker.
+        # Per-asset decision expiry/risk gates are still independent.
+        self.assertEqual(PRIMARY_MARKET_SOURCE_MAX_AGE_SECONDS, 30)
+
     async def test_acquire_requires_worker_id(self):
         with self.assertRaises(ValueError):
             await acquire_worker_lease("postgres://unused","",45)
