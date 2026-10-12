@@ -11,7 +11,7 @@ test("initialize and tool catalog are read-only and have no trading commands",as
  const init=await handleVetoPublicMcpRpc(rpc("initialize"),loader);
  assert.equal(init.result.serverInfo.name,"veto-public-intelligence");
  const list=await handleVetoPublicMcpRpc(rpc("tools/list"),loader);
- assert.equal(list.result.tools.length,5);
+ assert.equal(list.result.tools.length,6);
  assert.ok(VETO_PUBLIC_TOOLS.every(t=>t.annotations.readOnlyHint===true));
  assert.doesNotMatch(JSON.stringify(list),/place_order|trade_execution|private_wallet/i);
 });

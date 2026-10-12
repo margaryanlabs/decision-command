@@ -6,7 +6,8 @@
 type Rpc = {jsonrpc?:unknown; id?:unknown; method?:unknown; params?:unknown};
 import { ASSET_CATALOG } from "./asset-catalog.ts";
 import { tradeRiskPreview, tradeRiskBudgetPreview } from "./veto-trade-risk-preview.ts";
-export type McpReadTarget = "wire" | "archive";
+import { summarizePublicMarketHealth } from "./veto-public-source-health.ts";
+export type McpReadTarget = "wire" | "archive" | "health";
 export type McpLoader = (target:McpReadTarget)=>Promise<unknown>;
 export const VETO_PUBLIC_TOOLS=[
   {
@@ -24,6 +25,13 @@ export const VETO_PUBLIC_TOOLS=[
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
   },
 
+  {
+    name:"veto_public_market_state_health",
+    title:"VETO live-source readiness / freshness checks",
+    description:"Check latest public VETO worker heartbeat and per-asset published MARKET STATE age/quality for the configured crypto universe. Current market-state freshness is not a tick price, BUY/SELL signal, win probability or trade authorization. Missing or stale evidence is explicitly unavailable.",
+    inputSchema:{type:"object",properties:{},additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
   {
     name:"veto_supported_crypto_assets",
     title:"VETO supported crypto assets",
@@ -66,7 +74,7 @@ const fail=(id:unknown,code:number,message:string)=>({jsonrpc:"2.0",id:id??null,
 const ok=(id:unknown,result:unknown)=>({jsonrpc:"2.0",id,result});
 function isObject(v:unknown):v is Record<string,unknown>{return typeof v==="object"&&v!==null&&!Array.isArray(v);}
 function safeText(v:unknown,max=2000):string{return typeof v==="string"?v.slice(0,max):"";}
-export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader):Promise<Record<string,unknown>|null>{
+export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=Date.now()):Promise<Record<string,unknown>|null>{
   if(!isObject(body))return fail(null,-32600,"Invalid Request");
   const req=body as Rpc;
   if(req.jsonrpc!=="2.0"||typeof req.method!=="string")return fail(req.id,-32600,"Invalid Request");
@@ -85,13 +93,30 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader):Promis
   if(!isObject(req.params)||typeof req.params["name"]!=="string")return fail(id,-32602,"Invalid params");
   const name=req.params["name"];
   const args=isObject(req.params["arguments"])?req.params["arguments"]:{};
-  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview"].includes(name))
+  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health"].includes(name))
     return fail(id,-32602,"Unknown public tool");
   if (name==="veto_public_briefings" && (Object.keys(args).some(k=>k!=="limit") ||
       (args["limit"]!==undefined && (!Number.isInteger(args["limit"]) || Number(args["limit"])<1 || Number(args["limit"])>10))))
     return fail(id,-32602,"Invalid limit");
-  if ((name==="veto_historical_data_archive" || name==="veto_supported_crypto_assets") && Object.keys(args).length)
+  if ((name==="veto_historical_data_archive" || name==="veto_supported_crypto_assets" || name==="veto_public_market_state_health") && Object.keys(args).length)
     return fail(id,-32602,"Unexpected arguments");
+  if (name==="veto_public_market_state_health") {
+    try {
+      const payload=await load("health");
+      const health=summarizePublicMarketHealth(payload,nowMs);
+      if (!health) throw new Error("UNTRUSTWORTHY_PUBLIC_READ_MODEL");
+      return ok(id,{content:[{type:"text",text:JSON.stringify(health)}],isError:false});
+    } catch {
+      return ok(id,{content:[{type:"text",text:JSON.stringify({
+        kind:"VETO_PUBLIC_MARKET_STATE_HEALTH",
+        checkedAt:new Date(nowMs).toISOString(),
+        status:"UNAVAILABLE",
+        reason:"PUBLIC_READ_MODEL_UNAVAILABLE_OR_INVALID",
+        isTradingSignal:false,authorizesTrade:false,
+        disclaimer:"Public market evidence could not be verified. Do not infer exchange feed failure, live prices or VETO trading decisions."
+      })}],isError:true});
+    }
+  }
   if (name==="veto_risk_budget_preview") {
     const preview=tradeRiskBudgetPreview(args);
     if (!preview) return fail(id,-32602,"Invalid risk budget or stop direction");
