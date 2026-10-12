@@ -236,8 +236,10 @@ class CollectorDeniedProviderTests(unittest.IsolatedAsyncioTestCase):
             raise asyncio.CancelledError
 
         collector = PublicMarketCollector(["BTC"], RecordingHandler())
-        with patch.object(collector_module.websockets, "connect", side_effect=denied), \\
-             patch.object(collector_module.asyncio, "sleep", side_effect=stop_after_first_delay):
+        with (
+            patch.object(collector_module.websockets, "connect", side_effect=denied),
+            patch.object(collector_module.asyncio, "sleep", side_effect=stop_after_first_delay),
+        ):
             with self.assertRaises(asyncio.CancelledError):
                 await collector._run_stream("trades", ["publicTrade.BTCUSDT"])
         self.assertEqual(delays, [collector_module.RESTRICTED_STREAM_BACKOFF_SECONDS])
