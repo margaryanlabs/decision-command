@@ -92,10 +92,17 @@ export function sharedPaperEquitySeries(runs: readonly PaperArenaRun[]): Array<R
   const sorted = runs.map(run=>cleanMarks(run));
   const lookup = sorted.map(marks => new Map(marks.map(mark=>[mark.time,mark.equity])));
   const shared = sorted[0]!.map(m=>m.time).filter(time=>lookup.every(m=>m.has(time)));
-  if(shared.length<3) return [];
-  const baseline = lookup.map(m=>m.get(shared[0]!)!);
+  // Never bridge unobserved minute slots with a visually misleading line.
+  let contiguous: number[] = [];
+  for(const time of shared) {
+    if(contiguous.length && time-contiguous[contiguous.length-1]! !== 60_000)
+      contiguous=[];
+    contiguous.push(time);
+  }
+  if(contiguous.length<3) return [];
+  const baseline = lookup.map(m=>m.get(contiguous[0]!)!);
   if(baseline.some(v=>v<=0))return [];
-  return shared.slice(-240).map(time=>{
+  return contiguous.slice(-240).map(time=>{
     const record: Record<string,number>={at:time};
     for(let i=0;i<runs.length;i++) {
       const mark=lookup[i]!.get(time)!;
