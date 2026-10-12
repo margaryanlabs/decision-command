@@ -215,7 +215,7 @@ function BotControlPage() {
     accountObserved,
     routeHealthy,
     modelEligible,
-    reconciliationHealthy: mode !== "GUARDED_LIVE",
+    reconciliationHealthy: serverPaperReady,
     adapterTradingEnabled: tradingAdapters.length > 0,
     liveTransportAvailable: false,
     liveServerEnabled: false,
@@ -301,14 +301,10 @@ function BotControlPage() {
     ],
     [
       ru ? "Сверка" : "Reconciliation",
-      mode !== "GUARDED_LIVE",
-      mode === "GUARDED_LIVE"
-        ? ru
-          ? "Live transport не подключён"
-          : "Live transport not connected"
-        : ru
-          ? "Paper ledger готов"
-          : "Paper ledger ready",
+      serverPaperReady,
+      serverPaperReady
+        ? (ru ? "Server READY · Paper policy" : "Server READY · Paper policy")
+        : (ru ? "Нет подтверждённого server paper-допуска" : "No verified server paper authority"),
     ],
   ] as const;
 
