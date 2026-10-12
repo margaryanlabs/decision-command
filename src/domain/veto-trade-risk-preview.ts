@@ -74,3 +74,39 @@ export function tradeRiskPreview(value: unknown) {
     nextStep: "Confirm live source data, venue-specific contract terms, risk policy and execution costs independently before any real trade.",
   };
 }
+
+
+/**
+ * Reverse planning from a caller-defined risk budget.
+ * This only calculates an illustrative maximum NOTIONAL before costs.
+ * Account risk budget and observed stop distances are not trade authorization.
+ */
+export function tradeRiskBudgetPreview(value:unknown) {
+  if (typeof value!=="object" || value===null || Array.isArray(value)) return null;
+  const row=value as Record<string,unknown>;
+  const allowed=new Set(["side","entry","stop","accountEquityUsd","riskBudgetPct","maxNotionalUsd"]);
+  if (Object.keys(row).some(k=>!allowed.has(k))) return null;
+  const {side,entry,stop,accountEquityUsd,riskBudgetPct,maxNotionalUsd}=row;
+  if ((side!=="LONG"&&side!=="SHORT")||
+    !inRange(entry,0.000000001,1000000000) || !inRange(stop,0.000000001,1000000000)||
+    (side==="LONG"?stop>=entry:stop<=entry)||
+    !inRange(accountEquityUsd,0.01,1000000000) ||
+    !inRange(riskBudgetPct,0.01,100) ||
+    (maxNotionalUsd!==undefined && !inRange(maxNotionalUsd,0.01,1000000000))) return null;
+  const move=Math.abs((entry as number)-(stop as number))/(entry as number);
+  const riskUsd=(accountEquityUsd as number)*(riskBudgetPct as number)/100;
+  const uncapped=riskUsd/move;
+  const capped=typeof maxNotionalUsd==="number" ? Math.min(uncapped,maxNotionalUsd) : uncapped;
+  if (!Number.isFinite(uncapped)||uncapped>1000000000000) return null;
+  return {
+    kind:"VETO_HYPOTHETICAL_RISK_BUDGET",
+    source:"USER_SUPPLIED_VALUES_ONLY",isLive:false,authorizesTrade:false,
+    side,stopDistancePct:round(move*100),
+    requestedRiskBudgetUsd:round(riskUsd,2),
+    hypotheticalNotionalCeilingUsd:round(capped,2),
+    uncappedNotionalCeilingUsd:round(uncapped,2),
+    maxNotionalApplied:typeof maxNotionalUsd==="number",
+    warnings:["NOT_A_POSITION_RECOMMENDATION","BEFORE_FEES_FUNDING_SLIPPAGE_GAPS_LIQUIDATION","NOT_A_PERSONAL_ACCOUNT_RISK_GATE"],
+    nextStep:"Verify market evidence, actual available margin, venue contract terms and risk policy independently."
+  };
+}
