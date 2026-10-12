@@ -28,6 +28,7 @@ FLUSH_DELIVERY_TIMEOUT_SECONDS = 20.0
 BOOK_FLUSH_DELIVERY_TIMEOUT_SECONDS = 60.0
 FLUSH_FAILURE_MIN_BACKOFF_SECONDS = 2.0
 FLUSH_FAILURE_MAX_BACKOFF_SECONDS = 60.0
+INGESTION_TELEMETRY_INTERVAL_SECONDS = 60.0
 
 
 def _flush_backoff(failures: int) -> float:
@@ -64,6 +65,11 @@ class PublicMarketCollector:
         self._trade_retry_after = 0.0
         self._book_failures = 0
         self._book_retry_after = 0.0
+        # In-process counters distinguish a working websocket from successful
+        # durable ACKs. Never use these to grant execution authority.
+        self._source_packets = {"trades": 0, "market": 0}
+        self._ack_events = {"trades": 0, "liquidations": 0, "books": 0}
+        self._dropped_events = {"trades": 0, "liquidations": 0}
 
     async def run_bybit(self):
         trade_topics = [f"publicTrade.{symbol}USDT" for symbol in self.symbols]
@@ -124,8 +130,9 @@ class PublicMarketCollector:
                             raise RuntimeError(f"bybit-{name} subscription rejected")
                         topic = packet.get("topic")
                         if isinstance(topic, str) and topic in subscribed:
-                            latest_market_payload = loop.time()
                             await self._handle(packet)
+                            latest_market_payload = loop.time()
+                            self._source_packets[name] += 1
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -140,7 +147,9 @@ class PublicMarketCollector:
                     await asyncio.sleep(STREAM_RECONNECT_BACKOFF_SECONDS)
 
     async def _flush_loop(self):
-        next_book_flush = asyncio.get_running_loop().time()
+        loop = asyncio.get_running_loop()
+        next_book_flush = loop.time()
+        next_telemetry = loop.time() + INGESTION_TELEMETRY_INTERVAL_SECONDS
         while True:
             await asyncio.sleep(FLUSH_INTERVAL_SECONDS)
             now = asyncio.get_running_loop().time()
@@ -148,6 +157,20 @@ class PublicMarketCollector:
             if include_books:
                 next_book_flush = now + BOOK_FLUSH_INTERVAL_SECONDS
             await self._flush_once(include_books=include_books)
+            if loop.time() >= next_telemetry:
+                # This emits even if the source is silent or persistence stops.
+                # A green heartbeat can never obscure a missing market stream.
+                print(
+                    "veto-primary-ingestion telemetry "
+                    f"source_packets={self._source_packets} "
+                    f"acknowledged_events={self._ack_events} "
+                    f"pending_trades={len(self.pending_trades)} "
+                    f"pending_liquidations={len(self.pending_liquidations)} "
+                    f"pending_books={len(self.pending_books)} "
+                    f"delivery_failures=trades:{self._trade_failures},books:{self._book_failures} "
+                    f"dropped_events={self._dropped_events}"
+                )
+                next_telemetry = loop.time() + INGESTION_TELEMETRY_INTERVAL_SECONDS
 
     def _schedule_book_batch_delivery(
         self,
@@ -174,6 +197,7 @@ class PublicMarketCollector:
                 )
                 self._book_failures = 0
                 self._book_retry_after = 0.0
+                self._ack_events["books"] += len(books)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -234,7 +258,10 @@ class PublicMarketCollector:
         failed = False
         for (kind, payload), result in zip(deliveries, results):
             if not isinstance(result, BaseException):
+                self._ack_events[kind] += len(payload)
                 continue
+            if isinstance(result, asyncio.CancelledError):
+                raise result
             failed = True
             print(f"bybit-{kind}-flush error: {type(result).__name__}: {result}")
             if kind == "trades":
@@ -258,6 +285,9 @@ class PublicMarketCollector:
                 event = TradeEvent("bybit", symbol, dt(row["T"]), float(row["p"]), float(row["v"]), "buy" if row["S"] == "Buy" else "sell")
                 self.pending_trades.append(event)
             if len(self.pending_trades) > MAX_PENDING_EVENTS:
+                dropped = len(self.pending_trades) - MAX_PENDING_EVENTS
+                self._dropped_events["trades"] += dropped
+                print(f"veto-primary-ingestion DATA_LOSS trades_evicted={dropped}")
                 self.pending_trades = self.pending_trades[-MAX_PENDING_EVENTS:]
         elif topic.startswith("allLiquidation."):
             for row in msg.get("data", []):
@@ -265,6 +295,9 @@ class PublicMarketCollector:
                 event = LiquidationEvent("bybit", symbol, dt(row["T"]), float(row["p"]), float(row["v"]), "long" if row["S"] == "Buy" else "short")
                 self.pending_liquidations.append(event)
             if len(self.pending_liquidations) > MAX_PENDING_EVENTS:
+                dropped = len(self.pending_liquidations) - MAX_PENDING_EVENTS
+                self._dropped_events["liquidations"] += dropped
+                print(f"veto-primary-ingestion DATA_LOSS liquidations_evicted={dropped}")
                 self.pending_liquidations = self.pending_liquidations[-MAX_PENDING_EVENTS:]
         elif topic.startswith("orderbook."):
             data = msg.get("data", {})
