@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck } from "lucide-react";
+import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck, BarChart3, BrainCircuit, Gauge, History } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
@@ -40,6 +40,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   const [runs,setRuns]=useState<Run[]>([]);
   const [l2Rows,setL2Rows]=useState<L2EntryEvidence[]>([]);
   const [selectedId,setSelectedId]=useState("");
+  const [workspace,setWorkspace]=useState<"overview"|"intelligence"|"arena"|"execution"|"history">("overview");
   const [symbol,setSymbol]=useState("BTC");
   const [strategy,setStrategy]=useState("MOMENTUM");
   const [initial,setInitial]=useState(1000);
@@ -192,6 +193,21 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         {error&&<div role="alert" className="mt-4 rounded-xl border border-amber-300/20 p-3 text-xs text-amber-200">{error}</div>}
       </section>
     </div>
+    <nav aria-label={ru?"Рабочие пространства Paper Trading":"Paper Trading workspaces"} className="paper-screen-surface min-w-0 overflow-hidden rounded-[20px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] p-2">
+      <div role="tablist" className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain" aria-label={ru?"Разделы торговой лаборатории":"Trading research sections"}>
+        {([
+          ["overview",ru?"Обзор":"Overview",BarChart3],
+          ["intelligence",ru?"Интеллект":"Intelligence",BrainCircuit],
+          ["arena",ru?"Стратегии":"Arena",FlaskConical],
+          ["execution",ru?"Исполнение":"Execution",Gauge],
+          ["history",ru?"История":"History",History],
+        ] as const).map(([id,label,Icon])=><button
+          type="button" role="tab" aria-selected={workspace===id}
+          className="paper-workspace-tab" key={id} onClick={()=>setWorkspace(id)}
+        ><Icon size={16}/>{label}</button>)}
+      </div>
+    </nav>
+    {workspace==="overview" && <>
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(310px,.85fr)]">
       <section className="min-w-0 rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)]">
         <div className="flex flex-wrap justify-between gap-3 border-b border-white/[.06] p-5"><div>
@@ -236,13 +252,15 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       </section>
     </div>
     
-    <PaperAgentIntelligence run={selected} ru={ru} now={clock}/>
-    <PaperStrategyArena runs={runs} selectedId={selected?.id??""} onSelect={id=>{
+    </>}
+    {workspace==="intelligence" && <PaperAgentIntelligence run={selected} ru={ru} now={clock}/>} 
+    {workspace==="arena" && <PaperStrategyArena runs={runs} selectedId={selected?.id??""} onSelect={id=>{
       const target=runs.find(r=>r.id===id);
       setSelectedId(id);
       if(target) setSymbol(target.symbol);
-    }} ru={ru} now={clock}/>
-    <PaperExecutionReality symbol={symbol} ru={ru}/>
+    }} ru={ru} now={clock}/>}
+    {workspace==="execution" && <PaperExecutionReality symbol={symbol} ru={ru}/>}
+    {workspace==="history" && <>
     {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5">
       <div className="flex justify-between gap-2 text-sm font-bold"><h3>{ru?"Мои серверные эксперименты":"My server experiments"}</h3><span>{runs.length}</span></div>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{runs.map(r=><button type="button" key={r.id} onClick={()=>{setSelectedId(r.id);setSymbol(r.symbol);}} aria-pressed={selected?.id===r.id} className={"min-h-28 rounded-xl border p-4 text-left "+(selected?.id===r.id?"border-[#7db5c6]/60 bg-[var(--paper-accent-muted)]":"border-white/10 bg-[var(--paper-panel)]")}>
@@ -267,6 +285,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         </div>)}</div>:<p className="mt-5 rounded-xl bg-white/[.035] p-5 text-xs leading-6 text-slate-400">{ru?"Серверных решений пока нет.":"No server decision history yet."}</p>}
       </section>
     </div>
+    </>}
     <p className="text-[11px] leading-6 text-slate-500">{ru
       ?"Отдельный научный виртуальный журнал; он не заменяет основной governed Paper-портфель и не подтверждает доходность. Фиксированные модельные комиссии 10 bps и проскальзывание 5 bps, без funding, стакана, реальных сделок."
       :"Separate research-only virtual ledger, not the governed paper account or evidence of trading edge. Assumed 10 bps fees / 5 bps slippage; no funding, order book, or real fills."}{" "}<Link to="/forward-paper" className="inline-flex items-center gap-1 text-[#b7d3d9]">FORWARD RESEARCH <ArrowRight size={13}/></Link></p>
