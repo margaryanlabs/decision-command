@@ -44,6 +44,7 @@ try {
     "test_collector.py",
     "test_ingestion_checkpoint_serial.py",
     "test_runtime_health.py",
+    "test_deployment_health.py",
   ]) {
     console.log("VETO scoped Python suite:", suite);
     exec(python, ["-m", "unittest", "discover", "-s",
