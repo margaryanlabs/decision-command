@@ -8,6 +8,16 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+// Railway's Node/Railpack frontend builder ships Python but can omit
+// python3-venv/ensurepip. The separate Python worker Docker image installs
+// its own dependencies; these scoped tests run in Vercel preview CI.
+// Never fail an unrelated web deployment just because its Node image cannot
+// create a Python venv. This exemption is Railway-scoped only.
+if (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_SERVICE_ID) {
+  console.log("SKIP: VETO Python worker regression in Railway Node frontend builder (python3-venv unavailable); Vercel preview remains a required check.");
+  process.exit(0);
+}
+
 const venvRoot = mkdtempSync(join(tmpdir(), "veto-ingest-tests-"));
 const root = resolve("services/veto_intelligence");
 function exec(command, args, extra = {}) {
