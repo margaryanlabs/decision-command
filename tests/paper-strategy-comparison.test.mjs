@@ -23,7 +23,7 @@ test("returns observed drawdown and excludes unclosed BUY from win rate",()=>{
   assert.equal(s.winRate,50);
   assert.ok(Math.abs(s.drawdownPct-(20/1010*100))<1e-9);
   assert.equal(s.samples,3);
-  assert.equal(s.returnPct,-1);
+  assert.ok(Math.abs(s.returnPct+1)<1e-9);
 });
 test("stale quote never yields fresh equity or a stressed balance",()=>{
   const r=make({tick:new Date(NOW-3600_000).toISOString(),fills:[fill("BUY",100)]});
@@ -51,8 +51,8 @@ test("aligned series require identical observed timestamps and same symbol",()=>
   const series=sharedPaperEquitySeries([a,b]);
   assert.equal(series.length,3);
   assert.deepEqual(series[0],{at:NOW-120000,a:0,b:0});
-  assert.equal(series[2].a,10);
-  assert.equal(series[2].b,-3);
+  assert.ok(Math.abs(series[2].a-10)<1e-9);
+  assert.ok(Math.abs(series[2].b+3)<1e-9);
   assert.deepEqual(sharedPaperEquitySeries([a,{...b,symbol:"ETH"}]),[]);
 });
 test("incompatible timestamps are not interpolated",()=>{
