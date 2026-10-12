@@ -48,8 +48,8 @@ const money = (x: number) => new Intl.NumberFormat("en-US", { style: "currency",
 const number = (x: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 7 }).format(x);
 const signed = (x: number) => (x > 0 ? "+" : "") + x.toFixed(2);
 const chartTheme = {
-  contentStyle: { background: "#0d131e", border: "1px solid #26303f", borderRadius: 12, color: "#f2f3f5", fontSize: 11 },
-  labelStyle: { color: "#9eabba" },
+  contentStyle: { background: "#0b0b0b", border: "1px solid #292929", borderRadius: 12, color: "#f2f3f5", fontSize: 11 },
+  labelStyle: { color: "#aaaaaa" },
 };
 const readLocal = (symbol: string): PaperSession | null => {
   if (typeof window === "undefined") return null;
@@ -225,7 +225,7 @@ function PaperTradingTerminal() {
   }, [current, equity, trusted, market, quoteAt, ru]);
 
   const reference = current?.quantity ? current.costBasisUsd / current.quantity : null;
-  const marginStyle = { color: "#788798", fontSize: 10 };
+  const marginStyle = { color: "#888888", fontSize: 10 };
   function manual(action: "BUY" | "CLOSE") {
     if (!current) return;
     const result = executePaperFill(current, action,
@@ -250,7 +250,7 @@ function PaperTradingTerminal() {
 
   return <main className="veto-paper-arena min-w-0 space-y-5 pb-14">
     <div className={"paper-screen-header relative isolate overflow-hidden rounded-[22px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] " + (view === "server" ? "p-4 sm:p-5 lg:p-6" : "p-5 sm:p-7 lg:p-9")}>
-      <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 h-80 w-80 rounded-full bg-[#ff553d]/[.025] blur-[84px]" />
+      
       <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#ff6a55]">
@@ -293,7 +293,7 @@ function PaperTradingTerminal() {
         <div className="min-w-0 space-y-3">
           <PaperCandlestickChart symbol={symbol} ru={ru} fills={current?.fills.map(fill => ({side:fill.action,created_at:fill.at,modeled_price:fill.modeledFillPrice})) ?? []} />
           <details className="rounded-xl border border-white/[.09] bg-[var(--paper-panel)]">
-            <summary className="cursor-pointer px-5 py-3 text-xs font-semibold text-[#9caebc]">
+            <summary className="cursor-pointer px-5 py-3 text-xs font-semibold text-[#aaaaaa]">
               {ru ? "Дополнительно · поток котировок в этой вкладке и рыночный контекст" : "Additional · observed ticks in this tab and market context"}
             </summary>
         <Card className="overflow-hidden">
@@ -318,15 +318,15 @@ function PaperTradingTerminal() {
                     <stop offset="0%" stopColor="#ec8372" stopOpacity={0.2} />
                     <stop offset="100%" stopColor="#ec8372" stopOpacity={0} />
                   </linearGradient></defs>
-                  <CartesianGrid stroke="#253040" strokeDasharray="3 6" vertical={false} opacity={0.5} />
+                  <CartesianGrid stroke="#292929" strokeDasharray="3 6" vertical={false} opacity={0.5} />
                   <XAxis dataKey="at" type="number" domain={["dataMin", "dataMax"]} tickFormatter={v => new Date(v).toLocaleTimeString(ru ? "ru-RU" : "en-US", {hour:"2-digit",minute:"2-digit"})}
-                    stroke="#687584" tick={marginStyle} axisLine={false} tickLine={false} minTickGap={35} />
-                  <YAxis dataKey="price" domain={["auto", "auto"]} stroke="#687584" width={74}
+                    stroke="#888888" tick={marginStyle} axisLine={false} tickLine={false} minTickGap={35} />
+                  <YAxis dataKey="price" domain={["auto", "auto"]} stroke="#888888" width={74}
                     tickFormatter={v => number(Number(v))} tick={marginStyle} axisLine={false} tickLine={false} />
                   <Tooltip {...chartTheme} labelFormatter={v => new Date(Number(v)).toLocaleTimeString(ru ? "ru-RU" : "en-US")}
                     formatter={v => [money(Number(v)), t.liveMark]} />
                   <Area type="monotone" dataKey="price" stroke="#f08d7c" strokeWidth={2.4} fill="url(#vetoPaperPrice)" isAnimationActive={false} />
-                  {reference !== null && <ReferenceLine y={reference} stroke="#a6b7cc" strokeDasharray="4 5" label={{ value: "ENTRY", fill: "#c0ceda", fontSize: 9, position: "insideTopRight" }} />}
+                  {reference !== null && <ReferenceLine y={reference} stroke="#aaaaaa" strokeDasharray="4 5" label={{ value: "ENTRY", fill: "#cccccc", fontSize: 9, position: "insideTopRight" }} />}
                 </AreaChart>
               </ResponsiveContainer> :
               <div className="flex h-[340px] flex-col items-center justify-center gap-3 text-center text-sm text-slate-500">
@@ -401,12 +401,12 @@ function PaperTradingTerminal() {
           {equitySeries.length > 1 ? <div className="px-3 pt-5 sm:px-5">
             <ResponsiveContainer width="100%" height={245}>
               <LineChart data={equitySeries}>
-                <CartesianGrid stroke="#253040" strokeDasharray="3 6" vertical={false} opacity={0.5} />
-                <XAxis dataKey="label" minTickGap={35} tick={marginStyle} stroke="#566474" axisLine={false} tickLine={false} />
-                <YAxis domain={["auto", "auto"]} tickFormatter={v => money(Number(v))} tick={marginStyle} stroke="#566474" width={76} axisLine={false} tickLine={false}/>
+                <CartesianGrid stroke="#292929" strokeDasharray="3 6" vertical={false} opacity={0.5} />
+                <XAxis dataKey="label" minTickGap={35} tick={marginStyle} stroke="#666666" axisLine={false} tickLine={false} />
+                <YAxis domain={["auto", "auto"]} tickFormatter={v => money(Number(v))} tick={marginStyle} stroke="#666666" width={76} axisLine={false} tickLine={false}/>
                 <Tooltip {...chartTheme} formatter={v => [money(Number(v)), t.equity]} />
                 <Line dataKey="equity" type="linear" stroke="#7cd4b5" strokeWidth={2.5} dot={{ r: 3, strokeWidth: 1 }} isAnimationActive={false} />
-                {current && <ReferenceLine y={current.initialCashUsd} stroke="#697888" strokeDasharray="4 5" />}
+                {current && <ReferenceLine y={current.initialCashUsd} stroke="#888888" strokeDasharray="4 5" />}
               </LineChart>
             </ResponsiveContainer>
           </div> : <div className="flex h-[245px] items-center justify-center text-center text-xs text-slate-500">{t.pnlNote}</div>}
