@@ -113,3 +113,83 @@
   .veto-paper-arena .paper-appearance-control,
   .veto-paper-arena .paper-screen-surface { transition: none; }
 }
+
+/* Terminal focus occupies the viewport without changing trade/market state. */
+.veto-paper-arena .paper-chart-window--focus {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-panel-deep);
+  overflow: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.veto-paper-arena .paper-chart-window--focus .paper-chart-focus-visual {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 350px;
+}
+
+.veto-paper-arena .paper-chart-window--focus .paper-chart-focus-visual svg {
+  min-height: min(63dvh, 850px);
+  max-height: 77dvh;
+}
+
+.veto-paper-arena .paper-chart-tool {
+  display: inline-grid;
+  width: 35px;
+  min-height: 35px;
+  place-items: center;
+  border: 1px solid var(--paper-border);
+  border-radius: 10px;
+  color: #d3e0e9;
+  background: transparent;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.veto-paper-arena .paper-chart-tool:not(:disabled):hover {
+  background: var(--paper-accent-muted);
+  border-color: var(--paper-accent-border);
+}
+.veto-paper-arena .paper-chart-tool:disabled {
+  opacity: .33;
+  cursor: not-allowed;
+}
+.veto-paper-arena .paper-chart-tool:focus-visible,
+.veto-paper-arena .paper-workspace-tab:focus-visible {
+  outline: 2px solid var(--paper-accent);
+  outline-offset: 2px;
+}
+.veto-paper-arena .paper-workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 47px;
+  white-space: nowrap;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #91a5b2;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.veto-paper-arena .paper-workspace-tab:hover {
+  color: #e0edf2;
+  background: rgba(255,255,255,.045);
+}
+.veto-paper-arena .paper-workspace-tab[aria-selected="true"] {
+  color: #f1f6f8;
+  background: var(--paper-accent-muted);
+  border-color: var(--paper-accent-border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .veto-paper-arena .paper-chart-tool,
+  .veto-paper-arena .paper-workspace-tab { transition: none; }
+}
