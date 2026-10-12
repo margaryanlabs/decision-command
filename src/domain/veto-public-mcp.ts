@@ -5,7 +5,7 @@
  */
 type Rpc = {jsonrpc?:unknown; id?:unknown; method?:unknown; params?:unknown};
 import { ASSET_CATALOG } from "./asset-catalog.ts";
-import { tradeRiskPreview } from "./veto-trade-risk-preview.ts";
+import { tradeRiskPreview, tradeRiskBudgetPreview } from "./veto-trade-risk-preview.ts";
 export type McpReadTarget = "wire" | "archive";
 export type McpLoader = (target:McpReadTarget)=>Promise<unknown>;
 export const VETO_PUBLIC_TOOLS=[
@@ -29,6 +29,19 @@ export const VETO_PUBLIC_TOOLS=[
     title:"VETO supported crypto assets",
     description:"Read-only configured asset coverage, not current market data or live trading decisions.",
     inputSchema:{type:"object",properties:{},additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
+    name:"veto_risk_budget_preview",
+    title:"VETO hypothetical risk-budget to position size",
+    description:"Reverse-calculate a hypothetical linear-trade notional ceiling from user-supplied equity, stop distance and explicit risk budget. Arithmetic only, not a position recommendation or trade authority.",
+    inputSchema:{type:"object",properties:{
+      side:{type:"string",enum:["LONG","SHORT"]},
+      entry:{type:"number",exclusiveMinimum:0},stop:{type:"number",exclusiveMinimum:0},
+      accountEquityUsd:{type:"number",minimum:0.01},
+      riskBudgetPct:{type:"number",minimum:0.01,maximum:100},
+      maxNotionalUsd:{type:"number",minimum:0.01},
+    },required:["side","entry","stop","accountEquityUsd","riskBudgetPct"],additionalProperties:false},
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
   },
   {
@@ -70,13 +83,18 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader):Promis
   if(!isObject(req.params)||typeof req.params["name"]!=="string")return fail(id,-32602,"Invalid params");
   const name=req.params["name"];
   const args=isObject(req.params["arguments"])?req.params["arguments"]:{};
-  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview"].includes(name))
+  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview"].includes(name))
     return fail(id,-32602,"Unknown public tool");
   if (name==="veto_public_briefings" && (Object.keys(args).some(k=>k!=="limit") ||
       (args["limit"]!==undefined && (!Number.isInteger(args["limit"]) || Number(args["limit"])<1 || Number(args["limit"])>10))))
     return fail(id,-32602,"Invalid limit");
   if ((name==="veto_historical_data_archive" || name==="veto_supported_crypto_assets") && Object.keys(args).length)
     return fail(id,-32602,"Unexpected arguments");
+  if (name==="veto_risk_budget_preview") {
+    const preview=tradeRiskBudgetPreview(args);
+    if (!preview) return fail(id,-32602,"Invalid risk budget or stop direction");
+    return ok(id,{content:[{type:"text",text:JSON.stringify(preview)}],isError:false});
+  }
   if (name==="veto_trade_risk_preview") {
     const preview=tradeRiskPreview(args);
     if (!preview) return fail(id,-32602,"Invalid trade inputs or direction");
