@@ -51,7 +51,9 @@ async function postInfo<T>(body: unknown): Promise<T> {
 }
 
 export async function fetchCandles(symbol: string, interval = "15m", limit = 96): Promise<Candle[]> {
-  const intervalMs = interval === "1m" ? 60_000 : interval === "5m" ? 300_000 : interval === "15m" ? 900_000 : interval === "1h" ? 3_600_000 : 900_000;
+  const intervals: Record<string, number> = { "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
+  const intervalMs = intervals[interval];
+  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 500) throw new Error("UNSUPPORTED_CANDLE_REQUEST");
   const endTime = Date.now();
   const startTime = endTime - intervalMs * limit;
   const rows = await postInfo<RawCandle[]>({

@@ -15,6 +15,7 @@ import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { ServerPaperPortfolio } from "@/components/agent/server-paper-portfolio";
 import { ServerPaperLab } from "@/components/agent/server-paper-lab";
+import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import {
   beginPaperSession, executePaperFill, readPaperSession,
   paperMarkedEquity, paperQuoteTrusted, PAPER_STARTING_CASH,
@@ -247,16 +248,16 @@ function PaperTradingTerminal() {
   const resultTone = (totalPnl ?? 0) > 0 ? "good" : (totalPnl ?? 0) < 0 ? "bad" : "default";
 
   return <main className="veto-paper-arena min-w-0 space-y-5 pb-14 text-slate-100">
-    <div className="relative isolate overflow-hidden rounded-[27px] border border-white/10 bg-[#0a0e16] p-5 sm:p-7 lg:p-9">
+    <div className={"relative isolate overflow-hidden rounded-[22px] border border-white/10 bg-[#0b1119] " + (view === "server" ? "p-4 sm:p-5 lg:p-6" : "p-5 sm:p-7 lg:p-9")}>
       <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 h-80 w-80 rounded-full bg-[#c34a40]/10 blur-[84px]" />
-      <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#ff8b7d]">
             <span className="inline-flex h-2 w-2 rounded-full bg-[#ed7c70]" /> VETO INTELLIGENCE
             <span className="text-white/25">/</span> PAPER TRADING ARENA <span className="text-white/25">/</span> 01
           </div>
-          <h1 className="mt-4 text-[clamp(2.1rem,4.4vw,4.1rem)] font-semibold leading-[1.06] tracking-[-.055em]">{t.title}</h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-slate-400">{t.subtitle}</p>
+          <h1 className={(view === "server" ? "mt-2 text-[clamp(1.6rem,3.2vw,2.5rem)]" : "mt-4 text-[clamp(2.1rem,4.4vw,4.1rem)]") + " font-semibold leading-[1.08] tracking-[-.045em]"}>{view === "server" ? "VETO Paper Trading" : t.title}</h1>
+          <p className={(view === "server" ? "mt-2" : "mt-4") + " max-w-xl text-xs leading-5 text-slate-400"}>{view === "server" ? (ru ? "Свечи реального рынка · Автономные виртуальные агенты · Проверяемый P&L" : "Observed candles · Autonomous paper agents · Traceable P&L") : t.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#e36b5a]/25 bg-[#e36b5a]/10 px-4 text-[10px] font-bold uppercase tracking-[.13em] text-[#fca69a]">
@@ -269,11 +270,11 @@ function PaperTradingTerminal() {
           </div>
         </div>
       </div>
-      <div className="relative mt-7 flex flex-wrap items-center gap-2 border-t border-white/10 pt-5" role="tablist" aria-label="Paper arena">
-        {([["server", ru ? "24/7 АГЕНТ" : "24/7 AGENT"], ["terminal", ru ? "Браузерная практика" : "Browser practice"], ["research", t.research], ["account", t.account]] as const).map(([id, label]) =>
+      <div className={"relative flex flex-wrap items-center gap-2 border-t border-white/10 " + (view === "server" ? "mt-4 pt-3" : "mt-7 pt-5")} role="tablist" aria-label="Paper arena">
+        {([["server", ru ? "Терминал 24/7" : "24/7 Trading Desk"], ["terminal", ru ? "Ручная практика" : "Manual practice"], ["research", t.research], ["account", t.account]] as const).map(([id, label]) =>
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
             className={"min-h-11 rounded-xl px-4 text-xs font-semibold transition " + (view === id ?
-              "bg-[#ec7569] text-[#1a0d0b]" : "bg-white/[.045] text-slate-300 hover:bg-white/10")}>{label}</button>)}
+              "border border-[#9bb6c8]/40 bg-[#203440] text-[#e8f3f6]" : "bg-white/[.045] text-slate-300 hover:bg-white/10")}>{label}</button>)}
       </div>
     </div>
 
@@ -288,6 +289,12 @@ function PaperTradingTerminal() {
       </div>
 
       <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1.8fr)_minmax(330px,.82fr)]">
+        <div className="min-w-0 space-y-3">
+          <PaperCandlestickChart symbol={symbol} ru={ru} fills={current?.fills.map(fill => ({side:fill.action,created_at:fill.at,modeled_price:fill.modeledFillPrice})) ?? []} />
+          <details className="rounded-xl border border-white/[.09] bg-[#0b121a]">
+            <summary className="cursor-pointer px-5 py-3 text-xs font-semibold text-[#9caebc]">
+              {ru ? "Дополнительно · поток котировок в этой вкладке и рыночный контекст" : "Additional · observed ticks in this tab and market context"}
+            </summary>
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[.06] p-5 sm:p-6">
             <div><div className="text-[10px] font-bold uppercase tracking-[.17em] text-slate-400">{t.priceChart}</div>
@@ -332,6 +339,8 @@ function PaperTradingTerminal() {
             <div><div className="text-slate-500">PRICE UTC</div><div className="mt-1 font-mono text-slate-200">{trusted && quoteAt ? new Date(quoteAt).toLocaleTimeString("en-GB", { timeZone:"UTC" }) : "—"}</div></div>
           </div>
         </Card>
+          </details>
+        </div>
 
         <div className="min-w-0 space-y-4">
           <Card className="overflow-hidden">

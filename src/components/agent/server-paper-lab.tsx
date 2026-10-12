@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { PAPER_STARTING_CASH } from "@/domain/paper-session";
 
@@ -63,6 +64,8 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     return ()=>window.clearInterval(timer);
   },[refresh]);
   const selected=runs.find(r=>r.id===selectedId)??runs[0]??null;
+  // Keep the chart aligned with the actively selected paper agent; the user may then explore another asset explicitly.
+  useEffect(() => {if(selected) setSymbol(selected.symbol);}, [selected?.id, selected?.symbol]);
   const verified=fresh(selected,clock);
   const equity=verified&&selected?.equity!==null&&Number.isFinite(Number(selected?.equity))?Number(selected?.equity):null;
   const pnl=equity!==null&&selected?equity-Number(selected.initial):null;
@@ -94,12 +97,12 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   }
 
   return <div className="min-w-0 space-y-5">
-    <section className="relative overflow-hidden rounded-[26px] border border-[#304052] bg-[#0b131d] p-5 sm:p-8">
+    <section className="relative overflow-hidden rounded-[22px] border border-[#2b3946] bg-[#0b131b] p-4 sm:p-6">
       <div className="pointer-events-none absolute -right-12 -top-36 size-80 rounded-full bg-cyan-300/[.045] blur-[70px]"/>
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#a3d1db]"><Bot size={16}/>VETO / AUTONOMOUS PAPER ENGINE</div>
-          <h2 className="mt-3 text-3xl font-bold leading-tight tracking-[-.055em] text-white sm:text-5xl">
+          <h2 className="mt-2 text-[clamp(1.55rem,3vw,2.5rem)] font-semibold leading-tight tracking-[-.045em] text-white">
             {ru?"Рынок работает 24/7.":"The market never sleeps."}</h2>
           <p className="mt-3 text-xs leading-6 text-[#a1b3c4]">{ru
             ?"Настоящий серверный цикл: свежая котировка → стратегия → риск → виртуальный ордер → журнал → P&L. Открытое окно больше не требуется."
@@ -109,14 +112,34 @@ export function ServerPaperLab({ru}:{ru:boolean}){
           <button type="button" onClick={()=>void refresh()} className="grid size-11 place-items-center rounded-xl border border-white/10 text-white" aria-label={ru?"Обновить":"Refresh"}><RefreshCw size={16}/></button>
         </div>
       </div>
-      <div className="relative mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="relative mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stat(ru?"Портфель агента":"Paper equity",money(equity),verified?"RECENT SERVER MARK":"STALE OR NOT STARTED")}
         {stat("NET P&L",pnl===null?"—":(pnl>0?"+":"")+money(pnl),"AFTER MODELED COSTS")}
         {stat(ru?"Просадка от пика":"High-water drawdown",drawdown===null?"—":drawdown.toFixed(2)+"%","OBSERVED SAMPLE HIGH-WATER")}
         {stat(ru?"Закрыто сделок":"Closed paper trades",String(closed.length),wins+"/"+closed.length+" POSITIVE CLOSES")}
       </div>
     </section>
-    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(310px,.85fr)]">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,.75fr)]">
+      <PaperCandlestickChart symbol={symbol} fills={selected?.symbol===symbol?fills:[]} ru={ru}/>
+      <section className="rounded-[23px] border border-[#2c3847] bg-[#0b121d] p-5">
+        <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18} className="text-[#9cc9d2]"/>AGENT CONTROL</h3><span className="rounded-lg bg-white/[.04] px-2 py-1 text-[10px]">{selected?.status??"OFF"}</span></div>
+        <div className="mt-5 space-y-4">
+          <label className="grid gap-2 text-xs text-slate-300">{ru?"Актив":"Asset"}<select value={symbol} onChange={e=>setSymbol(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{PRODUCTION_DECISION_SYMBOLS.map(s=><option key={s} value={s}>{s}/USD</option>)}</select></label>
+          <label className="grid gap-2 text-xs text-slate-300">{ru?"Протокол":"Strategy"}<select value={strategy} onChange={e=>setStrategy(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{strategies.map(s=><option key={s.id} value={s.id}>{ru?s.ru:s.en}</option>)}</select></label>
+          <label className="grid gap-2 text-xs text-slate-300">{ru?"Начальные виртуальные средства":"Starting paper funds"}<select value={initial} onChange={e=>setInitial(Number(e.target.value))} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{PAPER_STARTING_CASH.map(n=><option value={n} key={n}>{money(n)}</option>)}</select></label>
+          <button type="button" onClick={()=>void control("START")} disabled={busy||loading||!supabase} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#a3d2d9] px-4 text-sm font-bold text-[#0d2025] disabled:opacity-40"><Play size={17}/>{ru?"Запустить 24/7 Paper Agent":"Start 24/7 Paper Agent"}</button>
+          <button type="button" onClick={()=>void control("PAUSE")} disabled={busy||!selected||selected.status!=="RUNNING"} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-rose-300/25 bg-rose-300/[.06] px-4 text-sm font-bold text-rose-200 disabled:opacity-40"><CirclePause size={17}/>{ru?"Приостановить выбранного агента":"Pause selected agent"}</button>
+        </div>
+        <div className="mt-5 rounded-xl border border-[#314655] bg-[#121e2b] p-4 text-[11px] leading-5 text-[#a6bbc9]">
+          <div className="mb-2 flex items-center gap-2 font-bold"><ShieldCheck size={16}/>VETO RISK GATES</div>
+          {ru?"Максимум 3 одновременно. Экспозиция ≤25%, 12 виртуальных сделок в день, пауза 90 секунд, автостоп при просадке ≥5%. Никаких реальных ордеров."
+            :"Up to 3 concurrent runs. Exposure ≤25%, 12 modeled fills per day, 90s cooldown, automatic halt at ≥5% drawdown. No real orders."}
+        </div>
+        <div className="mt-4 text-[11px] leading-6 text-[#91a5b4]">{ru?"Последняя проверка":"Last server check"}: {readAt?new Date(readAt).toLocaleTimeString():"—"}<br/>{ru?"Последняя котировка":"Last quote"}: {pretty(selected?.last_tick??null)}</div>
+        {error&&<div role="alert" className="mt-4 rounded-xl border border-amber-300/20 p-3 text-xs text-amber-200">{error}</div>}
+      </section>
+    </div>
+    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(310px,.85fr)]">
       <section className="min-w-0 rounded-[23px] border border-white/[.09] bg-[#0b121d]">
         <div className="flex flex-wrap justify-between gap-3 border-b border-white/[.06] p-5"><div>
           <div className="text-[10px] font-bold tracking-[.17em] text-[#9ec4d0]">01 / EQUITY LAB</div>
@@ -140,27 +163,29 @@ export function ServerPaperLab({ru}:{ru:boolean}){
             ["OBSERVATIONS",String(marks.length)]].map(([label,value])=><div key={label}><span className="text-[10px] text-slate-500">{label}</span><div className="mt-1 font-mono text-white">{value}</div></div>)}
         </div>
       </section>
-      <section className="rounded-[23px] border border-[#2c3847] bg-[#0b121d] p-5">
-        <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18} className="text-[#9cc9d2]"/>AGENT CONTROL</h3><span className="rounded-lg bg-white/[.04] px-2 py-1 text-[10px]">{selected?.status??"OFF"}</span></div>
-        <div className="mt-5 space-y-4">
-          <label className="grid gap-2 text-xs text-slate-300">{ru?"Актив":"Asset"}<select value={symbol} onChange={e=>setSymbol(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{PRODUCTION_DECISION_SYMBOLS.map(s=><option key={s} value={s}>{s}/USD</option>)}</select></label>
-          <label className="grid gap-2 text-xs text-slate-300">{ru?"Протокол":"Strategy"}<select value={strategy} onChange={e=>setStrategy(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{strategies.map(s=><option key={s.id} value={s.id}>{ru?s.ru:s.en}</option>)}</select></label>
-          <label className="grid gap-2 text-xs text-slate-300">{ru?"Начальные виртуальные средства":"Starting paper funds"}<select value={initial} onChange={e=>setInitial(Number(e.target.value))} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{PAPER_STARTING_CASH.map(n=><option value={n} key={n}>{money(n)}</option>)}</select></label>
-          <button type="button" onClick={()=>void control("START")} disabled={busy||loading||!supabase} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#a3d2d9] px-4 text-sm font-bold text-[#0d2025] disabled:opacity-40"><Play size={17}/>{ru?"Запустить 24/7 Paper Agent":"Start 24/7 Paper Agent"}</button>
-          <button type="button" onClick={()=>void control("PAUSE")} disabled={busy||!selected||selected.status!=="RUNNING"} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-rose-300/25 bg-rose-300/[.06] px-4 text-sm font-bold text-rose-200 disabled:opacity-40"><CirclePause size={17}/>{ru?"Приостановить выбранного агента":"Pause selected agent"}</button>
+      <section className="relative overflow-hidden rounded-[23px] border border-[#2c3847] bg-[#0b121d] p-5 sm:p-6">
+        <div className="absolute -right-12 -top-16 size-48 rounded-full bg-[#b18a72]/[.045] blur-3xl" aria-hidden="true"/>
+        <div className="relative">
+          <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-[#d5b9a1]"><ShieldCheck size={17}/>VETO / READINESS LAB</div><span className="rounded-lg border border-amber-300/20 bg-amber-300/[.05] px-3 py-2 text-[10px] font-bold text-amber-200">RESEARCH ONLY</span></div>
+          <h3 className="mt-5 text-[clamp(1.4rem,2.4vw,2.1rem)] font-semibold tracking-tight text-white">{ru?"Готовы ли мы к реальным деньгам?":"Is this strategy ready for live capital?"}</h3>
+          <p className="mt-3 text-sm leading-6 text-slate-400">{ru?"Решение нельзя принимать по одной красивой кривой прибыли. Нужны реальные наблюдения, издержки, стресс-тест и независимая проверка.":"A beautiful equity curve is not proof of trading edge. Real observations, costs, stress and independent validation are required."}</p>
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-white/[.065] bg-white/[.025] p-4"><div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{ru?"Закрытых сделок":"Closed samples"}</div><b className="mt-2 block font-mono text-2xl text-white">{closed.length}</b><span className="text-[10px] text-slate-500">{ru?"История исполнения":"Recorded fills only"}</span></div>
+            <div className="rounded-xl border border-white/[.065] bg-white/[.025] p-4"><div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{ru?"Текущий результат":"Net P&L"}</div><b className="mt-2 block font-mono text-2xl text-white">{money(pnl)}</b><span className="text-[10px] text-slate-500">{ru?"После модельных комиссий":"Includes modeled costs"}</span></div>
+          </div>
+          <div className="mt-5 space-y-3 text-xs">
+            <p className="flex items-start gap-2 text-amber-200"><Activity size={14} className="mt-0.5 shrink-0"/>{ru?"Достаточных независимых данных для реального капитала пока нет.":"Insufficient independent evidence for live capital."}</p>
+            <p className="flex items-start gap-2 text-slate-400"><ShieldCheck size={14} className="mt-0.5 shrink-0"/>{ru?"Результаты — виртуальные. Проскальзывание и комиссии основаны на допущениях.":"Paper-only record. Slippage and fees are modeled assumptions."}</p>
+            <p className="flex items-start gap-2 text-slate-400"><FlaskConical size={14} className="mt-0.5 shrink-0"/>{ru?"Forward-тест и проверка на новых данных ещё необходимы.":"Out-of-sample and prospective forward validation still required."}</p>
+          </div>
+          <Link to="/forward-paper" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#bda28e]/25 bg-[#bda28e]/[.07] px-4 text-xs font-semibold text-[#dfc1aa]">{ru?"Открыть доказательные исследования":"Explore prospective evidence"} <ArrowRight size={14}/></Link>
         </div>
-        <div className="mt-5 rounded-xl border border-[#314655] bg-[#121e2b] p-4 text-[11px] leading-5 text-[#a6bbc9]">
-          <div className="mb-2 flex items-center gap-2 font-bold"><ShieldCheck size={16}/>VETO RISK GATES</div>
-          {ru?"Максимум 3 одновременно. Экспозиция ≤25%, 12 виртуальных сделок в день, пауза 90 секунд, автостоп при просадке ≥5%. Никаких реальных ордеров."
-            :"Up to 3 concurrent runs. Exposure ≤25%, 12 modeled fills per day, 90s cooldown, automatic halt at ≥5% drawdown. No real orders."}
-        </div>
-        <div className="mt-4 text-[11px] leading-6 text-[#91a5b4]">{ru?"Последняя проверка":"Last server check"}: {readAt?new Date(readAt).toLocaleTimeString():"—"}<br/>{ru?"Последняя котировка":"Last quote"}: {pretty(selected?.last_tick??null)}</div>
-        {error&&<div role="alert" className="mt-4 rounded-xl border border-amber-300/20 p-3 text-xs text-amber-200">{error}</div>}
       </section>
     </div>
+    
     {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[#0b121d] p-5">
       <div className="flex justify-between gap-2 text-sm font-bold"><h3>{ru?"Мои серверные эксперименты":"My server experiments"}</h3><span>{runs.length}</span></div>
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{runs.map(r=><button type="button" key={r.id} onClick={()=>setSelectedId(r.id)} aria-pressed={selected?.id===r.id} className={"min-h-28 rounded-xl border p-4 text-left "+(selected?.id===r.id?"border-[#7db5c6]/60 bg-[#17303e]":"border-white/10 bg-[#111b26]")}>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{runs.map(r=><button type="button" key={r.id} onClick={()=>{setSelectedId(r.id);setSymbol(r.symbol);}} aria-pressed={selected?.id===r.id} className={"min-h-28 rounded-xl border p-4 text-left "+(selected?.id===r.id?"border-[#7db5c6]/60 bg-[#17303e]":"border-white/10 bg-[#111b26]")}>
         <div className="flex items-center justify-between gap-2"><b className="text-lg">{r.symbol}</b><span className={"text-[10px] "+(r.status==="RUNNING"&&fresh(r,clock)?"text-emerald-300":"text-amber-300")}>{r.status==="RUNNING"&&!fresh(r,clock)?"RUNNING / STALE":r.status}</span></div>
         <p className="mt-2 text-xs text-slate-400">{strategies.find(s=>s.id===r.strategy)?.en??r.strategy}</p>
         <p className="mt-2 font-mono text-sm">{money(fresh(r,clock)?Number(r.equity):null)}</p>
