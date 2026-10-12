@@ -40,8 +40,9 @@ export function PaperSessionWorkbench({
   const [orderUsd, setOrderUsd] = useState("25");
   const [alert, setAlert] = useState("");
   const [expanded, setExpanded] = useState(false);
-  // Never reuse a prior authenticated account's local paper state: sessionStorage
-  // is tab-scoped; there is no exchange/customer/server ledger association.
+  // Tab-local practice data is deliberately NOT attributed to any account.
+  // It can remain visible after an account switch in the same browser tab;
+  // never mistake it for a private server/user/exchange ledger.
   useEffect(() => {
     setSession(restore(symbol) ?? beginPaperSession(symbol, 1000, Date.now() - 1));
     setAlert("");
