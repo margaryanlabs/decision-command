@@ -38,7 +38,7 @@ const money = (n: number | null | undefined) =>
 const percent = (n: number | null | undefined) =>
   typeof n === "number" && Number.isFinite(n) ? n.toFixed(3) + "%" : "Not calculated";
 function NumericField({ id, fields, onChange, help }: {
-  id: NumberField; fields: Fields; onChange: (key: NumberField, value: string) => void; help?: string;
+  id: NumberField; fields: Fields; onChange: (key: NumberField, value: string) => void; help?: string | undefined;
 }) {
   return <label htmlFor={"veto-" + id} className="block min-w-0">
     <span className="mb-2 block text-[11px] font-semibold tracking-[.04em] text-white/65">{labels[id]}</span>
