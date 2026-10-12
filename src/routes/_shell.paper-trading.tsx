@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Bot,
   BrainCircuit, ChevronRight, CirclePause, FlaskConical, History,
-  Play, ShieldCheck, ShieldAlert, Wallet, Palette,
+  Play, ShieldCheck, ShieldAlert, Wallet,
 } from "lucide-react";
 import {
   Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine,
@@ -130,16 +130,6 @@ function PaperTradingTerminal() {
   const market = live.bySymbol[symbol];
   const trusted = paperQuoteTrusted(market, live.connection, now, symbol);
   const [view, setView] = useState<DeskView>("server");
-  const [paperTheme, setPaperTheme] = useState<"graphite"|"blue-steel">("graphite");
-  useEffect(() => {
-    try { if(window.localStorage.getItem("veto:paper-appearance:v1")==="blue-steel") setPaperTheme("blue-steel"); }
-    catch { /* Theme remains usable when storage is restricted. */ }
-  }, []);
-  const choosePaperTheme = (theme:"graphite"|"blue-steel") => {
-    setPaperTheme(theme);
-    try { window.localStorage.setItem("veto:paper-appearance:v1",theme); }
-    catch { /* In-memory switch remains usable. */ }
-  };
   const [session, setSession] = useState<PaperSession | null>(null);
   const [ticks, setTicks] = useState<PaperAgentTick[]>([]);
   const [agentEnabled, setAgentEnabled] = useState(false);
@@ -258,32 +248,20 @@ function PaperTradingTerminal() {
   const markLabel = trusted && market ? money(market.price) : "—";
   const resultTone = (totalPnl ?? 0) > 0 ? "good" : (totalPnl ?? 0) < 0 ? "bad" : "default";
 
-  return <main data-paper-theme={paperTheme} className="veto-paper-arena min-w-0 space-y-5 pb-14 text-slate-100">
+  return <main className="veto-paper-arena min-w-0 space-y-5 pb-14">
     <div className={"paper-screen-header relative isolate overflow-hidden rounded-[22px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] " + (view === "server" ? "p-4 sm:p-5 lg:p-6" : "p-5 sm:p-7 lg:p-9")}>
-      <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 h-80 w-80 rounded-full bg-[#8faebf]/[.075] blur-[84px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 h-80 w-80 rounded-full bg-[#ff553d]/[.025] blur-[84px]" />
       <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#ff8b7d]">
-            <span className="inline-flex h-2 w-2 rounded-full bg-[#ed7c70]" /> VETO INTELLIGENCE
+          <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#ff6a55]">
+            <span className="inline-flex h-2 w-2 rounded-full bg-[#ff553d]" /> VETO INTELLIGENCE
             <span className="text-white/25">/</span> PAPER TRADING ARENA <span className="text-white/25">/</span> 01
           </div>
           <h1 className={(view === "server" ? "mt-2 text-[clamp(1.6rem,3.2vw,2.5rem)]" : "mt-4 text-[clamp(2.1rem,4.4vw,4.1rem)]") + " font-semibold leading-[1.08] tracking-[-.045em]"}>{view === "server" ? "VETO Paper Trading" : t.title}</h1>
           <p className={(view === "server" ? "mt-2" : "mt-4") + " max-w-xl text-xs leading-5 text-slate-400"}>{view === "server" ? (ru ? "Свечи реального рынка · Автономные виртуальные агенты · Проверяемый P&L" : "Observed candles · Autonomous paper agents · Traceable P&L") : t.subtitle}</p>
         </div>
-        <div className="flex max-w-full flex-wrap items-center gap-2 lg:max-w-[470px] lg:justify-end">
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.15em] text-[#a0b1bc]"><Palette size={14}/>{ru?"Фон":"Theme"}</span>
-            <div className="paper-appearance-control" role="group" aria-label={ru?"Цветовая тема Paper Trading":"Paper Trading appearance"}>
-              {(["graphite","blue-steel"] as const).map(theme=>
-                <button key={theme} type="button" className="paper-appearance-option" onClick={()=>choosePaperTheme(theme)}
-                  aria-pressed={paperTheme===theme} title={theme==="graphite"?(ru?"Графитовый":"Graphite"):(ru?"Стальной синий":"Blue Steel")}>
-                  <span aria-hidden="true" className={"paper-appearance-swatch paper-appearance-swatch--"+theme}/>
-                  {theme==="graphite"?(ru?"Графит":"Graphite"):(ru?"Стальной":"Blue Steel")}
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#e36b5a]/25 bg-[#e36b5a]/10 px-4 text-[10px] font-bold uppercase tracking-[.13em] text-[#fca69a]">
+        <div className="flex max-w-full flex-wrap items-center gap-2 lg:max-w-[340px] lg:justify-end">
+          <div className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[.035] px-4 text-[10px] font-bold uppercase tracking-[.13em] text-[#d8d8d8]">
             <ShieldCheck size={14} />{t.simulated}
           </div>
           <div className={"inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-[10px] font-bold tracking-wider " +
@@ -297,7 +275,7 @@ function PaperTradingTerminal() {
         {([["server", ru ? "Терминал 24/7" : "24/7 Trading Desk"], ["terminal", ru ? "Ручная практика" : "Manual practice"], ["research", t.research], ["account", t.account]] as const).map(([id, label]) =>
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
             className={"min-h-11 rounded-xl px-4 text-xs font-semibold transition " + (view === id ?
-              "border border-[var(--paper-accent-border)] bg-[var(--paper-accent-muted)] text-[#e8f3f6]" : "bg-white/[.045] text-slate-300 hover:bg-white/10")}>{label}</button>)}
+              "border border-[var(--paper-accent-border)] bg-[var(--paper-accent-muted)] text-white" : "bg-white/[.045] text-slate-300 hover:bg-white/10")}>{label}</button>)}
       </div>
     </div>
 
