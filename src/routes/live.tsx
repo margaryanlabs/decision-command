@@ -88,7 +88,9 @@ function VetoLivePage() {
         <div className="veto-now-topline">
           <span className="veto-now-topline__connection" data-live={snapshot.isLive}>
             {snapshot.isLive ? <ShieldCheck size={15} aria-hidden="true"/> : <RadioTower size={15} aria-hidden="true"/>}
-            {snapshot.isLive ? (ru ? "РЕШЕНИЕ ПОДТВЕРЖДЕНО" : "DECISION VERIFIED") : (ru ? "ОЖИДАЕМ ДОКАЗАТЕЛЬСТВА" : "EVIDENCE PENDING")}
+            {snapshot.isLive ? decisionActionLabel(snapshot.state, ru) : evidencePhaseLabel(snapshot.evidencePhase, ru)}
+            <span aria-hidden="true">·</span>
+            {snapshot.isLive ? (ru ? "РЕШЕНИЕ ПОДТВЕРЖДЕНО" : "VERIFIED") : (ru ? "НЕТ ПОДТВЕРЖДЕНИЯ" : "NOT VERIFIED")}
           </span>
           <span className="veto-now-topline__source">{ru ? "ЦЕНЫ" : "QUOTES"} / HYPERLIQUID <i/> {ru ? "ИСТОРИЯ" : "HISTORY"} / CLOSED CANDLES</span>
           <Link to="/data">{ru ? "Проверить источники" : "Inspect sources"} <ArrowUpRight size={15} aria-hidden="true"/></Link>
