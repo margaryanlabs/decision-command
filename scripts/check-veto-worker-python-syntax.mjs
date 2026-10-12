@@ -9,6 +9,7 @@
 import {spawnSync} from "node:child_process";
 const paths = [
   "services/veto_intelligence/veto_intelligence/main.py",
+  "services/veto_intelligence/veto_intelligence/health_server.py",
   "services/veto_intelligence/veto_intelligence/collector.py",
   "services/veto_intelligence/veto_intelligence/db.py",
   "services/veto_intelligence/veto_intelligence/runtime_health.py",
