@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { handleVetoPublicMcpRpc, type McpReadTarget } from "@/domain/veto-public-mcp";
+import { resolvePublicSupabaseConfig } from "@/lib/supabase-public-config";
 
 const HEADERS={
   "Cache-Control":"no-store",
@@ -7,11 +8,48 @@ const HEADERS={
   "X-Content-Type-Options":"nosniff",
 };
 const BASE="https://veto-decision-command.vercel.app";
-const FILES:Record<McpReadTarget,string>={
+const FILES:Record<Exclude<McpReadTarget,"health">,string>={
   wire:"/intelligence/veto-editorial-wire.json",
   archive:"/intelligence/veto-last-observed-data.json",
 };
+
+// Public PostgREST views are already used by the anonymous VETO website.
+// Fixed columns and URLs, browser-safe publishable key only. No service_role or
+// session token, arbitrary path, DB RPC, customer account or trading transport.
+const HEALTH_PATHS={
+  heartbeat:"/veto_runtime_health_latest?select=status,heartbeat_at,last_market_event_at,last_signal_at&order=heartbeat_at.desc&limit=1",
+  states:"/veto_market_state_latest?select=symbol,event_ts,market_state,data_quality_score,data_quality_status&order=symbol.asc&limit=15",
+} as const;
+let cachedHealth:{at:number;payload:unknown}|null=null;
+let pendingHealth:Promise<unknown>|null=null;
+async function getPublicViewRows(path:string):Promise<unknown[]> {
+  const config=resolvePublicSupabaseConfig(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+  const response=await fetch(config.url+"/rest/v1"+path,{
+    headers:{"apikey":config.publishableKey,"Accept":"application/json"},
+    signal:AbortSignal.timeout(4_000),
+    cache:"no-store",
+  });
+  if(!response.ok)throw new Error("PUBLIC_READ_MODEL_UNAVAILABLE");
+  const text=await response.text();
+  if(text.length>25_000)throw new Error("PUBLIC_READ_MODEL_TOO_LARGE");
+  const data:unknown=JSON.parse(text);
+  if(!Array.isArray(data)||data.length>25||data.some(x=>!x||typeof x!=="object"||Array.isArray(x)))
+    throw new Error("PUBLIC_READ_MODEL_INVALID");
+  return data;
+}
+async function getCachedHealth():Promise<unknown> {
+  if(cachedHealth && Date.now()-cachedHealth.at < 8_000) return cachedHealth.payload;
+  if(pendingHealth) return pendingHealth;
+  pendingHealth=Promise.all([getPublicViewRows(HEALTH_PATHS.heartbeat),getPublicViewRows(HEALTH_PATHS.states)])
+    .then(([heartbeats,states])=>{
+      const payload={heartbeats,states};
+      cachedHealth={at:Date.now(),payload};
+      return payload;
+    }).finally(()=>{pendingHealth=null;});
+  return pendingHealth;
+}
 async function loadPublished(target:McpReadTarget):Promise<unknown>{
+  if(target==="health")return getCachedHealth();
   // Pinned same-owned public static assets, never forwards arbitrary URL or
   // request headers. No SSRF, Supabase service key, private auth or DB load.
   const res=await fetch(BASE+FILES[target],{signal:AbortSignal.timeout(5000),headers:{"Accept":"application/json"}});
