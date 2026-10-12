@@ -5,6 +5,7 @@ import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, 
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
+import { PaperAgentIntelligence } from "@/components/agent/paper-agent-intelligence";
 import { PaperExecutionReality } from "@/components/agent/paper-execution-reality";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { PAPER_STARTING_CASH } from "@/domain/paper-session";
@@ -235,6 +236,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       </section>
     </div>
     
+    <PaperAgentIntelligence run={selected} ru={ru} now={clock}/>
     <PaperStrategyArena runs={runs} selectedId={selected?.id??""} onSelect={id=>{
       const target=runs.find(r=>r.id===id);
       setSelectedId(id);
