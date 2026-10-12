@@ -35,7 +35,7 @@ export function getCompletedChapters(store: ReaderStorage, locale: ReaderLocale)
     const decoded: unknown = JSON.parse(store.getItem(COMPLETED_PREFIX + locale) ?? "[]");
     if (!Array.isArray(decoded)) return [];
     return [...new Set(decoded.filter(
-      (value): value is string => typeof value === "string" && /^(0[1-9]|[12][0-9]|30)$/.test(value)
+      (value): value is string => typeof value === "string" && /^(0[1-9]|[12][0-9]|3[0-3])$/.test(value)
     ))];
   } catch {
     return [];
@@ -43,7 +43,7 @@ export function getCompletedChapters(store: ReaderStorage, locale: ReaderLocale)
 }
 
 export function setCompletedChapters(store: ReaderStorage, locale: ReaderLocale, chapters: readonly string[]): string[] {
-  const safe = [...new Set(chapters.filter(value => /^(0[1-9]|[12][0-9]|30)$/.test(value)))];
+  const safe = [...new Set(chapters.filter(value => /^(0[1-9]|[12][0-9]|3[0-3])$/.test(value)))];
   try {
     store.setItem(COMPLETED_PREFIX + locale, JSON.stringify(safe));
     for (const id of safe) setReaderProgress(store, locale, id, 100);

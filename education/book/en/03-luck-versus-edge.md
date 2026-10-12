@@ -1,43 +1,87 @@
-# Chapter 03. When Profit Is Just Luck
+# Chapter 03. The Luck That Betrayed You
 
-## The trap of ten trades
+## Seven wins
 
-A newcomer wins seven of ten trades and concludes they have discovered a profitable strategy. But ten observations cannot establish a durable edge.
+The first evening, he made money.
 
-Under an **illustrative** model of ten independent 50/50 outcomes, the probability of seven or more wins is (120 + 45 + 10 + 1)/1024 = 17.19%. That is not remotely impossible under pure chance. Real trades are not necessarily independent, and their probabilities change with market conditions.
+The second evening, again.
 
-## The equation that matters
+By the end of the week, the balance rose in bright green steps. Each new win quietly changed the way he understood himself.
 
-Let p be the win probability, W the average gain, L the average loss, and C the cost per trade. A simplified expectancy is:
+He no longer said, “I was lucky.” He said, “I understand the market.”
 
-E = p × W − (1 − p) × L − C.
+The most dangerous early trading experience is not always a losing streak. Losses at least announce themselves. Sometimes the more dangerous thing is a run of wins that teaches you to trust a method you have never tested.
 
-If p = 0.60, W = $1, L = $2 and C = $0.10, then E = $0.60 − $0.80 − $0.10 = **−$0.30 per trade**.
+This character is fictional. The question is mathematical: how many wins constitute evidence of skill?
 
-If p = 0.40, W = $3, L = $1 and C = $0.10, then E = $1.20 − $0.60 − $0.10 = **+$0.50 per trade**.
+## Seven out of ten
 
-These are arithmetic examples, not real VETO model outcomes. A high win rate can lose money; a relatively low win rate can be viable when payoff sizes differ.
+Imagine a simplified game in which every round is independent and the chance of winning is exactly 50%.
 
-## What historical results cannot tell you
+The probability of winning at least seven of ten rounds is 176/1024, approximately 17.19%.
 
-The true p is rarely known. We estimate it from data, which may contain selection effects, bad timestamps, omitted fees and overfitting.
+Not a miracle. Roughly one in six sequences of ten rounds under those assumptions.
 
-Suppose you test a thousand indicator settings and show only the one with the highest past profit. The best-performing setting is likely to benefit from selection luck. You need pre-specified testing, untouched out-of-sample data, sensitivity checks and realistic execution costs.
+Real market trades are not necessarily independent coin flips. Regimes, correlations, trade sizes and costs change. The illustration proves only that a short winning run can happen without an edge.
 
-A model that correctly predicts up or down 60% of the time can still lose money if its bad calls are disproportionately expensive. Accuracy is not a substitute for an economic payoff distribution.
+A careful researcher may lose for weeks. Someone pressing random buttons may look like a genius. A balance alone cannot distinguish them.
 
-## Process and outcome must be separated
+## Right more often. Poorer anyway.
 
-A carefully sized trade based on a documented hypothesis can lose. A reckless all-in gamble can win. Neither outcome by itself tells you which decision was sound before the result appeared.
+Take two hypothetical strategies.
 
-Before a trade, document the hypothesis, invalidation conditions, allowable downside, costs and alternatives. Afterward, compare the decision with the information that was actually available at the time.
+Strategy A wins 60% of trades. Each win earns $1, each loss costs $2 and each round costs $0.10 to execute. The simplified expected outcome is 0.60 × 1 − 0.40 × 2 − 0.10 = **−$0.30 per trade**.
 
-## Exercise
+Strategy B wins only 40% of trades. Each win earns $3, each loss costs $1 and costs remain $0.10. Its assumed expectation is 0.40 × 3 − 0.60 × 1 − 0.10 = **+$0.50**.
 
-Compute E for p = 0.55, W = $2, L = $2, C = $0.15. Recalculate at p = 0.45. What does the difference imply about relying on a small historical win-rate estimate?
+The trader who is right more often loses money in this model. The trader who is wrong more often makes money.
 
-## Conclusion
+These figures are invented. Future probabilities and outcome sizes are not known in advance. But the lesson is real: accuracy without payoff size, execution cost and tail risk tells an incomplete story.
 
-Profit is an observed outcome. An edge is an explanatory hypothesis that has survived meaningful scrutiny. Confusing the two is one of the most expensive habits in trading.
+## A thousand ways to discover an illusion
 
-Editorial draft.
+Imagine a researcher testing a thousand parameter combinations on historical data and presenting only the prettiest result.
+
+The equity curve rises smoothly. The model seems to recognise every market turn.
+
+But before the winner was selected, there were hundreds of versions you never saw.
+
+Searching enough variants can uncover a pattern that exists only by chance. That is the danger of data snooping and overfitting. A beautiful chart cannot undo it.
+
+A credible investigation records its rules in advance, holds out independent observations, includes plausible trading costs, compares the model with simple alternatives and checks whether the result survives changing conditions.
+
+Even then, the evidence is limited. It is not a lifelong permit to make money.
+
+## The cruel truth about good decisions
+
+Suppose you define a falsifiable hypothesis, restrict your risk and follow a precommitted exit plan. The trade loses.
+
+It may have been a sound decision with a bad outcome.
+
+Suppose instead you bet everything on something you do not understand. The trade wins.
+
+It may have been a bad decision with a good outcome.
+
+If the first experience teaches you to hate discipline and the second teaches you to worship risk, the market will have trained you in precisely the wrong direction.
+
+Markets do not issue certificates of wisdom after each trade.
+
+## Take off the crown
+
+Imagine that the person with seven wins refuses to increase their stake. They do not call themselves an expert. They open a journal and write: “Promising run. Insufficient evidence.”
+
+Nothing dramatic happens. Nobody applauds.
+
+But this is the moment the future may change — not because wealth is guaranteed, but because luck is no longer permission to risk everything.
+
+**Sometimes mastery begins precisely when you want to call yourself a master — and choose to wait for proof.**
+
+---
+
+### Sources and editorial note
+
+The narrative, the games and both strategies are hypothetical. The binomial calculation assumes independent 50/50 rounds. A positive model expectancy does not establish live profitability.
+
+Methodology: [WHITE-2000] White, *A Reality Check for Data Snooping*; [BAILEY-2014] Bailey et al., *The Probability of Backtest Overfitting*; [STW-1999] Sullivan, Timmermann & White, *Data-Snooping and Trading Rules*.
+
+*Editorial adaptation; native-language review pending. Educational material, not personalised advice.*
