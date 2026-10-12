@@ -20,10 +20,18 @@ async def fetch_latest_observed_market_ts(
     *,
     since: datetime | None = None,
 ) -> datetime | None:
-    """Return freshness from compact ingestion checkpoints, never raw history."""
-    where_clause = "" if since is None else "where received_at >= $1"
+    """Return actual primary market *source* freshness, never ACK recency.
+
+    A delayed retry can insert a day-old trade just now. Its fresh received_at
+    must not promote /readyz, runtime heartbeat or any trading decision to LIVE.
+    Only primary Bybit trades/books currently drive the canonical decision
+    engine. Auxiliary providers need explicit qualification before promotion.
+    """
+    where_clause = "where venue='bybit' and feed in ('trades','orderbook')"
+    if since is not None:
+        where_clause += " and received_at >= $1"
     query = f"""
-        select max(received_at)
+        select max(least(observed_at, received_at))
         from veto.ingestion_checkpoints
         {where_clause}
     """
