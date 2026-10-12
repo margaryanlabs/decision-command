@@ -15,6 +15,7 @@ import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { ServerPaperPortfolio } from "@/components/agent/server-paper-portfolio";
 import { ServerPaperLab } from "@/components/agent/server-paper-lab";
+import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import {
   beginPaperSession, executePaperFill, readPaperSession,
   paperMarkedEquity, paperQuoteTrusted, PAPER_STARTING_CASH,
@@ -288,6 +289,12 @@ function PaperTradingTerminal() {
       </div>
 
       <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1.8fr)_minmax(330px,.82fr)]">
+        <div className="min-w-0 space-y-3">
+          <PaperCandlestickChart symbol={symbol} ru={ru} fills={current?.fills.map(fill => ({side:fill.action,created_at:fill.at,modeled_price:fill.modeledFillPrice})) ?? []} />
+          <details className="rounded-xl border border-white/[.09] bg-[#0b121a]">
+            <summary className="cursor-pointer px-5 py-3 text-xs font-semibold text-[#9caebc]">
+              {ru ? "Дополнительно · поток котировок в этой вкладке и рыночный контекст" : "Additional · observed ticks in this tab and market context"}
+            </summary>
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[.06] p-5 sm:p-6">
             <div><div className="text-[10px] font-bold uppercase tracking-[.17em] text-slate-400">{t.priceChart}</div>
@@ -332,6 +339,8 @@ function PaperTradingTerminal() {
             <div><div className="text-slate-500">PRICE UTC</div><div className="mt-1 font-mono text-slate-200">{trusted && quoteAt ? new Date(quoteAt).toLocaleTimeString("en-GB", { timeZone:"UTC" }) : "—"}</div></div>
           </div>
         </Card>
+          </details>
+        </div>
 
         <div className="min-w-0 space-y-4">
           <Card className="overflow-hidden">
