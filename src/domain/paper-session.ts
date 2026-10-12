@@ -64,25 +64,25 @@ export function beginPaperSession(symbol: string, balance: number, now: number):
 export function readPaperSession(value: unknown, symbol: string): PaperSession | null {
   if (typeof value !== "object" || !value || Array.isArray(value)) return null;
   const s = value as Record<string, unknown>;
-  if (s.schema !== 1 || s.symbol !== symbol || !isProductionDecisionSymbol(symbol) ||
-    typeof s.id !== "string" || s.id.length > 90 ||
-    typeof s.startedAt !== "string" || !Number.isFinite(Date.parse(s.startedAt)) ||
-    !PAPER_STARTING_CASH.some(v => v === s.initialCashUsd) ||
-    ![s.cashUsd, s.quantity, s.costBasisUsd, s.totalFeesUsd].every(finiteNonNegative) ||
-    typeof s.realizedNetPnlUsd !== "number" || !Number.isFinite(s.realizedNetPnlUsd) ||
-    !Array.isArray(s.fills) || s.fills.length > PAPER_MAX_EVENTS) return null;
-  let previous = Date.parse(s.startedAt);
-  for (const fill of s.fills as unknown[]) {
+  if (s["schema"] !== 1 || s["symbol"] !== symbol || !isProductionDecisionSymbol(symbol) ||
+    typeof s["id"] !== "string" || s["id"].length > 90 ||
+    typeof s["startedAt"] !== "string" || !Number.isFinite(Date.parse(s["startedAt"])) ||
+    !PAPER_STARTING_CASH.some(v => v === s["initialCashUsd"]) ||
+    ![s["cashUsd"], s["quantity"], s["costBasisUsd"], s["totalFeesUsd"]].every(finiteNonNegative) ||
+    typeof s["realizedNetPnlUsd"] !== "number" || !Number.isFinite(s["realizedNetPnlUsd"]) ||
+    !Array.isArray(s["fills"]) || s["fills"].length > PAPER_MAX_EVENTS) return null;
+  let previous = Date.parse(s["startedAt"]);
+  for (const fill of s["fills"] as unknown[]) {
     if (typeof fill !== "object" || !fill || Array.isArray(fill)) return null;
     const f = fill as Record<string, unknown>;
-    if (!["BUY", "CLOSE"].includes(String(f.action)) || f.symbol !== symbol ||
-      f.provider !== "HYPERLIQUID" || typeof f.at !== "string" ||
-      typeof f.quoteObservedAt !== "string" || !Number.isFinite(Date.parse(f.at)) ||
-      !Number.isFinite(Date.parse(f.quoteObservedAt)) || Date.parse(f.at) <= previous ||
+    if (!["BUY", "CLOSE"].includes(String(f["action"])) || f["symbol"] !== symbol ||
+      f["provider"] !== "HYPERLIQUID" || typeof f["at"] !== "string" ||
+      typeof f["quoteObservedAt"] !== "string" || !Number.isFinite(Date.parse(f["at"])) ||
+      !Number.isFinite(Date.parse(f["quoteObservedAt"])) || Date.parse(f["at"]) <= previous ||
       !["quotePrice", "modeledFillPrice", "quantity", "grossNotionalUsd", "feeUsd", "cashAfterUsd",
         "quantityAfter", "equityAtFillUsd"].every(k => finiteNonNegative(f[k])) ||
-      typeof f.realizedNetPnlUsd !== "number" || !Number.isFinite(f.realizedNetPnlUsd)) return null;
-    previous = Date.parse(f.at);
+      typeof f["realizedNetPnlUsd"] !== "number" || !Number.isFinite(f["realizedNetPnlUsd"])) return null;
+    previous = Date.parse(f["at"]);
   }
   return s as PaperSession;
 }
