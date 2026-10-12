@@ -203,7 +203,7 @@ class CollectorPersistenceBackpressureTests(unittest.IsolatedAsyncioTestCase):
         first = BookTop("bybit", "BTC", now, [(100.0, 1.0)], [(101.0, 1.0)])
         newest = BookTop("bybit", "BTC", now, [(102.0, 1.0)], [(103.0, 1.0)])
         collector.pending_books["BTC"] = first
-        with patch.object(collector_module, "FLUSH_DELIVERY_TIMEOUT_SECONDS", 0.02):
+        with patch.object(collector_module, "BOOK_FLUSH_DELIVERY_TIMEOUT_SECONDS", 0.02):
             await collector._flush_once(include_books=True)
             self.assertIsNotNone(collector._book_batch_task)
             # A newer book remains authoritative while the previous batch fails.
