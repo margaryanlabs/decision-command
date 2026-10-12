@@ -269,3 +269,21 @@ html[data-veto-appearance="light"] :is(
 ) :is(input,textarea):not([type="checkbox"]):not([type="radio"]) {
   border-color: rgba(24,39,57,.2);
 }
+
+/* Public plan cards were almost invisible: their dark-mode 1–2% white fills
+ * and thin white borders disappear against the bright Pricing page. */
+html[data-veto-appearance="light"] .veto-pricing-page
+  :is([class*="bg-white/"],[class*="bg-white["]) {
+  background: #ffffff !important;
+}
+html[data-veto-appearance="light"] .veto-pricing-page
+  :is([class*="border-white/"],[class*="border-white["]) {
+  border-color: rgba(24,39,57,.15) !important;
+}
+html[data-veto-appearance="light"] .veto-pricing-page
+  :is(h1,h2,h3,h4,p) {
+  color: var(--foreground);
+}
+html[data-veto-appearance="light"] .veto-pricing-page :is(
+  .veto-eyebrow,[class~="text-muted-foreground"]
+) { color: #536276; }
