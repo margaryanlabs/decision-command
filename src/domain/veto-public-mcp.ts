@@ -70,10 +70,29 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader):Promis
   if(!isObject(req.params)||typeof req.params["name"]!=="string")return fail(id,-32602,"Invalid params");
   const name=req.params["name"];
   const args=isObject(req.params["arguments"])?req.params["arguments"]:{};
-  if(name!=="veto_public_briefings"&&name!=="veto_historical_data_archive")return fail(id,-32602,"Unknown public tool");
-  if(Object.keys(args).some(key=>name==="veto_historical_data_archive"||key!=="limit"))return fail(id,-32602,"Unexpected arguments");
-  if(name==="veto_public_briefings"&&args["limit"]!==undefined&&(!Number.isInteger(args["limit"])||Number(args["limit"])<1||Number(args["limit"])>10))
+  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview"].includes(name))
+    return fail(id,-32602,"Unknown public tool");
+  if (name==="veto_public_briefings" && (Object.keys(args).some(k=>k!=="limit") ||
+      (args["limit"]!==undefined && (!Number.isInteger(args["limit"]) || Number(args["limit"])<1 || Number(args["limit"])>10))))
     return fail(id,-32602,"Invalid limit");
+  if ((name==="veto_historical_data_archive" || name==="veto_supported_crypto_assets") && Object.keys(args).length)
+    return fail(id,-32602,"Unexpected arguments");
+  if (name==="veto_trade_risk_preview") {
+    const preview=tradeRiskPreview(args);
+    if (!preview) return fail(id,-32602,"Invalid trade inputs or direction");
+    return ok(id,{content:[{type:"text",text:JSON.stringify(preview)}],isError:false});
+  }
+  if (name==="veto_supported_crypto_assets") {
+    const assets=ASSET_CATALOG.filter(a=>a.assetClass==="crypto").map(a=>({
+      symbol:a.symbol,name:a.name,configuredCoverage:a.coverage,factors:a.factors,
+      currentDecisionVerified:false,currentSourceFreshness:"NOT_CHECKED",
+    }));
+    return ok(id,{content:[{type:"text",text:JSON.stringify({
+      kind:"VETO_CRYPTO_COVERAGE",isLive:false,isCurrentMarketData:false,
+      note:"Configured coverage is not verification of current trading decisions.",
+      assets
+    })}],isError:false});
+  }
   try{
     let result:Record<string,unknown>;
     if(name==="veto_public_briefings"){
