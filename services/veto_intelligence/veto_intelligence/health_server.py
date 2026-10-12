@@ -9,6 +9,7 @@ class HealthState:
     def __init__(self):
         self.started_at=datetime.now(timezone.utc)
         self.ready=False
+        self.deployment_ready=False
         self.handoff_pending=False
         self.detail="starting"
 
@@ -17,6 +18,23 @@ class HealthState:
 
     def mark_not_ready(self,detail:str):
         self.ready=False; self.handoff_pending=False; self.detail=detail
+
+    def mark_initialized(self, detail: str = "worker initialized, waiting for live market evidence"):
+        """Allow deployment after DB lease and engine startup, not fresh trade data.
+
+        Market decision and live execution gates are governed independently by
+        /market-readyz and the risk/admission checks. Deployment must not fail
+        solely because an illiquid asset has no trade in the last 10 seconds.
+        """
+        self.deployment_ready=True
+        self.handoff_pending=False
+        self.detail=detail
+
+    def mark_stopping(self,detail:str="worker stopping"):
+        self.deployment_ready=False
+        self.ready=False
+        self.handoff_pending=False
+        self.detail=detail
 
     def mark_handoff_pending(self):
         """Railway can drain the prior leader only after accepting new standby.
@@ -42,11 +60,13 @@ async def _handle(reader:asyncio.StreamReader,writer:asyncio.StreamWriter,state:
         elif path=="/readyz":
             # An exclusive-leader Railway rollout must accept a standby before
             # Railway drains the old lease holder. Never claim market readiness.
-            accepted=state.ready or state.handoff_pending
+            accepted=state.deployment_ready or state.ready or state.handoff_pending
             code=200 if accepted else 503
             body={
                 "status":"ready" if state.ready else (
-                    "handoff_pending" if state.handoff_pending else "not_ready"
+                    "initialized_no_market" if state.deployment_ready else (
+                        "handoff_pending" if state.handoff_pending else "not_ready"
+                    )
                 ),
                 "market_ready":state.ready,
                 "detail":state.detail,

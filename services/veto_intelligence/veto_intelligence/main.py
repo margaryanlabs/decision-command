@@ -589,9 +589,9 @@ async def run():
                     name=f"validation-{version}",
                 ),
             ])
-        state.mark_not_ready("waiting for first post-lease market event"); await collector.run_bybit()
+        state.mark_initialized("primary worker initialized; market freshness checked separately"); await collector.run_bybit()
     finally:
-        state.mark_not_ready("worker stopping")
+        state.mark_stopping("worker stopping")
         for task in tasks: task.cancel()
         if tasks: await asyncio.gather(*tasks,return_exceptions=True)
         if engine is not None:
