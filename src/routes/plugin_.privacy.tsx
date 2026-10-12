@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicNav } from "@/components/public/public-nav";
-export const Route=createFileRoute("/plugin/privacy")({
+export const Route=createFileRoute("/plugin_/privacy")({
   head:()=>({meta:[{title:"Privacy — VETO ChatGPT Plugin"},{name:"description",content:"Privacy practices of the VETO ChatGPT plugin and public read-only MCP."}]}),
   component:Privacy,
 });

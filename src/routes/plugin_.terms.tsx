@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicNav } from "@/components/public/public-nav";
-export const Route=createFileRoute("/plugin/terms")({head:()=>({meta:[{title:"Terms — VETO ChatGPT Plugin"}]}),component:Terms});
+export const Route=createFileRoute("/plugin_/terms")({head:()=>({meta:[{title:"Terms — VETO ChatGPT Plugin"}]}),component:Terms});
 function Terms(){return <main className="min-h-screen bg-[#060709] text-white"><PublicNav/><article className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
 <p className="text-xs font-bold uppercase tracking-[.2em] text-[#ff725c]">Margaryan Labs / Plugin policies</p><h1 className="mt-5 text-5xl font-semibold tracking-[-.07em]">Terms of use</h1><p className="mt-5 text-sm text-white/55">Effective 12 October 2026. For VETO Crypto Decision Intelligence plugin features.</p>
 <div className="mt-10 space-y-9 text-sm leading-7 text-white/70">

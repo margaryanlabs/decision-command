@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicNav } from "@/components/public/public-nav";
-export const Route=createFileRoute("/plugin/support")({head:()=>({meta:[{title:"Support — VETO ChatGPT Plugin"}]}),component:Support});
+export const Route=createFileRoute("/plugin_/support")({head:()=>({meta:[{title:"Support — VETO ChatGPT Plugin"}]}),component:Support});
 function Support(){return <main className="min-h-screen bg-[#060709] text-white"><PublicNav/><section className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
 <p className="text-xs font-bold uppercase tracking-[.2em] text-[#ff725c]">Margaryan Labs / Help</p><h1 className="mt-5 text-5xl font-semibold tracking-[-.07em]">VETO plugin support</h1>
 <p className="mt-6 text-sm leading-7 text-white/60">For help installing VETO on mobile or web, report a calculation problem, or ask about privacy, contact <a href="mailto:margaryanlabs@gmail.com" className="text-[#ff725c] underline">margaryanlabs@gmail.com</a>.</p>
