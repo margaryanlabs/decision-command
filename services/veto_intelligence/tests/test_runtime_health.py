@@ -41,7 +41,7 @@ class RuntimeLeaseTests(unittest.IsolatedAsyncioTestCase):
         await fetch_latest_observed_market_ts(
             conn, symbols=["BTC", "ETH", "SOL"], since=since,
         )
-        self.assertIn("from veto.ingestion_checkpoints", conn.query)
+        self.assertIn("left join veto.ingestion_checkpoints", conn.query)
         self.assertIn("left join veto.ingestion_checkpoints", conn.query)
         self.assertIn("c.feed in ('trades', 'orderbook')", conn.query)
         self.assertIn("count(*) = count(trade_at)", conn.query)
