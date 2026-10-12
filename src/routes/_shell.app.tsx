@@ -102,7 +102,7 @@ function CommandDashboard() {
     <div className="decision-command-page veto-ds-command-layout my-veto-command-v3 space-y-5">
       {/* One task first. No experimental/research controls compete with the
           selected asset and its evidence-gated decision on initial render. */}
-      <UnifiedAssetScope compact />
+      <UnifiedAssetScope compact/>
       <section id="veto-decision-current" className="veto-ds-command-section"
         aria-label={ru ? "Текущее решение" : "Current decision"}>
         <DecisionWorkspace />
