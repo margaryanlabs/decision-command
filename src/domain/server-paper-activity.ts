@@ -57,7 +57,7 @@ function string(v: unknown, limit = 80): string {
 function timestamp(v: unknown, optional = false): string | null {
   if (v === null && optional) return null;
   const s = string(v, 50);
-  if (!/(?:Z|[+-]\d\d(?::?\d\d)?)$/i.test(s) || !Number.isFinite(Date.parse(s)))
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/i.test(s) || !Number.isFinite(Date.parse(s)))
     throw new Error("INVALID_PAPER_ACTIVITY_TIME");
   return s;
 }
