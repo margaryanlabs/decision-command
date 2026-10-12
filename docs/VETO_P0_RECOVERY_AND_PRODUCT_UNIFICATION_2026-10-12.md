@@ -16,13 +16,17 @@ No exchange API permissions, trade execution, RLS, risk thresholds, model promot
 1. **Backpressure:** failing trade/liquidation writes now use bounded timeouts and exponential retry spacing instead of retrying every 250ms. Buffered events are retained to the existing bounded queue; orderbook state keeps the newest pending snapshot. The retry remains at-least-once and must be deduplicated downstream when replayed.
 2. **Critical ingestion checkpoint safety:** per-(venue,symbol,feed) serialization removes races between in-memory pending counters and their database acknowledgements. Critical pool admission now has an eight-second bound.
 3. **Source timestamp health gate:** the worker's runtime freshness now uses the original primary Bybit trade/book observation time capped by the receive timestamp. A delayed write ACK or new auxiliary ingestion event can no longer masquerade as fresh source evidence.
-4. **Provider restrictions:** explicit HTTP 403/451 websocket handshake failures back off instead of retrying every two seconds. No geographic bypass is attempted.
-5. **Trustworthy user messaging:** authenticated workspace banners show the timestamp of the last persisted main VETO market event when the main worker is degraded. A healthy process heartbeat is not presented as a current trading recommendation.
-6. **Regression tests:** simulated write failures, hung book delivery, restricted provider, and concurrent checkpoint persistence—no keys, trades or database changes.
+4. **Per-asset evidence integrity:** readiness requires both trade and orderbook observations for every configured primary instrument, never merely the newest checkpoint from a single liquid symbol. Oldest required timestamp is the conservative health boundary.
+5. **Source/ACK observability:** periodic worker telemetry separates received websocket packets from persisted event ACKs, retry backlog and bounded-queue evictions. It cannot grant trading authority.
+6. **Provider restrictions:** explicit HTTP 403/451 websocket handshake failures back off instead of retrying every two seconds. No geographic bypass is attempted.
+7. **Trustworthy user messaging:** authenticated workspace banners show the timestamp of the last persisted main VETO market event when the main worker is degraded. A healthy process heartbeat is not presented as a current trading recommendation.
+8. **Regression tests:** simulated write failures, hung book delivery, restricted provider, and concurrent checkpoint persistence—no keys, trades or database changes.
 
-## P0B — remaining before merge/production
+## P0B — verification and release gates
 
-- Run `python -m unittest discover -s tests -v` from `services/veto_intelligence` with Python 3.12+ and installed package dependencies. Fix all failures.
+- **Checked 2026-10-12:** Vercel preview passed mandatory scoped Python 3.12 regression suites (collector, ingestion checkpoint and runtime health) in a throwaway dependency venv; Python compilation, TypeScript typecheck and frontend build also passed.
+- Full Python suite still needs running on the reviewed Railway worker build. Scoped passing tests do not prove upstream Bybit access or production recovery.
+- Run the complete `python -m unittest discover -s tests -v` from `services/veto_intelligence` on a Python 3.12+ environment and fix failures.
 - Run `npm run prebuild && npm run build`, then `npm run test:runtime` and the focused UI contract suites; review Vercel preview.
 - Confirm delayed replay events cannot promote a stale heartbeat to LIVE; check source-observed timestamps separately from received/ACK timestamps.
 - Confirm Railway worker is the **single DB-lease leader** and compare its `/healthz`, `/readyz`, `/market-readyz` reports. `/readyz` can accept a handoff standby; it is **not** market freshness proof.
