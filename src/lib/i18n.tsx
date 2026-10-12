@@ -50,6 +50,7 @@ const DICT: Dict = {
   markets: { en: "Markets", ru: "Рынки", es: "Mercados", de: "Märkte", fr: "Marchés", pt: "Mercados", tr: "Piyasalar", ar: "الأسواق", zh: "市场", ja: "市場", ko: "시장", uk: "Ринки", hi: "बाज़ार", id: "Pasar" },
   execution: { en: "Execution", ru: "Исполнение" },
   botControl: { en: "Agent", ru: "Агент" },
+  paperTrading: { en: "Paper Trading", ru: "Paper Trading" },
   opportunity: { en: "Opportunity", ru: "Возможности" },
   orderFlow: { en: "Order Flow", ru: "Поток ордеров" },
   portfolio: { en: "Portfolio", ru: "Портфель", es: "Cartera", de: "Portfolio", fr: "Portefeuille", pt: "Portfólio", tr: "Portföy", ar: "المحفظة", zh: "投资组合", ja: "ポートフォリオ", ko: "포트폴리오", uk: "Портфель", hi: "पोर्टफोलियो", id: "Portofolio" },
