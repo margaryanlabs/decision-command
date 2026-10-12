@@ -27,6 +27,9 @@ export async function fetchPublicReadModelRows<T>(
   const config = getPublicReadModelConfig();
   if (!config) throw new Error("SUPABASE_ENV_MISSING");
   const path = pathAndQuery.startsWith("/") ? pathAndQuery : `/${pathAndQuery}`;
+  // A timeout in a large historical/secondary query must not open the circuit
+  // for heartbeat, safety, market state, and live admission snapshots.
+  const secondaryHistoryRead = /^\/veto_(?:live_decision_history|decision_memory)(?:\?|$)/.test(path);
   const endpoint = `${config.url}/rest/v1${path}`;
   for (let attempt = 0; attempt < 2; attempt++) {
     if (signal.aborted) throw signal.reason ?? new Error("READ_MODEL_ABORTED");
@@ -43,7 +46,7 @@ export async function fetchPublicReadModelRows<T>(
       if (!response.ok) {
         if (response.status === 429 || response.status >= 500) {
           // A loaded DB needs less work, not a wave of immediate retries.
-          notePublicReadOverload();
+          if (!secondaryHistoryRead) notePublicReadOverload();
         }
         throw new Error(`READ_MODEL_HTTP_${response.status}`);
       }
@@ -58,7 +61,7 @@ export async function fetchPublicReadModelRows<T>(
       const code = error instanceof Error ? error.message : "";
       const retryable = error instanceof TypeError || error instanceof DOMException && error.name === "TimeoutError";
       if (attempt !== 0 || !retryable || code.startsWith("READ_MODEL_")) throw error;
-      notePublicReadOverload();
+      if (!secondaryHistoryRead) notePublicReadOverload();
       await backoff(signal, 300);
     } finally {
       release();
