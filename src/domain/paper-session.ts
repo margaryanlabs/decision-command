@@ -97,7 +97,7 @@ export function paperMarkedEquity(session: PaperSession, mark: MarketSnapshot | 
     : null;
 }
 
-/** All computations are cash-only spot exposure, with no short/leverage/order API. */
+/** Cash-funded synthetic long on an indicative mark, no deliverable spot, short, leverage or order API. */
 export function executePaperFill(
   session: PaperSession, action: PaperAction, notionalUsd: number | null,
   quote: MarketSnapshot | undefined, connection: string, now: number,
