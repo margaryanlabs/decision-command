@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { buildVetoAuthRedirectUrl } from "../src/domain/veto-auth-redirect.ts";
+
+const auth = readFileSync(new URL("../src/routes/auth.tsx", import.meta.url), "utf8");
+const canonical = "https://veto-decision-command.vercel.app";
+
+test("production signup and password recovery never redirect to localhost", () => {
+  for (const intent of ["confirm", "recovery"]) {
+    assert.equal(buildVetoAuthRedirectUrl(intent, "http://localhost:3000", "", false), `${canonical}/auth?intent=${intent}`);
+    assert.equal(buildVetoAuthRedirectUrl(intent, "https://127.0.0.1:3000", "", false), `${canonical}/auth?intent=${intent}`);
+    assert.equal(buildVetoAuthRedirectUrl(intent, "", "http://localhost:5173", false), `${canonical}/auth?intent=${intent}`);
+    assert.equal(buildVetoAuthRedirectUrl(intent, "https://veto-decision-command.vercel.app/", "", false), `${canonical}/auth?intent=${intent}`);
+  }
+});
+
+test("development allows local preview but external/insecure redirects are rejected", () => {
+  assert.equal(buildVetoAuthRedirectUrl("confirm", "", "http://localhost:5173", true), "http://localhost:5173/auth?intent=confirm");
+  assert.equal(buildVetoAuthRedirectUrl("confirm", "javascript:alert(1)", "", false), `${canonical}/auth?intent=confirm`);
+  assert.equal(buildVetoAuthRedirectUrl("confirm", "http://example.com", "", false), `${canonical}/auth?intent=confirm`);
+});
+
+test("auth screen handles both restored sessions and auth events after opening email links", () => {
+  assert.match(auth, /supabase\.auth\.getSession\(\)/);
+  assert.match(auth, /event === "PASSWORD_RECOVERY"/);
+  assert.match(auth, /event === "SIGNED_IN"/);
+  assert.match(auth, /resolveCallback\(currentIntent\(\)\)/);
+  assert.match(auth, /buildVetoAuthRedirectUrl/);
+  assert.match(auth, /emailRedirectTo: redirect/);
+  assert.match(auth, /redirectTo: redirect/);
+});
