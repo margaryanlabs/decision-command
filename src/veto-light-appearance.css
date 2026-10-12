@@ -113,6 +113,40 @@ html[data-veto-appearance="light"] .veto-appearance-toggle:focus-visible {
   outline-offset: 3px;
 }
 
+/* Public pages are not all children of the private shell. Give each
+ * an equivalent light canvas and readable legacy Tailwind surface classes. */
+html[data-veto-appearance="light"] :is(
+  .veto-public-home,.veto-pricing-page,.public-observatory,
+  .veto-observatory,.veto-research-terminal,.veto-public-page
+) {
+  background: #f5f7fb !important;
+  color: var(--foreground);
+}
+html[data-veto-appearance="light"] :is(
+  .veto-public-home,.veto-pricing-page,.public-observatory,
+  .veto-observatory,.veto-research-terminal
+) :is([class*="bg-black"],[class*="bg-[#0"],[class*="bg-[#1"]) {
+  background-color: #fff !important;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-public-home,.veto-pricing-page,.public-observatory,
+  .veto-observatory,.veto-research-terminal
+) :is([class*="text-white"],[class*="text-[#f"],[class*="text-[#e"]) {
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-public-home,.veto-pricing-page,.public-observatory,
+  .veto-observatory,.veto-research-terminal
+) :is([class*="border-white"],[class*="border-[#"]) {
+  border-color: rgba(24,39,57,.14) !important;
+}
+/* Preserve dark analyst charts where fixed white tick/line colors would
+ * otherwise become unreadable on a white visual canvas. */
+html[data-veto-appearance="light"] :is(
+  .recharts-wrapper,.lightweight-charts,.tv-lightweight-charts,
+  .candlestick-chart,.chart-canvas,[data-chart-theme="dark"]
+) { color-scheme:dark; }
+
 /* A single accessible, touch-sized toggle on every public and private screen. */
 .veto-appearance-toggle {
   position: fixed;
