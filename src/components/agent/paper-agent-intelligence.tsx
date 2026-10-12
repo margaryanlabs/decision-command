@@ -15,7 +15,7 @@ const time=(s:string)=>new Date(s).toLocaleString("en-GB",{hour:"2-digit",minute
 const decisionColors:Record<string,string>={
   BUY:"border-[#7cc1a6]/30 bg-[#7cc1a6]/[.09] text-[#a0debf]",
   CLOSE:"border-[#df9595]/30 bg-[#df9595]/[.07] text-[#ebb0a9]",
-  WAIT:"border-[#829dae]/25 bg-[#829dae]/[.07] text-[#a6c1d0]",
+  WAIT:"border-[#aaaaaa]/25 bg-[#aaaaaa]/[.07] text-[#cccccc]",
   BLOCKED:"border-amber-300/20 bg-amber-300/[.075] text-amber-200",
 };
 const label=(a:string,ru:boolean)=>a==="NO_OBSERVATIONS"?(ru?"Нет подтверждённых наблюдений":"No observed evidence"):
@@ -50,14 +50,14 @@ export function PaperAgentIntelligence({run,ru,now}:{
   const regimeItem=regime.regime;
   return <section id="veto-agent-intelligence" className="space-y-4 scroll-mt-24">
     <div className="relative overflow-hidden rounded-[25px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] px-5 py-6 sm:px-7">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 size-80 rounded-full bg-[#84becf]/[.07] blur-[70px]"/>
+      
       <header className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.19em] text-[#aacddb]"><BrainCircuit size={16}/>VETO / AGENT INTELLIGENCE / 04</p>
+          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.19em] text-[#cccccc]"><BrainCircuit size={16}/>VETO / AGENT INTELLIGENCE / 04</p>
           <h2 className="mt-3 text-[clamp(1.7rem,3.2vw,2.65rem)] font-semibold leading-[1.1] tracking-[-.05em] text-[#eff5f7]">
             {ru?"Почему агент торгует — и есть ли у него преимущество?":"Why did the agent trade — and is there evidence of an edge?"}
           </h2>
-          <p className="mt-3 max-w-2xl text-xs leading-6 text-[#9daebd]">{ru?
+          <p className="mt-3 max-w-2xl text-xs leading-6 text-[#aaaaaa]">{ru?
             "Разбираем только записанные сервером решения, виртуальные исполнения и ограниченные наблюдения. Текущий рыночный контекст VETO показывается отдельно: он не переписывает причины старых сделок и не разрешает новые.":
             "Inspect recorded server decisions, modeled fills and bounded observations. Current VETO research context is separate: it neither rewrites historic fill reasons nor grants trading authority."}</p>
         </div>
@@ -73,17 +73,17 @@ export function PaperAgentIntelligence({run,ru,now}:{
           [ru?"Процент побед":"Win rate",percent(audit.winRatePct),ru?"От 5 закрытий":"Available after 5 closes"],
           [ru?"Profit Factor":"Profit Factor",audit.profitFactor===null?"—":audit.profitFactor.toFixed(2),ru?"От 10 закрытий и убытков":"Requires 10 closes and losses"],
           [ru?"Просадка":"Sample drawdown",percent(audit.sampleDrawdownPct),ru?"Не полная история":"Not a lifetime maximum"],
-        ].map(([name,value,sub])=><div key={name} className="min-w-0 rounded-2xl border border-[#334453]/80 bg-[var(--paper-inset)] p-3 sm:p-4">
-          <p className="text-[10px] font-medium text-[#9ab0c1]">{name}</p>
+        ].map(([name,value,sub])=><div key={name} className="min-w-0 rounded-2xl border border-[#454545]/80 bg-[var(--paper-inset)] p-3 sm:p-4">
+          <p className="text-[10px] font-medium text-[#aaaaaa]">{name}</p>
           <b className="mt-2 block break-words font-mono text-[clamp(.95rem,1.8vw,1.55rem)] font-semibold tracking-tight text-white">{value}</b>
-          <p className="mt-1 text-[9px] leading-4 text-[#8298aa]">{sub}</p>
+          <p className="mt-1 text-[9px] leading-4 text-[#aaaaaa]">{sub}</p>
         </div>)}
-      </div>:<div className="relative mt-6 rounded-xl border border-white/[.085] bg-white/[.025] p-6 text-sm text-[#a7bbc9]">
+      </div>:<div className="relative mt-6 rounded-xl border border-white/[.085] bg-white/[.025] p-6 text-sm text-[#aaaaaa]">
         {ru?"Запусти серверный Paper Agent, чтобы появились записанные решения и аналитика.":"Start a server Paper Agent to collect documented decisions and outcome evidence."}
       </div>}
       {audit&&<div className="relative mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#927e66]/25 bg-[#b49470]/[.055] px-4 py-3 text-xs text-[#d9c5a9]">
         <ShieldAlert size={16} className="shrink-0"/><b>{label(audit.evidenceVerdict,ru)}</b>
-        <span className="text-[#aebcc2]">{ru?
+        <span className="text-[#cccccc]">{ru?
           "Статистика не подтверждает прибыльность на будущих данных и не означает готовность к реальному капиталу.":
           "Not evidence of future profitability or live-capital readiness."}</span>
       </div>}
@@ -92,28 +92,28 @@ export function PaperAgentIntelligence({run,ru,now}:{
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.43fr)_minmax(310px,.83fr)]">
       <section className="min-w-0 overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.065] p-5 sm:p-6">
-          <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.17em] text-[#9ac7d6]"><Bot size={16}/> DECISION EXPLAINER</p>
+          <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.17em] text-[#cccccc]"><Bot size={16}/> DECISION EXPLAINER</p>
             <h3 className="mt-2 text-lg font-semibold text-white">{ru?"Что видел и решил агент":"Recorded reason and action"}</h3></div>
-          <span className="font-mono text-[10px] text-[#91a7b6]">{moments.length} {ru?"последних решений":"recent events"}</span>
+          <span className="font-mono text-[10px] text-[#aaaaaa]">{moments.length} {ru?"последних решений":"recent events"}</span>
         </div>
         {active?<div className="grid min-w-0 md:grid-cols-[minmax(0,.82fr)_minmax(0,1fr)]">
           <div className="max-h-[390px] space-y-1 overflow-y-auto border-b border-white/[.065] p-3 md:border-b-0 md:border-r">
             {moments.map((mark,i)=><button type="button" key={mark.slot} aria-pressed={active.slot===mark.slot}
               onClick={()=>setSelectedSlot(mark.slot)} className={"flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-3 text-left transition "+(mark.slot===active.slot?"border-[var(--paper-accent-border)]/40 bg-[var(--paper-accent-muted)]":"border-transparent bg-white/[.02] hover:bg-white/[.055]")}>
               <span><b className={"inline-flex rounded-md border px-2 py-1 font-mono text-[10px] "+(decisionColors[mark.decision]??decisionColors["WAIT"])}>{mark.decision}</b>
-                <span className="mt-2 block text-[10px] text-[#8ba2b3]">{time(mark.slot)}</span></span>
-              <span className="font-mono text-xs font-semibold text-[#c2d2dc]">{Number(mark.price).toLocaleString("en-US",{maximumFractionDigits:2})}</span>
+                <span className="mt-2 block text-[10px] text-[#aaaaaa]">{time(mark.slot)}</span></span>
+              <span className="font-mono text-xs font-semibold text-[#cccccc]">{Number(mark.price).toLocaleString("en-US",{maximumFractionDigits:2})}</span>
             </button>)}
           </div>
           <div className="p-5 sm:p-6">
             <span className={"inline-flex items-center rounded-lg border px-3 py-1.5 font-mono text-xs font-bold "+(decisionColors[active.decision]??decisionColors["WAIT"])}>{active.decision}</span>
             <h4 className="mt-4 text-lg font-semibold leading-snug text-[#ecf3f5]">{paperAgentReason(active.reason,ru)}</h4>
-            <p className="mt-3 font-mono text-xs text-[#b1c6d3]">{active.reason}</p>
+            <p className="mt-3 font-mono text-xs text-[#cccccc]">{active.reason}</p>
             <div className="mt-6 grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-3"><p className="text-[#91a5b4]">{ru?"Цена наблюдения":"Observed mark"}</p><b className="mt-1 block font-mono text-white">{money(Number(active.price))}</b></div>
-              <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-3"><p className="text-[#91a5b4]">{ru?"Капитал в записи":"Recorded equity"}</p><b className="mt-1 block font-mono text-white">{money(Number(active.equity_usd))}</b></div>
+              <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-3"><p className="text-[#aaaaaa]">{ru?"Цена наблюдения":"Observed mark"}</p><b className="mt-1 block font-mono text-white">{money(Number(active.price))}</b></div>
+              <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-3"><p className="text-[#aaaaaa]">{ru?"Капитал в записи":"Recorded equity"}</p><b className="mt-1 block font-mono text-white">{money(Number(active.equity_usd))}</b></div>
             </div>
-            <div className="mt-4 rounded-xl border border-white/[.065] bg-white/[.025] p-3 text-[11px] leading-5 text-[#aac0cd]">
+            <div className="mt-4 rounded-xl border border-white/[.065] bg-white/[.025] p-3 text-[11px] leading-5 text-[#cccccc]">
               {activeTrace?
                 <><b className={activeTrace.state==="LINKED"?"text-emerald-200":"text-amber-200"}>{activeTrace.state.replaceAll("_"," ")}</b>
                   <p className="mt-1">{ru?"Виртуальное исполнение:":"Recorded simulated fill:"} {money(Number(activeTrace.modeled_price))} · {activeTrace.side}</p>
@@ -122,13 +122,13 @@ export function PaperAgentIntelligence({run,ru,now}:{
                 <><CircleHelp className="mr-1 inline" size={14}/>{ru?"На эту минуту не найдено связанного виртуального исполнения. WAIT и BLOCKED обычно не создают сделку.":"No linked simulated fill in this minute. WAIT and BLOCKED normally do not generate a fill."}</>}
             </div>
           </div>
-        </div>:<div className="flex min-h-72 items-center justify-center p-6 text-center text-xs leading-6 text-[#9faebe]">{ru?"Серверных решений пока нет — их нельзя имитировать красивой историей.":"No server decisions yet. We do not fabricate a decision timeline."}</div>}
+        </div>:<div className="flex min-h-72 items-center justify-center p-6 text-center text-xs leading-6 text-[#aaaaaa]">{ru?"Серверных решений пока нет — их нельзя имитировать красивой историей.":"No server decisions yet. We do not fabricate a decision timeline."}</div>}
       </section>
 
       <section className="min-w-0 rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-2"><div><p className="text-[10px] font-bold tracking-[.17em] text-[#a1bfd0]">VETO / LIVE RESEARCH CONTEXT</p>
-          <h3 className="mt-2 text-lg font-semibold text-white">{ru?"Что рынок показывает сейчас":"Current research context"}</h3></div><FlaskConical className="text-[#b7c6da]" size={21}/></div>
-        <p className="mt-3 text-[11px] leading-6 text-[#a3b7c4]">{ru?
+        <div className="flex items-start justify-between gap-2"><div><p className="text-[10px] font-bold tracking-[.17em] text-[#cccccc]">VETO / LIVE RESEARCH CONTEXT</p>
+          <h3 className="mt-2 text-lg font-semibold text-white">{ru?"Что рынок показывает сейчас":"Current research context"}</h3></div><FlaskConical className="text-[#cccccc]" size={21}/></div>
+        <p className="mt-3 text-[11px] leading-6 text-[#aaaaaa]">{ru?
           "Исследовательский режим VETO из независимого публичного потока. Это текущее наблюдение, а НЕ объяснение прошлых сделок и НЕ команда агенту.":
           "Independent live market regime evidence. Current context only — not historic fill evidence and never a trading command."}</p>
         {regimeItem&&evidenceFresh?<div className="mt-5 space-y-4">
@@ -139,39 +139,39 @@ export function PaperAgentIntelligence({run,ru,now}:{
           {Object.entries(regimeItem.probabilities)
             .filter(([key,value])=>Number.isFinite(value)&&value>=0&&value<=100)
             .sort((a,b)=>b[1]-a[1]).slice(0,4).map(([name,value])=><div key={name}>
-              <div className="flex items-center justify-between gap-2 text-[11px] text-[#bcced9]"><span>{name.replaceAll("_"," ")}</span><b className="font-mono">{value.toFixed(0)}%</b></div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[.08]"><div className="h-full rounded-full bg-[#8bb4c8]" style={{width:value+"%"}}/></div>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#cccccc]"><span>{name.replaceAll("_"," ")}</span><b className="font-mono">{value.toFixed(0)}%</b></div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[.08]"><div className="h-full rounded-full bg-[#aaaaaa]" style={{width:value+"%"}}/></div>
             </div>)}
-          <p className="text-[10px] leading-5 text-[#7f97a9]">SOURCE · VETO LIVE REGIME · {time(regimeItem.observed_at)} · {regimeItem.regime_model_version}</p>
+          <p className="text-[10px] leading-5 text-[#aaaaaa]">SOURCE · VETO LIVE REGIME · {time(regimeItem.observed_at)} · {regimeItem.regime_model_version}</p>
         </div>:<div className="mt-5 flex min-h-32 flex-col items-center justify-center rounded-xl border border-amber-300/10 bg-amber-300/[.025] px-5 text-center">
           <ShieldAlert size={23} className="text-amber-200"/>
           <p className="mt-3 text-xs leading-6 text-[#c7b8a7]">{ru?"Свежего подтверждённого исследовательского режима нет. Ничего не прогнозируем.":"No fresh verified regime. No regime prediction is fabricated."}</p>
         </div>}
-        <Link to="/research-terminal" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 px-3 text-[11px] font-semibold text-[#b5d1df] hover:bg-white/[.045]">{ru?"Открыть исследования VETO":"Explore VETO Research"}<ArrowRight size={14}/></Link>
+        <Link to="/research-terminal" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 px-3 text-[11px] font-semibold text-[#cccccc] hover:bg-white/[.045]">{ru?"Открыть исследования VETO":"Explore VETO Research"}<ArrowRight size={14}/></Link>
       </section>
     </div>
 
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(310px,.8fr)]">
       <section className="min-w-0 overflow-hidden rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)]">
-        <div className="flex items-center gap-3 border-b border-white/[.065] p-5"><BarChart3 size={17} className="text-[#96c3d3]"/><div>
+        <div className="flex items-center gap-3 border-b border-white/[.065] p-5"><BarChart3 size={17} className="text-[#cccccc]"/><div>
           <h3 className="text-sm font-semibold text-white">{ru?"Результаты закрытых сделок":"Modeled trade outcomes"}</h3>
-          <p className="mt-1 text-[10px] text-[#8ea4b4]">{ru?"Включает только сохранённые CLOSE; это не кривая капитала всей стратегии.":"Recorded CLOSE results only, not total lifetime P&L."}</p></div></div>
+          <p className="mt-1 text-[10px] text-[#aaaaaa]">{ru?"Включает только сохранённые CLOSE; это не кривая капитала всей стратегии.":"Recorded CLOSE results only, not total lifetime P&L."}</p></div></div>
         {chart.length?<div className="h-[285px] min-w-0 p-4 sm:p-6"><ResponsiveContainer width="100%" height="100%">
           <BarChart data={chart} margin={{top:10,right:15,left:2,bottom:2}}>
-            <CartesianGrid stroke="#324452" strokeDasharray="2 6" opacity={.45} vertical={false}/>
-            <XAxis dataKey="at" tick={{fill:"#8ea5b7",fontSize:10}} tickLine={false} axisLine={false}/>
-            <YAxis tick={{fill:"#8ea5b7",fontSize:10}} tickLine={false} axisLine={false} width={53} tickFormatter={n=>"$"+Number(n).toFixed(0)}/>
-            <Tooltip formatter={v=>[money(Number(v)),"Paper CLOSE P&L"]} contentStyle={{background:"#112430",border:"1px solid #3b5363",borderRadius:12,color:"#e7eff3"}}/>
-            <ReferenceLine y={0} stroke="#9eb1bb" strokeDasharray="2 4"/>
+            <CartesianGrid stroke="#454545" strokeDasharray="2 6" opacity={.45} vertical={false}/>
+            <XAxis dataKey="at" tick={{fill:"#aaaaaa",fontSize:10}} tickLine={false} axisLine={false}/>
+            <YAxis tick={{fill:"#aaaaaa",fontSize:10}} tickLine={false} axisLine={false} width={53} tickFormatter={n=>"$"+Number(n).toFixed(0)}/>
+            <Tooltip formatter={v=>[money(Number(v)),"Paper CLOSE P&L"]} contentStyle={{background:"#171717",border:"1px solid #454545",borderRadius:12,color:"#e7eff3"}}/>
+            <ReferenceLine y={0} stroke="#aaaaaa" strokeDasharray="2 4"/>
             <Bar dataKey="pnl" maxBarSize={28} radius={[3,3,0,0]} isAnimationActive={false}>
               {chart.map((row,i)=><Cell key={i} fill={row.pnl>=0?"#82c3a6":"#d99194"}/>)}
             </Bar>
           </BarChart></ResponsiveContainer></div>:
-          <div className="flex h-[255px] flex-col items-center justify-center gap-2 px-7 text-center text-xs leading-6 text-[#9dafbd]"><Activity size={26} className="text-[#9ac0ce]"/>{ru?"Закрытых виртуальных сделок пока нет. Сначала нужны реальные наблюдения агента.":"No recorded simulated CLOSE fills. Results cannot be inferred yet."}</div>}
+          <div className="flex h-[255px] flex-col items-center justify-center gap-2 px-7 text-center text-xs leading-6 text-[#aaaaaa]"><Activity size={26} className="text-[#cccccc]"/>{ru?"Закрытых виртуальных сделок пока нет. Сначала нужны реальные наблюдения агента.":"No recorded simulated CLOSE fills. Results cannot be inferred yet."}</div>}
       </section>
       <section className="rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5 sm:p-6">
         <h3 className="flex items-center gap-2 text-sm font-bold text-[#e7f1f4]"><Gauge size={17} className="text-[#e0c39e]"/>{ru?"Проверка перед реальными деньгами":"Live-capital evidence gate"}</h3>
-        <p className="mt-3 text-[11px] leading-6 text-[#a5b7c5]">{ru?
+        <p className="mt-3 text-[11px] leading-6 text-[#aaaaaa]">{ru?
           "Система показывает пробелы в доказательствах, а не выдаёт торговые рекомендации или гарантии доходности.":
           "Evidence gaps, not live-capital approval or a performance promise."}</p>
         {audit?<div className="mt-5 space-y-3">
@@ -183,7 +183,7 @@ export function PaperAgentIntelligence({run,ru,now}:{
             [audit.currentFresh,ru?"Текущее серверное наблюдение свежее":"Recent trusted paper server mark"],
           ].map(([passed,label],i)=><div key={i} className="flex items-start gap-2 text-[11px] leading-5">
             <span className={"mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border text-[10px] "+(passed?"border-[#8abca7] text-[#a2dbc3]":"border-amber-300/25 text-amber-200")}>{passed?"✓":"–"}</span>
-            <span className={passed?"text-[#b8d7c6]":"text-[#abb4c0]"}>{label}</span></div>)}
+            <span className={passed?"text-[#b8d7c6]":"text-[#aaaaaa]"}>{label}</span></div>)}
         </div>:<p className="mt-5 text-xs text-slate-400">{ru?"Нет эксперимента":"No experiment yet"}</p>}
         <div className="mt-6 rounded-xl border border-amber-300/15 bg-amber-300/[.045] p-3 text-[11px] leading-5 text-[#dcc8aa]"><ShieldAlert className="mr-1 inline" size={15}/>{ru?
           "Даже прохождение всех пунктов НЕ подтверждает стратегию. Требуются независимый forward-тест, моделирование исполнения и внешняя проверка.":"Even passing every item does NOT validate a strategy. Independent forward testing, execution realism and external review are still required."}</div>

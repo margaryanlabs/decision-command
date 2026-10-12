@@ -1,120 +1,70 @@
-/* VETO Paper Trading: isolated visual system. Neither pricing nor agent authority changes. */
+/*
+ * VETO Paper Trading / canonical black system.
+ * This page has NO local themes. The existing site-wide black/white
+ * appearance control is the only appearance authority.
+ * Paper execution, source truthfulness and market colors are untouched.
+ */
 .veto-paper-arena {
-  --paper-base: #080b10;
-  --paper-panel: #0e1319;
-  --paper-panel-deep: #0b0f14;
-  --paper-inset: #151c23;
-  --paper-raised: #1a222b;
-  --paper-border: #303943;
-  --paper-accent: #abc8d7;
-  --paper-accent-muted: #253945;
-  --paper-accent-border: #718e9e;
-  --paper-chart-top: #121a22;
-  --paper-chart-bottom: #090d12;
-  --paper-grid: #34404b;
-  --paper-glow: rgba(147, 178, 195, .085);
+  --paper-base: #000000;
+  --paper-panel: #050505;
+  --paper-panel-deep: #000000;
+  --paper-inset: #0b0b0b;
+  --paper-raised: #121212;
+  --paper-border: rgba(255,255,255,.11);
+  --paper-accent: #f1f1f1;
+  --paper-accent-muted: #181818;
+  --paper-accent-border: rgba(255,255,255,.27);
+  --paper-chart-top: #080808;
+  --paper-chart-bottom: #000000;
+  --paper-grid: #292929;
+  --paper-ink: #ffffff;
+  --paper-secondary: #a9a9a9;
+  --paper-brand: #ff553d;
   color-scheme: dark;
   isolation: isolate;
   padding: clamp(9px, 1.5vw, 19px);
-  border-radius: 27px;
+  border-radius: 24px;
   border: 1px solid var(--paper-border);
-  background:
-    radial-gradient(ellipse 61% 24% at 83% 0%, var(--paper-glow), transparent 80%),
-    linear-gradient(163deg, var(--paper-panel-deep) -5%, var(--paper-base) 46%, var(--paper-base) 100%);
-  transition: background-color .2s ease, border-color .2s ease;
+  background: #000000;
+  color: var(--paper-ink);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
-.veto-paper-arena[data-paper-theme="blue-steel"] {
-  --paper-base: #091522;
-  --paper-panel: #112231;
-  --paper-panel-deep: #0b1927;
-  --paper-inset: #172d3c;
-  --paper-raised: #20394a;
-  --paper-border: #304b5c;
-  --paper-accent: #a8d0e1;
-  --paper-accent-muted: #294858;
-  --paper-accent-border: #699bb5;
-  --paper-chart-top: #122a3a;
-  --paper-chart-bottom: #0b1a27;
-  --paper-grid: #3a5465;
-  --paper-glow: rgba(69, 129, 166, .13);
+/* Respect the ONE global white/black toggle already owned by VETO. */
+html[data-veto-appearance="light"] .veto-paper-arena {
+  --paper-base: #f5f7fb;
+  --paper-panel: #ffffff;
+  --paper-panel-deep: #ffffff;
+  --paper-inset: #f0f3f7;
+  --paper-raised: #e9edf2;
+  --paper-border: rgba(24,39,57,.15);
+  --paper-accent: #17212e;
+  --paper-accent-muted: #e8edf3;
+  --paper-accent-border: rgba(24,39,57,.32);
+  --paper-chart-top: #ffffff;
+  --paper-chart-bottom: #f7f9fc;
+  --paper-grid: #dce3ea;
+  --paper-ink: #17212e;
+  --paper-secondary: #536374;
+  --paper-brand: #d92f2a;
+  color-scheme: light;
+  background: #f5f7fb;
+  color: var(--paper-ink);
 }
 
-.veto-paper-arena .paper-appearance-control {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid var(--paper-border);
-  border-radius: 14px;
-  background: var(--paper-panel-deep);
-  padding: 5px;
+.veto-paper-arena .paper-screen-header,
+.veto-paper-arena .paper-screen-surface {
+  background-color: var(--paper-panel-deep);
+  border-color: var(--paper-border);
 }
-
-.veto-paper-arena .paper-appearance-option {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  padding: 0 12px;
-  color: #9cabb7;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  letter-spacing: .012em;
-  transition: color .16s ease, border-color .16s ease, background-color .16s ease;
+.veto-paper-arena .paper-screen-header {
+  box-shadow: none;
 }
-
-.veto-paper-arena .paper-appearance-option:hover {
-  color: #e2edf2;
-  background: rgba(255,255,255,.04);
-}
-
-.veto-paper-arena .paper-appearance-option[aria-pressed="true"] {
-  color: #eff5f7;
-  background: var(--paper-accent-muted);
-  border-color: var(--paper-accent-border);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
-}
-
-.veto-paper-arena .paper-appearance-option:focus-visible {
-  outline: 2px solid var(--paper-accent);
+.veto-paper-arena :where(button, a, select, summary):focus-visible {
+  outline: 2px solid var(--paper-brand);
   outline-offset: 2px;
 }
 
-.veto-paper-arena .paper-appearance-swatch {
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
-  border-radius: 5px;
-  border: 1px solid rgba(255,255,255,.28);
-}
-
-.veto-paper-arena .paper-appearance-swatch--graphite {
-  background: linear-gradient(140deg, #303942 5%, #0b0f14 95%);
-}
-.veto-paper-arena .paper-appearance-swatch--blue-steel {
-  background: linear-gradient(140deg, #4c819f 5%, #0c1e30 95%);
-}
-
-.veto-paper-arena :where(.paper-appearance-control, .paper-screen-surface, .paper-screen-header) {
-  transition: border-color .2s ease, background-color .2s ease;
-}
-
-@media (max-width: 460px) {
-  .veto-paper-arena { padding: 9px; border-radius: 20px; }
-  .veto-paper-arena .paper-appearance-option { padding: 0 10px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .veto-paper-arena, .veto-paper-arena .paper-appearance-option,
-  .veto-paper-arena .paper-appearance-control,
-  .veto-paper-arena .paper-screen-surface { transition: none; }
-}
-
-/* Terminal focus occupies the viewport without changing trade/market state. */
 .veto-paper-arena .paper-chart-window--focus {
   position: fixed;
   inset: 0;
@@ -128,14 +78,12 @@
   overflow: auto;
   padding-bottom: env(safe-area-inset-bottom);
 }
-
 .veto-paper-arena .paper-chart-window--focus .paper-chart-focus-visual {
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: 350px;
 }
-
 .veto-paper-arena .paper-chart-window--focus .paper-chart-focus-visual svg {
   min-height: min(63dvh, 850px);
   max-height: 77dvh;
@@ -147,24 +95,17 @@
   min-height: 35px;
   place-items: center;
   border: 1px solid var(--paper-border);
-  border-radius: 10px;
-  color: #d3e0e9;
+  border-radius: 9px;
+  color: var(--paper-ink);
   background: transparent;
-  transition: background-color .16s ease, border-color .16s ease;
+  transition: background-color .15s ease, border-color .15s ease;
 }
 .veto-paper-arena .paper-chart-tool:not(:disabled):hover {
   background: var(--paper-accent-muted);
   border-color: var(--paper-accent-border);
 }
-.veto-paper-arena .paper-chart-tool:disabled {
-  opacity: .33;
-  cursor: not-allowed;
-}
-.veto-paper-arena .paper-chart-tool:focus-visible,
-.veto-paper-arena .paper-workspace-tab:focus-visible {
-  outline: 2px solid var(--paper-accent);
-  outline-offset: 2px;
-}
+.veto-paper-arena .paper-chart-tool:disabled { opacity: .32; cursor: not-allowed; }
+
 .veto-paper-arena .paper-workspace-tab {
   display: inline-flex;
   align-items: center;
@@ -174,20 +115,31 @@
   white-space: nowrap;
   padding: 0 15px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 11px;
   font-size: 12px;
   font-weight: 650;
-  color: #91a5b2;
+  color: var(--paper-secondary);
   transition: background-color .15s ease, border-color .15s ease;
 }
 .veto-paper-arena .paper-workspace-tab:hover {
-  color: #e0edf2;
-  background: rgba(255,255,255,.045);
+  color: var(--paper-ink);
+  background: var(--paper-accent-muted);
 }
 .veto-paper-arena .paper-workspace-tab[aria-selected="true"] {
-  color: #f1f6f8;
+  color: var(--paper-ink);
   background: var(--paper-accent-muted);
   border-color: var(--paper-accent-border);
+}
+
+/* No blue gradients or decorative glow behind the core trading data. */
+.veto-paper-arena .paper-surface-quiet { box-shadow: none; }
+.veto-paper-arena .paper-ink-subtle { color: var(--paper-secondary); }
+.veto-paper-arena .paper-veto-accent { color: var(--paper-brand); }
+.veto-paper-arena .paper-price-positive { color: #65c99c; }
+.veto-paper-arena .paper-price-negative { color: #e98989; }
+
+@media (max-width: 460px) {
+  .veto-paper-arena { padding: 9px; border-radius: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .veto-paper-arena .paper-chart-tool,

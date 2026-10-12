@@ -63,19 +63,19 @@ export function PaperExecutionReality({symbol,ru}:{symbol:string;ru:boolean}) {
   const isReady=!!assessment;
   return <section id="veto-execution-reality" className="overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)]">
     <header className="relative overflow-hidden border-b border-white/[.075] px-5 py-6 sm:px-7">
-      <div className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-[#85b9ca]/[.065] blur-[65px]" aria-hidden="true"/>
+      
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.19em] text-[#b3c7d5]"><Waves size={16}/>VETO / EXECUTION REALITY / 03</p>
+          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.19em] text-[#cccccc]"><Waves size={16}/>VETO / EXECUTION REALITY / 03</p>
           <h2 className="mt-2 text-[clamp(1.55rem,2.5vw,2.35rem)] font-semibold tracking-[-.05em] text-white">{ru?"Что произойдёт с виртуальным ордером?":"Can the visible market absorb a paper order?"}</h2>
-          <p className="mt-2 max-w-3xl text-xs leading-6 text-[#a0b3c1]">{ru?
+          <p className="mt-2 max-w-3xl text-xs leading-6 text-[#aaaaaa]">{ru?
             "Считываем настоящий публичный L2-стакан Hyperliquid. Проверяем спред, доступный объём и предполагаемую цену исполнения. Никаких реальных ордеров. Стакан — лишь моментальный снимок.":
             "Read-only public Hyperliquid L2 snapshot. Evaluate visible spread, depth and hypothetical average execution. No real orders. Not an execution guarantee."}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className={"inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-[10px] font-bold "+colors}>
             <span className={"size-1.5 rounded-full "+(book?"bg-emerald-300":"bg-amber-300")}/>{status}</span>
-          <button type="button" onClick={()=>setReload(n=>n+1)} aria-label={ru?"Обновить стакан":"Refresh order book"} className="flex size-10 items-center justify-center rounded-lg border border-white/10 text-[#b5c9d5] hover:bg-white/[.06]"><RefreshCcw size={16}/></button>
+          <button type="button" onClick={()=>setReload(n=>n+1)} aria-label={ru?"Обновить стакан":"Refresh order book"} className="flex size-10 items-center justify-center rounded-lg border border-white/10 text-[#cccccc] hover:bg-white/[.06]"><RefreshCcw size={16}/></button>
         </div>
       </div>
     </header>
@@ -83,35 +83,35 @@ export function PaperExecutionReality({symbol,ru}:{symbol:string;ru:boolean}) {
       <div className="min-w-0 border-b border-white/[.07] p-5 sm:p-7 xl:border-b-0 xl:border-r">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#829bab]">{ru?"Направление ордера":"Simulated direction"}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#aaaaaa]">{ru?"Направление ордера":"Simulated direction"}</p>
             <div className="mt-2 flex gap-2">{(["BUY","SELL"] as const).map(value=><button type="button" key={value} aria-pressed={side===value} onClick={()=>setSide(value)}
               className={"flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border text-sm font-bold transition "+(side===value?
                 value==="BUY"?"border-[#80c2a2]/45 bg-[#244538] text-[#b6edd0]":"border-[#c99391]/45 bg-[#49343b] text-[#f2c2bb]":
-                "border-white/10 bg-white/[.025] text-[#95aaba] hover:bg-white/[.06]")}>{value==="BUY"?<ArrowUpRight size={17}/>:<ArrowDownRight size={17}/>} {value}</button>)}</div>
+                "border-white/10 bg-white/[.025] text-[#aaaaaa] hover:bg-white/[.06]")}>{value==="BUY"?<ArrowUpRight size={17}/>:<ArrowDownRight size={17}/>} {value}</button>)}</div>
           </div>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#829bab]">{ru?"Виртуальный объём по средней цене":"Paper notional at midpoint"}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#aaaaaa]">{ru?"Виртуальный объём по средней цене":"Paper notional at midpoint"}</p>
             <div className="mt-2 grid grid-cols-4 gap-1.5">{[100,1000,10000,100000].map(value=><button type="button" aria-pressed={size===value} onClick={()=>setSize(value)} key={value}
-              className={"min-h-12 rounded-lg border px-1 font-mono text-xs transition "+(size===value?"border-[var(--paper-accent-border)]/45 bg-[var(--paper-accent-muted)] text-white":"border-white/10 bg-white/[.025] text-[#91a7b8] hover:bg-white/[.06]")}>{value>=1000?"$"+(value/1000)+"k":"$100"}</button>)}</div>
+              className={"min-h-12 rounded-lg border px-1 font-mono text-xs transition "+(size===value?"border-[var(--paper-accent-border)]/45 bg-[var(--paper-accent-muted)] text-white":"border-white/10 bg-white/[.025] text-[#aaaaaa] hover:bg-white/[.06]")}>{value>=1000?"$"+(value/1000)+"k":"$100"}</button>)}</div>
           </div>
         </div>
         <div className="mt-6 rounded-2xl border border-white/[.065] bg-[var(--paper-inset)] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-[10px] font-semibold tracking-[.15em] text-[#9eafc1]">{ru?"СТАКАН В МОМЕНТЕ":"OBSERVED ORDER BOOK"}</p>
-              <h3 className="mt-2 font-mono text-2xl font-semibold text-white">{symbol}<span className="text-sm text-[#7798aa]"> / USD</span></h3></div>
-            <div className="text-right"><p className="text-[10px] text-[#8298a8]">{ru?"Источник":"Source"} · HYPERLIQUID L2</p><p className="mt-1 font-mono text-xs text-[#bed1db]">{book?formatTime(book.observedAt):"—"}</p></div>
+            <div><p className="text-[10px] font-semibold tracking-[.15em] text-[#aaaaaa]">{ru?"СТАКАН В МОМЕНТЕ":"OBSERVED ORDER BOOK"}</p>
+              <h3 className="mt-2 font-mono text-2xl font-semibold text-white">{symbol}<span className="text-sm text-[#aaaaaa]"> / USD</span></h3></div>
+            <div className="text-right"><p className="text-[10px] text-[#aaaaaa]">{ru?"Источник":"Source"} · HYPERLIQUID L2</p><p className="mt-1 font-mono text-xs text-[#cccccc]">{book?formatTime(book.observedAt):"—"}</p></div>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-[#81c2a2]/15 bg-[#81c2a2]/[.045] p-3"><p className="text-[10px] text-[#9cbcae]">BEST BID</p><b className="mt-1 block font-mono text-lg text-[#bce3cc]">{book?fmt(book.bid):"—"}</b></div>
             <div className="rounded-xl border border-[#daaaa3]/15 bg-[#daaaa3]/[.045] p-3"><p className="text-[10px] text-[#bca4a3]">BEST ASK</p><b className="mt-1 block font-mono text-lg text-[#f0c1bb]">{book?fmt(book.ask):"—"}</b></div>
           </div>
           {book?<div className="mt-5">
-            <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#9aaebb]"><span>{desc}</span><span>{ru?"Объём USD":"Visible USD"}</span></div>
+            <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#aaaaaa]"><span>{desc}</span><span>{ru?"Объём USD":"Visible USD"}</span></div>
             <div className="mt-2 space-y-1.5">{top.map(level=><div key={level.price} className="relative isolate flex min-h-9 items-center justify-between overflow-hidden rounded-md bg-white/[.025] px-3 font-mono text-[11px]">
               <div className={"absolute inset-y-0 left-0 -z-10 "+(side==="BUY"?"bg-[#df8c87]/[.13]":"bg-[#78c09e]/[.14]")} style={{width:Math.max(2,level.price*level.size/max*100)+"%"}}/>
-              <span className={side==="BUY"?"text-[#edaaa4]":"text-[#9bdbba]"}>{fmt(level.price)}</span><span className="text-[#c3d3df]">{money(level.price*level.size,0)}</span>
+              <span className={side==="BUY"?"text-[#edaaa4]":"text-[#9bdbba]"}>{fmt(level.price)}</span><span className="text-[#cccccc]">{money(level.price*level.size,0)}</span>
             </div>)}</div>
-            <p className="mt-3 text-[10px] text-[#879dab]">{ru?"Показаны первые 9 уровней; расчёт использует все доступные уровни снимка.":"First nine levels shown; assessment sweeps all provided levels."}</p>
+            <p className="mt-3 text-[10px] text-[#aaaaaa]">{ru?"Показаны первые 9 уровней; расчёт использует все доступные уровни снимка.":"First nine levels shown; assessment sweeps all provided levels."}</p>
           </div>:<div className="mt-5 flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl border border-white/[.07] p-4 text-center text-xs text-slate-400">
             <ShieldAlert size={25} className="text-amber-200"/>{source.failed?(ru?"Стакан недоступен или истёк срок его актуальности.":"Order book unavailable or stale."):
               ru?"Загружаем подтверждённые биржевые уровни…":"Waiting for verified exchange depth…"}
@@ -120,26 +120,26 @@ export function PaperExecutionReality({symbol,ru}:{symbol:string;ru:boolean}) {
         </div>
       </div>
       <div className="min-w-0 p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="flex items-center gap-2 text-sm font-semibold text-white"><Gauge size={17} className="text-[#a6cad9]"/>{ru?"Исполнение — модель":"Hypothetical execution"}</h3><span className="rounded-md border border-white/10 bg-white/[.04] px-2 py-1 text-[10px] font-semibold text-[#b7c8d2]">L2 SWEEP / READ ONLY</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="flex items-center gap-2 text-sm font-semibold text-white"><Gauge size={17} className="text-[#cccccc]"/>{ru?"Исполнение — модель":"Hypothetical execution"}</h3><span className="rounded-md border border-white/10 bg-white/[.04] px-2 py-1 text-[10px] font-semibold text-[#cccccc]">L2 SWEEP / READ ONLY</span></div>
         <div className="mt-6 grid grid-cols-2 gap-3">
           {([
             [ru?"Спред":"Spread",assessment?fmt(assessment.spreadBps,2)+" bps":"—"],
             [ru?"Видимый объём исполнен":"Visible fill",assessment?fmt(assessment.completionPct,1)+"%":"—"],
             ["VWAP",assessment?money(assessment.estimatedVwap,4):"—"],
             [ru?"Ухудшение к mid":"Adverse impact",assessment?.impactBps!==null&&assessment?fmt(assessment.impactBps,2)+" bps":"—"],
-          ] as const).map(([label,value])=><div key={label} className="rounded-xl border border-white/[.075] bg-[var(--paper-inset)] p-3"><p className="text-[10px] text-[#96acba]">{label}</p><p className="mt-2 break-words font-mono text-lg font-semibold text-[#e7f0f3]">{value}</p></div>)}
+          ] as const).map(([label,value])=><div key={label} className="rounded-xl border border-white/[.075] bg-[var(--paper-inset)] p-3"><p className="text-[10px] text-[#aaaaaa]">{label}</p><p className="mt-2 break-words font-mono text-lg font-semibold text-[#e7f0f3]">{value}</p></div>)}
         </div>
-        <div className="mt-6"><div className="flex items-center justify-between gap-3 text-[11px]"><span className="text-[#b4c5d0]">{ru?"Дополнительная задержка / ухудшение":"Additional adverse latency scenario"}</span><b className="font-mono text-[#d7b99b]">{latency} bps</b></div>
+        <div className="mt-6"><div className="flex items-center justify-between gap-3 text-[11px]"><span className="text-[#cccccc]">{ru?"Дополнительная задержка / ухудшение":"Additional adverse latency scenario"}</span><b className="font-mono text-[#cccccc]">{latency} bps</b></div>
           <div className="mt-3 grid grid-cols-4 gap-2">{[0,5,15,30].map(value=><button key={value} type="button" aria-pressed={latency===value} onClick={()=>setLatency(value)}
-            className={"min-h-10 rounded-lg border font-mono text-xs "+(latency===value?"border-[#b8ad9e]/45 bg-[var(--paper-raised)] text-white":"border-white/10 text-[#92a6b3] hover:bg-white/[.05]")}>{value}</button>)}</div>
+            className={"min-h-10 rounded-lg border font-mono text-xs "+(latency===value?"border-[#b8ad9e]/45 bg-[var(--paper-raised)] text-white":"border-white/10 text-[#aaaaaa] hover:bg-white/[.05]")}>{value}</button>)}</div>
         </div>
         <div className="mt-6 space-y-3 rounded-xl border border-white/[.07] bg-black/20 p-4 text-xs">
-          <div className="flex items-center justify-between gap-2 text-[#a0b2c0]"><span>{ru?"Оценка комиссии (10 bps)":"Modeled fee (10 bps)"}</span><b className="font-mono text-white">{isReady?money(assessment.estimatedFeeUsd):"—"}</b></div>
-          <div className="flex items-center justify-between gap-2 text-[#a0b2c0]"><span>{ru?"Ухудшение + комиссия":"Price impact + fee"}</span><b className="font-mono text-[#e6c0a5]">{isReady?money(assessment.adverseCostUsd):"—"}</b></div>
-          <div className="flex items-center justify-between gap-2 text-[#a0b2c0]"><span>{ru?"Не заполнено, монет":"Unfilled coin quantity"}</span><b className="font-mono text-white">{isReady?fmt(assessment.remainderQty,7):"—"}</b></div>
+          <div className="flex items-center justify-between gap-2 text-[#aaaaaa]"><span>{ru?"Оценка комиссии (10 bps)":"Modeled fee (10 bps)"}</span><b className="font-mono text-white">{isReady?money(assessment.estimatedFeeUsd):"—"}</b></div>
+          <div className="flex items-center justify-between gap-2 text-[#aaaaaa]"><span>{ru?"Ухудшение + комиссия":"Price impact + fee"}</span><b className="font-mono text-[#e6c0a5]">{isReady?money(assessment.adverseCostUsd):"—"}</b></div>
+          <div className="flex items-center justify-between gap-2 text-[#aaaaaa]"><span>{ru?"Не заполнено, монет":"Unfilled coin quantity"}</span><b className="font-mono text-white">{isReady?fmt(assessment.remainderQty,7):"—"}</b></div>
           <div className="h-px bg-white/[.08]"/>
           <div className="flex items-center justify-between gap-2"><span className="text-[#d9e6ea]">{ru?"Модельный денежный поток":"Modeled cash flow"}</span><b className="font-mono text-lg text-white">{isReady?money(assessment.modeledNetCashUsd):"—"}</b></div>
-          <p className="text-[10px] leading-5 text-[#899cad]">{side==="BUY"?(ru?"Расход при виртуальной покупке":"Hypothetical buy cost"):(ru?"Поступление от виртуальной продажи":"Hypothetical sell proceeds")}</p>
+          <p className="text-[10px] leading-5 text-[#aaaaaa]">{side==="BUY"?(ru?"Расход при виртуальной покупке":"Hypothetical buy cost"):(ru?"Поступление от виртуальной продажи":"Hypothetical sell proceeds")}</p>
         </div>
         <div className={"mt-5 flex items-start gap-2 rounded-xl border p-4 text-xs leading-6 "+(assessment?.quality==="FULL"?"border-emerald-400/15 bg-emerald-400/[.04] text-[#b3d6c2]":"border-amber-300/15 bg-amber-300/[.045] text-[#e0c6a7]")}>
           {assessment?.quality==="FULL"?<ShieldCheck size={17} className="mt-1 shrink-0"/>:<ShieldAlert size={17} className="mt-1 shrink-0"/>}
@@ -151,7 +151,7 @@ export function PaperExecutionReality({symbol,ru}:{symbol:string;ru:boolean}) {
               "Insufficient public depth for a complete fill. Remainder is unfilled, not assigned an invented price."):
               ru?"Подтверждённого снимка недостаточно для оценки исполнения.":"No verified current order book to price the hypothetical order."}</p>
         </div>
-        <p className="mt-4 flex items-start gap-2 text-[10px] leading-5 text-[#859cab]"><Activity size={14} className="mt-0.5 shrink-0"/>{ru?
+        <p className="mt-4 flex items-start gap-2 text-[10px] leading-5 text-[#aaaaaa]"><Activity size={14} className="mt-0.5 shrink-0"/>{ru?
           "Результат относится только к текущему снимку L2, не пересчитывает прошлый P&L, не меняет стратегию и не запускает реальную торговлю. Нужны будущие исследования исполнения и funding.":
           "Current L2 snapshot only. Does not alter prior P&L, future decisions, exchange orders, or model funding and queue priority."}</p>
       </div>
