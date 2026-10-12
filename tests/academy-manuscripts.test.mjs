@@ -34,10 +34,13 @@ const chapters=[
   "28-where-data-comes-from",
   "29-walk-forward-protocol",
   "30-regime-stress-and-uncertainty",
+  "31-the-night-liquidity-vanished",
+  "32-other-peoples-money",
+  "33-the-day-you-did-not-trade",
 ];
 
 for(const locale of ["ru","en","hy"]){
-  test(`${locale} has all thirty draft chapters`,()=>{
+  test(`${locale} has all thirty-three draft chapters`,()=>{
     for(const slug of chapters){
       const body=readFileSync(resolve(`education/book/${locale}/${slug}.md`),"utf8");
       assert.ok(body.startsWith("# "),"chapter needs a heading: "+slug);
@@ -60,6 +63,25 @@ test("chapter 01 opens as a book, not a course promotion",()=>{
     assert.ok(!body.slice(0,900).toLowerCase().includes(courseWord),`course pitch returned to opening: ${locale}`);
     assert.ok(!/^## (Задания|Exercises|Առաջադրանքներ)/m.test(body),`chapter must read as a book: ${locale}`);
   }
+});
+
+test("literary arc keeps chapter 02/03 and new Part X consistent across locales",()=>{
+  for(const locale of ["ru","en","hy"]){
+    for(const slug of ["02-how-education-sells","03-luck-versus-edge","31-the-night-liquidity-vanished","32-other-peoples-money","33-the-day-you-did-not-trade"]){
+      const text=readFileSync(resolve(`education/book/${locale}/${slug}.md`),"utf8");
+      assert.ok(text.length>2400,`literary manuscript unexpectedly shortened: ${locale}/${slug}`);
+      assert.ok(!/^## (Задания|Exercises|Առաջադրանքներ)/m.test(text),`literary scene became a worksheet: ${locale}/${slug}`);
+    }
+  }
+  const catalogue=readFileSync(resolve("src/lib/academy-manuscripts.ts"),"utf8");
+  const reader=readFileSync(resolve("src/routes/academy.book.tsx"),"utf8");
+  const progress=readFileSync(resolve("src/lib/academy-reading-progress.ts"),"utf8");
+  for(const id of ["31","32","33"]){
+    assert.ok(catalogue.includes(`id:"${id}",part:10`),`missing Part X entry ${id}`);
+    for(const lang of ["ru","en","hy"]) assert.ok(catalogue.includes(`"${id}":${lang}${id}`),`missing text lookup: ${lang}/${id}`);
+  }
+  assert.ok(reader.includes('part10:"X / ЦЕНА ВЫБОРА"'),"reader missing Part X title");
+  assert.ok(progress.includes("3[0-3]"),"reader progress storage excludes Part X");
 });
 
 test("research source register records methodological limitations",()=>{
