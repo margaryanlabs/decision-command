@@ -16,7 +16,7 @@ export function readVetoAppearance(): VetoAppearance {
 
 export function applyVetoAppearance(value: VetoAppearance) {
   if (typeof document === "undefined") return;
-  document.documentElement.dataset.vetoAppearance = value;
+  document.documentElement.dataset["vetoAppearance"] = value;
   document.documentElement.style.colorScheme = value;
   const themeColor = document.querySelector('meta[name="theme-color"]');
   themeColor?.setAttribute("content", value === "light" ? "#f5f7fb" : "#07090b");
