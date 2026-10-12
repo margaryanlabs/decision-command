@@ -13,6 +13,11 @@ from .model_specs import CHAMPION
 
 LEASE_NAME="veto-intelligence-primary"
 LEASE_TTL_SECONDS=45
+# Ten-asset trade streams are event-driven (some instruments go quiet >10s).
+# This is only aggregate operational health; per-asset admission/risk gates
+# retain their own stricter evidence checks and cannot inherit this threshold.
+PRIMARY_MARKET_SOURCE_MAX_AGE_SECONDS = 30
+
 
 
 async def fetch_latest_observed_market_ts(
@@ -134,7 +139,7 @@ async def publish_runtime_health(source:ConnectionSource,symbols:list[str],wid:s
         last_market=await fetch_latest_observed_market_ts(conn,symbols=symbols)
         last_signal=await fetch_latest_signal_ts(conn)
         now=datetime.now(timezone.utc); freshness=None if last_market is None else max(0.0,(now-last_market).total_seconds())
-        status="HEALTHY" if freshness is not None and freshness<=10 else "DEGRADED"
+        status="HEALTHY" if freshness is not None and freshness<=PRIMARY_MARKET_SOURCE_MAX_AGE_SECONDS else "DEGRADED"
         detail=None if status=="HEALTHY" else ("No market events observed yet." if freshness is None else f"Market data stale for {freshness:.1f}s")
         await conn.execute("select veto.mark_stale_runtime_workers()")
         await conn.execute("""insert into veto.runtime_heartbeats(worker_id,started_at,heartbeat_at,symbols,research_champion_version,active_dynamic_shadows,last_market_event_at,last_signal_at,status,detail)
