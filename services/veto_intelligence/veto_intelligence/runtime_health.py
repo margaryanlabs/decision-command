@@ -18,29 +18,51 @@ LEASE_TTL_SECONDS=45
 async def fetch_latest_observed_market_ts(
     conn: asyncpg.Connection,
     *,
+    symbols: list[str] | tuple[str, ...],
     since: datetime | None = None,
+    venue: str = "bybit",
 ) -> datetime | None:
-    """Return actual primary market *source* freshness, never ACK recency.
+    """Return the OLDEST primary (trades AND orderbook) source observation.
 
-    A delayed retry can insert a day-old trade just now. Its fresh received_at
-    must not promote /readyz, runtime heartbeat or any trading decision to LIVE.
-    Only primary Bybit trades/books currently drive the canonical decision
-    engine. Auxiliary providers need explicit qualification before promotion.
+    Heartbeat/readiness must never accept a single live BTC book while
+    another symbol or its trade stream is stale. A delayed DB acknowledgement
+    does not count as a new observation. Missing symbols/feeds fail closed.
+    Only the configured primary venue can establish core trading readiness:
+    auxiliary observations never grant trading authority.
     """
-    where_clause = "where venue='bybit' and feed in ('trades','orderbook')"
-    if since is not None:
-        where_clause += " and received_at >= $1"
-    query = f"""
-        select max(least(observed_at, received_at))
-        from veto.ingestion_checkpoints
-        {where_clause}
+    if not symbols:
+        return None
+    requested = list(dict.fromkeys(str(symbol).upper() for symbol in symbols if symbol))
+    if not requested or not venue:
+        return None
+    # Small indexed source projection: no raw history scan. The join starts
+    # from the configured instrument universe, so a missing market/side cannot
+    # disappear from the aggregate and masquerade as healthy.
+    query = """
+        with requested as (
+            select unnest($1::text[]) as symbol
+        ), observed as (
+            select requested.symbol,
+              max(c.observed_at) filter (where c.feed = 'trades') as trade_at,
+              max(c.observed_at) filter (where c.feed = 'orderbook') as book_at
+            from requested
+            left join veto.ingestion_checkpoints c
+              on c.symbol = requested.symbol and c.venue = $2
+             and c.feed in ('trades', 'orderbook')
+             and ($3::timestamptz is null or c.received_at >= $3)
+             and c.observed_at <= now() + interval '5 seconds'
+             and c.observed_at <= c.received_at + interval '5 seconds'
+            group by requested.symbol
+        )
+        select case
+          when count(*) = count(trade_at)
+           and count(*) = count(book_at)
+           and count(*) > 0
+          then min(least(trade_at, book_at))
+          else null end
+        from observed
     """
-    if since is None:
-        return await conn.fetchval(query)
-    return await conn.fetchval(
-        query,
-        since,
-    )
+    return await conn.fetchval(query, requested, venue, since)
 
 
 async def fetch_latest_signal_ts(conn: asyncpg.Connection) -> datetime | None:
@@ -109,7 +131,7 @@ async def publish_runtime_health(source:ConnectionSource,symbols:list[str],wid:s
                where status='ENROLLED_SHADOW' and expires_at>now()"""
         ) or 0)
         previous=await conn.fetchval("select status from veto.runtime_heartbeats where worker_id=$1",wid)
-        last_market=await fetch_latest_observed_market_ts(conn)
+        last_market=await fetch_latest_observed_market_ts(conn,symbols=symbols)
         last_signal=await fetch_latest_signal_ts(conn)
         now=datetime.now(timezone.utc); freshness=None if last_market is None else max(0.0,(now-last_market).total_seconds())
         status="HEALTHY" if freshness is not None and freshness<=10 else "DEGRADED"
