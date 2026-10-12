@@ -63,22 +63,8 @@ html[data-veto-appearance="light"] :is(
   background: rgba(255,255,255,.96) !important;
   border-color: var(--hairline) !important;
 }
-html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-auth-page, .veto-public-nav, .veto-public-page)
-  :is([class*="bg-black"],[class*="bg-[#0"],[class*="bg-[#1"]) {
-  background-color: #ffffff !important;
-}
-html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-auth-page, .veto-public-page)
-  :is([class*="text-white"],[class*="text-[#f"],[class*="text-[#e"]) {
-  color: #17212e !important;
-}
-html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-auth-page)
-  :is([class*="border-white"],[class*="border-[#"]) {
-  border-color: rgba(24,39,57,.14) !important;
-}
-html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-public-nav, .veto-auth-page)
-  :is([class*="bg-white/"],[class*="bg-white["]) {
-  background-color: rgba(32,50,70,.045) !important;
-}
+/* Deprecated blanket class-substring overrides removed: they whitened dark chart
+ * canvases without changing their white axis/text strokes. */
 html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-auth-page)
   :is(.panel,.veto-stage,.veto-surface,.institutional-stage,.veto-ds-panel,.veto-ds-journey-nav) {
   color: var(--foreground);
@@ -122,24 +108,8 @@ html[data-veto-appearance="light"] :is(
   background: #f5f7fb !important;
   color: var(--foreground);
 }
-html[data-veto-appearance="light"] :is(
-  .veto-public-home,.veto-pricing-page,.public-observatory,
-  .veto-observatory,.veto-research-terminal
-) :is([class*="bg-black"],[class*="bg-[#0"],[class*="bg-[#1"]) {
-  background-color: #fff !important;
-}
-html[data-veto-appearance="light"] :is(
-  .veto-public-home,.veto-pricing-page,.public-observatory,
-  .veto-observatory,.veto-research-terminal
-) :is([class*="text-white"],[class*="text-[#f"],[class*="text-[#e"]) {
-  color: #17212e !important;
-}
-html[data-veto-appearance="light"] :is(
-  .veto-public-home,.veto-pricing-page,.public-observatory,
-  .veto-observatory,.veto-research-terminal
-) :is([class*="border-white"],[class*="border-[#"]) {
-  border-color: rgba(24,39,57,.14) !important;
-}
+/* Deprecated blanket class-substring overrides removed: they whitened dark chart
+ * canvases without changing their white axis/text strokes. */
 /* Preserve dark analyst charts where fixed white tick/line colors would
  * otherwise become unreadable on a white visual canvas. */
 html[data-veto-appearance="light"] :is(
@@ -185,3 +155,135 @@ html[data-veto-appearance="light"] .veto-appearance-toggle {
   .veto-appearance-toggle span { display: none; }
 }
 @media(prefers-reduced-motion:reduce) { .veto-appearance-toggle{transition:none;} }
+
+/* VETO LIGHT / CONTRAST REPAIR
+ * Respect semantic design tokens first. Never globally recolor every white
+ * text utility or CSS hex background: those may be chart overlays, P&L
+ * signals, glowing labels, or colored CTA buttons.
+ */
+html[data-veto-appearance="light"] {
+  --veto-shell-bg: #f5f7fb;
+  --veto-shell-elevated: #ffffff;
+  --veto-card: #ffffff;
+  --veto-card-strong: #ffffff;
+  --veto-border: rgba(24,39,57,.14);
+  --veto-border-strong: rgba(24,39,57,.22);
+  --veto-canvas: #f5f7fb;
+  --veto-panel: #ffffff;
+  --veto-panel-strong: #ffffff;
+  --veto-panel-soft: #f2f5fa;
+  --veto-line: rgba(24,39,57,.13);
+  --veto-line-strong: rgba(24,39,57,.22);
+  --veto-ink: #17212e;
+  --veto-ink-soft: #435267;
+  --veto-ink-muted: #627086;
+  --veto-ink-faint: #6d7c8e;
+  --veto-red: #d92f2a;
+  --veto-red-bright: #c62125;
+  --veto-shadow: 0 16px 44px rgba(26,47,71,.075);
+  --veto-shadow-soft: 0 8px 22px rgba(26,47,71,.055);
+  --veto-red-glow: rgba(217,47,42,.055);
+  --veto-blue-glow: rgba(53,95,147,.05);
+  --veto-glow: rgba(217,47,42,.055);
+}
+html[data-veto-appearance="light"] :is(
+  .veto-client-shell,.veto-workspace,.veto-public-home,.veto-pricing-page,
+  .veto-public-page,.veto-auth-page,.public-observatory,.veto-observatory,
+  .veto-research-terminal,.veto-public-nav
+) {
+  --veto-ds-focus: #ba252a;
+  --veto-ds-text: #17212e;
+  --veto-ds-text-muted: #536276;
+  color: var(--foreground);
+}
+html[data-veto-appearance="light"] :is(
+  .veto-topbar,.veto-sidebar,.veto-mobile-nav,.veto-public-nav,
+  .veto-public-nav__drawer,[data-slot="sheet-content"]
+) :is(button,a,select,svg) {
+  color: inherit;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-topbar,.veto-sidebar,.veto-mobile-nav,.veto-public-nav,
+  .veto-public-nav__drawer
+) :is([class~="bg-black"],[class~="bg-black/95"],[class~="bg-black/90"]) {
+  background-color: #f3f6fa !important;
+  border-color: var(--border) !important;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-topbar,.veto-sidebar,.veto-mobile-nav,.veto-public-nav
+) :is([class*="border-white/"],[class*="border-white["]) {
+  border-color: var(--border) !important;
+}
+/* Brand actions and real up/down states retain their own backgrounds and
+ * contrasting text. These are not neutral cards. */
+html[data-veto-appearance="light"] :is(
+  .veto-client-shell,.veto-public-nav,.veto-pricing-page,.veto-auth-page,
+  .veto-public-home,.public-observatory
+) :is([class~="bg-primary"],[class~="bg-primary/90"]) {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-client-shell,.veto-public-nav,.veto-pricing-page,.veto-auth-page,
+  .veto-public-home,.public-observatory
+) :is([class~="bg-primary"],[class~="bg-primary/90"]) :is(span,svg) {
+  color: inherit;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-sidebar,.veto-topbar,.veto-public-nav,.veto-public-nav__drawer
+) :is(a,button,select) {
+  text-shadow: none;
+}
+html[data-veto-appearance="light"] .veto-sidebar .veto-source-authority,
+html[data-veto-appearance="light"] .veto-sidebar .veto-ds-runtime-link,
+html[data-veto-appearance="light"] .veto-sidebar .veto-ds-collapsed-tools {
+  background: #f3f6fa !important;
+  color: var(--foreground);
+  border-color: var(--border);
+}
+/* Real charts and SVG plotted data must not be painted white by text utility
+ * fallbacks. Maintain a dark plotting island if chart ticks are light. */
+html[data-veto-appearance="light"] :is(
+  .tv-lightweight-charts,.lightweight-charts,.candlestick-chart,
+  [data-chart-theme="dark"]
+) {
+  color-scheme: dark;
+  --veto-ink:#f5f7fa;
+  --veto-ink-soft:#bec7d0;
+  --veto-line:rgba(235,238,243,.12);
+}
+html[data-veto-appearance="light"] :is(
+  .tv-lightweight-charts,.lightweight-charts,.candlestick-chart,
+  [data-chart-theme="dark"]
+) :is(canvas,svg) {
+  filter: none;
+}
+/* Common icons, ghosts, and form fields should not blend into light panels. */
+html[data-veto-appearance="light"] :is(
+  .veto-client-shell,.veto-auth-page,.veto-public-home,.veto-pricing-page
+) :is(input,textarea,select) {
+  caret-color: #17212e;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-client-shell,.veto-auth-page,.veto-public-home,.veto-pricing-page
+) :is(input,textarea):not([type="checkbox"]):not([type="radio"]) {
+  border-color: rgba(24,39,57,.2);
+}
+
+/* Public plan cards were almost invisible: their dark-mode 1–2% white fills
+ * and thin white borders disappear against the bright Pricing page. */
+html[data-veto-appearance="light"] .veto-pricing-page
+  :is([class*="bg-white/"],[class*="bg-white["]) {
+  background: #ffffff !important;
+}
+html[data-veto-appearance="light"] .veto-pricing-page
+  :is([class*="border-white/"],[class*="border-white["]) {
+  border-color: rgba(24,39,57,.15) !important;
+}
+html[data-veto-appearance="light"] .veto-pricing-page
+  :is(h1,h2,h3,h4,p) {
+  color: var(--foreground);
+}
+html[data-veto-appearance="light"] .veto-pricing-page :is(
+  .veto-eyebrow,[class~="text-muted-foreground"]
+) { color: #536276; }
