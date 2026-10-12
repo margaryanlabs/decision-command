@@ -92,7 +92,8 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
     document.body.style.overflow="hidden";
     return ()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=previous;};
   },[focus]);
-  const stale = ready && clock - rows[rows.length-1]!.closeTime > SPAN[interval] + 3*60_000;
+  const historicalWindow=rightOffset>0;
+  const stale = ready && !historicalWindow && clock - rows[rows.length-1]!.closeTime > SPAN[interval] + 3*60_000;
   const last = rows.at(-1);
   const selectedIndex = ready ? Math.max(0,Math.min(rows.length-1,hover ?? rows.length-1)) : -1;
   const selected = selectedIndex >= 0 ? rows[selectedIndex] : null;
@@ -164,7 +165,7 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
       </div>
       <div className="flex items-center gap-2">
         <span className={"inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-semibold "+(!ready?"border-amber-300/15 bg-amber-300/[.05] text-amber-200":stale?"border-amber-300/15 bg-amber-300/[.05] text-amber-200":"border-emerald-300/15 bg-emerald-300/[.05] text-[#9ed2bb]")}>
-          <span className={"size-1.5 rounded-full "+(ready&&!stale?"bg-emerald-300":"bg-amber-300")}/>{!ready?"UNAVAILABLE":stale?"HISTORY STALE":"OBSERVED"} 
+          <span className={"size-1.5 rounded-full "+(ready&&!stale?"bg-emerald-300":"bg-amber-300")}/>{!ready?"UNAVAILABLE":historicalWindow?"HISTORICAL":stale?"HISTORY STALE":"OBSERVED"} 
         </span>
         <button type="button" onClick={()=>setRefreshId(v=>v+1)} aria-label={ru?"Обновить свечи":"Refresh candles"} className="grid size-10 place-items-center rounded-lg border border-white/10 text-slate-300 transition hover:bg-white/[.06]"><RefreshCw size={15}/></button>
         <button type="button" aria-label={focus?(ru?"Выйти из фокус-режима":"Exit focus mode"):(ru?"Увеличить график":"Focus chart")} onClick={()=>setFocus(v=>!v)} className="grid size-10 place-items-center rounded-lg border border-[var(--paper-border)] text-slate-200 hover:bg-white/[.07]">{focus?<Minimize2 size={17}/>:<Expand size={17}/>}</button>
@@ -225,7 +226,7 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
           {showVolume && rows.map((c,i)=>{const vHeight=c.volume/plotted!.maxVolume*59;return <rect key={"vol"+c.openTime} x={plotted!.x(i)-plotted!.width/2} y={422-vHeight} width={plotted!.width} height={vHeight} fill={c.close>=c.open?GREEN:RED} opacity=".42"/>;})}
           {last && <g><line x1="25" x2="995" y1={plotted!.priceY(last.close)} y2={plotted!.priceY(last.close)} stroke={last.close>=last.open?GREEN:RED} strokeDasharray="3 4" strokeOpacity=".7"/><rect x="996" y={plotted!.priceY(last.close)-11} width="80" height="22" rx="4" fill={last.close>=last.open?"#264c43":"#543840"}/><text x="1035" y={plotted!.priceY(last.close)+4} fill="#e8f4ef" textAnchor="middle" fontSize="10.5" fontWeight="700">{fmt(last.close)}</text></g>}
           <text x="29" y="24" fill="#a1b8c6" fontSize="12" fontWeight="600">HYPERLIQUID / {interval.toUpperCase()} / USD</text>
-          <text x="990" y="24" fill={stale?"#e5ba87":"#93bead"} fontSize="11" textAnchor="end">{stale?"DELAYED":"CLOSED"} · {recentTime}</text>
+          <text x="990" y="24" fill={stale?"#e5ba87":"#93bead"} fontSize="11" textAnchor="end">{historicalWindow?"HISTORICAL":stale?"DELAYED":"CLOSED"} · {recentTime}</text>
         </svg>
       </div></div>}
     </div>
