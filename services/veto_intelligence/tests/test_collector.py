@@ -155,6 +155,41 @@ class CollectorBatchingTests(unittest.IsolatedAsyncioTestCase):
 
 
 
+
+
+class CollectorTelemetryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_acked_events_only_increase_after_successful_persistence(self):
+        seen = []
+        async def good(kind, payload):
+            seen.append((kind, len(payload)))
+        collector = PublicMarketCollector(["BTC"], good)
+        now = datetime.now(timezone.utc)
+        collector.pending_trades.extend([
+            TradeEvent("bybit", "BTC", now, 100.0, 1.0, "buy"),
+            TradeEvent("bybit", "BTC", now, 101.0, 1.0, "sell"),
+        ])
+        self.assertEqual(collector._ack_events["trades"], 0)
+        await collector._flush_once(include_books=False)
+        self.assertEqual(seen, [("trades", 2)])
+        self.assertEqual(collector._ack_events["trades"], 2)
+        self.assertEqual(collector._ack_events["books"], 0)
+
+    async def test_queue_eviction_is_counted_not_silently_lost(self):
+        collector = PublicMarketCollector(["BTC"], RecordingHandler())
+        with patch.object(collector_module, "MAX_PENDING_EVENTS", 2):
+            await collector._handle({
+                "topic": "publicTrade.BTCUSDT",
+                "data": [
+                    {"T": 1_786_530_000_000+i, "s": "BTCUSDT",
+                     "S": "Buy", "p": str(100+i), "v": "1"}
+                    for i in range(3)
+                ],
+            })
+        self.assertEqual(len(collector.pending_trades), 2)
+        self.assertEqual(collector._dropped_events["trades"], 1)
+        self.assertEqual([e.price for e in collector.pending_trades], [101.0, 102.0])
+
+
 class CollectorPersistenceBackpressureTests(unittest.IsolatedAsyncioTestCase):
     async def test_failing_trade_batch_is_buffered_and_retry_does_not_storm(self):
         attempts = []
