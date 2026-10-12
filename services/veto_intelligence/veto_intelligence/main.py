@@ -289,11 +289,17 @@ async def wait_for_primary_lease(dsn:str,wid:str,state:HealthState,wait_seconds:
         if asyncio.get_running_loop().time()>=deadline: return False
         await asyncio.sleep(2)
 
-async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:datetime,interval_seconds:int=2):
+async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:datetime,symbols:list[str],interval_seconds:int=2):
     assert store.pool
     while True:
         try:
-            async with store.pool.acquire() as conn: last_market=await fetch_latest_observed_market_ts(conn,since=lease_acquired_at)
+            # A saturated DB pool must never keep readiness falsely pending
+            # forever. Cancel the read and fail closed until the next cycle.
+            async with store.pool.acquire(timeout=5) as conn:
+                last_market = await asyncio.wait_for(
+                    fetch_latest_observed_market_ts(conn, since=lease_acquired_at, symbols=symbols),
+                    timeout=4,
+                )
             if last_market is None: state.mark_not_ready("waiting for first post-lease market event")
             else:
                 age=max(0.0,(datetime.now(timezone.utc)-last_market).total_seconds()); state.mark_ready(f"fresh market feed · {age:.1f}s") if age<=10 else state.mark_not_ready(f"market feed stale · {age:.1f}s")
@@ -354,7 +360,7 @@ async def run():
         restored=restore_venue_health(await load_venue_health(store.pool))
         if restored: print(f"restored {restored} persisted venue-health states")
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
-        tasks=[asyncio.create_task(context_loop(store,engine,symbols)),asyncio.create_task(institutional_context_loop(engine,60)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(comparison_loop(store.background_pool,interval_seconds=60)),asyncio.create_task(champion_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(proof_loop(store.dsn,interval_seconds=300)),asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15)),asyncio.create_task(readiness_loop(store,state,lease_acquired_at,2))]
+        tasks=[asyncio.create_task(context_loop(store,engine,symbols)),asyncio.create_task(institutional_context_loop(engine,60)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(comparison_loop(store.background_pool,interval_seconds=60)),asyncio.create_task(champion_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(proof_loop(store.dsn,interval_seconds=300)),asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15)),asyncio.create_task(readiness_loop(store,state,lease_acquired_at,symbols,2))]
         tasks.append(asyncio.create_task(public_projection_worker(store.dsn, symbols)))
         tasks.append(
             asyncio.create_task(

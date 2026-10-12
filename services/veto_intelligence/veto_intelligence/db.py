@@ -75,6 +75,9 @@ class VetoStore:
         self._checkpoint_last: dict[tuple[str, str, str], datetime] = {}
         self._checkpoint_pending: dict[tuple[str, str, str], tuple[int, datetime]] = {}
         self._checkpoint_slots = asyncio.Semaphore(self.CHECKPOINT_WRITE_CONCURRENCY)
+        # Per-feed serialization prevents concurrent ACKs from racing the same
+        # pending delta; a failed write must never discard a later batch.
+        self._checkpoint_locks: dict[tuple[str, str, str], asyncio.Lock] = defaultdict(asyncio.Lock)
         self._feature_last: dict[str, datetime] = {}
         self._regime_projection_last: dict[str, datetime] = {}
         self._regime_projection_primary: dict[str, str] = {}
@@ -374,6 +377,21 @@ class VetoStore:
         observed_at: datetime,
         count: int,
     ):
+        # Each feed checkpoint and its persisted counters must advance as one
+        # ordered ACK. The lock covers in-memory pending values and the DB
+        # commit. Different feeds retain independent concurrency.
+        key = (venue, symbol, feed)
+        async with self._checkpoint_locks[key]:
+            await self._write_checkpoint_serial(venue, symbol, feed, observed_at, count)
+
+    async def _write_checkpoint_serial(
+        self,
+        venue: str,
+        symbol: str,
+        feed: str,
+        observed_at: datetime,
+        count: int,
+    ):
         assert self.pool
         now=datetime.now(timezone.utc)
         key=(venue,symbol,feed)
@@ -387,7 +405,7 @@ class VetoStore:
         # advances received/persisted counters. This adds no round-trip to the
         # hot path and makes every successfully acknowledged raw batch
         # reconcilable. Do not clear the pending delta until both writes commit.
-        async with self.pool.acquire() as conn:
+        async with self.pool.acquire(timeout=8) as conn:
             async with conn.transaction():
                 await conn.execute(
                     """with checkpoint as (

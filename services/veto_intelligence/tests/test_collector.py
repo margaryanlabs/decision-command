@@ -153,6 +153,133 @@ class CollectorBatchingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([book.best_bid for book in delivered_books], [100.0, 102.0])
 
 
+
+
+
+
+class CollectorTelemetryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_acked_events_only_increase_after_successful_persistence(self):
+        seen = []
+        async def good(kind, payload):
+            seen.append((kind, len(payload)))
+        collector = PublicMarketCollector(["BTC"], good)
+        now = datetime.now(timezone.utc)
+        collector.pending_trades.extend([
+            TradeEvent("bybit", "BTC", now, 100.0, 1.0, "buy"),
+            TradeEvent("bybit", "BTC", now, 101.0, 1.0, "sell"),
+        ])
+        self.assertEqual(collector._ack_events["trades"], 0)
+        await collector._flush_once(include_books=False)
+        self.assertEqual(seen, [("trades", 2)])
+        self.assertEqual(collector._ack_events["trades"], 2)
+        self.assertEqual(collector._ack_events["books"], 0)
+
+    async def test_queue_eviction_is_counted_not_silently_lost(self):
+        collector = PublicMarketCollector(["BTC"], RecordingHandler())
+        with patch.object(collector_module, "MAX_PENDING_EVENTS", 2):
+            await collector._handle({
+                "topic": "publicTrade.BTCUSDT",
+                "data": [
+                    {"T": 1_786_530_000_000+i, "s": "BTCUSDT",
+                     "S": "Buy", "p": str(100+i), "v": "1"}
+                    for i in range(3)
+                ],
+            })
+        self.assertEqual(len(collector.pending_trades), 2)
+        self.assertEqual(collector._dropped_events["trades"], 1)
+        self.assertEqual([e.price for e in collector.pending_trades], [101.0, 102.0])
+
+
+class CollectorPersistenceBackpressureTests(unittest.IsolatedAsyncioTestCase):
+    async def test_failing_trade_batch_is_buffered_and_retry_does_not_storm(self):
+        attempts = []
+
+        async def flaky(kind, payload):
+            attempts.append((kind, [item.price for item in payload]))
+            if len(attempts) == 1:
+                raise TimeoutError("pool saturated")
+
+        collector = PublicMarketCollector(["BTC"], flaky)
+        now = datetime.now(timezone.utc)
+        collector.pending_trades.append(
+            TradeEvent("bybit", "BTC", now, 100.0, 1.0, "buy")
+        )
+        await collector._flush_once(include_books=False)
+        self.assertEqual(collector._trade_failures, 1)
+        self.assertEqual(len(collector.pending_trades), 1)
+        retry_after = collector._trade_retry_after
+        self.assertGreater(retry_after, asyncio.get_running_loop().time())
+        # A new message is preserved during the cooldown.
+        collector.pending_trades.append(
+            TradeEvent("bybit", "BTC", now, 101.0, 1.0, "sell")
+        )
+        await collector._flush_once(include_books=False)
+        self.assertEqual(len(attempts), 1)
+        self.assertEqual(len(collector.pending_trades), 2)
+        collector._trade_retry_after = 0.0
+        await collector._flush_once(include_books=False)
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(attempts[1][1], [100.0, 101.0])
+        self.assertEqual(collector.pending_trades, [])
+        self.assertEqual(collector._trade_failures, 0)
+
+    async def test_hung_book_writer_times_out_and_retains_latest_snapshot(self):
+        blocked = asyncio.Event()
+        calls = 0
+
+        async def slow(kind, payload):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                await blocked.wait()
+
+        collector = PublicMarketCollector(["BTC"], slow)
+        now = datetime.now(timezone.utc)
+        first = BookTop("bybit", "BTC", now, [(100.0, 1.0)], [(101.0, 1.0)])
+        newest = BookTop("bybit", "BTC", now, [(102.0, 1.0)], [(103.0, 1.0)])
+        collector.pending_books["BTC"] = first
+        with patch.object(collector_module, "BOOK_FLUSH_DELIVERY_TIMEOUT_SECONDS", 0.02):
+            await collector._flush_once(include_books=True)
+            self.assertIsNotNone(collector._book_batch_task)
+            # A newer book remains authoritative while the previous batch fails.
+            collector.pending_books["BTC"] = newest
+            await asyncio.wait_for(collector._book_batch_task, timeout=0.5)
+            self.assertEqual(collector._book_failures, 1)
+            self.assertEqual(collector.pending_books["BTC"].best_bid, 102.0)
+            await collector._flush_once(include_books=True)
+            self.assertEqual(calls, 1)
+            collector._book_retry_after = 0.0
+            await collector._flush_once(include_books=True)
+            if collector._book_batch_task is not None:
+                await asyncio.wait_for(collector._book_batch_task, timeout=0.5)
+            self.assertEqual(calls, 2)
+            self.assertEqual(collector._book_failures, 0)
+
+
+class CollectorDeniedProviderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_http_403_uses_restricted_backoff_not_fast_retry(self):
+        class Forbidden(Exception):
+            status_code = 403
+
+        delays = []
+
+        def denied(*args, **kwargs):
+            raise Forbidden("403")
+
+        async def stop_after_first_delay(seconds):
+            delays.append(seconds)
+            raise asyncio.CancelledError
+
+        collector = PublicMarketCollector(["BTC"], RecordingHandler())
+        with (
+            patch.object(collector_module.websockets, "connect", side_effect=denied),
+            patch.object(collector_module.asyncio, "sleep", side_effect=stop_after_first_delay),
+        ):
+            with self.assertRaises(asyncio.CancelledError):
+                await collector._run_stream("trades", ["publicTrade.BTCUSDT"])
+        self.assertEqual(delays, [collector_module.RESTRICTED_STREAM_BACKOFF_SECONDS])
+
+
 class FakeSubscriptionSocket:
     """A live TCP websocket with acks/pongs but no useful market payload."""
 

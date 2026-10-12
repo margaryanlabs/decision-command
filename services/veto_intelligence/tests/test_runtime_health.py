@@ -35,17 +35,37 @@ class RuntimeLeaseTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await release_worker_lease("postgres://unused","")
 
-    async def test_latest_market_observation_uses_compact_ingestion_checkpoints(self):
+    async def test_latest_market_observation_requires_all_primary_source_feeds(self):
         conn = RecordingConnection()
         since = datetime(2026, 8, 12, tzinfo=timezone.utc)
-
-        await fetch_latest_observed_market_ts(conn, since=since)
-
-        self.assertIn("from veto.ingestion_checkpoints", conn.query)
-        self.assertIn("where received_at >= $1", conn.query)
+        await fetch_latest_observed_market_ts(
+            conn, symbols=["BTC", "ETH", "SOL"], since=since,
+        )
+        self.assertIn("left join veto.ingestion_checkpoints", conn.query)
+        self.assertIn("left join veto.ingestion_checkpoints", conn.query)
+        self.assertIn("c.feed in ('trades', 'orderbook')", conn.query)
+        self.assertIn("count(*) = count(trade_at)", conn.query)
+        self.assertIn("count(*) = count(book_at)", conn.query)
+        self.assertIn("min(least(trade_at, book_at))", conn.query)
+        self.assertIn("c.observed_at <= now() + interval '5 seconds'", conn.query)
+        self.assertIn("c.observed_at <= c.received_at + interval '5 seconds'", conn.query)
+        self.assertIn("c.received_at >= $3", conn.query)
+        self.assertNotIn("select max(received_at)", conn.query)
         self.assertNotIn("veto.market_events", conn.query)
-        self.assertNotIn("veto.orderbook_snapshots", conn.query)
-        self.assertEqual(conn.args, (since,))
+        self.assertEqual(conn.args, (["BTC", "ETH", "SOL"], "bybit", since))
+
+    async def test_empty_universe_does_not_make_market_ready(self):
+        conn = RecordingConnection()
+        result = await fetch_latest_observed_market_ts(conn, symbols=[])
+        self.assertIsNone(result)
+        self.assertFalse(conn.query)
+
+    async def test_duplicates_in_configured_universe_are_not_double_counted(self):
+        conn = RecordingConnection()
+        await fetch_latest_observed_market_ts(
+            conn, symbols=["btc", "BTC", "eth"], venue="bybit",
+        )
+        self.assertEqual(conn.args, (["BTC", "ETH"], "bybit", None))
 
     async def test_latest_signal_observation_uses_compact_public_projection(self):
         conn = RecordingConnection()

@@ -19,6 +19,33 @@ MAX_PENDING_EVENTS = 50_000
 # Ten actively traded symbols should never be silent for a whole minute.
 MARKET_PAYLOAD_IDLE_SECONDS = 60.0
 STREAM_RECONNECT_BACKOFF_SECONDS = 2.0
+RESTRICTED_STREAM_BACKOFF_SECONDS = 60.0
+# Bound writes independently from WebSocket receive. Back off when the hot
+# Postgres acknowledgement lane is overloaded instead of retrying every 250ms.
+FLUSH_DELIVERY_TIMEOUT_SECONDS = 20.0
+# A complete book delivery includes a ClickHouse write plus up to ten serialized
+# bounded per-asset checkpoints. Give that batch more time than a trade flush.
+BOOK_FLUSH_DELIVERY_TIMEOUT_SECONDS = 60.0
+FLUSH_FAILURE_MIN_BACKOFF_SECONDS = 2.0
+FLUSH_FAILURE_MAX_BACKOFF_SECONDS = 60.0
+INGESTION_TELEMETRY_INTERVAL_SECONDS = 60.0
+
+
+def _flush_backoff(failures: int) -> float:
+    return min(
+        FLUSH_FAILURE_MAX_BACKOFF_SECONDS,
+        FLUSH_FAILURE_MIN_BACKOFF_SECONDS * (2 ** min(max(failures - 1, 0), 5)),
+    )
+
+
+def _restricted_http_status(exc: Exception) -> int | None:
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    if status is None:
+        status = getattr(exc, "status_code", None)
+    return status if isinstance(status, int) else None
+
+
 
 
 def dt(ms: int | float) -> datetime:
@@ -34,6 +61,15 @@ class PublicMarketCollector:
         self.pending_liquidations: list[LiquidationEvent] = []
         self.pending_books: dict[str, BookTop] = {}
         self._book_batch_task: asyncio.Task[None] | None = None
+        self._trade_failures = 0
+        self._trade_retry_after = 0.0
+        self._book_failures = 0
+        self._book_retry_after = 0.0
+        # In-process counters distinguish a working websocket from successful
+        # durable ACKs. Never use these to grant execution authority.
+        self._source_packets = {"trades": 0, "market": 0}
+        self._ack_events = {"trades": 0, "liquidations": 0, "books": 0}
+        self._dropped_events = {"trades": 0, "liquidations": 0}
 
     async def run_bybit(self):
         trade_topics = [f"publicTrade.{symbol}USDT" for symbol in self.symbols]
@@ -94,16 +130,26 @@ class PublicMarketCollector:
                             raise RuntimeError(f"bybit-{name} subscription rejected")
                         topic = packet.get("topic")
                         if isinstance(topic, str) and topic in subscribed:
-                            latest_market_payload = loop.time()
                             await self._handle(packet)
+                            latest_market_payload = loop.time()
+                            self._source_packets[name] += 1
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                print(f"bybit-{name}-stream error: {type(exc).__name__}: {exc}")
-                await asyncio.sleep(STREAM_RECONNECT_BACKOFF_SECONDS)
+                status = _restricted_http_status(exc)
+                if status in (403, 451):
+                    # Access restrictions are not transient feed gaps.
+                    # Never hammer or bypass a denied venue.
+                    print(f"bybit-{name}-stream restricted HTTP {status}; retry delayed")
+                    await asyncio.sleep(RESTRICTED_STREAM_BACKOFF_SECONDS)
+                else:
+                    print(f"bybit-{name}-stream error: {type(exc).__name__}: {exc}")
+                    await asyncio.sleep(STREAM_RECONNECT_BACKOFF_SECONDS)
 
     async def _flush_loop(self):
-        next_book_flush = asyncio.get_running_loop().time()
+        loop = asyncio.get_running_loop()
+        next_book_flush = loop.time()
+        next_telemetry = loop.time() + INGESTION_TELEMETRY_INTERVAL_SECONDS
         while True:
             await asyncio.sleep(FLUSH_INTERVAL_SECONDS)
             now = asyncio.get_running_loop().time()
@@ -111,6 +157,20 @@ class PublicMarketCollector:
             if include_books:
                 next_book_flush = now + BOOK_FLUSH_INTERVAL_SECONDS
             await self._flush_once(include_books=include_books)
+            if loop.time() >= next_telemetry:
+                # This emits even if the source is silent or persistence stops.
+                # A green heartbeat can never obscure a missing market stream.
+                print(
+                    "veto-primary-ingestion telemetry "
+                    f"source_packets={self._source_packets} "
+                    f"acknowledged_events={self._ack_events} "
+                    f"pending_trades={len(self.pending_trades)} "
+                    f"pending_liquidations={len(self.pending_liquidations)} "
+                    f"pending_books={len(self.pending_books)} "
+                    f"delivery_failures=trades:{self._trade_failures},books:{self._book_failures} "
+                    f"dropped_events={self._dropped_events}"
+                )
+                next_telemetry = loop.time() + INGESTION_TELEMETRY_INTERVAL_SECONDS
 
     def _schedule_book_batch_delivery(
         self,
@@ -131,11 +191,24 @@ class PublicMarketCollector:
                 # The handler persists the full coalesced universe snapshot with
                 # one ClickHouse insert. Trades/liquidations are on a separate
                 # flush path and never wait for this task.
-                await self.handler("books", list(books.values()))
+                await asyncio.wait_for(
+                    self.handler("books", list(books.values())),
+                    timeout=BOOK_FLUSH_DELIVERY_TIMEOUT_SECONDS,
+                )
+                self._book_failures = 0
+                self._book_retry_after = 0.0
+                self._ack_events["books"] += len(books)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                print(f"bybit-books-flush error: {type(exc).__name__}: {exc}")
+                self._book_failures += 1
+                self._book_retry_after = (
+                    asyncio.get_running_loop().time() + _flush_backoff(self._book_failures)
+                )
+                print(
+                    f"bybit-books-flush error: {type(exc).__name__}: {exc}; "
+                    f"retry_backoff={_flush_backoff(self._book_failures):.0f}s"
+                )
                 # Preserve any newer snapshot that arrived during the failed batch.
                 for symbol, book in books.items():
                     self.pending_books.setdefault(symbol, book)
@@ -150,10 +223,16 @@ class PublicMarketCollector:
 
 
     async def _flush_once(self, *, include_books: bool = True):
-        trades, self.pending_trades = self.pending_trades, []
-        liquidations, self.pending_liquidations = self.pending_liquidations, []
+        now = asyncio.get_running_loop().time()
+        # Preserve buffered market events during DB contention and avoid a
+        # 250ms retry storm. WebSocket receiving remains independent.
+        if now >= self._trade_retry_after:
+            trades, self.pending_trades = self.pending_trades, []
+            liquidations, self.pending_liquidations = self.pending_liquidations, []
+        else:
+            trades, liquidations = [], []
 
-        if include_books and self.pending_books:
+        if include_books and self.pending_books and now >= self._book_retry_after:
             current = self._book_batch_task
             if current is None or current.done():
                 books, self.pending_books = self.pending_books, {}
@@ -168,17 +247,35 @@ class PublicMarketCollector:
             return
 
         results = await asyncio.gather(
-            *(self.handler(kind, payload) for kind, payload in deliveries),
+            *(
+                asyncio.wait_for(
+                    self.handler(kind, payload), timeout=FLUSH_DELIVERY_TIMEOUT_SECONDS
+                )
+                for kind, payload in deliveries
+            ),
             return_exceptions=True,
         )
+        failed = False
         for (kind, payload), result in zip(deliveries, results):
             if not isinstance(result, BaseException):
+                self._ack_events[kind] += len(payload)
                 continue
+            if isinstance(result, asyncio.CancelledError):
+                raise result
+            failed = True
             print(f"bybit-{kind}-flush error: {type(result).__name__}: {result}")
             if kind == "trades":
                 self.pending_trades = (payload + self.pending_trades)[-MAX_PENDING_EVENTS:]
             elif kind == "liquidations":
                 self.pending_liquidations = (payload + self.pending_liquidations)[-MAX_PENDING_EVENTS:]
+        if failed:
+            self._trade_failures += 1
+            self._trade_retry_after = (
+                asyncio.get_running_loop().time() + _flush_backoff(self._trade_failures)
+            )
+        else:
+            self._trade_failures = 0
+            self._trade_retry_after = 0.0
 
     async def _handle(self, msg: dict):
         topic = str(msg.get("topic", ""))
@@ -188,6 +285,9 @@ class PublicMarketCollector:
                 event = TradeEvent("bybit", symbol, dt(row["T"]), float(row["p"]), float(row["v"]), "buy" if row["S"] == "Buy" else "sell")
                 self.pending_trades.append(event)
             if len(self.pending_trades) > MAX_PENDING_EVENTS:
+                dropped = len(self.pending_trades) - MAX_PENDING_EVENTS
+                self._dropped_events["trades"] += dropped
+                print(f"veto-primary-ingestion DATA_LOSS trades_evicted={dropped}")
                 self.pending_trades = self.pending_trades[-MAX_PENDING_EVENTS:]
         elif topic.startswith("allLiquidation."):
             for row in msg.get("data", []):
@@ -195,6 +295,9 @@ class PublicMarketCollector:
                 event = LiquidationEvent("bybit", symbol, dt(row["T"]), float(row["p"]), float(row["v"]), "long" if row["S"] == "Buy" else "short")
                 self.pending_liquidations.append(event)
             if len(self.pending_liquidations) > MAX_PENDING_EVENTS:
+                dropped = len(self.pending_liquidations) - MAX_PENDING_EVENTS
+                self._dropped_events["liquidations"] += dropped
+                print(f"veto-primary-ingestion DATA_LOSS liquidations_evicted={dropped}")
                 self.pending_liquidations = self.pending_liquidations[-MAX_PENDING_EVENTS:]
         elif topic.startswith("orderbook."):
             data = msg.get("data", {})
