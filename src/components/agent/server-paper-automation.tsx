@@ -82,7 +82,7 @@ export function ServerPaperAutomation({ portfolioId, ru }: { portfolioId: string
       </div>
       {allWait&&<p className="mt-2 text-[11px] leading-5 text-muted-foreground">
         {ru
-          ? "Все последние 10 проверенных циклов имеют статус WAIT. Не ослабляем риск-фильтр ради искусственных сделок."
+          ? "Все показанные циклы имеют статус WAIT. Не ослабляем риск-фильтр ради искусственных сделок."
           : "Every sampled cycle is WAIT. We do not bypass risk controls to fabricate trading activity."}
       </p>}
       <div className="mt-3 flex flex-wrap gap-2">
