@@ -4,6 +4,7 @@ import { Cloud, LockKeyhole, RefreshCcw, ShieldCheck } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { PAPER_STARTING_CASH } from "@/domain/paper-session";
+import { ServerPaperActivityPanel } from "@/components/agent/server-paper-activity-panel";
 import {
   parseServerPaperPortfolio, serverPaperCreateAllowed,
   type ServerPaperPortfolio,
@@ -74,8 +75,7 @@ export function ServerPaperPortfolio({ ru }: { ru: boolean }) {
   async function create() {
     if (!supabase || busy || !serverPaperCreateAllowed(status, account) ||
         !PAPER_STARTING_CASH.some(v => v === amount)) return;
-    // Existing RPC is an UPSERT that resets the current active portfolio.
-    // This client must not expose a reset button or silently overwrite funds.
+    // This is create-only; unlike legacy upsert, an existing ACTIVE portfolio is never reset.
     if (!window.confirm(ru
       ? "Создать отдельный виртуальный счёт VETO на сервере? Он не связан с браузерной лабораторией или реальными средствами."
       : "Create a separate server-side VETO paper account? It is not connected to your browser practice or real money.")) return;
@@ -92,11 +92,15 @@ export function ServerPaperPortfolio({ ru }: { ru: boolean }) {
         setRevision(v => v + 1);
         return;
       }
-      const { error } = await supabase.rpc("veto_upsert_paper_portfolio", {
+      const { data: creation, error } = await supabase.rpc("veto_create_paper_portfolio_once", {
         p_starting_equity_usd: amount,
         p_name: "VETO Paper Portfolio",
       });
       if (error) throw error;
+      if (!Array.isArray(creation) || creation.length !== 1 ||
+          typeof creation[0]?.created !== "boolean" ||
+          typeof creation[0]?.paper_portfolio_id !== "string")
+        throw new Error("PAPER_ACCOUNT_CREATION_UNCONFIRMED");
       setRevision(v => v + 1);
     } catch {
       setMessage(ru
@@ -189,10 +193,12 @@ export function ServerPaperPortfolio({ ru }: { ru: boolean }) {
           {ru ? "Последняя запись:" : "Last account update:"} {new Date(account.updated_at).toLocaleString(ru ? "ru-RU" : "en-US")}
         </time>
       </div>
+      <ServerPaperActivityPanel key={account.paper_portfolio_id}
+        portfolioId={account.paper_portfolio_id} ru={ru}/>
       <p className="text-[11px] leading-5 text-muted-foreground">
         {ru
-          ? "Текущий серверный счёт не пополняется кнопками локальной лаборатории. Серверная история сделок и позиции появятся после проверки отдельного read-only протокола."
-          : "Local sandbox controls cannot mutate this account. Server fill history and positions require a separately verified read-only integration."}
+          ? "Локальная практика не меняет серверный портфель. Автоматические стратегии и реальные ордера здесь не активируются."
+          : "Browser practice cannot change the server portfolio. This panel does not activate strategies or live orders."}
       </p>
     </div>}
   </Panel>;
