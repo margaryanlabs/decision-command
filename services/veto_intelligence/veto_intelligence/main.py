@@ -59,7 +59,7 @@ from .renewal_intelligence_runner import renewal_intelligence_loop
 from .research_champion import load_research_champion
 from .research_runner import research_factory_loop
 from .review_pack import review_pack_loop
-from .runtime_health import acquire_worker_lease, fetch_latest_observed_market_ts, mark_stopping, release_worker_lease, runtime_health_loop, worker_id
+from .runtime_health import PRIMARY_MARKET_SOURCE_MAX_AGE_SECONDS, acquire_worker_lease, fetch_latest_observed_market_ts, mark_stopping, release_worker_lease, runtime_health_loop, worker_id
 from .shadow import evaluate_due_signals
 from .shadow_enrollment import enforce_shadow_limits, list_enrolled_shadows
 from .sla_runner import sla_observability_loop
@@ -302,7 +302,7 @@ async def readiness_loop(store:VetoStore,state:HealthState,lease_acquired_at:dat
                 )
             if last_market is None: state.mark_not_ready("waiting for first post-lease market event")
             else:
-                age=max(0.0,(datetime.now(timezone.utc)-last_market).total_seconds()); state.mark_ready(f"fresh market feed · {age:.1f}s") if age<=10 else state.mark_not_ready(f"market feed stale · {age:.1f}s")
+                age=max(0.0,(datetime.now(timezone.utc)-last_market).total_seconds()); state.mark_ready(f"fresh market feed · {age:.1f}s") if age<=PRIMARY_MARKET_SOURCE_MAX_AGE_SECONDS else state.mark_not_ready(f"market feed stale · {age:.1f}s")
         except asyncio.CancelledError: raise
         except Exception as exc: state.mark_not_ready(f"readiness check failed: {exc}")
         await asyncio.sleep(interval_seconds)
