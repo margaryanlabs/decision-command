@@ -200,9 +200,14 @@ function BotControlPage() {
     !focus.hard_vetoes.length,
   );
   const marketObserved = live.trustedBySymbol[symbol] === true && Boolean(market?.price && market.price > 0);
+  const controlObservedAt = Date.parse(serverControl.data?.updated_at ?? "");
+  // A readable but weeks-old server control record cannot grant paper authority.
+  // This does not affect the isolated browser-only manual practice simulator.
   const serverPaperReady = Boolean(
     serverControl.status === "LIVE" && serverControl.data?.effective_state === "READY" &&
-    serverControl.data.mode === mode && !serverControl.data.kill_switch,
+    serverControl.data.mode === mode && !serverControl.data.kill_switch &&
+    Number.isFinite(controlObservedAt) && controlObservedAt <= Date.now() + 1000 &&
+    Date.now() - controlObservedAt <= 60_000,
   );
   const readiness = deriveBotReadiness({
     mode,
