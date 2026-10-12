@@ -117,11 +117,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: vetoCommandPolishCss },
       { rel: "stylesheet", href: researchVisualSystemCss },
       { rel: "stylesheet", href: researchPremiumCss },
-      { rel: "stylesheet", href: vetoDesignSystemCss },
-      // Touch, safe-area and small-screen constraints must load after ALL visual skins.
-      { rel: "stylesheet", href: responsiveSafetyCss },
-      // Appearance overrides load after every historical visual layer.
+      // High-specificity appearance tokens load after legacy skins, while
+      // design-system + responsive CSS keep their established final positions.
       { rel: "stylesheet", href: vetoLightAppearanceCss },
+      { rel: "stylesheet", href: vetoDesignSystemCss },
+      // Touch, safe-area and small-screen constraints must remain last.
+      { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
