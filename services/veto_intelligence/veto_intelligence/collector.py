@@ -23,6 +23,9 @@ RESTRICTED_STREAM_BACKOFF_SECONDS = 60.0
 # Bound writes independently from WebSocket receive. Back off when the hot
 # Postgres acknowledgement lane is overloaded instead of retrying every 250ms.
 FLUSH_DELIVERY_TIMEOUT_SECONDS = 20.0
+# A complete book delivery includes a ClickHouse write plus up to ten serialized
+# bounded per-asset checkpoints. Give that batch more time than a trade flush.
+BOOK_FLUSH_DELIVERY_TIMEOUT_SECONDS = 60.0
 FLUSH_FAILURE_MIN_BACKOFF_SECONDS = 2.0
 FLUSH_FAILURE_MAX_BACKOFF_SECONDS = 60.0
 
@@ -167,7 +170,7 @@ class PublicMarketCollector:
                 # flush path and never wait for this task.
                 await asyncio.wait_for(
                     self.handler("books", list(books.values())),
-                    timeout=FLUSH_DELIVERY_TIMEOUT_SECONDS,
+                    timeout=BOOK_FLUSH_DELIVERY_TIMEOUT_SECONDS,
                 )
                 self._book_failures = 0
                 self._book_retry_after = 0.0
