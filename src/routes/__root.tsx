@@ -22,6 +22,7 @@ import vetoDesignSystemCss from "../veto-design-system.css?url";
 import researchPremiumCss from "../research-premium-2026.css?url";
 import responsiveSafetyCss from "../responsive-safety.css?url";
 import researchVisualSystemCss from "../research-visual-system.css?url";
+import vetoLightAppearanceCss from "../veto-light-appearance.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -29,6 +30,7 @@ import { FunnelAnalytics } from "@/components/system/funnel-analytics";
 import { PublicNav } from "@/components/public/public-nav";
 import { I18nProvider } from "@/lib/i18n";
 import { ActiveAssetProvider } from "@/lib/active-asset-context";
+import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 
 function NotFoundComponent() {
   return (
@@ -115,8 +117,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: vetoCommandPolishCss },
       { rel: "stylesheet", href: researchVisualSystemCss },
       { rel: "stylesheet", href: researchPremiumCss },
+      // High-specificity appearance tokens load after legacy skins, while
+      // design-system + responsive CSS keep their established final positions.
+      { rel: "stylesheet", href: vetoLightAppearanceCss },
       { rel: "stylesheet", href: vetoDesignSystemCss },
-      // Touch, safe-area and small-screen constraints must load after ALL visual skins.
+      // Touch, safe-area and small-screen constraints must remain last.
       { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
@@ -130,8 +135,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: `try { document.documentElement.dataset.vetoAppearance = localStorage.getItem("veto-intelligence-appearance") === "light" ? "light" : "dark"; } catch { document.documentElement.dataset.vetoAppearance = "dark"; }` }} />
         <HeadContent />
       </head>
       <body>
@@ -157,6 +163,7 @@ function RootComponent() {
           </div>
         ) : null}
         <Outlet />
+        <VetoAppearanceToggle />
         <Toaster position="bottom-right" />
         </ActiveAssetProvider>
       </I18nProvider>
