@@ -100,13 +100,13 @@ export function PaperAgentIntelligence({run,ru,now}:{
           <div className="max-h-[390px] space-y-1 overflow-y-auto border-b border-white/[.065] p-3 md:border-b-0 md:border-r">
             {moments.map((mark,i)=><button type="button" key={mark.slot} aria-pressed={active.slot===mark.slot}
               onClick={()=>setSelectedSlot(mark.slot)} className={"flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-3 text-left transition "+(mark.slot===active.slot?"border-[#89adc0]/40 bg-[#203644]":"border-transparent bg-white/[.02] hover:bg-white/[.055]")}>
-              <span><b className={"inline-flex rounded-md border px-2 py-1 font-mono text-[10px] "+(decisionColors[mark.decision]??decisionColors.WAIT)}>{mark.decision}</b>
+              <span><b className={"inline-flex rounded-md border px-2 py-1 font-mono text-[10px] "+(decisionColors[mark.decision]??decisionColors["WAIT"])}>{mark.decision}</b>
                 <span className="mt-2 block text-[10px] text-[#8ba2b3]">{time(mark.slot)}</span></span>
               <span className="font-mono text-xs font-semibold text-[#c2d2dc]">{Number(mark.price).toLocaleString("en-US",{maximumFractionDigits:2})}</span>
             </button>)}
           </div>
           <div className="p-5 sm:p-6">
-            <span className={"inline-flex items-center rounded-lg border px-3 py-1.5 font-mono text-xs font-bold "+(decisionColors[active.decision]??decisionColors.WAIT)}>{active.decision}</span>
+            <span className={"inline-flex items-center rounded-lg border px-3 py-1.5 font-mono text-xs font-bold "+(decisionColors[active.decision]??decisionColors["WAIT"])}>{active.decision}</span>
             <h4 className="mt-4 text-lg font-semibold leading-snug text-[#ecf3f5]">{paperAgentReason(active.reason,ru)}</h4>
             <p className="mt-3 font-mono text-xs text-[#b1c6d3]">{active.reason}</p>
             <div className="mt-6 grid grid-cols-2 gap-3 text-xs">
