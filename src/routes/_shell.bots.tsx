@@ -13,6 +13,8 @@ import {
   Terminal,
 } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
+import { PaperSessionWorkbench } from "@/components/agent/paper-session-workbench";
+import { useActiveAsset } from "@/lib/active-asset-context";
 import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { listExchangeAdapters } from "@/data/execution/adapter-registry";
@@ -158,6 +160,7 @@ const profileShort = (id: string, fallback: string, ru: boolean) => {
 function BotControlPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const { symbol: selectedSymbol } = useActiveAsset();
   const live = useLiveMarkets();
   const safety = useMarketSafety();
   const admission = useTradeAdmission();
@@ -169,16 +172,16 @@ function BotControlPage() {
   const activeProfile =
     TRADING_RISK_PROFILES.find((item) => item.id === serverRiskProfile) ?? TRADING_RISK_PROFILES[0];
 
+  // Do not silently display a different trade candidate from the selected asset.
+  const symbol = selectedSymbol;
   const focus = useMemo(
-    () =>
-      admission.rows.find(
-        (row) =>
-          Boolean(admission.trustedByKey[admission.keyFor(row.symbol, row.direction)]) &&
-          (row.candidate_action === "ENTER_LONG" || row.candidate_action === "ENTER_SHORT"),
-      ) ?? admission.rows[0],
-    [admission.rows, admission.trustedByKey],
+    () => admission.rows.find(row =>
+      row.symbol === selectedSymbol &&
+      Boolean(admission.trustedByKey[admission.keyFor(row.symbol, row.direction)]) &&
+      (row.candidate_action === "ENTER_LONG" || row.candidate_action === "ENTER_SHORT"),
+    ) ?? admission.rows.find(row => row.symbol === selectedSymbol),
+    [admission.rows, admission.trustedByKey, selectedSymbol],
   );
-  const symbol = focus?.symbol ?? live.markets[0]?.symbol ?? "BTC";
   const route = useVenueComparison(symbol);
   const market = live.markets.find((row) => row.symbol === symbol);
   const safetyRow = safety.bySymbol[symbol];
@@ -196,19 +199,28 @@ function BotControlPage() {
     focus.confidence >= 0.5 &&
     !focus.hard_vetoes.length,
   );
-  const marketObserved = Boolean(live.isLive && market?.price && market.price > 0);
+  const marketObserved = live.trustedBySymbol[symbol] === true && Boolean(market?.price && market.price > 0);
+  const controlObservedAt = Date.parse(serverControl.data?.updated_at ?? "");
+  // A readable but weeks-old server control record cannot grant paper authority.
+  // This does not affect the isolated browser-only manual practice simulator.
+  const serverPaperReady = Boolean(
+    serverControl.status === "LIVE" && serverControl.data?.effective_state === "READY" &&
+    serverControl.data.mode === mode && !serverControl.data.kill_switch &&
+    Number.isFinite(controlObservedAt) && controlObservedAt <= Date.now() + 1000 &&
+    Date.now() - controlObservedAt <= 60_000,
+  );
   const readiness = deriveBotReadiness({
     mode,
     killSwitch,
     marketObserved,
-    safetyTrusted: safety.trusted,
+    safetyTrusted: safety.trustedBySymbol[symbol] === true,
     safetyClean: safetyRow?.verdict === "CLEAN",
     admissionTrusted,
     admissionAction: focus?.candidate_action,
     accountObserved,
     routeHealthy,
     modelEligible,
-    reconciliationHealthy: mode !== "GUARDED_LIVE",
+    reconciliationHealthy: serverPaperReady,
     adapterTradingEnabled: tradingAdapters.length > 0,
     liveTransportAvailable: false,
     liveServerEnabled: false,
@@ -219,7 +231,7 @@ function BotControlPage() {
     ? "NO EXECUTION AUTHORITY"
     : readiness.canLiveExecute
       ? "LIVE AUTHORITY"
-      : readiness.canPaperExecute
+      : readiness.canPaperExecute && serverPaperReady
         ? "PAPER AUTHORITY"
         : readiness.canSignal
           ? "SIGNAL ONLY"
@@ -253,7 +265,7 @@ function BotControlPage() {
     if (killSwitch) return ru ? "Выбрано · kill switch" : "Selected · kill switch";
     if (itemId === "SIGNAL_ONLY")
       return ru ? "Выбрано · только сигналы" : "Selected · signals only";
-    if (readiness.canPaperExecute) return ru ? "Выбрано · Paper готов" : "Selected · Paper ready";
+    if (readiness.canPaperExecute && serverPaperReady) return ru ? "Выбрано · Paper готов" : "Selected · Paper ready";
     return ru ? "Выбрано · ждём gates" : "Selected · waiting for gates";
   };
 
@@ -261,7 +273,7 @@ function BotControlPage() {
     [ru ? "Рынок" : "Market", marketObserved, live.connection],
     [
       "Market Safety",
-      safety.trusted && safetyRow?.verdict === "CLEAN",
+      safety.trustedBySymbol[symbol] === true && safetyRow?.verdict === "CLEAN",
       safetyRow?.verdict ?? safety.status,
     ],
     ["Trade Admission", admissionTrusted, focus?.candidate_action ?? admission.status],
@@ -294,14 +306,10 @@ function BotControlPage() {
     ],
     [
       ru ? "Сверка" : "Reconciliation",
-      mode !== "GUARDED_LIVE",
-      mode === "GUARDED_LIVE"
-        ? ru
-          ? "Live transport не подключён"
-          : "Live transport not connected"
-        : ru
-          ? "Paper ledger готов"
-          : "Paper ledger ready",
+      serverPaperReady,
+      serverPaperReady
+        ? (ru ? "Server READY · Paper policy" : "Server READY · Paper policy")
+        : (ru ? "Нет подтверждённого server paper-допуска" : "No verified server paper authority"),
     ],
   ] as const;
 
@@ -494,6 +502,13 @@ function BotControlPage() {
         })}
       </section>
 
+      <PaperSessionWorkbench
+        symbol={symbol}
+        market={market}
+        connection={live.connection}
+        ru={ru}
+      />
+
       <Panel
         title={ru ? "ПРОФИЛЬ РИСКА" : "TRADING RISK PROFILE"}
         subtitle={
@@ -620,9 +635,10 @@ function BotControlPage() {
               <Stat
                 label="Paper"
                 value={
-                  readiness.canPaperExecute ? (ru ? "Готов" : "Ready") : ru ? "Закрыто" : "Locked"
+                  readiness.canPaperExecute && serverPaperReady
+                    ? (ru ? "Готов" : "Ready") : ru ? "Закрыто" : "Locked"
                 }
-                tone={readiness.canPaperExecute ? "text-foreground" : "text-muted-foreground"}
+                tone={readiness.canPaperExecute && serverPaperReady ? "text-foreground" : "text-muted-foreground"}
               />
               <Stat
                 label="Live"
