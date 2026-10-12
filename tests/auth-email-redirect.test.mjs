@@ -19,6 +19,8 @@ test("development allows local preview but external/insecure redirects are rejec
   assert.equal(buildVetoAuthRedirectUrl("confirm", "", "http://localhost:5173", true), "http://localhost:5173/auth?intent=confirm");
   assert.equal(buildVetoAuthRedirectUrl("confirm", "javascript:alert(1)", "", false), `${canonical}/auth?intent=confirm`);
   assert.equal(buildVetoAuthRedirectUrl("confirm", "http://example.com", "", false), `${canonical}/auth?intent=confirm`);
+  assert.equal(buildVetoAuthRedirectUrl("confirm", "https://malicious.example", "", false), `${canonical}/auth?intent=confirm`);
+  assert.equal(buildVetoAuthRedirectUrl("recovery", "https://veto-decision-command-git-preview.vercel.app", "", false), `${canonical}/auth?intent=recovery`);
 });
 
 test("auth screen handles both restored sessions and auth events after opening email links", () => {
