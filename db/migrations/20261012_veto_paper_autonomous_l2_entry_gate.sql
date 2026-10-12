@@ -98,13 +98,19 @@ as $$
  select coalesce(jsonb_agg(jsonb_build_object(
   'run_id',a.id,'symbol',a.symbol,'slot',e.slot,'observed_at',e.observed_at,
   'spread_bps',e.spread_bps,'coverage_pct',e.coverage_pct,
-  'impact_bps',e.modeled_impact_bps,'eligible',e.eligible,'reason',e.reason
+  'impact_bps',e.modeled_impact_bps,'eligible',e.eligible,'reason',e.reason,
+  'funding_rate',m.funding,'volume_24h',m.volume_24h,
+  'latest_mark_at',m.slot
   ) order by a.created_at desc),'[]'::jsonb)
  from veto.paper_lab_runs a
  left join lateral (
     select x.* from veto.paper_lab_l2_evidence x where x.run_id=a.id
     order by x.slot desc limit 1
  ) e on true
+ left join lateral (
+    select x.funding,x.volume_24h,x.slot from veto.paper_lab_marks x
+    where x.run_id=a.id order by x.slot desc limit 1
+ ) m on true
  where a.owner_user_id=(select auth.uid())
  $$;
 revoke all on function public.veto_paper_lab_l2_status() from public,anon;
