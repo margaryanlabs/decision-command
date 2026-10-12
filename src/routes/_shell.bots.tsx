@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { PaperSessionWorkbench } from "@/components/agent/paper-session-workbench";
+import { ServerPaperPortfolio } from "@/components/agent/server-paper-portfolio";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
@@ -508,6 +509,7 @@ function BotControlPage() {
         connection={live.connection}
         ru={ru}
       />
+      <ServerPaperPortfolio ru={ru} />
 
       <Panel
         title={ru ? "ПРОФИЛЬ РИСКА" : "TRADING RISK PROFILE"}
