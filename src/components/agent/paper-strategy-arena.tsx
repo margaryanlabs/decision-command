@@ -1,0 +1,153 @@
+import { useMemo, useState } from "react";
+import { Activity, ArrowUpRight, BadgeCheck, ChartNoAxesCombined, FlaskConical, Gauge, Scale, ShieldAlert } from "lucide-react";
+import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  incrementalPaperCostStress, paperArenaStats, sharedPaperEquitySeries,
+  type PaperArenaRun,
+} from "@/domain/paper-strategy-comparison";
+
+const COLORS=["#85bfd0","#d6b894","#a5c4a9"] as const;
+const dollars=(n: number|null)=>n===null||!Number.isFinite(n)?"—":
+  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(n);
+const pct=(n:number|null)=>n===null||!Number.isFinite(n)?"—":(n>0?"+":"")+n.toFixed(2)+"%";
+const strategyLabel=(s:string)=>s==="MOMENTUM"?"Velocity / Momentum":s==="MEAN_REVERSION"?"Mean Return":s==="BREAKOUT"?"Breakout Radar":s.replaceAll("_"," ");
+const timeLabel=(at:number)=>new Date(at).toLocaleString("en-GB",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"UTC"});
+
+export function PaperStrategyArena({
+  runs,selectedId,onSelect,ru,now,
+}: {
+  runs: PaperArenaRun[];
+  selectedId: string;
+  onSelect: (id:string)=>void;
+  ru: boolean;
+  now: number;
+}) {
+  const [extraBps,setExtraBps]=useState(15);
+  const selected=runs.find(run=>run.id===selectedId)??runs[0]??null;
+  const cohort=useMemo(()=>{
+    if(!selected)return [];
+    return [selected,...runs.filter(r=>r.id!==selected.id&&r.symbol===selected.symbol)]
+      .slice(0,3);
+  },[runs,selected]);
+  const aligned=useMemo(()=>sharedPaperEquitySeries(cohort),[cohort]);
+  const stress=selected?incrementalPaperCostStress(selected,now,extraBps):null;
+  const stats=selected?paperArenaStats(selected,now):null;
+  const decisions=useMemo(()=>{
+    const rows=selected?.marks??[];
+    const counts={BUY:0,CLOSE:0,WAIT:0,BLOCKED:0};
+    for(const mark of rows) if(mark.decision in counts) counts[mark.decision as keyof typeof counts]++;
+    return counts;
+  },[selected]);
+  const anyFills=(selected?.fills.length??0)>0;
+  return <section id="veto-strategy-arena" className="space-y-4 scroll-mt-24">
+    <header className="relative overflow-hidden rounded-[23px] border border-[#2c3b49] bg-[#0c151e] px-5 py-6 sm:px-7">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-24 size-64 rounded-full bg-[#86b5ca]/[.055] blur-[55px]"/>
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#9bc1d0]"><FlaskConical size={16}/>VETO / STRATEGY ARENA / 02</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-[-.055em] text-white sm:text-[2rem]">{ru?"Соревнование стратегий. Без иллюзий.":"Strategy research. Not a leaderboard of luck."}</h2>
+          <p className="mt-2 text-xs leading-6 text-[#9dafbf]">{ru?
+            "Сравниваем записанные серверные наблюдения и проверяем чувствительность к расходам. Разные стартовые даты, размеры счетов и небольшие выборки не считаем доказанной доходностью.":
+            "Compare recorded server observations and stress execution costs. Different launch dates, account sizes and tiny samples do not establish a trading edge."}</p>
+        </div>
+        <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[.035] px-3 text-[10px] font-bold tracking-widest text-[#afc1ca]"><BadgeCheck size={15}/> OWNER VERIFIED RPC</div>
+      </div>
+      <div className="relative mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {runs.length===0?<div className="col-span-full rounded-xl border border-white/10 bg-[#111e28] p-5 text-xs leading-6 text-slate-300">{ru?"Создай и запусти виртуального агента выше — появятся его настоящие серверные наблюдения.":"Start a server paper agent above to collect genuine marks for comparison."}</div>:
+          runs.slice(0,9).map(run=>{
+            const st=paperArenaStats(run,now),active=selected?.id===run.id;
+            return <button key={run.id} type="button" aria-pressed={active} onClick={()=>onSelect(run.id)}
+              className={"min-w-0 rounded-2xl border p-4 text-left transition hover:border-[#7c9fb1]/60 "+(active?"border-[#779cad]/60 bg-[#1a3040] shadow-[inset_0_1px_0_rgba(255,255,255,.06)]":"border-white/[.08] bg-[#101a24]")}>
+              <div className="flex items-center justify-between gap-2">
+                <b className="text-sm font-semibold text-white">{run.symbol}<span className="ml-2 font-mono text-[10px] text-[#91abbc]">/ PAPER</span></b>
+                <span className={"inline-flex items-center gap-1.5 text-[10px] font-semibold "+(st.fresh&&run.status==="RUNNING"?"text-emerald-300":"text-amber-200")}><i className={"size-1.5 rounded-full "+(st.fresh&&run.status==="RUNNING"?"bg-emerald-300":"bg-amber-300")}/>{run.status==="RUNNING"&&!st.fresh?"STALE":run.status}</span>
+              </div>
+              <p className="mt-2 text-[11px] text-[#9aabb9]">{strategyLabel(run.strategy)}</p>
+              <div className="mt-4 flex items-end justify-between gap-2"><div>
+                <span className="text-[10px] uppercase tracking-wide text-slate-500">{ru?"Доходность от старта":"Return since start"}</span>
+                <strong className={"mt-1 block font-mono text-xl tracking-tight "+(st.returnPct===null?"text-white":st.returnPct>=0?"text-[#93d4b5]":"text-[#e9a7a2]")}>{pct(st.returnPct)}</strong>
+              </div><ArrowUpRight size={18} className={active?"text-[#a9c9d8]":"text-slate-600"}/></div>
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/[.065] pt-3 text-[10px] text-slate-400"><span>{st.closed} {ru?"закрытий":"closes"}</span><span>{st.samples} {ru?"наблюдений":"marks"}</span><span>{st.fresh?"MARK RECENT":"UNVERIFIED"}</span></div>
+            </button>;
+          })}
+      </div>
+    </header>
+
+    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,.8fr)]">
+      <div className="min-w-0 overflow-hidden rounded-[23px] border border-[#2d3a48] bg-[#0b141e]">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[.06] p-5">
+          <div><h3 className="flex items-center gap-2 text-sm font-semibold text-white"><ChartNoAxesCombined size={17} className="text-[#9fc3d6]"/>{ru?"Сравнение капитала":"Comparable equity curves"}</h3>
+            <p className="mt-2 max-w-xl text-[11px] leading-5 text-slate-400">{ru?
+              "Только одинаковый актив и совпадающие минуты наблюдения. Каждая кривая начинается с 0% на первом общем снимке. Без придуманной истории и интерполяции.":
+              "Same asset and identical observed UTC minutes only. Each curve starts at 0% on the first shared mark; no fabricated bars or interpolation."}</p></div>
+          <span className="rounded-lg border border-[#7392a3]/25 bg-[#7392a3]/[.06] px-3 py-2 font-mono text-[10px] text-[#b4ceda]">{cohort.length} AGENTS · {aligned.length} COMMON MARKS</span>
+        </div>
+        {aligned.length>=3?<div className="h-[320px] min-w-0 p-4 sm:h-[370px] sm:p-6">
+          <ResponsiveContainer width="100%" height="100%"><LineChart data={aligned} margin={{top:10,right:22,left:0,bottom:3}}>
+            <CartesianGrid vertical={false} stroke="#344554" strokeDasharray="2 6" opacity={.46}/>
+            <XAxis dataKey="at" type="number" scale="time" domain={["dataMin","dataMax"]} tickFormatter={v=>timeLabel(Number(v))} tick={{fill:"#8b9dac",fontSize:10}} tickLine={false} axisLine={false} minTickGap={48}/>
+            <YAxis tickFormatter={v=>Number(v).toFixed(1)+"%"} tick={{fill:"#8b9dac",fontSize:10}} tickLine={false} axisLine={false} width={55} domain={["auto","auto"]}/>
+            <Tooltip labelFormatter={v=>timeLabel(Number(v))} formatter={(v,name)=>[pct(Number(v)),String(name)]}
+              contentStyle={{background:"#122330",border:"1px solid #344859",borderRadius:14,color:"#e8eff4"}}/>
+            <Legend wrapperStyle={{fontSize:11,color:"#adc0cd"}}/>
+            <ReferenceLine y={0} stroke="#678297" strokeDasharray="3 5" opacity={.75}/>
+            {cohort.map((run,i)=><Line key={run.id} name={run.symbol+" "+strategyLabel(run.strategy)} type="linear" dataKey={run.id}
+              stroke={COLORS[i]!} strokeWidth={2.5} dot={false} isAnimationActive={false}/>)}
+          </LineChart></ResponsiveContainer>
+        </div>:<div className="flex h-72 flex-col items-center justify-center gap-3 p-6 text-center">
+          <Activity size={27} className="text-[#8bb7c9]"/>
+          <h4 className="text-sm font-semibold text-[#d9e4ea]">{ru?"Пока нет честного пересечения наблюдений":"Not enough shared observations yet"}</h4>
+          <p className="max-w-md text-xs leading-6 text-[#8ea2b2]">{ru?
+            "Чтобы сравнить стратегии, запусти ещё одного агента на том же активе. График появится после минимум трёх общих серверных минут.":
+            "Run a second strategy on the same asset. At least three identical server-observed minutes are required."}</p>
+        </div>}
+      </div>
+
+      <div className="min-w-0 rounded-[23px] border border-[#2d3a48] bg-[#0b141e] p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm font-semibold text-white"><Scale size={18} className="text-[#e1bda0]"/>VETO / REALISM LAB</span>
+          <span className="rounded-lg border border-amber-300/20 bg-amber-300/[.05] px-2 py-1 font-mono text-[10px] text-amber-200">WHAT-IF</span>
+        </div>
+        <p className="mt-3 text-[11px] leading-6 text-[#9aafbe]">{ru?
+          "Насколько хуже был бы текущий виртуальный результат при дополнительных торговых издержках? Это чувствительность уже записанных сделок, а не повторная симуляция решений агента.":
+          "How sensitive is the recorded paper balance to extra trading costs? Static fill sensitivity only; agent decisions are not replayed."}</p>
+        <div className="mt-6 rounded-2xl border border-white/[.07] bg-[#13222d] p-4">
+          <div className="flex items-center justify-between gap-2 text-[11px]"><span className="text-[#a7bccc]">{ru?"Дополнительные расходы на сделку":"Added adverse cost per fill"}</span><b className="font-mono text-[#dfc0a1]">+{extraBps} bps</b></div>
+          <div role="group" aria-label={ru?"Дополнительные торговые издержки":"Additional trading costs"} className="mt-4 grid grid-cols-4 gap-2">{[0,5,15,30].map(n=><button type="button" key={n} onClick={()=>setExtraBps(n)} aria-pressed={n===extraBps}
+            className={"min-h-10 rounded-lg border px-2 font-mono text-xs "+(n===extraBps?"border-[#a7b6ba]/45 bg-[#2d414c] text-white":"border-white/[.08] text-[#95aab8] hover:bg-white/[.04]")}>{n} bps</button>)}</div>
+          <p className="mt-4 text-[10px] leading-5 text-[#8196a6]">{ru?
+            "Сверх уже включённых в исходные сделки 10 bps комиссии и 5 bps модельного проскальзывания.":
+            "Added to the baseline model of 10 bps fees and 5 bps adverse slippage."}</p>
+        </div>
+        {stress&&selected?<div className="mt-4 space-y-3">
+          <div className="flex items-center justify-between gap-4 text-xs text-slate-400"><span>{ru?"Исходный капитал сейчас":"Current paper equity"}</span><span className="font-mono text-white">{dollars(stress.base)}</span></div>
+          <div className="flex items-center justify-between gap-4 text-xs text-slate-400"><span>{ru?"Дополнительные издержки":"Additional cost estimate"}</span><span className="font-mono text-[#dfb19f]">−{dollars(stress.extra)}</span></div>
+          <div className="h-px bg-white/[.09]"/>
+          <div className="flex items-end justify-between gap-3"><span className="text-xs text-[#acc2d1]">{ru?"Баланс при стресс-сценарии":"Stressed equity"}</span><b className="font-mono text-[clamp(1.25rem,2vw,1.8rem)] text-white">{dollars(stress.stressed)}</b></div>
+          <div className="rounded-xl border border-[#a78c76]/20 bg-[#a78c76]/[.065] p-3 text-[11px] leading-5 text-[#d1bba8]">
+            <ShieldAlert size={15} className="mr-2 inline"/>{!anyFills?(ru?"Записанных сделок пока нет, поэтому влияние дополнительных расходов равно нулю.":"No recorded fills yet; extra costs currently have no effect."):
+              ru?"Оценка не учитывает изменение решений, размеров ордеров, funding, очередность и ликвидность стакана. Это НЕ прогноз реальной доходности.":"Not a forward projection. Ignores altered decisions, sizing, funding, queue position and order book liquidity."}</div>
+        </div>:<div className="mt-5 flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-white/[.07] bg-white/[.025] p-5 text-center">
+          <Gauge size={23} className="text-[#a8bfd0]"/><p className="text-xs leading-6 text-slate-400">{ru?"Нужен свежий подтверждённый серверный P&L. Сценарии не рассчитываются по устаревшим котировкам.":"A fresh server mark is required. No what-if money numbers from stale marks."}</p></div>}
+      </div>
+    </div>
+
+    <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(260px,.65fr)]">
+      <div className="rounded-2xl border border-white/[.08] bg-[#0d1821] p-5">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><Activity size={16} className="text-[#9cbaca]"/>{ru?"Что делал агент":"What the agent actually did"}</h3>
+        <p className="mt-2 text-[11px] leading-5 text-slate-500">{ru?"Последние сохранённые минутные решения выбранного эксперимента. WAIT — тоже результат проверки, а не ошибка интерфейса.":"Counts from the selected run's retained minute decisions. WAIT is an explicit action, not a UI failure."}</p>
+        <div className="mt-4 grid grid-cols-4 gap-2">{(["WAIT","BUY","CLOSE","BLOCKED"] as const).map(key=><div key={key} className="rounded-xl border border-white/[.065] bg-[#14202a] p-3">
+          <p className="text-[9px] font-bold tracking-wide text-[#91a8b7]">{key}</p><b className={"mt-1 block font-mono text-xl "+(key==="BUY"?"text-emerald-300":key==="CLOSE"?"text-rose-300":key==="BLOCKED"?"text-amber-200":"text-white")}>{decisions[key]}</b></div>)}</div>
+      </div>
+      <div className="rounded-2xl border border-white/[.08] bg-[#0d1821] p-5">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><FlaskConical size={16} className="text-[#c7ba9b]"/>{ru?"Качество выборки":"Sample quality"}</h3>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div><p className="text-[10px] text-slate-400">{ru?"Выборка":"Samples"}</p><b className="mt-1 block font-mono text-xl">{stats?.samples??0}</b></div>
+          <div><p className="text-[10px] text-slate-400">{ru?"Закрытий":"Closes"}</p><b className="mt-1 block font-mono text-xl">{stats?.closed??0}</b></div>
+          <div><p className="text-[10px] text-slate-400">{ru?"Доля прибыльных":"Win rate"}</p><b className="mt-1 block font-mono text-xl">{stats?.winRate===null||stats===null?"—":stats.winRate.toFixed(0)+"%"}</b></div>
+          <div><p className="text-[10px] text-slate-400">{ru?"Просадка в выборке":"Sample drawdown"}</p><b className="mt-1 block font-mono text-xl">{stats?.drawdownPct===null||stats===null?"—":stats.drawdownPct.toFixed(2)+"%"}</b></div>
+        </div>
+        <p className="mt-4 text-[10px] leading-5 text-slate-500">{ru?"Просадка рассчитана только на сохранённых наблюдениях (до 240). Не полная история стратегии.":"Drawdown covers retained observations (up to 240), not a verified lifetime record."}</p>
+      </div>
+    </div>
+  </section>;
+}
