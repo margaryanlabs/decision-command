@@ -392,3 +392,26 @@
   .public-observatory .public-live-universe>button,.veto-home-trace__intervals button,.veto-home-trace__modes button{transition:none!important;}
   .public-observatory .public-live-universe>button:hover{transform:none;}
 }
+
+
+/* Shared featured-market stage: Markets now leads with a decision and observed chart. */
+.markets-workspace .markets-command-stage {margin-top:15px;margin-bottom:14px;}
+.markets-workspace .markets-featured-chart {margin:0 0 23px;min-width:0;}
+.markets-workspace .markets-featured-chart .veto-home-trace {
+  min-height:490px;
+  padding:clamp(19px,2.2vw,32px);
+  border:1px solid rgba(255,255,255,.13);border-radius:23px;
+  background:
+    radial-gradient(ellipse at 97% 0%,rgba(76,118,139,.12),transparent 50%),
+    linear-gradient(125deg,#141b23,#0a1016);
+  box-shadow:0 24px 73px rgba(0,0,0,.27),inset 0 1px rgba(255,255,255,.05);
+}
+.markets-workspace .markets-featured-chart .veto-home-trace__head h2{font-size:clamp(24px,2.7vw,38px);}
+.markets-workspace .markets-featured-chart .veto-home-trace__plot>svg{height:clamp(220px,23vw,330px);}
+.markets-workspace .markets-featured-chart .veto-home-trace__plot{min-height:280px;}
+.markets-workspace .markets-featured-chart .veto-home-trace__controls{align-self:flex-start;}
+@media(max-width:600px){
+  .markets-workspace .markets-featured-chart .veto-home-trace{min-height:0;padding:16px;border-radius:17px;}
+  .markets-workspace .markets-featured-chart .veto-home-trace__plot>svg{height:220px;}
+  .markets-workspace .markets-featured-chart .veto-home-trace__plot{min-height:220px;}
+}
