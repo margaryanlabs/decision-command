@@ -1,0 +1,153 @@
+/*
+ * VETO Intelligence / accessible light appearance.
+ * Applied globally so every route and workspace shares one appearance preference.
+ * Semantic market states and chart color encodings are not inverted.
+ */
+html[data-veto-appearance="light"] {
+  color-scheme: light;
+  --background: #f5f7fb;
+  --foreground: #17212e;
+  --surface: #ffffff;
+  --surface-2: #f2f5f9;
+  --surface-3: #e9eef4;
+  --hairline: rgba(24,39,57,.13);
+  --card: #ffffff;
+  --card-foreground: #17212e;
+  --popover: #ffffff;
+  --popover-foreground: #17212e;
+  --primary: #d92f2a;
+  --primary-foreground: #ffffff;
+  --secondary: #edf1f6;
+  --secondary-foreground: #17212e;
+  --muted: #edf1f6;
+  --muted-foreground: #5e6b7a;
+  --accent: #e8edf4;
+  --accent-foreground: #17212e;
+  --pos: #117a51;
+  --neg: #c92e46;
+  --warn: #9e610f;
+  --info: #235eaf;
+  --ai: #7047bc;
+  --border: rgba(24,39,57,.14);
+  --input: rgba(24,39,57,.18);
+  --ring: rgba(217,47,42,.35);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #445265;
+  --sidebar-primary: #d92f2a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #edf1f6;
+  --sidebar-accent-foreground: #17212e;
+  --sidebar-border: rgba(24,39,57,.12);
+  --sidebar-ring: rgba(217,47,42,.34);
+}
+html[data-veto-appearance="light"] body {
+  background: radial-gradient(circle at 72% -12%,rgba(217,47,42,.045),transparent 34rem), #f5f7fb !important;
+  color: var(--foreground);
+}
+html[data-veto-appearance="light"] ::selection { background: #ffd9d6; color: #17212e; }
+html[data-veto-appearance="light"] :is(input,select,textarea) { color-scheme: light; }
+html[data-veto-appearance="light"] :is(input,textarea)::placeholder { color: #697584; }
+
+/* Shell, public navigation, account, and floating sheets — including Tailwind's
+ * hard-coded dark surfaces from legacy pages. Preserve selected risk colors. */
+html[data-veto-appearance="light"] :is(
+  .veto-client-shell, .veto-public-nav, .veto-public-page,
+  .veto-auth-page, .veto-public-home, .veto-workspace, .veto-client-shell main
+) { color: var(--foreground); }
+html[data-veto-appearance="light"] :is(
+  .veto-sidebar, .veto-topbar, .veto-mobile-nav,
+  .veto-public-nav, .veto-public-nav__drawer,
+  [data-slot="sheet-content"], [role="dialog"]
+) {
+  color: var(--foreground);
+  background: rgba(255,255,255,.96) !important;
+  border-color: var(--hairline) !important;
+}
+html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-auth-page, .veto-public-nav, .veto-public-page)
+  :is([class*="bg-black"],[class*="bg-[#0"],[class*="bg-[#1"]) {
+  background-color: #ffffff !important;
+}
+html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-auth-page, .veto-public-page)
+  :is([class*="text-white"],[class*="text-[#f"],[class*="text-[#e"]) {
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-auth-page)
+  :is([class*="border-white"],[class*="border-[#"]) {
+  border-color: rgba(24,39,57,.14) !important;
+}
+html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-public-nav, .veto-auth-page)
+  :is([class*="bg-white/"],[class*="bg-white["]) {
+  background-color: rgba(32,50,70,.045) !important;
+}
+html[data-veto-appearance="light"] :is(.veto-client-shell, .veto-auth-page)
+  :is(.panel,.veto-stage,.veto-surface,.institutional-stage,.veto-ds-panel,.veto-ds-journey-nav) {
+  color: var(--foreground);
+  background: linear-gradient(145deg,#ffffff,#f7f9fc) !important;
+  border-color: var(--hairline) !important;
+  box-shadow: 0 12px 34px rgba(27,46,68,.06);
+}
+html[data-veto-appearance="light"] :is(.veto-kicker,.veto-eyebrow) { color: var(--muted-foreground); }
+html[data-veto-appearance="light"] :is(.veto-sidebar,.veto-topbar,.veto-mobile-nav) a:hover,
+html[data-veto-appearance="light"] .veto-nav-item:hover { background: #ecf1f7 !important; }
+html[data-veto-appearance="light"] .veto-nav-item[aria-current="page"] {
+  color: #17212e !important;
+  background: #e9eff6 !important;
+}
+html[data-veto-appearance="light"] :is(.veto-public-home,.veto-public-page,.veto-auth-page) {
+  background: #f5f7fb !important;
+}
+/* A handful of chart canvases remain dark on purpose: axes and venue plots
+ * have hard-coded light strokes. Never invert prices, red/green signals or SVG. */
+html[data-veto-appearance="light"] :is(.recharts-wrapper,.recharts-surface,[data-chart-theme="dark"]) {
+  color-scheme: dark;
+}
+html[data-veto-appearance="light"] :is(.veto-client-shell,.veto-auth-page)
+  :is([class*="bg-primary"],[class*="bg-neg"],[class*="bg-pos"]) {
+  color: var(--primary-foreground);
+}
+html[data-veto-appearance="light"] :is(.veto-client-shell,.veto-auth-page)
+  [class*="bg-primary"] { background-color: var(--primary) !important; }
+html[data-veto-appearance="light"] :is(.veto-client-shell,.veto-auth-page) button:focus-visible,
+html[data-veto-appearance="light"] .veto-appearance-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* A single accessible, touch-sized toggle on every public and private screen. */
+.veto-appearance-toggle {
+  position: fixed;
+  right: max(18px,env(safe-area-inset-right));
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  z-index: 90;
+  min-width: 48px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(234,238,242,.15);
+  border-radius: 999px;
+  background: rgba(16,20,25,.97);
+  color: #f3f5f8;
+  box-shadow: 0 15px 45px rgba(0,0,0,.23);
+  backdrop-filter: blur(18px);
+  font: 650 12px/1.2 Inter,system-ui,sans-serif;
+  cursor: pointer;
+  transition: transform 160ms ease,box-shadow 160ms ease,background 160ms ease;
+}
+.veto-appearance-toggle:hover { transform: translateY(-2px); box-shadow: 0 19px 42px rgba(0,0,0,.22); }
+html[data-veto-appearance="light"] .veto-appearance-toggle {
+  color: #17212e;
+  background: rgba(255,255,255,.97);
+  border-color: rgba(24,39,57,.19);
+  box-shadow: 0 12px 34px rgba(32,52,73,.14);
+}
+@media(min-width:1024px) {
+  .veto-appearance-toggle { bottom: 24px; right: 24px; }
+}
+@media(max-width:540px) {
+  .veto-appearance-toggle { width: 48px; height: 48px; padding: 0; }
+  .veto-appearance-toggle span { display: none; }
+}
+@media(prefers-reduced-motion:reduce) { .veto-appearance-toggle{transition:none;} }
