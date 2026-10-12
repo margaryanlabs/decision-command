@@ -11,7 +11,7 @@ test("initialize and tool catalog are read-only and have no trading commands",as
  const init=await handleVetoPublicMcpRpc(rpc("initialize"),loader);
  assert.equal(init.result.serverInfo.name,"veto-public-intelligence");
  const list=await handleVetoPublicMcpRpc(rpc("tools/list"),loader);
- assert.equal(list.result.tools.length,4);
+ assert.equal(list.result.tools.length,5);
  assert.ok(VETO_PUBLIC_TOOLS.every(t=>t.annotations.readOnlyHint===true));
  assert.doesNotMatch(JSON.stringify(list),/place_order|trade_execution|private_wallet/i);
 });
@@ -70,4 +70,29 @@ test("short risk preview and no unasked limit or equity assumption",async()=>{
  assert.equal(p.riskRewardRatio,null);
  assert.equal(p.assessment,"REVIEW_REQUIRED");
  assert.ok(p.warnings.includes("ACCOUNT_EQUITY_NOT_PROVIDED"));
+});
+
+test("risk budget ceiling comes only from supplied equity, stop and risk budget",async()=>{
+ const reply=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_risk_budget_preview",arguments:{
+  side:"LONG",entry:100,stop:95,accountEquityUsd:5000,riskBudgetPct:1,
+ }}),loader);
+ const o=JSON.parse(reply.result.content[0].text);
+ assert.equal(o.authorizesTrade,false);
+ assert.equal(o.requestedRiskBudgetUsd,50);
+ assert.equal(o.hypotheticalNotionalCeilingUsd,1000);
+ assert.equal(o.isLive,false);
+ const capped=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_risk_budget_preview",arguments:{
+  side:"SHORT",entry:100,stop:103,accountEquityUsd:5000,riskBudgetPct:1,maxNotionalUsd:200,
+ }}),loader);
+ const p=JSON.parse(capped.result.content[0].text);
+ assert.equal(p.hypotheticalNotionalCeilingUsd,200);
+ assert.equal(p.maxNotionalApplied,true);
+ const bad=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_risk_budget_preview",arguments:{
+  side:"LONG",entry:100,stop:105,accountEquityUsd:5000,riskBudgetPct:1,
+ }}),loader);
+ assert.equal(bad.error.code,-32602);
+ const badKey=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_risk_budget_preview",arguments:{
+  side:"LONG",entry:100,stop:95,accountEquityUsd:5000,riskBudgetPct:1,credential:"dont"},
+ }),loader);
+ assert.equal(badKey.error.code,-32602);
 });
