@@ -64,6 +64,8 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     return ()=>window.clearInterval(timer);
   },[refresh]);
   const selected=runs.find(r=>r.id===selectedId)??runs[0]??null;
+  // Keep the chart aligned with the actively selected paper agent; the user may then explore another asset explicitly.
+  useEffect(() => {if(selected) setSymbol(selected.symbol);}, [selected?.id, selected?.symbol]);
   const verified=fresh(selected,clock);
   const equity=verified&&selected?.equity!==null&&Number.isFinite(Number(selected?.equity))?Number(selected?.equity):null;
   const pnl=equity!==null&&selected?equity-Number(selected.initial):null;
@@ -183,7 +185,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     
     {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[#0b121d] p-5">
       <div className="flex justify-between gap-2 text-sm font-bold"><h3>{ru?"Мои серверные эксперименты":"My server experiments"}</h3><span>{runs.length}</span></div>
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{runs.map(r=><button type="button" key={r.id} onClick={()=>setSelectedId(r.id)} aria-pressed={selected?.id===r.id} className={"min-h-28 rounded-xl border p-4 text-left "+(selected?.id===r.id?"border-[#7db5c6]/60 bg-[#17303e]":"border-white/10 bg-[#111b26]")}>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{runs.map(r=><button type="button" key={r.id} onClick={()=>{setSelectedId(r.id);setSymbol(r.symbol);}} aria-pressed={selected?.id===r.id} className={"min-h-28 rounded-xl border p-4 text-left "+(selected?.id===r.id?"border-[#7db5c6]/60 bg-[#17303e]":"border-white/10 bg-[#111b26]")}>
         <div className="flex items-center justify-between gap-2"><b className="text-lg">{r.symbol}</b><span className={"text-[10px] "+(r.status==="RUNNING"&&fresh(r,clock)?"text-emerald-300":"text-amber-300")}>{r.status==="RUNNING"&&!fresh(r,clock)?"RUNNING / STALE":r.status}</span></div>
         <p className="mt-2 text-xs text-slate-400">{strategies.find(s=>s.id===r.strategy)?.en??r.strategy}</p>
         <p className="mt-2 font-mono text-sm">{money(fresh(r,clock)?Number(r.equity):null)}</p>
