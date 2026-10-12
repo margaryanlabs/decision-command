@@ -97,7 +97,7 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
       let result = "";
       for(let i=0;i<values.length;i++) {
         const value=values[i];
-        if(value === null){continue;}
+        if(value == null){continue;}
         const starts=i===0||values[i-1]===null;
         result += (starts ? "M" : "L") + x(i).toFixed(2) + " " + priceY(value).toFixed(2) + " ";
       }
