@@ -1,8 +1,10 @@
 /**
- * Keep production email confirmation and recovery links on the canonical HTTPS
- * application. Ignore misconfigured localhost or cross-origin environment
- * values, which can strand users after opening an email on another device.
- * Local development may use its own browser origin.
+ * Redirect targets for confirmation and password recovery.
+ *
+ * Production is deliberately pinned to the canonical VETO hostname. This
+ * avoids a misconfigured Supabase emailRedirectTo or Vite env pointing a
+ * real user at localhost, HTTP, or a temporary preview host.
+ * A developer can use an explicit localhost origin only in dev mode.
  */
 export const VETO_AUTH_ORIGIN = "https://veto-decision-command.vercel.app";
 
@@ -13,13 +15,19 @@ export function buildVetoAuthRedirectUrl(
   isDevelopment = false,
 ) {
   const canonical = `${VETO_AUTH_ORIGIN}/auth?intent=${intent}`;
-  const candidate = configuredOrigin.trim() || (isDevelopment ? runtimeOrigin.trim() : VETO_AUTH_ORIGIN);
+  if (!isDevelopment) return canonical;
+  const candidate = runtimeOrigin.trim() || configuredOrigin.trim();
   try {
     const url = new URL(candidate);
-    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if (url.username || url.password || (url.protocol !== "https:" && !(isDevelopment && loopback)) || (!isDevelopment && loopback)) {
-      return canonical;
-    }
+    const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      (!isLocal && url.protocol !== "https:") ||
+      (isLocal && url.protocol !== "http:" && url.protocol !== "https:")
+    ) return canonical;
     return `${url.origin}/auth?intent=${intent}`;
   } catch {
     return canonical;
