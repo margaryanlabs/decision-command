@@ -116,7 +116,7 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
     const x = (event.clientX - rect.left) / rect.width * 1080;
     setHover(Math.max(0,Math.min(rows.length-1,Math.floor((x-30)/956*rows.length))));
   }
-  return <section className="relative min-w-0 overflow-hidden rounded-[24px] border border-[#2c3945] bg-[#0b121a] shadow-[0_22px_70px_rgba(0,0,0,.18)]">
+  return <section className="relative min-w-0 overflow-hidden rounded-[24px] border border-[var(--paper-border)] bg-[var(--paper-panel)] shadow-[0_22px_70px_rgba(0,0,0,.18)]">
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[.075] px-4 py-4 sm:px-6">
       <div className="flex min-w-0 items-start gap-3">
         <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-[#c3d5e2]"><CandlestickChart size={22}/></div>
@@ -139,17 +139,17 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
     </header>
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.06] px-4 py-3 sm:px-6">
       <div className="flex flex-wrap items-center gap-1" aria-label={ru?"Таймфрейм":"Candle interval"}>
-        {INTERVALS.map(value=><button key={value} type="button" aria-pressed={interval===value} onClick={()=>setInterval(value)} className={"min-h-9 rounded-lg px-3 font-mono text-xs transition "+(interval===value?"border border-[#789fb6]/45 bg-[#203746] text-white shadow-[0_0_18px_rgba(119,170,194,.09)]":"border border-transparent text-[#a1b1be] hover:bg-white/[.06]")}>{value.toUpperCase()}</button>)}
+        {INTERVALS.map(value=><button key={value} type="button" aria-pressed={interval===value} onClick={()=>setInterval(value)} className={"min-h-9 rounded-lg px-3 font-mono text-xs transition "+(interval===value?"border border-[var(--paper-accent-border)]/45 bg-[var(--paper-accent-muted)] text-white shadow-[0_0_18px_rgba(119,170,194,.09)]":"border border-transparent text-[#a1b1be] hover:bg-white/[.06]")}>{value.toUpperCase()}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-1 text-xs">
         <button type="button" aria-pressed={mode==="CANDLES"} onClick={()=>setMode("CANDLES")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="CANDLES"?"bg-white/10 text-white":"text-slate-400 hover:bg-white/[.05]")}><CandlestickChart size={14}/>{ru?"Свечи":"Candles"}</button>
         <button type="button" aria-pressed={mode==="LINE"} onClick={()=>setMode("LINE")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="LINE"?"bg-white/10 text-white":"text-slate-400 hover:bg-white/[.05]")}><ChartNoAxesCombined size={14}/>{ru?"Линия":"Line"}</button>
         <button type="button" aria-pressed={showVolume} onClick={()=>setShowVolume(v=>!v)} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(showVolume?"bg-white/[.075] text-[#b8d3df]":"text-slate-500")}><BarChart3 size={14}/>{ru?"Объём":"Volume"}</button>
-        {(["EMA20","EMA50"] as Indicator[]).map(value=><button type="button" key={value} aria-pressed={indicators.includes(value)} onClick={()=>toggle(value)} className={"min-h-9 rounded-lg border px-3 font-mono text-[11px] "+(indicators.includes(value)?"border-[#7398b0]/40 bg-[#182d39] text-[#bbd6e4]":"border-white/10 text-slate-500")}>{value}</button>)}
+        {(["EMA20","EMA50"] as Indicator[]).map(value=><button type="button" key={value} aria-pressed={indicators.includes(value)} onClick={()=>toggle(value)} className={"min-h-9 rounded-lg border px-3 font-mono text-[11px] "+(indicators.includes(value)?"border-[var(--paper-accent-border)]/40 bg-[var(--paper-accent-muted)] text-[#bbd6e4]":"border-white/10 text-slate-500")}>{value}</button>)}
       </div>
     </div>
     <div className="relative min-w-0">
-      {ready && selected && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/[.06] bg-[#0d1720] px-5 py-3 font-mono text-[11px]">
+      {ready && selected && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/[.06] bg-[var(--paper-panel-deep)] px-5 py-3 font-mono text-[11px]">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-[#94a9b9]">{label(selected.openTime)}</span>
           <span className="text-[#9eb2c0]">O <b className="text-white">{fmt(selected.open)}</b></span>
@@ -166,12 +166,12 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
       </div> : <div className="overflow-x-auto overscroll-x-contain"><div className="min-w-[660px] px-2 pb-2 sm:px-4">
         <svg viewBox="0 0 1080 452" preserveAspectRatio="xMidYMid meet" role="img" aria-label={(ru?"Свечи и объёмы":"Candles and volume")+" "+symbol+" "+interval} className="w-full select-none" onPointerMove={onMove} onPointerLeave={()=>setHover(null)}>
           <defs>
-            <linearGradient id="paper-chart-panel-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#101d28" stopOpacity=".9"/><stop offset="1" stopColor="#08111a" stopOpacity=".3"/></linearGradient>
+            <linearGradient id="paper-chart-panel-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--paper-chart-top)" stopOpacity=".9"/><stop offset="1" stopColor="var(--paper-chart-bottom)" stopOpacity=".3"/></linearGradient>
             <clipPath id="paper-chart-price-clip"><rect x="26" y="45" width="964" height="286"/></clipPath>
           </defs>
           <rect x="22" y="36" width="974" height="392" fill="url(#paper-chart-panel-shade)"/>
-          {Array.from({length:6},(_,i)=>{const value=plotted!.max-(plotted!.max-plotted!.min)*i/5;const y=plotted!.priceY(value);return <g key={"grid"+i}><line x1="24" y1={y} x2="1002" y2={y} stroke="#304154" strokeOpacity=".46" strokeDasharray="2 6"/><text x="1009" y={y+4} fontSize="11" fontFamily="monospace" fill="#8a9baa">{fmt(value)}</text></g>;})}
-          {Array.from({length:7},(_,i)=>{const index=Math.min(rows.length-1,Math.round((rows.length-1)*i/6));const x=plotted!.x(index);return <g key={"x"+i}><line x1={x} y1="41" x2={x} y2="422" stroke="#263847" strokeOpacity=".34"/><text x={x} y="444" fontSize="10.5" fill="#8698a6" textAnchor="middle">{label(rows[index]!.openTime)}</text></g>;})}
+          {Array.from({length:6},(_,i)=>{const value=plotted!.max-(plotted!.max-plotted!.min)*i/5;const y=plotted!.priceY(value);return <g key={"grid"+i}><line x1="24" y1={y} x2="1002" y2={y} stroke="var(--paper-grid)" strokeOpacity=".46" strokeDasharray="2 6"/><text x="1009" y={y+4} fontSize="11" fontFamily="monospace" fill="#8a9baa">{fmt(value)}</text></g>;})}
+          {Array.from({length:7},(_,i)=>{const index=Math.min(rows.length-1,Math.round((rows.length-1)*i/6));const x=plotted!.x(index);return <g key={"x"+i}><line x1={x} y1="41" x2={x} y2="422" stroke="var(--paper-grid)" strokeOpacity=".34"/><text x={x} y="444" fontSize="10.5" fill="#8698a6" textAnchor="middle">{label(rows[index]!.openTime)}</text></g>;})}
           <g clipPath="url(#paper-chart-price-clip)">
             {mode==="CANDLES" && rows.map((c,i)=>{const x=plotted!.x(i), color=c.close>=c.open?GREEN:RED;const a=plotted!.priceY(c.open),b=plotted!.priceY(c.close);return <g key={c.openTime}><line x1={x} y1={plotted!.priceY(c.high)} x2={x} y2={plotted!.priceY(c.low)} stroke={color} strokeWidth="1.5"/><rect x={x-plotted!.width/2} y={Math.min(a,b)} width={plotted!.width} height={Math.max(1.5,Math.abs(a-b))} fill={color} rx=".8"/></g>;})}
             {mode==="LINE" && <path d={rows.map((c,i)=>(i?"L":"M")+plotted!.x(i).toFixed(1)+" "+plotted!.priceY(c.close).toFixed(1)).join(" ")} fill="none" stroke="#95c4d2" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>}
