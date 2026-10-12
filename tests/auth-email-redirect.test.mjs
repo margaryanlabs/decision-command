@@ -29,6 +29,9 @@ test("auth screen handles both restored sessions and auth events after opening e
   assert.match(auth, /event === "SIGNED_IN"/);
   assert.match(auth, /resolveCallback\(currentIntent\(\)\)/);
   assert.match(auth, /buildVetoAuthRedirectUrl/);
+  assert.match(auth, /query.get\("error_code"\)/);
+  assert.match(auth, /fragment.get\("error_code"\)/);
+  assert.match(auth, /setConfirmationPending\(!isRecovery\)/);
   assert.match(auth, /emailRedirectTo: redirect/);
   assert.match(auth, /redirectTo: redirect/);
 });
