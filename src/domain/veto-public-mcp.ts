@@ -23,6 +23,29 @@ export const VETO_PUBLIC_TOOLS=[
     inputSchema:{type:"object",properties:{},additionalProperties:false},
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
   },
+
+  {
+    name:"veto_supported_crypto_assets",
+    title:"VETO supported crypto assets",
+    description:"Read-only configured asset coverage, not current market data or live trading decisions.",
+    inputSchema:{type:"object",properties:{},additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
+    name:"veto_trade_risk_preview",
+    title:"VETO hypothetical trade risk preview",
+    description:"Deterministic pre-trade arithmetic on USER-PROVIDED values. No quotes, recommendation, liquidation estimate, orders or trade approval.",
+    inputSchema:{type:"object",properties:{
+      side:{type:"string",enum:["LONG","SHORT"]},
+      entry:{type:"number",exclusiveMinimum:0},stop:{type:"number",exclusiveMinimum:0},
+      target:{type:"number",exclusiveMinimum:0},
+      positionUsd:{type:"number",minimum:0.01,description:"USD notional, not margin"},
+      accountEquityUsd:{type:"number",minimum:0.01},
+      leverage:{type:"number",minimum:1,maximum:125},
+      maxAccountRiskPct:{type:"number",minimum:0.01,maximum:100},
+    },required:["side","entry","stop","positionUsd"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
 ] as const;
 const fail=(id:unknown,code:number,message:string)=>({jsonrpc:"2.0",id:id??null,error:{code,message}});
 const ok=(id:unknown,result:unknown)=>({jsonrpc:"2.0",id,result});
