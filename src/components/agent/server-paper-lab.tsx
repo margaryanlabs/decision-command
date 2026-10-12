@@ -9,6 +9,13 @@ import { PaperExecutionReality } from "@/components/agent/paper-execution-realit
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { PAPER_STARTING_CASH } from "@/domain/paper-session";
 
+type L2EntryEvidence = {
+  run_id:string; symbol:string;slot:string|null;observed_at:string|null;
+  spread_bps:number|string|null;coverage_pct:number|string|null;
+  impact_bps:number|string|null;eligible:boolean|null;reason:string|null;
+  funding_rate:number|string|null;volume_24h:number|string|null;
+  latest_mark_at:string|null;
+};
 type Mark = {slot:string;price:number;equity_usd:number;decision:string;reason:string};
 type Fill = {id:string;created_at:string;side:string;modeled_price:number;qty:number;notional_usd:number;fee_usd:number;realized_pnl_delta:number;reason:string};
 type Run = {id:string;symbol:string;strategy:string;status:"RUNNING"|"PAUSED"|"HALTED";
@@ -30,6 +37,7 @@ const stat=(title:string,value:string,sub:string)=><div className="min-w-0 round
 
 export function ServerPaperLab({ru}:{ru:boolean}){
   const [runs,setRuns]=useState<Run[]>([]);
+  const [l2Rows,setL2Rows]=useState<L2EntryEvidence[]>([]);
   const [selectedId,setSelectedId]=useState("");
   const [symbol,setSymbol]=useState("BTC");
   const [strategy,setStrategy]=useState("MOMENTUM");
@@ -50,6 +58,13 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       const valid=value.filter((r):r is Run=>Boolean(r&&typeof r==="object"&&
         typeof (r as Run).id==="string"&&Array.isArray((r as Run).marks)&&Array.isArray((r as Run).fills)));
       setRuns(valid);
+      // Separate owner-verified L2 preflight RPC; optional while a migration
+      // is rolling out. Never let an evidence read failure hide paper balances.
+      const gate=await supabase.rpc("veto_paper_lab_l2_status");
+      if(!gate.error && Array.isArray(gate.data)) {
+        setL2Rows((gate.data as unknown[]).filter((value):value is L2EntryEvidence=>
+          Boolean(value && typeof value==="object" && typeof (value as L2EntryEvidence).run_id==="string")));
+      }
       setSelectedId(id=>valid.some(r=>r.id===id)?id:(valid.find(r=>r.status==="RUNNING")??valid[0])?.id??"");
       setReadAt(Date.now());
       if(!silent)setError("");
@@ -66,6 +81,15 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     return ()=>window.clearInterval(timer);
   },[refresh]);
   const selected=runs.find(r=>r.id===selectedId)??runs[0]??null;
+  const l2=selected?l2Rows.find(row=>row.run_id===selected.id)??null:null;
+  const l2At=l2?.observed_at?Date.parse(l2.observed_at):Number.NaN;
+  const l2Current=Number.isFinite(l2At)&&l2At<=clock+5000&&clock-l2At>=-5000&&clock-l2At<90_000;
+  const l2Approved=l2Current&&l2?.eligible===true;
+  const fundingRate=l2?.funding_rate===null||l2?.funding_rate===undefined?null:Number(l2.funding_rate);
+  const fundingValid=fundingRate!==null&&Number.isFinite(fundingRate)&&Math.abs(fundingRate)<=1;
+  const evidenceNumber=(v:number|string|null|undefined,digits=2)=>
+    v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toFixed(digits);
+
   // Keep the chart aligned with the actively selected paper agent; the user may then explore another asset explicitly.
   useEffect(() => {if(selected) setSymbol(selected.symbol);}, [selected?.id, selected?.symbol]);
   const verified=fresh(selected,clock);
@@ -136,6 +160,32 @@ export function ServerPaperLab({ru}:{ru:boolean}){
           <div className="mb-2 flex items-center gap-2 font-bold"><ShieldCheck size={16}/>VETO RISK GATES</div>
           {ru?"Максимум 3 одновременно. Экспозиция ≤25%, 12 виртуальных сделок в день, пауза 90 секунд, автостоп при просадке ≥5%. Никаких реальных ордеров."
             :"Up to 3 concurrent runs. Exposure ≤25%, 12 modeled fills per day, 90s cooldown, automatic halt at ≥5% drawdown. No real orders."}
+        </div>
+        <div className="mt-4 overflow-hidden rounded-2xl border border-[#385066] bg-[#101d29]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[.075] p-4">
+            <div><p className="text-[10px] font-bold tracking-[.14em] text-[#9cc5d6]">SERVER / L2 PRE-TRADE GATE</p>
+              <p className="mt-1 text-[10px] text-slate-400">{ru?"Оценка входа перед виртуальной покупкой":"Evidence before autonomous virtual BUY"}</p></div>
+            <span className={"rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold "+(l2Approved?"border-emerald-300/20 bg-emerald-300/[.07] text-emerald-200":"border-amber-300/20 bg-amber-300/[.07] text-amber-200")}>
+              {l2Approved?"ELIGIBLE":l2Current?"ENTRY VETO":"NOT VERIFIED"}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 p-4">
+            {[[ru?"Спред":"Spread",l2Current?evidenceNumber(l2?.spread_bps)+" bps":"—"],
+              [ru?"Покрытие":"Fill depth",l2Current?evidenceNumber(l2?.coverage_pct,1)+"%":"—"],
+              [ru?"Ухудшение":"Impact",l2Current?evidenceNumber(l2?.impact_bps)+" bps":"—"]].map(([label,value])=>
+              <div key={label} className="min-w-0 rounded-xl bg-white/[.035] p-2.5">
+                <div className="text-[9px] text-slate-500">{label}</div>
+                <div className="mt-1 break-words font-mono text-[11px] font-semibold text-white">{value}</div>
+              </div>)}
+          </div>
+          <div className="px-4 pb-4 text-[10px] leading-5 text-[#a3b5c0]">
+            <b className="text-[#d5e0e8]">{l2Current?(l2?.reason??"UNVERIFIED").replaceAll("_"," "):"NO FRESH L2 EVIDENCE"}</b>
+            <p className="mt-1">{ru?"Нет свежего стакана или превышен лимит — новый BUY блокируется. CLOSE для открытой виртуальной позиции разрешён по прежней модели.":"Missing or inadequate depth blocks new BUY. Existing virtual CLOSE uses its prior safe model."}</p>
+            <p className="mt-2 text-[#889dab]">{ru?"Funding рынка":"Market funding"}:
+              <span className="ml-1 font-mono text-[#c1d0db]">{fundingValid?(fundingRate!*100).toFixed(4)+"%":"—"}</span>
+              <span className="ml-1">{ru?"(контекст риска, НЕ списание с cash-only счёта)":"(risk context, NOT a cash-only account debit)"}</span>
+            </p>
+          </div>
         </div>
         <div className="mt-4 text-[11px] leading-6 text-[#91a5b4]">{ru?"Последняя проверка":"Last server check"}: {readAt?new Date(readAt).toLocaleTimeString():"—"}<br/>{ru?"Последняя котировка":"Last quote"}: {pretty(selected?.last_tick??null)}</div>
         {error&&<div role="alert" className="mt-4 rounded-xl border border-amber-300/20 p-3 text-xs text-amber-200">{error}</div>}
