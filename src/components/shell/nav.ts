@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   Bookmark,
   Bot,
+  CandlestickChart,
   Brain,
   BrainCircuit,
   ChartNoAxesCombined,
@@ -46,6 +47,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
   { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
   { labelKey: "botControl", fallback: "Agent", to: "/bots", icon: Bot },
+  { labelKey: "paperTrading", fallback: "Paper Arena", to: "/paper-trading", icon: CandlestickChart },
   { labelKey: "paperTrading", fallback: "Paper Trading", to: "/paper-trading", icon: FlaskConical },
   { labelKey: "research", fallback: "Research", to: "/research-terminal", icon: Search },
 ];
