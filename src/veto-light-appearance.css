@@ -102,11 +102,11 @@ html[data-veto-appearance="light"] :is(.recharts-wrapper,.recharts-surface,[data
   color-scheme: dark;
 }
 html[data-veto-appearance="light"] :is(.veto-client-shell,.veto-auth-page)
-  :is([class*="bg-primary"],[class*="bg-neg"],[class*="bg-pos"]) {
+  :is([class~="bg-primary"],[class~="bg-neg"],[class~="bg-pos"]) {
   color: var(--primary-foreground);
 }
 html[data-veto-appearance="light"] :is(.veto-client-shell,.veto-auth-page)
-  [class*="bg-primary"] { background-color: var(--primary) !important; }
+  [class~="bg-primary"] { background-color: var(--primary) !important; }
 html[data-veto-appearance="light"] :is(.veto-client-shell,.veto-auth-page) button:focus-visible,
 html[data-veto-appearance="light"] .veto-appearance-toggle:focus-visible {
   outline: 2px solid var(--primary);
