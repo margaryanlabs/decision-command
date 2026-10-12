@@ -28,3 +28,14 @@ test("VETO light theme preserves evidence semantics, charts and accessible focus
   assert.match(css, /\.veto-appearance-toggle:focus-visible/);
   assert.doesNotMatch(css, /filter:\s*invert\(/i, "never invert financial charts or market-state colors");
 });
+
+test("Light VETO charts keep market glyph colors while shared panels use light semantic tokens", () => {
+  const stylesheet = file("src/veto-light-appearance.css");
+  for (const token of ["--veto-shell-bg", "--veto-card", "--veto-panel", "--veto-ink", "--veto-line"]) {
+    assert.ok(stylesheet.includes(token), "Missing light appearance token: " + token);
+  }
+  assert.ok(!stylesheet.includes('[class*="text-white"]'), "Unsafe blanket text selector");
+  assert.ok(!stylesheet.includes('[class*="bg-[#0"]'), "Unsafe blanket chart background selector");
+  assert.ok(stylesheet.includes(".tv-lightweight-charts"));
+  assert.ok(stylesheet.includes("background: var(--primary) !important"));
+});
