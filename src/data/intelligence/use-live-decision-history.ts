@@ -23,10 +23,14 @@ function validDecisionState(value: string): value is DecisionState {
 export function useLiveDecisionHistory(symbols: string[]) {
   const symbolKey = [...new Set(symbols.map((symbol) => symbol.toUpperCase()))].sort().join(",");
   const stableSymbols = useMemo(() => (symbolKey ? symbolKey.split(",") : []), [symbolKey]);
-  const filter = stableSymbols.length ? `&symbol=in.(${stableSymbols.join(",")})` : "";
+  // Historical proofs are secondary; do not repeatedly scan the entire multi-month ledger.
+  const since = useMemo(() => new Date(Date.now() - 6 * 60 * 60_000).toISOString(), [symbolKey]);
+  const filter = stableSymbols.length === 1
+    ? `&symbol=eq.${stableSymbols[0]}`
+    : stableSymbols.length ? `&symbol=in.(${stableSymbols.join(",")})` : "";
   const source = usePublicEvidence<LiveDecisionHistoryRow>(
-    `/veto_live_decision_history?select=proof_id,symbol,observed_at,decision,confidence,summary_code,model_version,source_reference${filter}&order=observed_at.desc&limit=160`,
-    5_000,
+    `/veto_live_decision_history?select=proof_id,symbol,observed_at,decision,confidence,summary_code,model_version,source_reference${filter}&observed_at=gte.${encodeURIComponent(since)}&order=observed_at.desc&limit=40`,
+    60_000,
   );
 
   const events = useMemo<DecisionSessionEvent[]>(
