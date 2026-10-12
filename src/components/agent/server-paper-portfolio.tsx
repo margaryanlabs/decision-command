@@ -5,6 +5,7 @@ import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { PAPER_STARTING_CASH } from "@/domain/paper-session";
 import { ServerPaperActivityPanel } from "@/components/agent/server-paper-activity-panel";
+import { ServerPaperAutomation } from "@/components/agent/server-paper-automation";
 import {
   parseServerPaperPortfolio, serverPaperCreateAllowed,
   type ServerPaperPortfolio,
@@ -195,6 +196,7 @@ export function ServerPaperPortfolio({ ru }: { ru: boolean }) {
       </div>
       <ServerPaperActivityPanel key={account.paper_portfolio_id}
         portfolioId={account.paper_portfolio_id} ru={ru}/>
+      <ServerPaperAutomation portfolioId={account.paper_portfolio_id} ru={ru}/>
       <p className="text-[11px] leading-5 text-muted-foreground">
         {ru
           ? "Локальная практика не меняет серверный портфель. Автоматические стратегии и реальные ордера здесь не активируются."
