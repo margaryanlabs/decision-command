@@ -90,6 +90,16 @@ import en30 from "../../education/book/en/30-regime-stress-and-uncertainty.md?ra
 import hy28 from "../../education/book/hy/28-where-data-comes-from.md?raw";
 import hy29 from "../../education/book/hy/29-walk-forward-protocol.md?raw";
 import hy30 from "../../education/book/hy/30-regime-stress-and-uncertainty.md?raw";
+import ru31 from "../../education/book/ru/31-the-night-liquidity-vanished.md?raw";
+import ru32 from "../../education/book/ru/32-other-peoples-money.md?raw";
+import ru33 from "../../education/book/ru/33-the-day-you-did-not-trade.md?raw";
+import en31 from "../../education/book/en/31-the-night-liquidity-vanished.md?raw";
+import en32 from "../../education/book/en/32-other-peoples-money.md?raw";
+import en33 from "../../education/book/en/33-the-day-you-did-not-trade.md?raw";
+import hy31 from "../../education/book/hy/31-the-night-liquidity-vanished.md?raw";
+import hy32 from "../../education/book/hy/32-other-peoples-money.md?raw";
+import hy33 from "../../education/book/hy/33-the-day-you-did-not-trade.md?raw";
+
 export type BookLanguage = "ru" | "en" | "hy";
 export const BOOK_CHAPTERS = [
   {
@@ -99,13 +109,13 @@ export const BOOK_CHAPTERS = [
   },
   {
     id:"02", part:1,slug:"02-how-education-sells",
-    title:{ru:"Индустрия, продающая уверенность",en:"The Industry That Sells Certainty",hy:"Վստահություն վաճառող արդյունաբերությունը"},
+    title:{ru:"Цена уверенности",en:"The Price of Certainty",hy:"Վստահության գինը"},
     sources:["SEC","CFTC-FRAUD"],
   },
   {
     id:"03", part:1,slug:"03-luck-versus-edge",
-    title:{ru:"Когда прибыль — случайность",en:"When Profit Is Just Luck",hy:"Երբ շահույթը պարզապես պատահականություն է"},
-    sources:[],
+    title:{ru:"Везение, которое тебя предало",en:"The Luck That Betrayed You",hy:"Հաջողությունը, որը դավաճանեց քեզ"},
+    sources:["WHITE-2000","BAILEY-2014","STW-1999"],
   },
   {
     id:"04", part:1,slug:"04-leverage-and-small-accounts",
@@ -170,13 +180,16 @@ export const BOOK_CHAPTERS = [
   {id:"28",part:9,slug:"28-where-data-comes-from",title:{ru:"Исторические данные: кому верить?",en:"Where Historical Data Comes From",hy:"Որտեղի՞ց են պատմական տվյալները"},sources:["COINBASE-WS","COINBASE-ORDERS","WHITE-2000","PARDO-WFA"]},
   {id:"29",part:9,slug:"29-walk-forward-protocol",title:{ru:"Walk-forward: независимая проверка",en:"Walk-Forward: Independent Tests",hy:"Walk-forward. անկախ ստուգում"},sources:["PARDO-WFA","WHITE-2000","STW-1999","BAILEY-2014"]},
   {id:"30",part:9,slug:"30-regime-stress-and-uncertainty",title:{ru:"Режимы и хрупкость стратегий",en:"Regimes, Stress and Fragility",hy:"Շուկայական ռեժիմ և սթրես"},sources:["PARDO-WFA","WHITE-2000","BAILEY-2014","CFA-RISK-MEASURES"]},
+  {id:"31",part:10,slug:"31-the-night-liquidity-vanished",title:{ru:"Ночь, когда исчезли покупатели",en:"The Night the Buyers Disappeared",hy:"Գիշերը, երբ գնորդներն անհետացան"},sources:["COINBASE-BOOK","COINBASE-ORDERS","CFTC-RISK"]},
+  {id:"32",part:10,slug:"32-other-peoples-money",title:{ru:"Чужие деньги",en:"Other People's Money",hy:"Ուրիշների փողը"},sources:["SEC-MARGIN","CFTC-RISK"]},
+  {id:"33",part:10,slug:"33-the-day-you-did-not-trade",title:{ru:"Утро, когда ты не открыл сделку",en:"The Morning You Did Not Trade",hy:"Առավոտը, երբ դու գործարք չբացեցիր"},sources:["KT-1979","BARBER-ODEAN-2000"]},
 ] as const;
 
 export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21, "22":ru22, "23":ru23, "24":ru24, "25":ru25, "26":ru26, "27":ru27, "28":ru28, "29":ru29, "30":ru30 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21, "22":en22, "23":en23, "24":en24, "25":en25, "26":en26, "27":en27, "28":en28, "29":en29, "30":en30 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21, "22":hy22, "23":hy23, "24":hy24, "25":hy25, "26":hy26, "27":hy27, "28":hy28, "29":hy29, "30":hy30 },
+  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21, "22":ru22, "23":ru23, "24":ru24, "25":ru25, "26":ru26, "27":ru27, "28":ru28, "29":ru29, "30":ru30, "31":ru31, "32":ru32, "33":ru33 },
+  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21, "22":en22, "23":en23, "24":en24, "25":en25, "26":en26, "27":en27, "28":en28, "29":en29, "30":en30, "31":en31, "32":en32, "33":en33 },
+  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21, "22":hy22, "23":hy23, "24":hy24, "25":hy25, "26":hy26, "27":hy27, "28":hy28, "29":hy29, "30":hy30, "31":hy31, "32":hy32, "33":hy33 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {
