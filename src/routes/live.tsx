@@ -45,7 +45,7 @@ function VetoLivePage() {
   const { symbol, setSymbol } = useActiveAsset();
   const radar = useDecisionRadar();
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
-  const timeline = useDecisionPulse(radar.snapshots);
+  const timeline = useDecisionPulse([snapshot]);
   return (
     <div className="public-observatory">
       <PublicNav />
