@@ -178,6 +178,26 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmationPending, setConfirmationPending] = useState(false);
 
+  // Supabase returns expired/invalid confirmation tokens in the callback URL.
+  // Give the user an actionable retry state instead of an unexplained signup page.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const query = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const callbackFailure = query.get("error_code") || fragment.get("error_code");
+    if (!callbackFailure) return;
+    const isRecovery = query.get("intent") === "recovery";
+    setMode(isRecovery ? "recover" : "signin");
+    setConfirmationPending(!isRecovery);
+    setError(locale === "ru"
+      ? (isRecovery
+        ? "Ссылка восстановления недействительна или устарела. Введите почту и запросите новую."
+        : "Ссылка подтверждения недействительна или устарела. Введите почту и отправьте письмо снова.")
+      : (isRecovery
+        ? "Your recovery link is invalid or expired. Enter your email to request another."
+        : "Your confirmation link is invalid or expired. Enter your email to resend the confirmation."));
+  }, [locale]);
+
   useEffect(() => {
     if (!supabase) return;
     let active = true;
