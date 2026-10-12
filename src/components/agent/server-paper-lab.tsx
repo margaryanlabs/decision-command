@@ -95,12 +95,12 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   }
 
   return <div className="min-w-0 space-y-5">
-    <section className="relative overflow-hidden rounded-[26px] border border-[#304052] bg-[#0b131d] p-5 sm:p-8">
+    <section className="relative overflow-hidden rounded-[22px] border border-[#2b3946] bg-[#0b131b] p-4 sm:p-6">
       <div className="pointer-events-none absolute -right-12 -top-36 size-80 rounded-full bg-cyan-300/[.045] blur-[70px]"/>
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#a3d1db]"><Bot size={16}/>VETO / AUTONOMOUS PAPER ENGINE</div>
-          <h2 className="mt-3 text-3xl font-bold leading-tight tracking-[-.055em] text-white sm:text-5xl">
+          <h2 className="mt-2 text-[clamp(1.55rem,3vw,2.5rem)] font-semibold leading-tight tracking-[-.045em] text-white">
             {ru?"Рынок работает 24/7.":"The market never sleeps."}</h2>
           <p className="mt-3 text-xs leading-6 text-[#a1b3c4]">{ru
             ?"Настоящий серверный цикл: свежая котировка → стратегия → риск → виртуальный ордер → журнал → P&L. Открытое окно больше не требуется."
@@ -110,7 +110,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
           <button type="button" onClick={()=>void refresh()} className="grid size-11 place-items-center rounded-xl border border-white/10 text-white" aria-label={ru?"Обновить":"Refresh"}><RefreshCw size={16}/></button>
         </div>
       </div>
-      <div className="relative mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="relative mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stat(ru?"Портфель агента":"Paper equity",money(equity),verified?"RECENT SERVER MARK":"STALE OR NOT STARTED")}
         {stat("NET P&L",pnl===null?"—":(pnl>0?"+":"")+money(pnl),"AFTER MODELED COSTS")}
         {stat(ru?"Просадка от пика":"High-water drawdown",drawdown===null?"—":drawdown.toFixed(2)+"%","OBSERVED SAMPLE HIGH-WATER")}
