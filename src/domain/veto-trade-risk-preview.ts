@@ -12,17 +12,18 @@ export type TradePreviewInput = {
   accountEquityUsd?: number;
   leverage?: number;
   maxAccountRiskPct?: number;
+  estimatedRoundTripCostPct?: number; // user's assumed total entry+exit costs, not a live venue quote
 };
 const inRange = (v: unknown, low: number, high: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= low && v <= high;
 const round = (x: number, digits = 4) => Number(x.toFixed(digits));
-const KEYS = new Set(["side", "entry", "stop", "target", "positionUsd", "accountEquityUsd", "leverage", "maxAccountRiskPct"]);
+const KEYS = new Set(["side", "entry", "stop", "target", "positionUsd", "accountEquityUsd", "leverage", "maxAccountRiskPct", "estimatedRoundTripCostPct"]);
 
 export function tradeRiskPreview(value: unknown) {
   if (typeof value !== "object" || !value || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
   if (Object.keys(row).some((key) => !KEYS.has(key))) return null;
-  const {side, entry, stop, target, positionUsd, accountEquityUsd, leverage, maxAccountRiskPct} = row;
+  const {side, entry, stop, target, positionUsd, accountEquityUsd, leverage, maxAccountRiskPct, estimatedRoundTripCostPct} = row;
   if ((side !== "LONG" && side !== "SHORT") ||
       !inRange(entry, 0.000000001, 1_000_000_000) ||
       !inRange(stop, 0.000000001, 1_000_000_000) ||
@@ -32,7 +33,8 @@ export function tradeRiskPreview(value: unknown) {
         (side === "LONG" ? target <= entry : target >= entry))) ||
       (accountEquityUsd !== undefined && !inRange(accountEquityUsd, 0.01, 1_000_000_000)) ||
       (leverage !== undefined && !inRange(leverage, 1, 125)) ||
-      (maxAccountRiskPct !== undefined && (!inRange(maxAccountRiskPct, 0.01, 100) || accountEquityUsd === undefined))) {
+      (maxAccountRiskPct !== undefined && (!inRange(maxAccountRiskPct, 0.01, 100) || accountEquityUsd === undefined)) ||
+      (estimatedRoundTripCostPct !== undefined && !inRange(estimatedRoundTripCostPct, 0, 20))) {
     return null;
   }
   const entryPrice = entry as number, stopPrice = stop as number, notionalUsd = positionUsd as number;
@@ -41,7 +43,12 @@ export function tradeRiskPreview(value: unknown) {
   const estimatedLossUsd = notionalUsd * stopMovePct / 100;
   const targetMovePct = typeof target === "number" ? Math.abs(target - entryPrice) / entryPrice * 100 : null;
   const accountRiskPct = typeof accountEquityUsd === "number" ? estimatedLossUsd / accountEquityUsd * 100 : null;
-  const limitExceeded = accountRiskPct !== null && typeof maxAccountRiskPct === "number" && accountRiskPct > maxAccountRiskPct;
+  const costUsd = typeof estimatedRoundTripCostPct === "number" ? notionalUsd * estimatedRoundTripCostPct / 100 : null;
+  const totalLossUsd = costUsd === null ? null : estimatedLossUsd + costUsd;
+  const riskIncludingCostsPct = totalLossUsd === null || typeof accountEquityUsd !== "number" ? null : totalLossUsd / accountEquityUsd * 100;
+  const grossTargetProfitUsd = targetMovePct === null ? null : notionalUsd * targetMovePct / 100;
+  const netTargetProfitUsd = grossTargetProfitUsd === null || costUsd === null ? null : grossTargetProfitUsd - costUsd;
+  const limitExceeded = typeof maxAccountRiskPct === "number" && (riskIncludingCostsPct ?? accountRiskPct ?? 0) > maxAccountRiskPct;
   const insufficientMargin = typeof accountEquityUsd === "number" && typeof leverage === "number" &&
     notionalUsd / leverage > accountEquityUsd;
   const warnings = [
@@ -52,6 +59,9 @@ export function tradeRiskPreview(value: unknown) {
   if (limitExceeded) warnings.push("STATED_ACCOUNT_RISK_LIMIT_EXCEEDED");
   if (insufficientMargin) warnings.push("ESTIMATED_MARGIN_EXCEEDS_STATED_EQUITY");
   if (typeof leverage === "number" && leverage >= 10) warnings.push("HIGH_LEVERAGE_REQUIRES_ADDITIONAL_REVIEW");
+  if (costUsd === null) warnings.push("ROUND_TRIP_COST_ASSUMPTION_NOT_PROVIDED");
+  else warnings.push("ROUND_TRIP_COST_IS_USER_ASSUMPTION_NOT_VENUE_QUOTE");
+  if (netTargetProfitUsd !== null && netTargetProfitUsd <= 0) warnings.push("TARGET_PROFIT_NONPOSITIVE_AFTER_ASSUMED_COSTS");
   if (accountRiskPct === null) warnings.push("ACCOUNT_EQUITY_NOT_PROVIDED");
   if (typeof maxAccountRiskPct !== "number") warnings.push("ACCOUNT_RISK_LIMIT_NOT_PROVIDED");
   return {
@@ -62,12 +72,18 @@ export function tradeRiskPreview(value: unknown) {
     execution: "DISABLED",
     assessment: limitExceeded || insufficientMargin ? "REVIEW_RISK_LIMIT_OR_MARGIN" : "REVIEW_REQUIRED",
     inputs: {side, entry: entryPrice, stop: stopPrice, target: target ?? null, positionUsd: notionalUsd,
-      accountEquityUsd: accountEquityUsd ?? null, leverage: leverage ?? null, maxAccountRiskPct: maxAccountRiskPct ?? null},
+      accountEquityUsd: accountEquityUsd ?? null, leverage: leverage ?? null, maxAccountRiskPct: maxAccountRiskPct ?? null,
+      estimatedRoundTripCostPct: estimatedRoundTripCostPct ?? null},
     stopDistancePct: round(stopMovePct),
     estimatedStopLossUsd: round(estimatedLossUsd, 2),
+    estimatedRoundTripCostUsd: costUsd === null ? null : round(costUsd,2),
+    estimatedTotalLossUsd: totalLossUsd === null ? null : round(totalLossUsd,2),
     potentialTargetProfitUsd: targetMovePct === null ? null : round(notionalUsd * targetMovePct / 100, 2),
     riskRewardRatio: targetMovePct === null || stopMovePct === 0 ? null : round(targetMovePct / stopMovePct, 3),
+    estimatedNetTargetProfitUsd: netTargetProfitUsd === null ? null : round(netTargetProfitUsd,2),
+    netRiskRewardRatio: netTargetProfitUsd === null || totalLossUsd === null || totalLossUsd === 0 ? null : round(netTargetProfitUsd / totalLossUsd,3),
     accountRiskPct: accountRiskPct === null ? null : round(accountRiskPct),
+    accountRiskIncludingCostsPct: riskIncludingCostsPct === null ? null : round(riskIncludingCostsPct),
     estimatedInitialMarginUsd: typeof leverage === "number" ? round(notionalUsd / leverage, 2) : null,
     liquidationPrice: null,
     warnings,
@@ -84,29 +100,33 @@ export function tradeRiskPreview(value: unknown) {
 export function tradeRiskBudgetPreview(value:unknown) {
   if (typeof value!=="object" || value===null || Array.isArray(value)) return null;
   const row=value as Record<string,unknown>;
-  const allowed=new Set(["side","entry","stop","accountEquityUsd","riskBudgetPct","maxNotionalUsd"]);
+  const allowed=new Set(["side","entry","stop","accountEquityUsd","riskBudgetPct","maxNotionalUsd","estimatedRoundTripCostPct"]);
   if (Object.keys(row).some(k=>!allowed.has(k))) return null;
-  const {side,entry,stop,accountEquityUsd,riskBudgetPct,maxNotionalUsd}=row;
+  const {side,entry,stop,accountEquityUsd,riskBudgetPct,maxNotionalUsd,estimatedRoundTripCostPct}=row;
   if ((side!=="LONG"&&side!=="SHORT")||
     !inRange(entry,0.000000001,1000000000) || !inRange(stop,0.000000001,1000000000)||
     (side==="LONG"?stop>=entry:stop<=entry)||
     !inRange(accountEquityUsd,0.01,1000000000) ||
     !inRange(riskBudgetPct,0.01,100) ||
-    (maxNotionalUsd!==undefined && !inRange(maxNotionalUsd,0.01,1000000000))) return null;
+    (maxNotionalUsd!==undefined && !inRange(maxNotionalUsd,0.01,1000000000)) ||
+    (estimatedRoundTripCostPct!==undefined && !inRange(estimatedRoundTripCostPct,0,20))) return null;
   const move=Math.abs((entry as number)-(stop as number))/(entry as number);
   const riskUsd=(accountEquityUsd as number)*(riskBudgetPct as number)/100;
-  const uncapped=riskUsd/move;
+  const costs=typeof estimatedRoundTripCostPct==="number"?estimatedRoundTripCostPct/100:0;
+  const uncapped=riskUsd/(move+costs);
   const capped=typeof maxNotionalUsd==="number" ? Math.min(uncapped,maxNotionalUsd) : uncapped;
   if (!Number.isFinite(uncapped)||uncapped>1000000000000) return null;
   return {
     kind:"VETO_HYPOTHETICAL_RISK_BUDGET",
     source:"USER_SUPPLIED_VALUES_ONLY",isLive:false,authorizesTrade:false,
     side,stopDistancePct:round(move*100),
+    estimatedRoundTripCostPct:estimatedRoundTripCostPct??null,
+    costsIncluded:typeof estimatedRoundTripCostPct==="number",
     requestedRiskBudgetUsd:round(riskUsd,2),
     hypotheticalNotionalCeilingUsd:round(capped,2),
     uncappedNotionalCeilingUsd:round(uncapped,2),
     maxNotionalApplied:typeof maxNotionalUsd==="number",
-    warnings:["NOT_A_POSITION_RECOMMENDATION","BEFORE_FEES_FUNDING_SLIPPAGE_GAPS_LIQUIDATION","NOT_A_PERSONAL_ACCOUNT_RISK_GATE"],
+    warnings:["NOT_A_POSITION_RECOMMENDATION","USER_ASSUMED_COSTS_OR_MISSING_COST_ESTIMATE","GAPS_FUNDING_LIQUIDATION_NOT_CALCULATED","NOT_A_PERSONAL_ACCOUNT_RISK_GATE"],
     nextStep:"Verify market evidence, actual available margin, venue contract terms and risk policy independently."
   };
 }

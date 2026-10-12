@@ -96,3 +96,36 @@ test("risk budget ceiling comes only from supplied equity, stop and risk budget"
  }),loader);
  assert.equal(badKey.error.code,-32602);
 });
+
+
+test("optional round-trip cost assumption changes loss, net reward and limit warning without fake venue quote",async()=>{
+ const input={side:"LONG",entry:100,stop:95,target:110,positionUsd:1000,accountEquityUsd:2000,maxAccountRiskPct:2.7,estimatedRoundTripCostPct:0.5};
+ const o=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_trade_risk_preview",arguments:input}),loader);
+ const row=JSON.parse(o.result.content[0].text);
+ assert.equal(row.estimatedStopLossUsd,50);
+ assert.equal(row.estimatedRoundTripCostUsd,5);
+ assert.equal(row.estimatedTotalLossUsd,55);
+ assert.equal(row.accountRiskPct,2.5);
+ assert.equal(row.accountRiskIncludingCostsPct,2.75);
+ assert.equal(row.estimatedNetTargetProfitUsd,95);
+ assert.equal(row.netRiskRewardRatio,1.727);
+ assert.ok(row.warnings.includes("STATED_ACCOUNT_RISK_LIMIT_EXCEEDED"));
+ assert.ok(row.warnings.includes("ROUND_TRIP_COST_IS_USER_ASSUMPTION_NOT_VENUE_QUOTE"));
+ const noAssumption=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_trade_risk_preview",arguments:{...input,estimatedRoundTripCostPct:undefined}}),loader);
+ const without=JSON.parse(noAssumption.result.content[0].text);
+ assert.equal(without.estimatedTotalLossUsd,null);
+ assert.equal(without.accountRiskIncludingCostsPct,null);
+ assert.ok(without.warnings.includes("ROUND_TRIP_COST_ASSUMPTION_NOT_PROVIDED"));
+});
+test("reverse sizing correctly reduces ceiling for explicit round-trip costs",async()=>{
+ const o=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_risk_budget_preview",arguments:{
+  side:"LONG",entry:100,stop:95,accountEquityUsd:5000,riskBudgetPct:1,estimatedRoundTripCostPct:1,
+ }}),loader);
+ const value=JSON.parse(o.result.content[0].text);
+ assert.equal(value.costsIncluded,true);
+ assert.equal(value.hypotheticalNotionalCeilingUsd,833.33);
+ const fail=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_risk_budget_preview",arguments:{
+  side:"LONG",entry:100,stop:95,accountEquityUsd:5000,riskBudgetPct:1,estimatedRoundTripCostPct:21,
+ }}),loader);
+ assert.equal(fail.error.code,-32602);
+});

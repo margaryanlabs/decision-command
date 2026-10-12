@@ -32,7 +32,8 @@ function VetoPlugin() {
         <h1 className="mt-9 max-w-[930px] text-[clamp(3.3rem,9vw,8rem)] font-semibold leading-[.92] tracking-[-.075em]">Question the trade.<br/><span className="text-[#ff725c]">Protect the decision.</span></h1>
         <p className="mt-8 max-w-2xl text-base leading-8 text-white/65 sm:text-lg">VETO brings evidence-aware cryptocurrency research and clear pre-trade risk arithmetic into ChatGPT. Designed for mobile, web and desktop without requiring a local MCP server.</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <a href="https://chatgpt.com/plugins/plugins_6accd8b07ef881918fa48749917949ad" rel="noopener noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#ff553d] px-5 py-3 text-sm font-bold text-[#101010]">Open private plugin <ArrowRight className="h-4 w-4"/></a>
+          <Link to="/risk-check" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#ff553d] px-5 py-3 text-sm font-bold text-[#101010]">Try free risk check <ArrowRight className="h-4 w-4"/></Link>
+          <a href="https://chatgpt.com/plugins/plugins_6accd8b07ef881918fa48749917949ad" rel="noopener noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold">Open private ChatGPT preview <ArrowRight className="h-4 w-4"/></a>
           <Link to="/why-veto" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold">Explore full VETO <ExternalLink className="h-4 w-4"/></Link>
         </div>
         <p className="mt-4 max-w-2xl text-xs leading-6 text-white/45"><AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-[#ff725c]"/> Private developer preview. Not searchable in the public plugin directory yet. Public availability follows OpenAI approval and publication.</p>
