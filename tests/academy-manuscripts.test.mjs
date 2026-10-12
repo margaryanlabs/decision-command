@@ -48,6 +48,20 @@ for(const locale of ["ru","en","hy"]){
   });
 }
 
+test("chapter 01 opens as a book, not a course promotion",()=>{
+  const openings={
+    ru:["Ты был прав. И всё равно потерял","курс"],
+    en:["You were right. You still lost","course"],
+    hy:["Դու ճիշտ էիր։ Եվ միևնույն է՝ կորցրեցիր","դասընթաց"],
+  };
+  for(const [locale,[hook,courseWord]] of Object.entries(openings)){
+    const body=readFileSync(resolve(`education/book/${locale}/01-market-owes-you-nothing.md`),"utf8");
+    assert.ok(body.includes(hook),`missing literary hook: ${locale}`);
+    assert.ok(!body.slice(0,900).toLowerCase().includes(courseWord),`course pitch returned to opening: ${locale}`);
+    assert.ok(!/^## (Задания|Exercises|Առաջադրանքներ)/m.test(body),`chapter must read as a book: ${locale}`);
+  }
+});
+
 test("research source register records methodological limitations",()=>{
   const text=readFileSync(resolve("education/research/source-register.md"),"utf8");
   for(const key of ["BIS-1049","BIS-69","SEC-MARGIN","CFTC-RISK","SEC","CFTC-FRAUD"]) assert.ok(text.includes(key));

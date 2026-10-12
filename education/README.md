@@ -41,7 +41,7 @@ The full book (target 500–700 pages) and course (target 80–100 hours) **are 
 - Completion is distinct for RU, EN and HY because these are differently edited manuscript versions. Previously stored V3 per-chapter progress and last-opened chapter remain readable.
 - If the browser clears storage, is blocked from using it, or the reader switches devices, the milestones are not transferable. Readers can mark a chapter unfinished. Full account sync/export is **not** promised.
 - Reader recognizes numbered and bullet-list exercise blocks as semantic lists. This does not turn manuscript Markdown into a fully-featured publishing engine; tables, bibliography and full typographic QA remain on the editorial roadmap.
-- Chapter 01 gained an expanded treatment of evidence vs gains, turnover costs, a three-page validation protocol and the right not to trade in all three editions. The English and Armenian text still require a human editorial/financial-terminology review before being marked final.
+- Chapter 01 was reauthored as a literary opening, not a course advertisement: it now begins with a fictional scenario about being correct on price direction yet losing capital. The trilingual editions distinguish illustration from evidence, explore price-path and leverage risk, keep no course pitch or lesson exercises in the opening, and retain factual source notes. English and Armenian still require native editorial/financial-terminology review before being marked final.
 
 ## Foundation learning path (formative beta, October 2026)
 
