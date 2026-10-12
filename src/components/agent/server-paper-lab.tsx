@@ -158,6 +158,12 @@ export function ServerPaperLab({ru}:{ru:boolean}){
           <button type="button" onClick={()=>void control("START")} disabled={busy||loading||!supabase} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#a3d2d9] px-4 text-sm font-bold text-[#0d2025] disabled:opacity-40"><Play size={17}/>{ru?"Запустить 24/7 Paper Agent":"Start 24/7 Paper Agent"}</button>
           <button type="button" onClick={()=>void control("PAUSE")} disabled={busy||!selected||selected.status!=="RUNNING"} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-rose-300/25 bg-rose-300/[.06] px-4 text-sm font-bold text-rose-200 disabled:opacity-40"><CirclePause size={17}/>{ru?"Приостановить выбранного агента":"Pause selected agent"}</button>
         </div>
+        <details className="mt-4 overflow-hidden rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)]">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-[11px] font-semibold text-[#c4d6df] hover:bg-white/[.035]">
+            <span className="flex items-center gap-2"><ShieldCheck size={15}/>{ru?"Риск, стакан и доказательства":"Risk gates & order-book evidence"}</span>
+            <span className={"rounded-md border px-2 py-1 font-mono text-[9px] "+(l2Approved?"border-emerald-300/20 text-emerald-200":"border-amber-300/20 text-amber-200")}>{l2Approved?"L2 ELIGIBLE":l2Current?"ENTRY VETO":"UNVERIFIED"}</span>
+          </summary>
+          <div className="border-t border-white/[.075] px-2 pb-2">
         <div className="mt-5 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-4 text-[11px] leading-5 text-[#a6bbc9]">
           <div className="mb-2 flex items-center gap-2 font-bold"><ShieldCheck size={16}/>VETO RISK GATES</div>
           {ru?"Максимум 3 одновременно. Экспозиция ≤25%, 12 виртуальных сделок в день, пауза 90 секунд, автостоп при просадке ≥5%. Никаких реальных ордеров."
@@ -189,6 +195,8 @@ export function ServerPaperLab({ru}:{ru:boolean}){
             </p>
           </div>
         </div>
+          </div>
+        </details>
         <div className="mt-4 text-[11px] leading-6 text-[#91a5b4]">{ru?"Последняя проверка":"Last server check"}: {readAt?new Date(readAt).toLocaleTimeString():"—"}<br/>{ru?"Последняя котировка":"Last quote"}: {pretty(selected?.last_tick??null)}</div>
         {error&&<div role="alert" className="mt-4 rounded-xl border border-amber-300/20 p-3 text-xs text-amber-200">{error}</div>}
       </section>
