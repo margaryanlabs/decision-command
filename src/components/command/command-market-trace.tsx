@@ -4,6 +4,7 @@ import { ArrowUpRight, Clock3, RadioTower, ShieldAlert } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { observedClosedCandles, PUBLIC_CANDLE_INTERVAL_MS, type PublicCandleObservation } from "@/domain/observed-closed-candles";
 import { useI18n } from "@/lib/i18n";
+import { AssetMark } from "@/components/shared/asset-identity";
 
 const FIFTEEN_MINUTES = PUBLIC_CANDLE_INTERVAL_MS;
 type WindowHours = 4 | 12 | 24;
@@ -88,7 +89,7 @@ function CommandMarketTraceView({ symbol }: { symbol: string }) {
   return <section className="veto-home-trace" aria-label={ru ? "Подтверждённая история рыночной цены" : "Observed market price history"}>
     <div className="veto-home-trace__head">
       <div>
-        <div className="veto-home-trace__eyebrow"><RadioTower aria-hidden="true" size={14}/> MARKET CONTEXT / {symbol}</div>
+        <div className="veto-home-trace__eyebrow"><AssetMark symbol={symbol} size={28}/><RadioTower aria-hidden="true" size={14}/> MARKET CONTEXT / {symbol}</div>
         <h2>{ru ? "Движение цены — контекст, не сигнал." : "Price action is context, not a signal."}</h2>
         <p>{ru ? "Закрытые 15-минутные свечи публичного рынка Hyperliquid. Не прогноз, не исполнение и не решение VETO."
           : "Verified closed 15-minute public Hyperliquid candles. Not a forecast, execution or VETO decision."}</p>
