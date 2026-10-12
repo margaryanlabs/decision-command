@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import "@/components/public/public-live-v2.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Bot, Search, ShieldAlert, Star, Terminal } from "lucide-react";
 import {
@@ -18,6 +19,7 @@ import {
   scoreLabel,
 } from "@/components/command/decision-experience";
 import { useDecisionRadar, useDecisionPulse } from "@/data/intelligence/use-veto-live";
+import { CommandMarketTrace } from "@/components/command/command-market-trace";
 import { useAssetObservations, type AssetObservation } from "@/data/market/use-asset-observations";
 import { MarketStateStrip } from "@/components/markets/market-state-strip";
 import { MarketEvidenceTransport } from "@/components/markets/market-evidence-transport";
@@ -187,13 +189,6 @@ function MarketsPage() {
 
       <MarketEvidenceTransport snapshot={selectedSnapshot} transport={radar.markets.connection} runtime={radar.safety.runtime} safety={radar.safety.status} admission={radar.admission.status}/>
 
-      <CanonicalMarketMatrix selected={selectedSnapshot.symbol} onSelect={setSelected} />
-
-      <RegimeEvolution symbol={selectedSnapshot.symbol} />
-      <ResearchFlowBeacon compact />
-
-      <EvidenceAtlas snapshots={radar.snapshots} selected={selectedSnapshot.symbol} onSelect={setSelected} events={events} />
-
       <div className="markets-command-stage">
         <DecisionHero snapshot={selectedSnapshot} />
         <aside className="markets-command-stage__rail">
@@ -239,6 +234,17 @@ function MarketsPage() {
           </section>
         </aside>
       </div>
+
+      <div className="veto-now-stage__chart markets-featured-chart">
+        <CommandMarketTrace symbol={selectedSnapshot.symbol} />
+      </div>
+
+      <CanonicalMarketMatrix selected={selectedSnapshot.symbol} onSelect={setSelected} />
+
+      <RegimeEvolution symbol={selectedSnapshot.symbol} />
+      <ResearchFlowBeacon compact />
+
+      <EvidenceAtlas snapshots={radar.snapshots} selected={selectedSnapshot.symbol} onSelect={setSelected} events={events} />
 
       <details className="deep-evidence-disclosure markets-live-detail">
         <summary>
