@@ -84,8 +84,8 @@ export function paperAgentTrace(run:AgentLedger,now:number):TraceFill[]{
  ).slice(0,120).map(fill=>{
    const key=Math.floor(stamp(fill.created_at)!/60000);
    const mark=validMarks.get(key)??null;
-   return {...fill,linkedMark:mark,state:!mark?"NO_MARK":
-     mark.decision===fill.side?"LINKED":"DECISION_MISMATCH"};
+   return {...fill,linkedMark:mark,state:(!mark?"NO_MARK":
+     mark.decision===fill.side?"LINKED":"DECISION_MISMATCH") as TraceState};
  }).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
 }
 export function paperAgentDossier(run:AgentLedger|null,now:number):AgentDossier|null{
