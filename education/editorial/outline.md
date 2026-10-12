@@ -13,13 +13,14 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 | 07 | Expectancy, drawdowns, sizing and tail risk | Chapters 22–24: RU/EN/HY research drafts and Monte Carlo Lab 007; full section incomplete |
 | 08 | Psychology and behavioral finance | Chapters 25–27 RU/EN/HY editorials and Behavior Lab 008; section in progress |
 | 09 | Professional strategy research, data provenance, walk-forward validation and stress | Chapters 28–30 RU/EN/HY drafts; client-side Research Lab 009; broader work unfinished |
-| 10 | Quantitative models, AI and uncertainty | Outline |
-| 11 | Macroeconomics and cross-asset effects | Outline |
-| 12 | Personal finance, debt, passive investing | Outline |
-| 13 | Historical financial failures and their causes | Outline |
-| 14 | Building and testing research-led strategies | Outline |
-| 15 | When not to trade | Outline |
-| 16 | Professional ethics and limits of knowledge | Outline |
+| 10 | The Price of Choice: liquidity, entrusted capital, knowing when to stop | Chapters 31–33, literary drafts RU/EN/HY |
+| 11 | Quantitative models, AI and uncertainty | Outline |
+| 12 | Macroeconomics and cross-asset effects | Outline |
+| 13 | Personal finance, debt, passive investing | Outline |
+| 14 | Historical financial failures and their causes | Outline |
+| 15 | Building and testing research-led strategies | Outline |
+| 16 | When not to trade | Outline |
+| 17 | Professional ethics and limits of knowledge | Outline |
 
 Course levels: Foundation, Professional, Quantitative. Labs planned: Risk Simulator, Historical Scenario Lab, Strategy Research Lab. Never portray planned tools as already released.
 
@@ -307,3 +308,14 @@ An original 4,320-bar import cannot be represented as 750-bar validated evidence
 ## Protocol 023 — deliberately synthetic adversarial stress, no overstated alpha
 
 `/academy/falsification` adds a RU/EN/HY graphical research bench with six inspectable scenarios: original OOS control plus five fixed artificial price perturbations applied **only after train candidate selection**. Recomputed Discovery 011 train metrics must be identical across scenarios. Report shows paired MAE vs SMA10, negative outcomes, early/late instability, ineffective stress count, detailed table and local JSON. There is no new trading permission or real future source inference; modified prices never claim to be actual venue data. The main scientific distinction is **descriptive sensitivity of a previously examined OOS**, **NOT independent replication, genuine unseen data, valid hypothesis-testing p-values, licensed historical proof, or financial alpha**. Full Russian methodological chapter: `education/course/quantitative/protocol-023.ru.md`.
+
+
+## Part X — The Price of Choice (literary arc added 12 October 2026)
+
+| № | Chapter | Languages | Editorial status |
+| --- | --- | --- | --- |
+| 31 | Ночь, когда исчезли покупатели | RU/EN/HY | Draft; fictional order-book execution scene, static VWAP example, liquidity-risk sources |
+| 32 | Чужие деньги | RU/EN/HY | Draft; ethics of entrusted capital, fictional funding gap, jurisdiction-specific responsibilities explicitly limited |
+| 33 | Утро, когда ты не открыл сделку | RU/EN/HY | Draft; fictional closing scene about agency and disciplined uncertainty |
+
+Chapters 02 and 03 were also rewritten from course/worksheet language into narrative prose, with numerical and method claims preserved as explicitly hypothetical and sources cross-referenced. Their public titles have changed. Chapter 01 remains the literary opening. The three new chapters form a closing literary sequence; no claim is made that the remaining technical chapters are finished or fully edited. EN/HY versions require native editorial review and finance terminology QA before final publication. The book now has 33 draft chapters in all three languages; the Foundation pathway remains a separate 30-chapter teaching index where applicable.
