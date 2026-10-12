@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Bot,
-  BrainCircuit, ChevronRight, CirclePause, Clock3, FlaskConical, History,
-  Play, RotateCcw, ShieldCheck, ShieldAlert, Sparkles, TrendingUp, Wallet,
+  BrainCircuit, ChevronRight, CirclePause, FlaskConical, History,
+  Play, ShieldCheck, ShieldAlert, Wallet,
 } from "lucide-react";
 import {
   Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine,
@@ -55,7 +55,7 @@ const readLocal = (symbol: string): PaperSession | null => {
     return raw ? readPaperSession(JSON.parse(raw), symbol) : null;
   } catch { return null; }
 };
-function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={"min-w-0 rounded-[22px] border border-white/[.085] bg-[#0b111a] " + className}>{children}</section>;
 }
 function Kpi({ label, value, caption, tone = "default" }: { label: string; value: string; caption?: string; tone?: "default" | "good" | "bad" }) {
