@@ -31,7 +31,7 @@ const money=(n:number|null)=>n!==null&&Number.isFinite(n)
   ?new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(n):"—";
 const pretty=(s:string|null)=>s?new Date(s).toLocaleString():"—";
 const fresh=(r:Run|null,now:number)=>Boolean(r?.last_tick&&now-Date.parse(r.last_tick)<180000&&now-Date.parse(r.last_tick)>-5000);
-const stat=(title:string,value:string,sub:string)=><div className="min-w-0 rounded-2xl border border-white/[.08] bg-[#121e2b] p-4 sm:p-5">
+const stat=(title:string,value:string,sub:string)=><div className="min-w-0 rounded-2xl border border-white/[.08] bg-[var(--paper-inset)] p-4 sm:p-5">
   <div className="text-[10px] font-bold uppercase tracking-[.13em] text-slate-400">{title}</div>
   <div className="mt-2 break-words font-mono text-[clamp(1.15rem,2vw,1.9rem)] font-semibold text-white">{value}</div>
   <p className="mt-1 text-[10px] text-slate-500">{sub}</p></div>;
@@ -124,7 +124,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   }
 
   return <div className="min-w-0 space-y-5">
-    <section className="relative overflow-hidden rounded-[22px] border border-[#2b3946] bg-[#0b131b] p-4 sm:p-6">
+    <section className="relative overflow-hidden rounded-[22px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] p-4 sm:p-6">
       <div className="pointer-events-none absolute -right-12 -top-36 size-80 rounded-full bg-cyan-300/[.045] blur-[70px]"/>
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
@@ -148,21 +148,21 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     </section>
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,.75fr)]">
       <PaperCandlestickChart symbol={symbol} fills={selected?.symbol===symbol?fills:[]} ru={ru}/>
-      <section className="rounded-[23px] border border-[#2c3847] bg-[#0b121d] p-5">
+      <section className="rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5">
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18} className="text-[#9cc9d2]"/>AGENT CONTROL</h3><span className="rounded-lg bg-white/[.04] px-2 py-1 text-[10px]">{selected?.status??"OFF"}</span></div>
         <div className="mt-5 space-y-4">
-          <label className="grid gap-2 text-xs text-slate-300">{ru?"Актив":"Asset"}<select value={symbol} onChange={e=>setSymbol(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{PRODUCTION_DECISION_SYMBOLS.map(s=><option key={s} value={s}>{s}/USD</option>)}</select></label>
-          <label className="grid gap-2 text-xs text-slate-300">{ru?"Протокол":"Strategy"}<select value={strategy} onChange={e=>setStrategy(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{strategies.map(s=><option key={s.id} value={s.id}>{ru?s.ru:s.en}</option>)}</select></label>
-          <label className="grid gap-2 text-xs text-slate-300">{ru?"Начальные виртуальные средства":"Starting paper funds"}<select value={initial} onChange={e=>setInitial(Number(e.target.value))} className="min-h-12 rounded-xl border border-white/15 bg-[#111d2b] px-3 text-base text-white">{PAPER_STARTING_CASH.map(n=><option value={n} key={n}>{money(n)}</option>)}</select></label>
+          <label className="grid gap-2 text-xs text-slate-300">{ru?"Актив":"Asset"}<select value={symbol} onChange={e=>setSymbol(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[var(--paper-raised)] px-3 text-base text-white">{PRODUCTION_DECISION_SYMBOLS.map(s=><option key={s} value={s}>{s}/USD</option>)}</select></label>
+          <label className="grid gap-2 text-xs text-slate-300">{ru?"Протокол":"Strategy"}<select value={strategy} onChange={e=>setStrategy(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[var(--paper-raised)] px-3 text-base text-white">{strategies.map(s=><option key={s.id} value={s.id}>{ru?s.ru:s.en}</option>)}</select></label>
+          <label className="grid gap-2 text-xs text-slate-300">{ru?"Начальные виртуальные средства":"Starting paper funds"}<select value={initial} onChange={e=>setInitial(Number(e.target.value))} className="min-h-12 rounded-xl border border-white/15 bg-[var(--paper-raised)] px-3 text-base text-white">{PAPER_STARTING_CASH.map(n=><option value={n} key={n}>{money(n)}</option>)}</select></label>
           <button type="button" onClick={()=>void control("START")} disabled={busy||loading||!supabase} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#a3d2d9] px-4 text-sm font-bold text-[#0d2025] disabled:opacity-40"><Play size={17}/>{ru?"Запустить 24/7 Paper Agent":"Start 24/7 Paper Agent"}</button>
           <button type="button" onClick={()=>void control("PAUSE")} disabled={busy||!selected||selected.status!=="RUNNING"} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-rose-300/25 bg-rose-300/[.06] px-4 text-sm font-bold text-rose-200 disabled:opacity-40"><CirclePause size={17}/>{ru?"Приостановить выбранного агента":"Pause selected agent"}</button>
         </div>
-        <div className="mt-5 rounded-xl border border-[#314655] bg-[#121e2b] p-4 text-[11px] leading-5 text-[#a6bbc9]">
+        <div className="mt-5 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-4 text-[11px] leading-5 text-[#a6bbc9]">
           <div className="mb-2 flex items-center gap-2 font-bold"><ShieldCheck size={16}/>VETO RISK GATES</div>
           {ru?"Максимум 3 одновременно. Экспозиция ≤25%, 12 виртуальных сделок в день, пауза 90 секунд, автостоп при просадке ≥5%. Никаких реальных ордеров."
             :"Up to 3 concurrent runs. Exposure ≤25%, 12 modeled fills per day, 90s cooldown, automatic halt at ≥5% drawdown. No real orders."}
         </div>
-        <div className="mt-4 overflow-hidden rounded-2xl border border-[#385066] bg-[#101d29]">
+        <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--paper-border)] bg-[var(--paper-inset)]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[.075] p-4">
             <div><p className="text-[10px] font-bold tracking-[.14em] text-[#9cc5d6]">SERVER / L2 PRE-TRADE GATE</p>
               <p className="mt-1 text-[10px] text-slate-400">{ru?"Оценка входа перед виртуальной покупкой":"Evidence before autonomous virtual BUY"}</p></div>
@@ -193,7 +193,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       </section>
     </div>
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(310px,.85fr)]">
-      <section className="min-w-0 rounded-[23px] border border-white/[.09] bg-[#0b121d]">
+      <section className="min-w-0 rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)]">
         <div className="flex flex-wrap justify-between gap-3 border-b border-white/[.06] p-5"><div>
           <div className="text-[10px] font-bold tracking-[.17em] text-[#9ec4d0]">01 / EQUITY LAB</div>
           <h3 className="mt-2 text-xl font-bold text-white">{ru?"Постоянная кривая капитала":"Persistent equity curve"}</h3>
@@ -216,7 +216,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
             ["OBSERVATIONS",String(marks.length)]].map(([label,value])=><div key={label}><span className="text-[10px] text-slate-500">{label}</span><div className="mt-1 font-mono text-white">{value}</div></div>)}
         </div>
       </section>
-      <section className="relative overflow-hidden rounded-[23px] border border-[#2c3847] bg-[#0b121d] p-5 sm:p-6">
+      <section className="relative overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5 sm:p-6">
         <div className="absolute -right-12 -top-16 size-48 rounded-full bg-[#b18a72]/[.045] blur-3xl" aria-hidden="true"/>
         <div className="relative">
           <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-[#d5b9a1]"><ShieldCheck size={17}/>VETO / READINESS LAB</div><span className="rounded-lg border border-amber-300/20 bg-amber-300/[.05] px-3 py-2 text-[10px] font-bold text-amber-200">RESEARCH ONLY</span></div>
@@ -243,23 +243,23 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       if(target) setSymbol(target.symbol);
     }} ru={ru} now={clock}/>
     <PaperExecutionReality symbol={symbol} ru={ru}/>
-    {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[#0b121d] p-5">
+    {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5">
       <div className="flex justify-between gap-2 text-sm font-bold"><h3>{ru?"Мои серверные эксперименты":"My server experiments"}</h3><span>{runs.length}</span></div>
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{runs.map(r=><button type="button" key={r.id} onClick={()=>{setSelectedId(r.id);setSymbol(r.symbol);}} aria-pressed={selected?.id===r.id} className={"min-h-28 rounded-xl border p-4 text-left "+(selected?.id===r.id?"border-[#7db5c6]/60 bg-[#17303e]":"border-white/10 bg-[#111b26]")}>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{runs.map(r=><button type="button" key={r.id} onClick={()=>{setSelectedId(r.id);setSymbol(r.symbol);}} aria-pressed={selected?.id===r.id} className={"min-h-28 rounded-xl border p-4 text-left "+(selected?.id===r.id?"border-[#7db5c6]/60 bg-[var(--paper-accent-muted)]":"border-white/10 bg-[var(--paper-panel)]")}>
         <div className="flex items-center justify-between gap-2"><b className="text-lg">{r.symbol}</b><span className={"text-[10px] "+(r.status==="RUNNING"&&fresh(r,clock)?"text-emerald-300":"text-amber-300")}>{r.status==="RUNNING"&&!fresh(r,clock)?"RUNNING / STALE":r.status}</span></div>
         <p className="mt-2 text-xs text-slate-400">{strategies.find(s=>s.id===r.strategy)?.en??r.strategy}</p>
         <p className="mt-2 font-mono text-sm">{money(fresh(r,clock)?Number(r.equity):null)}</p>
       </button>)}</div>
     </section>}
     <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-      <section className="min-w-0 rounded-[23px] border border-white/[.09] bg-[#0b121d] p-5">
+      <section className="min-w-0 rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5">
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Activity size={18}/> {ru?"Журнал виртуальных сделок":"Modeled fills"}</h3><span className="text-xs text-slate-500">{fills.length}</span></div>
         {fills.length?<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[480px] text-left text-xs">
           <thead className="text-[10px] uppercase tracking-widest text-slate-500"><tr><th className="py-2">WHEN</th><th>SIDE</th><th>MODELED PRICE</th><th>FEE</th><th>P&L</th></tr></thead>
           <tbody>{fills.slice(0,30).map(f=><tr key={f.id} className="border-t border-white/[.06] font-mono"><td className="py-3 pr-2 text-slate-400">{pretty(f.created_at)}</td><td className={f.side==="BUY"?"text-emerald-300":"text-rose-300"}>{f.side}</td><td>{money(Number(f.modeled_price))}</td><td>{money(Number(f.fee_usd))}</td><td>{f.side==="CLOSE"?money(Number(f.realized_pnl_delta)):"—"}</td></tr>)}</tbody>
         </table></div>:<p className="mt-5 rounded-xl bg-white/[.035] p-5 text-xs leading-6 text-slate-400">{ru?"Сделок пока нет. Проверяйте журнал решений: WAIT может означать отсутствие подтверждённого сигнала.":"No fills yet. WAIT can be a legitimate absence of a confirmed signal."}</p>}
       </section>
-      <section className="rounded-[23px] border border-white/[.09] bg-[#0b121d] p-5">
+      <section className="rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5">
         <h3 className="flex items-center gap-2 text-sm font-bold"><FlaskConical size={18} className="text-[#a3cfd6]"/> {ru?"Решения и причины":"Agent decision evidence"}</h3>
         {selected?.marks.length?<div className="mt-4 space-y-2">{selected.marks.slice(-12).reverse().map(m=><div key={m.slot} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[.05] bg-white/[.025] p-3 text-[11px]">
           <div><b className={m.decision==="BUY"?"text-emerald-300":m.decision==="CLOSE"?"text-rose-300":"text-amber-200"}>{m.decision}</b><p className="mt-1 text-slate-400">{m.reason.replaceAll("_"," ")}</p></div>
