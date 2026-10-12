@@ -1,7 +1,8 @@
 import "@/components/public/public-live-v2.css";
 import { DecisionContext } from "@/components/command/decision-context";
+import { CommandMarketTrace } from "@/components/command/command-market-trace";
 import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router";
-import { ArrowUpRight, RadioTower } from "lucide-react";
+import { ArrowUpRight, RadioTower, Activity, ShieldCheck } from "lucide-react";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import { AssetMark } from "@/components/shared/asset-identity";
@@ -50,18 +51,18 @@ function VetoLivePage() {
     <div className="public-observatory">
       <PublicNav />
       <main className="veto-observatory public-observatory-main">
-        <header className="workspace-intro">
+        <header className="workspace-intro veto-now-intro">
           <div>
-            <div className="observatory-label">VETO / NOW</div>
+            <div className="observatory-label"><Activity size={14} aria-hidden="true" /> VETO / LIVE COMMAND CENTER</div>
             <h1>
               {ru
-                ? "Стоит ли этой сделке получать капитал прямо сейчас?"
-                : "Does this trade deserve capital right now?"}
+                ? "Рынок. Решение. Доказательства."
+                : "Markets. Decisions. Evidence."}
             </h1>
             <p>
               {ru
-                ? "Сначала решение. Затем простая причина. Технические доказательства доступны глубже — только если они нужны."
-                : "Decision first. Then the reason in plain language. Technical evidence stays one level deeper when you need it."}
+                ? "Живой рынок, фактические графики и решение VETO — на одном экране. Цена и торговый допуск проверяются отдельно."
+                : "Live markets, observed charts and the VETO verdict — in one view. Market quotes and trading authorization remain separate."}
             </p>
           </div>
           <Link to="/markets">
@@ -69,7 +70,14 @@ function VetoLivePage() {
             <ArrowUpRight />
           </Link>
         </header>
-        <UnifiedAssetScope compact/>
+        <div className="veto-now-topline">
+          <span className="veto-now-topline__connection" data-live={snapshot.isLive}>
+            {snapshot.isLive ? <ShieldCheck size={15} aria-hidden="true"/> : <RadioTower size={15} aria-hidden="true"/>}
+            {snapshot.isLive ? (ru ? "РЕШЕНИЕ ПОДТВЕРЖДЕНО" : "DECISION VERIFIED") : (ru ? "ОЖИДАЕМ ДОКАЗАТЕЛЬСТВА" : "EVIDENCE PENDING")}
+          </span>
+          <span className="veto-now-topline__source">{ru ? "ЦЕНЫ" : "QUOTES"} / HYPERLIQUID <i/> {ru ? "ИСТОРИЯ" : "HISTORY"} / CLOSED CANDLES</span>
+          <Link to="/data">{ru ? "Проверить источники" : "Inspect sources"} <ArrowUpRight size={15} aria-hidden="true"/></Link>
+        </div>
         <div
           className="public-live-universe"
           role="tablist"
@@ -85,21 +93,23 @@ function VetoLivePage() {
               data-live={item.isLive}
               onClick={() => setSymbol(item.symbol)}
             >
-              <AssetMark symbol={item.symbol} size={26} />
-              <span>
+              <AssetMark symbol={item.symbol} size={32} />
+              <span className="veto-now-asset-body">
                 <strong>{item.symbol}</strong>
-                <small>
-                  {item.isLive
-                    ? decisionActionLabel(item.state, ru)
-                    : evidencePhaseLabel(item.evidencePhase, ru)}
+                <small data-decision={item.isLive ? item.state : "UNAVAILABLE"}>
+                  {item.isLive ? decisionActionLabel(item.state, ru) : evidencePhaseLabel(item.evidencePhase, ru)}
+                </small>
+              </span>
+              <span className="veto-now-asset-market">
+                <b>{item.price !== null && (item.priceState === "LIVE" || item.priceState === "STALE") ? priceLabel(item.price, ru) : "—"}</b>
+                <small data-direction={item.change24h === null ? "unknown" : item.change24h >= 0 ? "up" : "down"}>
+                  {item.change24h !== null && Number.isFinite(item.change24h) && (item.priceState === "LIVE" || item.priceState === "STALE") ? (item.change24h > 0 ? "+" : "") + item.change24h.toFixed(2) + "%" : "24h —"}
                 </small>
               </span>
               <i aria-hidden="true" />
             </button>
           ))}
         </div>
-        <MarketSourceStatus compact/>
-        <TechnicalTerms compact/>
         <div
           className={
             "live-signal-banner " +
@@ -151,6 +161,14 @@ function VetoLivePage() {
                 : "first observation"}
           </small>
         </div>
+        <section className="veto-now-stage" aria-label={ru ? "Решение VETO и реальная история цены" : "VETO verdict and observed price chart"}>
+          <div className="veto-now-stage__decision">
+            <DecisionHero snapshot={snapshot} />
+          </div>
+          <div className="veto-now-stage__chart">
+            <CommandMarketTrace symbol={snapshot.symbol} />
+          </div>
+        </section>
         <section className="veto-now-overview" aria-label={ru ? "Рынок и подтверждение решения" : "Market and decision validation"}>
           <div className="veto-now-overview__intro">
             <div><span className="observatory-label">{ru ? "01 / НАБЛЮДЕНИЕ" : "01 / OBSERVATION"}</span><h2>{ru ? "Что действительно известно сейчас" : "What is actually known now"}</h2></div>
@@ -181,18 +199,27 @@ function VetoLivePage() {
             ? "Котировки и торговые решения имеют независимую проверку свежести. Даже актуальная цена не даёт разрешения использовать капитал."
             : "Market quotes and trade decisions have independent freshness checks. A current price never authorizes capital."}</span></div>
         </section>
-        <div className="decision-workspace-grid">
-          <DecisionHero snapshot={snapshot} />
+        <div className="veto-now-proof-section">
+          <div className="veto-now-proof-heading">
+            <div>
+              <span className="observatory-label">{ru ? "02 / ПОЧЕМУ" : "02 / WHY"}</span>
+              <h2>{ru ? "Что стоит за решением" : "Behind the verdict"}</h2>
+            </div>
+            <Link to="/proof">{ru ? "Все доказательства" : "Full evidence"} <ArrowUpRight size={16} aria-hidden="true"/></Link>
+          </div>
           <DecisionProofPanel snapshot={snapshot} />
         </div>
         <details className="deep-evidence-disclosure public-live-details">
           <summary>
             <span>{ru ? "Показать технические доказательства" : "Show technical evidence"}</span>
             <small>
-              {ru ? "Модели, факторы, история и контекст" : "Models, factors, history and context"}
+              {ru ? "Надёжность источников, модели, факторы, история и контекст" : "Source health, models, factors, history and context"}
             </small>
           </summary>
           <div className="deep-evidence-stack">
+            <UnifiedAssetScope compact/>
+            <MarketSourceStatus compact/>
+            <TechnicalTerms compact/>
             <DecisionEvidence snapshot={snapshot} />
             <DecisionPulse events={timeline} live={snapshot.isLive} />
             <DecisionContext symbol={snapshot.symbol} />
