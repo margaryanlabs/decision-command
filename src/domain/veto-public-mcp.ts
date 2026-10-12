@@ -4,6 +4,8 @@
  * This module is also imported by protocol regression tests.
  */
 type Rpc = {jsonrpc?:unknown; id?:unknown; method?:unknown; params?:unknown};
+import { ASSET_CATALOG } from "./asset-catalog.ts";
+import { tradeRiskPreview } from "./veto-trade-risk-preview.ts";
 export type McpReadTarget = "wire" | "archive";
 export type McpLoader = (target:McpReadTarget)=>Promise<unknown>;
 export const VETO_PUBLIC_TOOLS=[
