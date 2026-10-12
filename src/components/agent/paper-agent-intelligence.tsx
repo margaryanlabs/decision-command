@@ -5,7 +5,7 @@ import { Activity, ArrowRight, BarChart3, Bot, BrainCircuit, CircleHelp, FlaskCo
 import { useLiveRegimeProof } from "@/data/intelligence/use-live-regime-proof";
 import {
   paperAgentDossier,paperAgentReason,paperAgentTrace,
-  type AgentLedger, type AgentMark,
+  type AgentLedger,
 } from "@/domain/paper-agent-intelligence";
 
 const money=(n:number|null)=>n===null||!Number.isFinite(n)?"—":
@@ -147,7 +147,7 @@ export function PaperAgentIntelligence({run,ru,now}:{
           <ShieldAlert size={23} className="text-amber-200"/>
           <p className="mt-3 text-xs leading-6 text-[#c7b8a7]">{ru?"Свежего подтверждённого исследовательского режима нет. Ничего не прогнозируем.":"No fresh verified regime. No regime prediction is fabricated."}</p>
         </div>}
-        <Link to="/research" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 px-3 text-[11px] font-semibold text-[#b5d1df] hover:bg-white/[.045]">{ru?"Открыть исследования VETO":"Explore VETO Research"}<ArrowRight size={14}/></Link>
+        <Link to="/research-terminal" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 px-3 text-[11px] font-semibold text-[#b5d1df] hover:bg-white/[.045]">{ru?"Открыть исследования VETO":"Explore VETO Research"}<ArrowRight size={14}/></Link>
       </section>
     </div>
 
