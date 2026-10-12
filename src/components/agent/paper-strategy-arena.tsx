@@ -40,7 +40,7 @@ export function PaperStrategyArena({
   },[selected]);
   const anyFills=(selected?.fills.length??0)>0;
   return <section id="veto-strategy-arena" className="space-y-4 scroll-mt-24">
-    <header className="relative overflow-hidden rounded-[23px] border border-[#2c3b49] bg-[#0c151e] px-5 py-6 sm:px-7">
+    <header className="relative overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] px-5 py-6 sm:px-7">
       <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-24 size-64 rounded-full bg-[#86b5ca]/[.055] blur-[55px]"/>
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
@@ -53,11 +53,11 @@ export function PaperStrategyArena({
         <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[.035] px-3 text-[10px] font-bold tracking-widest text-[#afc1ca]"><BadgeCheck size={15}/> OWNER VERIFIED RPC</div>
       </div>
       <div className="relative mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {runs.length===0?<div className="col-span-full rounded-xl border border-white/10 bg-[#111e28] p-5 text-xs leading-6 text-slate-300">{ru?"Создай и запусти виртуального агента выше — появятся его настоящие серверные наблюдения.":"Start a server paper agent above to collect genuine marks for comparison."}</div>:
+        {runs.length===0?<div className="col-span-full rounded-xl border border-white/10 bg-[var(--paper-inset)] p-5 text-xs leading-6 text-slate-300">{ru?"Создай и запусти виртуального агента выше — появятся его настоящие серверные наблюдения.":"Start a server paper agent above to collect genuine marks for comparison."}</div>:
           runs.slice(0,9).map(run=>{
             const st=paperArenaStats(run,now),active=selected?.id===run.id;
             return <button key={run.id} type="button" aria-pressed={active} onClick={()=>onSelect(run.id)}
-              className={"min-w-0 rounded-2xl border p-4 text-left transition hover:border-[#7c9fb1]/60 "+(active?"border-[#779cad]/60 bg-[#1a3040] shadow-[inset_0_1px_0_rgba(255,255,255,.06)]":"border-white/[.08] bg-[#101a24]")}>
+              className={"min-w-0 rounded-2xl border p-4 text-left transition hover:border-[#7c9fb1]/60 "+(active?"border-[var(--paper-accent-border)]/60 bg-[var(--paper-accent-muted)] shadow-[inset_0_1px_0_rgba(255,255,255,.06)]":"border-white/[.08] bg-[var(--paper-panel)]")}>
               <div className="flex items-center justify-between gap-2">
                 <b className="text-sm font-semibold text-white">{run.symbol}<span className="ml-2 font-mono text-[10px] text-[#91abbc]">/ PAPER</span></b>
                 <span className={"inline-flex items-center gap-1.5 text-[10px] font-semibold "+(st.fresh&&run.status==="RUNNING"?"text-emerald-300":"text-amber-200")}><i className={"size-1.5 rounded-full "+(st.fresh&&run.status==="RUNNING"?"bg-emerald-300":"bg-amber-300")}/>{run.status==="RUNNING"&&!st.fresh?"STALE":run.status}</span>
@@ -74,7 +74,7 @@ export function PaperStrategyArena({
     </header>
 
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,.8fr)]">
-      <div className="min-w-0 overflow-hidden rounded-[23px] border border-[#2d3a48] bg-[#0b141e]">
+      <div className="min-w-0 overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)]">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[.06] p-5">
           <div><h3 className="flex items-center gap-2 text-sm font-semibold text-white"><ChartNoAxesCombined size={17} className="text-[#9fc3d6]"/>{ru?"Сравнение капитала":"Comparable equity curves"}</h3>
             <p className="mt-2 max-w-xl text-[11px] leading-5 text-slate-400">{ru?
@@ -103,17 +103,17 @@ export function PaperStrategyArena({
         </div>}
       </div>
 
-      <div className="min-w-0 rounded-[23px] border border-[#2d3a48] bg-[#0b141e] p-5 sm:p-6">
+      <div className="min-w-0 rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm font-semibold text-white"><Scale size={18} className="text-[#e1bda0]"/>VETO / REALISM LAB</span>
           <span className="rounded-lg border border-amber-300/20 bg-amber-300/[.05] px-2 py-1 font-mono text-[10px] text-amber-200">WHAT-IF</span>
         </div>
         <p className="mt-3 text-[11px] leading-6 text-[#9aafbe]">{ru?
           "Насколько хуже был бы текущий виртуальный результат при дополнительных торговых издержках? Это чувствительность уже записанных сделок, а не повторная симуляция решений агента.":
           "How sensitive is the recorded paper balance to extra trading costs? Static fill sensitivity only; agent decisions are not replayed."}</p>
-        <div className="mt-6 rounded-2xl border border-white/[.07] bg-[#13222d] p-4">
+        <div className="mt-6 rounded-2xl border border-white/[.07] bg-[var(--paper-inset)] p-4">
           <div className="flex items-center justify-between gap-2 text-[11px]"><span className="text-[#a7bccc]">{ru?"Дополнительные расходы на сделку":"Added adverse cost per fill"}</span><b className="font-mono text-[#dfc0a1]">+{extraBps} bps</b></div>
           <div role="group" aria-label={ru?"Дополнительные торговые издержки":"Additional trading costs"} className="mt-4 grid grid-cols-4 gap-2">{[0,5,15,30].map(n=><button type="button" key={n} onClick={()=>setExtraBps(n)} aria-pressed={n===extraBps}
-            className={"min-h-10 rounded-lg border px-2 font-mono text-xs "+(n===extraBps?"border-[#a7b6ba]/45 bg-[#2d414c] text-white":"border-white/[.08] text-[#95aab8] hover:bg-white/[.04]")}>{n} bps</button>)}</div>
+            className={"min-h-10 rounded-lg border px-2 font-mono text-xs "+(n===extraBps?"border-[#a7b6ba]/45 bg-[var(--paper-raised)] text-white":"border-white/[.08] text-[#95aab8] hover:bg-white/[.04]")}>{n} bps</button>)}</div>
           <p className="mt-4 text-[10px] leading-5 text-[#8196a6]">{ru?
             "Сверх уже включённых в исходные сделки 10 bps комиссии и 5 bps модельного проскальзывания.":
             "Added to the baseline model of 10 bps fees and 5 bps adverse slippage."}</p>
@@ -132,13 +132,13 @@ export function PaperStrategyArena({
     </div>
 
     <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(260px,.65fr)]">
-      <div className="rounded-2xl border border-white/[.08] bg-[#0d1821] p-5">
+      <div className="rounded-2xl border border-white/[.08] bg-[var(--paper-panel)] p-5">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><Activity size={16} className="text-[#9cbaca]"/>{ru?"Что делал агент":"What the agent actually did"}</h3>
         <p className="mt-2 text-[11px] leading-5 text-slate-500">{ru?"Последние сохранённые минутные решения выбранного эксперимента. WAIT — тоже результат проверки, а не ошибка интерфейса.":"Counts from the selected run's retained minute decisions. WAIT is an explicit action, not a UI failure."}</p>
-        <div className="mt-4 grid grid-cols-4 gap-2">{(["WAIT","BUY","CLOSE","BLOCKED"] as const).map(key=><div key={key} className="rounded-xl border border-white/[.065] bg-[#14202a] p-3">
+        <div className="mt-4 grid grid-cols-4 gap-2">{(["WAIT","BUY","CLOSE","BLOCKED"] as const).map(key=><div key={key} className="rounded-xl border border-white/[.065] bg-[var(--paper-inset)] p-3">
           <p className="text-[9px] font-bold tracking-wide text-[#91a8b7]">{key}</p><b className={"mt-1 block font-mono text-xl "+(key==="BUY"?"text-emerald-300":key==="CLOSE"?"text-rose-300":key==="BLOCKED"?"text-amber-200":"text-white")}>{decisions[key]}</b></div>)}</div>
       </div>
-      <div className="rounded-2xl border border-white/[.08] bg-[#0d1821] p-5">
+      <div className="rounded-2xl border border-white/[.08] bg-[var(--paper-panel)] p-5">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><FlaskConical size={16} className="text-[#c7ba9b]"/>{ru?"Качество выборки":"Sample quality"}</h3>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div><p className="text-[10px] text-slate-400">{ru?"Выборка":"Samples"}</p><b className="mt-1 block font-mono text-xl">{stats?.samples??0}</b></div>
