@@ -1,0 +1,115 @@
+/* VETO Paper Trading: isolated visual system. Neither pricing nor agent authority changes. */
+.veto-paper-arena {
+  --paper-base: #080b10;
+  --paper-panel: #0e1319;
+  --paper-panel-deep: #0b0f14;
+  --paper-inset: #151c23;
+  --paper-raised: #1a222b;
+  --paper-border: #303943;
+  --paper-accent: #abc8d7;
+  --paper-accent-muted: #253945;
+  --paper-accent-border: #718e9e;
+  --paper-chart-top: #121a22;
+  --paper-chart-bottom: #090d12;
+  --paper-grid: #34404b;
+  --paper-glow: rgba(147, 178, 195, .085);
+  color-scheme: dark;
+  isolation: isolate;
+  padding: clamp(9px, 1.5vw, 19px);
+  border-radius: 27px;
+  border: 1px solid var(--paper-border);
+  background:
+    radial-gradient(ellipse 61% 24% at 83% 0%, var(--paper-glow), transparent 80%),
+    linear-gradient(163deg, var(--paper-panel-deep) -5%, var(--paper-base) 46%, var(--paper-base) 100%);
+  transition: background-color .2s ease, border-color .2s ease;
+}
+
+.veto-paper-arena[data-paper-theme="blue-steel"] {
+  --paper-base: #091522;
+  --paper-panel: #112231;
+  --paper-panel-deep: #0b1927;
+  --paper-inset: #172d3c;
+  --paper-raised: #20394a;
+  --paper-border: #304b5c;
+  --paper-accent: #a8d0e1;
+  --paper-accent-muted: #294858;
+  --paper-accent-border: #699bb5;
+  --paper-chart-top: #122a3a;
+  --paper-chart-bottom: #0b1a27;
+  --paper-grid: #3a5465;
+  --paper-glow: rgba(69, 129, 166, .13);
+}
+
+.veto-paper-arena .paper-appearance-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--paper-border);
+  border-radius: 14px;
+  background: var(--paper-panel-deep);
+  padding: 5px;
+}
+
+.veto-paper-arena .paper-appearance-option {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 0 12px;
+  color: #9cabb7;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: .012em;
+  transition: color .16s ease, border-color .16s ease, background-color .16s ease;
+}
+
+.veto-paper-arena .paper-appearance-option:hover {
+  color: #e2edf2;
+  background: rgba(255,255,255,.04);
+}
+
+.veto-paper-arena .paper-appearance-option[aria-pressed="true"] {
+  color: #eff5f7;
+  background: var(--paper-accent-muted);
+  border-color: var(--paper-accent-border);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+.veto-paper-arena .paper-appearance-option:focus-visible {
+  outline: 2px solid var(--paper-accent);
+  outline-offset: 2px;
+}
+
+.veto-paper-arena .paper-appearance-swatch {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  border-radius: 5px;
+  border: 1px solid rgba(255,255,255,.28);
+}
+
+.veto-paper-arena .paper-appearance-swatch--graphite {
+  background: linear-gradient(140deg, #303942 5%, #0b0f14 95%);
+}
+.veto-paper-arena .paper-appearance-swatch--blue-steel {
+  background: linear-gradient(140deg, #4c819f 5%, #0c1e30 95%);
+}
+
+.veto-paper-arena :where(.paper-appearance-control, .paper-screen-surface, .paper-screen-header) {
+  transition: border-color .2s ease, background-color .2s ease;
+}
+
+@media (max-width: 460px) {
+  .veto-paper-arena { padding: 9px; border-radius: 20px; }
+  .veto-paper-arena .paper-appearance-option { padding: 0 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-paper-arena, .veto-paper-arena .paper-appearance-option,
+  .veto-paper-arena .paper-appearance-control,
+  .veto-paper-arena .paper-screen-surface { transition: none; }
+}
