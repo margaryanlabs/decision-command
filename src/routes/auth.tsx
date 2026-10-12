@@ -20,6 +20,7 @@ import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { trackProductEvent } from "@/lib/product-analytics";
 import { safePrivateDestination } from "@/domain/private-access-routing";
+import { buildVetoAuthRedirectUrl } from "@/domain/veto-auth-redirect";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -177,37 +178,74 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmationPending, setConfirmationPending] = useState(false);
 
+  // Supabase returns expired/invalid confirmation tokens in the callback URL.
+  // Give the user an actionable retry state instead of an unexplained signup page.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const query = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const callbackFailure = query.get("error_code") || fragment.get("error_code");
+    if (!callbackFailure) return;
+    const isRecovery = query.get("intent") === "recovery";
+    setMode(isRecovery ? "recover" : "signin");
+    setConfirmationPending(!isRecovery);
+    setError(locale === "ru"
+      ? (isRecovery
+        ? "Ссылка восстановления недействительна или устарела. Введите почту и запросите новую."
+        : "Ссылка подтверждения недействительна или устарела. Введите почту и отправьте письмо снова.")
+      : (isRecovery
+        ? "Your recovery link is invalid or expired. Enter your email to request another."
+        : "Your confirmation link is invalid or expired. Enter your email to resend the confirmation."));
+  }, [locale]);
+
   useEffect(() => {
     if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
+    let active = true;
+    const resolveCallback = (intent: string | null, isRecoveryEvent = false) => {
+      if (!active) return;
+      if (intent === "confirm") {
+        void navigate({ to: "/onboarding", replace: true });
+      } else if (intent === "recovery" || isRecoveryEvent) {
         setMode("reset");
         setPassword("");
         setConfirmationPending(false);
         setMessage(locale === "ru" ? "Ссылка подтверждена. Задайте новый пароль." : "Recovery session verified. Choose a new password.");
         setError(null);
-        return;
       }
+    };
+    const currentIntent = () => typeof window === "undefined"
+      ? null
+      : new URLSearchParams(window.location.search).get("intent");
 
-      if (event === "SIGNED_IN" && typeof window !== "undefined") {
-        const intent = new URLSearchParams(window.location.search).get("intent");
-        if (intent === "confirm") {
-          void navigate({ to: "/onboarding", replace: true });
-        }
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        resolveCallback(currentIntent(), true);
+      } else if (event === "SIGNED_IN") {
+        resolveCallback(currentIntent());
       }
     });
-    return () => data.subscription.unsubscribe();
+
+    // Supabase can restore a valid callback session before this listener mounts.
+    // Handle that state as well, otherwise email confirmation appears stuck at signup.
+    void supabase.auth.getSession().then(({ data: restored, error: restoreError }) => {
+      if (!restoreError && restored.session) resolveCallback(currentIntent());
+    }).catch(() => {
+      // The signed-in event or an explicit login can still complete the flow.
+    });
+
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
   }, [locale, navigate]);
 
-  const authRedirectUrl = (intent: "confirm" | "recovery") => {
-    const configuredOrigin = String(import.meta.env["VITE_PUBLIC_APP_URL"] ?? "").trim().replace(/\/+$/, "");
-    const developmentOrigin =
-      import.meta.env.DEV && typeof window !== "undefined"
-        ? window.location.origin.replace(/\/+$/, "")
-        : "";
-    const origin = configuredOrigin || developmentOrigin || "https://veto-decision-command.vercel.app";
-    return `${origin}/auth?intent=${intent}`;
-  };
+  const authRedirectUrl = (intent: "confirm" | "recovery") =>
+    buildVetoAuthRedirectUrl(
+      intent,
+      String(import.meta.env["VITE_PUBLIC_APP_URL"] ?? ""),
+      typeof window !== "undefined" ? window.location.origin : "",
+      import.meta.env.DEV,
+    );
   const clearState = () => { setConfirmationPending(false); setMessage(null); setError(null); };
 
   async function resendConfirmation() {
