@@ -5,6 +5,7 @@ import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, 
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
+import { PaperExecutionReality } from "@/components/agent/paper-execution-reality";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { PAPER_STARTING_CASH } from "@/domain/paper-session";
 
@@ -189,6 +190,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       setSelectedId(id);
       if(target) setSymbol(target.symbol);
     }} ru={ru} now={clock}/>
+    <PaperExecutionReality symbol={symbol} ru={ru}/>
     {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[#0b121d] p-5">
       <div className="flex justify-between gap-2 text-sm font-bold"><h3>{ru?"Мои серверные эксперименты":"My server experiments"}</h3><span>{runs.length}</span></div>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{runs.map(r=><button type="button" key={r.id} onClick={()=>{setSelectedId(r.id);setSymbol(r.symbol);}} aria-pressed={selected?.id===r.id} className={"min-h-28 rounded-xl border p-4 text-left "+(selected?.id===r.id?"border-[#7db5c6]/60 bg-[#17303e]":"border-white/10 bg-[#111b26]")}>
