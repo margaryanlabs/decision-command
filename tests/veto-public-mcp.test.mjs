@@ -11,7 +11,7 @@ test("initialize and tool catalog are read-only and have no trading commands",as
  const init=await handleVetoPublicMcpRpc(rpc("initialize"),loader);
  assert.equal(init.result.serverInfo.name,"veto-public-intelligence");
  const list=await handleVetoPublicMcpRpc(rpc("tools/list"),loader);
- assert.equal(list.result.tools.length,2);
+ assert.equal(list.result.tools.length,4);
  assert.ok(VETO_PUBLIC_TOOLS.every(t=>t.annotations.readOnlyHint===true));
  assert.doesNotMatch(JSON.stringify(list),/place_order|trade_execution|private_wallet/i);
 });
@@ -34,4 +34,40 @@ test("invalid calls are denied, notifications are not given an ID",async()=>{
  assert.equal(fail.error.code,-32602);
  const param=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_briefings",arguments:{limit:100}}),loader);
  assert.equal(param.error.code,-32602);
+});
+
+test("catalog gives crypto coverage without making live claims",async()=>{
+ const response=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_supported_crypto_assets",arguments:{}}),loader);
+ const result=JSON.parse(response.result.content[0].text);
+ assert.equal(result.isLive,false);
+ assert.equal(result.isCurrentMarketData,false);
+ assert.ok(result.assets.some(a=>a.symbol==="BTC"));
+ assert.ok(result.assets.every(a=>!a.currentDecisionVerified));
+});
+test("trade preview validates stop direction and computes linear hypothetical risk only",async()=>{
+ const input={side:"LONG",entry:100,stop:95,target:110,positionUsd:1000,accountEquityUsd:2000,leverage:5,maxAccountRiskPct:1};
+ const output=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_trade_risk_preview",arguments:input}),loader);
+ const p=JSON.parse(output.result.content[0].text);
+ assert.equal(p.authorizesTrade,false);
+ assert.equal(p.isLive,false);
+ assert.equal(p.estimatedStopLossUsd,50);
+ assert.equal(p.potentialTargetProfitUsd,100);
+ assert.equal(p.riskRewardRatio,2);
+ assert.equal(p.accountRiskPct,2.5);
+ assert.equal(p.assessment,"REVIEW_RISK_LIMIT_OR_MARGIN");
+ assert.ok(p.warnings.includes("STATED_ACCOUNT_RISK_LIMIT_EXCEEDED"));
+ assert.equal(p.liquidationPrice,null);
+ const invalid=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_trade_risk_preview",arguments:{...input,stop:105}}),loader);
+ assert.equal(invalid.error.code,-32602);
+ const extra=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_trade_risk_preview",arguments:{...input,secret:"value"}}),loader);
+ assert.equal(extra.error.code,-32602);
+});
+test("short risk preview and no unasked limit or equity assumption",async()=>{
+ const o=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_trade_risk_preview",arguments:{side:"SHORT",entry:100,stop:103,positionUsd:1000}}),loader);
+ const p=JSON.parse(o.result.content[0].text);
+ assert.equal(p.estimatedStopLossUsd,30);
+ assert.equal(p.accountRiskPct,null);
+ assert.equal(p.riskRewardRatio,null);
+ assert.equal(p.assessment,"REVIEW_REQUIRED");
+ assert.ok(p.warnings.includes("ACCOUNT_EQUITY_NOT_PROVIDED"));
 });
