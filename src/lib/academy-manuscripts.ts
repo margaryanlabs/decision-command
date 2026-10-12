@@ -95,7 +95,7 @@ export const BOOK_CHAPTERS = [
   {
     id:"01", part:1, slug:"01-market-owes-you-nothing",
     title:{ru:"Рынок тебе ничего не должен",en:"The Market Owes You Nothing",hy:"Շուկան քեզ ոչինչ պարտք չէ"},
-    sources:["SEC","CFTC-RISK","BIS-1049"],
+    sources:["CFTC-RISK","SEC-MARGIN"],
   },
   {
     id:"02", part:1,slug:"02-how-education-sells",
