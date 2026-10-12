@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { PRODUCTION_DECISION_SYMBOLS, type ProductionDecisionSymbol } from "@/domain/instrument-identity";
 import { ArrowUpRight, Database, ShieldAlert, ShieldCheck, WifiOff } from "lucide-react";
 import { usePublicEvidence } from "@/data/intelligence/use-public-evidence";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
@@ -6,7 +8,7 @@ import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { useI18n } from "@/lib/i18n";
 import "./market-source-status.css";
 
-const ASSETS = ["BTC", "ETH", "SOL"] as const;
+const ASSETS = PRODUCTION_DECISION_SYMBOLS;
 type StateRow = { symbol: string; event_ts: string; market_state: string };
 /** State-model event time is NOT the source tick time or a stream liveness guarantee. */
 export function classifySource(transport: string, eventAt: unknown, now: number) {
@@ -27,7 +29,7 @@ function ago(at: string | undefined, now: number, ru: boolean) {
   return ru ? `${h} ч ${m % 60} мин` : `${h}h ${m % 60}m`;
 }
 function Asset({ symbol, now, ru, transport, row }: {
-  symbol: typeof ASSETS[number]; now: number; ru: boolean; transport: string; row: StateRow | undefined;
+  symbol: ProductionDecisionSymbol; now: number; ru: boolean; transport: string; row: StateRow | undefined;
 }) {
   const status = classifySource(transport, row?.event_ts, now);
   const label = status === "CONNECTING" ? (ru ? "Проверяем" : "Checking")
@@ -42,6 +44,7 @@ function Asset({ symbol, now, ru, transport, row }: {
   </div>;
 }
 export function MarketSourceStatus({ compact = false }: { compact?: boolean }) {
+  const [expanded, setExpanded] = useState(false);
   const { locale } = useI18n();
   const ru = locale === "ru";
   const now = useEvidenceClock();
@@ -53,6 +56,8 @@ export function MarketSourceStatus({ compact = false }: { compact?: boolean }) {
     20_000,
   );
   const bySymbol = Object.fromEntries(source.rows.map((row) => [row.symbol?.toUpperCase(), row]));
+  const visibleAssets = expanded ? ASSETS : ASSETS.slice(0, 3);
+  const published = ASSETS.filter(symbol => classifySource(source.transport, bySymbol[symbol]?.event_ts, now) === "RECENT").length;
   return <section className={"vss" + (compact ? " vss--compact" : "")} aria-label={ru ? "Состояние исследовательского потока данных" : "Market evidence status"}>
     <header className="vss-head"><div className="vss-head__copy">
       <span className="vss-eyebrow"><Database size={16} /> VETO / DATA RELIABILITY</span>
@@ -62,7 +67,13 @@ export function MarketSourceStatus({ compact = false }: { compact?: boolean }) {
     <div className="vss-health" data-state={runtime.effective}><span>{runtime.effective === "LIVE" ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
       {ru ? "Контроль фонового процесса" : "Worker heartbeat"}</span><strong>{runtime.effective === "LIVE" ? (ru ? "Сигнал поступает" : "Heartbeat present") : runtime.effective === "OFFLINE" ? (ru ? "Нет свежего сигнала" : "Heartbeat not fresh") : (ru ? "Состояние не подтверждено" : "State not verified")}</strong></div>
     </header>
-    <div className="vss-grid">{ASSETS.map((symbol) => <Asset key={symbol} symbol={symbol} now={now} ru={ru} row={bySymbol[symbol]} transport={source.transport} />)}</div>
+    <div className="vss-grid">{visibleAssets.map((symbol) => <Asset key={symbol} symbol={symbol} now={now} ru={ru} row={bySymbol[symbol]} transport={source.transport} />)}</div>
+    <div className="vss-expansion">
+      <span>{ru ? `Свежих опубликованных оценок: ${published} из ${ASSETS.length}` : `Recently published assessments: ${published} of ${ASSETS.length}`}</span>
+      <button type="button" className="vss-expand" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? (ru ? "Свернуть список" : "Show less") : (ru ? "Показать все 10 активов" : "Show all 10 assets")}
+      </button>
+    </div>
     <footer><div><WifiOff size={15} /><span>{ru ? "Неодновременные обновления или отсутствие новых оценок не доказывают остановку биржевого потока. При ошибках базы оценки недоступны, а не заменены вымышленными данными." : "Delayed or missing state evaluations do not prove exchange-feed failure. Database errors are displayed as unavailable rather than synthetic evidence."}</span></div><Link to="/research-health">{ru ? "Проверка источников" : "Inspect evidence health"}<ArrowUpRight size={15} /></Link></footer>
   </section>;
 }
