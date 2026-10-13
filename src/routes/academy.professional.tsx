@@ -219,7 +219,7 @@ function ProfessionalCasebook(){
     window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
   }
 
-  return <main lang={language} className="min-h-screen min-w-0 overflow-x-clip bg-[#050607] text-[#f6f5f2]">
+  return <main lang={language} className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-clip bg-[#050607] text-[#f6f5f2]">
     <PublicNav/>
     <div className="mx-auto w-full max-w-[1450px] min-w-0 px-3 pb-24 pt-6 min-[380px]:px-5 sm:px-8 sm:pt-10">
       <div className="flex flex-wrap items-center justify-between gap-4">

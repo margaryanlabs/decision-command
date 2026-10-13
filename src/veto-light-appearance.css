@@ -117,44 +117,52 @@ html[data-veto-appearance="light"] :is(
   .candlestick-chart,.chart-canvas,[data-chart-theme="dark"]
 ) { color-scheme:dark; }
 
-/* A single accessible, touch-sized toggle on every public and private screen. */
+/* Header control: one visible toggle in each public/private top bar.
+   On genuinely standalone pages (auth/onboarding/404) the root supplies a
+   top-right fallback rather than a floating bottom-right obscuring content. */
 .veto-appearance-toggle {
-  position: fixed;
-  right: max(18px,env(safe-area-inset-right));
-  bottom: calc(86px + env(safe-area-inset-bottom));
-  z-index: 90;
-  min-width: 48px;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid rgba(234,238,242,.15);
-  border-radius: 999px;
-  background: rgba(16,20,25,.97);
-  color: #f3f5f8;
-  box-shadow: 0 15px 45px rgba(0,0,0,.23);
-  backdrop-filter: blur(18px);
-  font: 650 12px/1.2 Inter,system-ui,sans-serif;
-  cursor: pointer;
-  transition: transform 160ms ease,box-shadow 160ms ease,background 160ms ease;
+  display:inline-flex;
+  position:relative;
+  flex:none;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  align-items:center;
+  justify-content:center;
+  border:1px solid rgba(241,244,248,.18);
+  border-radius:12px;
+  background:rgba(255,255,255,.045);
+  color:#f3f5f8;
+  box-shadow:none;
+  cursor:pointer;
+  transition:background .16s ease,border-color .16s ease;
 }
-.veto-appearance-toggle:hover { transform: translateY(-2px); box-shadow: 0 19px 42px rgba(0,0,0,.22); }
+.veto-appearance-toggle span {display:none}
+.veto-appearance-toggle:hover {background:rgba(255,255,255,.095)}
+.veto-appearance-toggle:focus-visible {outline:2px solid var(--primary);outline-offset:3px}
 html[data-veto-appearance="light"] .veto-appearance-toggle {
-  color: #17212e;
-  background: rgba(255,255,255,.97);
-  border-color: rgba(24,39,57,.19);
-  box-shadow: 0 12px 34px rgba(32,52,73,.14);
+  color:#27384c;
+  background:#f2f5f9;
+  border-color:rgba(24,39,57,.22);
 }
-@media(min-width:1024px) {
-  .veto-appearance-toggle { bottom: 24px; right: 24px; }
+html[data-veto-appearance="light"] .veto-appearance-toggle:hover {background:#e8eef6}
+.veto-appearance-fallback {
+  position:fixed;
+  z-index:90;
+  top:calc(12px + env(safe-area-inset-top));
+  right:calc(12px + env(safe-area-inset-right));
 }
-@media(max-width:540px) {
-  .veto-appearance-toggle { width: 48px; height: 48px; padding: 0; }
-  .veto-appearance-toggle span { display: none; }
+body:has(.veto-topbar, .veto-public-nav) .veto-appearance-fallback {
+  display:none;
 }
-@media(prefers-reduced-motion:reduce) { .veto-appearance-toggle{transition:none;} }
+@media (max-width:380px) {
+  .veto-public-nav__actions {gap:4px}
+  .veto-public-nav__actions .veto-appearance-toggle {width:42px;min-width:42px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .veto-appearance-toggle {transition:none}
+}
 
 /* VETO LIGHT / CONTRAST REPAIR
  * Respect semantic design tokens first. Never globally recolor every white
@@ -287,3 +295,214 @@ html[data-veto-appearance="light"] .veto-pricing-page
 html[data-veto-appearance="light"] .veto-pricing-page :is(
   .veto-eyebrow,[class~="text-muted-foreground"]
 ) { color: #536276; }
+
+/*
+ * ROUTE COVERAGE / full-page canvases
+ * Public Academy, Financial Frontier, Proof, Data, Risk Check, research
+ * detail and plugin routes predate semantic color utilities. Adapt only the
+ * full-height PAGE wrapper, never any chart or nested evidence panel.
+ * This is deliberately different from the old destructive blanket
+ * [class*="bg-[#0"] rule removed in the preceding patch.
+ */
+html[data-veto-appearance="light"] :is(main,div,section)[class~="min-h-screen"][class*="bg-[#0"] {
+  background-color:#f5f7fb !important;
+  color:#17212e !important;
+}
+html[data-veto-appearance="light"] :is(main,div,section)[class~="min-h-screen"][class~="text-white"],
+html[data-veto-appearance="light"] :is(main,div,section)[class~="min-h-screen"][class*="text-[#f"] {
+  color:#17212e !important;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-why-page,.veto-faq-page,.veto-checkout-page,
+  .veto-proof-page,.veto-research-detail,.veto-research-mission,
+  .veto-public-agent-page,.veto-h016,.veto-lab,.veto-explore
+) {
+  color:#17212e;
+  background-color:#f5f7fb !important;
+}
+/* Very low-opacity dark-theme white cards do not exist visually on a white
+ * canvas. Convert only named NEUTRAL card opacities, not their parent chart
+ * backgrounds or opacity-coded signal badges. */
+html[data-veto-appearance="light"] :is(
+  .veto-pricing-page,.veto-why-page,.veto-faq-page,
+  .veto-checkout-page,.veto-public-home,.veto-public-agent-page
+) :is(
+  [class*="bg-white/[.018]"],[class*="bg-white/[.025]"],
+  [class*="bg-white/[.028]"],[class*="bg-white/[.03]"]
+) {
+  background-color:#ffffff !important;
+  color:#17212e;
+  border-color:rgba(23,42,64,.16) !important;
+  box-shadow:0 12px 34px rgba(26,49,71,.055);
+}
+html[data-veto-appearance="light"] :is(
+  .veto-pricing-page,.veto-why-page,.veto-faq-page,
+  .veto-checkout-page,.veto-public-home,.veto-public-agent-page
+) :is(
+  [class*="bg-white/[.018]"],[class*="bg-white/[.025]"],
+  [class*="bg-white/[.028]"],[class*="bg-white/[.03]"]
+) :is(h1,h2,h3,h4,p) {
+  color:#243449;
+}
+html[data-veto-appearance="light"] :is(
+ .veto-pricing-page,.veto-why-page,.veto-faq-page,.veto-checkout-page,
+ .veto-proof-page,.veto-research-detail
+) :is([class*="border-white/[.0"],[class*="border-white/10"]) {
+  border-color:rgba(23,42,64,.15) !important;
+}
+/* Inputs and unselected pill borders throughout auth, Academy and trade
+ * preparation should have enough contrast against the paper-white surface. */
+html[data-veto-appearance="light"] :is(
+  .veto-auth-page,.veto-onboarding-page,.veto-pricing-page,
+  .veto-checkout-page,.veto-public-agent-page,.veto-client-shell
+) :is(input,textarea,select) {
+  color:#17212e;
+  caret-color:#17212e;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-auth-page,.veto-onboarding-page,.veto-pricing-page,
+  .veto-checkout-page,.veto-public-agent-page,.veto-client-shell
+) :is(input,textarea,select)::placeholder {
+  color:#68798a;
+}
+html[data-veto-appearance="light"] .veto-topbar :is(
+  .veto-mobile-menu,.veto-mobile-search,.veto-command-search
+) {
+  background:#edf2f8 !important;
+  color:#34495e !important;
+  border-color:rgba(23,42,64,.22) !important;
+}
+html[data-veto-appearance="light"] .veto-client-shell
+  :is(.veto-sidebar,.veto-topbar,.veto-mobile-nav) :is(
+    [class*="text-white/"],[class*="text-foreground/"]
+  ) {
+  color:#4d6074 !important;
+}
+/* Focus and market meaning are never inferred by background color alone. */
+html[data-veto-appearance="light"] .veto-public-nav a:focus-visible,
+html[data-veto-appearance="light"] .veto-client-shell button:focus-visible {
+  outline:2px solid #b42e2c;
+  outline-offset:3px;
+}
+
+/* Public Academy & educational laboratories:
+   these routes previously hardcoded white typography across their dark
+   root pages. Only the page-level navigation and introduction are converted
+   to ink-on-paper. Dark chart/experiment cards remain intentionally dark. */
+html[data-veto-appearance="light"] .veto-academy-theme-page {
+  color:#17212e !important;
+  background:#f5f7fb !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  > header :is(h1,p):not([class*="text-[#ff"]) {
+  color:#24364a !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  > section:first-of-type > div:first-child :is(h1,p):not([class*="text-[#ff"]) {
+  color:#24364a !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page
+  :is(header,aside) :is(a[class*="text-white/"],button[class*="text-white/"]) {
+  color:#45566b !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  :is(header,section:first-of-type) :is(
+    [class*="border-white/10"],[class*="border-white/15"]
+  ) {
+  border-color:rgba(24,42,63,.19) !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  :is(header,section:first-of-type) :is(
+    [class*="bg-white/[.025]"],[class*="bg-white/[.03]"]
+  ) {
+  background:#ffffff !important;
+  color:#29394e;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page
+  :is([aria-pressed="true"][class*="bg-[#ff"],[aria-selected="true"][class*="bg-[#ff"]) {
+  color:#240c09 !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page
+  :is(input,select,textarea) { caret-color:#17212e; }
+/* The Academy has annotated red/orange badges and high-density research
+   charts. Do not override chart SVG strokes or all white-text utilities. */
+
+/* Cross-route active-asset selector exists on public Home, Labs and private
+   Command. The component originally used fixed dark colors in its own CSS. */
+html[data-veto-appearance="light"] .uas {
+  background:linear-gradient(145deg,#ffffff,#f5f8fb) !important;
+  color:#17212e !important;
+  border-color:rgba(26,44,65,.17) !important;
+  box-shadow:0 9px 30px rgba(26,44,65,.05);
+}
+html[data-veto-appearance="light"] .uas :is(.uas-heading h2,.uas-heading p,.uas-boundary) {
+  color:#45576b !important;
+}
+html[data-veto-appearance="light"] .uas .uas-heading h2 {color:#17212e !important}
+html[data-veto-appearance="light"] .uas .uas-select {
+  background:#f1f5fa !important;
+  color:#17212e !important;
+  border-color:rgba(26,44,65,.23) !important;
+}
+html[data-veto-appearance="light"] .uas .uas-select > span {
+  color:#43556b !important;
+}
+html[data-veto-appearance="light"] .uas .uas-select select {
+  color:#17212e !important;
+  color-scheme:light;
+}
+html[data-veto-appearance="light"] .uas .uas-select select option {
+  background:#ffffff;
+  color:#17212e;
+}
+html[data-veto-appearance="light"] .uas .uas-freshness {
+  background:#f3f6fa !important;
+  border-color:rgba(26,44,65,.16) !important;
+}
+html[data-veto-appearance="light"] .uas .uas-freshness span {color:#9b5d1b !important}
+html[data-veto-appearance="light"] .uas[data-source-state="OBSERVED"]
+  .uas-freshness span {color:#0e754e !important}
+html[data-veto-appearance="light"] .uas .uas-freshness small,
+html[data-veto-appearance="light"] .uas .uas-boundary {color:#506277 !important}
+html[data-veto-appearance="light"] .uas .uas-links {
+  border-color:rgba(26,44,65,.14) !important;
+}
+html[data-veto-appearance="light"] .uas .uas-links > a {
+  background:#f7f9fc !important;
+  color:#31465d !important;
+  border-color:rgba(26,44,65,.17) !important;
+}
+html[data-veto-appearance="light"] .uas .uas-links > a:hover {
+  background:#e8f0f8 !important;
+}
+html[data-veto-appearance="light"] .veto-topbar .uas-select--compact {
+  min-height:38px;
+  background:#eef2f7 !important;
+  border-color:rgba(26,44,65,.2) !important;
+  color:#24374b !important;
+}
+html[data-veto-appearance="light"] .veto-topbar .uas-select--compact > span,
+html[data-veto-appearance="light"] .veto-topbar .uas-select--compact select {
+  color:#24374b !important;
+}
+@media(max-width:520px) {
+  .veto-topbar {gap:6px;padding-inline:8px}
+  .veto-topbar .veto-command-actions {gap:5px}
+  .veto-topbar .veto-mobile-asset {min-width:0;max-width:105px;overflow:hidden}
+  .veto-topbar .veto-mobile-asset .uas-select--compact {padding-inline:5px;gap:3px}
+  .veto-topbar .veto-mobile-asset .uas-select--compact>span {font-size:0;gap:0}
+  .veto-topbar .veto-mobile-asset .uas-select--compact>span svg {width:12px;height:12px}
+  .veto-topbar .veto-mobile-asset .uas-select--compact select {max-width:72px}
+  .veto-topbar .veto-mobile-menu {width:38px;height:38px}
+}
+@media(max-width:390px) {
+  .veto-topbar {
+    height:auto;
+    min-height:76px;
+    flex-wrap:wrap;
+    padding-block:8px;
+  }
+  .veto-topbar .veto-command-actions {flex:1 1 auto;justify-content:flex-end}
+  .veto-topbar .veto-mobile-brand svg {width:27px;height:27px}
+}
+/* Keep consistent text bounds on controls; never touch chart axes. */

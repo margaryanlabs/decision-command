@@ -35,7 +35,7 @@ test("Light VETO charts keep market glyph colors while shared panels use light s
     assert.ok(stylesheet.includes(token), "Missing light appearance token: " + token);
   }
   assert.ok(!stylesheet.includes('[class*="text-white"]'), "Unsafe blanket text selector");
-  assert.ok(!stylesheet.includes('[class*="bg-[#0"]'), "Unsafe blanket chart background selector");
+  assert.ok(stylesheet.includes('[class~="min-h-screen"][class*="bg-[#0"]'), "Only full-page root backgrounds may be recolored");
   assert.ok(stylesheet.includes(".tv-lightweight-charts"));
   assert.ok(stylesheet.includes("background: var(--primary) !important"));
 });
@@ -94,4 +94,39 @@ test("verified light palette meets contrast for body copy, hero and CTA", () => 
   for (const [foreground, background] of checks) {
     assert.ok(contrast(foreground, background) >= 4.5, foreground + " on " + background + " must pass WCAG AA");
   }
+});
+
+test("theme switch is docked in both VETO navigation bars, with a standalone-page fallback", () => {
+  const pub = file("src/components/public/public-nav.tsx");
+  const app = file("src/components/shell/app-shell.tsx");
+  const root = file("src/routes/__root.tsx");
+  const css = file("src/veto-light-appearance.css");
+  assert.match(pub, /<VetoAppearanceToggle\s*\/>/);
+  assert.match(app, /<VetoAppearanceToggle\s*\/>/);
+  assert.match(root, /className="veto-appearance-fallback"/);
+  assert.match(css, /body:has\(\.veto-topbar, \.veto-public-nav\) \.veto-appearance-fallback/);
+  assert.doesNotMatch(css, /bottom:\s*calc\(86px/);
+});
+
+test("full-screen public-route canvases are recolored without chart inversion", () => {
+  const css = file("src/veto-light-appearance.css");
+  assert.match(css, /\[class~="min-h-screen"\]\[class\*="bg-\[#0"\]/);
+  assert.match(css, /\.veto-research-detail/);
+  assert.match(css, /\.veto-pricing-page/);
+  assert.match(css, /\.veto-auth-page/);
+  assert.match(css, /\.veto-public-agent-page/);
+});
+
+test("every Academy variant has scoped white-mode introductory typography", () => {
+  const css = file("src/veto-light-appearance.css");
+  for (const page of [
+    "academy","academy.book","academy.discovery","academy.evidence",
+    "academy.falsification","academy.foundation","academy.professional",
+    "academy.quantitative"
+  ]) {
+    const source = file("src/routes/" + page + ".tsx");
+    assert.match(source, /veto-academy-theme-page/);
+  }
+  assert.match(css, /\.veto-academy-theme-page/);
+  assert.match(css, /> section:first-of-type > div:first-child/);
 });

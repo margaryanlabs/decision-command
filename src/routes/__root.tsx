@@ -163,7 +163,7 @@ function RootComponent() {
           </div>
         ) : null}
         <Outlet />
-        <VetoAppearanceToggle />
+        <div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>
         <Toaster position="bottom-right" />
         </ActiveAssetProvider>
       </I18nProvider>
