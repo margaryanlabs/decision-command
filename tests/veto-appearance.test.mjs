@@ -130,3 +130,16 @@ test("every Academy variant has scoped white-mode introductory typography", () =
   assert.match(css, /\.veto-academy-theme-page/);
   assert.match(css, /> section:first-of-type > div:first-child/);
 });
+
+test("Light-theme visibility guard scans rendered VETO routes and restores dark-theme text", () => {
+  const guard = file("src/lib/light-contrast-guard.ts");
+  const root = file("src/routes/__root.tsx");
+  assert.match(root, /installLightContrastGuard\("data-veto-appearance"\)/);
+  assert.match(guard, /getComputedStyle/);
+  assert.match(guard, /contrast\(finalForeground, backdrop\) >= 3/);
+  assert.match(guard, /gradientText/);
+  assert.match(guard, /\.veto-market-pulse--theatre/);
+  assert.match(guard, /\.recharts-wrapper/);
+  assert.match(guard, /themeObserver\.disconnect/);
+  assert.match(guard, /restore\(\)/);
+});
