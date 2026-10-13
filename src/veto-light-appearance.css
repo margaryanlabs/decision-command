@@ -117,44 +117,52 @@ html[data-veto-appearance="light"] :is(
   .candlestick-chart,.chart-canvas,[data-chart-theme="dark"]
 ) { color-scheme:dark; }
 
-/* A single accessible, touch-sized toggle on every public and private screen. */
+/* Header control: one visible toggle in each public/private top bar.
+   On genuinely standalone pages (auth/onboarding/404) the root supplies a
+   top-right fallback rather than a floating bottom-right obscuring content. */
 .veto-appearance-toggle {
-  position: fixed;
-  right: max(18px,env(safe-area-inset-right));
-  bottom: calc(86px + env(safe-area-inset-bottom));
-  z-index: 90;
-  min-width: 48px;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid rgba(234,238,242,.15);
-  border-radius: 999px;
-  background: rgba(16,20,25,.97);
-  color: #f3f5f8;
-  box-shadow: 0 15px 45px rgba(0,0,0,.23);
-  backdrop-filter: blur(18px);
-  font: 650 12px/1.2 Inter,system-ui,sans-serif;
-  cursor: pointer;
-  transition: transform 160ms ease,box-shadow 160ms ease,background 160ms ease;
+  display:inline-flex;
+  position:relative;
+  flex:none;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  align-items:center;
+  justify-content:center;
+  border:1px solid rgba(241,244,248,.18);
+  border-radius:12px;
+  background:rgba(255,255,255,.045);
+  color:#f3f5f8;
+  box-shadow:none;
+  cursor:pointer;
+  transition:background .16s ease,border-color .16s ease;
 }
-.veto-appearance-toggle:hover { transform: translateY(-2px); box-shadow: 0 19px 42px rgba(0,0,0,.22); }
+.veto-appearance-toggle span {display:none}
+.veto-appearance-toggle:hover {background:rgba(255,255,255,.095)}
+.veto-appearance-toggle:focus-visible {outline:2px solid var(--primary);outline-offset:3px}
 html[data-veto-appearance="light"] .veto-appearance-toggle {
-  color: #17212e;
-  background: rgba(255,255,255,.97);
-  border-color: rgba(24,39,57,.19);
-  box-shadow: 0 12px 34px rgba(32,52,73,.14);
+  color:#27384c;
+  background:#f2f5f9;
+  border-color:rgba(24,39,57,.22);
 }
-@media(min-width:1024px) {
-  .veto-appearance-toggle { bottom: 24px; right: 24px; }
+html[data-veto-appearance="light"] .veto-appearance-toggle:hover {background:#e8eef6}
+.veto-appearance-fallback {
+  position:fixed;
+  z-index:90;
+  top:calc(12px + env(safe-area-inset-top));
+  right:calc(12px + env(safe-area-inset-right));
 }
-@media(max-width:540px) {
-  .veto-appearance-toggle { width: 48px; height: 48px; padding: 0; }
-  .veto-appearance-toggle span { display: none; }
+body:has(.veto-topbar, .veto-public-nav) .veto-appearance-fallback {
+  display:none;
 }
-@media(prefers-reduced-motion:reduce) { .veto-appearance-toggle{transition:none;} }
+@media (max-width:380px) {
+  .veto-public-nav__actions {gap:4px}
+  .veto-public-nav__actions .veto-appearance-toggle {width:42px;min-width:42px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .veto-appearance-toggle {transition:none}
+}
 
 /* VETO LIGHT / CONTRAST REPAIR
  * Respect semantic design tokens first. Never globally recolor every white
