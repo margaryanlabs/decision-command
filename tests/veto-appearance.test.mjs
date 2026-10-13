@@ -116,3 +116,17 @@ test("full-screen public-route canvases are recolored without chart inversion", 
   assert.match(css, /\.veto-auth-page/);
   assert.match(css, /\.veto-public-agent-page/);
 });
+
+test("every Academy variant has scoped white-mode introductory typography", () => {
+  const css = file("src/veto-light-appearance.css");
+  for (const page of [
+    "academy","academy.book","academy.discovery","academy.evidence",
+    "academy.falsification","academy.foundation","academy.professional",
+    "academy.quantitative"
+  ]) {
+    const source = file("src/routes/" + page + ".tsx");
+    assert.match(source, /veto-academy-theme-page/);
+  }
+  assert.match(css, /\.veto-academy-theme-page/);
+  assert.match(css, /> section:first-of-type > div:first-child/);
+});
