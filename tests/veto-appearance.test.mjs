@@ -39,3 +39,59 @@ test("Light VETO charts keep market glyph colors while shared panels use light s
   assert.ok(stylesheet.includes(".tv-lightweight-charts"));
   assert.ok(stylesheet.includes("background: var(--primary) !important"));
 });
+
+test("mobile landing remains legible after switching to light canvas", () => {
+  const hero = file("src/components/public/veto-home-hero.css");
+  const nav = file("src/components/public/public-nav-v2.css");
+  const page = file("src/routes/index.tsx");
+  const light = 'html[data-veto-appearance="light"]';
+  for (const cls of [
+    ".veto-home-hero__eyebrow",
+    ".veto-home-hero__name",
+    ".veto-home-hero__statement",
+    ".veto-home-hero__statement em",
+    ".veto-home-hero__description",
+    ".veto-home-hero__actions > a:nth-child(2)",
+    ".veto-home-hero__note",
+    ".veto-home-method__card",
+  ]) {
+    assert.ok(hero.includes(light + " " + cls), "missing scoped light hero contrast: " + cls);
+  }
+  for (const cls of [
+    ".veto-public-nav",
+    ".veto-public-nav__brand",
+    ".veto-public-nav__mobile",
+    ".veto-public-nav__quick",
+    ".veto-public-nav__drawer",
+    ".veto-public-nav__cta",
+  ]) {
+    assert.ok(nav.includes(cls), "missing light nav control: " + cls);
+  }
+  assert.ok(nav.includes('--foreground: #17212e'), "nav must not inherit a white foreground");
+  assert.ok(hero.includes('.veto-market-pulse--theatre'), "preserve the chart's dark plotting background");
+  assert.ok(page.includes("veto-home-hero__statement"), "tested hero component is mounted on /");
+  assert.ok(page.includes("veto-home-hero__actions"), "tested CTAs are mounted on /");
+});
+
+test("verified light palette meets contrast for body copy, hero and CTA", () => {
+  const luminance = (hex) => {
+    const parts = hex.replace("#", "").match(/../g).map(x => parseInt(x, 16) / 255);
+    const [r, g, b] = parts.map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const contrast = (a, b) => {
+    const x = luminance(a), y = luminance(b);
+    return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+  };
+  const checks = [
+    ["#17212e", "#f5f7fb"],
+    ["#45576b", "#f5f7fb"],
+    ["#425267", "#f5f7fb"],
+    ["#536579", "#f5f7fb"],
+    ["#a92f27", "#f5f7fb"],
+    ["#220d0a", "#ef6552"],
+  ];
+  for (const [foreground, background] of checks) {
+    assert.ok(contrast(foreground, background) >= 4.5, foreground + " on " + background + " must pass WCAG AA");
+  }
+});
