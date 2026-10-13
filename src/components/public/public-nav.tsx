@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Globe2, Menu, Radio } from "lucide-react";
 import "./public-nav-v2.css";
 import { Wordmark } from "@/components/shared/logo";
+import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
 import { trackProductEvent } from "@/lib/product-analytics";
 
@@ -68,6 +69,7 @@ export function PublicNav() {
           </details>
         </nav>
         <div className="veto-public-nav__actions flex min-w-0 items-center gap-2">
+          <VetoAppearanceToggle />
           <label className="relative hidden h-10 items-center gap-2 rounded-xl border border-white/[.10] bg-white/[.025] px-3 text-muted-foreground sm:flex">
             <Globe2 aria-hidden="true" className="size-4" />
             <select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[120px] cursor-pointer appearance-none bg-transparent pr-3 text-xs font-medium text-foreground outline-none">
