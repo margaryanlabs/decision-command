@@ -415,3 +415,72 @@
   .markets-workspace .markets-featured-chart .veto-home-trace__plot>svg{height:220px;}
   .markets-workspace .markets-featured-chart .veto-home-trace__plot{min-height:220px;}
 }
+
+/* VETO NOW — genuine light variant, not a white canvas behind white labels.
+   Market charts and their fixed light axes remain dark on purpose. */
+html[data-veto-appearance="light"] .public-observatory {
+  background:#f5f7fb !important;
+  color:#17212e;
+}
+html[data-veto-appearance="light"] .public-observatory .veto-now-intro h1,
+html[data-veto-appearance="light"] .public-observatory .workspace-intro h1 {
+  background:none !important;
+  color:#17212e !important;
+  -webkit-text-fill-color:#17212e !important;
+  text-shadow:none;
+}
+html[data-veto-appearance="light"] .public-observatory .veto-now-intro p,
+html[data-veto-appearance="light"] .public-observatory .workspace-intro p {
+  color:#4d6074 !important;
+}
+html[data-veto-appearance="light"] .public-observatory :is(
+  .veto-now-overview,.veto-now-topline,.veto-now-overview__metric,
+  .veto-now-overview__metric--decision,.veto-now-topline__source,
+  .veto-now-topline__connection
+) {
+  background:#ffffff !important;
+  border-color:rgba(27,47,70,.17) !important;
+  color:#17212e !important;
+  box-shadow:0 10px 34px rgba(27,47,70,.055);
+}
+html[data-veto-appearance="light"] .public-observatory .veto-now-overview__grid {
+  background:rgba(27,47,70,.13) !important;
+  border-color:rgba(27,47,70,.13) !important;
+}
+html[data-veto-appearance="light"] .public-observatory :is(
+  .veto-now-overview__metric>span,.veto-now-overview__metric small,
+  .veto-now-overview__boundary
+) {color:#506276 !important}
+html[data-veto-appearance="light"] .public-observatory .veto-now-overview__metric strong {
+  color:#192b3f !important;
+}
+html[data-veto-appearance="light"] .public-observatory .veto-now-overview__metric strong.is-positive,
+html[data-veto-appearance="light"] .public-observatory .veto-now-overview__metric small[data-state="LIVE"] {
+  color:#137a51 !important;
+}
+html[data-veto-appearance="light"] .public-observatory .veto-now-overview__metric small[data-state="STALE"] {
+  color:#99610f !important;
+}
+html[data-veto-appearance="light"] .public-observatory .veto-now-overview__metric--decision strong {
+  color:#ae312b !important;
+}
+html[data-veto-appearance="light"] .public-observatory .public-live-universe>button {
+  background:#fff !important;
+  color:#293b51 !important;
+  border-color:rgba(27,47,70,.2) !important;
+}
+html[data-veto-appearance="light"] .public-observatory .public-live-universe>button[data-active="true"] {
+  background:#fff1ed !important;
+  color:#982a26 !important;
+  border-color:rgba(180,57,43,.37) !important;
+}
+html[data-veto-appearance="light"] .public-observatory .public-live-universe>button :is(small,strong) {
+  color:inherit !important;
+}
+/* Dark islands: price curves, decision evidence charts and market heatmaps
+   should never be inverted into faint marks on a light canvas. */
+html[data-veto-appearance="light"] .public-observatory :is(
+  .veto-now-stage__chart,.recharts-wrapper,.lightweight-charts,.tv-lightweight-charts
+) {
+  color-scheme:dark;
+}
