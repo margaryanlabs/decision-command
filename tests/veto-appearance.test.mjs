@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { measureTextContrast } from "../src/lib/light-contrast-guard.ts";
 
 const file = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -129,4 +130,25 @@ test("every Academy variant has scoped white-mode introductory typography", () =
   }
   assert.match(css, /\.veto-academy-theme-page/);
   assert.match(css, /> section:first-of-type > div:first-child/);
+});
+
+test("Light-theme visibility guard scans rendered VETO routes and restores dark-theme text", () => {
+  const guard = file("src/lib/light-contrast-guard.ts");
+  const root = file("src/routes/__root.tsx");
+  assert.match(root, /installLightContrastGuard\("data-veto-appearance"\)/);
+  assert.match(guard, /getComputedStyle/);
+  assert.match(guard, /contrast\(finalForeground, backdrop\) >= 3/);
+  assert.match(guard, /gradientText/);
+  assert.match(guard, /\.veto-market-pulse--theatre/);
+  assert.match(guard, /\.recharts-wrapper/);
+  assert.match(guard, /themeObserver\.disconnect/);
+  assert.match(guard, /restore\(\)/);
+});
+
+test("computed contrast detection flags white-on-white but preserves white-on-dark", () => {
+  assert.ok((measureTextContrast("#ffffff", "#ffffff") ?? 99) < 1.01);
+  assert.ok((measureTextContrast("#f5f7fb", "#0a1018") ?? 0) > 14);
+  assert.ok((measureTextContrast("#17212e", "#ffffff") ?? 0) > 13);
+  assert.ok((measureTextContrast("rgba(255,255,255,.08)", "#ffffff") ?? 99) < 1.3);
+  assert.equal(measureTextContrast("invalid", "#ffffff"), null);
 });

@@ -103,3 +103,75 @@
 @media(max-width:600px){.vrt-hero{display:block}.vrt-hero h1{font-size:clamp(2.85rem,13vw,5.4rem)}.vrt-hero__seal{margin-top:1.3rem;flex-basis:auto;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.vrt-hero__seal>div,.vrt-hero__seal>small{grid-column:1/-1}.vrt-hero__seal>strong{font-size:2.8rem}.vrt-hero__seal>span{align-self:center}.vrt-sidebar__tabs{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-inline:contain}.vrt-sidebar__tab{flex:0 0 155px;scroll-snap-align:start;grid-template-columns:26px minmax(0,1fr);gap:.5rem;min-height:65px}.vrt-sidebar__icon{width:26px;height:27px;border:none;background:transparent}.vrt-sidebar__tabcopy strong{font-size:.76rem}.vrt-sidebar__tabcopy small{font-size:.62rem}.vrt-sidebar__head{padding:.7rem}.vrt-stage{padding:.7rem;border-radius:15px}.vrt-stage__head>a{width:100%;justify-content:center}.vrt-context button{width:100%}.vrt-next{grid-template-columns:1fr}.vrt-readiness__numbers{grid-template-columns:repeat(2,minmax(0,1fr))}.vrt-readiness__numbers>div{padding:.8rem}.vrt-readiness__numbers span,.vrt-readiness__numbers small{font-size:.68rem}.vrt-readiness__numbers strong{font-size:1.75rem}.vrt-audit__grid{grid-template-columns:1fr}}
 @media(max-width:340px){.vrt-readiness__numbers{grid-template-columns:1fr}.vrt-readiness__numbers>div{border-right:none!important;border-bottom:1px solid rgba(255,255,255,.08)}.vrt-hero__seal{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.vrt-view{animation:none}.vrt-sidebar__tab{transition:none}}
+
+/* Research Terminal — light appearance at the component level.
+   Previously --vrt-ink and its gradient headings were fixed for black. */
+html[data-veto-appearance="light"] .vrt {
+  --vrt-ink:#17212e;
+  --vrt-muted:#4c6075;
+  --vrt-dim:#65768a;
+  --vrt-accent:#a92e28;
+  --vrt-brand:#c9342e;
+  --vrt-line:rgba(25,47,69,.17);
+  --vrt-panel:#ffffff;
+  --vrt-positive:#12774f;
+  color:var(--vrt-ink);
+}
+html[data-veto-appearance="light"] .vrt-hero h1 {color:#17212e !important}
+html[data-veto-appearance="light"] .vrt-hero h1 em {color:#a92f28 !important}
+html[data-veto-appearance="light"] .vrt-hero__slash {color:#66778a}
+html[data-veto-appearance="light"] .vrt :is(
+  .vrt-hero__seal,.vrt-sidebar,.vrt-stage,.vrt-audit__card,
+  .vrt-context,.vrt-next,.vrt-readiness,.vrt-audit__statement
+) {
+  background:linear-gradient(145deg,#fff,#f4f7fb) !important;
+  color:#17212e !important;
+  border-color:var(--vrt-line) !important;
+  box-shadow:0 11px 34px rgba(27,47,70,.055);
+}
+html[data-veto-appearance="light"] .vrt :is(
+  .vrt-sidebar__head,.vrt-stage__head,.vrt-readiness__top,
+  .vrt-next,.vrt-audit,.vrt-footer
+) {border-color:var(--vrt-line) !important}
+html[data-veto-appearance="light"] .vrt :is(
+  .vrt-sidebar__head span,.vrt-hero__seal>strong,
+  .vrt-hero__seal>span,.vrt-stage__head h2,.vrt-sidebar__tabcopy strong
+) {color:#17212e !important}
+html[data-veto-appearance="light"] .vrt :is(
+  .vrt-sidebar__head small,.vrt-hero p,.vrt-hero__seal small,
+  .vrt-sidebar__tabcopy small,.vrt-sidebar__foot small,.vrt-context p
+) {color:#54677b !important}
+html[data-veto-appearance="light"] .vrt .vrt-sidebar__tab {
+  color:#44576d !important;
+  border-color:transparent !important;
+}
+html[data-veto-appearance="light"] .vrt .vrt-sidebar__tab:hover {
+  background:#edf2f7 !important;color:#223449 !important;
+}
+html[data-veto-appearance="light"] .vrt .vrt-sidebar__tab[data-active="true"] {
+  background:#fff0eb !important;
+  color:#912f29 !important;
+  border-color:rgba(176,62,49,.24) !important;
+}
+html[data-veto-appearance="light"] .vrt .vrt-sidebar__icon {
+  background:#edf2f7 !important;
+  color:#52687e !important;
+  border-color:rgba(25,47,69,.16) !important;
+}
+html[data-veto-appearance="light"] .vrt .vrt-sidebar__tab[data-active="true"] .vrt-sidebar__icon {
+  background:#fbe0d9 !important;color:#a52f2a !important;
+}
+html[data-veto-appearance="light"] .vrt .vrt-sidebar__foot {
+  background:#eff8f1 !important;
+  border-color:rgba(23,114,70,.21) !important;
+}
+html[data-veto-appearance="light"] .vrt .vrt-sidebar__foot :is(b,svg) {color:#136b47 !important}
+/* Source credibility warnings and model status colors are semantic. */
+html[data-veto-appearance="light"] .vrt :is(input,select,textarea) {
+  background:#fff !important;color:#17212e !important;
+  border-color:rgba(25,47,69,.23) !important;
+  color-scheme:light;
+}
+html[data-veto-appearance="light"] .vrt :is(button,a,select):focus-visible {
+  outline:2px solid #ac302c;outline-offset:3px;
+}
