@@ -135,7 +135,7 @@ function FalsificationLab(){
  }))??[];
  const locale=language==="ru"?"ru-RU":language==="hy"?"hy-AM":"en-US";
  const limit=entries.length?Math.max(.0001,...entries.map(x=>Math.abs(x.delta))):1;
- return <main lang={language} className="min-h-screen min-w-0 overflow-x-hidden bg-[#050608] text-white">
+ return <main lang={language} className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-hidden bg-[#050608] text-white">
    <PublicNav/>
    <div className="mx-auto max-w-[1360px] min-w-0 px-3 pb-28 pt-7 min-[380px]:px-5 sm:px-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
