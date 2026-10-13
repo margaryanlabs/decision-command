@@ -3,6 +3,32 @@ import type { MarketDataListener, MarketDataProvider, NormalizedMarketState } fr
 
 const INFO_URL = "https://api.hyperliquid.xyz/info";
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
+/** Browser connection failures must not cause ten-second waves of blocked
+ * cross-origin requests. Retry the original exchange route periodically. */
+let directBrowserRetryAfter = 0;
+
+function validateRelayedMarkets(input: unknown, requested: string[]): MarketSnapshot[] {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("RELAY_INVALID_PAYLOAD");
+  const body = input as Record<string, unknown>;
+  if (body.ok !== true || body.provider !== "HYPERLIQUID" || !Array.isArray(body.markets)) {
+    throw new Error("RELAY_INVALID_SOURCE");
+  }
+  const wanted = new Set(requested);
+  return body.markets.map((value: unknown) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("RELAY_INVALID_MARKET");
+    const row = value as MarketSnapshot;
+    if (!wanted.has(row.symbol) || !Number.isFinite(row.price) || row.price <= 0 ||
+      row.provenance?.source !== "HYPERLIQUID" ||
+      !Number.isFinite(row.provenance.observedAt) ||
+      !Number.isFinite(row.provenance.priceObservedAt) ||
+      row.provenance.observedAt > Date.now() + 1000 ||
+      Date.now() - row.provenance.observedAt > 15_000) {
+      throw new Error("RELAY_UNTRUSTED_OBSERVATION");
+    }
+    return row;
+  });
+}
+
 
 type PerpMeta = { universe: Array<{ name: string }> };
 type PerpCtx = {
@@ -49,14 +75,33 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
   readonly id = "hyperliquid";
 
   async getSnapshot(symbols: string[]): Promise<MarketSnapshot[]> {
-    const response = await fetch(INFO_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "metaAndAssetCtxs" }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
-    const payload = (await response.json()) as [PerpMeta, PerpCtx[]];
+    let payload: [PerpMeta, PerpCtx[]];
+    try {
+      if (typeof window !== "undefined" && Date.now() < directBrowserRetryAfter) {
+        throw new Error("DIRECT_BROWSER_COOLDOWN");
+      }
+      const response = await fetch(INFO_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "metaAndAssetCtxs" }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
+      payload = (await response.json()) as [PerpMeta, PerpCtx[]];
+      directBrowserRetryAfter = 0;
+    } catch (directError) {
+      // Server never calls itself: it reads Hyperliquid directly, so an
+      // unavailable exchange cannot trigger recursive fallback requests.
+      if (typeof window === "undefined") throw directError;
+      directBrowserRetryAfter = Date.now() + 120_000;
+      const url = "/api/market-quotes?symbols=" + encodeURIComponent(symbols.join(","));
+      const response = await fetch(url, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(9_000),
+      });
+      if (!response.ok) throw new Error("HYPERLIQUID_DIRECT_AND_RELAY_UNAVAILABLE");
+      return validateRelayedMarkets(await response.json(), symbols);
+    }
     const [meta, contexts] = payload;
     const indexBySymbol = new Map(meta.universe.map((asset, index) => [asset.name, index]));
     const observedAt = Date.now();
@@ -138,6 +183,7 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     let contextTimer: ReturnType<typeof setInterval> | null = null;
     let attempts = 0;
     let contextHealthy = false;
+    let contextRefreshing = false;
     let streamObserved = false;
     let streamObservedAt = 0;
     let supportedSymbols = new Set<string>();
@@ -156,6 +202,8 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
     };
 
     const refreshContext = async () => {
+      if (contextRefreshing || stopped) return;
+      contextRefreshing = true;
       try {
         const markets = await this.getSnapshot(symbols);
         if (stopped) return;
@@ -192,6 +240,8 @@ export class HyperliquidMarketProvider implements MarketDataProvider {
           provider: this.id,
           connection: "DEGRADED",
         });
+      } finally {
+        contextRefreshing = false;
       }
     };
 
