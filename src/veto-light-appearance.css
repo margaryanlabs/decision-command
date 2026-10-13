@@ -295,3 +295,92 @@ html[data-veto-appearance="light"] .veto-pricing-page
 html[data-veto-appearance="light"] .veto-pricing-page :is(
   .veto-eyebrow,[class~="text-muted-foreground"]
 ) { color: #536276; }
+
+/*
+ * ROUTE COVERAGE / full-page canvases
+ * Public Academy, Financial Frontier, Proof, Data, Risk Check, research
+ * detail and plugin routes predate semantic color utilities. Adapt only the
+ * full-height PAGE wrapper, never any chart or nested evidence panel.
+ * This is deliberately different from the old destructive blanket
+ * [class*="bg-[#0"] rule removed in the preceding patch.
+ */
+html[data-veto-appearance="light"] :is(main,div,section)[class~="min-h-screen"][class*="bg-[#0"] {
+  background-color:#f5f7fb !important;
+  color:#17212e !important;
+}
+html[data-veto-appearance="light"] :is(main,div,section)[class~="min-h-screen"][class~="text-white"],
+html[data-veto-appearance="light"] :is(main,div,section)[class~="min-h-screen"][class*="text-[#f"] {
+  color:#17212e !important;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-why-page,.veto-faq-page,.veto-checkout-page,
+  .veto-proof-page,.veto-research-detail,.veto-research-mission,
+  .veto-public-agent-page,.veto-h016,.veto-lab,.veto-explore
+) {
+  color:#17212e;
+  background-color:#f5f7fb !important;
+}
+/* Very low-opacity dark-theme white cards do not exist visually on a white
+ * canvas. Convert only named NEUTRAL card opacities, not their parent chart
+ * backgrounds or opacity-coded signal badges. */
+html[data-veto-appearance="light"] :is(
+  .veto-pricing-page,.veto-why-page,.veto-faq-page,
+  .veto-checkout-page,.veto-public-home,.veto-public-agent-page
+) :is(
+  [class*="bg-white/[.018]"],[class*="bg-white/[.025]"],
+  [class*="bg-white/[.028]"],[class*="bg-white/[.03]"]
+) {
+  background-color:#ffffff !important;
+  color:#17212e;
+  border-color:rgba(23,42,64,.16) !important;
+  box-shadow:0 12px 34px rgba(26,49,71,.055);
+}
+html[data-veto-appearance="light"] :is(
+  .veto-pricing-page,.veto-why-page,.veto-faq-page,
+  .veto-checkout-page,.veto-public-home,.veto-public-agent-page
+) :is(
+  [class*="bg-white/[.018]"],[class*="bg-white/[.025]"],
+  [class*="bg-white/[.028]"],[class*="bg-white/[.03]"]
+) :is(h1,h2,h3,h4,p) {
+  color:#243449;
+}
+html[data-veto-appearance="light"] :is(
+ .veto-pricing-page,.veto-why-page,.veto-faq-page,.veto-checkout-page,
+ .veto-proof-page,.veto-research-detail
+) :is([class*="border-white/[.0"],[class*="border-white/10"]) {
+  border-color:rgba(23,42,64,.15) !important;
+}
+/* Inputs and unselected pill borders throughout auth, Academy and trade
+ * preparation should have enough contrast against the paper-white surface. */
+html[data-veto-appearance="light"] :is(
+  .veto-auth-page,.veto-onboarding-page,.veto-pricing-page,
+  .veto-checkout-page,.veto-public-agent-page,.veto-client-shell
+) :is(input,textarea,select) {
+  color:#17212e;
+  caret-color:#17212e;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-auth-page,.veto-onboarding-page,.veto-pricing-page,
+  .veto-checkout-page,.veto-public-agent-page,.veto-client-shell
+) :is(input,textarea,select)::placeholder {
+  color:#68798a;
+}
+html[data-veto-appearance="light"] .veto-topbar :is(
+  .veto-mobile-menu,.veto-mobile-search,.veto-command-search
+) {
+  background:#edf2f8 !important;
+  color:#34495e !important;
+  border-color:rgba(23,42,64,.22) !important;
+}
+html[data-veto-appearance="light"] .veto-client-shell
+  :is(.veto-sidebar,.veto-topbar,.veto-mobile-nav) :is(
+    [class*="text-white/"],[class*="text-foreground/"]
+  ) {
+  color:#4d6074 !important;
+}
+/* Focus and market meaning are never inferred by background color alone. */
+html[data-veto-appearance="light"] .veto-public-nav a:focus-visible,
+html[data-veto-appearance="light"] .veto-client-shell button:focus-visible {
+  outline:2px solid #b42e2c;
+  outline-offset:3px;
+}
