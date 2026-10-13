@@ -31,6 +31,7 @@ import { PublicNav } from "@/components/public/public-nav";
 import { I18nProvider } from "@/lib/i18n";
 import { ActiveAssetProvider } from "@/lib/active-asset-context";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
+import { installLightContrastGuard } from "@/lib/light-contrast-guard";
 
 function NotFoundComponent() {
   return (
@@ -151,6 +152,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const landing = pathname === "/";
+  useEffect(() => installLightContrastGuard("data-veto-appearance"), []);
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
