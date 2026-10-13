@@ -1,3 +1,4 @@
+import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -491,6 +492,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </kbd>
           </button>
           <div className="veto-command-actions ml-auto flex min-w-0 shrink-0 items-center gap-2">
+            <VetoAppearanceToggle />
             <div className="veto-mobile-asset lg:hidden"><AssetScopeSelect compact /></div>
             <button
               type="button"
