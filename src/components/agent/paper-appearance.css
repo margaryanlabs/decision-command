@@ -145,3 +145,31 @@ html[data-veto-appearance="light"] .veto-paper-arena {
   .veto-paper-arena .paper-chart-tool,
   .veto-paper-arena .paper-workspace-tab { transition: none; }
 }
+
+/* White-mode price change indicators must have sufficient contrast. The
+ * original mint/pink values work on black, but vanish on white cards. */
+html[data-veto-appearance="light"] .veto-paper-arena .paper-price-positive {
+  color:#11764b !important;
+  -webkit-text-fill-color:currentColor;
+}
+html[data-veto-appearance="light"] .veto-paper-arena .paper-price-negative {
+  color:#b62e42 !important;
+  -webkit-text-fill-color:currentColor;
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  .paper-chart-tool,.paper-workspace-tab,[class*="paper-"] input,
+  [class*="paper-"] select,[class*="paper-"] textarea
+) {
+  color-scheme:light;
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  .paper-screen-header,.paper-screen-surface
+) {
+  background:#fff !important;
+  color:var(--paper-ink);
+  border-color:var(--paper-border);
+}
+html[data-veto-appearance="light"] .veto-paper-arena
+  :is([data-price],[data-pnl],[data-balance],[data-equity]) {
+  font-variant-numeric:tabular-nums;
+}
