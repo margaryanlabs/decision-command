@@ -79,7 +79,7 @@ function Academy() {
   if (pathname.startsWith("/academy/book") || pathname.startsWith("/academy/foundation") || pathname.startsWith("/academy/professional") || pathname.startsWith("/academy/quantitative") || pathname.startsWith("/academy/discovery") || pathname.startsWith("/academy/evidence") || pathname.startsWith("/academy/falsification")) return <Outlet />;
 
   return (
-    <main className="min-h-screen min-w-0 overflow-x-clip bg-[#050607] text-[#f3f3f1]">
+    <main className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-clip bg-[#050607] text-[#f3f3f1]">
       <PublicNav />
       <div className="mx-auto w-full max-w-[1450px] min-w-0 px-3 pb-24 pt-5 min-[380px]:px-5 sm:px-8 sm:pt-9">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5 sm:gap-4 sm:pb-6">
