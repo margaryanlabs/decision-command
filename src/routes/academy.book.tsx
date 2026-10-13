@@ -138,7 +138,7 @@ function BookReader(){
     </div>)}
   </div>;
 
-  return <main lang={language} className="min-h-screen min-w-0 overflow-x-clip bg-[#070809] text-[#f4f4f2]">
+  return <main lang={language} className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-clip bg-[#070809] text-[#f4f4f2]">
     <PublicNav />
     <div className="sticky top-[120px] z-40 h-[2px] bg-white/10 lg:top-[72px]" aria-hidden="true">
       <div className="h-full bg-[#ff553d] transition-[width] duration-150" style={{width:progress+"%"}}/>
