@@ -484,3 +484,60 @@ html[data-veto-appearance="light"] .public-observatory :is(
 ) {
   color-scheme:dark;
 }
+
+/* Value cells had their black-mode #e8eef1 price typography but were rendered
+ * on new white coin-selector cards. Fix amounts and directional percentages. */
+html[data-veto-appearance="light"] .public-observatory
+  .public-live-universe>button .veto-now-asset-market b {
+  color:#1a2c3e !important;
+  -webkit-text-fill-color:currentColor;
+  font-variant-numeric:tabular-nums;
+}
+html[data-veto-appearance="light"] .public-observatory
+  .public-live-universe>button .veto-now-asset-market small[data-direction="up"] {
+  color:#0f754b !important;
+}
+html[data-veto-appearance="light"] .public-observatory
+  .public-live-universe>button .veto-now-asset-market small[data-direction="down"] {
+  color:#ba303f !important;
+}
+html[data-veto-appearance="light"] .public-observatory
+  .public-live-universe>button .veto-now-asset-market small[data-direction="unknown"] {
+  color:#55677b !important;
+}
+html[data-veto-appearance="light"] .public-observatory
+  .public-live-universe>button .veto-now-asset-body small[data-decision="WAIT"] {
+  color:#8e6018 !important;
+}
+html[data-veto-appearance="light"] .public-observatory
+  .public-live-universe>button .veto-now-asset-body small[data-decision="ENTER_LONG"] {
+  color:#0f754b !important;
+}
+html[data-veto-appearance="light"] .public-observatory
+  .public-live-universe>button .veto-now-asset-body small[data-decision="ENTER_SHORT"] {
+  color:#ba303f !important;
+}
+/* Decision trace values are actual numbers (not chart glyphs). The plot stays
+ * dark; the range summary is a bright, independently readable strip. */
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__range {
+  background:#f5f8fb !important;
+  border-color:rgba(24,44,63,.17) !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__range small {
+  color:#546579 !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__range strong {
+  color:#1c3044 !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__range strong[data-sign="up"] {
+  color:#0e7547 !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__range strong[data-sign="down"] {
+  color:#b42d3d !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__status>span[data-status="recent"] {
+  color:#13724e !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__coverage[data-complete="true"] {
+  color:#13724e !important;
+}
