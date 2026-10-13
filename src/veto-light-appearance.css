@@ -394,15 +394,11 @@ html[data-veto-appearance="light"] .veto-academy-theme-page {
   background:#f5f7fb !important;
 }
 html[data-veto-appearance="light"] .veto-academy-theme-page > div
-  :is(header,section):first-of-type :is(h1,p) {
-  color:#17212e;
-}
-html[data-veto-appearance="light"] .veto-academy-theme-page > div
   > header :is(h1,p):not([class*="text-[#ff"]) {
   color:#24364a !important;
 }
 html[data-veto-appearance="light"] .veto-academy-theme-page > div
-  > section:first-of-type :is(h1,p):not([class*="text-[#ff"]) {
+  > section:first-of-type > div:first-child :is(h1,p):not([class*="text-[#ff"]) {
   color:#24364a !important;
 }
 html[data-veto-appearance="light"] .veto-academy-theme-page
