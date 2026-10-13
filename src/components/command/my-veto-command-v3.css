@@ -452,3 +452,69 @@
   color:#edc29e;font-weight:730;
 }
 .my-veto-command-v3 .veto-home-trace__status > .veto-home-trace__coverage[data-complete="true"] {color:#a8d8be;}
+
+/* Decision Command / component-native white appearance.
+   This fixes the inherited almost-white lettering on newly white cards. */
+html[data-veto-appearance="light"] .my-veto-command-v3 {
+  --myv-red:#b93330;
+  --myv-red-soft:rgba(185,51,48,.075);
+  --myv-ink:#17212e;
+  --myv-card:#ffffff;
+  color:#17212e;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 :is(
+  .veto-ds-journey-nav,.decision-command-deck,.my-veto-brief,
+  .my-veto-events,.my-veto-events__empty,.my-veto-home-trace,
+  .my-veto-proof-bar,.my-veto-overview-bar
+) {
+  background:linear-gradient(145deg,#fff,#f4f7fb) !important;
+  color:#17212e !important;
+  border-color:rgba(25,47,69,.17) !important;
+  box-shadow:0 12px 36px rgba(27,48,70,.06);
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 :is(
+  .veto-ds-journey-nav__identity strong,.decision-command-deck__copy h1,
+  .my-veto-brief strong,.my-veto-overview-bar__identity strong
+) {color:#17212e}
+html[data-veto-appearance="light"] .my-veto-command-v3 :is(
+  .decision-command-deck__copy p,.my-veto-brief small,
+  .my-veto-brief div>span,.my-veto-overview-bar__runtime
+) {color:#536478 !important}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-ds-journey-nav__link {
+  color:#46596f !important;
+  background:#f1f5f9 !important;
+  border-color:rgba(25,47,69,.16) !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-ds-journey-nav__link:hover {
+  background:#e5edf5 !important;
+  color:#a02e29 !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .my-veto-brief>div+div {
+  border-color:rgba(25,47,69,.12) !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .my-veto-brief strong[data-state="UNAVAILABLE"] {
+  color:#56677b !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .my-veto-brief strong[data-state="VETO"] {
+  color:#bb3034 !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .my-veto-brief strong[data-state="WAIT"] {
+  color:#916119 !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .my-veto-brief strong[data-state^="ENTER"] {
+  color:#11764b !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .my-veto-brief small[data-status="LIVE"] {
+  color:#11764b !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .my-veto-brief small[data-status="STALE"] {
+  color:#916119 !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3
+  .decision-command-action-panel__actions a.is-primary {
+  color:#2b100d !important;
+}
+/* Never recolor the evidence plot or trading-venue chart as a neutral card. */
+html[data-veto-appearance="light"] .my-veto-command-v3
+  :is(.decision-command-stage__rail .decision-proof,.recharts-wrapper,
+      .tv-lightweight-charts,.lightweight-charts) {color-scheme:dark}
