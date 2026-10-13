@@ -372,3 +372,151 @@
 .veto-home-hero__tour:hover {background:rgba(255,137,106,.08);border-color:rgba(255,137,106,.3);}
 .veto-home-hero__tour svg {width:15px;height:15px;}
 .veto-home-hero__tour:focus-visible {outline:2px solid #ffad98;outline-offset:3px;}
+
+
+/* ========================================================================
+ * VETO / LIGHT LANDING CONTRAST — 2026-10-13
+ *
+ * The mobile screenshot exposed a concrete mismatch: the landing canvas
+ * becomes #f5f7fb while the original hero keeps hard-coded almost-white
+ * words (#f6f5f4, #f3f2f1) and white secondary-action text. Change the
+ * hero's actual semantic elements, NOT the entire document's .text-white
+ * utilities (charts and dark evidence stages rely on those).
+ * ====================================================================== */
+html[data-veto-appearance="light"] .veto-public-home {
+  --primary: #ce382e;
+  --primary-foreground: #ffffff;
+  --ring: #ae3128;
+  --veto-hero-red: #c5342b;
+  --veto-hero-red-strong: #a92823;
+  --veto-hero-off: #56667a;
+  background: #f5f7fb !important;
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] .veto-home-hero {
+  color: #17212e;
+}
+html[data-veto-appearance="light"] .veto-home-hero::before {
+  background:
+    radial-gradient(ellipse at 75% 40%,rgba(221,72,52,.06),transparent 49%),
+    radial-gradient(ellipse at 8% 95%,rgba(99,125,158,.045),transparent 54%);
+}
+html[data-veto-appearance="light"] .veto-home-hero::after {
+  opacity: .35;
+  background-image:
+    linear-gradient(rgba(27,48,70,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(27,48,70,.048) 1px,transparent 1px);
+}
+html[data-veto-appearance="light"] .veto-home-hero__eyebrow {
+  color: #425267 !important;
+}
+html[data-veto-appearance="light"] .veto-home-hero__eyebrow em,
+html[data-veto-appearance="light"] .veto-home-method__eyebrow {
+  color: #a92f27 !important;
+}
+html[data-veto-appearance="light"] .veto-home-hero__name {
+  color: #17212e !important;
+  -webkit-text-fill-color: #17212e;
+  text-shadow: none;
+}
+html[data-veto-appearance="light"] .veto-home-hero__name .period {
+  color: #cc3a30 !important;
+  -webkit-text-fill-color: #cc3a30;
+  text-shadow: none;
+}
+html[data-veto-appearance="light"] .veto-home-hero__statement {
+  color: #1b293a !important;
+  -webkit-text-fill-color: #1b293a;
+}
+html[data-veto-appearance="light"] .veto-home-hero__statement em {
+  color: #a92f27 !important;
+  -webkit-text-fill-color: #a92f27;
+}
+html[data-veto-appearance="light"] .veto-home-hero__description {
+  color: #45576b !important;
+}
+html[data-veto-appearance="light"] .veto-home-hero__actions > a:first-child {
+  color: #260f0c !important;
+  background: linear-gradient(115deg,#ff9c88,#ef7863);
+  border: 1px solid rgba(183,49,39,.15);
+  box-shadow: 0 14px 34px rgba(179,60,43,.14);
+}
+html[data-veto-appearance="light"] .veto-home-hero__actions > a:nth-child(2) {
+  color: #263449 !important;
+  background: #ffffff !important;
+  border-color: rgba(27,47,69,.23) !important;
+  box-shadow: 0 8px 28px rgba(30,49,68,.06);
+}
+html[data-veto-appearance="light"] .veto-home-hero__actions > a:nth-child(2):hover {
+  color: #a52c25 !important;
+  background: #fff5f2 !important;
+  border-color: rgba(182,55,41,.45) !important;
+}
+html[data-veto-appearance="light"] .veto-home-hero__note,
+html[data-veto-appearance="light"] .veto-home-hero__subroutes a {
+  color: #536579 !important;
+}
+html[data-veto-appearance="light"] .veto-home-hero__note svg {
+  color: #bd4b3d;
+}
+html[data-veto-appearance="light"] .veto-home-hero__subroutes {
+  border-top-color: rgba(25,46,68,.13);
+}
+html[data-veto-appearance="light"] .veto-home-hero__subroutes a:hover {
+  color: #a92f27 !important;
+}
+html[data-veto-appearance="light"] .veto-home-hero__tour {
+  color: #94372d !important;
+  border-color: rgba(27,47,69,.22) !important;
+  background: #ffffff !important;
+}
+html[data-veto-appearance="light"] .veto-home-hero__tour:hover {
+  background: #fff2ef !important;
+}
+/* Light overview / method cards — unlike the actual market theatre, these
+ * cards contain copy rather than a plot calibrated for a dark background. */
+html[data-veto-appearance="light"] .veto-home-method {
+  border-block-color: rgba(27,47,69,.14);
+}
+html[data-veto-appearance="light"] .veto-home-method__head h2 {
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] .veto-home-method__head > a {
+  color: #a22c25 !important;
+}
+html[data-veto-appearance="light"] .veto-home-method__card {
+  background: linear-gradient(150deg,#ffffff,#f2f5f9) !important;
+  color: #17212e !important;
+  border-color: rgba(27,47,69,.15) !important;
+  box-shadow: 0 10px 32px rgba(27,47,69,.06);
+}
+html[data-veto-appearance="light"] .veto-home-method__card h3 {
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] .veto-home-method__card p {
+  color: #526276 !important;
+}
+html[data-veto-appearance="light"] .veto-home-method__card > span,
+html[data-veto-appearance="light"] .veto-home-method__card > svg {
+  color: #a92f27 !important;
+}
+/* Explicitly keep the actual evidence / chart display dark. A white market
+ * theatre would hide its static SVG axes, timeline marks and tiny telemetry. */
+html[data-veto-appearance="light"] .veto-public-home .veto-market-pulse--theatre {
+  --foreground: #f5f7f8;
+  --surface: #111519;
+  --veto-ink: #f5f7f8;
+  --veto-ink-soft: #b9c5cf;
+  color: #f5f7f8;
+  background: linear-gradient(160deg,#15171b,#0b0d11 79%) !important;
+  border-color: rgba(216,226,235,.18) !important;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-market-pulse--theatre
+  :is(.veto-theatre-price > strong,.veto-theatre-header__brand,.veto-theatre-proof__metric strong) {
+  color: #f5f7f8;
+}
+@media(max-width:610px) {
+  html[data-veto-appearance="light"] .veto-home-hero__actions > a:nth-child(2) {
+    min-height: 52px;
+  }
+}

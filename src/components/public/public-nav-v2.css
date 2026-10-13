@@ -171,3 +171,111 @@
   .veto-public-nav__brand,.veto-public-nav__link,.veto-public-nav__drawer a,.veto-public-nav__cta {transition:none!important;}
   .veto-public-nav__brand:hover,.veto-public-nav .veto-public-nav__cta:hover{transform:none;}
 }
+
+
+/* VETO public navigation / true light-theme contrast.
+ * The original nav explicitly overrides --foreground back to #f7f5f3,
+ * causing the logo and mobile quick links to become white-on-white.
+ * Use scoped tokens and text colors while preserving the dark-mode identity.
+ */
+html[data-veto-appearance="light"] .veto-public-nav {
+  --foreground: #17212e;
+  --muted-foreground: #536478;
+  --surface: #ffffff;
+  --primary: #d64435;
+  --primary-foreground: #220d0a;
+  background: rgba(255,255,255,.97) !important;
+  border-bottom-color: rgba(26,44,65,.16) !important;
+  box-shadow: 0 7px 22px rgba(20,41,65,.075);
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__brand {
+  --foreground: #17212e;
+  --muted-foreground: #526378;
+  --surface: #ffffff;
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__brand > span > span {
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__brand > span > span > span:last-child {
+  color: #526378 !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__brand svg {
+  /* The logo square is an intentional black-on-coral mark, unlike the
+   * surrounding LIGHT header's typography. */
+  --foreground: #f8f9fb;
+  --background: #0b1015;
+  --surface: #0c1117;
+  --primary: #ff806a;
+}
+html[data-veto-appearance="light"] .veto-public-nav__top,
+html[data-veto-appearance="light"] .veto-public-nav__mobile {
+  background: transparent !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__mobile {
+  border-top-color: rgba(26,44,65,.12) !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__link,
+html[data-veto-appearance="light"] .veto-public-nav__quick,
+html[data-veto-appearance="light"] .veto-public-nav__more > summary {
+  color: #405269 !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__link:first-child,
+html[data-veto-appearance="light"] .veto-public-nav__quick:first-child {
+  color: #aa382d !important;
+}
+html[data-veto-appearance="light"] :is(
+  .veto-public-nav__link,.veto-public-nav__quick
+):is(:hover,[data-status="active"]) {
+  color: #17212e !important;
+  background: #eaf0f6 !important;
+  border-color: rgba(26,44,65,.13) !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__quick:first-child[data-status="active"] {
+  color: #a52d26 !important;
+  background: #fff1ed !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__more > summary {
+  border-color: rgba(26,44,65,.18) !important;
+  background: #f2f5f9 !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__drawer {
+  background: #ffffff !important;
+  color: #17212e !important;
+  border-color: rgba(26,44,65,.15) !important;
+  box-shadow: 0 22px 55px rgba(26,44,65,.17);
+}
+html[data-veto-appearance="light"] .veto-public-nav__drawer a {
+  color: #32455c !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__drawer a:hover,
+html[data-veto-appearance="light"] .veto-public-nav__drawer a[data-status="active"] {
+  background: #eef3f8 !important;
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav__locale-mobile,
+html[data-veto-appearance="light"] .veto-public-nav__locale-mobile select,
+html[data-veto-appearance="light"] .veto-public-nav__actions select {
+  color: #283a4e !important;
+  background: #f2f5f9 !important;
+  border-color: rgba(26,44,65,.15) !important;
+  color-scheme: light;
+}
+html[data-veto-appearance="light"] .veto-public-nav__actions option {
+  background: #ffffff !important;
+  color: #17212e !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav .veto-public-nav__cta {
+  background: linear-gradient(125deg,#ff9c85,#ef6552 85%) !important;
+  color: #220d0a !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav .veto-public-nav__cta svg {
+  color: inherit !important;
+}
+html[data-veto-appearance="light"] .veto-public-nav :is(
+  a,button,summary,select
+):focus-visible {
+  outline: 2px solid #b42b26;
+  outline-offset: 3px;
+}
