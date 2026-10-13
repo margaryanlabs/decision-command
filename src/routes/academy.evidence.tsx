@@ -114,7 +114,7 @@ function EvidenceReviewPage(){
   [t.p,String(result.passingMathChecks)+" / "+result.checks.length],
   [t.u,String(result.omittedExternalClaims)],
  ]:[];
- return <main lang={language} className="min-h-screen min-w-0 overflow-x-hidden bg-[#060709] text-white">
+ return <main lang={language} className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-hidden bg-[#060709] text-white">
   <PublicNav/>
   <div className="mx-auto w-full max-w-[1310px] min-w-0 px-3 pb-28 pt-7 min-[380px]:px-5 sm:px-8">
    <div className="flex flex-wrap items-center justify-between gap-4">
