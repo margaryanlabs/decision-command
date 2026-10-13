@@ -152,3 +152,19 @@ test("computed contrast detection flags white-on-white but preserves white-on-da
   assert.ok((measureTextContrast("rgba(255,255,255,.08)", "#ffffff") ?? 99) < 1.3);
   assert.equal(measureTextContrast("invalid", "#ffffff"), null);
 });
+
+test("VETO light numeric tokens show market prices and directional percentages", () => {
+  const markets = file("src/components/public/public-live-v2.css");
+  const paper = file("src/components/agent/paper-appearance.css");
+  for (const selector of [
+    ".veto-now-asset-market b", 'small[data-direction="up"]',
+    'small[data-direction="down"]', ".veto-home-trace__range strong",
+    ".veto-home-trace__range strong[data-sign=\"up\"]",
+    ".veto-home-trace__range strong[data-sign=\"down\"]",
+  ]) {
+    assert.ok(markets.includes(selector), "Invisible market figure risk: " + selector);
+  }
+  assert.match(paper, /html\[data-veto-appearance="light"\] \.veto-paper-arena \.paper-price-positive/);
+  assert.match(paper, /html\[data-veto-appearance="light"\] \.veto-paper-arena \.paper-price-negative/);
+  assert.match(markets, /font-variant-numeric:tabular-nums/);
+});
