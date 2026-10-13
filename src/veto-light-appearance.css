@@ -384,3 +384,49 @@ html[data-veto-appearance="light"] .veto-client-shell button:focus-visible {
   outline:2px solid #b42e2c;
   outline-offset:3px;
 }
+
+/* Public Academy & educational laboratories:
+   these routes previously hardcoded white typography across their dark
+   root pages. Only the page-level navigation and introduction are converted
+   to ink-on-paper. Dark chart/experiment cards remain intentionally dark. */
+html[data-veto-appearance="light"] .veto-academy-theme-page {
+  color:#17212e !important;
+  background:#f5f7fb !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  :is(header,section):first-of-type :is(h1,p) {
+  color:#17212e;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  > header :is(h1,p):not([class*="text-[#ff"]) {
+  color:#24364a !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  > section:first-of-type :is(h1,p):not([class*="text-[#ff"]) {
+  color:#24364a !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page
+  :is(header,aside) :is(a[class*="text-white/"],button[class*="text-white/"]) {
+  color:#45566b !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  :is(header,section:first-of-type) :is(
+    [class*="border-white/10"],[class*="border-white/15"]
+  ) {
+  border-color:rgba(24,42,63,.19) !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page > div
+  :is(header,section:first-of-type) :is(
+    [class*="bg-white/[.025]"],[class*="bg-white/[.03]"]
+  ) {
+  background:#ffffff !important;
+  color:#29394e;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page
+  :is([aria-pressed="true"][class*="bg-[#ff"],[aria-selected="true"][class*="bg-[#ff"]) {
+  color:#240c09 !important;
+}
+html[data-veto-appearance="light"] .veto-academy-theme-page
+  :is(input,select,textarea) { caret-color:#17212e; }
+/* The Academy has annotated red/orange badges and high-density research
+   charts. Do not override chart SVG strokes or all white-text utilities. */
