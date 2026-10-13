@@ -105,7 +105,7 @@ function FoundationPath(){
     </button>;
   }
 
-  return <main lang={language} className="min-h-screen min-w-0 overflow-x-clip bg-[#060708] text-[#f4f5f2]">
+  return <main lang={language} className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-clip bg-[#060708] text-[#f4f5f2]">
     <PublicNav />
     <div className="mx-auto w-full max-w-[1400px] min-w-0 px-3 pb-24 pt-7 min-[380px]:px-5 sm:px-8 sm:pt-11">
       <header className="border-b border-white/10 pb-9 sm:pb-12">
