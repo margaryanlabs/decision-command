@@ -2,6 +2,7 @@ import {useMemo,useState} from "react";
 import {Activity,BarChart3,FlaskConical,ShieldAlert,ShieldCheck,Layers3} from "lucide-react";
 import {Bar,BarChart,Cell,CartesianGrid,ReferenceLine,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
 import {PaperPeerComparison} from "@/components/agent/paper-peer-comparison";
+import {PaperValidationPanel} from "@/components/agent/paper-validation-panel";
 import {analyzeResearchRun,distributionOfTradeReturns,researchCostStress,
  sharedResearchEligibility,type ResearchRun,type ResearchSlice} from "@/domain/paper-research-lab";
 
@@ -92,6 +93,7 @@ export function PaperResearchLab({runs,selectedId,onSelect,ru,now}:{
          </div>
        </div>
      </div>
+     <PaperValidationPanel cohort={main} now={now} ru={ru}/>
      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
        {metric(ru?"Закрытых сделок":"Recorded closes",String(main.stats.count),ru?"Совпадающие BUY→CLOSE":"Matched paper pairs")}
        {metric(ru?"Средняя доходность":"Mean return / trade",pct(main.stats.meanReturnPct),ru?"Чистый P&L / стоимость входа":"Net / entry capital")}
