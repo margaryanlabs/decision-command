@@ -10,7 +10,7 @@ const qty=(n:number)=>Number.isFinite(n)?
 export function PaperFillInspector({fill,marks,symbol,ru}:{
  fill:Fill|null;marks:Mark[];symbol:string;ru:boolean;
 }) {
- if(!fill)return <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-5 text-xs text-[#aaa]">
+ if(!fill)return <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-5 text-xs text-[color:var(--paper-secondary)]">
    {ru?"Выбери виртуальную сделку в журнале, чтобы увидеть её расчёты и серверные доказательства.":
      "Select a modeled fill to inspect its source evidence and execution assumptions."}</div>;
  const time=Date.parse(fill.created_at);
