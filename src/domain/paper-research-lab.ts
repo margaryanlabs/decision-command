@@ -6,7 +6,7 @@
  * Server CLOSE realized_pnl_delta already includes entry + exit modeled fees.
  * Additional bps stress is deducted ON TOP of recorded net P&L.
  */
-import {buildReplayTrades,type ReplayFill} from "@/domain/paper-trade-replay";
+import {buildReplayTrades,type ReplayFill} from "./paper-trade-replay.ts";
 
 export type ResearchRun={
  id:string;symbol:string;strategy:string;status:string;initial:number;
