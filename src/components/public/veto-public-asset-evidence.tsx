@@ -5,14 +5,17 @@ type Asset="BTC"|"ETH"|"SOL";
 type PublicReadout={
   kind:string;requestedSymbol?:string;checkedAt?:string;sourceVerified?:boolean;status?:string;reason?:string;
   heartbeat?:{observedAt?:string|null;verified?:boolean};
-  marketState?:{asOf?:string|null;verified?:boolean;label?:string|null;qualityScore?:number|null};
-  marketSafety?:{asOf?:string|null;verified?:boolean;verdict?:string|null;safetyScore?:number|null};
+  marketState?:{asOf?:string|null;verified?:boolean;label?:string|null;qualityScore?:number|null;qualityStatus?:string|null};
+  marketSafety?:{asOf?:string|null;verified?:boolean;verdict?:string|null;safetyScore?:number|null;reasonCodes?:string[];reevaluateWhen?:string[]};
   publishedModelAdmissions?:Array<{direction?:string;publishedAction?:string|null;asOf?:string|null;expiresAt?:string|null;
-    confidenceOfModelPct?:number;reasonCodes?:string[]}>;
+    confidenceOfModelPct?:number;reasonCodes?:string[];evidenceCoveragePct?:number;observedNetEdgeBps?:number|null;
+    requiredEdgeBps?:number|null;reevaluateWhen?:string[];suppressedDirectionalAction?:boolean}>;
   authorizesTrade?:boolean;liveExchangeQuoteVerified?:boolean;verifiedLiveTradeDecisionAvailable?:boolean;
 };
 const safeTime=(value?:string|null)=>value&&Number.isFinite(Date.parse(value))?
   new Date(value).toLocaleTimeString("en-GB",{timeZone:"UTC",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" UTC":"Not verified";
+const formatBps=(v?:number|null)=>typeof v==="number"&&Number.isFinite(v)?`${v>0?"+":""}${v.toFixed(2)} bps`:"Not verified";
+const safeNotes=(notes?:string[])=>Array.isArray(notes)?notes.filter((v):v is string=>typeof v==="string").slice(0,5):[];
 const card=(label:string,value:string,detail:string)=>(
   <div className="rounded-xl border border-white/10 bg-black/20 p-4" key={label}>
     <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-white/45">{label}</p>
@@ -26,6 +29,7 @@ export function VetoPublicAssetEvidence(){
   const [busy,setBusy]=useState(false);
   const [failure,setFailure]=useState<string|null>(null);
   const [snapshotExpired,setSnapshotExpired]=useState(false);
+  const [copyStatus,setCopyStatus]=useState<"idle"|"copied"|"failed">("idle");
   // No market polling: expire the displayed observation locally when the
   // evidence age or published model-admission expiry is reached.
   useEffect(()=>{
@@ -42,7 +46,7 @@ export function VetoPublicAssetEvidence(){
   },[readout]);
   async function check(symbol:Asset){
     if(busy)return;
-    setAsset(symbol);setReadout(null);setFailure(null);setSnapshotExpired(false);setBusy(true);
+    setAsset(symbol);setReadout(null);setFailure(null);setSnapshotExpired(false);setCopyStatus("idle");setBusy(true);
     try{
       const controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),12000);
@@ -75,6 +79,40 @@ export function VetoPublicAssetEvidence(){
     readout.marketSafety?.verified===true;
   const observations=verified&&Array.isArray(readout?.publishedModelAdmissions)?
     readout.publishedModelAdmissions.filter(row=>row&&["WAIT","VETO","ENTER_LONG","ENTER_SHORT"].includes(row.publishedAction??"")).slice(0,2):[];
+  const sourceId=readout?.requestedSymbol??asset;
+  // A deliberate user click copies dated PUBLIC evidence, never account data.
+  // It does not send anything to ChatGPT or fetch another snapshot.
+  async function copyForChatGPT(){
+    if(!verified||!readout||!observations.length||busy||!navigator.clipboard?.writeText){
+      setCopyStatus("failed");return;
+    }
+    if(Date.now()-Date.parse(readout.checkedAt??"")>15_000||
+       observations.some(row=>!row.expiresAt||Date.parse(row.expiresAt)<=Date.now())){
+      setSnapshotExpired(true);setCopyStatus("failed");return;
+    }
+    const text=[
+      "VETO PUBLIC MODEL EVIDENCE — NOT A TRADING SIGNAL",
+      "Source: https://veto-decision-command.vercel.app/api/veto-public-readout?symbol="+sourceId,
+      "Asset: "+sourceId,
+      "API checked at (UTC): "+readout.checkedAt,
+      "Worker heartbeat observed (UTC): "+readout.heartbeat?.observedAt,
+      "Market state: "+readout.marketState?.label+" @ "+readout.marketState?.asOf,
+      "Market safety: "+readout.marketSafety?.verdict+" @ "+readout.marketSafety?.asOf,
+      ...observations.flatMap(row=>[
+        "Published "+row.direction?.toUpperCase()+" model action: "+row.publishedAction+
+        " | observed "+row.asOf+" | expires "+row.expiresAt,
+        "Observed model net edge: "+formatBps(row.observedNetEdgeBps)+
+          " | required hurdle: "+formatBps(row.requiredEdgeBps),
+        "Observed reason codes: "+safeNotes(row.reasonCodes).join(", "),
+        "Re-evaluate when: "+safeNotes(row.reevaluateWhen).join("; ")
+      ]),
+      "These are dated VETO model observations. They are not verified exchange prices, personalized BUY/SELL advice or trading authorization.",
+      "Please explain WHY the engine returned these observations and what verifiable evidence would justify reassessment. Do not present an expired observation as current."
+    ].join("\n");
+    try{await navigator.clipboard.writeText(text);setCopyStatus("copied");}
+    catch{setCopyStatus("failed");}
+  }
+
   return <section className="mt-12 rounded-2xl border border-white/10 bg-[#101217] p-6 sm:p-8" aria-labelledby="veto-asset-evidence-heading">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="max-w-2xl">
@@ -123,11 +161,54 @@ export function VetoPublicAssetEvidence(){
         <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[.15em] text-white/45">Published model observations</p>
           {observations.length===0?<p className="mt-3 text-sm text-white/60">No verified recent model observations available.</p>:
-            <div className="mt-3 flex flex-wrap gap-2">{observations.map((row,index)=><div key={index} className="rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.04] px-4 py-3">
-              <p className="text-[10px] text-white/45">{row.direction?.toUpperCase()} / MODEL</p>
-              <p className="mt-1 text-lg font-semibold text-[#ff8d76]">{row.publishedAction}</p>
-              <p className="text-[10px] text-white/45">Observed {safeTime(row.asOf)} · Expires {safeTime(row.expiresAt)} · Not executable</p>
-            </div>)}</div>}
+            <div className="mt-3 grid gap-3 md:grid-cols-2">{observations.map((row,index)=>
+              <div key={row.direction??index} className="rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.035] p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-white/45">{row.direction?.toUpperCase()} / PUBLISHED MODEL</p>
+                    <p className="mt-2 text-2xl font-semibold tracking-[-.045em] text-[#ff8d76]">{row.publishedAction}</p>
+                  </div>
+                  <span className="rounded-md border border-white/10 bg-black/25 px-2 py-1 text-[10px] text-white/55">Not executable</span>
+                </div>
+                <p className="mt-3 text-[11px] text-white/45">Observed {safeTime(row.asOf)} · Expires {safeTime(row.expiresAt)}</p>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border border-white/10 bg-black/25 p-3">
+                    <p className="text-[10px] text-white/45">Model net edge · observed</p>
+                    <p className="mt-2 text-sm font-semibold tabular-nums">{formatBps(row.observedNetEdgeBps)}</p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-black/25 p-3">
+                    <p className="text-[10px] text-white/45">Required risk & cost hurdle</p>
+                    <p className="mt-2 text-sm font-semibold tabular-nums">{formatBps(row.requiredEdgeBps)}</p>
+                  </div>
+                </div>
+                {row.publishedAction==="WAIT"&&typeof row.observedNetEdgeBps==="number"&&
+                  typeof row.requiredEdgeBps==="number"&&row.observedNetEdgeBps<row.requiredEdgeBps?
+                  <p className="mt-3 text-xs leading-5 text-[#ffad9e]">WHY WAIT · Observed modeled edge did not clear the required cost and risk hurdle.</p>:null}
+                {safeNotes(row.reasonCodes).length>0?<div className="mt-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Published reason codes</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">{safeNotes(row.reasonCodes).map(code=>
+                    <span key={code} className="break-all rounded-md border border-white/10 px-2 py-1 text-[10px] text-white/65">{code}</span>)}</div>
+                </div>:null}
+                {safeNotes(row.reevaluateWhen).length>0?<div className="mt-3 border-t border-white/10 pt-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">What would trigger reassessment</p>
+                  {safeNotes(row.reevaluateWhen).map(note=><p key={note} className="mt-1.5 text-xs leading-5 text-white/60">{note}</p>)}
+                </div>:null}
+                <p className="mt-3 text-[10px] text-white/40">Evidence coverage: {typeof row.evidenceCoveragePct==="number"?
+                  row.evidenceCoveragePct.toFixed(1)+"%":"Not verified"}</p>
+              </div>
+            )}</div>}
+        </div>
+        {verified&&safeNotes(readout.marketSafety?.reasonCodes).length>0?<p className="mt-3 text-xs leading-6 text-white/55">
+          Market safety reason codes: {safeNotes(readout.marketSafety?.reasonCodes).join(" · ")}
+        </p>:null}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={copyForChatGPT} disabled={!verified||observations.length===0}
+            className="min-h-11 rounded-xl border border-[#ff553d]/40 bg-[#ff553d]/10 px-4 text-xs font-bold text-[#ff9b88] disabled:cursor-not-allowed disabled:opacity-40">
+            Copy dated VETO evidence for ChatGPT
+          </button>
+          <span role="status" className="text-[11px] text-white/50">
+            {copyStatus==="copied"?"Copied. Paste into ChatGPT yourself; no data was sent automatically.":
+              copyStatus==="failed"?"Could not copy. Use the original public JSON link below.":""}
+          </span>
         </div>
         <p className="mt-3 text-xs leading-6 text-white/45">
           Observed: {readout.reason??"unspecified"}. Published model status is not a current exchange quote, verified
