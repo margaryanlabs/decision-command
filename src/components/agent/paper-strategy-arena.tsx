@@ -6,7 +6,7 @@ import {
   type PaperArenaRun,
 } from "@/domain/paper-strategy-comparison";
 
-const COLORS=["#f2f2f2","#9d9d9d","#ff553d"] as const;
+const COLORS=["var(--paper-line)","var(--paper-line-alt)","var(--paper-brand)"] as const;
 const dollars=(n: number|null)=>n===null||!Number.isFinite(n)?"—":
   new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(n);
 const pct=(n:number|null)=>n===null||!Number.isFinite(n)?"—":(n>0?"+":"")+n.toFixed(2)+"%";
@@ -84,13 +84,13 @@ export function PaperStrategyArena({
         </div>
         {aligned.length>=3?<div className="h-[320px] min-w-0 p-4 sm:h-[370px] sm:p-6">
           <ResponsiveContainer width="100%" height="100%"><LineChart data={aligned} margin={{top:10,right:22,left:0,bottom:3}}>
-            <CartesianGrid vertical={false} stroke="#454545" strokeDasharray="2 6" opacity={.46}/>
-            <XAxis dataKey="at" type="number" scale="time" domain={["dataMin","dataMax"]} tickFormatter={v=>timeLabel(Number(v))} tick={{fill:"#aaaaaa",fontSize:10}} tickLine={false} axisLine={false} minTickGap={48}/>
-            <YAxis tickFormatter={v=>Number(v).toFixed(1)+"%"} tick={{fill:"#aaaaaa",fontSize:10}} tickLine={false} axisLine={false} width={55} domain={["auto","auto"]}/>
+            <CartesianGrid vertical={false} stroke="var(--paper-grid)" strokeDasharray="2 6" opacity={.46}/>
+            <XAxis dataKey="at" type="number" scale="time" domain={["dataMin","dataMax"]} tickFormatter={v=>timeLabel(Number(v))} tick={{fill:"var(--paper-axis)",fontSize:10}} tickLine={false} axisLine={false} minTickGap={48}/>
+            <YAxis tickFormatter={v=>Number(v).toFixed(1)+"%"} tick={{fill:"var(--paper-axis)",fontSize:10}} tickLine={false} axisLine={false} width={55} domain={["auto","auto"]}/>
             <Tooltip labelFormatter={v=>timeLabel(Number(v))} formatter={(v,name)=>[pct(Number(v)),String(name)]}
-              contentStyle={{background:"#171717",border:"1px solid #454545",borderRadius:14,color:"#e8eff4"}}/>
+              contentStyle={{background:"var(--paper-panel-deep)",border:"1px solid var(--paper-border)",borderRadius:14,color:"var(--paper-ink)"}}/>
             <Legend wrapperStyle={{fontSize:11,color:"#cccccc"}}/>
-            <ReferenceLine y={0} stroke="#888888" strokeDasharray="3 5" opacity={.75}/>
+            <ReferenceLine y={0} stroke="var(--paper-axis)" strokeDasharray="3 5" opacity={.75}/>
             {cohort.map((run,i)=><Line key={run.id} name={run.symbol+" "+strategyLabel(run.strategy)} type="linear" dataKey={run.id}
               stroke={COLORS[i]!} strokeWidth={2.5} dot={false} isAnimationActive={false}/>)}
           </LineChart></ResponsiveContainer>
