@@ -7,6 +7,7 @@ type Rpc = {jsonrpc?:unknown; id?:unknown; method?:unknown; params?:unknown};
 import { ASSET_CATALOG } from "./asset-catalog.ts";
 import { tradeRiskPreview, tradeRiskBudgetPreview } from "./veto-trade-risk-preview.ts";
 import { publicPortfolioRiskPreview, publicScenarioStressPreview } from "./veto-public-risk-desk.ts";
+import { publicTradeJournalPreview, publicPerpetualRiskPreview } from "./veto-public-journal-perp.ts";
 import { summarizePublicMarketHealth } from "./veto-public-source-health.ts";
 export type McpReadTarget = "wire" | "archive" | "health";
 export type McpLoader = (target:McpReadTarget)=>Promise<unknown>;
@@ -85,6 +86,39 @@ export const VETO_PUBLIC_TOOLS=[
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
   },
   {
+    name:"veto_trade_journal_preview",
+    title:"VETO closed-trade journal diagnostics",
+    description:"Summarize 1–100 caller-provided NET realized USD trade PnLs: win rate, expectancy, profit factor, R-multiples if supplied, optional close-to-close drawdown. Never pulls account history, predicts returns, or establishes alpha.",
+    inputSchema:{type:"object",properties:{
+      initialEquityUsd:{type:"number",minimum:0.01},
+      trades:{type:"array",minItems:1,maxItems:100,items:{type:"object",properties:{
+        netPnlUsd:{type:"number",minimum:-1000000000,maximum:1000000000,
+          description:"Realized PnL after all relevant costs, provided by caller; signed USD"},
+        initialRiskUsd:{type:"number",minimum:0.01,
+          description:"Optional ORIGINAL planned dollars-at-risk, not realized loss"},
+      },required:["netPnlUsd"],additionalProperties:false}},
+    },required:["trades"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
+    name:"veto_perpetual_risk_preview",
+    title:"VETO hypothetical linear perpetual funding and margin risks",
+    description:"Approximate notional/leverage margin, stop loss and user-assumed funding effects for a linear perpetual. No live rates, liquidation price, venue rules, exchange order or portfolio access.",
+    inputSchema:{type:"object",properties:{
+      side:{type:"string",enum:["LONG","SHORT"]},
+      entry:{type:"number",exclusiveMinimum:0},stop:{type:"number",exclusiveMinimum:0},
+      positionUsd:{type:"number",minimum:0.01},leverage:{type:"number",minimum:1,maximum:125},
+      marginMode:{type:"string",enum:["ISOLATED","CROSS"]},
+      accountEquityUsd:{type:"number",minimum:0.01},
+      estimatedRoundTripCostPct:{type:"number",minimum:0,maximum:20},
+      assumedFundingRatePctPerInterval:{type:"number",minimum:-5,maximum:5,
+        description:"Optional user-supplied signed funding percentage per interval, NOT live"},
+      fundingIntervals:{type:"integer",minimum:0,maximum:1000,
+        description:"Required together with the assumed funding rate"},
+    },required:["side","entry","stop","positionUsd","leverage"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
     name:"veto_trade_risk_preview",
     title:"VETO hypothetical trade risk preview",
     description:"Deterministic pre-trade arithmetic on USER-PROVIDED values. No quotes, recommendation, liquidation estimate, orders or trade approval.",
@@ -124,7 +158,7 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
   if(!isObject(req.params)||typeof req.params["name"]!=="string")return fail(id,-32602,"Invalid params");
   const name=req.params["name"];
   const args=isObject(req.params["arguments"])?req.params["arguments"]:{};
-  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_portfolio_risk_preview","veto_scenario_stress_preview"].includes(name))
+  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_portfolio_risk_preview","veto_scenario_stress_preview","veto_trade_journal_preview","veto_perpetual_risk_preview"].includes(name))
     return fail(id,-32602,"Unknown public tool");
   if (name==="veto_public_briefings" && (Object.keys(args).some(k=>k!=="limit") ||
       (args["limit"]!==undefined && (!Number.isInteger(args["limit"]) || Number(args["limit"])<1 || Number(args["limit"])>10))))
@@ -147,6 +181,16 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
         disclaimer:"Public market evidence could not be verified. Do not infer exchange feed failure, live prices or VETO trading decisions."
       })}],isError:true});
     }
+  }
+  if (name==="veto_trade_journal_preview") {
+    const preview=publicTradeJournalPreview(args);
+    if (!preview) return fail(id,-32602,"Invalid closed-trade net PnL journal");
+    return ok(id,{content:[{type:"text",text:JSON.stringify(preview)}],isError:false});
+  }
+  if (name==="veto_perpetual_risk_preview") {
+    const preview=publicPerpetualRiskPreview(args);
+    if (!preview) return fail(id,-32602,"Invalid hypothetical perpetual trade inputs");
+    return ok(id,{content:[{type:"text",text:JSON.stringify(preview)}],isError:false});
   }
   if (name==="veto_portfolio_risk_preview") {
     const preview=publicPortfolioRiskPreview(args);

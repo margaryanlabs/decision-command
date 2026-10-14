@@ -50,7 +50,7 @@ test("future, stale, malformed and invalid-quality states cannot pass health che
 test("MCP tool list, read-only call, no arg policy and failed upstream",async()=>{
   const list=await handleVetoPublicMcpRpc(rpc("tools/list"),async()=>null,NOW);
   assert.ok(list?.result && typeof list.result==="object");
-  assert.equal(VETO_PUBLIC_TOOLS.length,8);
+  assert.equal(VETO_PUBLIC_TOOLS.length,10);
   assert.ok(VETO_PUBLIC_TOOLS.every(t=>t.annotations.readOnlyHint===true));
   const healthy=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_market_state_health",arguments:{}}),
     async target=>target==="health"?sample():null,NOW);

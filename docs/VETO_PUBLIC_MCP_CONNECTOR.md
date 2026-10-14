@@ -26,20 +26,23 @@ No OpenAI/OpenRouter model API key, brokerage credentials, exchange keys, authen
 | `veto_risk_budget_preview` | Caller-provided hypothetical inputs | Illustrative notional ceiling at explicitly supplied account budget. |
 | `veto_portfolio_risk_preview` | Caller-provided 1–15 hypothetical positions | Gross/signed exposure by symbol; naïve simultaneous-stop arithmetic. NOT real portfolio VaR/maximum loss. |
 | `veto_scenario_stress_preview` | Caller-provided single trade and 1–12 percentage shocks | Deterministic linear price-shock PnL. NOT a forecast, backtest or liquidation model. |
+| `veto_trade_journal_preview` | Caller-provided 1–100 closed trades with NET realized PnL; optional original risk and initial equity | Win rate, expectancy, profit factor, R and ordered close-to-close drawdown. NOT validated historical returns or proven alpha. |
+| `veto_perpetual_risk_preview` | Caller-provided simple linear perpetual, leverage, optional assumed funding and transaction costs | Indicative margin and illustrative stop/funding PnL, never exchange liquidation estimate. |
 
-The two risk-desk tools introduced with this change are available **only after this branch is reviewed, merged and deployed**. The skills-only VETO personal plugin remains independent of the remote MCP; it cannot silently call the endpoint. A ChatGPT client must separately connect and authorize a compatible remote MCP app.
+The newly proposed journal and perpetual tools become available **only after the branch is reviewed, merged and deployed**. User-provided closed-trade PnL can be personal financial information: do not submit names, wallet addresses, account identifiers or exchange keys. Any data submitted to a remote MCP service is sent to that endpoint; use anonymized example PnLs where possible. The skills-only VETO personal plugin remains independent of the remote MCP; it cannot silently call the endpoint. A ChatGPT client must separately connect and authorize a compatible remote MCP app.
 
 ## Manual production smoke, mandatory before claiming remote connectivity
 
 After an accepted release and READY deployment, verify the actual production POST endpoint, not only a preview:
-1. POST `initialize`, then `tools/list`; confirm all 8 read-only tools and the correct protocol version.
+1. POST `initialize`, then `tools/list`; confirm all 10 read-only tools and the correct protocol version.
 2. POST `tools/call` for `veto_trade_risk_preview` with a known LONG scenario. Confirm hypothetical, no execution and input-only provenance.
 3. POST `tools/call` for `veto_portfolio_risk_preview` using two test positions, and for `veto_scenario_stress_preview` using a SHORT with ±10% shocks. Confirm arithmetic and null (unknown) net results when cost assumptions are missing.
-4. Verify invalid inputs/credentials are rejected and no private fields are echoed.
-5. For market state freshness, exercise `veto_public_market_state_health`; check timestamp, source heartbeat, explicit missing/stale states and data-quality gates. Never convert public status to a trade decision.
-6. Test ChatGPT-side installation/authorization separately on an eligible client. A successful server smoke does **not** prove the plugin is installed or public.
+4. POST `veto_trade_journal_preview` for net PnLs [100,-50] and verify expectancy $25; test null profit factor for zero losses. POST `veto_perpetual_risk_preview` for a LONG and verify initial margin and null liquidation price.
+5. Verify invalid inputs/credentials are rejected and no private fields are echoed.
+6. For market state freshness, exercise `veto_public_market_state_health`; check timestamp, source heartbeat, explicit missing/stale states and data-quality gates. Never convert public status to a trade decision.
+7. Test ChatGPT-side installation/authorization separately on an eligible client. A successful server smoke does **not** prove the plugin is installed or public.
 
-Run `npm run typecheck`, `node --experimental-strip-types --test tests/veto-public-risk-desk.test.mjs tests/veto-public-mcp.test.mjs tests/veto-public-source-health.test.mjs`, `npm run test:design-system` and production build.
+Run `npm run typecheck`, `node --experimental-strip-types --test tests/veto-public-risk-desk.test.mjs tests/veto-public-journal-perp.test.mjs tests/veto-public-mcp.test.mjs tests/veto-public-source-health.test.mjs`, `npm run test:design-system` and production build.
 
 ## Installation boundary
 
