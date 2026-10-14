@@ -118,3 +118,32 @@ test("no current admission still permits trusted public source context",()=>{
  assert.equal(result.marketSafety.verdict,"CLEAN");
  assert.deepEqual(result.publishedModelAdmissions,[]);
 });
+
+test("slow async upstream source is judged against response-time clock, not request start",async(t)=>{
+ let now=NOW;
+ t.mock.method(Date,"now",()=>now);
+ const packet=await handleVetoPublicMcpRpc(rpc(),async()=>{
+   now=NOW+4000;
+   return raw({
+     checkedAt:at(3000),
+     heartbeat:{observedAt:at(1500),verified:true},
+     marketState:{asOf:at(2500),verified:true,label:"READY",qualityScore:92},
+     marketSafety:{asOf:at(2500),verified:true,verdict:"CLEAN",safetyScore:87},
+     publishedModelAdmissions:[{
+       direction:"long",publishedAction:"WAIT",asOf:at(3000),expiresAt:at(12000),
+       modelVersion:"empirical-late-source",confidenceOfModelPct:53,evidenceCoveragePct:89
+     }]
+   });
+ });
+ assert.equal(packet.result.isError,false);
+ const publicPacket=JSON.parse(packet.result.content[0].text);
+ assert.equal(publicPacket.admissionReadiness,"RECENT");
+ assert.equal(publicPacket.admissionObservationCount,1);
+ assert.equal(publicPacket.marketState.label,"READY");
+ assert.equal(publicPacket.sourceVerified,true);
+ assert.equal(publicPacket.authorizesTrade,false);
+});
+test("explicit injected fixture clocks remain deterministic after async read",async()=>{
+ const p=await handleVetoPublicMcpRpc(rpc(),async()=>raw(),NOW);
+ assert.equal(p.result.structuredContent.admissionReadiness,"RECENT");
+});
