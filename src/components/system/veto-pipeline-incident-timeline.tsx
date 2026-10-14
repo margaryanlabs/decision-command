@@ -39,11 +39,13 @@ const STAGE_NAME:Record<string,{ru:string;en:string}> = {
 export function parseVetoPipelineIncident(row:IncidentEvent):PipelineEvent|null {
   if(!ACCEPTED_EVENTS.has(row.event_type) || !Number.isSafeInteger(row.id))return null;
   const match=/^Pipeline ([A-Z]{2,8}): ([A-Z_]+) \(was ([A-Z_]+)\)$/.exec(row.detail??"");
-  if(!match || !PRODUCTION_DECISION_SYMBOLS.some(symbol=>symbol===match[1]) ||
-    !ACCEPTED_STAGES.has(match[2]) || !ACCEPTED_STAGES.has(match[3]))return null;
-  if((row.event_type==="PIPELINE_RECOVERED") !== (match[2]==="CURRENT"))return null;
+  const symbol=match?.[1], stage=match?.[2], priorStage=match?.[3];
+  if(typeof symbol!=="string" || typeof stage!=="string" || typeof priorStage!=="string" ||
+    !PRODUCTION_DECISION_SYMBOLS.some(candidate=>candidate===symbol) ||
+    !ACCEPTED_STAGES.has(stage) || !ACCEPTED_STAGES.has(priorStage))return null;
+  if((row.event_type==="PIPELINE_RECOVERED") !== (stage==="CURRENT"))return null;
   if(!Number.isFinite(Date.parse(row.occurred_at)))return null;
-  return {id:row.id,symbol:match[1],stage:match[2],
+  return {id:row.id,symbol,stage,
     eventType:row.event_type as PipelineEvent["eventType"],occurredAt:row.occurred_at};
 }
 
@@ -90,7 +92,7 @@ export function VetoPipelineIncidentTimeline(){
               </span>
               <div className="veto-system-public__incident-content">
                 <div><strong>{event.symbol}</strong><span>{kindText(event,ru)}</span></div>
-                <p>{ru?STAGE_NAME[event.stage].ru:STAGE_NAME[event.stage].en}</p>
+                <p>{ru?(STAGE_NAME[event.stage]?.ru??event.stage):(STAGE_NAME[event.stage]?.en??event.stage)}</p>
               </div>
               <span className="veto-system-public__incident-date">
                 <Clock3 size={12}/>
