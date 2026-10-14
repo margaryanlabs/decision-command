@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { handleVetoPublicMcpRpc, type McpReadTarget } from "@/domain/veto-public-mcp";
 import { resolvePublicSupabaseConfig } from "@/lib/supabase-public-config";
 import { fetchVetoPublicReadout } from "@/lib/veto-public-readout.server";
+import { vetoMcpOriginAllowed, vetoMcpForbiddenOrigin } from "@/domain/veto-mcp-origin";
 
 const HEADERS={
   "Cache-Control":"no-store",
@@ -61,6 +62,7 @@ async function loadPublished(target:McpReadTarget,symbol?:string):Promise<unknow
   return JSON.parse(text) as unknown;
 }
 async function onPost(request:Request):Promise<Response>{
+  if (!vetoMcpOriginAllowed(request)) return vetoMcpForbiddenOrigin();
   if(!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
     return Response.json({jsonrpc:"2.0",id:null,error:{code:-32700,message:"JSON required"}},{status:415,headers:HEADERS});
   const length=Number(request.headers.get("content-length"));
@@ -87,6 +89,8 @@ async function onPost(request:Request):Promise<Response>{
 export const Route=createFileRoute("/mcp")({
   server:{handlers:{
     POST:async({request})=>onPost(request),
-    GET:async()=>new Response("MCP server accepts JSON-RPC POST only",{status:405,headers:{"Allow":"POST","Cache-Control":"no-store"}}),
+    GET:async({request})=>vetoMcpOriginAllowed(request)
+      ? new Response("MCP server accepts JSON-RPC POST only",{status:405,headers:{"Allow":"POST","Cache-Control":"no-store"}})
+      : vetoMcpForbiddenOrigin(),
   }},
 });
