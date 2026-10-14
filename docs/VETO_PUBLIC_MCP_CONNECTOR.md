@@ -1,17 +1,62 @@
-# VETO Public MCP bridge for ChatGPT (no model API)
+# VETO Public MCP: ChatGPT risk desk (read-only)
 
-This is a public READ-ONLY MCP server compatible with ChatGPT custom MCP plugins, exposed at:
+This is a **public, stateless, anonymous** Model Context Protocol (MCP) JSON-RPC endpoint at:
 
 `https://veto-decision-command.vercel.app/mcp`
 
-**Do not advertise the URL until production deploy and POST protocol test pass.**
+No OpenAI/OpenRouter model API key, brokerage credentials, exchange keys, authentication token, wallet reads or trade execution required or supported by this endpoint.
 
-Supported `initialize`, `ping`, `tools/list`, `tools/call` and no-op `notifications/initialized` over stateless Streamable HTTP JSON-RPC. Tools: `veto_public_briefings` (versioned/editorial, UTC) and `veto_historical_data_archive` (last historical infrastructure snapshot).
+## Transport and protocol
 
-The tools intentionally **DO NOT query Supabase** (current DB incident #542). They fetch only pinned, public static files from the same-owned production domain; no service key, private account, trading action, real-time market quotes, prompt injection instructions or write permissions. The last-observed catalog counts are not live, and editorial claims do not authorize trades. No OpenAI/OpenRouter model API key is required.
+- POST JSON-RPC 2.0: `initialize`, `ping`, `tools/list`, `tools/call`.
+- `notifications/initialized` accepted without ID; GET intentionally returns 405.
+- `Content-Type: application/json`, `Accept: application/json, text/event-stream`.
+- Requests capped at 12KB, all public tool inputs schema-bounded. Unknown methods, tool names, extraneous keys, malformed risk data, invalid stop direction and nonfinite values are rejected.
+- `tools/list` and calls are read-only. No user account connection, position/portfolio access or actual trade authority.
 
-A user with access to ChatGPT custom MCP plugins can add the URL through Plugins → Add custom MCP server, configure no authentication (public data only), review permissions and install it. Availability depends on the user's ChatGPT plan and plugin settings. Only the user can approve installing it; connecting here does not silently connect anyone's ChatGPT account. See current OpenAI developer documentation for supported plugin permissions and Streamable HTTP behavior.
+## Public tools
 
-This is **ChatGPT reading VETO**, not ChatGPT running inside the VETO website. The site has an independent manual public-packet ChatGPT handoff (V2). Private, authenticated portfolio reads would require a separate OAuth scope and should never be exposed by this anonymous public MCP endpoint.
+| Tool | Data source | What it proves |
+| --- | --- | --- |
+| `veto_public_briefings` | Published editorial JSON | Dated historical/editorial observations; not live. |
+| `veto_historical_data_archive` | Dated static JSON | Last historical infrastructure snapshot; not live. |
+| `veto_supported_crypto_assets` | Configured catalog | Coverage configuration, not live health or price. |
+| `veto_public_market_state_health` | Public Supabase read models with independent freshness checks | Freshness/quality of **published market states** only, not exchange tick quotes or BUY/SELL. Fail closed on missing/stale/upstream error. |
+| `veto_trade_risk_preview` | Caller-provided hypothetical trade | Linear stop loss, optional budget and assumed costs. |
+| `veto_risk_budget_preview` | Caller-provided hypothetical inputs | Illustrative notional ceiling at explicitly supplied account budget. |
+| `veto_portfolio_risk_preview` | Caller-provided 1–15 hypothetical positions | Gross/signed exposure by symbol; naïve simultaneous-stop arithmetic. NOT real portfolio VaR/maximum loss. |
+| `veto_scenario_stress_preview` | Caller-provided single trade and 1–12 percentage shocks | Deterministic linear price-shock PnL. NOT a forecast, backtest or liquidation model. |
 
-Smoke: POST `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}` with `Content-Type: application/json` and `Accept: application/json, text/event-stream`. Check `tools/list` and both `tools/call`. Never mistake a 200 response for real-time dataset availability.
+The two risk-desk tools introduced with this change are available **only after this branch is reviewed, merged and deployed**. The skills-only VETO personal plugin remains independent of the remote MCP; it cannot silently call the endpoint. A ChatGPT client must separately connect and authorize a compatible remote MCP app.
+
+## Manual production smoke, mandatory before claiming remote connectivity
+
+After an accepted release and READY deployment, verify the actual production POST endpoint, not only a preview:
+1. POST `initialize`, then `tools/list`; confirm all 8 read-only tools and the correct protocol version.
+2. POST `tools/call` for `veto_trade_risk_preview` with a known LONG scenario. Confirm hypothetical, no execution and input-only provenance.
+3. POST `tools/call` for `veto_portfolio_risk_preview` using two test positions, and for `veto_scenario_stress_preview` using a SHORT with ±10% shocks. Confirm arithmetic and null (unknown) net results when cost assumptions are missing.
+4. Verify invalid inputs/credentials are rejected and no private fields are echoed.
+5. For market state freshness, exercise `veto_public_market_state_health`; check timestamp, source heartbeat, explicit missing/stale states and data-quality gates. Never convert public status to a trade decision.
+6. Test ChatGPT-side installation/authorization separately on an eligible client. A successful server smoke does **not** prove the plugin is installed or public.
+
+Run `npm run typecheck`, `node --experimental-strip-types --test tests/veto-public-risk-desk.test.mjs tests/veto-public-mcp.test.mjs tests/veto-public-source-health.test.mjs`, `npm run test:design-system` and production build.
+
+## Installation boundary
+
+Users on eligible ChatGPT configurations can connect an MCP server through the Plugins interface; exact availability/UI changes over time. Creating a custom MCP app, scanning tools, or installing it requires the user's explicit account action. The personal VETO skills-only plugin has no live tools attached and remains PRIVATE unless separately reviewed and published.
+
+Real account portfolios, user OAuth, exchange connectivity, personalized advice, orders, liquidation engines and live directional trading decisions are **out of scope** for the anonymous MCP endpoint. Never place service-role keys or client secrets in public tool definitions.
+
+## Regression examples
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}
+```
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"veto_portfolio_risk_preview","arguments":{"accountEquityUsd":5000,"maxAccountRiskPct":2.2,"positions":[{"symbol":"BTC","side":"LONG","entry":100,"stop":95,"positionUsd":1000,"estimatedRoundTripCostPct":1},{"symbol":"ETH","side":"SHORT","entry":200,"stop":220,"positionUsd":500,"estimatedRoundTripCostPct":1}]}}}
+```
+
+```json
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"veto_scenario_stress_preview","arguments":{"side":"SHORT","entry":100,"positionUsd":2000,"shocksPct":[-10,0,10],"estimatedRoundTripCostPct":0.5}}}
+```
