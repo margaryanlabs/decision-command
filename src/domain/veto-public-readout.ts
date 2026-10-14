@@ -15,6 +15,14 @@ const rows = (v: unknown): Row[] => Array.isArray(v) && v.length <= 20 && v.ever
 const safe = (v: unknown, max = 50) => typeof v === "string" ? v.slice(0, max) : null;
 const boundedCodes = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && /^[A-Z0-9_-]{2,70}$/.test(x)).slice(0, 6) : [];
+const boundedReviewNotes = (value: unknown): string[] =>
+  Array.isArray(value) ? value
+    .filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 240 &&
+      !/[<>\u0000-\u001f]/.test(x))
+    .map(x => x.trim().slice(0, 180))
+    .filter(Boolean).slice(0, 5) : [];
+const publicBps = (value: unknown, minimum: number): number | null =>
+  finiteRange(value, minimum, 10_000) ? Math.round(value * 100) / 100 : null;
 const newest = (items: Row[]): Row | undefined =>
   [...items].sort((a,b) => (timestampMs(b["event_ts"]) ?? 0) - (timestampMs(a["event_ts"]) ?? 0))[0];
 
@@ -79,6 +87,10 @@ export function buildVetoPublicReadout(symbol: string, input: VetoPublicReadoutI
       modelVersion: safe(row["model_version"], 80),
       confidenceOfModelPct: Math.round((row["confidence"] as number) * 10000) / 100,
       evidenceCoveragePct: row["evidence_coverage"],
+      // Observed model hurdle, never a forecast or projected return.
+      observedNetEdgeBps: publicBps(row["net_edge_bps"], -10_000),
+      requiredEdgeBps: publicBps(row["required_edge_bps"], 0),
+      reevaluateWhen: boundedReviewNotes(row["reevaluate_when"]),
       reasonCodes: [...boundedCodes(row["hard_vetoes"]), ...boundedCodes(row["review_reasons"])].slice(0, 6),
       suppressedDirectionalAction: restricted && action.startsWith("ENTER"),
     }];
@@ -96,11 +108,14 @@ export function buildVetoPublicReadout(symbol: string, input: VetoPublicReadoutI
       asOf: stateAt, verified: Boolean(stateVerified),
       label: stateVerified ? stateLabel : null,
       qualityScore: stateVerified ? state?.["data_quality_score"] : null,
+      qualityStatus: stateVerified ? state?.["data_quality_status"] : null,
     },
     marketSafety: {
       asOf: safetyAt, verified: Boolean(safetyVerified),
       verdict: safetyVerified ? safeRow?.["verdict"] : null,
       safetyScore: safetyVerified ? safeRow?.["safety_score"] : null,
+      reasonCodes: safetyVerified ? boundedCodes(safeRow?.["reasons"]) : [],
+      reevaluateWhen: safetyVerified ? boundedReviewNotes(safeRow?.["reevaluate_when"]) : [],
     },
     publishedModelAdmissions: admits,
     liveExchangeQuoteVerified: false,
