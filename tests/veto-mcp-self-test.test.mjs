@@ -40,7 +40,7 @@ test("user-triggered live protocol check tests actual tools and separate market 
   const {f,calls}=mockFetch();
   const r=await runVetoPublicMcpSelfTest(f);
   assert.equal(r.status,"PASS");
-  assert.equal(r.toolCount,10);
+  assert.equal(r.toolCount,11);
   assert.equal(r.protocolOk,true);
   assert.equal(r.riskMathOk,true);
   assert.equal(r.health,"PARTIAL");
@@ -59,13 +59,13 @@ test("unavailable market states do not erase independently verified deterministi
 test("missing tool cannot be called ready",async()=>{
   const {f}=mockFetch({modify:(data,req)=>{
     if(req.method==="tools/list"){
-      return {...data,result:{tools:data.result.tools.slice(0,9)}};
+      return {...data,result:{tools:data.result.tools.slice(0,10)}};
     }
     return data;
   }});
   const r=await runVetoPublicMcpSelfTest(f);
   assert.equal(r.status,"FAIL");
-  assert.equal(r.toolCount,9);
+  assert.equal(r.toolCount,10);
   assert.equal(r.riskMathOk,false);
   assert.equal(r.message,"MCP_EXPECTED_TOOLS_MISSING");
   assert.equal(r.health,"NOT_CHECKED");
