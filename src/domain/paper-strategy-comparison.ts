@@ -47,7 +47,12 @@ function cleanMarks(run: PaperArenaRun): CleanMark[] {
   const byTime = new Map<number, number>();
   for (const mark of run.marks) {
     const parsed = equityMark(mark);
-    if (parsed) byTime.set(parsed.time, parsed.equity);
+    // Any malformed, off-minute, or contradictory duplicate source observation
+    // invalidates this *comparison*. Never silently keep the better-looking mark.
+    if (!parsed || parsed.time % 60_000 !== 0) return [];
+    const old = byTime.get(parsed.time);
+    if (old !== undefined && old !== parsed.equity) return [];
+    byTime.set(parsed.time, parsed.equity);
   }
   return Array.from(byTime, ([time,equity])=>({time,equity})).sort((a,b)=>a.time-b.time);
 }
@@ -87,7 +92,8 @@ export function paperArenaStats(run: PaperArenaRun, now: number) {
  * date, so late starts do not create misleading overlapping equity curves.
  */
 export function sharedPaperEquitySeries(runs: readonly PaperArenaRun[]): Array<Record<string, number>> {
-  if(runs.length < 2 || runs.length > 3 || new Set(runs.map(r=>r.symbol)).size!==1)
+  if(runs.length < 2 || runs.length > 3 || new Set(runs.map(r=>r.symbol)).size!==1 ||
+     new Set(runs.map(r=>r.id)).size!==runs.length)
     return [];
   const sorted = runs.map(run=>cleanMarks(run));
   const lookup = sorted.map(marks => new Map(marks.map(mark=>[mark.time,mark.equity])));
@@ -100,9 +106,12 @@ export function sharedPaperEquitySeries(runs: readonly PaperArenaRun[]): Array<R
     contiguous.push(time);
   }
   if(contiguous.length<3) return [];
-  const baseline = lookup.map(m=>m.get(contiguous[0]!)!);
+  // Baselines MUST come from the first displayed point, not a truncated
+  // earlier mark. This also preserves 0% at the left edge after retention.
+  const window=contiguous.slice(-240);
+  const baseline = lookup.map(m=>m.get(window[0]!)!);
   if(baseline.some(v=>v<=0))return [];
-  return contiguous.slice(-240).map(time=>{
+  return window.map(time=>{
     const record: Record<string,number>={at:time};
     for(let i=0;i<runs.length;i++) {
       const mark=lookup[i]!.get(time)!;

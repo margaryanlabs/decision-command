@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Activity, ArrowUpRight, BadgeCheck, ChartNoAxesCombined, FlaskConical, Gauge, Scale, ShieldAlert } from "lucide-react";
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {planPaperTrials,type PaperTrialStrategy} from "@/domain/paper-controlled-trials";
+import {diagnosePaperEvidence,paperPassiveReference} from "@/domain/paper-evidence-integrity";
 import {
   incrementalPaperCostStress, paperArenaStats, sharedPaperEquitySeries, matchedPaperWindow,
   type PaperArenaRun,
@@ -37,6 +38,8 @@ export function PaperStrategyArena({
   const trialPlan=useMemo(()=>planPaperTrials(runs,selectedId,now),[runs,selectedId,now]);
   const stress=selected?incrementalPaperCostStress(selected,now,extraBps):null;
   const stats=selected?paperArenaStats(selected,now):null;
+  const integrity=useMemo(()=>selected?diagnosePaperEvidence(selected,now):null,[selected,now]);
+  const benchmark=useMemo(()=>selected?paperPassiveReference(selected,now):null,[selected,now]);
   const decisions=useMemo(()=>{
     const rows=selected?.marks??[];
     const counts={BUY:0,CLOSE:0,WAIT:0,BLOCKED:0};
@@ -148,6 +151,85 @@ export function PaperStrategyArena({
       </table></div>:<p className="mt-4 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-4 text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?
         "Сравнение пока закрыто: "+matched.reason.replaceAll("_"," ")+". Дождитесь новых совпадающих серверных наблюдений.":
         "Insufficient comparable observations: "+matched.reason.replaceAll("_"," ")+". This panel never creates missing samples."}</p>}
+    </section>
+
+    <section id="veto-paper-evidence-truth" className="grid min-w-0 gap-4 xl:grid-cols-[minmax(300px,.83fr)_minmax(0,1.5fr)]">
+      <div className="rounded-[22px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-xs font-bold tracking-wide text-[color:var(--paper-ink)]"><ShieldAlert size={17} className="text-[color:var(--paper-brand)]"/> SOURCE EVIDENCE / 04</h3>
+          <span className={"rounded-lg border px-2.5 py-1.5 font-mono text-[10px] "+
+            (integrity?.status==="OBSERVED"?"border-emerald-300/20 text-[color:var(--paper-positive)]":
+              "border-[var(--paper-border)] text-[color:var(--paper-warning)]")}>
+            {integrity?.status.replaceAll("_"," ")??"NO AGENT"}
+          </span>
+        </div>
+        <p className="mt-3 text-[11px] leading-6 text-[color:var(--paper-secondary)]">{ru?
+          "Проверка подлинности сохранённого потока: целые минуты, пропуски, дубликаты, запаздывание. 240 точек — предел снимка, а не вся история счёта.":
+          "Recorded-source quality: missing minutes, duplicates, malformed or late marks. Up to 240 points per snapshot — not lifetime account history."}</p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          {([
+            [ru?"Наблюдений":"Recorded marks",integrity?String(integrity.observedMinutes):"—"],
+            [ru?"Покрытие":"Coverage",integrity?.coveragePct===null||!integrity?"—":integrity.coveragePct.toFixed(1)+"%"],
+            [ru?"Минут пропущено":"Missing minutes",integrity?String(integrity.missingMinutes):"—"],
+            [ru?"Конфликты / ошибки":"Duplicates / invalid",integrity?integrity.duplicateMinutes+" / "+integrity.invalidMarks:"—"],
+          ] as const).map(([label,value])=><div className="rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-3" key={label}>
+            <p className="text-[10px] text-[color:var(--paper-secondary)]">{label}</p>
+            <b className="mt-1 block font-mono text-lg text-[color:var(--paper-ink)]">{value}</b>
+          </div>)}
+        </div>
+        <p className="mt-4 text-[10px] leading-5 text-[color:var(--paper-secondary)]">
+          {integrity?.lastMarkAt?
+            (ru?"Последняя сохранённая минута: ":"Last recorded minute: ")+timeLabel(integrity.lastMarkAt):
+            (ru?"Серверных снимков ещё нет.":"No stored minute observations yet.")}
+          {integrity?.sampleCapped?" · 240-MARK RETENTION CAP":""}
+        </p>
+      </div>
+      <div className="min-w-0 overflow-hidden rounded-[22px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)]">
+        <div className="flex flex-wrap items-start justify-between gap-3 p-5 sm:px-6">
+          <div className="max-w-xl">
+            <h3 className="flex items-center gap-2 text-xs font-bold tracking-wide text-[color:var(--paper-ink)]"><ChartNoAxesCombined size={17} className="text-[color:var(--paper-brand)]"/> MARKET BASELINE / 05</h3>
+            <p className="mt-3 text-[11px] leading-6 text-[color:var(--paper-secondary)]">{ru?
+              "Что показал агент против гипотетической пассивной покупки того же актива: 19% капитала, остальное — наличные, 10 bps комиссии + 5 bps проскальзывания на вход и выход. Показываем только один и тот же записанный период; это НЕ реальные сделки и НЕ доказательство преимущества.":
+              "Recorded agent equity vs a hypothetical passive 19%-allocation hold in the same asset and observed period. Assumed 10 bps fee + 5 bps slippage EACH way; remaining 81% cash. No execution, funding, or proven edge."}</p>
+          </div>
+          {benchmark&&<span className="rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] px-3 py-2 font-mono text-[10px] text-[color:var(--paper-secondary)]">{benchmark.minutes} OBSERVED MINUTES</span>}
+        </div>
+        {benchmark?<div className="px-4 pb-4 sm:px-6">
+          <div className="mb-4 grid grid-cols-3 gap-2">
+            {([
+              ["PAPER AGENT",pct(benchmark.agentReturnPct)],
+              ["19% HOLD REF.",pct(benchmark.passiveReturnPct)],
+              ["DIFFERENCE",pct(benchmark.relativePctPoints)],
+            ] as const).map(([title,value])=><div key={title} className="min-w-0 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-3">
+              <p className="text-[9px] tracking-wide text-[color:var(--paper-secondary)]">{title}</p>
+              <b className="mt-1 block break-words font-mono text-base text-[color:var(--paper-ink)]">{value}</b>
+            </div>)}
+          </div>
+          <div className="h-52 min-w-0 sm:h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={benchmark.rows} margin={{top:7,right:15,left:0,bottom:0}}>
+                <CartesianGrid vertical={false} stroke="var(--paper-grid)" strokeDasharray="2 6"/>
+                <XAxis dataKey="at" type="number" domain={["dataMin","dataMax"]} tickFormatter={v=>timeLabel(Number(v))}
+                  tick={{fill:"var(--paper-axis)",fontSize:9}} axisLine={false} tickLine={false} minTickGap={48}/>
+                <YAxis tickFormatter={v=>Number(v).toFixed(2)+"%"} tick={{fill:"var(--paper-axis)",fontSize:9}} axisLine={false} tickLine={false} width={60}/>
+                <ReferenceLine y={0} stroke="var(--paper-axis)" strokeDasharray="3 4"/>
+                <Tooltip contentStyle={{background:"var(--paper-panel-deep)",border:"1px solid var(--paper-border)",color:"var(--paper-ink)",borderRadius:12}}
+                  labelFormatter={v=>timeLabel(Number(v))} formatter={(v,name)=>[pct(Number(v)),String(name)]}/>
+                <Line name={ru?"Агент Paper":"Paper agent"} type="linear" dataKey="agent" dot={false} stroke="var(--paper-brand)" strokeWidth={2.2} isAnimationActive={false}/>
+                <Line name={ru?"19% держать":"19% passive"} type="linear" dataKey="passive" dot={false} stroke="var(--paper-secondary)" strokeDasharray="5 4" strokeWidth={2} isAnimationActive={false}/>
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="mt-3 text-[10px] leading-5 text-[color:var(--paper-secondary)]">
+            {timeLabel(benchmark.firstAt)} — {timeLabel(benchmark.lastAt)} · {ru?
+              "Контрфактическая ликвидация в каждой точке; нет funding/очереди/стакана. Нельзя трактовать разницу как альфу.":
+              "Costed hypothetical liquidation at each mark; excludes funding, queue and L2 impact. Difference is not alpha."}
+          </p>
+        </div>:<div className="flex min-h-52 flex-col justify-center px-6 pb-6 text-[11px] leading-6 text-[color:var(--paper-secondary)]">
+          {ru?"Для пассивного ориентира необходимо ≥30 последовательных проверенных серверных минут. Неполные данные не дополняются автоматически.":
+            "Need at least 30 consecutive valid observed server minutes. No synthetic or interpolated benchmark."}
+        </div>}
+      </div>
     </section>
 
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,.8fr)]">
