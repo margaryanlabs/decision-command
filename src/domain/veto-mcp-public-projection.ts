@@ -24,12 +24,13 @@ export function projectVetoMcpModelReadout(raw:unknown,nowMs=Date.now(),symbol="
  const safety=isObject(raw["marketSafety"])?raw["marketSafety"]:{};
  const admissions=Array.isArray(raw["publishedModelAdmissions"])?raw["publishedModelAdmissions"]:[];
  const isPublished=a.verdict==="RECENT";
+ const sourceContextVerified=isPublished||a.verdict==="NO_ADMISSION";
  const p={
   kind:"VETO_PUBLIC_READOUT_V1",
   requestedSymbol:symbol,
   checkedAt:a.asOf,
   source:"VETO_PUBLIC_READ_MODELS",
-  sourceVerified:a.verdict==="RECENT"||a.verdict==="NO_ADMISSION",
+  sourceVerified:sourceContextVerified,
   status:isPublished?"RECENT_PUBLIC_MODEL_EVIDENCE":a.verdict,
   admissionReadiness:a.verdict,
   admissionReadinessReason:a.reason,
@@ -37,22 +38,22 @@ export function projectVetoMcpModelReadout(raw:unknown,nowMs=Date.now(),symbol="
   admissionObservationCount:a.publishedObservationCount,
   heartbeat:{
    observedAt:text(heartbeat["observedAt"],45),
-   verified:heartbeat["verified"]===true&&a.verdict!=="INSUFFICIENT"&&a.verdict!=="EXPIRED",
+   verified:heartbeat["verified"]===true&&sourceContextVerified,
   },
   marketState:{
    asOf:text(marketState["asOf"],45),
-   verified:marketState["verified"]===true&&a.verdict!=="INSUFFICIENT"&&a.verdict!=="EXPIRED",
-   label:match(marketState["label"],["WAIT","VETO","OBSERVE","READY","NO_DATA"]),
-   qualityScore:number(marketState["qualityScore"]),
-   qualityStatus:match(marketState["qualityStatus"],["GOOD","DEGRADED"]),
+   verified:marketState["verified"]===true&&sourceContextVerified,
+   label:sourceContextVerified?match(marketState["label"],["WAIT","VETO","OBSERVE","READY","NO_DATA"]):null,
+   qualityScore:sourceContextVerified?number(marketState["qualityScore"]):null,
+   qualityStatus:sourceContextVerified?match(marketState["qualityStatus"],["GOOD","DEGRADED"]):null,
   },
   marketSafety:{
    asOf:text(safety["asOf"],45),
-   verified:safety["verified"]===true&&a.verdict!=="INSUFFICIENT"&&a.verdict!=="EXPIRED",
-   verdict:match(safety["verdict"],["CLEAN","CAUTION","HIGH_RISK","VETO"]),
-   safetyScore:number(safety["safetyScore"]),
-   reasonCodes:codes(safety["reasonCodes"]),
-   reevaluateWhen:notes(safety["reevaluateWhen"]),
+   verified:safety["verified"]===true&&sourceContextVerified,
+   verdict:sourceContextVerified?match(safety["verdict"],["CLEAN","CAUTION","HIGH_RISK","VETO"]):null,
+   safetyScore:sourceContextVerified?number(safety["safetyScore"]):null,
+   reasonCodes:sourceContextVerified?codes(safety["reasonCodes"]):[],
+   reevaluateWhen:sourceContextVerified?notes(safety["reevaluateWhen"]):[],
   },
   publishedModelAdmissions:isPublished?admissions.filter(isObject)
     .filter(row=>typeof row["publishedAction"]==="string")
