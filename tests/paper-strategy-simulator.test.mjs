@@ -82,7 +82,12 @@ test("we extend the historic evidence window for up to 24 post-recorded-exit bar
 test("simulator uses completed observed bars from the SAME playback frame, no exchange order actions",()=>{
  const ui=readFileSync(new URL("../src/components/agent/paper-strategy-simulator.tsx",import.meta.url),"utf8");
  const replay=readFileSync(new URL("../src/components/agent/paper-trade-replay.tsx",import.meta.url),"utf8");
- assert.match(ui,/bars\.slice\(0,Math\.max\(0,Math\.min\(frame,bars\.length\)\)\)/);
+ assert.match(replay,/bars\.slice\(0,Math\.max\(0,Math\.min\(frame,bars\.length\)\)\)/);
+ assert.match(replay,/simulatePaperAlternative\(selected,revealedBars,scenarioParams,window\.span\)/);
+ assert.match(replay,/scenario=\{whatIf\}/);
+ assert.match(replay,/SIM STOP/);
+ assert.match(replay,/SIM TP/);
+ assert.match(replay,/WHAT-IF/);
  assert.match(ui,/recordedPaperOutcome\(trade,cursor\)/);
  assert.match(ui,/OFFLINE WHAT-IF/);
  assert.match(replay,/PaperStrategySimulator key=\{selected\.id\}/);
