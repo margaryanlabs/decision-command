@@ -4,6 +4,8 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck, BarChart3, BrainCircuit, Gauge, History } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
+import { PaperPositionDesk } from "@/components/agent/paper-position-desk";
+import { buildPaperPosition } from "@/domain/paper-position-view";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
 import { PaperAgentIntelligence } from "@/components/agent/paper-agent-intelligence";
 import { PaperExecutionReality } from "@/components/agent/paper-execution-reality";
@@ -94,6 +96,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
 
   // Keep the chart aligned with the actively selected paper agent; the user may then explore another asset explicitly.
   useEffect(() => {if(selected) setSymbol(selected.symbol);}, [selected?.id, selected?.symbol]);
+  const position=buildPaperPosition(selected,clock);
   const verified=fresh(selected,clock);
   const equity=verified&&selected?.equity!==null&&Number.isFinite(Number(selected?.equity))?Number(selected?.equity):null;
   const pnl=equity!==null&&selected?equity-Number(selected.initial):null;
@@ -148,7 +151,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       </div>
     </section>
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,.75fr)]">
-      <PaperCandlestickChart symbol={symbol} fills={selected?.symbol===symbol?fills:[]} ru={ru}/>
+      <PaperCandlestickChart symbol={symbol} fills={selected?.symbol===symbol?fills:[]} position={position?.symbol===symbol?position:null} ru={ru}/>
       <section className="rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5">
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18} className="text-[#cccccc]"/>AGENT CONTROL</h3><span className="rounded-lg bg-white/[.04] px-2 py-1 text-[10px]">{selected?.status??"OFF"}</span></div>
         <div className="mt-5 space-y-4">
@@ -201,6 +204,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         {error&&<div role="alert" className="mt-4 rounded-xl border border-amber-300/20 p-3 text-xs text-amber-200">{error}</div>}
       </section>
     </div>
+    <PaperPositionDesk symbol={selected?.symbol??symbol} position={position} engineStatus={selected?.status??null} ru={ru}/>
     <nav aria-label={ru?"Рабочие пространства Paper Trading":"Paper Trading workspaces"} className="paper-screen-surface min-w-0 overflow-hidden rounded-[20px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] p-2">
       <div role="tablist" className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain" aria-label={ru?"Разделы торговой лаборатории":"Trading research sections"}>
         {([
