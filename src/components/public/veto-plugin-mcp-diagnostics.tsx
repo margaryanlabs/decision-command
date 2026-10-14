@@ -85,7 +85,7 @@ export function VetoPluginMcpDiagnostics() {
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#ff725c]"/>
         <p className="text-xs leading-6 text-white/55">
           This tests our public backend only; it does <strong className="text-white/75">not</strong> connect the ChatGPT plugin to the MCP server.
-          The skill-only personal plugin remains private. ChatGPT access requires separate installation and authorization.
+          VETO 0.9.4 includes the remote MCP dependency in its package, but the ChatGPT host may need you to install, enable or authorize that connection. The private plugin is not yet listed in the public directory.
           A market-state health observation is not a price feed, BUY/SELL decision or trade authorization.
         </p>
       </div>
