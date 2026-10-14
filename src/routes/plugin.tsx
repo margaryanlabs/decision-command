@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BarChart3, Calculator, Fingerprint, ShieldCheck, BookOpen, Layers, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
+import { VetoPluginMcpDiagnostics } from "@/components/public/veto-plugin-mcp-diagnostics";
 
 export const Route = createFileRoute("/plugin")({
   head: () => ({ meta: [
@@ -56,6 +57,7 @@ function VetoPlugin() {
         <div><Layers className="h-7 w-7 text-[#ff725c]"/><h2 className="mt-4 text-2xl font-semibold">Transparent by design.</h2></div>
         <div className="space-y-3">{risks.map(r=><p key={r} className="flex gap-3 text-sm leading-7 text-white/65"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#ff725c]"/>{r}</p>)}</div>
       </div>
+      <VetoPluginMcpDiagnostics/>
       <footer className="mt-12 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-xs text-white/55"><Link to="/plugin/privacy" className="hover:text-white">Privacy</Link><Link to="/plugin/terms" className="hover:text-white">Terms</Link><Link to="/plugin/support" className="hover:text-white">Support</Link><Link to="/" className="hover:text-white">VETO website</Link></footer>
     </section>
   </main>;
