@@ -34,7 +34,7 @@ export function VetoPluginMcpDiagnostics() {
           <p className="mt-3 text-sm leading-7 text-white/60">
             Run an independent HTTP handshake, verify the published tool catalog
             and test a known $50 hypothetical stop-loss calculation.
-            The optional market-state freshness check is reported separately.
+            Source health and a real BTC VETO model readout are checked independently.
           </p>
           <code className="mt-4 block break-all rounded-lg bg-black/30 px-4 py-3 text-xs text-white/70">
             https://veto-decision-command.vercel.app/mcp
@@ -52,7 +52,7 @@ export function VetoPluginMcpDiagnostics() {
             {healthy?<CheckCircle2 className="h-5 w-5 text-emerald-400"/>:<ShieldAlert className="h-5 w-5 text-[#ff725c]"/>}
             <p className="text-sm font-semibold">{healthy?"Public MCP protocol and sample risk calculation verified":"Public MCP check failed"}</p>
           </div>
-          <div className="mt-4 grid gap-3 text-xs sm:grid-cols-3">
+          <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <p className="text-white/45">MCP protocol</p>
               <p className="mt-2 font-semibold">{result.protocolOk?"Handshake successful":"Not verified"}</p>
@@ -62,6 +62,14 @@ export function VetoPluginMcpDiagnostics() {
               <p className="mt-2 font-semibold">{result.toolCount===null?"Not verified":`${result.toolCount} tools`} · {result.riskMathOk?"Arithmetic verified":"Not verified"}</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+              <p className="text-white/45">BTC model evidence / VETO backend</p>
+              <p className={`mt-2 font-semibold ${result.readout==="RECENT"?"text-emerald-400":"text-white/70"}`}>
+                {result.readout==="RECENT"?"Recent public model observation":
+                  result.readout==="INSUFFICIENT"?"Source incomplete / expired":
+                  result.readout==="UNAVAILABLE"?"Model readout unavailable":"Not checked"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <p className="text-white/45">Market-state publishing</p>
               <p className={`mt-2 font-semibold ${current?"text-emerald-400":"text-white/70"}`}>{healthLabel}</p>
             </div>
@@ -69,6 +77,7 @@ export function VetoPluginMcpDiagnostics() {
           <p className="mt-3 text-xs text-white/40">
             Browser check: {result.checkedAt} · Result: {result.message}
             {result.healthAsOf?` · Source check: ${result.healthAsOf}`:""}
+            {result.readoutAsOf?` · Model readout check: ${result.readoutAsOf}`:""}
           </p>
         </>}
       </div>
