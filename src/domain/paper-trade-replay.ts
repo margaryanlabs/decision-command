@@ -62,10 +62,12 @@ export function replayWindow(trade:ReplayTrade,now:number):ReplayWindow|null{
  const end=Math.min(now,trade.end??now);
  if(end<trade.start||end-trade.start>2*365*86_400_000)return null;
  const required=end-trade.start;
- const choice=REPLAY_INTERVALS.find(v=>Math.ceil(required/v.span)+14<=240);
+ // Up to 24 completed bars after recorded CLOSE permit fixed-horizon
+ // what-if exits; fit the full evidence window inside a 240-bar request.
+ const choice=REPLAY_INTERVALS.find(v=>Math.ceil(required/v.span)+8+24+2<=240);
  if(!choice)return null;
  const start=Math.floor((trade.start-choice.span*8)/choice.span)*choice.span;
- const windowEnd=Math.min(now,end+choice.span*5);
+ const windowEnd=Math.min(now,end+choice.span*(trade.exit?24:0));
  return {interval:choice.name,span:choice.span,start:Math.max(0,start),end:windowEnd};
 }
 export function verifiedReplayBars(rows:readonly Candle[],window:ReplayWindow,now:number):Candle[]{
