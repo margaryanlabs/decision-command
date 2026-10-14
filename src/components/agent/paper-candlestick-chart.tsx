@@ -152,59 +152,59 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
   return <section aria-label={ru?"Рыночный свечной терминал":"Market candle terminal"} className={"paper-chart-window relative min-w-0 overflow-hidden rounded-[24px] border border-[var(--paper-border)] bg-[var(--paper-panel)] shadow-[0_22px_70px_rgba(0,0,0,.18)] "+(focus?"paper-chart-window--focus flex flex-col":"")}>
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[.075] px-4 py-4 sm:px-6">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-[var(--paper-secondary)]"><CandlestickChart size={22}/></div>
+        <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-[color:var(--paper-secondary)]"><CandlestickChart size={22}/></div>
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[var(--paper-secondary)]">VETO / MARKET TERMINAL <span className="mx-1 text-[var(--paper-secondary)]">·</span> {ru?"ИСТОРИЧЕСКИЕ СВЕЧИ":"HISTORICAL CANDLES"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[color:var(--paper-secondary)]">VETO / MARKET TERMINAL <span className="mx-1 text-[color:var(--paper-secondary)]">·</span> {ru?"ИСТОРИЧЕСКИЕ СВЕЧИ":"HISTORICAL CANDLES"}</p>
           <div className="mt-1 flex flex-wrap items-baseline gap-3">
-            <h3 className="font-mono text-[clamp(1.35rem,2.5vw,2rem)] font-semibold tracking-[-.045em] text-[var(--paper-secondary)]">{symbol} / USD</h3>
-            {ready && <strong className="font-mono text-sm text-[var(--paper-ink)]">{fmt(last!.close)}</strong>}
-            {change!==null && <span className={"text-xs font-bold "+(change>=0?"text-[var(--paper-positive)]":"text-[var(--paper-negative)]")}>{change>=0?"+":""}{change.toFixed(2)}%</span>}
+            <h3 className="font-mono text-[clamp(1.35rem,2.5vw,2rem)] font-semibold tracking-[-.045em] text-[color:var(--paper-secondary)]">{symbol} / USD</h3>
+            {ready && <strong className="font-mono text-sm text-[color:var(--paper-ink)]">{fmt(last!.close)}</strong>}
+            {change!==null && <span className={"text-xs font-bold "+(change>=0?"text-[color:var(--paper-positive)]":"text-[color:var(--paper-negative)]")}>{change>=0?"+":""}{change.toFixed(2)}%</span>}
           </div>
-          <p className="mt-1 text-[10px] text-[var(--paper-secondary)]">HYPERLIQUID · CANDLE SNAPSHOT · {ru?"Только закрытые свечи":"Completed exchange bars only"}</p>
+          <p className="mt-1 text-[10px] text-[color:var(--paper-secondary)]">HYPERLIQUID · CANDLE SNAPSHOT · {ru?"Только закрытые свечи":"Completed exchange bars only"}</p>
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <span className={"inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-semibold "+(!ready?"border-amber-300/15 bg-amber-300/[.05] text-[var(--paper-warning)]":stale?"border-amber-300/15 bg-amber-300/[.05] text-[var(--paper-warning)]":"border-emerald-300/15 bg-emerald-300/[.05] text-[var(--paper-positive)]")}>
+        <span className={"inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-semibold "+(!ready?"border-amber-300/15 bg-amber-300/[.05] text-[color:var(--paper-warning)]":stale?"border-amber-300/15 bg-amber-300/[.05] text-[color:var(--paper-warning)]":"border-emerald-300/15 bg-emerald-300/[.05] text-[color:var(--paper-positive)]")}>
           <span className={"size-1.5 rounded-full "+(ready&&!stale?"bg-emerald-300":"bg-amber-300")}/>{!ready?"UNAVAILABLE":historicalWindow?"HISTORICAL":stale?"HISTORY STALE":"OBSERVED"} 
         </span>
-        <button type="button" onClick={()=>setRefreshId(v=>v+1)} aria-label={ru?"Обновить свечи":"Refresh candles"} className="grid size-10 place-items-center rounded-lg border border-white/10 text-[var(--paper-secondary)] transition hover:bg-white/[.06]"><RefreshCw size={15}/></button>
-        <button type="button" aria-label={focus?(ru?"Выйти из фокус-режима":"Exit focus mode"):(ru?"Увеличить график":"Focus chart")} onClick={()=>setFocus(v=>!v)} className="grid size-10 place-items-center rounded-lg border border-[var(--paper-border)] text-[var(--paper-secondary)] hover:bg-white/[.07]">{focus?<Minimize2 size={17}/>:<Expand size={17}/>}</button>
+        <button type="button" onClick={()=>setRefreshId(v=>v+1)} aria-label={ru?"Обновить свечи":"Refresh candles"} className="grid size-10 place-items-center rounded-lg border border-white/10 text-[color:var(--paper-secondary)] transition hover:bg-white/[.06]"><RefreshCw size={15}/></button>
+        <button type="button" aria-label={focus?(ru?"Выйти из фокус-режима":"Exit focus mode"):(ru?"Увеличить график":"Focus chart")} onClick={()=>setFocus(v=>!v)} className="grid size-10 place-items-center rounded-lg border border-[var(--paper-border)] text-[color:var(--paper-secondary)] hover:bg-white/[.07]">{focus?<Minimize2 size={17}/>:<Expand size={17}/>}</button>
       </div>
     </header>
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.06] px-4 py-3 sm:px-6">
       <div className="flex flex-wrap items-center gap-1" aria-label={ru?"Таймфрейм":"Candle interval"}>
-        {INTERVALS.map(value=><button key={value} type="button" aria-pressed={interval===value} onClick={()=>setInterval(value)} className={"min-h-9 rounded-lg px-3 font-mono text-xs transition "+(interval===value?"border border-[var(--paper-accent-border)]/45 bg-[var(--paper-accent-muted)] text-[var(--paper-ink)] shadow-[0_0_18px_rgba(119,170,194,.09)]":"border border-transparent text-[var(--paper-secondary)] hover:bg-white/[.06]")}>{value.toUpperCase()}</button>)}
+        {INTERVALS.map(value=><button key={value} type="button" aria-pressed={interval===value} onClick={()=>setInterval(value)} className={"min-h-9 rounded-lg px-3 font-mono text-xs transition "+(interval===value?"border border-[var(--paper-accent-border)]/45 bg-[var(--paper-accent-muted)] text-[color:var(--paper-ink)] shadow-[0_0_18px_rgba(119,170,194,.09)]":"border border-transparent text-[color:var(--paper-secondary)] hover:bg-white/[.06]")}>{value.toUpperCase()}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-1 text-xs">
-        <button type="button" aria-pressed={mode==="CANDLES"} onClick={()=>setMode("CANDLES")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="CANDLES"?"bg-white/10 text-[var(--paper-ink)]":"text-[var(--paper-secondary)] hover:bg-white/[.05]")}><CandlestickChart size={14}/>{ru?"Свечи":"Candles"}</button>
-        <button type="button" aria-pressed={mode==="LINE"} onClick={()=>setMode("LINE")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="LINE"?"bg-white/10 text-[var(--paper-ink)]":"text-[var(--paper-secondary)] hover:bg-white/[.05]")}><ChartNoAxesCombined size={14}/>{ru?"Линия":"Line"}</button>
-        <button type="button" aria-pressed={showVolume} onClick={()=>setShowVolume(v=>!v)} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(showVolume?"bg-white/[.075] text-[var(--paper-secondary)]":"text-[var(--paper-secondary)]")}><BarChart3 size={14}/>{ru?"Объём":"Volume"}</button>
-        {(["EMA20","EMA50","BB20"] as Indicator[]).map(value=><button type="button" key={value} aria-pressed={indicators.includes(value)} onClick={()=>toggle(value)} className={"min-h-9 rounded-lg border px-3 font-mono text-[11px] "+(indicators.includes(value)?"border-[var(--paper-accent-border)]/40 bg-[var(--paper-accent-muted)] text-[var(--paper-secondary)]":"border-white/10 text-[var(--paper-secondary)]")}>{value}</button>)}
+        <button type="button" aria-pressed={mode==="CANDLES"} onClick={()=>setMode("CANDLES")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="CANDLES"?"bg-white/10 text-[color:var(--paper-ink)]":"text-[color:var(--paper-secondary)] hover:bg-white/[.05]")}><CandlestickChart size={14}/>{ru?"Свечи":"Candles"}</button>
+        <button type="button" aria-pressed={mode==="LINE"} onClick={()=>setMode("LINE")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="LINE"?"bg-white/10 text-[color:var(--paper-ink)]":"text-[color:var(--paper-secondary)] hover:bg-white/[.05]")}><ChartNoAxesCombined size={14}/>{ru?"Линия":"Line"}</button>
+        <button type="button" aria-pressed={showVolume} onClick={()=>setShowVolume(v=>!v)} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(showVolume?"bg-white/[.075] text-[color:var(--paper-secondary)]":"text-[color:var(--paper-secondary)]")}><BarChart3 size={14}/>{ru?"Объём":"Volume"}</button>
+        {(["EMA20","EMA50","BB20"] as Indicator[]).map(value=><button type="button" key={value} aria-pressed={indicators.includes(value)} onClick={()=>toggle(value)} className={"min-h-9 rounded-lg border px-3 font-mono text-[11px] "+(indicators.includes(value)?"border-[var(--paper-accent-border)]/40 bg-[var(--paper-accent-muted)] text-[color:var(--paper-secondary)]":"border-white/10 text-[color:var(--paper-secondary)]")}>{value}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label={ru?"Масштаб и навигация по свечам":"Candle chart zoom and pan"}>
         <button type="button" onClick={older} disabled={history.length<=barCount || rightOffset>=Math.max(0,history.length-barCount)} className="paper-chart-tool" aria-label={ru?"Более ранние свечи":"Older candles"}><MoveLeft size={15}/></button>
         <button type="button" onClick={newer} disabled={rightOffset===0} className="paper-chart-tool" aria-label={ru?"Более новые свечи":"Newer candles"}><MoveRight size={15}/></button>
-        <span className="px-2 font-mono text-[10px] text-[var(--paper-secondary)]">{rows.length}/{history.length} {ru?"свечей":"bars"}</span>
+        <span className="px-2 font-mono text-[10px] text-[color:var(--paper-secondary)]">{rows.length}/{history.length} {ru?"свечей":"bars"}</span>
         <button type="button" onClick={zoomOut} disabled={barCount>=180} className="paper-chart-tool" aria-label={ru?"Отдалить свечи":"Zoom out"}><Minus size={15}/></button>
         <button type="button" onClick={zoomIn} disabled={barCount<=24} className="paper-chart-tool" aria-label={ru?"Приблизить свечи":"Zoom in"}><Plus size={15}/></button>
-        <button type="button" onClick={()=>{setRightOffset(0);setBarCount(72);setHover(null);}} className="ml-1 rounded-lg border border-[var(--paper-border)] px-2.5 py-2 text-[10px] text-[var(--paper-secondary)] hover:bg-white/[.05]">{ru?"Сброс":"Reset"}</button>
+        <button type="button" onClick={()=>{setRightOffset(0);setBarCount(72);setHover(null);}} className="ml-1 rounded-lg border border-[var(--paper-border)] px-2.5 py-2 text-[10px] text-[color:var(--paper-secondary)] hover:bg-white/[.05]">{ru?"Сброс":"Reset"}</button>
       </div>
     </div>
     <div className={"relative min-w-0 "+(focus?"paper-chart-focus-visual flex-1 overflow-auto":"")}>
       {ready && selected && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/[.06] bg-[var(--paper-panel-deep)] px-5 py-3 font-mono text-[11px]">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[var(--paper-secondary)]">{label(selected.openTime)}</span>
-          <span className="text-[var(--paper-secondary)]">O <b className="text-[var(--paper-ink)]">{fmt(selected.open)}</b></span>
-          <span className="text-[var(--paper-secondary)]">H <b className="text-[var(--paper-ink)]">{fmt(selected.high)}</b></span>
-          <span className="text-[var(--paper-secondary)]">L <b className="text-[var(--paper-ink)]">{fmt(selected.low)}</b></span>
-          <span className="text-[var(--paper-secondary)]">C <b className="text-[var(--paper-ink)]">{fmt(selected.close)}</b></span>
+          <span className="text-[color:var(--paper-secondary)]">{label(selected.openTime)}</span>
+          <span className="text-[color:var(--paper-secondary)]">O <b className="text-[color:var(--paper-ink)]">{fmt(selected.open)}</b></span>
+          <span className="text-[color:var(--paper-secondary)]">H <b className="text-[color:var(--paper-ink)]">{fmt(selected.high)}</b></span>
+          <span className="text-[color:var(--paper-secondary)]">L <b className="text-[color:var(--paper-ink)]">{fmt(selected.low)}</b></span>
+          <span className="text-[color:var(--paper-secondary)]">C <b className="text-[color:var(--paper-ink)]">{fmt(selected.close)}</b></span>
         </div>
-        <span className="text-[var(--paper-secondary)]">VOL <b className="text-[var(--paper-secondary)]">{compact(selected.volume)}</b></span>
+        <span className="text-[color:var(--paper-secondary)]">VOL <b className="text-[color:var(--paper-secondary)]">{compact(selected.volume)}</b></span>
       </div>}
       {!ready ? <div className="flex h-[390px] flex-col items-center justify-center gap-3 px-6 text-center sm:h-[480px]">
-        <Waves size={32} className="text-[var(--paper-secondary)]"/>
-        <p className="text-sm font-semibold text-[var(--paper-secondary)]">{source.error?(ru?"История свечей сейчас недоступна":"Candle history unavailable"):(ru?"Получаем настоящие свечи...":"Loading observed candles...")}</p>
-        <p className="max-w-md text-xs leading-6 text-[var(--paper-secondary)]">{ru?"Источник Hyperliquid. При ошибке не подменяем реальные данные демонстрационным графиком.":"Source: Hyperliquid. No demonstration chart is substituted when venue history cannot be retrieved."}</p>
+        <Waves size={32} className="text-[color:var(--paper-secondary)]"/>
+        <p className="text-sm font-semibold text-[color:var(--paper-secondary)]">{source.error?(ru?"История свечей сейчас недоступна":"Candle history unavailable"):(ru?"Получаем настоящие свечи...":"Loading observed candles...")}</p>
+        <p className="max-w-md text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?"Источник Hyperliquid. При ошибке не подменяем реальные данные демонстрационным графиком.":"Source: Hyperliquid. No demonstration chart is substituted when venue history cannot be retrieved."}</p>
       </div> : <div className="overflow-x-auto overscroll-x-contain"><div className="min-w-[660px] px-2 pb-2 sm:px-4">
         <svg viewBox="0 0 1080 452" preserveAspectRatio="xMidYMid meet" role="img" aria-label={(ru?"Свечи и объёмы":"Candles and volume")+" "+symbol+" "+interval} className="w-full select-none" onPointerMove={onMove} onPointerLeave={()=>setHover(null)}>
           <defs>
@@ -230,8 +230,8 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
         </svg>
       </div></div>}
     </div>
-    <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.07] px-4 py-3 text-[10px] leading-5 text-[var(--paper-secondary)] sm:px-6">
-      <span className="inline-flex items-center gap-2"><ShieldCheck size={13} className="text-[var(--paper-positive)]"/> {ru?"Реальные биржевые OHLCV · график только для анализа · исполнение агента моделируется отдельно":"Observed exchange OHLCV · read-only chart · agent uses separately modeled executions"}</span>
+    <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.07] px-4 py-3 text-[10px] leading-5 text-[color:var(--paper-secondary)] sm:px-6">
+      <span className="inline-flex items-center gap-2"><ShieldCheck size={13} className="text-[color:var(--paper-positive)]"/> {ru?"Реальные биржевые OHLCV · график только для анализа · исполнение агента моделируется отдельно":"Observed exchange OHLCV · read-only chart · agent uses separately modeled executions"}</span>
       <span className="inline-flex items-center gap-1"><CircleHelp size={12}/>{ru?"Метки B/S — только записанные виртуальные сделки":"B/S markers = recorded virtual fills"}</span>
     </footer>
   </section>;
