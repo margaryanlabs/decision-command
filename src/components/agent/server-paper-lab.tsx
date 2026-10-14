@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck, BarChart3, BrainCircuit, Gauge, History, Film, Microscope } from "lucide-react";
@@ -59,39 +59,99 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   const [error,setError]=useState("");
   const [clock,setClock]=useState(Date.now());
   const [readAt,setReadAt]=useState(0);
+  // Auth transitions MUST evict prior-account research state immediately.
+  // A late response from an old polling request may never overwrite new-user data.
+  const activeOwnerRef=useRef<string|null>(null);
+  const requestVersionRef=useRef(0);
+  const [ownerEpoch,setOwnerEpoch]=useState(0);
+  const clearOwnerData=useCallback(()=>{
+    setRuns([]);
+    setL2Rows([]);
+    setSelectedId("");
+    setSelectedFillId(null);
+    setReadAt(0);
+    setWorkspace("overview");
+    setOwnerEpoch(v=>v+1); // remount any locally imported peer research
+  },[]);
   const refresh=useCallback(async(silent=false)=>{
-    if(!supabase){setLoading(false);setError("SUPABASE_NOT_CONFIGURED");return;}
+    if(!supabase){clearOwnerData();setLoading(false);setError("SUPABASE_NOT_CONFIGURED");return;}
+    const version=++requestVersionRef.current;
     if(!silent)setLoading(true);
     try{
+      const {data:{user},error:authError}=await supabase.auth.getUser();
+      if(version!==requestVersionRef.current)return;
+      if(authError||!user?.id){
+        if(activeOwnerRef.current!==null){
+          activeOwnerRef.current=null;
+          clearOwnerData();
+        }
+        throw Error("AUTH_REQUIRED");
+      }
+      const owner=user.id;
+      if(activeOwnerRef.current!==owner){
+        activeOwnerRef.current=owner;
+        clearOwnerData();
+      }
       const {data,error:e}=await supabase.rpc("veto_paper_lab_dashboard");
+      if(version!==requestVersionRef.current||activeOwnerRef.current!==owner)return;
       if(e)throw e;
       const value=(data as {runs?:unknown}|null)?.runs;
       if(!Array.isArray(value))throw Error("INVALID_SERVER_RESPONSE");
       const valid=value.filter((r):r is Run=>Boolean(r&&typeof r==="object"&&
         typeof (r as Run).id==="string"&&Array.isArray((r as Run).marks)&&Array.isArray((r as Run).fills)));
       setRuns(valid);
-      // Separate owner-verified L2 preflight RPC; optional while a migration
-      // is rolling out. Never let an evidence read failure hide paper balances.
+      // The separate owner-scoped L2 RPC is optional, and cannot grant trading authority.
       const gate=await supabase.rpc("veto_paper_lab_l2_status");
-      if(!gate.error && Array.isArray(gate.data)) {
+      if(version!==requestVersionRef.current||activeOwnerRef.current!==owner)return;
+      if(!gate.error&&Array.isArray(gate.data)){
         setL2Rows((gate.data as unknown[]).filter((value):value is L2EntryEvidence=>
-          Boolean(value && typeof value==="object" && typeof (value as L2EntryEvidence).run_id==="string")));
-      }
+          Boolean(value&&typeof value==="object"&&typeof (value as L2EntryEvidence).run_id==="string")));
+      }else setL2Rows([]);
       setSelectedId(id=>valid.some(r=>r.id===id)?id:(valid.find(r=>r.status==="RUNNING")??valid[0])?.id??"");
       setReadAt(Date.now());
-      if(!silent)setError("");
+      setError("");
     }catch{
-      setError(ru?"Сервер не подтвердил данные. Проверьте подключение и вход.":"Server data could not be verified.");
-    }finally{if(!silent)setLoading(false);}
-  },[ru]);
+      if(version===requestVersionRef.current)
+        setError(ru?"Сервер не подтвердил данные. Проверьте подключение и вход.":"Server data could not be verified. Check sign-in and connection.");
+    }finally{
+      if(version===requestVersionRef.current&&!silent)setLoading(false);
+    }
+  },[ru,clearOwnerData]);
   useEffect(()=>{
+    if(!supabase){void refresh();return;}
+    let mounted=true;
+    const queued=new Set<number>();
+    // Scheduling outside the auth callback avoids Supabase auth-lock reentrancy.
+    const scheduleRefresh=()=>{
+      const id=window.setTimeout(()=>{
+        queued.delete(id);
+        if(mounted)void refresh();
+      },0);
+      queued.add(id);
+    };
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      const nextOwner=session?.user?.id??null;
+      if(nextOwner!==activeOwnerRef.current){
+        activeOwnerRef.current=nextOwner;
+        requestVersionRef.current++;
+        clearOwnerData();
+      }
+      if(event==="INITIAL_SESSION"||event==="SIGNED_IN"||
+         event==="SIGNED_OUT"||event==="USER_UPDATED")scheduleRefresh();
+    });
     void refresh();
     const timer=window.setInterval(()=>{
       setClock(Date.now());
       if(document.visibilityState==="visible")void refresh(true);
     },30000);
-    return ()=>window.clearInterval(timer);
-  },[refresh]);
+    return ()=>{
+      mounted=false;
+      requestVersionRef.current++;
+      subscription.unsubscribe();
+      window.clearInterval(timer);
+      queued.forEach(id=>window.clearTimeout(id));
+    };
+  },[refresh,clearOwnerData]);
   const selected=runs.find(r=>r.id===selectedId)??runs[0]??null;
   const l2=selected?l2Rows.find(row=>row.run_id===selected.id)??null:null;
   const l2At=l2?.observed_at?Date.parse(l2.observed_at):Number.NaN;
@@ -325,7 +385,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     }} ru={ru} now={clock}/>}
     {workspace==="execution" && <PaperExecutionReality symbol={symbol} ru={ru}/>}
     {workspace==="replay" && <PaperTradeReplay fills={fills} marks={selected?.marks??[]} symbol={selected?.symbol??symbol} ru={ru} focusFillId={selectedFillId}/>}
-    {workspace==="research" && <PaperResearchLab runs={runs} selectedId={selected?.id??""}
+    {workspace==="research" && <PaperResearchLab key={ownerEpoch} runs={runs} selectedId={selected?.id??""}
       onSelect={id=>{setSelectedId(id);}} ru={ru} now={clock}/>}
     {workspace==="history" && <>
     {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5">
