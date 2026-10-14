@@ -11,7 +11,7 @@ Per the current OpenAI Plugins submission documentation:
 - A skills-only plugin may be submitted and reviewed as **Skills only**.
 - A public combined MCP + skills plugin must include its remote MCP configuration in the **initial submission**; adding MCP to an existing skills-only plugin is not supported.
 - Publishing a personal PRIVATE plugin requires a separate Platform submission/review/publisher-controlled launch, not a `plugin.json` version bump.
-- The existing plugin must remain identifiable and usable. Do not replace the private skills plugin just to create an unrelated submission.
+- The existing plugin must remain identifiable and usable. Its v0.9.4 package declares the optional remote VETO MCP in mcp.json; that does not establish ChatGPT installation or tool authorization.
 - An installed custom read-only MCP app, if enabled on a user account, is **separate from** this skills-only plugin. No skill, website button or ZIP can authorize it on the user's behalf.
 
 ## Confirmed features vs limitations
@@ -21,7 +21,7 @@ Per the current OpenAI Plugins submission documentation:
 - Portfolio risk, shock modeling, simple linear perpetual economics, closed-trade journal statistics.
 - Evidence-first public GET fallback `/api/veto-public-readout?symbol=BTC` for dated, PUBLIC worker/model observations.
 - Website charts via `/risk-check`, source-dated evidence via `/plugin`.
-- No direct remote MCP binding, private trading account access, exchange execution, independently certified live prices, or guaranteed trade decisions.
+- An MCP configuration file is bundled, but live connection/approval inside ChatGPT is unverified. There is no private trading account access, exchange execution, independently certified live prices, or guaranteed trade decisions.
 
 ### Separate remote MCP server
 - Eleven public, READ-ONLY tools, if independently connected/authorized.
@@ -70,14 +70,14 @@ Publisher identity is **not confirmed by the source repository**. Do not select 
 
 ## Release gates that must be manually confirmed
 
-- [x] Existing personal plugin and source repo identified; do not publish a duplicate without user instruction.
+- [x] Existing personal plugin and source repo identified; optional remote MCP declared as of plugin v0.9.4, but authorization not established.
 - [x] Public website routes for logo/landing/privacy/terms/support implemented.
 - [x] Public GET readout and 11-tool read-only MCP endpoint implemented; UTC timestamp and expiry gates exist.
 - [x] Build/typecheck and regression tests executed in Vercel preview.
 - [ ] **Platform publisher identity verified** for the chosen legal publisher (individual vs company) in the exact submitting organization.
 - [ ] **Apps Management Write** permission in that organization.
-- [ ] **Upload** a finalized, complete (including existing images) skills-only package, choose existing plugin identity when portal supports it, or use the platform's explicit submission path.
-- [ ] **Optional new MCP-backed public submission**: requires a new initial MCP-inclusive package and separate review; should only occur with user's authorization, as it is *not* an in-place upgrade of the skills-only plugin.
+- [ ] **Upload** the finalized complete package with images. In the portal choose submission type according to the actual validated package (Skills only or With MCP), not based on assumptions about existing personal preview identity.
+- [ ] **Public MCP-backed submission**: requires an MCP-inclusive initial public submission and separate review. Do not create a duplicate private plugin or assume the portal reuses a personal preview identity.
 - [ ] If submitting MCP: domain challenge token issued in submission dashboard, deployed at the provided `/.well-known/openai-apps-challenge` path (never invent or prepopulate the token); scan all 11 tools and check actual server responses.
 - [ ] Select actual country availability; submit 5 positive and 3 negative real test results, not unrun examples.
 - [ ] Complete policy attestations and click Submit for Review in the Platform dashboard.
