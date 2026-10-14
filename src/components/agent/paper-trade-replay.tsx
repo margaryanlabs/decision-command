@@ -101,8 +101,8 @@ export function PaperTradeReplay({fills,marks,symbol,ru,focusFillId}:{
  },[selected?.id,symbol,window?.interval,window?.start,window?.end,refreshIndex]);
  useEffect(()=>{
    if(!playing||bars.length===0)return;
-   const timer=window.setInterval(()=>setFrame(n=>Math.min(n+1,bars.length)),speed===1?600:175);
-   return ()=>window.clearInterval(timer);
+   const timer=globalThis.setInterval(()=>setFrame(n=>Math.min(n+1,bars.length)),speed===1?600:175);
+   return ()=>globalThis.clearInterval(timer);
  },[playing,bars.length,speed]);
  useEffect(()=>{if(frame>=bars.length)setPlaying(false);},[frame,bars.length]);
  // The playback clock advances only at actual candle close timestamps.
