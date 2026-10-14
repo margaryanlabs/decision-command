@@ -28,7 +28,7 @@ export function VetoMcpSetup(){
     Bring VETO's read-only tools into ChatGPT.
    </h2>
    <p className="mt-3 text-sm leading-7 text-white/60">
-    Our personal VETO plugin is skills-only. Installing that plugin does not connect
+    Our VETO plugin includes MCP configuration. Installing it does not necessarily connect
     the 11 backend MCP tools. ChatGPT must authorize the existing public server separately.
     The connection is made in your account — not from this website.
    </p>
