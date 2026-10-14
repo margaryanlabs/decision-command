@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { BarChart3, CandlestickChart, ChartNoAxesCombined, CircleHelp, Expand, Minimize2, MoveLeft, MoveRight, Plus, Minus, RefreshCw, ShieldCheck, Waves } from "lucide-react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
+import { visiblePaperLevels, type PaperPositionView } from "@/domain/paper-position-view";
 
 type Interval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
 type ChartMode = "CANDLES" | "LINE";
@@ -47,7 +48,9 @@ function ema(rows: readonly Candle[], period: number, intervalMs: number): Array
   return result;
 }
 
-export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: string; fills?: TradeMarker[]; ru: boolean}) {
+export function PaperCandlestickChart({ symbol, fills = [], position = null, ru }: {
+  symbol: string; fills?: TradeMarker[]; position?: PaperPositionView|null; ru: boolean;
+}) {
   const [interval, setInterval] = useState<Interval>("15m");
   const [mode, setMode] = useState<ChartMode>("CANDLES");
   const [showVolume, setShowVolume] = useState(true);
@@ -134,6 +137,10 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
     return {min,max,priceY,x,width,maxVolume,ma20:buildPath(moving20),ma50:buildPath(moving50),bbUp:buildPath(upper),bbLow:buildPath(lower)};
   },[rows,interval]);
 
+  // Only overlay the live open SERVER paper position on the newest candle window.
+  // A historical pan cannot turn today's triggers into old exchange orders.
+  const overlayPosition=position?.symbol===symbol?position:null;
+  const levels=visiblePaperLevels(overlayPosition,plotted,false===historicalWindow);
   const change = ready ? ((last!.close / rows[0]!.open)-1)*100 : null;
   const recentTime = last?.closeTime ? new Date(last.closeTime).toLocaleString(ru?"ru-RU":"en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC" : "—";
   const label = (at: number) => new Date(at).toLocaleString(ru?"ru-RU":"en-US",{day:"2-digit",month:"short",hour:interval==="1d"?undefined:"2-digit",minute:interval==="1d"?undefined:"2-digit",timeZone:"UTC"});
@@ -221,6 +228,15 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
             {indicators.includes("EMA50") && plotted!.ma50 && <path d={plotted!.ma50} fill="none" stroke="#b0b0b0" strokeWidth="1.55" opacity=".92"/>}
             {indicators.includes("BB20") && plotted!.bbUp && <g><path d={plotted!.bbUp} fill="none" stroke="#808080" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/><path d={plotted!.bbLow} fill="none" stroke="#808080" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/></g>}
             {fills.filter(f=>f.side==="BUY"||f.side==="CLOSE").slice(-80).map((f,i)=>{const time=Date.parse(f.created_at);if(!Number.isFinite(time))return null;const index=rows.findIndex(c=>c.openTime<=time && c.openTime+SPAN[interval]>time);if(index<0)return null;const c=rows[index]!,buy=f.side==="BUY",x=plotted!.x(index),y=buy?plotted!.priceY(c.low)+16:plotted!.priceY(c.high)-16;return <g key={f.created_at+f.side+i}><circle cx={x} cy={y} r="9.5" fill={buy?"#1d5145":"#603b43"} stroke={buy?GREEN:RED} strokeWidth="1.5"/><text x={x} y={y+3.5} textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">{buy?"B":"S"}</text></g>})}
+            {levels.map(level=>{
+              const y=plotted!.priceY(level.price);
+              const stroke=level.tone==="risk"?"#e98989":level.tone==="reward"?"#65c99c":"#d8d8d8";
+              return <g key={"model"+level.name} pointerEvents="none" aria-label={"Paper "+level.name+" model price "+fmt(level.price)}>
+                <line x1="27" x2="994" y1={y} y2={y} stroke={stroke} strokeWidth="1.5" strokeOpacity=".94" strokeDasharray={level.name==="ENTRY"?"5 4":"7 5"}/>
+                <rect x="33" y={y-10} width="116" height="20" rx="4" fill="var(--paper-chart-bottom)" stroke={stroke} strokeOpacity=".7"/>
+                <text x="40" y={y+3.5} fill={stroke} fontSize="10" fontWeight="700" fontFamily="monospace">{level.name==="TARGET"?"TP":level.name} · {fmt(level.price)}</text>
+              </g>;
+            })}
             {hover !== null && selected && <g><line x1={plotted!.x(selectedIndex)} x2={plotted!.x(selectedIndex)} y1="43" y2="424" stroke="#cccccc" strokeOpacity=".55" strokeDasharray="4 5"/><line x1="25" x2="997" y1={plotted!.priceY(selected.close)} y2={plotted!.priceY(selected.close)} stroke="#cccccc" strokeOpacity=".35" strokeDasharray="4 5"/></g>}
           </g>
           {showVolume && rows.map((c,i)=>{const vHeight=c.volume/plotted!.maxVolume*59;return <rect key={"vol"+c.openTime} x={plotted!.x(i)-plotted!.width/2} y={422-vHeight} width={plotted!.width} height={vHeight} fill={c.close>=c.open?GREEN:RED} opacity=".42"/>;})}
@@ -232,7 +248,9 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
     </div>
     <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.07] px-4 py-3 text-[10px] leading-5 text-[#aaaaaa] sm:px-6">
       <span className="inline-flex items-center gap-2"><ShieldCheck size={13} className="text-[#9dbdab]"/> {ru?"Реальные биржевые OHLCV · график только для анализа · исполнение агента моделируется отдельно":"Observed exchange OHLCV · read-only chart · agent uses separately modeled executions"}</span>
-      <span className="inline-flex items-center gap-1"><CircleHelp size={12}/>{ru?"Метки B/S — только записанные виртуальные сделки":"B/S markers = recorded virtual fills"}</span>
+      <span className="inline-flex items-center gap-1"><CircleHelp size={12}/>{overlayPosition
+        ? ru?"ENTRY / STOP / TP — только пороги серверной модели, НЕ биржевые ордера":"ENTRY / STOP / TP are server-model triggers, NOT exchange orders"
+        : ru?"Метки B/S — только записанные виртуальные сделки":"B/S markers = recorded virtual fills"}</span>
     </footer>
   </section>;
 }
