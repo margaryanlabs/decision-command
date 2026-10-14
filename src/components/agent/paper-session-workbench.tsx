@@ -186,7 +186,7 @@ export function PaperSessionWorkbench({
               <span>{ru ? "Объём виртуальной покупки, USD" : "Simulated buy notional, USD"}</span>
               <input type="number" min="1" step="1" inputMode="decimal" value={orderUsd}
                 onChange={e => setOrderUsd(e.target.value)}
-                className="min-h-12 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-base text-[color:var(--paper-ink)]" />
+                className="min-h-12 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-base text-white" />
             </label>
             <p className="mt-2 text-[11px] text-muted-foreground">
               {ru ? "Максимум свободной экспозиции" : "Additional allowed exposure"}: {capacity === null ? "—" : currency(capacity)}
@@ -228,12 +228,12 @@ export function PaperSessionWorkbench({
                   <LineChart data={current.fills.map((fill, index) => ({
                     index: index + 1, equity: fill.equityAtFillUsd, when: fill.at,
                   }))} margin={{ top: 8, right: 12, bottom: 12, left: 2 }}>
-                    <CartesianGrid strokeDasharray="3 6" stroke="var(--paper-grid)" strokeOpacity={0.23} />
+                    <CartesianGrid strokeDasharray="3 6" stroke="#53606b" strokeOpacity={0.23} />
                     <XAxis dataKey="index" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} width={64} domain={["auto", "auto"]} />
-                    <Tooltip contentStyle={{ background: "var(--paper-panel-deep)", border: "1px solid var(--paper-border)", color: "var(--paper-ink)", borderRadius: 12 }}
+                    <Tooltip contentStyle={{ background: "#101720", border: "1px solid #52606c", borderRadius: 12 }}
                       formatter={v => [currency(Number(v)), "Paper equity"]} />
-                    <Line type="linear" dataKey="equity" stroke="var(--paper-line)" strokeWidth={2} dot={{ r: 4 }} isAnimationActive={false} />
+                    <Line type="linear" dataKey="equity" stroke="#96bdc8" strokeWidth={2} dot={{ r: 4 }} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
