@@ -130,34 +130,82 @@ test("reverse sizing correctly reduces ceiling for explicit round-trip costs",as
  assert.equal(fail.error.code,-32602);
 });
 
-test("MCP exposes bounded actual-public VETO model readout without trade authority", async()=>{
+test("MCP returns a RECENT model observation only after independent server-side source and expiry validation",async()=>{
+ const NOW=Date.parse("2026-10-14T15:00:10Z");
+ const iso=d=>new Date(NOW+d).toISOString();
  const fixed={
-  kind:"VETO_PUBLIC_READOUT_V1", requestedSymbol:"BTC",
-  checkedAt:"2026-10-14T13:45:38Z",sourceVerified:true,
-  marketState:{label:"OBSERVE",asOf:"2026-10-14T13:45:35Z",verified:true},
-  marketSafety:{verdict:"CAUTION",verified:true},
-  publishedModelAdmissions:[{direction:"long",publishedAction:"VETO",reasonCodes:["EVENT_RISK_WINDOW"]}],
-  authorizesTrade:false,liveExchangeQuoteVerified:false,verifiedLiveTradeDecisionAvailable:false,
+  kind:"VETO_PUBLIC_READOUT_V1",requestedSymbol:"BTC",
+  source:"VETO_PUBLIC_READ_MODELS",checkedAt:iso(-1000),
+  sourceVerified:true,authorizesTrade:false,
+  liveExchangeQuoteVerified:false,verifiedLiveTradeDecisionAvailable:false,
+  heartbeat:{verified:true,observedAt:iso(-3000)},
+  marketState:{verified:true,asOf:iso(-2000),label:"READY",qualityScore:95},
+  marketSafety:{verified:true,asOf:iso(-2000),verdict:"CLEAN",safetyScore:90},
+  publishedModelAdmissions:[{
+    direction:"long",publishedAction:"WAIT",asOf:iso(-2000),expiresAt:iso(5000),
+    modelVersion:"empirical-1",confidenceOfModelPct:55,evidenceCoveragePct:91,
+    reasonCodes:["NO_EDGE"]
+  }],
+  privateKey:"SHOULD_NOT_ESCAPE",
  };
  let observedSymbol="";
- const result=await handleVetoPublicMcpRpc(rpc("tools/call",{
-   name:"veto_public_model_readout",arguments:{symbol:"BTC"},
- }),async (target,symbol)=>{
+ const fetchReadout=async (target,symbol)=>{
    assert.equal(target,"readout");observedSymbol=symbol;return fixed;
- });
+ };
+ const call=()=>handleVetoPublicMcpRpc(rpc("tools/call",{
+   name:"veto_public_model_readout",arguments:{symbol:"BTC"}
+ }),fetchReadout,NOW);
+ const result=await call();
  assert.equal(observedSymbol,"BTC");
  const packet=JSON.parse(result.result.content[0].text);
- assert.equal(packet.publishedModelAdmissions[0].publishedAction,"VETO");
+ assert.equal(packet.admissionReadiness,"RECENT");
+ assert.equal(packet.admissionValidUntil,iso(5000));
+ assert.equal(packet.admissionObservationCount,1);
+ assert.equal(packet.publishedModelAdmissions[0].publishedAction,"WAIT");
  assert.equal(result.result.structuredContent.authorizesTrade,false);
  assert.equal(packet.liveExchangeQuoteVerified,false);
  assert.equal(result.result.isError,false);
- const invalid=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"../../secrets"}}),async()=>fixed);
+ assert.notEqual(packet.privateKey,"SHOULD_NOT_ESCAPE","Upstream extras must not leak into MCP");
+ const invalid=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"../../secrets"}}),fetchReadout,NOW);
  assert.equal(invalid.error.code,-32602);
- const extra=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"BTC",apiKey:"secret"}}),async()=>fixed);
+ const extra=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"BTC",apiKey:"secret"}}),fetchReadout,NOW);
  assert.equal(extra.error.code,-32602);
- const unavailable=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"ETH"}}),async()=>{throw Error("network down")});
+ const unavailable=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"ETH"}}),
+  async()=>{throw Error("network down")},NOW);
  assert.equal(unavailable.result.isError,true);
  const packetDown=JSON.parse(unavailable.result.content[0].text);
+ assert.equal(packetDown.admissionReadiness,"UNAVAILABLE");
  assert.equal(packetDown.authorizesTrade,false);
  assert.deepEqual(packetDown.publishedModelAdmissions,[]);
+});
+test("MCP downgrades no admission, missing safety, and expired source and HIDES all directional labels",async()=>{
+ const NOW=Date.parse("2026-10-14T15:00:10Z");
+ const iso=d=>new Date(NOW+d).toISOString();
+ const fixed={
+  kind:"VETO_PUBLIC_READOUT_V1",requestedSymbol:"BTC",source:"VETO_PUBLIC_READ_MODELS",
+  checkedAt:iso(-1000),sourceVerified:true,
+  heartbeat:{verified:true,observedAt:iso(-3000)},
+  marketState:{verified:true,asOf:iso(-2000)},
+  marketSafety:{verified:true,asOf:iso(-2000)},
+  authorizesTrade:false,liveExchangeQuoteVerified:false,verifiedLiveTradeDecisionAvailable:false,
+  publishedModelAdmissions:[{direction:"long",publishedAction:"ENTER_LONG",asOf:iso(-2000),expiresAt:iso(-100),
+   modelVersion:"v1",confidenceOfModelPct:99,evidenceCoveragePct:95}],
+ };
+ const scenarios=[
+  {raw:{...fixed,publishedModelAdmissions:[]},status:"NO_ADMISSION"},
+  {raw:{...fixed,marketSafety:{verified:false,asOf:iso(-2000)}},status:"INSUFFICIENT"},
+  {raw:fixed,status:"EXPIRED"},
+  {raw:{...fixed,checkedAt:iso(-90000)},status:"EXPIRED"}
+ ];
+ for(const {raw,status} of scenarios) {
+  const r=await handleVetoPublicMcpRpc(rpc("tools/call",{
+    name:"veto_public_model_readout",arguments:{symbol:"BTC"}
+  }),async()=>raw,NOW);
+  const value=JSON.parse(r.result.content[0].text);
+  assert.equal(value.admissionReadiness,status);
+  assert.equal(value.admissionObservationCount,0);
+  assert.deepEqual(value.publishedModelAdmissions,[]);
+  assert.equal(value.authorizesTrade,false);
+  assert.equal(r.result.isError,false);
+ }
 });
