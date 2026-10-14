@@ -30,7 +30,7 @@ const valid=(x:ReplayFill,now:number)=>
  Number.isFinite(x.fee_usd)&&x.fee_usd>=0&&Number.isFinite(x.notional_usd)&&x.notional_usd>0;
 
 /** Orphan CLOSE and ambiguous overlapping BUY are deliberately not replayable. */
-export function buildReplayTrades(fills:readonly ReplayFill[],now:number):ReplayTrade[]{
+export function buildReplayTrades(fills:readonly ReplayFill[],now:number,maxTrades=30):ReplayTrade[]{
  if(!Number.isFinite(now))return [];
  const seen=new Set<string>();
  const sorted=fills.filter(f=>valid(f,now)).sort((a,b)=>
@@ -53,7 +53,7 @@ export function buildReplayTrades(fills:readonly ReplayFill[],now:number):Replay
    }
  }
  if(open&&!ambiguous)out.push({id:open.id+"-OPEN",entry:open,exit:null,status:"OPEN",start:safeAt(open.created_at),end:null});
- return out.sort((a,b)=>b.start-a.start).slice(0,30);
+ return out.sort((a,b)=>b.start-a.start).slice(0,Math.max(1,Math.min(100,Math.floor(maxTrades)||30)));
 }
 
 /** Caps upstream public candle request at 240 complete bars, with some lead-in. */
