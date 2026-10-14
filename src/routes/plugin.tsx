@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BarChart3, Calculator, Fingerprint, ShieldCheck, BookOpen, Layers, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { VetoPluginMcpDiagnostics } from "@/components/public/veto-plugin-mcp-diagnostics";
+import { VetoMcpSetup } from "@/components/public/veto-mcp-setup";
 import { VetoPublicAssetEvidence } from "@/components/public/veto-public-asset-evidence";
 
 export const Route = createFileRoute("/plugin")({
@@ -60,6 +61,7 @@ function VetoPlugin() {
       </div>
       <VetoPublicAssetEvidence/>
       <VetoPluginMcpDiagnostics/>
+      <VetoMcpSetup/>
       <footer className="mt-12 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-xs text-white/55"><Link to="/plugin/privacy" className="hover:text-white">Privacy</Link><Link to="/plugin/terms" className="hover:text-white">Terms</Link><Link to="/plugin/support" className="hover:text-white">Support</Link><Link to="/" className="hover:text-white">VETO website</Link></footer>
     </section>
   </main>;
