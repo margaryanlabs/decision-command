@@ -38,11 +38,11 @@ function parsePosition(value:unknown):Position|null {
 }
 export function publicPortfolioRiskPreview(value:unknown) {
   if(!record(value)||!keysOnly(value,["positions","accountEquityUsd","maxAccountRiskPct"])||
-    !Array.isArray(value.positions)||value.positions.length<1||value.positions.length>15)return null;
+    !Array.isArray(value["positions"])||value["positions"].length<1||value["positions"].length>15)return null;
   const {accountEquityUsd,maxAccountRiskPct}=value;
   if(accountEquityUsd!==undefined&&!amount(accountEquityUsd,0.01)||
      maxAccountRiskPct!==undefined&&(!amount(maxAccountRiskPct,0.01,100)||accountEquityUsd===undefined))return null;
-  const positions=value.positions.map(parsePosition);
+  const positions=value["positions"].map(parsePosition);
   if(positions.some(p=>p===null))return null;
   const seenBySymbol=new Map<string,{symbol:string;grossNotionalUsd:number;signedNotionalUsd:number}>();
   let totalGross=0,totalSigned=0,totalStopLoss=0,totalCost=0;
