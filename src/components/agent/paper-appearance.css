@@ -270,3 +270,14 @@ html[data-veto-appearance="light"] .veto-paper-arena .paper-chart-tool:hover:not
 html[data-veto-appearance="light"] .veto-paper-arena .paper-workspace-tab:hover {
   background: var(--paper-accent-muted);
 }
+
+/* Trade direction selectors have dark green/red fills in Graphite. In white
+ * mode the same states get pale fills so their semantic dark ink stays legible. */
+html[data-veto-appearance="light"] .veto-paper-arena [class~="bg-[#244538]"] {
+  background-color: #e6f4ec !important;
+  border-color: rgba(18,107,71,.28) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena [class~="bg-[#49343b]"] {
+  background-color: #fff0f1 !important;
+  border-color: rgba(179,45,67,.27) !important;
+}
