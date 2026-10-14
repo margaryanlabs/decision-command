@@ -20,6 +20,16 @@ async def publish_data_health(pool: asyncpg.Pool, symbols: list[str]) -> None:
                      data_quality_status::text as detail,30::int as stale_after_seconds
                 from public.veto_market_state_latest where symbol=any($1::text[])
               union all
+              -- A per-asset durable raw-book checkpoint distinguishes a healthy
+              -- websocket/worker from a scoring pipeline stalled for one symbol.
+              -- The public row exposes only evidence age, not prices or orders.
+              select 'orderbook',s.symbol,cp.observed_at,'bybit orderbook checkpoint',
+                     case when cp.observed_at is null then 'PENDING' else 'LIVE' end,
+                     'Durable market-source ACK',30
+                from unnest($1::text[]) s(symbol)
+                left join veto.ingestion_checkpoints cp
+                  on cp.venue='bybit' and cp.feed='orderbook' and cp.symbol=s.symbol
+              union all
               select 'features',s.symbol,f.event_ts,coalesce(array_to_string(f.source_venues,', '),'market providers'),
                      case when f.event_ts is null then 'PENDING' else 'LIVE' end,
                      'Persisted market observations',30

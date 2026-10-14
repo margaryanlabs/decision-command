@@ -57,3 +57,18 @@ def test_data_health_lookup_uses_indexable_symbol_predicate() -> None:
     assert "order by f.event_ts desc limit 1" in sql
     assert "upper(symbol)=upper(s.symbol)" not in sql
     assert "f.event_ts" in sql
+
+
+def test_public_orderbook_lane_uses_durable_per_symbol_ingestion_acks() -> None:
+    pool = FakePool()
+    asyncio.run(publish_data_health(pool, ["BTC", "LINK"]))  # type: ignore[arg-type]
+    sql, symbols = pool.conn.calls[0]
+    assert symbols == ["BTC", "LINK"]
+    assert "select 'orderbook',s.symbol,cp.observed_at" in sql
+    assert "left join veto.ingestion_checkpoints cp" in sql
+    assert "cp.venue='bybit' and cp.feed='orderbook' and cp.symbol=s.symbol" in sql
+    assert "'Durable market-source ACK',30" in sql
+    # No book price, liquidity depth, or private exchange/account credentials
+    # are projected into the guest-readable health table.
+    assert "cp.mid_price" not in sql
+    assert "cp.best_bid" not in sql
