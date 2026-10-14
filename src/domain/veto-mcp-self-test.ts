@@ -106,7 +106,7 @@ export async function runVetoPublicMcpSelfTest(
     if(isError||packet["status"]==="UNAVAILABLE")health="UNAVAILABLE";
     else {
       const coverage=object(packet["coverage"])?packet["coverage"]:null;
-      health=coverage?.["status"]==="READY"?"CURRENT":
+      health=coverage?.["status"]==="ALL_RECENT"?"CURRENT":
         coverage?.["status"]==="PARTIAL"?"PARTIAL":"UNAVAILABLE";
     }
   } catch {
