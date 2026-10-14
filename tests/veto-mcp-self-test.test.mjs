@@ -1,0 +1,97 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {handleVetoPublicMcpRpc} from "../src/domain/veto-public-mcp.ts";
+import {runVetoPublicMcpSelfTest} from "../src/domain/veto-mcp-self-test.ts";
+
+function mockFetch({health="PARTIAL",modify}={}) {
+  const calls=[];
+  const f=async(path,init)=>{
+    calls.push({path,init});
+    assert.equal(path,"/mcp");
+    assert.equal(init.method,"POST");
+    assert.equal(init.credentials,"omit");
+    assert.equal(init.cache,"no-store");
+    assert.match(init.headers.Accept,/application\/json/);
+    const body=JSON.parse(init.body);
+    assert.ok(["initialize","tools/list","tools/call"].includes(body.method));
+    assert.doesNotMatch(init.body,/apikey|api_key|private_key|access_token|password|secret/i);
+    const now=Date.now();
+    const iso=ms=>new Date(now+ms).toISOString();
+    const load=async target=>{
+      if(target!=="health")throw Error("Unexpected loader");
+      if(health==="UNAVAILABLE")throw Error("offline");
+      return {
+        heartbeats:[{heartbeat_at:iso(-3000),status:"HEALTHY",last_market_event_at:iso(-4000),last_signal_at:iso(-5000)}],
+        states:[{
+          symbol:"BTC",event_ts:iso(-3000),market_state:"WAIT",
+          data_quality_status:"GOOD",data_quality_score:95,
+        }],
+      };
+    };
+    let packet=await handleVetoPublicMcpRpc(body,load,now);
+    if(modify)packet=modify(packet,body);
+    return Response.json(packet);
+  };
+  return {f,calls};
+}
+
+test("user-triggered live protocol check tests actual tools and separate market states",async()=>{
+  const {f,calls}=mockFetch();
+  const r=await runVetoPublicMcpSelfTest(f);
+  assert.equal(r.status,"PASS");
+  assert.equal(r.toolCount,10);
+  assert.equal(r.protocolOk,true);
+  assert.equal(r.riskMathOk,true);
+  assert.equal(r.health,"PARTIAL");
+  assert.equal(calls.length,4);
+  assert.equal(calls[0].path,"/mcp");
+  assert.ok(calls.every(call=>call.init.signal instanceof AbortSignal));
+});
+test("unavailable market states do not erase independently verified deterministic risk tools",async()=>{
+  const {f}=mockFetch({health:"UNAVAILABLE"});
+  const r=await runVetoPublicMcpSelfTest(f);
+  assert.equal(r.status,"PASS");
+  assert.equal(r.riskMathOk,true);
+  assert.equal(r.health,"UNAVAILABLE");
+  assert.equal(r.message,"MCP_READY_SOURCE_UNAVAILABLE");
+});
+test("missing tool cannot be called ready",async()=>{
+  const {f}=mockFetch({modify:(data,req)=>{
+    if(req.method==="tools/list"){
+      return {...data,result:{tools:data.result.tools.slice(0,9)}};
+    }
+    return data;
+  }});
+  const r=await runVetoPublicMcpSelfTest(f);
+  assert.equal(r.status,"FAIL");
+  assert.equal(r.toolCount,9);
+  assert.equal(r.riskMathOk,false);
+  assert.equal(r.message,"MCP_EXPECTED_TOOLS_MISSING");
+  assert.equal(r.health,"NOT_CHECKED");
+});
+test("fake risk math cannot be called ready",async()=>{
+  const {f}=mockFetch({modify:(data,req)=>{
+    if(req.params?.name==="veto_trade_risk_preview"){
+      const payload=JSON.parse(data.result.content[0].text);
+      payload.estimatedStopLossUsd=0;
+      return {...data,result:{...data.result,content:[{type:"text",text:JSON.stringify(payload)}]}};
+    }
+    return data;
+  }});
+  const r=await runVetoPublicMcpSelfTest(f);
+  assert.equal(r.status,"FAIL");
+  assert.equal(r.message,"MCP_SAMPLE_RISK_MISMATCH");
+  assert.equal(r.health,"NOT_CHECKED");
+});
+test("missing VETO server, 405, HTML or malformed JSON fails closed",async()=>{
+  for(const response of [
+    new Response("MCP server accepts POST only",{status:405}),
+    new Response("<html>login</html>",{status:200,headers:{"Content-Type":"text/html"}}),
+    new Response('{"jsonrpc":"2.0","id":99,"result":{}}',{status:200}),
+  ]){
+    const r=await runVetoPublicMcpSelfTest(async()=>response.clone());
+    assert.equal(r.status,"FAIL");
+    assert.equal(r.health,"NOT_CHECKED");
+    assert.equal(r.protocolOk,false);
+  }
+});
