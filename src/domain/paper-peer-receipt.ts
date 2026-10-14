@@ -71,8 +71,8 @@ function validatePaperPeerReceipt(value:unknown):PaperPeerReceipt|null {
       (v.closedTrades<10&&v.profitFactor!==null))
     return null;
   if(typeof v.firstCloseUtc!=="string"||typeof v.lastCloseUtc!=="string"||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(v.firstCloseUtc)||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(v.lastCloseUtc))
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v.firstCloseUtc)||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v.lastCloseUtc))
     return null;
   const from=Date.parse(v.firstCloseUtc),to=Date.parse(v.lastCloseUtc);
   if(!finite(from)||!finite(to)||from<=0||to<from||
