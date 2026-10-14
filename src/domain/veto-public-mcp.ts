@@ -9,8 +9,9 @@ import { tradeRiskPreview, tradeRiskBudgetPreview } from "./veto-trade-risk-prev
 import { publicPortfolioRiskPreview, publicScenarioStressPreview } from "./veto-public-risk-desk.ts";
 import { publicTradeJournalPreview, publicPerpetualRiskPreview } from "./veto-public-journal-perp.ts";
 import { summarizePublicMarketHealth } from "./veto-public-source-health.ts";
-export type McpReadTarget = "wire" | "archive" | "health";
-export type McpLoader = (target:McpReadTarget)=>Promise<unknown>;
+import { VETO_READOUT_SYMBOLS } from "./veto-public-readout.ts";
+export type McpReadTarget = "wire" | "archive" | "health" | "readout";
+export type McpLoader = (target:McpReadTarget,symbol?:string)=>Promise<unknown>;
 export const VETO_PUBLIC_TOOLS=[
   {
     name:"veto_public_briefings",
@@ -32,6 +33,15 @@ export const VETO_PUBLIC_TOOLS=[
     title:"VETO live-source readiness / freshness checks",
     description:"Check latest public VETO worker heartbeat and per-asset published MARKET STATE age/quality for the configured crypto universe. Current market-state freshness is not a tick price, BUY/SELL signal, win probability or trade authorization. Missing or stale evidence is explicitly unavailable.",
     inputSchema:{type:"object",properties:{},additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
+    name:"veto_public_model_readout",
+    title:"VETO public model evidence for one crypto asset",
+    description:"Fetch fresh, timestamped PUBLIC worker, market-state, safety, and directional-model admission observations for BTC/ETH/SOL/etc. Evidence is gated by source freshness and quality. Outputs WAIT/VETO/ENTER model labels ONLY when observed; these are NOT a live exchange quote, verified BUY/SELL signal, portfolio advice or authority to trade. Unverified or expired values are withheld.",
+    inputSchema:{type:"object",properties:{
+      symbol:{type:"string",enum:[...VETO_READOUT_SYMBOLS],description:"Crypto ticker, uppercase, e.g. BTC"}
+    },required:["symbol"],additionalProperties:false},
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
   },
   {
@@ -149,7 +159,7 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
   if(req.method==="initialize")return ok(id,{
     protocolVersion:"2025-06-18",
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:"veto-public-intelligence",version:"1.0.0"},
+    serverInfo:{name:"veto-public-intelligence",version:"1.1.0"},
     instructions:"Read-only, public, point-in-time VETO metadata. No personal trading, live quote feed, verified alpha, or decision authority. Always disclose as-of date and provenance.",
   });
   if(req.method==="ping")return ok(id,{});
@@ -158,13 +168,37 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
   if(!isObject(req.params)||typeof req.params["name"]!=="string")return fail(id,-32602,"Invalid params");
   const name=req.params["name"];
   const args=isObject(req.params["arguments"])?req.params["arguments"]:{};
-  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_portfolio_risk_preview","veto_scenario_stress_preview","veto_trade_journal_preview","veto_perpetual_risk_preview"].includes(name))
+  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_public_model_readout","veto_portfolio_risk_preview","veto_scenario_stress_preview","veto_trade_journal_preview","veto_perpetual_risk_preview"].includes(name))
     return fail(id,-32602,"Unknown public tool");
   if (name==="veto_public_briefings" && (Object.keys(args).some(k=>k!=="limit") ||
       (args["limit"]!==undefined && (!Number.isInteger(args["limit"]) || Number(args["limit"])<1 || Number(args["limit"])>10))))
     return fail(id,-32602,"Invalid limit");
   if ((name==="veto_historical_data_archive" || name==="veto_supported_crypto_assets" || name==="veto_public_market_state_health") && Object.keys(args).length)
     return fail(id,-32602,"Unexpected arguments");
+  if (name==="veto_public_model_readout") {
+    const symbol=args["symbol"];
+    if (Object.keys(args).length!==1 || typeof symbol!=="string" || !VETO_READOUT_SYMBOLS.includes(symbol))
+      return fail(id,-32602,"Unsupported crypto symbol");
+    try {
+      const packet=await load("readout",symbol);
+      if (!isObject(packet) || packet["kind"]!=="VETO_PUBLIC_READOUT_V1" ||
+          packet["requestedSymbol"]!==symbol || packet["authorizesTrade"]!==false ||
+          packet["liveExchangeQuoteVerified"]!==false ||
+          packet["verifiedLiveTradeDecisionAvailable"]!==false ||
+          typeof packet["sourceVerified"]!=="boolean") throw Error("PUBLIC_READOUT_UNVERIFIED");
+      return ok(id,{content:[{type:"text",text:JSON.stringify(packet)}],structuredContent:packet,isError:false});
+    } catch {
+      const unavailable={
+        kind:"VETO_PUBLIC_READOUT_V1",requestedSymbol:symbol,
+        checkedAt:new Date(nowMs).toISOString(),status:"UNAVAILABLE",
+        sourceVerified:false,reason:"PUBLIC_READOUT_UNAVAILABLE",
+        authorizesTrade:false,verifiedLiveTradeDecisionAvailable:false,
+        liveExchangeQuoteVerified:false,publishedModelAdmissions:[],
+      };
+      return ok(id,{content:[{type:"text",text:JSON.stringify(unavailable)}],
+        structuredContent:unavailable,isError:true});
+    }
+  }
   if (name==="veto_public_market_state_health") {
     try {
       const payload=await load("health");
