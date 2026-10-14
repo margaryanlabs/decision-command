@@ -225,7 +225,7 @@ function PaperTradingTerminal() {
   }, [current, equity, trusted, market, quoteAt, ru]);
 
   const reference = current?.quantity ? current.costBasisUsd / current.quantity : null;
-  const marginStyle = { color: "#888888", fontSize: 10 };
+  const marginStyle = { color: "var(--paper-axis)", fontSize: 10 };
   function manual(action: "BUY" | "CLOSE") {
     if (!current) return;
     const result = executePaperFill(current, action,
@@ -318,15 +318,15 @@ function PaperTradingTerminal() {
                     <stop offset="0%" stopColor="#ec8372" stopOpacity={0.2} />
                     <stop offset="100%" stopColor="#ec8372" stopOpacity={0} />
                   </linearGradient></defs>
-                  <CartesianGrid stroke="#292929" strokeDasharray="3 6" vertical={false} opacity={0.5} />
+                  <CartesianGrid stroke="var(--paper-grid)" strokeDasharray="3 6" vertical={false} opacity={0.5} />
                   <XAxis dataKey="at" type="number" domain={["dataMin", "dataMax"]} tickFormatter={v => new Date(v).toLocaleTimeString(ru ? "ru-RU" : "en-US", {hour:"2-digit",minute:"2-digit"})}
-                    stroke="#888888" tick={marginStyle} axisLine={false} tickLine={false} minTickGap={35} />
-                  <YAxis dataKey="price" domain={["auto", "auto"]} stroke="#888888" width={74}
+                    stroke="var(--paper-axis)" tick={marginStyle} axisLine={false} tickLine={false} minTickGap={35} />
+                  <YAxis dataKey="price" domain={["auto", "auto"]} stroke="var(--paper-axis)" width={74}
                     tickFormatter={v => number(Number(v))} tick={marginStyle} axisLine={false} tickLine={false} />
                   <Tooltip {...chartTheme} labelFormatter={v => new Date(Number(v)).toLocaleTimeString(ru ? "ru-RU" : "en-US")}
                     formatter={v => [money(Number(v)), t.liveMark]} />
-                  <Area type="monotone" dataKey="price" stroke="#f08d7c" strokeWidth={2.4} fill="url(#vetoPaperPrice)" isAnimationActive={false} />
-                  {reference !== null && <ReferenceLine y={reference} stroke="#aaaaaa" strokeDasharray="4 5" label={{ value: "ENTRY", fill: "#cccccc", fontSize: 9, position: "insideTopRight" }} />}
+                  <Area type="monotone" dataKey="price" stroke="var(--paper-brand)" strokeWidth={2.4} fill="url(#vetoPaperPrice)" isAnimationActive={false} />
+                  {reference !== null && <ReferenceLine y={reference} stroke="var(--paper-axis)" strokeDasharray="4 5" label={{ value: "ENTRY", fill: "var(--paper-axis)", fontSize: 9, position: "insideTopRight" }} />}
                 </AreaChart>
               </ResponsiveContainer> :
               <div className="flex h-[340px] flex-col items-center justify-center gap-3 text-center text-sm text-[var(--paper-secondary)]">
@@ -401,12 +401,12 @@ function PaperTradingTerminal() {
           {equitySeries.length > 1 ? <div className="px-3 pt-5 sm:px-5">
             <ResponsiveContainer width="100%" height={245}>
               <LineChart data={equitySeries}>
-                <CartesianGrid stroke="#292929" strokeDasharray="3 6" vertical={false} opacity={0.5} />
-                <XAxis dataKey="label" minTickGap={35} tick={marginStyle} stroke="#666666" axisLine={false} tickLine={false} />
-                <YAxis domain={["auto", "auto"]} tickFormatter={v => money(Number(v))} tick={marginStyle} stroke="#666666" width={76} axisLine={false} tickLine={false}/>
+                <CartesianGrid stroke="var(--paper-grid)" strokeDasharray="3 6" vertical={false} opacity={0.5} />
+                <XAxis dataKey="label" minTickGap={35} tick={marginStyle} stroke="var(--paper-axis)" axisLine={false} tickLine={false} />
+                <YAxis domain={["auto", "auto"]} tickFormatter={v => money(Number(v))} tick={marginStyle} stroke="var(--paper-axis)" width={76} axisLine={false} tickLine={false}/>
                 <Tooltip {...chartTheme} formatter={v => [money(Number(v)), t.equity]} />
-                <Line dataKey="equity" type="linear" stroke="#7cd4b5" strokeWidth={2.5} dot={{ r: 3, strokeWidth: 1 }} isAnimationActive={false} />
-                {current && <ReferenceLine y={current.initialCashUsd} stroke="#888888" strokeDasharray="4 5" />}
+                <Line dataKey="equity" type="linear" stroke="var(--paper-positive)" strokeWidth={2.5} dot={{ r: 3, strokeWidth: 1 }} isAnimationActive={false} />
+                {current && <ReferenceLine y={current.initialCashUsd} stroke="var(--paper-axis)" strokeDasharray="4 5" />}
               </LineChart>
             </ResponsiveContainer>
           </div> : <div className="flex h-[245px] items-center justify-center text-center text-xs text-[var(--paper-secondary)]">{t.pnlNote}</div>}
