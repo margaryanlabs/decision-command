@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {Activity,ArrowUpRight,Database,RefreshCw,ShieldAlert,ShieldCheck} from "lucide-react";
 
 type Asset="BTC"|"ETH"|"SOL";
@@ -25,9 +25,24 @@ export function VetoPublicAssetEvidence(){
   const [readout,setReadout]=useState<PublicReadout|null>(null);
   const [busy,setBusy]=useState(false);
   const [failure,setFailure]=useState<string|null>(null);
+  const [snapshotExpired,setSnapshotExpired]=useState(false);
+  // No market polling: expire the displayed observation locally when the
+  // evidence age or published model-admission expiry is reached.
+  useEffect(()=>{
+    if(!readout)return;
+    const checked=Date.parse(readout.checkedAt??"");
+    const expirationValues=(Array.isArray(readout.publishedModelAdmissions)?
+      readout.publishedModelAdmissions:[])
+      .map(row=>Date.parse(row.expiresAt??""))
+      .filter(Number.isFinite);
+    const expiresAt=Math.min(checked+15_000,...expirationValues);
+    if(!Number.isFinite(expiresAt)){setSnapshotExpired(true);return;}
+    const timer=window.setTimeout(()=>setSnapshotExpired(true),Math.max(0,expiresAt-Date.now()));
+    return ()=>window.clearTimeout(timer);
+  },[readout]);
   async function check(symbol:Asset){
     if(busy)return;
-    setAsset(symbol);setReadout(null);setFailure(null);setBusy(true);
+    setAsset(symbol);setReadout(null);setFailure(null);setSnapshotExpired(false);setBusy(true);
     try{
       const controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),12000);
@@ -54,7 +69,7 @@ export function VetoPublicAssetEvidence(){
       setFailure(err instanceof Error?err.message:"Public readout failed");
     }finally{setBusy(false)}
   }
-  const verified=readout?.sourceVerified===true &&
+  const verified=!snapshotExpired && readout?.sourceVerified===true &&
     readout.heartbeat?.verified===true &&
     readout.marketState?.verified===true &&
     readout.marketSafety?.verified===true;
@@ -95,8 +110,11 @@ export function VetoPublicAssetEvidence(){
       {readout?<div className="mt-5">
         <div className="flex items-center gap-2 text-sm font-semibold">
           {verified?<ShieldCheck className="h-5 w-5 text-emerald-400"/>:<ShieldAlert className="h-5 w-5 text-[#ff725c]"/>}
-          {verified?"Recent public model evidence verified":"Insufficient verified public evidence"}
+          {verified?"Public model evidence verified at request time":snapshotExpired?"Snapshot expired — refresh required":"Insufficient verified public evidence"}
         </div>
+        {snapshotExpired?<p role="status" className="mt-3 rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.06] p-3 text-xs text-[#ff987f]">
+          This observation has expired. Previously displayed model actions have been hidden; run Read evidence to get new timestamps.
+        </p>:null}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {card("Worker heartbeat",readout.heartbeat?.verified?"Recent":"Not verified",safeTime(readout.heartbeat?.observedAt))}
           {card("Market state",readout.marketState?.verified&&verified?readout.marketState.label??"Unknown":"Unknown",safeTime(readout.marketState?.asOf))}
@@ -108,7 +126,7 @@ export function VetoPublicAssetEvidence(){
             <div className="mt-3 flex flex-wrap gap-2">{observations.map((row,index)=><div key={index} className="rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.04] px-4 py-3">
               <p className="text-[10px] text-white/45">{row.direction?.toUpperCase()} / MODEL</p>
               <p className="mt-1 text-lg font-semibold text-[#ff8d76]">{row.publishedAction}</p>
-              <p className="text-[10px] text-white/45">Observed {safeTime(row.asOf)} · Not executable</p>
+              <p className="text-[10px] text-white/45">Observed {safeTime(row.asOf)} · Expires {safeTime(row.expiresAt)} · Not executable</p>
             </div>)}</div>}
         </div>
         <p className="mt-3 text-xs leading-6 text-white/45">
