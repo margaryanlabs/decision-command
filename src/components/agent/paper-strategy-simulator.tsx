@@ -1,9 +1,8 @@
-import {useMemo,useState} from "react";
+import {useState} from "react";
 import {ArrowUpRight,BrainCircuit,Check,SlidersHorizontal,ShieldAlert,TestTubeDiagonal} from "lucide-react";
-import type {Candle} from "@/data/market/market-intelligence";
 import type {ReplayTrade} from "@/domain/paper-trade-replay";
 import {
- PAPER_SIM_PRESETS,simulatePaperAlternative,recordedPaperOutcome,
+ PAPER_SIM_PRESETS,recordedPaperOutcome,
  observedCounterfactualDelta,type PaperSimulationParameters,type PaperSimResult,
 } from "@/domain/paper-strategy-simulator";
 
@@ -25,19 +24,17 @@ const explanation=(result:PaperSimResult,ru:boolean)=>{
  case "TIME_LIMIT":return ru?"Модельный выход по последней завершённой свече выбранного горизонта.":"Counterfactual time-limit exit at the completed candle close.";
  }
 };
-export function PaperStrategySimulator({trade,bars,frame,span,cursor,ru}:{
- trade:ReplayTrade;bars:Candle[];frame:number;span:number;cursor:number;ru:boolean;
+export function PaperStrategySimulator({trade,cursor,ru,controls,onControlsChange,result}:{
+ trade:ReplayTrade;cursor:number;ru:boolean;
+ controls:PaperSimulationParameters;onControlsChange:(v:PaperSimulationParameters)=>void;
+ result:PaperSimResult|null;
 }){
- const [controls,setControls]=useState<PaperSimulationParameters>({stopPct:.75,targetPct:1.25,maxBars:16});
  const [preset,setPreset]=useState<string>("BASELINE");
- // A model may use only bars revealed by the same Trade Replay cursor.
- const observed=useMemo(()=>bars.slice(0,Math.max(0,Math.min(frame,bars.length))),[bars,frame]);
- const result=useMemo(()=>simulatePaperAlternative(trade,observed,controls,span),[trade,observed,controls,span]);
  const recorded=recordedPaperOutcome(trade,cursor);
  const delta=observedCounterfactualDelta(recorded,result);
  const canCompare=recorded!==null&&result?.status==="EXITED";
  const update=(key:keyof PaperSimulationParameters,value:number)=>{
-   setControls(old=>({...old,[key]:value}));
+   onControlsChange({...controls,[key]:value});
    setPreset("CUSTOM");
  };
  const cardTone=(val:number|null)=>val===null?"text-[color:var(--paper-ink)]":
@@ -63,7 +60,7 @@ export function PaperStrategySimulator({trade,bars,frame,span,cursor,ru}:{
      <div className="flex flex-wrap items-center gap-2">
        <span className="mr-1 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[color:var(--paper-secondary)]"><SlidersHorizontal size={14}/>{ru?"Сценарии":"Scenarios"}</span>
        {PAPER_SIM_PRESETS.map(p=><button type="button" key={p.id} aria-pressed={preset===p.id}
-         onClick={()=>{setPreset(p.id);setControls({stopPct:p.stopPct,targetPct:p.targetPct,maxBars:p.maxBars});}}
+         onClick={()=>{setPreset(p.id);onControlsChange({stopPct:p.stopPct,targetPct:p.targetPct,maxBars:p.maxBars});}}
          className={"min-h-10 rounded-xl border px-3 text-xs font-semibold transition-colors "+
            (preset===p.id?"border-[var(--paper-accent-border)] bg-[var(--paper-accent-muted)] text-[color:var(--paper-ink)]":"border-[var(--paper-border)] text-[color:var(--paper-secondary)] hover:bg-[var(--paper-inset)]")}>
          {preset===p.id&&<Check size={12} className="mr-1 inline"/>}{p.name}
