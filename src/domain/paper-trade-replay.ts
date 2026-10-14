@@ -120,8 +120,8 @@ export async function fetchReplayCandles(symbol:string,window:ReplayWindow,now=D
  const bars:Candle[]=raw.map(row=>{
    if(!row||typeof row!=="object")return {openTime:NaN,closeTime:NaN,open:NaN,high:NaN,low:NaN,close:NaN,volume:NaN,trades:NaN};
    const v=row as Record<string,unknown>;
-   return {openTime:Number(v.t),closeTime:Number(v.T),open:Number(v.o),
-     high:Number(v.h),low:Number(v.l),close:Number(v.c),volume:Number(v.v),trades:Number(v.n)};
+   return {openTime:Number(v['t']),closeTime:Number(v['T']),open:Number(v['o']),
+     high:Number(v['h']),low:Number(v['l']),close:Number(v['c']),volume:Number(v['v']),trades:Number(v['n'])};
  });
  return verifiedReplayBars(bars,window,now);
 }
