@@ -5,6 +5,7 @@ import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, 
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PaperPositionDesk } from "@/components/agent/paper-position-desk";
+import { PaperFillInspector } from "@/components/agent/paper-fill-inspector";
 import { buildPaperPosition } from "@/domain/paper-position-view";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
 import { PaperAgentIntelligence } from "@/components/agent/paper-agent-intelligence";
@@ -42,6 +43,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   const [runs,setRuns]=useState<Run[]>([]);
   const [l2Rows,setL2Rows]=useState<L2EntryEvidence[]>([]);
   const [selectedId,setSelectedId]=useState("");
+  const [selectedFillId,setSelectedFillId]=useState<string|null>(null);
   const [workspace,setWorkspace]=useState<"overview"|"intelligence"|"arena"|"execution"|"history">("overview");
   const [symbol,setSymbol]=useState("BTC");
   const [strategy,setStrategy]=useState("MOMENTUM");
@@ -106,6 +108,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     at:Date.parse(m.slot),equity:Number(m.equity_usd),price:Number(m.price),decision:m.decision,reason:m.reason
   })).filter(m=>Number.isFinite(m.at)&&Number.isFinite(m.equity)&&Number.isFinite(m.price))??[],[selected]);
   const fills=selected?.fills??[];
+  const inspectedFill=fills.find(f=>f.id===selectedFillId)??fills[0]??null;
   const closed=fills.filter(f=>f.side==="CLOSE");
   const wins=closed.filter(f=>Number(f.realized_pnl_delta)>0).length;
   async function control(action:"START"|"PAUSE"){
@@ -286,8 +289,9 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Activity size={18}/> {ru?"Журнал виртуальных сделок":"Modeled fills"}</h3><span className="text-xs text-slate-500">{fills.length}</span></div>
         {fills.length?<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[480px] text-left text-xs">
           <thead className="text-[10px] uppercase tracking-widest text-slate-500"><tr><th className="py-2">WHEN</th><th>SIDE</th><th>MODELED PRICE</th><th>FEE</th><th>P&L</th></tr></thead>
-          <tbody>{fills.slice(0,30).map(f=><tr key={f.id} className="border-t border-white/[.06] font-mono"><td className="py-3 pr-2 text-slate-400">{pretty(f.created_at)}</td><td className={f.side==="BUY"?"text-emerald-300":"text-rose-300"}>{f.side}</td><td>{money(Number(f.modeled_price))}</td><td>{money(Number(f.fee_usd))}</td><td>{f.side==="CLOSE"?money(Number(f.realized_pnl_delta)):"—"}</td></tr>)}</tbody>
+          <tbody>{fills.slice(0,30).map(f=><tr key={f.id} className={"border-t border-white/[.06] font-mono "+(inspectedFill?.id===f.id?"bg-white/[.05]":"")}><td className="py-3 pr-2 text-[#b2b2b2]"><button type="button" aria-pressed={inspectedFill?.id===f.id} onClick={()=>setSelectedFillId(f.id)} className="min-h-10 rounded-lg px-2 text-left text-[11px] text-white underline decoration-white/20 underline-offset-4 hover:decoration-white/70 focus-visible:outline focus-visible:outline-[#ff553d]">{pretty(f.created_at)} ↗</button></td><td className={f.side==="BUY"?"text-emerald-300":"text-rose-300"}>{f.side}</td><td>{money(Number(f.modeled_price))}</td><td>{money(Number(f.fee_usd))}</td><td>{f.side==="CLOSE"?money(Number(f.realized_pnl_delta)):"—"}</td></tr>)}</tbody>
         </table></div>:<p className="mt-5 rounded-xl bg-white/[.035] p-5 text-xs leading-6 text-slate-400">{ru?"Сделок пока нет. Проверяйте журнал решений: WAIT может означать отсутствие подтверждённого сигнала.":"No fills yet. WAIT can be a legitimate absence of a confirmed signal."}</p>}
+        <div className="mt-5"><PaperFillInspector fill={inspectedFill} marks={selected?.marks??[]} symbol={selected?.symbol??symbol} ru={ru}/></div>
       </section>
       <section className="rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5">
         <h3 className="flex items-center gap-2 text-sm font-bold"><FlaskConical size={18} className="text-[#cccccc]"/> {ru?"Решения и причины":"Agent decision evidence"}</h3>
