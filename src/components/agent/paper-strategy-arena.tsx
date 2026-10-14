@@ -101,6 +101,7 @@ export function PaperStrategyArena({
             AVAILABLE:ru?"ГОТОВ К ЗАПУСКУ":"READY TO START",
             RESUME:ru?"ПРИОСТАНОВЛЕН":"PAUSED",
             HALTED:ru?"ЗАБЛОКИРОВАН РИСКОМ":"RISK HALTED",
+            MISMATCHED_CAPITAL:ru?"НЕСОПОСТАВИМЫЙ КАПИТАЛ":"MISMATCHED CAPITAL",
             MAX_ACTIVE:ru?"ЛИМИТ 3 АГЕНТА":"MAX 3 ACTIVE",
             NO_FRESH_BASELINE:ru?"НЕТ СВЕЖЕЙ БАЗЫ":"BASELINE STALE",
             NO_BASELINE:ru?"НУЖЕН БАЗОВЫЙ АГЕНТ":"BASELINE REQUIRED",
