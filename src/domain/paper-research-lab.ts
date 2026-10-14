@@ -13,7 +13,7 @@ export type ResearchRun={
  fills:ReplayFill[];last_tick?:string|null;
 };
 export type ResearchTrade={
- id:string;openAt:number;closeAt:number;entryGrossUsd:number;
+ id:string;openAt:number;closeAt:number;entryGrossUsd:number;entryFeeUsd:number;
  exitGrossUsd:number;feesUsd:number;netUsd:number;returnPct:number;
  holdingMinutes:number;entryReason:string;exitReason:string;
 };
@@ -86,7 +86,7 @@ export function analyzeResearchRun(run:ResearchRun,now:number):ResearchCohort{
     buyFee<0||exitFee<0||capital<=0||!withinQty||
     !(t.end!==null&&t.end>t.start))return [];
   return [{id:t.id,openAt:t.start,closeAt:t.end,
-    entryGrossUsd:buyNotional,exitGrossUsd:outNotional,
+    entryGrossUsd:buyNotional,entryFeeUsd:buyFee,exitGrossUsd:outNotional,
     feesUsd:buyFee+exitFee,netUsd:pnl,returnPct:pnl/capital*100,
     holdingMinutes:(t.end-t.start)/60000,
     entryReason:entry.reason,exitReason:exit.reason}];
@@ -120,9 +120,7 @@ export function researchCostStress(
  const stressedUsd=sum(t.map(x=>x.netUsd-extra*(x.entryGrossUsd+x.exitGrossUsd)));
  const baselineMeanPct=average(t.map(x=>x.returnPct));
  const stressedMeanPct=average(t.map(x=>(x.netUsd-extra*(x.entryGrossUsd+x.exitGrossUsd))/
-     (x.entryGrossUsd+x.feesUsd/2)*100));
- // The stress return is indicative only; exact entry fee is not carried in
- // this small summary. Net dollar effects are exact per retained notional.
+     (x.entryGrossUsd+x.entryFeeUsd)*100));
  return {extraBps,sourceCount:t.length,baselineUsd,stressedUsd,
    baselineMeanPct,stressedMeanPct,
    changesSign:t.length>0&&baselineUsd>0&&stressedUsd<=0};
