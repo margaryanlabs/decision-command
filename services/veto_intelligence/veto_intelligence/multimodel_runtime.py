@@ -18,6 +18,8 @@ from .multimodel_store import (
 )
 
 MULTIMODEL_RUNTIME_VERSION = "multimodel-runtime-v2-rolling-consensus"
+OPTIONAL_FRESHNESS_TIMEOUT_SECONDS = 3.0
+
 PROVIDER_MAX_AGE_SECONDS = {
     "VETO_CORE": 120,
     "KRONOS": 15 * 60,
@@ -77,16 +79,23 @@ async def evaluate_and_persist_multimodel_runtime(
                     observed_at=row.observed_at,
                     assessment=result.council,
                 )
-            # Refresh all provider states from persisted evidence. Optional sensors
-            # remain visible as STALE/MISSING when their TTL expires; no synthetic
-            # inference is generated merely to make a provider look fresh.
-            if await conn.fetchval(
-                "select to_regprocedure('veto.refresh_multimodel_provider_freshness(text)')"
-            ):
-                await conn.execute(
-                    "select veto.refresh_multimodel_provider_freshness($1)",
-                    row.instrument_id,
-                )
+    # This projection is optional. Never hold the evidence transaction open while
+    # refreshing provider freshness: the SQL function may scan a large history.
+    # A timeout here must not roll back canonical evidence or assessments.
+    try:
+        async with asyncio.timeout(OPTIONAL_FRESHNESS_TIMEOUT_SECONDS):
+            async with pool.acquire() as projection_conn:
+                if await projection_conn.fetchval(
+                    "select to_regprocedure('veto.refresh_multimodel_provider_freshness(text)')"
+                ):
+                    await projection_conn.execute(
+                        "select veto.refresh_multimodel_provider_freshness($1)",
+                        row.instrument_id,
+                    )
+    except asyncio.CancelledError:
+        raise
+    except (Exception, asyncio.TimeoutError) as exc:
+        print(f"multimodel optional freshness projection degraded: {type(exc).__name__}")
     return result
 
 
