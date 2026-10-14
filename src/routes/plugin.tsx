@@ -11,14 +11,16 @@ export const Route = createFileRoute("/plugin")({
 });
 
 const functions = [
-  { icon: Calculator, label:"01 / RISK CHECK", title:"Check a trade before risking capital", description:"Enter LONG or SHORT, entry, stop and USD notional. See hypothetical loss, stop distance and optional account-risk ratio. No broker access required."},
-  { icon: BarChart3, label:"02 / THESIS REVIEW", title:"Challenge your market thesis", description:"Separate observed facts from assumptions, identify missing confirmation and specify what would invalidate a crypto trade idea."},
-  { icon: BookOpen, label:"03 / SOURCE CONTEXT", title:"Inspect research provenance", description:"Browse timestamped public VETO research and configured coverage without confusing old observations with live trade decisions."},
-  { icon: ShieldCheck, label:"04 / SAFETY FIRST", title:"Know exactly what is unavailable", description:"Unverified or stale market evidence remains unavailable. The ChatGPT plugin never places trades, moves funds or claims a guaranteed win rate."},
+  { icon: Calculator, label:"01 / TRADE RISK", title:"Know your downside before the trade", description:"Explore LONG/SHORT entry, stop, size, fee and slippage assumptions. Estimate gross loss and account risk without an exchange login."},
+  { icon: Layers, label:"02 / PORTFOLIO EXPOSURE", title:"See risk across positions", description:"Compare directional notionals, concentrations and hypothetical simultaneous stops across BTC, ETH and altcoins. Unknown costs stay unknown."},
+  { icon: BarChart3, label:"03 / SCENARIO STRESS", title:"What if the market moves against you?", description:"Test explicit -10%, -5%, +5% or user-chosen shocks. See deterministic PnL scenarios, not predictions or probabilities."},
+  { icon: ShieldCheck, label:"04 / PERPETUAL FUTURES", title:"Make leverage and funding visible", description:"Estimate indicative linear perpetual margin, stop exposure and user-assumed funding. Never fake a liquidation price."},
+  { icon: BookOpen, label:"05 / JOURNAL DIAGNOSTICS", title:"Understand the trades you actually closed", description:"Review user-provided net PnLs: win rate, expectancy, profit factor and close-to-close drawdown where inputs are sufficient."},
+  { icon: Fingerprint, label:"06 / EVIDENCE & THESIS", title:"Challenge the story, verify the source", description:"Separate published market-state freshness from price quotes and actionable signals. Missing evidence never becomes confidence."},
 ];
 const risks = [
-  "Your stop-based loss excludes fees, funding, slippage, gaps and liquidation.",
-  "The current plugin does not provide verified live VETO BUY/SELL/WAIT decisions.",
+  "Any stop-based loss remains hypothetical. Fees and slippage are included only when supplied as assumptions; gaps, funding and liquidation need separate assessment.",
+  "Market-state source health is not an exchange quote or verified BUY/SELL decision. Remote MCP access is a separate authorized connection.",
   "Public plugin publication requires independent OpenAI review and approval.",
 ];
 
@@ -30,7 +32,7 @@ function VetoPlugin() {
       <div className="relative">
         <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.22em] text-[#ff725c]"><img src="/veto-mark.svg" alt="VETO icon" className="h-9 w-9 rounded-xl"/> MARGARYAN LABS / CHATGPT</div>
         <h1 className="mt-9 max-w-[930px] text-[clamp(3.3rem,9vw,8rem)] font-semibold leading-[.92] tracking-[-.075em]">Question the trade.<br/><span className="text-[#ff725c]">Protect the decision.</span></h1>
-        <p className="mt-8 max-w-2xl text-base leading-8 text-white/65 sm:text-lg">VETO brings evidence-aware cryptocurrency research and clear pre-trade risk arithmetic into ChatGPT. Designed for mobile, web and desktop without requiring a local MCP server.</p>
+        <p className="mt-8 max-w-2xl text-base leading-8 text-white/65 sm:text-lg">VETO brings crypto risk intelligence into ChatGPT: position sizing, portfolio exposure, funding sensitivity, stress scenarios and journal diagnostics. Mobile-friendly by design, without exchange keys or local MCP setup.</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Link to="/risk-check" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#ff553d] px-5 py-3 text-sm font-bold text-[#101010]">Try free risk check <ArrowRight className="h-4 w-4"/></Link>
           <a href="https://chatgpt.com/plugins/plugins_6accd8b07ef881918fa48749917949ad" rel="noopener noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold">Open private ChatGPT preview <ArrowRight className="h-4 w-4"/></a>
