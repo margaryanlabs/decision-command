@@ -6,6 +6,7 @@
  * No writes, no raw account identifiers, and no extrapolated prices.
  */
 import {runMarkFresh,type PaperArenaRun} from "./paper-strategy-comparison.ts";
+import {PAPER_FEE_BPS,PAPER_SLIPPAGE_BPS} from "./paper-session.ts";
 
 export type PaperEvidenceStatus=
   "NO_MARKS"|"INVALID_MARKS"|"SOURCE_LAG"|"STALE_RUNNING"|
@@ -72,4 +73,57 @@ export function diagnosePaperEvidence(run:PaperArenaRun,now:number):PaperEvidenc
    coveragePct,sampleCapped:run.marks.length>=LIMIT,
    freshTick:tickFresh,latestMarkFresh:markFresh,decisionCounts:counts,
  };
+}
+
+/**
+ * Costed passive *counterfactual*, not an executed or validated strategy.
+ * Mirror the paper agent's fixed 19% per-entry sizing; leave 81% in cash.
+ * On the first observed minute, hypothetically BUY with adverse slippage and
+ * modeled fee; each later point asks what liquidation would yield after
+ * additional adverse slippage and fee. No funding, depth or actual orders.
+ *
+ * This is explicitly a RECENT OBSERVED WINDOW benchmark — not lifetime ROI.
+ */
+export function paperPassiveReference(run:PaperArenaRun):{
+  firstAt:number;lastAt:number;minutes:number;
+  allocationPct:19;roundTripFeeBps:number;roundTripSlipBps:number;
+  agentReturnPct:number;passiveReturnPct:number;relativePctPoints:number;
+  rows:Array<{at:number;agent:number;passive:number}>;
+}|null{
+ const audit=diagnosePaperEvidence(run,Number.MAX_SAFE_INTEGER);
+ // Use a source-only audit without age checking; future timestamps are
+ // validated below independently and the resulting period is explicit.
+ if(audit.invalidMarks||audit.duplicateMinutes)return null;
+ const points=run.marks.map(m=>({
+   at:Date.parse(m.slot),equity:m.equity_usd,price:m.price,
+ })).sort((a,b)=>a.at-b.at);
+ if(points.length<MIN_WINDOW||points.length>LIMIT)return null;
+ let current:typeof points=[];
+ for(const point of points){
+   if(!finite(point.at)||point.at<=0||point.at%60_000!==0||
+      !finite(point.price)||point.price<=0||
+      !finite(point.equity)||point.equity<=0)return null;
+   if(current.length&&point.at-current[current.length-1]!.at!==60_000)current=[];
+   current.push(point);
+ }
+ const observed=current.slice(-LIMIT);
+ if(observed.length<MIN_WINDOW)return null;
+ const first=observed[0]!,last=observed.at(-1)!;
+ const initial=first.equity;
+ const stake=initial*.19;
+ const fee=PAPER_FEE_BPS/10_000,slip=PAPER_SLIPPAGE_BPS/10_000;
+ const quantity=(stake*(1-fee))/(first.price*(1+slip));
+ if(!finite(quantity)||quantity<=0)return null;
+ const rows=observed.map(m=>{
+   const passiveValue=initial-stake+quantity*m.price*(1-slip)*(1-fee);
+   return {at:m.at,agent:(m.equity/initial-1)*100,
+     passive:(passiveValue/initial-1)*100};
+ });
+ if(rows.some(p=>!finite(p.passive)||!finite(p.agent)))return null;
+ const recent=rows.at(-1)!;
+ return {firstAt:first.at,lastAt:last.at,minutes:rows.length,
+   allocationPct:19,roundTripFeeBps:2*PAPER_FEE_BPS,
+   roundTripSlipBps:2*PAPER_SLIPPAGE_BPS,
+   agentReturnPct:recent.agent,passiveReturnPct:recent.passive,
+   relativePctPoints:recent.agent-recent.passive,rows};
 }
