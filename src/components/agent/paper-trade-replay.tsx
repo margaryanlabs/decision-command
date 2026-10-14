@@ -10,11 +10,10 @@ import type {Candle} from "@/data/market/market-intelligence";
 const price=(n:number|null,decimals=2)=>n===null||!Number.isFinite(n)?"—":
   new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:decimals}).format(n);
 const shortTime=(ms:number)=>new Date(ms).toLocaleString("en-GB",{timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
-const color=(n:number)=>n>=0?"var(--paper-positive)":"var(--paper-negative)";
 const isAt=(fill:ReplayFill|null,at:number)=>fill!==null&&Date.parse(fill.created_at)<=at;
 
-function ReplayCandles({bars,frame,trade,now,ru}:{
- bars:Candle[];frame:number;trade:ReplayTrade;now:number;ru:boolean;
+function ReplayCandles({bars,frame,trade,ru}:{
+ bars:Candle[];frame:number;trade:ReplayTrade;ru:boolean;
 }){
  const shown=bars.slice(0,frame);
  const width=930,height=355;
@@ -145,7 +144,7 @@ export function PaperTradeReplay({fills,marks,symbol,ru,focusFillId}:{
          <span>{busy?"FETCHING":failure?"SOURCE UNAVAILABLE":"PUBLIC HISTORICAL OHLCV"}</span>
        </div>
        {failure?<div role="status" className="flex items-center gap-3 rounded-xl border border-amber-400/20 bg-amber-400/[.055] p-4 text-xs leading-6 text-[color:var(--paper-warning)]"><ShieldAlert size={18}/>{ru?"Исторические свечи не удалось подтвердить: ":"Historical candle evidence unavailable: "}{failure}. {ru?"Журнал исполнений сохранён, но график не выдумывается.":"Recorded fills remain intact; no chart is fabricated."}</div>:null}
-       <ReplayCandles bars={bars} frame={frame} trade={selected} now={windowNow} ru={ru}/>
+       <ReplayCandles bars={bars} frame={frame} trade={selected} ru={ru}/>
        <div className="flex flex-wrap items-center gap-2">
          <button type="button" disabled={bars.length===0||busy} onClick={()=>{if(frame>=bars.length)setFrame(0);setPlaying(v=>!v);}}
            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--paper-brand)] px-5 text-xs font-bold text-white disabled:opacity-40">{playing?<Pause size={16}/>:<Play size={16}/>} {playing?(ru?"Пауза":"Pause"):ru?"Воспроизвести":"Play"}</button>
