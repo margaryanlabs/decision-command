@@ -25,6 +25,9 @@ test("same-asset existing running and paused experiments cannot be duplicated or
  assert.deepEqual(p.plans.map(x=>x.status),["BASELINE","RUNNING","RESUME"]);
  assert.equal(p.plans[2].runId,"c");
  assert.equal(p.plans[2].allowed,true);
+ const mismatched=planPaperTrials([run("a","MOMENTUM"),run("b","BREAKOUT",{status:"PAUSED",initial:10000})],"a",now);
+ assert.equal(mismatched.plans[2].status,"MISMATCHED_CAPITAL");
+ assert.equal(mismatched.plans[2].allowed,false);
 });
 test("max capacity, stale markets, halted runs, and invalid baselines block activation",()=>{
  const full=planPaperTrials([
