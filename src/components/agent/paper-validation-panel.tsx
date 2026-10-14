@@ -123,7 +123,7 @@ export function PaperValidationPanel({cohort,now,ru}:{
       <b className="mt-1 block font-mono text-lg text-[color:var(--paper-ink)]">{usd(result.extra30BpsNetUsd)}</b>
      </div>
     </div>
-    {result.closedCount>0&&!result.sourceCapped?
+    {result.closedCount>0&&result.gates[0]?.state==="PASS"?
     <div className="mt-5 h-56 min-w-0">
      <ResponsiveContainer width="100%" height="100%">
       <LineChart data={sensitivity} margin={{top:12,right:12,bottom:5,left:2}}>
