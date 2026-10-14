@@ -9,8 +9,10 @@ import { tradeRiskPreview, tradeRiskBudgetPreview } from "./veto-trade-risk-prev
 import { publicPortfolioRiskPreview, publicScenarioStressPreview } from "./veto-public-risk-desk.ts";
 import { publicTradeJournalPreview, publicPerpetualRiskPreview } from "./veto-public-journal-perp.ts";
 import { summarizePublicMarketHealth } from "./veto-public-source-health.ts";
-export type McpReadTarget = "wire" | "archive" | "health";
-export type McpLoader = (target:McpReadTarget)=>Promise<unknown>;
+import { VETO_READOUT_SYMBOLS } from "./veto-public-readout.ts";
+import { projectVetoPublicAssetEvidence } from "./veto-mcp-public-asset-evidence.ts";
+export type McpReadTarget = "wire" | "archive" | "health" | "asset_evidence";
+export type McpLoader = (target:McpReadTarget,symbol?:string)=>Promise<unknown>;
 export const VETO_PUBLIC_TOOLS=[
   {
     name:"veto_public_briefings",
@@ -27,6 +29,15 @@ export const VETO_PUBLIC_TOOLS=[
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
   },
 
+  {
+    name:"veto_public_asset_evidence",
+    title:"VETO public source-backed BTC / crypto model evidence",
+    description:"Read dated public worker heartbeat, verified market state, safety verdict and published model observations for ONE configured crypto asset. Strictly no live exchange quote, independent BUY/SELL signal, trade recommendation or order authority. Missing/stale source fails closed.",
+    inputSchema:{type:"object",properties:{
+      symbol:{type:"string",enum:[...VETO_READOUT_SYMBOLS],description:"Public configured crypto symbol, e.g. BTC, ETH or SOL"},
+    },required:["symbol"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
   {
     name:"veto_public_market_state_health",
     title:"VETO live-source readiness / freshness checks",
@@ -158,13 +169,31 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
   if(!isObject(req.params)||typeof req.params["name"]!=="string")return fail(id,-32602,"Invalid params");
   const name=req.params["name"];
   const args=isObject(req.params["arguments"])?req.params["arguments"]:{};
-  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_portfolio_risk_preview","veto_scenario_stress_preview","veto_trade_journal_preview","veto_perpetual_risk_preview"].includes(name))
+  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_portfolio_risk_preview","veto_scenario_stress_preview","veto_trade_journal_preview","veto_perpetual_risk_preview","veto_public_asset_evidence"].includes(name))
     return fail(id,-32602,"Unknown public tool");
   if (name==="veto_public_briefings" && (Object.keys(args).some(k=>k!=="limit") ||
       (args["limit"]!==undefined && (!Number.isInteger(args["limit"]) || Number(args["limit"])<1 || Number(args["limit"])>10))))
     return fail(id,-32602,"Invalid limit");
   if ((name==="veto_historical_data_archive" || name==="veto_supported_crypto_assets" || name==="veto_public_market_state_health") && Object.keys(args).length)
     return fail(id,-32602,"Unexpected arguments");
+  if(name==="veto_public_asset_evidence"){
+    if(Object.keys(args).length!==1||typeof args["symbol"]!=="string"||
+      !VETO_READOUT_SYMBOLS.includes(args["symbol"]))
+      return fail(id,-32602,"Invalid supported public crypto asset");
+    try{
+      const raw=await load("asset_evidence",args["symbol"]);
+      const projected=projectVetoPublicAssetEvidence(args["symbol"],raw,nowMs);
+      if(!projected)throw Error("UNVERIFIED_PUBLIC_READOUT");
+      return ok(id,{content:[{type:"text",text:JSON.stringify(projected)}],isError:false});
+    }catch{
+      return ok(id,{content:[{type:"text",text:JSON.stringify({
+        kind:"VETO_MCP_PUBLIC_ASSET_EVIDENCE_V1",requestedSymbol:args["symbol"],
+        fetchedAt:new Date(nowMs).toISOString(),sourceVerified:false,
+        status:"UNAVAILABLE",reason:"PUBLIC_READOUT_FETCH_OR_VALIDATION_FAILED",
+        isLiveExchangePrice:false,isOrderAdmission:false,authorizesTrade:false,
+      })}],isError:true});
+    }
+  }
   if (name==="veto_public_market_state_health") {
     try {
       const payload=await load("health");
