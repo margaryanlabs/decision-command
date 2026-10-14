@@ -32,7 +32,7 @@ export function VetoPluginMcpDiagnostics() {
             Verify the actual MCP endpoint.
           </h2>
           <p className="mt-3 text-sm leading-7 text-white/60">
-            Run an independent HTTP handshake, verify the published tool catalog
+            Run an independent HTTP handshake, verify the 11-tool published catalog
             and test a known $50 hypothetical stop-loss calculation.
             The optional market-state freshness check is reported separately.
           </p>
