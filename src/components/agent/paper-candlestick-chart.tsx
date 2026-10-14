@@ -152,59 +152,59 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
   return <section aria-label={ru?"Рыночный свечной терминал":"Market candle terminal"} className={"paper-chart-window relative min-w-0 overflow-hidden rounded-[24px] border border-[var(--paper-border)] bg-[var(--paper-panel)] shadow-[0_22px_70px_rgba(0,0,0,.18)] "+(focus?"paper-chart-window--focus flex flex-col":"")}>
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[.075] px-4 py-4 sm:px-6">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-[#cccccc]"><CandlestickChart size={22}/></div>
+        <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-[var(--paper-secondary)]"><CandlestickChart size={22}/></div>
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#aaaaaa]">VETO / MARKET TERMINAL <span className="mx-1 text-[#666666]">·</span> {ru?"ИСТОРИЧЕСКИЕ СВЕЧИ":"HISTORICAL CANDLES"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[var(--paper-secondary)]">VETO / MARKET TERMINAL <span className="mx-1 text-[var(--paper-secondary)]">·</span> {ru?"ИСТОРИЧЕСКИЕ СВЕЧИ":"HISTORICAL CANDLES"}</p>
           <div className="mt-1 flex flex-wrap items-baseline gap-3">
-            <h3 className="font-mono text-[clamp(1.35rem,2.5vw,2rem)] font-semibold tracking-[-.045em] text-[#f2f5f6]">{symbol} / USD</h3>
-            {ready && <strong className="font-mono text-sm text-white">{fmt(last!.close)}</strong>}
-            {change!==null && <span className={"text-xs font-bold "+(change>=0?"text-[#8dd6b5]":"text-[#e59b96]")}>{change>=0?"+":""}{change.toFixed(2)}%</span>}
+            <h3 className="font-mono text-[clamp(1.35rem,2.5vw,2rem)] font-semibold tracking-[-.045em] text-[var(--paper-secondary)]">{symbol} / USD</h3>
+            {ready && <strong className="font-mono text-sm text-[var(--paper-ink)]">{fmt(last!.close)}</strong>}
+            {change!==null && <span className={"text-xs font-bold "+(change>=0?"text-[var(--paper-positive)]":"text-[var(--paper-negative)]")}>{change>=0?"+":""}{change.toFixed(2)}%</span>}
           </div>
-          <p className="mt-1 text-[10px] text-[#aaaaaa]">HYPERLIQUID · CANDLE SNAPSHOT · {ru?"Только закрытые свечи":"Completed exchange bars only"}</p>
+          <p className="mt-1 text-[10px] text-[var(--paper-secondary)]">HYPERLIQUID · CANDLE SNAPSHOT · {ru?"Только закрытые свечи":"Completed exchange bars only"}</p>
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <span className={"inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-semibold "+(!ready?"border-amber-300/15 bg-amber-300/[.05] text-amber-200":stale?"border-amber-300/15 bg-amber-300/[.05] text-amber-200":"border-emerald-300/15 bg-emerald-300/[.05] text-[#9ed2bb]")}>
+        <span className={"inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-semibold "+(!ready?"border-amber-300/15 bg-amber-300/[.05] text-[var(--paper-warning)]":stale?"border-amber-300/15 bg-amber-300/[.05] text-[var(--paper-warning)]":"border-emerald-300/15 bg-emerald-300/[.05] text-[var(--paper-positive)]")}>
           <span className={"size-1.5 rounded-full "+(ready&&!stale?"bg-emerald-300":"bg-amber-300")}/>{!ready?"UNAVAILABLE":historicalWindow?"HISTORICAL":stale?"HISTORY STALE":"OBSERVED"} 
         </span>
-        <button type="button" onClick={()=>setRefreshId(v=>v+1)} aria-label={ru?"Обновить свечи":"Refresh candles"} className="grid size-10 place-items-center rounded-lg border border-white/10 text-slate-300 transition hover:bg-white/[.06]"><RefreshCw size={15}/></button>
-        <button type="button" aria-label={focus?(ru?"Выйти из фокус-режима":"Exit focus mode"):(ru?"Увеличить график":"Focus chart")} onClick={()=>setFocus(v=>!v)} className="grid size-10 place-items-center rounded-lg border border-[var(--paper-border)] text-slate-200 hover:bg-white/[.07]">{focus?<Minimize2 size={17}/>:<Expand size={17}/>}</button>
+        <button type="button" onClick={()=>setRefreshId(v=>v+1)} aria-label={ru?"Обновить свечи":"Refresh candles"} className="grid size-10 place-items-center rounded-lg border border-white/10 text-[var(--paper-secondary)] transition hover:bg-white/[.06]"><RefreshCw size={15}/></button>
+        <button type="button" aria-label={focus?(ru?"Выйти из фокус-режима":"Exit focus mode"):(ru?"Увеличить график":"Focus chart")} onClick={()=>setFocus(v=>!v)} className="grid size-10 place-items-center rounded-lg border border-[var(--paper-border)] text-[var(--paper-secondary)] hover:bg-white/[.07]">{focus?<Minimize2 size={17}/>:<Expand size={17}/>}</button>
       </div>
     </header>
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.06] px-4 py-3 sm:px-6">
       <div className="flex flex-wrap items-center gap-1" aria-label={ru?"Таймфрейм":"Candle interval"}>
-        {INTERVALS.map(value=><button key={value} type="button" aria-pressed={interval===value} onClick={()=>setInterval(value)} className={"min-h-9 rounded-lg px-3 font-mono text-xs transition "+(interval===value?"border border-[var(--paper-accent-border)]/45 bg-[var(--paper-accent-muted)] text-white shadow-[0_0_18px_rgba(119,170,194,.09)]":"border border-transparent text-[#aaaaaa] hover:bg-white/[.06]")}>{value.toUpperCase()}</button>)}
+        {INTERVALS.map(value=><button key={value} type="button" aria-pressed={interval===value} onClick={()=>setInterval(value)} className={"min-h-9 rounded-lg px-3 font-mono text-xs transition "+(interval===value?"border border-[var(--paper-accent-border)]/45 bg-[var(--paper-accent-muted)] text-[var(--paper-ink)] shadow-[0_0_18px_rgba(119,170,194,.09)]":"border border-transparent text-[var(--paper-secondary)] hover:bg-white/[.06]")}>{value.toUpperCase()}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-1 text-xs">
-        <button type="button" aria-pressed={mode==="CANDLES"} onClick={()=>setMode("CANDLES")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="CANDLES"?"bg-white/10 text-white":"text-slate-400 hover:bg-white/[.05]")}><CandlestickChart size={14}/>{ru?"Свечи":"Candles"}</button>
-        <button type="button" aria-pressed={mode==="LINE"} onClick={()=>setMode("LINE")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="LINE"?"bg-white/10 text-white":"text-slate-400 hover:bg-white/[.05]")}><ChartNoAxesCombined size={14}/>{ru?"Линия":"Line"}</button>
-        <button type="button" aria-pressed={showVolume} onClick={()=>setShowVolume(v=>!v)} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(showVolume?"bg-white/[.075] text-[#cccccc]":"text-slate-500")}><BarChart3 size={14}/>{ru?"Объём":"Volume"}</button>
-        {(["EMA20","EMA50","BB20"] as Indicator[]).map(value=><button type="button" key={value} aria-pressed={indicators.includes(value)} onClick={()=>toggle(value)} className={"min-h-9 rounded-lg border px-3 font-mono text-[11px] "+(indicators.includes(value)?"border-[var(--paper-accent-border)]/40 bg-[var(--paper-accent-muted)] text-[#cccccc]":"border-white/10 text-slate-500")}>{value}</button>)}
+        <button type="button" aria-pressed={mode==="CANDLES"} onClick={()=>setMode("CANDLES")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="CANDLES"?"bg-white/10 text-[var(--paper-ink)]":"text-[var(--paper-secondary)] hover:bg-white/[.05]")}><CandlestickChart size={14}/>{ru?"Свечи":"Candles"}</button>
+        <button type="button" aria-pressed={mode==="LINE"} onClick={()=>setMode("LINE")} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(mode==="LINE"?"bg-white/10 text-[var(--paper-ink)]":"text-[var(--paper-secondary)] hover:bg-white/[.05]")}><ChartNoAxesCombined size={14}/>{ru?"Линия":"Line"}</button>
+        <button type="button" aria-pressed={showVolume} onClick={()=>setShowVolume(v=>!v)} className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-3 "+(showVolume?"bg-white/[.075] text-[var(--paper-secondary)]":"text-[var(--paper-secondary)]")}><BarChart3 size={14}/>{ru?"Объём":"Volume"}</button>
+        {(["EMA20","EMA50","BB20"] as Indicator[]).map(value=><button type="button" key={value} aria-pressed={indicators.includes(value)} onClick={()=>toggle(value)} className={"min-h-9 rounded-lg border px-3 font-mono text-[11px] "+(indicators.includes(value)?"border-[var(--paper-accent-border)]/40 bg-[var(--paper-accent-muted)] text-[var(--paper-secondary)]":"border-white/10 text-[var(--paper-secondary)]")}>{value}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label={ru?"Масштаб и навигация по свечам":"Candle chart zoom and pan"}>
         <button type="button" onClick={older} disabled={history.length<=barCount || rightOffset>=Math.max(0,history.length-barCount)} className="paper-chart-tool" aria-label={ru?"Более ранние свечи":"Older candles"}><MoveLeft size={15}/></button>
         <button type="button" onClick={newer} disabled={rightOffset===0} className="paper-chart-tool" aria-label={ru?"Более новые свечи":"Newer candles"}><MoveRight size={15}/></button>
-        <span className="px-2 font-mono text-[10px] text-[#aaaaaa]">{rows.length}/{history.length} {ru?"свечей":"bars"}</span>
+        <span className="px-2 font-mono text-[10px] text-[var(--paper-secondary)]">{rows.length}/{history.length} {ru?"свечей":"bars"}</span>
         <button type="button" onClick={zoomOut} disabled={barCount>=180} className="paper-chart-tool" aria-label={ru?"Отдалить свечи":"Zoom out"}><Minus size={15}/></button>
         <button type="button" onClick={zoomIn} disabled={barCount<=24} className="paper-chart-tool" aria-label={ru?"Приблизить свечи":"Zoom in"}><Plus size={15}/></button>
-        <button type="button" onClick={()=>{setRightOffset(0);setBarCount(72);setHover(null);}} className="ml-1 rounded-lg border border-[var(--paper-border)] px-2.5 py-2 text-[10px] text-[#cccccc] hover:bg-white/[.05]">{ru?"Сброс":"Reset"}</button>
+        <button type="button" onClick={()=>{setRightOffset(0);setBarCount(72);setHover(null);}} className="ml-1 rounded-lg border border-[var(--paper-border)] px-2.5 py-2 text-[10px] text-[var(--paper-secondary)] hover:bg-white/[.05]">{ru?"Сброс":"Reset"}</button>
       </div>
     </div>
     <div className={"relative min-w-0 "+(focus?"paper-chart-focus-visual flex-1 overflow-auto":"")}>
       {ready && selected && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/[.06] bg-[var(--paper-panel-deep)] px-5 py-3 font-mono text-[11px]">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[#aaaaaa]">{label(selected.openTime)}</span>
-          <span className="text-[#aaaaaa]">O <b className="text-white">{fmt(selected.open)}</b></span>
-          <span className="text-[#aaaaaa]">H <b className="text-white">{fmt(selected.high)}</b></span>
-          <span className="text-[#aaaaaa]">L <b className="text-white">{fmt(selected.low)}</b></span>
-          <span className="text-[#aaaaaa]">C <b className="text-white">{fmt(selected.close)}</b></span>
+          <span className="text-[var(--paper-secondary)]">{label(selected.openTime)}</span>
+          <span className="text-[var(--paper-secondary)]">O <b className="text-[var(--paper-ink)]">{fmt(selected.open)}</b></span>
+          <span className="text-[var(--paper-secondary)]">H <b className="text-[var(--paper-ink)]">{fmt(selected.high)}</b></span>
+          <span className="text-[var(--paper-secondary)]">L <b className="text-[var(--paper-ink)]">{fmt(selected.low)}</b></span>
+          <span className="text-[var(--paper-secondary)]">C <b className="text-[var(--paper-ink)]">{fmt(selected.close)}</b></span>
         </div>
-        <span className="text-[#aaaaaa]">VOL <b className="text-[#cccccc]">{compact(selected.volume)}</b></span>
+        <span className="text-[var(--paper-secondary)]">VOL <b className="text-[var(--paper-secondary)]">{compact(selected.volume)}</b></span>
       </div>}
       {!ready ? <div className="flex h-[390px] flex-col items-center justify-center gap-3 px-6 text-center sm:h-[480px]">
-        <Waves size={32} className="text-[#aaaaaa]"/>
-        <p className="text-sm font-semibold text-slate-200">{source.error?(ru?"История свечей сейчас недоступна":"Candle history unavailable"):(ru?"Получаем настоящие свечи...":"Loading observed candles...")}</p>
-        <p className="max-w-md text-xs leading-6 text-[#888888]">{ru?"Источник Hyperliquid. При ошибке не подменяем реальные данные демонстрационным графиком.":"Source: Hyperliquid. No demonstration chart is substituted when venue history cannot be retrieved."}</p>
+        <Waves size={32} className="text-[var(--paper-secondary)]"/>
+        <p className="text-sm font-semibold text-[var(--paper-secondary)]">{source.error?(ru?"История свечей сейчас недоступна":"Candle history unavailable"):(ru?"Получаем настоящие свечи...":"Loading observed candles...")}</p>
+        <p className="max-w-md text-xs leading-6 text-[var(--paper-secondary)]">{ru?"Источник Hyperliquid. При ошибке не подменяем реальные данные демонстрационным графиком.":"Source: Hyperliquid. No demonstration chart is substituted when venue history cannot be retrieved."}</p>
       </div> : <div className="overflow-x-auto overscroll-x-contain"><div className="min-w-[660px] px-2 pb-2 sm:px-4">
         <svg viewBox="0 0 1080 452" preserveAspectRatio="xMidYMid meet" role="img" aria-label={(ru?"Свечи и объёмы":"Candles and volume")+" "+symbol+" "+interval} className="w-full select-none" onPointerMove={onMove} onPointerLeave={()=>setHover(null)}>
           <defs>
@@ -212,26 +212,26 @@ export function PaperCandlestickChart({ symbol, fills = [], ru }: {symbol: strin
             <clipPath id="paper-chart-price-clip"><rect x="26" y="45" width="964" height="286"/></clipPath>
           </defs>
           <rect x="22" y="36" width="974" height="392" fill="url(#paper-chart-panel-shade)"/>
-          {Array.from({length:6},(_,i)=>{const value=plotted!.max-(plotted!.max-plotted!.min)*i/5;const y=plotted!.priceY(value);return <g key={"grid"+i}><line x1="24" y1={y} x2="1002" y2={y} stroke="var(--paper-grid)" strokeOpacity=".46" strokeDasharray="2 6"/><text x="1009" y={y+4} fontSize="11" fontFamily="monospace" fill="#aaaaaa">{fmt(value)}</text></g>;})}
-          {Array.from({length:7},(_,i)=>{const index=Math.min(rows.length-1,Math.round((rows.length-1)*i/6));const x=plotted!.x(index);return <g key={"x"+i}><line x1={x} y1="41" x2={x} y2="422" stroke="var(--paper-grid)" strokeOpacity=".34"/><text x={x} y="444" fontSize="10.5" fill="#aaaaaa" textAnchor="middle">{label(rows[index]!.openTime)}</text></g>;})}
+          {Array.from({length:6},(_,i)=>{const value=plotted!.max-(plotted!.max-plotted!.min)*i/5;const y=plotted!.priceY(value);return <g key={"grid"+i}><line x1="24" y1={y} x2="1002" y2={y} stroke="var(--paper-grid)" strokeOpacity=".46" strokeDasharray="2 6"/><text x="1009" y={y+4} fontSize="11" fontFamily="monospace" fill="var(--paper-axis)">{fmt(value)}</text></g>;})}
+          {Array.from({length:7},(_,i)=>{const index=Math.min(rows.length-1,Math.round((rows.length-1)*i/6));const x=plotted!.x(index);return <g key={"x"+i}><line x1={x} y1="41" x2={x} y2="422" stroke="var(--paper-grid)" strokeOpacity=".34"/><text x={x} y="444" fontSize="10.5" fill="var(--paper-axis)" textAnchor="middle">{label(rows[index]!.openTime)}</text></g>;})}
           <g clipPath="url(#paper-chart-price-clip)">
-            {mode==="CANDLES" && rows.map((c,i)=>{const x=plotted!.x(i), color=c.close>=c.open?GREEN:RED;const a=plotted!.priceY(c.open),b=plotted!.priceY(c.close);return <g key={c.openTime}><line x1={x} y1={plotted!.priceY(c.high)} x2={x} y2={plotted!.priceY(c.low)} stroke={color} strokeWidth="1.5"/><rect x={x-plotted!.width/2} y={Math.min(a,b)} width={plotted!.width} height={Math.max(1.5,Math.abs(a-b))} fill={color} rx=".8"/></g>;})}
-            {mode==="LINE" && <path d={rows.map((c,i)=>(i?"L":"M")+plotted!.x(i).toFixed(1)+" "+plotted!.priceY(c.close).toFixed(1)).join(" ")} fill="none" stroke="#f0f0f0" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>}
-            {indicators.includes("EMA20") && plotted!.ma20 && <path d={plotted!.ma20} fill="none" stroke="#f0f0f0" strokeWidth="1.55" opacity=".95"/>}
-            {indicators.includes("EMA50") && plotted!.ma50 && <path d={plotted!.ma50} fill="none" stroke="#b0b0b0" strokeWidth="1.55" opacity=".92"/>}
-            {indicators.includes("BB20") && plotted!.bbUp && <g><path d={plotted!.bbUp} fill="none" stroke="#808080" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/><path d={plotted!.bbLow} fill="none" stroke="#808080" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/></g>}
+            {mode==="CANDLES" && rows.map((c,i)=>{const x=plotted!.x(i), color=c.close>=c.open?"var(--paper-candle-positive)":"var(--paper-candle-negative)";const a=plotted!.priceY(c.open),b=plotted!.priceY(c.close);return <g key={c.openTime}><line x1={x} y1={plotted!.priceY(c.high)} x2={x} y2={plotted!.priceY(c.low)} stroke={color} strokeWidth="1.5"/><rect x={x-plotted!.width/2} y={Math.min(a,b)} width={plotted!.width} height={Math.max(1.5,Math.abs(a-b))} fill={color} rx=".8"/></g>;})}
+            {mode==="LINE" && <path d={rows.map((c,i)=>(i?"L":"M")+plotted!.x(i).toFixed(1)+" "+plotted!.priceY(c.close).toFixed(1)).join(" ")} fill="none" stroke="var(--paper-line)" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>}
+            {indicators.includes("EMA20") && plotted!.ma20 && <path d={plotted!.ma20} fill="none" stroke="var(--paper-line)" strokeWidth="1.55" opacity=".95"/>}
+            {indicators.includes("EMA50") && plotted!.ma50 && <path d={plotted!.ma50} fill="none" stroke="var(--paper-line-alt)" strokeWidth="1.55" opacity=".92"/>}
+            {indicators.includes("BB20") && plotted!.bbUp && <g><path d={plotted!.bbUp} fill="none" stroke="var(--paper-axis)" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/><path d={plotted!.bbLow} fill="none" stroke="var(--paper-axis)" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/></g>}
             {fills.filter(f=>f.side==="BUY"||f.side==="CLOSE").slice(-80).map((f,i)=>{const time=Date.parse(f.created_at);if(!Number.isFinite(time))return null;const index=rows.findIndex(c=>c.openTime<=time && c.openTime+SPAN[interval]>time);if(index<0)return null;const c=rows[index]!,buy=f.side==="BUY",x=plotted!.x(index),y=buy?plotted!.priceY(c.low)+16:plotted!.priceY(c.high)-16;return <g key={f.created_at+f.side+i}><circle cx={x} cy={y} r="9.5" fill={buy?"#1d5145":"#603b43"} stroke={buy?GREEN:RED} strokeWidth="1.5"/><text x={x} y={y+3.5} textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">{buy?"B":"S"}</text></g>})}
-            {hover !== null && selected && <g><line x1={plotted!.x(selectedIndex)} x2={plotted!.x(selectedIndex)} y1="43" y2="424" stroke="#cccccc" strokeOpacity=".55" strokeDasharray="4 5"/><line x1="25" x2="997" y1={plotted!.priceY(selected.close)} y2={plotted!.priceY(selected.close)} stroke="#cccccc" strokeOpacity=".35" strokeDasharray="4 5"/></g>}
+            {hover !== null && selected && <g><line x1={plotted!.x(selectedIndex)} x2={plotted!.x(selectedIndex)} y1="43" y2="424" stroke="var(--paper-crosshair)" strokeOpacity=".55" strokeDasharray="4 5"/><line x1="25" x2="997" y1={plotted!.priceY(selected.close)} y2={plotted!.priceY(selected.close)} stroke="var(--paper-crosshair)" strokeOpacity=".35" strokeDasharray="4 5"/></g>}
           </g>
           {showVolume && rows.map((c,i)=>{const vHeight=c.volume/plotted!.maxVolume*59;return <rect key={"vol"+c.openTime} x={plotted!.x(i)-plotted!.width/2} y={422-vHeight} width={plotted!.width} height={vHeight} fill={c.close>=c.open?GREEN:RED} opacity=".42"/>;})}
-          {last && <g><line x1="25" x2="995" y1={plotted!.priceY(last.close)} y2={plotted!.priceY(last.close)} stroke={last.close>=last.open?GREEN:RED} strokeDasharray="3 4" strokeOpacity=".7"/><rect x="996" y={plotted!.priceY(last.close)-11} width="80" height="22" rx="4" fill={last.close>=last.open?"#264c43":"#543840"}/><text x="1035" y={plotted!.priceY(last.close)+4} fill="#e8f4ef" textAnchor="middle" fontSize="10.5" fontWeight="700">{fmt(last.close)}</text></g>}
-          <text x="29" y="24" fill="#aaaaaa" fontSize="12" fontWeight="600">HYPERLIQUID / {interval.toUpperCase()} / USD</text>
-          <text x="990" y="24" fill={stale?"#e5ba87":"#93bead"} fontSize="11" textAnchor="end">{historicalWindow?"HISTORICAL":stale?"DELAYED":"CLOSED"} · {recentTime}</text>
+          {last && <g><line x1="25" x2="995" y1={plotted!.priceY(last.close)} y2={plotted!.priceY(last.close)} stroke={last.close>=last.open?"var(--paper-candle-positive)":"var(--paper-candle-negative)"} strokeDasharray="3 4" strokeOpacity=".7"/><rect x="996" y={plotted!.priceY(last.close)-11} width="80" height="22" rx="4" fill={last.close>=last.open?"#264c43":"#543840"}/><text x="1035" y={plotted!.priceY(last.close)+4} fill="#e8f4ef" textAnchor="middle" fontSize="10.5" fontWeight="700">{fmt(last.close)}</text></g>}
+          <text x="29" y="24" fill="var(--paper-axis)" fontSize="12" fontWeight="600">HYPERLIQUID / {interval.toUpperCase()} / USD</text>
+          <text x="990" y="24" fill={stale?"var(--paper-warning)":"var(--paper-positive)"} fontSize="11" textAnchor="end">{historicalWindow?"HISTORICAL":stale?"DELAYED":"CLOSED"} · {recentTime}</text>
         </svg>
       </div></div>}
     </div>
-    <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.07] px-4 py-3 text-[10px] leading-5 text-[#aaaaaa] sm:px-6">
-      <span className="inline-flex items-center gap-2"><ShieldCheck size={13} className="text-[#9dbdab]"/> {ru?"Реальные биржевые OHLCV · график только для анализа · исполнение агента моделируется отдельно":"Observed exchange OHLCV · read-only chart · agent uses separately modeled executions"}</span>
+    <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.07] px-4 py-3 text-[10px] leading-5 text-[var(--paper-secondary)] sm:px-6">
+      <span className="inline-flex items-center gap-2"><ShieldCheck size={13} className="text-[var(--paper-positive)]"/> {ru?"Реальные биржевые OHLCV · график только для анализа · исполнение агента моделируется отдельно":"Observed exchange OHLCV · read-only chart · agent uses separately modeled executions"}</span>
       <span className="inline-flex items-center gap-1"><CircleHelp size={12}/>{ru?"Метки B/S — только записанные виртуальные сделки":"B/S markers = recorded virtual fills"}</span>
     </footer>
   </section>;
