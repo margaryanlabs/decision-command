@@ -8,7 +8,7 @@ const rpc=(name,arguments_)=>handleVetoPublicMcpRpc({
 },async()=>{throw new Error("Caller-supplied math must not query an upstream data provider")});
 
 test("public MCP has ten non-executing, read-only tools",()=>{
-  assert.equal(VETO_PUBLIC_TOOLS.length,10);
+  assert.equal(VETO_PUBLIC_TOOLS.length,11);
   assert.ok(VETO_PUBLIC_TOOLS.every(t=>t.annotations.readOnlyHint===true));
   assert.ok(VETO_PUBLIC_TOOLS.some(t=>t.name==="veto_trade_journal_preview"));
   assert.ok(VETO_PUBLIC_TOOLS.some(t=>t.name==="veto_perpetual_risk_preview"));
