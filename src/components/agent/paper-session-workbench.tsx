@@ -186,7 +186,7 @@ export function PaperSessionWorkbench({
               <span>{ru ? "Объём виртуальной покупки, USD" : "Simulated buy notional, USD"}</span>
               <input type="number" min="1" step="1" inputMode="decimal" value={orderUsd}
                 onChange={e => setOrderUsd(e.target.value)}
-                className="min-h-12 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-base text-white" />
+                className="min-h-12 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-base text-[var(--paper-ink)]" />
             </label>
             <p className="mt-2 text-[11px] text-muted-foreground">
               {ru ? "Максимум свободной экспозиции" : "Additional allowed exposure"}: {capacity === null ? "—" : currency(capacity)}
