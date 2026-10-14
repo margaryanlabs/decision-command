@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck, BarChart3, BrainCircuit, Gauge, History } from "lucide-react";
+import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck, BarChart3, BrainCircuit, Gauge, History, Film } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PaperPositionDesk } from "@/components/agent/paper-position-desk";
 import { PaperAdvancedControls } from "@/components/agent/paper-advanced-controls";
 import { PaperFillInspector } from "@/components/agent/paper-fill-inspector";
+import { PaperTradeReplay } from "@/components/agent/paper-trade-replay";
 import { buildPaperPosition } from "@/domain/paper-position-view";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
 import { PaperAgentIntelligence } from "@/components/agent/paper-agent-intelligence";
@@ -48,7 +49,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   const [stopPct,setStopPct]=useState(.75);
   const [targetPct,setTargetPct]=useState(1.25);
   const [selectedFillId,setSelectedFillId]=useState<string|null>(null);
-  const [workspace,setWorkspace]=useState<"overview"|"intelligence"|"arena"|"execution"|"history">("overview");
+  const [workspace,setWorkspace]=useState<"overview"|"intelligence"|"arena"|"execution"|"history"|"replay">("overview");
   const [symbol,setSymbol]=useState("BTC");
   const [strategy,setStrategy]=useState("MOMENTUM");
   const [initial,setInitial]=useState(1000);
@@ -261,6 +262,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
           ["arena",ru?"Стратегии":"Arena",FlaskConical],
           ["execution",ru?"Исполнение":"Execution",Gauge],
           ["history",ru?"История":"History",History],
+          ["replay",ru?"Повтор сделки":"Replay",Film],
         ] as const).map(([id,label,Icon])=><button
           type="button" role="tab" aria-selected={workspace===id}
           className="paper-workspace-tab" key={id} onClick={()=>setWorkspace(id)}
@@ -320,6 +322,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       if(target) setSymbol(target.symbol);
     }} ru={ru} now={clock}/>}
     {workspace==="execution" && <PaperExecutionReality symbol={symbol} ru={ru}/>}
+    {workspace==="replay" && <PaperTradeReplay fills={fills} marks={selected?.marks??[]} symbol={selected?.symbol??symbol} ru={ru} focusFillId={selectedFillId}/>}
     {workspace==="history" && <>
     {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5">
       <div className="flex justify-between gap-2 text-sm font-bold"><h3>{ru?"Мои серверные эксперименты":"My server experiments"}</h3><span>{runs.length}</span></div>
@@ -334,7 +337,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Activity size={18}/> {ru?"Журнал виртуальных сделок":"Modeled fills"}</h3><span className="text-xs text-[color:var(--paper-secondary)]">{fills.length}</span></div>
         {fills.length?<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[480px] text-left text-xs">
           <thead className="text-[10px] uppercase tracking-widest text-[color:var(--paper-secondary)]"><tr><th className="py-2">WHEN</th><th>SIDE</th><th>MODELED PRICE</th><th>FEE</th><th>P&L</th></tr></thead>
-          <tbody>{fills.slice(0,30).map(f=><tr key={f.id} className={"border-t border-white/[.06] font-mono "+(inspectedFill?.id===f.id?"bg-white/[.05]":"")}><td className="py-3 pr-2 text-[color:var(--paper-secondary)]"><button type="button" aria-pressed={inspectedFill?.id===f.id} onClick={()=>setSelectedFillId(f.id)} className="min-h-10 rounded-lg px-2 text-left text-[11px] text-[color:var(--paper-ink)] underline decoration-white/20 underline-offset-4 hover:decoration-white/70 focus-visible:outline focus-visible:outline-[#ff553d]">{pretty(f.created_at)} ↗</button></td><td className={f.side==="BUY"?"text-[color:var(--paper-positive)]":"text-[color:var(--paper-negative)]"}>{f.side}</td><td>{money(Number(f.modeled_price))}</td><td>{money(Number(f.fee_usd))}</td><td>{f.side==="CLOSE"?money(Number(f.realized_pnl_delta)):"—"}</td></tr>)}</tbody>
+          <tbody>{fills.slice(0,30).map(f=><tr key={f.id} className={"border-t border-white/[.06] font-mono "+(inspectedFill?.id===f.id?"bg-white/[.05]":"")}><td className="py-3 pr-2 text-[color:var(--paper-secondary)]"><button type="button" aria-pressed={inspectedFill?.id===f.id} onClick={()=>setSelectedFillId(f.id)} className="min-h-10 rounded-lg px-2 text-left text-[11px] text-[color:var(--paper-ink)] underline decoration-white/20 underline-offset-4 hover:decoration-white/70 focus-visible:outline focus-visible:outline-[#ff553d]">{pretty(f.created_at)} ↗</button><button type="button" onClick={()=>{setSelectedFillId(f.id);setWorkspace("replay");}} className="ml-2 rounded-lg border border-[var(--paper-border)] px-2 py-2 text-[10px] text-[color:var(--paper-ink)] hover:bg-[var(--paper-accent-muted)]" aria-label={(ru?"Воспроизвести виртуальную сделку ":"Replay virtual fill ")+f.id}>▶ REPLAY</button></td><td className={f.side==="BUY"?"text-[color:var(--paper-positive)]":"text-[color:var(--paper-negative)]"}>{f.side}</td><td>{money(Number(f.modeled_price))}</td><td>{money(Number(f.fee_usd))}</td><td>{f.side==="CLOSE"?money(Number(f.realized_pnl_delta)):"—"}</td></tr>)}</tbody>
         </table></div>:<p className="mt-5 rounded-xl bg-white/[.035] p-5 text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?"Сделок пока нет. Проверяйте журнал решений: WAIT может означать отсутствие подтверждённого сигнала.":"No fills yet. WAIT can be a legitimate absence of a confirmed signal."}</p>}
         <div className="mt-5"><PaperFillInspector fill={inspectedFill} marks={selected?.marks??[]} symbol={selected?.symbol??symbol} ru={ru}/></div>
       </section>
