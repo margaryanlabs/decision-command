@@ -44,9 +44,9 @@ export function parsePaperForwardStatus(raw:unknown,runId:string):PaperForwardPr
  }
  if(x["required_closes"]!==30||!num(x["paired_net_pnl_usd"])||
   x["parameter_drift_now"]!==true&&x["parameter_drift_now"]!==false)return null;
- if(x["post_lock_paired_closes"]>x["expected_minutes"]*60)return null;
+ if(Number(x["post_lock_paired_closes"])>Number(x["expected_minutes"])*60)return null;
  // For the fixed paper worker there are at most two executions per minute.
- if(x["post_lock_orphan_closes"]>x["expected_minutes"]*60)return null;
+ if(Number(x["post_lock_orphan_closes"])>Number(x["expected_minutes"])*60)return null;
  return x as PaperForwardProjection;
 }
 export function forwardMilestones(study:PaperForwardProjection):{
