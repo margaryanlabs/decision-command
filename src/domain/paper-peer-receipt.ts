@@ -56,28 +56,28 @@ function validatePaperPeerReceipt(value:unknown):PaperPeerReceipt|null {
   if(!value||typeof value!=="object"||Array.isArray(value))return null;
   const v=value as Record<string,unknown>;
   if(Object.keys(v).length!==KNOWN_KEYS.length||KNOWN_KEYS.some(k=>!(k in v)))return null;
-  if(v.kind!=="VETO_PAPER_PEER_V1"||v.version!==1||
-      typeof v.symbol!=="string"||!symbols.has(v.symbol)||
-      typeof v.strategy!=="string"||!strategies.has(v.strategy)||
-      typeof v.capped!=="boolean"||!Number.isInteger(v.closedTrades)||
-      !Number.isInteger(v.retainedFills)||
-      !finite(v.closedTrades)||v.closedTrades<1||v.closedTrades>50||
-      !finite(v.retainedFills)||v.retainedFills<2||v.retainedFills>100||
-      v.closedTrades*2>v.retainedFills||
-      !metric(v.meanReturnPct,-100,1000)||v.meanReturnPct===null||
-      !metric(v.medianReturnPct,-100,1000)||v.medianReturnPct===null||
-      !metric(v.winRatePct,0,100)||!metric(v.profitFactor,0,1e5)||
-      (v.closedTrades<5&&v.winRatePct!==null)||
-      (v.closedTrades<10&&v.profitFactor!==null))
+  if(v["kind"]!=="VETO_PAPER_PEER_V1"||v["version"]!==1||
+      typeof v["symbol"]!=="string"||!symbols.has(v["symbol"])||
+      typeof v["strategy"]!=="string"||!strategies.has(v["strategy"])||
+      typeof v["capped"]!=="boolean"||!Number.isInteger(v["closedTrades"])||
+      !Number.isInteger(v["retainedFills"])||
+      !finite(v["closedTrades"])||v["closedTrades"]<1||v["closedTrades"]>50||
+      !finite(v["retainedFills"])||v["retainedFills"]<2||v["retainedFills"]>100||
+      v["closedTrades"]*2>v["retainedFills"]||
+      !metric(v["meanReturnPct"],-100,1000)||v["meanReturnPct"]===null||
+      !metric(v["medianReturnPct"],-100,1000)||v["medianReturnPct"]===null||
+      !metric(v["winRatePct"],0,100)||!metric(v["profitFactor"],0,1e5)||
+      (v["closedTrades"]<5&&v["winRatePct"]!==null)||
+      (v["closedTrades"]<10&&v["profitFactor"]!==null))
     return null;
-  if(typeof v.firstCloseUtc!=="string"||typeof v.lastCloseUtc!=="string"||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v.firstCloseUtc)||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v.lastCloseUtc))
+  if(typeof v["firstCloseUtc"]!=="string"||typeof v["lastCloseUtc"]!=="string"||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v["firstCloseUtc"])||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v["lastCloseUtc"]))
     return null;
-  const from=Date.parse(v.firstCloseUtc),to=Date.parse(v.lastCloseUtc);
+  const from=Date.parse(v["firstCloseUtc"]),to=Date.parse(v["lastCloseUtc"]);
   if(!finite(from)||!finite(to)||from<=0||to<from||
-      new Date(from).toISOString()!==v.firstCloseUtc||
-      new Date(to).toISOString()!==v.lastCloseUtc)return null;
+      new Date(from).toISOString()!==v["firstCloseUtc"]||
+      new Date(to).toISOString()!==v["lastCloseUtc"])return null;
   return v as PaperPeerReceipt;
 }
 
