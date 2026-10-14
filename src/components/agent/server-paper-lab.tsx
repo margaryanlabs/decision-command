@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck, BarChart3, BrainCircuit, Gauge, History, Film } from "lucide-react";
+import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, ShieldCheck, BarChart3, BrainCircuit, Gauge, History, Film, Microscope } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PaperPositionDesk } from "@/components/agent/paper-position-desk";
 import { PaperAdvancedControls } from "@/components/agent/paper-advanced-controls";
 import { PaperFillInspector } from "@/components/agent/paper-fill-inspector";
 import { PaperTradeReplay } from "@/components/agent/paper-trade-replay";
+import { PaperResearchLab } from "@/components/agent/paper-research-lab";
 import { buildPaperPosition } from "@/domain/paper-position-view";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
 import { PaperAgentIntelligence } from "@/components/agent/paper-agent-intelligence";
@@ -49,7 +50,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   const [stopPct,setStopPct]=useState(.75);
   const [targetPct,setTargetPct]=useState(1.25);
   const [selectedFillId,setSelectedFillId]=useState<string|null>(null);
-  const [workspace,setWorkspace]=useState<"overview"|"intelligence"|"arena"|"execution"|"history"|"replay">("overview");
+  const [workspace,setWorkspace]=useState<"overview"|"intelligence"|"arena"|"execution"|"history"|"replay"|"research">("overview");
   const [symbol,setSymbol]=useState("BTC");
   const [strategy,setStrategy]=useState("MOMENTUM");
   const [initial,setInitial]=useState(1000);
@@ -263,6 +264,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
           ["execution",ru?"Исполнение":"Execution",Gauge],
           ["history",ru?"История":"History",History],
           ["replay",ru?"Повтор сделки":"Replay",Film],
+          ["research",ru?"Исследования":"Research",Microscope],
         ] as const).map(([id,label,Icon])=><button
           type="button" role="tab" aria-selected={workspace===id}
           className="paper-workspace-tab" key={id} onClick={()=>setWorkspace(id)}
@@ -323,6 +325,8 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     }} ru={ru} now={clock}/>}
     {workspace==="execution" && <PaperExecutionReality symbol={symbol} ru={ru}/>}
     {workspace==="replay" && <PaperTradeReplay fills={fills} marks={selected?.marks??[]} symbol={selected?.symbol??symbol} ru={ru} focusFillId={selectedFillId}/>}
+    {workspace==="research" && <PaperResearchLab runs={runs} selectedId={selected?.id??""}
+      onSelect={id=>{setSelectedId(id);}} ru={ru} now={clock}/>}
     {workspace==="history" && <>
     {runs.length>0&&<section className="rounded-[23px] border border-white/[.09] bg-[var(--paper-panel)] p-5">
       <div className="flex justify-between gap-2 text-sm font-bold"><h3>{ru?"Мои серверные эксперименты":"My server experiments"}</h3><span>{runs.length}</span></div>
