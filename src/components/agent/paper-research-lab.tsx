@@ -1,6 +1,7 @@
 import {useMemo,useState} from "react";
 import {Activity,BarChart3,FlaskConical,ShieldAlert,ShieldCheck,Layers3} from "lucide-react";
 import {Bar,BarChart,Cell,CartesianGrid,ReferenceLine,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
+import {PaperPeerComparison} from "@/components/agent/paper-peer-comparison";
 import {analyzeResearchRun,distributionOfTradeReturns,researchCostStress,
  sharedResearchEligibility,type ResearchRun,type ResearchSlice} from "@/domain/paper-research-lab";
 
@@ -197,6 +198,7 @@ export function PaperResearchLab({runs,selectedId,onSelect,ru,now}:{
          ru?"Сопоставимость отсутствует или не доказана: "+aligned.reason:
            "Direct comparability unavailable: "+aligned.reason}</p>
      </section>
+     <PaperPeerComparison cohort={main} ru={ru}/>
      <div className="flex items-start gap-3 rounded-[20px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5 text-[11px] leading-6 text-[color:var(--paper-secondary)]">
        <ShieldAlert size={18} className="mt-1 shrink-0 text-[color:var(--paper-warning)]"/>
        <p>{ru?"Научная граница: даже хороший Profit Factor, поздний отрезок и устойчивость к комиссиям НЕ подтверждают будущую прибыль. Для проверки нужны заранее зафиксированные правила, полный неизменяемый журнал, независимые даты, стоимость исполнения и честные неуспешные сделки. До этого нельзя говорить о доказанном преимуществе VETO.":

@@ -128,7 +128,7 @@ test("canonical black Research tab uses only existing authenticated server runs"
  const component=readFileSync(new URL("../src/components/agent/paper-research-lab.tsx",import.meta.url),"utf8");
  const route=readFileSync(new URL("../src/components/agent/server-paper-lab.tsx",import.meta.url),"utf8");
  assert.match(route,/workspace==="research"/);
- assert.match(route,/PaperResearchLab runs=\{runs\}/);
+ assert.match(route,/PaperResearchLab key=\{ownerEpoch\} runs=\{runs\}/);
  assert.match(route,/veto_paper_lab_dashboard/);
  assert.match(component,/LATER-PERIOD CHECK AVAILABLE — NOT VERIFIED ALPHA/);
  assert.match(component,/NOT A PERFORMANCE LEADERBOARD/);
