@@ -3,11 +3,12 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ArrowLeft, Calculator, ShieldAlert, CircleCheck, Copy, BadgeHelp, Info } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { tradeRiskPreview, tradeRiskBudgetPreview } from "@/domain/veto-trade-risk-preview";
+import { VetoRiskDeskExtras } from "@/components/public/veto-risk-desk-extras";
 
 export const Route = createFileRoute("/risk-check")({
   head: () => ({ meta: [
-    { title: "VETO Risk Check — Free Pre-Trade Scenario Calculator" },
-    { name: "description", content: "Free, mobile-friendly VETO risk calculator. Check a hypothetical crypto trade's stop loss, risk-to-equity and costs or calculate a risk-budget position ceiling, without connecting an exchange." },
+    { title: "VETO Decision Desk — Free Crypto Risk, Scenarios & Portfolio Lab" },
+    { name: "description", content: "Free VETO decision desk: risk-budget sizing, price-shock charts, multi-position stop risk and closed-trade journal diagnostics. No sign-in or exchange API connection." },
   ] }),
   component: RiskCheck,
 });
@@ -98,7 +99,7 @@ function RiskCheck() {
       <header className="mt-7 max-w-4xl">
         <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.21em] text-[#ff725c]"><img src="/veto-mark.svg" alt="VETO logo" className="size-9 rounded-xl" /> VETO / OPEN RISK LAB</div>
         <h1 className="mt-6 text-[clamp(2.9rem,7vw,6.3rem)] font-semibold leading-[.97] tracking-[-.065em]">Know the risk <span className="text-[#ff725c]">before the trade.</span></h1>
-        <p className="mt-5 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">Test a hypothetical crypto position or reverse-calculate a position limit. Uses VETO's existing deterministic risk arithmetic in your browser. No login, exchange connection or real-market feed.</p>
+        <p className="mt-5 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">Test a hypothetical trade, simulate price shocks, inspect portfolio exposure and review closed-trade statistics. Uses VETO\'s existing deterministic risk arithmetic locally in your browser. No login, exchange connection or real-market feed.</p>\n        <a href="#decision-desk" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#ff553d]/40 bg-[#ff553d]/[.07] px-4 text-xs font-semibold text-[#ff866f] hover:bg-[#ff553d]/[.13]">Explore advanced Decision Desk <ArrowRight className="h-4 w-4"/></a>
       </header>
       <div className="mt-10 grid items-start gap-5 lg:grid-cols-[.9fr_1.1fr]">
         <section className="rounded-[24px] border border-white/[.09] bg-[#101217] p-5 sm:p-7" aria-label="Trade risk inputs">
@@ -160,6 +161,7 @@ function RiskCheck() {
           <p className="mt-4 text-xs leading-6 text-white/45"><BadgeHelp className="mr-1 inline size-3.5"/> Copy the scenario, then paste it into ChatGPT for a second opinion. Private plugin access is separate.</p>
         </section>
       </div>
+      <VetoRiskDeskExtras />
       <div className="mt-8 flex items-start gap-3 text-xs leading-6 text-white/45"><CircleCheck className="mt-1 size-4 shrink-0 text-[#ff725c]"/> Deterministic calculations with no local storage, no accounts, no exchange connections, and no order execution. VETO by Margaryan Labs.</div>
     </div>
   </main>;
