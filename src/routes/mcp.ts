@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { handleVetoPublicMcpRpc, type McpReadTarget } from "@/domain/veto-public-mcp";
 import { resolvePublicSupabaseConfig } from "@/lib/supabase-public-config";
+import { VETO_READOUT_SYMBOLS } from "@/domain/veto-public-readout";
 
 const HEADERS={
   "Cache-Control":"no-store",
@@ -8,7 +9,7 @@ const HEADERS={
   "X-Content-Type-Options":"nosniff",
 };
 const BASE="https://veto-decision-command.vercel.app";
-const FILES:Record<Exclude<McpReadTarget,"health">,string>={
+const FILES:Record<Exclude<McpReadTarget,"health"|"asset_evidence">,string>={
   wire:"/intelligence/veto-editorial-wire.json",
   archive:"/intelligence/veto-last-observed-data.json",
 };
@@ -48,8 +49,22 @@ async function getCachedHealth():Promise<unknown> {
     }).finally(()=>{pendingHealth=null;});
   return pendingHealth;
 }
-async function loadPublished(target:McpReadTarget):Promise<unknown>{
+async function loadPublished(target:McpReadTarget,symbol?:string):Promise<unknown>{
   if(target==="health")return getCachedHealth();
+  if(target==="asset_evidence"){
+    if(!symbol||!VETO_READOUT_SYMBOLS.includes(symbol))throw Error("UNSUPPORTED_PUBLIC_ASSET");
+    // Fixed own-domain public readout, and whitelisted symbol; never a caller
+    // URL, credential forwarding, generic proxy or user portfolio lookup.
+    const response=await fetch(BASE+"/api/veto-public-readout?symbol="+symbol,{
+      signal:AbortSignal.timeout(8_000),
+      cache:"no-store",
+      headers:{"Accept":"application/json"},
+    });
+    if(!response.ok)throw Error("PUBLIC_ASSET_EVIDENCE_UNAVAILABLE");
+    const raw=await response.text();
+    if(raw.length>15_000)throw Error("PUBLIC_ASSET_EVIDENCE_OVERSIZED");
+    return JSON.parse(raw) as unknown;
+  }
   // Pinned same-owned public static assets, never forwards arbitrary URL or
   // request headers. No SSRF, Supabase service key, private auth or DB load.
   const res=await fetch(BASE+FILES[target],{signal:AbortSignal.timeout(5000),headers:{"Accept":"application/json"}});
