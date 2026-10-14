@@ -27,3 +27,24 @@ test("backend public MCP evidence shares the validated, fixed public read-model 
  assert.doesNotMatch(bridge,/headers:\{[^}]*Authorization/i);
  assert.match(selfTest,/"veto_public_model_readout"/);
 });
+
+test("public evidence UX explains observed WHY WAIT but never suggests executable BUY or SELL",()=>{
+ assert.match(component,/Observed modeled edge did not clear the required cost and risk hurdle/);
+ assert.match(component,/row\.observedNetEdgeBps<row\.requiredEdgeBps/);
+ assert.match(component,/Published reason codes/);
+ assert.match(component,/What would trigger reassessment/);
+ assert.match(component,/row\.reevaluateWhen/);
+ assert.match(component,/row\.expiresAt/);
+ assert.match(component,/!snapshotExpired/);
+ assert.match(component,/Not executable/);
+});
+test("mobile evidence handoff is manual, source-dated and refuses expired observations",()=>{
+ assert.match(component,/Copy dated VETO evidence for ChatGPT/);
+ assert.match(component,/navigator\.clipboard\.writeText\(text\)/);
+ assert.match(component,/Date\.parse\(row\.expiresAt\)<=Date\.now\(\)/);
+ assert.match(component,/setSnapshotExpired\(true\)/);
+ assert.match(component,/It does not send anything to ChatGPT/);
+ assert.match(component,/Paste into ChatGPT yourself/);
+ assert.match(component,/api\/veto-public-readout\?symbol=/);
+ assert.doesNotMatch(component,/window\.localStorage|sessionStorage|setInterval|privateKey|placeOrder/);
+});
