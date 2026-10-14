@@ -18,7 +18,7 @@ const boundedCodes = (v: unknown): string[] =>
 const boundedReviewNotes = (value: unknown): string[] =>
   Array.isArray(value) ? value
     .filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 240 &&
-      !/[<>\\u0000-\\u001f]/.test(x))
+      !/[<>\u0000-\u001f]/.test(x))
     .map(x => x.trim().slice(0, 180))
     .filter(Boolean).slice(0, 5) : [];
 const publicBps = (value: unknown, minimum: number): number | null =>
