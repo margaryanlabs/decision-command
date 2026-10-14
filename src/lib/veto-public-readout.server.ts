@@ -29,8 +29,8 @@ export async function fetchVetoPublicReadout(symbol:string) {
   const [heartbeats, states, safety, admissions] = await Promise.all([
     publicRows("/veto_runtime_health_latest?select=status,heartbeat_at&order=heartbeat_at.desc&limit=1"),
     publicRows("/veto_market_state_latest?select=symbol,event_ts,market_state,data_quality_status,data_quality_score" + predicate + "&order=event_ts.desc&limit=1"),
-    publicRows("/veto_market_safety_latest?select=symbol,event_ts,verdict,safety_score" + predicate + "&order=event_ts.desc&limit=1"),
-    publicRows("/veto_trade_admission_latest?select=symbol,direction,event_ts,action,expires_at,confidence,evidence_coverage,score,model_version,hard_vetoes,review_reasons" + predicate + "&order=event_ts.desc&limit=4"),
+    publicRows("/veto_market_safety_latest?select=symbol,event_ts,verdict,safety_score,reasons,reevaluate_when" + predicate + "&order=event_ts.desc&limit=1"),
+    publicRows("/veto_trade_admission_latest?select=symbol,direction,event_ts,action,expires_at,confidence,evidence_coverage,score,model_version,hard_vetoes,review_reasons,net_edge_bps,required_edge_bps,reevaluate_when" + predicate + "&order=event_ts.desc&limit=4"),
   ]);
   const result=buildVetoPublicReadout(symbol,{heartbeats,states,safety,admissions});
   if(!result) throw new Error("READOUT_UNAVAILABLE");
