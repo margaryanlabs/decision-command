@@ -8,11 +8,11 @@
  *
  * Scans after client render and route mutations, and restores original inline
  * values when returning to dark mode. It is intentionally conservative:
- * a score below 3:1 is repaired, not every muted secondary label.
+ * small text below 4.5:1 and large bold headings below 3:1 are repaired.
  */
 type Rgba = [number, number, number, number];
 const TEXT_SELECTOR =
-  "h1,h2,h3,h4,h5,h6,p,span,a,button,label,small,strong,b,em,li,summary,td,th";
+  "h1,h2,h3,h4,h5,h6,p,span,a,button,label,small,strong,b,em,li,summary,td,th,time,output,code,pre,dt,dd,input,textarea,select";
 const EXCLUSIONS =
   "svg,canvas,[data-veto-contrast-optout],[data-chart-theme='dark']," +
   ".recharts-wrapper,.tv-lightweight-charts,.lightweight-charts," +
@@ -103,10 +103,20 @@ function background(element: Element, cache: WeakMap<Element, Rgba>): Rgba {
 
 function visibleText(element: Element): boolean {
   const tag = element.tagName;
+  if (element instanceof HTMLInputElement) return !["hidden", "radio", "checkbox", "file", "color", "range"].includes(element.type) && Boolean(element.value);
+  if (element instanceof HTMLTextAreaElement) return Boolean(element.value);
+  if (element instanceof HTMLSelectElement) return Boolean(element.selectedOptions.length);
   const directText = [...element.childNodes].some(node =>
     node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()));
   return directText ||
     ((tag === "BUTTON" || tag === "A") && element.querySelector("svg") !== null);
+}
+
+/** WCAG 2.2 AA: 4.5:1 for small copy; 3:1 for large/bold headings. */
+function minimumRatio(style: CSSStyleDeclaration): number {
+  const px = Number.parseFloat(style.fontSize);
+  const weight = Number.parseInt(style.fontWeight, 10);
+  return px >= 24 || (px >= 18.66 && weight >= 700) ? 3 : 4.5;
 }
 
 /** Pure contrast probe used by regression tests, independent of DOM APIs. */
@@ -169,10 +179,11 @@ export function installLightContrastGuard(
       if (!foreground || foreground[3] < .3) continue;
       const backdrop = background(el, cache);
       const finalForeground = blend(foreground, backdrop);
-      if (contrast(finalForeground, backdrop) >= 3) continue;
+      const targetRatio = minimumRatio(style);
+      if (contrast(finalForeground, backdrop) >= targetRatio) continue;
       const color = replacementColor(foreground, backdrop);
       const candidate = rgb(color);
-      if (!candidate || contrast(candidate, backdrop) < 4.5) continue;
+      if (!candidate || contrast(candidate, backdrop) < targetRatio) continue;
       changed.set(el, {
         value: el.style.getPropertyValue("color"),
         priority: el.style.getPropertyPriority("color"),
