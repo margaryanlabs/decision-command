@@ -12,6 +12,9 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
   position:PaperPositionView|null;ru:boolean;symbol:string;engineStatus:string|null;
 }) {
   const levels=position?paperPositionLevels(position):[];
+  const markerPct=position?.markedPrice!==null&&position&&position.quoteFresh
+    ? Math.max(0,Math.min(100,(position.markedPrice!-position.stopTrigger)/
+        (position.targetTrigger-position.stopTrigger)*100)) : null;
   return <section className="min-w-0 overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)]">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.075] px-5 py-4 sm:px-6">
       <div>
@@ -82,9 +85,14 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
               <p className="mt-1 text-[10px] text-[#888888]">{level.name==="STOP"?"−0.75%":level.name==="TARGET"?"+1.25%":ru?"Цена базы":"Basis price"}</p>
             </div>)}
           </div>
-          <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[#292929]">
-            <div className="h-full w-[38%] rounded-full bg-[#ff553d]" aria-hidden="true"/>
-          </div>
+          {markerPct!==null?<div className="mt-5" aria-label={ru?"Текущая цена между порогами модели":"Current mark between model triggers"}>
+            <div className="relative h-1.5 w-full rounded-full bg-[#292929]">
+              <div className="absolute inset-y-0 left-0 w-1/2 rounded-l-full bg-rose-400/[.3]" aria-hidden="true"/>
+              <div className="absolute inset-y-0 right-0 w-1/2 rounded-r-full bg-emerald-400/[.3]" aria-hidden="true"/>
+              <div className="absolute -top-1.5 h-[18px] w-[3px] rounded-sm bg-white shadow-[0_0_0_2px_#181818]" style={{left:"calc("+markerPct+"% - 1.5px)"}}/>
+            </div>
+            <p className="mt-2 text-[10px] text-[#a5a5a5]">{ru?"Маркер — последняя свежая серверная котировка, не исполнение":"Marker = latest recent server price, not a fill"}</p>
+          </div>:<p className="mt-5 text-[10px] text-[#a5a5a5]">{ru?"Без свежей серверной котировки прогресс не показывается.":"Progress hidden without a recent server mark."}</p>}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#b6b6b6]">
             <span>{ru?"Модельный риск до STOP":"Gross to STOP"} <b className="font-mono text-rose-300">{money(position.grossStopRiskUsd)}</b></span>
             <span>{ru?"Модельный потенциал до TP":"Gross to TP"} <b className="font-mono text-emerald-300">{money(position.grossTargetUpsideUsd)}</b></span>
