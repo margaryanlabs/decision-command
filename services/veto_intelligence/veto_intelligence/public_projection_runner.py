@@ -9,6 +9,7 @@ from typing import Sequence
 import asyncpg
 
 from .data_health import publish_data_health
+from .pipeline_incidents import pipeline_incident_loop
 from .db import _transaction_pool_dsn
 from .decision_memory_reservoir import decision_memory_reservoir_worker
 from .live_proof_publisher import publish_live_proof_once
@@ -232,6 +233,7 @@ async def public_projection_worker(
     dsn: str,
     symbols: Sequence[str],
     *,
+    worker_id: str = "veto-intelligence-primary",
     startup_delay_seconds: float = PUBLIC_PROJECTION_STARTUP_DELAY_SECONDS,
 ) -> None:
     if startup_delay_seconds < 0:
@@ -264,12 +266,16 @@ async def public_projection_worker(
                 ) as pool:
                     health_task = asyncio.create_task(data_health_projection_loop(pool, symbols))
                     descriptive_task = asyncio.create_task(public_projection_loop(pool, symbols))
+                    incident_task = asyncio.create_task(
+                        pipeline_incident_loop(pool, symbols, worker_id), name="veto-pipeline-incidents"
+                    )
                     try:
-                        await asyncio.gather(health_task, descriptive_task)
+                        await asyncio.gather(health_task, descriptive_task, incident_task)
                     finally:
                         health_task.cancel()
                         descriptive_task.cancel()
-                        await asyncio.gather(health_task, descriptive_task, return_exceptions=True)
+                        incident_task.cancel()
+                        await asyncio.gather(health_task, descriptive_task, incident_task, return_exceptions=True)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
