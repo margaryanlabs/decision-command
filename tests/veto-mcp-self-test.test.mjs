@@ -22,9 +22,16 @@ function mockFetch({health="PARTIAL",modify}={}) {
         if(health==="UNAVAILABLE")throw Error("offline");
         return {
           kind:"VETO_PUBLIC_READOUT_V1",requestedSymbol:"BTC",checkedAt:iso(-2000),
+          source:"VETO_PUBLIC_READ_MODELS",
           sourceVerified:true,liveExchangeQuoteVerified:false,
           verifiedLiveTradeDecisionAvailable:false,authorizesTrade:false,
-          publishedModelAdmissions:[{direction:"long",publishedAction:"WAIT"}],
+          heartbeat:{verified:true,observedAt:iso(-2000)},
+          marketState:{verified:true,asOf:iso(-2000),label:"OBSERVE",qualityScore:90},
+          marketSafety:{verified:true,asOf:iso(-2000),verdict:"CLEAN",safetyScore:80},
+          publishedModelAdmissions:[{
+            direction:"long",publishedAction:"WAIT",asOf:iso(-2000),expiresAt:iso(7000),
+            modelVersion:"research-1",confidenceOfModelPct:53,evidenceCoveragePct:83
+          }],
         };
       }
       if(target!=="health")throw Error("Unexpected loader");
@@ -56,6 +63,8 @@ test("user-triggered live protocol check tests actual tools and separate market 
   assert.equal(calls.length,5);
   assert.equal(r.readout,"RECENT");
   assert.ok(r.readoutAsOf);
+  assert.ok(r.readoutExpiresAt);
+  assert.equal(r.readoutObservationCount,1);
   assert.equal(calls[0].path,"/mcp");
   assert.ok(calls.every(call=>call.init.signal instanceof AbortSignal));
 });
