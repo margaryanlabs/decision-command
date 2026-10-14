@@ -56,6 +56,7 @@ test("market state, safety and action direction veto unverified directional admi
   const input = sample();
   input.states[0].market_state = "WAIT";
   input.admissions[0].action = "ENTER_LONG";
+  input.admissions[0].hard_vetoes = [];
   const result = buildVetoPublicReadout("BTC", input, NOW);
   assert.equal(result?.publishedModelAdmissions[0]?.publishedAction, null);
   assert.equal(result?.publishedModelAdmissions[0]?.suppressedDirectionalAction, true);
