@@ -64,8 +64,8 @@ export function VetoMcpSetup(){
    <LockKeyhole className="mt-1 h-4 w-4 shrink-0 text-[#ff8067]"/>
    <p className="text-xs leading-6 text-white/55">
     <strong className="text-white/80">Separate publication paths.</strong> This personal skills-only plugin remains PRIVATE.
-    The current plugin cannot be silently converted into an MCP-backed plugin just by changing skills or a manifest.
-    To publish VETO as a public skills-only plugin, submit a separate review draft in the OpenAI Platform.
+    A declared MCP server does not grant ChatGPT permission to call remote tools.
+    Public listing requires a separately reviewed submission through the OpenAI Platform.
     A combined public MCP+skills submission requires its own initial MCP-backed package and review.
    </p>
   </div>
