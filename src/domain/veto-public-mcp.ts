@@ -10,6 +10,7 @@ import { publicPortfolioRiskPreview, publicScenarioStressPreview } from "./veto-
 import { publicTradeJournalPreview, publicPerpetualRiskPreview } from "./veto-public-journal-perp.ts";
 import { summarizePublicMarketHealth } from "./veto-public-source-health.ts";
 import { VETO_READOUT_SYMBOLS } from "./veto-public-readout.ts";
+import { assessVetoMcpReadout } from "./veto-mcp-readout-assessment.ts";
 export type McpReadTarget = "wire" | "archive" | "health" | "readout";
 export type McpLoader = (target:McpReadTarget,symbol?:string)=>Promise<unknown>;
 export const VETO_PUBLIC_TOOLS=[
@@ -181,17 +182,37 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
       return fail(id,-32602,"Unsupported crypto symbol");
     try {
       const packet=await load("readout",symbol);
-      if (!isObject(packet) || packet["kind"]!=="VETO_PUBLIC_READOUT_V1" ||
-          packet["requestedSymbol"]!==symbol || packet["authorizesTrade"]!==false ||
-          packet["liveExchangeQuoteVerified"]!==false ||
-          packet["verifiedLiveTradeDecisionAvailable"]!==false ||
-          typeof packet["sourceVerified"]!=="boolean") throw Error("PUBLIC_READOUT_UNVERIFIED");
-      return ok(id,{content:[{type:"text",text:JSON.stringify(packet)}],structuredContent:packet,isError:false});
+      const assessment=assessVetoMcpReadout(packet,nowMs,symbol);
+      if (!isObject(packet) || assessment.verdict==="UNAVAILABLE") throw Error("PUBLIC_READOUT_UNVERIFIED");
+      // The user-visible public readout and its model observations must be
+      // time-of-response validated, not merely trusted because a cached
+      // upstream packet set sourceVerified=true.
+      const safePacket={
+        ...packet,
+        status:assessment.verdict==="RECENT"?"RECENT_PUBLIC_MODEL_EVIDENCE":
+          assessment.verdict,
+        admissionReadiness:assessment.verdict,
+        admissionReadinessReason:assessment.reason,
+        admissionValidUntil:assessment.expiresAt,
+        admissionObservationCount:assessment.publishedObservationCount,
+        // Never send stale/suppressed/invalid model labels to an LLM client.
+        publishedModelAdmissions:assessment.verdict==="RECENT"&&
+          Array.isArray(packet["publishedModelAdmissions"])?
+          packet["publishedModelAdmissions"].filter((row:unknown)=>
+            isObject(row)&&typeof row["publishedAction"]==="string"):[],
+        authorizesTrade:false,
+        verifiedLiveTradeDecisionAvailable:false,
+        liveExchangeQuoteVerified:false,
+      };
+      return ok(id,{content:[{type:"text",text:JSON.stringify(safePacket)}],
+        structuredContent:safePacket,isError:false});
     } catch {
       const unavailable={
         kind:"VETO_PUBLIC_READOUT_V1",requestedSymbol:symbol,
         checkedAt:new Date(nowMs).toISOString(),status:"UNAVAILABLE",
         sourceVerified:false,reason:"PUBLIC_READOUT_UNAVAILABLE",
+        admissionReadiness:"UNAVAILABLE",admissionReadinessReason:"PUBLIC_READOUT_UNAVAILABLE",
+        admissionValidUntil:null,admissionObservationCount:0,
         authorizesTrade:false,verifiedLiveTradeDecisionAvailable:false,
         liveExchangeQuoteVerified:false,publishedModelAdmissions:[],
       };
