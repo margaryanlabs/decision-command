@@ -1,0 +1,111 @@
+import { Activity, ArrowDownRight, ArrowUpRight, Crosshair, ShieldAlert, ShieldCheck } from "lucide-react";
+import {
+  paperPositionLevels, type PaperPositionView,
+} from "@/domain/paper-position-view";
+
+const money=(n:number|null,precision=2)=>n===null||!Number.isFinite(n)?"—":
+  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:precision}).format(n);
+const amount=(n:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:8}).format(n);
+const tone=(n:number|null)=>n===null?"text-white":n>0?"text-emerald-300":n<0?"text-rose-300":"text-white";
+
+export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
+  position:PaperPositionView|null;ru:boolean;symbol:string;engineStatus:string|null;
+}) {
+  const levels=position?paperPositionLevels(position):[];
+  return <section className="min-w-0 overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)]">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.075] px-5 py-4 sm:px-6">
+      <div>
+        <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.17em] text-[#bdbdbd]">
+          <Crosshair size={16} className="text-[#ff553d]"/>VETO / POSITION DESK
+        </p>
+        <h3 className="mt-1 text-lg font-semibold tracking-tight text-white">
+          {ru?"Виртуальная позиция и уровни выхода":"Open paper position and exit thresholds"}
+        </h3>
+      </div>
+      <span className={"rounded-full border px-3 py-2 font-mono text-[10px] font-bold "+
+        (position?"border-emerald-400/20 bg-emerald-400/[.05] text-emerald-200":"border-white/10 bg-white/[.025] text-[#b8b8b8]")}>
+        {position?"PAPER LONG / "+position.status:engineStatus===null?"NO SERVER RUN":"NO OPEN POSITION"}
+      </span>
+    </div>
+    {!position?<div className="flex min-h-24 flex-wrap items-center gap-3 px-5 py-5 text-[12px] leading-6 text-[#ababab] sm:px-6">
+      <Activity size={20} className="shrink-0 text-[#a7a7a7]"/>
+      <div>{ru?"На выбранном серверном эксперименте нет открытой виртуальной позиции. Линии ENTRY / STOP / TP не рисуются без подтверждённого остатка и стоимости входа.":
+        "No open position in the selected server experiment. ENTRY / STOP / TP lines require a recorded quantity and cost basis."}</div>
+    </div>:
+    <div className="p-4 sm:p-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-3.5">
+          <p className="text-[10px] text-[#a4a4a4]">{ru?"Средняя модельная цена входа":"Recorded average basis"}</p>
+          <b className="mt-2 block font-mono text-lg text-white">{money(position.entryPrice,4)}</b>
+          <p className="mt-1 font-mono text-[10px] text-[#949494]">{amount(position.quantity)} {symbol}</p>
+        </div>
+        <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-3.5">
+          <p className="text-[10px] text-[#a4a4a4]">{ru?"Текущая серверная оценка":"Recent server mark"}</p>
+          <b className="mt-2 block font-mono text-lg text-white">{money(position.markedPrice,4)}</b>
+          <p className="mt-1 font-mono text-[10px] text-[#949494]">
+            {position.quoteFresh?"SERVER MARK / RECENT":"MARK STALE / NO P&L"}
+          </p>
+        </div>
+        <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-3.5">
+          <p className="text-[10px] text-[#a4a4a4]">{ru?"Нереализованный P&L (до выхода)":"Unrealized P&L before close"}</p>
+          <b className={"mt-2 block font-mono text-lg "+tone(position.grossUnrealizedUsd)}>
+            {position.grossUnrealizedUsd!==null&&position.grossUnrealizedUsd>0?"+":""}{money(position.grossUnrealizedUsd)}
+          </b>
+          <p className="mt-1 font-mono text-[10px] text-[#949494]">
+            {position.grossUnrealizedPct===null?"—":(position.grossUnrealizedPct>0?"+":"")+position.grossUnrealizedPct.toFixed(2)+"%"} / BEFORE EXIT FEE
+          </p>
+        </div>
+        <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-3.5">
+          <p className="text-[10px] text-[#a4a4a4]">{ru?"Совокупный виртуальный P&L":"Total paper account P&L"}</p>
+          <b className={"mt-2 block font-mono text-lg "+tone(position.totalPnlUsd)}>
+            {position.totalPnlUsd!==null&&position.totalPnlUsd>0?"+":""}{money(position.totalPnlUsd)}
+          </b>
+          <p className="mt-1 font-mono text-[10px] text-[#949494]">
+            {ru?"От начального виртуального счёта":"Since account creation"}
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,.65fr)]">
+        <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-white">{ru?"Уровни выхода серверной модели":"Server model exit thresholds"}</p>
+            <span className="text-[10px] text-[#8c8c8c]">REFERENCE / NOT ORDERS</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {levels.map(level=><div key={level.name} className="min-w-0">
+              <div className={"flex items-center gap-1 text-[10px] font-bold tracking-wider "+
+                (level.tone==="risk"?"text-rose-300":level.tone==="reward"?"text-emerald-300":"text-[#cbcbcb]")}>
+                {level.tone==="risk"?<ArrowDownRight size={13}/>:level.tone==="reward"?<ArrowUpRight size={13}/>:<Crosshair size={13}/>}
+                {level.name==="TARGET"?"TAKE PROFIT":level.name==="STOP"?"STOP LOSS":"ENTRY"}
+              </div>
+              <b className="mt-2 block break-words font-mono text-[clamp(.8rem,1.5vw,1.12rem)] text-white">{money(level.price,4)}</b>
+              <p className="mt-1 text-[10px] text-[#888888]">{level.name==="STOP"?"−0.75%":level.name==="TARGET"?"+1.25%":ru?"Цена базы":"Basis price"}</p>
+            </div>)}
+          </div>
+          <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[#292929]">
+            <div className="h-full w-[38%] rounded-full bg-[#ff553d]" aria-hidden="true"/>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#b6b6b6]">
+            <span>{ru?"Модельный риск до STOP":"Gross to STOP"} <b className="font-mono text-rose-300">{money(position.grossStopRiskUsd)}</b></span>
+            <span>{ru?"Модельный потенциал до TP":"Gross to TP"} <b className="font-mono text-emerald-300">{money(position.grossTargetUpsideUsd)}</b></span>
+          </div>
+        </div>
+        <div className="flex flex-col justify-between rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-4">
+          <div>
+            <p className="text-[10px] uppercase tracking-widest text-[#999999]">GROSS REWARD / RISK</p>
+            <b className="mt-2 block font-mono text-[clamp(1.5rem,2.5vw,2.25rem)] font-semibold text-white">
+              {position.rewardToRisk.toFixed(2)} <span className="text-base text-[#9a9a9a]">: 1</span>
+            </b>
+            <p className="mt-1 text-[11px] text-[#a1a1a1]">{ru?"Только расчёт по порогам цены, не прогноз выигрыша.":"Price-trigger geometry only, not predicted returns."}</p>
+          </div>
+          <p className="mt-4 flex items-start gap-2 text-[10px] leading-5 text-[#b6b6b6]">
+            {position.quoteFresh?<ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-300"/>:
+              <ShieldAlert size={16} className="mt-0.5 shrink-0 text-amber-200"/>}
+            {ru?"Уровни — условия серверного алгоритма, не размещённые на бирже стоп-ордера. Выход, комиссии и ликвидность моделируются отдельно.":
+              "These lines are server-model triggers, NOT resting exchange stop orders. Exit fees and liquidity are modeled separately."}
+          </p>
+        </div>
+      </div>
+    </div>}
+  </section>;
+}
