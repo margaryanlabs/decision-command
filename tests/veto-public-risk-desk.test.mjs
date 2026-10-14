@@ -14,7 +14,7 @@ const call=(name,args)=>handleVetoPublicMcpRpc({
 test("read-only MCP catalog includes explicit portfolio and scenario tools",async()=>{
   const list=await handleVetoPublicMcpRpc({jsonrpc:"2.0",id:2,method:"tools/list"},async()=>null);
   const names=list.result.tools.map(t=>t.name);
-  assert.equal(VETO_PUBLIC_TOOLS.length,10);
+  assert.equal(VETO_PUBLIC_TOOLS.length,11);
   assert.ok(names.includes("veto_portfolio_risk_preview"));
   assert.ok(names.includes("veto_scenario_stress_preview"));
   assert.ok(list.result.tools.every(t=>t.annotations.readOnlyHint));
