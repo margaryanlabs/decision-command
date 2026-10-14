@@ -92,3 +92,15 @@ test("UI reads authenticated server current position and doesn't post exchange o
  assert.match(desk,/REFERENCE \/ NOT ORDERS/);
  assert.doesNotMatch(desk,/\/exchange|placeOrder|submitOrder|privateKey|orderPlacement/);
 });
+
+test("fill inspector only links same-minute matching decision and recorded reason",()=>{
+ const inspector=readFileSync(new URL("../src/components/agent/paper-fill-inspector.tsx",import.meta.url),"utf8");
+ const server=readFileSync(new URL("../src/components/agent/server-paper-lab.tsx",import.meta.url),"utf8");
+ assert.match(inspector,/Math\.floor\(at\/60000\)===stamp/);
+ assert.match(inspector,/mark\?\.decision===fill\.side&&mark\.reason===fill\.reason/);
+ assert.match(inspector,/EVIDENCE NOT MATCHED/);
+ assert.match(inspector,/Modeled realized P&L/);
+ assert.match(inspector,/Not an exchange trade receipt/);
+ assert.match(server,/aria-pressed=\{inspectedFill\?\.id===f\.id\}/);
+ assert.match(server,/PaperFillInspector fill=\{inspectedFill\}/);
+});
