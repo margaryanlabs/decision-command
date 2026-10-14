@@ -48,3 +48,40 @@ test("paper workspace and chart focus affordances stay accessible and trade rule
   assert.match(components[0],/veto_paper_lab_control/);
   assert.match(components[4],/paperAgentDossier\(/);
 });
+
+
+test("Paper Trading light appearance has complete semantic contrast tokens and visible controls",()=>{
+  for(const token of [
+    "--paper-positive: #126b47", "--paper-negative: #b32d43",
+    "--paper-warning: #86520e", "--paper-axis: #506276",
+    "--paper-line: #25374b", "--paper-candle-positive: #168157",
+    "--paper-candle-negative: #c43c4d",
+  ]) assert.ok(css.includes(token), "missing light color token "+token);
+  for(const exact of ["bg-white/[.025]","bg-white/10","border-white/10","border-white/[.085]"]) {
+    assert.ok(css.includes('[class~="'+exact+'"]'), "light panel lacks an explicit conversion: "+exact);
+  }
+  assert.match(css,/input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)/);
+  assert.match(css,/recharts-cartesian-axis-tick-value/);
+  assert.match(css,/bg-\[#244538\]/);
+  assert.match(css,/bg-\[#49343b\]/);
+});
+test("paper screens use explicit Tailwind typed color utilities, not pale hardcoded text",()=>{
+  const files=["_shell.paper-trading.tsx"];
+  const sources=[
+    route,
+    ...["server-paper-lab.tsx","paper-candlestick-chart.tsx","paper-strategy-arena.tsx",
+       "paper-execution-reality.tsx","paper-agent-intelligence.tsx",
+       "server-paper-portfolio.tsx","paper-session-workbench.tsx"]
+      .map(name=>readFileSync(new URL("../src/components/agent/"+name,import.meta.url),"utf8")),
+  ];
+  for(const source of sources){
+    assert.doesNotMatch(source,/text-\[#(?:aaaaaa|cccccc|f2f5f6|93d4b5|e9a7a2)\]/i);
+    assert.doesNotMatch(source,/text-\[var\(--paper-/,
+      "ambiguous Tailwind var text utility could be parsed as a font size");
+    assert.match(source,/text-\[color:var\(--paper-/);
+  }
+  const chart=sources[2];
+  assert.match(chart,/fill="var\(--paper-axis\)"/);
+  assert.match(chart,/stroke="var\(--paper-line\)"/);
+  assert.match(chart,/--paper-candle-positive/);
+});
