@@ -18,6 +18,15 @@ function mockFetch({health="PARTIAL",modify}={}) {
     const now=Date.now();
     const iso=ms=>new Date(now+ms).toISOString();
     const load=async target=>{
+      if(target==="readout"){
+        if(health==="UNAVAILABLE")throw Error("offline");
+        return {
+          kind:"VETO_PUBLIC_READOUT_V1",requestedSymbol:"BTC",checkedAt:iso(-2000),
+          sourceVerified:true,liveExchangeQuoteVerified:false,
+          verifiedLiveTradeDecisionAvailable:false,authorizesTrade:false,
+          publishedModelAdmissions:[{direction:"long",publishedAction:"WAIT"}],
+        };
+      }
       if(target!=="health")throw Error("Unexpected loader");
       if(health==="UNAVAILABLE")throw Error("offline");
       if(health==="ALL_RECENT")return {heartbeats:[{heartbeat_at:iso(-3000),status:"HEALTHY"}],states:["BTC","ETH","SOL","BNB","XRP","DOGE","AVAX","LINK","SUI","AAVE"].map(symbol=>({symbol,event_ts:iso(-3000),market_state:"WAIT",data_quality_status:"GOOD",data_quality_score:95}))};
@@ -44,7 +53,9 @@ test("user-triggered live protocol check tests actual tools and separate market 
   assert.equal(r.protocolOk,true);
   assert.equal(r.riskMathOk,true);
   assert.equal(r.health,"PARTIAL");
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,5);
+  assert.equal(r.readout,"RECENT");
+  assert.ok(r.readoutAsOf);
   assert.equal(calls[0].path,"/mcp");
   assert.ok(calls.every(call=>call.init.signal instanceof AbortSignal));
 });
@@ -54,6 +65,7 @@ test("unavailable market states do not erase independently verified deterministi
   assert.equal(r.status,"PASS");
   assert.equal(r.riskMathOk,true);
   assert.equal(r.health,"UNAVAILABLE");
+  assert.equal(r.readout,"UNAVAILABLE");
   assert.equal(r.message,"MCP_READY_SOURCE_UNAVAILABLE");
 });
 test("missing tool cannot be called ready",async()=>{
@@ -103,4 +115,20 @@ test("ALL_RECENT public market-state health is recognized as CURRENT without tra
   assert.equal(result.status,"PASS");
   assert.equal(result.health,"CURRENT");
   assert.equal(result.message,"MCP_READY_SOURCE_CURRENT");
+});
+
+test("MCP check separates source snapshot from public readout and suppresses broken model evidence",async()=>{
+ const {f}=mockFetch({modify:(data,body)=>{
+   if(body.params?.name==="veto_public_model_readout"){
+     const packet=JSON.parse(data.result.content[0].text);
+     packet.authorizesTrade=true;
+     return {...data,result:{...data.result,content:[{type:"text",text:JSON.stringify(packet)}]}};
+   }
+   return data;
+ }});
+ const result=await runVetoPublicMcpSelfTest(f);
+ assert.equal(result.status,"PASS");
+ assert.equal(result.protocolOk,true);
+ assert.equal(result.riskMathOk,true);
+ assert.equal(result.readout,"UNAVAILABLE");
 });
