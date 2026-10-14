@@ -48,8 +48,11 @@ export function assessVetoMcpReadout(
     return fail("UNAVAILABLE","INVALID_PUBLIC_ADMISSION_ARRAY",stamp);
   if(admissions.length===0)
     return fail("NO_ADMISSION","PUBLIC_SOURCE_VERIFIED_NO_CURRENT_MODEL_ADMISSION",stamp);
+  const visibleAdmissions=admissions.filter(row=>record(row)&&row["publishedAction"]!==null);
+  if(visibleAdmissions.length===0)
+    return fail("NO_ADMISSION","PUBLIC_DIRECTIONAL_ACTION_SUPPRESSED",stamp);
   let earliestExpiry=Infinity;
-  for(const item of admissions){
+  for(const item of visibleAdmissions){
     if(!record(item) || (item["direction"]!=="long"&&item["direction"]!=="short")||
       typeof item["publishedAction"]!=="string"||!ACTIONS.has(item["publishedAction"])||
       ((item["publishedAction"]==="ENTER_LONG"&&item["direction"]!=="long")||
@@ -68,7 +71,7 @@ export function assessVetoMcpReadout(
     (stamped(state?.["asOf"])??0)+SAFETY_MAX_AGE_MS);
   return {
     verdict:"RECENT",asOf:stamp,expiresAt:new Date(boundedExpire).toISOString(),
-    publishedObservationCount:admissions.length,
+    publishedObservationCount:visibleAdmissions.length,
     reason:"RECENT_SOURCE_GATED_PUBLIC_MODEL_OBSERVATIONS_ONLY",
   };
 }
