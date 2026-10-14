@@ -11,7 +11,7 @@ test("initialize and tool catalog are read-only and have no trading commands",as
  const init=await handleVetoPublicMcpRpc(rpc("initialize"),loader);
  assert.equal(init.result.serverInfo.name,"veto-public-intelligence");
  const list=await handleVetoPublicMcpRpc(rpc("tools/list"),loader);
- assert.equal(list.result.tools.length,10);
+ assert.equal(list.result.tools.length,11);
  assert.ok(VETO_PUBLIC_TOOLS.every(t=>t.annotations.readOnlyHint===true));
  assert.doesNotMatch(JSON.stringify(list),/place_order|trade_execution|private_wallet/i);
 });
@@ -128,4 +128,36 @@ test("reverse sizing correctly reduces ceiling for explicit round-trip costs",as
   side:"LONG",entry:100,stop:95,accountEquityUsd:5000,riskBudgetPct:1,estimatedRoundTripCostPct:21,
  }}),loader);
  assert.equal(fail.error.code,-32602);
+});
+
+test("MCP exposes bounded actual-public VETO model readout without trade authority", async()=>{
+ const fixed={
+  kind:"VETO_PUBLIC_READOUT_V1", requestedSymbol:"BTC",
+  checkedAt:"2026-10-14T13:45:38Z",sourceVerified:true,
+  marketState:{label:"OBSERVE",asOf:"2026-10-14T13:45:35Z",verified:true},
+  marketSafety:{verdict:"CAUTION",verified:true},
+  publishedModelAdmissions:[{direction:"long",publishedAction:"VETO",reasonCodes:["EVENT_RISK_WINDOW"]}],
+  authorizesTrade:false,liveExchangeQuoteVerified:false,verifiedLiveTradeDecisionAvailable:false,
+ };
+ let observedSymbol="";
+ const result=await handleVetoPublicMcpRpc(rpc("tools/call",{
+   name:"veto_public_model_readout",arguments:{symbol:"BTC"},
+ }),async (target,symbol)=>{
+   assert.equal(target,"readout");observedSymbol=symbol;return fixed;
+ });
+ assert.equal(observedSymbol,"BTC");
+ const packet=JSON.parse(result.result.content[0].text);
+ assert.equal(packet.publishedModelAdmissions[0].publishedAction,"VETO");
+ assert.equal(result.result.structuredContent.authorizesTrade,false);
+ assert.equal(packet.liveExchangeQuoteVerified,false);
+ assert.equal(result.result.isError,false);
+ const invalid=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"../../secrets"}}),async()=>fixed);
+ assert.equal(invalid.error.code,-32602);
+ const extra=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"BTC",apiKey:"secret"}}),async()=>fixed);
+ assert.equal(extra.error.code,-32602);
+ const unavailable=await handleVetoPublicMcpRpc(rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"ETH"}}),async()=>{throw Error("network down")});
+ assert.equal(unavailable.result.isError,true);
+ const packetDown=JSON.parse(unavailable.result.content[0].text);
+ assert.equal(packetDown.authorizesTrade,false);
+ assert.deepEqual(packetDown.publishedModelAdmissions,[]);
 });

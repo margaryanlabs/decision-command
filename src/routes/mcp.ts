@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { handleVetoPublicMcpRpc, type McpReadTarget } from "@/domain/veto-public-mcp";
 import { resolvePublicSupabaseConfig } from "@/lib/supabase-public-config";
+import { fetchVetoPublicReadout } from "@/lib/veto-public-readout.server";
 
 const HEADERS={
   "Cache-Control":"no-store",
@@ -8,7 +9,7 @@ const HEADERS={
   "X-Content-Type-Options":"nosniff",
 };
 const BASE="https://veto-decision-command.vercel.app";
-const FILES:Record<Exclude<McpReadTarget,"health">,string>={
+const FILES:Record<Exclude<McpReadTarget,"health"|"readout">,string>={
   wire:"/intelligence/veto-editorial-wire.json",
   archive:"/intelligence/veto-last-observed-data.json",
 };
@@ -48,8 +49,9 @@ async function getCachedHealth():Promise<unknown> {
     }).finally(()=>{pendingHealth=null;});
   return pendingHealth;
 }
-async function loadPublished(target:McpReadTarget):Promise<unknown>{
+async function loadPublished(target:McpReadTarget,symbol?:string):Promise<unknown>{
   if(target==="health")return getCachedHealth();
+  if(target==="readout")return fetchVetoPublicReadout(symbol??"");
   // Pinned same-owned public static assets, never forwards arbitrary URL or
   // request headers. No SSRF, Supabase service key, private auth or DB load.
   const res=await fetch(BASE+FILES[target],{signal:AbortSignal.timeout(5000),headers:{"Accept":"application/json"}});

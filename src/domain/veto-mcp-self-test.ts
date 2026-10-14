@@ -14,6 +14,8 @@ export type VetoSelfTestResult = {
   riskMathOk:boolean;
   health:VetoSourceHealth;
   healthAsOf:string|null;
+  readout:"RECENT"|"INSUFFICIENT"|"UNAVAILABLE"|"NOT_CHECKED";
+  readoutAsOf:string|null;
   message:string;
 };
 const REQUIRED_TOOLS=[
@@ -21,6 +23,7 @@ const REQUIRED_TOOLS=[
   "veto_historical_data_archive",
   "veto_supported_crypto_assets",
   "veto_public_market_state_health",
+  "veto_public_model_readout",
   "veto_trade_risk_preview",
   "veto_risk_budget_preview",
   "veto_portfolio_risk_preview",
@@ -45,7 +48,7 @@ export async function runVetoPublicMcpSelfTest(
 ):Promise<VetoSelfTestResult> {
   const checkedAt=new Date().toISOString();
   const fail=(message:string,protocolOk=false,toolCount:number|null=null):VetoSelfTestResult=>({
-    status:"FAIL",checkedAt,toolCount,protocolOk,riskMathOk:false,health:"NOT_CHECKED",healthAsOf:null,message,
+    status:"FAIL",checkedAt,toolCount,protocolOk,riskMathOk:false,health:"NOT_CHECKED",healthAsOf:null,readout:"NOT_CHECKED",readoutAsOf:null,message,
   });
   let id=0;
   async function rpc(method:string,params?:JsonObj):Promise<JsonObj> {
@@ -112,8 +115,26 @@ export async function runVetoPublicMcpSelfTest(
   } catch {
     health="UNAVAILABLE";
   }
+  let readout:VetoSelfTestResult["readout"]="NOT_CHECKED";
+  let readoutAsOf:string|null=null;
+  try {
+    const readoutResponse=await rpc("tools/call",{name:"veto_public_model_readout",arguments:{symbol:"BTC"}});
+    const {packet,isError}=extractToolPacket(readoutResponse);
+    if(isError || packet["kind"]!=="VETO_PUBLIC_READOUT_V1" ||
+       packet["requestedSymbol"]!=="BTC" || packet["authorizesTrade"]!==false ||
+       packet["liveExchangeQuoteVerified"]!==false ||
+       packet["verifiedLiveTradeDecisionAvailable"]!==false) {
+      readout="UNAVAILABLE";
+    } else {
+      readout=packet["sourceVerified"]===true?"RECENT":"INSUFFICIENT";
+      const stamp=packet["checkedAt"];
+      if(typeof stamp==="string" && Number.isFinite(Date.parse(stamp)))readoutAsOf=stamp;
+    }
+  } catch {
+    readout="UNAVAILABLE";
+  }
   return {
-    status:"PASS",checkedAt,toolCount,protocolOk:true,riskMathOk:true,health,healthAsOf,
+    status:"PASS",checkedAt,toolCount,protocolOk:true,riskMathOk:true,health,healthAsOf,readout,readoutAsOf,
     message:health==="CURRENT"?"MCP_READY_SOURCE_CURRENT":
       health==="PARTIAL"?"MCP_READY_SOURCE_PARTIAL":
       health==="UNAVAILABLE"?"MCP_READY_SOURCE_UNAVAILABLE":"MCP_READY_SOURCE_NOT_CHECKED",
