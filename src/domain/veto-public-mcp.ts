@@ -6,6 +6,7 @@
 type Rpc = {jsonrpc?:unknown; id?:unknown; method?:unknown; params?:unknown};
 import { ASSET_CATALOG } from "./asset-catalog.ts";
 import { tradeRiskPreview, tradeRiskBudgetPreview } from "./veto-trade-risk-preview.ts";
+import { publicPortfolioRiskPreview, publicScenarioStressPreview } from "./veto-public-risk-desk.ts";
 import { summarizePublicMarketHealth } from "./veto-public-source-health.ts";
 export type McpReadTarget = "wire" | "archive" | "health";
 export type McpLoader = (target:McpReadTarget)=>Promise<unknown>;
@@ -54,6 +55,36 @@ export const VETO_PUBLIC_TOOLS=[
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
   },
   {
+    name:"veto_portfolio_risk_preview",
+    title:"VETO hypothetical multi-position portfolio exposure risk",
+    description:"Caller-provided positions only: sum modeled stops, track directional notional and concentration. Not live holdings, portfolio VaR, a guaranteed maximum loss or order authorization.",
+    inputSchema:{type:"object",properties:{
+      accountEquityUsd:{type:"number",minimum:0.01},
+      maxAccountRiskPct:{type:"number",minimum:0.01,maximum:100},
+      positions:{type:"array",minItems:1,maxItems:15,items:{type:"object",properties:{
+        symbol:{type:"string",minLength:2,maxLength:20,description:"Uppercase asset or contract ticker, e.g. BTC or BTCUSDT"},
+        side:{type:"string",enum:["LONG","SHORT"]},
+        entry:{type:"number",exclusiveMinimum:0},stop:{type:"number",exclusiveMinimum:0},
+        positionUsd:{type:"number",minimum:0.01},
+        estimatedRoundTripCostPct:{type:"number",minimum:0,maximum:20,description:"User-assumed fee and slippage, not a venue quote"},
+      },required:["symbol","side","entry","stop","positionUsd"],additionalProperties:false}},
+    },required:["positions"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
+    name:"veto_scenario_stress_preview",
+    title:"VETO deterministic linear trade price shock scenarios",
+    description:"Compute hypothetical PnL for user-defined price changes from entry. Not a price forecast, market feed, liquidation model, or backtest.",
+    inputSchema:{type:"object",properties:{
+      side:{type:"string",enum:["LONG","SHORT"]},
+      entry:{type:"number",exclusiveMinimum:0},positionUsd:{type:"number",minimum:0.01},
+      shocksPct:{type:"array",minItems:1,maxItems:12,items:{type:"number",minimum:-99.99,maximum:1000},description:"Illustrative percentage changes from entry, not predicted returns"},
+      accountEquityUsd:{type:"number",minimum:0.01},
+      estimatedRoundTripCostPct:{type:"number",minimum:0,maximum:20},
+    },required:["side","entry","positionUsd","shocksPct"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
     name:"veto_trade_risk_preview",
     title:"VETO hypothetical trade risk preview",
     description:"Deterministic pre-trade arithmetic on USER-PROVIDED values. No quotes, recommendation, liquidation estimate, orders or trade approval.",
@@ -93,7 +124,7 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
   if(!isObject(req.params)||typeof req.params["name"]!=="string")return fail(id,-32602,"Invalid params");
   const name=req.params["name"];
   const args=isObject(req.params["arguments"])?req.params["arguments"]:{};
-  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health"].includes(name))
+  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_portfolio_risk_preview","veto_scenario_stress_preview"].includes(name))
     return fail(id,-32602,"Unknown public tool");
   if (name==="veto_public_briefings" && (Object.keys(args).some(k=>k!=="limit") ||
       (args["limit"]!==undefined && (!Number.isInteger(args["limit"]) || Number(args["limit"])<1 || Number(args["limit"])>10))))
@@ -116,6 +147,16 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
         disclaimer:"Public market evidence could not be verified. Do not infer exchange feed failure, live prices or VETO trading decisions."
       })}],isError:true});
     }
+  }
+  if (name==="veto_portfolio_risk_preview") {
+    const preview=publicPortfolioRiskPreview(args);
+    if (!preview) return fail(id,-32602,"Invalid hypothetical portfolio risk inputs");
+    return ok(id,{content:[{type:"text",text:JSON.stringify(preview)}],isError:false});
+  }
+  if (name==="veto_scenario_stress_preview") {
+    const preview=publicScenarioStressPreview(args);
+    if (!preview) return fail(id,-32602,"Invalid hypothetical scenario inputs");
+    return ok(id,{content:[{type:"text",text:JSON.stringify(preview)}],isError:false});
   }
   if (name==="veto_risk_budget_preview") {
     const preview=tradeRiskBudgetPreview(args);
