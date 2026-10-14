@@ -72,12 +72,12 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
         <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-[color:var(--paper-ink)]">{ru?"Уровни выхода серверной модели":"Server model exit thresholds"}</p>
-            <span className="text-[10px] text-[#8c8c8c]">REFERENCE / NOT ORDERS</span>
+            <span className="text-[10px] text-[color:var(--paper-secondary)]">REFERENCE / NOT ORDERS</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {levels.map(level=><div key={level.name} className="min-w-0">
               <div className={"flex items-center gap-1 text-[10px] font-bold tracking-wider "+
-                (level.tone==="risk"?"text-[color:var(--paper-negative)]":level.tone==="reward"?"text-[color:var(--paper-positive)]":"text-[#cbcbcb]")}>
+                (level.tone==="risk"?"text-[color:var(--paper-negative)]":level.tone==="reward"?"text-[color:var(--paper-positive)]":"text-[color:var(--paper-secondary)]")}>
                 {level.tone==="risk"?<ArrowDownRight size={13}/>:level.tone==="reward"?<ArrowUpRight size={13}/>:<Crosshair size={13}/>}
                 {level.name==="TARGET"?"TAKE PROFIT":level.name==="STOP"?"STOP LOSS":"ENTRY"}
               </div>
@@ -91,22 +91,22 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
               <div className="absolute inset-y-0 right-0 w-1/2 rounded-r-full bg-emerald-400/[.3]" aria-hidden="true"/>
               <div className="absolute -top-1.5 h-[18px] w-[3px] rounded-sm bg-white shadow-[0_0_0_2px_#181818]" style={{left:"calc("+markerPct+"% - 1.5px)"}}/>
             </div>
-            <p className="mt-2 text-[10px] text-[#a5a5a5]">{ru?"Маркер — последняя свежая серверная котировка, не исполнение":"Marker = latest recent server price, not a fill"}</p>
-          </div>:<p className="mt-5 text-[10px] text-[#a5a5a5]">{ru?"Без свежей серверной котировки прогресс не показывается.":"Progress hidden without a recent server mark."}</p>}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#b6b6b6]">
+            <p className="mt-2 text-[10px] text-[color:var(--paper-secondary)]">{ru?"Маркер — последняя свежая серверная котировка, не исполнение":"Marker = latest recent server price, not a fill"}</p>
+          </div>:<p className="mt-5 text-[10px] text-[color:var(--paper-secondary)]">{ru?"Без свежей серверной котировки прогресс не показывается.":"Progress hidden without a recent server mark."}</p>}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[color:var(--paper-secondary)]">
             <span>{ru?"Модельный риск до STOP":"Gross to STOP"} <b className="font-mono text-[color:var(--paper-negative)]">{money(position.grossStopRiskUsd)}</b></span>
             <span>{ru?"Модельный потенциал до TP":"Gross to TP"} <b className="font-mono text-[color:var(--paper-positive)]">{money(position.grossTargetUpsideUsd)}</b></span>
           </div>
         </div>
         <div className="flex flex-col justify-between rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-4">
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-[#999999]">GROSS REWARD / RISK</p>
+            <p className="text-[10px] uppercase tracking-widest text-[color:var(--paper-secondary)]">GROSS REWARD / RISK</p>
             <b className="mt-2 block font-mono text-[clamp(1.5rem,2.5vw,2.25rem)] font-semibold text-[color:var(--paper-ink)]">
-              {position.rewardToRisk.toFixed(2)} <span className="text-base text-[#9a9a9a]">: 1</span>
+              {position.rewardToRisk.toFixed(2)} <span className="text-base text-[color:var(--paper-secondary)]">: 1</span>
             </b>
             <p className="mt-1 text-[11px] text-[color:var(--paper-secondary)]">{ru?"Только расчёт по порогам цены, не прогноз выигрыша.":"Price-trigger geometry only, not predicted returns."}</p>
           </div>
-          <p className="mt-4 flex items-start gap-2 text-[10px] leading-5 text-[#b6b6b6]">
+          <p className="mt-4 flex items-start gap-2 text-[10px] leading-5 text-[color:var(--paper-secondary)]">
             {position.quoteFresh?<ShieldCheck size={16} className="mt-0.5 shrink-0 text-[color:var(--paper-positive)]"/>:
               <ShieldAlert size={16} className="mt-0.5 shrink-0 text-[color:var(--paper-warning)]"/>}
             {ru?"Уровни — условия серверного алгоритма, не размещённые на бирже стоп-ордера. Выход, комиссии и ликвидность моделируются отдельно.":
