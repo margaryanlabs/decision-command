@@ -48,8 +48,10 @@ function ema(rows: readonly Candle[], period: number, intervalMs: number): Array
   return result;
 }
 
-export function PaperCandlestickChart({ symbol, fills = [], position = null, ru }: {
-  symbol: string; fills?: TradeMarker[]; position?: PaperPositionView|null; ru: boolean;
+export function PaperCandlestickChart({ symbol, fills = [], position = null, draftStopPrice=null, draftTargetPrice=null, onDraftPrice, ru }: {
+  symbol: string; fills?: TradeMarker[]; position?: PaperPositionView|null;
+  draftStopPrice?:number|null;draftTargetPrice?:number|null;
+  onDraftPrice?:(kind:"STOP"|"TARGET",price:number)=>void; ru: boolean;
 }) {
   const [interval, setInterval] = useState<Interval>("15m");
   const [mode, setMode] = useState<ChartMode>("CANDLES");
@@ -59,6 +61,7 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, ru 
   const [rightOffset, setRightOffset] = useState(0);
   const [focus, setFocus] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
+  const [dragLevel,setDragLevel]=useState<"STOP"|"TARGET"|null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [refreshId, setRefreshId] = useState(0);
   const [source, setSource] = useState<Source>({symbol, interval, rows: [], fetchedAt: 0, error: false});
@@ -140,12 +143,29 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, ru 
   // Only overlay the live open SERVER paper position on the newest candle window.
   // A historical pan cannot turn today's triggers into old exchange orders.
   const overlayPosition=position?.symbol===symbol?position:null;
-  const levels=visiblePaperLevels(overlayPosition,plotted,false===historicalWindow);
+  const levels=visiblePaperLevels(overlayPosition,plotted,!historicalWindow).map(level=>
+    level.name==="STOP"&&draftStopPrice!==null?{...level,price:draftStopPrice}:
+    level.name==="TARGET"&&draftTargetPrice!==null?{...level,price:draftTargetPrice}:level
+  ).filter(level=>plotted!==null&&level.price>=plotted.min&&level.price<=plotted.max);
+  const editable=Boolean(overlayPosition&&onDraftPrice&&!historicalWindow);
+  function moveLevel(event:PointerEvent<SVGSVGElement>){
+    if(!dragLevel||!editable||!plotted||!overlayPosition||!onDraftPrice)return false;
+    const rect=event.currentTarget.getBoundingClientRect();
+    const y=(event.clientY-rect.top)/rect.height*452;
+    const candidate=plotted.max-(y-48)/276*(plotted.max-plotted.min);
+    const entry=overlayPosition.entryPrice;
+    const min=dragLevel==="STOP"?entry*.97:entry*1.0025;
+    const max=dragLevel==="STOP"?entry*.9975:entry*1.10;
+    if(!Number.isFinite(candidate))return true;
+    onDraftPrice(dragLevel,Math.max(min,Math.min(max,candidate)));
+    return true;
+  }
   const change = ready ? ((last!.close / rows[0]!.open)-1)*100 : null;
   const recentTime = last?.closeTime ? new Date(last.closeTime).toLocaleString(ru?"ru-RU":"en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC" : "—";
   const label = (at: number) => new Date(at).toLocaleString(ru?"ru-RU":"en-US",{day:"2-digit",month:"short",hour:interval==="1d"?undefined:"2-digit",minute:interval==="1d"?undefined:"2-digit",timeZone:"UTC"});
   function toggle(v: Indicator) {setIndicators(prev => prev.includes(v)?prev.filter(x=>x!==v):[...prev,v]);}
   function onMove(event: PointerEvent<SVGSVGElement>) {
+    if(moveLevel(event))return;
     if (!plotted || rows.length < 1) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width * 1080;
@@ -213,7 +233,7 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, ru 
         <p className="text-sm font-semibold text-[color:var(--paper-secondary)]">{source.error?(ru?"История свечей сейчас недоступна":"Candle history unavailable"):(ru?"Получаем настоящие свечи...":"Loading observed candles...")}</p>
         <p className="max-w-md text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?"Источник Hyperliquid. При ошибке не подменяем реальные данные демонстрационным графиком.":"Source: Hyperliquid. No demonstration chart is substituted when venue history cannot be retrieved."}</p>
       </div> : <div className="overflow-x-auto overscroll-x-contain"><div className="min-w-[660px] px-2 pb-2 sm:px-4">
-        <svg viewBox="0 0 1080 452" preserveAspectRatio="xMidYMid meet" role="img" aria-label={(ru?"Свечи и объёмы":"Candles and volume")+" "+symbol+" "+interval} className="w-full select-none" onPointerMove={onMove} onPointerLeave={()=>setHover(null)}>
+        <svg viewBox="0 0 1080 452" preserveAspectRatio="xMidYMid meet" role="img" aria-label={(ru?"Свечи и объёмы":"Candles and volume")+" "+symbol+" "+interval} className="w-full select-none" onPointerMove={onMove} onPointerUp={()=>setDragLevel(null)} onPointerCancel={()=>setDragLevel(null)} onPointerLeave={()=>{if(!dragLevel)setHover(null);}}>
           <defs>
             <linearGradient id="paper-chart-panel-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--paper-chart-top)" stopOpacity=".9"/><stop offset="1" stopColor="var(--paper-chart-bottom)" stopOpacity=".3"/></linearGradient>
             <clipPath id="paper-chart-price-clip"><rect x="26" y="45" width="964" height="286"/></clipPath>
@@ -231,10 +251,20 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, ru 
             {levels.map(level=>{
               const y=plotted!.priceY(level.price);
               const stroke=level.tone==="risk"?"#e98989":level.tone==="reward"?"#65c99c":"#d8d8d8";
-              return <g key={"model"+level.name} pointerEvents="none" aria-label={"Paper "+level.name+" model price "+fmt(level.price)}>
-                <line x1="27" x2="994" y1={y} y2={y} stroke={stroke} strokeWidth="1.5" strokeOpacity=".94" strokeDasharray={level.name==="ENTRY"?"5 4":"7 5"}/>
-                <rect x="33" y={y-10} width="116" height="20" rx="4" fill="var(--paper-chart-bottom)" stroke={stroke} strokeOpacity=".7"/>
-                <text x="40" y={y+3.5} fill={stroke} fontSize="10" fontWeight="700" fontFamily="monospace">{level.name==="TARGET"?"TP":level.name} · {fmt(level.price)}</text>
+              const canDrag=editable&&level.name!=="ENTRY";
+              const saved=level.name==="STOP"?overlayPosition?.stopTrigger:overlayPosition?.targetTrigger;
+              const isDraft=canDrag&&saved!==undefined&&Math.abs(level.price-saved)>Math.max(1e-8,saved*1e-7);
+              return <g key={"model"+level.name} aria-label={"Paper "+level.name+" model price "+fmt(level.price)}
+                style={{cursor:canDrag?"ns-resize":"default",touchAction:"none"}}
+                onPointerDown={canDrag?(event)=>{
+                  event.preventDefault();
+                  event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);
+                  setDragLevel(level.name as "STOP"|"TARGET");
+                }:undefined}>
+                <line x1="27" x2="994" y1={y} y2={y} stroke={stroke} strokeWidth="1.5" strokeOpacity=".94" strokeDasharray={isDraft?"2 3":level.name==="ENTRY"?"5 4":"7 5"}/>
+                <rect x="33" y={y-12} width={isDraft?151:130} height="24" rx="5" fill="var(--paper-chart-bottom)" stroke={stroke} strokeOpacity=".7"/>
+                <text x="40" y={y+4} fill={stroke} fontSize="10" fontWeight="700" fontFamily="monospace">{isDraft?"DRAFT ":canDrag?"↕ ":""}{level.name==="TARGET"?"TP":level.name} · {fmt(level.price)}</text>
+                {canDrag&&<rect x="31" y={y-14} width={isDraft?155:132} height="28" fill="transparent" />}
               </g>;
             })}
             {hover !== null && selected && <g><line x1={plotted!.x(selectedIndex)} x2={plotted!.x(selectedIndex)} y1="43" y2="424" stroke="var(--paper-crosshair)" strokeOpacity=".55" strokeDasharray="4 5"/><line x1="25" x2="997" y1={plotted!.priceY(selected.close)} y2={plotted!.priceY(selected.close)} stroke="var(--paper-crosshair)" strokeOpacity=".35" strokeDasharray="4 5"/></g>}

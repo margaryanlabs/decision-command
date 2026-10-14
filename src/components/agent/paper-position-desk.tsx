@@ -72,7 +72,7 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
         <div className="rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-[color:var(--paper-ink)]">{ru?"Уровни выхода серверной модели":"Server model exit thresholds"}</p>
-            <span className="text-[10px] text-[color:var(--paper-secondary)]">REFERENCE / NOT ORDERS</span>
+            <span className="text-[10px] text-[color:var(--paper-secondary)]">{position.customizedLevels?"CUSTOM SERVER MODEL / NO ORDER":"SERVER DEFAULT / NOT ORDERS"}</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {levels.map(level=><div key={level.name} className="min-w-0">
@@ -82,7 +82,7 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
                 {level.name==="TARGET"?"TAKE PROFIT":level.name==="STOP"?"STOP LOSS":"ENTRY"}
               </div>
               <b className="mt-2 block break-words font-mono text-[clamp(.8rem,1.5vw,1.12rem)] text-[color:var(--paper-ink)]">{money(level.price,4)}</b>
-              <p className="mt-1 text-[10px] text-[color:var(--paper-secondary)]">{level.name==="STOP"?"−0.75%":level.name==="TARGET"?"+1.25%":ru?"Цена базы":"Basis price"}</p>
+              <p className="mt-1 text-[10px] text-[color:var(--paper-secondary)]">{level.name==="STOP"?"−"+position.stopPct.toFixed(2)+"%":level.name==="TARGET"?"+"+position.targetPct.toFixed(2)+"%":ru?"Цена базы":"Basis price"}</p>
             </div>)}
           </div>
           {markerPct!==null?<div className="mt-5" aria-label={ru?"Текущая цена между порогами модели":"Current mark between model triggers"}>

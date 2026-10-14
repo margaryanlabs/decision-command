@@ -18,6 +18,8 @@ export type ServerPaperPositionInput = {
   equity: number | string | null;
   last_price: number | string | null;
   last_tick: string | null;
+  stop_trigger?: number|string|null;
+  target_trigger?: number|string|null;
 };
 
 export type PaperPositionView = {
@@ -31,6 +33,9 @@ export type PaperPositionView = {
   grossStopRiskUsd: number;
   grossTargetUpsideUsd: number;
   rewardToRisk: number;
+  stopPct: number;
+  targetPct: number;
+  customizedLevels: boolean;
   markedPrice: number | null;
   markedValueUsd: number | null;
   grossUnrealizedUsd: number | null;
@@ -63,8 +68,15 @@ export function buildPaperPosition(
   if (quantity === null || quantity <= 0 || basis === null || basis <= 0) return null;
   const entryPrice = basis / quantity;
   if (!Number.isFinite(entryPrice) || entryPrice <= 0 || entryPrice >= 1e12) return null;
-  const stopTrigger = entryPrice * PAPER_MODEL_STOP_MULTIPLIER;
-  const targetTrigger = entryPrice * PAPER_MODEL_TARGET_MULTIPLIER;
+  const savedStop=safeNumber(input.stop_trigger);
+  const savedTarget=safeNumber(input.target_trigger);
+  // Only the owner-verified server can persist both bounded custom triggers.
+  // Fail back to canonical model thresholds if inconsistent legacy data appear.
+  const custom=savedStop!==null&&savedTarget!==null&&
+    savedStop >= entryPrice*0.97&&savedStop <= entryPrice*0.9975&&
+    savedTarget >= entryPrice*1.0025&&savedTarget <= entryPrice*1.10;
+  const stopTrigger = custom ? savedStop : entryPrice * PAPER_MODEL_STOP_MULTIPLIER;
+  const targetTrigger = custom ? savedTarget : entryPrice * PAPER_MODEL_TARGET_MULTIPLIER;
   const grossStopRiskUsd = quantity * (entryPrice - stopTrigger);
   const grossTargetUpsideUsd = quantity * (targetTrigger - entryPrice);
   const at = freshStamp(input.last_tick, now);
@@ -84,6 +96,9 @@ export function buildPaperPosition(
     symbol: input.symbol, status: input.status, quantity,
     costBasisUsd: basis, entryPrice, stopTrigger, targetTrigger,
     grossStopRiskUsd, grossTargetUpsideUsd,
+    stopPct:(1-stopTrigger/entryPrice)*100,
+    targetPct:(targetTrigger/entryPrice-1)*100,
+    customizedLevels:custom,
     rewardToRisk: grossStopRiskUsd > 0 ?
       grossTargetUpsideUsd / grossStopRiskUsd : 0,
     markedPrice, markedValueUsd, grossUnrealizedUsd, grossUnrealizedPct,

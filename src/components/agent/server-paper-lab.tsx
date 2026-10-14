@@ -5,6 +5,7 @@ import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, 
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PaperPositionDesk } from "@/components/agent/paper-position-desk";
+import { PaperAdvancedControls } from "@/components/agent/paper-advanced-controls";
 import { PaperFillInspector } from "@/components/agent/paper-fill-inspector";
 import { buildPaperPosition } from "@/domain/paper-position-view";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
@@ -23,6 +24,7 @@ type L2EntryEvidence = {
 type Mark = {slot:string;price:number;equity_usd:number;decision:string;reason:string};
 type Fill = {id:string;created_at:string;side:string;modeled_price:number;qty:number;notional_usd:number;fee_usd:number;realized_pnl_delta:number;reason:string};
 type Run = {id:string;symbol:string;strategy:string;status:"RUNNING"|"PAUSED"|"HALTED";
+  stop_trigger?:number|null;target_trigger?:number|null;
   initial:number;cash:number;qty:number;basis:number;realized:number;fees:number;high_water:number;
   equity:number|null;last_price:number|null;last_tick:string|null;marks:Mark[];fills:Fill[]};
 const strategies=[
@@ -43,6 +45,8 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   const [runs,setRuns]=useState<Run[]>([]);
   const [l2Rows,setL2Rows]=useState<L2EntryEvidence[]>([]);
   const [selectedId,setSelectedId]=useState("");
+  const [stopPct,setStopPct]=useState(.75);
+  const [targetPct,setTargetPct]=useState(1.25);
   const [selectedFillId,setSelectedFillId]=useState<string|null>(null);
   const [workspace,setWorkspace]=useState<"overview"|"intelligence"|"arena"|"execution"|"history">("overview");
   const [symbol,setSymbol]=useState("BTC");
@@ -99,6 +103,13 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   // Keep the chart aligned with the actively selected paper agent; the user may then explore another asset explicitly.
   useEffect(() => {if(selected) setSymbol(selected.symbol);}, [selected?.id, selected?.symbol]);
   const position=buildPaperPosition(selected,clock);
+  // Reset only when the selected server position / persisted thresholds change,
+  // not on every 30-second price poll, so unfinished user edits survive.
+  useEffect(()=>{
+    if(!position){setStopPct(.75);setTargetPct(1.25);return;}
+    setStopPct(position.stopPct);
+    setTargetPct(position.targetPct);
+  },[selected?.id,selected?.basis,selected?.qty,selected?.stop_trigger,selected?.target_trigger]);
   const verified=fresh(selected,clock);
   const equity=verified&&selected?.equity!==null&&Number.isFinite(Number(selected?.equity))?Number(selected?.equity):null;
   const pnl=equity!==null&&selected?equity-Number(selected.initial):null;
@@ -130,6 +141,31 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     finally{setBusy(false);}
   }
 
+  async function saveLevels(reset=false){
+    if(!supabase||busy||!selected||!position||!position.quoteFresh||selected.status!=="RUNNING")return;
+    if(!reset && !(stopPct>=.25&&stopPct<=3&&targetPct>=.25&&targetPct<=10)){
+      setError(ru?"Пороги вне разрешённых границ PAPER-модели.":"Levels outside permitted model bounds.");return;
+    }
+    setBusy(true);setError("");
+    try{
+      const {error:e}=await supabase.rpc("veto_paper_lab_position_levels",{
+        p_run_id:selected.id,
+        p_stop_price:reset?null:position.entryPrice*(1-stopPct/100),
+        p_target_price:reset?null:position.entryPrice*(1+targetPct/100),
+        p_expected_qty:selected.qty,p_expected_basis:selected.basis,
+      });
+      if(e)throw e;
+      await refresh();
+    }catch(e){setError((ru?"Сервер не сохранил пороги: ":"Server rejected virtual levels: ")+(e instanceof Error?e.message:"UNKNOWN"));}
+    finally{setBusy(false);}
+  }
+  const onDrag=(kind:"STOP"|"TARGET",price:number)=>{
+    if(!position||!Number.isFinite(price)||position.entryPrice<=0)return;
+    const percent=kind==="STOP"?(1-price/position.entryPrice)*100:(price/position.entryPrice-1)*100;
+    const rounded=Math.round(percent*10000)/10000;
+    if(kind==="STOP")setStopPct(Math.max(.25,Math.min(3,rounded)));
+    else setTargetPct(Math.max(.25,Math.min(10,rounded)));
+  };
   return <div className="min-w-0 space-y-5">
     <section className="relative overflow-hidden rounded-[22px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] p-4 sm:p-6">
       
@@ -154,7 +190,11 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       </div>
     </section>
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,.75fr)]">
-      <PaperCandlestickChart symbol={symbol} fills={selected?.symbol===symbol?fills:[]} position={position?.symbol===symbol?position:null} ru={ru}/>
+      <PaperCandlestickChart symbol={symbol} fills={selected?.symbol===symbol?fills:[]}
+        position={position?.symbol===symbol?position:null}
+        draftStopPrice={position&&stopPct>=.25&&stopPct<=3?position.entryPrice*(1-stopPct/100):null}
+        draftTargetPrice={position&&targetPct>=.25&&targetPct<=10?position.entryPrice*(1+targetPct/100):null}
+        onDraftPrice={onDrag} ru={ru}/>
       <section className="rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5">
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18} className="text-[color:var(--paper-secondary)]"/>AGENT CONTROL</h3><span className="rounded-lg bg-white/[.04] px-2 py-1 text-[10px]">{selected?.status??"OFF"}</span></div>
         <div className="mt-5 space-y-4">
@@ -208,6 +248,11 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       </section>
     </div>
     <PaperPositionDesk symbol={selected?.symbol??symbol} position={position} engineStatus={selected?.status??null} ru={ru}/>
+    <PaperAdvancedControls position={position} runStatus={selected?.status??null} ru={ru}
+      stopPct={stopPct} targetPct={targetPct}
+      onStopPct={setStopPct} onTargetPct={setTargetPct}
+      onSave={()=>void saveLevels(false)} onReset={()=>void saveLevels(true)}
+      busy={busy} accountDefault={initial}/>
     <nav aria-label={ru?"Рабочие пространства Paper Trading":"Paper Trading workspaces"} className="paper-screen-surface min-w-0 overflow-hidden rounded-[20px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)] p-2">
       <div role="tablist" className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain" aria-label={ru?"Разделы торговой лаборатории":"Trading research sections"}>
         {([

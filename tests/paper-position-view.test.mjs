@@ -89,7 +89,7 @@ test("UI reads authenticated server current position and doesn't post exchange o
  assert.match(ui,/buildPaperPosition\(selected,clock\)/);
  assert.match(ui,/position=\{position\?\.symbol===symbol\?position:null\}/);
  assert.match(desk,/NO SERVER RUN|NO OPEN POSITION/);
- assert.match(desk,/REFERENCE \/ NOT ORDERS/);
+ assert.match(desk,/SERVER DEFAULT \/ NOT ORDERS/);
  assert.doesNotMatch(desk,/\/exchange|placeOrder|submitOrder|privateKey|orderPlacement/);
 });
 
