@@ -9,7 +9,7 @@ import type {PaperArenaRun} from "./paper-strategy-comparison.ts";
 export const PAPER_TRIAL_STRATEGIES=["MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
 export type PaperTrialStrategy=typeof PAPER_TRIAL_STRATEGIES[number];
 export type PaperTrialStatus="BASELINE"|"RUNNING"|"AVAILABLE"|"RESUME"|
-  "HALTED"|"MAX_ACTIVE"|"NO_FRESH_BASELINE"|"NO_BASELINE";
+  "HALTED"|"MAX_ACTIVE"|"NO_FRESH_BASELINE"|"NO_BASELINE"|"MISMATCHED_CAPITAL";
 export type PaperTrialPlan={
   symbol:string;strategy:PaperTrialStrategy;initial:number;
   status:PaperTrialStatus;runId:string|null;allowed:boolean;
@@ -42,6 +42,7 @@ export function planPaperTrials(
     if(previous?.id===baseline.id)status="BASELINE";
     else if(previous?.status==="RUNNING")status="RUNNING";
     else if(previous?.status==="HALTED")status="HALTED";
+    else if(previous&&previous.initial!==baseline.initial)status="MISMATCHED_CAPITAL";
     else if(!baselineFresh)status="NO_FRESH_BASELINE";
     else if(activeCount>=3)status="MAX_ACTIVE";
     else if(previous?.status==="PAUSED")status="RESUME";
