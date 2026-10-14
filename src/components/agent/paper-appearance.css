@@ -20,6 +20,15 @@
   --paper-ink: #ffffff;
   --paper-secondary: #a9a9a9;
   --paper-brand: #ff553d;
+  --paper-positive: #65c99c;
+  --paper-negative: #e98989;
+  --paper-warning: #e0c39e;
+  --paper-axis: #aaaaaa;
+  --paper-line: #f0f0f0;
+  --paper-line-alt: #b0b0b0;
+  --paper-crosshair: #cccccc;
+  --paper-candle-positive: #77c2a2;
+  --paper-candle-negative: #e38e8b;
   color-scheme: dark;
   isolation: isolate;
   padding: clamp(9px, 1.5vw, 19px);
@@ -47,6 +56,15 @@ html[data-veto-appearance="light"] .veto-paper-arena {
   --paper-ink: #17212e;
   --paper-secondary: #536374;
   --paper-brand: #d92f2a;
+  --paper-positive: #126b47;
+  --paper-negative: #b32d43;
+  --paper-warning: #86520e;
+  --paper-axis: #506276;
+  --paper-line: #25374b;
+  --paper-line-alt: #536579;
+  --paper-crosshair: #61758c;
+  --paper-candle-positive: #168157;
+  --paper-candle-negative: #c43c4d;
   color-scheme: light;
   background: #f5f7fb;
   color: var(--paper-ink);
@@ -172,4 +190,94 @@ html[data-veto-appearance="light"] .veto-paper-arena :is(
 html[data-veto-appearance="light"] .veto-paper-arena
   :is([data-price],[data-pnl],[data-balance],[data-equity]) {
   font-variant-numeric:tabular-nums;
+}
+
+/*
+ * Paper Trading's legacy Tailwind translucent whites are neutral panels and
+ * hairlines in black mode. On white they have NO visible separation. Restrict
+ * conversion to exact utility tokens on this route (never hover states,
+ * unrelated product pages, semantic tinted decisions, or dark chart overlays).
+ * Numeric/caption colors are set in components via the tokens above.
+ */
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  [class~="bg-white/10"],
+  [class~="bg-white/5"],
+  [class~="bg-white/[.025]"],
+  [class~="bg-white/[.02]"],
+  [class~="bg-white/[.035]"],
+  [class~="bg-white/[.045]"],
+  [class~="bg-white/[.04]"],
+  [class~="bg-white/[.075]"],
+  [class~="bg-white/[.08]"],
+  [class~="bg-white/[.09]"]
+) {
+  background-color: var(--paper-inset) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  [class~="border-white/10"],
+  [class~="border-white/15"],
+  [class~="border-white/20"],
+  [class~="border-white/[.035]"],
+  [class~="border-white/[.055]"],
+  [class~="border-white/[.05]"],
+  [class~="border-white/[.065]"],
+  [class~="border-white/[.06]"],
+  [class~="border-white/[.075]"],
+  [class~="border-white/[.07]"],
+  [class~="border-white/[.085]"],
+  [class~="border-white/[.08]"],
+  [class~="border-white/[.09]"]
+) {
+  border-color: var(--paper-border) !important;
+}
+/* A visible boundary for selected pills, instead of white on white. */
+html[data-veto-appearance="light"] .veto-paper-arena :is(button[aria-pressed="true"],button[aria-selected="true"]) {
+  border-color: var(--paper-accent-border);
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea
+) {
+  background-color: var(--paper-inset) !important;
+  color: var(--paper-ink) !important;
+  caret-color: var(--paper-ink);
+  border-color: var(--paper-border) !important;
+  -webkit-text-fill-color: currentColor;
+}
+html[data-veto-appearance="light"] .veto-paper-arena select option {
+  color: var(--paper-ink);
+  background: var(--paper-panel);
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(input,textarea)::placeholder {
+  color: var(--paper-secondary);
+  opacity: 1;
+}
+/* Recharts and custom SVG have different paint systems; use chart-local
+ * axis tokens instead of inverting plots or touching candle market meaning. */
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  .recharts-cartesian-axis-tick-value, .recharts-label,
+  .recharts-legend-item-text
+) {
+  fill: var(--paper-axis) !important;
+  color: var(--paper-secondary) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  .recharts-cartesian-grid line, .recharts-cartesian-axis-line,
+  .recharts-cartesian-axis-tick-line
+) {
+  stroke: var(--paper-grid) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena .paper-chart-tool:hover:not(:disabled),
+html[data-veto-appearance="light"] .veto-paper-arena .paper-workspace-tab:hover {
+  background: var(--paper-accent-muted);
+}
+
+/* Trade direction selectors have dark green/red fills in Graphite. In white
+ * mode the same states get pale fills so their semantic dark ink stays legible. */
+html[data-veto-appearance="light"] .veto-paper-arena [class~="bg-[#244538]"] {
+  background-color: #e6f4ec !important;
+  border-color: rgba(18,107,71,.28) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena [class~="bg-[#49343b]"] {
+  background-color: #fff0f1 !important;
+  border-color: rgba(179,45,67,.27) !important;
 }

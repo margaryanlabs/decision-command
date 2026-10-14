@@ -137,7 +137,9 @@ test("Light-theme visibility guard scans rendered VETO routes and restores dark-
   const root = file("src/routes/__root.tsx");
   assert.match(root, /installLightContrastGuard\("data-veto-appearance"\)/);
   assert.match(guard, /getComputedStyle/);
-  assert.match(guard, /contrast\(finalForeground, backdrop\) >= 3/);
+  assert.match(guard, /contrast\(finalForeground, backdrop\) >= targetRatio/);
+  assert.match(guard, /px >= 24.*\? 3 : 4\.5/);
+  assert.match(guard, /HTMLInputElement/);
   assert.match(guard, /gradientText/);
   assert.match(guard, /\.veto-market-pulse--theatre/);
   assert.match(guard, /\.recharts-wrapper/);
