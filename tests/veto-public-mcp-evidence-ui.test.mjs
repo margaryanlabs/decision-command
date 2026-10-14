@@ -16,9 +16,9 @@ test("existing plugin page now displays a source-backed, manual-read asset evide
  assert.match(component,/isLiveExchangePrice|liveExchangeQuoteVerified/);
  assert.doesNotMatch(component,/setInterval\s*\(|window\.localStorage|sessionStorage|privateKey|placeOrder|apiKey/);
 });
-test("backend public MCP evidence accepts only whitelisted symbols at pinned own-domain endpoint",()=>{
+test("backend public MCP evidence shares the validated, fixed public read-model service",()=>{
  assert.match(bridge,/target==="readout"/);
- assert.match(bridge,/fetchVetoPublicReadout\(symbol\)/);
+ assert.match(bridge,/fetchVetoPublicReadout\(symbol\?\?\"\"\)/);
  assert.match(bridge,/fetchVetoPublicReadout/);
  assert.doesNotMatch(bridge,/headers:\{[^}]*Authorization/i);
  assert.match(selfTest,/"veto_public_model_readout"/);
