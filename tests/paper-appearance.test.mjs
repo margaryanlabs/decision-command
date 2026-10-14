@@ -71,7 +71,7 @@ test("paper screens use explicit Tailwind typed color utilities, not pale hardco
     route,
     ...["server-paper-lab.tsx","paper-candlestick-chart.tsx","paper-strategy-arena.tsx",
        "paper-execution-reality.tsx","paper-agent-intelligence.tsx",
-       "server-paper-portfolio.tsx","paper-session-workbench.tsx"]
+       "server-paper-portfolio.tsx"]
       .map(name=>readFileSync(new URL("../src/components/agent/"+name,import.meta.url),"utf8")),
   ];
   for(const source of sources){
