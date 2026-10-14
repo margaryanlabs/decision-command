@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, ArrowUpRight, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
 import { runVetoPublicMcpSelfTest, type VetoSelfTestResult } from "@/domain/veto-mcp-self-test";
 
@@ -9,6 +9,16 @@ import { runVetoPublicMcpSelfTest, type VetoSelfTestResult } from "@/domain/veto
 export function VetoPluginMcpDiagnostics() {
   const [result,setResult]=useState<VetoSelfTestResult|null>(null);
   const [running,setRunning]=useState(false);
+  const [modelExpired,setModelExpired]=useState(false);
+  useEffect(()=>{
+    setModelExpired(false);
+    if(!result||result.readout!=="RECENT")return;
+    const expiry=Date.parse(result.readoutExpiresAt??"");
+    if(!Number.isFinite(expiry)){setModelExpired(true);return;}
+    const timer=window.setTimeout(()=>setModelExpired(true),Math.max(0,expiry-Date.now()));
+    return ()=>window.clearTimeout(timer);
+  },[result]);
+  const recentModel=result?.readout==="RECENT"&&!modelExpired;
   async function check() {
     if(running)return;
     setRunning(true);
@@ -63,9 +73,11 @@ export function VetoPluginMcpDiagnostics() {
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <p className="text-white/45">BTC model evidence / VETO backend</p>
-              <p className={`mt-2 font-semibold ${result.readout==="RECENT"?"text-emerald-400":"text-white/70"}`}>
-                {result.readout==="RECENT"?"Recent public model observation":
-                  result.readout==="INSUFFICIENT"?"Source incomplete / expired":
+              <p className={`mt-2 font-semibold ${recentModel?"text-emerald-400":"text-white/70"}`}>
+                {recentModel?`${result.readoutObservationCount} verified public model observation(s)`:
+                  modelExpired||result.readout==="EXPIRED"?"Model observation expired":
+                  result.readout==="NO_ADMISSION"?"Sources verified · no valid model admission":
+                  result.readout==="INSUFFICIENT"?"Source verification incomplete":
                   result.readout==="UNAVAILABLE"?"Model readout unavailable":"Not checked"}
               </p>
             </div>
@@ -78,6 +90,7 @@ export function VetoPluginMcpDiagnostics() {
             Browser check: {result.checkedAt} · Result: {result.message}
             {result.healthAsOf?` · Source check: ${result.healthAsOf}`:""}
             {result.readoutAsOf?` · Model readout check: ${result.readoutAsOf}`:""}
+            {result.readoutExpiresAt?` · Model evidence valid until: ${result.readoutExpiresAt}`:""}
           </p>
         </>}
       </div>
@@ -85,7 +98,7 @@ export function VetoPluginMcpDiagnostics() {
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#ff725c]"/>
         <p className="text-xs leading-6 text-white/55">
           This tests our public backend only; it does <strong className="text-white/75">not</strong> connect the ChatGPT plugin to the MCP server.
-          VETO 0.9.4 includes the remote MCP dependency in its package, but the ChatGPT host may need you to install, enable or authorize that connection. The private plugin is not yet listed in the public directory.
+          VETO includes the remote MCP dependency in its package, but the ChatGPT host may need you to install, enable or authorize that connection. The private plugin is not yet listed in the public directory.
           A market-state health observation is not a price feed, BUY/SELL decision or trade authorization.
         </p>
       </div>
