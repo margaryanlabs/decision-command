@@ -36,47 +36,47 @@ export function PaperFillInspector({fill,marks,symbol,ru}:{
    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.08] p-4">
      <div className="flex items-center gap-2">
        <span className={"grid size-9 place-items-center rounded-xl border "+(fill.side==="BUY"?
-         "border-emerald-300/20 bg-emerald-300/[.07] text-emerald-300":
-         "border-rose-300/20 bg-rose-300/[.07] text-rose-300")}>
+         "border-emerald-300/20 bg-emerald-300/[.07] text-[color:var(--paper-positive)]":
+         "border-rose-300/20 bg-rose-300/[.07] text-[color:var(--paper-negative)]")}>
          {fill.side==="BUY"?<ArrowUpRight size={18}/>:<ArrowDownRight size={18}/>}
        </span>
-       <div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a9a9a9]">VETO / FILL INSPECTOR</p>
-         <h4 className="mt-1 font-semibold text-white">{fill.side} · {symbol} / USD</h4></div>
+       <div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[color:var(--paper-secondary)]">VETO / FILL INSPECTOR</p>
+         <h4 className="mt-1 font-semibold text-[color:var(--paper-ink)]">{fill.side} · {symbol} / USD</h4></div>
      </div>
      <span className={"rounded-lg border px-2 py-1.5 font-mono text-[10px] "+(linked?
-       "border-emerald-300/20 text-emerald-300":"border-amber-300/20 text-amber-200")}>
+       "border-emerald-300/20 text-[color:var(--paper-positive)]":"border-amber-300/20 text-[color:var(--paper-warning)]")}>
        {linked?"SERVER MARK LINKED":"EVIDENCE NOT MATCHED"}
      </span>
    </div>
    <div className="p-4">
-     <p className="font-mono text-[11px] text-[#a9a9a9]">{Number.isFinite(time)?
+     <p className="font-mono text-[11px] text-[color:var(--paper-secondary)]">{Number.isFinite(time)?
        new Date(time).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC"})+" UTC":"UNKNOWN TIME"}</p>
-     <p className="mt-3 text-sm font-semibold leading-6 text-white">{paperAgentReason(fill.reason,ru)}</p>
-     <p className="mt-1 font-mono text-[11px] text-[#a1a1a1]">{fill.reason}</p>
+     <p className="mt-3 text-sm font-semibold leading-6 text-[color:var(--paper-ink)]">{paperAgentReason(fill.reason,ru)}</p>
+     <p className="mt-1 font-mono text-[11px] text-[color:var(--paper-secondary)]">{fill.reason}</p>
      <div className="mt-4 grid grid-cols-2 gap-3">
        {numbers.map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-white/[.06] bg-[var(--paper-panel)] p-3">
-         <div className="text-[10px] text-[#969696]">{label}</div>
-         <b className="mt-2 block break-words font-mono text-sm text-white">{value}</b>
+         <div className="text-[10px] text-[color:var(--paper-secondary)]">{label}</div>
+         <b className="mt-2 block break-words font-mono text-sm text-[color:var(--paper-ink)]">{value}</b>
        </div>)}
      </div>
      {result!==null&&<div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[.07] bg-[var(--paper-panel)] p-4">
-       <span className="text-xs text-[#b9b9b9]">{ru?"Реализованный модельный P&L":"Modeled realized P&L"}</span>
-       <b className={"font-mono text-xl "+(result>0?"text-emerald-300":result<0?"text-rose-300":"text-white")}>
+       <span className="text-xs text-[color:var(--paper-secondary)]">{ru?"Реализованный модельный P&L":"Modeled realized P&L"}</span>
+       <b className={"font-mono text-xl "+(result>0?"text-[color:var(--paper-positive)]":result<0?"text-[color:var(--paper-negative)]":"text-[color:var(--paper-ink)]")}>
          {result>0?"+":""}{money(result)}
        </b>
      </div>}
      <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/[.07] bg-[var(--paper-panel)] p-3">
-       {linked?<FileCheck2 size={17} className="mt-0.5 shrink-0 text-emerald-300"/>:
-         <ShieldAlert size={17} className="mt-0.5 shrink-0 text-amber-200"/>}
-       <div className="text-[11px] leading-6 text-[#bdbdbd]">
-         {linked?<><b className="text-white">{ru?"Подтверждённое минутное решение":"Matched same-minute decision"}: {mark!.decision}</b><p className="mt-1">
+       {linked?<FileCheck2 size={17} className="mt-0.5 shrink-0 text-[color:var(--paper-positive)]"/>:
+         <ShieldAlert size={17} className="mt-0.5 shrink-0 text-[color:var(--paper-warning)]"/>}
+       <div className="text-[11px] leading-6 text-[color:var(--paper-secondary)]">
+         {linked?<><b className="text-[color:var(--paper-ink)]">{ru?"Подтверждённое минутное решение":"Matched same-minute decision"}: {mark!.decision}</b><p className="mt-1">
            {ru?"Серверная цена наблюдения":"Server observed price"}: {money(Number(mark!.price),4)} ·
            {ru?"Модельное отклонение":"Modeled price deviation"}: {deviationBps===null?"—":deviationBps.toFixed(2)+" bps"}</p></>:
            ru?"Серверное решение за эту минуту отсутствует или не совпадает. Без него не подтверждаем происхождение исполнения.":
            "The minute mark is missing or differs from this fill. Provenance is not confirmed."}
        </div>
      </div>
-     <p className="mt-3 flex items-start gap-2 text-[10px] leading-5 text-[#929292]">
+     <p className="mt-3 flex items-start gap-2 text-[10px] leading-5 text-[color:var(--paper-secondary)]">
        <Activity size={14} className="mt-0.5 shrink-0"/>
        {ru?"Только виртуальное исполнение: 10 bps комиссии и 5 bps модельного проскальзывания. Это не биржевая квитанция и не доказательство реального исполнения.":
          "Modeled only: 10 bps fee and 5 bps adverse slippage. Not an exchange trade receipt or execution guarantee."}
