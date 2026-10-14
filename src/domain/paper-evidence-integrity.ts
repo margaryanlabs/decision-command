@@ -84,15 +84,13 @@ export function diagnosePaperEvidence(run:PaperArenaRun,now:number):PaperEvidenc
  *
  * This is explicitly a RECENT OBSERVED WINDOW benchmark — not lifetime ROI.
  */
-export function paperPassiveReference(run:PaperArenaRun):{
+export function paperPassiveReference(run:PaperArenaRun,now:number):{
   firstAt:number;lastAt:number;minutes:number;
   allocationPct:19;roundTripFeeBps:number;roundTripSlipBps:number;
   agentReturnPct:number;passiveReturnPct:number;relativePctPoints:number;
   rows:Array<{at:number;agent:number;passive:number}>;
 }|null{
- const audit=diagnosePaperEvidence(run,Number.MAX_SAFE_INTEGER);
- // Use a source-only audit without age checking; future timestamps are
- // validated below independently and the resulting period is explicit.
+ const audit=diagnosePaperEvidence(run,now);
  if(audit.invalidMarks||audit.duplicateMinutes)return null;
  const points=run.marks.map(m=>({
    at:Date.parse(m.slot),equity:m.equity_usd,price:m.price,
