@@ -225,12 +225,12 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         </div><span className={"h-fit rounded-lg px-2 py-1 text-[10px] font-bold "+(verified?"bg-emerald-400/10 text-[var(--paper-positive)]":"bg-amber-400/10 text-[var(--paper-warning)]")}>{verified?"SERVER RECENT":"NOT VERIFIED"}</span></div>
         {marks.length>=2?<div className="h-72 px-3 pt-6 sm:h-96 sm:px-5">
           <ResponsiveContainer width="100%" height="100%"><AreaChart data={marks}>
-            <defs><linearGradient id="serverPaperEquity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bdbdbd" stopOpacity={.2}/><stop offset="1" stopColor="#bdbdbd" stopOpacity={0}/></linearGradient></defs>
-            <CartesianGrid vertical={false} stroke="#292929" strokeDasharray="3 5"/>
-            <XAxis dataKey="at" type="number" domain={["dataMin","dataMax"]} tickFormatter={v=>new Date(Number(v)).toLocaleTimeString(ru?"ru-RU":"en-US",{hour:"2-digit",minute:"2-digit"})} tick={{fill:"#aaaaaa",fontSize:10}} tickLine={false} axisLine={false} minTickGap={40}/>
-            <YAxis dataKey="equity" domain={["auto","auto"]} tickFormatter={v=>money(Number(v))} tick={{fill:"#aaaaaa",fontSize:10}} tickLine={false} axisLine={false} width={86}/>
-            <Tooltip labelFormatter={v=>new Date(Number(v)).toLocaleString()} formatter={v=>[money(Number(v)),"Paper equity"]} contentStyle={{background:"#171717",border:"1px solid #454545",borderRadius:12,color:"white"}}/>
-            <Area dataKey="equity" stroke="#f2f2f2" strokeWidth={2.5} fill="url(#serverPaperEquity)" type="linear" isAnimationActive={false}/>
+            <defs><linearGradient id="serverPaperEquity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--paper-line)" stopOpacity={.2}/><stop offset="1" stopColor="var(--paper-line)" stopOpacity={0}/></linearGradient></defs>
+            <CartesianGrid vertical={false} stroke="var(--paper-grid)" strokeDasharray="3 5"/>
+            <XAxis dataKey="at" type="number" domain={["dataMin","dataMax"]} tickFormatter={v=>new Date(Number(v)).toLocaleTimeString(ru?"ru-RU":"en-US",{hour:"2-digit",minute:"2-digit"})} tick={{fill:"var(--paper-axis)",fontSize:10}} tickLine={false} axisLine={false} minTickGap={40}/>
+            <YAxis dataKey="equity" domain={["auto","auto"]} tickFormatter={v=>money(Number(v))} tick={{fill:"var(--paper-axis)",fontSize:10}} tickLine={false} axisLine={false} width={86}/>
+            <Tooltip labelFormatter={v=>new Date(Number(v)).toLocaleString()} formatter={v=>[money(Number(v)),"Paper equity"]} contentStyle={{background:"var(--paper-panel-deep)",border:"1px solid var(--paper-border)",borderRadius:12,color:"var(--paper-ink)"}}/>
+            <Area dataKey="equity" stroke="var(--paper-line)" strokeWidth={2.5} fill="url(#serverPaperEquity)" type="linear" isAnimationActive={false}/>
           </AreaChart></ResponsiveContainer>
         </div>:<div className="grid h-72 place-items-center p-6 text-center text-xs text-[var(--paper-secondary)]"><div><Activity size={30} className="mx-auto mb-3 text-[var(--paper-secondary)]"/>{ru?"После запуска агента здесь появятся реальные минутные снимки P&L.":"Real per-minute server P&L samples will appear after activation."}</div></div>}
         <div className="grid grid-cols-2 gap-3 border-t border-white/[.06] p-5 text-xs sm:grid-cols-4">
