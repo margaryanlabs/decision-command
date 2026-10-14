@@ -7,7 +7,7 @@ type PublicReadout={
   heartbeat?:{observedAt?:string|null;verified?:boolean};
   marketState?:{asOf?:string|null;verified?:boolean;label?:string|null;qualityScore?:number|null};
   marketSafety?:{asOf?:string|null;verified?:boolean;verdict?:string|null;safetyScore?:number|null};
-  publishedModelAdmissions?:Array<{direction?:string;publishedAction?:string|null;asOf?:string|null;
+  publishedModelAdmissions?:Array<{direction?:string;publishedAction?:string|null;asOf?:string|null;expiresAt?:string|null;
     confidenceOfModelPct?:number;reasonCodes?:string[]}>;
   authorizesTrade?:boolean;liveExchangeQuoteVerified?:boolean;verifiedLiveTradeDecisionAvailable?:boolean;
 };
