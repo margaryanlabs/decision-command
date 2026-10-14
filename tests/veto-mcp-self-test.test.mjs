@@ -20,6 +20,7 @@ function mockFetch({health="PARTIAL",modify}={}) {
     const load=async target=>{
       if(target!=="health")throw Error("Unexpected loader");
       if(health==="UNAVAILABLE")throw Error("offline");
+      if(health==="ALL_RECENT")return {heartbeats:[{heartbeat_at:iso(-3000),status:"HEALTHY"}],states:["BTC","ETH","SOL","BNB","XRP","DOGE","AVAX","LINK","SUI","AAVE"].map(symbol=>({symbol,event_ts:iso(-3000),market_state:"WAIT",data_quality_status:"GOOD",data_quality_score:95}))};
       return {
         heartbeats:[{heartbeat_at:iso(-3000),status:"HEALTHY",last_market_event_at:iso(-4000),last_signal_at:iso(-5000)}],
         states:[{
@@ -94,4 +95,12 @@ test("missing VETO server, 405, HTML or malformed JSON fails closed",async()=>{
     assert.equal(r.health,"NOT_CHECKED");
     assert.equal(r.protocolOk,false);
   }
+});
+
+test("ALL_RECENT public market-state health is recognized as CURRENT without trade authorization",async()=>{
+  const {f}=mockFetch({health:"ALL_RECENT"});
+  const result=await runVetoPublicMcpSelfTest(f);
+  assert.equal(result.status,"PASS");
+  assert.equal(result.health,"CURRENT");
+  assert.equal(result.message,"MCP_READY_SOURCE_CURRENT");
 });
