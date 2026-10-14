@@ -3,11 +3,12 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ArrowLeft, Calculator, ShieldAlert, CircleCheck, Copy, BadgeHelp, Info } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { tradeRiskPreview, tradeRiskBudgetPreview } from "@/domain/veto-trade-risk-preview";
+import { VetoRiskDeskExtras } from "@/components/public/veto-risk-desk-extras";
 
 export const Route = createFileRoute("/risk-check")({
   head: () => ({ meta: [
-    { title: "VETO Risk Check — Free Pre-Trade Scenario Calculator" },
-    { name: "description", content: "Free, mobile-friendly VETO risk calculator. Check a hypothetical crypto trade's stop loss, risk-to-equity and costs or calculate a risk-budget position ceiling, without connecting an exchange." },
+    { title: "VETO Decision Desk — Free Crypto Risk, Scenarios & Portfolio Lab" },
+    { name: "description", content: "Free VETO decision desk: risk-budget sizing, price-shock charts, multi-position stop risk and closed-trade journal diagnostics. No sign-in or exchange API connection." },
   ] }),
   component: RiskCheck,
 });
@@ -160,6 +161,7 @@ function RiskCheck() {
           <p className="mt-4 text-xs leading-6 text-white/45"><BadgeHelp className="mr-1 inline size-3.5"/> Copy the scenario, then paste it into ChatGPT for a second opinion. Private plugin access is separate.</p>
         </section>
       </div>
+      <VetoRiskDeskExtras />
       <div className="mt-8 flex items-start gap-3 text-xs leading-6 text-white/45"><CircleCheck className="mt-1 size-4 shrink-0 text-[#ff725c]"/> Deterministic calculations with no local storage, no accounts, no exchange connections, and no order execution. VETO by Margaryan Labs.</div>
     </div>
   </main>;
