@@ -150,7 +150,7 @@ const fail=(id:unknown,code:number,message:string)=>({jsonrpc:"2.0",id:id??null,
 const ok=(id:unknown,result:unknown)=>({jsonrpc:"2.0",id,result});
 function isObject(v:unknown):v is Record<string,unknown>{return typeof v==="object"&&v!==null&&!Array.isArray(v);}
 function safeText(v:unknown,max=2000):string{return typeof v==="string"?v.slice(0,max):"";}
-export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=Date.now()):Promise<Record<string,unknown>|null>{
+export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs?:number):Promise<Record<string,unknown>|null>{
   if(!isObject(body))return fail(null,-32600,"Invalid Request");
   const req=body as Rpc;
   if(req.jsonrpc!=="2.0"||typeof req.method!=="string")return fail(req.id,-32600,"Invalid Request");
@@ -182,14 +182,16 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
       return fail(id,-32602,"Unsupported crypto symbol");
     try {
       const packet=await load("readout",symbol);
-      const safePacket=projectVetoMcpModelReadout(packet,nowMs,symbol);
+      // Source timestamps are generated after an asynchronous upstream fetch.
+      // Compare with response-time wall clock, not the original request clock.
+      const safePacket=projectVetoMcpModelReadout(packet,nowMs??Date.now(),symbol);
       if(!safePacket)throw Error("PUBLIC_READOUT_UNVERIFIED");
       return ok(id,{content:[{type:"text",text:JSON.stringify(safePacket)}],
         structuredContent:safePacket,isError:false});
     } catch {
       const unavailable={
         kind:"VETO_PUBLIC_READOUT_V1",requestedSymbol:symbol,
-        checkedAt:new Date(nowMs).toISOString(),status:"UNAVAILABLE",
+        checkedAt:new Date(nowMs??Date.now()).toISOString(),status:"UNAVAILABLE",
         sourceVerified:false,reason:"PUBLIC_READOUT_UNAVAILABLE",
         admissionReadiness:"UNAVAILABLE",admissionReadinessReason:"PUBLIC_READOUT_UNAVAILABLE",
         admissionValidUntil:null,admissionObservationCount:0,
@@ -203,13 +205,13 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
   if (name==="veto_public_market_state_health") {
     try {
       const payload=await load("health");
-      const health=summarizePublicMarketHealth(payload,nowMs);
+      const health=summarizePublicMarketHealth(payload,nowMs??Date.now());
       if (!health) throw new Error("UNTRUSTWORTHY_PUBLIC_READ_MODEL");
       return ok(id,{content:[{type:"text",text:JSON.stringify(health)}],isError:false});
     } catch {
       return ok(id,{content:[{type:"text",text:JSON.stringify({
         kind:"VETO_PUBLIC_MARKET_STATE_HEALTH",
-        checkedAt:new Date(nowMs).toISOString(),
+        checkedAt:new Date(nowMs??Date.now()).toISOString(),
         status:"UNAVAILABLE",
         reason:"PUBLIC_READ_MODEL_UNAVAILABLE_OR_INVALID",
         isTradingSignal:false,authorizesTrade:false,
