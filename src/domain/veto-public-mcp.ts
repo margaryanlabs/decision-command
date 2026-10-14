@@ -10,7 +10,7 @@ import { publicPortfolioRiskPreview, publicScenarioStressPreview } from "./veto-
 import { publicTradeJournalPreview, publicPerpetualRiskPreview } from "./veto-public-journal-perp.ts";
 import { summarizePublicMarketHealth } from "./veto-public-source-health.ts";
 import { VETO_READOUT_SYMBOLS } from "./veto-public-readout.ts";
-import { assessVetoMcpReadout } from "./veto-mcp-readout-assessment.ts";
+import { projectVetoMcpModelReadout } from "./veto-mcp-public-projection.ts";
 export type McpReadTarget = "wire" | "archive" | "health" | "readout";
 export type McpLoader = (target:McpReadTarget,symbol?:string)=>Promise<unknown>;
 export const VETO_PUBLIC_TOOLS=[
@@ -182,28 +182,8 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs=D
       return fail(id,-32602,"Unsupported crypto symbol");
     try {
       const packet=await load("readout",symbol);
-      const assessment=assessVetoMcpReadout(packet,nowMs,symbol);
-      if (!isObject(packet) || assessment.verdict==="UNAVAILABLE") throw Error("PUBLIC_READOUT_UNVERIFIED");
-      // The user-visible public readout and its model observations must be
-      // time-of-response validated, not merely trusted because a cached
-      // upstream packet set sourceVerified=true.
-      const safePacket={
-        ...packet,
-        status:assessment.verdict==="RECENT"?"RECENT_PUBLIC_MODEL_EVIDENCE":
-          assessment.verdict,
-        admissionReadiness:assessment.verdict,
-        admissionReadinessReason:assessment.reason,
-        admissionValidUntil:assessment.expiresAt,
-        admissionObservationCount:assessment.publishedObservationCount,
-        // Never send stale/suppressed/invalid model labels to an LLM client.
-        publishedModelAdmissions:assessment.verdict==="RECENT"&&
-          Array.isArray(packet["publishedModelAdmissions"])?
-          packet["publishedModelAdmissions"].filter((row:unknown)=>
-            isObject(row)&&typeof row["publishedAction"]==="string"):[],
-        authorizesTrade:false,
-        verifiedLiveTradeDecisionAvailable:false,
-        liveExchangeQuoteVerified:false,
-      };
+      const safePacket=projectVetoMcpModelReadout(packet,nowMs,symbol);
+      if(!safePacket)throw Error("PUBLIC_READOUT_UNVERIFIED");
       return ok(id,{content:[{type:"text",text:JSON.stringify(safePacket)}],
         structuredContent:safePacket,isError:false});
     } catch {
