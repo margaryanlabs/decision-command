@@ -11,6 +11,7 @@ import { PaperTradeReplay } from "@/components/agent/paper-trade-replay";
 import { PaperResearchLab } from "@/components/agent/paper-research-lab";
 import { buildPaperPosition } from "@/domain/paper-position-view";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
+import {planPaperTrials,type PaperTrialStrategy} from "@/domain/paper-controlled-trials";
 import { PaperAgentIntelligence } from "@/components/agent/paper-agent-intelligence";
 import { PaperExecutionReality } from "@/components/agent/paper-execution-reality";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
@@ -203,6 +204,44 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     finally{setBusy(false);}
   }
 
+  // Deliberate one-at-a-time enrollment via existing owner-scoped RPC.
+  // Current MOMENTUM / other experiments are neither reset nor paused.
+  async function startComparativeTrial(target:{
+    symbol:string;strategy:PaperTrialStrategy;initial:number;
+  }){
+    if(!supabase||busy||loading)return;
+    const plan=planPaperTrials(runs,selectedId,Date.now()).plans.find(p=>
+      p.symbol===target.symbol&&p.strategy===target.strategy&&p.initial===target.initial);
+    if(!plan?.allowed){
+      setError(ru?"Нельзя запустить эксперимент. Обновите данные агента.":"Trial blocked. Refresh the server agent.");
+      return;
+    }
+    if(!window.confirm(ru?
+      "Запустить отдельный "+target.strategy+" на "+target.symbol+" с "+money(target.initial)+
+      " виртуального капитала? Текущий агент и его история останутся без изменений. Реальных ордеров нет.":
+      "Start a separate "+target.strategy+" experiment for "+target.symbol+" with "+
+      money(target.initial)+" virtual capital? Existing agents and history stay intact. No real orders."))return;
+    setBusy(true);
+    setError("");
+    try{
+      const {data:{user},error:authError}=await supabase.auth.getUser();
+      if(authError||!user?.id||user.id!==activeOwnerRef.current)
+        throw Error("OWNER_SESSION_CHANGED");
+      const latest=planPaperTrials(runs,selectedId,Date.now()).plans.find(p=>
+        p.symbol===target.symbol&&p.strategy===target.strategy&&p.initial===target.initial);
+      if(!latest?.allowed)throw Error("TRIAL_PLAN_EXPIRED");
+      const {error:e}=await supabase.rpc("veto_paper_lab_control",{
+        p_symbol:target.symbol,p_strategy:target.strategy,p_action:"START",
+        p_initial_usd:target.initial,
+      });
+      if(e)throw e;
+      await refresh();
+    }catch(e){
+      setError((ru?"Контрольный эксперимент не запущен: ":"Trial not started: ")+
+        (e instanceof Error?e.message:"UNKNOWN"));
+    }finally{setBusy(false);}
+  }
+
   async function saveLevels(reset=false){
     if(!supabase||busy||!selected||!position||!position.quoteFresh||selected.status!=="RUNNING")return;
     if(!reset && !(stopPct>=.25&&stopPct<=3&&targetPct>=.25&&targetPct<=10)){
@@ -382,7 +421,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       const target=runs.find(r=>r.id===id);
       setSelectedId(id);
       if(target) setSymbol(target.symbol);
-    }} ru={ru} now={clock}/>}
+    }} ru={ru} now={clock} trialBusy={busy||loading} onStartTrial={target=>void startComparativeTrial(target)}/>}
     {workspace==="execution" && <PaperExecutionReality symbol={symbol} ru={ru}/>}
     {workspace==="replay" && <PaperTradeReplay fills={fills} marks={selected?.marks??[]} symbol={selected?.symbol??symbol} ru={ru} focusFillId={selectedFillId}/>}
     {workspace==="research" && <PaperResearchLab key={ownerEpoch} runs={runs} selectedId={selected?.id??""}

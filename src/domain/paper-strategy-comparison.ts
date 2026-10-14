@@ -132,3 +132,45 @@ export function incrementalPaperCostStress(
   if (!num(extra))return null;
   return {base:run.equity,extra,stressed:run.equity-extra};
 }
+
+/**
+ * Exactly the overlapping, contiguous source-observed minute samples shown in
+ * the existing Arena chart. No per-account prehistory, interpolation or
+ * profitable-strategy ranking is permitted in this comparison.
+ */
+export function matchedPaperWindow(runs:readonly PaperArenaRun[]):{
+ eligible:boolean;reason:"NEED_MULTIPLE_RUNS"|"NEED_SHARED_MARKS"|
+   "NEED_30_SHARED_MINUTES"|"DESCRIPTIVE_ONLY";
+ firstAt:number|null;lastAt:number|null;commonMinutes:number;
+ readouts:Array<{id:string;strategy:string;initial:number;
+   commonReturnPct:number;commonMaxDrawdownPct:number}>;
+}{
+ const empty=(reason:"NEED_MULTIPLE_RUNS"|"NEED_SHARED_MARKS"|
+   "NEED_30_SHARED_MINUTES")=>({
+   eligible:false,reason,firstAt:null,lastAt:null,commonMinutes:0,readouts:[],
+ });
+ if(runs.length<2)return empty("NEED_MULTIPLE_RUNS");
+ if(runs.length>3||new Set(runs.map(r=>r.id)).size!==runs.length||
+    new Set(runs.map(r=>r.symbol)).size!==1)return empty("NEED_SHARED_MARKS");
+ const series=sharedPaperEquitySeries(runs);
+ if(series.length<3)return empty("NEED_SHARED_MARKS");
+ if(series.length<30){
+   return {eligible:false,reason:"NEED_30_SHARED_MINUTES" as const,
+     firstAt:series[0]!["at"]!,lastAt:series.at(-1)!["at"]!,commonMinutes:series.length,
+     readouts:[]};
+ }
+ const readouts=runs.map(run=>{
+   let peak=1,maxDrawdown=0;
+   for(const point of series){
+     const value=1+point[run.id]!/100;
+     peak=Math.max(peak,value);
+     if(peak>0)maxDrawdown=Math.max(maxDrawdown,(peak-value)/peak*100);
+   }
+   return {id:run.id,strategy:run.strategy,initial:run.initial,
+     commonReturnPct:series.at(-1)![run.id]!,
+     commonMaxDrawdownPct:maxDrawdown};
+ });
+ return {eligible:true,reason:"DESCRIPTIVE_ONLY" as const,
+   firstAt:series[0]!["at"]!,lastAt:series.at(-1)!["at"]!,
+   commonMinutes:series.length,readouts};
+}
