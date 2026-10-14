@@ -22,7 +22,7 @@ const functions = [
 ];
 const risks = [
   "Any stop-based loss remains hypothetical. Fees and slippage are included only when supplied as assumptions; gaps, funding and liquidation need separate assessment.",
-  "Market-state source health is not an exchange quote or verified BUY/SELL decision. Remote MCP access is a separate authorized connection.",
+  "Market-state source health is not an exchange quote or verified BUY/SELL decision. This plugin bundles an optional remote read-only MCP server; the ChatGPT host may require an additional install/connection authorization.",
   "Public plugin publication requires independent OpenAI review and approval.",
 ];
 
@@ -34,7 +34,7 @@ function VetoPlugin() {
       <div className="relative">
         <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.22em] text-[#ff725c]"><img src="/veto-mark.svg" alt="VETO icon" className="h-9 w-9 rounded-xl"/> MARGARYAN LABS / CHATGPT</div>
         <h1 className="mt-9 max-w-[930px] text-[clamp(3.3rem,9vw,8rem)] font-semibold leading-[.92] tracking-[-.075em]">Question the trade.<br/><span className="text-[#ff725c]">Protect the decision.</span></h1>
-        <p className="mt-8 max-w-2xl text-base leading-8 text-white/65 sm:text-lg">VETO brings crypto risk intelligence into ChatGPT: position sizing, portfolio exposure, funding sensitivity, stress scenarios and journal diagnostics. Mobile-friendly by design, without exchange keys or local MCP setup.</p>
+        <p className="mt-8 max-w-2xl text-base leading-8 text-white/65 sm:text-lg">VETO brings published, timestamped VETO market observations and crypto risk research into ChatGPT: Market Safety, directional model states, portfolio stress, position sizing and journal diagnostics. Version 0.9.4 bundles our remote read-only MCP endpoint. Host-side connection or approval may still be required; no exchange keys or local MCP setup.</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Link to="/risk-check" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#ff553d] px-5 py-3 text-sm font-bold text-[#101010]">Open free Decision Desk <ArrowRight className="h-4 w-4"/></Link>
           <a href="https://chatgpt.com/plugins/plugins_6accd8b07ef881918fa48749917949ad" rel="noopener noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold">Open private ChatGPT preview <ArrowRight className="h-4 w-4"/></a>
