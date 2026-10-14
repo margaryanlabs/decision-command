@@ -43,6 +43,7 @@ try {
   for (const suite of [
     "test_collector.py",
     "test_ingestion_checkpoint_serial.py",
+    "test_engine_ingestion_boundary.py",
     "test_runtime_health.py",
     "test_deployment_health.py",
   ]) {

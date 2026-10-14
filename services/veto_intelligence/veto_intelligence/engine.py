@@ -33,6 +33,11 @@ from .market_decision import MarketDirectionalDecision, persist_market_direction
 # could starve the ingestion ACK path under database pressure. Four preserves
 # parallel scoring while guaranteeing headroom for fresh market persistence.
 MAX_CONCURRENT_SCORE_TASKS = 4
+# If a scoring coroutine stops completing, its per-symbol worker can occupy
+# a global scoring slot indefinitely while fresh orderbooks continue to ACK.
+# A bounded attempt permits retries on the next observed book without
+# inventing scores, relaxing freshness gates or restarting the market stream.
+SCORE_OPERATION_TIMEOUT_SECONDS = 30.0
 
 
 class MarketSafetyEngine:
@@ -111,7 +116,10 @@ class MarketSafetyEngine:
                 self._score_pending.discard(symbol)
                 try:
                     async with self._score_slots:
-                        await self._maybe_score(symbol)
+                        # Timeout applies only to the active scoring operation:
+                        # queueing for the shared slot must not be timed out.
+                        async with asyncio.timeout(SCORE_OPERATION_TIMEOUT_SECONDS):
+                            await self._maybe_score(symbol)
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
