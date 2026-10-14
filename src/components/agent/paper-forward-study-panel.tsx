@@ -1,36 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,CalendarClock,ClipboardCheck,FlaskConical,LockKeyhole,RefreshCw,ShieldAlert} from "lucide-react";
 import {supabase} from "@/lib/supabase";
+import {parsePaperForwardStatus,forwardMilestones,type PaperForwardProjection,type PaperForwardStatus} from "@/domain/paper-forward-observation";
 
-type StudyStatus="NOT_REGISTERED"|"OBSERVING"|"WINDOW_FINISHED"|"PARAMETER_DRIFT"|"RUN_NOT_ACTIVE";
-type StudyReadout={
- status:StudyStatus;run_id:string;
- study_id?:string;symbol?:string;strategy?:string;
- locked_at?:string;begins_at?:string;expires_at?:string;
- observed_marks?:number;expected_minutes?:number;
- post_lock_paired_closes?:number;post_lock_orphan_closes?:number;
- unique_close_days?:number;paired_net_pnl_usd?:number;required_closes?:number;
- parameter_drift_now?:boolean;independently_validated?:boolean;
- real_trading_authority?:boolean;scope?:string;
-};
-function parse(data:unknown,runId:string):StudyReadout|null{
- if(!data||typeof data!=="object"||Array.isArray(data))return null;
- const value=data as Record<string,unknown>;
- const states=new Set(["NOT_REGISTERED","OBSERVING","WINDOW_FINISHED","PARAMETER_DRIFT","RUN_NOT_ACTIVE"]);
- if(value["run_id"]!==runId||!states.has(String(value["status"])))return null;
- if(value["status"]!=="NOT_REGISTERED"){
-  if(typeof value["study_id"]!=="string"||
-     typeof value["begins_at"]!=="string"||typeof value["expires_at"]!=="string"||
-     value["independently_validated"]!==false||value["real_trading_authority"]!==false||
-     value["scope"]!=="FORWARD_WINDOW_PAPER_ONLY")return null;
-  for(const key of ["observed_marks","expected_minutes","post_lock_paired_closes",
-    "post_lock_orphan_closes","unique_close_days","required_closes"]){
-   const count=value[key];if(typeof count!=="number"||!Number.isInteger(count)||count<0)return null;
-  }
-  if(typeof value["paired_net_pnl_usd"]!=="number"||!Number.isFinite(value["paired_net_pnl_usd"]))return null;
- }
- return value as StudyReadout;
-}
 const fmt=(at:string|undefined)=>at?new Date(at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC":"—";
 const sum=(n:number|undefined)=>n===undefined?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(n);
 
@@ -40,7 +12,7 @@ const sum=(n:number|undefined)=>n===undefined?"—":new Intl.NumberFormat("en-US
  * state mutation. A study does NOT certify strategy efficacy.
  */
 export function PaperForwardStudyPanel({runId,ru}:{runId:string;ru:boolean}){
- const [data,setData]=useState<StudyReadout|null>(null);
+ const [data,setData]=useState<PaperForwardProjection|null>(null);
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -54,7 +26,7 @@ export function PaperForwardStudyPanel({runId,ru}:{runId:string;ru:boolean}){
    if(authError||!user?.id)throw Error("SIGN_IN_REQUIRED");
    const {data:payload,error:rpcError}=await supabase.rpc("veto_paper_forward_status",{p_run_id:runId});
    if(rpcError)throw rpcError;
-   const value=parse(payload,runId);
+   const value=parsePaperForwardStatus(payload,runId);
    if(!value)throw Error("INVALID_OWNER_SCOPED_STUDY_RESPONSE");
    if(request!==epoch.current)return;
    setData(value);setError("");
@@ -91,10 +63,10 @@ export function PaperForwardStudyPanel({runId,ru}:{runId:string;ru:boolean}){
   finally{setBusy(false);}
  }
  const exists=data&&data.status!=="NOT_REGISTERED";
- const coverage=exists&&(data.expected_minutes??0)>0?
-  Math.min(100,(data.observed_marks??0)/(data.expected_minutes??1)*100):null;
- const pct=exists&&data.required_closes?Math.min(100,((data.post_lock_paired_closes??0)/data.required_closes)*100):0;
- const flags:Record<StudyStatus,string>={
+ const milestones=data?forwardMilestones(data):null;
+ const coverage=milestones?.observedCoveragePct??null;
+ const pct=milestones?.closedProgressPct??0;
+ const flags:Record<PaperForwardStatus,string>={
   NOT_REGISTERED:ru?"НЕ ЗАРЕГИСТРИРОВАН":"NOT REGISTERED",
   OBSERVING:ru?"ЗАПИСЬ НОВОГО ПЕРИОДА":"RECORDING UNSEEN PERIOD",
   WINDOW_FINISHED:ru?"ПЕРИОД ЗАКРЫТ":"WINDOW CLOSED",
