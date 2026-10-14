@@ -13,6 +13,10 @@ test("existing plugin page now displays a source-backed, manual-read asset evide
  assert.match(component,/credentials:"omit"/);
  assert.match(component,/cache:"no-store"/);
  assert.match(component,/Read evidence/);
+ assert.match(component,/snapshotExpired/);
+ assert.match(component,/checked\+15_000/);
+ assert.match(component,/row\.expiresAt/);
+ assert.match(component,/previously displayed model actions have been hidden/i);
  assert.match(component,/isLiveExchangePrice|liveExchangeQuoteVerified/);
  assert.doesNotMatch(component,/setInterval\s*\(|window\.localStorage|sessionStorage|privateKey|placeOrder|apiKey/);
 });
