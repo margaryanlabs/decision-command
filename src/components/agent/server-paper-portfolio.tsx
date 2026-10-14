@@ -166,7 +166,7 @@ export function ServerPaperPortfolio({ ru }: { ru: boolean }) {
         <label className="grid gap-1 text-[11px]">
           <span>{ru ? "Стартовый баланс" : "Starting balance"}</span>
           <select value={amount} onChange={e => setAmount(Number(e.target.value))}
-            className="min-h-11 rounded-lg border border-white/20 bg-[#10141a] px-3 text-[var(--paper-ink)]">
+            className="min-h-11 rounded-lg border border-white/20 bg-[#10141a] px-3 text-[color:var(--paper-ink)]">
             {PAPER_STARTING_CASH.map(v => <option value={v} key={v}>{money(v)}</option>)}
           </select>
         </label>
