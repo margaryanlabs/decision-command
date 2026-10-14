@@ -7,14 +7,15 @@ import {
 } from "@/domain/paper-trade-replay";
 import type {Candle} from "@/data/market/market-intelligence";
 import {PaperStrategySimulator} from "@/components/agent/paper-strategy-simulator";
+import {simulatePaperAlternative,type PaperSimulationParameters,type PaperSimResult} from "@/domain/paper-strategy-simulator";
 
 const price=(n:number|null,decimals=2)=>n===null||!Number.isFinite(n)?"—":
   new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:decimals}).format(n);
 const shortTime=(ms:number)=>new Date(ms).toLocaleString("en-GB",{timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
 const isAt=(fill:ReplayFill|null,at:number)=>fill!==null&&Date.parse(fill.created_at)<=at;
 
-function ReplayCandles({bars,frame,trade,ru}:{
- bars:Candle[];frame:number;trade:ReplayTrade;ru:boolean;
+function ReplayCandles({bars,frame,trade,ru,scenario}:{
+ bars:Candle[];frame:number;trade:ReplayTrade;ru:boolean;scenario:PaperSimResult|null;
 }){
  const shown=bars.slice(0,frame);
  const width=930,height=355;
@@ -58,6 +59,31 @@ function ReplayCandles({bars,frame,trade,ru}:{
        })}
        {frame>0&&line(trade.entry,"BUY")}
        {frame>0&&line(trade.exit,"CLOSE")}
+       {scenario&&shown.at(-1)&&shown.at(-1)!.closeTime>=trade.start&&(
+         [
+           {key:"SIM STOP",value:scenario.stopLevel,tone:"var(--paper-negative)"},
+           {key:"SIM TP",value:scenario.targetLevel,tone:"var(--paper-positive)"},
+         ].filter(level=>level.value>=min&&level.value<=max).map(level=>
+           <g key={level.key} pointerEvents="none">
+             <line x1={plot.left} x2={plot.right} y1={y(level.value)} y2={y(level.value)}
+               stroke={level.tone} strokeWidth="1.2" strokeDasharray="8 6" strokeOpacity=".8"/>
+             <rect x={plot.left+4} y={y(level.value)-18} width="118" height="17" rx="4" fill="var(--paper-chart-bottom)" stroke={level.tone} strokeOpacity=".4"/>
+             <text x={plot.left+9} y={y(level.value)-6} fontSize="10" fontWeight="700" fill={level.tone}>{level.key} · {price(level.value)}</text>
+           </g>)
+       )}
+       {scenario?.status==="EXITED"&&scenario.simulatedExitAt!==null&&scenario.simulatedExitPrice!==null&&(()=>{
+         const at=scenario.simulatedExitAt;
+         const index=shown.findIndex(bar=>bar.closeTime===at);
+         if(index<0||scenario.simulatedExitPrice!<min||scenario.simulatedExitPrice!>max)return null;
+         const xx=x(index),yy=y(scenario.simulatedExitPrice);
+         return <g key="sim-outcome" pointerEvents="none">
+           <circle cx={xx} cy={yy} r="10" fill="var(--paper-chart-bottom)"
+             stroke="var(--paper-brand)" strokeWidth="2" strokeDasharray="3 2"/>
+           <circle cx={xx} cy={yy} r="3" fill="var(--paper-brand)"/>
+           <text x={Math.min(width-155,xx+14)} y={Math.max(16,yy-14)}
+             fontSize="11" fontWeight="700" fill="var(--paper-brand)">WHAT-IF · {price(scenario.simulatedExitPrice)}</text>
+         </g>;
+       })()}
        {shown.length>0?<g><line x1={x(shown.length-1)} x2={x(shown.length-1)} y1={plot.top} y2={plot.bottom} stroke="var(--paper-crosshair)" strokeOpacity=".34" strokeDasharray="4 5"/>
          <text x={plot.left} y="337" fontSize="11" fill="var(--paper-axis)">{shortTime(shown[0]!.openTime)}</text>
          <text x={plot.right} y="337" fontSize="11" textAnchor="end" fill="var(--paper-axis)">{shortTime(shown.at(-1)!.closeTime)}</text></g>:null}
@@ -80,6 +106,9 @@ export function PaperTradeReplay({fills,marks,symbol,ru,focusFillId}:{
  const [frame,setFrame]=useState(0);
  const [playing,setPlaying]=useState(false);
  const [speed,setSpeed]=useState<1|3>(1);
+ const [scenarioParams,setScenarioParams]=useState<PaperSimulationParameters>({
+   stopPct:.75,targetPct:1.25,maxBars:16,
+ });
  const trades=useMemo(()=>buildReplayTrades(fills,windowNow),[fills,windowNow]);
  const selected=trades.find(t=>t.id===selectedId)??trades[0]??null;
  const window=useMemo(()=>selected?replayWindow(selected,windowNow):null,[selected?.id,selected?.start,selected?.end,windowNow]);
@@ -115,6 +144,12 @@ export function PaperTradeReplay({fills,marks,symbol,ru,focusFillId}:{
  const exitProof=selected?.exit?replayFillEvidence(selected.exit,marks):null;
  const feeVisible=selected?(entryVisible?selected.entry.fee_usd:0)+(exitVisible&&selected.exit?selected.exit.fee_usd:0):0;
  const latestBar=frame>0?bars[frame-1]:null;
+ // Both chart annotations and scenario cards consume precisely the currently
+ // revealed, completed market bars. No future information can leak from either.
+ const revealedBars=useMemo(()=>bars.slice(0,Math.max(0,Math.min(frame,bars.length))),[bars,frame]);
+ const whatIf=useMemo(()=>selected&&window?
+   simulatePaperAlternative(selected,revealedBars,scenarioParams,window.span):null,
+   [selected,window,revealedBars,scenarioParams]);
  return <section className="space-y-4" aria-label="VETO Trade Replay">
    <div className="overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)]">
      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--paper-border)] px-5 py-5 sm:px-6">
@@ -145,7 +180,7 @@ export function PaperTradeReplay({fills,marks,symbol,ru,focusFillId}:{
          <span>{busy?"FETCHING":failure?"SOURCE UNAVAILABLE":"PUBLIC HISTORICAL OHLCV"}</span>
        </div>
        {failure?<div role="status" className="flex items-center gap-3 rounded-xl border border-amber-400/20 bg-amber-400/[.055] p-4 text-xs leading-6 text-[color:var(--paper-warning)]"><ShieldAlert size={18}/>{ru?"Исторические свечи не удалось подтвердить: ":"Historical candle evidence unavailable: "}{failure}. {ru?"Журнал исполнений сохранён, но график не выдумывается.":"Recorded fills remain intact; no chart is fabricated."}</div>:null}
-       <ReplayCandles bars={bars} frame={frame} trade={selected} ru={ru}/>
+       <ReplayCandles bars={bars} frame={frame} trade={selected} ru={ru} scenario={whatIf}/>
        <div className="flex flex-wrap items-center gap-2">
          <button type="button" disabled={bars.length===0||busy} onClick={()=>{if(frame>=bars.length)setFrame(0);setPlaying(v=>!v);}}
            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--paper-brand)] px-5 text-xs font-bold text-white disabled:opacity-40">{playing?<Pause size={16}/>:<Play size={16}/>} {playing?(ru?"Пауза":"Pause"):ru?"Воспроизвести":"Play"}</button>
@@ -189,8 +224,8 @@ export function PaperTradeReplay({fills,marks,symbol,ru,focusFillId}:{
              <p className="mt-2 font-mono text-[10px] text-[color:var(--paper-secondary)]">{exitProof==="MATCHED"?"SERVER DECISION MATCHED":"DECISION NOT IN RETAINED MARKS"}</p></>}
          </div>
        </div>
-       <PaperStrategySimulator key={selected.id} trade={selected} bars={bars}
-         frame={frame} span={window.span} cursor={cursor} ru={ru}/>
+       <PaperStrategySimulator key={selected.id} trade={selected} cursor={cursor} ru={ru}
+         controls={scenarioParams} onControlsChange={setScenarioParams} result={whatIf}/>
        <div className="flex items-start gap-2 rounded-xl border border-[var(--paper-border)] p-3 text-[11px] leading-6 text-[color:var(--paper-secondary)]">
          {lastMark?<ShieldCheck size={17} className="mt-1 shrink-0 text-[color:var(--paper-positive)]"/>:<ShieldAlert size={17} className="mt-1 shrink-0 text-[color:var(--paper-warning)]"/>}
          <span>{lastMark?<>{ru?"Последний доступный серверный факт: ":"Last retained server evidence: "}<b>{lastMark.decision}</b> · {paperAgentReason(lastMark.reason,ru)} · {shortTime(Date.parse(lastMark.slot))}</>:
