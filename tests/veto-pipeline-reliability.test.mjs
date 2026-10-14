@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assessVetoPipeline, VETO_PIPELINE_STAGES } from "../src/domain/veto-pipeline-reliability.ts";
@@ -45,4 +46,14 @@ test("missing orderbook checkpoint is not misidentified as a score failure",()=>
  const r=assessVetoPipeline(full().filter(x=>x.dataset!=="orderbook"),"LIVE");
  assert.equal(bySymbol(r).diagnosis,"SOURCE_CHECKPOINT_NOT_CURRENT");
  assert.equal(bySymbol(r).stages.orderbook.status,"MISSING");
+});
+
+test("source ACK public projection uses bounded per-symbol persisted checkpoint rather than synthetic feed state",()=>{
+  const source=readFileSync(new URL("../services/veto_intelligence/veto_intelligence/data_health.py",import.meta.url),"utf8");
+  assert.match(source,/select 'orderbook',s\.symbol,cp\.observed_at/);
+  assert.match(source,/left join veto\.ingestion_checkpoints cp/);
+  assert.match(source,/cp\.venue='bybit' and cp\.feed='orderbook' and cp\.symbol=s\.symbol/);
+  assert.match(source,/'Durable market-source ACK',30/);
+  assert.match(source,/insert into public\.veto_data_health_latest/);
+  assert.doesNotMatch(source,/cp\.best_bid|cp\.api_key|cp\.private_key/);
 });
