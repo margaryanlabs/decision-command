@@ -156,7 +156,7 @@ export function matchedPaperWindow(runs:readonly PaperArenaRun[]):{
  if(series.length<3)return empty("NEED_SHARED_MARKS");
  if(series.length<30){
    return {eligible:false,reason:"NEED_30_SHARED_MINUTES" as const,
-     firstAt:series[0]!.at,lastAt:series.at(-1)!.at,commonMinutes:series.length,
+     firstAt:series[0]!["at"]!,lastAt:series.at(-1)!["at"]!,commonMinutes:series.length,
      readouts:[]};
  }
  const readouts=runs.map(run=>{
@@ -171,6 +171,6 @@ export function matchedPaperWindow(runs:readonly PaperArenaRun[]):{
      commonMaxDrawdownPct:maxDrawdown};
  });
  return {eligible:true,reason:"DESCRIPTIVE_ONLY" as const,
-   firstAt:series[0]!.at,lastAt:series.at(-1)!.at,
+   firstAt:series[0]!["at"]!,lastAt:series.at(-1)!["at"]!,
    commonMinutes:series.length,readouts};
 }
