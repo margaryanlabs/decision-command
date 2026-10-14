@@ -361,7 +361,7 @@ async def run():
         if restored: print(f"restored {restored} persisted venue-health states")
         engine=MarketSafetyEngine(store); collector=PublicMarketCollector(symbols,engine.handle)
         tasks=[asyncio.create_task(context_loop(store,engine,symbols)),asyncio.create_task(institutional_context_loop(engine,60)),asyncio.create_task(enrollment_registry_loop(store,engine)),asyncio.create_task(shadow_loop(store)),asyncio.create_task(enrolled_research_loop(store)),asyncio.create_task(review_pack_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(comparison_loop(store.background_pool,interval_seconds=60)),asyncio.create_task(champion_loop(store.background_pool,interval_seconds=180)),asyncio.create_task(research_factory_loop(store.background_pool,interval_seconds=900)),asyncio.create_task(proof_loop(store.dsn,interval_seconds=300)),asyncio.create_task(runtime_health_loop(store.dsn,symbols,wid=wid,interval_seconds=15)),asyncio.create_task(readiness_loop(store,state,lease_acquired_at,symbols,2))]
-        tasks.append(asyncio.create_task(public_projection_worker(store.dsn, symbols)))
+        tasks.append(asyncio.create_task(public_projection_worker(store.dsn, symbols, worker_id=wid)))
         tasks.append(
             asyncio.create_task(
                 capital_regime_loop(store, interval_seconds=300),

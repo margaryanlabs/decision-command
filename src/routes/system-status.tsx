@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, CheckCircle2, Clock3, Database, ShieldAlert, ShieldCheck } from "lucide-react";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
 import { VetoPipelineReliability } from "@/components/system/veto-pipeline-reliability";
+import { VetoPipelineIncidentTimeline } from "@/components/system/veto-pipeline-incident-timeline";
 import { PublicNav } from "@/components/public/public-nav";
 import { useMarketState } from "@/data/intelligence/use-market-state";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
@@ -82,6 +83,7 @@ function SystemStatusPage() {
           </section>
         </div>
         <VetoPipelineReliability />
+        <VetoPipelineIncidentTimeline />
         <section className="veto-system-public__matrix" aria-label={ru ? "Состояние по активам" : "Market states by asset"}>
           <div className="veto-system-public__section-head">
             <div>
