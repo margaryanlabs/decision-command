@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { Activity, ArrowUpRight, BadgeCheck, ChartNoAxesCombined, FlaskConical, Gauge, Scale, ShieldAlert } from "lucide-react";
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {planPaperTrials,type PaperTrialStrategy} from "@/domain/paper-controlled-trials";
 import {
-  incrementalPaperCostStress, paperArenaStats, sharedPaperEquitySeries,
+  incrementalPaperCostStress, paperArenaStats, sharedPaperEquitySeries, matchedPaperWindow,
   type PaperArenaRun,
 } from "@/domain/paper-strategy-comparison";
 
@@ -14,13 +15,15 @@ const strategyLabel=(s:string)=>s==="MOMENTUM"?"Velocity / Momentum":s==="MEAN_R
 const timeLabel=(at:number)=>new Date(at).toLocaleString("en-GB",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"UTC"});
 
 export function PaperStrategyArena({
-  runs,selectedId,onSelect,ru,now,
+  runs,selectedId,onSelect,ru,now,onStartTrial,trialBusy=false,
 }: {
   runs: PaperArenaRun[];
   selectedId: string;
   onSelect: (id:string)=>void;
   ru: boolean;
   now: number;
+  onStartTrial?: (target:{symbol:string;strategy:PaperTrialStrategy;initial:number})=>void;
+  trialBusy?:boolean;
 }) {
   const [extraBps,setExtraBps]=useState(15);
   const selected=runs.find(run=>run.id===selectedId)??runs[0]??null;
@@ -30,6 +33,8 @@ export function PaperStrategyArena({
       .slice(0,3);
   },[runs,selected]);
   const aligned=useMemo(()=>sharedPaperEquitySeries(cohort),[cohort]);
+  const matched=useMemo(()=>matchedPaperWindow(cohort),[cohort]);
+  const trialPlan=useMemo(()=>planPaperTrials(runs,selectedId,now),[runs,selectedId,now]);
   const stress=selected?incrementalPaperCostStress(selected,now,extraBps):null;
   const stats=selected?paperArenaStats(selected,now):null;
   const decisions=useMemo(()=>{
@@ -72,6 +77,77 @@ export function PaperStrategyArena({
           })}
       </div>
     </header>
+
+    <section id="veto-controlled-paper-trials" className="rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[.18em] text-[color:var(--paper-brand)]">EXPERIMENT DESK / 03 PROTOCOLS</p>
+          <h3 className="mt-2 text-xl font-semibold tracking-tight text-[color:var(--paper-ink)]">{ru?"Контрольный эксперимент на одном рынке":"Run controlled strategy trials"}</h3>
+          <p className="mt-2 text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?
+            "Текущий агент остаётся без изменений. Новую стратегию можно включить отдельно, с таким же начальным виртуальным капиталом. Только свежие будущие наблюдения — никакой подстановки истории.":
+            "Keep the current agent untouched. Explicitly launch a second protocol on the same asset with the same initial virtual capital. Future observations only; no backfilled history."}</p>
+        </div>
+        <span className="rounded-lg border border-[var(--paper-border)] bg-[var(--paper-inset)] px-3 py-2 font-mono text-xs text-[color:var(--paper-ink)]">
+          {trialPlan.activeCount}/3 {ru?"активных агентов":"active agents"}
+        </span>
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        {trialPlan.plans.map((trial,i)=>{
+          const label=strategyLabel(trial.strategy);
+          const allowed=trial.allowed&&!trialBusy&&Boolean(onStartTrial);
+          const statusLabel:Record<typeof trial.status,string>={
+            BASELINE:ru?"БАЗОВЫЙ АГЕНТ":"BASELINE",
+            RUNNING:ru?"УЖЕ РАБОТАЕТ":"ALREADY RUNNING",
+            AVAILABLE:ru?"ГОТОВ К ЗАПУСКУ":"READY TO START",
+            RESUME:ru?"ПРИОСТАНОВЛЕН":"PAUSED",
+            HALTED:ru?"ЗАБЛОКИРОВАН РИСКОМ":"RISK HALTED",
+            MAX_ACTIVE:ru?"ЛИМИТ 3 АГЕНТА":"MAX 3 ACTIVE",
+            NO_FRESH_BASELINE:ru?"НЕТ СВЕЖЕЙ БАЗЫ":"BASELINE STALE",
+            NO_BASELINE:ru?"НУЖЕН БАЗОВЫЙ АГЕНТ":"BASELINE REQUIRED",
+          };
+          return <div key={trial.strategy} className="min-w-0 rounded-2xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-4">
+            <div className="flex items-center justify-between"><span className="font-mono text-[10px] text-[color:var(--paper-secondary)]">0{i+1} / {trial.symbol||"PAPER"}</span>
+              <span className="font-mono text-[10px] text-[color:var(--paper-secondary)]">{statusLabel[trial.status]}</span>
+            </div>
+            <h4 className="mt-3 text-sm font-semibold text-[color:var(--paper-ink)]">{label}</h4>
+            <p className="mt-2 font-mono text-xs text-[color:var(--paper-secondary)]">{trial.initial>0?dollars(trial.initial):"—"} {ru?"стартовый Paper":"initial paper"}</p>
+            <button type="button" disabled={!allowed}
+              onClick={()=>onStartTrial?.({symbol:trial.symbol,strategy:trial.strategy,initial:trial.initial})}
+              className={"mt-4 min-h-11 w-full rounded-xl border px-3 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-55 "+
+                (allowed?"border-[var(--paper-accent-border)] bg-[var(--paper-accent-muted)] text-[color:var(--paper-ink)] hover:brightness-110":
+                "border-[var(--paper-border)] bg-[var(--paper-panel)] text-[color:var(--paper-secondary)]")}>
+              {trial.status==="RESUME"?(ru?"Продолжить эксперимент":"Resume protocol"):
+                trial.status==="AVAILABLE"?(ru?"Запустить эксперимент":"Start trial"):statusLabel[trial.status]}
+            </button>
+          </div>;
+        })}
+      </div>
+      <p className="mt-4 text-[11px] leading-5 text-[color:var(--paper-secondary)]">{ru?
+        "Доходность между стратегиями сравнивается только по общим минутам, а не по разным датам старта. Даже идентичные результаты двух аккаунтов не подтверждают независимого торгового преимущества — они могут возникнуть из одной детерминированной модели.":
+        "Returns are compared only on shared observed minutes, not different launch dates. Matching results across accounts may come from the same deterministic model; this is not independent evidence of edge."}</p>
+    </section>
+    <section id="veto-paper-matched-scorecard" className="rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h3 className="text-sm font-semibold text-[color:var(--paper-ink)]">{ru?"Одинаковые минуты · сравнимые показатели":"Matched-minute evidence scoreboard"}</h3>
+          <p className="mt-2 text-[11px] leading-5 text-[color:var(--paper-secondary)]">{ru?
+            "Не рейтинг прибыли. Только сохранённые минуты с одновременными данными одного актива. Минимум 30 общих минут; доходность в процентах от первого общего снимка.":
+            "Not a profit leaderboard. Same-asset, simultaneous server marks only, minimum 30 contiguous minutes. Returns normalized to the first shared observation."}</p>
+        </div>
+        <span className="font-mono text-[10px] text-[color:var(--paper-secondary)]">{matched.commonMinutes} COMMON MINUTES</span>
+      </div>
+      {matched.eligible?<div className="mt-5 overflow-x-auto"><table className="w-full min-w-[510px] text-left text-xs">
+        <thead className="text-[color:var(--paper-secondary)]"><tr className="border-b border-[var(--paper-border)]">
+          <th className="py-3 pr-3">PROTOCOL</th><th className="py-3 pr-3">RETURN / MATCHED WINDOW</th>
+          <th className="py-3 pr-3">MAX DRAWDOWN / MATCHED WINDOW</th></tr></thead>
+        <tbody>{matched.readouts.map(row=><tr key={row.id} className="border-b border-[var(--paper-border)] font-mono">
+          <td className="py-3 pr-3 text-[color:var(--paper-ink)]">{strategyLabel(row.strategy)}</td>
+          <td className={"py-3 pr-3 "+(row.commonReturnPct>=0?"text-[color:var(--paper-positive)]":"text-[color:var(--paper-negative)]")}>{pct(row.commonReturnPct)}</td>
+          <td className="py-3 pr-3 text-[color:var(--paper-warning)]">{row.commonMaxDrawdownPct.toFixed(2)}%</td>
+        </tr>)}</tbody>
+      </table></div>:<p className="mt-4 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-4 text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?
+        "Сравнение пока закрыто: "+matched.reason.replaceAll("_"," ")+". Дождитесь новых совпадающих серверных наблюдений.":
+        "Insufficient comparable observations: "+matched.reason.replaceAll("_"," ")+". This panel never creates missing samples."}</p>}
+    </section>
 
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,.8fr)]">
       <div className="min-w-0 overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel-deep)]">
