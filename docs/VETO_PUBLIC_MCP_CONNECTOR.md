@@ -21,6 +21,7 @@ No OpenAI/OpenRouter model API key, brokerage credentials, exchange keys, authen
 | `veto_public_briefings` | Published editorial JSON | Dated historical/editorial observations; not live. |
 | `veto_historical_data_archive` | Dated static JSON | Last historical infrastructure snapshot; not live. |
 | `veto_supported_crypto_assets` | Configured catalog | Coverage configuration, not live health or price. |
+| `veto_public_asset_evidence` | Existing public readout GET projection, fixed asset allowlist | Dated worker/market/safety/admission MODEL observations, not a quote or executable BUY/SELL. Entire response fails closed for unavailable sources. |
 | `veto_public_market_state_health` | Public Supabase read models with independent freshness checks | Freshness/quality of **published market states** only, not exchange tick quotes or BUY/SELL. Fail closed on missing/stale/upstream error. |
 | `veto_trade_risk_preview` | Caller-provided hypothetical trade | Linear stop loss, optional budget and assumed costs. |
 | `veto_risk_budget_preview` | Caller-provided hypothetical inputs | Illustrative notional ceiling at explicitly supplied account budget. |
@@ -34,15 +35,15 @@ The newly proposed journal and perpetual tools become available **only after the
 ## Manual production smoke, mandatory before claiming remote connectivity
 
 After an accepted release and READY deployment, verify the actual production POST endpoint, not only a preview:
-1. POST `initialize`, then `tools/list`; confirm all 10 read-only tools and the correct protocol version.
-2. POST `tools/call` for `veto_trade_risk_preview` with a known LONG scenario. Confirm hypothetical, no execution and input-only provenance.
+1. POST `initialize`, then `tools/list`; confirm all 11 read-only tools and the correct protocol version.
+2. POST `tools/call` for `veto_public_asset_evidence` on BTC and ETH. Check heartbeat/state/safety timestamp, sourceVerified and observed admission; stale/unavailable must not be promoted to advice. POST `tools/call` for `veto_trade_risk_preview` with a known LONG scenario. Confirm hypothetical, no execution and input-only provenance.
 3. POST `tools/call` for `veto_portfolio_risk_preview` using two test positions, and for `veto_scenario_stress_preview` using a SHORT with ±10% shocks. Confirm arithmetic and null (unknown) net results when cost assumptions are missing.
 4. POST `veto_trade_journal_preview` for net PnLs [100,-50] and verify expectancy $25; test null profit factor for zero losses. POST `veto_perpetual_risk_preview` for a LONG and verify initial margin and null liquidation price.
 5. Verify invalid inputs/credentials are rejected and no private fields are echoed.
 6. For market state freshness, exercise `veto_public_market_state_health`; check timestamp, source heartbeat, explicit missing/stale states and data-quality gates. Never convert public status to a trade decision.
 7. Test ChatGPT-side installation/authorization separately on an eligible client. A successful server smoke does **not** prove the plugin is installed or public.
 
-Run `npm run typecheck`, `node --experimental-strip-types --test tests/veto-public-risk-desk.test.mjs tests/veto-public-journal-perp.test.mjs tests/veto-public-mcp.test.mjs tests/veto-public-source-health.test.mjs`, `npm run test:design-system` and production build.
+Run `npm run typecheck`, `node --experimental-strip-types --test tests/veto-public-risk-desk.test.mjs tests/veto-public-journal-perp.test.mjs tests/veto-public-mcp-evidence.test.mjs tests/veto-public-mcp.test.mjs tests/veto-public-source-health.test.mjs`, `npm run test:design-system` and production build.
 
 ## Installation boundary
 
