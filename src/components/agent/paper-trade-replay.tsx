@@ -6,6 +6,7 @@ import {
  replayWindow,type ReplayFill,type ReplayMark,type ReplayTrade,
 } from "@/domain/paper-trade-replay";
 import type {Candle} from "@/data/market/market-intelligence";
+import {PaperStrategySimulator} from "@/components/agent/paper-strategy-simulator";
 
 const price=(n:number|null,decimals=2)=>n===null||!Number.isFinite(n)?"—":
   new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:decimals}).format(n);
@@ -188,6 +189,8 @@ export function PaperTradeReplay({fills,marks,symbol,ru,focusFillId}:{
              <p className="mt-2 font-mono text-[10px] text-[color:var(--paper-secondary)]">{exitProof==="MATCHED"?"SERVER DECISION MATCHED":"DECISION NOT IN RETAINED MARKS"}</p></>}
          </div>
        </div>
+       <PaperStrategySimulator key={selected.id} trade={selected} bars={bars}
+         frame={frame} span={window.span} cursor={cursor} ru={ru}/>
        <div className="flex items-start gap-2 rounded-xl border border-[var(--paper-border)] p-3 text-[11px] leading-6 text-[color:var(--paper-secondary)]">
          {lastMark?<ShieldCheck size={17} className="mt-1 shrink-0 text-[color:var(--paper-positive)]"/>:<ShieldAlert size={17} className="mt-1 shrink-0 text-[color:var(--paper-warning)]"/>}
          <span>{lastMark?<>{ru?"Последний доступный серверный факт: ":"Last retained server evidence: "}<b>{lastMark.decision}</b> · {paperAgentReason(lastMark.reason,ru)} · {shortTime(Date.parse(lastMark.slot))}</>:
