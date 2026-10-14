@@ -87,3 +87,34 @@ test("RPC response uses exact projected packet and never upstream private keys",
  assert.equal(bad.admissionReadiness,"INSUFFICIENT");
  assert.equal(bad.publishedModelAdmissions.length,0);
 });
+
+test("stale source never exposes seemingly current market state or safety explanation",()=>{
+ const dirty=raw({
+   sourceVerified:false,
+   marketState:{asOf:at(-2000),verified:true,label:"READY",qualityScore:99,qualityStatus:"GOOD"},
+   marketSafety:{asOf:at(-2000),verified:true,verdict:"CLEAN",safetyScore:99,
+     reasonCodes:["FRESH_LOOKING_REASON"],reevaluateWhen:["REVIEW_NOW"]},
+ });
+ const result=projectVetoMcpModelReadout(dirty,NOW,"BTC");
+ assert.equal(result.admissionReadiness,"INSUFFICIENT");
+ assert.equal(result.sourceVerified,false);
+ assert.equal(result.marketState.verified,false);
+ assert.equal(result.marketState.label,null);
+ assert.equal(result.marketState.qualityScore,null);
+ assert.equal(result.marketState.qualityStatus,null);
+ assert.equal(result.marketSafety.verified,false);
+ assert.equal(result.marketSafety.verdict,null);
+ assert.equal(result.marketSafety.safetyScore,null);
+ assert.deepEqual(result.marketSafety.reasonCodes,[]);
+ assert.deepEqual(result.marketSafety.reevaluateWhen,[]);
+ assert.deepEqual(result.publishedModelAdmissions,[]);
+});
+test("no current admission still permits trusted public source context",()=>{
+ const result=projectVetoMcpModelReadout(raw({publishedModelAdmissions:[]}),NOW,"BTC");
+ assert.equal(result.admissionReadiness,"NO_ADMISSION");
+ assert.equal(result.sourceVerified,true);
+ assert.equal(result.heartbeat.verified,true);
+ assert.equal(result.marketState.label,"READY");
+ assert.equal(result.marketSafety.verdict,"CLEAN");
+ assert.deepEqual(result.publishedModelAdmissions,[]);
+});
