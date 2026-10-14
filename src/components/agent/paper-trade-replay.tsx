@@ -73,9 +73,10 @@ function ReplayCandles({bars,frame,trade,ru,scenario}:{
        )}
        {scenario?.status==="EXITED"&&scenario.simulatedExitAt!==null&&scenario.simulatedExitPrice!==null&&(()=>{
          const at=scenario.simulatedExitAt;
+         const modeledPrice=scenario.simulatedExitPrice;
          const index=shown.findIndex(bar=>bar.closeTime===at);
-         if(index<0||scenario.simulatedExitPrice!<min||scenario.simulatedExitPrice!>max)return null;
-         const xx=x(index),yy=y(scenario.simulatedExitPrice);
+         if(index<0||modeledPrice<min||modeledPrice>max)return null;
+         const xx=x(index),yy=y(modeledPrice);
          return <g key="sim-outcome" pointerEvents="none">
            <circle cx={xx} cy={yy} r="10" fill="var(--paper-chart-bottom)"
              stroke="var(--paper-brand)" strokeWidth="2" strokeDasharray="3 2"/>
@@ -111,6 +112,9 @@ export function PaperTradeReplay({fills,marks,symbol,ru,focusFillId}:{
  });
  const trades=useMemo(()=>buildReplayTrades(fills,windowNow),[fills,windowNow]);
  const selected=trades.find(t=>t.id===selectedId)??trades[0]??null;
+ useEffect(()=>{
+   setScenarioParams({stopPct:.75,targetPct:1.25,maxBars:16});
+ },[selected?.id]);
  const window=useMemo(()=>selected?replayWindow(selected,windowNow):null,[selected?.id,selected?.start,selected?.end,windowNow]);
  useEffect(()=>{
    if(!focusFillId)return;
