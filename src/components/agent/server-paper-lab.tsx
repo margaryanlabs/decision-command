@@ -13,6 +13,7 @@ import { buildPaperPosition } from "@/domain/paper-position-view";
 import { PaperStrategyArena } from "@/components/agent/paper-strategy-arena";
 import {planPaperTrials,type PaperTrialStrategy} from "@/domain/paper-controlled-trials";
 import { PaperAgentIntelligence } from "@/components/agent/paper-agent-intelligence";
+import {assessPaperRunners} from "@/domain/paper-runner-health";
 import { PaperExecutionReality } from "@/components/agent/paper-execution-reality";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { PAPER_STARTING_CASH } from "@/domain/paper-session";
@@ -153,6 +154,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       queued.forEach(id=>window.clearTimeout(id));
     };
   },[refresh,clearOwnerData]);
+  const runnerHealth=assessPaperRunners(runs,clock);
   const selected=runs.find(r=>r.id===selectedId)??runs[0]??null;
   const l2=selected?l2Rows.find(row=>row.run_id===selected.id)??null:null;
   const l2At=l2?.observed_at?Date.parse(l2.observed_at):Number.NaN;
@@ -290,6 +292,37 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         {stat(ru?"Закрыто сделок":"Closed paper trades",String(closed.length),wins+"/"+closed.length+" POSITIVE CLOSES")}
       </div>
     </section>
+    {runnerHealth.state==="DEGRADED"&&<section role="alert" aria-live="polite" id="veto-paper-runner-health"
+      className="rounded-[20px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-4 sm:p-5">
+       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+         <div className="flex items-center gap-2 text-xs font-bold text-[color:var(--paper-warning)]">
+          <Activity size={17}/>{ru?"НАРУШЕН СЕРВЕРНЫЙ ЦИКЛ":"SERVER PAPER CYCLE DEGRADED"}
+         </div>
+         <p className="mt-2 text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?
+          "Статус RUNNING не означает, что робот получает рыночные данные. При пропусках мы не дорисовываем историю и не показываем устаревший капитал как текущий.":
+          "RUNNING means enrolled, not that the worker is executing. Missing real source minutes are never backfilled and old equity is never shown as current."}</p>
+        </div>
+        <span className="rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] px-3 py-2 font-mono text-xs text-[color:var(--paper-warning)]">
+         {runnerHealth.stale}/{runnerHealth.running} {ru?"БЕЗ СВЕЖЕГО ТИКА":"MISSING HEARTBEAT"}
+        </span>
+       </div>
+       <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        {runnerHealth.lines.filter(x=>x.status!=="FRESH").map(x=><div key={x.id}
+         className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-3">
+         <div>
+          <b className="font-mono text-xs text-[color:var(--paper-ink)]">{x.symbol} / {x.strategy}</b>
+          <p className="mt-1 font-mono text-[10px] text-[color:var(--paper-secondary)]">{x.id.slice(0,8)} / {x.status}</p>
+         </div>
+         <div className="text-right text-[11px] text-[color:var(--paper-warning)]">
+          {x.lagMinutes===null?"NO VERIFIED TICK":(ru?"Нет данных ":"No data ")+x.lagMinutes+"m"}
+         </div>
+        </div>)}
+       </div>
+       <p className="mt-3 text-[10px] leading-5 text-[color:var(--paper-secondary)]">{ru?
+        "Проверьте расписание сервера, ответ worker и Supabase. Пока нет новых подтверждённых наблюдений, не делайте выводы о динамике стратегии.":
+        "Check scheduler, worker response and database health. Do not infer strategy performance from absent marks."}</p>
+      </section>}
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,.75fr)]">
       <PaperCandlestickChart symbol={symbol} fills={selected?.symbol===symbol?fills:[]}
         position={position?.symbol===symbol?position:null}
