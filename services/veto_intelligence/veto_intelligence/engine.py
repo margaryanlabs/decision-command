@@ -38,6 +38,11 @@ MAX_CONCURRENT_SCORE_TASKS = 4
 # A bounded attempt permits retries on the next observed book without
 # inventing scores, relaxing freshness gates or restarting the market stream.
 SCORE_OPERATION_TIMEOUT_SECONDS = 30.0
+# Report an occupied per-symbol scoring task with no completed attempt.
+# Reporting is deliberately non-invasive: a monitoring probe must not cancel
+# market ingestion, force a fresh trading decision, or weaken evidence gates.
+SCORE_STALL_REPORT_SECONDS = 90.0
+SCORE_STALL_REPEAT_SECONDS = 60.0
 
 
 class MarketSafetyEngine:
@@ -58,6 +63,9 @@ class MarketSafetyEngine:
         self._score_slots = asyncio.Semaphore(MAX_CONCURRENT_SCORE_TASKS)
         self._score_tasks: dict[str, asyncio.Task[None]] = {}
         self._score_pending: set[str] = set()
+        self._score_progress_at: dict[str, float] = {}
+        self._score_phase: dict[str, str] = {}
+        self._score_stall_last_report: dict[str, float] = {}
         self._closing = False
         self.last_signal_emit: dict[str, datetime] = {}
         self.last_persisted_market_state: dict[str, str] = {}
@@ -96,6 +104,9 @@ class MarketSafetyEngine:
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
         self._score_tasks.clear()
+        self._score_progress_at.clear()
+        self._score_phase.clear()
+        self._score_stall_last_report.clear()
         await self.admission_edge_forecaster.close()
 
     def _schedule_score(self, symbol: str) -> None:
@@ -103,8 +114,26 @@ class MarketSafetyEngine:
             return
         self._score_pending.add(symbol)
         task = self._score_tasks.get(symbol)
+        loop_clock = asyncio.get_running_loop().time()
         if task is not None and not task.done():
+            last_progress = self._score_progress_at.get(symbol, loop_clock)
+            stalled_for = max(0.0, loop_clock - last_progress)
+            last_report = self._score_stall_last_report.get(symbol, float("-inf"))
+            if (stalled_for >= SCORE_STALL_REPORT_SECONDS
+                    and loop_clock - last_report >= SCORE_STALL_REPEAT_SECONDS):
+                self._score_stall_last_report[symbol] = loop_clock
+                phase = self._score_phase.get(symbol, "UNKNOWN")
+                # Source book reception may be healthy even when this task has
+                # not completed scoring. Timestamp/phase are purely diagnostic.
+                print(
+                    f"market-score stalled [{symbol}]: phase={phase} "
+                    f"without_progress_seconds={stalled_for:.1f} "
+                    f"fresh_book_pending={symbol in self._score_pending}"
+                )
             return
+        self._score_progress_at[symbol] = loop_clock
+        self._score_phase[symbol] = "WAITING_SLOT"
+        self._score_stall_last_report.pop(symbol, None)
         self._score_tasks[symbol] = asyncio.create_task(
             self._score_worker(symbol),
             name=f"veto-score-{symbol}",
@@ -114,22 +143,30 @@ class MarketSafetyEngine:
         try:
             while not self._closing:
                 self._score_pending.discard(symbol)
+                self._score_phase[symbol] = "WAITING_SLOT"
                 try:
                     async with self._score_slots:
-                        # Timeout applies only to the active scoring operation:
-                        # queueing for the shared slot must not be timed out.
+                        self._score_phase[symbol] = "SCORING"
+                        # Timeout only active scoring; queueing is observable
+                        # but does not lose its FIFO place under DB pressure.
                         async with asyncio.timeout(SCORE_OPERATION_TIMEOUT_SECONDS):
                             await self._maybe_score(symbol)
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
                     print(f"market-score error [{symbol}]: {type(exc).__name__}: {exc}")
+                finally:
+                    self._score_phase[symbol] = "IDLE"
+                    self._score_progress_at[symbol] = asyncio.get_running_loop().time()
                 if symbol not in self._score_pending:
                     return
         finally:
             current = asyncio.current_task()
             if self._score_tasks.get(symbol) is current:
                 self._score_tasks.pop(symbol, None)
+                self._score_progress_at.pop(symbol, None)
+                self._score_phase.pop(symbol, None)
+                self._score_stall_last_report.pop(symbol, None)
             # Close the narrow race where a fresh book arrives after the worker's
             # final pending check but before the task unregisters itself.
             if not self._closing and symbol in self._score_pending:
