@@ -6,6 +6,7 @@
  */
 export type VetoSelfTestStatus = "PASS"|"FAIL";
 import { assessVetoMcpReadout, type VetoMcpReadoutVerdict } from "./veto-mcp-readout-assessment.ts";
+import { PRODUCTION_DECISION_SYMBOLS } from "./instrument-identity.ts";
 export type VetoSourceHealth = "CURRENT"|"PARTIAL"|"UNAVAILABLE"|"NOT_CHECKED";
 export type VetoSelfTestResult = {
   status:VetoSelfTestStatus;
@@ -22,8 +23,66 @@ export type VetoSelfTestResult = {
   pipeline:"CURRENT"|"PARTIAL"|"UNAVAILABLE"|"NOT_CHECKED";
   pipelineCurrentAssets:number|null;
   pipelineTotalAssets:number|null;
+  pipelineCheckedAt:string|null;
+  pipelineIssues: Array<{symbol:string; stage:string}>;
   message:string;
 };
+const PIPELINE_STAGES=["orderbook","features","market","decision"] as const;
+const PIPELINE_DIAGNOSES=[
+  "CURRENT","SOURCE_CHECKPOINT_NOT_CURRENT","SCORING_NOT_CURRENT",
+  "MARKET_STATE_NOT_CURRENT","DECISION_NOT_CURRENT"
+] as const;
+const DIAGNOSED_STAGE={
+  CURRENT:null,
+  SOURCE_CHECKPOINT_NOT_CURRENT:"orderbook",
+  SCORING_NOT_CURRENT:"features",
+  MARKET_STATE_NOT_CURRENT:"market",
+  DECISION_NOT_CURRENT:"decision",
+} as const;
+type PipelineDiagnosis=(typeof PIPELINE_DIAGNOSES)[number];
+/** Preserve only source-checked public status; never accept a copied old green card. */
+export function assessVetoPipelineMcpPacket(packet:unknown,nowMs=Date.now()){
+  if(!object(packet)||packet["kind"]!=="VETO_PUBLIC_PIPELINE_HEALTH_V1"||
+    packet["source"]!=="PUBLIC_VETO_DATA_HEALTH_LATEST"||
+    packet["authorizesTrade"]!==false||packet["liveExchangeQuoteVerified"]!==false||
+    packet["inspectedAssets"]!==10||!Array.isArray(packet["assets"])||
+    packet["assets"].length!==10)return null;
+  const checkedAt=packet["checkedAt"];
+  if(typeof checkedAt!=="string")return null;
+  const time=Date.parse(checkedAt);
+  if(!Number.isFinite(time)||nowMs-time>15_000||time-nowMs>1000)return null;
+  const known=new Set<string>(PRODUCTION_DECISION_SYMBOLS);
+  const seen=new Set<string>();
+  const issues:Array<{symbol:string;stage:string}>=[];
+  for(const asset of packet["assets"]){
+    if(!object(asset)||typeof asset["symbol"]!=="string"||
+      !known.has(asset["symbol"])||seen.has(asset["symbol"])||
+      asset["authorizesTrade"]!==false||
+      typeof asset["diagnosis"]!=="string"||
+      !PIPELINE_DIAGNOSES.includes(asset["diagnosis"] as PipelineDiagnosis)||
+      !object(asset["stages"]))return null;
+    const symbol=asset["symbol"] as string;
+    const diagnosis=asset["diagnosis"] as PipelineDiagnosis;
+    seen.add(symbol);
+    const stages=asset["stages"] as JsonObj;
+    const stageStatuses=PIPELINE_STAGES.map(stage=>{
+      const row=stages[stage];
+      return object(row)&&typeof row["status"]==="string"?row["status"]:null;
+    });
+    if(stageStatuses.some(v=>!["LIVE","PENDING","DEGRADED","UNAVAILABLE","MISSING"].includes(String(v))))
+      return null;
+    const firstFailing=PIPELINE_STAGES.find((stage,i)=>stageStatuses[i]!=="LIVE")??null;
+    if(firstFailing!==DIAGNOSED_STAGE[diagnosis])return null;
+    if(diagnosis!=="CURRENT")issues.push({symbol,stage:diagnosis});
+  }
+  const current=10-issues.length;
+  if(packet["currentAssets"]!==current||
+    packet["status"]!==(current===10?"CURRENT":"PARTIAL"))return null;
+  return {
+    pipeline:current===10?"CURRENT" as const:"PARTIAL" as const,
+    currentAssets:current,checkedAt,issues,
+  };
+}
 const REQUIRED_TOOLS=[
   "veto_public_briefings",
   "veto_historical_data_archive",
@@ -55,7 +114,7 @@ export async function runVetoPublicMcpSelfTest(
 ):Promise<VetoSelfTestResult> {
   const checkedAt=new Date().toISOString();
   const fail=(message:string,protocolOk=false,toolCount:number|null=null):VetoSelfTestResult=>({
-    status:"FAIL",checkedAt,toolCount,protocolOk,riskMathOk:false,health:"NOT_CHECKED",healthAsOf:null,readout:"NOT_CHECKED",readoutAsOf:null,readoutExpiresAt:null,readoutObservationCount:0,pipeline:"NOT_CHECKED",pipelineCurrentAssets:null,pipelineTotalAssets:null,message,
+    status:"FAIL",checkedAt,toolCount,protocolOk,riskMathOk:false,health:"NOT_CHECKED",healthAsOf:null,readout:"NOT_CHECKED",readoutAsOf:null,readoutExpiresAt:null,readoutObservationCount:0,pipeline:"NOT_CHECKED",pipelineCurrentAssets:null,pipelineTotalAssets:null,pipelineCheckedAt:null,pipelineIssues:[],message,
   });
   let id=0;
   async function rpc(method:string,params?:JsonObj):Promise<JsonObj> {
@@ -142,22 +201,23 @@ export async function runVetoPublicMcpSelfTest(
   let pipeline:VetoSelfTestResult["pipeline"]="NOT_CHECKED";
   let pipelineCurrentAssets:number|null=null;
   let pipelineTotalAssets:number|null=null;
+  let pipelineCheckedAt:string|null=null;
+  let pipelineIssues:VetoSelfTestResult["pipelineIssues"]=[];
   try{
     const response=await rpc("tools/call",{name:"veto_public_pipeline_health",arguments:{}});
     const {packet,isError}=extractToolPacket(response);
-    if(isError||packet["kind"]!=="VETO_PUBLIC_PIPELINE_HEALTH_V1"||
-       packet["authorizesTrade"]!==false||packet["liveExchangeQuoteVerified"]!==false||
-       packet["inspectedAssets"]!==10||!Array.isArray(packet["assets"]))pipeline="UNAVAILABLE";
+    const verified=!isError?assessVetoPipelineMcpPacket(packet,Date.now()):null;
+    if(!verified)pipeline="UNAVAILABLE";
     else {
-      pipeline=packet["status"]==="CURRENT"?"CURRENT":packet["status"]==="PARTIAL"?"PARTIAL":"UNAVAILABLE";
-      pipelineCurrentAssets=typeof packet["currentAssets"]==="number"&&Number.isInteger(packet["currentAssets"])&&
-        packet["currentAssets"]>=0&&packet["currentAssets"]<=10?packet["currentAssets"]:null;
+      pipeline=verified.pipeline;
+      pipelineCurrentAssets=verified.currentAssets;
       pipelineTotalAssets=10;
-      if(pipelineCurrentAssets===null)pipeline="UNAVAILABLE";
+      pipelineCheckedAt=verified.checkedAt;
+      pipelineIssues=verified.issues;
     }
   }catch{pipeline="UNAVAILABLE";}
   return {
-    status:"PASS",checkedAt,toolCount,protocolOk:true,riskMathOk:true,health,healthAsOf,readout,readoutAsOf,readoutExpiresAt,readoutObservationCount,pipeline,pipelineCurrentAssets,pipelineTotalAssets,
+    status:"PASS",checkedAt,toolCount,protocolOk:true,riskMathOk:true,health,healthAsOf,readout,readoutAsOf,readoutExpiresAt,readoutObservationCount,pipeline,pipelineCurrentAssets,pipelineTotalAssets,pipelineCheckedAt,pipelineIssues,
     message:health==="CURRENT"?"MCP_READY_SOURCE_CURRENT":
       health==="PARTIAL"?"MCP_READY_SOURCE_PARTIAL":
       health==="UNAVAILABLE"?"MCP_READY_SOURCE_UNAVAILABLE":"MCP_READY_SOURCE_NOT_CHECKED",
