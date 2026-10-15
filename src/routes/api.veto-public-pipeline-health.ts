@@ -21,7 +21,12 @@ export const Route=createFileRoute("/api/veto-public-pipeline-health")({
           ?raw:"PUBLIC_PIPELINE_UNAVAILABLE";
         // Operational reason only: no raw HTTP responses, credentials or
         // user-supplied values are disclosed to public consumers/logs.
-        console.warn("[VETO_PIPELINE_HEALTH]",reason);
+        const name=error instanceof Error?error.name:"Unknown";
+        const cause=error instanceof Error&&typeof error.cause==="object"&&error.cause!==null&&
+          "code" in error.cause?String(error.cause.code):"";
+        const safeName=/^(TypeError|TimeoutError|AbortError|Error)$/.test(name)?name:"OtherError";
+        const safeCause=/^[A-Z_]{2,45}$/.test(cause)?cause:"";
+        console.warn("[VETO_PIPELINE_HEALTH]",reason,safeName,safeCause);
         return Response.json({
           kind:"VETO_PUBLIC_PIPELINE_HEALTH_V1",checkedAt:new Date().toISOString(),
           status:"UNAVAILABLE",authorizesTrade:false,liveExchangeQuoteVerified:false,
