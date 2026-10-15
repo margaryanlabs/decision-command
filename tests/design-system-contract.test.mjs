@@ -340,7 +340,7 @@ test("MY VETO command v3 puts authoritative decision ahead of deep evidence and 
 
 test("MY VETO suppresses cached verdicts and blocks unverified capital CTA", () => {
   const source = root("src/components/command/decision-experience.tsx");
-  assert.match(source, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(source, /const decisionCurrent = isCurrentDecision\(snapshot, radar\.now\)/);
   assert.match(source, /const presentedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
   assert.match(source, /state: "UNAVAILABLE" as const/);
   assert.match(source, /admission: null/);
@@ -374,7 +374,7 @@ test("Global command strip cannot offer a trade action from expired or cached ob
   assert.match(strip, /compactState\(displayedState, ru\)/);
   assert.match(strip, /\(decisionCurrent \? snapshot\.nextTrigger : null\)/);
   assert.match(strip, /quoteCurrent \? "PRICE LIVE" : "PRICE NOT CURRENT"/);
-  assert.match(proof, /label=\{snapshot\.isLive \? "DECISION LIVE" : "DECISION NOT CURRENT"\}/);
+  assert.match(proof, /label=\{snapshot\.isLive && snapshot\.evidencePhase === "LIVE" \? "EVIDENCE CURRENT" : "EVIDENCE NOT CURRENT"\}/);
   assert.match(proof, /visualBars && <div className="my-veto-proof-bar"/);
 });
 

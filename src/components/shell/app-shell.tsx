@@ -319,7 +319,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const auth = useVetoSession();
   const authenticated = auth.authenticated;
   const homeTo = authenticated ? "/app" : "/markets";
-  const mobileTabs = authenticated ? PRIMARY_NAV : PUBLIC_NAV;
+  // Five fixed destinations fit narrow screens. All six remain reachable in the drawer.
+  const mobileTabs = authenticated ? PRIMARY_NAV.slice(0, 5) : PUBLIC_NAV;
   const { t, locale, setLocale } = useI18n();
   const currentNav = [
     ...PRIMARY_NAV,
