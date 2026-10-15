@@ -340,7 +340,7 @@ test("MY VETO command v3 puts authoritative decision ahead of deep evidence and 
 
 test("MY VETO suppresses cached verdicts and blocks unverified capital CTA", () => {
   const source = root("src/components/command/decision-experience.tsx");
-  assert.match(source, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(source, /const decisionCurrent = isCurrentDecision\(snapshot, radar\.now\)/);
   assert.match(source, /const presentedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
   assert.match(source, /state: "UNAVAILABLE" as const/);
   assert.match(source, /admission: null/);
