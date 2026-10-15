@@ -15,11 +15,17 @@ export const Route=createFileRoute("/api/veto-public-pipeline-health")({
         return Response.json({error:"UNSUPPORTED_SYMBOL"},{status:400,headers:HEADERS});
       try{
         return Response.json(await fetchVetoPublicPipelineReadout(symbol),{headers:HEADERS});
-      }catch{
+      }catch(error){
+        const raw=error instanceof Error?error.message:"";
+        const reason=/^PUBLIC_PIPELINE_(INVALID|TOO_LARGE|HTTP_\\d{3})$/.test(raw)
+          ?raw:"PUBLIC_PIPELINE_UNAVAILABLE";
+        // Operational reason only: no raw HTTP responses, credentials or
+        // user-supplied values are disclosed to public consumers/logs.
+        console.warn("[VETO_PIPELINE_HEALTH]",reason);
         return Response.json({
           kind:"VETO_PUBLIC_PIPELINE_HEALTH_V1",checkedAt:new Date().toISOString(),
           status:"UNAVAILABLE",authorizesTrade:false,liveExchangeQuoteVerified:false,
-          assets:[],reason:"PUBLIC_PIPELINE_UNAVAILABLE"
+          assets:[],reason
         },{status:503,headers:HEADERS});
       }
     },
