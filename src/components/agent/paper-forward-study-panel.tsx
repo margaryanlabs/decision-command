@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,CalendarClock,ClipboardCheck,FlaskConical,LockKeyhole,RefreshCw,ShieldAlert} from "lucide-react";
 import {supabase} from "@/lib/supabase";
+import {Bar,BarChart,CartesianGrid,Legend,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
 import {parsePaperForwardStatus,forwardMilestones,type PaperForwardProjection,type PaperForwardStatus} from "@/domain/paper-forward-observation";
 
 const fmt=(at:string|undefined)=>at?new Date(at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC":"—";
@@ -98,6 +99,46 @@ export function PaperForwardStudyPanel({runId,ru}:{runId:string;ru:boolean}){
       <strong className="mt-2 block break-words font-mono text-lg text-[color:var(--paper-ink)]">{value}</strong>
      </div>)}
     </div>
+    <section className="overflow-hidden rounded-2xl border border-[var(--paper-border)] bg-[var(--paper-panel)] p-4 sm:p-5">
+     <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+       <h4 className="text-sm font-semibold text-[color:var(--paper-ink)]">{ru?"Журнал наблюдений по суткам":"14-day source evidence timeline"}</h4>
+       <p className="mt-2 max-w-lg text-[11px] leading-5 text-[color:var(--paper-secondary)]">{ru?
+        "Каждый столбец — 24 часа от даты фиксации протокола. Серый — уже прошедшие минуты, акцентный — реально записанные сервером снимки. Будущие минуты не засчитываются.":
+        "Each bucket is 24 hours since the locked start. Expected elapsed minutes versus actually recorded server minutes. Future time is never counted."}</p>
+      </div>
+      <span className="rounded-lg border border-[var(--paper-border)] bg-[var(--paper-inset)] px-3 py-2 font-mono text-[10px] text-[color:var(--paper-secondary)]">
+       14 × 24H / OBSERVED
+      </span>
+     </div>
+     <div className="mt-5 h-48 min-w-0 sm:h-60">
+      <ResponsiveContainer width="100%" height="100%">
+       <BarChart data={data.days??[]} margin={{top:5,right:10,bottom:2,left:0}} barGap={1}>
+        <CartesianGrid vertical={false} stroke="var(--paper-grid)" strokeDasharray="2 5" opacity={.5}/>
+        <XAxis dataKey="day_index" tickFormatter={v=>"D"+(Number(v)+1)}
+         tick={{fill:"var(--paper-axis)",fontSize:10}} tickLine={false} axisLine={false}/>
+        <YAxis tick={{fill:"var(--paper-axis)",fontSize:10}} tickLine={false}
+         axisLine={false} width={43} domain={[0,1440]}/>
+        <Tooltip contentStyle={{background:"var(--paper-panel-deep)",border:"1px solid var(--paper-border)",color:"var(--paper-ink)",borderRadius:12}}
+         labelFormatter={v=>(ru?"Сутки ":"Day ")+(Number(v)+1)}
+         formatter={(v,name)=>[Math.round(Number(v))+" min",String(name)]}/>
+        <Legend wrapperStyle={{fontSize:10,color:"var(--paper-ink)"}}/>
+        <Bar name={ru?"Прошедшие":"Elapsed"} dataKey="expected_minutes" fill="var(--paper-grid)" radius={[4,4,0,0]} maxBarSize={18} isAnimationActive={false}/>
+        <Bar name={ru?"Записано":"Observed"} dataKey="marks" fill="var(--paper-brand)" radius={[4,4,0,0]} maxBarSize={18} isAnimationActive={false}/>
+       </BarChart>
+      </ResponsiveContainer>
+     </div>
+     <div className="mt-3 grid grid-cols-3 gap-2">
+      {([
+       [ru?"Записанных минут":"MARKS",String(data.observed_marks??0)],
+       [ru?"Непарные CLOSE":"UNPAIRED",String(data.post_lock_orphan_closes??0)],
+       [ru?"Весь журнал":"SOURCE","SERVER"],
+      ] as const).map(([label,value])=><div key={label} className="rounded-lg border border-[var(--paper-border)] bg-[var(--paper-inset)] p-3">
+       <span className="block text-[10px] text-[color:var(--paper-secondary)]">{label}</span>
+       <b className="mt-1 block font-mono text-sm text-[color:var(--paper-ink)]">{value}</b>
+      </div>)}
+     </div>
+    </section>
     <div className="space-y-2">
      <div className="flex items-center justify-between gap-2 font-mono text-xs text-[color:var(--paper-secondary)]">
       <span>{ru?"Цель: 30 закрытий после регистрации":"Milestone: 30 post-lock paired closes"}</span>
@@ -114,9 +155,10 @@ export function PaperForwardStudyPanel({runId,ru}:{runId:string;ru:boolean}){
      <p className="flex items-center gap-2"><ShieldAlert size={15}/>{ru?"Непарных закрытий":"Unpaired closes"}: {data.post_lock_orphan_closes??0}</p>
     </div>
     <p className="break-all font-mono text-[10px] text-[color:var(--paper-secondary)]">SERVER STUDY ID: {data.study_id}</p>
-    {data.status==="PARAMETER_DRIFT"&&<p role="alert" className="rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-3 text-xs text-[color:var(--paper-warning)]">
-     {ru?"Параметры работающего агента отличаются от снимка при регистрации. Не используйте эти результаты как чистую независимую проверку.":
-      "The running agent differs from its locked settings. This research cannot be interpreted as a clean independent forward test."}
+    {data.ever_parameter_drift===true&&<p role="alert" className="rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-3 text-xs text-[color:var(--paper-warning)]">
+     {ru?"После фиксации обнаружено изменение параметров или состояния агента. Метка остаётся навсегда, даже если настройки вернули обратно. Это не чистый forward-тест.":
+      "A change to agent settings or status was detected after lock. This mark is permanent even if settings are later reverted; the run is no longer a clean forward study."}
+     <span className="mt-2 block font-mono text-[10px]">{data.first_parameter_drift_reason??"CURRENT_DRIFT"} · {fmt(data.first_parameter_drift_at??undefined)}</span>
     </p>}
    </div>:<div className="mt-5 rounded-2xl border border-[var(--paper-border)] bg-[var(--paper-inset)] p-4">
     <p className="text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?
@@ -129,8 +171,8 @@ export function PaperForwardStudyPanel({runId,ru}:{runId:string;ru:boolean}){
    </div>}
   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
    <p className="max-w-2xl text-[10px] leading-5 text-[color:var(--paper-secondary)]">{ru?
-    "ВАЖНО: это зафиксированное наблюдение, а не доказательство торговой эффективности. История изменений алгоритма и все промежуточные состояния модели здесь ещё не проверяются. Реальные сделки запрещены.":
-    "OBSERVATION ONLY: this is not independent proof, immutable runtime code attestation or a profit guarantee. A parameter check cannot prove no intermediate tuning. No real trading authority."}</p>
+    "ВАЖНО: мы теперь постоянно фиксируем изменения параметров и состояния агента после регистрации. Однако изменения самого кода алгоритма, версий исполнения и всех внешних входных данных пока не аттестованы. Это не доказательство прибыли.":
+    "OBSERVATION ONLY: changes to tracked agent settings are latched, but runtime code versions, all dependencies and external data are NOT independently attested. No profit guarantee or real trading authority."}</p>
    <button type="button" onClick={()=>void fetchStudy(true)} disabled={loading||busy}
     className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-inset)] px-3 text-xs text-[color:var(--paper-secondary)] disabled:opacity-50">
     <RefreshCw size={15}/>{ru?"Обновить":"Refresh"}
