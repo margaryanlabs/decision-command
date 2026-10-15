@@ -27,6 +27,7 @@ const REQUIRED_TOOLS=[
   "veto_supported_crypto_assets",
   "veto_public_market_state_health",
   "veto_public_model_readout",
+  "veto_public_pipeline_health",
   "veto_trade_risk_preview",
   "veto_risk_budget_preview",
   "veto_portfolio_risk_preview",
