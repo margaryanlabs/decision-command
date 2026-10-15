@@ -518,3 +518,84 @@ html[data-veto-appearance="light"] .my-veto-command-v3
 html[data-veto-appearance="light"] .my-veto-command-v3
   :is(.decision-command-stage__rail .decision-proof,.recharts-wrapper,
       .tv-lightweight-charts,.lightweight-charts) {color-scheme:dark}
+
+
+/* V3.2 / First two surfaces: decision first, independently observed evidence second.
+ * Never imply that absence of evidence is a negative trading score. */
+.my-veto-command-v3 .decision-command-stage > .decision-hero {
+  min-height:360px !important;
+}
+.my-veto-command-v3 .decision-hero-body {min-height:0;padding-bottom:12px;}
+.my-veto-command-v3 .decision-proof__head strong {
+  color:#e8eef2;font-size:clamp(14px,1.25vw,17px);letter-spacing:-.025em;
+  line-height:1.35;max-width:none;
+}
+.my-veto-command-v3 .decision-proof__checks article[data-tone="unknown"] strong,
+.my-veto-command-v3 .decision-proof__checks article[data-tone="neutral"] strong {
+  color:#d3dce2;
+}
+.my-veto-command-v3 .decision-proof__checks article[data-tone="unknown"] .my-veto-proof-bar > i {
+  width:0 !important;
+}
+.my-veto-command-v3 .decision-proof__checks article > span {
+  display:block;min-height:22px;line-height:1.4;
+}
+.my-veto-command-v3 .decision-proof__checks article strong {
+  font-variant-numeric:tabular-nums;
+}
+.my-veto-command-v3 .decision-proof__checks article small {
+  color:#9aabb6;line-height:1.5;overflow-wrap:anywhere;
+}
+.my-veto-command-v3 .decision-proof__reason,
+.my-veto-command-v3 .decision-proof__next {padding-block:13px;}
+.my-veto-command-v3 .decision-proof__next ol {margin-top:10px;}
+.my-veto-command-v3 .decision-proof__next li {line-height:1.55;}
+.my-veto-command-v3 .my-veto-events li p {
+  flex-basis:100%;margin:0;color:#b8c6cf;font-size:11px;line-height:1.5;
+}
+@media (max-width:650px) {
+  .my-veto-command-v3 .decision-hero .decision-orbit {display:none;}
+  .my-veto-command-v3 .decision-hero-top {gap:12px;}
+  .my-veto-command-v3 .decision-hero .decision-verdict-word {line-height:1.03;}
+  .my-veto-command-v3 .decision-proof__checks {
+    display:grid;grid-template-columns:none;grid-auto-flow:column;
+    grid-auto-columns:minmax(155px,63%);gap:8px;
+    overflow-x:auto;overscroll-behavior-inline:contain;
+    scroll-snap-type:x proximity;scrollbar-width:thin;
+    padding:9px 12px 13px;
+  }
+  .my-veto-command-v3 .decision-proof__checks article {
+    padding:13px 12px;min-height:112px;
+    border:1px solid rgba(255,255,255,.075) !important;
+    border-radius:11px;background:rgba(255,255,255,.025);
+    scroll-snap-align:start;
+  }
+  .my-veto-command-v3 .decision-proof__checks article > span {
+    font-size:9px;min-height:28px;letter-spacing:.09em;
+  }
+  .my-veto-command-v3 .decision-proof__checks article strong {font-size:19px;}
+  .my-veto-command-v3 .decision-proof__checks article small {font-size:10px;}
+  .my-veto-command-v3 .decision-proof__head {gap:10px;}
+  .my-veto-command-v3 .decision-proof__head > div strong {font-size:14px;}
+  .my-veto-command-v3 .decision-proof__reason,
+  .my-veto-command-v3 .decision-proof__next {padding:13px 15px;}
+  .my-veto-command-v3 .decision-hero .decision-thesis {line-height:1.48;}
+}
+/* The app still has an optional light theme; preserve contrast there too. */
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-proof__head strong {
+  color:#1d2935 !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3
+  .decision-proof__checks article[data-tone="unknown"] strong,
+html[data-veto-appearance="light"] .my-veto-command-v3
+  .decision-proof__checks article[data-tone="neutral"] strong {
+  color:#394d61 !important;
+}
+@media (max-width:650px) {
+  html[data-veto-appearance="light"] .my-veto-command-v3 .decision-proof__checks article {
+    background:#f3f6f9 !important;border-color:#dce3ea !important;
+  }
+  html[data-veto-appearance="light"] .my-veto-command-v3 .decision-proof__checks article small {
+    color:#526478 !important;
+  }
+}
