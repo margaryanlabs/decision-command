@@ -48,3 +48,18 @@ test("mobile evidence handoff is manual, source-dated and refuses expired observ
  assert.match(component,/api\/veto-public-readout\?symbol=/);
  assert.doesNotMatch(component,/window\.localStorage|sessionStorage|setInterval|privateKey|placeOrder/);
 });
+
+test("plugin version stays aligned and live MCP stages are not left green after expiry",()=>{
+ const diagnostic=readFileSync(new URL("../src/components/public/veto-plugin-mcp-diagnostics.tsx",import.meta.url),"utf8");
+ assert.match(plugin,/Version 0\.9\.7/);
+ assert.doesNotMatch(plugin,/Version 0\.9\.4/);
+ assert.match(diagnostic,/result\.pipelineCheckedAt/);
+ assert.match(diagnostic,/Date\.parse\(result\.pipelineCheckedAt\)\+15_000/);
+ assert.match(diagnostic,/setPipelineExpired\(true\)/);
+ assert.match(diagnostic,/result\.pipelineIssues\.map/);
+ assert.match(diagnostic,/stageName\[issue\.stage\]/);
+ assert.match(diagnostic,/result\.healthAsOf\)\+15_000/);
+ assert.match(diagnostic,/Snapshot expired — refresh required/);
+ assert.match(diagnostic,/not exchange prices or permission to trade/);
+ assert.doesNotMatch(diagnostic,/setInterval|localStorage|sessionStorage|placeOrder/);
+});

@@ -10,6 +10,8 @@ export function VetoPluginMcpDiagnostics() {
   const [result,setResult]=useState<VetoSelfTestResult|null>(null);
   const [running,setRunning]=useState(false);
   const [modelExpired,setModelExpired]=useState(false);
+  const [pipelineExpired,setPipelineExpired]=useState(false);
+  const [healthExpired,setHealthExpired]=useState(false);
   useEffect(()=>{
     setModelExpired(false);
     if(!result||result.readout!=="RECENT")return;
@@ -18,7 +20,33 @@ export function VetoPluginMcpDiagnostics() {
     const timer=window.setTimeout(()=>setModelExpired(true),Math.max(0,expiry-Date.now()));
     return ()=>window.clearTimeout(timer);
   },[result]);
+  // Live source statuses expire in-place. A past 10/10 or 7/10 result is
+  // historical evidence, never an indefinitely green status widget.
+  useEffect(()=>{
+    setPipelineExpired(false);
+    if(!result?.pipelineCheckedAt)return;
+    const expires=Date.parse(result.pipelineCheckedAt)+15_000;
+    if(!Number.isFinite(expires)){setPipelineExpired(true);return;}
+    const timer=window.setTimeout(()=>setPipelineExpired(true),Math.max(0,expires-Date.now()));
+    return ()=>window.clearTimeout(timer);
+  },[result]);
+  useEffect(()=>{
+    setHealthExpired(false);
+    if(!result?.healthAsOf)return;
+    const expires=Date.parse(result.healthAsOf)+15_000;
+    if(!Number.isFinite(expires)){setHealthExpired(true);return;}
+    const timer=window.setTimeout(()=>setHealthExpired(true),Math.max(0,expires-Date.now()));
+    return ()=>window.clearTimeout(timer);
+  },[result]);
+  const stageName:Record<string,string>={
+    SOURCE_CHECKPOINT_NOT_CURRENT:"source checkpoint",
+    SCORING_NOT_CURRENT:"model scoring",
+    MARKET_STATE_NOT_CURRENT:"market state",
+    DECISION_NOT_CURRENT:"model publication",
+  };
   const recentModel=result?.readout==="RECENT"&&!modelExpired;
+  const pipelineFresh=!!result?.pipelineCheckedAt&&!pipelineExpired;
+  const completePipeline=pipelineFresh&&result?.pipeline==="CURRENT";
   async function check() {
     if(running)return;
     setRunning(true);
@@ -26,8 +54,9 @@ export function VetoPluginMcpDiagnostics() {
     finally {setRunning(false);}
   }
   const healthy=result?.status==="PASS";
-  const current=result?.health==="CURRENT";
-  const healthLabel=result?.health==="CURRENT"?"Recently published market states verified":
+  const current=result?.health==="CURRENT"&&!healthExpired;
+  const healthLabel=healthExpired?"Snapshot expired — rerun diagnostics":
+    result?.health==="CURRENT"?"Recently published market states verified":
     result?.health==="PARTIAL"?"Only partial market-state coverage":
     result?.health==="UNAVAILABLE"?"Market-state source unavailable":
     "Not tested";
@@ -83,10 +112,11 @@ export function VetoPluginMcpDiagnostics() {
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <p className="text-white/45">Full pipeline / 4 stages × 10 assets</p>
-              <p className={`mt-2 font-semibold ${result.pipeline==="CURRENT"?"text-emerald-400":"text-white/70"}`}>
-                {result.pipeline==="CURRENT"?`${result.pipelineCurrentAssets}/10 current`:
-                 result.pipeline==="PARTIAL"?`${result.pipelineCurrentAssets??"?"}/10 current · incomplete`:
-                 result.pipeline==="UNAVAILABLE"?"Pipeline source unavailable":"Not tested"}
+              <p className={`mt-2 font-semibold ${completePipeline?"text-emerald-400":"text-white/70"}`}>
+                {pipelineExpired?"Snapshot expired — refresh required":
+                 result.pipeline==="CURRENT"&&pipelineFresh?`${result.pipelineCurrentAssets}/10 current at check time`:
+                 result.pipeline==="PARTIAL"&&pipelineFresh?`${result.pipelineCurrentAssets??"?"}/10 current at check time · incomplete`:
+                 result.pipeline==="UNAVAILABLE"?"Pipeline source unavailable":"Not verified"}
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
@@ -94,9 +124,26 @@ export function VetoPluginMcpDiagnostics() {
               <p className={`mt-2 font-semibold ${current?"text-emerald-400":"text-white/70"}`}>{healthLabel}</p>
             </div>
           </div>
+          {pipelineFresh&&result.pipelineIssues.length>0?
+            <div className="mt-4 rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.06] p-4" role="status">
+              <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-[#ffad9c]">
+                Attention / verified incomplete pipelines
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {result.pipelineIssues.map(issue=>
+                  <span key={issue.symbol} className="rounded-lg border border-[#ff553d]/25 bg-black/30 px-3 py-2 text-xs text-white/80">
+                    <strong>{issue.symbol}</strong> · {stageName[issue.stage]??"unverified stage"}
+                  </span>)}
+              </div>
+              <p className="mt-3 text-[11px] leading-5 text-white/50">
+                These are time-bounded backend observations, not exchange prices or permission to trade.
+                Check System Status for the latest four-stage breakdown.
+              </p>
+            </div>:null}
           <p className="mt-3 text-xs text-white/40">
             Browser check: {result.checkedAt} · Result: {result.message}
             {result.healthAsOf?` · Source check: ${result.healthAsOf}`:""}
+            {result.pipelineCheckedAt?` · Pipeline source checked: ${result.pipelineCheckedAt}`:""}
             {result.readoutAsOf?` · Model readout check: ${result.readoutAsOf}`:""}
             {result.readoutExpiresAt?` · Model evidence valid until: ${result.readoutExpiresAt}`:""}
           </p>
