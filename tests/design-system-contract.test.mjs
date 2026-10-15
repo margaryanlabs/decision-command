@@ -374,7 +374,7 @@ test("Global command strip cannot offer a trade action from expired or cached ob
   assert.match(strip, /compactState\(displayedState, ru\)/);
   assert.match(strip, /\(decisionCurrent \? snapshot\.nextTrigger : null\)/);
   assert.match(strip, /quoteCurrent \? "PRICE LIVE" : "PRICE NOT CURRENT"/);
-  assert.match(proof, /label=\{snapshot\.isLive \? "DECISION LIVE" : "DECISION NOT CURRENT"\}/);
+  assert.match(proof, /label=\{snapshot\.isLive && snapshot\.evidencePhase === "LIVE" \? "EVIDENCE CURRENT" : "EVIDENCE NOT CURRENT"\}/);
   assert.match(proof, /visualBars && <div className="my-veto-proof-bar"/);
 });
 
