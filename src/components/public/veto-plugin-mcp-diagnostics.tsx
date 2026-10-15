@@ -44,7 +44,7 @@ export function VetoPluginMcpDiagnostics() {
           <p className="mt-3 text-sm leading-7 text-white/60">
             Run an independent HTTP handshake, verify the published tool catalog
             and test a known $50 hypothetical stop-loss calculation.
-            Source health and a real BTC VETO model readout are checked independently.
+            Source health, BTC model evidence and all ten four-stage analytical pipelines are checked independently.
           </p>
           <code className="mt-4 block break-all rounded-lg bg-black/30 px-4 py-3 text-xs text-white/70">
             https://veto-decision-command.vercel.app/mcp
@@ -62,7 +62,7 @@ export function VetoPluginMcpDiagnostics() {
             {healthy?<CheckCircle2 className="h-5 w-5 text-emerald-400"/>:<ShieldAlert className="h-5 w-5 text-[#ff725c]"/>}
             <p className="text-sm font-semibold">{healthy?"Public MCP protocol and sample risk calculation verified":"Public MCP check failed"}</p>
           </div>
-          <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <p className="text-white/45">MCP protocol</p>
               <p className="mt-2 font-semibold">{result.protocolOk?"Handshake successful":"Not verified"}</p>
@@ -79,6 +79,14 @@ export function VetoPluginMcpDiagnostics() {
                   result.readout==="NO_ADMISSION"?"Sources verified · no valid model admission":
                   result.readout==="INSUFFICIENT"?"Source verification incomplete":
                   result.readout==="UNAVAILABLE"?"Model readout unavailable":"Not checked"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+              <p className="text-white/45">Full pipeline / 4 stages × 10 assets</p>
+              <p className={`mt-2 font-semibold ${result.pipeline==="CURRENT"?"text-emerald-400":"text-white/70"}`}>
+                {result.pipeline==="CURRENT"?`${result.pipelineCurrentAssets}/10 current`:
+                 result.pipeline==="PARTIAL"?`${result.pipelineCurrentAssets??"?"}/10 current · incomplete`:
+                 result.pipeline==="UNAVAILABLE"?"Pipeline source unavailable":"Not tested"}
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">

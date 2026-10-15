@@ -19,6 +19,9 @@ export type VetoSelfTestResult = {
   readoutAsOf:string|null;
   readoutExpiresAt:string|null;
   readoutObservationCount:number;
+  pipeline:"CURRENT"|"PARTIAL"|"UNAVAILABLE"|"NOT_CHECKED";
+  pipelineCurrentAssets:number|null;
+  pipelineTotalAssets:number|null;
   message:string;
 };
 const REQUIRED_TOOLS=[
@@ -27,6 +30,7 @@ const REQUIRED_TOOLS=[
   "veto_supported_crypto_assets",
   "veto_public_market_state_health",
   "veto_public_model_readout",
+  "veto_public_pipeline_health",
   "veto_trade_risk_preview",
   "veto_risk_budget_preview",
   "veto_portfolio_risk_preview",
@@ -51,7 +55,7 @@ export async function runVetoPublicMcpSelfTest(
 ):Promise<VetoSelfTestResult> {
   const checkedAt=new Date().toISOString();
   const fail=(message:string,protocolOk=false,toolCount:number|null=null):VetoSelfTestResult=>({
-    status:"FAIL",checkedAt,toolCount,protocolOk,riskMathOk:false,health:"NOT_CHECKED",healthAsOf:null,readout:"NOT_CHECKED",readoutAsOf:null,readoutExpiresAt:null,readoutObservationCount:0,message,
+    status:"FAIL",checkedAt,toolCount,protocolOk,riskMathOk:false,health:"NOT_CHECKED",healthAsOf:null,readout:"NOT_CHECKED",readoutAsOf:null,readoutExpiresAt:null,readoutObservationCount:0,pipeline:"NOT_CHECKED",pipelineCurrentAssets:null,pipelineTotalAssets:null,message,
   });
   let id=0;
   async function rpc(method:string,params?:JsonObj):Promise<JsonObj> {
@@ -135,8 +139,25 @@ export async function runVetoPublicMcpSelfTest(
   } catch {
     readout="UNAVAILABLE";
   }
+  let pipeline:VetoSelfTestResult["pipeline"]="NOT_CHECKED";
+  let pipelineCurrentAssets:number|null=null;
+  let pipelineTotalAssets:number|null=null;
+  try{
+    const response=await rpc("tools/call",{name:"veto_public_pipeline_health",arguments:{}});
+    const {packet,isError}=extractToolPacket(response);
+    if(isError||packet["kind"]!=="VETO_PUBLIC_PIPELINE_HEALTH_V1"||
+       packet["authorizesTrade"]!==false||packet["liveExchangeQuoteVerified"]!==false||
+       packet["inspectedAssets"]!==10||!Array.isArray(packet["assets"]))pipeline="UNAVAILABLE";
+    else {
+      pipeline=packet["status"]==="CURRENT"?"CURRENT":packet["status"]==="PARTIAL"?"PARTIAL":"UNAVAILABLE";
+      pipelineCurrentAssets=typeof packet["currentAssets"]==="number"&&Number.isInteger(packet["currentAssets"])&&
+        packet["currentAssets"]>=0&&packet["currentAssets"]<=10?packet["currentAssets"]:null;
+      pipelineTotalAssets=10;
+      if(pipelineCurrentAssets===null)pipeline="UNAVAILABLE";
+    }
+  }catch{pipeline="UNAVAILABLE";}
   return {
-    status:"PASS",checkedAt,toolCount,protocolOk:true,riskMathOk:true,health,healthAsOf,readout,readoutAsOf,readoutExpiresAt,readoutObservationCount,
+    status:"PASS",checkedAt,toolCount,protocolOk:true,riskMathOk:true,health,healthAsOf,readout,readoutAsOf,readoutExpiresAt,readoutObservationCount,pipeline,pipelineCurrentAssets,pipelineTotalAssets,
     message:health==="CURRENT"?"MCP_READY_SOURCE_CURRENT":
       health==="PARTIAL"?"MCP_READY_SOURCE_PARTIAL":
       health==="UNAVAILABLE"?"MCP_READY_SOURCE_UNAVAILABLE":"MCP_READY_SOURCE_NOT_CHECKED",

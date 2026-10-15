@@ -11,7 +11,7 @@ import { publicTradeJournalPreview, publicPerpetualRiskPreview } from "./veto-pu
 import { summarizePublicMarketHealth } from "./veto-public-source-health.ts";
 import { VETO_READOUT_SYMBOLS } from "./veto-public-readout.ts";
 import { projectVetoMcpModelReadout } from "./veto-mcp-public-projection.ts";
-export type McpReadTarget = "wire" | "archive" | "health" | "readout";
+export type McpReadTarget = "wire" | "archive" | "health" | "readout" | "pipeline";
 export type McpLoader = (target:McpReadTarget,symbol?:string)=>Promise<unknown>;
 export const VETO_PUBLIC_TOOLS=[
   {
@@ -43,6 +43,15 @@ export const VETO_PUBLIC_TOOLS=[
     inputSchema:{type:"object",properties:{
       symbol:{type:"string",enum:[...VETO_READOUT_SYMBOLS],description:"Crypto ticker, uppercase, e.g. BTC"}
     },required:["symbol"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
+  },
+  {
+    name:"veto_public_pipeline_health",
+    title:"VETO per-asset source and model pipeline reliability",
+    description:"Live, read-only public health checks for all 10 configured VETO assets, or a single symbol: persisted Bybit book, model features, market state, and model admission publication. Shows age and exact failing stage. Not a tick quote, current trade signal, working future uptime warranty, or order authority.",
+    inputSchema:{type:"object",properties:{
+      symbol:{type:"string",enum:[...VETO_READOUT_SYMBOLS],description:"Optional uppercase asset, omit to inspect all ten"}
+    },additionalProperties:false},
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
   },
   {
@@ -169,7 +178,7 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs?:
   if(!isObject(req.params)||typeof req.params["name"]!=="string")return fail(id,-32602,"Invalid params");
   const name=req.params["name"];
   const args=isObject(req.params["arguments"])?req.params["arguments"]:{};
-  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_public_model_readout","veto_portfolio_risk_preview","veto_scenario_stress_preview","veto_trade_journal_preview","veto_perpetual_risk_preview"].includes(name))
+  if (!["veto_public_briefings","veto_historical_data_archive","veto_supported_crypto_assets","veto_trade_risk_preview","veto_risk_budget_preview","veto_public_market_state_health","veto_public_model_readout","veto_public_pipeline_health","veto_portfolio_risk_preview","veto_scenario_stress_preview","veto_trade_journal_preview","veto_perpetual_risk_preview"].includes(name))
     return fail(id,-32602,"Unknown public tool");
   if (name==="veto_public_briefings" && (Object.keys(args).some(k=>k!=="limit") ||
       (args["limit"]!==undefined && (!Number.isInteger(args["limit"]) || Number(args["limit"])<1 || Number(args["limit"])>10))))
@@ -200,6 +209,29 @@ export async function handleVetoPublicMcpRpc(body:unknown,load:McpLoader,nowMs?:
       };
       return ok(id,{content:[{type:"text",text:JSON.stringify(unavailable)}],
         structuredContent:unavailable,isError:true});
+    }
+  }
+  if (name==="veto_public_pipeline_health") {
+    const symbol=args["symbol"];
+    if(Object.keys(args).some(k=>k!=="symbol")||
+       (symbol!==undefined&&(typeof symbol!=="string"||!VETO_READOUT_SYMBOLS.includes(symbol))))
+      return fail(id,-32602,"Unsupported pipeline health asset");
+    try{
+      const packet=await load("pipeline",symbol as string|undefined);
+      if(!isObject(packet)||packet["kind"]!=="VETO_PUBLIC_PIPELINE_HEALTH_V1"||
+         (packet["status"]!=="CURRENT"&&packet["status"]!=="PARTIAL")||
+         packet["authorizesTrade"]!==false||packet["liveExchangeQuoteVerified"]!==false||
+         !Array.isArray(packet["assets"])||packet["assets"].length>(symbol===undefined?10:1)||
+         packet["inspectedAssets"]!==(symbol===undefined?10:1))
+        throw Error("PUBLIC_PIPELINE_UNVERIFIED");
+      return ok(id,{content:[{type:"text",text:JSON.stringify(packet)}],
+        structuredContent:packet,isError:false});
+    }catch{
+      const packet={kind:"VETO_PUBLIC_PIPELINE_HEALTH_V1",checkedAt:new Date(nowMs??Date.now()).toISOString(),
+        status:"UNAVAILABLE",reason:"PUBLIC_PIPELINE_UNAVAILABLE",
+        authorizesTrade:false,liveExchangeQuoteVerified:false,assets:[]};
+      return ok(id,{content:[{type:"text",text:JSON.stringify(packet)}],
+        structuredContent:packet,isError:true});
     }
   }
   if (name==="veto_public_market_state_health") {
