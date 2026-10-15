@@ -49,7 +49,7 @@ export function buildVetoPublicPipelineReadout(
     const evidenceAge=observed===null?null:nowMs-observed;
     const freshProjection=projectionAge!==null&&projectionAge>=-1000&&projectionAge<=PROJECTION_MAX_AGE_MS;
     const freshEvidence=evidenceAge!==null&&evidenceAge>=-1000&&evidenceAge<=threshold*1000;
-    const effectiveStatus=freshProjection&&freshEvidence?status:
+    const effectiveStatus=freshProjection&&freshEvidence?(status as "LIVE"|"PENDING"|"DEGRADED"|"UNAVAILABLE"):
       observed===null&&freshProjection?(status==="UNAVAILABLE"?"UNAVAILABLE":"PENDING"):"DEGRADED";
     if(effectiveStatus!=="LIVE")rejectedRows++;
     rows.push({
