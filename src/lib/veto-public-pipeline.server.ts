@@ -12,7 +12,7 @@ export async function fetchVetoPublicPipelineReadout(symbol?:string) {
     cache:"no-store",signal:AbortSignal.timeout(5_000),
     headers:{apikey:config.publishableKey,Accept:"application/json"},
   });
-  if(!response.ok)throw new Error("PUBLIC_PIPELINE_UNAVAILABLE");
+  if(!response.ok)throw new Error("PUBLIC_PIPELINE_HTTP_"+response.status);
   const text=await response.text();
   if(text.length>35_000)throw new Error("PUBLIC_PIPELINE_TOO_LARGE");
   const rows:unknown=JSON.parse(text);
