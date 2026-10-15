@@ -24,7 +24,11 @@ Deno.serve(async (request: Request) => {
   // Authentication is verified against a random key in encrypted Supabase Vault;
   // its plaintext is never committed or sent to the browser.
   const authorized = await client.rpc("veto_paper_lab_verify_scheduler", { p_token: token });
-  if (authorized.error || authorized.data !== true) return json({ error: "UNAUTHORIZED" }, 401);
+  // A DB outage is NOT an invalid scheduler token. Fail closed and signal
+  // dependency unavailability so the operator does not rotate valid secrets.
+  // Never return the token, provider response, RPC error text or DB details.
+  if (authorized.error) return json({ error: "SCHEDULER_AUTH_BACKEND_UNAVAILABLE" }, 503);
+  if (authorized.data !== true) return json({ error: "UNAUTHORIZED" }, 401);
 
   const active = await client.rpc("veto_paper_lab_worker_list");
   if (active.error || !Array.isArray(active.data)) {
