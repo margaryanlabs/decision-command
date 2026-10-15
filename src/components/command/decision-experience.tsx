@@ -995,10 +995,10 @@ export function DecisionWorkspace() {
   const presented = decisionCurrent ? snapshot : {
     ...snapshot,
     state: "UNAVAILABLE" as const,
+    updatedAt: 0,
     // Do not render "fresh verified" while the last persisted verdict is expired.
     evidencePhase: (snapshot.hydrating ? "CONNECTING"
       : snapshot.evidencePhase === "LIVE" ? "STALE" : snapshot.evidencePhase) as VetoEvidencePhase,
-    updatedAt: 0,
     modelVersion: null,
     reasonCodes: ["LIVE_DATA_UNAVAILABLE"],
     safetyVerdict: null,
