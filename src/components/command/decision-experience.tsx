@@ -14,6 +14,7 @@ import {
   type VetoLiveTimelineEvent,
 } from "@/data/intelligence/use-veto-live";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
+import { isCurrentDecision } from "@/domain/current-decision";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
@@ -288,9 +289,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const now = useEvidenceClock();
-  const decisionCurrent = snapshot.isLive && snapshot.evidencePhase === "LIVE" && !snapshot.hydrating
-    && snapshot.updatedAt > 0 && now >= snapshot.updatedAt - 5_000
-    && now - snapshot.updatedAt <= 60_000;
+  const decisionCurrent = isCurrentDecision(snapshot, now);
   const quoteObserved = snapshot.price !== null && Number.isFinite(snapshot.price)
     && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE");
   const quoteCurrent = quoteObserved && snapshot.priceState === "LIVE" && !snapshot.hydrating
@@ -991,9 +990,7 @@ export function DecisionWorkspace() {
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
   // Persisted snapshots are presentation context only. Never render them as a
   // current trade recommendation during reconnect or after evidence expiry.
-  const decisionCurrent = snapshot.isLive && snapshot.evidencePhase === "LIVE"
-    && !snapshot.hydrating && snapshot.updatedAt > 0
-    && radar.now >= snapshot.updatedAt - 5_000 && radar.now - snapshot.updatedAt <= 60_000;
+  const decisionCurrent = isCurrentDecision(snapshot, radar.now);
   const presentedState = decisionCurrent ? snapshot.state : "UNAVAILABLE";
   const presented = decisionCurrent ? snapshot : {
     ...snapshot,
