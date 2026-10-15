@@ -17,7 +17,7 @@ export const Route=createFileRoute("/api/veto-public-pipeline-health")({
         return Response.json(await fetchVetoPublicPipelineReadout(symbol),{headers:HEADERS});
       }catch(error){
         const raw=error instanceof Error?error.message:"";
-        const reason=/^PUBLIC_PIPELINE_(INVALID|TOO_LARGE|HTTP_\\d{3})$/.test(raw)
+        const reason=/^PUBLIC_PIPELINE_(INVALID|TOO_LARGE|HTTP_\d{3})$/.test(raw)
           ?raw:"PUBLIC_PIPELINE_UNAVAILABLE";
         // Operational reason only: no raw HTTP responses, credentials or
         // user-supplied values are disclosed to public consumers/logs.
