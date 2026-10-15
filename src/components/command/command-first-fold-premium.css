@@ -442,3 +442,47 @@ html[data-veto-appearance="light"] .my-veto-command-v3 .my-veto-evidence-track >
     animation:none !important;transition:none !important;
   }
 }
+
+/* Calm but meaningful gate accents; neutral when no validated decision exists. */
+.my-veto-command-v3 .decision-command-action-panel--terminal {--step-accent:#a4d7b9;}
+.my-veto-command-v3 .decision-command-action-panel--risk {--step-accent:#eaa09b;}
+.my-veto-command-v3 .decision-command-action-panel--ai {--step-accent:#e2c48f;}
+.my-veto-command-v3 .decision-command-action-panel--eye {--step-accent:#cad4db;}
+.my-veto-command-v3 .decision-command-stage__rail > .decision-command-action-panel {
+  box-shadow:inset 3px 0 var(--step-accent,#cad4db),0 15px 30px rgba(0,0,0,.12);
+}
+.my-veto-command-v3 .decision-command-action-panel__head > div > span,
+.my-veto-command-v3 .decision-command-action-panel__index {
+  color:var(--step-accent,#cad4db);
+}
+.my-veto-command-v3 .decision-command-action-panel__actions a.is-primary {
+  background:var(--step-accent,#cad4db);border-color:var(--step-accent,#cad4db);
+  color:#18222a;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-hero--veto {--signal:#ae3336;}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-hero--enter {--signal:#187349;}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-hero--wait {--signal:#8a5b13;}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-hero--unavailable {--signal:#506378;}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-hero .decision-verdict-word {
+  color:var(--signal) !important;text-shadow:none;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-hero .decision-action-caption {
+  color:var(--signal) !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-direction {
+  color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,transparent);
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-hero-quote .is-positive {color:#167749;}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-hero-quote .is-negative {color:#af3b3d;}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-observation-meta b {color:#263d4f;}
+html[data-veto-appearance="light"] .my-veto-command-v3 .evidence-metric-value.is-unobserved {
+  color:#5a6e7c !important;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-command-action-panel__head > div > span,
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-command-action-panel__index {
+  color:#566372;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .decision-command-action-panel__actions a.is-primary {
+  background:var(--step-accent,#cad4db);border-color:var(--step-accent,#cad4db);
+  color:#18222a !important;
+}
