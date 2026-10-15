@@ -4,6 +4,10 @@
  */
 export type PaperForwardStatus="NOT_REGISTERED"|"OBSERVING"|"WINDOW_FINISHED"|
  "PARAMETER_DRIFT"|"RUN_NOT_ACTIVE";
+export type PaperForwardDay={
+ day_index:number;start_at:string;expected_minutes:number;
+ marks:number;buys:number;closes:number;
+};
 export type PaperForwardProjection={
  status:PaperForwardStatus;run_id:string;
  study_id?:string;symbol?:string;strategy?:string;
@@ -11,7 +15,11 @@ export type PaperForwardProjection={
  observed_marks?:number;expected_minutes?:number;
  post_lock_paired_closes?:number;post_lock_orphan_closes?:number;
  unique_close_days?:number;paired_net_pnl_usd?:number;required_closes?:number;
- parameter_drift_now?:boolean;independently_validated?:false;
+ parameter_drift_now?:boolean;ever_parameter_drift?:boolean;
+ first_parameter_drift_at?:string|null;
+ first_parameter_drift_reason?:string|null;
+ days?:PaperForwardDay[];
+ independently_validated?:false;
  real_trading_authority?:false;scope?:string;
 };
 const states=new Set<PaperForwardStatus>([
@@ -44,6 +52,28 @@ export function parsePaperForwardStatus(raw:unknown,runId:string):PaperForwardPr
  }
  if(x["required_closes"]!==30||!num(x["paired_net_pnl_usd"])||
   x["parameter_drift_now"]!==true&&x["parameter_drift_now"]!==false)return null;
+ if(typeof x["ever_parameter_drift"]!=="boolean"||
+     x["first_parameter_drift_at"]!==null&&!utc(x["first_parameter_drift_at"])||
+     x["first_parameter_drift_reason"]!==null&&
+       (typeof x["first_parameter_drift_reason"]!=="string"||
+       x["first_parameter_drift_reason"].length>64)||
+     (x["first_parameter_drift_at"]!==null&&!x["ever_parameter_drift"])||
+     !Array.isArray(x["days"])||x["days"].length!==14)return null;
+ const allDays=x["days"] as unknown[];
+ for(let i=0;i<allDays.length;i++){
+   const d=allDays[i];
+   if(!d||typeof d!=="object"||Array.isArray(d))return null;
+   const day=d as Record<string,unknown>;
+   if(day["day_index"]!==i||!utc(day["start_at"])||
+      Date.parse(day["start_at"])!==Date.parse(x["begins_at"])+i*86_400_000)return null;
+   for(const k of ["expected_minutes","marks","buys","closes"]){
+     if(!num(day[k])||!Number.isSafeInteger(day[k])||day[k]<0||day[k]>1440)return null;
+   }
+   // The first/current minute can have a fresh mark before its full minute
+   // elapses; no future-day backfill or fabricated execution count.
+   if(Number(day["marks"])>Number(day["expected_minutes"])+1||
+      Number(day["buys"])+Number(day["closes"])>Number(day["expected_minutes"])+1)return null;
+ }
  if(Number(x["post_lock_paired_closes"])>Number(x["expected_minutes"])*60)return null;
  // For the fixed paper worker there are at most two executions per minute.
  if(Number(x["post_lock_orphan_closes"])>Number(x["expected_minutes"])*60)return null;
@@ -64,7 +94,7 @@ export function forwardMilestones(study:PaperForwardProjection):{
   // Never claim evidence as independently confirmed. Only completed
   // prospective observations with no current parameter drift are counted.
   evidenceReady:study.status==="WINDOW_FINISHED"&&
-   study.parameter_drift_now===false&&completed>=30&&
+   study.parameter_drift_now===false&&study.ever_parameter_drift===false&&completed>=30&&
    (study.unique_close_days??0)>=7&&(study.post_lock_orphan_closes??1)===0&&
    observedCoveragePct!==null&&observedCoveragePct>=95,
   noFutureAuthority:true,
