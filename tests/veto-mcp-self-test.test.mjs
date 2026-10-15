@@ -1,7 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {handleVetoPublicMcpRpc} from "../src/domain/veto-public-mcp.ts";
-import {runVetoPublicMcpSelfTest} from "../src/domain/veto-mcp-self-test.ts";
+import {runVetoPublicMcpSelfTest,assessVetoPipelineMcpPacket} from "../src/domain/veto-mcp-self-test.ts";
+
+const ASSETS=["BTC","ETH","SOL","BNB","XRP","DOGE","AVAX","LINK","SUI","AAVE"];
+function packetAt(now,blocked="LINK"){
+  const assets=ASSETS.map(symbol=>{
+    const diagnosis=symbol===blocked?"SCORING_NOT_CURRENT":"CURRENT";
+    return {symbol,diagnosis,authorizesTrade:false,
+      stages:Object.fromEntries(["orderbook","features","market","decision"].map(stage=>
+        [stage,{status:symbol===blocked&&stage==="features"?"DEGRADED":"LIVE",
+          observedAt:new Date(now-1000).toISOString(),evidenceAgeMs:1000,projectionAgeMs:500}]))};
+  });
+  return {kind:"VETO_PUBLIC_PIPELINE_HEALTH_V1",
+    source:"PUBLIC_VETO_DATA_HEALTH_LATEST",checkedAt:new Date(now-1000).toISOString(),
+    status:blocked?"PARTIAL":"CURRENT",inspectedAssets:10,currentAssets:blocked?9:10,assets,
+    authorizesTrade:false,liveExchangeQuoteVerified:false};
+}
 
 function mockFetch({health="PARTIAL",modify}={}) {
   const calls=[];
@@ -36,9 +51,7 @@ function mockFetch({health="PARTIAL",modify}={}) {
       }
       if(target==="pipeline"){
         if(health==="UNAVAILABLE")throw Error("pipeline backend offline");
-        return {kind:"VETO_PUBLIC_PIPELINE_HEALTH_V1",checkedAt:iso(-1000),
-          status:"PARTIAL",inspectedAssets:10,currentAssets:9,assets:[],
-          authorizesTrade:false,liveExchangeQuoteVerified:false};
+        return packetAt(now);
       }
       if(target!=="health")throw Error("Unexpected loader");
       if(health==="UNAVAILABLE")throw Error("offline");
@@ -70,6 +83,8 @@ test("user-triggered live protocol check tests actual tools and separate market 
   assert.equal(r.pipeline,"PARTIAL");
   assert.equal(r.pipelineCurrentAssets,9);
   assert.equal(r.pipelineTotalAssets,10);
+  assert.ok(r.pipelineCheckedAt);
+  assert.deepEqual(r.pipelineIssues,[{symbol:"LINK",stage:"SCORING_NOT_CURRENT"}]);
   assert.equal(r.readout,"RECENT");
   assert.ok(r.readoutAsOf);
   assert.ok(r.readoutExpiresAt);
@@ -150,4 +165,29 @@ test("MCP check separates source snapshot from public readout and suppresses bro
  assert.equal(result.protocolOk,true);
  assert.equal(result.riskMathOk,true);
  assert.equal(result.readout,"UNAVAILABLE");
+});
+
+test("MCP health packet rejects future/expired, manipulated counts and fake stage health",()=>{
+ const now=Date.now();
+ const valid=packetAt(now);
+ assert.equal(assessVetoPipelineMcpPacket(valid,now)?.currentAssets,9);
+ assert.deepEqual(assessVetoPipelineMcpPacket(valid,now)?.issues,
+   [{symbol:"LINK",stage:"SCORING_NOT_CURRENT"}]);
+ assert.equal(assessVetoPipelineMcpPacket(packetAt(now,undefined),now)?.currentAssets,9);
+ assert.equal(assessVetoPipelineMcpPacket({...valid,checkedAt:new Date(now-17_000).toISOString()},now),null);
+ assert.equal(assessVetoPipelineMcpPacket({...valid,checkedAt:new Date(now+2000).toISOString()},now),null);
+ assert.equal(assessVetoPipelineMcpPacket({...valid,currentAssets:10,status:"CURRENT"},now),null);
+ assert.equal(assessVetoPipelineMcpPacket({...valid,assets:valid.assets.slice(0,9)},now),null);
+ assert.equal(assessVetoPipelineMcpPacket({...valid,assets:[valid.assets[0],...valid.assets.slice(0,9)]},now),null);
+ const fake={...valid,assets:valid.assets.map(x=>({...x,stages:{...x.stages,
+   features:{...x.stages.features,status:"LIVE"}}}))};
+ assert.equal(assessVetoPipelineMcpPacket(fake,now),null);
+ assert.equal(assessVetoPipelineMcpPacket({...valid,authorizesTrade:true},now),null);
+});
+test("healthy 10/10 must contain all ten distinct LIVE assets",()=>{
+ const now=Date.now();
+ const packet=packetAt(now,"");
+ assert.equal(packet.status,"CURRENT");
+ assert.equal(assessVetoPipelineMcpPacket(packet,now)?.pipeline,"CURRENT");
+ assert.deepEqual(assessVetoPipelineMcpPacket(packet,now)?.issues,[]);
 });
