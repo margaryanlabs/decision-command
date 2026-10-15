@@ -1044,7 +1044,7 @@ export function DecisionWorkspace() {
   const decisionEvents = events
     .filter((event) => event.symbol === snapshot.symbol && Number.isFinite(Date.parse(event.observedAt))
       && Date.parse(event.observedAt) <= radar.now + 5_000)
-    .slice(-4).reverse();
+    .slice(-6).reverse();
   const nextStep =
     presentedState === "ENTER_LONG" || presentedState === "ENTER_SHORT"
       ? {
@@ -1156,6 +1156,7 @@ export function DecisionWorkspace() {
                 <time dateTime={event.observedAt}>{new Date(event.observedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</time>
                 <strong data-state={event.state}>{event.state.replaceAll("_"," ")}</strong>
                 <span>{event.source.replaceAll("_"," ")}</span>
+                <p>{decisionReason(event.summaryCode, ru)}</p>
               </li>)}</ol>
             : <div className="my-veto-events__empty"><Clock3 size={21}/>
                 <strong>{ru ? "Переходов пока нет" : "No observed changes yet"}</strong>
