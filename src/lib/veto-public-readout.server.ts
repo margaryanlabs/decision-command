@@ -1,5 +1,6 @@
 import { buildVetoPublicReadout, VETO_READOUT_SYMBOLS } from "@/domain/veto-public-readout";
 import { resolvePublicSupabaseConfig } from "@/lib/supabase-public-config";
+import { createVetoPublicReadBackpressure } from "@/domain/veto-public-read-backpressure";
 
 /** Only known, guest-readable VETO views. Both HTTP and MCP share this service. */
 const config = resolvePublicSupabaseConfig(
@@ -23,8 +24,10 @@ async function publicRows(path: string): Promise<Record<string, unknown>[]> {
   return payload as Record<string, unknown>[];
 }
 
+const backpressure=createVetoPublicReadBackpressure(12_000);
 export async function fetchVetoPublicReadout(symbol:string) {
   if(!VETO_READOUT_SYMBOLS.includes(symbol)) throw new Error("INVALID_SYMBOL");
+  return backpressure.run(async()=>{
   const predicate = "&symbol=eq." + symbol;
   const [heartbeats, states, safety, admissions] = await Promise.all([
     publicRows("/veto_runtime_health_latest?select=status,heartbeat_at&order=heartbeat_at.desc&limit=1"),
@@ -35,4 +38,5 @@ export async function fetchVetoPublicReadout(symbol:string) {
   const result=buildVetoPublicReadout(symbol,{heartbeats,states,safety,admissions});
   if(!result) throw new Error("READOUT_UNAVAILABLE");
   return result;
+  });
 }
