@@ -288,8 +288,9 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const now = useEvidenceClock();
-  const decisionCurrent = snapshot.isLive && !snapshot.hydrating && snapshot.updatedAt > 0
-    && now >= snapshot.updatedAt - 5_000 && now - snapshot.updatedAt <= 60_000;
+  const decisionCurrent = snapshot.isLive && snapshot.evidencePhase === "LIVE" && !snapshot.hydrating
+    && snapshot.updatedAt > 0 && now >= snapshot.updatedAt - 5_000
+    && now - snapshot.updatedAt <= 60_000;
   const quoteObserved = snapshot.price !== null && Number.isFinite(snapshot.price)
     && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE");
   const quoteCurrent = quoteObserved && snapshot.priceState === "LIVE" && !snapshot.hydrating
@@ -384,10 +385,6 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
             {snapshot.decision.source === "MARKET_SAFETY" ? (
               <span>{ru ? "Ограничение рынка" : "Market safety gate"}</span>
             ) : null}
-          </div>
-          <div className="decision-next-watch">
-            <span>{ru ? "VETO ПЕРЕСМОТРИТ РЕШЕНИЕ, ЕСЛИ" : "VETO RE-EVALUATES WHEN"}</span>
-            <p>{decisionReason(snapshot.decision.triggers[0] ?? snapshot.summaryCode, ru)}</p>
           </div>
         </div>
         <div className="decision-orbit" aria-hidden="true">
@@ -804,7 +801,8 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
   const edge = admission?.net_edge_bps ?? null;
   const hurdle = admission?.required_edge_bps ?? null;
   const coverage = snapshot.evidenceCoverage;
-  const quality = snapshot.dataIntegrity;
+  const safety = snapshot.safetyScore;
+  const context = snapshot.contextCoverage;
   const reasons = snapshot.reasonCodes
     .filter(
       (reason) =>
@@ -813,8 +811,6 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
     )
     .slice(0, 3);
   const edgePass = edge !== null && hurdle !== null && edge >= hurdle;
-  const coveragePass = coverage !== null && coverage >= 80;
-  const qualityPass = quality !== null && quality >= 80;
 
   const nextConditions: string[] = [];
   if (coverage !== null && coverage < 80) {
@@ -835,12 +831,12 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
     <aside className="decision-proof" aria-label={ru ? "Доказательство решения" : "Decision proof"}>
       <div className="decision-proof__head">
         <div>
-          <span>{ru ? "РЕШЕНИЕ СЕЙЧАС" : "DECISION NOW"}</span>
-          <strong>{decisionActionLabel(snapshot.state, ru)}</strong>
+          <span>{ru ? "02 / АРГУМЕНТЫ И УСЛОВИЯ" : "02 / EVIDENCE & CONDITIONS"}</span>
+          <strong>{ru ? "Что подтверждено" : "What the evidence supports"}</strong>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <EvidenceBadge
-            label={snapshot.isLive ? "DECISION LIVE" : "DECISION NOT CURRENT"}
+            label={snapshot.isLive && snapshot.evidencePhase === "LIVE" ? "EVIDENCE CURRENT" : "EVIDENCE NOT CURRENT"}
             observedAt={snapshot.updatedAt || null}
             live={snapshot.isLive}
           />
@@ -849,7 +845,7 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
       </div>
 
       <div className="decision-proof__checks">
-        <article data-tone={edgePass ? "good" : "warn"}>
+        <article data-tone={edge === null || hurdle === null ? "unknown" : edgePass ? "good" : "warn"}>
           <span>{ru ? "ПРЕИМУЩЕСТВО ПОКРЫВАЕТ РИСК?" : "DOES THE EDGE PAY FOR RISK?"}</span>
           <strong>{formatBps(edge)}</strong>
           <small>
@@ -858,27 +854,23 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
               : (ru ? "порог не наблюдался" : "hurdle unobserved")}
           </small>
         </article>
-        <article data-tone={coveragePass ? "good" : "warn"}>
-          <span>{ru ? "НЕЗАВИСИМЫЕ ПОДТВЕРЖДЕНИЯ" : "INDEPENDENT EVIDENCE"}</span>
-          <strong>{coverage === null ? "—" : `${Math.round(coverage)}%`}</strong>
-          <small>{ru ? "цель ≥ 80%" : "target ≥ 80%"}</small>
-          {visualBars && <div className="my-veto-proof-bar" role={coverage === null ? undefined : "meter"} aria-label={ru ? "Покрытие данных" : "Source coverage"} aria-valuemin={coverage === null ? undefined : 0} aria-valuemax={coverage === null ? undefined : 100} aria-valuenow={coverage ?? undefined}><i style={{width: coverage === null ? "0%" : Math.max(0, Math.min(100, coverage)) + "%"}} /></div>}
+        <article data-tone={safety === null ? "unknown" : snapshot.safetyVerdict === "CLEAN" ? "good" : "warn"}>
+          <span>{ru ? "РЫНОЧНЫЙ РИСК" : "MARKET SAFETY"}</span>
+          <strong>{safety === null ? "—" : `${Math.round(safety)}/100`}</strong>
+          <small>{snapshot.safetyVerdict ?? (ru ? "Нет свежей оценки риска" : "No current risk assessment")}</small>
+          {visualBars && <div className="my-veto-proof-bar" role={safety === null ? undefined : "meter"} aria-label={ru ? "Рыночная безопасность" : "Market safety"} aria-valuemin={safety === null ? undefined : 0} aria-valuemax={safety === null ? undefined : 100} aria-valuenow={safety ?? undefined}><i style={{width: safety === null ? "0%" : Math.max(0, Math.min(100, safety)) + "%"}} /></div>}
         </article>
-        <article data-tone={qualityPass ? "good" : "warn"}>
-          <span>{ru ? "МОЖНО ЛИ ДОВЕРЯТЬ ДАННЫМ?" : "CAN VETO TRUST THE DATA?"}</span>
-          <strong>{quality === null ? "—" : `${Math.round(quality)}/100`}</strong>
-          <small>
-            {snapshot.integrity.feed !== null && snapshot.integrity.time !== null
-              ? (ru ? `поток ${Math.round(snapshot.integrity.feed)} · время ${Math.round(snapshot.integrity.time)}` : `feed ${Math.round(snapshot.integrity.feed)} · time ${Math.round(snapshot.integrity.time)}`)
-              : (ru ? "проверка источников" : "source verification")}
-          </small>
-          {visualBars && <div className="my-veto-proof-bar" role={quality === null ? undefined : "meter"} aria-label={ru ? "Целостность данных" : "Data integrity"} aria-valuemin={quality === null ? undefined : 0} aria-valuemax={quality === null ? undefined : 100} aria-valuenow={quality ?? undefined}><i style={{width: quality === null ? "0%" : Math.max(0, Math.min(100, quality)) + "%"}} /></div>}
+        <article data-tone={context === null ? "unknown" : "neutral"}>
+          <span>{ru ? "ВНЕШНИЙ КОНТЕКСТ" : "EXTERNAL CONTEXT"}</span>
+          <strong>{context === null ? "—" : `${Math.round(context)}/100`}</strong>
+          <small>{context === null ? (ru ? "Не наблюдался" : "Not observed") : snapshot.contextMissing.length ? (ru ? "Часть источников отсутствует" : "Some sources missing") : (ru ? "Покрытие контекста" : "Context coverage")}</small>
+          {visualBars && <div className="my-veto-proof-bar" role={context === null ? undefined : "meter"} aria-label={ru ? "Покрытие внешнего контекста" : "External context coverage"} aria-valuemin={context === null ? undefined : 0} aria-valuemax={context === null ? undefined : 100} aria-valuenow={context ?? undefined}><i style={{width: context === null ? "0%" : Math.max(0, Math.min(100, context)) + "%"}} /></div>}
         </article>
       </div>
 
       <div className="decision-proof__reason">
-        <span>{ru ? "ПОЧЕМУ VETO ТАК РЕШИЛ" : "WHY VETO DECIDED THIS"}</span>
-        <p>{decisionReason(snapshot.summaryCode, ru)}</p>
+        <span>{ru ? "ДОПОЛНИТЕЛЬНЫЕ ФАКТОРЫ" : "ADDITIONAL EVIDENCE FACTORS"}</span>
+        {!reasons.length ? <p>{ru ? "Других подтверждённых факторов пока нет." : "No additional verified factors are available."}</p> : null}
         {reasons.length ? (
           <ul>
             {reasons.map((reason) => (
@@ -897,7 +889,11 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
             ))}
           </ol>
         ) : (
-          <p>{ru ? "Следующее подтверждённое наблюдение автоматически пересчитает решение." : "The next verified observation will automatically re-evaluate the decision."}</p>
+          <p>{snapshot.state === "UNAVAILABLE"
+            ? (ru ? "Дождитесь восстановления свежих источников. Текущего торгового решения нет." : "Await trusted source recovery. No current trade decision is available.")
+            : (snapshot.decision.triggers[0]
+              ? decisionReason(snapshot.decision.triggers[0], ru)
+              : (ru ? "Следующее подтверждённое наблюдение запустит переоценку." : "A new verified observation will trigger reassessment."))}</p>
         )}
       </div>
     </aside>
@@ -995,12 +991,16 @@ export function DecisionWorkspace() {
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
   // Persisted snapshots are presentation context only. Never render them as a
   // current trade recommendation during reconnect or after evidence expiry.
-  const decisionCurrent = snapshot.isLive && !snapshot.hydrating && snapshot.updatedAt > 0
+  const decisionCurrent = snapshot.isLive && snapshot.evidencePhase === "LIVE"
+    && !snapshot.hydrating && snapshot.updatedAt > 0
     && radar.now >= snapshot.updatedAt - 5_000 && radar.now - snapshot.updatedAt <= 60_000;
   const presentedState = decisionCurrent ? snapshot.state : "UNAVAILABLE";
   const presented = decisionCurrent ? snapshot : {
     ...snapshot,
     state: "UNAVAILABLE" as const,
+    // Do not render "fresh verified" while the last persisted verdict is expired.
+    evidencePhase: (snapshot.hydrating ? "CONNECTING"
+      : snapshot.evidencePhase === "LIVE" ? "STALE" : snapshot.evidencePhase) as VetoEvidencePhase,
     updatedAt: 0,
     modelVersion: null,
     reasonCodes: ["LIVE_DATA_UNAVAILABLE"],
@@ -1144,6 +1144,27 @@ export function DecisionWorkspace() {
         </div>
       </div>
 
+      <div className="decision-market-context" aria-label={ru ? "Рынок и реальные переходы решения" : "Market and recorded decision changes"}>
+        <CommandMarketTrace symbol={snapshot.symbol} />
+        <section className="my-veto-events">
+          <div className="my-veto-events__head"><div className="observatory-label">DECISION MEMORY / TIMELINE</div><h2>{ru ? "Как менялось решение" : "How the decision changed"}</h2>
+            <p>{ru ? "Последние опубликованные или записанные в браузере события. Это не история сделок и не текущий сигнал."
+              : "Recent published or browser-session observations. Not executed trades or current admission."}</p>
+          </div>
+          {decisionEvents.length
+            ? <ol>{decisionEvents.map((event) => <li key={event.id}>
+                <time dateTime={event.observedAt}>{new Date(event.observedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</time>
+                <strong data-state={event.state}>{event.state.replaceAll("_"," ")}</strong>
+                <span>{event.source.replaceAll("_"," ")}</span>
+              </li>)}</ol>
+            : <div className="my-veto-events__empty"><Clock3 size={21}/>
+                <strong>{ru ? "Переходов пока нет" : "No observed changes yet"}</strong>
+                <span>{ru ? "Лента заполнится только реальными событиями." : "Only real observed events will appear here."}</span>
+              </div>}
+          <Link to="/behavior-memory">{ru ? "Память решений" : "Decision memory"}<ArrowUpRight size={15}/></Link>
+        </section>
+      </div>
+
       <details className="decision-universe-console my-veto-alternate-assets" aria-label={ru ? "Вселенная активов" : "Asset universe"}>
         <summary className="decision-universe-console__label">
           <span>{ru ? "ВСЕЛЕННАЯ" : "UNIVERSE"}</span>
@@ -1168,27 +1189,6 @@ export function DecisionWorkspace() {
           ))}
         </div>
       </details>
-
-      <div className="decision-market-context" aria-label={ru ? "Рынок и реальные переходы решения" : "Market and recorded decision changes"}>
-        <CommandMarketTrace symbol={snapshot.symbol} />
-        <section className="my-veto-events">
-          <div className="my-veto-events__head"><div className="observatory-label">DECISION MEMORY / TIMELINE</div><h2>{ru ? "Как менялось решение" : "How the decision changed"}</h2>
-            <p>{ru ? "Последние опубликованные или записанные в браузере события. Это не история сделок и не текущий сигнал."
-              : "Recent published or browser-session observations. Not executed trades or current admission."}</p>
-          </div>
-          {decisionEvents.length
-            ? <ol>{decisionEvents.map((event) => <li key={event.id}>
-                <time dateTime={event.observedAt}>{new Date(event.observedAt).toLocaleTimeString(ru ? "ru-RU" : "en-GB", {timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</time>
-                <strong data-state={event.state}>{event.state.replaceAll("_"," ")}</strong>
-                <span>{event.source.replaceAll("_"," ")}</span>
-              </li>)}</ol>
-            : <div className="my-veto-events__empty"><Clock3 size={21}/>
-                <strong>{ru ? "Переходов пока нет" : "No observed changes yet"}</strong>
-                <span>{ru ? "Лента заполнится только реальными событиями." : "Only real observed events will appear here."}</span>
-              </div>}
-          <Link to="/behavior-memory">{ru ? "Память решений" : "Decision memory"}<ArrowUpRight size={15}/></Link>
-        </section>
-      </div>
 
       <details className="my-veto-atlas-disclosure">
         <summary><span><strong>{ru ? "Атлас доказательств и история наблюдений" : "Evidence atlas and observed history"}</strong>
