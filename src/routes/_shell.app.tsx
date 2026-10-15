@@ -4,6 +4,7 @@ import { Activity, Bookmark, Bot, ChevronRight, Compass, Eye, History, Layers3, 
 import { CommandCockpit } from "@/components/command/command-cockpit";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import "@/components/command/my-veto-command-v3.css";
+import "@/components/command/command-first-fold-premium.css";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { DecisionWorkspace } from "@/components/command/decision-experience";
