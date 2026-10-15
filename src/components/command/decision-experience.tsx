@@ -354,7 +354,7 @@ export function DecisionHero({ snapshot }: { snapshot: VetoLiveSnapshot }) {
             </span>
             {snapshot.state.startsWith("ENTER") ? (
               <span className="decision-direction">
-                {snapshot.state === "ENTER_LONG" ? "LONG" : "SHORT"}
+                {ru ? "РЫНОЧНЫЙ ДОПУСК" : "MARKET ADMISSION"}
               </span>
             ) : null}
           </div>
@@ -450,6 +450,15 @@ function EvidenceMetric({
         {value !== null ? <span>/100</span> : null}
       </div>
       <small>{note}</small>
+      <div className="my-veto-evidence-track"
+        role={value === null ? undefined : "meter"}
+        aria-label={value === null ? undefined : label}
+        aria-valuemin={value === null ? undefined : 0}
+        aria-valuemax={value === null ? undefined : 100}
+        aria-valuenow={value === null ? undefined : Math.max(0, Math.min(100, value))}
+      >
+        <i style={{ width: value === null ? "0%" : `${Math.max(0, Math.min(100, value))}%` }} />
+      </div>
     </div>
   );
 }
@@ -835,9 +844,11 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <EvidenceBadge
-            label={snapshot.isLive && snapshot.evidencePhase === "LIVE" ? "EVIDENCE CURRENT" : "EVIDENCE NOT CURRENT"}
+            label={snapshot.isLive && snapshot.evidencePhase === "LIVE"
+              ? (ru ? "ДАННЫЕ АКТУАЛЬНЫ" : "EVIDENCE CURRENT")
+              : (ru ? "НЕТ LIVE-ДАННЫХ" : "EVIDENCE NOT CURRENT")}
             observedAt={snapshot.updatedAt || null}
-            live={snapshot.isLive}
+            live={snapshot.isLive && snapshot.evidencePhase === "LIVE"}
           />
           {snapshot.modelVersion ? <small>{snapshot.modelVersion}</small> : null}
         </div>
@@ -1108,7 +1119,7 @@ export function DecisionWorkspace() {
                 <span>{ru ? "СЛЕДУЮЩИЙ ДОПУСТИМЫЙ ШАГ" : "NEXT ADMISSIBLE STEP"}</span>
                 <strong>{nextStep.title}</strong>
               </div>
-              <span className="decision-command-action-panel__index">02</span>
+              <span className="decision-command-action-panel__index">03</span>
             </div>
             <p>{nextStep.detail}</p>
             <div className="decision-command-action-panel__actions">
