@@ -44,6 +44,7 @@ try {
     "test_collector.py",
     "test_ingestion_checkpoint_serial.py",
     "test_engine_ingestion_boundary.py",
+    "test_engine_scoring_stall_observability.py",
     "test_pipeline_incidents.py",
     "test_runtime_health.py",
     "test_deployment_health.py",
