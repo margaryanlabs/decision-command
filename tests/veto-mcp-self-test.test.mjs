@@ -34,6 +34,12 @@ function mockFetch({health="PARTIAL",modify}={}) {
           }],
         };
       }
+      if(target==="pipeline"){
+        if(health==="UNAVAILABLE")throw Error("pipeline backend offline");
+        return {kind:"VETO_PUBLIC_PIPELINE_HEALTH_V1",checkedAt:iso(-1000),
+          status:"PARTIAL",inspectedAssets:10,currentAssets:9,assets:[],
+          authorizesTrade:false,liveExchangeQuoteVerified:false};
+      }
       if(target!=="health")throw Error("Unexpected loader");
       if(health==="UNAVAILABLE")throw Error("offline");
       if(health==="ALL_RECENT")return {heartbeats:[{heartbeat_at:iso(-3000),status:"HEALTHY"}],states:["BTC","ETH","SOL","BNB","XRP","DOGE","AVAX","LINK","SUI","AAVE"].map(symbol=>({symbol,event_ts:iso(-3000),market_state:"WAIT",data_quality_status:"GOOD",data_quality_score:95}))};
@@ -60,7 +66,10 @@ test("user-triggered live protocol check tests actual tools and separate market 
   assert.equal(r.protocolOk,true);
   assert.equal(r.riskMathOk,true);
   assert.equal(r.health,"PARTIAL");
-  assert.equal(calls.length,5);
+  assert.equal(calls.length,6);
+  assert.equal(r.pipeline,"PARTIAL");
+  assert.equal(r.pipelineCurrentAssets,9);
+  assert.equal(r.pipelineTotalAssets,10);
   assert.equal(r.readout,"RECENT");
   assert.ok(r.readoutAsOf);
   assert.ok(r.readoutExpiresAt);
@@ -75,6 +84,7 @@ test("unavailable market states do not erase independently verified deterministi
   assert.equal(r.riskMathOk,true);
   assert.equal(r.health,"UNAVAILABLE");
   assert.equal(r.readout,"UNAVAILABLE");
+  assert.equal(r.pipeline,"UNAVAILABLE");
   assert.equal(r.message,"MCP_READY_SOURCE_UNAVAILABLE");
 });
 test("missing tool cannot be called ready",async()=>{
