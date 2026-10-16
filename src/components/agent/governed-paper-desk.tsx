@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from "react";
 import {Activity,ArrowDownRight,ArrowUpRight,BrainCircuit,Clock3,
         LockKeyhole,RefreshCw,ShieldAlert,ShieldCheck} from "lucide-react";
 import {supabase} from "@/lib/supabase";
+import { GovernedPaperDiagnostics } from "@/components/agent/governed-paper-diagnostics";
 import {governedPaperStatus,parseGovernedPaperProof,
   type GovernedPaperProof} from "@/domain/governed-paper-evidence";
 
@@ -100,6 +101,8 @@ export function GovernedPaperDesk({ru}:{ru:boolean}){
       <span className={tag}>VERSIONED / GOVERNED VETO</span>
     </div>
    </section>
+
+   <GovernedPaperDiagnostics ru={ru}/>
 
    {error&&<div role="alert" className="rounded-xl border border-[var(--paper-border)] p-4 text-sm text-[color:var(--paper-warning)]">
      {error==="AUTH_REQUIRED"?(ru?"Войди в аккаунт, чтобы видеть только свою приватную торговую историю.":"Sign in to view your private governed paper record."):error}
