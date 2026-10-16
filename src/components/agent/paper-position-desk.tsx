@@ -13,8 +13,8 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
 }) {
   const levels=position?paperPositionLevels(position):[];
   const markerPct=position?.markedPrice!==null&&position&&position.quoteFresh
-    ? Math.max(0,Math.min(100,(position.markedPrice!-position.stopTrigger)/
-        (position.targetTrigger-position.stopTrigger)*100)) : null;
+    ? Math.max(0,Math.min(100,(position.markedPrice!-Math.min(position.stopTrigger,position.targetTrigger))/
+        Math.abs(position.targetTrigger-position.stopTrigger)*100)) : null;
   return <section className="min-w-0 overflow-hidden rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)]">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.075] px-5 py-4 sm:px-6">
       <div>
@@ -27,7 +27,7 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
       </div>
       <span className={"rounded-full border px-3 py-2 font-mono text-[10px] font-bold "+
         (position?"border-emerald-400/20 bg-emerald-400/[.05] text-[color:var(--paper-positive)]":"border-white/10 bg-white/[.025] text-[color:var(--paper-secondary)]")}>
-        {position?"PAPER LONG / "+position.status:engineStatus===null?"NO SERVER RUN":"NO OPEN POSITION"}
+        {position?"PAPER "+position.positionSide+" / "+position.status:engineStatus===null?"NO SERVER RUN":"NO OPEN POSITION"}
       </span>
     </div>
     {!position?<div className="flex min-h-24 flex-wrap items-center gap-3 px-5 py-5 text-[12px] leading-6 text-[color:var(--paper-secondary)] sm:px-6">
@@ -82,7 +82,7 @@ export function PaperPositionDesk({position,ru,symbol,engineStatus}:{
                 {level.name==="TARGET"?"TAKE PROFIT":level.name==="STOP"?"STOP LOSS":"ENTRY"}
               </div>
               <b className="mt-2 block break-words font-mono text-[clamp(.8rem,1.5vw,1.12rem)] text-[color:var(--paper-ink)]">{money(level.price,4)}</b>
-              <p className="mt-1 text-[10px] text-[color:var(--paper-secondary)]">{level.name==="STOP"?"−"+position.stopPct.toFixed(2)+"%":level.name==="TARGET"?"+"+position.targetPct.toFixed(2)+"%":ru?"Цена базы":"Basis price"}</p>
+              <p className="mt-1 text-[10px] text-[color:var(--paper-secondary)]">{level.name==="STOP"?(position.positionSide==="SHORT"?"+":"−")+position.stopPct.toFixed(2)+"%":level.name==="TARGET"?(position.positionSide==="SHORT"?"−":"+")+position.targetPct.toFixed(2)+"%":ru?"Цена базы":"Basis price"}</p>
             </div>)}
           </div>
           {markerPct!==null?<div className="mt-5" aria-label={ru?"Текущая цена между порогами модели":"Current mark between model triggers"}>
