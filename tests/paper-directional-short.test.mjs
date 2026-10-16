@@ -72,3 +72,19 @@ test("directional paper cannot claim legacy short-free forward proof",()=>{
   assert.match(sql,/parity_executable',false/);
   assert.match(sql,/p.owner_user_id=v_uid/);
 });
+
+test("directional SQL migration has valid PL/pgSQL dollar-quoted bodies",()=>{
+  const declarations=[...sql.matchAll(/\bas \$\$\n/g)];
+  const endings=[...sql.matchAll(/\bend \$\$;/g)];
+  assert.equal(declarations.length,endings.length);
+  assert.equal(declarations.length,8);
+  assert.doesNotMatch(sql,/\bas \$(?!\$)\n|\bend \$(?!\$);/);
+});
+test("SHORT preflight is fail-closed on wrong side and existing position",()=>{
+  assert.match(sql,/PAPER_L2_DIRECTION_MISMATCH/);
+  assert.match(sql,/r\.engine_version<>'DIRECTIONAL_V2' or r\.qty<>0/);
+  assert.match(sql,/r\.position_side<>'FLAT'/);
+  assert.match(sql,/r\.direction_mode='LONG_ONLY' and p_entry_side<>'BUY'/);
+  assert.match(sql,/r\.direction_mode='SHORT_ONLY' and p_entry_side<>'SELL_SHORT'/);
+  assert.match(sql,/r\.direction_mode='AUTO' and p_entry_side<>'BOTH'/);
+});
