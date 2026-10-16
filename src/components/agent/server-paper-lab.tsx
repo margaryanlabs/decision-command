@@ -28,6 +28,8 @@ type L2EntryEvidence = {
 type Mark = {slot:string;price:number;equity_usd:number;decision:string;reason:string};
 type Fill = {id:string;created_at:string;side:string;modeled_price:number;qty:number;notional_usd:number;fee_usd:number;realized_pnl_delta:number;reason:string};
 type Run = {id:string;symbol:string;strategy:string;status:"RUNNING"|"PAUSED"|"HALTED";
+  direction_mode?:"LONG_ONLY"|"SHORT_ONLY"|"AUTO";
+  position_side?:"FLAT"|"LONG"|"SHORT"; short_margin?:number;funding_usd?:number;
   stop_trigger?:number|null;target_trigger?:number|null;
   initial:number;cash:number;qty:number;basis:number;realized:number;fees:number;high_water:number;
   equity:number|null;last_price:number|null;last_tick:string|null;marks:Mark[];fills:Fill[]};
@@ -55,6 +57,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   const [workspace,setWorkspace]=useState<"overview"|"intelligence"|"arena"|"execution"|"history"|"replay"|"research">("overview");
   const [symbol,setSymbol]=useState("BTC");
   const [strategy,setStrategy]=useState("MOMENTUM");
+  const [direction,setDirection]=useState<"LONG_ONLY"|"SHORT_ONLY"|"AUTO">("LONG_ONLY");
   const [initial,setInitial]=useState(1000);
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
@@ -168,6 +171,8 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   // Keep the chart aligned with the actively selected paper agent; the user may then explore another asset explicitly.
   useEffect(() => {if(selected) setSymbol(selected.symbol);}, [selected?.id, selected?.symbol]);
   const position=buildPaperPosition(selected,clock);
+  // Selecting a run restores its immutable direction; new setups can opt in separately.
+  useEffect(()=>{setDirection(selected?.direction_mode??"LONG_ONLY");},[selected?.id]);
   // Reset only when the selected server position / persisted thresholds change,
   // not on every 30-second price poll, so unfinished user edits survive.
   useEffect(()=>{
@@ -185,7 +190,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   })).filter(m=>Number.isFinite(m.at)&&Number.isFinite(m.equity)&&Number.isFinite(m.price))??[],[selected]);
   const fills=selected?.fills??[];
   const inspectedFill=fills.find(f=>f.id===selectedFillId)??fills[0]??null;
-  const closed=fills.filter(f=>f.side==="CLOSE");
+  const closed=fills.filter(f=>f.side==="CLOSE"||f.side==="BUY_TO_COVER");
   const wins=closed.filter(f=>Number(f.realized_pnl_delta)>0).length;
   async function control(action:"START"|"PAUSE"){
     if(!supabase||busy)return;
@@ -194,10 +199,11 @@ export function ServerPaperLab({ru}:{ru:boolean}){
       :"Start server-based virtual trading even after closing the browser? No real orders."))return;
     setBusy(true);setError("");
     try{
-      const {error:e}=await supabase.rpc("veto_paper_lab_control",{
+      const {error:e}=await supabase.rpc("veto_paper_lab_control_directional",{
         p_symbol:action==="START"?symbol:selected?.symbol,
         p_strategy:action==="START"?strategy:selected?.strategy,
         p_action:action,p_initial_usd:initial,
+        p_direction:action==="START"?direction:(selected?.direction_mode??"LONG_ONLY"),
       });
       if(e)throw e;
       await refresh();
@@ -253,8 +259,8 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     try{
       const {error:e}=await supabase.rpc("veto_paper_lab_position_levels",{
         p_run_id:selected.id,
-        p_stop_price:reset?null:position.entryPrice*(1-stopPct/100),
-        p_target_price:reset?null:position.entryPrice*(1+targetPct/100),
+        p_stop_price:reset?null:position.entryPrice*(position.positionSide==="SHORT"?1+stopPct/100:1-stopPct/100),
+        p_target_price:reset?null:position.entryPrice*(position.positionSide==="SHORT"?1-targetPct/100:1+targetPct/100),
         p_expected_qty:selected.qty,p_expected_basis:selected.basis,
       });
       if(e)throw e;
@@ -264,7 +270,9 @@ export function ServerPaperLab({ru}:{ru:boolean}){
   }
   const onDrag=(kind:"STOP"|"TARGET",price:number)=>{
     if(!position||!Number.isFinite(price)||position.entryPrice<=0)return;
-    const percent=kind==="STOP"?(1-price/position.entryPrice)*100:(price/position.entryPrice-1)*100;
+    const percent=kind==="STOP"
+      ?(position.positionSide==="SHORT"?price/position.entryPrice-1:1-price/position.entryPrice)*100
+      :(position.positionSide==="SHORT"?1-price/position.entryPrice:price/position.entryPrice-1)*100;
     const rounded=Math.round(percent*10000)/10000;
     if(kind==="STOP")setStopPct(Math.max(.25,Math.min(3,rounded)));
     else setTargetPct(Math.max(.25,Math.min(10,rounded)));
@@ -326,14 +334,26 @@ export function ServerPaperLab({ru}:{ru:boolean}){
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,.75fr)]">
       <PaperCandlestickChart symbol={symbol} fills={selected?.symbol===symbol?fills:[]}
         position={position?.symbol===symbol?position:null}
-        draftStopPrice={position&&stopPct>=.25&&stopPct<=3?position.entryPrice*(1-stopPct/100):null}
-        draftTargetPrice={position&&targetPct>=.25&&targetPct<=10?position.entryPrice*(1+targetPct/100):null}
+        draftStopPrice={position&&stopPct>=.25&&stopPct<=3?position.entryPrice*(position.positionSide==="SHORT"?1+stopPct/100:1-stopPct/100):null}
+        draftTargetPrice={position&&targetPct>=.25&&targetPct<=10?position.entryPrice*(position.positionSide==="SHORT"?1-targetPct/100:1+targetPct/100):null}
         onDraftPrice={onDrag} ru={ru}/>
       <section className="rounded-[23px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-5">
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18} className="text-[color:var(--paper-secondary)]"/>AGENT CONTROL</h3><span className="rounded-lg bg-white/[.04] px-2 py-1 text-[10px]">{selected?.status??"OFF"}</span></div>
         <div className="mt-5 space-y-4">
           <label className="grid gap-2 text-xs text-[color:var(--paper-secondary)]">{ru?"Актив":"Asset"}<select value={symbol} onChange={e=>setSymbol(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[var(--paper-raised)] px-3 text-base text-[color:var(--paper-ink)]">{PRODUCTION_DECISION_SYMBOLS.map(s=><option key={s} value={s}>{s}/USD</option>)}</select></label>
           <label className="grid gap-2 text-xs text-[color:var(--paper-secondary)]">{ru?"Протокол":"Strategy"}<select value={strategy} onChange={e=>setStrategy(e.target.value)} className="min-h-12 rounded-xl border border-white/15 bg-[var(--paper-raised)] px-3 text-base text-[color:var(--paper-ink)]">{strategies.map(s=><option key={s.id} value={s.id}>{ru?s.ru:s.en}</option>)}</select></label>
+          <label className="grid gap-2 text-xs text-[color:var(--paper-secondary)]">{ru?"Направление виртуального агента":"Paper agent direction"}
+            <select value={direction} onChange={e=>setDirection(e.target.value as "LONG_ONLY"|"SHORT_ONLY"|"AUTO")}
+              className="min-h-12 rounded-xl border border-white/15 bg-[var(--paper-raised)] px-3 text-base text-[color:var(--paper-ink)]">
+              <option value="LONG_ONLY">LONG ONLY / BUY → CLOSE</option>
+              <option value="SHORT_ONLY">SHORT ONLY / SELL SHORT → BUY TO COVER</option>
+              <option value="AUTO">AUTO / LONG + SHORT (ONE POSITION)</option>
+            </select>
+          </label>
+          <p className="rounded-lg border border-white/10 bg-white/[.02] p-3 text-[11px] leading-5 text-[color:var(--paper-secondary)]">
+            {ru?"Только виртуальный капитал, маржа 1x, комиссии и funding по наблюдаемым минутам. Режим фиксируется после первых рыночных наблюдений. Реальные ордера отключены.":
+              "Paper-only 1x modeled collateral, fees and observed-minute funding. Direction locks after first observed tick. Real-money orders are disabled."}
+          </p>
           <label className="grid gap-2 text-xs text-[color:var(--paper-secondary)]">{ru?"Начальные виртуальные средства":"Starting paper funds"}<select value={initial} onChange={e=>setInitial(Number(e.target.value))} className="min-h-12 rounded-xl border border-white/15 bg-[var(--paper-raised)] px-3 text-base text-[color:var(--paper-ink)]">{PAPER_STARTING_CASH.map(n=><option value={n} key={n}>{money(n)}</option>)}</select></label>
           <button type="button" onClick={()=>void control("START")} disabled={busy||loading||!supabase} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ff553d] px-4 text-sm font-bold text-white hover:bg-[#ff6a55] disabled:opacity-40"><Play size={17}/>{ru?"Запустить 24/7 Paper Agent":"Start 24/7 Paper Agent"}</button>
           <button type="button" onClick={()=>void control("PAUSE")} disabled={busy||!selected||selected.status!=="RUNNING"} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-rose-300/25 bg-rose-300/[.06] px-4 text-sm font-bold text-[color:var(--paper-negative)] disabled:opacity-40"><CirclePause size={17}/>{ru?"Приостановить выбранного агента":"Pause selected agent"}</button>
@@ -422,9 +442,10 @@ export function ServerPaperLab({ru}:{ru:boolean}){
           </AreaChart></ResponsiveContainer>
         </div>:<div className="grid h-72 place-items-center p-6 text-center text-xs text-[color:var(--paper-secondary)]"><div><Activity size={30} className="mx-auto mb-3 text-[color:var(--paper-secondary)]"/>{ru?"После запуска агента здесь появятся реальные минутные снимки P&L.":"Real per-minute server P&L samples will appear after activation."}</div></div>}
         <div className="grid grid-cols-2 gap-3 border-t border-white/[.06] p-5 text-xs sm:grid-cols-4">
-          {[[ru?"Наличные":"Cash",money(selected?Number(selected.cash):null)],
+          {[[ru?"Наличные / свободная маржа":"Cash / free margin",money(selected?Number(selected.cash):null)],
             ["REALIZED",money(selected?Number(selected.realized):null)],
             ["FEES",money(selected?Number(selected.fees):null)],
+            ["VIRTUAL FUNDING",money(selected?Number(selected.funding_usd??0):null)],
             ["OBSERVATIONS",String(marks.length)]].map(([label,value])=><div key={label}><span className="text-[10px] text-[color:var(--paper-secondary)]">{label}</span><div className="mt-1 font-mono text-[color:var(--paper-ink)]">{value}</div></div>)}
         </div>
       </section>
@@ -473,7 +494,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-bold"><Activity size={18}/> {ru?"Журнал виртуальных сделок":"Modeled fills"}</h3><span className="text-xs text-[color:var(--paper-secondary)]">{fills.length}</span></div>
         {fills.length?<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[480px] text-left text-xs">
           <thead className="text-[10px] uppercase tracking-widest text-[color:var(--paper-secondary)]"><tr><th className="py-2">WHEN</th><th>SIDE</th><th>MODELED PRICE</th><th>FEE</th><th>P&L</th></tr></thead>
-          <tbody>{fills.slice(0,30).map(f=><tr key={f.id} className={"border-t border-white/[.06] font-mono "+(inspectedFill?.id===f.id?"bg-white/[.05]":"")}><td className="py-3 pr-2 text-[color:var(--paper-secondary)]"><button type="button" aria-pressed={inspectedFill?.id===f.id} onClick={()=>setSelectedFillId(f.id)} className="min-h-10 rounded-lg px-2 text-left text-[11px] text-[color:var(--paper-ink)] underline decoration-white/20 underline-offset-4 hover:decoration-white/70 focus-visible:outline focus-visible:outline-[#ff553d]">{pretty(f.created_at)} ↗</button><button type="button" onClick={()=>{setSelectedFillId(f.id);setWorkspace("replay");}} className="ml-2 rounded-lg border border-[var(--paper-border)] px-2 py-2 text-[10px] text-[color:var(--paper-ink)] hover:bg-[var(--paper-accent-muted)]" aria-label={(ru?"Воспроизвести виртуальную сделку ":"Replay virtual fill ")+f.id}>▶ REPLAY</button></td><td className={f.side==="BUY"?"text-[color:var(--paper-positive)]":"text-[color:var(--paper-negative)]"}>{f.side}</td><td>{money(Number(f.modeled_price))}</td><td>{money(Number(f.fee_usd))}</td><td>{f.side==="CLOSE"?money(Number(f.realized_pnl_delta)):"—"}</td></tr>)}</tbody>
+          <tbody>{fills.slice(0,30).map(f=><tr key={f.id} className={"border-t border-white/[.06] font-mono "+(inspectedFill?.id===f.id?"bg-white/[.05]":"")}><td className="py-3 pr-2 text-[color:var(--paper-secondary)]"><button type="button" aria-pressed={inspectedFill?.id===f.id} onClick={()=>setSelectedFillId(f.id)} className="min-h-10 rounded-lg px-2 text-left text-[11px] text-[color:var(--paper-ink)] underline decoration-white/20 underline-offset-4 hover:decoration-white/70 focus-visible:outline focus-visible:outline-[#ff553d]">{pretty(f.created_at)} ↗</button><button type="button" onClick={()=>{setSelectedFillId(f.id);setWorkspace("replay");}} className="ml-2 rounded-lg border border-[var(--paper-border)] px-2 py-2 text-[10px] text-[color:var(--paper-ink)] hover:bg-[var(--paper-accent-muted)]" aria-label={(ru?"Воспроизвести виртуальную сделку ":"Replay virtual fill ")+f.id}>▶ REPLAY</button></td><td className={f.side==="BUY"?"text-[color:var(--paper-positive)]":"text-[color:var(--paper-negative)]"}>{f.side}</td><td>{money(Number(f.modeled_price))}</td><td>{money(Number(f.fee_usd))}</td><td>{f.side==="CLOSE"||f.side==="BUY_TO_COVER"?money(Number(f.realized_pnl_delta)):"—"}</td></tr>)}</tbody>
         </table></div>:<p className="mt-5 rounded-xl bg-white/[.035] p-5 text-xs leading-6 text-[color:var(--paper-secondary)]">{ru?"Сделок пока нет. Проверяйте журнал решений: WAIT может означать отсутствие подтверждённого сигнала.":"No fills yet. WAIT can be a legitimate absence of a confirmed signal."}</p>}
         <div className="mt-5"><PaperFillInspector fill={inspectedFill} marks={selected?.marks??[]} symbol={selected?.symbol??symbol} ru={ru}/></div>
       </section>
