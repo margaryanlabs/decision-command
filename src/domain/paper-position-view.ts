@@ -18,6 +18,7 @@ export type ServerPaperPositionInput = {
   equity: number | string | null;
   last_price: number | string | null;
   last_tick: string | null;
+  position_side?: "LONG" | "SHORT" | "FLAT";
   stop_trigger?: number|string|null;
   target_trigger?: number|string|null;
 };
@@ -25,6 +26,7 @@ export type ServerPaperPositionInput = {
 export type PaperPositionView = {
   symbol: string;
   status: string;
+  positionSide: "LONG" | "SHORT";
   quantity: number;
   costBasisUsd: number;
   entryPrice: number;
@@ -66,6 +68,8 @@ export function buildPaperPosition(
   const quantity = safeNumber(input.qty);
   const basis = safeNumber(input.basis);
   if (quantity === null || quantity <= 0 || basis === null || basis <= 0) return null;
+  const positionSide = input.position_side === "SHORT" ? "SHORT" : "LONG";
+  const isShort = positionSide === "SHORT";
   const entryPrice = basis / quantity;
   if (!Number.isFinite(entryPrice) || entryPrice <= 0 || entryPrice >= 1e12) return null;
   const savedStop=safeNumber(input.stop_trigger);
@@ -73,18 +77,22 @@ export function buildPaperPosition(
   // Only the owner-verified server can persist both bounded custom triggers.
   // Fail back to canonical model thresholds if inconsistent legacy data appear.
   const custom=savedStop!==null&&savedTarget!==null&&
-    savedStop >= entryPrice*0.97&&savedStop <= entryPrice*0.9975&&
-    savedTarget >= entryPrice*1.0025&&savedTarget <= entryPrice*1.10;
-  const stopTrigger = custom ? savedStop : entryPrice * PAPER_MODEL_STOP_MULTIPLIER;
-  const targetTrigger = custom ? savedTarget : entryPrice * PAPER_MODEL_TARGET_MULTIPLIER;
-  const grossStopRiskUsd = quantity * (entryPrice - stopTrigger);
-  const grossTargetUpsideUsd = quantity * (targetTrigger - entryPrice);
+    (isShort
+      ? savedStop>=entryPrice*1.0025&&savedStop<=entryPrice*1.03&&
+        savedTarget>=entryPrice*.90&&savedTarget<=entryPrice*.9975
+      : savedStop>=entryPrice*.97&&savedStop<=entryPrice*.9975&&
+        savedTarget>=entryPrice*1.0025&&savedTarget<=entryPrice*1.10);
+  const stopTrigger = custom ? savedStop : entryPrice * (isShort ? 1.0075 : PAPER_MODEL_STOP_MULTIPLIER);
+  const targetTrigger = custom ? savedTarget : entryPrice * (isShort ? .9875 : PAPER_MODEL_TARGET_MULTIPLIER);
+  const grossStopRiskUsd = quantity * Math.abs(entryPrice - stopTrigger);
+  const grossTargetUpsideUsd = quantity * Math.abs(targetTrigger - entryPrice);
   const at = freshStamp(input.last_tick, now);
   const mark = safeNumber(input.last_price);
   const validMark = at !== null && mark !== null && mark > 0 && mark < 1e12;
   const markedPrice = validMark ? mark : null;
   const markedValueUsd = markedPrice !== null ? markedPrice * quantity : null;
-  const grossUnrealizedUsd = markedValueUsd !== null ? markedValueUsd - basis : null;
+  const grossUnrealizedUsd = markedValueUsd !== null ?
+    (isShort ? basis - markedValueUsd : markedValueUsd - basis) : null;
   const grossUnrealizedPct = grossUnrealizedUsd !== null ?
     grossUnrealizedUsd / basis * 100 : null;
   const equity = safeNumber(input.equity);
@@ -93,11 +101,11 @@ export function buildPaperPosition(
   const totalPnlUsd = totalEquityUsd !== null && initial !== null && initial > 0 ?
     totalEquityUsd - initial : null;
   return {
-    symbol: input.symbol, status: input.status, quantity,
+    symbol: input.symbol, status: input.status, positionSide, quantity,
     costBasisUsd: basis, entryPrice, stopTrigger, targetTrigger,
     grossStopRiskUsd, grossTargetUpsideUsd,
-    stopPct:(1-stopTrigger/entryPrice)*100,
-    targetPct:(targetTrigger/entryPrice-1)*100,
+    stopPct:Math.abs(1-stopTrigger/entryPrice)*100,
+    targetPct:Math.abs(targetTrigger/entryPrice-1)*100,
     customizedLevels:custom,
     rewardToRisk: grossStopRiskUsd > 0 ?
       grossTargetUpsideUsd / grossStopRiskUsd : 0,
