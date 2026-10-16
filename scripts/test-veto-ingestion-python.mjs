@@ -48,6 +48,7 @@ try {
     "test_pipeline_incidents.py",
     "test_runtime_health.py",
     "test_deployment_health.py",
+    "test_governed_paper_health.py",
     "test_paper_closed_loop_batch.py",
     "test_autonomy_paper_runner.py",
   ]) {
