@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 
 class HealthState:
@@ -12,6 +12,53 @@ class HealthState:
         self.deployment_ready=False
         self.handoff_pending=False
         self.detail="starting"
+        # Independent from HTTP liveness and primary market readiness.
+        # Only a freshly persisted server autonomy cycle counts as evidence.
+        self.governor_monitor_enabled=False
+        self.governor_checked_at:datetime|None=None
+        self.governor_last_cycle_at:datetime|None=None
+        self.governor_detail="governed paper monitor not initialized"
+
+    def observe_governor(
+        self,
+        last_cycle_at:datetime|None,
+        detail:str="database evidence observed",
+        *,
+        checked_at:datetime|None=None,
+    ):
+        """Evidence may contain WAIT, not an authorized trade. Never infer READY."""
+        if last_cycle_at is not None and (
+            last_cycle_at.tzinfo is None
+            or last_cycle_at.utcoffset() is None
+        ):
+            raise ValueError("governor timestamp must have a timezone")
+        self.governor_monitor_enabled=True
+        self.governor_checked_at=checked_at or datetime.now(timezone.utc)
+        self.governor_last_cycle_at=last_cycle_at
+        self.governor_detail=detail
+
+    def governor_report(self, *, now:datetime|None=None)->tuple[bool,dict]:
+        now=now or datetime.now(timezone.utc)
+        checked_age=(now-self.governor_checked_at).total_seconds() if self.governor_checked_at else None
+        cycle_age=(now-self.governor_last_cycle_at).total_seconds() if self.governor_last_cycle_at else None
+        fresh=bool(
+            self.governor_monitor_enabled
+            and checked_age is not None and -5<=checked_age<=90
+            and cycle_age is not None and -5<=cycle_age<=180
+        )
+        return fresh,{
+            "status":"recorded_wait_or_ready" if fresh else (
+                "monitor_disabled" if not self.governor_monitor_enabled else "stale_or_unavailable"
+            ),
+            "fresh_recorded_cycle":fresh,
+            "last_cycle_at":self.governor_last_cycle_at.isoformat() if self.governor_last_cycle_at else None,
+            "cycle_age_seconds":round(cycle_age,1) if cycle_age is not None else None,
+            "monitor_age_seconds":round(checked_age,1) if checked_age is not None else None,
+            "detail":self.governor_detail,
+            "proves_ready_trade":False,
+            "grants_execution_authority":False,
+            "live_order_permission":False,
+        }
 
     def mark_ready(self,detail:str="worker initialized"):
         self.ready=True; self.handoff_pending=False; self.detail=detail
@@ -71,6 +118,12 @@ async def _handle(reader:asyncio.StreamReader,writer:asyncio.StreamWriter,state:
                 "market_ready":state.ready,
                 "detail":state.detail,
             }
+        elif path=="/governed-paper-readyz":
+            # Unlike /healthz and /readyz, this is a genuine observed
+            # governor write-freshness check. WAIT counts as a valid cycle,
+            # but never becomes permission to place real or virtual orders.
+            fresh,body=state.governor_report()
+            code=200 if fresh else 503
         elif path=="/market-readyz":
             # Strict readiness, suitable for actual source-health monitoring.
             code=200 if state.ready else 503
