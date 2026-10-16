@@ -42,14 +42,14 @@ export function PaperAdvancedControls({position,runStatus,ru,stopPct,targetPct,o
          </label>)}
        </div>
        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-white/[.07] bg-[var(--paper-inset)] p-4">
-         <div><p className="text-[10px] text-[#aaa]">DRAFT STOP</p><b className="mt-1 block font-mono text-base text-rose-300">{within?usd(position.entryPrice*(1-stopPct/100)):"—"}</b></div>
-         <div><p className="text-[10px] text-[#aaa]">DRAFT TP</p><b className="mt-1 block font-mono text-base text-emerald-300">{within?usd(position.entryPrice*(1+targetPct/100)):"—"}</b></div>
+         <div><p className="text-[10px] text-[#aaa]">DRAFT STOP</p><b className="mt-1 block font-mono text-base text-rose-300">{within?usd(position.entryPrice*(position.positionSide==="SHORT"?1+stopPct/100:1-stopPct/100)):"—"}</b></div>
+         <div><p className="text-[10px] text-[#aaa]">DRAFT TP</p><b className="mt-1 block font-mono text-base text-emerald-300">{within?usd(position.entryPrice*(position.positionSide==="SHORT"?1-targetPct/100:1+targetPct/100)):"—"}</b></div>
        </div>
        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
          <button type="button" disabled={!canCommit} onClick={onSave} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#ff553d] px-3 text-xs font-bold text-white hover:bg-[#eb4934] disabled:opacity-40"><Save size={15}/>{ru?"Сохранить на сервере":"Save to server"}</button>
          <button type="button" disabled={!canCommit||!position.customizedLevels} onClick={onReset} className="flex min-h-12 items-center gap-2 rounded-xl border border-white/15 px-3 text-xs font-semibold text-white disabled:opacity-40"><RotateCcw size={15}/>{ru?"Сброс":"Reset"}</button>
        </div>
-       <p className="mt-3 flex gap-2 text-[10px] leading-5 text-[#aaa]"><ShieldAlert size={15} className="mt-0.5 shrink-0 text-amber-200"/>{ru?"STOP от −0,25% до −3%; TP от +0,25% до +10%. Только RUNNING и свежая серверная котировка. Применение — при следующем минутном цикле.":"STOP −0.25% to −3%, TP +0.25% to +10%. Requires RUNNING and a fresh server mark. Applies on the next minute tick."}</p>
+       <p className="mt-3 flex gap-2 text-[10px] leading-5 text-[#aaa]"><ShieldAlert size={15} className="mt-0.5 shrink-0 text-amber-200"/>{ru?"LONG: STOP ниже, TP выше входа. SHORT: STOP выше, TP ниже входа. Только RUNNING и свежая серверная котировка.":"LONG: stop below / target above entry. SHORT: stop above / target below. Requires RUNNING and a fresh server mark."}</p>
      </>}
    </div>
    <div className="p-5 sm:p-6">
