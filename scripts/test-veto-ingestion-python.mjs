@@ -49,6 +49,7 @@ try {
     "test_runtime_health.py",
     "test_deployment_health.py",
     "test_paper_closed_loop_batch.py",
+    "test_autonomy_paper_runner.py",
   ]) {
     console.log("VETO scoped Python suite:", suite);
     exec(python, ["-m", "unittest", "discover", "-s",
