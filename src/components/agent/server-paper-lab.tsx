@@ -389,10 +389,12 @@ export function ServerPaperLab({ru}:{ru:boolean}){
           </div>
           <div className="px-4 pb-4 text-[10px] leading-5 text-[color:var(--paper-secondary)]">
             <b className="text-[color:var(--paper-secondary)]">{l2Current?(l2?.reason??"UNVERIFIED").replaceAll("_"," "):"NO FRESH L2 EVIDENCE"}</b>
-            <p className="mt-1">{ru?"Нет свежего стакана или превышен лимит — новый BUY блокируется. CLOSE для открытой виртуальной позиции разрешён по прежней модели.":"Missing or inadequate depth blocks new BUY. Existing virtual CLOSE uses its prior safe model."}</p>
+            <p className="mt-1">{ru?"Нет свежего стакана или превышен лимит — новые LONG/SHORT входы блокируются. Выход открытой позиции не требует разрешения на новый вход.":"Missing or inadequate book depth blocks new LONG/SHORT entries. Closing an existing position never requires new-entry approval."}</p>
             <p className="mt-2 text-[color:var(--paper-secondary)]">{ru?"Funding рынка":"Market funding"}:
               <span className="ml-1 font-mono text-[color:var(--paper-secondary)]">{fundingValid?(fundingRate!*100).toFixed(4)+"%":"—"}</span>
-              <span className="ml-1">{ru?"(контекст риска, НЕ списание с cash-only счёта)":"(risk context, NOT a cash-only account debit)"}</span>
+              <span className="ml-1">{selected?.engine_version==="DIRECTIONAL_V2"
+   ?(ru?"(модельное начисление по наблюдаемым минутам; НЕ биржевое списание)":"(modeled per observed minute; NOT an exchange cash debit)")
+   :(ru?"(только контекст риска, НЕ списание с cash-only счёта)":"(risk context only, NOT a cash-only account debit)")}</span>
             </p>
           </div>
         </div>
