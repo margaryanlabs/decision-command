@@ -154,8 +154,13 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, dra
     const y=(event.clientY-rect.top)/rect.height*452;
     const candidate=plotted.max-(y-48)/276*(plotted.max-plotted.min);
     const entry=overlayPosition.entryPrice;
-    const min=dragLevel==="STOP"?entry*.97:entry*1.0025;
-    const max=dragLevel==="STOP"?entry*.9975:entry*1.10;
+    const short=overlayPosition.positionSide==="SHORT";
+    const min=short
+      ?(dragLevel==="STOP"?entry*1.0025:entry*.90)
+      :(dragLevel==="STOP"?entry*.97:entry*1.0025);
+    const max=short
+      ?(dragLevel==="STOP"?entry*1.03:entry*.9975)
+      :(dragLevel==="STOP"?entry*.9975:entry*1.10);
     if(!Number.isFinite(candidate))return true;
     onDraftPrice(dragLevel,Math.max(min,Math.min(max,candidate)));
     return true;
