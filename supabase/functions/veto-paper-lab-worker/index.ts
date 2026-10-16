@@ -37,6 +37,7 @@ Deno.serve(async (request: Request) => {
   type Run = {
     id: string; symbol: string; cash: number | string; qty: number | string;
     direction_mode?: "LONG_ONLY" | "SHORT_ONLY" | "AUTO";
+    engine_version?: "LEGACY" | "DIRECTIONAL_V2";
   };
   const rows: Run[] = (active.data as unknown[]).filter((run): run is Run =>
     typeof run === "object" && run !== null && typeof (run as Run).id === "string" &&
@@ -167,7 +168,12 @@ Deno.serve(async (request: Request) => {
         else gateStatus.BLOCKED++;
       }catch {gateStatus.UNAVAILABLE++;}
     }else gateStatus.UNAVAILABLE++;
-    const { data, error } = await client.rpc("veto_paper_lab_worker_tick", {
+    // Keep the two existing legacy paper accounts on their original audited
+    // SQL engine. Directional research is opt-in and cannot mutate that logic.
+    const tickFunction = run.engine_version === "DIRECTIONAL_V2"
+      ? "veto_paper_lab_worker_tick_directional"
+      : "veto_paper_lab_worker_tick";
+    const { data, error } = await client.rpc(tickFunction, {
       p_run_id: run.id, p_price: mark.price,
       p_volume_24h: mark.volume, p_funding: mark.funding,
     });
