@@ -29,3 +29,33 @@ scenarios. Only then compare the paper ledger with a separately authorized
 live adapter. No permission escalation from simulated to observed capital.
 
 This branch is an interim **directional paper engine**, not that parity bridge.
+
+
+## Production governor investigation — 2026-10-16
+
+Confirmed read-only evidence in VETO Supabase / Railway:
+
+- The main worker lease and runtime heartbeat are recent and HEALTHY, but
+  `veto.bot_autonomy_cycles` last committed a cycle at
+  `2026-10-12 13:50 UTC`. Existing generated cycles were WAIT, not READY.
+- Supabase holds zero governed `paper_execution_intents` and zero paper
+  execution fills on that path, despite the separate legacy
+  `paper_lab_runs` continuing to tick as RUNNING.
+- Primary Railway deployment showed recurring
+  `paper-autonomy-bridge timeout after 60s`, PostgreSQL cancellation and
+  closed-connection errors. The old bridge evaluated the entire configured
+  symbol universe in one stage; it can starve or time out.
+- Market-admission records for BTC/BNB/SOL were current but WAIT on this check,
+  while some other market inputs (including ETH) were stale. Both VETO
+  capital allocation and VETO execution plan tables had no recorded rows.
+  Thus a newly running governor is **not** evidence that a trade is eligible.
+- Independent bounded-loop recovery PR #641 merged to `main` with passing
+  Vercel preview and protected Python rotation tests. **As of the check, the
+  active Railway primary process had not yet been verified to run the new
+  commit**. Its rollout and restored cycle timestamps are separate gates.
+
+Release criteria: (1) Railway running new commit; (2) governor cycles freshly
+persist; (3) qualifying admission AND allocation AND route evidence exist;
+(4) zero false READY on WAIT or stale inputs; (5) an independent short-only
+paper cohort proves correct receipts and reconciliation. Until all gates
+pass, label the governor link read-only and fail-closed.
