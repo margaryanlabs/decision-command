@@ -70,7 +70,7 @@ export function paperArenaStats(run: PaperArenaRun, now: number) {
     const drop = peak > 0 ? (peak-mark.equity)/peak*100 : 0;
     drawdownPct = drawdownPct === null ? drop : Math.max(drawdownPct,drop);
   }
-  const closes = run.fills.filter(f=>f.side==="CLOSE"
+  const closes = run.fills.filter(f=>(f.side==="CLOSE"||f.side==="BUY_TO_COVER")
     && num(f.realized_pnl_delta));
   const positive = closes.filter(f=>f.realized_pnl_delta>0).length;
   const fresh = runMarkFresh(run,now);
@@ -134,7 +134,7 @@ export function incrementalPaperCostStress(
       || !num(run.equity) || run.equity<0) return null;
   let extra = 0;
   for(const fill of run.fills) {
-    if (!["BUY","CLOSE"].includes(fill.side) || !num(fill.notional_usd)
+    if (!["BUY","CLOSE","SELL_SHORT","BUY_TO_COVER"].includes(fill.side) || !num(fill.notional_usd)
       || fill.notional_usd<0) return null;
     extra+=fill.notional_usd*extraBps/10_000;
   }
