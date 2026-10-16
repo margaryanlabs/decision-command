@@ -178,13 +178,19 @@ def build_persisted_cycle_intent(
     )
 
 
-async def _daily_paper_notional(conn: asyncpg.Connection, now: datetime) -> float:
+async def _daily_paper_notional(
+    conn: asyncpg.Connection, now: datetime, owner_user_id: str,
+) -> float:
+    """Risk budget is owner-scoped. Another client's paper trades cannot exhaust it."""
+    if not owner_user_id:
+        raise ValueError("paper notional risk budget requires bound owner")
     value = await conn.fetchval(
         """select coalesce(sum(approved_notional_usd),0)::float
            from veto.paper_execution_intents
            where mode='PAPER' and gate_decision='ACCEPT'
+             and user_id=$2::uuid
              and evaluated_at >= date_trunc('day',$1::timestamptz)""",
-        now,
+        now, owner_user_id,
     )
     return float(value or 0.0)
 
@@ -475,8 +481,15 @@ async def materialize_autonomy_paper(
             limit,
         )
 
-        daily_used = await _daily_paper_notional(conn, now)
+        daily_by_owner: dict[str, float] = {}
         for row in rows:
+            # Never infer an owner from a NULL legacy cycle, even in SHADOW.
+            owner = str(row["owner_user_id"] or "")
+            if not owner or not row["paper_portfolio_id"]:
+                continue
+            if owner not in daily_by_owner:
+                daily_by_owner[owner] = await _daily_paper_notional(conn, now, owner)
+            daily_used = daily_by_owner[owner]
             cycle_mode = str(row["mode"])
             policy = effective_execution_policy(
                 environment_policy,
@@ -661,7 +674,7 @@ async def materialize_autonomy_paper(
                     if not inserted.endswith("1"):
                         raise RuntimeError("PAPER fill was not atomically paired with protective evidence")
                     fills_written += 1
-                daily_used += gate.approved_notional_usd
+                daily_by_owner[owner] += gate.approved_notional_usd
 
     return PaperMaterializationStats(intents_written, fills_written)
 
