@@ -21,6 +21,7 @@ export type GovernedPaperBlockers={
  observed_at:string;status:"NO_ACTIVE_PORTFOLIO"|"GOVERNOR_STALE"|"GOVERNOR_CYCLES_FRESH";
  global_blocker:"NO_ACTIVE_PORTFOLIO"|"BOT_CONTROL_NOT_PAPER"|"PAPER_PORTFOLIO_NOT_BOUND"|"PAPER_GOVERNOR_STALE"|"NO_GLOBAL_VETO_CONFIRMED";
  mode:string|null;kill_switch:boolean|null;paper_binding_active:boolean;
+ binding_issue:"NO_ACTIVE_PORTFOLIO"|"MISSING"|"DISABLED"|"NOT_BOUND_TO_ACCOUNT"|"STALE_PORTFOLIO_EPOCH"|"AUTHORITY_INVALID"|"ACTIVE";
  last_governed_cycle_at:string|null;
  allocation_count:number;route_count:number;assets:PaperAssetDiagnostic[];
  execution_authority:false;live_execution_authority:false;
@@ -43,12 +44,13 @@ export function parseGovernedBlockers(value:unknown):GovernedPaperBlockers|null{
    !["NO_ACTIVE_PORTFOLIO","GOVERNOR_STALE","GOVERNOR_CYCLES_FRESH"].includes(v.status)||
    !["NO_ACTIVE_PORTFOLIO","BOT_CONTROL_NOT_PAPER","PAPER_PORTFOLIO_NOT_BOUND","PAPER_GOVERNOR_STALE","NO_GLOBAL_VETO_CONFIRMED"].includes(v.global_blocker)||
    typeof v.paper_binding_active!=="boolean"||
+   !["NO_ACTIVE_PORTFOLIO","MISSING","DISABLED","NOT_BOUND_TO_ACCOUNT","STALE_PORTFOLIO_EPOCH","AUTHORITY_INVALID","ACTIVE"].includes(v.binding_issue)||
    !(v.kill_switch===null||typeof v.kill_switch==="boolean")||
    !(v.mode===null||typeof v.mode==="string")||
    !dateOrNull(v.last_governed_cycle_at)||
    !Number.isInteger(v.allocation_count)||v.allocation_count<0||
    !Number.isInteger(v.route_count)||v.route_count<0||
-   !Array.isArray(v.assets)||v.assets.length>16)return null;
+   !Array.isArray(v.assets)||v.assets.length>24)return null;
  for(const x of v.assets){
   if(!obj(x)||typeof x["symbol"]!=="string"||
      typeof x["blocker"]!=="string"||!names.has(x["blocker"] as PaperBlockerCode)||
@@ -62,7 +64,7 @@ export function parseGovernedBlockers(value:unknown):GovernedPaperBlockers|null{
   )return null;
  }
  if(v.status==="NO_ACTIVE_PORTFOLIO"&&(
-    v.global_blocker!=="NO_ACTIVE_PORTFOLIO"||v.assets.length>0||
+    v.global_blocker!=="NO_ACTIVE_PORTFOLIO"||v.binding_issue!=="NO_ACTIVE_PORTFOLIO"||v.assets.length>0||
     v.allocation_count!==0||v.route_count!==0
  ))return null;
  return v;
@@ -77,6 +79,11 @@ export function paperBlockerCopy(code:string,ru:boolean){
   NO_ACTIVE_PORTFOLIO:["Нет активного Governed Portfolio","No active governed portfolio"],
   BOT_CONTROL_NOT_PAPER:["Режим VETO или kill switch блокирует исполнение","VETO mode or kill switch blocks execution"],
   PAPER_PORTFOLIO_NOT_BOUND:["Портфель не связан с Governed Engine","Paper portfolio is not bound to governed engine"],
+  STALE_PORTFOLIO_EPOCH:["Привязка к старому Paper-счёту: нужна отдельная авторизованная перепривязка","Binding points to a reset paper epoch; an explicit authorized rebind is required"],
+  NOT_BOUND_TO_ACCOUNT:["Governed-счёт не привязан к этому аккаунту","Governed portfolio is not bound to this account"],
+  AUTHORITY_INVALID:["Неверные ограничения капитала PAPER","Invalid PAPER capital authority flags"],
+  MISSING:["Серверная привязка ещё не создана","Server-side paper binding does not exist"],
+  DISABLED:["Серверная привязка выключена","Server-side paper binding is disabled"],
   TRADE_ADMISSION_STALE:["Нет свежего допуска рынка","No fresh market admission"],
   TRADE_ADMISSION_WAIT:["VETO отклонил вход — WAIT","VETO rejected entry — WAIT"],
   PAPER_ALLOCATION_MISSING:["Нет расчёта капитала для этого допуска","No risk allocation for this admission"],
