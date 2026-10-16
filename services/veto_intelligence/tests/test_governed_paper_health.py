@@ -46,6 +46,16 @@ class GovernorHealthTests(unittest.TestCase):
         state.observe_governor(self.at,checked_at=self.at+timedelta(seconds=15))
         self.assertFalse(state.governor_report(now=self.at)[0])
 
+    def test_stopped_worker_withdraws_old_governor_health(self):
+        state = HealthState()
+        state.observe_governor(self.at, checked_at=self.at)
+        self.assertTrue(state.governor_report(now=self.at)[0])
+        state.mark_stopping()
+        ok, report = state.governor_report(now=self.at)
+        self.assertFalse(ok)
+        self.assertEqual(report["status"], "monitor_disabled")
+        self.assertIsNone(report["last_cycle_at"])
+
     def test_untrusted_naive_timestamp_fails_closed(self):
         state = HealthState()
         with self.assertRaises(ValueError):
