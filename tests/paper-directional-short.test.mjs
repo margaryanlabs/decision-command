@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildPaperPosition } from "../src/domain/paper-position-view.ts";
+import { buildReplayTrades } from "../src/domain/paper-trade-replay.ts";
+import { simulatePaperAlternative } from "../src/domain/paper-strategy-simulator.ts";
 
 const sql = readFileSync(new URL("../db/migrations/20261016_veto_paper_directional_short_v1.sql", import.meta.url), "utf8");
 
@@ -24,4 +26,31 @@ test("new paper mode cannot rewrite already observed studies", () => {
   assert.match(sql,/SELL_SHORT/);
   assert.match(sql,/BUY_TO_COVER/);
   assert.match(sql,/owner_user_id=v_uid/);
+});
+
+test("SHORT paper replay keeps direction and models adverse BUY-to-cover execution", () => {
+  const base=Date.parse("2026-10-16T09:00:00Z");
+  const entry={id:"s1",side:"SELL_SHORT",created_at:new Date(base+30000).toISOString(),
+    modeled_price:100,qty:2,notional_usd:200,fee_usd:.2,realized_pnl_delta:0,reason:"SHORT_MOMENTUM_4_12"};
+  const cover={id:"s2",side:"BUY_TO_COVER",created_at:new Date(base+240000).toISOString(),
+    modeled_price:98.1,qty:2,notional_usd:196.2,fee_usd:.1962,realized_pnl_delta:3.4,reason:"TAKE_PROFIT"};
+  const trades=buildReplayTrades([cover,entry],base+300000);
+  assert.equal(trades.length,1);
+  assert.equal(trades[0].entry.side,"SELL_SHORT");
+  assert.equal(trades[0].exit?.side,"BUY_TO_COVER");
+  const span=60000;
+  const bar=(i,change={})=>({openTime:base+i*span,closeTime:base+(i+1)*span-1,
+    open:100,high:100.5,low:99.5,close:100,volume:1,trades:1,...change});
+  const hit=simulatePaperAlternative(trades[0],[bar(0),bar(1,{open:99,high:99.5,low:98,close:98.5})],
+    {stopPct:.75,targetPct:1.25,maxBars:10},span);
+  assert.ok(hit);
+  assert.equal(hit.reason,"TAKE_PROFIT");
+  assert.ok(hit.modeledNetPnlUsd>0);
+  assert.ok(hit.simulatedExitPrice>98.75);
+  const stop=simulatePaperAlternative(trades[0],[bar(0),bar(1,{open:101,high:102,low:100.5,close:101})],
+    {stopPct:.75,targetPct:1.25,maxBars:10},span);
+  assert.ok(stop);
+  assert.equal(stop.reason,"STOP");
+  assert.ok(stop.modeledNetPnlUsd<0);
+  assert.ok(stop.simulatedExitPrice>100.75);
 });
