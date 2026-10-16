@@ -47,5 +47,6 @@ test("Edge reads only public L2 and never calls exchange order endpoints",()=>{
 test("UI distinguishes observed funding from actual paper costs",()=>{
  assert.match(ui,/fundingValid/);
  assert.match(ui,/NOT a cash-only account debit/);
- assert.match(ui,/Existing virtual CLOSE uses its prior safe model/);
+ assert.match(ui,/Closing an existing position never requires new-entry approval/);
+ assert.match(ui,/modeled per observed minute/);
 });
