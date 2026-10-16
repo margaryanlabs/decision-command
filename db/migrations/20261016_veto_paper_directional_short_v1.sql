@@ -86,6 +86,58 @@ revoke all on function public.veto_paper_lab_control_directional(text,text,text,
 grant execute on function public.veto_paper_lab_control_directional(text,text,text,numeric,text)
  to authenticated;
 
+-- Owner-locked virtual short stops/take-profit in reverse price direction.
+create or replace function public.veto_paper_lab_position_levels(
+ p_run_id uuid, p_stop_price numeric, p_target_price numeric,
+ p_expected_qty numeric, p_expected_basis numeric
+) returns jsonb language plpgsql security definer set search_path='' as $
+declare
+ v_uid uuid := (select auth.uid());
+ r veto.paper_lab_runs%rowtype;
+ v_entry numeric;
+begin
+ if v_uid is null then raise exception 'AUTH_REQUIRED'; end if;
+ if p_run_id is null then raise exception 'PAPER_RUN_REQUIRED'; end if;
+ select * into r from veto.paper_lab_runs
+   where id=p_run_id and owner_user_id=v_uid for update;
+ if r.id is null then raise exception 'PAPER_POSITION_NOT_FOUND';end if;
+ if r.status <> 'RUNNING' or r.qty<=0 or r.basis_usd<=0
+   then raise exception 'PAPER_POSITION_NOT_ACTIVE';end if;
+ if p_expected_qty is null or p_expected_basis is null or
+   abs(p_expected_qty-r.qty)>0.00000001 or
+   abs(p_expected_basis-r.basis_usd)>0.01 then
+     raise exception 'POSITION_CHANGED_REFRESH_REQUIRED';
+ end if;
+ if r.last_tick_at is null or r.last_tick_at < clock_timestamp()-interval '3 minutes'
+    or r.last_tick_at > clock_timestamp()+interval '5 seconds'
+    then raise exception 'STALE_PAPER_MARK';end if;
+ v_entry:=r.basis_usd/r.qty;
+ if (p_stop_price is null) <> (p_target_price is null)
+   then raise exception 'LEVELS_BOTH_OR_RESET';end if;
+ if p_stop_price is not null then
+   if p_stop_price<=0 or p_target_price<=0 then
+     raise exception 'LEVELS_OUTSIDE_BOUNDED_PAPER_RISK';end if;
+   if r.position_side='SHORT' then
+     if p_stop_price<v_entry*1.0025 or p_stop_price>v_entry*1.03
+       or p_target_price<v_entry*0.90 or p_target_price>v_entry*0.9975
+       then raise exception 'LEVELS_OUTSIDE_BOUNDED_PAPER_RISK';end if;
+   elsif p_stop_price<v_entry*0.97 or p_stop_price>v_entry*0.9975
+       or p_target_price<v_entry*1.0025 or p_target_price>v_entry*1.10 then
+       raise exception 'LEVELS_OUTSIDE_BOUNDED_PAPER_RISK';end if;
+ end if;
+ update veto.paper_lab_runs
+ set stop_trigger_usd=p_stop_price,target_trigger_usd=p_target_price,
+     updated_at=clock_timestamp() where id=r.id;
+ return jsonb_build_object('id',r.id,
+   'stop_trigger',p_stop_price,'target_trigger',p_target_price,
+   'mode',case when p_stop_price is null then 'DEFAULT' else 'CUSTOM' end);
+end $;
+revoke all on function public.veto_paper_lab_position_levels(uuid,numeric,numeric,numeric,numeric)
+ from public,anon,authenticated;
+grant execute on function public.veto_paper_lab_position_levels(uuid,numeric,numeric,numeric,numeric)
+ to authenticated;
+
+
 -- Directional L2 evidence: bid depth for shorts, ask depth for longs;
 -- AUTO is conservative: both sides must pass before any order entry.
 create or replace function public.veto_paper_lab_worker_l2_gate_v2(
