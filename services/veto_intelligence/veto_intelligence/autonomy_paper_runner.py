@@ -595,7 +595,7 @@ async def materialize_autonomy_paper(
             lineage_vetoes = governed_paper_lineage_vetoes(
                 cycle_direction=row["direction"],
                 private_admission_action=admission_snapshot.get("action"),
-                private_admission_direction=admission_snapshot.get("direction"),
+                private_admission_direction=admission["direction"],
                 allocation_state=row["allocation_state"],
                 execution_state=row["execution_state"],
                 algorithmic_order=order,
