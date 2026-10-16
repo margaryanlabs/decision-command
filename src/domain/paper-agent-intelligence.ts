@@ -80,7 +80,7 @@ export function paperAgentTrace(run:AgentLedger,now:number):TraceFill[]{
  }
  return run.fills.filter(f=>
    typeof f.id==="string"&&stamp(f.created_at)!==null&&
-   (stamp(f.created_at)??Infinity)<=now+5000&&["BUY","CLOSE"].includes(f.side)
+   (stamp(f.created_at)??Infinity)<=now+5000&&["BUY","CLOSE","SELL_SHORT","BUY_TO_COVER"].includes(f.side)
  ).slice(0,120).map(fill=>{
    const key=Math.floor(stamp(fill.created_at)!/60000);
    const mark=validMarks.get(key)??null;
@@ -105,11 +105,11 @@ export function paperAgentDossier(run:AgentLedger|null,now:number):AgentDossier|
   if(peak>0) maxDD=Math.max(maxDD??0,(peak-row.equity)/peak*100);
   if(i>0&&row.time-rows[i-1]!.time>60000)gaps++;
  }
- const fills=run.fills.filter(f=>["BUY","CLOSE"].includes(f.side)
+ const fills=run.fills.filter(f=>["BUY","CLOSE","SELL_SHORT","BUY_TO_COVER"].includes(f.side)
    && stamp(f.created_at)!==null && (stamp(f.created_at)??Infinity)<=now+5000
    && numeric(f.modeled_price)&&f.modeled_price>0&&numeric(f.qty)&&f.qty>0
    && numeric(f.fee_usd)&&f.fee_usd>=0&&numeric(f.realized_pnl_delta));
- const closes=fills.filter(f=>f.side==="CLOSE");
+ const closes=fills.filter(f=>f.side==="CLOSE"||f.side==="BUY_TO_COVER");
  const profits=closes.filter(f=>f.realized_pnl_delta>0);
  const losses=closes.filter(f=>f.realized_pnl_delta<0);
  const sumWin=profits.reduce((a,f)=>a+f.realized_pnl_delta,0);

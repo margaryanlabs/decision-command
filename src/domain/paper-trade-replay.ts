@@ -24,7 +24,7 @@ export const REPLAY_INTERVALS:{name:ReplayInterval;span:number}[]=[
 export type ReplayWindow={interval:ReplayInterval;span:number;start:number;end:number};
 const safeAt=(s:string)=>typeof s==="string"?Date.parse(s):Number.NaN;
 const valid=(x:ReplayFill,now:number)=>
- typeof x.id==="string"&&x.id.length>0&&["BUY","CLOSE"].includes(x.side)&&
+ typeof x.id==="string"&&x.id.length>0&&["BUY","CLOSE","SELL_SHORT","BUY_TO_COVER"].includes(x.side)&&
  Number.isFinite(safeAt(x.created_at))&&safeAt(x.created_at)>0&&safeAt(x.created_at)<=now+5000&&
  Number.isFinite(x.modeled_price)&&x.modeled_price>0&&Number.isFinite(x.qty)&&x.qty>0&&
  Number.isFinite(x.fee_usd)&&x.fee_usd>=0&&Number.isFinite(x.notional_usd)&&x.notional_usd>0;
@@ -41,11 +41,13 @@ export function buildReplayTrades(fills:readonly ReplayFill[],now:number,maxTrad
  for(const fill of sorted){
    if(seen.has(fill.id))continue;
    seen.add(fill.id);
-   if(fill.side==="BUY"){
+   if(fill.side==="BUY"||fill.side==="SELL_SHORT"){
      if(open!==null){ambiguous=true;continue;}
      open=fill;ambiguous=false;
    }else if(open!==null){
-     if(!ambiguous&&safeAt(fill.created_at)>safeAt(open.created_at)){
+     if(!ambiguous&&safeAt(fill.created_at)>safeAt(open.created_at)&&
+       ((open.side==="BUY"&&fill.side==="CLOSE")||
+        (open.side==="SELL_SHORT"&&fill.side==="BUY_TO_COVER"))){
        out.push({id:open.id+"-"+fill.id,entry:open,exit:fill,status:"CLOSED",
          start:safeAt(open.created_at),end:safeAt(fill.created_at)});
      }

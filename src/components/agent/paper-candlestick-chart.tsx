@@ -154,8 +154,13 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, dra
     const y=(event.clientY-rect.top)/rect.height*452;
     const candidate=plotted.max-(y-48)/276*(plotted.max-plotted.min);
     const entry=overlayPosition.entryPrice;
-    const min=dragLevel==="STOP"?entry*.97:entry*1.0025;
-    const max=dragLevel==="STOP"?entry*.9975:entry*1.10;
+    const short=overlayPosition.positionSide==="SHORT";
+    const min=short
+      ?(dragLevel==="STOP"?entry*1.0025:entry*.90)
+      :(dragLevel==="STOP"?entry*.97:entry*1.0025);
+    const max=short
+      ?(dragLevel==="STOP"?entry*1.03:entry*.9975)
+      :(dragLevel==="STOP"?entry*.9975:entry*1.10);
     if(!Number.isFinite(candidate))return true;
     onDraftPrice(dragLevel,Math.max(min,Math.min(max,candidate)));
     return true;
@@ -247,7 +252,7 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, dra
             {indicators.includes("EMA20") && plotted!.ma20 && <path d={plotted!.ma20} fill="none" stroke="var(--paper-line)" strokeWidth="1.55" opacity=".95"/>}
             {indicators.includes("EMA50") && plotted!.ma50 && <path d={plotted!.ma50} fill="none" stroke="var(--paper-line-alt)" strokeWidth="1.55" opacity=".92"/>}
             {indicators.includes("BB20") && plotted!.bbUp && <g><path d={plotted!.bbUp} fill="none" stroke="var(--paper-axis)" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/><path d={plotted!.bbLow} fill="none" stroke="var(--paper-axis)" strokeWidth="1.1" strokeDasharray="5 4" opacity=".85"/></g>}
-            {fills.filter(f=>f.side==="BUY"||f.side==="CLOSE").slice(-80).map((f,i)=>{const time=Date.parse(f.created_at);if(!Number.isFinite(time))return null;const index=rows.findIndex(c=>c.openTime<=time && c.openTime+SPAN[interval]>time);if(index<0)return null;const c=rows[index]!,buy=f.side==="BUY",x=plotted!.x(index),y=buy?plotted!.priceY(c.low)+16:plotted!.priceY(c.high)-16;return <g key={f.created_at+f.side+i}><circle cx={x} cy={y} r="9.5" fill={buy?"#1d5145":"#603b43"} stroke={buy?GREEN:RED} strokeWidth="1.5"/><text x={x} y={y+3.5} textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">{buy?"B":"S"}</text></g>})}
+            {fills.filter(f=>["BUY","CLOSE","SELL_SHORT","BUY_TO_COVER"].includes(f.side)).slice(-80).map((f,i)=>{const time=Date.parse(f.created_at);if(!Number.isFinite(time))return null;const index=rows.findIndex(c=>c.openTime<=time && c.openTime+SPAN[interval]>time);if(index<0)return null;const c=rows[index]!,buy=f.side==="BUY"||f.side==="BUY_TO_COVER",x=plotted!.x(index),y=buy?plotted!.priceY(c.low)+16:plotted!.priceY(c.high)-16;return <g key={f.created_at+f.side+i}><circle cx={x} cy={y} r="9.5" fill={buy?"#1d5145":"#603b43"} stroke={buy?GREEN:RED} strokeWidth="1.5"/><text x={x} y={y+3.5} textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">{buy?"B":"S"}</text></g>})}
             {levels.map(level=>{
               const y=plotted!.priceY(level.price);
               const stroke=level.tone==="risk"?"#e98989":level.tone==="reward"?"#65c99c":"#d8d8d8";
