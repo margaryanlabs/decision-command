@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const migration=readFileSync(new URL("../supabase/migrations/20261016172000_paper_epoch_safe_handoff.sql",import.meta.url),"utf8");
+const retirement=readFileSync(new URL("../supabase/migrations/20261016174500_paper_binding_disable_on_reset.sql",import.meta.url),"utf8");
 
 test("handoff requires old reset and new active same owner, no silent epoch selection",()=>{
  assert.match(migration,/b\.paper_portfolio_id is distinct from p_expected_previous/);
@@ -39,4 +40,19 @@ test("no browser, API or worker execution permission and audit always has result
  assert.match(migration,/constraint handoff_only_once unique/);
  assert.match(migration,/'grants_live_execution_authority',false/);
  assert.match(migration,/'grants_execution_authority',false/);
+});
+
+test("paper epoch reset/archival retires previous binding BEFORE state change",()=>{
+  assert.match(retirement,/before update of status on veto\.paper_portfolios/);
+  assert.match(retirement,/old\.status='ACTIVE'/);
+  assert.match(retirement,/new\.status in \('RESET','ARCHIVED'\)/);
+  assert.match(retirement,/set enabled=false/);
+  assert.match(retirement,/b\.paper_portfolio_id=old\.paper_portfolio_id/);
+  assert.match(retirement,/b\.owner_user_id=old\.owner_user_id/);
+  assert.match(retirement,/b\.enabled=true/);
+  assert.match(retirement,/set search_path=''/);
+  assert.match(retirement,/from public,anon,authenticated,service_role/);
+  assert.doesNotMatch(retirement,/enabled=true\s*,/);
+  assert.doesNotMatch(retirement,/insert into veto\.paper_autonomy_binding/);
+  assert.doesNotMatch(retirement,/update veto\.paper_portfolios/);
 });
