@@ -46,6 +46,7 @@ from .metadata_sync import sync_metadata
 from .model_passport_runner import model_passport_loop
 from .model_specs import CHALLENGERS, CHAMPION
 from .paper_closed_loop_runner import paper_closed_loop_loop
+from .governed_paper_health import governed_paper_health_loop
 from .research_forward_runner import research_forward_loop
 from .research_h023_capture import capture_loop as research_h023_capture_loop
 from .research_h024_quote_capture import capture_loop as research_h024_quote_capture_loop
@@ -454,6 +455,10 @@ async def run():
             )
             tasks.append(asyncio.create_task(observed_autonomy_loop(paper_pool,config.symbols,interval_seconds=5)))
             tasks.append(asyncio.create_task(paper_closed_loop_loop(paper_pool,config.symbols,interval_seconds=5)))
+            tasks.append(asyncio.create_task(
+                governed_paper_health_loop(paper_pool,state,interval_seconds=20),
+                name="governed-paper-health",
+            ))
             tasks.append(asyncio.create_task(autonomy_paper_loop(paper_pool,interval_seconds=5)))
             tasks.append(asyncio.create_task(paper_lifecycle_loop(paper_pool,interval_seconds=5)))
             print(f"VETO autonomous pipeline enabled with dedicated PAPER DB pool ({paper_pool_max} connections, transaction_pooler={'on' if paper_transaction_mode else 'off'}): authority-dispatched pretrade/autonomy -> PAPER/SHADOW -> lifecycle/outcome; live order transport remains disabled")
