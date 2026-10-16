@@ -72,7 +72,7 @@ test("owner filter, protected price/admission lineage, and no writing authority"
  assert.match(sql,/ep\.paper_portfolio_id=v_portfolio_id/);
  assert.match(sql,/ca\.source_admission_event_ts=a\.event_ts/);
  assert.match(sql,/ep\.source_admission_event_ts=a\.event_ts/);
- assert.match(sql,/when a\.action not in \('ENTER_LONG','ENTER_SHORT'\)/);
+ assert.match(sql,/when coalesce\(a\.action,'WAIT'\) not in \('ENTER_LONG','ENTER_SHORT'\)/);
  assert.match(sql,/execution_authority',false/);
  assert.match(sql,/live_execution_authority',false/);
  assert.match(sql,/revoke all on function public\.veto_governed_paper_blocker_diagnostics/);
