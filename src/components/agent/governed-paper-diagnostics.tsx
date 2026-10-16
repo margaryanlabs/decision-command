@@ -56,6 +56,8 @@ export function GovernedPaperDiagnostics({ru}:{ru:boolean}){
  },[]);
  const readFresh=report!==null&&evaluatePaperBlockerFreshness(report,now);
  const globalBlocker=readFresh&&report?report.global_blocker:"READBACK_STALE";
+ const bindingExplanation=readFresh&&report&&!report.paper_binding_active?
+   paperBlockerCopy(report.binding_issue,ru):null;
  return <section id="governed-paper-blocker-diagnostics"
   className="rounded-[22px] border border-[var(--paper-border)] bg-[var(--paper-panel)] p-4 sm:p-6">
   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -86,6 +88,10 @@ export function GovernedPaperDiagnostics({ru}:{ru:boolean}){
     <span className={chip}>NO TRADE AUTHORITY</span>
    </div>}
   {report&&readFresh&&<>
+   {bindingExplanation&&<div role="status" className="mt-3 flex items-start gap-3 rounded-xl border border-amber-300/20 bg-amber-300/[.035] p-4 text-xs leading-6 text-[color:var(--paper-warning)]">
+    <ShieldAlert size={18} className="mt-0.5 shrink-0"/>
+    <span>{bindingExplanation}. {ru?"Автоматически менять привязку нельзя: это новый виртуальный капитал и отдельное разрешение оператора. Даже перепривязка не включает реальные деньги.":"Binding must not be silently changed after an account reset. It requires a separate authorized operator action; it never enables real capital."}</span>
+   </div>}
    <div className="mt-4 grid gap-3 sm:grid-cols-3">
     {[
      [ru?"Последнее решение":"Last governed cycle",date(report.last_governed_cycle_at)],
@@ -108,7 +114,7 @@ export function GovernedPaperDiagnostics({ru}:{ru:boolean}){
    <div className="mt-5 grid gap-3 lg:grid-cols-2">
     {report.assets.map(asset=>{
       const admitted=asset.admission_action==="ENTER_LONG"||asset.admission_action==="ENTER_SHORT";
-      return <div key={asset.symbol} className="min-w-0 rounded-xl border border-[var(--paper-border)] bg-white/[.014] p-4">
+      return <div key={asset.symbol+":"+(asset.direction??"none")} className="min-w-0 rounded-xl border border-[var(--paper-border)] bg-white/[.014] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
          <div className="flex items-center gap-2"><strong className="font-mono text-sm text-[color:var(--paper-ink)]">{asset.symbol}</strong>
           <span className={chip}>{asset.direction?.toUpperCase()??"—"}</span></div>
