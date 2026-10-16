@@ -78,6 +78,11 @@ class HealthState:
         self.detail=detail
 
     def mark_stopping(self,detail:str="worker stopping"):
+        # A draining container must not keep publishing a valid governor proof.
+        self.governor_monitor_enabled=False
+        self.governor_checked_at=None
+        self.governor_last_cycle_at=None
+        self.governor_detail="worker stopping"
         self.deployment_ready=False
         self.ready=False
         self.handoff_pending=False
