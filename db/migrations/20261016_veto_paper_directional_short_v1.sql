@@ -2,6 +2,8 @@
 -- Existing LONG experiments and fills retain their meaning and identifiers.
 -- Note: 1x isolated *modeled* collateral, not a claim of exchange liquidation parity.
 alter table veto.paper_lab_runs
+ add column if not exists engine_version text not null default 'LEGACY'
+   check(engine_version in ('LEGACY','DIRECTIONAL_V2')),
  add column if not exists direction_mode text not null default 'LONG_ONLY'
    check(direction_mode in ('LONG_ONLY','SHORT_ONLY','AUTO')),
  add column if not exists position_side text not null default 'FLAT'
@@ -50,11 +52,13 @@ begin
        where owner_user_id=v_uid and status='RUNNING';
      if v_count>=3 then raise exception 'MAX_THREE_CONCURRENT_PAPER_AGENTS';end if;
      insert into veto.paper_lab_runs(owner_user_id,symbol,strategy,status,initial_usd,
-         cash_usd,high_water_usd,direction_mode)
+         cash_usd,high_water_usd,direction_mode,engine_version)
        values(v_uid,v_symbol,v_strategy,'RUNNING',p_initial_usd,
-         p_initial_usd,p_initial_usd,v_mode) returning * into r;
+         p_initial_usd,p_initial_usd,v_mode,'DIRECTIONAL_V2') returning * into r;
    else
      if r.status='HALTED' then raise exception 'RISK_HALT_REQUIRES_REVIEW';end if;
+     if r.engine_version='LEGACY' and r.direction_mode<>v_mode then
+       raise exception 'LEGACY_PAPER_REQUIRES_NEW_EXPERIMENT';end if;
      if r.direction_mode<>v_mode then
        -- Mode may change only on a paused and completely unobserved run.
        if r.status<>'PAUSED' or r.qty<>0
@@ -211,7 +215,8 @@ begin
     'realized',r.realized_pnl_usd,'fees',r.fees_usd,'high_water',r.high_water_usd,
     'last_price',r.last_price,'last_tick',r.last_tick_at,'last_fill',r.last_fill_at,
     'stop_trigger',r.stop_trigger_usd,'target_trigger',r.target_trigger_usd,
-    'direction_mode',r.direction_mode,'position_side',r.position_side,
+    'direction_mode',r.direction_mode,'engine_version',r.engine_version,
+    'position_side',r.position_side,
     'short_margin',r.short_margin_usd,'funding_usd',r.funding_usd,
     'equity',case when r.qty=0 then r.cash_usd
       when r.last_tick_at>now()-interval '3 minutes' and r.position_side='SHORT'
@@ -242,14 +247,14 @@ returns jsonb language sql security definer set search_path=''
 as $$ select coalesce(jsonb_agg(jsonb_build_object(
   'id',id,'symbol',symbol,'cash',cash_usd,'qty',qty,
   'basis',basis_usd,'margin',short_margin_usd,'position_side',position_side,
-  'direction_mode',direction_mode)),'[]'::jsonb)
+  'direction_mode',direction_mode,'engine_version',engine_version)),'[]'::jsonb)
  from (select id,symbol,cash_usd,qty,basis_usd,short_margin_usd,position_side,
-   direction_mode from veto.paper_lab_runs where status='RUNNING'
+   direction_mode,engine_version from veto.paper_lab_runs where status='RUNNING'
    order by created_at asc limit 30) r $$;
 revoke all on function public.veto_paper_lab_worker_list() from public,anon,authenticated;
 grant execute on function public.veto_paper_lab_worker_list() to service_role;
 
-create or replace function public.veto_paper_lab_worker_tick(
+create or replace function public.veto_paper_lab_worker_tick_directional(
  p_run_id uuid,p_price numeric,p_volume_24h numeric,p_funding numeric
 ) returns jsonb language plpgsql security definer set search_path='' as $$
 declare r veto.paper_lab_runs%rowtype;
@@ -265,6 +270,7 @@ begin
    p_funding is null or abs(p_funding)>1 then raise exception 'BAD_OBSERVED_MARK';end if;
  select * into r from veto.paper_lab_runs where id=p_run_id for update;
  if r.id is null or r.status<>'RUNNING' then return jsonb_build_object('status','INACTIVE');end if;
+ if r.engine_version<>'DIRECTIONAL_V2' then raise exception 'ENGINE_VERSION_MISMATCH';end if;
  if r.last_tick_at>=v_slot then return jsonb_build_object('status','DUPLICATE');end if;
  if r.qty>0 and r.position_side='FLAT' then raise exception 'BAD_PAPER_POSITION_SIDE';end if;
  if r.qty=0 and r.position_side<>'FLAT' then raise exception 'BAD_PAPER_FLAT_STATE';end if;
@@ -437,7 +443,7 @@ begin
  return jsonb_build_object('status',case when v_halt then 'HALTED' else 'RECORDED' end,
    'decision',v_dec,'reason',v_reason,'mode','PAPER_ONLY');
 end $$;
-revoke all on function public.veto_paper_lab_worker_tick(uuid,numeric,numeric,numeric)
+revoke all on function public.veto_paper_lab_worker_tick_directional(uuid,numeric,numeric,numeric)
  from public,anon,authenticated;
-grant execute on function public.veto_paper_lab_worker_tick(uuid,numeric,numeric,numeric)
+grant execute on function public.veto_paper_lab_worker_tick_directional(uuid,numeric,numeric,numeric)
  to service_role;
