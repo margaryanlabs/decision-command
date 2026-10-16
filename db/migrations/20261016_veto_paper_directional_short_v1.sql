@@ -188,6 +188,16 @@ begin
  select * into r from veto.paper_lab_runs where id=p_run_id for update;
  if r.id is null or r.status<>'RUNNING' then
    return jsonb_build_object('eligible',false,'reason','INACTIVE');end if;
+ -- The worker must prove that the entry preflight applies to the same
+ -- immutable paper direction and that no existing position can be added to.
+ -- Otherwise a stale/incorrect service-role caller could stamp the wrong side.
+ if r.engine_version<>'DIRECTIONAL_V2' or r.qty<>0
+    or r.position_side<>'FLAT'
+    or (r.direction_mode='LONG_ONLY' and p_entry_side<>'BUY')
+    or (r.direction_mode='SHORT_ONLY' and p_entry_side<>'SELL_SHORT')
+    or (r.direction_mode='AUTO' and p_entry_side<>'BOTH') then
+   return jsonb_build_object('eligible',false,'reason','PAPER_L2_DIRECTION_MISMATCH');
+ end if;
  if p_entry_side not in ('BUY','SELL_SHORT','BOTH') or p_entry_side is null
     or p_symbol is distinct from r.symbol
     or p_reference_price is null or p_reference_price<=0 or p_reference_price>100000000
