@@ -29,6 +29,7 @@ type L2EntryEvidence = {
 type Mark = {slot:string;price:number;equity_usd:number;decision:string;reason:string};
 type Fill = {id:string;created_at:string;side:string;modeled_price:number;qty:number;notional_usd:number;fee_usd:number;realized_pnl_delta:number;reason:string};
 type Run = {id:string;symbol:string;strategy:string;status:"RUNNING"|"PAUSED"|"HALTED";
+  engine_version?:"LEGACY"|"DIRECTIONAL_V2";
   direction_mode?:"LONG_ONLY"|"SHORT_ONLY"|"AUTO";
   position_side?:"FLAT"|"LONG"|"SHORT"; short_margin?:number;funding_usd?:number;
   stop_trigger?:number|null;target_trigger?:number|null;
