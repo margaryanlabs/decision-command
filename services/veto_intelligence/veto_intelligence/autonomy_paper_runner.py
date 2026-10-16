@@ -178,6 +178,51 @@ def build_persisted_cycle_intent(
     )
 
 
+def governed_paper_lineage_vetoes(
+    *,
+    cycle_direction: str | None,
+    private_admission_action: str | None,
+    private_admission_direction: str | None,
+    allocation_state: str | None,
+    execution_state: str | None,
+    algorithmic_order: dict[str, Any],
+) -> tuple[str, ...]:
+    """Require the SAME owned governor decision, capital and route authority.
+
+    The SQL Paper Lab's indicator rules cannot authorize this pipeline.
+    Admission, the canonical Autonomy order and the portfolio risk allocation
+    must describe one identical directional trade with valid protective prices.
+    """
+    reasons: list[str] = []
+    order = algorithmic_order
+    side = str(order.get("side") or "").upper()
+    direction = "LONG" if side == "BUY" else "SHORT" if side == "SELL" else None
+    if direction is None:
+        reasons.append("GOVERNED_ORDER_SIDE_MISSING")
+    if str(cycle_direction or "").upper() != direction:
+        reasons.append("GOVERNED_CYCLE_DIRECTION_MISMATCH")
+    if str(private_admission_direction or "").upper() != direction:
+        reasons.append("GOVERNED_ADMISSION_DIRECTION_MISMATCH")
+    expected_action = ("ENTER_" + direction) if direction else None
+    if str(private_admission_action or "").upper() != expected_action:
+        reasons.append("GOVERNED_ADMISSION_ACTION_MISMATCH")
+    if str(allocation_state or "").upper() not in {"ALLOW", "REDUCE"}:
+        reasons.append("GOVERNED_ALLOCATION_NOT_APPROVED")
+    if str(execution_state or "").upper() != "ROUTE":
+        reasons.append("GOVERNED_EXECUTION_NOT_ROUTABLE")
+    entry = _number(order.get("entry"))
+    stop = _number(order.get("stop"))
+    target = _number(order.get("target"))
+    if (
+        entry is None or entry <= 0 or stop is None or stop <= 0
+        or target is None or target <= 0
+        or (direction == "LONG" and not stop < entry < target)
+        or (direction == "SHORT" and not target < entry < stop)
+    ):
+        reasons.append("GOVERNED_PROTECTION_GEOMETRY_INVALID")
+    return tuple(dict.fromkeys(reasons))
+
+
 async def _daily_paper_notional(
     conn: asyncpg.Connection, now: datetime, owner_user_id: str,
 ) -> float:
@@ -544,7 +589,26 @@ async def materialize_autonomy_paper(
                 planned_leverage=_number(row["planned_leverage"]),
                 funding_rate_bps=observed_funding_bps,
             )
-            gate = evaluate_execution_intent(intent, policy, daily_notional_used_usd=daily_used, now=now)
+            # The DB cycle was computed by VETO's shared autonomy engine.
+            # Re-verify its full lineage at execution time; no SQL Lab signal
+            # or client-supplied direction can override this safety boundary.
+            lineage_vetoes = governed_paper_lineage_vetoes(
+                cycle_direction=row["direction"],
+                private_admission_action=admission_snapshot.get("action"),
+                private_admission_direction=admission_snapshot.get("direction"),
+                allocation_state=row["allocation_state"],
+                execution_state=row["execution_state"],
+                algorithmic_order=order,
+            )
+            if lineage_vetoes:
+                intent = replace(intent, decision_state="WAIT", execution_state="WAIT")
+            gate = evaluate_execution_intent(
+                intent, policy, daily_notional_used_usd=daily_used, now=now,
+            )
+            if lineage_vetoes:
+                gate = replace(
+                    gate, reasons=tuple(dict.fromkeys((*gate.reasons, *lineage_vetoes))),
+                )
 
             async with conn.transaction():
                 canonical_decision_id = await _persist_canonical_autonomy_decision(
