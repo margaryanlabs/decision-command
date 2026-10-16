@@ -5,6 +5,7 @@ import { Activity, ArrowRight, Bot, CirclePause, FlaskConical, Play, RefreshCw, 
 import { supabase } from "@/lib/supabase";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import { PaperPositionDesk } from "@/components/agent/paper-position-desk";
+import { PaperGovernorParity } from "@/components/agent/paper-governor-parity";
 import { PaperAdvancedControls } from "@/components/agent/paper-advanced-controls";
 import { PaperFillInspector } from "@/components/agent/paper-fill-inspector";
 import { PaperTradeReplay } from "@/components/agent/paper-trade-replay";
@@ -401,6 +402,7 @@ export function ServerPaperLab({ru}:{ru:boolean}){
         {error&&<div role="alert" className="mt-4 rounded-xl border border-amber-300/20 p-3 text-xs text-[color:var(--paper-warning)]">{error}</div>}
       </section>
     </div>
+    <PaperGovernorParity key={ownerEpoch+":"+(selected?.id??"none")} runId={selected?.id??null} ru={ru}/>
     <PaperPositionDesk symbol={selected?.symbol??symbol} position={position} engineStatus={selected?.status??null} ru={ru}/>
     <PaperAdvancedControls position={position} runStatus={selected?.status??null} ru={ru}
       stopPct={stopPct} targetPct={targetPct}
