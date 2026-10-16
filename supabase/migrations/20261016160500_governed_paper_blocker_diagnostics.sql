@@ -90,12 +90,12 @@ begin
           or a.event_ts < v_now-interval '2 minutes'
           or a.expires_at <= v_now
           then 'TRADE_ADMISSION_STALE'
-        when a.action not in ('ENTER_LONG','ENTER_SHORT')
+        when coalesce(a.action,'WAIT') not in ('ENTER_LONG','ENTER_SHORT')
           then 'TRADE_ADMISSION_WAIT'
         when x.assessed_at is null then 'PAPER_ALLOCATION_MISSING'
-        when x.state not in ('ALLOW','REDUCE') then 'PAPER_ALLOCATION_VETO'
+        when coalesce(x.state,'UNKNOWN') not in ('ALLOW','REDUCE') then 'PAPER_ALLOCATION_VETO'
         when r.created_at is null then 'PAPER_ROUTE_MISSING'
-        when r.state <> 'ROUTE' then 'PAPER_ROUTE_NOT_EXECUTABLE'
+        when coalesce(r.state,'UNKNOWN') <> 'ROUTE' then 'PAPER_ROUTE_NOT_EXECUTABLE'
         when g.created_at is null or g.created_at < v_now-interval '3 minutes'
           or g.created_at > v_now+interval '5 seconds'
           then 'PAPER_GOVERNOR_STALE'
