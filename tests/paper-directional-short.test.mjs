@@ -6,6 +6,7 @@ import { buildReplayTrades } from "../src/domain/paper-trade-replay.ts";
 import { simulatePaperAlternative } from "../src/domain/paper-strategy-simulator.ts";
 
 const sql = readFileSync(new URL("../db/migrations/20261016_veto_paper_directional_short_v1.sql", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../supabase/functions/veto-paper-lab-worker/index.ts", import.meta.url), "utf8");
 
 test("short has inverse profit and inverse stop / target", () => {
   const now = Date.parse("2026-10-16T10:00:00Z");
@@ -53,4 +54,21 @@ test("SHORT paper replay keeps direction and models adverse BUY-to-cover executi
   assert.equal(stop.reason,"STOP");
   assert.ok(stop.modeledNetPnlUsd<0);
   assert.ok(stop.simulatedExitPrice>100.75);
+});
+
+test("existing accounts retain the legacy worker and do not inherit experimental short execution",()=>{
+  assert.match(sql,/default 'LEGACY'/);
+  assert.match(sql,/veto_paper_lab_worker_tick_directional/);
+  assert.doesNotMatch(sql,/create or replace function public\.veto_paper_lab_worker_tick\(/);
+  assert.match(sql,/ENGINE_VERSION_MISMATCH/);
+  assert.match(sql,/paper_lab_legacy_side_metadata/);
+  assert.match(worker,/run\.engine_version === "DIRECTIONAL_V2"/);
+  assert.match(worker,/: "veto_paper_lab_worker_tick";/);
+});
+test("directional paper cannot claim legacy short-free forward proof",()=>{
+  assert.match(sql,/FORWARD_SHORT_NOT_YET_VALIDATED/);
+  assert.match(sql,/direction_mode='LONG_ONLY'/);
+  assert.match(sql,/veto_paper_lab_governance_status/);
+  assert.match(sql,/parity_executable',false/);
+  assert.match(sql,/p.owner_user_id=v_uid/);
 });
