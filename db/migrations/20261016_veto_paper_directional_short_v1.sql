@@ -16,6 +16,38 @@ alter table veto.paper_lab_runs
 -- Existing long exposure must be explicitly identified, no price or P&L rewrite.
 update veto.paper_lab_runs set position_side='LONG' where qty>0 and position_side='FLAT';
 
+-- The unchanged legacy tick never wrote position_side. Keep this metadata
+-- synchronized without changing its quantities, cash, signals or transactions.
+create or replace function veto.paper_lab_legacy_side_metadata()
+returns trigger language plpgsql set search_path='' as $
+begin
+ if new.engine_version='LEGACY' then
+   new.position_side:=case when new.qty>0 then 'LONG' else 'FLAT' end;
+ end if;
+ return new;
+end $;
+drop trigger if exists paper_lab_legacy_side_sync on veto.paper_lab_runs;
+create trigger paper_lab_legacy_side_sync
+ before insert or update of qty on veto.paper_lab_runs
+ for each row execute function veto.paper_lab_legacy_side_metadata();
+
+-- Existing forward proof compares BUY -> CLOSE. Until a new, independently
+-- validated SHORT proof protocol ships, refuse misleading directional locks.
+create or replace function veto.paper_forward_direction_guard()
+returns trigger language plpgsql set search_path='' as $
+begin
+ if not exists(
+   select 1 from veto.paper_lab_runs r
+   where r.id=new.run_id and r.engine_version='LEGACY'
+     and r.direction_mode='LONG_ONLY'
+ ) then raise exception 'FORWARD_SHORT_NOT_YET_VALIDATED';end if;
+ return new;
+end $;
+drop trigger if exists paper_forward_guard_direction on veto.paper_forward_studies;
+create trigger paper_forward_guard_direction
+ before insert on veto.paper_forward_studies
+ for each row execute function veto.paper_forward_direction_guard();
+
 alter table veto.paper_lab_fills drop constraint if exists paper_lab_fills_side_check;
 alter table veto.paper_lab_fills add constraint paper_lab_fills_side_check
  check(side in ('BUY','CLOSE','SELL_SHORT','BUY_TO_COVER'));
@@ -281,15 +313,19 @@ begin
    v_funding_delta:=case when r.position_side='SHORT' then 1 else -1 end
      * r.qty*p_price*p_funding*v_secs/3600;
    if r.cash_usd+v_funding_delta<0 then
-     raise exception 'PAPER_FUNDING_CASH_BREACH';end if;
+     -- Never leave an open short silently running after unaffordable funding.
+     -- Charge available simulated cash, close at observed price and halt.
+     v_funding_delta:=-r.cash_usd;
+     v_halt:=true;v_reason:='FUNDING_CASH_EXHAUSTED';
+   end if;
    r.cash_usd:=r.cash_usd+v_funding_delta;
  end if;
  v_equity:=case when r.position_side='SHORT' then
    r.cash_usd+r.short_margin_usd+r.basis_usd-r.qty*p_price
    else r.cash_usd+r.qty*p_price end;
  if v_equity<=0 then
-   update veto.paper_lab_runs set status='HALTED',updated_at=v_now where id=r.id;
-   return jsonb_build_object('status','HALTED','reason','ZERO_EQUITY');end if;
+   v_halt:=true;v_reason:='INSOLVENCY_EXIT';
+ end if;
  select count(*),avg(price) filter(where rn<=3),avg(price),
    max(price) filter(where rn<=11),min(price) filter(where rn<=11),
    max(price) filter(where rn=1)
@@ -301,7 +337,10 @@ begin
    v_slow:=(v_slow*11+p_price)/12;
  end if;
  -- Max-drawdown and stop exits precede cooldown: risk exits are never blocked.
- if r.high_water_usd>0 and v_equity<r.high_water_usd*0.95 then
+ if v_halt then
+   v_dec:=case when r.qty=0 then 'BLOCKED'
+     when r.position_side='SHORT' then 'BUY_TO_COVER' else 'CLOSE' end;
+ elsif r.high_water_usd>0 and v_equity<r.high_water_usd*0.95 then
    v_halt:=true;v_reason:='MAX_DRAWDOWN_EXIT';
    if r.qty>0 then
      v_dec:=case when r.position_side='SHORT' then 'BUY_TO_COVER' else 'CLOSE' end;
