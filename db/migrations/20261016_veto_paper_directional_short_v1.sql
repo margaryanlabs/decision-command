@@ -38,8 +38,7 @@ returns trigger language plpgsql set search_path='' as $
 begin
  if not exists(
    select 1 from veto.paper_lab_runs r
-   where r.id=new.run_id and r.engine_version='LEGACY'
-     and r.direction_mode='LONG_ONLY'
+   where r.id=new.run_id and r.direction_mode='LONG_ONLY'
  ) then raise exception 'FORWARD_SHORT_NOT_YET_VALIDATED';end if;
  return new;
 end $;
