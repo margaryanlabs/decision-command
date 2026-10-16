@@ -19,13 +19,13 @@ update veto.paper_lab_runs set position_side='LONG' where qty>0 and position_sid
 -- The unchanged legacy tick never wrote position_side. Keep this metadata
 -- synchronized without changing its quantities, cash, signals or transactions.
 create or replace function veto.paper_lab_legacy_side_metadata()
-returns trigger language plpgsql set search_path='' as $
+returns trigger language plpgsql set search_path='' as $$
 begin
  if new.engine_version='LEGACY' then
    new.position_side:=case when new.qty>0 then 'LONG' else 'FLAT' end;
  end if;
  return new;
-end $;
+end $$;
 drop trigger if exists paper_lab_legacy_side_sync on veto.paper_lab_runs;
 create trigger paper_lab_legacy_side_sync
  before insert or update of qty on veto.paper_lab_runs
@@ -34,14 +34,14 @@ create trigger paper_lab_legacy_side_sync
 -- Existing forward proof compares BUY -> CLOSE. Until a new, independently
 -- validated SHORT proof protocol ships, refuse misleading directional locks.
 create or replace function veto.paper_forward_direction_guard()
-returns trigger language plpgsql set search_path='' as $
+returns trigger language plpgsql set search_path='' as $$
 begin
  if not exists(
    select 1 from veto.paper_lab_runs r
    where r.id=new.run_id and r.direction_mode='LONG_ONLY'
  ) then raise exception 'FORWARD_SHORT_NOT_YET_VALIDATED';end if;
  return new;
-end $;
+end $$;
 drop trigger if exists paper_forward_guard_direction on veto.paper_forward_studies;
 create trigger paper_forward_guard_direction
  before insert on veto.paper_forward_studies
@@ -125,7 +125,7 @@ grant execute on function public.veto_paper_lab_control_directional(text,text,te
 create or replace function public.veto_paper_lab_position_levels(
  p_run_id uuid, p_stop_price numeric, p_target_price numeric,
  p_expected_qty numeric, p_expected_basis numeric
-) returns jsonb language plpgsql security definer set search_path='' as $
+) returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  v_uid uuid := (select auth.uid());
  r veto.paper_lab_runs%rowtype;
@@ -166,7 +166,7 @@ begin
  return jsonb_build_object('id',r.id,
    'stop_trigger',p_stop_price,'target_trigger',p_target_price,
    'mode',case when p_stop_price is null then 'DEFAULT' else 'CUSTOM' end);
-end $;
+end $$;
 revoke all on function public.veto_paper_lab_position_levels(uuid,numeric,numeric,numeric,numeric)
  from public,anon,authenticated;
 grant execute on function public.veto_paper_lab_position_levels(uuid,numeric,numeric,numeric,numeric)
