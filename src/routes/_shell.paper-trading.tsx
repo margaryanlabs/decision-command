@@ -15,6 +15,7 @@ import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { ServerPaperPortfolio } from "@/components/agent/server-paper-portfolio";
 import { ServerPaperLab } from "@/components/agent/server-paper-lab";
+import { GovernedPaperDesk } from "@/components/agent/governed-paper-desk";
 import { PaperCandlestickChart } from "@/components/agent/paper-candlestick-chart";
 import "@/components/agent/paper-appearance.css";
 import {
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/_shell/paper-trading")({
 });
 
 const STORAGE = "veto:paper:manual-tab:v1:";
-type DeskView = "server" | "terminal" | "research" | "account";
+type DeskView = "server" | "governed" | "terminal" | "research" | "account";
 type AgentNote = { at: number; action: string; reason: string; symbol: string };
 const STRATEGIES: Array<{ id: PaperAgentStrategy; name: string; ru: string; en: string }> = [
   { id: "MOMENTUM", name: "Velocity 4/12", ru: "Ускорение цены · подтверждение средних 4 и 12", en: "Observed price acceleration · 4/12 confirmation" },
@@ -257,8 +258,9 @@ function PaperTradingTerminal() {
             <span className="inline-flex h-2 w-2 rounded-full bg-[#ff553d]" /> VETO INTELLIGENCE
             <span className="text-[color:var(--paper-secondary)]">/</span> PAPER TRADING ARENA <span className="text-[color:var(--paper-secondary)]">/</span> 01
           </div>
-          <h1 className={(view === "server" ? "mt-2 text-[clamp(1.6rem,3.2vw,2.5rem)]" : "mt-4 text-[clamp(2.1rem,4.4vw,4.1rem)]") + " font-semibold leading-[1.08] tracking-[-.045em]"}>{view === "server" ? "VETO Paper Trading" : t.title}</h1>
-          <p className={(view === "server" ? "mt-2" : "mt-4") + " max-w-xl text-xs leading-5 text-[color:var(--paper-secondary)]"}>{view === "server" ? (ru ? "Свечи реального рынка · Автономные виртуальные агенты · Проверяемый P&L" : "Observed candles · Autonomous paper agents · Traceable P&L") : t.subtitle}</p>
+          <h1 className={(view === "server" ? "mt-2 text-[clamp(1.6rem,3.2vw,2.5rem)]" : "mt-4 text-[clamp(2.1rem,4.4vw,4.1rem)]") + " font-semibold leading-[1.08] tracking-[-.045em]"}>{view === "server" ? "VETO Paper Trading" : view === "governed" ? "VETO Governed Paper" : t.title}</h1>
+          <p className={(view === "server" ? "mt-2" : "mt-4") + " max-w-xl text-xs leading-5 text-[color:var(--paper-secondary)]"}>{view === "server" ? (ru ? "Свечи реального рынка · Автономные виртуальные агенты · Проверяемый P&L" : "Observed candles · Autonomous paper agents · Traceable P&L")
+ : view === "governed" ? (ru ? "Настоящие решения VETO · Единый Risk Engine · Виртуальные исполнения" : "Recorded VETO decisions · Shared risk policy · Simulated executions") : t.subtitle}</p>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-2 lg:max-w-[340px] lg:justify-end">
           <div className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[.035] px-4 text-[10px] font-bold uppercase tracking-[.13em] text-[color:var(--paper-secondary)]">
@@ -272,7 +274,7 @@ function PaperTradingTerminal() {
         </div>
       </div>
       <div className={"relative flex flex-wrap items-center gap-2 border-t border-white/10 " + (view === "server" ? "mt-4 pt-3" : "mt-7 pt-5")} role="tablist" aria-label="Paper arena">
-        {([["server", ru ? "Терминал 24/7" : "24/7 Trading Desk"], ["terminal", ru ? "Ручная практика" : "Manual practice"], ["research", t.research], ["account", t.account]] as const).map(([id, label]) =>
+        {([["server", ru ? "Терминал 24/7" : "24/7 Trading Desk"], ["governed", ru ? "VETO / Единый интеллект" : "Governed Paper"], ["terminal", ru ? "Ручная практика" : "Manual practice"], ["research", t.research], ["account", t.account]] as const).map(([id, label]) =>
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
             className={"min-h-11 rounded-xl px-4 text-xs font-semibold transition " + (view === id ?
               "border border-[var(--paper-accent-border)] bg-[var(--paper-accent-muted)] text-[color:var(--paper-ink)]" : "bg-white/[.045] text-[color:var(--paper-secondary)] hover:bg-white/10")}>{label}</button>)}
@@ -280,6 +282,7 @@ function PaperTradingTerminal() {
     </div>
 
     {view === "server" && <ServerPaperLab ru={ru} />}
+    {view === "governed" && <GovernedPaperDesk ru={ru} />}
 
     {view === "terminal" && <>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
