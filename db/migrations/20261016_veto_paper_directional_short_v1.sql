@@ -485,3 +485,42 @@ revoke all on function public.veto_paper_lab_worker_tick_directional(uuid,numeri
  from public,anon,authenticated;
 grant execute on function public.veto_paper_lab_worker_tick_directional(uuid,numeric,numeric,numeric)
  to service_role;
+
+
+-- Read-only comparison with existing, separately governed autonomy decisions.
+-- This deliberately does not authorize paper or live execution: the engines
+-- are not yet the same, and a stale WAIT is not a tradable directive.
+create or replace function public.veto_paper_lab_governance_status(p_run_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_uid uuid := (select auth.uid());
+ r veto.paper_lab_runs%rowtype;
+ v_at timestamptz;v_state text;v_direction text;v_mode text;v_reason text;
+begin
+ if v_uid is null then raise exception 'AUTH_REQUIRED';end if;
+ select * into r from veto.paper_lab_runs x
+  where x.id=p_run_id and x.owner_user_id=v_uid;
+ if not found then raise exception 'PAPER_RUN_NOT_OWNED';end if;
+ select c.created_at,c.final_state,c.direction,c.mode,
+   coalesce(c.reasons[1],'NO_REASON')
+ into v_at,v_state,v_direction,v_mode,v_reason
+ from veto.bot_autonomy_cycles c
+ join veto.paper_portfolios p on p.paper_portfolio_id=c.paper_portfolio_id
+ where p.owner_user_id=v_uid and c.symbol=r.symbol
+ order by c.created_at desc limit 1;
+ return jsonb_build_object(
+  'run_id',r.id,'engine_version',r.engine_version,
+  'parity_executable',false,'real_money_authority',false,
+  'latest_governed_at',v_at,'latest_governed_state',v_state,
+  'latest_governed_direction',v_direction,'latest_governed_mode',v_mode,
+  'latest_governed_reason',v_reason,
+  'governed_fresh',coalesce(v_at>=clock_timestamp()-interval '3 minutes'
+     and v_at<=clock_timestamp()+interval '5 seconds',false),
+  'status',case when v_at is null then 'NO_LINKED_GOVERNED_DECISION'
+    when v_at<clock_timestamp()-interval '3 minutes' then 'STALE_GOVERNOR'
+    when v_state<>'READY' then 'GOVERNOR_NOT_READY'
+    else 'READ_ONLY_SIGNAL_NOT_EXECUTION_AUTHORITY' end);
+end $$;
+revoke all on function public.veto_paper_lab_governance_status(uuid)
+ from public,anon,authenticated;
+grant execute on function public.veto_paper_lab_governance_status(uuid)
+ to authenticated;
