@@ -34,7 +34,11 @@ Deno.serve(async (request: Request) => {
   if (active.error || !Array.isArray(active.data)) {
     return json({ error: "ACTIVE_RUNS_UNAVAILABLE" }, 503);
   }
-  type Run = { id: string; symbol: string; cash: number | string; qty: number | string };
+  type Run = {
+    id: string; symbol: string; cash: number | string; qty: number | string;
+    direction_mode?: "LONG_ONLY" | "SHORT_ONLY" | "AUTO";
+    engine_version?: "LEGACY" | "DIRECTIONAL_V2";
+  };
   const rows: Run[] = (active.data as unknown[]).filter((run): run is Run =>
     typeof run === "object" && run !== null && typeof (run as Run).id === "string" &&
     typeof (run as Run).symbol === "string" &&
@@ -74,7 +78,10 @@ Deno.serve(async (request: Request) => {
 
   // PUBLIC L2 evidence: one bounded unauthenticated order-book observation
   // per *unique symbol* per scheduler cycle. Never call exchange account or order APIs.
-  type Depth = { symbol:string; at:number; bid:number; ask:number; asks:Array<{px:number;sz:number}> };
+  type Depth = {
+    symbol:string; at:number; bid:number; ask:number;
+    bids:Array<{px:number;sz:number}>; asks:Array<{px:number;sz:number}>;
+  };
   const depthBySymbol = new Map<string,Depth>();
   const uniqueSymbols = [...new Set(rows.map(run=>run.symbol))].slice(0, 12);
   await Promise.all(uniqueSymbols.map(async symbol=>{
@@ -108,7 +115,7 @@ Deno.serve(async (request: Request) => {
       };
       const bids=parsed(rawBids,true),asks=parsed(rawAsks,false);
       if(!bids||!asks||bids[0]!.px>=asks[0]!.px)return;
-      depthBySymbol.set(symbol,{symbol,at,bid:bids[0]!.px,ask:asks[0]!.px,asks});
+      depthBySymbol.set(symbol,{symbol,at,bid:bids[0]!.px,ask:asks[0]!.px,bids,asks});
     }catch{/* The entry gate fails closed; an existing position may still close. */}
   }));
   const gateStatus = { ELIGIBLE:0, BLOCKED:0, UNAVAILABLE:0 };
@@ -118,31 +125,55 @@ Deno.serve(async (request: Request) => {
     if (!mark) { result.UNAVAILABLE++; continue; }
     const depth=depthBySymbol.get(run.symbol);
     const cash=finite(run.cash),qty=finite(run.qty);
-    if(depth && cash!==null && cash>=0 && qty!==null && qty>=0){
-      const expected=Math.min(cash/1.001,(cash+qty*mark.price)*0.19);
+    // No pre-entry depth needed while an existing virtual position is open.
+    // AUTO requires BOTH sides of liquidity to pass; SHORT uses bids,
+    // LONG uses asks. Bad/unknown mode fails closed.
+    if(depth && cash!==null && cash>=0 && qty===0 &&
+       ["LONG_ONLY","SHORT_ONLY","AUTO"].includes(run.direction_mode ?? "LONG_ONLY")){
+      const mode=run.direction_mode ?? "LONG_ONLY";
+      const expected=Math.min(cash/1.001,cash*0.19);
       const mid=(depth.bid+depth.ask)/2;
       const desiredQty=mid>0?expected/mid:0;
-      let matched=0,gross=0;
-      for(const level of depth.asks){
-        if(matched>=desiredQty-1e-12)break;
-        const take=Math.min(level.sz,Math.max(0,desiredQty-matched));
-        matched+=take;gross+=take*level.px;
-      }
-      const coverage=desiredQty>0 ? Math.max(0,Math.min(100,matched/desiredQty*100)):0;
-      const average=matched>0?gross/matched:null;
-      const impact=average!==null?Math.max(0,(average/mid-1)*10000):10000;
+      const assess=(levels:Array<{px:number;sz:number}>,sell:boolean)=>{
+        let matched=0,gross=0;
+        for(const level of levels){
+          if(matched>=desiredQty-1e-12)break;
+          const take=Math.min(level.sz,Math.max(0,desiredQty-matched));
+          matched+=take;gross+=take*level.px;
+        }
+        const coverage=desiredQty>0?Math.max(0,Math.min(100,matched/desiredQty*100)):0;
+        const average=matched>0?gross/matched:null;
+        const impact=average!==null?Math.max(0,(sell?1-average/mid:average/mid-1)*10000):10000;
+        return {coverage,impact};
+      };
+      const ask=assess(depth.asks,false),bid=assess(depth.bids,true);
+      const coverage=mode==="AUTO"?Math.min(ask.coverage,bid.coverage)
+        :mode==="SHORT_ONLY"?bid.coverage:ask.coverage;
+      const impact=mode==="AUTO"?Math.max(ask.impact,bid.impact)
+        :mode==="SHORT_ONLY"?bid.impact:ask.impact;
+      const payload={
+        p_run_id:run.id,p_symbol:run.symbol,p_reference_price:mark.price,
+        p_observed_ms:depth.at,p_bid:depth.bid,p_ask:depth.ask,
+        p_requested_usd:expected,p_coverage_pct:coverage,p_impact_bps:impact,
+      };
       try{
-        const evidence=await client.rpc("veto_paper_lab_worker_l2_gate",{
-          p_run_id:run.id,p_symbol:run.symbol,p_reference_price:mark.price,
-          p_observed_ms:depth.at,p_bid:depth.bid,p_ask:depth.ask,
-          p_requested_usd:expected,p_coverage_pct:coverage,p_impact_bps:impact,
-        });
+        // Old LONG RPC remains available throughout a staged deployment.
+        const evidence=mode==="LONG_ONLY"
+          ?await client.rpc("veto_paper_lab_worker_l2_gate",payload)
+          :await client.rpc("veto_paper_lab_worker_l2_gate_v2",{
+             ...payload,p_entry_side:mode==="SHORT_ONLY"?"SELL_SHORT":"BOTH",
+           });
         if(evidence.error) gateStatus.UNAVAILABLE++;
         else if((evidence.data as {eligible?:unknown}|null)?.eligible===true)gateStatus.ELIGIBLE++;
         else gateStatus.BLOCKED++;
       }catch {gateStatus.UNAVAILABLE++;}
     }else gateStatus.UNAVAILABLE++;
-    const { data, error } = await client.rpc("veto_paper_lab_worker_tick", {
+    // Keep the two existing legacy paper accounts on their original audited
+    // SQL engine. Directional research is opt-in and cannot mutate that logic.
+    const tickFunction = run.engine_version === "DIRECTIONAL_V2"
+      ? "veto_paper_lab_worker_tick_directional"
+      : "veto_paper_lab_worker_tick";
+    const { data, error } = await client.rpc(tickFunction, {
       p_run_id: run.id, p_price: mark.price,
       p_volume_24h: mark.volume, p_funding: mark.funding,
     });
