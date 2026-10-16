@@ -4,6 +4,8 @@ from datetime import datetime, timedelta, timezone
 from veto_intelligence.autonomy_paper_runner import (
     build_persisted_cycle_intent,
     effective_execution_policy,
+    governed_paper_lineage_vetoes,
+    _daily_paper_notional,
 )
 from veto_intelligence.execution_control import ExecutionMode, ExecutionPolicy, evaluate_execution_intent
 
@@ -139,6 +141,78 @@ class AutonomyPaperRunnerTests(unittest.TestCase):
         )
         self.assertTrue(result.executable)
         self.assertEqual(result.mode, ExecutionMode.SHADOW)
+
+
+class GovernedPaperLineageTests(unittest.TestCase):
+    def valid(self, side="BUY"):
+        short = side=="SELL"
+        return dict(
+            cycle_direction="SHORT" if short else "LONG",
+            private_admission_action="ENTER_SHORT" if short else "ENTER_LONG",
+            private_admission_direction="short" if short else "long",
+            allocation_state="REDUCE",
+            execution_state="ROUTE",
+            algorithmic_order=dict(
+                state="READY",side=side,entry=100.0,
+                stop=102.0 if short else 98.0,
+                target=95.0 if short else 105.0,
+                notional_usd=500.0,
+            ),
+        )
+
+    def test_legitimate_long_and_short_share_same_risk_lineage(self):
+        self.assertEqual(governed_paper_lineage_vetoes(**self.valid()),())
+        self.assertEqual(governed_paper_lineage_vetoes(**self.valid("SELL")),())
+
+    def test_direction_mismatch_never_becomes_paper_fill(self):
+        v=self.valid("SELL")
+        v["private_admission_action"]="ENTER_LONG"
+        v["cycle_direction"]="LONG"
+        errors=governed_paper_lineage_vetoes(**v)
+        self.assertIn("GOVERNED_ADMISSION_ACTION_MISMATCH",errors)
+        self.assertIn("GOVERNED_CYCLE_DIRECTION_MISMATCH",errors)
+
+    def test_reverse_stops_cannot_pass_same_governance_gate(self):
+        v=self.valid("SELL")
+        v["algorithmic_order"]["stop"]=99
+        v["algorithmic_order"]["target"]=101
+        self.assertIn(
+            "GOVERNED_PROTECTION_GEOMETRY_INVALID",
+            governed_paper_lineage_vetoes(**v),
+        )
+
+    def test_missing_route_or_risk_approval_fails_closed(self):
+        v=self.valid()
+        v["allocation_state"]="WAIT"
+        v["execution_state"]="VETO"
+        errors=governed_paper_lineage_vetoes(**v)
+        self.assertIn("GOVERNED_ALLOCATION_NOT_APPROVED",errors)
+        self.assertIn("GOVERNED_EXECUTION_NOT_ROUTABLE",errors)
+
+    def test_no_admission_snapshot_cannot_make_ready_trade(self):
+        v=self.valid()
+        v["private_admission_action"]=None
+        self.assertIn(
+            "GOVERNED_ADMISSION_ACTION_MISMATCH",
+            governed_paper_lineage_vetoes(**v),
+        )
+
+
+class PaperBudgetIsolationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_daily_paper_risk_budget_requires_owner_id(self):
+        class Conn:
+            async def fetchval(self,*args):
+                self.args=args
+                return 350.0
+        conn=Conn()
+        owner="a34921a1-1133-436e-8e0a-4abacb94e110"
+        now=datetime(2026,10,16,tzinfo=timezone.utc)
+        value=await _daily_paper_notional(conn,now,owner)
+        self.assertEqual(value,350.0)
+        self.assertIn("user_id=$2::uuid",conn.args[0])
+        self.assertEqual(conn.args[2],owner)
+        with self.assertRaises(ValueError):
+            await _daily_paper_notional(conn,now,"")
 
 
 if __name__ == "__main__":
