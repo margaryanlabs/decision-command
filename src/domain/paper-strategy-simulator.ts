@@ -50,10 +50,12 @@ export function simulatePaperAlternative(
    !finite(entry.modeled_price)||entry.modeled_price<=0||
    !finite(entry.fee_usd)||entry.fee_usd<0)return null;
  const entryPrice=entry.modeled_price,quantity=entry.qty;
+ const isShort=entry.side==="SELL_SHORT";
+ if(!isShort&&entry.side!=="BUY")return null;
  const entryFeeUsd=entry.fee_usd;
  const entryCostUsd=quantity*entryPrice+entryFeeUsd;
- const stopLevel=entryPrice*(1-p.stopPct/100);
- const targetLevel=entryPrice*(1+p.targetPct/100);
+ const stopLevel=entryPrice*(isShort?1+p.stopPct/100:1-p.stopPct/100);
+ const targetLevel=entryPrice*(isShort?1-p.targetPct/100:1+p.targetPct/100);
  const base:PaperSimResult={
   reason:"WAITING_FOR_ENTRY",status:"WAITING",entryAt,entryPrice,entryCostUsd,
   entryFeeUsd,quantity,stopLevel,targetLevel,barsObserved:0,
@@ -86,18 +88,20 @@ export function simulatePaperAlternative(
    if(c.openTime-prior.openTime!==span)
      return {...fail(base,"SOURCE_GAP","INCOMPLETE"),barsObserved:observed};
    observed++;
-   const stopTouch=c.low<=stopLevel;
-   const targetTouch=c.high>=targetLevel;
+   const stopTouch=isShort?c.high>=stopLevel:c.low<=stopLevel;
+   const targetTouch=isShort?c.low<=targetLevel:c.high>=targetLevel;
    const timeLimit=observed>=p.maxBars;
    if(stopTouch||targetTouch||timeLimit){
      const reason:PaperSimulationReason=stopTouch?"STOP":targetTouch?"TAKE_PROFIT":"TIME_LIMIT";
      // Stop gap gets worse OPEN, profitable gap gets at most TARGET. OHLC
      // cannot establish the chronological ordering of both extremes.
-     const trigger=stopTouch?Math.min(c.open,stopLevel):
+     const trigger=stopTouch?(isShort?Math.max(c.open,stopLevel):Math.min(c.open,stopLevel)):
        targetTouch?targetLevel:c.close;
-     const exitPrice=trigger*(1-SLIPPAGE);
+     const exitPrice=trigger*(isShort?1+SLIPPAGE:1-SLIPPAGE);
      const exitFee=quantity*exitPrice*FEE;
-     const pnl=quantity*exitPrice-exitFee-entryCostUsd;
+     const pnl=isShort
+       ?quantity*entryPrice-entryFeeUsd-quantity*exitPrice-exitFee
+       :quantity*exitPrice-exitFee-entryCostUsd;
      return {...base,status:"EXITED",reason,barsObserved:observed,
        simulatedExitAt:c.closeTime,simulatedExitPrice:exitPrice,
        modeledExitFeeUsd:exitFee,modeledNetPnlUsd:pnl,
