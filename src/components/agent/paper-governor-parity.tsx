@@ -21,7 +21,7 @@ export function PaperGovernorParity({runId,ru}:{runId:string|null;ru:boolean}){
    setData(null);setError("");
    if(!runId||!supabase)return;
    setBusy(true);
-   void supabase.rpc("veto_paper_lab_governance_status",{p_run_id:runId})
+   void Promise.resolve(supabase.rpc("veto_paper_lab_governance_status",{p_run_id:runId}))
      .then(({data:result,error:e})=>{
        if(!live)return;
        if(e)throw e;
