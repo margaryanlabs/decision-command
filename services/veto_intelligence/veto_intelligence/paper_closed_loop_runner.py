@@ -12,7 +12,26 @@ from .paper_intent_risk_reconciler import reconcile_paper_intent_loss_streak
 from .paper_pretrade_runner import produce_paper_pretrade_evidence
 
 
-PAPER_CLOSED_LOOP_VERSION = "paper-closed-loop-v3-stage-timeouts"
+PAPER_CLOSED_LOOP_VERSION = "paper-closed-loop-v4-rotating-symbols"
+# Keep a whole-market full cycle bounded by small batches. The former
+# all-symbols bridge was regularly timing out at 60s and starving later stages.
+# No risk gate is weakened and no paper or live order can be created by batching.
+PAPER_SYMBOLS_PER_TICK = 2
+
+
+def rotating_paper_symbol_batch(
+    symbols: tuple[str, ...], cursor: int, size: int = PAPER_SYMBOLS_PER_TICK
+) -> tuple[tuple[str, ...], int]:
+    """Cycle over every enabled instrument without repeatedly favoring BTC/ETH."""
+    if not symbols:
+        return (), 0
+    if size < 1 or size > 4:
+        raise ValueError("paper symbol batch must stay between 1 and 4")
+    unique = tuple(dict.fromkeys(symbols))
+    start = cursor % len(unique)
+    batch = tuple(unique[(start + i) % len(unique)] for i in range(min(size, len(unique))))
+    return batch, (start + len(batch)) % len(unique)
+
 _STAGE_RESULT = TypeVar("_STAGE_RESULT")
 
 
@@ -77,6 +96,10 @@ async def paper_closed_loop_loop(
     *,
     interval_seconds: int = 2,
 ) -> None:
+    cursor = 0
     while True:
-        await paper_closed_loop_tick(pool, symbols)
+        batch, cursor = rotating_paper_symbol_batch(symbols, cursor)
+        # Accounting, mark and risk reconciliation still execute every tick.
+        # Only the expensive pretrade and governed-strategy evaluation rotate.
+        await paper_closed_loop_tick(pool, batch)
         await asyncio.sleep(interval_seconds)
