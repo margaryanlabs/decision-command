@@ -39,7 +39,9 @@ test("privacy: owner-only read RPC, no unauthenticated table access",()=>{
 test("Edge reads only public L2 and never calls exchange order endpoints",()=>{
  assert.match(worker,/body:JSON\.stringify\(\{type:"l2Book",coin:symbol\}\)/);
  assert.match(worker,/client\.rpc\("veto_paper_lab_worker_l2_gate"/);
- assert.ok(worker.indexOf('client.rpc("veto_paper_lab_worker_l2_gate"')<worker.indexOf('client.rpc("veto_paper_lab_worker_tick"'));
+ assert.ok(worker.indexOf('client.rpc("veto_paper_lab_worker_l2_gate"')<worker.indexOf('client.rpc(tickFunction'));
+ assert.match(worker,/engine_version === "DIRECTIONAL_V2"/);
+ assert.match(worker,/veto_paper_lab_worker_tick_directional/);
  assert.doesNotMatch(worker,/\/exchange|\/order|\/place_order|privateKey|secretKey|submitOrder|createOrder/);
 });
 test("UI distinguishes observed funding from actual paper costs",()=>{
