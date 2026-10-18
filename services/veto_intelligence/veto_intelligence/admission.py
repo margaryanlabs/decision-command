@@ -240,9 +240,15 @@ def evaluate_trade_admission(
         reviews.append("EDGE_DOES_NOT_CLEAR_COST_AND_RISK_HURDLE")
         reevaluate.append("Require forecast edge to clear spread, slippage and the policy risk premium.")
 
+    # A low admission score is a separate, actionable blocker even when the
+    # economic hurdle is also missed; reporting only edge masks this gate.
+    if score < p.min_admission_score:
+        reviews.append("SCORE_BELOW_ADMISSION_THRESHOLD")
+        reevaluate.append("Wait for the independently observed admission score to reach the policy minimum.")
+
     if vetoes:
         decision: Decision = "VETO"
-    elif score < p.min_admission_score or reviews:
+    elif reviews:
         decision = "WAIT"
     else:
         decision = "ENTER_LONG" if direction == "LONG" else "ENTER_SHORT"

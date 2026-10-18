@@ -8,6 +8,7 @@ import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { PublicNav } from "@/components/public/public-nav";
 import { LiveOpportunityBoard } from "@/components/public/live-opportunity-board";
+import { LiveEntryForensics } from "@/components/public/live-entry-forensics";
 import { LivePerformancePanel } from "@/components/public/live-performance-panel";
 import { LiveDiscoveryPanel } from "@/components/public/live-discovery-panel";
 import { DISCOVERY_MARKET_SYMBOLS } from "@/domain/market-discovery";
@@ -100,6 +101,7 @@ function VetoLivePage() {
           activeSymbol={snapshot.symbol}
           onSelect={setSymbol}
         />
+        <LiveEntryForensics now={radar.now} />
         <LiveDiscoveryPanel
           markets={radar.markets.markets}
           connection={radar.markets.connection}

@@ -36,6 +36,30 @@ class BlockingBookBatchHandler:
         await self.release_books.wait()
 
 
+class StreamTopicFreshnessTests(unittest.TestCase):
+    def test_partial_active_market_socket_does_not_mask_stale_book_symbols(self):
+        from veto_intelligence.collector import stale_book_topics
+        # BTC keeps the shared socket busy, but ETH and XRP silently stop.
+        last = {"orderbook.50.BTCUSDT": 1000.0,
+                "orderbook.50.ETHUSDT": 700.0,
+                "orderbook.50.XRPUSDT": 800.0}
+        self.assertEqual(
+            stale_book_topics(last, 1020.0, max_idle=180.0),
+            ("orderbook.50.ETHUSDT", "orderbook.50.XRPUSDT"),
+        )
+
+    def test_no_early_reconnect_when_all_subscribed_books_are_fresh(self):
+        from veto_intelligence.collector import stale_book_topics
+        last = {"orderbook.50.BTCUSDT": 998.0,
+                "orderbook.50.ETHUSDT": 999.0}
+        self.assertEqual(stale_book_topics(last, 1000.0, max_idle=180.0), ())
+
+    def test_frozen_threshold_does_not_promote_trade_admission(self):
+        from veto_intelligence.collector import stale_book_topics
+        self.assertEqual(stale_book_topics({"orderbook.50.BTCUSDT": 0.0}, 180.0, 180.0),
+                         ("orderbook.50.BTCUSDT",))
+
+
 class CollectorBatchingTests(unittest.IsolatedAsyncioTestCase):
     async def test_trade_messages_are_buffered_then_flushed_as_one_batch(self):
         handler = RecordingHandler()
