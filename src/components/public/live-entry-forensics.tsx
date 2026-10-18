@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { AlertTriangle, Activity, ArrowUpRight, Clock3, FlaskConical, Radar, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { usePublicEvidence } from "@/data/intelligence/use-public-evidence";
+import { LiveShadowWatchV2 } from "./live-shadow-watch-v2";
 import "./live-entry-forensics.css";
 
 type Admission = {
@@ -149,6 +150,7 @@ export function LiveEntryForensics({now}:{now:number}){
            "Forward prices are independently observed on Hyperliquid at +15 minutes; this is a cross-venue research proxy, not actual fills, trading performance or authority."}</p>
      </div>
    </>}
+   <LiveShadowWatchV2 />
    <footer className="veto-entry-forensics__footer"><Activity size={16}/>
      <span>{ru
        ?"* 64 — минимальный score из опубликованной политики AdmissionPolicy; расчёт не создаёт сигнал. Net edge уже учитывает оценку издержек, а gross hurdle — порог до вычета издержек. Их нельзя напрямую вычитать друг из друга. Отсутствующие и старые данные не превращаются в WAIT с действующим допуском."
