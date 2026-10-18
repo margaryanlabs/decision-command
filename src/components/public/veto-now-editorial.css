@@ -1,0 +1,282 @@
+/* VETO NOW / 2026-10-19: decision-first editorial refinement.
+   Scope deliberately limited to /live. No trading semantics, source code or
+   research outcomes are changed by this visual system. */
+.public-observatory {
+  --veto-ui-bg:#090b0f;
+  --veto-ui-panel:#13171e;
+  --veto-ui-raised:#1b2028;
+  --veto-ui-hairline:#343941;
+  --veto-ui-text:#e9ebef;
+  --veto-ui-muted:#a5aebb;
+  --veto-ui-accent:#abb9d8;
+  --veto-ui-warning:#deb89e;
+  --veto-ui-good:#a7cbb7;
+}
+.public-observatory .veto-now-jumpnav{
+  display:flex;gap:7px;align-items:center;flex-wrap:wrap;
+  padding:0 0 18px;margin-bottom:14px;
+  border-bottom:1px solid rgba(212,218,230,.1);
+}
+.public-observatory .veto-now-jumpnav a{
+  display:inline-flex;gap:8px;align-items:center;
+  min-height:39px;padding:9px 12px;text-decoration:none;
+  border:1px solid rgba(197,202,217,.16);background:rgba(225,229,241,.025);
+  color:#c3cbd6;border-radius:9px;font-size:11px;line-height:1.2;font-weight:690;
+  transition:border-color .18s,background .18s,color .18s;
+}
+.public-observatory .veto-now-jumpnav a:hover,
+.public-observatory .veto-now-jumpnav a:focus-visible{
+  color:#f4f5f7;background:rgba(213,220,236,.075);border-color:rgba(203,213,232,.36);
+}
+.public-observatory .veto-now-jumpnav a svg{width:15px;height:15px;color:#98a8c7;flex:none}
+.public-observatory .veto-now-stage{scroll-margin-top:95px}
+.public-observatory .veto-now-reason{
+  margin:0 0 27px;padding:18px 22px;
+  border:1px solid rgba(205,210,224,.13);
+  border-left:2px solid #8896b4;
+  background:linear-gradient(115deg,rgba(172,188,221,.05),rgba(255,255,255,.009));
+  border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:19px;
+}
+.public-observatory .veto-now-reason>div{min-width:0;display:flex;flex-direction:column;gap:7px}
+.public-observatory .veto-now-reason__eyebrow,
+.public-observatory .veto-now-fold__index{
+  color:#aab5c6;font-size:10px;font-weight:790;letter-spacing:.115em;
+}
+.public-observatory .veto-now-reason strong{
+  font-size:clamp(14px,1.45vw,18px);line-height:1.45;font-weight:660;color:#e5e9ef;
+}
+.public-observatory .veto-now-reason small{color:#9ba5b4;font-size:10px;line-height:1.5}
+.public-observatory .veto-now-reason a{
+  display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+  min-height:39px;padding:9px 12px;border-radius:9px;
+  border:1px solid rgba(209,217,231,.2);font-weight:690;
+  color:#d4dce8;text-decoration:none;font-size:11px;
+}
+.public-observatory .veto-now-reason a:hover{background:rgba(212,221,238,.07)}
+.public-observatory :is(.veto-now-radar,.veto-now-fold){scroll-margin-top:95px}
+.public-observatory .veto-now-radar{margin-bottom:19px}
+.public-observatory .veto-now-fold{
+  margin:18px 0 24px;padding:0;
+  background:linear-gradient(155deg,#13171e,#101319);
+  border:1px solid rgba(200,207,222,.16);
+  border-radius:18px;overflow:hidden;
+  box-shadow:0 15px 44px rgba(0,0,0,.09);
+}
+.public-observatory .veto-now-fold__heading{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:18px;padding:23px 25px;
+}
+.public-observatory .veto-now-fold__heading>div{min-width:0}
+.public-observatory .veto-now-fold__heading h2{
+  margin:7px 0 7px;color:#f0f2f5;
+  font-size:clamp(18px,2.05vw,26px);letter-spacing:-.036em;line-height:1.18;font-weight:680;
+}
+.public-observatory .veto-now-fold__heading p{
+  color:#9ba5b3;max-width:900px;font-size:11px;line-height:1.65;
+}
+.public-observatory .veto-now-fold__heading button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  white-space:nowrap;min-height:40px;padding:10px 14px;
+  border-radius:10px;border:1px solid rgba(208,215,231,.24);
+  background:rgba(217,223,240,.055);color:#dee4ef;
+  font-size:11px;font-weight:730;
+  transition:background .2s,border-color .2s;
+}
+.public-observatory .veto-now-fold__heading button:hover{background:rgba(213,219,235,.11);border-color:rgba(213,220,239,.43)}
+.public-observatory .veto-now-fold__heading button[aria-expanded=true] svg{transform:rotate(180deg)}
+.public-observatory .veto-now-fold__content{padding:10px 14px 20px;border-top:1px solid rgba(200,209,225,.13)}
+.public-observatory .veto-now-fold__content > :is(.veto-entry-forensics,.veto-discovery){margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.public-observatory .veto-now-fold__content > .veto-discovery{padding:0}
+.public-observatory .veto-now-research{margin-top:30px;border-color:rgba(183,194,212,.2)}
+/* Remove the blanket jade/turquoise washes inherited from the research plugins.
+   Only verified positive and negative status text uses restrained semantic color. */
+.public-observatory :is(
+ .veto-entry-forensics,.veto-discovery,.veto-srv-study,.veto-discovery-study,
+ .veto-peer-score,.veto-quality,.veto-integrity,.veto-friction,
+ .veto-shadow-v2,.veto-archive
+){
+  color:var(--veto-ui-text)!important;
+  background:var(--veto-ui-panel)!important;
+  border-color:var(--veto-ui-hairline)!important;
+  box-shadow:none!important;
+}
+.public-observatory :is(
+ .veto-entry-forensics__shadow,.veto-shadow-v2,.veto-discovery__card,
+ .veto-srv-study__case,.veto-discovery-study__card,.veto-quality__card,
+ .veto-integrity__case,.veto-friction__card,.veto-archive__facts>div,
+ .veto-archive__receipt,.veto-peer-score__card,
+ .veto-shadow-v2__case,.veto-entry-forensics__row
+){
+  background:var(--veto-ui-raised)!important;
+  border-color:rgba(204,212,226,.13)!important;
+}
+.public-observatory :is(
+ .veto-entry-forensics__summary,.veto-entry-forensics__summary>div,
+ .veto-entry-forensics__shadowcounts>div,
+ .veto-discovery__summary,.veto-discovery__summary-item,
+ .veto-srv-study__summary,.veto-srv-study__summary>div,
+ .veto-quality__summary,.veto-quality__summary>div,
+ .veto-integrity__stats,.veto-integrity__stats>div,
+ .veto-integrity__chain,.veto-integrity__chain>div,
+ .veto-shadow-v2__metrics,.veto-shadow-v2__metrics>div,
+ .veto-friction__rate,.veto-friction__bounds
+){
+  background:#191e26!important;border-color:rgba(216,220,232,.13)!important;
+}
+.public-observatory :is(
+ .veto-entry-forensics__head p,.veto-entry-forensics__footer,
+ .veto-discovery__head p,.veto-srv-study__head p,.veto-srv-study__note,
+ .veto-quality__header p,.veto-quality__footer,.veto-integrity__header p,
+ .veto-integrity__caution,.veto-shadow-v2__header p,.veto-shadow-v2__footnote,
+ .veto-archive p,.veto-archive__foot,.veto-friction__head p,
+ .veto-friction__bounds p,.veto-discovery-study p
+){color:#a3abb8!important}
+.public-observatory :is(
+ .veto-entry-forensics__eyebrow,.veto-discovery__eyebrow,
+ .veto-srv-study__eyebrow,.veto-quality__eyebrow,
+ .veto-integrity__eyebrow,.veto-shadow-v2__eyebrow,
+ .veto-archive__eyebrow,.veto-friction__eyebrow,
+ .veto-peer-score__eyebrow
+){color:#aebad0!important}
+.public-observatory :is(
+ .veto-entry-forensics__metrics b,.veto-srv-study__summary strong,
+ .veto-discovery__summary-item b,.veto-quality__summary strong,
+ .veto-integrity__stats strong,.veto-shadow-v2__metrics strong,
+ .veto-archive__facts strong,.veto-friction__data b,
+ .veto-discovery__reading strong,.veto-friction__tier strong,
+ .veto-quality__details b,.veto-friction__median strong
+){color:#e6ebf2!important}
+.public-observatory :is(
+ .veto-discovery__filters button,.veto-discovery__expand,
+ .veto-discovery__search,.veto-discovery__alert-row button,
+ .veto-discovery__card-foot button,.veto-discovery__head a
+){
+  color:#ced6e4!important;border-color:rgba(197,204,221,.23)!important;
+  background:#20252e!important;
+}
+.public-observatory :is(
+ .veto-entry-forensics__status,.veto-archive__lock,.veto-quality__state,
+ .veto-discovery__research-badge,.veto-shadow-v2__badge,
+ .veto-srv-study__health,.veto-friction__label
+){
+  background:#242731!important;border-color:#4b515e!important;
+  color:#cfd6e2!important;
+}
+.public-observatory :is(.veto-discovery__card,.veto-srv-study__case,.veto-integrity__case,.veto-quality__card,.veto-friction__card){border-radius:10px!important}
+.public-observatory :is(.veto-quality__track,.veto-discovery__filters,.veto-discovery__card-top){background:#252a33!important}
+.public-observatory .veto-quality__track>div{background:#9da9c2!important}
+.public-observatory .veto-entry-forensics__blocks span{
+  color:#d2c3ba!important;background:rgba(158,148,141,.10)!important;
+  border-color:rgba(186,177,171,.25)!important;
+}
+.public-observatory .veto-entry-forensics__stale{
+  background:rgba(186,124,96,.065)!important;color:#d6b6a8!important;border-color:rgba(186,124,96,.25)!important;
+}
+.public-observatory .veto-srv-study__health[data-state="live"]{
+  color:#a8c4b1!important;border-color:#4d5c52!important;background:#21282a!important;
+}
+/* The advanced evidence is findable but not a 10-screen wall of little boxes. */
+.public-observatory .veto-srv-study__advanced{
+  margin:16px 17px;border:1px solid rgba(205,213,230,.2);border-radius:12px;
+  overflow:hidden;background:#191d24;
+}
+.public-observatory .veto-srv-study__advanced>summary{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  list-style:none;cursor:pointer;min-height:54px;padding:15px 17px;
+}
+.public-observatory .veto-srv-study__advanced>summary::-webkit-details-marker{display:none}
+.public-observatory .veto-srv-study__advanced>summary::after{
+  content:"+";font-size:21px;color:#aebbd1;margin-left:9px;line-height:1;
+}
+.public-observatory .veto-srv-study__advanced[open]>summary::after{content:"−"}
+.public-observatory .veto-srv-study__advanced>summary span{font-size:12px;font-weight:680;color:#e2e6ee}
+.public-observatory .veto-srv-study__advanced>summary small{font-size:10px;color:#98a3b4}
+.public-observatory .veto-srv-study__advanced-content{border-top:1px solid rgba(206,215,228,.16);padding:11px 0 2px}
+.public-observatory .veto-srv-study__advanced-content>section{margin:10px!important}
+/* Existing public VETO shell and key market metrics retain their proven identities. */
+.public-observatory .veto-now-stage .decision-hero{
+  background:linear-gradient(135deg,#1b1f27,#11151b 65%,#151a22)!important;
+  border-color:rgba(214,220,232,.16)!important;
+}
+.public-observatory .veto-now-stage__chart .veto-home-trace{
+  background:linear-gradient(145deg,#141923,#0d1117 75%,#10141b)!important;
+  border-color:rgba(214,220,232,.16)!important;
+}
+.public-observatory .veto-now-overview{
+  background:#13171e!important;border-color:rgba(213,221,234,.15)!important;
+}
+.public-observatory .veto-now-overview__metric{background:#171b23!important}
+.public-observatory .veto-now-overview__metric--decision{background:#1b1e26!important}
+.public-observatory .veto-now-overview__intro a,
+.public-observatory .veto-now-topline>a{color:#c6d0e1!important}
+.public-observatory .veto-now-intro .observatory-label{color:#bcc7dc!important}
+.public-observatory .veto-now-intro h1{
+  background:linear-gradient(105deg,#fafbfc,#bec6d5)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;
+}
+@media(max-width:850px){
+ .public-observatory .veto-now-reason{flex-wrap:wrap}
+ .public-observatory .veto-now-fold__heading{flex-direction:column;align-items:flex-start}
+ .public-observatory .veto-now-fold__heading button{align-self:flex-start}
+}
+@media(max-width:610px){
+ .public-observatory .veto-now-jumpnav{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+ }
+ .public-observatory .veto-now-jumpnav a{justify-content:flex-start;padding:9px 10px;font-size:10px}
+ .public-observatory .veto-now-reason{padding:15px;gap:12px;margin-bottom:19px}
+ .public-observatory .veto-now-reason a{white-space:normal}
+ .public-observatory .veto-now-fold{border-radius:13px;margin:14px 0 18px}
+ .public-observatory .veto-now-fold__heading{padding:17px 15px}
+ .public-observatory .veto-now-fold__content{padding:8px 3px 11px}
+ .public-observatory .veto-srv-study__advanced{margin:10px}
+ .public-observatory .veto-srv-study__advanced>summary{padding:13px}
+}
+/* Light mode is neutral paper, never mint or seafoam. */
+html[data-veto-appearance="light"] .public-observatory{
+  --veto-ui-panel:#f4f5f7;
+  --veto-ui-raised:#fff;
+  --veto-ui-hairline:#d8dce4;
+  --veto-ui-text:#242a35;
+  --veto-ui-muted:#647084;
+  --veto-ui-accent:#586b91;
+  background:#f5f6f8;color:#252d3a;
+}
+html[data-veto-appearance="light"] .public-observatory :is(
+ .veto-entry-forensics,.veto-discovery,.veto-srv-study,.veto-discovery-study,
+ .veto-peer-score,.veto-quality,.veto-integrity,.veto-friction,.veto-shadow-v2,.veto-archive
+){color:#283040!important;background:#f5f6f8!important;border-color:#d6dae2!important}
+html[data-veto-appearance="light"] .public-observatory :is(
+ .veto-entry-forensics__summary,.veto-entry-forensics__summary>div,
+ .veto-entry-forensics__shadowcounts>div,.veto-discovery__summary,.veto-discovery__summary-item,
+ .veto-srv-study__summary,.veto-srv-study__summary>div,.veto-quality__summary,.veto-quality__summary>div,
+ .veto-integrity__stats,.veto-integrity__stats>div,.veto-integrity__chain,.veto-integrity__chain>div,
+ .veto-shadow-v2__metrics,.veto-shadow-v2__metrics>div,.veto-friction__rate,.veto-friction__bounds
+){background:#eef0f4!important;border-color:#d7dce4!important}
+html[data-veto-appearance="light"] .public-observatory :is(
+ .veto-entry-forensics__metrics b,.veto-srv-study__summary strong,.veto-discovery__summary-item b,
+ .veto-quality__summary strong,.veto-integrity__stats strong,.veto-shadow-v2__metrics strong,
+ .veto-archive__facts strong,.veto-friction__data b,.veto-discovery__reading strong,
+ .veto-friction__tier strong,.veto-quality__details b,.veto-friction__median strong
+){color:#232e3c!important}
+html[data-veto-appearance="light"] .public-observatory :is(
+ .veto-entry-forensics__eyebrow,.veto-discovery__eyebrow,.veto-srv-study__eyebrow,
+ .veto-quality__eyebrow,.veto-integrity__eyebrow,.veto-shadow-v2__eyebrow,
+ .veto-archive__eyebrow,.veto-friction__eyebrow
+){color:#52627e!important}
+html[data-veto-appearance="light"] .public-observatory .veto-now-reason,
+html[data-veto-appearance="light"] .public-observatory .veto-now-fold{
+  color:#27313f;background:#fff;border-color:#d8dce5;
+}
+html[data-veto-appearance="light"] .public-observatory .veto-now-fold__heading h2,
+html[data-veto-appearance="light"] .public-observatory .veto-now-reason strong{color:#243040}
+html[data-veto-appearance="light"] .public-observatory .veto-now-jumpnav a,
+html[data-veto-appearance="light"] .public-observatory .veto-now-fold__heading button,
+html[data-veto-appearance="light"] .public-observatory .veto-now-reason a{
+  color:#354154;background:#f4f5f7;border-color:#d4dae5;
+}
+html[data-veto-appearance="light"] .public-observatory .veto-now-jumpnav a svg{color:#526686}
+html[data-veto-appearance="light"] .public-observatory .veto-srv-study__advanced{
+  background:#fff;border-color:#d8dce5
+}
+html[data-veto-appearance="light"] .public-observatory .veto-srv-study__advanced>summary span{color:#253449}
