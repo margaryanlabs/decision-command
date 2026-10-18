@@ -95,7 +95,6 @@ function VetoLivePage() {
           activeSymbol={snapshot.symbol}
           onSelect={setSymbol}
         />
-        <LivePerformancePanel symbol={snapshot.symbol} />
         <div className="veto-now-topline">
           <span className="veto-now-topline__connection" data-live={selectedDecisionCurrent}>
             {selectedDecisionCurrent ? <ShieldCheck size={15} aria-hidden="true"/> : <RadioTower size={15} aria-hidden="true"/>}
@@ -243,6 +242,7 @@ function VetoLivePage() {
           </div>
           <DecisionProofPanel snapshot={snapshot} />
         </div>
+        <LivePerformancePanel symbol={snapshot.symbol} />
         <details className="deep-evidence-disclosure public-live-details">
           <summary>
             <span>{ru ? "Показать технические доказательства" : "Show technical evidence"}</span>
