@@ -18,6 +18,9 @@ MAX_PENDING_EVENTS = 50_000
 # payload (stale subscription, broken venue stream, stuck market channel).
 # Ten actively traded symbols should never be silent for a whole minute.
 MARKET_PAYLOAD_IDLE_SECONDS = 60.0
+# A healthy socket may deliver books for only 7/10 subscriptions forever.
+# Detect silent individual order-book topics, not just global socket traffic.
+MARKET_BOOK_TOPIC_IDLE_SECONDS = 180.0
 STREAM_RECONNECT_BACKOFF_SECONDS = 2.0
 RESTRICTED_STREAM_BACKOFF_SECONDS = 60.0
 # Bound writes independently from WebSocket receive. Back off when the hot
@@ -29,6 +32,16 @@ BOOK_FLUSH_DELIVERY_TIMEOUT_SECONDS = 60.0
 FLUSH_FAILURE_MIN_BACKOFF_SECONDS = 2.0
 FLUSH_FAILURE_MAX_BACKOFF_SECONDS = 60.0
 INGESTION_TELEMETRY_INTERVAL_SECONDS = 60.0
+
+
+def stale_book_topics(
+    last_seen: dict[str, float],
+    now: float,
+    max_idle: float = MARKET_BOOK_TOPIC_IDLE_SECONDS,
+) -> tuple[str, ...]:
+    """A stream-wide heartbeat cannot certify every subscribed symbol."""
+    return tuple(sorted(topic for topic, seen_at in last_seen.items()
+                        if now - seen_at >= max_idle))
 
 
 def _flush_backoff(failures: int) -> float:
@@ -107,6 +120,10 @@ class PublicMarketCollector:
                     loop = asyncio.get_running_loop()
                     latest_market_payload = loop.time()
                     subscribed = frozenset(topics)
+                    book_topic_seen = {
+                        topic: loop.time() for topic in topics
+                        if topic.startswith("orderbook.")
+                    }
                     while True:
                         remaining = MARKET_PAYLOAD_IDLE_SECONDS - (
                             loop.time() - latest_market_payload
@@ -133,6 +150,17 @@ class PublicMarketCollector:
                             await self._handle(packet)
                             latest_market_payload = loop.time()
                             self._source_packets[name] += 1
+                            if topic in book_topic_seen:
+                                book_topic_seen[topic] = loop.time()
+                        # On a busy market socket, global payload timeout never
+                        # sees stalled symbols. Force a bounded reconnect so
+                        # the full subscribed universe can recover independently.
+                        stale = stale_book_topics(book_topic_seen, loop.time())
+                        if stale:
+                            raise TimeoutError(
+                                "bybit-market per-symbol book silence; reconnecting "
+                                + ",".join(stale)
+                            )
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
