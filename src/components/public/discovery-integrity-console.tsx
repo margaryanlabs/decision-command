@@ -63,6 +63,8 @@ export function DiscoveryIntegrityConsole({now}:{now:number}){
   const opsAt=health?Date.parse(health.captured_at):NaN;
   const recent=health && Number.isFinite(opsAt)&&Number.isFinite(now)&&now-opsAt<11*60_000&&now>=opsAt-5000;
   const online=recent&&health.collector_state==="HEALTHY";
+  const loadingProofs=proofs.transport==="CONNECTING";
+  const loadingOps=ops.transport==="CONNECTING";
   const badRead=["MISSING_ENV","DEGRADED"].includes(proofs.transport)||
     ["MISSING_ENV","DEGRADED"].includes(ops.transport);
   const brokenCases=proofs.rows.filter(c=>c.proof_status==="BROKEN_BASELINE"||c.proof_status==="BROKEN_OUTCOME").length;
@@ -81,6 +83,7 @@ export function DiscoveryIntegrityConsole({now}:{now:number}){
         {badRead?(ru?"ОШИБКА ДОСТУПА":"READ UNAVAILABLE")
           :anyBroken?(ru?"НАРУШЕНА ЦЕПОЧКА":"CHAIN MISMATCH")
           :online?(ru?"ИСТОЧНИК АКТИВЕН":"SOURCE ACTIVE")
+          :loadingOps?(ru?"ПРОВЕРЯЕМ ЖУРНАЛ":"CHECKING SOURCE LEDGER")
           :!health?(ru?"НЕТ ОТЧЁТА":"NO HEALTH RECEIPT")
           :(ru?"СТАТУС НЕ ПОДТВЕРЖДЁН":"STATUS NOT CURRENT")}
       </span>
@@ -105,7 +108,9 @@ export function DiscoveryIntegrityConsole({now}:{now:number}){
         <strong>{ru?"ПРОВЕРЯЕМЫЕ ИСТОРИИ РЕШЕНИЙ":"AUDITABLE PROSPECTIVE CASES"}</strong>
         <span>{ru?"ПОСЛЕДНИЕ 12 · БЕЗ ВЫДУМАННЫХ ПОБЕД":"LATEST 12 · NO INVENTED WINS"}</span>
       </div>
-      {badRead?<div className="veto-integrity__error"><AlertTriangle size={17}/>
+      {loadingProofs?<div className="veto-integrity__empty" role="status">
+        {ru?"Загружаем истории исследований…" : "Loading prospective case receipts…"}
+      </div>:badRead?<div className="veto-integrity__error"><AlertTriangle size={17}/>
         {ru?"Источник недоступен, выводы скрыты.":"Source read unavailable; evidence suppressed."}
       </div>:proofs.rows.length===0?<div className="veto-integrity__empty">
         {ru?"Проверенных историй ещё нет. Сигналы не создаются вручную.":"No captured research cases yet. No synthetic results."}
