@@ -86,3 +86,45 @@ test("public VETO homepage uses clear progressive disclosure without hiding rese
   assert.match(css, /max-width: 610px/);
   assert.doesNotMatch(css, /veto-home-method__card\s*\{/);
 });
+
+test("home evidence desk keeps data and trading authority separate", () => {
+  const page = read("src/routes/index.tsx");
+  const desk = page.indexOf('id="veto-market-context"');
+  const scope = page.indexOf("<UnifiedAssetScope compact />");
+  const source = page.indexOf("<MarketSourceStatus compact />");
+  const wire = page.indexOf("<VetoIntelligenceWire compact />");
+  assert.ok(desk > page.indexOf('<section id="veto-method"'));
+  assert.ok(desk < scope && scope < source && source < wire);
+  assert.match(page, /Market quotes, source health and trading admission are separate checks/);
+  assert.match(page, /Нет данных — нет выдуманного сигнала/);
+  assert.match(page, /const \[evidenceDeskOpen, setEvidenceDeskOpen\] = useState\(false\)/);
+  assert.match(page, /onToggle=\{\(event\) => setEvidenceDeskOpen\(event.currentTarget.open\)\}/);
+  assert.match(page, /\{evidenceDeskOpen \? \(\s*<div className="veto-home-source-desk__details">/);
+  assert.equal((page.match(/<MarketSourceStatus compact \/>/g) ?? []).length, 1);
+  assert.equal((page.match(/<VetoIntelligenceWire compact \/>/g) ?? []).length, 1);
+  assert.match(page, /to="\/markets" className="veto-home-source-desk__action"/);
+});
+
+test("home shows measurable evidence and proof before advanced research", () => {
+  const page = read("src/routes/index.tsx");
+  const evidence = page.indexOf("<PublicDataEvidence />");
+  const proof = page.indexOf("<PublicProofTeaser />");
+  const research = page.indexOf("<ResearchFlowBeacon />");
+  assert.ok(evidence > 0 && evidence < proof && proof < research);
+  assert.equal((page.match(/<PublicProofTeaser \/>/g) ?? []).length, 1);
+  assert.equal((page.match(/className="veto-home-method__card"/g) ?? []).length, 3);
+});
+
+test("homepage polish is isolated from risk engine and supports both appearance modes", () => {
+  const page = read("src/routes/index.tsx");
+  const css = read("src/components/public/veto-home-evidence.css");
+  assert.match(page, /import "@\/components\/public\/veto-home-evidence.css"/);
+  assert.match(page, /className="veto-home-firewall__card/);
+  assert.match(css, /\.veto-public-home \.veto-home-source-desk/);
+  assert.match(css, /veto-home-firewall__card/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(css, /max-width: 640px/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /focus-visible/);
+  assert.doesNotMatch(css, /veto-home-method__card\s*\{/);
+});
