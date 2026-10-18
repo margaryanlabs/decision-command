@@ -35,7 +35,7 @@ test("research methodology is visually progressive but all five research layers 
  "DiscoveryFrictionPanel","DiscoveryArchivePanel"]){
    assert.ok(study.includes("<"+component),component);
  }
- assert.match(study,/<DiscoveryPeerScorecards cases=\{cases.rows\} outcomes=\{outcomes.rows\}/>);
+ assert.ok(study.includes("<DiscoveryPeerScorecards cases={cases.rows} outcomes={outcomes.rows}/>"));
 });
 test("graphite redesign is scoped to LIVE and supports light, mobile, statuses and focus",()=>{
  assert.match(route,/import "@\/components\/public\/veto-now-editorial.css"/);
