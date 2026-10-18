@@ -9,6 +9,9 @@ import { AssetMark } from "@/components/shared/asset-identity";
 import { PublicNav } from "@/components/public/public-nav";
 import { LiveOpportunityBoard } from "@/components/public/live-opportunity-board";
 import { LivePerformancePanel } from "@/components/public/live-performance-panel";
+import { LiveDiscoveryPanel } from "@/components/public/live-discovery-panel";
+import { DISCOVERY_MARKET_SYMBOLS } from "@/domain/market-discovery";
+import { isProductionDecisionSymbol } from "@/domain/instrument-identity";
 import { classifyOpportunity } from "@/domain/live-opportunity-radar";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
 import { TechnicalTerms } from "@/components/system/technical-terms";
@@ -54,8 +57,10 @@ function VetoLivePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const { symbol, setSymbol } = useActiveAsset();
-  const radar = useDecisionRadar();
-  const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
+  // One exchange connection covers both validated admission assets and read-only watch assets.
+  const radar = useDecisionRadar(DISCOVERY_MARKET_SYMBOLS);
+  const productionSnapshots = radar.snapshots.filter(row => isProductionDecisionSymbol(row.symbol));
+  const snapshot = (isProductionDecisionSymbol(symbol) ? radar.bySymbol[symbol] : null) ?? productionSnapshots[0]!;
   const context = radar.markets.bySymbol[snapshot.symbol];
   const contextPresent = Boolean(context && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE"));
   const contextLive = contextPresent && radar.markets.trustedBySymbol[snapshot.symbol] === true;
@@ -90,9 +95,16 @@ function VetoLivePage() {
           </Link>
         </header>
         <LiveOpportunityBoard
-          snapshots={radar.snapshots}
+          snapshots={productionSnapshots}
           now={radar.now}
           activeSymbol={snapshot.symbol}
+          onSelect={setSymbol}
+        />
+        <LiveDiscoveryPanel
+          markets={radar.markets.markets}
+          connection={radar.markets.connection}
+          now={radar.now}
+          snapshots={productionSnapshots}
           onSelect={setSymbol}
         />
         <div className="veto-now-topline">
@@ -110,7 +122,7 @@ function VetoLivePage() {
           role="tablist"
           aria-label={ru ? "Live активы VETO" : "VETO live assets"}
         >
-          {radar.snapshots.map((item) => (
+          {productionSnapshots.map((item) => (
             <button
               key={item.symbol}
               type="button"
@@ -188,7 +200,7 @@ function VetoLivePage() {
                 : "first observation"}
           </small>
         </div>
-        <section className="veto-now-stage" aria-label={ru ? "Решение VETO и реальная история цены" : "VETO verdict and observed price chart"}>
+        <section id="veto-live-decision-stage" className="veto-now-stage" aria-label={ru ? "Решение VETO и реальная история цены" : "VETO verdict and observed price chart"}>
           <div className="veto-now-stage__decision">
             <DecisionHero snapshot={snapshot} />
           </div>
