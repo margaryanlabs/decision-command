@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { classifyOpportunity, type OpportunityEvidence } from "@/domain/live-opportunity-radar";
+import { isNewVerifiedEntry, type OpportunityEvidence } from "@/domain/live-opportunity-radar";
 
 const PREF_KEY = "veto:live-entry-alerts:v1";
 const NOTIFIED_PREFIX = "veto:live-entry-notified:v1:";
@@ -24,17 +24,6 @@ function readPreference(): SavedPreference {
 
 function savePreference(value: SavedPreference) {
   try { window.localStorage.setItem(PREF_KEY, JSON.stringify(value)); } catch { /* optional */ }
-}
-
-/** Never notify on a price tick, cached entry, replay, WAIT or unverified admission. */
-export function isNewVerifiedEntry(
-  snapshot: OpportunityEvidence,
-  now: number,
-  armedAt: number,
-): boolean {
-  return Number.isFinite(armedAt) && armedAt > 0
-    && snapshot.updatedAt > armedAt
-    && classifyOpportunity(snapshot, now) === "ENTRY";
 }
 
 export function useLiveEntryAlerts(snapshots: OpportunityEvidence[], now: number, ru: boolean) {
