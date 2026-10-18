@@ -83,10 +83,12 @@ export function robustDeviation(value: number, values: readonly number[], floor:
 
 const REQUIRED_FIELDS = ["price", "change24h", "volume24h", "openInterest", "fundingRate"];
 function candidate(market: MarketSnapshot, connection: string, now: number): Candidate | null {
+  if (!market || typeof market !== "object") return null;
   const provenance = market.provenance;
   if (
     !marketEvidenceFresh(market, connection, now) ||
     provenance?.source !== "HYPERLIQUID" ||
+    !Array.isArray(provenance.observed) ||
     !REQUIRED_FIELDS.every(field => provenance.observed.includes(field)) ||
     !Number.isFinite(market.change24h) ||
     !Number.isFinite(market.fundingRate) ||
