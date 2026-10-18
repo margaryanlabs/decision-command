@@ -14,6 +14,7 @@ import {
   scanMarketDiscovery, type DiscoveryPattern,
 } from "@/domain/market-discovery";
 import { useMarketDiscoveryAlerts } from "@/hooks/use-market-discovery-alerts";
+import { DiscoveryProspectivePanel } from "./discovery-prospective-panel";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { useI18n } from "@/lib/i18n";
 import "./live-discovery-panel.css";
@@ -211,6 +212,8 @@ export function LiveDiscoveryPanel({ markets, connection, now, snapshots, onSele
           {alerts.enabled ? (ru ? "ВЫКЛЮЧИТЬ" : "DISABLE") : (ru ? "ВКЛЮЧИТЬ" : "ENABLE")}
         </button>
       </div>
+
+      <DiscoveryProspectivePanel scan={scan} markets={markets} connection={connection} now={now} />
 
       <details className="veto-discovery__methods">
         <summary><ChartNoAxesCombined size={16}/> {ru ? "Методология и ограничения сканера" : "Scanner methodology and limits"}</summary>
