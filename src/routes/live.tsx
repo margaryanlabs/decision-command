@@ -1,8 +1,10 @@
 import "@/components/public/public-live-v2.css";
+import "@/components/public/veto-now-editorial.css";
 import { DecisionContext } from "@/components/command/decision-context";
 import { CommandMarketTrace } from "@/components/command/command-market-trace";
 import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router";
-import { ArrowUpRight, RadioTower, Activity, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, RadioTower, Activity, ShieldCheck, FlaskConical, ChevronDown, Radar, ShieldAlert } from "lucide-react";
+import { useState } from "react";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import { AssetMark } from "@/components/shared/asset-identity";
@@ -21,6 +23,7 @@ import {
   DecisionEvidence,
   DecisionProofPanel,
   DecisionPulse,
+  decisionReason,
   decisionActionLabel,
   evidencePhaseLabel,
   priceLabel,
@@ -57,6 +60,8 @@ function marketUsd(value: number | undefined, ru: boolean) {
 function VetoLivePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [researchOpen, setResearchOpen] = useState(false);
   const { symbol, setSymbol } = useActiveAsset();
   // One exchange connection covers both validated admission assets and read-only watch assets.
   const radar = useDecisionRadar(DISCOVERY_MARKET_SYMBOLS);
@@ -95,20 +100,12 @@ function VetoLivePage() {
             <ArrowUpRight />
           </Link>
         </header>
-        <LiveOpportunityBoard
-          snapshots={productionSnapshots}
-          now={radar.now}
-          activeSymbol={snapshot.symbol}
-          onSelect={setSymbol}
-        />
-        <LiveEntryForensics now={radar.now} />
-        <LiveDiscoveryPanel
-          markets={radar.markets.markets}
-          connection={radar.markets.connection}
-          now={radar.now}
-          snapshots={productionSnapshots}
-          onSelect={setSymbol}
-        />
+        <nav className="veto-now-jumpnav" aria-label={ru ? "Разделы VETO NOW" : "VETO NOW sections"}>
+          <a href="#veto-live-decision-stage"><Activity size={15} aria-hidden="true" />{ru ? "Решение сейчас" : "Current verdict"}</a>
+          <a href="#veto-live-radar"><Radar size={15} aria-hidden="true" />{ru ? "Рынки" : "Markets"}</a>
+          <a href="#veto-live-why" onClick={() => setDetailsOpen(true)}><ShieldAlert size={15} aria-hidden="true" />{ru ? "Почему WAIT" : "Why WAIT"}</a>
+          <a href="#veto-live-research" onClick={() => setResearchOpen(true)}><FlaskConical size={15} aria-hidden="true" />Research Lab</a>
+        </nav>
         <div className="veto-now-topline">
           <span className="veto-now-topline__connection" data-live={selectedDecisionCurrent}>
             {selectedDecisionCurrent ? <ShieldCheck size={15} aria-hidden="true"/> : <RadioTower size={15} aria-hidden="true"/>}
@@ -210,6 +207,42 @@ function VetoLivePage() {
             <CommandMarketTrace symbol={snapshot.symbol} />
           </div>
         </section>
+        <section className="veto-now-reason" aria-label={ru ? "Краткое объяснение решения" : "Current decision explanation"}>
+          <div>
+            <span className="veto-now-reason__eyebrow">{ru ? "ПРИЧИНА ТЕКУЩЕГО РЕШЕНИЯ" : "WHY THE CURRENT VERDICT"}</span>
+            <strong>{selectedDecisionCurrent
+              ? decisionReason(snapshot.reasonCodes[0] ?? snapshot.summaryCode, ru)
+              : ru ? "Свежего торгового допуска сейчас нет" : "No current trading admission is verified"}</strong>
+            <small>{ru
+              ? "Из опубликованного решения. Исследовательские гипотезы не означают ENTRY."
+              : "From the published decision. Research hypotheses do not imply ENTRY."}</small>
+          </div>
+          <a href="#veto-live-why" onClick={() => setDetailsOpen(true)}>
+            {ru ? "Все причины и ограничения" : "Inspect all blockers"} <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        </section>
+        <section id="veto-live-radar" className="veto-now-radar">
+          <LiveOpportunityBoard
+            snapshots={productionSnapshots}
+            now={radar.now}
+            activeSymbol={snapshot.symbol}
+            onSelect={setSymbol}
+          />
+        </section>
+        <section id="veto-live-why" className="veto-now-fold" aria-label={ru ? "Почему ENTRY недоступен" : "Why ENTRY is unavailable"}>
+          <div className="veto-now-fold__heading">
+            <div>
+              <span className="veto-now-fold__index">02 / ENTRY FORENSICS</span>
+              <h2>{ru ? "Почему VETO пока не входит" : "Why the engine is holding"}</h2>
+              <p>{ru ? "Точные причины по активам, качество данных и рисковые ограничения — без искусственного смягчения порогов." : "Per-asset admission blocks, evidence integrity and risk gates, without weakening the policy."}</p>
+            </div>
+            <button type="button" onClick={() => setDetailsOpen(value => !value)} aria-expanded={detailsOpen} aria-controls="veto-live-entry-panel">
+              {detailsOpen ? (ru ? "Скрыть детали" : "Collapse diagnostics") : (ru ? "Показать диагностику" : "Open diagnostics")}
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+          </div>
+          {detailsOpen && <div id="veto-live-entry-panel" className="veto-now-fold__content"><LiveEntryForensics now={radar.now} /></div>}
+        </section>
         <section className="veto-now-overview" aria-label={ru ? "Наблюдаемая ликвидность и деривативы" : "Observed liquidity and derivatives"}>
           <div className="veto-now-overview__intro">
             <div>
@@ -257,6 +290,30 @@ function VetoLivePage() {
           <DecisionProofPanel snapshot={snapshot} />
         </div>
         <LivePerformancePanel symbol={snapshot.symbol} />
+        <section id="veto-live-research" className="veto-now-fold veto-now-research" aria-label={ru ? "Научные исследования VETO" : "VETO scientific research"}>
+          <div className="veto-now-fold__heading">
+            <div>
+              <span className="veto-now-fold__index">03 / SCIENTIFIC RESEARCH</span>
+              <h2>{ru ? "Исследования — отдельно от торговых решений" : "Research, separate from trading"}</h2>
+              <p>{ru
+                ? "Поиск аномалий, будущая проверка гипотез и доказательная история. Это самостоятельный исследовательский режим, не сигналы BUY/SELL."
+                : "Market anomalies, prospective hypothesis tests and an auditable evidence history. Research is not a BUY/SELL signal."}</p>
+            </div>
+            <button type="button" onClick={() => setResearchOpen(value => !value)} aria-expanded={researchOpen} aria-controls="veto-live-research-panel">
+              {researchOpen ? (ru ? "Закрыть лабораторию" : "Close research lab") : (ru ? "Открыть Research Lab" : "Open research lab")}
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+          </div>
+          {researchOpen && <div id="veto-live-research-panel" className="veto-now-fold__content">
+            <LiveDiscoveryPanel
+              markets={radar.markets.markets}
+              connection={radar.markets.connection}
+              now={radar.now}
+              snapshots={productionSnapshots}
+              onSelect={setSymbol}
+            />
+          </div>}
+        </section>
         <details className="deep-evidence-disclosure public-live-details">
           <summary>
             <span>{ru ? "Показать технические доказательства" : "Show technical evidence"}</span>
