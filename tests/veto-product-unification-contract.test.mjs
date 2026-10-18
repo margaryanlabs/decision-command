@@ -48,7 +48,8 @@ test("real PRO tier status must come from server; errors cannot silently make ac
   assert.doesNotMatch(badge,/localStorage\.getItem\("pro"/);
 });
 test("user gets free markets, personal workspace and research rather than six competing homepage CTAs",()=>{
-  assert.match(home,/Смотреть рынок бесплатно/);
+  assert.match(home,/Открыть VETO LIVE/);
+  assert.match(home,/<details className="veto-home-hero__more">/);
   assert.match(home,/Мой VETO/);
   assert.match(home,/Открытые исследования/);
   assert.match(home,/PRO — персональные функции/);
