@@ -15,6 +15,7 @@ import {
 } from "@/domain/market-discovery";
 import { useMarketDiscoveryAlerts } from "@/hooks/use-market-discovery-alerts";
 import { DiscoveryProspectivePanel } from "./discovery-prospective-panel";
+import { DiscoveryServerLab } from "./discovery-server-lab";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { useI18n } from "@/lib/i18n";
 import "./live-discovery-panel.css";
@@ -213,6 +214,7 @@ export function LiveDiscoveryPanel({ markets, connection, now, snapshots, onSele
         </button>
       </div>
 
+      <DiscoveryServerLab now={now} />
       <DiscoveryProspectivePanel scan={scan} markets={markets} connection={connection} now={now} />
 
       <details className="veto-discovery__methods">
