@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  Activity, ArrowDownUp, ArrowUpRight, Clock3, DatabaseZap,
+  Activity, ArrowDownUp, ArrowUpRight, Bell, BellOff, Clock3, DatabaseZap,
   RadioTower, Search, ShieldCheck, ShieldOff,
 } from "lucide-react";
 import { AssetMark } from "@/components/shared/asset-identity";
@@ -12,6 +12,7 @@ import {
   type OpportunityFilter, type OpportunitySort, type OpportunityStatus,
 } from "@/domain/live-opportunity-radar";
 import { useI18n } from "@/lib/i18n";
+import { useLiveEntryAlerts } from "@/hooks/use-live-entry-alerts";
 import "./live-opportunity-board.css";
 
 type Props = {
@@ -48,6 +49,7 @@ function observationTime(value: number, ru: boolean) {
 export function LiveOpportunityBoard({ snapshots, now, activeSymbol, onSelect }: Props) {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const alerts = useLiveEntryAlerts(snapshots, now, ru);
   const [filter, setFilter] = useState<OpportunityFilter>("all");
   const [sort, setSort] = useState<OpportunitySort>("priority");
   const [query, setQuery] = useState("");
@@ -142,6 +144,26 @@ export function LiveOpportunityBoard({ snapshots, now, activeSymbol, onSelect }:
         </div>
       </div>
 
+      <div className="veto-opportunity__alerts">
+        <div className="veto-opportunity__alerts-copy">
+          {alerts.enabled ? <Bell size={17} aria-hidden="true" /> : <BellOff size={17} aria-hidden="true" />}
+          <div>
+            <strong>{ru ? "Уведомления о новых подтверждённых входах" : "Alerts for newly verified entries"}</strong>
+            <small>{alerts.notice === "unsupported"
+              ? (ru ? "Этот браузер не поддерживает локальные уведомления." : "This browser cannot show local notifications.")
+              : alerts.notice === "denied"
+                ? (ru ? "Браузер отклонил разрешение. Измените его в настройках сайта." : "Browser permission was denied. Update this site's notification permissions.")
+                : alerts.notice === "error"
+                  ? (ru ? "Не удалось включить уведомления." : "Could not enable notifications.")
+                  : (ru ? "Только пока страница открыта. Никаких уведомлений о старых сигналах."
+                        : "Works only while this page is open. Past signals are never replayed.")}</small>
+          </div>
+        </div>
+        <button type="button" aria-pressed={alerts.enabled} onClick={() => void alerts.toggle()}
+          data-enabled={alerts.enabled} disabled={!alerts.supported}>
+          {alerts.enabled ? (ru ? "ВЫКЛЮЧИТЬ" : "DISABLE") : (ru ? "ВКЛЮЧИТЬ" : "ENABLE")}
+        </button>
+      </div>
       <div className="veto-opportunity__grid" aria-label={ru ? "Доступные решения" : "Available decisions"}>
         {visible.map(({ snapshot, status }) => {
           const isCurrent = status !== "OFFLINE";
