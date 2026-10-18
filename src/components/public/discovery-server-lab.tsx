@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { DiscoveryFrictionPanel } from "./discovery-friction-panel";
 import { DiscoveryIntegrityConsole } from "./discovery-integrity-console";
 import { DiscoveryArchivePanel } from "./discovery-archive-panel";
+import { DiscoveryModelQuality } from "./discovery-model-quality";
 import { DiscoveryPeerScorecards } from "./discovery-peer-scorecards";
 import "./discovery-server-lab.css";
 
@@ -130,6 +131,7 @@ export function DiscoveryServerLab({ now }: { now: number }) {
       </div>}
     </div>
     <DiscoveryIntegrityConsole now={now} />
+    <DiscoveryModelQuality />
     <DiscoveryArchivePanel />
     <DiscoveryPeerScorecards cases={cases.rows} outcomes={outcomes.rows}/>
     <DiscoveryFrictionPanel cases={cases.rows} outcomes={outcomes.rows} />
