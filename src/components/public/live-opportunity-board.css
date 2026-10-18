@@ -258,3 +258,18 @@ html[data-veto-appearance="light"] .veto-opportunity__counters [data-kind="veto"
 html[data-veto-appearance="light"] .veto-opportunity__spotlight-conditions strong {color:#253b4a;}
 html[data-veto-appearance="light"] .veto-opportunity :is(.veto-opportunity__footnote,.veto-opportunity__proof-link,.veto-opportunity__card-footer>span:last-child,.veto-opportunity__footnote a){color:#a33f2b;}
 html[data-veto-appearance="light"] .veto-opportunity__footnote {background:#f5f8fb;}
+
+/* Opt-in, tab-scoped browser notifications: no implied background push service. */
+.veto-opportunity__alerts{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:1px clamp(18px,2.5vw,36px) 16px;padding:13px 16px;border:1px solid rgba(128,194,178,.22);border-radius:11px;background:rgba(110,184,161,.045)}
+.veto-opportunity__alerts-copy{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.veto-opportunity__alerts-copy>svg{color:#8bcab5;flex:none;margin-top:2px}
+.veto-opportunity__alerts-copy strong{display:block;font-size:11px;font-weight:740;color:#e4eced}
+.veto-opportunity__alerts-copy small{display:block;margin-top:4px;font-size:10px;line-height:1.5;color:#9eafbc}
+.veto-opportunity__alerts button{min-height:35px;cursor:pointer;flex:none;padding:8px 13px;border:1px solid rgba(145,215,182,.38);border-radius:8px;font-size:10px;font-weight:790;color:#a3e1c6;background:rgba(116,206,162,.09)}
+.veto-opportunity__alerts button[data-enabled="true"]{color:#ffd0c2;background:rgba(255,145,120,.09);border-color:rgba(255,145,120,.35)}
+.veto-opportunity__alerts button:disabled{cursor:not-allowed;opacity:.47}
+@media(max-width:700px){.veto-opportunity__alerts{margin:0 14px 13px;padding:12px;gap:10px}.veto-opportunity__alerts-copy strong{font-size:10px}.veto-opportunity__alerts-copy small{font-size:9px}.veto-opportunity__alerts button{padding:8px 9px;font-size:9px}}
+html[data-veto-appearance="light"] .veto-opportunity__alerts{background:#ecf7f4;border-color:#bcd9cc}
+html[data-veto-appearance="light"] .veto-opportunity__alerts-copy strong{color:#234739}
+html[data-veto-appearance="light"] .veto-opportunity__alerts-copy small{color:#527265}
+html[data-veto-appearance="light"] .veto-opportunity__alerts button{background:#fff;color:#17664b;border-color:#88c3a8}
