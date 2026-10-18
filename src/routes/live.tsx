@@ -7,6 +7,8 @@ import { useActiveAsset } from "@/lib/active-asset-context";
 import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { PublicNav } from "@/components/public/public-nav";
+import { LiveOpportunityBoard } from "@/components/public/live-opportunity-board";
+import { classifyOpportunity } from "@/domain/live-opportunity-radar";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
 import { TechnicalTerms } from "@/components/system/technical-terms";
 import {
@@ -62,6 +64,7 @@ function VetoLivePage() {
       : (ru ? "НЕТ ПОДТВЕРЖДЁННОГО ИСТОЧНИКА" : "SOURCE UNAVAILABLE");
 
   const timeline = useDecisionPulse([snapshot]);
+  const selectedDecisionCurrent = classifyOpportunity(snapshot, radar.now) !== "OFFLINE";
   return (
     <div className="public-observatory">
       <PublicNav />
@@ -85,12 +88,18 @@ function VetoLivePage() {
             <ArrowUpRight />
           </Link>
         </header>
+        <LiveOpportunityBoard
+          snapshots={radar.snapshots}
+          now={radar.now}
+          activeSymbol={snapshot.symbol}
+          onSelect={setSymbol}
+        />
         <div className="veto-now-topline">
-          <span className="veto-now-topline__connection" data-live={snapshot.isLive}>
-            {snapshot.isLive ? <ShieldCheck size={15} aria-hidden="true"/> : <RadioTower size={15} aria-hidden="true"/>}
-            {snapshot.isLive ? decisionActionLabel(snapshot.state, ru) : evidencePhaseLabel(snapshot.evidencePhase, ru)}
+          <span className="veto-now-topline__connection" data-live={selectedDecisionCurrent}>
+            {selectedDecisionCurrent ? <ShieldCheck size={15} aria-hidden="true"/> : <RadioTower size={15} aria-hidden="true"/>}
+            {selectedDecisionCurrent ? decisionActionLabel(snapshot.state, ru) : evidencePhaseLabel(snapshot.evidencePhase, ru)}
             <span aria-hidden="true">·</span>
-            {snapshot.isLive ? (ru ? "РЕШЕНИЕ ПОДТВЕРЖДЕНО" : "VERIFIED") : (ru ? "НЕТ ПОДТВЕРЖДЕНИЯ" : "NOT VERIFIED")}
+            {selectedDecisionCurrent ? (ru ? "РЕШЕНИЕ ПОДТВЕРЖДЕНО" : "VERIFIED") : (ru ? "НЕТ ПОДТВЕРЖДЕНИЯ" : "NOT VERIFIED")}
           </span>
           <span className="veto-now-topline__source">{ru ? "ЦЕНЫ" : "QUOTES"} / HYPERLIQUID <i/> {ru ? "ИСТОРИЯ" : "HISTORY"} / CLOSED CANDLES</span>
           <Link to="/data">{ru ? "Проверить источники" : "Inspect sources"} <ArrowUpRight size={15} aria-hidden="true"/></Link>
@@ -130,7 +139,7 @@ function VetoLivePage() {
         <div
           className={
             "live-signal-banner " +
-            (snapshot.isLive
+            (selectedDecisionCurrent
               ? "is-live"
               : snapshot.hydrating && snapshot.updatedAt
                 ? "is-restoring"
@@ -142,7 +151,7 @@ function VetoLivePage() {
           <div>
             <RadioTower />
             <span>
-              {snapshot.isLive
+              {selectedDecisionCurrent
                 ? ru
                   ? "LIVE · решение проверено свежими данными"
                   : "LIVE · decision checked against fresh evidence"
@@ -244,7 +253,7 @@ function VetoLivePage() {
             <MarketSourceStatus compact/>
             <TechnicalTerms compact/>
             <DecisionEvidence snapshot={snapshot} />
-            <DecisionPulse events={timeline} live={snapshot.isLive} />
+            <DecisionPulse events={timeline} live={selectedDecisionCurrent} />
             <DecisionContext symbol={snapshot.symbol} />
           </div>
         </details>
