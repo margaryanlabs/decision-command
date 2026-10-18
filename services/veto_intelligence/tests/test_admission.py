@@ -69,6 +69,30 @@ class TradeAdmissionTests(unittest.TestCase):
         self.assertEqual(result.decision, "VETO")
         self.assertIn("EVENT_RISK_WINDOW", result.hard_vetoes)
 
+    def test_score_blocker_is_explicit_and_does_not_clear_entry(self):
+        # Sufficient empirical edge is NOT sufficient when the directional score is poor.
+        ctx = base_context(
+            order_flow_imbalance=-0.4,
+            microprice_edge_bps=-3.0,
+            depth_imbalance=-0.4,
+            liquidation_skew=-0.4,
+            macro_impulse_z=-0.6,
+            flow_impulse_z=-0.5,
+            forecast_edge_bps=20.0,
+        )
+        result = evaluate_trade_admission(ctx, "LONG")
+        self.assertEqual(result.decision, "WAIT")
+        self.assertIn("SCORE_BELOW_ADMISSION_THRESHOLD", result.review_reasons)
+        self.assertEqual(result.hard_vetoes, [])
+
+    def test_missing_empirical_forecast_has_both_independent_blockers(self):
+        result = evaluate_trade_admission(base_context(forecast_edge_bps=None), "LONG")
+        self.assertEqual(result.decision, "WAIT")
+        self.assertIn("FORECAST_EDGE_UNOBSERVED", result.review_reasons)
+        self.assertIn("INCOMPLETE_INDEPENDENT_EVIDENCE", result.review_reasons)
+        # Coverage includes the economics family; this is not an arbitrary relaxation.
+        self.assertLess(result.evidence_coverage, 100)
+
     def test_cost_hurdle_prevents_false_entry(self):
         result = evaluate_trade_admission(
             base_context(spread_bps=7.0, expected_slippage_bps=8.0, forecast_edge_bps=9.0),
