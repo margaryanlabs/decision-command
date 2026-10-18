@@ -128,3 +128,57 @@ test("homepage polish is isolated from risk engine and supports both appearance 
   assert.match(css, /focus-visible/);
   assert.doesNotMatch(css, /veto-home-method__card\s*\{/);
 });
+
+test("public VETO home puts capital governance, agent, science and account in a coherent journey", () => {
+  const page = read("src/routes/index.tsx");
+  const positions = [
+    "<PublicProofTeaser />",
+    'className="veto-home-firewall',
+    'className="veto-home-decision-journey',
+    'className="veto-home-agent grid',
+    'className="veto-home-principle grid',
+    'id="veto-research-chapter"',
+    'className="veto-home-personal rounded',
+  ].map((token) => page.indexOf(token));
+  assert.ok(positions.every((value) => value >= 0), "each chapter must be present");
+  assert.ok(positions.every((value, index) => index === 0 || value > positions[index - 1]), "chapters should follow the intended decision narrative");
+  assert.equal((page.match(/<ResearchFlowBeacon \/>/g) ?? []).length, 1);
+  assert.equal((page.match(/<PublicResearchExperience \/>/g) ?? []).length, 1);
+  assert.equal((page.match(/<PublicProofTeaser \/>/g) ?? []).length, 1);
+  assert.equal((page.match(/className="veto-home-method__card"/g) ?? []).length, 3);
+});
+
+test("decision-journey tiles really navigate to six existing workspaces", () => {
+  const page = read("src/routes/index.tsx");
+  const start = page.indexOf('className="veto-home-journey-grid');
+  const end = page.indexOf('</section>', start);
+  const journey = page.slice(start, end);
+  for (const path of ["/gods-eye", "/models", "/portfolio", "/bots", "/casebook", "/analytics"]) {
+    assert.match(journey, new RegExp('to="' + path + '"'));
+  }
+  assert.match(page, /to\?: "\/gods-eye" \| "\/models"/);
+  assert.match(page, /veto-home-principle-card--link/);
+});
+
+test("Agent public schematic never claims execution authority and My VETO avoids sync promises", () => {
+  const page = read("src/routes/index.tsx");
+  assert.match(page, /ILLUSTRATIVE RISK GATES · NOT A LIVE STATUS/);
+  assert.match(page, /СХЕМА РИСК-КОНТРОЛЯ · НЕ ТЕКУЩИЙ СТАТУС/);
+  assert.match(page, /Connecting a read-only exchange account is optional/);
+  assert.match(page, /No custody/);
+  assert.doesNotMatch(page, /governance limits across devices/);
+});
+
+test("final public-home visual stylesheet stays route-scoped and mobile accessible", () => {
+  const page = read("src/routes/index.tsx");
+  const css = read("src/components/public/veto-home-editorial.css");
+  assert.match(page, /import "@\/components\/public\/veto-home-editorial.css"/);
+  assert.match(css, /\.veto-public-home \.veto-home-agent/);
+  assert.match(css, /\.veto-public-home \.veto-home-research-chapter/);
+  assert.match(css, /\.veto-public-home \.veto-home-personal/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(css, /@media \(max-width: 640px\)/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /focus-visible/);
+  assert.doesNotMatch(css, /veto-home-method__card\s*\{/);
+});

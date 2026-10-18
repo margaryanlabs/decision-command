@@ -25,6 +25,7 @@ import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import "@/components/public/veto-home-hero.css";
 import "@/components/public/veto-home-first-fold.css";
 import "@/components/public/veto-home-evidence.css";
+import "@/components/public/veto-home-editorial.css";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -184,14 +185,6 @@ function Landing() {
         <PublicDataEvidence />
         <PublicProofTeaser />
 
-        <ResearchFlowBeacon />
-        <section className="mb-9 flex flex-col justify-between gap-5 rounded-[1.4rem] border border-[#ff8974]/25 bg-[radial-gradient(ellipse_at_92%_20%,rgba(255,105,86,.10),transparent_56%),#101317] p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Alpha Factory research laboratory">
-          <div className="max-w-3xl"><div className="veto-kicker">ALPHA FACTORY / AF-01 · ON-DEMAND SCIENCE</div><h2 className="mt-3 text-2xl font-black tracking-[-.05em] sm:text-3xl">{ru?"Три актива. Два протокола. Реальная проверка.":"Three assets. Two protocols. Actual experiments."}</h2><p className="mt-3 text-xs leading-6 text-white/60">{ru?"BTC, ETH, SOL · исторические свечи бирж · train/OOS · комиссии · экспорт воспроизводимых данных. Без автоматической торговли.":"BTC, ETH, SOL · public exchange history · train/OOS · fees · exportable source evidence. No automated live orders."}</p></div>
-          <Link to="/alpha-factory" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#ff765f] px-5 text-xs font-extrabold text-[#1a0602] transition hover:bg-[#ff9b85]">{ru?"Открыть Alpha Factory":"Open Alpha Factory"}<ArrowRight size={17}/></Link>
-        </section>
-
-        <PublicForwardResearchTeaser />
-
         <section className="veto-home-firewall border-y border-white/[.06] py-10">
           <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
@@ -227,47 +220,53 @@ function Landing() {
           </div>
         </section>
 
-        <section className="border-b border-white/[.06] py-16">
-          <div className="grid gap-6 lg:grid-cols-[.72fr_1.28fr] lg:items-end">
+        <section className="veto-home-decision-journey border-b border-white/[.06] py-16" aria-labelledby="veto-decision-journey-heading">
+          <div className="veto-home-decision-journey__head grid gap-6 lg:grid-cols-[.72fr_1.28fr] lg:items-end">
             <div>
               <div className="veto-kicker">BEYOND THE FIREWALL</div>
-              <h2 className="mt-4 max-w-4xl text-3xl font-semibold tracking-[-.045em] sm:text-5xl">
-                {ru ? "Полный цикл решения — до сделки, во время исполнения и после результата." : "The full decision loop — before the trade, through execution, and after the outcome."}
+              <h2 id="veto-decision-journey-heading" className="mt-4 max-w-4xl text-3xl font-semibold tracking-[-.045em] sm:text-5xl">
+                {ru ? "От первого наблюдения до проверенного результата." : "From first observation to a measured outcome."}
               </h2>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground lg:justify-self-end">
               {ru
-                ? "VETO соединяет наблюдение, inference, risk governance, execution и learning в одну систему. Pre-trade firewall остаётся hard gate, но не заменяет остальные intelligence-модули."
-                : "VETO connects observation, inference, risk governance, execution and learning in one system. The pre-trade firewall remains a hard gate without pretending to be the whole platform."}
+                ? "Каждая идея проходит путь от наблюдения к проверке риска, контролируемому исполнению и истории исходов. По клику открывается настоящий рабочий раздел."
+                : "Every idea moves from observation through risk review, governed execution and recorded outcomes. Each step opens its real workspace."}
             </p>
           </div>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="veto-home-journey-grid mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <Principle
+              to="/gods-eye"
               icon={RadioTower}
               title={ru ? "Live Intelligence / Eye of God" : "Live Intelligence / Eye of God"}
               text={ru ? "Единый живой контекст рынка, потоков, событий и risk state вместо разрозненных экранов." : "A unified live view of market state, flows, events and risk instead of fragmented screens."}
             />
             <Principle
+              to="/models"
               icon={Network}
               title={ru ? "Regimes + Model Consensus" : "Regimes + Model Consensus"}
               text={ru ? "Несколько независимых intelligence-сигналов формируют контекст и disagreement, а не один непрозрачный score." : "Multiple independent intelligence signals expose context and disagreement instead of one opaque score."}
             />
             <Principle
+              to="/portfolio"
               icon={Gauge}
               title={ru ? "Portfolio + Capital Intelligence" : "Portfolio + Capital Intelligence"}
               text={ru ? "Concentration, correlation, drawdown и capital allocation участвуют в решении как отдельный слой." : "Concentration, correlation, drawdown and capital allocation participate as a separate decision layer."}
             />
             <Principle
+              to="/bots"
               icon={Crosshair}
               title={ru ? "Controlled Execution" : "Controlled Execution"}
               text={ru ? "Paper и execution-agent контур получает authority только после прохождения независимых gates." : "Paper and execution-agent flows receive authority only after independent gates pass."}
             />
             <Principle
+              to="/casebook"
               icon={DatabaseZap}
               title="Decision Memory + Replay"
               text={ru ? "Система хранит контекст решения до outcome, умеет replay и не переписывает прошлое под результат." : "The system preserves pre-outcome decision context, supports replay and does not rewrite history to fit results."}
             />
             <Principle
+              to="/analytics"
               icon={Brain}
               title={ru ? "Outcome Learning" : "Outcome Learning"}
               text={ru ? "Фактические outcomes, counterfactuals и calibration замыкают цикл и улучшают будущие решения." : "Observed outcomes, counterfactuals and calibration close the loop and improve future decisions."}
@@ -275,7 +274,7 @@ function Landing() {
           </div>
         </section>
 
-        <section className="grid gap-8 border-b border-white/[.06] py-16 lg:grid-cols-[.82fr_1.18fr] lg:items-center">
+        <section className="veto-home-agent grid gap-8 border-b border-white/[.06] py-16 lg:grid-cols-[.82fr_1.18fr] lg:items-center" aria-labelledby="veto-home-agent-heading">
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <div className="veto-kicker">VETO AUTONOMOUS AGENT</div>
@@ -283,13 +282,13 @@ function Landing() {
                 live transport locked
               </span>
             </div>
-            <h2 className="mt-5 max-w-3xl text-4xl font-semibold leading-[.96] tracking-[-.05em] sm:text-6xl">
-              {ru ? "Бот, который умеет не торговать." : "The bot that knows when not to trade."}
+            <h2 id="veto-home-agent-heading" className="mt-5 max-w-3xl text-4xl font-semibold leading-[.96] tracking-[-.05em] sm:text-6xl">
+              {ru ? "Интеллект, который знает, когда остановиться." : "Intelligence that knows when to stand down."}
             </h2>
             <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               {ru
-                ? "VETO Agent не получает право на paper execution только потому, что появился сигнал. Он заново проверяет regime, FIO evidence, portfolio equity, эмпирические correlations, capital allocation, route capacity и stress. Любой незакрытый пробел превращается в WAIT / DATA_GAP."
-                : "VETO Agent does not receive paper-execution authority just because a signal exists. It re-checks regime, FIO evidence, portfolio equity, empirical correlations, capital allocation, route capacity and stress. Any unresolved gap becomes WAIT / DATA_GAP."}
+                ? "Сигнал сам по себе не даёт разрешения на сделку. Агент проверяет качество данных, рыночный режим, риск портфеля и условия исполнения. При отсутствии доказательств он останавливается."
+                : "A signal alone never grants permission to trade. The agent reviews evidence, market regime, portfolio risk and execution conditions — and stands down when a check cannot be verified."}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
@@ -305,17 +304,21 @@ function Landing() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-[1.5rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-6">
+          <div className="veto-home-agent-console overflow-hidden rounded-[1.5rem] border border-white/[.08] bg-[#08090b] p-5 sm:p-6">
+            <div className="veto-home-agent-console__top">
+              <span>{ru ? "СХЕМА РИСК-КОНТРОЛЯ · НЕ ТЕКУЩИЙ СТАТУС" : "ILLUSTRATIVE RISK GATES · NOT A LIVE STATUS"}</span>
+              <span aria-hidden="true">V / 04</span>
+            </div>
             <div className="flex items-center justify-between gap-4 border-b border-white/[.07] pb-4">
               <div>
                 <div className="label-xs">AUTONOMY CYCLE / BTC</div>
                 <div className="mt-2 text-xl font-semibold tracking-[-.035em]">EXECUTION AUTHORITY</div>
               </div>
-              <span className="rounded-full border border-warn/20 bg-warn/[.04] px-3 py-1.5 text-[9px] font-bold tracking-[.12em] text-warn">
+              <span className="veto-home-agent-console__verdict rounded-full border border-warn/20 bg-warn/[.04] px-3 py-1.5 text-[9px] font-bold tracking-[.12em] text-warn">
                 WAIT / DATA_GAP
               </span>
             </div>
-            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+            <div className="veto-home-agent-console__grid mt-5 grid gap-2 sm:grid-cols-2">
               <AgentGate label="MARKET + ADMISSION" state="PASS" />
               <AgentGate label="REGIME + FIO" state="PASS" />
               <AgentGate label="PORTFOLIO + CORR" state="EVIDENCE" />
@@ -335,7 +338,7 @@ function Landing() {
           </div>
         </section>
 
-        <section className="grid gap-5 py-16 lg:grid-cols-[.78fr_1.22fr] lg:items-center">
+        <section className="veto-home-principle grid gap-5 py-16 lg:grid-cols-[.78fr_1.22fr] lg:items-center">
           <div>
             <div className="veto-kicker">THE VETO PRINCIPLE</div>
             <h2 className="veto-display mt-5 text-4xl font-semibold sm:text-6xl">
@@ -384,33 +387,54 @@ function Landing() {
           </div>
         </section>
 
-        <VisualDatasetChart />
+        <section id="veto-research-chapter" className="veto-home-research-chapter" aria-labelledby="veto-research-chapter-heading">
+          <div className="veto-home-research-chapter__head">
+            <div className="veto-kicker">VETO / RESEARCH & DISCOVERY</div>
+            <h2 id="veto-research-chapter-heading">
+              {ru ? "Не просто прогнозы. Гипотезы, которые можно опровергнуть." : "Not another forecast. Research that can be challenged."}
+            </h2>
+            <p>
+              {ru ? "Публикуем методики, экспериментальные результаты и ограничения. Исследовательская гипотеза не является разрешением на торговлю." : "Methods, experimental results and limitations are visible. A research hypothesis never grants trading authority."}
+            </p>
+            <Link to="/research-terminal">{ru ? "В исследовательский терминал" : "Explore Research Terminal"} <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          </div>
+          <ResearchFlowBeacon />
+          <div className="veto-home-alpha-banner" aria-label="Alpha Factory research laboratory">
+            <div>
+              <div className="veto-kicker">ALPHA FACTORY / AF-01</div>
+              <h3>{ru ? "Три актива. Два протокола. Проверяемая методика." : "Three assets. Two protocols. Reproducible methodology."}</h3>
+              <p>{ru ? "BTC, ETH, SOL · исторические данные бирж · train/OOS · комиссии · экспорт исследований. Никаких автоматических реальных ордеров." : "BTC, ETH, SOL · public exchange history · train/OOS · costs · exportable research. No automated real orders."}</p>
+            </div>
+            <Link to="/alpha-factory">{ru ? "Открыть Alpha Factory" : "Explore Alpha Factory"} <ArrowRight size={17} aria-hidden="true" /></Link>
+          </div>
+          <PublicForwardResearchTeaser />
+          <VisualDatasetChart />
+          <PublicResearchExperience />
+        </section>
 
-        <PublicResearchExperience />
-
-        <section className="rounded-[1.6rem] border border-white/[.07] bg-white/[.018] p-5 sm:p-8">
+        <section className="veto-home-personal rounded-[1.6rem] border border-white/[.07] bg-white/[.018] p-5 sm:p-8" aria-labelledby="veto-home-personal-heading">
           <div className="grid gap-8 lg:grid-cols-[.75fr_1.25fr] lg:items-center">
             <div>
               <div className="veto-kicker">MY VETO</div>
-              <h2 className="mt-4 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">
+              <h2 id="veto-home-personal-heading" className="mt-4 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">
                 {ru
-                  ? "Личный риск-контракт, а не просто профиль."
-                  : "A personal risk contract, not just a profile."}
+                  ? "Рынок общий. Правила капитала — ваши."
+                  : "The market is shared. Your risk rules are personal."}
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
                 {ru
-                  ? "После регистрации VETO хранит risk policy, playbook, read-only portfolio, Decision Memory и ваши governance limits между устройствами."
-                  : "After registration VETO keeps risk policy, playbook, read-only portfolio, Decision Memory and governance limits across devices."}
+                  ? "Персональный кабинет объединяет стратегию, доступный контекст портфеля и историю решений. Подключение биржи read-only необязательно; доступность функций зависит от подтверждённого доступа и данных."
+                  : "Your workspace brings together strategy, available portfolio context and Decision Memory. Connecting a read-only exchange account is optional; features depend on verified access and data."}
               </p>
               <Link
                 to="/auth"
-                className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary"
+                className="veto-home-personal__cta mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary"
               >
                 {ru ? "Создать workspace" : "Create workspace"}
                 <ArrowUpRight className="size-4" />
               </Link>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="veto-home-personal__grid grid gap-3 sm:grid-cols-2">
               <Mini
                 title="Risk Policy"
                 text={
@@ -444,6 +468,11 @@ function Landing() {
                 }
               />
             </div>
+          </div>
+          <div className="veto-home-personal__foot">
+            <span><Shield size={15} aria-hidden="true" /> {ru ? "Без хранения средств" : "No custody"}</span>
+            <span><DatabaseZap size={15} aria-hidden="true" /> {ru ? "Подключения read-only" : "Read-only connections"}</span>
+            <span><Crosshair size={15} aria-hidden="true" /> {ru ? "Paper отдельно от live" : "Paper isolated from live"}</span>
           </div>
         </section>
       </main>
@@ -614,18 +643,22 @@ function Principle({
   icon: Icon,
   title,
   text,
+  to,
 }: {
   icon: typeof Brain;
   title: string;
   text: string;
+  to?: "/gods-eye" | "/models" | "/portfolio" | "/bots" | "/casebook" | "/analytics";
 }) {
-  return (
-    <div className="rounded-2xl border border-white/[.07] bg-white/[.018] p-4">
-      <Icon className="size-4 text-primary" />
-      <div className="mt-4 text-sm font-semibold">{title}</div>
-      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{text}</p>
-    </div>
-  );
+  const content = <>
+    <Icon className="size-5 text-primary" aria-hidden="true" />
+    <h3 className="mt-4 text-sm font-semibold">{title}</h3>
+    <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{text}</p>
+    {to ? <span className="veto-home-principle-card__arrow" aria-hidden="true"><ArrowUpRight size={17}/></span> : null}
+  </>;
+  return to
+    ? <Link to={to} className="veto-home-principle-card veto-home-principle-card--link rounded-2xl border border-white/[.07] bg-white/[.018] p-4">{content}</Link>
+    : <div className="veto-home-principle-card rounded-2xl border border-white/[.07] bg-white/[.018] p-4">{content}</div>;
 }
 
 function ApertureCell({
@@ -653,7 +686,7 @@ function ApertureCell({
 
 function Mini({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-2xl border border-white/[.07] bg-black/15 p-4">
+    <div className="veto-home-personal__feature rounded-2xl border border-white/[.07] bg-black/15 p-4">
       <div className="text-sm font-semibold">{title}</div>
       <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{text}</p>
     </div>
