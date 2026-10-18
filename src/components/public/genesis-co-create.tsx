@@ -69,8 +69,8 @@ export function GenesisCoCreate({ru}:{ru:boolean}) {
       const parsed:unknown=JSON.parse(saved);
       if(!parsed||typeof parsed!=="object")return;
       const p=parsed as Record<string,unknown>;
-      if(!["missing","feature","future"].includes(String(p.kind)) || typeof p.problem!=="string" || typeof p.suggestion!=="string" || typeof p.author!=="string" || typeof p.updatedAt!=="string")return;
-      if(p.problem.length>360 || p.suggestion.length>600 || p.author.length>60)return;
+      if(!["missing","feature","future"].includes(String(p["kind"])) || typeof p["problem"]!=="string" || typeof p["suggestion"]!=="string" || typeof p["author"]!=="string" || typeof p["updatedAt"]!=="string")return;
+      if(p["problem"].length>360 || p["suggestion"].length>600 || p["author"].length>60)return;
       const proposal=parsed as Proposal;
       setKind(proposal.kind);setProblem(proposal.problem);setSuggestion(proposal.suggestion);setAuthor(proposal.author);setDraft(proposal);
     } catch {/* Storage is optional. */}
