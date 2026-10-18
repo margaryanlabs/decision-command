@@ -23,6 +23,7 @@ import { MarketSourceStatus } from "@/components/system/market-source-status";
 import { VetoIntelligenceWire } from "@/components/public/veto-intelligence-wire";
 import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import "@/components/public/veto-home-hero.css";
+import "@/components/public/veto-home-first-fold.css";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -87,32 +88,39 @@ function Landing() {
             </p>
             <p className="veto-home-hero__description">
               {ru
-                ? "VETO наблюдает рынок, проверяет доказательства и риск — прежде чем решение получит право на действие. В каждом выводе видны причины, ограничения и условия пересмотра."
-                : "VETO observes the market, examines evidence and applies risk controls before a decision can act. Every verdict exposes its reasons, limits and conditions for reconsideration."}
+                ? "VETO наблюдает реальные рынки, проверяет источники и ограничения риска. Каждое решение объясняет, почему действовать сейчас стоит — или лучше подождать."
+                : "VETO observes real markets, checks its sources and risk limits, and explains why a decision deserves action — or why waiting is better."}
             </p>
             <div className="veto-home-hero__actions">
-              <Link to="/live">{ru ? "Смотреть рынок бесплатно" : "Explore live markets"}<ArrowRight className="size-4" /></Link>
+              <Link to="/live">{ru ? "Открыть VETO LIVE" : "Open VETO LIVE"}<ArrowRight className="size-4" /></Link>
               <Link to="/app">{ru ? "Мой VETO" : "My VETO"}<ArrowUpRight className="size-4" /></Link>
             </div>
             <div className="veto-home-hero__note" aria-label={ru ? "Принципы решений" : "Decision principles"}>
-              <span><DatabaseZap size={14}/>{ru ? "Данные из источников" : "Source-backed data"}</span>
+              <span><DatabaseZap size={14}/>{ru ? "Источники и свежесть" : "Sources & freshness"}</span>
               <span><Shield size={14}/>{ru ? "Ограничение риска" : "Risk governance"}</span>
               <span><Brain size={14}/>{ru ? "История решений" : "Decision memory"}</span>
             </div>
-            <div className="veto-home-hero__subroutes">
-              <Link to="/markets">{ru ? "Рынки" : "Markets"}<ArrowUpRight /></Link>
-              <Link to="/research-terminal">{ru ? "Открытые исследования" : "Public research"}<ArrowUpRight /></Link>
-              <Link to="/proof">{ru ? "Доказательства" : "Proof"}<ArrowUpRight /></Link>
-              <Link to="/pricing">{ru ? "PRO — персональные функции" : "PRO — personal features"}<ArrowUpRight /></Link>
-              <Link to="/experience-lab">{ru ? "Попробовать VETO" : "Try VETO Experience Lab"}<ArrowUpRight /></Link>
-              <button type="button" className="veto-home-hero__tour" onClick={() => setWelcomeReplaySignal(n => n + 1)}>{ru ? "Показать тур по VETO" : "Take the VETO tour"}<ArrowUpRight /></button>
-            </div>
+            <nav className="veto-home-hero__subroutes" aria-label={ru ? "Быстрый доступ к VETO" : "Explore VETO"}>
+              <a href="#veto-method" className="veto-home-hero__method-shortcut">
+                {ru ? "Как работает VETO" : "How VETO works"}<ArrowRight aria-hidden="true" />
+              </a>
+              <Link to="/markets">{ru ? "Рынки" : "Markets"}<ArrowUpRight aria-hidden="true" /></Link>
+              <Link to="/proof">{ru ? "История решений" : "Decision proof"}<ArrowUpRight aria-hidden="true" /></Link>
+              <details className="veto-home-hero__more">
+                <summary>{ru ? "Больше возможностей" : "More to explore"}</summary>
+                <div className="veto-home-hero__more-panel">
+                  <Link to="/research-terminal">{ru ? "Открытые исследования" : "Public research"}<ArrowUpRight aria-hidden="true" /></Link>
+                  <Link to="/pricing">{ru ? "VETO PRO — персональные функции" : "VETO PRO — personal features"}<ArrowUpRight aria-hidden="true" /></Link>
+                  <Link to="/experience-lab">{ru ? "Попробовать VETO" : "Try VETO Experience Lab"}<ArrowUpRight aria-hidden="true" /></Link>
+                  <button type="button" className="veto-home-hero__tour" onClick={() => setWelcomeReplaySignal(n => n + 1)}>
+                    {ru ? "Повторить тур по VETO" : "Replay the VETO tour"}<ArrowUpRight aria-hidden="true" />
+                  </button>
+                </div>
+              </details>
+            </nav>
           </div>
           <div className="veto-home-hero__aside"><PublicMarketPulse /></div>
         </section>
-        <UnifiedAssetScope compact />
-        <MarketSourceStatus compact />
-        <VetoIntelligenceWire compact />
         <section id="veto-method" className="veto-home-method" aria-labelledby="veto-method-title">
           <div className="veto-home-method__head">
             <div><div className="veto-home-method__eyebrow">THE VETO METHOD / 01—03</div><h2 id="veto-method-title">{ru ? "Меньше догадок. Больше проверяемых решений." : "Less guessing. More accountable decisions."}</h2></div>
@@ -136,6 +144,10 @@ function Landing() {
             </Link>
           </div>
         </section>
+
+        <UnifiedAssetScope compact />
+        <MarketSourceStatus compact />
+        <VetoIntelligenceWire compact />
 
         <PublicDataEvidence />
 
