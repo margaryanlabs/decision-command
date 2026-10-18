@@ -50,7 +50,7 @@ test("accept only an actually later, fresh quote inside frozen target window",()
  const pass=advanceDiscoveryCase(item,market("BTC",99,at),"POLLING",at);
  assert.equal(pass.status,"SUPPORTED");
  assert.ok(pass.hypothesisMovePct>.25);
- assert.equal(pass.observedReturnPct,-1);
+ assert.ok(Math.abs(pass.observedReturnPct+1)<1e-8);
  assert.equal(pass.measuredAt,at);
  assert.equal(advanceDiscoveryCase(pass,market("BTC",105,at+10_000),"LIVE",at+10_000),pass);
  const fail=advanceDiscoveryCase(item,market("BTC",102,at),"POLLING",at);
