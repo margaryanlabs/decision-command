@@ -155,7 +155,7 @@ export function scanMarketDiscovery(
       openInterest: market.openInterest,
       turnover,
       source: "HYPERLIQUID" as const,
-      modelVersion: DISCOVERY_MODEL_VERSION,
+      modelVersion: DISCOVERY_MODEL_VERSION as typeof DISCOVERY_MODEL_VERSION,
       researchOnly: true as const,
     };
     const add = (pattern: DiscoveryPattern, deviation: number, marketValue: number, peerMedian: number) => {
