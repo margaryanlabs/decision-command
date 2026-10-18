@@ -7,6 +7,8 @@ import {
 import { PublicNav } from "@/components/public/public-nav";
 import { useI18n } from "@/lib/i18n";
 import "../veto-genesis.css";
+import "../veto-genesis-evolution.css";
+import { GenesisCoCreate } from "@/components/public/genesis-co-create";
 
 export const Route = createFileRoute("/genesis")({
   head: () => ({
@@ -20,7 +22,7 @@ export const Route = createFileRoute("/genesis")({
   component: GenesisPage,
 });
 
-type Category = "lesson" | "rule" | "belief";
+type Category = "lesson" | "rule" | "belief" | "advice";
 type DraftCard = { category: Category; message: string; author: string };
 
 const EXAMPLES: Array<{ category: Category; ru: string; en: string }> = [
@@ -39,6 +41,11 @@ const EXAMPLES: Array<{ category: Category; ru: string; en: string }> = [
     ru: "Сильный инвестор не тот, кто всегда прав, а тот, кто способен пережить свою неправоту.",
     en: "A strong investor is not always right. They survive being wrong.",
   },
+  {
+    category: "advice",
+    ru: "Начни с того, сколько готов потерять. Возможность заработать подождёт.",
+    en: "Start with what you can afford to lose. The chance to make money can wait.",
+  },
 ];
 
 const DOTS = Array.from({ length: 160 }, (_, i) => {
@@ -54,6 +61,7 @@ const DOTS = Array.from({ length: 160 }, (_, i) => {
 function categoryName(category: Category, ru: boolean) {
   if (category === "lesson") return ru ? "Урок" : "The lesson";
   if (category === "rule") return ru ? "Правило" : "The rule";
+  if (category === "advice") return ru ? "Совет" : "The advice";
   return ru ? "Убеждение" : "The belief";
 }
 
@@ -130,6 +138,12 @@ function GenesisPage() {
   const [card, setCard] = useState<DraftCard | null>(null);
   const [feedback, setFeedback] = useState("");
   const [expandedExample, setExpandedExample] = useState(0);
+  const prompt: Record<Category, { ru: string; en: string }> = {
+    lesson: { ru: "Какой урок стоил тебе дороже всего?", en: "Which lesson cost you the most?" },
+    rule: { ru: "Какое правило ты больше никогда не нарушишь?", en: "Which rule will you never break again?" },
+    belief: { ru: "Во что ты веришь, даже если остальные не согласны?", en: "What do you believe even when others disagree?" },
+    advice: { ru: "Что бы ты посоветовал себе в самом начале?", en: "What would you tell yourself at the beginning?" },
+  };
   const valid = message.trim().length >= 20 && message.trim().length <= 280;
   const copied = feedback === "copied";
   const copy = {
@@ -139,14 +153,14 @@ function GenesisPage() {
     intro: ru ? "ОСНОВАТЕЛИ / ПЕРВОЕ ПОКОЛЕНИЕ VETO" : "FOUNDERS / THE FIRST GENERATION OF VETO",
     heroA: ru ? "Некоторые уроки" : "Some lessons",
     heroB: ru ? "стоят дороже денег." : "cost more than money.",
-    desc: ru ? "Одна мысль, одно правило или одна ошибка, которые изменили твой взгляд на риск. Собираем первые 10 000 голосов вокруг идеи VETO: думать прежде, чем рисковать." : "One lesson, one rule, or one mistake that changed how you think about risk. The first 10,000 voices behind VETO: think before you risk.",
-    primary: ru ? "Оставить свой урок" : "Leave your lesson",
+    desc: ru ? "Уроки, советы и идеи, которые стоит сохранить. Оставь свою историю или помоги придумать будущее VETO — первые 10 000 голосов вокруг культуры решений и риска." : "Lessons and ideas worth keeping. Share your story or help shape VETO — the first 10,000 voices around decision-making and risk.",
+    primary: ru ? "Оставить свой след" : "Leave your mark",
     secondary: ru ? "Посмотреть коллекцию" : "Explore the collection",
     nonLaunch: ru ? "ПРЕДПРОСМОТР · ВЗНОСЫ НЕ ПРИНИМАЮТСЯ" : "CONCEPT PREVIEW · PAYMENTS NOT OPEN",
     howTitle: ru ? "Не очередная цитата. Твой след." : "Not another quote. Your mark.",
-    howBody: ru ? "Начни бесплатно. Оставь одну настоящую мысль и преврати её в карточку, которую не стыдно показать миру." : "Start free. Leave something true, turn it into a card worth sharing.",
-    editorHeading: ru ? "Если бы ты мог передать рынку только одну мысль..." : "If you could tell the market only one thing...",
-    editorIntro: ru ? "Что бы ты сказал себе пять лет назад?" : "What would you tell your past self?",
+    howBody: ru ? "Можно поделиться опытом, а можно предложить то, чего не хватает рынку. Оба способа бесплатны. Genesis — будущая коллекция первых сторонников продукта." : "Share a lesson worth remembering or propose something the market still needs. Both paths are free. Genesis may later recognize early supporters.",
+    editorHeading: ru ? "Один опыт, который стоит передать дальше." : "One thing worth passing on.",
+    editorIntro: ru ? "Выбери вопрос, ответь своими словами и получи карточку." : "Choose a question. Give your answer. Make a card.",
     fieldName: ru ? "Имя или псевдоним" : "Name or alias",
     fieldMessage: ru ? "Твоя мысль" : "Your thought",
     privacy: ru ? "Этот прототип ничего не публикует. Имя и текст используются только для предпросмотра в браузере." : "This prototype does not publish anything. Your name and words are used only to preview the card in your browser.",
@@ -160,7 +174,7 @@ function GenesisPage() {
     examples: ru ? "Что люди могли бы оставить" : "What people could leave",
     examplesDesc: ru ? "Примеры форматов, а не реальные участники или оплаченные места." : "Concept examples, not real members or paid places.",
     genesis: ru ? "Стать частью первого поколения." : "Be part of the first generation.",
-    fund: ru ? "Genesis — будущая возможность поддержать коммерческую разработку VETO. Это не инвестиция, не благотворительный налоговый вычет и не обещание прибыли." : "Genesis may fund commercial VETO development. This is not equity, a charitable tax deduction, or a promise of trading profit.",
+    fund: ru ? "Genesis — будущая возможность поддержать коммерческую разработку VETO. Идеи предлагаются бесплатно: поддержка не покупает голосов, обещаний реализации или место в roadmap. Это не инвестиция и не обещание прибыли." : "Genesis may fund commercial VETO development. Ideas are free to propose; support never buys votes, promised implementation or roadmap priority. No equity or profit promise.",
     support: ru ? "Поддержать создание VETO" : "Support the making of VETO",
     supporter: ru ? "Genesis Supporter" : "Genesis Supporter",
     patron: ru ? "Founding Member" : "Founding Member",
@@ -228,6 +242,11 @@ function GenesisPage() {
         </div>
       </section>
 
+      <section className="vg-entry-paths" aria-label={ru ? "Выберите, как участвовать" : "Choose how to participate"}>
+        <a className="vg-entry-path vg-entry-path-story" href="#genesis-create"><span className="vg-label">01 / LEAVE YOUR MARK</span><h2>{ru ? "Поделись тем, что понял." : "Share what you learned."}</h2><p>{ru ? "Уроки, советы, правила и мысли, которые другие захотят сохранить." : "Lessons, advice, rules and ideas worth saving and sharing."}</p><span className="vg-path-action">{ru ? "Создать свою карточку" : "Make your card"} <ArrowUpRight size={17}/></span></a>
+        <a className="vg-entry-path vg-entry-path-build" href="#genesis-build"><span className="vg-label">02 / BUILD WITH US</span><h2>{ru ? "Помоги построить VETO." : "Help shape VETO."}</h2><p>{ru ? "Чего не хватает трейдерам? Какую проблему нам стоит решить? Предложи свою идею." : "What do traders actually need? Which problem should we solve? Propose an idea."}</p><span className="vg-path-action">{ru ? "Предложить улучшение" : "Suggest an improvement"} <ArrowUpRight size={17}/></span></a>
+      </section>
+
       <section className="vg-intro" id="genesis-mission">
         <span className="vg-label">01 / THE IDEA</span>
         <div><h2>{copy.howTitle}</h2><p>{copy.howBody}</p></div>
@@ -238,10 +257,11 @@ function GenesisPage() {
         <div className="vg-section-head"><div><span className="vg-label">02 / LEAVE YOUR MARK</span><h2>{copy.editorHeading}</h2><p>{copy.editorIntro}</p></div><span className="vg-side-stamp">ONE IDEA. ONE HUMAN.</span></div>
         <div className="vg-create-grid">
           <form className="vg-editor" onSubmit={submit}>
-            <div className="vg-editor-top"><span className="vg-label">{ru ? "Выбери формат" : "Choose your form"}</span><span>01 — 03</span></div>
+            <div className="vg-editor-top"><span className="vg-label">{ru ? "Выбери формат" : "Choose your form"}</span><span>01 — 04</span></div>
             <div className="vg-categories" role="group" aria-label={ru ? "Категория" : "Category"}>
-              {(["lesson", "rule", "belief"] as Category[]).map((entry) => <button key={entry} type="button" aria-pressed={category === entry} className={category === entry ? "vg-category active" : "vg-category"} onClick={() => { setCategory(entry); setCard(null); }}>{categoryName(entry, ru)}</button>)}
+              {(["lesson", "rule", "belief", "advice"] as Category[]).map((entry) => <button key={entry} type="button" aria-pressed={category === entry} className={category === entry ? "vg-category active" : "vg-category"} onClick={() => { setCategory(entry); setCard(null); }}>{categoryName(entry, ru)}</button>)}
             </div>
+            <p className="vg-question-focus"><Quote size={15}/>{prompt[category][ru ? "ru" : "en"]}</p>
             <label htmlFor="vg-message">{copy.fieldMessage}</label>
             <textarea id="vg-message" maxLength={280} minLength={20} rows={5} value={message} onChange={(event) => { setMessage(event.target.value); setCard(null); setFeedback(""); }} placeholder={ru ? "Я понял слишком поздно, что..." : "I learned too late that..."} required/>
             <div className="vg-editor-counter"><span>{ru ? "20–280 символов" : "20–280 characters"}</span><span>{message.length}/280</span></div>
@@ -271,6 +291,8 @@ function GenesisPage() {
           </div>
         </div>
       </section>
+
+      <GenesisCoCreate ru={ru} />
 
       <section className="vg-examples" id="genesis-collection">
         <div className="vg-section-head"><div><span className="vg-label">03 / WORDS THAT STAY</span><h2>{copy.examples}</h2><p>{copy.examplesDesc}</p></div><span className="vg-side-stamp">EXAMPLE COLLECTION</span></div>
