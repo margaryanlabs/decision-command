@@ -8,6 +8,7 @@ import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import { AssetMark } from "@/components/shared/asset-identity";
 import { PublicNav } from "@/components/public/public-nav";
 import { LiveOpportunityBoard } from "@/components/public/live-opportunity-board";
+import { LivePerformancePanel } from "@/components/public/live-performance-panel";
 import { classifyOpportunity } from "@/domain/live-opportunity-radar";
 import { MarketSourceStatus } from "@/components/system/market-source-status";
 import { TechnicalTerms } from "@/components/system/technical-terms";
@@ -94,6 +95,7 @@ function VetoLivePage() {
           activeSymbol={snapshot.symbol}
           onSelect={setSymbol}
         />
+        <LivePerformancePanel symbol={snapshot.symbol} />
         <div className="veto-now-topline">
           <span className="veto-now-topline__connection" data-live={selectedDecisionCurrent}>
             {selectedDecisionCurrent ? <ShieldCheck size={15} aria-hidden="true"/> : <RadioTower size={15} aria-hidden="true"/>}
@@ -116,14 +118,14 @@ function VetoLivePage() {
               role="tab"
               aria-selected={symbol === item.symbol}
               data-active={symbol === item.symbol}
-              data-live={item.isLive}
+              data-live={classifyOpportunity(item, radar.now) !== "OFFLINE"}
               onClick={() => setSymbol(item.symbol)}
             >
               <AssetMark symbol={item.symbol} size={32} />
               <span className="veto-now-asset-body">
                 <strong>{item.symbol}</strong>
-                <small data-decision={item.isLive ? item.state : "UNAVAILABLE"}>
-                  {item.isLive ? decisionActionLabel(item.state, ru) : evidencePhaseLabel(item.evidencePhase, ru)}
+                <small data-decision={classifyOpportunity(item, radar.now) !== "OFFLINE" ? item.state : "UNAVAILABLE"}>
+                  {classifyOpportunity(item, radar.now) !== "OFFLINE" ? decisionActionLabel(item.state, ru) : evidencePhaseLabel(item.evidencePhase, ru)}
                 </small>
               </span>
               <span className="veto-now-asset-market">
@@ -143,7 +145,7 @@ function VetoLivePage() {
               ? "is-live"
               : snapshot.hydrating && snapshot.updatedAt
                 ? "is-restoring"
-                : snapshot.evidencePhase === "STALE"
+                : (snapshot.evidencePhase === "STALE" || snapshot.evidencePhase === "LIVE")
                   ? "is-restoring"
                   : "is-connecting")
           }
@@ -159,10 +161,10 @@ function VetoLivePage() {
                   ? ru
                     ? "Показываем последнее подтверждённое решение и обновляем источники"
                     : "Showing the last verified decision while fresh sources reconnect"
-                  : snapshot.evidencePhase === "STALE"
+                  : snapshot.evidencePhase === "STALE" || snapshot.evidencePhase === "LIVE"
                     ? ru
-                      ? "Последняя публикация устарела · VETO ждёт новое подтверждённое наблюдение"
-                      : "The latest publication expired · VETO is awaiting a new verified observation"
+                      ? "Последняя публикация недействительна или устарела · VETO ждёт новое подтверждённое наблюдение"
+                      : "Latest publication is expired or invalid · awaiting new verified evidence"
                     : snapshot.evidencePhase === "DEGRADED"
                       ? ru
                         ? "Канал доказательств временно недоступен · новое решение не публикуется"
