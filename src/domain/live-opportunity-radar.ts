@@ -44,6 +44,7 @@ export function classifyOpportunity(snapshot: OpportunityEvidence, now: number):
 
   if (snapshot.state === "ENTER_LONG" || snapshot.state === "ENTER_SHORT") {
     if (
+      expiry === null ||
       snapshot.decision.source !== "ADMISSION" ||
       snapshot.decision.admission?.action !== snapshot.state ||
       snapshot.decision.admission.symbol.toUpperCase() !== snapshot.symbol.toUpperCase()
@@ -88,4 +89,15 @@ export function filterOpportunities<T extends OpportunityEvidence>(
       (filter === "watching" && status === "WAIT") ||
       (filter === "blocked" && status === "VETO"))
   );
+}
+
+/** A notification is never a prediction: only newly published, valid entry evidence. */
+export function isNewVerifiedEntry(
+  snapshot: OpportunityEvidence,
+  now: number,
+  armedAt: number,
+): boolean {
+  return Number.isFinite(armedAt) && armedAt > 0
+    && snapshot.updatedAt > armedAt
+    && classifyOpportunity(snapshot, now) === "ENTRY";
 }
