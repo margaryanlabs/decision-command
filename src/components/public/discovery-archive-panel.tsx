@@ -26,6 +26,7 @@ export function DiscoveryArchivePanel() {
     45_000,
   );
   const error = receipts.transport === "MISSING_ENV" || receipts.transport === "DEGRADED";
+  const loading = receipts.transport === "CONNECTING";
   const valid = receipts.rows.filter(row => row.row_count >= 8 && row.source_rows_retained &&
     /^[0-9a-f]{64}$/.test(row.payload_sha256));
   return <section className="veto-archive" aria-label="VETO source archive">
@@ -39,13 +40,15 @@ export function DiscoveryArchivePanel() {
       {ru ? "ОРИГИНАЛЫ СОХРАНЕНЫ" : "SOURCE ROWS PRESERVED"}</span></header>
     <div className="veto-archive__facts">
       <div><small><CheckCircle2 size={13}/> {ru ? "ПРОВЕРЕННЫЕ КОПИИ" : "VERIFIED COPIES"}</small>
-        <strong>{error ? "—" : valid.length}</strong><span>{ru ? "Последние 50 записей" : "Last 50 receipts only"}</span></div>
+        <strong>{error || loading ? "—" : valid.length}</strong><span>{ru ? "Последние 50 записей" : "Last 50 receipts only"}</span></div>
       <div><small><Clock3 size={13}/> {ru ? "ПЕРЕХОД В АРХИВ" : "COLD COPY AGE"}</small>
         <strong>7 {ru ? "ДНЕЙ" : "DAYS"}</strong><span>{ru ? "Расписание: каждые 15 минут" : "Cron: every 15 minutes"}</span></div>
       <div><small><Database size={13}/> {ru ? "СПОСОБ" : "STORAGE MODE"}</small>
         <strong>SHA-256</strong><span>{ru ? "Полная неизменяемая копия" : "Immutable full source batch"}</span></div>
     </div>
-    {error ? <div className="veto-archive__notice">
+    {loading ? <div className="veto-archive__notice" role="status">
+      {ru ? "Загружаем подтверждения копий…" : "Loading verified archive receipts…"}
+    </div> : error ? <div className="veto-archive__notice">
       {ru ? "Журнал копий недоступен." : "Archive receipts cannot be read."}
     </div> : valid.length ? <div className="veto-archive__receipts">
       <div className="veto-archive__receipts-label"><strong>{ru ? "КОНТРОЛЬНЫЕ СУММЫ" : "RECENT ARCHIVE CHECKSUMS"}</strong>
