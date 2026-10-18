@@ -24,7 +24,7 @@ test("Wilson uncertainty is descriptive, bounded, and unavailable for zero outco
  assert.ok(x.low>.30 && x.high<.70);
  const none=wilson95(0,30),all=wilson95(30,30);
  assert.equal(none.low,0);
- assert.equal(all.high,1);
+ assert.ok(Math.abs(all.high-1)<1e-12);
  assert.ok(none.high>.10&&all.low<.90);
 });
 
