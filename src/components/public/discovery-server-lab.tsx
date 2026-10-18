@@ -3,6 +3,7 @@ import { Activity, Clock3, Database, FlaskConical, Server, ShieldAlert, ShieldCh
 import { usePublicEvidence } from "@/data/intelligence/use-public-evidence";
 import { useI18n } from "@/lib/i18n";
 import { DiscoveryFrictionPanel } from "./discovery-friction-panel";
+import { DiscoveryIntegrityConsole } from "./discovery-integrity-console";
 import { DiscoveryPeerScorecards } from "./discovery-peer-scorecards";
 import "./discovery-server-lab.css";
 
@@ -127,6 +128,7 @@ export function DiscoveryServerLab({ now }: { now: number }) {
           "The system will not manufacture signals. Cases appear only when source-backed anomalies pass fixed eligibility thresholds."}</p>
       </div>}
     </div>
+    <DiscoveryIntegrityConsole now={now} />
     <DiscoveryPeerScorecards cases={cases.rows} outcomes={outcomes.rows}/>
     <DiscoveryFrictionPanel cases={cases.rows} outcomes={outcomes.rows} />
     <footer className="veto-srv-study__note"><ShieldAlert size={16}/>
