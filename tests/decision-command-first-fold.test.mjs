@@ -55,3 +55,34 @@ test("mobile has exactly five fixed tabs and legible evidence cards", () => {
   assert.match(css, /grid-auto-columns:minmax\(155px,63%\)/);
   assert.match(css, /data-veto-appearance="light"/);
 });
+
+test("public VETO homepage preserves the three method cards and moves them ahead of engineering health", () => {
+  const page = read("src/routes/index.tsx");
+  const methodStart = page.indexOf('<section id="veto-method"');
+  const assetScope = page.indexOf("<UnifiedAssetScope compact />");
+  const sourceStatus = page.indexOf("<MarketSourceStatus compact />");
+  const intelligenceWire = page.indexOf("<VetoIntelligenceWire compact />");
+  const methodEnd = page.indexOf("</section>", methodStart);
+  assert.ok(methodStart > 0 && methodStart < assetScope, "method must follow the hero");
+  assert.ok(assetScope < sourceStatus && sourceStatus < intelligenceWire, "technical source status follows the method");
+  assert.equal((page.slice(methodStart, methodEnd).match(/className="veto-home-method__card"/g) ?? []).length, 3);
+  assert.match(page, /<PublicMarketPulse \/>/, "the real market evidence stage is retained");
+  assert.match(page, /<VetoFirstVisit replaySignal=/, "the first-visit tour is retained");
+});
+
+test("public VETO homepage uses clear progressive disclosure without hiding research access", () => {
+  const page = read("src/routes/index.tsx");
+  const css = read("src/components/public/veto-home-first-fold.css");
+  assert.match(page, /<nav className="veto-home-hero__subroutes"/);
+  assert.match(page, /href="#veto-method"/);
+  assert.match(page, /<details className="veto-home-hero__more">/);
+  for (const path of ["/live", "/app", "/markets", "/proof", "/research-terminal", "/pricing", "/experience-lab"]) {
+    assert.ok(page.includes('to="' + path + '"'), path + " must remain reachable");
+  }
+  assert.ok(page.indexOf('import "@/components/public/veto-home-hero.css"') < page.indexOf('import "@/components/public/veto-home-first-fold.css"'));
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /focus-visible/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(css, /max-width: 610px/);
+  assert.doesNotMatch(css, /veto-home-method__card\s*\{/);
+});
