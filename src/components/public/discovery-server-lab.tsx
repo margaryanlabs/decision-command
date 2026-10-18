@@ -130,11 +130,19 @@ export function DiscoveryServerLab({ now }: { now: number }) {
           "The system will not manufacture signals. Cases appear only when source-backed anomalies pass fixed eligibility thresholds."}</p>
       </div>}
     </div>
-    <DiscoveryIntegrityConsole now={now} />
-    <DiscoveryModelQuality />
-    <DiscoveryArchivePanel />
-    <DiscoveryPeerScorecards cases={cases.rows} outcomes={outcomes.rows}/>
-    <DiscoveryFrictionPanel cases={cases.rows} outcomes={outcomes.rows} />
+    <details className="veto-srv-study__advanced">
+      <summary>
+        <span>{ru ? "Методология, сравнение и архив доказательств" : "Research evidence, comparisons & audit archive"}</span>
+        <small>{ru ? "Проверка источников · контрольные группы · качество моделей · издержки" : "Source integrity · peer controls · model quality · cost stress"}</small>
+      </summary>
+      <div className="veto-srv-study__advanced-content">
+        <DiscoveryIntegrityConsole now={now} />
+        <DiscoveryModelQuality />
+        <DiscoveryPeerScorecards cases={cases.rows} outcomes={outcomes.rows}/>
+        <DiscoveryFrictionPanel cases={cases.rows} outcomes={outcomes.rows} />
+        <DiscoveryArchivePanel />
+      </div>
+    </details>
     <footer className="veto-srv-study__note"><ShieldAlert size={16}/>
       <span>{ru
         ? "Серверная фиксация по времени БД сильнее локальной записи браузера, но это ещё не независимая биржевая аттестация. Не означает прибыльную стратегию или разрешение открыть сделку. Исходы измеряют движения цены ДО комиссий, без реального исполнения. Статистика по выборке может быть недостаточной."
