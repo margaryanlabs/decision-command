@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Activity, Clock3, Database, FlaskConical, Server, ShieldAlert, ShieldCheck } from "lucide-react";
 import { usePublicEvidence } from "@/data/intelligence/use-public-evidence";
 import { useI18n } from "@/lib/i18n";
+import { DiscoveryPeerScorecards } from "./discovery-peer-scorecards";
 import "./discovery-server-lab.css";
 
 type MarketReceipt = { symbol: string; observed_at: string; request_id: number };
@@ -125,6 +126,7 @@ export function DiscoveryServerLab({ now }: { now: number }) {
           "The system will not manufacture signals. Cases appear only when source-backed anomalies pass fixed eligibility thresholds."}</p>
       </div>}
     </div>
+    <DiscoveryPeerScorecards cases={cases.rows} outcomes={outcomes.rows}/>
     <footer className="veto-srv-study__note"><ShieldAlert size={16}/>
       <span>{ru
         ? "Серверная фиксация по времени БД сильнее локальной записи браузера, но это ещё не независимая биржевая аттестация. Не означает прибыльную стратегию или разрешение открыть сделку. Исходы измеряют движения цены ДО комиссий, без реального исполнения. Статистика по выборке может быть недостаточной."
