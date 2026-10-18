@@ -259,7 +259,8 @@ test("Public VETO v2 distinguishes quote observations from capital authority", (
   assert.match(landing, /s && s\.isLive && !s\.hydrating && s\.updatedAt > 0/);
   assert.match(live, /snapshot\.priceState === "LIVE"/);
   assert.match(live, /snapshot\.priceState === "STALE"/);
-  assert.match(live, /snapshot\.isLive \? decisionActionLabel/);
+  assert.match(live, /selectedDecisionCurrent \? decisionActionLabel/);
+  assert.match(live, /classifyOpportunity\(snapshot, radar\.now\)/);
   assert.match(live, /veto-now-overview__boundary/);
   assert.match(hook, /priceState: snapshot\.priceState === "LIVE" \? "LIVE" : \(snapshot\.price \?\? cached\.price\) !== null \? "STALE"/);
   assert.doesNotMatch(hook, /snapshot\.priceState === "LIVE" \? "LIVE" : cached\.priceState/);
