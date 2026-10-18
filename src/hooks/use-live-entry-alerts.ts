@@ -27,9 +27,14 @@ function savePreference(value: SavedPreference) {
 }
 
 export function useLiveEntryAlerts(snapshots: OpportunityEvidence[], now: number, ru: boolean) {
-  const [pref, setPref] = useState<SavedPreference>(readPreference);
+  const [pref, setPref] = useState<SavedPreference>({ enabled: false, armedAt: 0 });
+  const [mounted, setMounted] = useState(false);
   const [notice, setNotice] = useState<"idle" | "unsupported" | "denied" | "error">("idle");
-  const supported = typeof window !== "undefined" && window.isSecureContext && "Notification" in window;
+  useEffect(() => {
+    setMounted(true);
+    setPref(readPreference());
+  }, []);
+  const supported = mounted && typeof window !== "undefined" && window.isSecureContext && "Notification" in window;
   const permission = supported ? Notification.permission : "default";
   const enabled = supported && pref.enabled && permission === "granted";
 
