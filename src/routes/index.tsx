@@ -24,6 +24,7 @@ import { VetoIntelligenceWire } from "@/components/public/veto-intelligence-wire
 import { UnifiedAssetScope } from "@/components/system/unified-asset-scope";
 import "@/components/public/veto-home-hero.css";
 import "@/components/public/veto-home-first-fold.css";
+import "@/components/public/veto-home-evidence.css";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -43,35 +44,36 @@ function Landing() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const [welcomeReplaySignal, setWelcomeReplaySignal] = useState(0);
+  const [evidenceDeskOpen, setEvidenceDeskOpen] = useState(false);
 
   const capabilities = [
     {
       icon: Waves,
       title: "Market Integrity",
       text: ru
-        ? "Микроструктура, depth, spread, liquidation pressure, OI, funding, volatility shock и cross-venue dislocation проверяются до directional logic."
-        : "Microstructure, depth, spread, liquidation pressure, OI, funding, volatility shock and cross-venue dislocation are checked before directional logic.",
+        ? "VETO проверяет ликвидность, спред, глубину рынка и расхождения между биржами до направленного решения."
+        : "VETO checks liquidity, spreads, market depth and cross-venue anomalies before forming a directional view.",
     },
     {
       icon: Network,
       title: "Regime + Macro",
       text: ru
-        ? "Рыночный режим отделён от шума сделки: dollar impulse, real yields, financial conditions, positioning и event windows входят как независимые evidence families."
-        : "Market regime is separated from trade noise: dollar impulse, real yields, financial conditions, positioning and event windows enter as independent evidence families.",
+        ? "Рыночный режим, макроэкономические факторы и события оцениваются отдельно от шума на краткосрочном графике."
+        : "Regimes, macro conditions and event windows are evaluated separately from short-term chart noise.",
     },
     {
       icon: Shield,
       title: "Capital Governors",
       text: ru
-        ? "Portfolio risk, drawdown, concentration, correlated exposure и duplicate exposure могут остановить сделку независимо от силы сигнала."
-        : "Portfolio risk, drawdown, concentration, correlated exposure and duplicate exposure can stop a trade regardless of signal strength.",
+        ? "Просадка, концентрация, коррелированные позиции и повторная экспозиция могут остановить сделку независимо от сигнала."
+        : "Drawdown, concentration and correlated or duplicate exposure can block a trade regardless of signal strength.",
     },
     {
       icon: Crosshair,
       title: "Trade Admission",
       text: ru
-        ? "ALLOW появляется только когда edge проходит стоимость исполнения, uncertainty shrinkage, coverage threshold, portfolio preflight и hard-veto правила. Иначе WAIT, MODIFY или VETO."
-        : "ALLOW appears only when edge clears execution cost, uncertainty shrinkage, coverage thresholds, portfolio preflight and hard-veto rules. Otherwise WAIT, MODIFY or VETO.",
+        ? "Допуск появляется только после проверки данных, расходов на исполнение и личных риск-лимитов. Иначе система ждёт или блокирует."
+        : "Trading admission requires sufficient evidence, costs covered by the expected edge and a passed risk review. Otherwise VETO waits or refuses.",
     },
   ];
 
@@ -145,11 +147,42 @@ function Landing() {
           </div>
         </section>
 
-        <UnifiedAssetScope compact />
-        <MarketSourceStatus compact />
-        <VetoIntelligenceWire compact />
+        <section className="veto-home-source-desk" id="veto-market-context" aria-labelledby="veto-market-context-heading">
+          <div className="veto-home-source-desk__heading">
+            <div className="veto-home-source-desk__copy">
+              <div className="veto-home-source-desk__eyebrow"><DatabaseZap size={15} aria-hidden="true" /> VETO / SOURCE-AWARE MARKET CONTEXT</div>
+              <h2 id="veto-market-context-heading">
+                {ru ? "Решения начинаются с проверяемого контекста." : "Every decision begins with observable context."}
+              </h2>
+              <p>
+                {ru
+                  ? "Выберите актив и изучите наблюдения. Котировка, состояние источников и допуск к сделке — разные уровни проверки. Нет данных — нет выдуманного сигнала."
+                  : "Select an asset and inspect the observations. Market quotes, source health and trading admission are separate checks. Missing evidence never becomes a fabricated signal."}
+              </p>
+            </div>
+            <Link to="/markets" className="veto-home-source-desk__action">
+              {ru ? "Открыть радар рынков" : "Open market radar"} <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="veto-home-source-desk__asset">
+            <UnifiedAssetScope compact />
+          </div>
+          <details className="veto-home-source-desk__disclosure" onToggle={(event) => setEvidenceDeskOpen(event.currentTarget.open)}>
+            <summary>
+              <span><Shield size={16} aria-hidden="true" />{ru ? "Состояние источников и инфраструктуры" : "Source reliability & infrastructure"}</span>
+              <span>{ru ? "Проверить данные" : "Inspect data"} <ArrowRight size={16} aria-hidden="true" /></span>
+            </summary>
+            {evidenceDeskOpen ? (
+              <div className="veto-home-source-desk__details">
+                <MarketSourceStatus compact />
+                <VetoIntelligenceWire compact />
+              </div>
+            ) : null}
+          </details>
+        </section>
 
         <PublicDataEvidence />
+        <PublicProofTeaser />
 
         <ResearchFlowBeacon />
         <section className="mb-9 flex flex-col justify-between gap-5 rounded-[1.4rem] border border-[#ff8974]/25 bg-[radial-gradient(ellipse_at_92%_20%,rgba(255,105,86,.10),transparent_56%),#101317] p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Alpha Factory research laboratory">
@@ -159,29 +192,27 @@ function Landing() {
 
         <PublicForwardResearchTeaser />
 
-        <PublicProofTeaser />
-
-        <section className="border-y border-white/[.06] py-10">
+        <section className="veto-home-firewall border-y border-white/[.06] py-10">
           <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <div className="veto-kicker">CORE CAPABILITY / PRE-TRADE FIREWALL</div>
               <h2 className="mt-3 max-w-3xl text-2xl font-semibold tracking-[-.04em] sm:text-4xl">
                 {ru
-                  ? "Firewall — это ядро допуска капитала, а не граница всего продукта."
-                  : "The firewall is the capital-admission core — not the boundary of the product."}
+                  ? "Четыре проверки до каждого решения о сделке."
+                  : "Four checks before capital can act."}
               </h2>
             </div>
             <div className="max-w-md text-xs leading-6 text-muted-foreground">
               {ru
-                ? "Extreme features ограничиваются, confidence уменьшается при неполном покрытии, а hard governors имеют приоритет над directional score."
-                : "Extreme features are bounded, confidence shrinks with incomplete coverage, and hard governors outrank directional score."}
+                ? "Никакой отдельный сигнал не важнее качества данных, рыночных условий и лимитов капитала. Система может отказать даже сильной гипотезе."
+                : "No single signal outranks source quality, market conditions or capital limits. Even a strong hypothesis can be refused."}
             </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="veto-home-firewall__grid grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {capabilities.map(({ icon: Icon, title, text }, index) => (
               <article
                 key={title}
-                className="group rounded-2xl border border-white/[.07] bg-white/[.018] p-5 transition duration-300 hover:-translate-y-1 hover:border-white/[.13] hover:bg-white/[.028]"
+                className="veto-home-firewall__card group rounded-2xl border border-white/[.07] bg-white/[.018] p-5 transition duration-300 hover:-translate-y-1 hover:border-white/[.13] hover:bg-white/[.028]"
               >
                 <div className="flex items-center justify-between">
                   <div className="grid size-10 place-items-center rounded-xl border border-primary/15 bg-primary/[.045] text-primary">
