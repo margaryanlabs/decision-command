@@ -280,3 +280,45 @@ html[data-veto-appearance="light"] .public-observatory .veto-srv-study__advanced
   background:#fff;border-color:#d8dce5
 }
 html[data-veto-appearance="light"] .public-observatory .veto-srv-study__advanced>summary span{color:#253449}
+
+/* Radar and market selectors: quiet graphite/steel, not saturated coral UI. */
+.public-observatory .veto-opportunity{
+  color:#e8ebf0!important;background:#11151c!important;
+  border-color:rgba(210,219,231,.15)!important;
+}
+.public-observatory .veto-opportunity__eyebrow,
+.public-observatory .veto-opportunity__proof-link{color:#b7c4d9!important}
+.public-observatory :is(.veto-opportunity__pulse,.veto-opportunity__pulse-main){
+  background:#171c23!important;border-color:rgba(204,212,227,.15)!important;
+}
+.public-observatory .veto-opportunity__card{
+  background:linear-gradient(145deg,#1b2028,#151920)!important;
+  border-color:rgba(203,213,228,.15)!important;
+}
+.public-observatory .veto-opportunity__card:hover{background:#222730!important;border-color:#546076!important}
+.public-observatory .veto-opportunity__card[data-selected=true]{
+  border-color:#7d8dab!important;box-shadow:inset 0 0 0 1px rgba(155,171,202,.16)!important;
+}
+.public-observatory .veto-opportunity__filters button[data-active=true]{
+  background:rgba(160,177,209,.15)!important;
+  color:#e4eafa!important;border-color:rgba(173,188,218,.4)!important;
+}
+.public-observatory .veto-opportunity__counters [data-kind=entry] b{color:#a8cbbb!important}
+.public-observatory .veto-opportunity__counters [data-kind=wait] b{color:#dec3a7!important}
+.public-observatory .veto-opportunity__counters [data-kind=veto] b{color:#dfa8a1!important}
+.public-observatory .veto-opportunity__card[data-status=ENTRY]::before{background:#a9cab8!important;box-shadow:none!important}
+.public-observatory .public-live-universe>button:hover{border-color:rgba(170,188,218,.5)!important}
+.public-observatory .public-live-universe>button[data-active=true]{
+  border-color:rgba(171,189,222,.64)!important;
+  background:linear-gradient(115deg,#202631,#161b23)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.09),0 10px 24px rgba(0,0,0,.16)!important;
+}
+html[data-veto-appearance="light"] .public-observatory .veto-opportunity{
+  color:#293440!important;background:#fff!important;border-color:#d9dfe8!important;
+}
+html[data-veto-appearance="light"] .public-observatory :is(
+ .veto-opportunity__pulse,.veto-opportunity__pulse-main,.veto-opportunity__card
+){background:#f5f6f9!important;color:#2f3c4c!important;border-color:#d8dfe8!important}
+html[data-veto-appearance="light"] .public-observatory .veto-opportunity__card[data-selected=true]{
+  border-color:#788eb1!important
+}
