@@ -4,6 +4,7 @@ import { usePublicEvidence } from "@/data/intelligence/use-public-evidence";
 import { useI18n } from "@/lib/i18n";
 import { DiscoveryFrictionPanel } from "./discovery-friction-panel";
 import { DiscoveryIntegrityConsole } from "./discovery-integrity-console";
+import { DiscoveryArchivePanel } from "./discovery-archive-panel";
 import { DiscoveryPeerScorecards } from "./discovery-peer-scorecards";
 import "./discovery-server-lab.css";
 
@@ -129,6 +130,7 @@ export function DiscoveryServerLab({ now }: { now: number }) {
       </div>}
     </div>
     <DiscoveryIntegrityConsole now={now} />
+    <DiscoveryArchivePanel />
     <DiscoveryPeerScorecards cases={cases.rows} outcomes={outcomes.rows}/>
     <DiscoveryFrictionPanel cases={cases.rows} outcomes={outcomes.rows} />
     <footer className="veto-srv-study__note"><ShieldAlert size={16}/>
