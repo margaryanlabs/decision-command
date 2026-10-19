@@ -1,55 +1,72 @@
 import type { EarthImagery, EarthImagePixels } from "./veto-earth-imagery";
 import { earthSolarVector } from "./veto-earth-imagery";
 
-/** A CPU-textured orthographic sphere. Keeps the current source-aware
- * marker projection and touch interaction while replacing the synthetic
- * land colors with historic NASA Blue Marble / night-lights mosaics.
+/**
+ * True orthographic Earth, anti-aliased in a square offscreen surface.
  *
- * The terminator follows UTC approximately; the satellite composites
- * represent historical imagery, NOT live cameras or live city brightness.
+ * Historic NASA Blue Marble and night-lights mosaics; never live imagery.
+ * Adaptive sampling ensures that a static Retina globe gets a genuinely
+ * sharp limb, while motion has a bounded CPU cost on modest phones.
  */
 type Orientation = {lon:number;lat:number};
-const RAD = Math.PI/180;
-const TAU = Math.PI*2;
-const clamp = (n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
-const sample=(map:EarthImagePixels, u:number,v:number)=>{
-  const x=Math.min(map.width-1, Math.floor(u*map.width));
-  const y=Math.min(map.height-1, Math.floor(v*map.height));
-  return (y*map.width+x)*4;
-};
-const smooth=(lo:number,hi:number,x:number)=>{
+const RAD = Math.PI / 180;
+const TAU = Math.PI * 2;
+const clamp = (n:number,min:number,max:number) => Math.max(min,Math.min(max,n));
+const smooth = (lo:number,hi:number,x:number) => {
   const t=clamp((x-lo)/(hi-lo),0,1);
   return t*t*(3-2*t);
 };
 
+/** Bilinear geographic texture sampling, including seamless longitude wrap.
+ * Nearest-neighbour sampling was visibly blocky at globe-scale resolution.
+ */
+function sampleBilinear(map: EarthImagePixels, u:number, v:number, channel:number): number {
+  const x=u*map.width-.5, y=v*map.height-.5;
+  const floorX=Math.floor(x), floorY=Math.floor(y);
+  const a=x-floorX, b=y-floorY;
+  const x0=((floorX%map.width)+map.width)%map.width;
+  const x1=(x0+1)%map.width;
+  const y0=clamp(floorY,0,map.height-1),y1=clamp(floorY+1,0,map.height-1);
+  const d=map.pixels;
+  const c00=d[(y0*map.width+x0)*4+channel]??0;
+  const c10=d[(y0*map.width+x1)*4+channel]??0;
+  const c01=d[(y1*map.width+x0)*4+channel]??0;
+  const c11=d[(y1*map.width+x1)*4+channel]??0;
+  return (c00*(1-a)+c10*a)*(1-b)+(c01*(1-a)+c11*a)*b;
+}
+
+/** A fixed, square buffer is always drawn as a circle.
+ * @param quality Render samples per CSS pixel; 1.65 at rest and ~1.0 during
+ * motion. Bound to 1250 to protect mobile memory and prevent jank.
+ */
 export function renderTexturedEarth(
   ctx:CanvasRenderingContext2D,
   centerX:number,centerY:number,radius:number,
   orientation:Orientation,
   imagery:EarthImagery,
   now:Date,
+  quality=1.65,
 ): boolean {
   const texture=imagery.blueMarble;
   if(!texture)return false;
   const night=imagery.cityLights;
-  const diameter=Math.max(1,Math.round(radius*2));
+  const diameter=Math.max(2,Math.round(Math.min(radius*2*clamp(quality,1,2),1250)));
   const buffer=document.createElement("canvas");
   buffer.width=diameter;buffer.height=diameter;
   const bctx=buffer.getContext("2d");
   if(!bctx)return false;
   const image=bctx.createImageData(diameter,diameter);
   const out=image.data;
-  const rad=diameter/2,tilt=orientation.lat*RAD;
-  const lon0=orientation.lon*RAD;
+  const rad=diameter/2;
+  const tilt=orientation.lat*RAD,lon0=orientation.lon*RAD;
   const sinTilt=Math.sin(tilt),cosTilt=Math.cos(tilt);
   const sun=earthSolarVector(now);
   const solarLon=sun.longitude*RAD,solarLat=sun.latitude*RAD;
   const sinSolar=Math.sin(solarLat),cosSolar=Math.cos(solarLat);
-  const day=texture.pixels,lights=night?.pixels;
   for(let py=0;py<diameter;py++){
-    const vertical=(rad-py)/rad;
+    const vertical=(rad-(py+.5))/rad;
     for(let px=0;px<diameter;px++){
-      const horizontal=(px-rad)/rad;
+      const horizontal=((px+.5)-rad)/rad;
       const rr=horizontal*horizontal+vertical*vertical;
       if(rr>=1)continue;
       const z=Math.sqrt(1-rr);
@@ -57,46 +74,47 @@ export function renderTexturedEarth(
       const longitude=lon0+Math.atan2(horizontal,z*cosTilt-vertical*sinTilt);
       const u=((longitude/TAU+.5)%1+1)%1;
       const v=clamp(.5-latitude/Math.PI,0,.99999);
-      const surface=sample(texture,u,v);
       const illumination=Math.sin(latitude)*sinSolar+
         Math.cos(latitude)*cosSolar*Math.cos(longitude-solarLon);
       const sunlight=smooth(-.13,.20,illumination);
-      const diffuse=.32+.84*Math.max(0,illumination);
+      const diffuse=.42+.70*Math.max(0,illumination);
       const fade=1-sunlight;
       const rim=Math.pow(1-z,2.15);
       const k=(py*diameter+px)*4;
-      const n=night?sample(night,u,v):0;
+      const edgeCoverage=smooth(0,1.8/rad,1-Math.sqrt(rr));
       for(let channel=0;channel<3;channel++){
-        const base=day[surface+channel]??0;
-        const city=lights?(lights[n+channel]??0):0;
-        const oceanNight=channel===0?5:channel===1?13:29;
-        const darkColor=base*.045+oceanNight+city*.76;
-        const glare=channel===0?17:channel===1?76:114;
+        const base=sampleBilinear(texture,u,v,channel);
+        const city=night?sampleBilinear(night,u,v,channel):0;
+        const oceanNight=channel===0?4:channel===1?10:20;
+        const darkColor=base*.035+oceanNight+city*.79;
+        const glare=channel===0?18:channel===1?59:103;
         const color=base*diffuse*sunlight+darkColor*fade+rim*glare;
         out[k+channel]=Math.round(clamp(color,0,255));
       }
-      out[k+3]=255;
+      out[k+3]=Math.round(255*edgeCoverage);
     }
   }
   bctx.putImageData(image,0,0);
 
   ctx.save();
-  // Volumetric-looking atmosphere; not a fake marker layer.
-  const atmospheric=ctx.createRadialGradient(centerX,centerY,radius*.75,centerX,centerY,radius*1.17);
-  atmospheric.addColorStop(0,"rgba(31,107,154,0)");
-  atmospheric.addColorStop(.66,"rgba(47,117,160,.07)");
-  atmospheric.addColorStop(.86,"rgba(56,153,205,.22)");
-  atmospheric.addColorStop(1,"rgba(56,153,205,0)");
+  const atmospheric=ctx.createRadialGradient(centerX,centerY,radius*.75,centerX,centerY,radius*1.15);
+  atmospheric.addColorStop(0,"rgba(29,91,140,0)");
+  atmospheric.addColorStop(.66,"rgba(50,121,170,.07)");
+  atmospheric.addColorStop(.87,"rgba(57,139,193,.20)");
+  atmospheric.addColorStop(1,"rgba(57,139,193,0)");
   ctx.fillStyle=atmospheric;
-  ctx.beginPath();ctx.arc(centerX,centerY,radius*1.17,0,TAU);ctx.fill();
-  ctx.shadowColor="rgba(69,169,234,.46)";
-  ctx.shadowBlur=25;
+  ctx.beginPath();ctx.arc(centerX,centerY,radius*1.15,0,TAU);ctx.fill();
+  ctx.shadowColor="rgba(68,151,206,.45)";
+  ctx.shadowBlur=24;
   ctx.beginPath();ctx.arc(centerX,centerY,radius,0,TAU);
   ctx.fillStyle="#061624";ctx.fill();
   ctx.shadowBlur=0;
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  // Source and destination dimensions always have identical aspect ratios.
   ctx.drawImage(buffer,centerX-radius,centerY-radius,radius*2,radius*2);
-  ctx.strokeStyle="rgba(152,217,249,.38)";
-  ctx.lineWidth=1.2;
+  ctx.strokeStyle="rgba(156,216,249,.33)";
+  ctx.lineWidth=1;
   ctx.beginPath();ctx.arc(centerX,centerY,radius-.7,0,TAU);ctx.stroke();
   ctx.restore();
   return true;

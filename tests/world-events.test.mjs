@@ -54,7 +54,7 @@ test("Globe event observations are source-driven, not a fake demo event stream",
   const desk=readFileSync(new URL("../src/components/world/world-events-desk.tsx",import.meta.url),"utf8");
   const hook=readFileSync(new URL("../src/components/world/use-world-events.ts",import.meta.url),"utf8");
   assert.match(source,/const \{events,feeds\}=useWorldEvents\(\)/);
-  assert.match(source,/drawWorld\(canvas\.current,frame\.current,size,selected,filteredEvents,selectedEventId,policyDocs,activePolicyId,imagery\)/);
+  assert.match(source,/drawWorld\(canvas\.current,frame\.current,size,selected,filteredEvents,selectedEventId,policyDocs,activePolicyId,imagery,crispQuality\)/);
   assert.match(source,/onPointerUp=\{release\}/);
   assert.match(source,/onSelect=\{focusEvent\}/);
   assert.match(desk,/href=\{selectedEvent\.sourceUrl\}/);
