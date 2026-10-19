@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { GenesisIntake } from "@/components/public/genesis-intake";
 import { ArrowRight, ArrowUpRight, Check, ClipboardCopy, Compass, Download, Lightbulb, MessageSquareText, ShieldCheck, Sparkles, WandSparkles } from "lucide-react";
 
 type Kind = "missing" | "feature" | "future";
@@ -43,7 +44,7 @@ function downloadText(proposal: Proposal) {
     "Proposal: " + proposal.suggestion,
     "Last drafted: " + proposal.updatedAt,
     "",
-    "This is a personal idea draft; it was NOT sent to the VETO team.",
+    "This export is a personal local draft, not proof of a server submission.",
   ].join("\n");
   const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -150,12 +151,13 @@ export function GenesisCoCreate({ru}:{ru:boolean}) {
         </div>
         {message==="saved"&&<p role="status" className="vg-build-success"><Check size={15}/>{ru?"Черновик сохранён на этом устройстве. В команду VETO он пока не отправлен.":"Saved on this device. It has NOT been sent to VETO."}</p>}
         {message==="copied"&&<p role="status" className="vg-build-success"><Check size={15}/>{ru?"Готово. Теперь идеей можно поделиться.":"Ready to share."}</p>}
+        <GenesisIntake ru={ru} draft={draft} />
         <div className="vg-build-method">
           <span className="vg-label">{ru?"ПЛАНИРУЕМЫЙ ПРОЦЕСС":"PROPOSED REVIEW PROCESS"}</span>
           <div className="vg-build-stages">
             {(ru?["Предложено","Рассматриваем","Исследуем","Выпущено"]:["Proposed","Reviewed","Researched","Shipped"]).map((stage,i)=><span key={stage}><b>{String(i+1).padStart(2,"0")}</b>{stage}</span>)}
           </div>
-          <p>{ru?"Это будущий процесс. Пока не принимаем предложения в общий реестр, не публикуем чужие имена и не обещаем реализацию.":"A future workflow, not a live submission queue. No public publishing or promise of implementation yet."}</p>
+          <p>{ru?"Эти этапы обозначают возможное рассмотрение. Публичной очереди, голосов и обещания реализации нет. Статусы проверяются только в «Моих заявках», когда сервер доступен.":"These are possible internal review stages; there is no public voting or implementation promise. Verify actual status under My submissions when service is available."}</p>
         </div>
       </div>
     </div>
