@@ -116,10 +116,12 @@ function emptyFeeds(): WorldFeedStatus[] {
     {source:"USGS",state:"loading",fetchedAt:null,count:0},
   ];
 }
-async function getJson(url:string,signal:AbortSignal):Promise<unknown> {
+async function getJson(url:string,root:"events"|"features",signal:AbortSignal):Promise<unknown> {
   const response=await fetch(url,{signal,cache:"no-store",headers:{Accept:"application/json"}});
   if(!response.ok)throw Error("HTTP "+response.status);
-  return response.json() as Promise<unknown>;
+  const payload:unknown=await response.json();
+  if(!Array.isArray(obj(payload)?.[root]))throw Error("Invalid official feed schema");
+  return payload;
 }
 export function useWorldEvents(): WorldEventsSnapshot {
   const [snapshot,setSnapshot]=useState<WorldEventsSnapshot>({events:[],feeds:emptyFeeds()});
@@ -136,8 +138,8 @@ export function useWorldEvents(): WorldEventsSnapshot {
       const now=Date.now();
       try {
         const jobs=await Promise.allSettled([
-          getJson(WORLD_NASA_URL,c.signal),
-          getJson(WORLD_USGS_URL,c.signal),
+          getJson(WORLD_NASA_URL,"events",c.signal),
+          getJson(WORLD_USGS_URL,"features",c.signal),
         ]);
         if(!alive || c.signal.aborted)return;
         const nasa=jobs[0]?.status==="fulfilled"?normalizeNasaEvents(jobs[0].value,now):[];
