@@ -1,0 +1,23 @@
+/* Genesis living globe: all animation is decorative and intentionally resource-aware. */
+.vg-living-orb{contain:layout paint;touch-action:pan-y}
+.vg-living-backdrop{position:absolute;inset:6%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 53% 50%,rgba(241,145,119,.12) 0%,rgba(213,92,77,.058) 37%,transparent 73%);
+  box-shadow:0 0 95px rgba(182,63,57,.045),inset 0 0 50px rgba(110,53,49,.03);
+  animation:vg-living-breathe 10s ease-in-out infinite alternate}
+.vg-living-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;isolation:isolate}
+.vg-living-orb .vg-orb-caption{bottom:17px;right:8px;z-index:2;pointer-events:none;
+  text-shadow:0 2px 13px rgba(9,10,13,.9)}
+.vg-living-orb .vg-orb-caption strong{color:#f9e8df}
+.vg-living-orb .vg-orb-caption small{color:#aaa09e;letter-spacing:.06em}
+@keyframes vg-living-breathe{from{opacity:.55;transform:scale(.97)}
+  to{opacity:1;transform:scale(1.04)}}
+@media(max-width:780px){
+  .vg-living-orb .vg-orb-caption{bottom:14px;right:12px}
+}
+@media(max-width:430px){
+  .vg-living-orb .vg-orb-caption{bottom:10px;right:7px}
+  .vg-living-orb .vg-orb-caption span{font-size:9px}
+  .vg-living-orb .vg-orb-caption strong{font-size:12px}
+  .vg-living-orb .vg-orb-caption small{font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){.vg-living-backdrop{animation:none!important;opacity:.72;transform:none}}
