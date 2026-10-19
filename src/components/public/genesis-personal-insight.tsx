@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight, Sparkles, X } from "lucide-react";
 import { relatedGenesisMind, type GenesisPersonalStar } from "./genesis-your-star";
 
@@ -21,11 +22,18 @@ export function GenesisPersonalInsight({star,ru,onClose}:{
       }
     }
     document.addEventListener("keydown",keys);
-    return()=>{document.removeEventListener("keydown",keys);previous?.focus();};
+    const oldOverflow=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    return()=>{
+      document.removeEventListener("keydown",keys);
+      document.body.style.overflow=oldOverflow;
+      previous?.focus();
+    };
   },[onClose]);
-  return <>
-    <button type="button" className="vg-mind-scrim" tabIndex={-1} aria-label={ru?"Закрыть":"Close"} onClick={onClose}/>
-    <aside ref={ref} role="dialog" aria-modal="true" className="vg-your-star-insight" aria-label={ru?"Моя звезда Genesis":"My Genesis star"}>
+  if(typeof document==="undefined")return null;
+  return createPortal(<>
+    <button type="button" className="vg-mind-scrim vg-mind-dossier-scrim" tabIndex={-1} aria-label={ru?"Закрыть":"Close"} onClick={onClose}/>
+    <aside ref={ref} role="dialog" aria-modal="true" className="vg-your-star-insight vg-your-star-portaled" aria-label={ru?"Моя звезда Genesis":"My Genesis star"}>
       <div className="vg-your-star-insight-top"><span><Sparkles size={15}/> YOUR STAR / PERSONAL PREVIEW</span>
         <button type="button" aria-label={ru?"Закрыть карточку":"Close card"} onClick={onClose}><X size={17}/></button>
       </div>
@@ -42,5 +50,5 @@ export function GenesisPersonalInsight({star,ru,onClose}:{
         {ru?"Создать Motion Card":"Create motion card"} <ArrowRight size={16}/>
       </a>
     </aside>
-  </>;
+  </>,document.body);
 }
