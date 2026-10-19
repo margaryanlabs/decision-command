@@ -54,7 +54,7 @@ test("VETO Eye publisher anchors and measurement are labeled, never trade admiss
   assert.match(panel,/onClick=\{\(\)=>\{void measure\(\);\}\}/);
   assert.match(panel,/getMeasuredPolicyReaction\(\{data:\{eventId:id\}\}\)/);
   assert.match(panel,/not evidence of causation/);
-  assert.match(panel,/place of an incident or market effect/);
+  assert.match(panel,/not where an incident or market effect occurred/);
   assert.match(globe,/<WorldPolicyDesk ru=\{ru\}/);
   assert.match(globe,/publisherLon/);
   assert.match(globe,/PUBLISHER/);
