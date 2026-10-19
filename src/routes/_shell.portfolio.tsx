@@ -1,4 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { MyVetoNav } from "@/components/account/my-veto-nav";
 import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { ConsolidatedPortfolio } from "@/components/portfolio/consolidated-portfolio";
@@ -18,10 +20,33 @@ export const Route = createFileRoute("/_shell/portfolio")({
 
 function PortfolioWorkspace() {
   const observed = useConsolidatedAccounts();
+  const { locale } = useI18n();
+  const ru = locale === "ru";
   return (
     <div className="veto-portfolio-workspace space-y-4">
       <MyVetoNav />
       <WorkspaceWayfinder workspace="portfolio" />
+      <header className="veto-terminal-intro veto-terminal-intro--portfolio">
+        <div className="veto-terminal-intro__copy">
+          <span className="veto-terminal-intro__eyebrow"><ShieldCheck size={15} aria-hidden="true"/> VETO / CAPITAL CONTEXT</span>
+          <div className="veto-terminal-intro__heading">
+            {ru ? "Ваш капитал. Ваши ограничения риска." : "Your capital. Your risk boundaries."}
+          </div>
+          <p>
+            {ru
+              ? "Портфель отражает только подключённые и проверенные источники. Без read-only подключения рыночные показатели не выдаются за ваш баланс или P&L."
+              : "Portfolio figures reflect only connected, verified sources. Without a read-only connection, market observations are never presented as your balance or P&L."}
+          </p>
+        </div>
+        <nav className="veto-terminal-intro__links" aria-label={ru ? "Действия с портфелем" : "Portfolio actions"}>
+          <Link to="/connections" className="veto-terminal-intro__action">
+            {ru ? "Источники данных" : "Data connections"}<ArrowUpRight size={15} aria-hidden="true"/>
+          </Link>
+          <Link to="/risk" className="veto-terminal-intro__action veto-terminal-intro__action--secondary">
+            {ru ? "Проверка риска" : "Risk review"}<ArrowUpRight size={15} aria-hidden="true"/>
+          </Link>
+        </nav>
+      </header>
       <PortfolioObservationBanner />
       {observed.accounts.length ? <ConsolidatedPortfolio /> : <UnobservedPortfolio />}
     </div>

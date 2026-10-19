@@ -101,6 +101,24 @@ function CommandDashboard() {
 
   return (
     <div className="decision-command-page veto-ds-command-layout my-veto-command-v3 space-y-5">
+      <header className="veto-terminal-intro veto-terminal-intro--command">
+        <div className="veto-terminal-intro__copy">
+          <span className="veto-terminal-intro__eyebrow">VETO / DECISION COMMAND</span>
+          <div className="veto-terminal-intro__heading">
+            {ru ? "В центре — решение. В основе — доказательства." : "The decision first. Evidence at its core."}
+          </div>
+          <p>
+            {ru
+              ? "Выбранный актив, свежесть источников и ограничения риска определяют, можно ли действовать. Нет подтверждённых данных — нет торгового допуска."
+              : "Your selected asset, source freshness and risk limits determine whether action is permitted. No verified evidence means no trading admission."}
+          </p>
+        </div>
+        <Link to="/gods-eye" className="veto-terminal-intro__action">
+          <Eye size={16} aria-hidden="true" />
+          {ru ? "Почему это решение" : "Why this decision"}
+          <ChevronRight size={15} aria-hidden="true" />
+        </Link>
+      </header>
       {/* One task first. No experimental/research controls compete with the
           selected asset and its evidence-gated decision on initial render. */}
       <UnifiedAssetScope compact/>
@@ -110,7 +128,7 @@ function CommandDashboard() {
       </section>
 
       <nav aria-label={ru ? "Основные действия VETO" : "VETO primary actions"}
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        className="veto-terminal-quicklinks grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Link to="/markets" className="flex min-h-14 items-center justify-between rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm font-semibold hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
           <span className="flex items-center gap-2"><Compass size={17} />{ru ? "Изучить рынки" : "Explore markets"}</span>
           <ChevronRight size={16} aria-hidden="true" />

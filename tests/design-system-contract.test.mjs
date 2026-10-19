@@ -511,3 +511,52 @@ test("MY VETO inspected checkpoint reveals actual measured value, lineage status
 
 
 test("Public hero tabs share one active asset and first-visit onboarding survives the homepage merger",()=>{const pulse=root("src/components/public/public-intelligence.tsx"),home=root("src/routes/index.tsx"),nav=root("src/components/public/public-nav.tsx");assert.match(pulse,/useActiveAsset\(\)/);assert.match(pulse,/observedClosedCandles\(rows, now\)/);assert.match(home,/<UnifiedAssetScope compact \/>/);assert.match(home,/<MarketSourceStatus compact \/>/);assert.match(home,/<VetoFirstVisit replaySignal=\{welcomeReplaySignal\} \/>/);assert.match(nav,/to: "\/app"/);});
+
+test("VETO five-core-workspace terminal surface mounts once without changing data engines", () => {
+  const shell = root("src/components/shell/app-shell.tsx");
+  const css = root("src/components/shell/veto-terminal-surface.css");
+  assert.equal((shell.match(/import "\.\/veto-terminal-surface\.css";/g) ?? []).length, 1);
+  for (const scope of [
+    ".decision-command-page", ".markets-workspace", ".gods-eye-cockpit",
+    ".veto-portfolio-workspace", ".veto-agent-workspace"
+  ]) {
+    assert.ok(css.includes(scope), "missing terminal visual coverage: " + scope);
+  }
+  assert.match(css, /\.veto-client-shell \.veto-sidebar/);
+  assert.match(css, /\.veto-client-shell \.veto-topbar/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(css, /@media \(max-width: 700px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /:focus-visible/);
+  for (const forbidden of ["fetch(", "riskThreshold", "killSwitch=", "setMode(", "permissionGrant"]) {
+    assert.ok(!css.includes(forbidden), "visual layer must not carry domain logic: " + forbidden);
+  }
+});
+
+test("Command and Portfolio introductions lead to live existing destinations, not dummy actions", () => {
+  const command = root("src/routes/_shell.app.tsx");
+  const portfolio = root("src/routes/_shell.portfolio.tsx");
+  assert.match(command, /className="veto-terminal-intro veto-terminal-intro--command"/);
+  assert.match(command, /to="\/gods-eye" className="veto-terminal-intro__action"/);
+  assert.match(command, /className="veto-terminal-quicklinks grid/);
+  assert.match(command, /<DecisionWorkspace \/>/);
+  assert.match(portfolio, /className="veto-terminal-intro veto-terminal-intro--portfolio"/);
+  assert.match(portfolio, /to="\/connections" className="veto-terminal-intro__action"/);
+  assert.match(portfolio, /to="\/risk" className="veto-terminal-intro__action veto-terminal-intro__action--secondary"/);
+  assert.match(portfolio, /<PortfolioObservationBanner \/>/);
+  assert.match(portfolio, /<ConsolidatedPortfolio \/> : <UnobservedPortfolio \/>/);
+  assert.match(portfolio, /market observations are never presented as your balance or P&L/);
+});
+
+test("Markets, God's Eye and Agent retain source-driven decisions and authority controls", () => {
+  const markets = root("src/routes/_shell.markets.tsx");
+  const eye = root("src/routes/_shell.gods-eye.tsx");
+  const agent = root("src/routes/_shell.bots.tsx");
+  assert.match(markets, /<DecisionHero snapshot=\{selectedSnapshot\} \/>/);
+  assert.match(markets, /<MarketEvidenceTransport snapshot=/);
+  assert.match(eye, /<EvidenceStatusBadge status=\{evidenceStatus\}/);
+  assert.match(eye, /<EvidenceAtlas snapshots=\{radar.snapshots\}/);
+  assert.match(agent, /onClick=\{toggleKill\}/);
+  assert.match(agent, /disabled=\{mode === "GUARDED_LIVE"\}/);
+  assert.match(agent, /humanAuthority\(effectiveAuthority, ru\)/);
+});
