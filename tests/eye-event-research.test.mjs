@@ -83,3 +83,57 @@ test("public world radar is time-scoped, source-attributed, and never uses mock 
   assert.match(css, /@media\(max-width:680px\)/);
   assert.match(css, /data-veto-appearance="light"/);
 });
+
+
+test("pre-event BTC baseline requires validated Binance candles on both sides of the prior hour",()=>{
+  const eventAt=now-4*DAY;
+  const candle=(minute,close)=>[
+    eventAt+minute*60000,"0","0","0",String(close),"0",eventAt+minute*60000+59999,
+  ];
+  const candles={
+    "-60":[candle(-60,98000)],
+    "0":[candle(0,100000)],
+    "15":[candle(15,100500)],
+    "60":[candle(60,99750)],
+    "1440":[candle(1440,101000)],
+  };
+  const measured=measuredBtcReaction("usgs:quake",eventAt,candles,now);
+  assert.equal(measured.baseline60m.status,"OBSERVED");
+  assert.ok(Math.abs((measured.baseline60m.changePct??0)-(100000/98000-1)*100)<1e-9);
+  assert.equal(measured.baseline60m.startPrice,98000);
+  assert.equal(measured.baseline60m.endPrice,100000);
+  assert.equal(measured.baseline60m.firstCandleAt,eventAt-60*60000);
+  assert.equal(measured.baseline60m.lastCandleAt,eventAt);
+  assert.equal(measured.rows.length,3);
+  assert.equal(measured.rows[1]?.status,"OBSERVED");
+  assert.ok(measured.rows[1]!.changePct!==measured.baseline60m.changePct);
+  const missing=measuredBtcReaction("usgs:quake",eventAt,{...candles,"-60":[]},now);
+  assert.equal(missing.baseline60m.status,"NOT_MEASURED");
+  assert.equal(missing.baseline60m.changePct,null);
+  assert.equal(missing.rows[1]?.status,"OBSERVED","post-event evidence must survive missing prior data");
+  const tooRecent=measuredBtcReaction("usgs:quake",now-30000,{
+    "-60":[[now-30000-3600000,"0","0","0","95000","0",now-30000-3600000+59999]],
+    "0":[[now-30000,"0","0","0","100000","0",now-30000+59999]],
+  },now);
+  assert.equal(tooRecent.baseline60m.status,"NOT_MEASURED","unfinished event candle is not valid");
+});
+
+test("pre/post context never implies a proven causal impact or allows trading",()=>{
+  const domain=source("src/domain/eye-event-research.ts");
+  const server=source("src/components/world/world-reaction.functions.ts");
+  const desk=source("src/components/world/world-events-desk.tsx");
+  const styles=source("src/components/world/world-events-desk.css");
+  assert.match(server,/const offsets=\[-60,0,15,60,1440\] as const/);
+  assert.match(server,/lookupOfficial\(id\)/);
+  assert.match(server,/normalizeUsgsEvents\(raw,now\)/);
+  assert.match(server,/normalizeNasaEvents\(raw,now\)/);
+  assert.match(domain,/const before=verifyMinuteClose\(candles\["-60"\],observedAt-60\*60000\)/);
+  assert.match(domain,/baseValid\?baseChange:null/);
+  assert.match(desk,/reaction\.baseline60m\.status==="OBSERVED"/);
+  assert.match(desk,/veto-world-events__baseline-audit/);
+  assert.match(desk,/Before\/after returns cannot prove causation/);
+  assert.match(desk,/baseline60m\.firstCandleAt/);
+  assert.match(desk,/baseline60m\.lastCandleAt/);
+  assert.match(styles,/veto-world-events__baseline/);
+  assert.doesNotMatch(server,/sendOrder|executeTrade|setKillSwitch|Math\.random\(/);
+});
