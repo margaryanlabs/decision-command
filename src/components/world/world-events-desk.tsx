@@ -69,7 +69,10 @@ export function WorldEventsDesk({
         <div className="veto-world-events__feed-state" role="status" aria-live="polite">
           <strong>{loading?(ru?"Загружаем источники":"Loading sources"):failed?(ru?"Источники недоступны":"Sources unavailable"):
             (ru?"Наблюдения":"Observations")+" · "+events.length}</strong>
-          <small>{feeds.map(f=>f.source+": "+(f.state==="ready"?f.count:f.state==="loading"?"…":"OFFLINE")).join(" · ")}</small>
+          <small>{feeds.map(f=>
+            f.source+": "+(f.state==="ready"?
+              f.count+" · "+(f.fetchedAt!==null?observedUtc(f.fetchedAt,ru):"UTC"):
+              f.state==="loading"?"…":"OFFLINE")).join(" · ")}</small>
           {degraded?<em>{ru?"Недоступные источники не заменяются примерами.":"Unavailable feeds are never replaced by mock events."}</em>:null}
         </div>
       </header>
