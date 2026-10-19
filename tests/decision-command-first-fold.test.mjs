@@ -46,10 +46,12 @@ test("first-fold avoids duplicate verdict and offers distinct observed proof", (
   assert.match(ui, /decisionReason\(event\.summaryCode, ru\)/);
 });
 
-test("mobile has exactly five fixed tabs and legible evidence cards", () => {
+test("mobile has four core tabs, functional More drawer and legible evidence cards", () => {
   const shell = read("src/components/shell/app-shell.tsx");
   const css = read("src/components/command/my-veto-command-v3.css");
-  assert.match(shell, /PRIMARY_NAV\.slice\(0, 5\)/);
+  assert.match(shell, /PRIMARY_NAV\.slice\(0, 4\)/);
+  assert.match(shell, /veto-mobile-more/);
+  assert.match(shell, /onClick=\{\(\) => setMobileNav\(true\)\}/);
   assert.match(shell, /<SidebarBody/);
   assert.match(css, /scroll-snap-type:x proximity/);
   assert.match(css, /grid-auto-columns:minmax\(155px,63%\)/);
