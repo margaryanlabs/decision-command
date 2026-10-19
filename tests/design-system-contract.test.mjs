@@ -753,7 +753,7 @@ test("Authenticated mobile VETO has four core destinations and functional More d
   assert.match(nav, /to: "\/paper-trading"/);
   assert.match(nav, /to: "\/research-terminal"/);
   assert.match(nav, /to: "\/analytics"/);
-  assert.match(nav, /to: "\/gods-eye"/);
+  assert.match(nav, /to: "\/eye"/);
 });
 
 test("Terminal remains keyboard-ready and light-mode mobile drawer works outside root portal", () => {
@@ -788,7 +788,7 @@ test("VETO Eye renames the former God's Eye UI without changing its route or ris
   const wayfinder = root("src/components/shared/workspace-wayfinder.tsx");
   assert.match(page, /createFileRoute\("\/_shell\/gods-eye"\)/);
   assert.match(page, /title: "VETO Eye — World Intelligence"/);
-  assert.match(nav, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/gods-eye"/);
+  assert.match(nav, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/eye"/);
   assert.match(i18n, /godsEye: \{ en: "VETO Eye", ru: "VETO Eye" \}/);
   assert.match(wayfinder, /VETO Eye · World & Evidence/);
   assert.match(page, /isCurrentDecision\(snapshot, now\)/);
@@ -833,4 +833,47 @@ test("World scene is responsive, accessible and supports light appearance withou
   assert.match(css, /:focus-visible/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(css, /cesium|mapbox|access_token|apiKey/i);
+});
+
+test("VETO Eye has a standalone public route with real globe, public navigation and no auth gate", () => {
+  const eye = root("src/routes/eye.tsx");
+  const globe = root("src/components/world/veto-world-eye.tsx");
+  const rootRoute = root("src/routes/__root.tsx");
+  const shell = root("src/routes/_shell.tsx");
+  assert.match(eye, /createFileRoute\("\/eye"\)/);
+  assert.match(eye, /<PublicNav \/>/);
+  assert.match(eye, /<VetoWorldEye[\s\S]*?publicMode/);
+  assert.match(eye, /id="veto-eye-public-main"/);
+  assert.match(eye, /World Intelligence/);
+  assert.match(eye, /on account or sign-in required|no account or sign-in required/);
+  assert.doesNotMatch(eye, /useVetoSession|useVetoShellSession|useMultimodelLive|useDecisionRadar|useConsolidatedAccounts|ProtectedRoute/);
+  assert.match(globe, /publicMode\?:boolean/);
+  assert.match(globe, /publicMode \? \(/);
+  assert.match(globe, /<WorldEventsDesk/);
+  assert.match(globe, /<WorldPolicyDesk/);
+  assert.match(rootRoute, /pathname === "\/eye" \? null : <CloudMemoryHydrator \/>/);
+  assert.match(shell, /pathname === "\/gods-eye" && !auth\.authenticated/);
+  assert.match(shell, /<Navigate to="\/eye" replace \/>/);
+  assert.ok(shell.indexOf('pathname === "/gods-eye" && !auth.authenticated') <
+    shell.indexOf("if (auth.loading)"), "guest redirection must precede auth spinner");
+});
+
+test("Public VETO Eye is discoverable from public navigation and home, while private workspaces stay gated", () => {
+  const nav = root("src/components/public/public-nav.tsx");
+  const sidebar = root("src/components/shell/nav.ts");
+  const shell = root("src/components/shell/app-shell.tsx");
+  const home = root("src/routes/index.tsx");
+  const css = root("src/components/public/veto-public-eye.css");
+  assert.match(nav, /to: "\/eye", label: "VETO Eye"/);
+  assert.match(sidebar, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/eye"/);
+  assert.match(shell, /paths: \["\/explore", "\/eye", "\/fio"/);
+  assert.match(home, /to="\/eye"/);
+  assert.match(css, /\.veto-public-eye-intro/);
+  assert.match(css, /\.veto-public-eye-bottom/);
+  assert.match(css, /max-width:680px/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(shell, /<CommandPalette/);
+  assert.match(root("src/routes/_shell.tsx"), /if \(!auth\.authenticated\)/);
+  assert.match(root("src/routes/_shell.gods-eye.tsx"), /isCurrentDecision\(snapshot, now\)/);
+  assert.match(root("src/routes/_shell.gods-eye.tsx"), /<EvidenceAtlas snapshots=\{radar\.snapshots\}/);
 });
