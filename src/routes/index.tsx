@@ -236,10 +236,10 @@ function Landing() {
           </div>
           <div className="veto-home-journey-grid mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <Principle
-              to="/gods-eye"
+              to="/eye"
               icon={RadioTower}
-              title={ru ? "Live Intelligence / Eye of God" : "Live Intelligence / Eye of God"}
-              text={ru ? "Единый живой контекст рынка, потоков, событий и risk state вместо разрозненных экранов." : "A unified live view of market state, flows, events and risk instead of fragmented screens."}
+              title="VETO Eye / World Intelligence"
+              text={ru ? "Открытая карта мира, реальные события NASA/USGS и публикации регуляторов с первоисточниками. Без регистрации." : "An open interactive globe with NASA/USGS events and official regulatory publications. No account needed."}
             />
             <Principle
               to="/models"
@@ -648,7 +648,7 @@ function Principle({
   icon: typeof Brain;
   title: string;
   text: string;
-  to?: "/gods-eye" | "/models" | "/portfolio" | "/bots" | "/casebook" | "/analytics";
+  to?: "/eye" | "/gods-eye" | "/models" | "/portfolio" | "/bots" | "/casebook" | "/analytics";
 }) {
   const content = <>
     <Icon className="size-5 text-primary" aria-hidden="true" />

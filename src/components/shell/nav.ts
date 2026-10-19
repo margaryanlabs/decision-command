@@ -67,7 +67,7 @@ export const SECONDARY_NAV: NavItem[] = [
   { labelKey: "alphaFactory", fallback: "Alpha Factory", to: "/alpha-factory", icon: Beaker },
   { labelKey: "researchDiscovery", fallback: "Discovery Engine", to: "/research-discovery", icon: FlaskConical },
   { labelKey: "researchProspective", fallback: "Prospective Study", to: "/research-prospective", icon: Beaker },
-  { labelKey: "godsEye", fallback: "VETO Eye", to: "/gods-eye", icon: Eye },
+  { labelKey: "godsEye", fallback: "VETO Eye", to: "/eye", icon: Eye },
   { labelKey: "riskGate", fallback: "Risk", to: "/risk", icon: ShieldAlert },
   { labelKey: "execution", fallback: "Trade Review", to: "/terminal", icon: Terminal },
   { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },

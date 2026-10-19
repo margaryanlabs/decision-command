@@ -46,7 +46,7 @@ const TOOL_GROUPS = [
   {
     en: "Intelligence",
     ru: "Интеллект",
-    paths: ["/explore", "/gods-eye", "/fio", "/network", "/discover", "/ai"],
+    paths: ["/explore", "/eye", "/fio", "/network", "/discover", "/ai"],
   },
   {
     en: "Learn",
@@ -238,8 +238,8 @@ function SidebarBody({
           ) : (
             <p className="px-3 py-1 text-[10px] leading-4 text-muted-foreground/70">
               {locale === "ru"
-                ? "Risk, God’s Eye, Decision Memory, Outcomes, AI и системные инструменты остаются рядом, не перегружая главный маршрут."
-                : "Risk, God’s Eye, Decision Memory, Outcomes, AI and system tools stay close without crowding the primary journey."}
+                ? "Risk, VETO Eye, Decision Memory, Outcomes, AI и системные инструменты остаются рядом, не перегружая главный маршрут."
+                : "Risk, VETO Eye, Decision Memory, Outcomes, AI and system tools stay close without crowding the primary journey."}
             </p>
           )}
         </div>
