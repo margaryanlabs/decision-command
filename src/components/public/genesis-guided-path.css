@@ -1,0 +1,47 @@
+/* A focused three-stop journey replaces the crowded wall of name pills. */
+.vg-orb-pathway{position:relative;overflow:hidden;margin:12px 4px 7px;padding:17px 19px 14px;border:1px solid rgba(236,164,141,.3);border-radius:12px;background:radial-gradient(ellipse 54% 97% at 8% 0%,rgba(218,120,99,.115),transparent 100%),linear-gradient(135deg,rgba(29,26,31,.97),rgba(13,16,22,.96));box-shadow:0 16px 45px rgba(0,0,0,.23)}
+.vg-orb-pathway::before{content:"";position:absolute;left:-45px;top:-48px;width:200px;height:200px;border:1px solid rgba(227,146,126,.12);border-radius:50%;pointer-events:none}
+.vg-pathway-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;position:relative}
+.vg-pathway-identity{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.vg-pathway-icon{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:50%;background:rgba(227,134,112,.12);border:1px solid rgba(238,177,158,.27);color:#edb7a7}
+.vg-pathway-identity>div{display:grid;gap:5px;min-width:0}
+.vg-pathway-kicker{font:700 9px ui-monospace,Consolas,monospace;letter-spacing:.1em;color:#da998b}
+.vg-pathway-identity strong{font-size:clamp(12px,1.3vw,15px);font-weight:650;line-height:1.25;color:#f7eae2;letter-spacing:-.015em}
+.vg-pathway-identity small{font-size:11px;color:#b7a6a6;line-height:1.35}
+.vg-pathway-start{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:43px;padding:11px 15px;flex:none;border-radius:7px;border:1px solid #f1ddcf;background:#f1ddcf;color:#271a18;font-size:11px;font-weight:700;cursor:pointer;text-decoration:none;transition:background .2s,transform .2s}
+.vg-pathway-start:hover{background:#fff4e9;transform:translateY(-1px)}
+.vg-pathway-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:18px}
+.vg-pathway-step{display:flex;align-items:center;gap:9px;min-height:37px;padding:9px 11px;background:rgba(6,8,12,.48);color:#bbb0b1;border:1px solid rgba(208,167,150,.16);border-radius:6px;cursor:pointer;transition:border-color .2s,background .2s}
+.vg-pathway-step:hover{border-color:rgba(240,181,156,.54);color:#fff1e7}
+.vg-pathway-step.is-active{background:rgba(188,111,95,.18);border-color:rgba(251,191,162,.67);color:#fdf1e8}
+.vg-pathway-step>span{font:700 9px ui-monospace,Consolas,monospace;color:#ca9c91}
+.vg-pathway-step>strong{font-size:11px;font-weight:600}
+.vg-orb-tap-guide-compact{padding:8px 11px;margin:3px 4px 4px;background:transparent;border-color:rgba(241,177,152,.14);box-shadow:none}
+.vg-orb-tap-guide-compact>span{font-size:10px;color:#a99c9e}
+.vg-orb-tap-guide-compact button{background:rgba(241,218,207,.085);color:#efd7ca;border-color:rgba(231,177,156,.23);min-height:34px;padding:7px 11px;font-size:10px}
+.vg-orb-tap-guide-compact button:hover{background:rgba(236,178,155,.16);color:#fff2ea}
+.vg-orb-archive-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:41px;width:100%;padding:10px 5px;color:#bf9990;background:transparent;border:0;border-bottom:1px solid rgba(214,163,144,.14);cursor:pointer;text-align:left}
+.vg-orb-archive-toggle span{font:700 9px ui-monospace,Consolas,monospace;letter-spacing:.12em}
+.vg-orb-archive-toggle svg{transition:transform .25s}
+.vg-orb-archive-toggle svg.is-open{transform:rotate(180deg)}
+.vg-orb-archive-toggle:hover{color:#f7e5dc}
+.vg-orb-bottom .vg-orb-mind-list{margin:0}
+@media(max-width:610px){
+.vg-orb-pathway{padding:15px 13px 12px}
+.vg-pathway-heading{gap:9px}
+.vg-pathway-identity{gap:9px}
+.vg-pathway-icon{width:31px;height:31px;flex-basis:31px}
+.vg-pathway-kicker{font-size:8px;letter-spacing:.045em}
+.vg-pathway-identity strong{font-size:12px}
+.vg-pathway-identity small{font-size:10px}
+.vg-pathway-start{min-height:40px;padding:9px 11px;font-size:10px}
+.vg-pathway-step{padding:9px 6px;justify-content:center;gap:6px}
+}
+@media(max-width:400px){
+.vg-pathway-heading{align-items:flex-start}
+.vg-pathway-start{margin-top:7px;max-width:99px}
+.vg-pathway-steps{gap:5px}
+.vg-pathway-step>strong{font-size:10px}
+.vg-orb-tap-guide-compact{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){.vg-pathway-start,.vg-pathway-step,.vg-orb-archive-toggle svg{transition:none!important}}
