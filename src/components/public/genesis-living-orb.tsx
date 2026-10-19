@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { GENESIS_MINDS, GENESIS_MIND_CATEGORIES, type GenesisMindCategory } from "./genesis-orb-minds";
+import { GenesisOrbInsightCard } from "./genesis-orb-insight-card";
 import "./veto-genesis-orb.css";
 
 type Dot3 = { x: number; y: number; z: number; weight: number };
@@ -52,9 +54,41 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: numbe
   ctx.fill();
 }
 
+type ActiveCategory = "all" | GenesisMindCategory;
+type ScreenNode = { id: string; x: number; y: number; z: number; name: string };
+
 export function GenesisLivingOrb({ ru }: { ru: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const filterRef = useRef<ActiveCategory>("all");
+  const activeRef = useRef<string | null>(null);
+  const repaintRef = useRef<(() => void) | null>(null);
+  const controlsRef = useRef<{ turn: (direction: number) => void; select: () => void } | null>(null);
+  const [category, setCategory] = useState<ActiveCategory>("all");
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const availableMinds = GENESIS_MINDS.filter(mind => category === "all" || mind.category === category);
+  const selectedMind = GENESIS_MINDS.find(mind => mind.id === activeId) ?? null;
+  const selectedIndex = availableMinds.findIndex(mind => mind.id === activeId);
+
+  const closeMind = useCallback(() => setActiveId(null), []);
+  const cycleMind = (direction: number) => {
+    if (!availableMinds.length) return;
+    const next = (selectedIndex + direction + availableMinds.length) % availableMinds.length;
+    setActiveId(availableMinds[next]!.id);
+  };
+  const changeCategory = (next: ActiveCategory) => {
+    filterRef.current = next;
+    activeRef.current = null;
+    setCategory(next);
+    setActiveId(null);
+    repaintRef.current?.();
+  };
+
+  useEffect(() => {
+    filterRef.current = category;
+    activeRef.current = activeId;
+    repaintRef.current?.();
+  }, [category, activeId]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,21 +107,28 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
     let phase = 0;
     let width = 400;
     let height = 400;
+    let yaw = -0.52;
+    let tilt = -0.21;
+    let momentumYaw = 0;
+    let momentumTilt = 0;
+    let lastInteraction = 0;
     let pointerX = 0;
     let pointerY = 0;
     let smoothX = 0;
     let smoothY = 0;
+    let hoveredId: string | null = null;
+    let screenNodes: ScreenNode[] = [];
+    let drag: { pointerId: number; x: number; y: number; downX: number; downY: number; moved: boolean } | null = null;
 
     function render(now: number) {
       const ctx = renderer;
       const cx = width * 0.5;
       const cy = height * 0.46;
       const radius = Math.min(width * 0.40, height * 0.40);
-      const yaw = -0.52 + phase + smoothX * 0.32;
-      const tilt = -0.21 + Math.sin(phase * 0.75) * 0.08 + smoothY * 0.23;
+      const angle = yaw + smoothX * 0.14;
+      const pitch = tilt + smoothY * 0.10;
       ctx.clearRect(0, 0, width, height);
 
-      // A restrained warm halo. Drawn on the canvas rather than layered CSS filters.
       const atmosphere = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius * 1.65);
       atmosphere.addColorStop(0, "rgba(170,68,63,0.075)");
       atmosphere.addColorStop(0.48, "rgba(179,87,73,0.045)");
@@ -105,20 +146,19 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
       ctx.fillStyle = sphere;
       ctx.fill();
 
-      // Slow great-circle orbits make the construction feel spatial rather than like spinning wallpaper.
       for (let orbit = 0; orbit < 2; orbit++) {
         const inclination = orbit === 0 ? 0.51 : -0.87;
         for (let t = 0; t < 120; t++) {
           const a = (t / 120) * TWO_PI;
           const b = ((t + 1) / 120) * TWO_PI;
-          const orbitPoint = (angle: number): Dot3 => ({
-            x: Math.cos(angle) * 1.11,
-            y: Math.sin(angle) * Math.sin(inclination) * 1.11,
-            z: Math.sin(angle) * Math.cos(inclination) * 1.11,
+          const orbitPoint = (a: number): Dot3 => ({
+            x: Math.cos(a) * 1.11,
+            y: Math.sin(a) * Math.sin(inclination) * 1.11,
+            z: Math.sin(a) * Math.cos(inclination) * 1.11,
             weight: 1,
           });
-          const p1 = project(orbitPoint(a), yaw * (orbit === 0 ? 0.55 : -0.37), tilt, cx, cy, radius);
-          const p2 = project(orbitPoint(b), yaw * (orbit === 0 ? 0.55 : -0.37), tilt, cx, cy, radius);
+          const p1 = project(orbitPoint(a), angle * (orbit === 0 ? 0.55 : -0.37), pitch, cx, cy, radius);
+          const p2 = project(orbitPoint(b), angle * (orbit === 0 ? 0.55 : -0.37), pitch, cx, cy, radius);
           ctx.strokeStyle = `rgba(222,154,141,${p1.z > 0 ? 0.22 : 0.06})`;
           ctx.lineWidth = 0.85;
           ctx.beginPath();
@@ -128,9 +168,7 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
         }
       }
 
-      const dots = SPHERE_DOTS.map(dot => project(dot, yaw, tilt, cx, cy, radius));
-
-      // Constellations are purely decorative and cannot be mistaken for active members.
+      const dots = SPHERE_DOTS.map(dot => project(dot, angle, pitch, cx, cy, radius));
       for (const [i, j] of CONNECTIONS) {
         const a = dots[i]!;
         const b = dots[j]!;
@@ -143,7 +181,6 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
         ctx.stroke();
       }
 
-      // Far points first, foreground points last; dots brighten as they rotate into view.
       dots.sort((a, b) => a.z - b.z);
       for (let i = 0; i < dots.length; i++) {
         const dot = dots[i]!;
@@ -158,7 +195,59 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
         ctx.fill();
       }
 
-      // Rare light travelers sweep across the two orbits; static in reduced-motion mode.
+      // Named editorial stars, distinct from decorative "members": selected/hovered stars remain clear.
+      const filter = filterRef.current;
+      const named = GENESIS_MINDS.map(mind => ({
+        ...project(SPHERE_DOTS[mind.dotIndex]!, angle, pitch, cx, cy, radius),
+        id: mind.id, category: mind.category, name: mind.name,
+      }));
+      screenNodes = named.map(item => ({ id:item.id,x:item.x,y:item.y,z:item.z,name:item.name }));
+      for (let i = 0; i < named.length; i++) {
+        const a = named[i]!;
+        if (a.z < 0.04 || (filter !== "all" && a.category !== filter)) continue;
+        for (let j = i+1; j < named.length; j++) {
+          const b = named[j]!;
+          if (a.category !== b.category || b.z < 0.04) continue;
+          const len = Math.hypot(a.x-b.x,a.y-b.y);
+          if (len > radius * 1.35) continue;
+          ctx.strokeStyle = `rgba(244,169,152,${activeRef.current === a.id || activeRef.current === b.id ? 0.31 : 0.085})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+        }
+      }
+      for (const dot of named) {
+        if (dot.z < -0.10) continue;
+        const relevant = filter === "all" || dot.category === filter;
+        const focus = activeRef.current === dot.id;
+        const hover = hoveredId === dot.id;
+        const alpha = relevant ? Math.max(0.35, 0.52 + dot.z * 0.35) : 0.10;
+        const radiusDot = focus ? 5.2 : hover ? 4.6 : 3.7;
+        if (relevant) {
+          glow(ctx, dot.x, dot.y, focus ? 31 : hover ? 28 : 18, focus ? .85 : hover ? .65 : .43);
+          ctx.beginPath();
+          ctx.arc(dot.x,dot.y,focus ? 12 : hover ? 10 : 7,0,TWO_PI);
+          ctx.strokeStyle = `rgba(255,216,202,${focus ? .92 : hover ? .65 : .24})`;
+          ctx.lineWidth = focus ? 1.7 : .8;ctx.stroke();
+        }
+        ctx.beginPath();ctx.arc(dot.x,dot.y,radiusDot,0,TWO_PI);
+        ctx.fillStyle = `rgba(255,218,202,${alpha})`;ctx.fill();
+      }
+      const hovered = named.find(item => item.id === hoveredId && item.z > -.10 && (filter === "all" || item.category === filter));
+      if (hovered && !drag) {
+        ctx.font = "600 12px system-ui, sans-serif";
+        const w = Math.min(width - 20, ctx.measureText(hovered.name).width + 28);
+        const x = Math.max(8, Math.min(width - w - 8, hovered.x - w / 2));
+        const y = Math.max(8, hovered.y - 44);
+        ctx.fillStyle = "rgba(19,19,24,0.95)";
+        ctx.fillRect(x,y,w,30);
+        ctx.strokeStyle = "rgba(233,152,139,0.55)";
+        ctx.strokeRect(x,y,w,30);
+        ctx.fillStyle = "#f8eee9";
+        ctx.textBaseline = "middle";
+        ctx.fillText(hovered.name,x+14,y+15);
+        ctx.textBaseline = "alphabetic";
+      }
+
       for (let i = 0; i < 2; i++) {
         const v = (reduced ? (i * 0.39 + 0.23) : (phase * (i ? -0.31 : 0.45) + i * 2.8)) % TWO_PI;
         const inclination = i ? -0.87 : 0.51;
@@ -167,12 +256,10 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
           y: Math.sin(v) * Math.sin(inclination) * 1.11,
           z: Math.sin(v) * Math.cos(inclination) * 1.11,
           weight: 1,
-        }, yaw * (i ? -0.37 : 0.55), tilt, cx, cy, radius);
+        }, angle * (i ? -0.37 : 0.55), pitch, cx, cy, radius);
         glow(ctx, traveler.x, traveler.y, 16, 0.7);
         ctx.fillStyle = "rgba(255,232,214,0.94)";
-        ctx.beginPath();
-        ctx.arc(traveler.x, traveler.y, 1.8, 0, TWO_PI);
-        ctx.fill();
+        ctx.beginPath();ctx.arc(traveler.x, traveler.y, 1.8, 0, TWO_PI);ctx.fill();
       }
     }
 
@@ -187,98 +274,198 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
       render(performance.now());
     }
 
-    function canRun() {
-      return !stopped && !reduced && inView && !document.hidden;
-    }
-
+    function canRun() { return !stopped && !reduced && inView && !document.hidden; }
     function stop() {
       running = false;
       window.cancelAnimationFrame(raf);
       lastFrame = 0;
     }
-
     function tick(now: number) {
       if (!canRun()) { stop(); return; }
       if (!lastFrame) lastFrame = now;
       const dt = Math.min(now - lastFrame, 60);
-      // Throttle to around 30fps; avoid waking the GPU at 120Hz on mobile.
       if (dt < 32) { raf = window.requestAnimationFrame(tick); return; }
       lastFrame = now;
-      phase += dt * 0.000105; // One slow revolution approximately every 60 seconds.
-      smoothX += (pointerX - smoothX) * 0.055;
-      smoothY += (pointerY - smoothY) * 0.055;
+      if (!drag) {
+        yaw += momentumYaw;
+        tilt = Math.max(-1.15,Math.min(1.15,tilt + momentumTilt));
+        momentumYaw *= .89;
+        momentumTilt *= .86;
+        if (Math.abs(momentumYaw)<.00015) momentumYaw=0;
+        if (Math.abs(momentumTilt)<.00015) momentumTilt=0;
+        // Autospin rests while a user is interacting, then resumes quietly.
+        if (now - lastInteraction > 3800) { yaw += dt * .00009; phase += dt * .00008; }
+        smoothX += (pointerX - smoothX) * .045;
+        smoothY += (pointerY - smoothY) * .045;
+      }
       render(now);
       raf = window.requestAnimationFrame(tick);
     }
-
     function sync() {
       if (canRun() && !running) {
-        running = true;
-        lastFrame = 0;
-        raf = window.requestAnimationFrame(tick);
+        running = true;lastFrame = 0;raf = window.requestAnimationFrame(tick);
       } else if (!canRun() && running) {
-        stop();
-        render(performance.now());
+        stop();render(performance.now());
       }
     }
-
-    function pointerMove(event: PointerEvent) {
-      if (event.pointerType === "touch") return;
-      const rect = root!.getBoundingClientRect();
-      pointerX = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
-      pointerY = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
+    function pick(clientX: number, clientY: number) {
+      const rect = canvas!.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const filter = filterRef.current;
+      let closest: {id:string;distance:number;z:number}|null=null;
+      for (const node of screenNodes) {
+        if (node.z < -0.1) continue;
+        const mind = GENESIS_MINDS.find(m => m.id === node.id);
+        if (!mind || filter !== "all" && mind.category !== filter) continue;
+        const distance = Math.hypot(node.x-x,node.y-y);
+        const hitRadius = clientX ? (width <= 430 ? 27 : 22) : 22;
+        if (distance > hitRadius) continue;
+        if (!closest || distance < closest.distance) closest={id:node.id,distance,z:node.z};
+      }
+      return closest?.id ?? null;
     }
-    function pointerLeave() { pointerX = 0; pointerY = 0; }
+    function onDown(event: PointerEvent) {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag={pointerId:event.pointerId,downX:event.clientX,downY:event.clientY,x:event.clientX,y:event.clientY,moved:false};
+      lastInteraction=performance.now();
+      hoveredId=null;
+      momentumYaw=0;momentumTilt=0;
+      canvas!.setPointerCapture(event.pointerId);
+      canvas!.classList.add("vg-is-dragging");
+    }
+    function onMove(event: PointerEvent) {
+      if (drag && event.pointerId === drag.pointerId) {
+        const dx=event.clientX - drag.x;
+        const dy=event.clientY - drag.y;
+        drag.x=event.clientX;drag.y=event.clientY;
+        if (Math.hypot(event.clientX-drag.downX,event.clientY-drag.downY)>8) drag.moved=true;
+        if (drag.moved) {
+          yaw += dx / Math.max(250,width) * 3.7;
+          tilt = Math.max(-1.15,Math.min(1.15,tilt + dy / Math.max(250,height) * 3.2));
+          momentumYaw = Math.max(-.075,Math.min(.075,dx / Math.max(250,width) * 2));
+          momentumTilt = Math.max(-.05,Math.min(.05,dy / Math.max(250,height) * 1.9));
+          if (reduced || !running) render(performance.now());
+        }
+        lastInteraction=performance.now();
+        return;
+      }
+      if (event.pointerType === "touch") return;
+      const rect = canvas!.getBoundingClientRect();
+      pointerX = Math.max(-1,Math.min(1,((event.clientX - rect.left) / rect.width - .5)*2));
+      pointerY = Math.max(-1,Math.min(1,((event.clientY - rect.top) / rect.height - .5)*2));
+      const newHover=pick(event.clientX,event.clientY);
+      if(newHover!==hoveredId){hoveredId=newHover;canvas!.classList.toggle("vg-has-mind-hover",!!newHover);if(reduced || !running)render(performance.now());}
+    }
+    function onUp(event:PointerEvent) {
+      if (!drag || drag.pointerId!==event.pointerId) return;
+      const pointer=drag;drag=null;
+      lastInteraction=performance.now();
+      canvas!.classList.remove("vg-is-dragging");
+      if(canvas!.hasPointerCapture(event.pointerId))canvas!.releasePointerCapture(event.pointerId);
+      if(!pointer.moved){
+        const clicked=pick(event.clientX,event.clientY);
+        if(clicked)setActiveId(clicked);
+      }
+      if(reduced || !running)render(performance.now());
+    }
+    function onCancel(event:PointerEvent) {
+      if(drag?.pointerId!==event.pointerId)return;
+      drag=null;momentumYaw=0;momentumTilt=0;
+      canvas!.classList.remove("vg-is-dragging");
+      if(canvas!.hasPointerCapture(event.pointerId))canvas!.releasePointerCapture(event.pointerId);
+    }
+    function pointerLeave() { pointerX=0;pointerY=0;hoveredId=null;canvas!.classList.remove("vg-has-mind-hover"); }
     function motionChange(event: MediaQueryListEvent) {
       reduced = event.matches;
-      if (reduced) {
-        phase = 0;
-        smoothX = 0;
-        smoothY = 0;
-      }
-      sync();
+      if(reduced){momentumYaw=0;momentumTilt=0;pointerX=0;pointerY=0;smoothX=0;smoothY=0;}
+      sync();render(performance.now());
     }
 
     const observer = typeof IntersectionObserver !== "undefined"
-      ? new IntersectionObserver((entries) => {
-        inView = !!entries[0]?.isIntersecting;
-        sync();
-      }, { rootMargin: "140px" })
+      ? new IntersectionObserver(entries => {inView=!!entries[0]?.isIntersecting;sync();},{rootMargin:"140px"})
       : null;
     observer?.observe(root);
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     resizeObserver?.observe(root);
-    root.addEventListener("pointermove", pointerMove, { passive: true });
-    root.addEventListener("pointerleave", pointerLeave);
+    canvas.addEventListener("pointerdown",onDown);
+    canvas.addEventListener("pointermove",onMove);
+    canvas.addEventListener("pointerup",onUp);
+    canvas.addEventListener("pointercancel",onCancel);
+    canvas.addEventListener("pointerleave",pointerLeave);
     document.addEventListener("visibilitychange", sync);
     media.addEventListener("change", motionChange);
-    measure();
-    sync();
+    repaintRef.current=()=>render(performance.now());
+    controlsRef.current={
+      turn(direction:number){yaw += direction * .25;lastInteraction=performance.now();render(performance.now());},
+      select(){const visible=screenNodes.filter(node=>node.z>0).sort((a,b)=>b.z-a.z);
+        if(visible[0])setActiveId(visible[0].id);}
+    };
+    measure();sync();
     return () => {
-      stopped = true;
-      stop();
-      observer?.disconnect();
-      resizeObserver?.disconnect();
-      root.removeEventListener("pointermove", pointerMove);
-      root.removeEventListener("pointerleave", pointerLeave);
+      stopped=true;stop();
+      observer?.disconnect();resizeObserver?.disconnect();
+      canvas.removeEventListener("pointerdown",onDown);
+      canvas.removeEventListener("pointermove",onMove);
+      canvas.removeEventListener("pointerup",onUp);
+      canvas.removeEventListener("pointercancel",onCancel);
+      canvas.removeEventListener("pointerleave",pointerLeave);
       document.removeEventListener("visibilitychange", sync);
       media.removeEventListener("change", motionChange);
+      controlsRef.current=null;repaintRef.current=null;
     };
   }, []);
 
   return (
-    <div className="vg-hero-orb vg-living-orb" ref={containerRef}
-      role="img"
-      aria-label={ru
-        ? "Анимированная художественная сфера из светящихся точек. Это концепт, не реальные участники."
-        : "An animated artistic sphere of lights. Concept visual, not real participants."}>
-      <div className="vg-living-backdrop" aria-hidden="true" />
-      <canvas ref={canvasRef} className="vg-living-canvas" aria-hidden="true" />
-      <div className="vg-orb-caption" aria-hidden="true">
-        <span>VETO / GENESIS</span>
-        <strong>THE FIRST 10,000</strong>
-        <small>CONCEPT VISUAL · NO PAID MEMBERS</small>
+    <div className="vg-orb-experience">
+      <div className="vg-orb-caption-top">
+        <span>{ru ? "ГОЛОСА, ПОВЛИЯВШИЕ НА РЫНКИ" : "VOICES THAT SHAPED MARKETS"}</span>
+        <small>{ru ? "Выбери точку или поворачивай сферу" : "Rotate the globe • pick a star"}</small>
       </div>
+      <div className="vg-orb-filters" role="group" aria-label={ru ? "Фильтр известных инвесторов" : "Filter market thinkers"}>
+        {GENESIS_MIND_CATEGORIES.map(item=><button type="button" key={item.id}
+          className={category===item.id?"vg-orb-filter is-active":"vg-orb-filter"}
+          aria-pressed={category===item.id} onClick={()=>changeCategory(item.id)}>
+          {ru?item.ru:item.en}
+        </button>)}
+      </div>
+      <div className="vg-hero-orb vg-living-orb" ref={containerRef}
+        role="group"
+        aria-label={ru
+          ? "Интерактивная художественная сфера с двенадцатью знаменитыми мыслителями. Не реальные участники Genesis."
+          : "Interactive artistic sphere with twelve market thinkers. Not real Genesis participants."}>
+        <div className="vg-living-backdrop" aria-hidden="true" />
+        <canvas ref={canvasRef} className="vg-living-canvas" tabIndex={0}
+          onKeyDown={event=>{
+            if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+              event.preventDefault();controlsRef.current?.turn(event.key==="ArrowLeft"?-1:1);
+            }else if(event.key==="Enter"||event.key===" "){
+              event.preventDefault();controlsRef.current?.select();
+            }
+          }}
+          aria-label={ru?"Перетаскивай мышкой или пальцем для вращения. Стрелки поворачивают сферу, Enter открывает ближайшую звезду.":"Drag with mouse or finger to rotate. Arrow keys turn the sphere; Enter opens a nearby star."}/>
+        <div className="vg-orb-caption" aria-hidden="true">
+          <span>VETO / GENESIS</span>
+          <strong>THE FIRST 10,000</strong>
+          <small>CONCEPT VISUAL · NO PAID MEMBERS</small>
+        </div>
+      </div>
+      <div className="vg-orb-bottom">
+        <span>{ru?"ИССЛЕДУЙ ПРИНЦИПЫ":"EXPLORE THE PRINCIPLES"}</span>
+        <div className="vg-orb-mind-list">
+          {availableMinds.map(mind=><button type="button" key={mind.id}
+            className={activeId===mind.id?"is-active":""} onClick={()=>setActiveId(mind.id)}>
+            <span className="vg-orb-chip-dot"/>{mind.name}
+          </button>)}
+        </div>
+      </div>
+      {selectedMind&&<GenesisOrbInsightCard
+        mind={selectedMind} ru={ru} index={selectedIndex<0?0:selectedIndex} total={availableMinds.length}
+        onClose={closeMind} onPrev={()=>cycleMind(-1)} onNext={()=>cycleMind(1)}
+      />}
+      <p className="vg-orb-editorial-note">{ru
+        ? "Исторические фигуры представлены через редакционные пересказы принципов, не дословные цитаты и не реальных участников VETO."
+        : "Historical thinkers appear through editorial interpretations, not verbatim quotes or actual VETO members."}</p>
     </div>
   );
 }
