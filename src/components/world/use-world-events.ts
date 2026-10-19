@@ -124,6 +124,10 @@ function emptyFeeds(): WorldFeedStatus[] {
  */
 export function useWorldEvents(): WorldEventsSnapshot {
   const [snapshot,setSnapshot]=useState<WorldEventsSnapshot>({events:[],feeds:emptyFeeds()});
+  const parsePayload=(raw:string|null):unknown=>{
+    try{return raw?JSON.parse(raw):null;}
+    catch{return null;}
+  };
   useEffect(()=>{
     let alive=true;
     let generation=0;
@@ -145,8 +149,8 @@ export function useWorldEvents(): WorldEventsSnapshot {
         if(!alive||current!==generation)return;
         const nasaState=result.feeds.find(f=>f.source==="NASA EONET");
         const usgsState=result.feeds.find(f=>f.source==="USGS");
-        const nasa=nasaState?.state==="ready"?normalizeNasaEvents(nasaState.payload,now):[];
-        const usgs=usgsState?.state==="ready"?normalizeUsgsEvents(usgsState.payload,now):[];
+        const nasa=nasaState?.state==="ready"?normalizeNasaEvents(parsePayload(nasaState.payload),now):[];
+        const usgs=usgsState?.state==="ready"?normalizeUsgsEvents(parsePayload(usgsState.payload),now):[];
         setSnapshot({
           events:[...nasa,...usgs].sort((a,b)=>b.observedAt-a.observedAt),
           feeds:[
