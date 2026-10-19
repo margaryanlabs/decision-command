@@ -5,6 +5,7 @@ import { GenesisPersonalInsight } from "./genesis-personal-insight";
 import { relatedGenesisMind, type GenesisPersonalStar } from "./genesis-your-star";
 import { Sparkles } from "lucide-react";
 import "./veto-genesis-orb.css";
+import "./genesis-orb-reveal.css";
 
 type Dot3 = { x: number; y: number; z: number; weight: number };
 type ProjectedDot = { x: number; y: number; z: number; weight: number };
