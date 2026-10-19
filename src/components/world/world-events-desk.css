@@ -310,3 +310,39 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__impact
 html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__reload{
   background:#edf7fa;color:#28546c;border-color:#b9d7e2;
 }
+
+/* VETO evidence chain: every measured return exposes its actual start and end
+ * minute-candle price, timestamp and official observation identifier. */
+.veto-client-shell .veto-world-events__impact-evidence {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+  margin-top:5px;padding-top:9px;
+  border-top:1px solid rgba(161,198,216,.17);
+}
+.veto-client-shell .veto-world-events__impact-evidence span {
+  color:#9ab4c5;font-size:9px;line-height:1.4;overflow-wrap:anywhere;
+}
+.veto-client-shell .veto-world-events__impact-evidence b {
+  font:700 11px/1.4 ui-monospace,monospace;
+  color:#e0eaf0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+.veto-client-shell .veto-world-events__reaction-audit {
+  display:grid;gap:5px;padding:12px;
+  border:1px solid rgba(142,184,205,.17);
+  border-radius:9px;background:rgba(5,15,24,.42);
+}
+.veto-client-shell .veto-world-events__reaction-audit span {
+  color:#a8d8da;font-size:10px;font-weight:750;letter-spacing:.05em;
+}
+.veto-client-shell .veto-world-events__reaction-audit small {
+  color:#a9bfcc;font-size:10px;line-height:1.55;overflow-wrap:anywhere;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__impact-evidence span,
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__reaction-audit small{color:#596f7f;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__impact-evidence b{color:#294356;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__reaction-audit{
+  background:#fff;border-color:#d4e4eb;
+}
+@media(max-width:480px){
+  .veto-client-shell .veto-world-events__impact-evidence b {font-size:10px;}
+  .veto-client-shell .veto-world-events__impact-evidence span{font-size:8px;}
+}
