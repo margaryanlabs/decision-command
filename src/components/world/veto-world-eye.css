@@ -423,3 +423,23 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__focus {
   background:#fff;
   border-color:#d8e5ed;
 }
+
+
+/* Pixel-sharp globe: the canvas drawing dimensions are responsive state.
+ * The inline height on <canvas> must win over legacy 370/415/640px rules.
+ * This prevents an actual circle from displaying as an oval when the
+ * viewport breakpoint and stage width have different dimensions.
+ */
+.veto-client-shell .veto-world-eye__canvas-wrap {
+  contain:layout paint;
+}
+.veto-client-shell .veto-world-eye__canvas {
+  width:100%;
+  max-width:100%;
+  image-rendering:auto;
+  object-fit:fill;
+}
+.veto-client-shell .veto-world-eye__canvas:focus-visible {
+  outline:2px solid #f4ae97;
+  outline-offset:-3px;
+}
