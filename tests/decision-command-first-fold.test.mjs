@@ -155,10 +155,10 @@ test("decision-journey tiles really navigate to six existing workspaces", () => 
   const start = page.indexOf('className="veto-home-journey-grid');
   const end = page.indexOf('</section>', start);
   const journey = page.slice(start, end);
-  for (const path of ["/gods-eye", "/models", "/portfolio", "/bots", "/casebook", "/analytics"]) {
+  for (const path of ["/eye", "/models", "/portfolio", "/bots", "/casebook", "/analytics"]) {
     assert.match(journey, new RegExp('to="' + path + '"'));
   }
-  assert.match(page, /to\?: "\/gods-eye" \| "\/models"/);
+  assert.match(page, /to\?: "\/eye" \| "\/gods-eye" \| "\/models"/);
   assert.match(page, /veto-home-principle-card--link/);
 });
 
