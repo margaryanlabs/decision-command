@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { getPublicWorldObservations } from "./world-feed.functions";
 import {
   WORLD_NASA_URL,WORLD_USGS_URL,normalizeNasaEvents,normalizeUsgsEvents,
-  type WorldEventCategory,type WorldEventsSnapshot,type WorldFeedStatus,
+  type WorldEventsSnapshot,type WorldFeedStatus,
 } from "@/domain/world-event-sources";
-export {WORLD_NASA_URL,WORLD_USGS_URL,normalizeNasaEvents,normalizeUsgsEvents} from "@/domain/world-event-sources";
+export {WORLD_NASA_URL,WORLD_USGS_URL,normalizeNasaEvents,normalizeUsgsEvents,eventMarketResearchLens} from "@/domain/world-event-sources";
 export type {WorldEvent,WorldEventCategory,WorldEventSource,WorldFeedState,WorldFeedStatus,WorldEventsSnapshot} from "@/domain/world-event-sources";
 const POLL_MS=5*60*1000;
 const REQUEST_TIMEOUT_MS=12_000;
@@ -98,17 +98,4 @@ export function useWorldEvents(): WorldEventsClientState {
     };
   },[revision]);
   return {...snapshot,refreshing,refresh};
-}
-
-/** Topic lens / causal hypothesis, never a measured price correlation. */
-export function eventMarketResearchLens(category:WorldEventCategory,ru:boolean):string {
-  const map:Record<WorldEventCategory,[string,string]>={
-    earthquake:["Infrastructure and supply-chain exposure to investigate","Проверить потенциальные риски для инфраструктуры и логистики"],
-    storm:["Ports, shipping and energy supply to investigate","Проверить порты, судоходство и энергоснабжение"],
-    wildfire:["Agriculture, utilities and insurance exposure to investigate","Проверить сельское хозяйство, энергосети и страхование"],
-    volcano:["Air freight, aviation and regional logistics to investigate","Проверить авиаперевозки и региональную логистику"],
-    flood:["Transport, crops and supply-chain exposure to investigate","Проверить транспорт, урожай и цепочки поставок"],
-    other:["Review local exposure before attributing market impact","Оценить региональную экспозицию, прежде чем приписывать влияние рынкам"],
-  };
-  return map[category][ru?1:0];
 }
