@@ -1,4 +1,5 @@
 import { ArrowUpRight, Compass, Radar } from "lucide-react";
+import "./world-events-desk.css";
 import { eventMarketResearchLens, type WorldEvent, type WorldEventCategory, type WorldFeedStatus } from "./use-world-events";
 
 export type EventCategoryFilter = "all" | WorldEventCategory;
