@@ -319,7 +319,7 @@ export function VetoWorldEye({
             <button type="button" onClick={()=>changeZoom(-.1)} aria-label={ru?"Отдалить":"Zoom out"} disabled={zoom<=.76}><ZoomOut size={16}/></button>
             <button type="button" onClick={reset} aria-label={ru?"Сбросить вид":"Reset view"}><RotateCcw size={16}/></button>
           </div>
-          <div className="veto-world-eye__coordinate"><Compass size={13} aria-hidden="true"/> {chosen.lat.toFixed(2)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(2)}° {chosen.lon>=0?"E":"W"}</div>
+          <div className="veto-world-eye__coordinate"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(2)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(2)}° {chosen.lon>=0?"E":"W"}</div>
         </div>
         <aside className="veto-world-eye__desk" aria-label={ru?"Финансовые центры":"Financial centers"}>
           <div className="veto-world-eye__desk-label">{ru?"ГЕОГРАФИЧЕСКИЕ ОРИЕНТИРЫ":"GEOGRAPHIC REFERENCE"}</div>
