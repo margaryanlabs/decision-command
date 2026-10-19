@@ -3,10 +3,12 @@ import { GENESIS_MINDS, GENESIS_MIND_CATEGORIES, type GenesisMindCategory } from
 import { GenesisOrbInsightCard } from "./genesis-orb-insight-card";
 import { GenesisPersonalInsight } from "./genesis-personal-insight";
 import { relatedGenesisMind, type GenesisPersonalStar } from "./genesis-your-star";
-import { Sparkles, MousePointerClick } from "lucide-react";
+import { Sparkles, MousePointerClick, ArrowRight, ChevronDown, Compass } from "lucide-react";
+import { GENESIS_GUIDED_PATH, advanceGenesisJourney, type GenesisJourneyDirection } from "./genesis-guided-path";
 import { resolveOrbTap, type OrbTapNode } from "./genesis-orb-hit-testing";
 import "./veto-genesis-orb.css";
 import "./genesis-orb-reveal.css";
+import "./genesis-guided-path.css";
 
 type Dot3 = { x: number; y: number; z: number; weight: number };
 type ProjectedDot = { x: number; y: number; z: number; weight: number };
@@ -94,6 +96,10 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
   const controlsRef = useRef<{ turn: (direction: number) => void; select: () => void; focusPersonal: () => void; focusMind: (id: string) => void } | null>(null);
   const [category, setCategory] = useState<ActiveCategory>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [journeyActive, setJourneyActive] = useState(false);
+  const [journeyStep, setJourneyStep] = useState(0);
+  const [journeyComplete, setJourneyComplete] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const showPersonalRef = useRef(false);
   const closePersonal = useCallback(() => setShowPersonal(false), []);
   const availableMinds = GENESIS_MINDS.filter(mind => category === "all" || mind.category === category);
@@ -101,7 +107,36 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
   const selectedIndex = availableMinds.findIndex(mind => mind.id === activeId);
 
   const closeMind = useCallback(() => setActiveId(null), []);
-  const cycleMind = (direction: number) => {
+  const startJourney = () => {
+    filterRef.current = "all";
+    setCategory("all");
+    setShowPersonal(false);
+    setJourneyActive(true);
+    setJourneyComplete(false);
+    setJourneyStep(0);
+    setActiveId(GENESIS_GUIDED_PATH[0].id);
+  };
+  const stopJourney = () => {
+    setJourneyActive(false);
+    setJourneyComplete(false);
+  };
+  const resumeJourney = () => {
+    setShowPersonal(false);
+    setActiveId(GENESIS_GUIDED_PATH[journeyStep]!.id);
+  };
+  const cycleMind = (direction: GenesisJourneyDirection) => {
+    if (journeyActive) {
+      const nextStep = advanceGenesisJourney(journeyStep, direction);
+      if (nextStep === "complete") {
+        setJourneyActive(false);
+        setJourneyComplete(true);
+        setActiveId(null);
+      } else {
+        setJourneyStep(nextStep);
+        setActiveId(GENESIS_GUIDED_PATH[nextStep]!.id);
+      }
+      return;
+    }
     if (!availableMinds.length) return;
     const next = (selectedIndex + direction + availableMinds.length) % availableMinds.length;
     setActiveId(availableMinds[next]!.id);
@@ -110,6 +145,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
     filterRef.current = next;
     activeRef.current = null;
     setCategory(next);
+    stopJourney();
     setActiveId(null);
     repaintRef.current?.();
   };
@@ -440,7 +476,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
         if (Math.abs(momentumYaw)<.00015) momentumYaw=0;
         if (Math.abs(momentumTilt)<.00015) momentumTilt=0;
         // Autospin rests while a user is interacting, then resumes quietly.
-        if (now - lastInteraction > 3800) { yaw += dt * .00009; phase += dt * .00008; }
+        if (now - lastInteraction > 3800 && !activeRef.current && !showPersonalRef.current) { yaw += dt * .00009; phase += dt * .00008; }
         smoothX += (pointerX - smoothX) * .045;
         smoothY += (pointerY - smoothY) * .045;
       }
@@ -512,8 +548,8 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
       if(canvas!.hasPointerCapture(event.pointerId))canvas!.releasePointerCapture(event.pointerId);
       if(!pointer.moved){
         const clicked=pick(event.clientX,event.clientY);
-        if(clicked==="your-star"){setActiveId(null);setShowPersonal(true);}
-        else if(clicked){setShowPersonal(false);setActiveId(clicked);}
+        if(clicked==="your-star"){setJourneyActive(false);setActiveId(null);setShowPersonal(true);}
+        else if(clicked){setJourneyActive(false);setJourneyComplete(false);setShowPersonal(false);setActiveId(clicked);}
       }
       if(reduced || !running)render(performance.now());
     }
@@ -567,7 +603,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
       },
       turn(direction:number){yaw += direction * .25;lastInteraction=performance.now();render(performance.now());},
       select(){const visible=screenNodes.filter(node=>node.z>0).sort((a,b)=>b.z-a.z);
-        if(visible[0]){setShowPersonal(false);setActiveId(visible[0].id);}}
+        if(visible[0]){setJourneyActive(false);setShowPersonal(false);setActiveId(visible[0].id);}}
     };
     measure();sync();
     return () => {
@@ -624,28 +660,64 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
           <span>{personalStar?(ru?"Локальная точка связана с одной из идей рынка.":"A private preview linked to an editorial market principle."):(ru?"Напиши свою мысль и посмотри, с кем она перекликается.":"Write a thought and discover an editorial connection.")}</span>
         </div>
         {personalStar
-          ? <button type="button" onClick={()=>{setActiveId(null);setShowPersonal(true)}}>{ru?"Посмотреть":"View star"}</button>
+          ? <button type="button" onClick={()=>{setJourneyActive(false);setActiveId(null);setShowPersonal(true)}}>{ru?"Посмотреть":"View star"}</button>
           : <a href="#genesis-create">{ru?"Создать":"Create"}</a>}
       </div>
-      <div className="vg-orb-tap-guide">
-        <span><MousePointerClick size={15}/>{ru ? "Каждая видимая звезда открывает мысль" : "Every visible star reveals a thought"}</span>
-        <button type="button" onClick={() => {
-          const next = availableMinds.find(mind=>mind.id!==activeId) ?? availableMinds[0];
-          if(next){setShowPersonal(false);setActiveId(next.id);}
-        }}><Sparkles size={14}/>{ru ? "Открыть мысль" : "Reveal a thought"}</button>
-      </div>
-      <div className="vg-orb-bottom">
-        <span>{ru?"ИССЛЕДУЙ ПРИНЦИПЫ":"EXPLORE THE PRINCIPLES"}</span>
-        <div className="vg-orb-mind-list">
-          {availableMinds.map(mind=><button type="button" key={mind.id}
-            className={activeId===mind.id?"is-active":""} onClick={()=>setActiveId(mind.id)}>
-            <span className="vg-orb-chip-dot"/>{mind.name}
+      <section className="vg-orb-pathway" aria-label={ru ? "Маршрут трёх идей" : "Three ideas guided journey"}>
+        <div className="vg-pathway-heading">
+          <div className="vg-pathway-identity">
+            <span className="vg-pathway-icon"><Compass size={17}/></span>
+            <div>
+              <span className="vg-pathway-kicker">THE THREE PRINCIPLES / 01–03</span>
+              <strong>{journeyComplete ? (ru ? "Теперь очередь твоей мысли" : "Now it's your turn")
+                : (ru ? "Три идеи, которые меняют решения" : "Three ideas that change decisions")}</strong>
+              <small>{journeyComplete ? (ru ? "Оставь свой принцип среди звёзд" : "Add your own thought to the constellation")
+                : (ru ? "Риск. Терпение. Суждение." : "Risk. Patience. Judgment.")}</small>
+            </div>
+          </div>
+          {journeyComplete
+            ? <a href="#genesis-create" className="vg-pathway-start">{ru ? "Моя звезда" : "My star"}<ArrowRight size={16}/></a>
+            : <button type="button" className="vg-pathway-start" onClick={journeyActive ? resumeJourney : startJourney}>
+                {journeyActive ? (ru ? "Продолжить" : "Continue") : (ru ? "Исследовать" : "Discover")}
+                <ArrowRight size={16}/>
+              </button>}
+        </div>
+        <div className="vg-pathway-steps" aria-label={ru ? "Этапы путешествия" : "Journey chapters"}>
+          {GENESIS_GUIDED_PATH.map((step,index)=><button key={step.id} type="button"
+            className={journeyActive && journeyStep===index ? "vg-pathway-step is-active" : "vg-pathway-step"}
+            aria-label={step.chapter + " " + step.topic[ru?"ru":"en"]}
+            aria-current={journeyActive && journeyStep===index ? "step" : undefined}
+            onClick={() => {
+              filterRef.current="all";setCategory("all");setShowPersonal(false);
+              setJourneyActive(true);setJourneyComplete(false);setJourneyStep(index);setActiveId(step.id);
+            }}>
+            <span>{step.chapter}</span><strong>{step.topic[ru?"ru":"en"]}</strong>
           </button>)}
         </div>
+      </section>
+      <div className="vg-orb-tap-guide vg-orb-tap-guide-compact">
+        <span><MousePointerClick size={15}/>{ru ? "Нажми на любую звезду — откроется мысль" : "Tap any star to reveal a thought"}</span>
+        <button type="button" onClick={() => {
+          const next = availableMinds.find(mind=>mind.id!==activeId) ?? availableMinds[0];
+          if(next){stopJourney();setShowPersonal(false);setActiveId(next.id);}
+        }}><Sparkles size={14}/>{ru ? "Случайная мысль" : "Another thought"}</button>
+      </div>
+      <div className="vg-orb-bottom">
+        <button type="button" className="vg-orb-archive-toggle" aria-expanded={archiveOpen}
+          aria-controls="vg-orb-archive-minds" onClick={()=>setArchiveOpen(open=>!open)}>
+          <span>{ru ? "АРХИВ 12 МЫСЛИТЕЛЕЙ" : "THE ARCHIVE · 12 THINKERS"}</span>
+          <ChevronDown size={17} className={archiveOpen?"is-open":""}/>
+        </button>
+        {archiveOpen&&<div id="vg-orb-archive-minds" className="vg-orb-mind-list">
+          {availableMinds.map(mind=><button type="button" key={mind.id}
+            className={activeId===mind.id?"is-active":""} onClick={()=>{stopJourney();setShowPersonal(false);setActiveId(mind.id);}}>
+            <span className="vg-orb-chip-dot"/>{mind.name}
+          </button>)}
+        </div>}
       </div>
       {showPersonal&&personalStar&&<GenesisPersonalInsight star={personalStar} ru={ru} onClose={closePersonal}/>}
       {selectedMind&&<GenesisOrbInsightCard
-        mind={selectedMind} ru={ru} index={selectedIndex<0?0:selectedIndex} total={availableMinds.length}
+        mind={selectedMind} ru={ru} index={journeyActive?journeyStep:(selectedIndex<0?0:selectedIndex)} total={journeyActive?GENESIS_GUIDED_PATH.length:availableMinds.length}
         onClose={closeMind} onPrev={()=>cycleMind(-1)} onNext={()=>cycleMind(1)}
       />}
       <p className="vg-orb-editorial-note">{ru
