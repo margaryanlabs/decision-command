@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUpRight, Compass, Radar, TrendingUp } from "lucide-react";
+import { Activity, ArrowUpRight, Compass, Radar, RefreshCw, TrendingUp } from "lucide-react";
 import { getMeasuredWorldReaction } from "./world-reaction.functions";
 import type { EyeMarketReaction } from "@/domain/eye-event-research";
 import "./world-events-desk.css";
@@ -20,9 +20,10 @@ export const observedUtc = (value:number,ru:boolean)=>new Date(value).toLocaleSt
 })+" UTC";
 
 export function WorldEventsDesk({
-  ru,events,feeds,filter,onFilter,selectedEvent,onSelect,
+  ru,events,feeds,refreshing,onRefresh,filter,onFilter,selectedEvent,onSelect,
 }:{
   ru:boolean;events:readonly WorldEvent[];feeds:readonly WorldFeedStatus[];
+  refreshing:boolean;onRefresh:()=>void;
   filter:EventCategoryFilter;onFilter:(value:EventCategoryFilter)=>void;
   selectedEvent:WorldEvent|null;onSelect:(value:WorldEvent)=>void;
 }){
@@ -56,6 +57,7 @@ export function WorldEventsDesk({
   const loading=feeds.every(f=>f.state==="loading");
   const failed=feeds.every(f=>f.state==="error");
   const degraded=feeds.some(f=>f.state==="error");
+  const lastCheckedAt=Math.max(0,...feeds.map(f=>f.fetchedAt??0));
   return (
     <section className="veto-world-events" aria-label={ru?"Реальные события на глобусе":"Official world observations"}>
       <header className="veto-world-events__heading">
@@ -70,6 +72,12 @@ export function WorldEventsDesk({
           <strong>{loading?(ru?"Загружаем источники":"Loading sources"):failed?(ru?"Источники недоступны":"Sources unavailable"):
             (ru?"Наблюдения":"Observations")+" · "+events.length}</strong>
           <small>{feeds.map(f=>f.source+": "+(f.state==="ready"?f.count:f.state==="loading"?"…":"OFFLINE")).join(" · ")}</small>
+          {lastCheckedAt>0?<small>{ru?"Последняя проверка: ":"Last source check: "}{observedUtc(lastCheckedAt,ru)}</small>:null}
+          <button className="veto-world-events__reload" type="button" disabled={refreshing}
+            onClick={onRefresh} aria-label={ru?"Обновить NASA и USGS":"Refresh NASA and USGS"}>
+            <RefreshCw size={14} className={refreshing?"animate-spin":undefined} aria-hidden="true"/>
+            {refreshing?(ru?"Обновляем…":"Refreshing…"):(ru?"Обновить источники":"Refresh sources")}
+          </button>
           {degraded?<em>{ru?"Недоступные источники не заменяются примерами.":"Unavailable feeds are never replaced by mock events."}</em>:null}
         </div>
       </header>
