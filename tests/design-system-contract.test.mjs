@@ -612,3 +612,60 @@ test("Command and Agent workflow refinement uses compact, keyboard-ready respons
   assert.match(css, /:focus-visible/);
   assert.doesNotMatch(css, /\.veto-home-method__card/);
 });
+
+test("Markets puts searchable real assets ahead of optional research", () => {
+  const page = root("src/routes/_shell.markets.tsx");
+  for (const anchor of ["veto-markets-decision", "veto-markets-radar", "veto-markets-context", "veto-markets-research"]) {
+    assert.match(page, new RegExp('href="#' + anchor + '"'), anchor);
+    assert.match(page, new RegExp('id="' + anchor + '"'), anchor);
+  }
+  assert.ok(page.indexOf('id="veto-markets-decision"') < page.indexOf('id="veto-markets-radar"'));
+  assert.ok(page.indexOf('id="veto-markets-radar"') < page.indexOf('id="veto-markets-context"'));
+  assert.ok(page.indexOf('id="veto-markets-context"') < page.indexOf('id="veto-markets-research"'));
+  assert.match(page, /type="search"\s+autoComplete="off"/);
+  assert.match(page, /setQuery\(""\); setActiveClass\("all"\); setOnlyWatched\(false\)/);
+  assert.match(page, /onToggle=\{\(event\) => setResearchOpen\(event\.currentTarget\.open\)\}/);
+  assert.match(page, /researchOpen \? \(/);
+  assert.match(page, /<CanonicalMarketMatrix selected=\{selectedSnapshot\.symbol\}/);
+  assert.match(page, /<EvidenceAtlas snapshots=\{radar\.snapshots\}/);
+  assert.match(page, /<MarketEvidenceTransport snapshot=\{selectedSnapshot\}/);
+  assert.match(page, /<DecisionHero snapshot=\{selectedSnapshot\} \/>/);
+});
+
+test("God's Eye never presents an expired snapshot as a current decision", () => {
+  const page = root("src/routes/_shell.gods-eye.tsx");
+  for (const anchor of ["veto-eye-decision", "veto-eye-models", "veto-eye-sensors", "veto-eye-research"]) {
+    assert.match(page, new RegExp('href="#' + anchor + '"'));
+    assert.match(page, new RegExp('id="' + anchor + '"'));
+  }
+  assert.match(page, /isCurrentDecision\(snapshot, now\)/);
+  assert.match(page, /presentedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
+  assert.match(page, /data-state=\{presentedState\} data-current=\{decisionCurrent\}/);
+  assert.match(page, /decisionActionLabel\(presentedState, ru\)/);
+  assert.match(page, /const primaryReason = decisionCurrent && snapshot\.summaryCode/);
+  assert.match(page, /<EvidenceStatusBadge status=\{evidenceStatus\}/);
+  assert.match(page, /models\.consensus && models\.consensusFresh/);
+  assert.match(page, /deepOpen \? \(/);
+  assert.match(page, /<EvidenceAtlas snapshots=\{radar\.snapshots\}/);
+  assert.match(page, /<RegimeEvolution symbol=\{snapshot\.symbol\}/);
+  assert.ok(page.indexOf('id="veto-eye-models"') < page.indexOf('id="veto-eye-research"'));
+});
+
+test("Core markets and model desks stay mobile, light-theme and keyboard accessible", () => {
+  const shell = root("src/components/shell/app-shell.tsx");
+  const css = root("src/components/shell/veto-markets-eye-desk.css");
+  assert.match(shell, /import "\.\/veto-markets-eye-desk\.css";/);
+  for (const selector of [
+    ".veto-markets-waypoints", ".veto-eye-waypoints", ".veto-markets-results",
+    ".veto-markets-research-drawer", ".veto-eye-research-drawer", ".gods-eye-consensus"
+  ]) {
+    assert.ok(css.includes(selector), selector);
+  }
+  assert.match(css, /scroll-snap-type:x proximity/);
+  assert.match(css, /scroll-margin-top:132px/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /:focus-visible/);
+  assert.doesNotMatch(css, /\.veto-home-method__card/);
+});
