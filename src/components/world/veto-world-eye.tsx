@@ -99,10 +99,10 @@ function drawSphere(
       const u=((lon/(2*PI)+.5)%1+1)%1;
       const v=clamp(.5-lat/PI,0,.999999);
       const sx=Math.floor(u*mw),sy=Math.floor(v*mh),p=(sy*mw+sx)*4;
-      const land=mp[p]>150;
+      const land=(mp[p] ?? 0)>150;
       // Coastal rim: sample the land mask at approximately half a degree.
       const neighbor=((sy*mw+(sx+2)%mw)*4);
-      const coast=land !== (mp[neighbor]>150);
+      const coast=land !== ((mp[neighbor] ?? 0)>150);
       const lit=clamp(.45 + Math.max(0,xx*-.32+yy*.40+z*.82)*.57,0,1.1);
       const ambient=clamp(.34+z*.7,0,1);
       const k=(row*n+col)*4;
