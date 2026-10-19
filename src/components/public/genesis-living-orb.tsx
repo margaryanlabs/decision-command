@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GENESIS_MINDS, GENESIS_MIND_CATEGORIES, type GenesisMindCategory } from "./genesis-orb-minds";
 import { GenesisOrbInsightCard } from "./genesis-orb-insight-card";
+import { GenesisPersonalInsight } from "./genesis-personal-insight";
+import { relatedGenesisMind, type GenesisPersonalStar } from "./genesis-your-star";
+import { Sparkles } from "lucide-react";
 import "./veto-genesis-orb.css";
 
 type Dot3 = { x: number; y: number; z: number; weight: number };
@@ -58,15 +61,19 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: numbe
 type ActiveCategory = "all" | GenesisMindCategory;
 type ScreenNode = { id: string; x: number; y: number; z: number; name: string };
 
-export function GenesisLivingOrb({ ru }: { ru: boolean }) {
+export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalStar?: GenesisPersonalStar | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<ActiveCategory>("all");
   const activeRef = useRef<string | null>(null);
+  const personalRef = useRef<GenesisPersonalStar | null>(personalStar ?? null);
+  const [showPersonal, setShowPersonal] = useState(false);
   const repaintRef = useRef<(() => void) | null>(null);
   const controlsRef = useRef<{ turn: (direction: number) => void; select: () => void } | null>(null);
   const [category, setCategory] = useState<ActiveCategory>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const showPersonalRef = useRef(false);
+  const closePersonal = useCallback(() => setShowPersonal(false), []);
   const availableMinds = GENESIS_MINDS.filter(mind => category === "all" || mind.category === category);
   const selectedMind = GENESIS_MINDS.find(mind => mind.id === activeId) ?? null;
   const selectedIndex = availableMinds.findIndex(mind => mind.id === activeId);
@@ -84,6 +91,17 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
     setActiveId(null);
     repaintRef.current?.();
   };
+
+  useEffect(() => {
+    personalRef.current = personalStar ?? null;
+    if (!personalStar) setShowPersonal(false);
+    repaintRef.current?.();
+  }, [personalStar]);
+
+  useEffect(() => {
+    showPersonalRef.current = showPersonal;
+    repaintRef.current?.();
+  }, [showPersonal]);
 
   useEffect(() => {
     filterRef.current = category;
@@ -119,6 +137,7 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
     let smoothY = 0;
     let hoveredId: string | null = null;
     let screenNodes: ScreenNode[] = [];
+    let personalScreen: { x: number; y: number; z: number } | null = null;
     let drag: { pointerId: number; x: number; y: number; downX: number; downY: number; moved: boolean } | null = null;
 
     function render(now: number) {
@@ -203,6 +222,38 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
         id: mind.id, category: mind.category, name: mind.name,
       }));
       screenNodes = named.map(item => ({ id:item.id,x:item.x,y:item.y,z:item.z,name:item.name }));
+      // A single temporary star is derived from the user's LOCAL card; never inserted into the gallery.
+      const localStar = personalRef.current;
+      if (localStar) {
+        const related = relatedGenesisMind(localStar);
+        const anchor = SPHERE_DOTS[related.dotIndex]!;
+        const starPoint: Dot3 = {
+          x: anchor.x * .95 - .095,
+          y: Math.max(-.98, Math.min(.98, anchor.y * .94 + .11)),
+          z: anchor.z * .95 + .12,
+          weight: 2,
+        };
+        const projected = project(starPoint,angle,pitch,cx,cy,radius);
+        const relative = named.find(item=>item.id===related.id);
+        personalScreen = {x:projected.x,y:projected.y,z:projected.z};
+        if (projected.z > -.12) {
+          if (relative && relative.z > -.12) {
+            ctx.strokeStyle = "rgba(255,224,195,.67)";
+            ctx.setLineDash([3,5]);
+            ctx.beginPath();ctx.moveTo(projected.x,projected.y);ctx.lineTo(relative.x,relative.y);ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          glow(ctx,projected.x,projected.y,showPersonalRef.current?48:31,showPersonalRef.current?.95:.73);
+          ctx.strokeStyle = "rgba(255,223,205,.88)";
+          ctx.lineWidth = showPersonalRef.current?2.2:1.45;
+          ctx.beginPath();ctx.arc(projected.x,projected.y,showPersonalRef.current?20:15,0,TWO_PI);ctx.stroke();
+          ctx.fillStyle = "#ffead0";
+          ctx.beginPath();ctx.arc(projected.x,projected.y,showPersonalRef.current?7:6,0,TWO_PI);ctx.fill();
+          ctx.font = "700 10px system-ui, sans-serif";
+          ctx.fillStyle = "rgba(255,225,209,.92)";
+          ctx.fillText("YOUR STAR",projected.x+18,projected.y-16);
+        }
+      } else { personalScreen = null; }
       for (let i = 0; i < named.length; i++) {
         const a = named[i]!;
         if (a.z < 0.04 || (filter !== "all" && a.category !== filter)) continue;
@@ -315,6 +366,7 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
       const y = clientY - rect.top;
       const filter = filterRef.current;
       let closest: {id:string;distance:number;z:number}|null=null;
+      if(personalScreen && personalScreen.z > -.10 && Math.hypot(personalScreen.x-x,personalScreen.y-y)<31) return "your-star";
       for (const node of screenNodes) {
         if (node.z < -0.1) continue;
         const mind = GENESIS_MINDS.find(m => m.id === node.id);
@@ -366,7 +418,8 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
       if(canvas!.hasPointerCapture(event.pointerId))canvas!.releasePointerCapture(event.pointerId);
       if(!pointer.moved){
         const clicked=pick(event.clientX,event.clientY);
-        if(clicked)setActiveId(clicked);
+        if(clicked==="your-star"){setActiveId(null);setShowPersonal(true);}
+        else if(clicked){setShowPersonal(false);setActiveId(clicked);}
       }
       if(reduced || !running)render(performance.now());
     }
@@ -400,7 +453,7 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
     controlsRef.current={
       turn(direction:number){yaw += direction * .25;lastInteraction=performance.now();render(performance.now());},
       select(){const visible=screenNodes.filter(node=>node.z>0).sort((a,b)=>b.z-a.z);
-        if(visible[0])setActiveId(visible[0].id);}
+        if(visible[0]){setShowPersonal(false);setActiveId(visible[0].id);}}
     };
     measure();sync();
     return () => {
@@ -451,6 +504,15 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
           <small>CONCEPT VISUAL · NO PAID MEMBERS</small>
         </div>
       </div>
+      <div className="vg-your-star-discovery">
+        <span className="vg-your-star-emoji"><Sparkles size={19}/></span>
+        <div className="vg-your-star-text"><strong>{personalStar?(ru?"Твоя звезда появилась":"Your star is here"):(ru?"А где будет твоя звезда?":"Where will your star appear?")}</strong>
+          <span>{personalStar?(ru?"Локальная точка связана с одной из идей рынка.":"A private preview linked to an editorial market principle."):(ru?"Напиши свою мысль и посмотри, с кем она перекликается.":"Write a thought and discover an editorial connection.")}</span>
+        </div>
+        {personalStar
+          ? <button type="button" onClick={()=>{setActiveId(null);setShowPersonal(true)}}>{ru?"Посмотреть":"View star"}</button>
+          : <a href="#genesis-create">{ru?"Создать":"Create"}</a>}
+      </div>
       <div className="vg-orb-bottom">
         <span>{ru?"ИССЛЕДУЙ ПРИНЦИПЫ":"EXPLORE THE PRINCIPLES"}</span>
         <div className="vg-orb-mind-list">
@@ -460,6 +522,7 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
           </button>)}
         </div>
       </div>
+      {showPersonal&&personalStar&&<GenesisPersonalInsight star={personalStar} ru={ru} onClose={closePersonal}/>}
       {selectedMind&&<GenesisOrbInsightCard
         mind={selectedMind} ru={ru} index={selectedIndex<0?0:selectedIndex} total={availableMinds.length}
         onClose={closeMind} onPrev={()=>cycleMind(-1)} onNext={()=>cycleMind(1)}
