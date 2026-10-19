@@ -548,3 +548,30 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__depth-sta
 @media(prefers-reduced-motion:reduce){
   .veto-client-shell .veto-world-eye__gpu-canvas{animation:none;}
 }
+
+
+/* Keep both sides of the terminal equal in height. Before this rule, adding
+ * the source ledger grew the right column and left empty space below Earth. */
+@media(min-width:741px){
+  .veto-client-shell .veto-world-eye__stage{
+    height:640px;min-height:640px;max-height:640px;
+  }
+  .veto-client-shell .veto-world-eye__canvas-wrap{
+    height:640px;min-height:640px;max-height:640px;
+  }
+  .veto-client-shell .veto-world-eye__desk{
+    height:640px;min-height:0;max-height:640px;
+    overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;
+  }
+}
+@media(max-width:740px){
+  .veto-client-shell .veto-world-eye__stage{
+    height:auto;min-height:0;max-height:none;
+  }
+  .veto-client-shell .veto-world-eye__canvas-wrap{
+    height:415px;min-height:415px;max-height:415px;
+  }
+  .veto-client-shell .veto-world-eye__desk{
+    height:auto;min-height:0;max-height:none;overflow:visible;
+  }
+}
