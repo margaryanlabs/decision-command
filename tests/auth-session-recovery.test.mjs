@@ -58,3 +58,16 @@ test("a stalled private session offers immediate sign-in and never bypasses auth
   assert.match(auth, /setIssue\("RESTORE_TIMEOUT"\)/);
   assert.doesNotMatch(auth, /localStorage\.clear\(\)|removeItem\(/);
 });
+
+test("ordinary password sign-in never invokes a second stale-session refresh", () => {
+  const page = file("src/routes/auth.tsx");
+  const effect = page.slice(page.indexOf("const callbackIntent ="),
+    page.indexOf("const authRedirectUrl ="));
+  assert.match(effect, /callbackIntent !== "confirm" && callbackIntent !== "recovery"/);
+  assert.ok(effect.indexOf('if (callbackIntent !== "confirm"') <
+    effect.indexOf("supabase.auth.getSession()"),
+    "only confirmation and password-recovery callbacks may restore prior sessions");
+  assert.match(page, /await supabase\.auth\.signInWithPassword\(\{ email, password \}\)/);
+  assert.match(page, /if \(code === "request_timeout" \|\| code === "unexpected_failure" \|\| status >= 500\)/);
+  assert.match(page, /next \? safePrivateDestination\(next\)/);
+});
