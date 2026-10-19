@@ -35,3 +35,17 @@ test("auth screen handles both restored sessions and auth events after opening e
   assert.match(auth, /emailRedirectTo: redirect/);
   assert.match(auth, /redirectTo: redirect/);
 });
+
+
+test("existing users open sign-in and return to My VETO after login", () => {
+  assert.match(auth, /const \[mode, setMode\] = useState<Mode>\("signin"\)/);
+  assert.match(auth, /next \? safePrivateDestination\(next\) : "\/profile"/);
+});
+
+test("upstream Auth outages are reported separately from invalid credentials", () => {
+  assert.match(auth, /code === "request_timeout"/);
+  assert.match(auth, /code === "unexpected_failure"/);
+  assert.match(auth, /status >= 500/);
+  assert.match(auth, /code === "invalid_credentials"/);
+  assert.match(auth, /Сервер входа VETO временно не отвечает/);
+});
