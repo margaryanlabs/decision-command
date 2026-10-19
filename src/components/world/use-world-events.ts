@@ -19,7 +19,8 @@ async function getJson(url:string,root:"events"|"features",signal:AbortSignal):P
   const response=await fetch(url,{signal,cache:"no-store",headers:{Accept:"application/json"}});
   if(!response.ok)throw Error("HTTP "+response.status);
   const payload:unknown=await response.json();
-  if(!Array.isArray(obj(payload)?.[root]))throw Error("Invalid official feed schema");
+  if(!payload||typeof payload!=="object"||Array.isArray(payload)||
+    !Array.isArray((payload as Record<string,unknown>)[root]))throw Error("Invalid official feed schema");
   return payload;
 }
 export type WorldEventsClientState = WorldEventsSnapshot & {
