@@ -669,3 +669,68 @@ test("Core markets and model desks stay mobile, light-theme and keyboard accessi
   assert.match(css, /:focus-visible/);
   assert.doesNotMatch(css, /\.veto-home-method__card/);
 });
+
+test("Portfolio navigation and evidence summary reflect real account freshness", () => {
+  const page = root("src/routes/_shell.portfolio.tsx");
+  const consolidated = root("src/components/portfolio/consolidated-portfolio.tsx");
+  assert.match(page, /observed\.portfolioEvidenceStatus/);
+  assert.match(page, /observed\.freshSources/);
+  assert.match(page, /observed\.staleSources/);
+  assert.match(page, /data-state=\{status\}/);
+  assert.match(page, /hasAccounts \? <ConsolidatedPortfolio \/> : <UnobservedPortfolio \/>/);
+  for (const section of ["veto-portfolio-overview", "veto-portfolio-exposure", "veto-portfolio-venues", "veto-portfolio-positions"]) {
+    assert.match(page, new RegExp('href="#' + section + '"'));
+    assert.match(consolidated, new RegExp('id="' + section + '"'));
+  }
+  assert.match(consolidated, /Last known/);
+  assert.match(consolidated, /venues with snapshots/);
+  assert.match(consolidated, /state\.portfolioEvidenceStatus !== "FRESH"/);
+});
+
+test("Unobserved portfolio never labels absent evidence as LIVE or VERIFIED", () => {
+  const source = root("src/components/portfolio/unobserved-portfolio.tsx");
+  const banner = root("src/components/portfolio/portfolio-observation-banner.tsx");
+  assert.match(source, /safety\.trustedBySymbol\[row\.symbol\.toUpperCase\(\)\] === true/);
+  assert.match(source, /avgSafety == null \? "—" :/);
+  assert.match(source, /observedSafety\.length\}/);
+  assert.match(source, /weakest\?\.symbol \?\? "—"/);
+  assert.match(source, /weakest\?\.verdict \?\? "—"/);
+  assert.doesNotMatch(source, /avgSafety == null \? "VERIFIED"/);
+  assert.doesNotMatch(source, /observedSafety\.length \|\| "LIVE"/);
+  assert.match(banner, /observed\.portfolioEvidenceFresh/);
+  assert.match(banner, /LAST KNOWN · FRESHNESS UNVERIFIED/);
+  assert.match(banner, /until sources refresh/i);
+});
+
+test("Outcome Audit uses actual ledger event and venue counts, not invented confidence scores", () => {
+  const page = root("src/routes/_shell.analytics.tsx");
+  assert.equal((page.match(/<OutcomeDeskNav ru=\{ru\} observed=\{hasObservedLedger\} \/>/g) ?? []).length, 3);
+  assert.match(page, /state\.summary\.eventCount/);
+  assert.match(page, /byVenue\.length/);
+  assert.match(page, /not a data-completeness score or proof of decision quality/);
+  assert.match(page, /SYSTEM CONTEXT · NOT PERSONAL P&L/);
+  assert.doesNotMatch(page, /OUTCOME CONFIDENCE/);
+  assert.doesNotMatch(page, /data coverage/);
+  assert.doesNotMatch(page, /const confidence = Math\.min/);
+  assert.doesNotMatch(page, /<Meter value=\{confidence\}/);
+  assert.match(page, /<FactorIntelligencePanel \/>/);
+  assert.match(page, /performanceByVenue\(state\.events\)/);
+  assert.match(page, /performanceByDay\(state\.events\)/);
+});
+
+test("Capital/outcomes desk has compact accessible light and mobile presentation", () => {
+  const shell = root("src/components/shell/app-shell.tsx");
+  const css = root("src/components/shell/veto-capital-outcomes-desk.css");
+  assert.match(shell, /import "\.\/veto-capital-outcomes-desk\.css";/);
+  for (const selector of [".veto-finance-source-strip", ".veto-finance-nav",
+    ".veto-outcome-nav__state", ".portfolio-risk-stage", ".portfolio-infrastructure-stage",
+    ".veto-audit-metrics", ".veto-outcomes-ledger-card"]) {
+    assert.ok(css.includes(selector), "missing visual scope " + selector);
+  }
+  assert.match(css, /scroll-snap-type:x proximity/);
+  assert.match(css, /scroll-margin-top:134px/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /:focus-visible/);
+});
