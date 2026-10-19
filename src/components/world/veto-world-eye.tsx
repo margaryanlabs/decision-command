@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowUpRight, Compass, Globe2, Pause, Play, RotateCcw, ShieldCheck, ZoomIn, ZoomOut } from "lucide-react";
 import { WORLD_LAND_RINGS } from "./veto-earth-land";
 import { useWorldEvents, type WorldEvent, type WorldEventCategory } from "./use-world-events";
-import { WorldEventsDesk } from "./world-events-desk";
+import { WorldEventsDesk, type EventCategoryFilter, EVENT_COLORS } from "./world-events-desk";
 
 type Hub = {
   id: string; en: string; ru: string; lon: number; lat: number;
@@ -26,19 +26,6 @@ const HUBS: readonly Hub[] = [
 type View = { lon: number; lat: number; zoom: number };
 type Mask = { pixels: Uint8ClampedArray; width: number; height: number };
 type Size = { width:number; height:number };
-type EventCategoryFilter = "all" | WorldEventCategory;
-const EVENT_FILTERS: readonly EventCategoryFilter[] = ["all","earthquake","storm","wildfire","volcano","flood","other"];
-const EVENT_LABELS: Record<EventCategoryFilter,[string,string]> = {
-  all:["Все","All"],earthquake:["Землетрясения","Earthquakes"],storm:["Штормы","Storms"],
-  wildfire:["Пожары","Wildfires"],volcano:["Вулканы","Volcanoes"],flood:["Наводнения","Floods"],other:["Прочее","Other"],
-};
-const EVENT_COLORS:Record<WorldEventCategory,string> = {
-  earthquake:"#eec28c",storm:"#8dcbf6",wildfire:"#f58d70",
-  volcano:"#d9b1ef",flood:"#85dabe",other:"#d4c69a",
-};
-const observedUtc=(value:number,ru:boolean)=>new Date(value).toLocaleString(ru?"ru-RU":"en-US",{
-  timeZone:"UTC",year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",
-})+" UTC";
 const PI = Math.PI;
 const RAD = PI / 180;
 const clamp = (v:number,a:number,b:number) => Math.max(a,Math.min(b,v));
@@ -258,7 +245,7 @@ export function VetoWorldEye({
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
-  const pointer=useRef<{x:number;y:number}|null>(null);
+  const pointer=useRef<{x:number;y:number;distance:number}|null>(null);
   const [size,setSize]=useState<Size>({width:860,height:510});
   const [redraw,setRedraw]=useState(0);
   const [selected,setSelected]=useState("dxb");
@@ -309,21 +296,35 @@ export function VetoWorldEye({
     paint();
   };
   const down=(event:PointerEvent<HTMLCanvasElement>)=>{
-    pointer.current={x:event.clientX,y:event.clientY};
+    pointer.current={x:event.clientX,y:event.clientY,distance:0};
     setSpinning(false);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move=(event:PointerEvent<HTMLCanvasElement>)=>{
     if(!pointer.current)return;
     const dx=event.clientX-pointer.current.x,dy=event.clientY-pointer.current.y;
+    pointer.current.distance+=Math.abs(dx)+Math.abs(dy);
     frame.current.lon=normLon(frame.current.lon-dx*.34);
     frame.current.lat=clamp(frame.current.lat+dy*.24,-65,65);
-    pointer.current={x:event.clientX,y:event.clientY};paint();
+    pointer.current.x=event.clientX;pointer.current.y=event.clientY;paint();
   };
   const release=(event:PointerEvent<HTMLCanvasElement>)=>{
+    const tapped=pointer.current!==null && pointer.current.distance<7;
     pointer.current=null;
     if(event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
+    if(!tapped || !filteredEvents.length)return;
+    const bounds=event.currentTarget.getBoundingClientRect();
+    const x=(event.clientX-bounds.left)/bounds.width*size.width;
+    const y=(event.clientY-bounds.top)/bounds.height*size.height;
+    const compact=size.width<610;
+    const cx=compact?size.width*.5:size.width*.58,cy=compact?size.height*.51:size.height*.52;
+    const radius=Math.min(compact?size.width*.43:size.width*.36,size.height*.425,297)*frame.current.zoom;
+    const nearest=filteredEvents.map(e=>{
+      const p=project(e.longitude,e.latitude,frame.current,cx,cy,radius);
+      return {event:e,distance:Math.hypot(x-p.x,y-p.y),depth:p.depth};
+    }).filter(e=>e.depth>.025 && e.distance<19).sort((a,b)=>a.distance-b.distance)[0];
+    if(nearest)focusEvent(nearest.event);
   };
   const changeZoom=(delta:number)=>{
     frame.current.zoom=clamp(frame.current.zoom+delta,.76,1.23);
