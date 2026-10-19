@@ -81,3 +81,14 @@
   .vg-mind-dossier{top:auto;bottom:clamp(0px,4vh,30px)}
   .vg-mind-tabs button{transition:none!important}
 }
+
+/* v12: shareable editorial image, without claiming a literal historical quote. */
+.vg-mind-dossier .vg-mind-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:5px}
+.vg-mind-dossier .vg-mind-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 13px;font-size:11px;font-weight:650;border-radius:7px;cursor:pointer}
+.vg-mind-dossier .vg-mind-story-export{background:linear-gradient(110deg,#f6ddd1,#e9b9a5);border:1px solid #f3d2c2;color:#2e1b1c;box-shadow:0 4px 25px rgba(225,143,110,.12)}
+.vg-mind-dossier .vg-mind-story-export:hover{background:#fff2e8;color:#1b1316}
+.vg-mind-dossier .vg-mind-story-export:disabled{opacity:.6;cursor:progress}
+.vg-mind-dossier .vg-mind-copy{margin:0}
+.vg-mind-dossier .vg-mind-export-feedback{font-size:10px;color:#d0a498;line-height:1.5;min-height:1em;margin:8px 0 9px}
+@media(max-width:450px){.vg-mind-dossier .vg-mind-actions button{flex:1;min-height:46px;padding:11px 8px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.vg-mind-dossier .vg-mind-story-export{transition:none!important}}
