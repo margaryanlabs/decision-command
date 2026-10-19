@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, BookOpenText, Check, Compass, Copy, Download, Lightbulb, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpenText, Check, Compass, Copy, Download, Lightbulb, Share2, X } from "lucide-react";
+import { beginGenesisStoryDownload, shareGenesisStoryImage } from "./genesis-story-delivery";
 import { exportGenesisQuoteCard } from "./genesis-quote-art";
 import type { GenesisMind } from "./genesis-orb-minds";
 
@@ -17,9 +18,29 @@ export function GenesisOrbInsightCard({
   const dialogRef = useRef<HTMLElement>(null);
   const [view, setView] = useState<"principle" | "meaning">("principle");
   const [copied, setCopied] = useState(false);
-  const [exportStatus, setExportStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [exportStatus, setExportStatus] = useState<"idle" | "saving" | "saved" | "shared" | "error">("idle");
+  const [shareAvailable, setShareAvailable] = useState(false);
+  const [readyArtwork, setReadyArtwork] = useState<{id:string;language:"ru"|"en";blob:Blob}|null>(null);
 
   useEffect(() => { setView("principle"); setCopied(false); setExportStatus("idle"); }, [mind.id]);
+
+  useEffect(() => {
+    setShareAvailable(typeof navigator!=="undefined" && typeof navigator.share==="function");
+  }, []);
+
+  useEffect(() => {
+    let alive=true;
+    const language=ru?"ru":"en";
+    setReadyArtwork(null);
+    // Pre-render before pressing Share, so Web Share is called directly in the
+    // user gesture instead of after an async canvas.toBlob boundary.
+    exportGenesisQuoteCard(mind,language).then(blob=>{
+      if(alive)setReadyArtwork({id:mind.id,language,blob});
+    }).catch(()=>{
+      // Local PNG export remains available for an explicit user retry.
+    });
+    return ()=>{alive=false;};
+  },[mind.id,ru]);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -59,21 +80,28 @@ export function GenesisOrbInsightCard({
     } catch { setCopied(false); }
   }
 
+  const filename="veto-genesis-"+mind.id+"-"+(ru?"ru":"en")+".png";
+  const freshArtwork=readyArtwork?.id===mind.id && readyArtwork.language===(ru?"ru":"en")
+    ? readyArtwork.blob : null;
+
   async function downloadThought() {
     if(exportStatus==="saving") return;
     setExportStatus("saving");
     try {
-      const blob=await exportGenesisQuoteCard(mind,ru?"ru":"en");
-      const url=URL.createObjectURL(blob);
-      const anchor=document.createElement("a");
-      anchor.href=url;
-      anchor.download="veto-genesis-"+mind.id+"-"+(ru?"ru":"en")+".png";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      // Delay revocation for mobile browser download handling.
-      window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
+      const blob=freshArtwork??await exportGenesisQuoteCard(mind,ru?"ru":"en");
+      beginGenesisStoryDownload(blob,filename);
       setExportStatus("saved");
+    }catch{
+      setExportStatus("error");
+    }
+  }
+
+  async function shareThought() {
+    if(exportStatus==="saving" || !freshArtwork)return;
+    setExportStatus("saving");
+    try{
+      const outcome=await shareGenesisStoryImage(freshArtwork,filename,"VETO Genesis — "+mind.name);
+      setExportStatus(outcome==="shared"?"shared":outcome==="downloaded"?"saved":"idle");
     }catch{
       setExportStatus("error");
     }
@@ -134,10 +162,16 @@ export function GenesisOrbInsightCard({
             ? (ru?"Создание PNG…":"Creating PNG…")
             : (ru?"Карточка для Stories":"Story artwork 9:16")}
         </button>
+        {shareAvailable&&<button type="button" className="vg-mind-native-share"
+          disabled={!freshArtwork || exportStatus==="saving"} onClick={shareThought}>
+          <Share2 size={15}/>
+          {!freshArtwork?(ru?"Подготовка…":"Preparing…"):(ru?"Поделиться":"Share")}
+        </button>}
       </div>
       <p className="vg-mind-export-feedback" role="status" aria-live="polite">
-        {exportStatus==="saved" ? (ru?"Карточка PNG создана на устройстве.":"PNG image saved locally.")
-          : exportStatus==="error" ? (ru?"Не удалось сохранить изображение. Попробуй другой браузер.":"Image export failed. Try a different browser.")
+        {exportStatus==="saved" ? (ru?"Загрузка PNG началась. Файл можно отправить в Stories.":"PNG download started. You can use it in Stories.")
+          : exportStatus==="shared" ? (ru?"Карточка передана через системное меню.":"Shared through your device.")
+          : exportStatus==="error" ? (ru?"Не удалось сохранить или отправить изображение. Попробуй PNG.":"Sharing failed. Try downloading the PNG.")
           : ""}
       </p>
       <div className="vg-mind-controls">
