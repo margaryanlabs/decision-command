@@ -10,7 +10,7 @@ type FeedName = "NASA EONET" | "USGS";
 type FeedResult = {
   source: FeedName;
   state: "ready" | "error";
-  payload: unknown | null;
+  payload: string | null;
   checkedAt: number;
   reason: "UPSTREAM_UNAVAILABLE" | "INVALID_SCHEMA" | null;
 };
@@ -49,7 +49,7 @@ async function getFeed(feed:typeof OFFICIAL_FEEDS[number],now:number):Promise<Fe
     const json:unknown=JSON.parse(raw);
     if(!json||typeof json!=="object"||Array.isArray(json)||
       !Array.isArray((json as Record<string,unknown>)[feed.root]))throw Error("INVALID_SCHEMA");
-    return {source:feed.source,state:"ready",payload:json,checkedAt:now,reason:null};
+    return {source:feed.source,state:"ready",payload:raw,checkedAt:now,reason:null};
   }catch(error){
     const reason=error instanceof Error && error.message==="INVALID_SCHEMA"?
       "INVALID_SCHEMA":"UPSTREAM_UNAVAILABLE";
