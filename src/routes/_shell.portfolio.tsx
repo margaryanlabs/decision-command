@@ -29,9 +29,9 @@ function PortfolioWorkspace() {
       <header className="veto-terminal-intro veto-terminal-intro--portfolio">
         <div className="veto-terminal-intro__copy">
           <span className="veto-terminal-intro__eyebrow"><ShieldCheck size={15} aria-hidden="true"/> VETO / CAPITAL CONTEXT</span>
-          <h1 className="veto-terminal-intro__heading">
+          <div className="veto-terminal-intro__heading">
             {ru ? "Ваш капитал. Ваши ограничения риска." : "Your capital. Your risk boundaries."}
-          </h1>
+          </div>
           <p>
             {ru
               ? "Портфель отражает только подключённые и проверенные источники. Без read-only подключения рыночные показатели не выдаются за ваш баланс или P&L."
