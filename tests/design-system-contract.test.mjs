@@ -766,7 +766,7 @@ test("Terminal remains keyboard-ready and light-mode mobile drawer works outside
   assert.match(css, /html\[data-veto-appearance="light"\] \.veto-mobile-drawer/);
   assert.match(css, /env\(safe-area-inset-bottom,0px\)/);
   assert.match(css, /:focus-visible/);
-  assert.match(css, /@media\(max-width:600px\)/);
+  assert.match(css, /@media\s*\(max-width:600px\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.doesNotMatch(css, /\.veto-home-method__card/);
 });
