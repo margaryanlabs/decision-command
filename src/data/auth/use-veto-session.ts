@@ -18,36 +18,31 @@ export function useVetoSession() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setSession(null);
       setLoading(false);
       setIssue("RESTORE_FAILED");
       return;
     }
     let active = true;
-    let changedByAuthEvent = false;
+    let listener: { unsubscribe: () => void } | null = null;
+    // Always keep a UI deadline. Concurrent INITIAL_SESSION notifications can
+    // race with token refresh; auth events must never silence this watchdog.
     const timeout = setTimeout(() => {
-      if (!active || changedByAuthEvent) return;
+      if (!active) return;
+      setSession(null);
       setLoading(false);
       setIssue("RESTORE_TIMEOUT");
-      // Keep the boundary closed. A later valid auth event or session result
-      // can still recover without requiring a page reload.
     }, 12_000);
 
-    const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
-      if (!active) return;
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "SIGNED_OUT") {
-        changedByAuthEvent = true;
-        clearTimeout(timeout);
-        setSession(next);
-        setIssue(null);
-        setLoading(false);
-      }
-    });
-
-    void supabase.auth.getSession()
+    // Important: await the client's initial restoration BEFORE subscribing.
+    // Registering onAuthStateChange while Supabase holds its refresh Web Lock
+    // can deadlock initialization when the stored token is about to expire.
+    // A single Shell provider also prevents duplicate restore/subscription work.
+    void client.auth.getSession()
       .then(({ data, error }) => {
-        if (!active || changedByAuthEvent) return;
+        if (!active) return;
         clearTimeout(timeout);
         if (error) {
           setSession(null);
@@ -57,9 +52,20 @@ export function useVetoSession() {
           setIssue(null);
         }
         setLoading(false);
+        const subscription = client.auth.onAuthStateChange((event, nextSession) => {
+          if (!active) return;
+          if (event === "INITIAL_SESSION" || event === "SIGNED_IN" ||
+              event === "TOKEN_REFRESHED" || event === "SIGNED_OUT" ||
+              event === "USER_UPDATED") {
+            setSession(nextSession);
+            setIssue(null);
+            setLoading(false);
+          }
+        });
+        listener = subscription.data.subscription;
       })
       .catch(() => {
-        if (!active || changedByAuthEvent) return;
+        if (!active) return;
         clearTimeout(timeout);
         setSession(null);
         setIssue("RESTORE_FAILED");
@@ -68,7 +74,7 @@ export function useVetoSession() {
     return () => {
       active = false;
       clearTimeout(timeout);
-      listener.subscription.unsubscribe();
+      listener?.unsubscribe();
     };
   }, [attempt]);
 

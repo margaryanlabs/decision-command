@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react";
 import { safePrivateDestination } from "@/domain/private-access-routing";
 import { WorkspaceRuntimeBanner } from "@/components/system/workspace-runtime-banner";
 import { PrivateAccessGateway } from "@/components/system/private-access-gateway";
-import { useVetoSession } from "@/data/auth/use-veto-session";
+import { VetoShellSessionProvider, useVetoShellSession } from "@/components/system/veto-shell-session";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell")({
@@ -17,7 +17,7 @@ function isPublicShellRoute(pathname: string) {
 
 function PrivateWorkspaceBoundary() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const auth = useVetoSession();
+  const auth = useVetoShellSession();
   const { locale } = useI18n();
   const ru = locale === "ru";
 
@@ -36,8 +36,25 @@ function PrivateWorkspaceBoundary() {
         <div className="max-w-md text-center">
           <div className="mx-auto size-9 animate-pulse rounded-2xl border border-primary/20 bg-primary/[.06]" />
           <p className="mt-4 text-xs font-medium uppercase tracking-[.14em] text-muted-foreground">
-            {ru ? "Проверяем приватный workspace" : "Checking private workspace"}
+            {ru ? "Восстанавливаем защищённую сессию" : "Restoring secure session"}
           </p>
+          <p className="mt-3 text-xs leading-6 text-muted-foreground">
+            {ru
+              ? "Если проверка затянется, появится повторная попытка. Можно сразу перейти ко входу или публичным рынкам."
+              : "If restoration takes too long, retry will be available. You can sign in or open public markets now."}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/auth"
+              search={{ mode: "signin", next: safePrivateDestination(pathname) }}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[.18] px-4 text-xs font-semibold text-foreground"
+            >
+              {ru ? "Перейти ко входу" : "Go to sign in"} <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link to="/markets" className="inline-flex min-h-11 items-center justify-center px-3 text-xs text-muted-foreground hover:text-foreground">
+              {ru ? "Публичные рынки" : "Public markets"}
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -100,5 +117,5 @@ function PrivateWorkspaceBoundary() {
 }
 
 function ShellLayout() {
-  return <AppShell><PrivateWorkspaceBoundary /></AppShell>;
+  return <VetoShellSessionProvider><AppShell><PrivateWorkspaceBoundary /></AppShell></VetoShellSessionProvider>;
 }

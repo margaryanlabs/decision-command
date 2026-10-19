@@ -28,7 +28,7 @@ import { CommandPalette } from "@/components/shell/command-palette";
 import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useRuntimeHealth } from "@/data/intelligence/use-runtime-health";
-import { useVetoSession } from "@/data/auth/use-veto-session";
+import { useVetoShellSession } from "@/components/system/veto-shell-session";
 import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
 import { GlobalDecisionStrip } from "@/components/command/global-decision-strip";
 import { AssetScopeSelect } from "@/components/system/unified-asset-scope";
@@ -321,7 +321,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNav, setMobileNav] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const auth = useVetoSession();
+  const auth = useVetoShellSession();
   const authenticated = auth.authenticated;
   const homeTo = authenticated ? "/app" : "/markets";
   // Four durable core destinations + an explicit full-workspace drawer.
