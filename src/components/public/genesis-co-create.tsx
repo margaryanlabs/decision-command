@@ -37,7 +37,7 @@ const EXAMPLES: Array<{titleRu:string;titleEn:string;problemRu:string;problemEn:
 function downloadText(proposal: Proposal) {
   const text = [
     "VETO GENESIS / BUILD WITH US",
-    "PRIVATE DRAFT - NOT SUBMITTED",
+    "PERSONAL DRAFT COPY",
     "Category: " + proposal.kind,
     "Author: " + proposal.author,
     "Problem: " + proposal.problem,
@@ -130,7 +130,7 @@ export function GenesisCoCreate({ru}:{ru:boolean}) {
         <textarea id="vg-build-solution" required minLength={20} maxLength={600} rows={5} value={suggestion} onChange={e=>{setSuggestion(e.target.value);setDraft(null);setMessage("");}} placeholder={ru?"Какой инструмент, проверка или улучшение могли бы помочь?":"What feature, check or change could help?"}/>
         <label htmlFor="vg-build-author">{ru?"Имя или псевдоним (необязательно)":"Name or alias (optional)"}</label>
         <input id="vg-build-author" maxLength={60} value={author} onChange={e=>{setAuthor(e.target.value);setDraft(null);}} placeholder={ru?"Твой псевдоним":"Your alias"}/>
-        <p className="vg-build-private"><ShieldCheck size={17}/>{ru?"Сейчас это личный черновик: он сохраняется только в твоём браузере. Никуда не отправляется и не участвует в реальном голосовании.":"This is a private draft saved only in your browser, not a submitted idea or a real vote."}</p>
+        <p className="vg-build-private"><ShieldCheck size={17}/>{ru?"Черновик хранится только на этом устройстве, пока ты отдельно не нажмёшь «Отправить в VETO». Публичного голосования сейчас нет.":"This draft stays on your device until you explicitly press Submit to VETO. No public vote is active."}</p>
         <button type="submit" className="vg-button vg-button-primary vg-build-save">{ru?"Сформировать предложение":"Create my proposal"} <ArrowRight size={17}/></button>
         {message==="invalid"&&<p className="vg-validation" role="alert">{ru?"Для обоих полей нужно минимум 20 символов.":"Please write at least 20 characters in both fields."}</p>}
         {message==="failed"&&<p className="vg-validation" role="status">{ru?"Не удалось сохранить или поделиться. Можно скопировать текст вручную.":"Could not save or share. You can manually copy your text."}</p>}
@@ -138,7 +138,7 @@ export function GenesisCoCreate({ru}:{ru:boolean}) {
       <div className="vg-build-output">
         <div className="vg-build-output-heading"><span className="vg-label">{ru?"КАК УВИДЯТ ТВОЮ ИДЕЮ":"HOW YOUR IDEA LOOKS"}</span><span>{ru?"ПРИВАТНЫЙ ЧЕРНОВИК":"PRIVATE DRAFT"}</span></div>
         <div className="vg-build-idea-card">
-          <div className="vg-build-idea-top"><span>VETO / IDEA LAB</span><span>NOT SUBMITTED</span></div>
+          <div className="vg-build-idea-top"><span>VETO / IDEA LAB</span><span>CARD PREVIEW</span></div>
           <div className="vg-build-idea-symbol"><Compass size={25}/></div>
           <span className="vg-build-idea-kind">{(draft?KINDS.find(x=>x.key===draft.kind):selected)?.[ru?"ru":"en"]}</span>
           <h3>{draft?.problem||problem||(ru?"Каждый большой продукт начинается с одного неудобства.":"Every meaningful product begins with something missing.")}</h3>
