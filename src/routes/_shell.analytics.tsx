@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Activity, ArrowUpRight, Bot, DatabaseZap, Gauge, LayoutDashboard, Link2, ReceiptText, TrendingUp } from "lucide-react";
+import { Activity, ArrowUpRight, Bot, DatabaseZap, Gauge, LayoutDashboard, Link2, ReceiptText, Wallet, BookOpen, ShieldCheck } from "lucide-react";
 import { FactorIntelligencePanel } from "@/components/analytics/factor-intelligence-panel";
-import { Meter, Panel, Stat, Tag } from "@/components/shared/primitives";
+import { Panel, Stat, Tag } from "@/components/shared/primitives";
 import { ContinuityEvidencePanel } from "@/components/system/continuity-evidence-panel";
 import { useConsolidatedLedger } from "@/data/account/use-consolidated-ledger";
 import {
@@ -37,6 +37,22 @@ export const Route = createFileRoute("/_shell/analytics")({
   component: AnalyticsPage,
 });
 
+
+function OutcomeDeskNav({ ru, observed }: { ru: boolean; observed: boolean }) {
+  return (
+    <nav className="veto-finance-nav veto-outcome-nav" aria-label={ru ? "Контекст результатов" : "Outcome workspaces"}>
+      <div className="veto-outcome-nav__state" role="status" data-observed={observed}>
+        <span>{ru ? "ACCOUNT LEDGER" : "ACCOUNT LEDGER"}</span>
+        <strong>{observed ? (ru ? "События наблюдаются" : "Observed events") : (ru ? "Нет событий" : "No observed events")}</strong>
+      </div>
+      <Link to="/portfolio"><span><Wallet size={15} /></span>{ru ? "Портфель" : "Portfolio"}</Link>
+      <Link to="/connections"><span><DatabaseZap size={15} /></span>{ru ? "Источники" : "Sources"}</Link>
+      <Link to="/behavior-memory"><span><BookOpen size={15} /></span>Decision Memory</Link>
+      <Link to="/risk"><span><ShieldCheck size={15} /></span>Risk Gate</Link>
+    </nav>
+  );
+}
+
 function AnalyticsPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -46,12 +62,13 @@ function AnalyticsPage() {
   if (!hasObservedLedger && continuityModeEnabled) {
     return (
       <div className="veto-analytics-workspace space-y-4">
+        <OutcomeDeskNav ru={ru} observed={hasObservedLedger} />
         <section className="veto-outcome-hero relative overflow-hidden rounded-[1.7rem] border p-5 md:p-8">
           <div className="relative grid gap-8 xl:grid-cols-[1fr_370px] xl:items-center">
             <div>
               <div className="veto-eyebrow">VETO / OUTCOME AUDIT</div>
               <h1 className="veto-section-title mt-5 max-w-4xl text-4xl font-semibold md:text-5xl">
-                {ru ? "Outcome intelligence уже работает." : "Outcome intelligence is active."}
+                {ru ? "Системные исследования. Личный P&L ещё не наблюдается." : "System research. Personal P&L not yet observed."}
               </h1>
               <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">
                 {ru
@@ -60,7 +77,7 @@ function AnalyticsPage() {
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 <Tag tone="info">CONTINUITY MODE</Tag>
-                <Tag tone="pos">{ru ? "SYSTEM OUTCOMES LIVE" : "SYSTEM OUTCOMES LIVE"}</Tag>
+                <Tag tone="neutral">{ru ? "СИСТЕМНЫЙ КОНТЕКСТ · НЕ ЛИЧНЫЙ P&L" : "SYSTEM CONTEXT · NOT PERSONAL P&L"}</Tag>
               </div>
             </div>
             <div className="veto-audit-card rounded-2xl p-5">
@@ -68,7 +85,7 @@ function AnalyticsPage() {
                 <span className="veto-eyebrow">EVIDENCE MODE</span>
                 <DatabaseZap className="size-4 text-info" />
               </div>
-              <div className="mt-5 text-3xl font-semibold tracking-[-.04em]">{ru ? "Verified system proof" : "Verified system proof"}</div>
+              <div className="mt-5 text-3xl font-semibold tracking-[-.04em]">{ru ? "Контекст исследований" : "Research context"}</div>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
                 {ru ? "Account-specific metrics появятся только после реального ledger event." : "Account-specific metrics appear only after a real ledger event."}
               </p>
@@ -107,6 +124,7 @@ function AnalyticsPage() {
     const transportTone = state.ledgerStatus === "ERROR" ? "neg" : state.ledgerStatus === "LOADING" ? "warn" : "neutral";
     return (
       <div className="veto-analytics-workspace space-y-4">
+        <OutcomeDeskNav ru={ru} observed={hasObservedLedger} />
         <section className="veto-outcome-hero relative overflow-hidden rounded-[1.7rem] border p-5 md:p-8">
           <div className="relative grid gap-8 xl:grid-cols-[1fr_370px] xl:items-center">
             <div>
@@ -215,13 +233,10 @@ function AnalyticsPage() {
   const recentDays = byDay.slice(-14);
   const best = byAsset[0];
   const worst = [...byAsset].sort((a, b) => a.netPnlUsd - b.netPnlUsd)[0];
-  const confidence = Math.min(
-    100,
-    Math.round(Math.min(60, state.summary.eventCount * 2) + Math.min(40, byVenue.length * 10)),
-  );
 
   return (
     <div className="veto-analytics-workspace space-y-4">
+        <OutcomeDeskNav ru={ru} observed={hasObservedLedger} />
       <section className="veto-outcome-hero relative overflow-hidden rounded-[1.7rem] border p-5 md:p-8">
         <div className="relative grid gap-8 xl:grid-cols-[1fr_370px] xl:items-center">
           <div>
@@ -236,19 +251,24 @@ function AnalyticsPage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Tag tone="pos">{ru?"READ-ONLY":"READ-ONLY"}</Tag>
-              <Tag tone={state.ledgerStatus === "ERROR" ? "neg" : state.ledgerStatus === "LOADING" ? "warn" : "pos"}>{ledgerStatusLabel(state.ledgerStatus,ru)}</Tag>
+              <Tag tone={state.ledgerStatus === "ERROR" ? "neg" : state.ledgerStatus === "LOADING" ? "warn" : state.ledgerStatus === "LIVE" ? "pos" : "neutral"}>{ledgerStatusLabel(state.ledgerStatus,ru)}</Tag>
               <Tag tone="info">{byVenue.length} {ru?"площадок с историей":"venues with history"}</Tag>
             </div>
           </div>
-          <div className="veto-audit-card rounded-2xl p-5">
-            <div className="flex items-center justify-between"><span className="veto-eyebrow">OUTCOME CONFIDENCE</span><TrendingUp className="size-4 text-pos" /></div>
-            <div className="mt-5 flex items-end justify-between">
-              <div><div className="num text-6xl font-semibold tracking-[-.06em]">{confidence}</div><div className="text-xs text-muted-foreground">/100 data coverage</div></div>
-              <Tag tone={confidence >= 75 ? "pos" : confidence >= 40 ? "warn" : "neutral"}>{confidence >= 75 ? "STRONG" : confidence >= 40 ? "PARTIAL" : "EARLY"}</Tag>
+          <div className="veto-audit-card veto-outcomes-ledger-card rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-2"><span className="veto-eyebrow">{ru ? "РЕАЛЬНЫЙ LEDGER" : "OBSERVED LEDGER"}</span><ReceiptText className="size-4 text-info" /></div>
+            <div className="mt-5 flex items-end justify-between gap-4">
+              <div>
+                <div className="veto-outcomes-ledger-card__label">{ru ? "Подтверждённые события" : "Observed events"}</div>
+                <div className="num mt-2 text-6xl font-semibold tracking-[-.06em]">{state.summary.eventCount}</div>
+              </div>
+              <Tag tone={state.ledgerStatus === "LIVE" ? "pos" : "warn"}>{ledgerStatusLabel(state.ledgerStatus, ru)}</Tag>
             </div>
-            <Meter value={confidence} tone={confidence >= 75 ? "pos" : confidence >= 40 ? "warn" : "info"} className="mt-5" />
+            <p className="mt-4 text-xs leading-5 text-muted-foreground">
+              {ru ? "Количество событий — размер наблюдаемой выборки, а не процент полноты данных или гарантия качества решений." : "Event count is the observed sample size, not a data-completeness score or proof of decision quality."}
+            </p>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <Stat label="Events" value={state.summary.eventCount} />
+              <Stat label={ru ? "Площадки с историей" : "Venues with history"} value={byVenue.length} />
               <Stat label="Net P&L" value={fmtSigned(state.summary.netPnlUsd)} tone={toneFor(state.summary.netPnlUsd)} />
             </div>
           </div>
