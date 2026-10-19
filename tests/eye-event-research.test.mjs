@@ -157,7 +157,7 @@ test("BTC and ETH share strict real-candle validation without sharing exchange s
   assert.ok(contrast);
   assert.ok(Math.abs(contrast.beforePct-(100/98-1)*100)<1e-9);
   assert.ok(Math.abs(contrast.afterPct-3)<1e-9);
-  assert.equal(contrast.axisPct,Math.max(Math.abs(contrast.beforePct),3));
+  assert.ok(Math.abs(contrast.axisPct-Math.max(Math.abs(contrast.beforePct),Math.abs(contrast.afterPct)))<1e-9);
   const missing=measuredBtcReaction("usgs:real",eventAt,{"0":rows["0"]},later,"ETHUSDT");
   assert.equal(eyeObservedContrast(missing),null);
 });
