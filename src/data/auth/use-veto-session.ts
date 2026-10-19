@@ -18,7 +18,8 @@ export function useVetoSession() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setSession(null);
       setLoading(false);
       setIssue("RESTORE_FAILED");
@@ -39,7 +40,7 @@ export function useVetoSession() {
     // Registering onAuthStateChange while Supabase holds its refresh Web Lock
     // can deadlock initialization when the stored token is about to expire.
     // A single Shell provider also prevents duplicate restore/subscription work.
-    void supabase.auth.getSession()
+    void client.auth.getSession()
       .then(({ data, error }) => {
         if (!active) return;
         clearTimeout(timeout);
@@ -51,7 +52,7 @@ export function useVetoSession() {
           setIssue(null);
         }
         setLoading(false);
-        const subscription = supabase.auth.onAuthStateChange((event, nextSession) => {
+        const subscription = client.auth.onAuthStateChange((event, nextSession) => {
           if (!active) return;
           if (event === "INITIAL_SESSION" || event === "SIGNED_IN" ||
               event === "TOKEN_REFRESHED" || event === "SIGNED_OUT" ||
