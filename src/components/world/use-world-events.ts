@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { getPublicWorldObservations } from "./world-feed.functions";
 
 /** Official, georeferenced observations only. No extrapolation from headlines. */
 export type WorldEventCategory = "earthquake" | "storm" | "wildfire" | "volcano" | "flood" | "other";
@@ -123,44 +124,83 @@ async function getJson(url:string,root:"events"|"features",signal:AbortSignal):P
   if(!Array.isArray(obj(payload)?.[root]))throw Error("Invalid official feed schema");
   return payload;
 }
-export function useWorldEvents(): WorldEventsSnapshot {
+export type WorldEventsClientState = WorldEventsSnapshot & {
+  refreshing:boolean;
+  refresh:()=>void;
+};
+export function useWorldEvents(): WorldEventsClientState {
   const [snapshot,setSnapshot]=useState<WorldEventsSnapshot>({events:[],feeds:emptyFeeds()});
+  const [refreshing,setRefreshing]=useState(true);
+  const [revision,setRevision]=useState(0);
+  const refresh=useCallback(()=>setRevision(x=>x+1),[]);
   useEffect(()=>{
     let alive=true;
-    let controller:AbortController|null=null;
+    const c=new AbortController();
     const poll=async()=>{
-      controller?.abort();
-      const c=new AbortController();
-      controller=c;
-      const timeout=window.setTimeout(()=>c.abort(),REQUEST_TIMEOUT_MS);
-      // Older data are removed on each poll; a failed refresh never remains 'LIVE'.
-      setSnapshot({events:[],feeds:emptyFeeds()});
-      const now=Date.now();
+      // Keep the last verified observations visible *during* a refresh.
+      // If both fresh reads fail, clear the evidence (never fake live status).
+      if(alive)setRefreshing(true);
+      let deadline:ReturnType<typeof setTimeout>|null=null;
       try {
-        const jobs=await Promise.allSettled([
-          getJson(WORLD_NASA_URL,"events",c.signal),
-          getJson(WORLD_USGS_URL,"features",c.signal),
-        ]);
-        // A timeout is a failed source read, not an infinite loading state.
-        // Superseded requests and unmounted components must not update UI.
-        if(!alive || controller !== c)return;
-        const nasa=jobs[0]?.status==="fulfilled"?normalizeNasaEvents(jobs[0].value,now):[];
-        const usgs=jobs[1]?.status==="fulfilled"?normalizeUsgsEvents(jobs[1].value,now):[];
-        setSnapshot({
-          events:[...nasa,...usgs].sort((a,b)=>b.observedAt-a.observedAt),
-          feeds:[
+        let server:WorldEventsSnapshot|null=null;
+        try {
+          server=await Promise.race([
+            getPublicWorldObservations().catch(()=>null),
+            new Promise<null>(resolve=>{
+              deadline=setTimeout(()=>resolve(null),11_000);
+            }),
+          ]);
+        } finally {if(deadline!==null)clearTimeout(deadline);}
+        if(!alive)return;
+        if(server && server.feeds.some(f=>f.state==="ready")){
+          // First-party ingestion avoids mobile browser CORS failures.
+          setSnapshot(server);
+          return;
+        }
+        // A failed server read is not proof that NASA/USGS are offline:
+        // try the two official browser endpoints independently once.
+        const timeout=window.setTimeout(()=>c.abort(),REQUEST_TIMEOUT_MS);
+        try {
+          const now=Date.now();
+          const jobs=await Promise.allSettled([
+            getJson(WORLD_NASA_URL,"events",c.signal),
+            getJson(WORLD_USGS_URL,"features",c.signal),
+          ]);
+          if(!alive)return;
+          const nasa=jobs[0]?.status==="fulfilled"?normalizeNasaEvents(jobs[0].value,now):[];
+          const usgs=jobs[1]?.status==="fulfilled"?normalizeUsgsEvents(jobs[1].value,now):[];
+          const browserFeeds:WorldFeedStatus[]=[
             {source:"NASA EONET",state:jobs[0]?.status==="fulfilled"?"ready":"error",fetchedAt:jobs[0]?.status==="fulfilled"?Date.now():null,count:nasa.length},
             {source:"USGS",state:jobs[1]?.status==="fulfilled"?"ready":"error",fetchedAt:jobs[1]?.status==="fulfilled"?Date.now():null,count:usgs.length},
+          ];
+          // If both routes failed, preserve neither old dates nor stale pins.
+          setSnapshot({
+            events:[...nasa,...usgs].sort((x,y)=>y.observedAt-x.observedAt),
+            feeds:browserFeeds,
+          });
+        } finally {window.clearTimeout(timeout);}
+      } catch {
+        if(alive)setSnapshot({
+          events:[],
+          feeds:[
+            {source:"NASA EONET",state:"error",fetchedAt:null,count:0},
+            {source:"USGS",state:"error",fetchedAt:null,count:0},
           ],
         });
-      } finally {window.clearTimeout(timeout);}
+      } finally {
+        if(alive)setRefreshing(false);
+      }
     };
     void poll();
     const interval=window.setInterval(()=>{void poll();},POLL_MS);
-    return()=>{alive=false;controller?.abort();window.clearInterval(interval);};
-  },[]);
-  return snapshot;
+    return()=>{
+      alive=false;c.abort();if(deadline!==null)clearTimeout(deadline);
+      window.clearInterval(interval);
+    };
+  },[revision]);
+  return {...snapshot,refreshing,refresh};
 }
+
 /** Topic lens / causal hypothesis, never a measured price correlation. */
 export function eventMarketResearchLens(category:WorldEventCategory,ru:boolean):string {
   const map:Record<WorldEventCategory,[string,string]>={
