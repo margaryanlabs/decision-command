@@ -288,3 +288,25 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__impact
   color:#21767b;background:#effbfa;border-color:#b9dbd9;
 }
 @media(max-width:400px){.veto-client-shell .veto-world-events__impact-grid{gap:5px}.veto-client-shell .veto-world-events__impact-grid>div{padding:9px 6px}}
+
+
+/* A real refresh control for NASA/USGS availability, including degraded
+   connections. Never label a failed or cached read as verified live. */
+.veto-client-shell .veto-world-events__reload{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  align-self:end;min-height:36px;margin-top:7px;padding:7px 12px;
+  border:1px solid rgba(158,206,220,.29);border-radius:9px;
+  background:rgba(102,159,181,.09);color:#c9e1ea;
+  font-size:10px;font-weight:730;letter-spacing:.01em;
+}
+.veto-client-shell .veto-world-events__reload:hover:not(:disabled){
+  border-color:rgba(235,177,145,.47);color:#f4c2aa;
+  background:rgba(231,153,118,.09);
+}
+.veto-client-shell .veto-world-events__reload:disabled{opacity:.55;cursor:wait;}
+.veto-client-shell .veto-world-events__reload:focus-visible{
+  outline:2px solid #f6ab90;outline-offset:3px;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__reload{
+  background:#edf7fa;color:#28546c;border-color:#b9d7e2;
+}

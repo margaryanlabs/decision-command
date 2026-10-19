@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { normalizeNasaEvents,normalizeUsgsEvents,eventMarketResearchLens,WORLD_NASA_URL,WORLD_USGS_URL } from "../src/components/world/use-world-events.ts";
+import { normalizeNasaEvents,normalizeUsgsEvents,eventMarketResearchLens,WORLD_NASA_URL,WORLD_USGS_URL } from "../src/domain/world-event-sources.ts";
 
 const now=Date.parse("2026-10-19T12:00:00.000Z");
 const dated=(hoursAgo)=>new Date(now-hoursAgo*3600000).toISOString();
@@ -53,7 +53,7 @@ test("Globe event observations are source-driven, not a fake demo event stream",
   const source=readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
   const desk=readFileSync(new URL("../src/components/world/world-events-desk.tsx",import.meta.url),"utf8");
   const hook=readFileSync(new URL("../src/components/world/use-world-events.ts",import.meta.url),"utf8");
-  assert.match(source,/const \{events,feeds\}=useWorldEvents\(\)/);
+  assert.match(source,/const \{events,feeds,refreshing,refresh\}=useWorldEvents\(\)/);
   assert.match(source,/drawWorld\(canvas\.current,frame\.current,size,selected,[\s\S]*?imagery,crispQuality,!!renderer\)/);
   assert.match(source,/onPointerUp=\{release\}/);
   assert.match(source,/onSelect=\{focusEvent\}/);
@@ -63,7 +63,46 @@ test("Globe event observations are source-driven, not a fake demo event stream",
   assert.match(hook,/cache:"no-store"/);
   assert.match(hook,/Promise\.allSettled/);
   assert.match(hook,/Invalid official feed schema/);
-  assert.match(hook,/function recent\(ms: number \| null/);
+  const validation=readFileSync(new URL("../src/domain/world-event-sources.ts",import.meta.url),"utf8");
+  assert.match(validation,/function recent\(ms: number \| null/);
+  assert.match(hook,/getPublicWorldObservations\(\)/);
+  assert.match(hook,/server\.feeds\.some\(f=>f\.state==="ready"\)/);
   assert.doesNotMatch(hook,/Math\.random\(|mockEvents|demoEvents/);
   assert.doesNotMatch(hook,/executeTrade|sendOrder|setKillSwitch/);
+});
+
+
+test("server-first NASA and USGS route is public, source-locked, and fail-closed",()=>{
+  const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+  const server=read("src/components/world/world-feed.functions.ts");
+  const hook=read("src/components/world/use-world-events.ts");
+  const normalized=read("src/domain/world-event-sources.ts");
+  const desk=read("src/components/world/world-events-desk.tsx");
+  const eye=read("src/components/world/veto-world-eye.tsx");
+  assert.match(server,/getPublicWorldObservations=createServerFn\(\{method:"GET"\}\)/);
+  assert.match(server,/Promise\.allSettled\(/);
+  assert.match(server,/getOfficialJson\(WORLD_NASA_URL,"events"\)/);
+  assert.match(server,/getOfficialJson\(WORLD_USGS_URL,"features"\)/);
+  assert.match(server,/normalizeNasaEvents\(results\[0\]\.value,when\)/);
+  assert.match(server,/normalizeUsgsEvents\(results\[1\]\.value,when\)/);
+  assert.match(server,/MAX_JSON_BYTES/);
+  assert.match(server,/AbortSignal\.timeout\(TIMEOUT_MS\)/);
+  assert.match(server,/cached=\{/);
+  assert.match(server,/inFlight=job/);
+  assert.match(server,/snapshot\.feeds\.every\(f=>f\.state==="error"\)/);
+  assert.doesNotMatch(server,/localStorage|supabase|privateKey|token|Math\.random|mockEvents|sendOrder/);
+  assert.match(hook,/getPublicWorldObservations\(\)\.catch\(\(\)=>null\)/);
+  assert.match(hook,/Promise\.race\(/);
+  assert.match(hook,/getJson\(WORLD_NASA_URL,"events",c\.signal\)/);
+  assert.match(hook,/getJson\(WORLD_USGS_URL,"features",c\.signal\)/);
+  assert.match(hook,/setSnapshot\(server\)/);
+  assert.match(hook,/if\(alive\)setRefreshing\(false\)/);
+  assert.match(hook,/const refresh=useCallback\(\(\)=>setRevision\(x=>x\+1\),\[\]\)/);
+  assert.match(normalized,/function officialLink\(/);
+  assert.match(normalized,/function recent\(ms: number \| null/);
+  assert.match(desk,/onRefresh:\(\)=>void/);
+  assert.match(desk,/onClick=\{onRefresh\}/);
+  assert.match(desk,/Last source check:/);
+  assert.match(eye,/const \{events,feeds,refreshing,refresh\}=useWorldEvents\(\)/);
+  assert.match(eye,/onRefresh=\{refresh\}/);
 });

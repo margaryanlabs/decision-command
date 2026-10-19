@@ -290,7 +290,7 @@ export function VetoWorldEye({
   const [zoom,setZoom]=useState(1);
   const [dragging,setDragging]=useState(false);
   const [imagery,setImagery]=useState<EarthImagery>({blueMarble:null,cityLights:null});
-  const {events,feeds}=useWorldEvents();
+  const {events,feeds,refreshing,refresh}=useWorldEvents();
   const [policyDocs,setPolicyDocs]=useState<PolicyPublication[]>([]);
   const [activePolicyId,setActivePolicyId]=useState<string|null>(null);
   const [filter,setFilter]=useState<EventCategoryFilter>("all");
@@ -565,6 +565,8 @@ export function VetoWorldEye({
         ru={ru}
         events={visibleEvents}
         feeds={feeds}
+        refreshing={refreshing}
+        onRefresh={refresh}
         filter={filter}
         onFilter={(value)=>{setFilter(value);setSelectedEventId(null);}}
         selectedEvent={chosenEvent}
