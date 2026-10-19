@@ -258,9 +258,9 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
 }
 
 export function VetoWorldEye({
-  ru,symbol,decisionCurrent,decisionLabel,
+  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,
 }:{
-  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;
+  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
@@ -370,10 +370,20 @@ export function VetoWorldEye({
             ?"Наблюдения NASA и USGS с настоящими координатами, поверх географии финансовых центров. Возможное влияние на рынок требует отдельной проверки."
             :"NASA and USGS observations with real coordinates, overlaid on global financial centers. Any market impact requires independent verification."}</p>
         </div>
-        <div className="veto-world-eye__market" role="status" data-current={decisionCurrent}>
-          <span>{symbol} / VETO DECISION</span>
-          <strong>{decisionCurrent?decisionLabel:(ru?"Нет текущего решения":"No current decision")}</strong>
-          <small>{decisionCurrent?(ru?"Подтверждено Decision Engine":"Verified by Decision Engine"):(ru?"Последние состояния не являются сигналом":"Stored states are not trade signals")}</small>
+        <div className="veto-world-eye__market" role="status" data-current={publicMode ? false : decisionCurrent}>
+          {publicMode ? (
+            <>
+              <span>VETO EYE / PUBLIC ACCESS</span>
+              <strong>{ru ? "Свободный просмотр" : "Open observatory"}</strong>
+              <small>{ru ? "География и официальные публикации без входа в аккаунт. Частные решения и портфель не загружаются." : "Official geography and publications without an account. Private decisions and portfolios are never loaded."}</small>
+            </>
+          ) : (
+            <>
+              <span>{symbol} / VETO DECISION</span>
+              <strong>{decisionCurrent?decisionLabel:(ru?"Нет текущего решения":"No current decision")}</strong>
+              <small>{decisionCurrent?(ru?"Подтверждено Decision Engine":"Verified by Decision Engine"):(ru?"Последние состояния не являются сигналом":"Stored states are not trade signals")}</small>
+            </>
+          )}
         </div>
       </header>
       <div className="veto-world-eye__stage">
