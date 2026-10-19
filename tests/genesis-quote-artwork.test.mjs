@@ -27,7 +27,7 @@ test("the actual story export is local 9:16 PNG and properly disclosed",()=>{
   assert.match(renderer,/const WIDTH = 1080/);
   assert.match(renderer,/const HEIGHT = 1920/);
   assert.match(renderer,/canvas\.toBlob\(resolve,"image\/png"\)/);
-  assert.match(renderer,/not a verbatim quotation/);
+  assert.match(renderer,/Not a verbatim quote/);
   assert.match(renderer,/EDITORIAL PARAPHRASE/);
   assert.match(renderer,/Не дословная цитата/);
   assert.doesNotMatch(renderer,/fetch\(|axios|supabase|randomUUID|localStorage/);
