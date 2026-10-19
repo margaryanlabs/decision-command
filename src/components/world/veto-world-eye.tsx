@@ -9,6 +9,8 @@ import { WorldPolicyDesk } from "./world-policy-desk";
 import type { PolicyPublication } from "@/domain/world-policy-evidence";
 import { useWorldEvents, type WorldEvent, type WorldEventCategory } from "./use-world-events";
 import { WorldEventsDesk, type EventCategoryFilter, EVENT_COLORS } from "./world-events-desk";
+import { EyeEventRadar } from "./eye-event-radar";
+import { withinEyeWindow, eyeReplayWindow, type EyeReplaySelection } from "@/domain/eye-event-research";
 
 type Hub = {
   id: string; en: string; ru: string; lon: number; lat: number;
@@ -293,7 +295,11 @@ export function VetoWorldEye({
   const [activePolicyId,setActivePolicyId]=useState<string|null>(null);
   const [filter,setFilter]=useState<EventCategoryFilter>("all");
   const [selectedEventId,setSelectedEventId]=useState<string|null>(null);
-  const filteredEvents=events.filter(e=>filter==="all" || e.category===filter);
+  const [replaySelection,setReplaySelection]=useState<EyeReplaySelection>("recent");
+  const replayWindow=eyeReplayWindow(replaySelection);
+  const visibleEvents=events.filter(e=>withinEyeWindow(e.observedAt,replayWindow));
+  const visiblePolicyDocs=policyDocs.filter(e=>withinEyeWindow(e.publishedAt,replayWindow));
+  const filteredEvents=visibleEvents.filter(e=>filter==="all" || e.category===filter);
   const chosenEvent=filteredEvents.find(e=>e.id===selectedEventId) ?? null;
   const pending=feeds.every(f=>f.state==="loading");
   const allFailed=feeds.every(f=>f.state==="error");
@@ -349,10 +355,10 @@ export function VetoWorldEye({
       if(renderer)renderer.draw(size,frame.current,layout,now);
       const crispQuality=(spinning || dragging)?1:Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
       if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,
-        filteredEvents,selectedEventId,policyDocs,activePolicyId,imagery,crispQuality,!!renderer);
+        filteredEvents,selectedEventId,visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer);
     };
     paint();
-  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,imagery,spinning,dragging]);
+  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,replaySelection,imagery,spinning,dragging]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
@@ -485,6 +491,15 @@ export function VetoWorldEye({
           )}
         </div>
       </header>
+      <EyeEventRadar
+        ru={ru}
+        events={events}
+        publications={policyDocs}
+        selectedPeriod={replaySelection}
+        onPeriod={selection=>{setReplaySelection(selection);setSelectedEventId(null);setActivePolicyId(null);}}
+        onWorld={focusEvent}
+        onPolicy={focusPolicy}
+      />
       <div className="veto-world-eye__stage">
         <div className="veto-world-eye__canvas-wrap">
           <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true" />
@@ -548,14 +563,15 @@ export function VetoWorldEye({
       </div>
       <WorldEventsDesk
         ru={ru}
-        events={events}
+        events={visibleEvents}
         feeds={feeds}
         filter={filter}
         onFilter={(value)=>{setFilter(value);setSelectedEventId(null);}}
         selectedEvent={chosenEvent}
         onSelect={focusEvent}
       />
-      <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs} />
+      <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs}
+        replayWindow={replayWindow} selectedPolicyId={activePolicyId} />
       <footer className="veto-world-eye__foot">
         <span>{ru?"Крутите глобус пальцем или мышью, либо выберите город справа.":"Drag to rotate, or select a city from the list."}</span>
         <span>{ru?"Изображения: NASA GSFC Blue Marble / Earth at Night · исторические композиты; запасная география Natural Earth":"Imagery: NASA GSFC Blue Marble / Earth at Night · historical composites; Natural Earth offline fallback"}</span>
