@@ -87,6 +87,7 @@ function MarketsPage() {
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [onlyWatched, setOnlyWatched] = useState(false);
   const [infrastructure, setInfrastructure] = useState(false);
+  const [researchOpen, setResearchOpen] = useState(false);
   const radar = useDecisionRadar();
   const observations = useAssetObservations();
   const events = useDecisionPulse(radar.snapshots);
@@ -162,6 +163,12 @@ function MarketsPage() {
         </div>
       </section>
 
+      <nav className="veto-markets-waypoints" aria-label={ru ? "Разделы рыночного терминала" : "Markets terminal sections"}>
+        <a href="#veto-markets-decision"><span>01</span>{ru ? "Решение" : "Decision"}</a>
+        <a href="#veto-markets-radar"><span>02</span>{ru ? "Все активы" : "All assets"}</a>
+        <a href="#veto-markets-context"><span>03</span>{ru ? "Макроконтекст" : "Cross-asset context"}</a>
+        <a href="#veto-markets-research"><span>04</span>{ru ? "Исследования" : "Research & evidence"}</a>
+      </nav>
       <section className="markets-universe-console">
         <div className="markets-universe-console__label">
           <span>{ru ? "FEATURED UNIVERSE" : "FEATURED UNIVERSE"}</span>
@@ -189,7 +196,7 @@ function MarketsPage() {
 
       <MarketEvidenceTransport snapshot={selectedSnapshot} transport={radar.markets.connection} runtime={radar.safety.runtime} safety={radar.safety.status} admission={radar.admission.status}/>
 
-      <div className="markets-command-stage">
+      <div id="veto-markets-decision" className="markets-command-stage">
         <DecisionHero snapshot={selectedSnapshot} />
         <aside className="markets-command-stage__rail">
           <DecisionProofPanel snapshot={selectedSnapshot} />
@@ -239,59 +246,10 @@ function MarketsPage() {
         <CommandMarketTrace symbol={selectedSnapshot.symbol} />
       </div>
 
-      <CanonicalMarketMatrix selected={selectedSnapshot.symbol} onSelect={setSelected} />
-
-      <RegimeEvolution symbol={selectedSnapshot.symbol} />
-      <ResearchFlowBeacon compact />
-
-      <EvidenceAtlas snapshots={radar.snapshots} selected={selectedSnapshot.symbol} onSelect={setSelected} events={events} />
-
-      <details className="deep-evidence-disclosure markets-live-detail">
-        <summary>
-          <span>{ru ? "Как меняется решение" : "Decision history"}</span>
-          <small>{ru ? "Открыть live pulse" : "Open live pulse"}</small>
-        </summary>
-        <div className="deep-evidence-stack">
-          <DecisionPulse events={events} live={liveCount > 0} />
-        </div>
-      </details>
-      <section
-        className="market-context-ribbon"
-        aria-label={ru ? "Cross-asset context" : "Cross-asset context"}
-      >
-        <div className="market-context-ribbon__head">
-          <div>
-            <span>{ru ? "CROSS-ASSET CONTEXT" : "CROSS-ASSET CONTEXT"}</span>
-            <strong>{ru ? "Что сейчас влияет на риск" : "What is shaping risk now"}</strong>
-          </div>
-          <small>
-            {ru
-              ? "официальные наблюдения · не торговые сигналы"
-              : "official observations · not trade signals"}
-          </small>
-        </div>
-        <div className="market-context-ribbon__grid">
-          {contextHighlights.map(({ asset, observation }) => (
-            <Link key={asset.symbol} to="/asset/$symbol" params={{ symbol: asset.symbol }}>
-              <AssetMark symbol={asset.symbol} size={28} />
-              <span>
-                <strong>{asset.symbol}</strong>
-                <small>{asset.name}</small>
-              </span>
-              <div>
-                <b>{observationValueLabel(observation, ru)}</b>
-                <em data-state={observation.state}>
-                  {observationStateLabel(observation.state, ru)}
-                </em>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <section className="radar-section" aria-label="Global Decision Radar">
+      <section id="veto-markets-radar" className="radar-section" aria-label="Global Decision Radar">
         <div className="radar-toolbar">
           <div>
-            <h2>Global Decision Radar</h2>
+            <h2>{ru ? "Глобальный радар активов" : "Global Decision Radar"}</h2>
             <p>
               {ru
                 ? "Найдите актив. Посмотрите, что известно."
@@ -301,6 +259,8 @@ function MarketsPage() {
           <label className="radar-search">
             <Search />
             <input
+              type="search"
+              autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={ru ? "Тикер или название…" : "Symbol or company…"}
@@ -340,6 +300,17 @@ function MarketsPage() {
             {ru ? "Избранное" : "Watchlist"}
             {watchlist.length ? " · " + watchlist.length : ""}
           </button>
+        </div>
+        <div className="veto-markets-results" role="status" aria-live="polite">
+          <span>
+            {ru ? "Найдено" : "Showing"} <strong>{visible.length}</strong> / {ASSET_CATALOG.length}
+            <span className="veto-markets-results__qualification">{ru ? " · наблюдения не означают торговый допуск" : " · observations are not trade authority"}</span>
+          </span>
+          {(query || activeClass !== "all" || onlyWatched) ? (
+            <button type="button" onClick={() => { setQuery(""); setActiveClass("all"); setOnlyWatched(false); }}>
+              {ru ? "Сбросить фильтры" : "Clear filters"}
+            </button>
+          ) : null}
         </div>
         {visible.length ? (
           <table className="radar-table">
@@ -448,7 +419,7 @@ function MarketsPage() {
             </tbody>
           </table>
         ) : (
-          <div className="radar-empty">
+          <div className="radar-empty" role="status">
             {onlyWatched && !watchlist.length
               ? ru
                 ? "Добавьте активы в избранное с помощью звезды."
@@ -464,11 +435,73 @@ function MarketsPage() {
           </span>
           <span>
             {ru
-              ? "10 crypto — live decisions · остальные рынки — проверенный context"
-              : "10 crypto assets — live decisions · other markets — verified context"}
+              ? "Статусы и свежесть зависят от каждого источника · отсутствие котировки не подменяется числом"
+              : "Status and freshness are source-specific · missing quotes are never replaced with prices"}
           </span>
         </footer>
       </section>
+      <section
+        id="veto-markets-context"
+        className="market-context-ribbon"
+        aria-label={ru ? "Cross-asset context" : "Cross-asset context"}
+      >
+        <div className="market-context-ribbon__head">
+          <div>
+            <span>{ru ? "CROSS-ASSET CONTEXT" : "CROSS-ASSET CONTEXT"}</span>
+            <strong>{ru ? "Что сейчас влияет на риск" : "What is shaping risk now"}</strong>
+          </div>
+          <small>
+            {ru
+              ? "официальные наблюдения · не торговые сигналы"
+              : "official observations · not trade signals"}
+          </small>
+        </div>
+        <div className="market-context-ribbon__grid">
+          {contextHighlights.map(({ asset, observation }) => (
+            <Link key={asset.symbol} to="/asset/$symbol" params={{ symbol: asset.symbol }}>
+              <AssetMark symbol={asset.symbol} size={28} />
+              <span>
+                <strong>{asset.symbol}</strong>
+                <small>{asset.name}</small>
+              </span>
+              <div>
+                <b>{observationValueLabel(observation, ru)}</b>
+                <em data-state={observation.state}>
+                  {observationStateLabel(observation.state, ru)}
+                </em>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <details
+        id="veto-markets-research"
+        className="veto-markets-research-drawer"
+        onToggle={(event) => setResearchOpen(event.currentTarget.open)}
+      >
+        <summary>
+          <span>
+            <small>DEEP INTELLIGENCE / RESEARCH</small>
+            <strong>{ru ? "Матрица рынка, режимы, доказательства и история" : "Market matrix, regimes, evidence and history"}</strong>
+            <em>{ru ? "Дополнительные исследования — отдельно от текущего торгового допуска" : "Detailed research, separate from current trading admission"}</em>
+          </span>
+          <span className="veto-markets-research-drawer__action">
+            {ru ? "Открыть анализ" : "Explore evidence"} <ArrowUpRight size={16} aria-hidden="true" />
+          </span>
+        </summary>
+        {researchOpen ? (
+          <div className="veto-markets-research-drawer__content">
+            <CanonicalMarketMatrix selected={selectedSnapshot.symbol} onSelect={setSelected} />
+            <RegimeEvolution symbol={selectedSnapshot.symbol} />
+            <ResearchFlowBeacon compact />
+            <EvidenceAtlas snapshots={radar.snapshots} selected={selectedSnapshot.symbol} onSelect={setSelected} events={events} />
+            <div className="veto-markets-research-drawer__timeline">
+              <DecisionPulse events={events} live={liveCount > 0} />
+            </div>
+          </div>
+        ) : null}
+      </details>
       <details
         className="workspace-disclosure"
         onToggle={(event) => setInfrastructure(event.currentTarget.open)}
