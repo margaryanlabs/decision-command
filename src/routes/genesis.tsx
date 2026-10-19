@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import "../veto-genesis.css";
 import "../veto-genesis-evolution.css";
 import { GenesisCoCreate } from "@/components/public/genesis-co-create";
+import { GenesisPublicGallery } from "@/components/public/genesis-public-gallery";
 
 export const Route = createFileRoute("/genesis")({
   head: () => ({
@@ -293,9 +294,10 @@ function GenesisPage() {
       </section>
 
       <GenesisCoCreate ru={ru} />
+      <GenesisPublicGallery ru={ru} />
 
       <section className="vg-examples" id="genesis-collection">
-        <div className="vg-section-head"><div><span className="vg-label">04 / WORDS THAT STAY</span><h2>{copy.examples}</h2><p>{copy.examplesDesc}</p></div><span className="vg-side-stamp">EXAMPLE COLLECTION</span></div>
+        <div className="vg-section-head"><div><span className="vg-label">05 / WORDS THAT STAY</span><h2>{copy.examples}</h2><p>{copy.examplesDesc}</p></div><span className="vg-side-stamp">EXAMPLE COLLECTION</span></div>
         <div className="vg-example-grid">{EXAMPLES.map((item, index) => <button type="button" onClick={() => setExpandedExample(index)} className={expandedExample === index ? "vg-example vg-example-selected" : "vg-example"} key={item.category}>
           <span>{String(index + 1).padStart(2, "0")} / {categoryName(item.category, false).toUpperCase()}</span>
           <strong>“{ru ? item.ru : item.en}”</strong>
@@ -304,7 +306,7 @@ function GenesisPage() {
       </section>
 
       <section className="vg-founders">
-        <div className="vg-founders-heading"><span className="vg-label">05 / THE FOUNDING COLLECTION</span><h2>{copy.genesis}</h2><p>{copy.fund}</p></div>
+        <div className="vg-founders-heading"><span className="vg-label">06 / THE FOUNDING COLLECTION</span><h2>{copy.genesis}</h2><p>{copy.fund}</p></div>
         <div className="vg-tier-grid">
           <article className="vg-tier"><div className="vg-tier-label"><Heart size={18}/> {copy.label}</div><h3>{copy.supporter}</h3><div className="vg-tier-price">$9 <small>{ru ? "разово, планируется" : "one-time, planned"}</small></div><p>{ru ? "Уникальный номер после подтверждённого взноса, персональная страница и карточка первого поколения." : "A unique number after verified payment, a public founding page and a first-generation card."}</p><button disabled type="button">{copy.notYet}<LockKeyhole size={15}/></button></article>
           <article className="vg-tier"><div className="vg-tier-label"><Sparkles size={18}/> {copy.label}</div><h3>{copy.patron}</h3><div className="vg-tier-price">$29 <small>{ru ? "разово, планируется" : "one-time, planned"}</small></div><p>{ru ? "Статус раннего участника, публичная карточка и участие в опросах о развитии VETO. Без обещаний прибыли." : "Early supporter status, a public card and a voice in future product surveys. No promise of profits."}</p><button disabled type="button">{copy.notYet}<LockKeyhole size={15}/></button></article>
