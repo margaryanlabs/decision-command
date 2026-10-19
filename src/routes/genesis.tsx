@@ -11,6 +11,7 @@ import "../veto-genesis-evolution.css";
 import { GenesisCoCreate } from "@/components/public/genesis-co-create";
 import { GenesisPublicGallery } from "@/components/public/genesis-public-gallery";
 import { GenesisLivingOrb } from "@/components/public/genesis-living-orb";
+import { GenesisMotionCard } from "@/components/public/genesis-motion-card";
 
 export const Route = createFileRoute("/genesis")({
   head: () => ({
@@ -225,7 +226,7 @@ function GenesisPage() {
           </div>
           <div className="vg-hero-meta"><span><LockKeyhole size={13}/>{copy.nonLaunch}</span></div>
         </div>
-        <GenesisLivingOrb ru={ru} />
+        <GenesisLivingOrb ru={ru} personalStar={card} />
       </section>
 
       <section className="vg-entry-paths" aria-label={ru ? "Выберите, как участвовать" : "Choose how to participate"}>
@@ -273,9 +274,11 @@ function GenesisPage() {
             </div>
             {copied && <p className="vg-feedback" role="status"><Check size={14}/>{ru ? "Готово. Текст можно отправить друзьям." : "Ready to share with friends."}</p>}
             {feedback === "share-failed" && <p className="vg-validation" role="status">{ru ? "Функция отправки недоступна. Сохраните PNG вместо неё." : "Sharing is unavailable. Try saving your PNG instead."}</p>}
+            {card&&<a href="#genesis-heading" className="vg-your-star-jump"><Sparkles size={15}/>{ru?"Найти мою звезду на сфере":"Find my star in the globe"}<ArrowUpRight size={15}/></a>}
             <p className="vg-watermark">{ru ? "Номер Genesis присваивается только после будущей подтверждённой покупки. Эта карточка — бесплатный личный предпросмотр." : "A Genesis number would only be assigned after a future verified purchase. This is a free private preview."}</p>
           </div>
         </div>
+        {card&&<div id="genesis-motion" className="vg-motion-anchor"><GenesisMotionCard star={card} ru={ru}/></div>}
       </section>
 
       <GenesisCoCreate ru={ru} />
