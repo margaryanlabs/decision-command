@@ -10,6 +10,7 @@ type Dot3 = { x: number; y: number; z: number; weight: number };
 type ProjectedDot = { x: number; y: number; z: number; weight: number };
 const TWO_PI = Math.PI * 2;
 const NUM_DOTS = 280;
+const EDITORIAL_STAR_HALO = 36;
 
 // Deterministic *illustrative* lights, not participant counts or customer data.
 // These featured positions are editorial illustrations, not real participants.
@@ -69,7 +70,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
   const personalRef = useRef<GenesisPersonalStar | null>(personalStar ?? null);
   const [showPersonal, setShowPersonal] = useState(false);
   const repaintRef = useRef<(() => void) | null>(null);
-  const controlsRef = useRef<{ turn: (direction: number) => void; select: () => void; focusPersonal: () => void } | null>(null);
+  const controlsRef = useRef<{ turn: (direction: number) => void; select: () => void; focusPersonal: () => void; focusMind: (id: string) => void } | null>(null);
   const [category, setCategory] = useState<ActiveCategory>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
   const showPersonalRef = useRef(false);
@@ -107,7 +108,8 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
   useEffect(() => {
     filterRef.current = category;
     activeRef.current = activeId;
-    repaintRef.current?.();
+    if (activeId) controlsRef.current?.focusMind(activeId);
+    else repaintRef.current?.();
   }, [category, activeId]);
 
   useEffect(() => {
@@ -137,6 +139,8 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
     let smoothX = 0;
     let smoothY = 0;
     let hoveredId: string | null = null;
+    let selectionBurst: {id:string;started:number} | null = null;
+    let focusTarget: {yaw:number;tilt:number} | null = null;
     let screenNodes: ScreenNode[] = [];
     let personalScreen: { x: number; y: number; z: number } | null = null;
     let drag: { pointerId: number; x: number; y: number; downX: number; downY: number; moved: boolean } | null = null;
@@ -158,35 +162,59 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
       ctx.fillRect(0, 0, width, height);
 
       const sphere = ctx.createRadialGradient(cx - radius * 0.30, cy - radius * 0.26, radius * 0.06, cx, cy, radius * 1.14);
-      sphere.addColorStop(0, "rgba(207,121,108,0.105)");
-      sphere.addColorStop(0.56, "rgba(65,40,43,0.065)");
-      sphere.addColorStop(0.94, "rgba(10,12,17,0.35)");
+      sphere.addColorStop(0, "rgba(245,166,141,0.145)");
+      sphere.addColorStop(0.21, "rgba(197,103,91,0.075)");
+      sphere.addColorStop(0.62, "rgba(63,39,44,0.075)");
+      sphere.addColorStop(0.94, "rgba(10,12,17,0.32)");
       sphere.addColorStop(1, "rgba(0,0,0,0)");
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 1.03, 0, TWO_PI);
       ctx.fillStyle = sphere;
       ctx.fill();
 
-      for (let orbit = 0; orbit < 2; orbit++) {
-        const inclination = orbit === 0 ? 0.51 : -0.87;
+      // Three elegantly tilted orbital rails, translucent behind the sphere.
+      for (let orbit = 0; orbit < 3; orbit++) {
+        const inclination = orbit === 0 ? 0.51 : orbit === 1 ? -0.87 : 0.14;
         for (let t = 0; t < 120; t++) {
           const a = (t / 120) * TWO_PI;
           const b = ((t + 1) / 120) * TWO_PI;
           const orbitPoint = (a: number): Dot3 => ({
-            x: Math.cos(a) * 1.11,
-            y: Math.sin(a) * Math.sin(inclination) * 1.11,
-            z: Math.sin(a) * Math.cos(inclination) * 1.11,
+            x: Math.cos(a) * (orbit === 2 ? 1.16 : 1.11),
+            y: Math.sin(a) * Math.sin(inclination) * (orbit === 2 ? 1.16 : 1.11),
+            z: Math.sin(a) * Math.cos(inclination) * (orbit === 2 ? 1.16 : 1.11),
             weight: 1,
           });
           const p1 = project(orbitPoint(a), angle * (orbit === 0 ? 0.55 : -0.37), pitch, cx, cy, radius);
           const p2 = project(orbitPoint(b), angle * (orbit === 0 ? 0.55 : -0.37), pitch, cx, cy, radius);
-          ctx.strokeStyle = `rgba(222,154,141,${p1.z > 0 ? 0.22 : 0.06})`;
+          ctx.strokeStyle = `rgba(234,168,150,${p1.z > 0 ? (orbit===2 ? 0.12 : 0.21) : 0.035})`;
           ctx.lineWidth = 0.85;
           ctx.beginPath();
           ctx.moveTo(p1.x, p1.y);
           ctx.lineTo(p2.x, p2.y);
           ctx.stroke();
         }
+      }
+
+      // Dim dust and delicate core filaments add real depth, not false activity.
+      const innerGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius*.62);
+      innerGlow.addColorStop(0, "rgba(234,165,143,0.075)");
+      innerGlow.addColorStop(.47, "rgba(207,125,112,0.025)");
+      innerGlow.addColorStop(1, "rgba(207,125,112,0)");
+      ctx.fillStyle=innerGlow;
+      ctx.beginPath();ctx.arc(cx,cy,radius*.64,0,TWO_PI);ctx.fill();
+      for(let i=0;i<25;i++){
+        const a=i*2.399963+angle*.18;
+        const spread=.18+(i%8)*.083;
+        const xa=cx+Math.cos(a)*radius*spread;
+        const ya=cy+Math.sin(a)*radius*spread*.76;
+        ctx.strokeStyle="rgba(251,191,170,.031)";
+        ctx.lineWidth=.55;
+        ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(xa,ya);ctx.stroke();
+      }
+      for(let i=1;i<68;i++){
+        const p=project({...SPHERE_DOTS[(i*37)%NUM_DOTS]!,weight:1},angle*.72,pitch,cx,cy,radius*1.22);
+        ctx.fillStyle=`rgba(239,178,156,${p.z>0?.16:.055})`;
+        ctx.beginPath();ctx.arc(p.x,p.y,.55,0,TWO_PI);ctx.fill();
       }
 
       const dots = SPHERE_DOTS.map(dot => project(dot, angle, pitch, cx, cy, radius));
@@ -271,7 +299,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
           if (a.category !== b.category || b.z < 0.04) continue;
           const len = Math.hypot(a.x-b.x,a.y-b.y);
           if (len > radius * 1.35) continue;
-          ctx.strokeStyle = `rgba(244,169,152,${activeRef.current === a.id || activeRef.current === b.id ? 0.31 : 0.085})`;
+          ctx.strokeStyle = `rgba(244,183,164,${activeRef.current === a.id || activeRef.current === b.id ? .58 : hoveredId === a.id || hoveredId === b.id ? .29 : .085})`;
           ctx.lineWidth = 1;
           ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
         }
@@ -282,17 +310,41 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
         const focus = activeRef.current === dot.id;
         const hover = hoveredId === dot.id;
         const alpha = relevant ? Math.max(0.35, 0.52 + dot.z * 0.35) : 0.10;
-        const radiusDot = focus ? 5.2 : hover ? 4.6 : 3.7;
+        const radiusDot = focus ? 6.7 : hover ? 5.4 : dot.z > .3 ? 4.25 : 3.45;
         if (relevant) {
-          glow(ctx, dot.x, dot.y, focus ? 31 : hover ? 28 : 18, focus ? .85 : hover ? .65 : .43);
+          glow(ctx, dot.x, dot.y, focus ? 53 : hover ? 38 : EDITORIAL_STAR_HALO, focus ? .97 : hover ? .79 : .48);
           ctx.beginPath();
-          ctx.arc(dot.x,dot.y,focus ? 12 : hover ? 10 : 7,0,TWO_PI);
-          ctx.strokeStyle = `rgba(255,216,202,${focus ? .92 : hover ? .65 : .24})`;
+          ctx.arc(dot.x,dot.y,focus ? 17 : hover ? 12 : 9,0,TWO_PI);
+          ctx.strokeStyle = `rgba(255,216,202,${focus ? .92 : hover ? .75 : .33})`;
           ctx.lineWidth = focus ? 1.7 : .8;ctx.stroke();
         }
         ctx.beginPath();ctx.arc(dot.x,dot.y,radiusDot,0,TWO_PI);
-        ctx.fillStyle = `rgba(255,218,202,${alpha})`;ctx.fill();
+        ctx.fillStyle = `rgba(255,225,210,${alpha})`;ctx.fill();
+        if(relevant && (hover||focus)){
+          ctx.strokeStyle=`rgba(255,221,202,${focus?.76:.43})`;
+          ctx.lineWidth=.8;
+          ctx.beginPath();ctx.moveTo(dot.x-13,dot.y);ctx.lineTo(dot.x+13,dot.y);ctx.moveTo(dot.x,dot.y-13);ctx.lineTo(dot.x,dot.y+13);ctx.stroke();
+        }
       }
+      // Selection light wave originates from the clicked star; finite lifetime and no timers.
+      if(selectionBurst){
+        const elapsed=now-selectionBurst.started;
+        const point=named.find(item=>item.id===selectionBurst?.id);
+        if(elapsed > 1500){selectionBurst=null;}
+        else if(point && point.z > -.12){
+          const progress=Math.max(0,Math.min(1,elapsed/1250));
+          const outRadius=15+progress*radius*.48;
+          ctx.beginPath();ctx.arc(point.x,point.y,outRadius,0,TWO_PI);
+          ctx.strokeStyle=`rgba(255,204,177,${(1-progress)*.65})`;
+          ctx.lineWidth=1.25*(1-progress)+.5;ctx.stroke();
+          const smaller=11+progress*radius*.22;
+          ctx.beginPath();ctx.arc(point.x,point.y,smaller,0,TWO_PI);
+          ctx.strokeStyle=`rgba(246,174,145,${(1-progress)*.42})`;
+          ctx.lineWidth=1;ctx.stroke();
+          glow(ctx,point.x,point.y,26+progress*28,(1-progress)*.72);
+        }
+      }
+
       const hovered = named.find(item => item.id === hoveredId && item.z > -.10 && (filter === "all" || item.category === filter));
       if (hovered && !drag) {
         ctx.font = "600 12px system-ui, sans-serif";
@@ -348,6 +400,12 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
       if (dt < 32) { raf = window.requestAnimationFrame(tick); return; }
       lastFrame = now;
       if (!drag) {
+        if(focusTarget){
+          const delta=Math.atan2(Math.sin(focusTarget.yaw-yaw),Math.cos(focusTarget.yaw-y));
+          yaw+=delta*.12;
+          tilt+=(focusTarget.tilt-tilt)*.1;
+          if(Math.abs(delta)<.012&&Math.abs(tilt-focusTarget.tilt)<.012) focusTarget=null;
+        }
         yaw += momentumYaw;
         tilt = Math.max(-1.15,Math.min(1.15,tilt + momentumTilt));
         momentumYaw *= .89;
@@ -389,6 +447,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
     }
     function onDown(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0) return;
+      focusTarget=null;
       drag={pointerId:event.pointerId,downX:event.clientX,downY:event.clientY,x:event.clientX,y:event.clientY,moved:false};
       lastInteraction=performance.now();
       hoveredId=null;
@@ -460,6 +519,17 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
     media.addEventListener("change", motionChange);
     repaintRef.current=()=>render(performance.now());
     controlsRef.current={
+      focusMind(id:string){
+        const mind=GENESIS_MINDS.find(m=>m.id===id);
+        if(!mind)return;
+        const dot=SPHERE_DOTS[mind.dotIndex]!;
+        const targetYaw=Math.atan2(-dot.x,dot.z);
+        const projected=project(dot,yaw,tilt,width*.5,height*.46,Math.min(width*.40,height*.40));
+        if(projected.z<.33) focusTarget={yaw:targetYaw,tilt:dot.y>0.35?.13:dot.y<-.35?-.13:0};
+        momentumYaw=0;momentumTilt=0;lastInteraction=performance.now();
+        selectionBurst={id,started:performance.now()};
+        render(performance.now());
+      },
       focusPersonal(){
         const star=personalRef.current;if(!star)return;
         const related=relatedGenesisMind(star);
