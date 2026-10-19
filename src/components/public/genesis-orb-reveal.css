@@ -118,3 +118,19 @@
 @media(prefers-reduced-motion:reduce){
  .vg-your-star-insight.vg-your-star-portaled{animation:none!important;filter:none!important;opacity:1}
 }
+
+/* v13: real mobile OS native share, alongside offline download and copy. */
+.vg-mind-dossier .vg-mind-native-share{
+  background:linear-gradient(114deg,#5e3b3e,#3d2a32);
+  border:1px solid rgba(241,177,155,.53);
+  color:#f9e4d8;
+  box-shadow:0 6px 22px rgba(184,87,77,.12);
+}
+.vg-mind-dossier .vg-mind-native-share:hover{background:#6a4341;color:#fff7ef}
+.vg-mind-dossier .vg-mind-native-share:disabled{opacity:.53;cursor:default}
+@media(max-width:540px){
+ .vg-mind-dossier .vg-mind-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vg-mind-dossier .vg-mind-actions button{min-width:0}
+ .vg-mind-dossier .vg-mind-story-export{grid-column:span 1}
+ .vg-mind-dossier .vg-mind-native-share{grid-column:span 2}
+}
