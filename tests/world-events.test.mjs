@@ -60,10 +60,44 @@ test("Globe event observations are source-driven, not a fake demo event stream",
   assert.match(desk,/href=\{selectedEvent\.sourceUrl\}/);
   assert.match(desk,/eventMarketResearchLens\(selectedEvent\.category,ru\)/);
   assert.match(desk,/A measured price movement after an event never proves causality/);
-  assert.match(hook,/cache:"no-store"/);
-  assert.match(hook,/Promise\.allSettled/);
-  assert.match(hook,/Invalid official feed schema/);
+  assert.match(hook,/getPublicWorldFeeds\(\)/);
+  assert.match(hook,/Promise\.race/);
+  assert.match(hook,/normalizeNasaEvents\(nasaState\.payload,now\)/);
   assert.match(hook,/function recent\(ms: number \| null/);
   assert.doesNotMatch(hook,/Math\.random\(|mockEvents|demoEvents/);
   assert.doesNotMatch(hook,/executeTrade|sendOrder|setKillSwitch/);
+});
+
+
+test("NASA/USGS transport is server-side, official allowlisted and never fabricates feed success",()=>{
+  const feed=readFileSync(new URL("../src/components/world/world-source.functions.ts",import.meta.url),"utf8");
+  const hook=readFileSync(new URL("../src/components/world/use-world-events.ts",import.meta.url),"utf8");
+  const desk=readFileSync(new URL("../src/components/world/world-events-desk.tsx",import.meta.url),"utf8");
+  assert.match(feed,/createServerFn\(\{method:"GET"\}\)/);
+  assert.match(feed,/https:\/\/eonet\.gsfc\.nasa\.gov\/api\/v3\/events/);
+  assert.match(feed,/https:\/\/earthquake\.usgs\.gov\/earthquakes\/feed/);
+  assert.match(feed,/OFFICIAL_FEEDS\.map\(source=>getFeed\(source,now\)\)/);
+  assert.match(feed,/Promise\.all\(/);
+  assert.match(feed,/AbortSignal\.timeout\(SOURCE_TIMEOUT_MS\)/);
+  assert.match(feed,/raw\.length>MAX_RESPONSE/);
+  assert.match(feed,/INVALID_SCHEMA/);
+  assert.match(feed,/SUCCESS_TTL_MS=4\*60_000/);
+  assert.match(feed,/FAILURE_TTL_MS=45_000/);
+  assert.match(feed,/source:feed\.source,state:"error",payload:null/);
+  assert.match(hook,/result\.feeds\.find\(f=>f\.source==="NASA EONET"\)/);
+  assert.match(hook,/result\.feeds\.find\(f=>f\.source==="USGS"\)/);
+  assert.match(hook,/nasaState\?\.state==="ready"\?normalizeNasaEvents/);
+  assert.match(hook,/usgsState\?\.state==="ready"\?normalizeUsgsEvents/);
+  assert.match(hook,/generation\+\+/);
+  assert.match(hook,/REQUEST_TIMEOUT_MS = 17_000/);
+  assert.doesNotMatch(hook,/fetch\(WORLD_NASA_URL|fetch\(WORLD_USGS_URL/);
+  assert.doesNotMatch(feed,/localStorage|setSession|bearer|privateApi|Math\.random\(/);
+  assert.match(desk,/f\.fetchedAt!==null\?observedUtc\(f\.fetchedAt,ru\)/);
+  assert.match(desk,/veto-world-events__impact-evidence/);
+  assert.match(desk,/reaction\.eventId/);
+  assert.match(desk,/row\.startPrice\.toLocaleString/);
+  assert.match(desk,/row\.endPrice\.toLocaleString/);
+  assert.match(desk,/row\.firstCandleAt/);
+  assert.match(desk,/row\.lastCandleAt/);
+  assert.match(desk,/not proven economic effects/);
 });
