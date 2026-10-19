@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowUpRight, Compass, Globe2, Pause, Play, RotateCcw, ShieldCheck, ZoomIn, ZoomOut } from "lucide-react";
 import { WORLD_LAND_RINGS } from "./veto-earth-land";
+import { loadEarthImagery, type EarthImagery } from "./veto-earth-imagery";
+import { renderTexturedEarth } from "./veto-earth-shader";
 import { WorldPolicyDesk } from "./world-policy-desk";
 import type { PolicyPublication } from "@/domain/world-policy-evidence";
 import { useWorldEvents, type WorldEvent, type WorldEventCategory } from "./use-world-events";
@@ -162,7 +164,7 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null){
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery){
   const dpr=Math.min(window.devicePixelRatio||1,1.4);
   canvas.width=Math.max(1,Math.round(size.width*dpr));
   canvas.height=Math.max(1,Math.round(size.height*dpr));
@@ -186,8 +188,12 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.28,radius*.43,-.24,0,PI*2);ctx.stroke();
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.21,radius*.54,.31,0,PI*2);ctx.stroke();
   ctx.restore();
-  drawSphere(ctx,cx,cy,radius,view,landMask());
-  drawGrid(ctx,cx,cy,radius,view);
+  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date());
+  if(!textured) {
+    // Never leave the public Eye blank when satellite imagery is unavailable.
+    drawSphere(ctx,cx,cy,radius,view,landMask());
+    drawGrid(ctx,cx,cy,radius,view);
+  }
 
   // Only officially sourced, time-validated, geo-referenced events get event pins.
   for(const observation of events.slice(0,80)){
@@ -270,6 +276,7 @@ export function VetoWorldEye({
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
+  const [imagery,setImagery]=useState<EarthImagery>({blueMarble:null,cityLights:null});
   const {events,feeds}=useWorldEvents();
   const [policyDocs,setPolicyDocs]=useState<PolicyPublication[]>([]);
   const [activePolicyId,setActivePolicyId]=useState<string|null>(null);
@@ -283,6 +290,13 @@ export function VetoWorldEye({
   const chosen=HUBS.find(x=>x.id===selected) ?? HUBS[0]!;
   const paint=()=>setRedraw(x=>x+1);
   useEffect(()=>{
+    let active=true;
+    void loadEarthImagery().then(image=>{
+      if(active)setImagery(image);
+    });
+    return()=>{active=false;};
+  },[]);
+  useEffect(()=>{
     const node=canvas.current;if(!node)return;
     const parent=node.parentElement;if(!parent)return;
     const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=width<610?370:500;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
@@ -290,8 +304,8 @@ export function VetoWorldEye({
     return()=>observer.disconnect();
   },[]);
   useEffect(()=>{
-    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId,policyDocs,activePolicyId);
-  },[size,redraw,selected,events,filter,selectedEventId,policyDocs,activePolicyId]);
+    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId,policyDocs,activePolicyId,imagery);
+  },[size,redraw,selected,events,filter,selectedEventId,policyDocs,activePolicyId,imagery]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
@@ -399,6 +413,11 @@ export function VetoWorldEye({
             onPointerCancel={release}
           />
           <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> {pending?"LOADING SOURCES":allFailed?"SOURCES OFFLINE":partialFailure?"PARTIAL SOURCES":"NASA / USGS · OBSERVED EVENTS"}</span>
+          <div className="veto-world-eye__satellite-caption" aria-label={ru?"Сведения о поверхности Земли":"Earth surface attribution"}>
+            <span className="veto-world-eye__satellite-dot" aria-hidden="true"/>
+            <strong>{imagery.blueMarble?"SATELLITE COMPOSITE · NASA GSFC":"OFFLINE TERRAIN · NATURAL EARTH"}</strong>
+            <small>{ru?"Историческая спутниковая текстура, не прямая трансляция":"Historical satellite mosaic · not live imagery"}</small>
+          </div>
           <div className="veto-world-eye__controls" aria-label={ru?"Управление глобусом":"Globe controls"}>
             <button type="button" onClick={()=>setSpinning(v=>!v)} aria-label={spinning?(ru?"Остановить вращение":"Pause rotation"):(ru?"Включить вращение":"Play rotation")} aria-pressed={spinning} title="Auto rotate">{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
             <button type="button" onClick={()=>changeZoom(.1)} aria-label={ru?"Приблизить":"Zoom in"} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
@@ -439,7 +458,7 @@ export function VetoWorldEye({
       <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs} />
       <footer className="veto-world-eye__foot">
         <span>{ru?"Крутите глобус пальцем или мышью, либо выберите город справа.":"Drag to rotate, or select a city from the list."}</span>
-        <span>{ru?"Береговые линии: Natural Earth · 1:110m · public domain":"Coastlines: Natural Earth · 1:110m · public domain"}</span>
+        <span>{ru?"Изображения: NASA GSFC Blue Marble / Earth at Night · исторические композиты; запасная география Natural Earth":"Imagery: NASA GSFC Blue Marble / Earth at Night · historical composites; Natural Earth offline fallback"}</span>
       </footer>
     </section>
   );
