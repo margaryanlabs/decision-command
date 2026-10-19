@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowUpRight, Compass, Radar, RefreshCw, TrendingUp } from "lucide-react";
 import { getMeasuredWorldReaction } from "./world-reaction.functions";
-import type { EyeMarketReaction } from "@/domain/eye-event-research";
+import { eyeObservedContrast, type EyeMarketReaction, type EyeSpotSymbol } from "@/domain/eye-event-research";
 import "./world-events-desk.css";
 import { eventMarketResearchLens, type WorldEvent, type WorldEventCategory, type WorldFeedStatus } from "./use-world-events";
 
@@ -28,6 +28,7 @@ export function WorldEventsDesk({
   selectedEvent:WorldEvent|null;onSelect:(value:WorldEvent)=>void;
 }){
   const [reaction,setReaction]=useState<EyeMarketReaction|null>(null);
+  const [symbol,setSymbol]=useState<EyeSpotSymbol>("BTCUSDT");
   const [measuring,setMeasuring]=useState(false);
   const [unverified,setUnverified]=useState(false);
   const requested=useRef<string|null>(null);
@@ -36,23 +37,25 @@ export function WorldEventsDesk({
     setReaction(null);
     setUnverified(false);
     setMeasuring(false);
-  },[selectedEvent?.id]);
+  },[selectedEvent?.id,symbol]);
   const measure=async()=>{
     if(!selectedEvent || measuring)return;
     const id=selectedEvent.id;
-    requested.current=id;setMeasuring(true);setUnverified(false);
+    const requestKey=id+"|"+symbol;
+    requested.current=requestKey;setMeasuring(true);setUnverified(false);
     try{
-      const result=await getMeasuredWorldReaction({data:{eventId:id}});
-      if(requested.current===id){
+      const result=await getMeasuredWorldReaction({data:{eventId:id,symbol}});
+      if(requested.current===requestKey){
         if(result)setReaction(result);
         else setUnverified(true);
       }
     }catch{
-      if(requested.current===id)setUnverified(true);
+      if(requested.current===requestKey)setUnverified(true);
     }finally{
-      if(requested.current===id)setMeasuring(false);
+      if(requested.current===requestKey)setMeasuring(false);
     }
   };
+  const contrast=reaction?eyeObservedContrast(reaction):null;
   const filtered=events.filter(e=>filter==="all" || e.category===filter);
   const loading=feeds.every(f=>f.state==="loading");
   const failed=feeds.every(f=>f.state==="error");
@@ -136,10 +139,18 @@ export function WorldEventsDesk({
                   <small>{ru?"Экономическая зависимость не доказана. Даже измеренное движение цены после события не означает причинности или торгового разрешения.":"A measured price movement after an event never proves causality or grants trading permission."}</small>
                 </div>
                 <div className="veto-world-events__impact" id="veto-eye-market-impact" role="region" aria-label={ru?"Измеренные рыночные реакции":"Measured market reaction"}>
-                  <span><Activity size={15} aria-hidden="true"/> {ru?"MARKET IMPACT EXPLORER":"MARKET IMPACT EXPLORER"} · BTC/USDT</span>
+                  <span><Activity size={15} aria-hidden="true"/> MARKET IMPACT EXPLORER · {symbol==="BTCUSDT"?"BTC/USDT":"ETH/USDT"}</span>
                   <p>{ru
-                    ?"Проверим цену BTC/USDT после времени, когда источник зарегистрировал событие. Это не проверка причинности."
-                    :"Compare BTC/USDT closes after the official observation time. This is not a causality test."}</p>
+                    ?"Проверим цену выбранного актива после времени, когда источник зарегистрировал событие. Это не проверка причинности."
+                    :"Compare observed exchange prices after the official observation timestamp. This is not a causality test."}</p>
+                  <div className="veto-world-events__asset-tabs" role="group" aria-label={ru?"Выбор рынка":"Select market"}>
+                    {(["BTCUSDT","ETHUSDT"] as const).map(next=>(
+                      <button key={next} type="button" aria-pressed={symbol===next}
+                        onClick={()=>setSymbol(next)}>
+                        {next==="BTCUSDT"?"BTC / USDT":"ETH / USDT"}
+                      </button>
+                    ))}
+                  </div>
                   {unverified?<small role="status">{ru?"Не удалось заново проверить событие или получить котировки. Значения не подставляются.":"Official event verification or historical quotes unavailable. No values invented."}</small>:null}
                   {reaction ? (
                     <div className="veto-world-events__impact-grid" role="list">
@@ -165,6 +176,41 @@ export function WorldEventsDesk({
                           )}
                         </div>
                       ))}
+                    </div>
+                  ) : null}
+                  {reaction ? (
+                    <div className="veto-world-events__contrast" role="group" aria-label={ru?"Сравнение цены за час до и после":"Pre/post observed return comparison"}>
+                      <span>{ru?"ДО / ПОСЛЕ НАБЛЮДЕНИЯ · РЕАЛЬНЫЕ СВЕЧИ":"BEFORE / AFTER OBSERVATION · SPOT CANDLES"}</span>
+                      {contrast ? (
+                        <>
+                          {([
+                            {name:ru?"Час до (−60 → 0)":"Hour before (−60 → 0)",value:contrast.beforePct},
+                            {name:ru?"Час после (0 → +60)":"Hour after (0 → +60)",value:contrast.afterPct},
+                          ] as const).map((sample,index)=>(
+                            <div className="veto-world-events__contrast-row" key={index}>
+                              <small>{sample.name}</small>
+                              <div className="veto-world-events__contrast-track" aria-hidden="true">
+                                <i className="veto-world-events__contrast-zero"/>
+                                <i className="veto-world-events__contrast-fill" data-direction={sample.value>=0?"up":"down"}
+                                  style={{
+                                    left:(sample.value>=0?50:50-50*Math.abs(sample.value)/contrast.axisPct)+"%",
+                                    width:(50*Math.abs(sample.value)/contrast.axisPct)+"%",
+                                  }}/>
+                              </div>
+                              <strong data-direction={sample.value>=0?"up":"down"}>
+                                {sample.value>=0?"+":""}{sample.value.toFixed(2)}%
+                              </strong>
+                            </div>
+                          ))}
+                          <small>{ru
+                            ?"Оба окна используют один рынок и сопоставимую длительность. Это описание цены, не оценка влияния события."
+                            :"Equal-length windows on the same exchange. This is descriptive price context, not event attribution."}</small>
+                        </>
+                      ):(
+                        <small>{ru
+                          ?"Сравнение недоступно: для одного из часовых окон нет проверенных свечей."
+                          :"Comparison unavailable: at least one hour lacks validated candle prices."}</small>
+                      )}
                     </div>
                   ) : null}
                   {reaction ? (
@@ -202,7 +248,7 @@ export function WorldEventsDesk({
                   <button type="button" disabled={measuring} onClick={()=>{void measure();}}>
                     <TrendingUp size={16} aria-hidden="true"/>
                     {measuring?(ru?"Проверяем источник и цены…":"Verifying source & prices…"):
-                      ru?"BTC · до 1ч / после 15м, 1ч, 24ч":"BTC · pre 1h / post 15m, 1h, 24h"}
+                      (symbol==="BTCUSDT"?"BTC":"ETH")+(ru?" · до 1ч / после 15м, 1ч, 24ч":" · pre 1h / post 15m, 1h, 24h")}
                   </button>
                   {reaction ? (
                     <div className="veto-world-events__reaction-audit">
@@ -212,8 +258,8 @@ export function WorldEventsDesk({
                     </div>
                   ) : null}
                   <small>{ru
-                    ?"Показано изменение цены ПОСЛЕ времени наблюдения, а не экономический эффект события. Только Binance Spot; недоступные свечи не заменяются оценками."
-                    :"These are BTC movements AFTER the observation timestamp, not proven economic effects. Binance Spot only; missing candles are never estimated."}</small>
+                    ?"Показано изменение выбранной цены ПОСЛЕ времени наблюдения, а не экономический эффект события. Только Binance Spot; недоступные свечи не заменяются оценками."
+                    :"These are spot-price movements AFTER the observation timestamp, not proven economic effects. Binance Spot only; missing candles are never estimated."}</small>
                 </div>
               </>
             ):(

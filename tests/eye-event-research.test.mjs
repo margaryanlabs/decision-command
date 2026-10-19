@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {eyeReplayDays,eyeReplayWindow,withinEyeWindow,eyeRadarItems,
-  verifyMinuteClose,measuredBtcReaction} from "../src/domain/eye-event-research.ts";
+  verifyMinuteClose,measuredBtcReaction,eyeObservedContrast,EYE_SPOT_SYMBOLS} from "../src/domain/eye-event-research.ts";
 
 const now=Date.parse("2026-10-19T12:00:00Z"),DAY=86400000;
 const source=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
@@ -70,7 +70,7 @@ test("public world radar is time-scoped, source-attributed, and never uses mock 
   assert.match(radar,/href=\{url\}/);
   assert.match(radar,/not a point-in-time VETO decision archive/);
   assert.match(policy,/withinEyeWindow\(p\.publishedAt,replayWindow\)/);
-  assert.match(observations,/getMeasuredWorldReaction\(\{data:\{eventId:id\}\}\)/);
+  assert.match(observations,/getMeasuredWorldReaction\(\{data:\{eventId:id,symbol\}\}\)/);
   assert.match(observations,/veto-eye-market-impact/);
   assert.match(observations,/A measured price movement after an event never proves causality/);
   assert.match(server,/lookupOfficial\(id\)/);
@@ -78,7 +78,7 @@ test("public world radar is time-scoped, source-attributed, and never uses mock 
   assert.match(server,/normalizeUsgsEvents\(raw,now\)/);
   assert.match(server,/WORLD_USGS_URL/);
   assert.match(server,/getMeasuredWorldReaction=createServerFn/);
-  assert.match(server,/symbol","BTCUSDT"/);
+  assert.match(server,/q\.searchParams\.set\("symbol",symbol\)/);
   assert.doesNotMatch(server,/sendOrder|tradeExecution|setKillSwitch|Math\.random\(/);
   assert.match(css, /@media\(max-width:680px\)/);
   assert.match(css, /data-veto-appearance="light"/);
@@ -136,4 +136,52 @@ test("pre/post context never implies a proven causal impact or allows trading",(
   assert.match(desk,/baseline60m\.lastCandleAt/);
   assert.match(styles,/veto-world-events__baseline/);
   assert.doesNotMatch(server,/sendOrder|executeTrade|setKillSwitch|Math\.random\(/);
+});
+
+
+test("BTC and ETH share strict real-candle validation without sharing exchange symbol",()=>{
+  assert.deepEqual(EYE_SPOT_SYMBOLS,["BTCUSDT","ETHUSDT"]);
+  const eventAt=Date.parse("2026-10-17T12:00:00Z");
+  const later=eventAt+3*86400000;
+  const candle=(at,price)=>[at,"0","0","0",String(price),"0",at+59999];
+  const rows={
+    "-60":[candle(eventAt-3600000,98)],
+    "0":[candle(eventAt,100)],
+    "60":[candle(eventAt+3600000,103)],
+  };
+  const bitcoin=measuredBtcReaction("usgs:real",eventAt,rows,later);
+  const ether=measuredBtcReaction("usgs:real",eventAt,rows,later,"ETHUSDT");
+  assert.equal(bitcoin.symbol,"BTCUSDT");
+  assert.equal(ether.symbol,"ETHUSDT");
+  const contrast=eyeObservedContrast(ether);
+  assert.ok(contrast);
+  assert.ok(Math.abs(contrast.beforePct-(100/98-1)*100)<1e-9);
+  assert.ok(Math.abs(contrast.afterPct-3)<1e-9);
+  assert.ok(Math.abs(contrast.axisPct-Math.max(Math.abs(contrast.beforePct),Math.abs(contrast.afterPct)))<1e-9);
+  const missing=measuredBtcReaction("usgs:real",eventAt,{"0":rows["0"]},later,"ETHUSDT");
+  assert.equal(eyeObservedContrast(missing),null);
+});
+
+test("public Evidence Chain links map focus to source and isolated BTC/ETH price windows",()=>{
+  const server=source("src/components/world/world-reaction.functions.ts");
+  const desk=source("src/components/world/world-events-desk.tsx");
+  const globe=source("src/components/world/veto-world-eye.tsx");
+  const policy=source("src/components/world/world-policy-desk.tsx");
+  assert.match(server,/raw\?\.symbol==="ETHUSDT"\?"ETHUSDT" as const:"BTCUSDT" as const/);
+  assert.match(server,/const cacheKey=id\+"\|"\+symbol/);
+  assert.match(server,/const cacheKey=data\.eventId\+"\|"\+data\.symbol/);
+  assert.match(server,/q\.searchParams\.set\("symbol",symbol\)/);
+  assert.match(server,/measuredBtcReaction\(id,event\.observedAt,candles,now,symbol\)/);
+  assert.match(desk,/aria-pressed=\{symbol===next\}/);
+  assert.match(desk,/setSymbol\(next\)/);
+  assert.match(desk,/const contrast=reaction\?eyeObservedContrast\(reaction\):null/);
+  assert.match(desk,/veto-world-events__contrast-track/);
+  assert.match(desk,/not event attribution/);
+  assert.match(globe,/onWorld=\{inspectRadarEvent\}/);
+  assert.match(globe,/id="veto-eye-stage"/);
+  assert.match(globe,/setFilter\("all"\);setActivePolicyId\(null\);setSelectedEventId\(observation\.id\)/);
+  assert.match(globe,/scrollEvidence\("veto-eye-market-impact"\)/);
+  assert.match(globe,/chosenEvent\.sourceUrl/);
+  assert.match(policy,/id="veto-eye-policy"/);
+  assert.doesNotMatch(server,/sendOrder|executeTrade|setKillSwitch/);
 });

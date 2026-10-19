@@ -7,7 +7,7 @@ import { createEyeWebGlobe, type EyeGlobeRenderer } from "./veto-earth-webgl";
 import { eyeGeometry } from "./veto-earth-layout";
 import { WorldPolicyDesk } from "./world-policy-desk";
 import type { PolicyPublication } from "@/domain/world-policy-evidence";
-import { useWorldEvents, type WorldEvent, type WorldEventCategory } from "./use-world-events";
+import { useWorldEvents, eventMarketResearchLens, type WorldEvent, type WorldEventCategory } from "./use-world-events";
 import { WorldEventsDesk, type EventCategoryFilter, EVENT_COLORS } from "./world-events-desk";
 import { EyeEventRadar } from "./eye-event-radar";
 import { withinEyeWindow, eyeReplayWindow, type EyeReplaySelection } from "@/domain/eye-event-research";
@@ -301,6 +301,7 @@ export function VetoWorldEye({
   const visiblePolicyDocs=policyDocs.filter(e=>withinEyeWindow(e.publishedAt,replayWindow));
   const filteredEvents=visibleEvents.filter(e=>filter==="all" || e.category===filter);
   const chosenEvent=filteredEvents.find(e=>e.id===selectedEventId) ?? null;
+  const chosenPolicy=visiblePolicyDocs.find(p=>p.id===activePolicyId) ?? null;
   const pending=feeds.every(f=>f.state==="loading");
   const allFailed=feeds.every(f=>f.state==="error");
   const partialFailure=feeds.some(f=>f.state==="error");
@@ -403,16 +404,31 @@ export function VetoWorldEye({
   };
   const focusEvent=(observation:WorldEvent)=>{
     stopInertia();setDragging(false);setSpinning(false);
-    setSelectedEventId(observation.id);
+    setFilter("all");setActivePolicyId(null);setSelectedEventId(observation.id);
     frame.current.lon=normLon(observation.longitude);
     frame.current.lat=clamp(observation.latitude*.7,-65,65);
     paint();
   };
   const focus=(hub:Hub)=>{
-    stopInertia();setDragging(false);setSpinning(false);setSelected(hub.id);
+    stopInertia();setDragging(false);setSpinning(false);setSelectedEventId(null);setActivePolicyId(null);setSelected(hub.id);
     frame.current.lon=normLon(hub.lon);
     frame.current.lat=clamp(hub.lat*.62,-55,55);
     paint();
+  };
+  const scrollEvidence=(id:string)=>{
+    const node=document.getElementById(id);
+    if(!node)return;
+    node.scrollIntoView({
+      block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",
+    });
+  };
+  const inspectRadarEvent=(observation:WorldEvent)=>{
+    focusEvent(observation);
+    window.requestAnimationFrame(()=>scrollEvidence("veto-eye-stage"));
+  };
+  const inspectRadarPolicy=(publication:PolicyPublication)=>{
+    focusPolicy(publication);
+    window.requestAnimationFrame(()=>scrollEvidence("veto-eye-stage"));
   };
   const down=(event:PointerEvent<HTMLCanvasElement>)=>{
     stopInertia();
@@ -497,10 +513,10 @@ export function VetoWorldEye({
         publications={policyDocs}
         selectedPeriod={replaySelection}
         onPeriod={selection=>{setReplaySelection(selection);setSelectedEventId(null);setActivePolicyId(null);}}
-        onWorld={focusEvent}
-        onPolicy={focusPolicy}
+        onWorld={inspectRadarEvent}
+        onPolicy={inspectRadarPolicy}
       />
-      <div className="veto-world-eye__stage">
+      <div id="veto-eye-stage" className="veto-world-eye__stage">
         <div className="veto-world-eye__canvas-wrap">
           <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true" />
           <canvas
@@ -532,6 +548,37 @@ export function VetoWorldEye({
         </div>
         <aside className="veto-world-eye__desk" aria-label={ru?"Финансовые центры":"Financial centers"}>
           <div className="veto-world-eye__desk-label">{ru?"ГЕОГРАФИЧЕСКИЕ ОРИЕНТИРЫ":"GEOGRAPHIC REFERENCE"}</div>
+          {chosenEvent ? (
+            <div className="veto-world-eye__selected-evidence" role="region"
+              aria-label={ru?"Выбранное наблюдение":"Selected sourced observation"}>
+              <span><ShieldCheck size={14} aria-hidden="true"/>
+                {ru?"НАБЛЮДЕНИЕ · ИСТОЧНИК":"OBSERVATION · SOURCE"} · {chosenEvent.source}
+              </span>
+              <strong>{chosenEvent.title}</strong>
+              <small>{new Date(chosenEvent.observedAt).toISOString().slice(0,16).replace("T"," ")} UTC ·
+                {" "}{chosenEvent.latitude.toFixed(2)}°, {chosenEvent.longitude.toFixed(2)}°</small>
+              <p>{eventMarketResearchLens(chosenEvent.category,ru)}</p>
+              <button type="button" onClick={()=>scrollEvidence("veto-eye-market-impact")}>
+                {ru?"Проверить BTC / ETH до и после":"Inspect BTC / ETH before & after"} <ArrowUpRight size={15} aria-hidden="true"/>
+              </button>
+              <a href={chosenEvent.sourceUrl} target="_blank" rel="noopener noreferrer">
+                {ru?"Официальная публикация":"Official observation"} <ArrowUpRight size={13} aria-hidden="true"/>
+              </a>
+            </div>
+          ) : chosenPolicy ? (
+            <div className="veto-world-eye__selected-evidence" role="region"
+              aria-label={ru?"Выбранный документ":"Selected official bulletin"}>
+              <span>{ru?"ПУБЛИКАЦИЯ РЕГУЛЯТОРА":"OFFICIAL POLICY BULLETIN"}</span>
+              <strong>{chosenPolicy.title}</strong>
+              <small>{new Date(chosenPolicy.publishedAt).toISOString().slice(0,16).replace("T"," ")} UTC</small>
+              <button type="button" onClick={()=>scrollEvidence("veto-eye-policy")}>
+                {ru?"Исследовать документ":"Inspect source bulletin"} <ArrowUpRight size={15} aria-hidden="true"/>
+              </button>
+              <a href={chosenPolicy.sourceUrl} target="_blank" rel="noopener noreferrer">
+                {ru?"Первоисточник":"Official source"} <ArrowUpRight size={13} aria-hidden="true"/>
+              </a>
+            </div>
+          ) : null}
           <div className="veto-world-eye__source-depth">
             <span>INTELLIGENCE DEPTH / SOURCE LEDGER</span>
             <strong>{ru?"Земля связана с подтверждёнными публикациями":"Earth linked to traceable observations"}</strong>

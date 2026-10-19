@@ -575,3 +575,60 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__depth-sta
     height:auto;min-height:0;max-height:none;overflow:visible;
   }
 }
+
+
+/* In-globe evidence focus: source first, hypothesis distinct, measured
+ * spot market evidence reached without private workspace or hidden menus. */
+.veto-client-shell .veto-world-eye__selected-evidence{
+  display:grid;gap:10px;
+  padding:14px 12px;margin:2px 0 14px;
+  border:1px solid rgba(241,166,141,.34);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(78,55,51,.35),rgba(13,28,40,.82));
+}
+.veto-client-shell .veto-world-eye__selected-evidence>span{
+  display:inline-flex;align-items:center;gap:7px;
+  color:#efb69d;font:740 9px/1.45 ui-monospace,monospace;
+  letter-spacing:.05em;
+}
+.veto-client-shell .veto-world-eye__selected-evidence>strong{
+  color:#f1f4f6;font-size:13px;line-height:1.45;font-weight:720;
+  overflow-wrap:anywhere;
+}
+.veto-client-shell .veto-world-eye__selected-evidence>small{
+  color:#acc5d0;font-size:10px;line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.veto-client-shell .veto-world-eye__selected-evidence p{
+  color:#b9cdda;font-size:11px;line-height:1.6;
+}
+.veto-client-shell .veto-world-eye__selected-evidence button{
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:42px;gap:9px;padding:10px 12px;
+  border:1px solid rgba(248,182,145,.45);border-radius:9px;
+  background:rgba(239,165,131,.16);color:#fbd3be;
+  font-size:11px;font-weight:750;text-align:left;
+}
+.veto-client-shell .veto-world-eye__selected-evidence a{
+  display:inline-flex;gap:6px;align-items:center;
+  color:#bcd4dc;font-size:10px;text-decoration:underline;
+  text-underline-offset:3px;
+}
+.veto-client-shell .veto-world-eye__selected-evidence :is(button,a):focus-visible{
+  outline:2px solid #f2b3a0;outline-offset:3px;
+}
+#veto-eye-stage,#veto-eye-market-impact,#veto-eye-policy{
+  scroll-margin-top:86px;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__selected-evidence{
+  background:linear-gradient(145deg,#fff3ec,#fff);border-color:#e4bea9;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__selected-evidence strong{
+  color:#234055;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__selected-evidence :is(p,small,a){
+  color:#576c7b;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__selected-evidence button{
+  color:#94513e;background:#ffe7dc;border-color:#d9a692;
+}

@@ -35,6 +35,8 @@ export function eyeRadarItems(
     .sort((a,b)=>b.observedAt-a.observedAt || a.id.localeCompare(b.id))
     .slice(0,Math.max(0,Math.min(limit,150)));
 }
+export type EyeSpotSymbol = "BTCUSDT" | "ETHUSDT";
+export const EYE_SPOT_SYMBOLS: readonly EyeSpotSymbol[] = ["BTCUSDT","ETHUSDT"];
 export type BtcReactionWindow = 15 | 60 | 1440;
 export type BtcReactionRow = {
   windowMinutes:BtcReactionWindow;
@@ -49,7 +51,7 @@ export type BtcReactionRow = {
 export type EyeMarketReaction={
   eventId:string;
   observedAt:number;
-  symbol:"BTCUSDT";
+  symbol:EyeSpotSymbol;
   exchange:"Binance spot";
   provenance:"OFFICIAL_EVENT_AND_EXCHANGE_CANDLES";
   rows:BtcReactionRow[];
@@ -76,7 +78,7 @@ export function verifyMinuteClose(raw:unknown,target:number):{at:number;price:nu
 }
 export function measuredBtcReaction(
   eventId:string,observedAt:number,
-  candles:Readonly<Record<string,unknown>>,now:number,
+  candles:Readonly<Record<string,unknown>>,now:number,symbol:EyeSpotSymbol="BTCUSDT",
 ):EyeMarketReaction {
   const start=verifyMinuteClose(candles["0"],observedAt);
   const rows:BtcReactionRow[] = ([15,60,1440] as const).map(windowMinutes=>{
@@ -118,6 +120,23 @@ export function measuredBtcReaction(
     firstCandleAt:baseValid?before!.at:null,
     lastCandleAt:baseValid?start!.at:null,
   };
-  return {eventId,observedAt,symbol:"BTCUSDT",exchange:"Binance spot",
+  return {eventId,observedAt,symbol,exchange:"Binance spot",
     provenance:"OFFICIAL_EVENT_AND_EXCHANGE_CANDLES",rows,baseline60m};
+}
+
+
+/** A descriptive, finite before/after BTC or ETH spot move contrast.
+ * The reference point is an official observation timestamp, not necessarily
+ * first news publication. This never expresses causal attribution. */
+export type EyeObservedContrast={beforePct:number;afterPct:number;axisPct:number};
+export function eyeObservedContrast(reaction:EyeMarketReaction):EyeObservedContrast|null {
+  const before=reaction.baseline60m,after=reaction.rows.find(r=>r.windowMinutes===60);
+  if(before.status!=="OBSERVED" || !after || after.status!=="OBSERVED" ||
+    before.changePct===null || after.changePct===null ||
+    !Number.isFinite(before.changePct) || !Number.isFinite(after.changePct))return null;
+  return {
+    beforePct:before.changePct,
+    afterPct:after.changePct,
+    axisPct:Math.max(Math.abs(before.changePct),Math.abs(after.changePct),.01),
+  };
 }
