@@ -14,8 +14,8 @@ const fmt=(x:number,ru:boolean)=>new Date(x).toLocaleString(ru?"ru-RU":"en-US",{
 })+" UTC";
 type State="LOADING"|"READY"|"ERROR";
 
-export function WorldPolicyDesk({ru,onSelect}:{
-  ru:boolean;onSelect:(record:PolicyPublication)=>void;
+export function WorldPolicyDesk({ru,onSelect,onPublications}:{
+  ru:boolean;onSelect:(record:PolicyPublication)=>void;onPublications:(records:PolicyPublication[])=>void;
 }){
   const [state,setState]=useState<State>("LOADING");
   const [snapshot,setSnapshot]=useState<PolicySnapshot|null>(null);
@@ -29,9 +29,9 @@ export function WorldPolicyDesk({ru,onSelect}:{
       try{
         const result=await getPublicPolicyPublications();
         if(!alive)return;
-        setSnapshot(result);setState("READY");
+        setSnapshot(result);onPublications(result.publications);setState("READY");
       }catch{
-        if(alive){setState("ERROR");setSnapshot(null);}
+        if(alive){setState("ERROR");setSnapshot(null);onPublications([]);}
       }
     };
     void load();
