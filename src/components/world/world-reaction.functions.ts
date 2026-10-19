@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { normalizeNasaEvents,normalizeUsgsEvents,WORLD_NASA_URL,WORLD_USGS_URL,
-  type WorldEvent } from "./use-world-events";
+  type WorldEvent } from "@/domain/world-event-sources";
 import { measuredBtcReaction, type EyeMarketReaction } from "@/domain/eye-event-research";
 
 /** Read-only, public measurement. The client's event id is NOT trusted:
