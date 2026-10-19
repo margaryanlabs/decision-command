@@ -244,7 +244,15 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
             ctx.beginPath();ctx.moveTo(projected.x,projected.y);ctx.lineTo(relative.x,relative.y);ctx.stroke();
             ctx.setLineDash([]);
           }
-          glow(ctx,projected.x,projected.y,showPersonalRef.current?48:31,showPersonalRef.current?.95:.73);
+          // Local resonance: the featured point emits a warm aura; no fake user data is involved.
+          const pulse = reduced ? 0 : Math.sin(now * .0024) * 2.5;
+          const ring = showPersonalRef.current ? 23 : 19 + pulse;
+          ctx.beginPath();
+          ctx.arc(projected.x,projected.y,ring + 9,0,TWO_PI);
+          ctx.strokeStyle = "rgba(245,175,148,.12)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          glow(ctx,projected.x,projected.y,showPersonalRef.current?65:47,showPersonalRef.current?.97:.82);
           ctx.strokeStyle = "rgba(255,223,205,.88)";
           ctx.lineWidth = showPersonalRef.current?2.2:1.45;
           ctx.beginPath();ctx.arc(projected.x,projected.y,showPersonalRef.current?20:15,0,TWO_PI);ctx.stroke();
@@ -481,7 +489,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
   }, []);
 
   return (
-    <div className="vg-orb-experience">
+    <div className="vg-orb-experience" id="genesis-minds">
       <div className="vg-orb-caption-top">
         <span>{ru ? "ГОЛОСА, ПОВЛИЯВШИЕ НА РЫНКИ" : "VOICES THAT SHAPED MARKETS"}</span>
         <small>{ru ? "Выбери точку или поворачивай сферу" : "Rotate the globe • pick a star"}</small>
