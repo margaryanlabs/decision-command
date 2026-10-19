@@ -69,7 +69,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
   const personalRef = useRef<GenesisPersonalStar | null>(personalStar ?? null);
   const [showPersonal, setShowPersonal] = useState(false);
   const repaintRef = useRef<(() => void) | null>(null);
-  const controlsRef = useRef<{ turn: (direction: number) => void; select: () => void } | null>(null);
+  const controlsRef = useRef<{ turn: (direction: number) => void; select: () => void; focusPersonal: () => void } | null>(null);
   const [category, setCategory] = useState<ActiveCategory>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
   const showPersonalRef = useRef(false);
@@ -95,7 +95,8 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
   useEffect(() => {
     personalRef.current = personalStar ?? null;
     if (!personalStar) setShowPersonal(false);
-    repaintRef.current?.();
+    if (personalStar) controlsRef.current?.focusPersonal();
+    else repaintRef.current?.();
   }, [personalStar]);
 
   useEffect(() => {
@@ -451,6 +452,15 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
     media.addEventListener("change", motionChange);
     repaintRef.current=()=>render(performance.now());
     controlsRef.current={
+      focusPersonal(){
+        const star=personalRef.current;if(!star)return;
+        const related=relatedGenesisMind(star);
+        const anchor=SPHERE_DOTS[related.dotIndex]!;
+        yaw=Math.atan2(-(anchor.x*.95-.095),anchor.z*.95+.12);
+        tilt=anchor.y>0.3?.3:anchor.y<-.3?-.3:0;
+        momentumYaw=0;momentumTilt=0;lastInteraction=performance.now();
+        render(performance.now());
+      },
       turn(direction:number){yaw += direction * .25;lastInteraction=performance.now();render(performance.now());},
       select(){const visible=screenNodes.filter(node=>node.z>0).sort((a,b)=>b.z-a.z);
         if(visible[0]){setShowPersonal(false);setActiveId(visible[0].id);}}
