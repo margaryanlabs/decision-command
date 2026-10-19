@@ -43,21 +43,26 @@ export function WorldPolicyDesk({ru,onSelect,onPublications,replayWindow=null,se
   const events=(snapshot?.publications??[]).filter(p=>withinEyeWindow(p.publishedAt,replayWindow));
   const activeSelected=events.find(p=>p.id===selectedPolicyId) ??
     (selected?events.find(p=>p.id===selected.id):null) ?? null;
+  useEffect(()=>{
+    pendingId.current="";
+    setReaction(null);
+    setMeasuring(false);
+  },[selectedPolicyId,replayWindow?.start]);
   const failed=state==="ERROR"||(snapshot?.feeds.every(x=>x.state==="ERROR")??false);
   const select=(record:PolicyPublication)=>{
     setSelected(record);setReaction(null);onSelect(record);
     pendingId.current=record.id;
   };
   const measure=async()=>{
-    if(!selected||measuring)return;
+    if(!activeSelected||measuring)return;
     setMeasuring(true);
-    const id=selected.id;pendingId.current=id;
+    const id=activeSelected.id;pendingId.current=id;
     try{
       const outcome=await getMeasuredPolicyReaction({data:{eventId:id}});
       if(pendingId.current===id)setReaction(outcome);
     }catch{
       if(pendingId.current===id)setReaction({status:"NOT_MEASURED",reason:"Historical source unavailable"});
-    }finally{setMeasuring(false);}
+    }finally{if(pendingId.current===id)setMeasuring(false);}
   };
   return(
     <section className="veto-world-policy" aria-label={ru?"Макроэкономические и санкционные публикации":"Economic and sanctions publications"}>
