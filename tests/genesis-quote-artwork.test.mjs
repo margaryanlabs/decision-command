@@ -5,6 +5,7 @@ import { wrapEditorialThought } from "../src/components/public/genesis-quote-art
 
 const renderer=readFileSync(new URL("../src/components/public/genesis-quote-art.ts",import.meta.url),"utf8");
 const card=readFileSync(new URL("../src/components/public/genesis-orb-insight-card.tsx",import.meta.url),"utf8");
+const delivery=readFileSync(new URL("../src/components/public/genesis-story-delivery.ts",import.meta.url),"utf8");
 const orb=readFileSync(new URL("../src/components/public/genesis-living-orb.tsx",import.meta.url),"utf8");
 const css=readFileSync(new URL("../src/components/public/genesis-orb-reveal.css",import.meta.url),"utf8");
 
@@ -32,8 +33,9 @@ test("the actual story export is local 9:16 PNG and properly disclosed",()=>{
   assert.match(renderer,/Не дословная цитата/);
   assert.doesNotMatch(renderer,/fetch\(|axios|supabase|randomUUID|localStorage/);
   assert.match(card,/exportGenesisQuoteCard\(mind,ru\?"ru":"en"\)/);
-  assert.match(card,/URL\.createObjectURL\(blob\)/);
-  assert.match(card,/anchor\.download="veto-genesis-"/);
+  assert.match(delivery,/URL\.createObjectURL\(blob\)/);
+  assert.match(delivery,/anchor\.download=filename/);
+  assert.match(card,/shareGenesisStoryImage\(freshArtwork,filename/);
   assert.match(card,/role="status" aria-live="polite"/);
   assert.match(css,/vg-mind-story-export/);
 });
