@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowUpRight, Compass, Globe2, Pause, Play, RotateCcw, ShieldCheck, ZoomIn, ZoomOut } from "lucide-react";
 import { WORLD_LAND_RINGS } from "./veto-earth-land";
+import { useWorldEvents, type WorldEvent, type WorldEventCategory } from "./use-world-events";
+import { WorldEventsDesk, type EventCategoryFilter, EVENT_COLORS } from "./world-events-desk";
 
 type Hub = {
   id: string; en: string; ru: string; lon: number; lat: number;
@@ -158,7 +160,7 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string){
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null){
   const dpr=Math.min(window.devicePixelRatio||1,1.4);
   canvas.width=Math.max(1,Math.round(size.width*dpr));
   canvas.height=Math.max(1,Math.round(size.height*dpr));
@@ -185,6 +187,24 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string)
   drawSphere(ctx,cx,cy,radius,view,landMask());
   drawGrid(ctx,cx,cy,radius,view);
 
+  // Only officially sourced, time-validated, geo-referenced events get event pins.
+  for(const observation of events.slice(0,80)){
+    const p=project(observation.longitude,observation.latitude,view,cx,cy,radius);
+    if(p.depth<.025)continue;
+    const active=observation.id===selectedEventId;
+    const color=EVENT_COLORS[observation.category];
+    ctx.save();
+    ctx.beginPath();ctx.arc(p.x,p.y,active?15:8.5,0,PI*2);
+    ctx.fillStyle="rgba(224,232,238,.09)";ctx.fill();
+    ctx.beginPath();ctx.arc(p.x,p.y,active?5.7:3.4,0,PI*2);
+    ctx.fillStyle=color;ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.1;ctx.stroke();
+    if(active){
+      ctx.beginPath();ctx.arc(p.x,p.y,19,0,PI*2);
+      ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.stroke();
+    }
+    ctx.restore();
+  }
   for(const hub of HUBS) {
     const p=project(hub.lon,hub.lat,view,cx,cy,radius);
     if(p.depth<.025)continue;
@@ -225,12 +245,20 @@ export function VetoWorldEye({
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
-  const pointer=useRef<{x:number;y:number}|null>(null);
+  const pointer=useRef<{x:number;y:number;distance:number}|null>(null);
   const [size,setSize]=useState<Size>({width:860,height:510});
   const [redraw,setRedraw]=useState(0);
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
+  const {events,feeds}=useWorldEvents();
+  const [filter,setFilter]=useState<EventCategoryFilter>("all");
+  const [selectedEventId,setSelectedEventId]=useState<string|null>(null);
+  const filteredEvents=events.filter(e=>filter==="all" || e.category===filter);
+  const chosenEvent=filteredEvents.find(e=>e.id===selectedEventId) ?? null;
+  const pending=feeds.every(f=>f.state==="loading");
+  const allFailed=feeds.every(f=>f.state==="error");
+  const partialFailure=feeds.some(f=>f.state==="error");
   const chosen=HUBS.find(x=>x.id===selected) ?? HUBS[0]!;
   const paint=()=>setRedraw(x=>x+1);
   useEffect(()=>{
@@ -241,8 +269,8 @@ export function VetoWorldEye({
     return()=>observer.disconnect();
   },[]);
   useEffect(()=>{
-    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected);
-  },[size,redraw,selected]);
+    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId);
+  },[size,redraw,selected,events,filter,selectedEventId]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
@@ -254,6 +282,13 @@ export function VetoWorldEye({
     handle=window.requestAnimationFrame(step);
     return()=>window.cancelAnimationFrame(handle);
   },[spinning]);
+  const focusEvent=(observation:WorldEvent)=>{
+    setSpinning(false);
+    setSelectedEventId(observation.id);
+    frame.current.lon=normLon(observation.longitude);
+    frame.current.lat=clamp(observation.latitude*.7,-65,65);
+    paint();
+  };
   const focus=(hub:Hub)=>{
     setSpinning(false);setSelected(hub.id);
     frame.current.lon=normLon(hub.lon);
@@ -261,28 +296,42 @@ export function VetoWorldEye({
     paint();
   };
   const down=(event:PointerEvent<HTMLCanvasElement>)=>{
-    pointer.current={x:event.clientX,y:event.clientY};
+    pointer.current={x:event.clientX,y:event.clientY,distance:0};
     setSpinning(false);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move=(event:PointerEvent<HTMLCanvasElement>)=>{
     if(!pointer.current)return;
     const dx=event.clientX-pointer.current.x,dy=event.clientY-pointer.current.y;
+    pointer.current.distance+=Math.abs(dx)+Math.abs(dy);
     frame.current.lon=normLon(frame.current.lon-dx*.34);
     frame.current.lat=clamp(frame.current.lat+dy*.24,-65,65);
-    pointer.current={x:event.clientX,y:event.clientY};paint();
+    pointer.current.x=event.clientX;pointer.current.y=event.clientY;paint();
   };
   const release=(event:PointerEvent<HTMLCanvasElement>)=>{
+    const tapped=pointer.current!==null && pointer.current.distance<7;
     pointer.current=null;
     if(event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
+    if(!tapped || !filteredEvents.length)return;
+    const bounds=event.currentTarget.getBoundingClientRect();
+    const x=(event.clientX-bounds.left)/bounds.width*size.width;
+    const y=(event.clientY-bounds.top)/bounds.height*size.height;
+    const compact=size.width<610;
+    const cx=compact?size.width*.5:size.width*.58,cy=compact?size.height*.51:size.height*.52;
+    const radius=Math.min(compact?size.width*.43:size.width*.36,size.height*.425,297)*frame.current.zoom;
+    const nearest=filteredEvents.map(e=>{
+      const p=project(e.longitude,e.latitude,frame.current,cx,cy,radius);
+      return {event:e,distance:Math.hypot(x-p.x,y-p.y),depth:p.depth};
+    }).filter(e=>e.depth>.025 && e.distance<19).sort((a,b)=>a.distance-b.distance)[0];
+    if(nearest)focusEvent(nearest.event);
   };
   const changeZoom=(delta:number)=>{
     frame.current.zoom=clamp(frame.current.zoom+delta,.76,1.23);
     setZoom(frame.current.zoom);paint();
   };
   const reset=()=>{
-    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSpinning(false);paint();
+    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSelectedEventId(null);setSpinning(false);paint();
   };
   return (
     <section id="veto-eye-world" className="veto-world-eye" aria-label={ru?"Интерактивная карта мира VETO Eye":"VETO Eye interactive world map"}>
@@ -291,8 +340,8 @@ export function VetoWorldEye({
           <span className="veto-world-eye__kicker"><Globe2 size={16} aria-hidden="true"/> VETO EYE / WORLD INTELLIGENCE</span>
           <h2>{ru?"Мир как единая система сигналов.":"A world of interconnected signals."}</h2>
           <p>{ru
-            ?"Интерактивная Земля с географией мировых финансовых центров. Состояние выбранного актива берётся только из VETO — география сама по себе не объясняет движение цены."
-            :"Interactive Earth showing the geography of global financial centers. Asset decisions come only from VETO; location alone does not explain a price move."}</p>
+            ?"Наблюдения NASA и USGS с настоящими координатами, поверх географии финансовых центров. Возможное влияние на рынок требует отдельной проверки."
+            :"NASA and USGS observations with real coordinates, overlaid on global financial centers. Any market impact requires independent verification."}</p>
         </div>
         <div className="veto-world-eye__market" role="status" data-current={decisionCurrent}>
           <span>{symbol} / VETO DECISION</span>
@@ -312,7 +361,7 @@ export function VetoWorldEye({
             onPointerUp={release}
             onPointerCancel={release}
           />
-          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> GEO REFERENCE · NOT LIVE EVENTS</span>
+          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> {pending?"LOADING SOURCES":allFailed?"SOURCES OFFLINE":partialFailure?"PARTIAL SOURCES":"NASA / USGS · OBSERVED EVENTS"}</span>
           <div className="veto-world-eye__controls" aria-label={ru?"Управление глобусом":"Globe controls"}>
             <button type="button" onClick={()=>setSpinning(v=>!v)} aria-label={spinning?(ru?"Остановить вращение":"Pause rotation"):(ru?"Включить вращение":"Play rotation")} aria-pressed={spinning} title="Auto rotate">{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
             <button type="button" onClick={()=>changeZoom(.1)} aria-label={ru?"Приблизить":"Zoom in"} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
@@ -341,6 +390,15 @@ export function VetoWorldEye({
           </div>
         </aside>
       </div>
+      <WorldEventsDesk
+        ru={ru}
+        events={events}
+        feeds={feeds}
+        filter={filter}
+        onFilter={(value)=>{setFilter(value);setSelectedEventId(null);}}
+        selectedEvent={chosenEvent}
+        onSelect={focusEvent}
+      />
       <footer className="veto-world-eye__foot">
         <span>{ru?"Крутите глобус пальцем или мышью, либо выберите город справа.":"Drag to rotate, or select a city from the list."}</span>
         <span>{ru?"Береговые линии: Natural Earth · 1:110m · public domain":"Coastlines: Natural Earth · 1:110m · public domain"}</span>

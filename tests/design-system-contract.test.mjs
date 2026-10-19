@@ -809,7 +809,8 @@ test("VETO Eye globe is mounted before model cockpit and never presents static h
   assert.match(earth, /WORLD_LAND_RINGS/);
   assert.match(land, /Natural Earth \(public domain\)/);
   assert.match(land, /static geography/i);
-  assert.match(earth, /GEO REFERENCE · NOT LIVE EVENTS/);
+  assert.match(earth, /NASA \/ USGS · OBSERVED EVENTS/);
+  assert.match(earth, /<WorldEventsDesk/);
   assert.match(earth, /not a trade, capital flow or verified event/);
   assert.match(earth, /decisionCurrent\?decisionLabel:/);
   assert.match(earth, /onPointerMove=\{move\}/);
