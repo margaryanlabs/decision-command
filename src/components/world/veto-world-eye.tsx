@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowUpRight, Compass, Globe2, Pause, Play, RotateCcw, ShieldCheck, ZoomIn, ZoomOut } from "lucide-react";
 import { WORLD_LAND_RINGS } from "./veto-earth-land";
+import { WorldPolicyDesk } from "./world-policy-desk";
+import type { PolicyPublication } from "@/domain/world-policy-evidence";
 import { useWorldEvents, type WorldEvent, type WorldEventCategory } from "./use-world-events";
 import { WorldEventsDesk, type EventCategoryFilter, EVENT_COLORS } from "./world-events-desk";
 
@@ -160,7 +162,7 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null){
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null){
   const dpr=Math.min(window.devicePixelRatio||1,1.4);
   canvas.width=Math.max(1,Math.round(size.width*dpr));
   canvas.height=Math.max(1,Math.round(size.height*dpr));
@@ -203,6 +205,23 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
       ctx.beginPath();ctx.arc(p.x,p.y,19,0,PI*2);
       ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.stroke();
     }
+    ctx.restore();
+  }
+  // Gold markers are the institution's *publishing office*, not the
+  // location of an incident or a proven price effect.
+  for(const source of ["FED_MONETARY","EU_SANCTIONS_GUIDANCE"] as const){
+    const published=policyDocs.find(doc=>doc.source===source);
+    if(!published)continue;
+    const p=project(published.publisherLon,published.publisherLat,view,cx,cy,radius);
+    if(p.depth<.03)continue;
+    const active=published.id===activePolicyId ||
+      policyDocs.some(doc=>doc.id===activePolicyId&&doc.source===source);
+    ctx.save();
+    ctx.fillStyle=active?"#ffe0af":"#f4c68d";ctx.strokeStyle="#f4c68d";
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(p.x,p.y,active?7:5,0,PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(p.x,p.y,active?21:13,0,PI*2);ctx.stroke();
+    if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?"FED · PUBLISHER":"EU · PUBLISHER",p.x+18,p.y-16);}
     ctx.restore();
   }
   for(const hub of HUBS) {
@@ -252,6 +271,8 @@ export function VetoWorldEye({
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
   const {events,feeds}=useWorldEvents();
+  const [policyDocs,setPolicyDocs]=useState<PolicyPublication[]>([]);
+  const [activePolicyId,setActivePolicyId]=useState<string|null>(null);
   const [filter,setFilter]=useState<EventCategoryFilter>("all");
   const [selectedEventId,setSelectedEventId]=useState<string|null>(null);
   const filteredEvents=events.filter(e=>filter==="all" || e.category===filter);
@@ -269,8 +290,8 @@ export function VetoWorldEye({
     return()=>observer.disconnect();
   },[]);
   useEffect(()=>{
-    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId);
-  },[size,redraw,selected,events,filter,selectedEventId]);
+    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId,policyDocs,activePolicyId);
+  },[size,redraw,selected,events,filter,selectedEventId,policyDocs,activePolicyId]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
@@ -282,6 +303,12 @@ export function VetoWorldEye({
     handle=window.requestAnimationFrame(step);
     return()=>window.cancelAnimationFrame(handle);
   },[spinning]);
+  const focusPolicy=(publication:PolicyPublication)=>{
+    setSpinning(false);setActivePolicyId(publication.id);setSelectedEventId(null);
+    frame.current.lon=normLon(publication.publisherLon);
+    frame.current.lat=clamp(publication.publisherLat*.7,-65,65);
+    paint();
+  };
   const focusEvent=(observation:WorldEvent)=>{
     setSpinning(false);
     setSelectedEventId(observation.id);
@@ -331,7 +358,7 @@ export function VetoWorldEye({
     setZoom(frame.current.zoom);paint();
   };
   const reset=()=>{
-    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSelectedEventId(null);setSpinning(false);paint();
+    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
   };
   return (
     <section id="veto-eye-world" className="veto-world-eye" aria-label={ru?"Интерактивная карта мира VETO Eye":"VETO Eye interactive world map"}>
@@ -399,6 +426,7 @@ export function VetoWorldEye({
         selectedEvent={chosenEvent}
         onSelect={focusEvent}
       />
+      <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs} />
       <footer className="veto-world-eye__foot">
         <span>{ru?"Крутите глобус пальцем или мышью, либо выберите город справа.":"Drag to rotate, or select a city from the list."}</span>
         <span>{ru?"Береговые линии: Natural Earth · 1:110m · public domain":"Coastlines: Natural Earth · 1:110m · public domain"}</span>
