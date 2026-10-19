@@ -7,7 +7,7 @@ const route = readFileSync(new URL("../src/routes/genesis.tsx", import.meta.url)
 const css = readFileSync(new URL("../src/components/public/veto-genesis-orb.css", import.meta.url), "utf8");
 
 test("Genesis uses an animated, deterministic orbital globe rather than fake member data", () => {
-  assert.match(route, /<GenesisLivingOrb ru=\{ru\} \/>/);
+  assert.match(route, /<GenesisLivingOrb ru=\{ru\} personalStar=\{card\} \/>/);
   assert.doesNotMatch(route, /const DOTS = Array/);
   assert.match(orb, /Deterministic \*illustrative\* lights/);
   assert.match(orb, /not real participants/);
