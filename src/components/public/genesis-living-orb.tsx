@@ -177,7 +177,7 @@ export function GenesisLivingOrb({ ru }: { ru: boolean }) {
     }
 
     function measure() {
-      const bounds = root.getBoundingClientRect();
+      const bounds = root!.getBoundingClientRect();
       width = Math.max(1, Math.round(bounds.width));
       height = Math.max(1, Math.round(bounds.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 1.8);
