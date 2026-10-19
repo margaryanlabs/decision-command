@@ -316,6 +316,10 @@ function BotControlPage() {
   // Display-only summary. The server-authoritative execution logic above is
   // unchanged and a count of checks is never an execution permission.
   const confirmedChecks = gates.filter(([, ok]) => ok).length;
+  const controlSnapshotFresh = serverControl.status === "LIVE"
+    && Number.isFinite(controlObservedAt)
+    && controlObservedAt <= Date.now() + 1000
+    && Date.now() - controlObservedAt <= 60_000;
 
   return (
     <div className="veto-agent-workspace space-y-4">
@@ -393,7 +397,7 @@ function BotControlPage() {
         </div>
         <div className="veto-agent-readiness__metrics">
           <div><span>{ru ? "ПРОВЕРКИ КОНТЕКСТА" : "CONTEXT CHECKS"}</span><strong>{confirmedChecks} / {gates.length}</strong></div>
-          <div><span>{ru ? "ИСТОЧНИК КОНТРОЛЯ" : "CONTROL SOURCE"}</span><strong>{serverControl.status === "LIVE" ? (ru ? "Сервер подтверждён" : "Server verified") : (ru ? "Не подтверждён" : "Unverified")}</strong></div>
+          <div><span>{ru ? "ИСТОЧНИК КОНТРОЛЯ" : "CONTROL SOURCE"}</span><strong>{controlSnapshotFresh ? (ru ? "Свежая запись" : "Recent record") : (ru ? "Нет свежей записи" : "No recent record")}</strong></div>
         </div>
         <p className="veto-agent-readiness__note">
           {ru ? "Счётчик показывает проверки контекста, а не разрешение торговать. Live transport остаётся заблокирован." : "These are context checks, not a trading authorization. Live transport remains locked."}
