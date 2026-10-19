@@ -1,5 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm install",
-  "buildCommand": "node scripts/validate-vercel-production-env.mjs && npm run build"
+  "buildCommand": "node scripts/validate-vercel-production-env.mjs && npm run build",
+  "rewrites": [
+    {
+      "source": "/earth/blue-marble.png",
+      "destination": "https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-2048.png"
+    },
+    {
+      "source": "/earth/city-lights.png",
+      "destination": "https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002916/earthatnight-2048.png"
+    }
+  ]
 }
