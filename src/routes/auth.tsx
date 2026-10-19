@@ -152,6 +152,14 @@ function friendlyAuthError(value: unknown, locale: Locale) {
     typeof value === "object" && value !== null && "code" in value
       ? String((value as { code?: unknown }).code ?? "")
       : "";
+  const status = typeof value === "object" && value !== null && "status" in value
+    ? Number((value as { status?: unknown }).status)
+    : 0;
+  if (code === "request_timeout" || code === "unexpected_failure" || status >= 500) {
+    return ru
+      ? "Сервер входа VETO временно не отвечает. Это не означает, что пароль неверный. Попробуйте войти позже."
+      : "VETO authentication is temporarily unavailable. This does not mean your password is wrong. Please try again later.";
+  }
   if (code === "invalid_credentials") return ru ? "Почта или пароль не совпадают." : "Email or password does not match.";
   if (code === "email_not_confirmed") return ru ? "Сначала подтвердите почту. Можно отправить новую ссылку ниже." : "Confirm your email first. You can send a fresh link below.";
   if (code === "user_already_exists" || code === "email_exists") return ru ? "Аккаунт с этой почтой уже существует. Попробуйте войти." : "An account with this email already exists. Try signing in.";
@@ -166,10 +174,10 @@ function friendlyAuthError(value: unknown, locale: Locale) {
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { next, mode: requestedMode } = Route.useSearch();
+  const { next } = Route.useSearch();
   const { locale, setLocale } = useI18n();
   const copy = useMemo<AuthCopy>(() => ({ ...EN, ...(LOCAL[locale] ?? {}) }), [locale]);
-  const [mode, setMode] = useState<Mode>(() => requestedMode === "signin" ? "signin" : "signup");
+  const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -317,7 +325,7 @@ function AuthPage() {
         }
         trackProductEvent("signin_complete", { locale });
         setConfirmationPending(false);
-        await navigate({ to: safePrivateDestination(next) as "/app", replace: true });
+        await navigate({ to: (next ? safePrivateDestination(next) : "/profile") as "/app", replace: true });
       }
     } catch (value) {
       setError(friendlyAuthError(value, locale));
