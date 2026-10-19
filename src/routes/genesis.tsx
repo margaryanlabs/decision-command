@@ -10,6 +10,7 @@ import "../veto-genesis.css";
 import "../veto-genesis-evolution.css";
 import { GenesisCoCreate } from "@/components/public/genesis-co-create";
 import { GenesisPublicGallery } from "@/components/public/genesis-public-gallery";
+import { GenesisLivingOrb } from "@/components/public/genesis-living-orb";
 
 export const Route = createFileRoute("/genesis")({
   head: () => ({
@@ -48,16 +49,6 @@ const EXAMPLES: Array<{ category: Category; ru: string; en: string }> = [
     en: "Start with what you can afford to lose. The chance to make money can wait.",
   },
 ];
-
-const DOTS = Array.from({ length: 160 }, (_, i) => {
-  const t = (i + 0.5) / 160;
-  const phi = Math.acos(1 - 2 * t);
-  const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-  const x = Math.sin(phi) * Math.cos(theta);
-  const y = Math.cos(phi);
-  const z = Math.sin(phi) * Math.sin(theta);
-  return { x: 50 + x * 42, y: 50 + y * 42, z, size: z > 0 ? 2.2 + z * 2 : 1.3, opacity: z > 0 ? 0.35 + z * 0.55 : 0.13 };
-});
 
 function categoryName(category: Category, ru: boolean) {
   if (category === "lesson") return ru ? "Урок" : "The lesson";
@@ -234,13 +225,7 @@ function GenesisPage() {
           </div>
           <div className="vg-hero-meta"><span><LockKeyhole size={13}/>{copy.nonLaunch}</span></div>
         </div>
-        <div className="vg-hero-orb" aria-hidden="true">
-          <div className="vg-orb-ring vg-orb-ring-one"/>
-          <div className="vg-orb-ring vg-orb-ring-two"/>
-          <div className="vg-orb-core"/>
-          {DOTS.map((dot, index) => <span key={index} className="vg-orb-point" style={{ left: dot.x + "%", top: dot.y + "%", width: dot.size + "px", height: dot.size + "px", opacity: dot.opacity }}/>)}
-          <div className="vg-orb-caption"><span>VETO / GENESIS</span><strong>THE FIRST 10,000</strong><small>NOT YET OPEN FOR PURCHASE</small></div>
-        </div>
+        <GenesisLivingOrb ru={ru} />
       </section>
 
       <section className="vg-entry-paths" aria-label={ru ? "Выберите, как участвовать" : "Choose how to participate"}>
