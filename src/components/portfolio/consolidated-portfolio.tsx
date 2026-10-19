@@ -85,7 +85,7 @@ export function ConsolidatedPortfolio() {
   });
   return (
     <div className="institutional-portfolio portfolio-control-workspace space-y-4">
-      <section className="portfolio-capital-hero veto-ds-workspace-hero relative overflow-hidden rounded-[1.6rem] border border-hairline bg-[#08090b] p-5 md:p-7">
+      <section id="veto-portfolio-overview" className="portfolio-capital-hero veto-ds-workspace-hero relative overflow-hidden rounded-[1.6rem] border border-hairline bg-[#08090b] p-5 md:p-7">
         <div className="absolute -right-28 -top-36 size-[32rem] rounded-full border border-primary/10" />
         <div className="relative grid gap-7 xl:grid-cols-[1fr_360px] xl:items-center">
           <div>
@@ -106,7 +106,7 @@ export function ConsolidatedPortfolio() {
                 {duplicates.length} {ru ? "повторных экспозиций" : "repeated exposures"}
               </Tag>
               <Tag tone={state.liveVenues ? "pos" : "neutral"}>
-                {state.liveVenues}/4 {ru ? "площадок подключено" : "venues connected"}
+                {state.liveVenues}/4 {ru ? "площадок со снимками" : "venues with snapshots"}
               </Tag>
               <Tag
                 tone={
@@ -133,8 +133,10 @@ export function ConsolidatedPortfolio() {
                   {ru ? "/100 совокупная нагрузка" : "/100 composite exposure pressure"}
                 </div>
               </div>
-              <Tag tone={pressure >= 70 ? "neg" : pressure >= 45 ? "warn" : "pos"}>
-                {pressure >= 70
+              <Tag tone={state.portfolioEvidenceStatus === "STALE" || state.portfolioEvidenceStatus === "UNAVAILABLE" ? "warn" : pressure >= 70 ? "neg" : pressure >= 45 ? "warn" : "pos"}>
+                {state.portfolioEvidenceStatus === "STALE" || state.portfolioEvidenceStatus === "UNAVAILABLE"
+                  ? (ru ? "Последний снимок" : "Last known")
+                  : pressure >= 70
                   ? ru
                     ? "Снизить риск"
                     : "Reduce risk"
@@ -241,7 +243,7 @@ export function ConsolidatedPortfolio() {
         </Panel>
       </section>
       <FactorExposurePanel positions={positions} ru={ru} />
-      <section className="portfolio-risk-stage grid gap-3 xl:grid-cols-[1.35fr_.65fr]">
+      <section id="veto-portfolio-exposure" className="portfolio-risk-stage grid gap-3 xl:grid-cols-[1.35fr_.65fr]">
         <Panel
           title={ru ? "Карта экспозиции" : "Exposure map"}
           subtitle={
@@ -356,7 +358,7 @@ export function ConsolidatedPortfolio() {
           </div>
         </Panel>
       </section>
-      <section className="portfolio-infrastructure-stage grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
+      <section id="veto-portfolio-venues" className="portfolio-infrastructure-stage grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
         <Panel
           title={ru ? "Подключения площадок" : "Venue connections"}
           subtitle={
@@ -439,6 +441,7 @@ export function ConsolidatedPortfolio() {
         </Panel>
       </section>
       <Panel
+        id="veto-portfolio-positions"
         className="portfolio-positions-ledger"
         title={ru ? "Открытые позиции — все площадки" : "Open positions — all venues"}
         bodyClassName="p-0"
