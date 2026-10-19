@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react";
 import { safePrivateDestination } from "@/domain/private-access-routing";
 import { WorkspaceRuntimeBanner } from "@/components/system/workspace-runtime-banner";
 import { PrivateAccessGateway } from "@/components/system/private-access-gateway";
-import { useVetoSession } from "@/data/auth/use-veto-session";
+import { VetoShellSessionProvider, useVetoShellSession } from "@/components/system/veto-shell-session";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell")({
@@ -17,7 +17,7 @@ function isPublicShellRoute(pathname: string) {
 
 function PrivateWorkspaceBoundary() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const auth = useVetoSession();
+  const auth = useVetoShellSession();
   const { locale } = useI18n();
   const ru = locale === "ru";
 
@@ -100,5 +100,5 @@ function PrivateWorkspaceBoundary() {
 }
 
 function ShellLayout() {
-  return <AppShell><PrivateWorkspaceBoundary /></AppShell>;
+  return <VetoShellSessionProvider><AppShell><PrivateWorkspaceBoundary /></AppShell></VetoShellSessionProvider>;
 }
