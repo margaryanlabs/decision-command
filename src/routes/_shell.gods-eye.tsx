@@ -327,13 +327,12 @@ function GodsEyePage() {
           </div>
         </div>
 
-        <div className="gods-eye-universe-rail" role="tablist" aria-label={ru ? "Live universe VETO" : "VETO live universe"}>
+        <div className="gods-eye-universe-rail" role="group" aria-label={ru ? "Актив анализа VETO" : "VETO analysis asset"}>
           {radar.snapshots.map((item) => (
             <button
               key={item.symbol}
               type="button"
-              role="tab"
-              aria-selected={symbol === item.symbol}
+              aria-pressed={symbol === item.symbol}
               data-active={symbol === item.symbol}
               data-live={item.isLive}
               onClick={() => setSymbol(item.symbol)}
