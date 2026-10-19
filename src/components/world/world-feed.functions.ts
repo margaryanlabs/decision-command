@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import {
   WORLD_NASA_URL,WORLD_USGS_URL,normalizeNasaEvents,normalizeUsgsEvents,
   type WorldEventsSnapshot,type WorldFeedState,
-} from "./use-world-events";
+} from "@/domain/world-event-sources";
 
 /** Public, server-side first-party proxy for NASA EONET and USGS.
  * No client URLs, secrets, session or private VETO access. Every point goes
