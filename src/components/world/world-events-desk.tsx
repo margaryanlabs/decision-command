@@ -1,4 +1,7 @@
-import { ArrowUpRight, Compass, Radar } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Activity, ArrowUpRight, Compass, Radar, TrendingUp } from "lucide-react";
+import { getMeasuredWorldReaction } from "./world-reaction.functions";
+import type { EyeMarketReaction } from "@/domain/eye-event-research";
 import "./world-events-desk.css";
 import { eventMarketResearchLens, type WorldEvent, type WorldEventCategory, type WorldFeedStatus } from "./use-world-events";
 
@@ -23,6 +26,32 @@ export function WorldEventsDesk({
   filter:EventCategoryFilter;onFilter:(value:EventCategoryFilter)=>void;
   selectedEvent:WorldEvent|null;onSelect:(value:WorldEvent)=>void;
 }){
+  const [reaction,setReaction]=useState<EyeMarketReaction|null>(null);
+  const [measuring,setMeasuring]=useState(false);
+  const [unverified,setUnverified]=useState(false);
+  const requested=useRef<string|null>(null);
+  useEffect(()=>{
+    requested.current=null;
+    setReaction(null);
+    setUnverified(false);
+    setMeasuring(false);
+  },[selectedEvent?.id]);
+  const measure=async()=>{
+    if(!selectedEvent || measuring)return;
+    const id=selectedEvent.id;
+    requested.current=id;setMeasuring(true);setUnverified(false);
+    try{
+      const result=await getMeasuredWorldReaction({data:{eventId:id}});
+      if(requested.current===id){
+        if(result)setReaction(result);
+        else setUnverified(true);
+      }
+    }catch{
+      if(requested.current===id)setUnverified(true);
+    }finally{
+      if(requested.current===id)setMeasuring(false);
+    }
+  };
   const filtered=events.filter(e=>filter==="all" || e.category===filter);
   const loading=feeds.every(f=>f.state==="loading");
   const failed=feeds.every(f=>f.state==="error");
@@ -96,7 +125,39 @@ export function WorldEventsDesk({
                 <div className="veto-world-events__hypothesis">
                   <span>{ru?"ГИПОТЕЗА ДЛЯ ИССЛЕДОВАНИЯ · НЕ ПРОГНОЗ":"RESEARCH LENS · NOT A FORECAST"}</span>
                   <p>{eventMarketResearchLens(selectedEvent.category,ru)}</p>
-                  <small>{ru?"Причинная связь и движение цены не измерены. Для торгового решения требуются независимые рыночные доказательства и Risk Gate.":"No measured price impact or causal link. Trading requires independent market evidence and Risk Gate checks."}</small>
+                  <small>{ru?"Экономическая зависимость не доказана. Даже измеренное движение цены после события не означает причинности или торгового разрешения.":"A measured price movement after an event never proves causality or grants trading permission."}</small>
+                </div>
+                <div className="veto-world-events__impact" id="veto-eye-market-impact" role="region" aria-label={ru?"Измеренные рыночные реакции":"Measured market reaction"}>
+                  <span><Activity size={15} aria-hidden="true"/> {ru?"MARKET IMPACT EXPLORER":"MARKET IMPACT EXPLORER"} · BTC/USDT</span>
+                  <p>{ru
+                    ?"Проверим цену BTC/USDT после времени, когда источник зарегистрировал событие. Это не проверка причинности."
+                    :"Compare BTC/USDT closes after the official observation time. This is not a causality test."}</p>
+                  {unverified?<small role="status">{ru?"Не удалось заново проверить событие или получить котировки. Значения не подставляются.":"Official event verification or historical quotes unavailable. No values invented."}</small>:null}
+                  {reaction ? (
+                    <div className="veto-world-events__impact-grid" role="list">
+                      {reaction.rows.map(row=>(
+                        <div key={row.windowMinutes} role="listitem" data-status={row.status}>
+                          <small>{row.windowMinutes===15?"15 MIN":row.windowMinutes===60?"1 HOUR":"24 HOURS"}</small>
+                          {row.status==="OBSERVED"&&row.changePct!==null?(
+                            <>
+                              <strong data-direction={row.changePct>=0?"up":"down"}>{row.changePct>=0?"+":""}{row.changePct.toFixed(2)}%</strong>
+                              <small>{ru?"Проверенные свечи":"Observed candles"}</small>
+                            </>
+                          ):(
+                            <><strong>—</strong><small>{ru?"Не измерено":"Not measured"}</small></>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <button type="button" disabled={measuring} onClick={()=>{void measure();}}>
+                    <TrendingUp size={16} aria-hidden="true"/>
+                    {measuring?(ru?"Проверяем источник и цены…":"Verifying source & prices…"):
+                      ru?"Измерить BTC · 15м / 1ч / 24ч":"Measure BTC · 15m / 1h / 24h"}
+                  </button>
+                  <small>{ru
+                    ?"Только Binance Spot и подлинные официальные события; если свечи недоступны — «Не измерено». Это не торговый сигнал."
+                    :"Binance Spot, validated official event IDs and observed candles only. Unavailable windows show Not measured. Never a trading signal."}</small>
                 </div>
               </>
             ):(
