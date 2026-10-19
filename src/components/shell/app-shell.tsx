@@ -34,6 +34,7 @@ import { GlobalDecisionStrip } from "@/components/command/global-decision-strip"
 import { AssetScopeSelect } from "@/components/system/unified-asset-scope";
 import { PlanAccessBadge } from "@/components/system/plan-access-badge";
 import "./veto-terminal-surface.css";
+import "./veto-command-agent-workflow.css";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
 const TOOL_GROUPS = [
