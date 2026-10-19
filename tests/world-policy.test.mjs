@@ -37,7 +37,7 @@ test("BTC +60-minute reaction uses verified price points only, never a causal in
   const reaction=measureBtcAfterPublication(eventAt,priceRows,now);
   assert.equal(reaction.status,"OBSERVED");
   if(reaction.status==="OBSERVED"){
-    assert.equal(reaction.changePct,1.25);
+    assert.ok(Math.abs(reaction.changePct - 1.25) < 1e-9);
     assert.equal(reaction.windowMinutes,60);
     assert.equal(reaction.basis,"publishedAt");
   }
