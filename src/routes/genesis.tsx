@@ -156,7 +156,7 @@ function GenesisPage() {
     heroB: ru ? "стоят дороже денег." : "cost more than money.",
     desc: ru ? "Уроки, советы и идеи, которые стоит сохранить. Оставь свою историю или помоги придумать будущее VETO — первые 10 000 голосов вокруг культуры решений и риска." : "Lessons and ideas worth keeping. Share your story or help shape VETO — the first 10,000 voices around decision-making and risk.",
     primary: ru ? "Оставить свой след" : "Leave your mark",
-    secondary: ru ? "Посмотреть коллекцию" : "Explore the collection",
+    secondary: ru ? "Реальные идеи" : "Explore real ideas",
     nonLaunch: ru ? "ПРЕДПРОСМОТР · ВЗНОСЫ НЕ ПРИНИМАЮТСЯ" : "CONCEPT PREVIEW · PAYMENTS NOT OPEN",
     howTitle: ru ? "Не очередная цитата. Твой след." : "Not another quote. Your mark.",
     howBody: ru ? "Можно поделиться опытом, а можно предложить то, чего не хватает рынку. Оба способа бесплатны. Genesis — будущая коллекция первых сторонников продукта." : "Share a lesson worth remembering or propose something the market still needs. Both paths are free. Genesis may later recognize early supporters.",
@@ -216,7 +216,7 @@ function GenesisPage() {
       <Link to="/" className="vg-back"><ArrowLeft size={15} /> VETO</Link>
       <span className="vg-wordmark">GENESIS<span className="vg-point">.</span></span>
       <nav aria-label="Genesis sections">
-        <a href="#genesis-collection">{copy.nav}</a>
+        <a href="#genesis-gallery">{copy.nav}</a>
         <a href="#genesis-build">{ru ? "Создать с нами" : "Build with us"}</a>
         <a href="#genesis-mission">{copy.story}</a>
       </nav>
@@ -230,7 +230,7 @@ function GenesisPage() {
           <p>{copy.desc}</p>
           <div className="vg-actions">
             <a href="#genesis-create" className="vg-button vg-button-primary">{copy.primary}<ArrowRight size={18}/></a>
-            <a href="#genesis-collection" className="vg-button vg-button-ghost">{copy.secondary}<ArrowUpRight size={17}/></a>
+            <a href="#genesis-gallery" className="vg-button vg-button-ghost">{copy.secondary}<ArrowUpRight size={17}/></a>
           </div>
           <div className="vg-hero-meta"><span><LockKeyhole size={13}/>{copy.nonLaunch}</span></div>
         </div>
