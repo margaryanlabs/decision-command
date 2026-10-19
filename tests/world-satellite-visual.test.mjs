@@ -58,6 +58,6 @@ test("satellite renderer retains genuine Earth cartography, live source pins, an
   assert.match(shader,/function sampleBilinear\(/);
   assert.match(shader,/Math\.round\(255\*edgeCoverage\)/);
   assert.match(shader,/imageSmoothingQuality="high"/);
-  assert.match(shader,/radius\*2,clamp\(quality,1,2\)/);
+  assert.match(shader,/radius\*2\*clamp\(quality,1,2\)/);
   assert.doesNotMatch(shader,/executeTrade|sendOrder|setKillSwitch|fakeEvent/);
 });
