@@ -298,7 +298,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
         const dot = dots[i]!;
         const front = Math.max(0, (dot.z + 1) / 2);
         const twinkle = reduced ? 1 : 0.87 + 0.13 * Math.sin(now * 0.0011 + i * 1.37);
-        const alpha = (0.11 + front * front * 0.72) * twinkle;
+        const alpha = (0.11 + front * front * 0.72) * twinkle * (activeRef.current ? .48 : 1);
         const dotRadius = (0.7 + front * 1.35) * dot.weight * (width < 380 ? 0.8 : 1);
         if (front > 0.65 && dot.weight > 1.5) glow(ctx, dot.x, dot.y, dotRadius * 6.5, 0.35 * front);
         ctx.fillStyle = `rgba(255,210,193,${alpha})`;
@@ -314,6 +314,32 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
         id: mind.id, category: mind.category, name: mind.name,
       }));
       screenNodes = named.map(item => ({ id:item.id,x:item.x,y:item.y,z:item.z,name:item.name }));
+      // Focus constellation: related editorial *categories*, never actual relationships.
+      // The selected node connects to up to two nearby same-theme minds in view.
+      const focusedMind=GENESIS_MINDS.find(item=>item.id===activeRef.current);
+      const focusNode=named.find(item=>item.id===activeRef.current);
+      if(focusedMind && focusNode && focusNode.z>-.1){
+        const relatedNodes=named
+          .filter(item=>item.id!==focusedMind.id && item.category===focusedMind.category && item.z>-.1)
+          .sort((a,b)=>Math.hypot(a.x-focusNode.x,a.y-focusNode.y)-Math.hypot(b.x-focusNode.x,b.y-focusNode.y))
+          .slice(0,2);
+        for(const [i,node] of relatedNodes.entries()){
+          const controlX=(focusNode.x+node.x)*.5 +(cy-(focusNode.y+node.y)*.5)*.09*(i?1:-1);
+          const controlY=(focusNode.y+node.y)*.5 +(cx-(focusNode.x+node.x)*.5)*.09*(i?-1:1);
+          ctx.beginPath();
+          ctx.moveTo(focusNode.x,focusNode.y);
+          ctx.quadraticCurveTo(controlX,controlY,node.x,node.y);
+          ctx.strokeStyle="rgba(255,191,166,.69)";
+          ctx.lineWidth=1.45;
+          ctx.stroke();
+          glow(ctx,node.x,node.y,14,.29);
+        }
+        const haloRadius=focusNode.z>.3?47:38;
+        glow(ctx,focusNode.x,focusNode.y,haloRadius,.56);
+        ctx.strokeStyle="rgba(255,213,189,.15)";
+        ctx.lineWidth=1;
+        ctx.beginPath();ctx.arc(focusNode.x,focusNode.y,haloRadius*.89,0,TWO_PI);ctx.stroke();
+      }
       // A single temporary star is derived from the user's LOCAL card; never inserted into the gallery.
       const localStar = personalRef.current;
       if (localStar) {
@@ -372,7 +398,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
         const relevant = filter === "all" || dot.category === filter;
         const focus = activeRef.current === dot.id;
         const hover = hoveredId === dot.id;
-        const alpha = relevant ? Math.max(0.35, 0.52 + dot.z * 0.35) : 0.10;
+        const alpha = relevant ? (activeRef.current && !focus ? .42 : Math.max(0.35, 0.52 + dot.z * 0.35)) : 0.10;
         const radiusDot = focus ? 6.7 : hover ? 5.4 : dot.z > .3 ? 4.25 : 3.45;
         if (relevant) {
           glow(ctx, dot.x, dot.y, focus ? 53 : hover ? 38 : EDITORIAL_STAR_HALO, focus ? .97 : hover ? .79 : .48);
