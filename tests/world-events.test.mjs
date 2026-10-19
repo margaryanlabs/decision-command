@@ -59,7 +59,7 @@ test("Globe event observations are source-driven, not a fake demo event stream",
   assert.match(source,/onSelect=\{focusEvent\}/);
   assert.match(desk,/href=\{selectedEvent\.sourceUrl\}/);
   assert.match(desk,/eventMarketResearchLens\(selectedEvent\.category,ru\)/);
-  assert.match(desk,/No measured price impact or causal link/);
+  assert.match(desk,/A measured price movement after an event never proves causality/);
   assert.match(hook,/cache:"no-store"/);
   assert.match(hook,/Promise\.allSettled/);
   assert.match(hook,/Invalid official feed schema/);
