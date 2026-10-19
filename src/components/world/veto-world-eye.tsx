@@ -516,6 +516,17 @@ export function VetoWorldEye({
         </div>
         <aside className="veto-world-eye__desk" aria-label={ru?"Финансовые центры":"Financial centers"}>
           <div className="veto-world-eye__desk-label">{ru?"ГЕОГРАФИЧЕСКИЕ ОРИЕНТИРЫ":"GEOGRAPHIC REFERENCE"}</div>
+          <div className="veto-world-eye__source-depth">
+            <span>INTELLIGENCE DEPTH / SOURCE LEDGER</span>
+            <strong>{ru?"Земля связана с подтверждёнными публикациями":"Earth linked to traceable observations"}</strong>
+            <div className="veto-world-eye__depth-stats">
+              <div><strong>{events.length}</strong><small>{ru?"NASA / USGS событий":"NASA / USGS observations"}</small></div>
+              <div><strong>{policyDocs.length}</strong><small>{ru?"Документов регуляторов":"Official policy releases"}</small></div>
+            </div>
+            <small>{ru
+              ?"Числа берутся только из доступных источников; местоположение само по себе не является торговым сигналом."
+              :"Counts come only from available sources. Location alone is never a trading signal."}</small>
+          </div>
           <div className="veto-world-eye__city-list">
             {HUBS.map((hub,index)=>(
               <button type="button" key={hub.id} onClick={()=>focus(hub)} aria-pressed={selected===hub.id}
