@@ -27,10 +27,10 @@ import "@/gods-eye-cockpit.css";
 export const Route = createFileRoute("/_shell/gods-eye")({
   head: () => ({
     meta: [
-      { title: "God’s Eye — VETO" },
+      { title: "VETO Eye — World Intelligence" },
       {
         name: "description",
-        content: "Live institutional context, specialized model evidence and multimodel consensus for VETO.",
+        content: "VETO Eye: interactive global financial geography, verified decisions and independent model evidence.",
       },
     ],
   }),
@@ -206,7 +206,7 @@ function GodsEyePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const [deepOpen, setDeepOpen] = useState(false);
-  // Keep God’s Eye in the same asset context as Decision and Markets.
+  // Keep VETO Eye in the same asset context as Decision and Markets.
   // The global catalogue contains broader assets; this model room supports
   // only the production decision universe, so fall back without changing
   // the global selection for other workspaces.
