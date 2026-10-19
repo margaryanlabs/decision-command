@@ -142,6 +142,15 @@ export function WorldEventsDesk({
                             <>
                               <strong data-direction={row.changePct>=0?"up":"down"}>{row.changePct>=0?"+":""}{row.changePct.toFixed(2)}%</strong>
                               <small>{ru?"Проверенные свечи":"Observed candles"}</small>
+                              {row.startPrice!==null && row.endPrice!==null &&
+                               row.firstCandleAt!==null && row.lastCandleAt!==null ? (
+                                <div className="veto-world-events__impact-evidence">
+                                  <span>{ru?"Старт":"Start"} · {observedUtc(row.firstCandleAt,ru)}</span>
+                                  <b>${row.startPrice.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</b>
+                                  <span>{ru?"Конец":"End"} · {observedUtc(row.lastCandleAt,ru)}</span>
+                                  <b>${row.endPrice.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</b>
+                                </div>
+                              ) : null}
                             </>
                           ):(
                             <><strong>—</strong><small>{ru?"Не измерено":"Not measured"}</small></>
@@ -155,9 +164,16 @@ export function WorldEventsDesk({
                     {measuring?(ru?"Проверяем источник и цены…":"Verifying source & prices…"):
                       ru?"Измерить BTC · 15м / 1ч / 24ч":"Measure BTC · 15m / 1h / 24h"}
                   </button>
+                  {reaction ? (
+                    <div className="veto-world-events__reaction-audit">
+                      <span>{ru?"ПРОВЕРКА ИСТОЧНИКА":"EVIDENCE CHAIN"} · {reaction.exchange}</span>
+                      <small>{ru?"Время события":"Event timestamp"}: {observedUtc(reaction.observedAt,ru)}</small>
+                      <small>{ru?"Проверенный ID":"Verified source ID"}: {reaction.eventId}</small>
+                    </div>
+                  ) : null}
                   <small>{ru
-                    ?"Только Binance Spot и подлинные официальные события; если свечи недоступны — «Не измерено». Это не торговый сигнал."
-                    :"Binance Spot, validated official event IDs and observed candles only. Unavailable windows show Not measured. Never a trading signal."}</small>
+                    ?"Показано изменение цены ПОСЛЕ времени наблюдения, а не экономический эффект события. Только Binance Spot; недоступные свечи не заменяются оценками."
+                    :"These are BTC movements AFTER the observation timestamp, not proven economic effects. Binance Spot only; missing candles are never estimated."}</small>
                 </div>
               </>
             ):(
