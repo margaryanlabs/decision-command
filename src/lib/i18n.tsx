@@ -45,7 +45,7 @@ const DICT: Dict = {
   command: { en: "Command", ru: "Командный центр", es: "Comando", de: "Kommando", fr: "Commande", pt: "Comando", tr: "Komuta", ar: "القيادة", zh: "决策中心", ja: "コマンド", ko: "커맨드", uk: "Командний центр", hi: "कमांड", id: "Komando" },
   myVeto: { en: "My VETO", ru: "Мой VETO", es: "Mi VETO", de: "Mein VETO", fr: "Mon VETO", pt: "Meu VETO", tr: "VETO'm", ar: "VETO الخاص بي", zh: "我的 VETO", ja: "My VETO", ko: "내 VETO", uk: "Мій VETO", hi: "मेरा VETO", id: "VETO Saya" },
   intelligenceAtlas: { en: "Intelligence Atlas", ru: "Атлас событий и капитала" },
-  godsEye: { en: "God’s Eye", ru: "Глаз Бога" },
+  godsEye: { en: "VETO Eye", ru: "VETO Eye" },
   fio: { en: "Financial Intelligence", ru: "Финансовая разведка" },
   markets: { en: "Markets", ru: "Рынки", es: "Mercados", de: "Märkte", fr: "Marchés", pt: "Mercados", tr: "Piyasalar", ar: "الأسواق", zh: "市场", ja: "市場", ko: "시장", uk: "Ринки", hi: "बाज़ार", id: "Pasar" },
   execution: { en: "Execution", ru: "Исполнение" },

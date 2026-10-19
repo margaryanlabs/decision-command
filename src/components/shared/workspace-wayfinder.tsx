@@ -67,8 +67,8 @@ const WORKSPACES: Record<
   },
   "gods-eye": {
     code: "06 / EVIDENCE",
-    en: "Model evidence room",
-    ru: "Доказательства моделей",
+    en: "VETO Eye · World & Evidence",
+    ru: "VETO Eye · Мир и доказательства",
     links: [
       { to: "/app", en: "Decision", ru: "Решение", icon: LayoutDashboard },
       { to: "/markets", en: "Markets", ru: "Рынки", icon: ChartNoAxesCombined },
