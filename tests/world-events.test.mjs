@@ -62,7 +62,7 @@ test("Globe event observations are source-driven, not a fake demo event stream",
   assert.match(desk,/A measured price movement after an event never proves causality/);
   assert.match(hook,/getPublicWorldFeeds\(\)/);
   assert.match(hook,/Promise\.race/);
-  assert.match(hook,/normalizeNasaEvents\(nasaState\.payload,now\)/);
+  assert.match(hook,/normalizeNasaEvents\(parsePayload\(nasaState\.payload\),now\)/);
   assert.match(hook,/function recent\(ms: number \| null/);
   assert.doesNotMatch(hook,/Math\.random\(|mockEvents|demoEvents/);
   assert.doesNotMatch(hook,/executeTrade|sendOrder|setKillSwitch/);
