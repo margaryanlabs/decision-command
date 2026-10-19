@@ -83,3 +83,15 @@
  .vg-mind-card{animation:none!important}
  .vg-orb-filter,.vg-orb-mind-list button{transition:none!important}
 }
+
+/* v10: visible affordances for the entire constellation, not just 12 hero nodes. */
+.vg-orb-tap-guide{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 4px 11px;padding:12px 14px;background:linear-gradient(110deg,rgba(213,132,111,.085),rgba(20,20,28,.42));border:1px solid rgba(243,180,156,.27);border-radius:9px}
+.vg-orb-tap-guide>span{display:inline-flex;align-items:center;gap:9px;font-size:11px;line-height:1.5;color:#e0c3ba}
+.vg-orb-tap-guide>span svg{color:#f0b3a1;flex:none}
+.vg-orb-tap-guide button{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;min-height:42px;cursor:pointer;background:#e9d8cf;border:1px solid #e9d8cf;color:#231619;font-size:11px;font-weight:700;border-radius:6px;transition:box-shadow .2s,transform .2s,background .2s}
+.vg-orb-tap-guide button:hover{background:#fff2e9;box-shadow:0 0 27px rgba(235,156,128,.12);transform:translateY(-1px)}
+.vg-living-orb:focus-within .vg-living-backdrop{opacity:.95}
+.vg-living-canvas{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.vg-living-canvas.vg-has-mind-hover{cursor:pointer}
+@media(max-width:530px){.vg-orb-tap-guide{align-items:stretch;flex-direction:column}.vg-orb-tap-guide button{width:100%;justify-content:center}.vg-orb-tap-guide>span{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.vg-orb-tap-guide button{transition:none!important}}
