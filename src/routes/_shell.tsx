@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
 import { AppShell } from "@/components/shell/app-shell";
 import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react";
 import { safePrivateDestination } from "@/domain/private-access-routing";
@@ -20,6 +20,14 @@ function PrivateWorkspaceBoundary() {
   const auth = useVetoShellSession();
   const { locale } = useI18n();
   const ru = locale === "ru";
+
+  // All existing /gods-eye links lead guests straight to the public VETO Eye.
+  // Authenticated VETO users retain access to the original private model room.
+  // Do this BEFORE session-loading and auth-issue checks so an overloaded Auth
+  // server cannot trap visitors behind the private-workspace spinner.
+  if (pathname === "/gods-eye" && !auth.authenticated) {
+    return <Navigate to="/eye" replace />;
+  }
 
   if (isPublicShellRoute(pathname)) {
     return (
