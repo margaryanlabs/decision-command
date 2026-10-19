@@ -47,10 +47,10 @@ async function measured(id:string):Promise<EyeMarketReaction|null>{
   const now=Date.now();
   const saved=reactionCache.get(id);
   if(saved && saved.until>now)return saved.value;
-  // Exclude observations too recent for even 15-minute BTC reaction,
-  // and never query older timestamps outside official 7d source window.
-  if(now-event.observedAt<17*60000)return measuredBtcReaction(id,event.observedAt,{},now);
-  const offsets=[0,15,60,1440] as const;
+  // Even a recent observation can have measured pre-event BTC context;
+  // post-observation windows remain unavailable until fully complete.
+  // Never query event IDs absent from the 7-day official feed.
+  const offsets=[-60,0,15,60,1440] as const;
   const results=await Promise.allSettled(offsets.map(async minutes=>{
     const target=event.observedAt+minutes*60000;
     if(now<target+120000)return null;

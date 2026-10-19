@@ -346,3 +346,51 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__reacti
   .veto-client-shell .veto-world-events__impact-evidence b {font-size:10px;}
   .veto-client-shell .veto-world-events__impact-evidence span{font-size:8px;}
 }
+
+
+/* Historical pre-event BTC baseline; a context comparator, not attribution. */
+.veto-client-shell .veto-world-events__baseline{
+  display:grid;gap:10px;width:100%;
+  padding:14px;border:1px solid rgba(174,205,223,.18);
+  border-radius:12px;background:linear-gradient(145deg,rgba(11,28,40,.76),rgba(5,14,23,.7));
+}
+.veto-client-shell .veto-world-events__baseline-head{
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;
+}
+.veto-client-shell .veto-world-events__baseline-head>span{
+  color:#edb59d;font-size:10px;font-weight:770;letter-spacing:.06em;
+}
+.veto-client-shell .veto-world-events__baseline-head>small,
+.veto-client-shell .veto-world-events__baseline p{
+  color:#a6bfcf;font-size:10px;line-height:1.65;
+}
+.veto-client-shell .veto-world-events__baseline>strong{
+  color:#b0cbd9;font:730 clamp(24px,2.5vw,34px)/1.12 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+}
+.veto-client-shell .veto-world-events__baseline>strong[data-direction="up"]{color:#9ad4b6;}
+.veto-client-shell .veto-world-events__baseline>strong[data-direction="down"]{color:#efada5;}
+.veto-client-shell .veto-world-events__baseline-audit{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 15px;
+  padding:9px 0;border-block:1px solid rgba(170,209,228,.13);
+}
+.veto-client-shell .veto-world-events__baseline-audit>span{
+  display:inline-flex;align-items:center;gap:5px;
+  color:#d1e0e9;font-size:10px;font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__baseline{
+  background:linear-gradient(145deg,#f8fbfe,#eef5f9);border-color:#d3e3eb;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__baseline-audit>span{
+  color:#38566c;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__baseline>strong{color:#35536a;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__baseline>strong[data-direction="up"]{color:#297754;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__baseline>strong[data-direction="down"]{color:#ae5147;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__baseline p,
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-events__baseline-head>small{color:#526e80;}
+@media(max-width:420px){
+  .veto-client-shell .veto-world-events__baseline{padding:11px;}
+  .veto-client-shell .veto-world-events__baseline-audit>span{font-size:9px;}
+}
