@@ -37,6 +37,7 @@ import "./veto-terminal-surface.css";
 import "./veto-command-agent-workflow.css";
 import "./veto-markets-eye-desk.css";
 import "./veto-capital-outcomes-desk.css";
+import "./veto-shell-final-polish.css";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
 const TOOL_GROUPS = [
@@ -323,8 +324,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const auth = useVetoSession();
   const authenticated = auth.authenticated;
   const homeTo = authenticated ? "/app" : "/markets";
-  // Five fixed destinations fit narrow screens. All six remain reachable in the drawer.
-  const mobileTabs = authenticated ? PRIMARY_NAV.slice(0, 5) : PUBLIC_NAV;
+  // Four durable core destinations + an explicit full-workspace drawer.
+  // Paper Trading, Research, Analytics, God’s Eye and other deep tools remain
+  // reachable on small screens without silently demoting one to the fifth tab.
+  const mobileTabs = authenticated ? PRIMARY_NAV.slice(0, 4) : PUBLIC_NAV;
+  const mobileMoreActive = authenticated && !mobileTabs.some((tab) =>
+    pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(`${tab.to}/`)),
+  );
   const { t, locale, setLocale } = useI18n();
   const currentNav = [
     ...PRIMARY_NAV,
@@ -404,6 +410,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       data-authenticated={authenticated ? "true" : "false"}
       data-sidebar={collapsed ? "collapsed" : "expanded"}
     >
+      <a className="veto-skip-link" href="#veto-main-content">
+        {locale === "ru" ? "Перейти к содержимому" : "Skip to main content"}
+      </a>
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
@@ -459,7 +468,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SheetTrigger aria-label={locale === "ru" ? "Открыть навигацию" : "Open navigation"} className="veto-mobile-menu grid size-10 shrink-0 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
               <Menu className="size-4" />
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 border-white/[.07] bg-black p-0">
+            <SheetContent side="left" className="veto-mobile-drawer w-72 border-white/[.07] bg-black p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <div className="flex h-[76px] items-center border-b border-white/[.07] px-4">
                 <span className="min-w-0">
@@ -492,8 +501,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <Search className="size-4" />
             <span className="truncate">{t("search")}</span>
-            <kbd className="num ml-auto hidden rounded-md border border-white/[.08] bg-black px-1.5 py-0.5 text-[9px] sm:block">
-              ⌘K
+            <kbd className="num veto-search-shortcut ml-auto hidden rounded-md border border-white/[.08] bg-black px-1.5 py-0.5 text-[9px] sm:block">
+              Ctrl / ⌘ K
             </kbd>
           </button>
           <div className="veto-command-actions ml-auto flex min-w-0 shrink-0 items-center gap-2">
@@ -603,7 +612,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {authenticated && mode !== "account" && mode !== "operations" ? (
           <GlobalDecisionStrip />
         ) : null}
-        <main className="veto-workspace min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">
+        <main id="veto-main-content" tabIndex={-1} className="veto-workspace min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">
           {children}
         </main>
         <nav
@@ -622,6 +631,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={tab.to}
                 to={tab.to}
                 aria-label={label}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] uppercase tracking-[.06em]",
                   active ? "text-primary" : "text-foreground/60",
@@ -635,6 +645,25 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          {authenticated ? (
+            <button
+              type="button"
+              onClick={() => setMobileNav(true)}
+              aria-label={locale === "ru" ? "Открыть все разделы VETO" : "Open all VETO workspaces"}
+              aria-expanded={mobileNav}
+              data-current={mobileMoreActive ? "true" : "false"}
+              className={cn(
+                "veto-mobile-more relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] uppercase tracking-[.06em]",
+                mobileMoreActive ? "text-primary" : "text-foreground/60",
+              )}
+            >
+              {mobileMoreActive && (
+                <span className="absolute inset-x-5 top-0 h-px bg-primary shadow-[0_0_12px_var(--primary)]" />
+              )}
+              <Layers3 className="size-5 shrink-0" aria-hidden="true" />
+              <span className="max-w-full truncate">{locale === "ru" ? "Ещё" : "More"}</span>
+            </button>
+          ) : null}
         </nav>
       </div>
     </div>
