@@ -1,0 +1,350 @@
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { ArrowUpRight, Compass, Globe2, Pause, Play, RotateCcw, ShieldCheck, ZoomIn, ZoomOut } from "lucide-react";
+import { WORLD_LAND_RINGS } from "./veto-earth-land";
+
+type Hub = {
+  id: string; en: string; ru: string; lon: number; lat: number;
+  roleEn: string; roleRu: string;
+};
+
+/* Coordinates are static geographical references. They are NOT real-time
+ * exchange outages, geopolitical incidents, capital flows or trade signals. */
+const HUBS: readonly Hub[] = [
+  { id:"nyc", en:"New York", ru:"Нью-Йорк", lon:-74.006, lat:40.713, roleEn:"US financial center", roleRu:"Финансовый центр США" },
+  { id:"chi", en:"Chicago", ru:"Чикаго", lon:-87.630, lat:41.878, roleEn:"Derivatives market hub", roleRu:"Центр деривативных рынков" },
+  { id:"ldn", en:"London", ru:"Лондон", lon:-0.128, lat:51.507, roleEn:"European financial hub", roleRu:"Европейский финансовый центр" },
+  { id:"fra", en:"Frankfurt", ru:"Франкфурт", lon:8.683, lat:50.111, roleEn:"European market hub", roleRu:"Европейский рыночный центр" },
+  { id:"dxb", en:"Dubai", ru:"Дубай", lon:55.270, lat:25.205, roleEn:"Middle East financial hub", roleRu:"Финансовый центр Ближнего Востока" },
+  { id:"sgp", en:"Singapore", ru:"Сингапур", lon:103.820, lat:1.352, roleEn:"Asia-Pacific financial hub", roleRu:"Финансовый центр Азиатско-Тихоокеанского региона" },
+  { id:"hkg", en:"Hong Kong", ru:"Гонконг", lon:114.169, lat:22.320, roleEn:"Asia financial hub", roleRu:"Азиатский финансовый центр" },
+  { id:"tyo", en:"Tokyo", ru:"Токио", lon:139.692, lat:35.690, roleEn:"Japan financial hub", roleRu:"Финансовый центр Японии" },
+  { id:"syd", en:"Sydney", ru:"Сидней", lon:151.209, lat:-33.869, roleEn:"Pacific markets hub", roleRu:"Центр рынков Тихоокеанского региона" },
+];
+
+type View = { lon: number; lat: number; zoom: number };
+type Mask = { pixels: Uint8ClampedArray; width: number; height: number };
+type Size = { width:number; height:number };
+const PI = Math.PI;
+const RAD = PI / 180;
+const clamp = (v:number,a:number,b:number) => Math.max(a,Math.min(b,v));
+const normLon = (v:number) => ((v+540)%360)-180;
+
+let cachedMask: Mask | null = null;
+
+/** An offline, deterministic Natural Earth land mask; no runtime map API. */
+function landMask(): Mask {
+  if (cachedMask) return cachedMask;
+  const world = document.createElement("canvas");
+  const w = 1152, h = 576;
+  world.width = w; world.height = h;
+  const ctx = world.getContext("2d", { willReadFrequently:true });
+  if (!ctx) return {pixels:new Uint8ClampedArray(w*h*4),width:w,height:h};
+  ctx.fillStyle = "#fff";
+  for (const ring of WORLD_LAND_RINGS) {
+    if (ring.length < 3) continue;
+    const points: [number,number][] = [];
+    for (const point of ring) {
+      if (point.length < 2) continue;
+      let x = ((point[0] ?? 0) + 180) / 360 * w;
+      const y = (90 - (point[1] ?? 0)) / 180 * h;
+      const last = points[points.length-1];
+      if (last) {
+        while (x-last[0] > w/2) x-=w;
+        while (x-last[0] < -w/2) x+=w;
+      }
+      points.push([x,y]);
+    }
+    if (points.length<3) continue;
+    for (const shift of [-w,0,w]) {
+      ctx.beginPath();
+      ctx.moveTo(points[0]![0]+shift,points[0]![1]);
+      for (let i=1;i<points.length;i++)ctx.lineTo(points[i]![0]+shift,points[i]![1]);
+      ctx.closePath();ctx.fill();
+    }
+  }
+  cachedMask = {pixels:ctx.getImageData(0,0,w,h).data,width:w,height:h};
+  return cachedMask;
+}
+
+function project(lon:number,lat:number,view:View,cx:number,cy:number,r:number) {
+  const dl = (lon-view.lon)*RAD,phi=lat*RAD,rot=view.lat*RAD;
+  const depth=Math.cos(rot)*Math.cos(phi)*Math.cos(dl)+Math.sin(rot)*Math.sin(phi);
+  return {
+    x: cx+r*Math.cos(phi)*Math.sin(dl),
+    y: cy-r*(Math.cos(rot)*Math.sin(phi)-Math.sin(rot)*Math.cos(phi)*Math.cos(dl)),
+    depth,
+  };
+}
+
+function drawSphere(
+  ctx: CanvasRenderingContext2D,
+  x:number,y:number,r:number,view:View,mask:Mask,
+) {
+  const n=Math.max(1,Math.round(r*2));
+  const tile=document.createElement("canvas");
+  tile.width=n;tile.height=n;
+  const tc=tile.getContext("2d");
+  if(!tc)return;
+  const data=tc.createImageData(n,n),out=data.data;
+  const cx=n/2,rad=n/2,rot=view.lat*RAD,lon0=view.lon*RAD;
+  const sinR=Math.sin(rot),cosR=Math.cos(rot),mp=mask.pixels,mw=mask.width,mh=mask.height;
+  for(let row=0;row<n;row++){
+    const yy=(cx-row)/rad;
+    for(let col=0;col<n;col++){
+      const xx=(col-cx)/rad,rr=xx*xx+yy*yy;
+      if(rr>=1)continue;
+      const z=Math.sqrt(1-rr);
+      const lat=Math.asin(clamp(yy*cosR+z*sinR,-1,1));
+      const lon=lon0+Math.atan2(xx,z*cosR-yy*sinR);
+      const u=((lon/(2*PI)+.5)%1+1)%1;
+      const v=clamp(.5-lat/PI,0,.999999);
+      const sx=Math.floor(u*mw),sy=Math.floor(v*mh),p=(sy*mw+sx)*4;
+      const land=mp[p]>150;
+      // Coastal rim: sample the land mask at approximately half a degree.
+      const neighbor=((sy*mw+(sx+2)%mw)*4);
+      const coast=land !== (mp[neighbor]>150);
+      const lit=clamp(.45 + Math.max(0,xx*-.32+yy*.40+z*.82)*.57,0,1.1);
+      const ambient=clamp(.34+z*.7,0,1);
+      const k=(row*n+col)*4;
+      if(land){
+        out[k]=Math.round((coast?102:30)*lit+12);
+        out[k+1]=Math.round((coast?181:102)*lit+11);
+        out[k+2]=Math.round((coast?181:123)*lit+13);
+      } else {
+        out[k]=Math.round(7*lit+8);
+        out[k+1]=Math.round(48*lit+7);
+        out[k+2]=Math.round(79*lit+12);
+      }
+      const night=.58+.42*ambient;
+      out[k]=Math.round(out[k]! * night);
+      out[k+1]=Math.round(out[k+1]! * night);
+      out[k+2]=Math.round(out[k+2]! * night);
+      out[k+3]=255;
+    }
+  }
+  tc.putImageData(data,0,0);
+  ctx.save();
+  ctx.shadowColor="rgba(48,163,204,.54)";
+  ctx.shadowBlur=35;
+  ctx.beginPath();ctx.arc(x,y,r,0,PI*2);
+  ctx.fillStyle="#0c344b";ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.drawImage(tile,x-r,y-r,r*2,r*2);
+  ctx.strokeStyle="rgba(144,207,226,.36)";
+  ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.stroke();
+  ctx.restore();
+}
+
+function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view:View) {
+  const line=(coords:[number,number][])=>{
+    ctx.beginPath();let open=false;
+    for(const [lon,lat] of coords) {
+      const p=project(lon,lat,view,cx,cy,r);
+      if(p.depth>.005) {
+        if(!open)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
+        open=true;
+      } else open=false;
+    }
+    ctx.stroke();
+  };
+  ctx.save();ctx.lineWidth=.65;ctx.strokeStyle="rgba(172,219,230,.16)";
+  for(let lat=-60;lat<=60;lat+=30){
+    const path:[number,number][]=[];for(let lon=-180;lon<=180;lon+=2)path.push([lon,lat]);line(path);
+  }
+  for(let lon=-180;lon<180;lon+=30){
+    const path:[number,number][]=[];for(let lat=-89;lat<=89;lat+=2)path.push([lon,lat]);line(path);
+  }
+  ctx.restore();
+}
+
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string){
+  const dpr=Math.min(window.devicePixelRatio||1,1.4);
+  canvas.width=Math.max(1,Math.round(size.width*dpr));
+  canvas.height=Math.max(1,Math.round(size.height*dpr));
+  const ctx=canvas.getContext("2d");if(!ctx)return;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const w=size.width,h=size.height,compact=w<610;
+  const cx=compact?w*.5:w*.58,cy=compact?h*.51:h*.52;
+  const radius=Math.min(compact?w*.43:w*.36,h*.425,297)*view.zoom;
+  const bg=ctx.createLinearGradient(0,0,w,h);
+  bg.addColorStop(0,"#080e16");bg.addColorStop(.55,"#101c2a");bg.addColorStop(1,"#071018");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Stable starfield, drawn procedurally; no false event markers.
+  for(let i=0;i<88;i++){
+    const sx=((i*127.13+19)%w),sy=((i*71.41+17)%h);
+    const opacity=.11+((i*17)%33)/170;
+    ctx.fillStyle="rgba(178,216,231,"+opacity.toFixed(3)+")";
+    ctx.beginPath();ctx.arc(sx,sy,i%9===0?1.1:.5,0,PI*2);ctx.fill();
+  }
+  ctx.save();
+  ctx.strokeStyle="rgba(126,190,213,.085)";ctx.lineWidth=1;
+  ctx.beginPath();ctx.ellipse(cx,cy,radius*1.28,radius*.43,-.24,0,PI*2);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,cy,radius*1.21,radius*.54,.31,0,PI*2);ctx.stroke();
+  ctx.restore();
+  drawSphere(ctx,cx,cy,radius,view,landMask());
+  drawGrid(ctx,cx,cy,radius,view);
+
+  for(const hub of HUBS) {
+    const p=project(hub.lon,hub.lat,view,cx,cy,radius);
+    if(p.depth<.025)continue;
+    const active=hub.id===selected;
+    ctx.save();
+    ctx.beginPath();ctx.arc(p.x,p.y,active?13:8,0,PI*2);
+    ctx.fillStyle=active?"rgba(245,155,124,.14)":"rgba(110,213,230,.10)";ctx.fill();
+    ctx.beginPath();ctx.arc(p.x,p.y,active?4.8:3.2,0,PI*2);
+    ctx.fillStyle=active?"#ffbba7":"#96d6de";ctx.fill();
+    ctx.strokeStyle=active?"#ffcbb9":"rgba(180,226,231,.7)";ctx.lineWidth=1.2;ctx.stroke();
+    if(active) {
+      ctx.strokeStyle="rgba(251,188,166,.72)";
+      ctx.beginPath();ctx.arc(p.x,p.y,17,0,PI*2);ctx.stroke();
+    }
+    if(active || (w>640 && ["nyc","ldn","tyo","sgp"].includes(hub.id))){
+      ctx.font=(active?"700 11px":"600 10px")+" system-ui, sans-serif";
+      ctx.textBaseline="middle";ctx.fillStyle=active?"#f9d6c7":"#bfd8e1";
+      ctx.fillText(hub.en.toUpperCase(),p.x+11,p.y-11);
+    }
+    ctx.restore();
+  }
+  // HUD styling and coordinate framing are deliberately informational.
+  ctx.save();ctx.strokeStyle="rgba(175,204,218,.15)";ctx.lineWidth=1;
+  const pad=compact?14:26;
+  ctx.beginPath();ctx.moveTo(pad,pad+30);ctx.lineTo(pad,pad);ctx.lineTo(pad+30,pad);
+  ctx.moveTo(w-pad-30,pad);ctx.lineTo(w-pad,pad);ctx.lineTo(w-pad,pad+30);
+  ctx.moveTo(pad,h-pad-30);ctx.lineTo(pad,h-pad);ctx.lineTo(pad+30,h-pad);
+  ctx.moveTo(w-pad-30,h-pad);ctx.lineTo(w-pad,h-pad);ctx.lineTo(w-pad,h-pad-30);ctx.stroke();
+  ctx.font="600 10px ui-monospace, monospace";ctx.fillStyle="rgba(179,209,222,.67)";
+  ctx.fillText("VETO EYE · GEOSPATIAL VIEW",pad+12,pad+36);
+  ctx.restore();
+}
+
+export function VetoWorldEye({
+  ru,symbol,decisionCurrent,decisionLabel,
+}:{
+  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;
+}){
+  const canvas=useRef<HTMLCanvasElement|null>(null);
+  const frame=useRef<View>({lon:39,lat:20,zoom:1});
+  const pointer=useRef<{x:number;y:number}|null>(null);
+  const [size,setSize]=useState<Size>({width:860,height:510});
+  const [redraw,setRedraw]=useState(0);
+  const [selected,setSelected]=useState("dxb");
+  const [spinning,setSpinning]=useState(false);
+  const [zoom,setZoom]=useState(1);
+  const chosen=HUBS.find(x=>x.id===selected) ?? HUBS[0]!;
+  const paint=()=>setRedraw(x=>x+1);
+  useEffect(()=>{
+    const node=canvas.current;if(!node)return;
+    const parent=node.parentElement;if(!parent)return;
+    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=width<610?370:500;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
+    measure();const observer=new ResizeObserver(measure);observer.observe(parent);
+    return()=>observer.disconnect();
+  },[]);
+  useEffect(()=>{
+    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected);
+  },[size,redraw,selected]);
+  useEffect(()=>{
+    if(!spinning)return;
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
+    let handle=0,last=0;
+    const step=(now:number)=>{
+      if(now-last>45){frame.current.lon=normLon(frame.current.lon+.24);paint();last=now;}
+      handle=window.requestAnimationFrame(step);
+    };
+    handle=window.requestAnimationFrame(step);
+    return()=>window.cancelAnimationFrame(handle);
+  },[spinning]);
+  const focus=(hub:Hub)=>{
+    setSpinning(false);setSelected(hub.id);
+    frame.current.lon=normLon(hub.lon);
+    frame.current.lat=clamp(hub.lat*.62,-55,55);
+    paint();
+  };
+  const down=(event:PointerEvent<HTMLCanvasElement>)=>{
+    pointer.current={x:event.clientX,y:event.clientY};
+    setSpinning(false);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const move=(event:PointerEvent<HTMLCanvasElement>)=>{
+    if(!pointer.current)return;
+    const dx=event.clientX-pointer.current.x,dy=event.clientY-pointer.current.y;
+    frame.current.lon=normLon(frame.current.lon-dx*.34);
+    frame.current.lat=clamp(frame.current.lat+dy*.24,-65,65);
+    pointer.current={x:event.clientX,y:event.clientY};paint();
+  };
+  const release=(event:PointerEvent<HTMLCanvasElement>)=>{
+    pointer.current=null;
+    if(event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+  const changeZoom=(delta:number)=>{
+    frame.current.zoom=clamp(frame.current.zoom+delta,.76,1.23);
+    setZoom(frame.current.zoom);paint();
+  };
+  const reset=()=>{
+    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSpinning(false);paint();
+  };
+  return (
+    <section id="veto-eye-world" className="veto-world-eye" aria-label={ru?"Интерактивная карта мира VETO Eye":"VETO Eye interactive world map"}>
+      <header className="veto-world-eye__head">
+        <div>
+          <span className="veto-world-eye__kicker"><Globe2 size={16} aria-hidden="true"/> VETO EYE / WORLD INTELLIGENCE</span>
+          <h2>{ru?"Мир как единая система сигналов.":"A world of interconnected signals."}</h2>
+          <p>{ru
+            ?"Интерактивная Земля с географией мировых финансовых центров. Состояние выбранного актива берётся только из VETO — география сама по себе не объясняет движение цены."
+            :"Interactive Earth showing the geography of global financial centers. Asset decisions come only from VETO; location alone does not explain a price move."}</p>
+        </div>
+        <div className="veto-world-eye__market" role="status" data-current={decisionCurrent}>
+          <span>{symbol} / VETO DECISION</span>
+          <strong>{decisionCurrent?decisionLabel:(ru?"Нет текущего решения":"No current decision")}</strong>
+          <small>{decisionCurrent?(ru?"Подтверждено Decision Engine":"Verified by Decision Engine"):(ru?"Последние состояния не являются сигналом":"Stored states are not trade signals")}</small>
+        </div>
+      </header>
+      <div className="veto-world-eye__stage">
+        <div className="veto-world-eye__canvas-wrap">
+          <canvas
+            ref={canvas}
+            className="veto-world-eye__canvas"
+            role="img"
+            aria-label={ru?"Вращаемый глобус с девятью финансовыми центрами. Выберите город в списке для клавиатурного управления.":"Rotatable globe with nine financial hubs. Use city buttons to navigate by keyboard."}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={release}
+            onPointerCancel={release}
+          />
+          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> GEO REFERENCE · NOT LIVE EVENTS</span>
+          <div className="veto-world-eye__controls" aria-label={ru?"Управление глобусом":"Globe controls"}>
+            <button type="button" onClick={()=>setSpinning(v=>!v)} aria-label={spinning?(ru?"Остановить вращение":"Pause rotation"):(ru?"Включить вращение":"Play rotation")} aria-pressed={spinning} title="Auto rotate">{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
+            <button type="button" onClick={()=>changeZoom(.1)} aria-label={ru?"Приблизить":"Zoom in"} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
+            <button type="button" onClick={()=>changeZoom(-.1)} aria-label={ru?"Отдалить":"Zoom out"} disabled={zoom<=.76}><ZoomOut size={16}/></button>
+            <button type="button" onClick={reset} aria-label={ru?"Сбросить вид":"Reset view"}><RotateCcw size={16}/></button>
+          </div>
+          <div className="veto-world-eye__coordinate"><Compass size={13} aria-hidden="true"/> {chosen.lat.toFixed(2)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(2)}° {chosen.lon>=0?"E":"W"}</div>
+        </div>
+        <aside className="veto-world-eye__desk" aria-label={ru?"Финансовые центры":"Financial centers"}>
+          <div className="veto-world-eye__desk-label">{ru?"ГЕОГРАФИЧЕСКИЕ ОРИЕНТИРЫ":"GEOGRAPHIC REFERENCE"}</div>
+          <div className="veto-world-eye__city-list">
+            {HUBS.map((hub,index)=>(
+              <button type="button" key={hub.id} onClick={()=>focus(hub)} aria-pressed={selected===hub.id}
+                className={"veto-world-eye__city"+(selected===hub.id?" is-selected":"")}>
+                <span>{String(index+1).padStart(2,"0")}</span>
+                <strong>{ru?hub.ru:hub.en}</strong>
+                <ArrowUpRight size={14} aria-hidden="true"/>
+              </button>
+            ))}
+          </div>
+          <div className="veto-world-eye__focus" aria-live="polite">
+            <span><ShieldCheck size={14} aria-hidden="true"/> {ru?"ВЫБРАННЫЙ ЦЕНТР":"SELECTED HUB"}</span>
+            <strong>{ru?chosen.ru:chosen.en}</strong>
+            <small>{ru?chosen.roleRu:chosen.roleEn}</small>
+            <p>{ru?"Точка показывает местоположение, а не сделку, поток капитала или подтверждённое событие.":"This pin identifies a location, not a trade, capital flow or verified event."}</p>
+          </div>
+        </aside>
+      </div>
+      <footer className="veto-world-eye__foot">
+        <span>{ru?"Крутите глобус пальцем или мышью, либо выберите город справа.":"Drag to rotate, or select a city from the list."}</span>
+        <span>{ru?"Береговые линии: Natural Earth · 1:110m · public domain":"Coastlines: Natural Earth · 1:110m · public domain"}</span>
+      </footer>
+    </section>
+  );
+}
