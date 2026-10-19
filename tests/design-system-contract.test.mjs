@@ -780,3 +780,56 @@ test("God's Eye asset switcher is real toggle-button group, not orphaned ARIA ta
   assert.match(source, /onClick=\{\(\) => setSymbol\(item\.symbol\)\}/);
   assert.match(source, /isCurrentDecision\(snapshot, now\)/);
 });
+
+test("VETO Eye renames the former God's Eye UI without changing its route or risk authority", () => {
+  const page = root("src/routes/_shell.gods-eye.tsx");
+  const nav = root("src/components/shell/nav.ts");
+  const i18n = root("src/lib/i18n.tsx");
+  const wayfinder = root("src/components/shared/workspace-wayfinder.tsx");
+  assert.match(page, /createFileRoute\("\/_shell\/gods-eye"\)/);
+  assert.match(page, /title: "VETO Eye — World Intelligence"/);
+  assert.match(nav, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/gods-eye"/);
+  assert.match(i18n, /godsEye: \{ en: "VETO Eye", ru: "VETO Eye" \}/);
+  assert.match(wayfinder, /VETO Eye · World & Evidence/);
+  assert.match(page, /isCurrentDecision\(snapshot, now\)/);
+  assert.match(page, /presentedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
+  assert.match(page, /models\.consensus && models\.consensusFresh/);
+  assert.match(page, /<EvidenceAtlas snapshots=\{radar\.snapshots\}/);
+  assert.match(page, /<EvidenceStatusBadge status=\{evidenceStatus\}/);
+});
+
+test("VETO Eye globe is mounted before model cockpit and never presents static hubs as live incidents", () => {
+  const page = root("src/routes/_shell.gods-eye.tsx");
+  const earth = root("src/components/world/veto-world-eye.tsx");
+  const land = root("src/components/world/veto-earth-land.ts");
+  assert.match(page, /import \{ VetoWorldEye \} from "@\/components\/world\/veto-world-eye"/);
+  assert.match(page, /<VetoWorldEye[\s\S]*?decisionCurrent=\{decisionCurrent\}/);
+  assert.match(page, /href="#veto-eye-world"/);
+  assert.ok(page.indexOf("<VetoWorldEye") < page.indexOf('className="gods-eye-cockpit veto-ds-workspace-hero"'));
+  assert.match(earth, /WORLD_LAND_RINGS/);
+  assert.match(land, /Natural Earth \(public domain\)/);
+  assert.match(land, /static geography/i);
+  assert.match(earth, /GEO REFERENCE · NOT LIVE EVENTS/);
+  assert.match(earth, /not a trade, capital flow or verified event/);
+  assert.match(earth, /decisionCurrent\?decisionLabel:/);
+  assert.match(earth, /onPointerMove=\{move\}/);
+  assert.match(earth, /onClick=\{reset\}/);
+  assert.match(earth, /aria-pressed=\{selected===hub\.id\}/);
+  assert.match(earth, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(earth, /fetch\(/);
+  assert.doesNotMatch(earth, /Math\.random\(/);
+  assert.doesNotMatch(earth, /setKillSwitch|sendOrder|tradeAuthorization/);
+});
+
+test("World scene is responsive, accessible and supports light appearance without paid map APIs", () => {
+  const css=root("src/components/world/veto-world-eye.css");
+  for (const selector of [".veto-world-eye__stage", ".veto-world-eye__controls",
+    ".veto-world-eye__city-list", ".veto-world-eye__market", ".veto-world-eye__focus"
+  ]) assert.ok(css.includes(selector), selector);
+  assert.match(css, /@media \(max-width:740px\)/);
+  assert.match(css, /@media \(max-width:440px\)/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(css, /cesium|mapbox|access_token|apiKey/i);
+});
