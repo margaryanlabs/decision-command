@@ -55,7 +55,7 @@ export function GenesisPublicGallery({ru}:{ru:boolean}) {
   return <section id="genesis-gallery" className="vg-public-gallery">
     <div className="vg-gallery-header">
       <div>
-        <span className="vg-label">05 / THE REAL IDEA ARCHIVE</span>
+        <span className="vg-label">04 / THE REAL IDEA ARCHIVE</span>
         <h2>{ru?"Идеи, которые могут изменить VETO.":"Ideas that could shape VETO."}</h2>
         <p>{ru?"Здесь публикуются только предложения с разрешения автора после проверки командой. Ни голосов, ни выдуманных результатов." : "Only author-approved and operator-reviewed ideas appear here. No fabricated votes or claims."}</p>
       </div>
