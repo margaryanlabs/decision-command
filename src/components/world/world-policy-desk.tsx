@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Landmark, MapPin, ShieldAlert, Activity, TrendingUp } from "lucide-react";
 import { getPublicPolicyPublications, getMeasuredPolicyReaction } from "./policy-news.functions";
 import type { PolicyPublication, PolicySnapshot, PolicyMarketReaction } from "@/domain/world-policy-evidence";
+import { withinEyeWindow, type EyeReplayWindow } from "@/domain/eye-event-research";
 import "./world-policy-desk.css";
 
 const sourceLabel:Record<PolicyPublication["source"],string>={
@@ -14,8 +15,9 @@ const fmt=(x:number,ru:boolean)=>new Date(x).toLocaleString(ru?"ru-RU":"en-US",{
 })+" UTC";
 type State="LOADING"|"READY"|"ERROR";
 
-export function WorldPolicyDesk({ru,onSelect,onPublications}:{
+export function WorldPolicyDesk({ru,onSelect,onPublications,replayWindow=null,selectedPolicyId=null}:{
   ru:boolean;onSelect:(record:PolicyPublication)=>void;onPublications:(records:PolicyPublication[])=>void;
+  replayWindow?:EyeReplayWindow;selectedPolicyId?:string|null;
 }){
   const [state,setState]=useState<State>("LOADING");
   const [snapshot,setSnapshot]=useState<PolicySnapshot|null>(null);
@@ -38,7 +40,9 @@ export function WorldPolicyDesk({ru,onSelect,onPublications}:{
     const interval=window.setInterval(()=>{void load();},10*60*1000);
     return()=>{alive=false;window.clearInterval(interval);};
   },[]);
-  const events=snapshot?.publications??[];
+  const events=(snapshot?.publications??[]).filter(p=>withinEyeWindow(p.publishedAt,replayWindow));
+  const activeSelected=events.find(p=>p.id===selectedPolicyId) ??
+    (selected?events.find(p=>p.id===selected.id):null) ?? null;
   const failed=state==="ERROR"||(snapshot?.feeds.every(x=>x.state==="ERROR")??false);
   const select=(record:PolicyPublication)=>{
     setSelected(record);setReaction(null);onSelect(record);
@@ -82,7 +86,7 @@ export function WorldPolicyDesk({ru,onSelect,onPublications}:{
           <div className="veto-world-policy__items">
             {events.slice(0,22).map(p=>(
               <button key={p.id} type="button" onClick={()=>select(p)}
-                aria-pressed={selected?.id===p.id} className="veto-world-policy__item">
+                aria-pressed={activeSelected?.id===p.id} className="veto-world-policy__item">
                 <span>{p.source==="FED_MONETARY"?"FED":"EU"}</span>
                 <strong>{p.title}</strong>
                 <small>{fmt(p.publishedAt,ru)}</small>
@@ -90,13 +94,13 @@ export function WorldPolicyDesk({ru,onSelect,onPublications}:{
             ))}
           </div>
           <div className="veto-world-policy__detail">
-            {selected?(
+            {activeSelected?(
               <>
-                <span className="veto-world-policy__eyebrow">{sourceLabel[selected.source]}</span>
-                <h4>{selected.title}</h4>
-                <p><MapPin size={15} aria-hidden="true"/> {ru?"Место издателя":"Publisher location"}: {selected.publisherCity}</p>
-                <p>{ru?"Опубликовано":"Published"}: {fmt(selected.publishedAt,ru)}</p>
-                <a href={selected.sourceUrl} target="_blank" rel="noopener noreferrer">
+                <span className="veto-world-policy__eyebrow">{sourceLabel[activeSelected.source]}</span>
+                <h4>{activeSelected.title}</h4>
+                <p><MapPin size={15} aria-hidden="true"/> {ru?"Место издателя":"Publisher location"}: {activeSelected.publisherCity}</p>
+                <p>{ru?"Опубликовано":"Published"}: {fmt(activeSelected.publishedAt,ru)}</p>
+                <a href={activeSelected.sourceUrl} target="_blank" rel="noopener noreferrer">
                   {ru?"Официальный документ":"Official document"} <ArrowUpRight size={15} aria-hidden="true"/>
                 </a>
                 <div className="veto-world-policy__reaction">
