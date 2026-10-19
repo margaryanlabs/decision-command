@@ -65,7 +65,7 @@ export function WorldPolicyDesk({ru,onSelect,onPublications,replayWindow=null,se
     }finally{if(pendingId.current===id)setMeasuring(false);}
   };
   return(
-    <section className="veto-world-policy" aria-label={ru?"Макроэкономические и санкционные публикации":"Economic and sanctions publications"}>
+    <section id="veto-eye-policy" className="veto-world-policy" aria-label={ru?"Макроэкономические и санкционные публикации":"Economic and sanctions publications"}>
       <header className="veto-world-policy__head">
         <div>
           <span><Landmark size={16} aria-hidden="true"/> VETO EYE / POLICY DOCUMENTS</span>
