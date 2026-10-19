@@ -27,3 +27,34 @@ test("session errors do not grant access or clear stored credentials automatical
   assert.match(auth, /authenticated: Boolean\(session\?\.user\)/);
   assert.doesNotMatch(auth, /localStorage\.clear|removeItem\(|auth\.signOut\(\).*catch/);
 });
+
+test("VETO private shell uses ONE Supabase session restoration for its navigation and access gate", () => {
+  const shell = file("src/routes/_shell.tsx");
+  const app = file("src/components/shell/app-shell.tsx");
+  const provider = file("src/components/system/veto-shell-session.tsx");
+  const auth = file("src/data/auth/use-veto-session.ts");
+  assert.match(shell, /<VetoShellSessionProvider><AppShell><PrivateWorkspaceBoundary/);
+  assert.match(shell, /const auth = useVetoShellSession\(\)/);
+  assert.match(app, /const auth = useVetoShellSession\(\)/);
+  assert.doesNotMatch(app, /useVetoSession\(\)/);
+  assert.match(provider, /const session = useVetoSession\(\)/);
+  assert.equal((provider.match(/const session = useVetoSession\(\)/g) || []).length, 1);
+  assert.ok(auth.indexOf("supabase.auth.getSession()") < auth.indexOf("supabase.auth.onAuthStateChange("),
+    "avoid registering onAuthStateChange concurrently with Supabase token initialization");
+  assert.match(auth, /event === "INITIAL_SESSION"/);
+  assert.match(auth, /clearTimeout\(timeout\)/);
+  assert.match(auth, /listener\?\.unsubscribe\(\)/);
+});
+
+test("a stalled private session offers immediate sign-in and never bypasses authorization", () => {
+  const shell = file("src/routes/_shell.tsx");
+  const auth = file("src/data/auth/use-veto-session.ts");
+  assert.match(shell, /if \(auth.loading\)/);
+  assert.match(shell, /"Перейти ко входу"/);
+  assert.match(shell, /search=\{\{ mode: "signin", next: safePrivateDestination\(pathname\) \}\}/);
+  assert.match(shell, /"Публичные рынки"/);
+  assert.match(shell, /if \(auth.issue\)/);
+  assert.match(shell, /if \(!auth.authenticated\)/);
+  assert.match(auth, /setIssue\("RESTORE_TIMEOUT"\)/);
+  assert.doesNotMatch(auth, /localStorage\.clear\(\)|removeItem\(/);
+});
