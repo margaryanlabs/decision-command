@@ -1,0 +1,83 @@
+/* VETO Genesis — the quote opens as an editorial artefact, never an unsourced literal citation. */
+.vg-mind-dossier-scrim{
+  display:block;position:fixed;inset:0;z-index:950;
+  background:linear-gradient(90deg,rgba(5,7,11,.17),rgba(5,7,11,.52));
+  border:0;backdrop-filter:blur(2px);cursor:pointer;
+  animation:vg-dossier-shade .42s .10s both;
+}
+.vg-mind-dossier{
+  position:fixed;z-index:960;
+  top:50%;right:clamp(22px,5.8vw,110px);
+  width:min(445px,92vw);
+  max-height:min(86dvh,760px);
+  padding:clamp(24px,3.2vw,39px);
+  display:flex;flex-direction:column;
+  overflow-y:auto;overscroll-behavior:contain;
+  border-radius:14px;border:1px solid rgba(246,184,160,.44);
+  color:#f7ebe5;
+  background:
+    radial-gradient(ellipse 83% 45% at 88% 2%,rgba(207,101,81,.15),transparent 74%),
+    radial-gradient(ellipse 78% 62% at 0 100%,rgba(137,64,62,.08),transparent 78%),
+    linear-gradient(158deg,#242127,#101218 87%);
+  box-shadow:0 45px 160px rgba(0,0,0,.83),0 0 95px rgba(217,116,92,.1),
+   inset 0 0 0 1px rgba(244,206,181,.027);
+  animation:vg-dossier-enter .72s .24s cubic-bezier(.19,1,.25,1) both;
+}
+.vg-mind-ambient{position:absolute;z-index:0;right:30px;top:78px;width:106px;height:106px;pointer-events:none;opacity:.38}
+.vg-mind-ambient span{position:absolute;inset:0;border:1px solid rgba(248,179,154,.22);border-radius:50%;transform:rotateX(60deg) rotate(20deg)}
+.vg-mind-ambient span:nth-child(2){transform:rotateX(60deg) rotate(83deg)}
+.vg-mind-ambient span:nth-child(3){inset:42%;border:0;background:#f2bea6;box-shadow:0 0 29px 13px rgba(235,136,112,.28)}
+.vg-mind-dossier>*:not(.vg-mind-ambient){position:relative;z-index:1}
+.vg-mind-dossier .vg-mind-edition{font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.11em;color:#e6a798}
+.vg-mind-dossier .vg-mind-index{margin-top:31px;color:#d9a395}
+.vg-mind-dossier .vg-mind-index span{font-size:9px;color:#9d9197}
+.vg-mind-dossier .vg-mind-dossier-icon{display:grid;place-items:center;width:36px;height:36px;margin:22px 0 10px;border:1px solid rgba(239,163,135,.52);border-radius:50%;background:rgba(224,143,117,.13);color:#ffe0ca;box-shadow:0 0 28px rgba(242,129,108,.17)}
+.vg-mind-dossier-icon>span{font-size:22px;line-height:1}
+.vg-mind-dossier h3{font-size:clamp(34px,3.3vw,51px);letter-spacing:-.065em;font-weight:560;line-height:.99;margin:2px 0 12px}
+.vg-mind-dossier .vg-mind-subtitle{color:#b3a5a9;font-size:12px;line-height:1.6}
+.vg-mind-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:30px 0 18px;padding:5px;border-radius:8px;background:rgba(6,8,12,.6);border:1px solid rgba(241,185,164,.14)}
+.vg-mind-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border:1px solid transparent;border-radius:5px;background:transparent;color:#a89ca0;cursor:pointer;font-size:12px;font-weight:650;transition:background .24s,color .24s}
+.vg-mind-tabs button[aria-selected="true"]{background:#3a292e;color:#ffe0d3;border-color:rgba(230,156,135,.31);box-shadow:0 3px 15px rgba(0,0,0,.18)}
+.vg-mind-dossier .vg-mind-view{min-height:220px;animation:vg-dossier-text .45s ease both}
+.vg-mind-principle-scene{position:relative;padding:9px 0 10px}
+.vg-mind-quote-glyph{position:absolute;top:-37px;right:-1px;font-family:Georgia,serif;font-size:112px;line-height:1;color:rgba(234,160,142,.12);pointer-events:none}
+.vg-mind-dossier blockquote.vg-mind-principle{
+  position:relative;margin:0;padding:19px 0 23px;border-top:1px solid rgba(246,185,160,.26);border-bottom:1px solid rgba(246,185,160,.26);
+  font-size:clamp(22px,2.1vw,30px);font-weight:520;line-height:1.34;letter-spacing:-.04em;color:#fff5ec;
+}
+.vg-mind-scene-caption{margin:15px 0 0!important;color:#d19d93!important;font:700 9px ui-monospace,Consolas,monospace!important;letter-spacing:.1em!important}
+.vg-mind-meaning-scene{padding:17px 0 6px;border-top:1px solid rgba(246,185,160,.23)}
+.vg-mind-meaning-scene>p{margin:16px 0 24px;color:#eddbd5;font-size:14px;line-height:1.8}
+.vg-mind-dossier .vg-mind-veto-link{border-color:rgba(236,166,145,.24);background:rgba(244,159,130,.04);padding:17px 18px}
+.vg-mind-dossier .vg-mind-veto-link p{font-size:12px;line-height:1.7;color:#d9c9c6}
+.vg-mind-dossier p.vg-mind-disclaimer{margin:18px 0 12px;color:#91898e;font-size:10px;line-height:1.65}
+.vg-mind-actions{display:flex;justify-content:flex-start;padding-bottom:18px}
+.vg-mind-copy{display:flex;align-items:center;gap:8px;min-height:35px;padding:8px 12px;background:rgba(238,168,147,.055);border:1px solid rgba(231,166,146,.2);color:#e6b3a6;border-radius:6px;cursor:pointer;font-size:10px;font-weight:620}
+.vg-mind-copy:hover{background:rgba(238,168,147,.12)}
+.vg-mind-dossier .vg-mind-controls{gap:12px;margin-top:0}
+.vg-mind-dossier .vg-mind-controls button{border-color:rgba(244,182,156,.26);background:#2b252b;font-size:12px;min-height:46px}
+.vg-mind-dossier .vg-mind-controls button:last-child{background:#f3e8df;color:#241814;border-color:#f3e8df}
+.vg-mind-dossier .vg-mind-controls button:last-child:hover{background:#fff}
+@keyframes vg-dossier-shade{from{opacity:0}to{opacity:1}}
+@keyframes vg-dossier-enter{from{opacity:0;transform:translate(35px,-47%) scale(.96);filter:blur(9px)}to{opacity:1;transform:translate(0,-50%) scale(1);filter:blur(0)}}
+@keyframes vg-dossier-text{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:780px){
+  .vg-mind-dossier-scrim{background:rgba(5,7,12,.69);backdrop-filter:blur(3px)}
+  .vg-mind-dossier{
+    top:auto;bottom:0;right:0;left:0;width:100%;max-width:none;max-height:min(85dvh,800px);
+    border-radius:23px 23px 0 0;border-bottom:0;
+    padding:26px 25px max(24px,env(safe-area-inset-bottom));
+    animation:vg-dossier-mobile .6s .2s cubic-bezier(.17,1,.3,1) both;
+    box-shadow:0 -35px 130px rgba(0,0,0,.82);
+  }
+  .vg-mind-dossier h3{font-size:clamp(32px,9vw,44px)}
+  .vg-mind-dossier .vg-mind-view{min-height:195px}
+  .vg-mind-dossier blockquote.vg-mind-principle{font-size:clamp(23px,5.6vw,30px)}
+}
+@media(max-width:440px){.vg-mind-dossier{padding:21px 20px max(20px,env(safe-area-inset-bottom))}.vg-mind-dossier .vg-mind-index{margin-top:19px}.vg-mind-tabs{margin:21px 0 13px}}
+@keyframes vg-dossier-mobile{from{opacity:.3;transform:translateY(60px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){
+  .vg-mind-dossier,.vg-mind-dossier-scrim,.vg-mind-dossier .vg-mind-view{animation:none!important;transform:none!important;filter:none!important;opacity:1!important}
+  .vg-mind-dossier{top:auto;bottom:clamp(0px,4vh,30px)}
+  .vg-mind-tabs button{transition:none!important}
+}
