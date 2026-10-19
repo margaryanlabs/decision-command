@@ -648,7 +648,7 @@ function Principle({
   icon: typeof Brain;
   title: string;
   text: string;
-  to?: "/gods-eye" | "/models" | "/portfolio" | "/bots" | "/casebook" | "/analytics";
+  to?: "/eye" | "/gods-eye" | "/models" | "/portfolio" | "/bots" | "/casebook" | "/analytics";
 }) {
   const content = <>
     <Icon className="size-5 text-primary" aria-hidden="true" />
