@@ -402,7 +402,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
       lastFrame = now;
       if (!drag) {
         if(focusTarget){
-          const delta=Math.atan2(Math.sin(focusTarget.yaw-yaw),Math.cos(focusTarget.yaw-y));
+          const delta=Math.atan2(Math.sin(focusTarget.yaw-yaw),Math.cos(focusTarget.yaw-yaw));
           yaw+=delta*.12;
           tilt+=(focusTarget.tilt-tilt)*.1;
           if(Math.abs(delta)<.012&&Math.abs(tilt-focusTarget.tilt)<.012) focusTarget=null;
