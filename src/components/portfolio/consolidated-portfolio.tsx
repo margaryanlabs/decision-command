@@ -440,8 +440,8 @@ export function ConsolidatedPortfolio() {
           </div>
         </Panel>
       </section>
+      <div id="veto-portfolio-positions" className="veto-portfolio-positions-anchor">
       <Panel
-        id="veto-portfolio-positions"
         className="portfolio-positions-ledger"
         title={ru ? "Открытые позиции — все площадки" : "Open positions — all venues"}
         bodyClassName="p-0"
@@ -519,6 +519,7 @@ export function ConsolidatedPortfolio() {
           </table>
         </div>
       </Panel>
+      </div>
     </div>
   );
 }
