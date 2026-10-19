@@ -63,7 +63,10 @@ test("Globe event observations are source-driven, not a fake demo event stream",
   assert.match(hook,/cache:"no-store"/);
   assert.match(hook,/Promise\.allSettled/);
   assert.match(hook,/Invalid official feed schema/);
-  assert.match(hook,/function recent\(ms: number \| null/);
+  const validation=readFileSync(new URL("../src/domain/world-event-sources.ts",import.meta.url),"utf8");
+  assert.match(validation,/function recent\(ms: number \| null/);
+  assert.match(hook,/getPublicWorldObservations\(\)/);
+  assert.match(hook,/server\.feeds\.some\(f=>f\.state==="ready"\)/);
   assert.doesNotMatch(hook,/Math\.random\(|mockEvents|demoEvents/);
   assert.doesNotMatch(hook,/executeTrade|sendOrder|setKillSwitch/);
 });
