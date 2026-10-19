@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 /** Private Genesis idea intake. Server-side RLS always decides read/write access. */
 type Kind = "missing" | "feature" | "future";
 export type GenesisIdeaDraft = { kind: Kind; problem: string; suggestion: string; author: string; updatedAt: string };
-type SubmittedIdea = { id: string; kind: Kind; problem: string; status: string; created_at: string };
+type SubmittedIdea = { id: string; kind: Kind; problem: string; status: string; created_at: string; public_opt_in: boolean; published_at: string | null };
 type SendState = "idle" | "sent" | "auth" | "limit" | "unavailable" | "failed";
 type HistoryState = "idle" | "loading" | "loaded" | "auth" | "unavailable";
 const TABLE = "veto_genesis_idea_submissions";
@@ -25,6 +25,8 @@ export function GenesisIntake({ ru, draft }: { ru: boolean; draft: GenesisIdeaDr
   const [sendState, setSendState] = useState<SendState>("idle");
   const [historyState, setHistoryState] = useState<HistoryState>("idle");
   const [history, setHistory] = useState<SubmittedIdea[]>([]);
+  const [consentBusy, setConsentBusy] = useState<string | null>(null);
+  const [consentMessage, setConsentMessage] = useState<string | null>(null);
 
   async function send() {
     if (!draft || !consent || sending) return;
@@ -42,7 +44,7 @@ export function GenesisIntake({ ru, draft }: { ru: boolean; draft: GenesisIdeaDr
         problem: draft.problem.trim(),
         suggestion: draft.suggestion.trim(),
         author_alias: draft.author.trim().slice(0, 60) || "Anonymous",
-      }).select("id,kind,problem,status,created_at").single();
+      }).select("id,kind,problem,status,created_at,public_opt_in,published_at").single();
       if (error) {
         setSendState(error.code === "23505" ? "limit" : ["PGRST205", "42P01", "42501", "PGRST301"].includes(error.code) ? "unavailable" : "failed");
         return;
@@ -63,7 +65,7 @@ export function GenesisIntake({ ru, draft }: { ru: boolean; draft: GenesisIdeaDr
       const { data: userData, error: authError } = await supabase.auth.getUser();
       if (authError || !userData.user) { setHistoryState("auth"); return; }
       const { data, error } = await supabase.from(TABLE)
-        .select("id,kind,problem,status,created_at")
+        .select("id,kind,problem,status,created_at,public_opt_in,published_at")
         .eq("user_id", userData.user.id)
         .order("created_at", { ascending: false })
         .limit(10);
@@ -71,6 +73,21 @@ export function GenesisIntake({ ru, draft }: { ru: boolean; draft: GenesisIdeaDr
       setHistory(data as SubmittedIdea[]);
       setHistoryState("loaded");
     } catch { setHistoryState("unavailable"); }
+  }
+
+  async function togglePublicPermission(item: SubmittedIdea) {
+    if(!supabase || consentBusy) return;
+    setConsentBusy(item.id);setConsentMessage(null);
+    try{
+      const {data: userData,error:authError}=await supabase.auth.getUser();
+      if(authError||!userData.user){setConsentMessage(ru?"Сначала войди в VETO.":"Sign in first.");return;}
+      const next=!item.public_opt_in;
+      const {data,error}=await supabase.rpc("veto_genesis_set_public_consent",{p_idea_id:item.id,p_allow:next});
+      if(error||data!==next){setConsentMessage(ru?"Изменение не подтверждено. Разрешение не менялось.":"Consent change not confirmed.");return;}
+      setHistory(prev=>prev.map(v=>v.id===item.id?{...v,public_opt_in:next,published_at:null}:v));
+      setConsentMessage(next?(ru?"Ты разрешил рассмотрение для публикации. Идея останется приватной до одобрения оператора.":"You opted in; publication still requires operator approval."):(ru?"Разрешение отозвано. Публичная публикация снята.":"Consent withdrawn; the idea was unpublished."));
+    }catch{setConsentMessage(ru?"Ошибка соединения. Изменение не подтверждено.":"Connection error; change was not confirmed.");}
+    finally{setConsentBusy(null);}
   }
 
   return <section className="vg-intake" aria-label={ru ? "Отправка идеи команде" : "Submit idea to VETO"}>
@@ -96,8 +113,10 @@ export function GenesisIntake({ ru, draft }: { ru: boolean; draft: GenesisIdeaDr
       {historyState === "loading" && <p role="status">{ru ? "Загружаем..." : "Loading..."}</p>}
       {historyState === "auth" && <p>{ru ? "Нужен вход в VETO." : "Sign in to VETO first."} <a href="/auth?next=%2Fgenesis">{ru ? "Войти" : "Sign in"}</a></p>}
       {historyState === "unavailable" && <p role="status">{ru ? "Сейчас не удалось проверить историю. Это не означает, что заявок нет." : "History is unavailable. This does not imply there are no submissions."}</p>}
+      {consentMessage&&<p role="status" className="vg-intake-message">{consentMessage}</p>}
       {historyState === "loaded" && (history.length ? <div className="vg-intake-list">{history.map(item => <article key={item.id}>
         <span>{friendlyStatus(item.status, ru)}</span><strong>{item.problem}</strong><small>{new Date(item.created_at).toLocaleDateString(ru ? "ru-RU" : "en-US")}</small>
+        <div className="vg-author-public-consent"><span>{item.published_at?(ru?"Публично после проверки":"Public after review"):item.public_opt_in?(ru?"Разрешена публикация после проверки":"Public permission granted; awaiting review"):(ru?"Приватная заявка":"Private submission")}</span><button type="button" disabled={consentBusy!==null} onClick={()=>void togglePublicPermission(item)}>{consentBusy===item.id?(ru?"Обновляем...":"Updating..."):item.public_opt_in?(ru?"Отозвать разрешение":"Withdraw permission"):(ru?"Разрешить публикацию":"Allow public display")}</button></div>
       </article>)}</div> : <p>{ru ? "Отправленных идей пока нет." : "No submitted ideas yet."}</p>)}
     </div>
     <div className="vg-intake-trust"><ShieldCheck size={16}/><span>{ru ? "Оплата не требуется. Взнос Genesis не повышает приоритет предложения." : "No payment required. A Genesis contribution does not buy review priority."}</span><LockKeyhole size={14}/></div>
