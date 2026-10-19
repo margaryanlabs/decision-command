@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowUpRight, Compass, Globe2, Pause, Play, RotateCcw, ShieldCheck, ZoomIn, ZoomOut } from "lucide-react";
 import { WORLD_LAND_RINGS } from "./veto-earth-land";
+import { useWorldEvents, eventMarketResearchLens, type WorldEvent, type WorldEventCategory } from "./use-world-events";
 
 type Hub = {
   id: string; en: string; ru: string; lon: number; lat: number;
@@ -24,6 +25,19 @@ const HUBS: readonly Hub[] = [
 type View = { lon: number; lat: number; zoom: number };
 type Mask = { pixels: Uint8ClampedArray; width: number; height: number };
 type Size = { width:number; height:number };
+type EventCategoryFilter = "all" | WorldEventCategory;
+const EVENT_FILTERS: readonly EventCategoryFilter[] = ["all","earthquake","storm","wildfire","volcano","flood","other"];
+const EVENT_LABELS: Record<EventCategoryFilter,[string,string]> = {
+  all:["Все","All"],earthquake:["Землетрясения","Earthquakes"],storm:["Штормы","Storms"],
+  wildfire:["Пожары","Wildfires"],volcano:["Вулканы","Volcanoes"],flood:["Наводнения","Floods"],other:["Прочее","Other"],
+};
+const EVENT_COLORS:Record<WorldEventCategory,string> = {
+  earthquake:"#eec28c",storm:"#8dcbf6",wildfire:"#f58d70",
+  volcano:"#d9b1ef",flood:"#85dabe",other:"#d4c69a",
+};
+const observedUtc=(value:number,ru:boolean)=>new Date(value).toLocaleString(ru?"ru-RU":"en-US",{
+  timeZone:"UTC",year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",
+})+" UTC";
 const PI = Math.PI;
 const RAD = PI / 180;
 const clamp = (v:number,a:number,b:number) => Math.max(a,Math.min(b,v));
@@ -158,7 +172,7 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string){
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null){
   const dpr=Math.min(window.devicePixelRatio||1,1.4);
   canvas.width=Math.max(1,Math.round(size.width*dpr));
   canvas.height=Math.max(1,Math.round(size.height*dpr));
@@ -185,6 +199,24 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string)
   drawSphere(ctx,cx,cy,radius,view,landMask());
   drawGrid(ctx,cx,cy,radius,view);
 
+  // Only officially sourced, time-validated, geo-referenced events get event pins.
+  for(const observation of events.slice(0,80)){
+    const p=project(observation.longitude,observation.latitude,view,cx,cy,radius);
+    if(p.depth<.025)continue;
+    const active=observation.id===selectedEventId;
+    const color=EVENT_COLORS[observation.category];
+    ctx.save();
+    ctx.beginPath();ctx.arc(p.x,p.y,active?15:8.5,0,PI*2);
+    ctx.fillStyle="rgba(224,232,238,.09)";ctx.fill();
+    ctx.beginPath();ctx.arc(p.x,p.y,active?5.7:3.4,0,PI*2);
+    ctx.fillStyle=color;ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.1;ctx.stroke();
+    if(active){
+      ctx.beginPath();ctx.arc(p.x,p.y,19,0,PI*2);
+      ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.stroke();
+    }
+    ctx.restore();
+  }
   for(const hub of HUBS) {
     const p=project(hub.lon,hub.lat,view,cx,cy,radius);
     if(p.depth<.025)continue;
