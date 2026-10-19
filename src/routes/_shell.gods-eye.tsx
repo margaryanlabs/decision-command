@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { VetoWorldEye } from "@/components/world/veto-world-eye";
+import "@/components/world/veto-world-eye.css";
 import { ArrowRight, Bot, BrainCircuit, ChevronDown, Eye, LayoutDashboard, RadioTower, Search, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { Tag } from "@/components/shared/primitives";
@@ -299,21 +301,28 @@ function GodsEyePage() {
   return (
     <div className="gods-eye-page">
       <WorkspaceWayfinder workspace="gods-eye" />
-      <nav className="veto-eye-waypoints" aria-label={ru ? "Разделы God’s Eye" : "God’s Eye sections"}>
-        <a href="#veto-eye-decision"><span>01</span>{ru ? "Решение и свежесть" : "Decision & freshness"}</a>
-        <a href="#veto-eye-models"><span>02</span>{ru ? "Согласие моделей" : "Model consensus"}</a>
-        <a href="#veto-eye-sensors"><span>03</span>{ru ? "Источники оценок" : "Model sensors"}</a>
-        <a href="#veto-eye-research"><span>04</span>{ru ? "Глубокий анализ" : "Deep analysis"}</a>
+      <nav className="veto-eye-waypoints" aria-label={ru ? "Разделы VETO Eye" : "VETO Eye sections"}>
+        <a href="#veto-eye-world"><span>01</span>{ru ? "Карта мира" : "World map"}</a>
+        <a href="#veto-eye-decision"><span>02</span>{ru ? "Решение и свежесть" : "Decision & freshness"}</a>
+        <a href="#veto-eye-models"><span>03</span>{ru ? "Согласие моделей" : "Model consensus"}</a>
+        <a href="#veto-eye-sensors"><span>04</span>{ru ? "Источники оценок" : "Model sensors"}</a>
+        <a href="#veto-eye-research"><span>05</span>{ru ? "Глубокий анализ" : "Deep analysis"}</a>
       </nav>
+      <VetoWorldEye
+        ru={ru}
+        symbol={symbol}
+        decisionCurrent={decisionCurrent}
+        decisionLabel={decisionActionLabel(presentedState, ru)}
+      />
       <section className="gods-eye-cockpit veto-ds-workspace-hero" data-consensus={consensusLabel}>
         <div className="gods-eye-cockpit__header">
           <div>
-            <div className="veto-kicker">VETO / GOD’S EYE</div>
-            <h1>{ru ? "Почему VETO принимает именно это решение — одним взглядом." : "Why VETO is making this decision — at a glance."}</h1>
+            <div className="veto-kicker">VETO / EYE · DECISION EVIDENCE</div>
+            <h1>{ru ? "Что действительно подтверждено для выбранного актива." : "What the evidence actually confirms for this asset."}</h1>
             <p className="gods-eye-cockpit__lede">
               {ru
-                ? "Сначала итог. Затем — согласие или конфликт независимых моделей. Числа и методология остаются ниже."
-                : "Outcome first. Then agreement or conflict across independent models. Raw numbers and methodology stay below."}
+                ? "Ниже — проверенное решение, свежесть источников и согласие независимых моделей. Глобус выше показывает географию, а не причину движения цены."
+                : "Below: source-verified decision, freshness and independent model consensus. The globe shows geography, not the cause of a price movement."}
             </p>
           </div>
           <div className="gods-eye-selector">
@@ -453,7 +462,7 @@ function GodsEyePage() {
         <div className="gods-eye-next-step">
           <div>
             <span>{ru ? "ЧТО ДАЛЬШЕ" : "WHAT NEXT"}</span>
-            <strong>{ru ? "God’s Eye объясняет evidence. Решение и право на действие остаются отдельными gates." : "God’s Eye explains the evidence. Decision and action authority remain separate gates."}</strong>
+            <strong>{ru ? "VETO Eye показывает географию и evidence. Решение и право на действие остаются отдельными gates." : "VETO Eye shows geography and evidence. Decision and action authority remain separate gates."}</strong>
           </div>
           <div className="gods-eye-next-step__actions">
             <Link to="/app"><LayoutDashboard />{ru ? "Решение" : "Decision"}<ArrowRight /></Link>
@@ -466,7 +475,7 @@ function GodsEyePage() {
         >
           <summary>
             <span>
-              <small>GOD’S EYE / DEEP EVIDENCE</small>
+              <small>VETO EYE / DEEP EVIDENCE</small>
               <strong>{ru ? "Режимы, исследовательский процесс и атлас доказательств" : "Regimes, research workflow and evidence atlas"}</strong>
               <em>{ru ? "Подробные исследования, отдельно от текущего решения" : "Additional research, separate from present trade admission"}</em>
             </span>
