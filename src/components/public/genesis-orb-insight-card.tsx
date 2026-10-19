@@ -1,7 +1,11 @@
-import { useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, Compass, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BookOpenText, Check, Compass, Copy, Lightbulb, X } from "lucide-react";
 import type { GenesisMind } from "./genesis-orb-minds";
 
+/**
+ * Each thought is an editorial interpretation, not a verified direct quotation.
+ * A cinematic quotation layout never substitutes for attribution to original sources.
+ */
 export function GenesisOrbInsightCard({
   mind, ru, index, total, onClose, onPrev, onNext,
 }: {
@@ -9,6 +13,11 @@ export function GenesisOrbInsightCard({
   onClose: () => void; onPrev: () => void; onNext: () => void;
 }) {
   const dialogRef = useRef<HTMLElement>(null);
+  const [view, setView] = useState<"principle" | "meaning">("principle");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => { setView("principle"); setCopied(false); }, [mind.id]);
+
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLButtonElement>(".vg-mind-close")?.focus();
@@ -31,28 +40,65 @@ export function GenesisOrbInsightCard({
     trader: ["ТРЕЙДЕР", "TRADER"], investor: ["ИНВЕСТОР", "INVESTOR"],
     risk: ["РИСК И РЕШЕНИЯ", "RISK THINKER"], macro: ["МАКРО", "MACRO"],
   };
+
+  async function copyThought() {
+    try {
+      await navigator.clipboard.writeText(
+        `${mind.name} — ${mind.principle[ru ? "ru" : "en"]}\n\n${ru ? "Редакционная интерпретация VETO, не дословная цитата." : "VETO editorial interpretation, not a verbatim quotation."}`
+      );
+      setCopied(true);
+    } catch { setCopied(false); }
+  }
+
   return <>
     <button className="vg-mind-scrim" type="button" tabIndex={-1} onClick={onClose}
       aria-label={ru ? "Закрыть карточку" : "Close card"} />
-    <aside className="vg-mind-card" ref={dialogRef} role="dialog" aria-modal="true"
+    <aside className="vg-mind-card vg-mind-dossier" ref={dialogRef} role="dialog" aria-modal="true"
       aria-label={(ru ? "Принцип: " : "Principle: ") + mind.name}>
+      <div className="vg-mind-ambient" aria-hidden="true"><span/><span/><span/></div>
       <div className="vg-mind-card-top">
-        <div className="vg-mind-edition"><Compass size={13}/> VOICES THAT SHAPED MARKETS</div>
+        <div className="vg-mind-edition"><Compass size={13}/> VETO / THE MINDS ARCHIVE</div>
         <button type="button" className="vg-mind-close" onClick={onClose}
           aria-label={ru ? "Закрыть" : "Close"}><X size={18}/></button>
       </div>
       <div className="vg-mind-index">{String(index + 1).padStart(2,"0")} / {String(total).padStart(2,"0")} <span>EDITORIAL CONSTELLATION</span></div>
+      <div className="vg-mind-dossier-icon" aria-hidden="true"><span>✦</span></div>
       <h3>{mind.name}</h3>
       <div className="vg-mind-subtitle">{mind.role[ru ? "ru" : "en"]} <span>·</span> {categoryNames[mind.category][ru ? 0 : 1]}</div>
-      <div className="vg-mind-principle">{mind.principle[ru ? "ru" : "en"]}</div>
-      <p>{mind.explanation[ru ? "ru" : "en"]}</p>
-      <div className="vg-mind-veto-link">
-        <span>WHY IT MATTERS TO VETO</span>
-        <p>{mind.connection[ru ? "ru" : "en"]}</p>
+
+      <div className="vg-mind-tabs" role="tablist" aria-label={ru ? "Режим мысли" : "Insight view"}>
+        <button type="button" role="tab" id="vg-mind-tab-principle" aria-selected={view === "principle"}
+          aria-controls="vg-mind-view" onClick={() => setView("principle")}><BookOpenText size={14}/>{ru ? "Принцип" : "Principle"}</button>
+        <button type="button" role="tab" id="vg-mind-tab-meaning" aria-selected={view === "meaning"}
+          aria-controls="vg-mind-view" onClick={() => setView("meaning")}><Lightbulb size={14}/>{ru ? "Смысл" : "Meaning"}</button>
+      </div>
+      <div className="vg-mind-view" id="vg-mind-view" role="tabpanel"
+        aria-labelledby={view === "principle" ? "vg-mind-tab-principle" : "vg-mind-tab-meaning"} key={mind.id + view}>
+        {view === "principle" ?
+          <div className="vg-mind-principle-scene">
+            <span className="vg-mind-quote-glyph" aria-hidden="true">“</span>
+            <blockquote className="vg-mind-principle">{mind.principle[ru ? "ru" : "en"]}</blockquote>
+            <p className="vg-mind-scene-caption">{ru ? "МЫСЛЬ · РЕДАКЦИОННЫЙ ПЕРЕСКАЗ" : "A PRINCIPLE · EDITORIAL PARAPHRASE"}</p>
+          </div>
+          : <div className="vg-mind-meaning-scene">
+            <span className="vg-label">{ru ? "КОНТЕКСТ" : "THE CONTEXT"}</span>
+            <p>{mind.explanation[ru ? "ru" : "en"]}</p>
+            <div className="vg-mind-veto-link">
+              <span>WHY IT MATTERS TO VETO</span>
+              <p>{mind.connection[ru ? "ru" : "en"]}</p>
+            </div>
+          </div>
+        }
       </div>
       <p className="vg-mind-disclaimer">{ru
         ? "Редакционный пересказ инвестиционного подхода. Не дословная цитата и не участие этой персоны в VETO."
         : "An editorial summary of investment thinking, not a verbatim quote or a VETO endorsement."}</p>
+      <div className="vg-mind-actions">
+        <button type="button" className="vg-mind-copy" onClick={copyThought} aria-label={ru ? "Скопировать принцип" : "Copy principle"}>
+          {copied ? <Check size={15}/> : <Copy size={15}/>}
+          {copied ? (ru ? "Скопировано" : "Copied") : (ru ? "Сохранить мысль" : "Copy this thought")}
+        </button>
+      </div>
       <div className="vg-mind-controls">
         <button type="button" onClick={onPrev}><ArrowLeft size={17}/>{ru ? "Назад" : "Previous"}</button>
         <button type="button" onClick={onNext}>{ru ? "Следующий" : "Next"}<ArrowRight size={17}/></button>
