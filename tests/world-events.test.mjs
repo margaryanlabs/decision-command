@@ -70,3 +70,39 @@ test("Globe event observations are source-driven, not a fake demo event stream",
   assert.doesNotMatch(hook,/Math\.random\(|mockEvents|demoEvents/);
   assert.doesNotMatch(hook,/executeTrade|sendOrder|setKillSwitch/);
 });
+
+
+test("server-first NASA and USGS route is public, source-locked, and fail-closed",()=>{
+  const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+  const server=read("src/components/world/world-feed.functions.ts");
+  const hook=read("src/components/world/use-world-events.ts");
+  const normalized=read("src/domain/world-event-sources.ts");
+  const desk=read("src/components/world/world-events-desk.tsx");
+  const eye=read("src/components/world/veto-world-eye.tsx");
+  assert.match(server,/getPublicWorldObservations=createServerFn\(\{method:"GET"\}\)/);
+  assert.match(server,/Promise\.allSettled\(/);
+  assert.match(server,/getOfficialJson\(WORLD_NASA_URL,"events"\)/);
+  assert.match(server,/getOfficialJson\(WORLD_USGS_URL,"features"\)/);
+  assert.match(server,/normalizeNasaEvents\(results\[0\]\.value,when\)/);
+  assert.match(server,/normalizeUsgsEvents\(results\[1\]\.value,when\)/);
+  assert.match(server,/MAX_JSON_BYTES/);
+  assert.match(server,/AbortSignal\.timeout\(TIMEOUT_MS\)/);
+  assert.match(server,/cached=\{/);
+  assert.match(server,/inFlight=job/);
+  assert.match(server,/snapshot\.feeds\.every\(f=>f\.state==="error"\)/);
+  assert.doesNotMatch(server,/localStorage|supabase|privateKey|token|Math\.random|mockEvents|sendOrder/);
+  assert.match(hook,/getPublicWorldObservations\(\)\.catch\(\(\)=>null\)/);
+  assert.match(hook,/Promise\.race\(/);
+  assert.match(hook,/getJson\(WORLD_NASA_URL,"events",c\.signal\)/);
+  assert.match(hook,/getJson\(WORLD_USGS_URL,"features",c\.signal\)/);
+  assert.match(hook,/setSnapshot\(server\)/);
+  assert.match(hook,/if\(alive\)setRefreshing\(false\)/);
+  assert.match(hook,/const refresh=useCallback\(\(\)=>setRevision\(x=>x\+1\),\[\]\)/);
+  assert.match(normalized,/function officialLink\(/);
+  assert.match(normalized,/function recent\(ms: number \| null/);
+  assert.match(desk,/onRefresh:()=>void/);
+  assert.match(desk,/onClick=\{onRefresh\}/);
+  assert.match(desk,/Last source check:/);
+  assert.match(eye,/const \{events,feeds,refreshing,refresh\}=useWorldEvents\(\)/);
+  assert.match(eye,/onRefresh=\{refresh\}/);
+});
