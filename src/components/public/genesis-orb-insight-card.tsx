@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, BookOpenText, Check, Compass, Copy, Lightbulb, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpenText, Check, Compass, Copy, Download, Lightbulb, X } from "lucide-react";
+import { exportGenesisQuoteCard } from "./genesis-quote-art";
 import type { GenesisMind } from "./genesis-orb-minds";
 
 /**
@@ -16,8 +17,9 @@ export function GenesisOrbInsightCard({
   const dialogRef = useRef<HTMLElement>(null);
   const [view, setView] = useState<"principle" | "meaning">("principle");
   const [copied, setCopied] = useState(false);
+  const [exportStatus, setExportStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  useEffect(() => { setView("principle"); setCopied(false); }, [mind.id]);
+  useEffect(() => { setView("principle"); setCopied(false); setExportStatus("idle"); }, [mind.id]);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -55,6 +57,26 @@ export function GenesisOrbInsightCard({
       );
       setCopied(true);
     } catch { setCopied(false); }
+  }
+
+  async function downloadThought() {
+    if(exportStatus==="saving") return;
+    setExportStatus("saving");
+    try {
+      const blob=await exportGenesisQuoteCard(mind,ru?"ru":"en");
+      const url=URL.createObjectURL(blob);
+      const anchor=document.createElement("a");
+      anchor.href=url;
+      anchor.download="veto-genesis-"+mind.id+"-"+(ru?"ru":"en")+".png";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      // Delay revocation for mobile browser download handling.
+      window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
+      setExportStatus("saved");
+    }catch{
+      setExportStatus("error");
+    }
   }
 
   if (typeof document === "undefined") return null;
@@ -106,7 +128,18 @@ export function GenesisOrbInsightCard({
           {copied ? <Check size={15}/> : <Copy size={15}/>}
           {copied ? (ru ? "Скопировано" : "Copied") : (ru ? "Сохранить мысль" : "Copy this thought")}
         </button>
+        <button type="button" className="vg-mind-story-export" disabled={exportStatus==="saving"} onClick={downloadThought}>
+          <Download size={15}/>
+          {exportStatus==="saving"
+            ? (ru?"Создание PNG…":"Creating PNG…")
+            : (ru?"Карточка для Stories":"Story artwork 9:16")}
+        </button>
       </div>
+      <p className="vg-mind-export-feedback" role="status" aria-live="polite">
+        {exportStatus==="saved" ? (ru?"Карточка PNG создана на устройстве.":"PNG image saved locally.")
+          : exportStatus==="error" ? (ru?"Не удалось сохранить изображение. Попробуй другой браузер.":"Image export failed. Try a different browser.")
+          : ""}
+      </p>
       <div className="vg-mind-controls">
         <button type="button" onClick={onPrev}><ArrowLeft size={17}/>{ru ? "Назад" : "Previous"}</button>
         <button type="button" onClick={onNext}>{ru ? "Следующий" : "Next"}<ArrowRight size={17}/></button>
