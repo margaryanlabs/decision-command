@@ -1,0 +1,50 @@
+/* VETO Eye source-led, seven-day UTC timeline. A compact terminal widget,
+   not a live geopolitics feed or an archived decision simulation. */
+.veto-client-shell .veto-eye-radar{display:grid;gap:0;min-width:0;overflow:hidden;background:linear-gradient(120deg,#111d28,#0a121b);border:1px solid rgba(172,207,225,.19);border-radius:15px;margin:0 0 17px;}
+.veto-client-shell .veto-eye-radar__top{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:20px clamp(15px,2.3vw,28px) 15px;}
+.veto-client-shell .veto-eye-radar__top>div:first-child{max-width:735px;min-width:0;}
+.veto-client-shell .veto-eye-radar__kicker{display:inline-flex;align-items:center;gap:8px;color:#edaf97;font-size:10px;font-weight:790;letter-spacing:.09em;}
+.veto-client-shell .veto-eye-radar__top h3{color:#edf4f7;font-weight:700;line-height:1.13;letter-spacing:-.04em;font-size:clamp(19px,2vw,27px);margin:8px 0;}
+.veto-client-shell .veto-eye-radar__top p{color:#a9c1ce;font-size:11px;line-height:1.7;}
+.veto-client-shell .veto-eye-radar__stats{display:grid;gap:3px;min-width:160px;padding:10px 14px;border:1px solid rgba(198,223,236,.17);border-radius:10px;background:rgba(4,14,24,.4);}
+.veto-client-shell .veto-eye-radar__stats strong{font:740 28px/1.1 ui-monospace,monospace;color:#f1f5f9;}
+.veto-client-shell .veto-eye-radar__stats span{color:#f4b19a;font-size:10px;font-weight:720;}
+.veto-client-shell .veto-eye-radar__stats small{color:#9bb5c5;font-size:9px;line-height:1.5;}
+.veto-client-shell .veto-eye-radar__bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:11px;padding:0 clamp(15px,2.3vw,28px) 14px;}
+.veto-client-shell .veto-eye-radar__days,.veto-client-shell .veto-eye-radar__types{display:flex;align-items:center;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:thin;max-width:100%;}
+.veto-client-shell .veto-eye-radar__days>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#a7bccc;font:700 10px/1 ui-monospace,monospace;margin-right:5px;}
+.veto-client-shell .veto-eye-radar__bar button{display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;min-height:34px;padding:6px 10px;background:rgba(7,19,29,.55);border:1px solid rgba(186,212,229,.16);border-radius:8px;color:#aec4d3;font-size:10px;font-weight:690;}
+.veto-client-shell .veto-eye-radar__bar button[aria-pressed="true"]{border-color:rgba(239,167,137,.55);background:rgba(238,158,125,.15);color:#f8c0a9;}
+.veto-client-shell .veto-eye-radar__stream{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0;padding:0 clamp(15px,2.3vw,28px) 19px;}
+.veto-client-shell .veto-eye-radar__item{display:flex;align-items:stretch;min-width:0;border:1px solid rgba(184,218,238,.16);border-radius:11px;background:rgba(7,18,28,.67);overflow:hidden;}
+.veto-client-shell .veto-eye-radar__item:hover{border-color:rgba(235,174,151,.41);background:rgba(16,37,49,.74);}
+.veto-client-shell .veto-eye-radar__item>button{display:grid;align-content:start;gap:7px;flex:1;min-width:0;padding:13px;text-align:left;}
+.veto-client-shell .veto-eye-radar__origin{justify-self:start;display:inline-block;border-radius:5px;background:rgba(120,181,210,.12);color:#a6d8e5;padding:4px 6px;font:750 9px/1 ui-monospace,monospace;letter-spacing:.065em;}
+.veto-client-shell .veto-eye-radar__origin[data-kind="publication"]{background:rgba(234,168,139,.12);color:#f6c2a9;}
+.veto-client-shell .veto-eye-radar__item strong{color:#e4f0f5;font-size:11px;line-height:1.46;font-weight:670;overflow-wrap:anywhere;}
+.veto-client-shell .veto-eye-radar__item small{display:flex;align-items:center;gap:6px;color:#a4b9c9;font-size:9px;line-height:1.4;}
+.veto-client-shell .veto-eye-radar__item>a{display:flex;align-items:center;justify-content:center;align-self:stretch;flex:none;width:37px;color:#94afc0;border-left:1px solid rgba(170,204,224,.10);}
+.veto-client-shell .veto-eye-radar__item>a:hover{color:#f1b7a0;background:rgba(250,180,140,.08);}
+.veto-client-shell .veto-eye-radar__empty{padding:25px 20px;color:#afc3cf;font-size:11px;line-height:1.7;}
+.veto-client-shell .veto-eye-radar__foot{display:flex;flex-wrap:wrap;gap:8px 25px;border-top:1px solid rgba(195,220,238,.11);padding:10px clamp(15px,2.3vw,28px);color:#94aec1;font-size:10px;line-height:1.65;}
+.veto-client-shell .veto-eye-radar__foot>span{display:inline-flex;align-items:flex-start;gap:7px;}
+.veto-client-shell .veto-eye-radar :is(button,a):focus-visible{outline:2px solid #f0a88c;outline-offset:-2px;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar{background:linear-gradient(125deg,#fff,#eef5f9);border-color:#d8e4ec;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__top h3,html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__stats strong,html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__item strong{color:#223c50;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__top p,html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__foot,html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__item small{color:#587186;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__item,html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__stats,html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__bar button{background:#fff;border-color:#d8e4ec;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__bar button{color:#506a80;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__bar button[aria-pressed="true"]{color:#96513b;background:#fff0e9;border-color:#dfb39f;}
+@media(max-width:1040px){.veto-client-shell .veto-eye-radar__stream{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:680px){
+  .veto-client-shell .veto-eye-radar__top{gap:12px;padding:17px 14px 12px;}
+  .veto-client-shell .veto-eye-radar__stats{min-width:100%;grid-template-columns:50px 1fr;column-gap:10px;}
+  .veto-client-shell .veto-eye-radar__stats strong{grid-row:1/span 2;}
+  .veto-client-shell .veto-eye-radar__stats small{grid-column:2;}
+  .veto-client-shell .veto-eye-radar__bar{padding:0 11px 13px;}
+  .veto-client-shell .veto-eye-radar__days{width:100%;}
+  .veto-client-shell .veto-eye-radar__types{width:100%;}
+  .veto-client-shell .veto-eye-radar__stream{grid-template-columns:1fr;padding:0 11px 15px;max-height:330px;overflow-y:auto;}
+  .veto-client-shell .veto-eye-radar__foot{padding:12px 14px;}
+}
+@media(prefers-reduced-motion:reduce){.veto-client-shell .veto-eye-radar *{scroll-behavior:auto;}}
