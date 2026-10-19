@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { normalizeNasaEvents,normalizeUsgsEvents,WORLD_NASA_URL,WORLD_USGS_URL,
   type WorldEvent } from "@/domain/world-event-sources";
-import { measuredBtcReaction, type EyeMarketReaction } from "@/domain/eye-event-research";
+import { measuredBtcReaction, type EyeMarketReaction, type EyeSpotSymbol } from "@/domain/eye-event-research";
 
 /** Read-only, public measurement. The client's event id is NOT trusted:
  * re-check against bounded official upstream feeds before any price lookup.
@@ -41,11 +41,12 @@ async function lookupOfficial(id:string):Promise<WorldEvent|null>{
   for(const item of events){stored.set(item.id,{until:now+TTL_MS,event:item});}
   return events.find(item=>item.id===id)??null;
 }
-async function measured(id:string):Promise<EyeMarketReaction|null>{
+async function measured(id:string,symbol:EyeSpotSymbol):Promise<EyeMarketReaction|null>{
   const event=await lookupOfficial(id);
   if(!event)return null;
   const now=Date.now();
-  const saved=reactionCache.get(id);
+  const cacheKey=id+"|"+symbol;
+  const saved=reactionCache.get(cacheKey);
   if(saved && saved.until>now)return saved.value;
   // Even a recent observation can have measured pre-event BTC context;
   // post-observation windows remain unavailable until fully complete.
@@ -55,7 +56,7 @@ async function measured(id:string):Promise<EyeMarketReaction|null>{
     const target=event.observedAt+minutes*60000;
     if(now<target+120000)return null;
     const q=new URL("https://api.binance.com/api/v3/klines");
-    q.searchParams.set("symbol","BTCUSDT");
+    q.searchParams.set("symbol",symbol);
     q.searchParams.set("interval","1m");
     q.searchParams.set("startTime",String(target));
     q.searchParams.set("endTime",String(target+120000));
@@ -71,21 +72,23 @@ async function measured(id:string):Promise<EyeMarketReaction|null>{
     const row=results[index];
     if(row?.status==="fulfilled")candles[String(offset)]=row.value;
   });
-  const reaction=measuredBtcReaction(id,event.observedAt,candles,now);
-  reactionCache.set(id,{until:now+TTL_MS,value:reaction});
+  const reaction=measuredBtcReaction(id,event.observedAt,candles,now,symbol);
+  reactionCache.set(cacheKey,{until:now+TTL_MS,value:reaction});
   return reaction;
 }
 export const getMeasuredWorldReaction=createServerFn({method:"GET"})
-  .inputValidator((raw:{eventId:string})=>({
+  .inputValidator((raw:{eventId:string;symbol?:string})=>({
     eventId:typeof raw?.eventId==="string"&&
       /^(?:usgs|nasa):[a-zA-Z0-9_.-]{1,90}$/.test(raw.eventId)?raw.eventId:"",
+    symbol:raw?.symbol==="ETHUSDT"?"ETHUSDT" as const:"BTCUSDT" as const,
   }))
   .handler(async({data}):Promise<EyeMarketReaction|null>=>{
     if(!data.eventId)return null;
-    const working=concurrent.get(data.eventId);
+    const cacheKey=data.eventId+"|"+data.symbol;
+    const working=concurrent.get(cacheKey);
     if(working)return working;
-    const job=measured(data.eventId).catch(()=>null);
-    concurrent.set(data.eventId,job);
+    const job=measured(data.eventId,data.symbol).catch(()=>null);
+    concurrent.set(cacheKey,job);
     try{return await job;}
-    finally{concurrent.delete(data.eventId);}
+    finally{concurrent.delete(cacheKey);}
   });
