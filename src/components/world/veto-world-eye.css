@@ -254,3 +254,172 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__foot {
   .veto-client-shell .veto-world-eye__controls button,
   .veto-client-shell .veto-world-eye__city {transition:none;}
 }
+
+
+/* VETO Eye / Satellite observatory visual uplift
+ * A NASA Blue Marble historic texture can appear when imagery proxy works.
+ * This does not alter any source-verified observations or risk permissions.
+ */
+.veto-client-shell .veto-world-eye__stage {
+  grid-template-columns:minmax(0,1fr) minmax(205px,245px);
+  min-height:640px;
+  background:#060e18;
+}
+.veto-client-shell .veto-world-eye__canvas-wrap {
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 58% 48%,rgba(32,75,105,.16),transparent 65%),
+    linear-gradient(130deg,#06101a,#090f19);
+}
+.veto-client-shell .veto-world-eye__canvas {
+  height:640px;
+  image-rendering:auto;
+}
+.veto-client-shell .veto-world-eye__head {
+  padding-top:clamp(26px,3vw,40px);
+  padding-bottom:clamp(26px,3vw,39px);
+  background:
+    radial-gradient(ellipse at 82% -35%,rgba(49,114,151,.12),transparent 62%),
+    linear-gradient(148deg,#121e2b,#0b141f);
+}
+.veto-client-shell .veto-world-eye__head h2 {
+  max-width:780px;
+  font-size:clamp(29px,3.65vw,49px);
+  line-height:1.085;
+  letter-spacing:-.052em;
+}
+.veto-client-shell .veto-world-eye__head p {
+  max-width:730px;
+  font-size:12px;
+  line-height:1.85;
+}
+.veto-client-shell .veto-world-eye__desk {
+  min-height:640px;
+  background:linear-gradient(167deg,#101e2b,#101924 70%,#111c28);
+  padding:22px 15px;
+}
+.veto-client-shell .veto-world-eye__city {
+  min-height:40px;
+}
+.veto-client-shell .veto-world-eye__city-list {gap:5px;}
+.veto-client-shell .veto-world-eye__focus {
+  border-color:rgba(168,202,222,.20);
+  background:rgba(4,13,22,.55);
+}
+.veto-client-shell .veto-world-eye__live-flag {
+  top:24px;
+  right:24px;
+  z-index:2;
+  border-color:rgba(168,203,226,.22);
+  background:rgba(8,19,30,.87);
+  box-shadow:0 8px 34px rgba(0,0,0,.2);
+}
+.veto-client-shell .veto-world-eye__controls {
+  left:22px;
+  bottom:26px;
+  z-index:2;
+}
+.veto-client-shell .veto-world-eye__controls button {
+  width:43px;
+  height:43px;
+  backdrop-filter:blur(16px);
+  background:rgba(13,29,42,.87);
+}
+.veto-client-shell .veto-world-eye__coordinate {
+  bottom:34px;
+  right:26px;
+  color:#adcadc;
+}
+.veto-client-shell .veto-world-eye__satellite-caption {
+  position:absolute;
+  left:22px;
+  top:24px;
+  z-index:2;
+  display:grid;
+  grid-template-columns:8px 1fr;
+  column-gap:10px;
+  row-gap:5px;
+  max-width:calc(100% - 265px);
+  padding:12px 14px;
+  border:1px solid rgba(146,186,211,.24);
+  border-radius:12px;
+  background:rgba(8,19,29,.85);
+  box-shadow:0 12px 28px rgba(0,0,0,.20);
+  backdrop-filter:blur(14px);
+  pointer-events:none;
+}
+.veto-client-shell .veto-world-eye__satellite-dot {
+  grid-row:1/span 2;
+  align-self:center;
+  height:7px;
+  width:7px;
+  border-radius:50%;
+  background:#82d2d5;
+  box-shadow:0 0 0 3px rgba(130,210,213,.10);
+}
+.veto-client-shell .veto-world-eye__satellite-caption strong {
+  display:block;
+  color:#e0edf4;
+  font:750 10px/1.2 ui-monospace,monospace;
+  letter-spacing:.075em;
+  white-space:nowrap;
+}
+.veto-client-shell .veto-world-eye__satellite-caption small {
+  display:block;
+  color:#9cb8ca;
+  font-size:10px;
+  line-height:1.3;
+}
+@media(max-width:1200px){
+  .veto-client-shell .veto-world-eye__stage {
+    grid-template-columns:minmax(0,1fr) 220px;
+  }
+}
+@media(max-width:1050px){
+  .veto-client-shell .veto-world-eye__stage {
+    grid-template-columns:minmax(0,1fr) 220px;
+  }
+  .veto-client-shell .veto-world-eye__satellite-caption {
+    left:15px;
+    top:15px;
+  }
+  .veto-client-shell .veto-world-eye__live-flag {
+    right:15px;
+    top:15px;
+  }
+}
+@media(max-width:740px){
+  .veto-client-shell .veto-world-eye__stage {min-height:0;display:flex;flex-direction:column;}
+  .veto-client-shell .veto-world-eye__canvas {height:415px;}
+  .veto-client-shell .veto-world-eye__desk {min-height:0;}
+  .veto-client-shell .veto-world-eye__live-flag {
+    top:61px;
+    left:13px;
+    right:auto;
+    font-size:8px;
+  }
+  .veto-client-shell .veto-world-eye__satellite-caption {
+    top:12px;
+    left:12px;
+    max-width:calc(100% - 24px);
+    padding:9px 12px;
+  }
+  .veto-client-shell .veto-world-eye__controls {left:12px;bottom:13px;}
+  .veto-client-shell .veto-world-eye__controls button {width:39px;height:39px;}
+  .veto-client-shell .veto-world-eye__coordinate {right:12px;bottom:17px;font-size:9px;}
+}
+@media(max-width:400px){
+  .veto-client-shell .veto-world-eye__satellite-caption small {font-size:9px;}
+  .veto-client-shell .veto-world-eye__satellite-caption strong {font-size:9px;}
+  .veto-client-shell .veto-world-eye__coordinate {right:8px;bottom:75px;}
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__head {
+  background:linear-gradient(155deg,#fdfefe,#f0f5f9);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__desk {
+  background:linear-gradient(150deg,#fff,#f3f8fb);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__focus {
+  background:#fff;
+  border-color:#d8e5ed;
+}
