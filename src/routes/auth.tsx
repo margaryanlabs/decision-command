@@ -207,7 +207,13 @@ function AuthPage() {
   }, [locale]);
 
   useEffect(() => {
-    if (!supabase) return;
+    // Password sign-in must not refresh an old/stale Supabase session first.
+    // On a busy Auth database this unnecessary getSession() competes with
+    // signInWithPassword() and can trigger another 500/504 or hold the auth lock.
+    // Only an email confirmation/recovery callback needs to restore its session.
+    if (!supabase || typeof window === "undefined") return;
+    const callbackIntent = new URLSearchParams(window.location.search).get("intent");
+    if (callbackIntent !== "confirm" && callbackIntent !== "recovery") return;
     let active = true;
     const resolveCallback = (intent: string | null, isRecoveryEvent = false) => {
       if (!active) return;
