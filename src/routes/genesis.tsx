@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Feather,
   Fingerprint, Heart, LockKeyhole, Quote, Share2, ShieldCheck, Sparkles, Users2,
@@ -12,6 +12,8 @@ import { GenesisCoCreate } from "@/components/public/genesis-co-create";
 import { GenesisPublicGallery } from "@/components/public/genesis-public-gallery";
 import { GenesisLivingOrb } from "@/components/public/genesis-living-orb";
 import { GenesisMotionCard } from "@/components/public/genesis-motion-card";
+import { GenesisStarCeremony } from "@/components/public/genesis-star-ceremony";
+import "../genesis-cinematic-hero.css";
 
 export const Route = createFileRoute("/genesis")({
   head: () => ({
@@ -129,6 +131,9 @@ function GenesisPage() {
   const [message, setMessage] = useState("");
   const [author, setAuthor] = useState("");
   const [card, setCard] = useState<DraftCard | null>(null);
+  const [ceremonySequence, setCeremonySequence] = useState(0);
+  const [ceremonyOpen, setCeremonyOpen] = useState(false);
+  const closeCeremony = useCallback(() => setCeremonyOpen(false), []);
   const [feedback, setFeedback] = useState("");
   const [expandedExample, setExpandedExample] = useState(0);
   const prompt: Record<Category, { ru: string; en: string }> = {
@@ -143,12 +148,12 @@ function GenesisPage() {
     nav: ru ? "Коллекция" : "The collection",
     create: ru ? "Создать карточку" : "Create your card",
     story: ru ? "История проекта" : "Our story",
-    intro: ru ? "ОСНОВАТЕЛИ / ПЕРВОЕ ПОКОЛЕНИЕ VETO" : "FOUNDERS / THE FIRST GENERATION OF VETO",
-    heroA: ru ? "Некоторые уроки" : "Some lessons",
-    heroB: ru ? "стоят дороже денег." : "cost more than money.",
-    desc: ru ? "Уроки, советы и идеи, которые стоит сохранить. Оставь свою историю или помоги придумать будущее VETO — первые 10 000 голосов вокруг культуры решений и риска." : "Lessons and ideas worth keeping. Share your story or help shape VETO — the first 10,000 voices around decision-making and risk.",
-    primary: ru ? "Оставить свой след" : "Leave your mark",
-    secondary: ru ? "Реальные идеи" : "Explore real ideas",
+    intro: ru ? "VETO GENESIS / СОЗВЕЗДИЕ МЫШЛЕНИЯ" : "VETO GENESIS / THE CONSTELLATION OF MINDS",
+    heroA: ru ? "Некоторые идеи" : "Some ideas",
+    heroB: ru ? "переживают рынки." : "outlive markets.",
+    desc: ru ? "Рынки меняются. Настоящие принципы остаются. Исследуй идеи выдающихся инвесторов и трейдеров, а затем зажги собственную звезду — мысль, которую стоит передать дальше." : "Markets change. Great principles endure. Explore the thinking of extraordinary investors and traders — then illuminate your own idea, something worth passing on.",
+    primary: ru ? "Зажечь свою звезду" : "Light your star",
+    secondary: ru ? "Исследовать созвездие" : "Explore the constellation",
     nonLaunch: ru ? "ПРЕДПРОСМОТР · ВЗНОСЫ НЕ ПРИНИМАЮТСЯ" : "CONCEPT PREVIEW · PAYMENTS NOT OPEN",
     howTitle: ru ? "Не очередная цитата. Твой след." : "Not another quote. Your mark.",
     howBody: ru ? "Можно поделиться опытом, а можно предложить то, чего не хватает рынку. Оба способа бесплатны. Genesis — будущая коллекция первых сторонников продукта." : "Share a lesson worth remembering or propose something the market still needs. Both paths are free. Genesis may later recognize early supporters.",
@@ -185,7 +190,13 @@ function GenesisPage() {
       return;
     }
     setCard({ category, message: message.trim(), author: author.trim().slice(0, 50) || (ru ? "Анонимный участник" : "Anonymous contributor") });
-    requestAnimationFrame(() => document.getElementById("genesis-preview")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    setCeremonySequence(prev => prev + 1);
+    setCeremonyOpen(true);
+    // Bring the actual star-birth scene into view instead of leaving users looking at a form.
+    requestAnimationFrame(() => document.getElementById("genesis-heading")?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "center",
+    }));
   }
 
   async function shareCard() {
@@ -218,15 +229,22 @@ function GenesisPage() {
       <section className="vg-hero" aria-labelledby="genesis-heading">
         <div className="vg-hero-copy">
           <span className="vg-eyebrow"><span className="vg-red-dot" /> {copy.intro}</span>
-          <h1 id="genesis-heading">{copy.heroA}<br/><em>{copy.heroB}</em></h1>
+          <h1 id="genesis-heading">{copy.heroA}<br/><em className="vg-hero-heading-accent">{copy.heroB}</em></h1>
           <p>{copy.desc}</p>
           <div className="vg-actions">
             <a href="#genesis-create" className="vg-button vg-button-primary">{copy.primary}<ArrowRight size={18}/></a>
-            <a href="#genesis-gallery" className="vg-button vg-button-ghost">{copy.secondary}<ArrowUpRight size={17}/></a>
+            <a href="#genesis-minds" className="vg-button vg-button-ghost">{copy.secondary}<ArrowUpRight size={17}/></a>
+          </div>
+          <div className="vg-hero-manifesto">
+            <span>THE IDEA / 01</span>
+            <p>{ru ? <>Мы помним не каждую сделку. <strong>Мы помним решения, которые изменили нас.</strong></> : <>We don't remember every trade. <strong>We remember the decisions that changed us.</strong></>}</p>
           </div>
           <div className="vg-hero-meta"><span><LockKeyhole size={13}/>{copy.nonLaunch}</span></div>
         </div>
         <GenesisLivingOrb ru={ru} personalStar={card} />
+        <a href="#genesis-mission" className="vg-hero-scroll">{ru ? "ОТКРЫТЬ ИСТОРИЮ" : "DISCOVER THE STORY"} <ArrowDown size={15}/></a>
+        {ceremonyOpen && <GenesisStarCeremony key={ceremonySequence}
+          star={card} sequence={ceremonySequence} ru={ru} onClose={closeCeremony} />}
       </section>
 
       <section className="vg-entry-paths" aria-label={ru ? "Выберите, как участвовать" : "Choose how to participate"}>
