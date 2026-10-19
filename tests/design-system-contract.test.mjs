@@ -560,3 +560,55 @@ test("Markets, God's Eye and Agent retain source-driven decisions and authority 
   assert.match(agent, /disabled=\{mode === "GUARDED_LIVE"\}/);
   assert.match(agent, /humanAuthority\(effectiveAuthority, ru\)/);
 });
+
+test("Command waypoints point to real observed sections and missing history stays honest", () => {
+  const source = root("src/components/command/decision-experience.tsx");
+  for (const anchor of ["veto-command-market", "veto-command-evidence", "veto-command-personal"]) {
+    assert.match(source, new RegExp('href="#' + anchor + '"'));
+    assert.match(source, new RegExp('id="' + anchor + '"'));
+  }
+  assert.match(source, /Only observed events can appear here/);
+  assert.match(source, /to="\/runtime" className="veto-command-empty__action"/);
+  assert.match(source, /const decisionCurrent = isCurrentDecision\(snapshot, radar\.now\)/);
+  assert.match(source, /presentedState === "ENTER_LONG" \|\| presentedState === "ENTER_SHORT"/);
+});
+
+test("Agent workflow keeps one intact risk authority chain and names unreliable evidence", () => {
+  const source = root("src/routes/_shell.bots.tsx");
+  for (const anchor of ["veto-agent-mission", "veto-agent-modes", "veto-agent-paper", "veto-agent-gates"]) {
+    assert.match(source, new RegExp('href="#' + anchor + '"'));
+    assert.match(source, new RegExp('id="' + anchor + '"'));
+  }
+  assert.match(source, /const confirmedChecks = gates\.filter\(\(\[, ok\]\) => ok\)\.length/);
+  assert.match(source, /not a trading authorization/i);
+  assert.match(source, /admissionTrusted \? candidateLabel\(focus\?\.candidate_action, ru\) : \(ru \? "Не подтверждён"/);
+  assert.match(source, /marketObserved && market\?\.price/);
+  assert.match(source, /aria-pressed=\{selected\}/);
+  assert.match(source, /<PaperSessionWorkbench/);
+  assert.match(source, /<ServerPaperPortfolio ru=\{ru\} \/>/);
+  assert.match(source, /onClick=\{toggleKill\}/);
+  assert.match(source, /disabled=\{mode === "GUARDED_LIVE"\}/);
+  assert.match(source, /liveTransportAvailable: false/);
+  assert.match(source, /liveServerEnabled: false/);
+  assert.match(source, /liveArmed: false/);
+  assert.doesNotMatch(source, /All current \{mode === "GUARDED_LIVE"/);
+});
+
+test("Command and Agent workflow refinement uses compact, keyboard-ready responsive surfaces", () => {
+  const shell = root("src/components/shell/app-shell.tsx");
+  const css = root("src/components/shell/veto-command-agent-workflow.css");
+  assert.match(shell, /import "\.\/veto-command-agent-workflow\.css"/);
+  for (const selector of [
+    ".veto-command-waypoints", ".veto-agent-workflow-nav", ".veto-agent-readiness",
+    ".veto-agent-paper-suite", ".veto-agent-gates-section", ".veto-agent-modes"
+  ]) {
+    assert.ok(css.includes(selector), selector);
+  }
+  assert.match(css, /grid-auto-flow:\s*column/);
+  assert.match(css, /scroll-snap-type:\s*x proximity/);
+  assert.match(css, /scroll-margin-top:/);
+  assert.match(css, /data-veto-appearance="light"/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /:focus-visible/);
+  assert.doesNotMatch(css, /\.veto-home-method__card/);
+});

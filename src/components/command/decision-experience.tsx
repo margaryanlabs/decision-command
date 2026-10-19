@@ -1152,7 +1152,21 @@ export function DecisionWorkspace() {
         </div>
       </div>
 
-      <div className="decision-market-context" aria-label={ru ? "Рынок и реальные переходы решения" : "Market and recorded decision changes"}>
+      <nav className="veto-command-waypoints" aria-label={ru ? "Разделы текущего решения" : "Decision sections"}>
+        <span className="veto-command-waypoints__caption">
+          {ru ? "ДАЛЬШЕ В АНАЛИЗЕ" : "CONTINUE INVESTIGATING"}
+        </span>
+        <a href="#veto-command-market" className="veto-command-waypoints__link">
+          <Clock3 size={15} aria-hidden="true" />{ru ? "Рынок и переходы" : "Market & changes"}
+        </a>
+        <a href="#veto-command-evidence" className="veto-command-waypoints__link">
+          <Info size={15} aria-hidden="true" />{ru ? "Проверка источников" : "Source verification"}
+        </a>
+        <a href="#veto-command-personal" className="veto-command-waypoints__link">
+          <ArrowUpRight size={15} aria-hidden="true" />{ru ? "Мой риск-контекст" : "Personal risk context"}
+        </a>
+      </nav>
+      <div id="veto-command-market" className="decision-market-context" aria-label={ru ? "Рынок и реальные переходы решения" : "Market and recorded decision changes"}>
         <CommandMarketTrace symbol={snapshot.symbol} />
         <section className="my-veto-events">
           <div className="my-veto-events__head"><div className="observatory-label">DECISION MEMORY / TIMELINE</div><h2>{ru ? "Как менялось решение" : "How the decision changed"}</h2>
@@ -1166,9 +1180,12 @@ export function DecisionWorkspace() {
                 <span>{event.source.replaceAll("_"," ")}</span>
                 <p>{decisionReason(event.summaryCode, ru)}</p>
               </li>)}</ol>
-            : <div className="my-veto-events__empty"><Clock3 size={21}/>
-                <strong>{ru ? "Переходов пока нет" : "No observed changes yet"}</strong>
-                <span>{ru ? "Лента заполнится только реальными событиями." : "Only real observed events will appear here."}</span>
+            : <div className="my-veto-events__empty" role="status"><Clock3 size={21}/>
+                <strong>{ru ? "Подтверждённых переходов ещё нет" : "No confirmed changes yet"}</strong>
+                <span>{ru ? "Историю не заменяем примерами: реальные события появятся по мере наблюдения." : "We never substitute examples for history. Only observed events can appear here."}</span>
+                <Link to="/runtime" className="veto-command-empty__action">
+                  {ru ? "Проверить состояние источников" : "Check source health"} <ArrowUpRight size={14} aria-hidden="true" />
+                </Link>
               </div>}
           <Link to="/behavior-memory">{ru ? "Память решений" : "Decision memory"}<ArrowUpRight size={15}/></Link>
         </section>
@@ -1207,7 +1224,7 @@ export function DecisionWorkspace() {
         <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} />
       </details>
 
-      <section className="decision-evidence-command">
+      <section id="veto-command-evidence" className="decision-evidence-command">
         <div className="decision-evidence-command__head">
           <div>
             <span>{ru ? "03 / ЖИВЫЕ ДОКАЗАТЕЛЬСТВА" : "03 / LIVE EVIDENCE"}</span>
@@ -1221,7 +1238,7 @@ export function DecisionWorkspace() {
         <LiveEvidenceRail symbol={snapshot.symbol} />
       </section>
 
-      <section className="decision-personal-command">
+      <section id="veto-command-personal" className="decision-personal-command">
         <div className="decision-personal-command__head">
           <span>{ru ? "04 / ВАШ КОНТЕКСТ" : "04 / YOUR CONTEXT"}</span>
           <strong>{ru ? "Рынок — один. Допустимый риск — персональный." : "The market is shared. Admissible risk is personal."}</strong>
