@@ -12,7 +12,8 @@ test("Your Star is derived from confirmed local card, never a fabricated founder
   assert.match(route,/\{card&&<div id="genesis-motion"/);
   assert.match(orb,/personalRef\.current/);
   assert.match(orb,/setShowPersonal\(true\)/);
-  assert.match(orb,/id:"your-star"/);\n  assert.match(orb,/resolveOrbTap\\(/);
+  assert.match(orb,/id:"your-star"/);
+  assert.match(orb,/resolveOrbTap\(/);
   assert.match(orb,/not real participants/);
   assert.match(match,/NOT AI analysis or an attribution of a quotation/);
   assert.match(match,/GenesisPersonalStar/);
