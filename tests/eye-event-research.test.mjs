@@ -106,7 +106,7 @@ test("pre-event BTC baseline requires validated Binance candles on both sides of
   assert.equal(measured.baseline60m.lastCandleAt,eventAt);
   assert.equal(measured.rows.length,3);
   assert.equal(measured.rows[1]?.status,"OBSERVED");
-  assert.ok(measured.rows[1]!.changePct!==measured.baseline60m.changePct);
+  assert.ok(measured.rows[1]?.changePct!==measured.baseline60m.changePct);
   const missing=measuredBtcReaction("usgs:quake",eventAt,{...candles,"-60":[]},now);
   assert.equal(missing.baseline60m.status,"NOT_MEASURED");
   assert.equal(missing.baseline60m.changePct,null);
