@@ -9,6 +9,7 @@ const TWO_PI = Math.PI * 2;
 const NUM_DOTS = 280;
 
 // Deterministic *illustrative* lights, not participant counts or customer data.
+// These featured positions are editorial illustrations, not real participants.
 const SPHERE_DOTS: Dot3[] = Array.from({ length: NUM_DOTS }, (_, i) => {
   const y = 1 - (i + 0.5) * 2 / NUM_DOTS;
   const a = i * Math.PI * (3 - Math.sqrt(5));
