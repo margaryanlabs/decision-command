@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getPublicWorldFeeds } from "./world-source.functions";
 
 /** Official, georeferenced observations only. No extrapolation from headlines. */
 export type WorldEventCategory = "earthquake" | "storm" | "wildfire" | "volcano" | "flood" | "other";
@@ -23,7 +24,7 @@ export const WORLD_NASA_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?status=
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const FUTURE_TOLERANCE_MS = 10 * 60 * 1000;
 const POLL_MS = 5 * 60 * 1000;
-const REQUEST_TIMEOUT_MS = 12_000;
+const REQUEST_TIMEOUT_MS = 17_000;
 const MAX_PER_SOURCE = 70;
 
 function obj(x: unknown): Record<string,unknown> | null {
@@ -116,48 +117,61 @@ function emptyFeeds(): WorldFeedStatus[] {
     {source:"USGS",state:"loading",fetchedAt:null,count:0},
   ];
 }
-async function getJson(url:string,root:"events"|"features",signal:AbortSignal):Promise<unknown> {
-  const response=await fetch(url,{signal,cache:"no-store",headers:{Accept:"application/json"}});
-  if(!response.ok)throw Error("HTTP "+response.status);
-  const payload:unknown=await response.json();
-  if(!Array.isArray(obj(payload)?.[root]))throw Error("Invalid official feed schema");
-  return payload;
-}
+/** Each public visitor uses the same-origin VETO source transport.
+ * Cached official payloads are normalized here using the exact same fail-closed
+ * NASA/USGS timestamp, coordinate, URL and magnitude checks as before.
+ * A failed source never contributes stale positions to the "live" globe.
+ */
 export function useWorldEvents(): WorldEventsSnapshot {
   const [snapshot,setSnapshot]=useState<WorldEventsSnapshot>({events:[],feeds:emptyFeeds()});
   useEffect(()=>{
     let alive=true;
-    let controller:AbortController|null=null;
+    let generation=0;
     const poll=async()=>{
-      controller?.abort();
-      const c=new AbortController();
-      controller=c;
-      const timeout=window.setTimeout(()=>c.abort(),REQUEST_TIMEOUT_MS);
-      // Older data are removed on each poll; a failed refresh never remains 'LIVE'.
-      setSnapshot({events:[],feeds:emptyFeeds()});
+      const current=++generation;
+      setSnapshot(previous=>({
+        events:previous.events,
+        feeds:previous.feeds.map(feed=>({...feed,state:"loading"})),
+      }));
       const now=Date.now();
+      let deadline:number|null=null;
       try {
-        const jobs=await Promise.allSettled([
-          getJson(WORLD_NASA_URL,"events",c.signal),
-          getJson(WORLD_USGS_URL,"features",c.signal),
+        const result=await Promise.race([
+          getPublicWorldFeeds(),
+          new Promise<never>((_,reject)=>{
+            deadline=window.setTimeout(()=>reject(Error("Official source timeout")),REQUEST_TIMEOUT_MS);
+          }),
         ]);
-        // A timeout is a failed source read, not an infinite loading state.
-        // Superseded requests and unmounted components must not update UI.
-        if(!alive || controller !== c)return;
-        const nasa=jobs[0]?.status==="fulfilled"?normalizeNasaEvents(jobs[0].value,now):[];
-        const usgs=jobs[1]?.status==="fulfilled"?normalizeUsgsEvents(jobs[1].value,now):[];
+        if(!alive||current!==generation)return;
+        const nasaState=result.feeds.find(f=>f.source==="NASA EONET");
+        const usgsState=result.feeds.find(f=>f.source==="USGS");
+        const nasa=nasaState?.state==="ready"?normalizeNasaEvents(nasaState.payload,now):[];
+        const usgs=usgsState?.state==="ready"?normalizeUsgsEvents(usgsState.payload,now):[];
         setSnapshot({
           events:[...nasa,...usgs].sort((a,b)=>b.observedAt-a.observedAt),
           feeds:[
-            {source:"NASA EONET",state:jobs[0]?.status==="fulfilled"?"ready":"error",fetchedAt:jobs[0]?.status==="fulfilled"?Date.now():null,count:nasa.length},
-            {source:"USGS",state:jobs[1]?.status==="fulfilled"?"ready":"error",fetchedAt:jobs[1]?.status==="fulfilled"?Date.now():null,count:usgs.length},
+            {source:"NASA EONET",state:nasaState?.state==="ready"?"ready":"error",
+              fetchedAt:nasaState?.state==="ready"?nasaState.checkedAt:null,count:nasa.length},
+            {source:"USGS",state:usgsState?.state==="ready"?"ready":"error",
+              fetchedAt:usgsState?.state==="ready"?usgsState.checkedAt:null,count:usgs.length},
           ],
         });
-      } finally {window.clearTimeout(timeout);}
+      }catch{
+        if(!alive||current!==generation)return;
+        setSnapshot({
+          events:[],
+          feeds:[
+            {source:"NASA EONET",state:"error",fetchedAt:null,count:0},
+            {source:"USGS",state:"error",fetchedAt:null,count:0},
+          ],
+        });
+      }finally{
+        if(deadline!==null)window.clearTimeout(deadline);
+      }
     };
     void poll();
     const interval=window.setInterval(()=>{void poll();},POLL_MS);
-    return()=>{alive=false;controller?.abort();window.clearInterval(interval);};
+    return()=>{alive=false;generation++;window.clearInterval(interval);};
   },[]);
   return snapshot;
 }
