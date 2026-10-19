@@ -141,7 +141,9 @@ export function useWorldEvents(): WorldEventsSnapshot {
           getJson(WORLD_NASA_URL,"events",c.signal),
           getJson(WORLD_USGS_URL,"features",c.signal),
         ]);
-        if(!alive || c.signal.aborted)return;
+        // A timeout is a failed source read, not an infinite loading state.
+        // Superseded requests and unmounted components must not update UI.
+        if(!alive || controller !== c)return;
         const nasa=jobs[0]?.status==="fulfilled"?normalizeNasaEvents(jobs[0].value,now):[];
         const usgs=jobs[1]?.status==="fulfilled"?normalizeUsgsEvents(jobs[1].value,now):[];
         setSnapshot({
