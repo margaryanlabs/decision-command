@@ -734,3 +734,49 @@ test("Capital/outcomes desk has compact accessible light and mobile presentation
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /:focus-visible/);
 });
+
+test("Authenticated mobile VETO has four core destinations and functional More drawer", () => {
+  const shell = root("src/components/shell/app-shell.tsx");
+  const nav = root("src/components/shell/nav.ts");
+  assert.match(shell, /const mobileTabs = authenticated \? PRIMARY_NAV\.slice\(0, 4\) : PUBLIC_NAV/);
+  assert.match(shell, /const mobileMoreActive = authenticated && !mobileTabs\.some/);
+  assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-3"/);
+  assert.match(shell, /className="veto-mobile-drawer w-72/);
+  assert.match(shell, /onClick=\{\(\) => setMobileNav\(true\)\}/);
+  assert.match(shell, /aria-expanded=\{mobileNav\}/);
+  assert.match(shell, /aria-current=\{active \? "page" : undefined\}/);
+  assert.match(shell, /className=\{cn\(\s*"veto-mobile-more/);
+  assert.match(shell, /Открыть все разделы VETO/);
+  const core = nav.slice(nav.indexOf("export const PRIMARY_NAV"),nav.indexOf("export const PUBLIC_NAV"));
+  const destinations = ["/app","/markets","/portfolio","/bots"].map(p=>core.indexOf('to: "'+p+'"'));
+  assert.ok(destinations.every((n,i)=>n>=0 && (i===0 || n>destinations[i-1])));
+  assert.match(nav, /to: "\/paper-trading"/);
+  assert.match(nav, /to: "\/research-terminal"/);
+  assert.match(nav, /to: "\/analytics"/);
+  assert.match(nav, /to: "\/gods-eye"/);
+});
+
+test("Terminal remains keyboard-ready and light-mode mobile drawer works outside root portal", () => {
+  const shell = root("src/components/shell/app-shell.tsx");
+  const css = root("src/components/shell/veto-shell-final-polish.css");
+  assert.match(shell, /import "\.\/veto-shell-final-polish\.css";/);
+  assert.match(shell, /className="veto-skip-link" href="#veto-main-content"/);
+  assert.match(shell, /id="veto-main-content" tabIndex=\{-1\}/);
+  assert.match(shell, /Ctrl \/ ⌘ K/);
+  assert.match(css, /html\[data-veto-appearance="light"\] \.veto-mobile-drawer/);
+  assert.match(css, /env\(safe-area-inset-bottom,0px\)/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /@media\(max-width:600px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.doesNotMatch(css, /\.veto-home-method__card/);
+});
+
+test("God's Eye asset switcher is real toggle-button group, not orphaned ARIA tabs", () => {
+  const source = root("src/routes/_shell.gods-eye.tsx");
+  assert.match(source, /className="gods-eye-universe-rail" role="group"/);
+  assert.match(source, /aria-pressed=\{symbol === item\.symbol\}/);
+  assert.doesNotMatch(source, /className="gods-eye-universe-rail" role="tablist"/);
+  assert.doesNotMatch(source, /aria-selected=\{symbol === item\.symbol\}/);
+  assert.match(source, /onClick=\{\(\) => setSymbol\(item\.symbol\)\}/);
+  assert.match(source, /isCurrentDecision\(snapshot, now\)/);
+});
