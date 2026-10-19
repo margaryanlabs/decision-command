@@ -47,8 +47,19 @@ export function PortfolioObservationBanner() {
       <div className="portfolio-observation-banner portfolio-observation-banner--verified rounded-2xl border border-pos/20 bg-pos/[.035] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2"><ShieldCheck className="size-4 text-pos"/><Tag tone="pos">{ru?"ПОРТФЕЛЬ ПОДТВЕРЖДЁН":"PORTFOLIO VERIFIED"}</Tag></div>
-            <p className="mt-2 text-xs text-muted-foreground">{ru ? "Risk-метрики ниже построены по реально наблюдаемым read-only аккаунтам. Paper capital показывается отдельно и не смешивается с реальным портфелем." : "Risk metrics below are built from observed read-only accounts. Paper capital stays separate from the real portfolio."}</p>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className={observed.portfolioEvidenceFresh ? "size-4 text-pos" : "size-4 text-warn"}/>
+              <Tag tone={observed.portfolioEvidenceFresh ? "pos" : "warn"}>
+                {observed.portfolioEvidenceFresh
+                  ? (ru ? "СВЕЖИЙ READ-ONLY СНИМОК" : "FRESH READ-ONLY SNAPSHOT")
+                  : (ru ? "ПОСЛЕДНИЙ СНИМОК · СВЕЖЕСТЬ НЕ ПОДТВЕРЖДЕНА" : "LAST KNOWN · FRESHNESS UNVERIFIED")}
+              </Tag>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {observed.portfolioEvidenceFresh
+                ? (ru ? "Risk-метрики построены по наблюдаемым read-only аккаунтам. Paper capital не смешивается с реальным портфелем." : "Risk metrics reflect observed read-only accounts. Paper capital stays separate from the observed portfolio.")
+                : (ru ? "Доступны только последние наблюдения. До обновления источников нельзя считать эти значения текущим equity или подтверждённым торговым допуском." : "Only last-known observations are available. Until sources refresh, this is not current equity or verified trading permission.")}
+            </p>
           </div>
           <Link to="/connections" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">{ru ? "Управлять подключениями" : "Manage connections"}<ArrowUpRight className="size-3"/></Link>
         </div>

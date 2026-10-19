@@ -1,0 +1,304 @@
+/*
+ * VETO / Capital + Outcomes desk — 2026-10-19
+ * Scoped presentation layer: preserves account RLS, true risk computations,
+ * market trust predicates, paper-vs-live authority and actual ledger history.
+ */
+.veto-client-shell .veto-portfolio-workspace,
+.veto-client-shell .veto-analytics-workspace {
+  --v-finance-ink: #edf3f7;
+  --v-finance-muted: #b0c0cf;
+  --v-finance-line: rgba(201,222,239,.14);
+}
+.veto-client-shell .veto-portfolio-workspace { gap: 13px; }
+.veto-client-shell .veto-analytics-workspace { display:flex;flex-direction:column;gap:clamp(12px,1.6vw,21px); }
+.veto-client-shell .veto-portfolio-workspace .veto-terminal-intro--portfolio {
+  min-height:0;padding-block:21px;
+  gap:16px;
+}
+.veto-client-shell .veto-portfolio-workspace .veto-terminal-intro__heading {
+  max-width:870px;
+  font-size:clamp(22px,2.45vw,32px);
+}
+.veto-client-shell .veto-portfolio-workspace .veto-terminal-intro--portfolio p {
+  max-width:790px;
+  font-size:12px;
+}
+.veto-client-shell .veto-finance-source-strip {
+  display:flex;flex-wrap:wrap;align-items:center;gap:9px 18px;
+  min-width:0;min-height:51px;padding:12px 17px;
+  border:1px solid var(--v-finance-line);
+  border-radius:12px;background:linear-gradient(125deg,#141d26,#101720);
+  color:#dce7f0;box-shadow:inset 0 1px rgba(255,255,255,.03);
+}
+.veto-client-shell .veto-finance-source-strip__identity {
+  display:inline-flex;align-items:center;gap:9px;
+  font-size:10px;font-weight:760;letter-spacing:.1em;
+  color:#c0a6a0;
+}
+.veto-client-shell .veto-finance-source-strip > strong {
+  font-size:12px;font-weight:710;line-height:1.5;
+  color:#f0c199;
+}
+.veto-client-shell .veto-finance-source-strip[data-state="FRESH"] > strong {color:#9edbb9;}
+.veto-client-shell .veto-finance-source-strip[data-state="REFRESHING"] > strong {color:#c1d9ed;}
+.veto-client-shell .veto-finance-source-strip__counts {
+  margin-left:auto;color:#aebccc;font-size:11px;
+  white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.veto-client-shell .veto-finance-source-strip__counts b {color:#e6eff7;font-weight:750;}
+.veto-client-shell .veto-finance-source-strip__counts i {
+  font-style:normal;padding-inline:10px;color:#7e8f9e;
+}
+
+/* One navigation language between capital, positions, risk and outcomes. */
+.veto-client-shell .veto-finance-nav {
+  display:flex;align-items:stretch;gap:8px;min-width:0;
+  padding:3px 1px 9px;
+  overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+  scrollbar-width:thin;scrollbar-color:rgba(244,154,131,.28) transparent;
+}
+.veto-client-shell .veto-finance-nav > a {
+  display:inline-flex;flex:1 0 max-content;align-items:center;
+  justify-content:flex-start;gap:10px;min-width:129px;min-height:45px;
+  padding:11px 14px;
+  border:1px solid rgba(218,231,242,.13);border-radius:11px;
+  background:linear-gradient(153deg,#17222d,#111920);
+  color:#d9e8f2;font-size:11px;font-weight:720;line-height:1.3;
+  text-decoration:none;scroll-snap-align:start;
+  transition:background-color 150ms ease,border-color 150ms ease;
+}
+.veto-client-shell .veto-finance-nav > a:hover {
+  border-color:rgba(240,155,133,.39);
+  background:#1b2935;
+}
+.veto-client-shell .veto-finance-nav > a > span {
+  display:grid;place-items:center;min-width:19px;
+  color:#f3aa97;font:800 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.veto-client-shell :is(#veto-portfolio-overview,#veto-portfolio-exposure,
+  #veto-portfolio-venues,#veto-portfolio-positions) {scroll-margin-top:134px;}
+.veto-client-shell :is(.veto-finance-nav a,.veto-portfolio-workspace .portfolio-observation-banner button,
+  .veto-portfolio-workspace .portfolio-infrastructure-stage button):focus-visible {
+  outline:2px solid #f2a28e;outline-offset:3px;
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-observation-banner {
+  border-radius:14px;
+  padding:clamp(14px,2vw,21px);
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-control-workspace {
+  display:grid;gap:clamp(12px,1.6vw,19px);
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-capital-hero {
+  border:1px solid var(--v-finance-line);
+  border-radius:19px;
+  background:
+    radial-gradient(ellipse at 99% 2%,rgba(244,153,121,.08),transparent 50%),
+    linear-gradient(148deg,#18212b,#0e151c 90%);
+  padding:clamp(19px,2.6vw,33px);
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 16px 41px rgba(0,0,0,.13);
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-capital-hero h1 {
+  max-width:900px;font-size:clamp(29px,3vw,43px);
+  line-height:1.12;letter-spacing:-.052em;
+  text-wrap:balance;
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-capital-hero p {
+  max-width:775px;font-size:12px;line-height:1.75;
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-capital-hero .num {
+  font-variant-numeric:tabular-nums;
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-capital-strip {
+  gap:10px;
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-capital-strip .panel {
+  min-width:0;min-height:120px;
+  border-color:var(--v-finance-line);
+  border-radius:14px;
+  background:linear-gradient(145deg,#151d26,#0e151c);
+  box-shadow:inset 0 1px rgba(255,255,255,.025);
+}
+.veto-client-shell .veto-portfolio-workspace .portfolio-risk-stage,
+.veto-client-shell .veto-portfolio-workspace .portfolio-infrastructure-stage {min-width:0;gap:12px;}
+.veto-client-shell .veto-portfolio-workspace :is(
+  .portfolio-risk-stage .panel,.portfolio-infrastructure-stage .panel,.portfolio-positions-ledger
+) {
+  min-width:0;border-color:var(--v-finance-line);
+  border-radius:15px;
+}
+.veto-client-shell .veto-portfolio-workspace .panel:has(table) {
+  overflow:hidden;
+}
+.veto-client-shell .veto-portfolio-workspace .panel:has(table) :is(table,thead,tbody) {
+  font-variant-numeric:tabular-nums;
+}
+.veto-client-shell .veto-portfolio-workspace table th {
+  padding-block:14px;color:#a9bfce;letter-spacing:.07em;
+  font-size:10px;font-weight:720;
+}
+.veto-client-shell .veto-portfolio-workspace table td {padding-block:14px;vertical-align:middle;}
+.veto-client-shell .veto-portfolio-workspace table tr:hover {background:rgba(233,241,249,.025);}
+.veto-client-shell .veto-portfolio-workspace .portfolio-infrastructure-stage :is(button,a) {min-height:42px;}
+.veto-client-shell .veto-portfolio-workspace .portfolio-capital-hero .veto-kicker,
+.veto-client-shell .veto-analytics-workspace .veto-outcome-hero .veto-eyebrow {letter-spacing:.14em;}
+
+/* Outcomes: sample-based reporting, no proxy score falsely called confidence. */
+.veto-client-shell .veto-outcome-nav {
+  align-items:stretch;
+  gap:7px;
+}
+.veto-client-shell .veto-outcome-nav > a {
+  flex:0 0 auto;
+  min-width:129px;
+}
+.veto-client-shell .veto-outcome-nav__state {
+  display:grid;align-content:center;gap:3px;
+  flex:none;min-width:160px;
+  padding:8px 14px;
+  border:1px solid rgba(208,224,238,.13);
+  border-radius:11px;
+  background:rgba(233,242,250,.022);
+}
+.veto-client-shell .veto-outcome-nav__state > span {
+  font-size:9px;font-weight:760;
+  color:#a4b2c1;letter-spacing:.13em;
+}
+.veto-client-shell .veto-outcome-nav__state > strong {
+  color:#e1b69f;font-size:12px;line-height:1.35;
+}
+.veto-client-shell .veto-outcome-nav__state[data-observed="true"] > strong {color:#a2dbb9;}
+.veto-client-shell .veto-analytics-workspace .veto-outcome-hero {
+  min-width:0;
+  border:1px solid var(--v-finance-line);
+  border-radius:20px;
+  background:
+    radial-gradient(ellipse at 95% 0%,rgba(239,143,119,.075),transparent 58%),
+    linear-gradient(145deg,#17212a,#0e141c 88%);
+  box-shadow:inset 0 1px rgba(255,255,255,.03),0 18px 46px rgba(0,0,0,.12);
+  padding:clamp(21px,2.7vw,36px);
+}
+.veto-client-shell .veto-analytics-workspace .veto-outcome-hero h1 {
+  max-width:920px;
+  font-size:clamp(29px,3.2vw,46px);
+  font-weight:660;letter-spacing:-.055em;
+  line-height:1.085;text-wrap:balance;
+}
+.veto-client-shell .veto-analytics-workspace .veto-outcome-hero p {
+  max-width:770px;color:#b2c3cf;
+  font-size:13px;line-height:1.8;
+}
+.veto-client-shell .veto-analytics-workspace .veto-outcome-hero .veto-audit-card {
+  display:flex;flex-direction:column;justify-content:center;
+  min-width:0;
+  padding:clamp(18px,2vw,27px);
+  border:1px solid rgba(212,226,238,.13);
+  border-radius:16px;
+  background:rgba(7,14,20,.46);
+}
+.veto-client-shell .veto-outcomes-ledger-card__label {
+  font-size:11px;color:#a6b8c6;
+  font-weight:720;line-height:1.5;
+}
+.veto-client-shell .veto-outcomes-ledger-card .num {
+  line-height:1;font-variant-numeric:tabular-nums;
+}
+.veto-client-shell .veto-outcomes-ledger-card p {font-size:11px;line-height:1.65;}
+.veto-client-shell .veto-analytics-workspace .veto-audit-metrics {
+  gap:10px;
+}
+.veto-client-shell .veto-analytics-workspace .veto-audit-metrics .panel {
+  min-height:116px;border-radius:14px;
+  border-color:var(--v-finance-line);
+  background:linear-gradient(150deg,#151f29,#0d131a);
+}
+.veto-client-shell .veto-analytics-workspace .panel {
+  min-width:0;
+  border-radius:15px;
+  border-color:var(--v-finance-line);
+}
+.veto-client-shell .veto-analytics-workspace .panel:has(table) {
+  overflow:hidden;
+}
+.veto-client-shell .veto-analytics-workspace table {
+  font-variant-numeric:tabular-nums;
+}
+.veto-client-shell .veto-analytics-workspace table th {
+  padding-block:14px;font-size:10px;letter-spacing:.07em;
+  color:#a5bacb;font-weight:750;
+}
+.veto-client-shell .veto-analytics-workspace table td {
+  padding-block:14px;vertical-align:middle;
+}
+.veto-client-shell .veto-analytics-workspace table tbody tr:hover {
+  background:rgba(232,242,249,.035);
+}
+.veto-client-shell .veto-analytics-workspace .veto-audit-highlights .panel {
+  min-height:170px;
+}
+.veto-client-shell .veto-analytics-workspace .veto-audit-timeline > div {
+  gap:15px;
+  min-height:52px;
+  border-color:var(--v-finance-line);
+}
+.veto-client-shell .veto-analytics-workspace .veto-audit-card .text-6xl {
+  font-size:clamp(35px,3.7vw,52px);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-portfolio-workspace,
+html[data-veto-appearance="light"] .veto-client-shell .veto-analytics-workspace {
+  --v-finance-ink:#203548;
+  --v-finance-muted:#54687a;
+  --v-finance-line:rgba(51,76,96,.16);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-source-strip,
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-nav > a,
+html[data-veto-appearance="light"] .veto-client-shell .veto-outcome-nav__state,
+html[data-veto-appearance="light"] .veto-client-shell .veto-portfolio-workspace .portfolio-capital-hero,
+html[data-veto-appearance="light"] .veto-client-shell .veto-analytics-workspace .veto-outcome-hero,
+html[data-veto-appearance="light"] .veto-client-shell :is(
+  .veto-analytics-workspace .veto-audit-metrics .panel,.veto-portfolio-workspace .portfolio-capital-strip .panel
+) {
+  border-color:#d7e2ea;
+  background:linear-gradient(150deg,#fff,#f3f7fa);
+  color:#23394a;
+  box-shadow:0 8px 24px rgba(31,52,73,.04);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-nav > a {color:#274056;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-nav > a > span {color:#a35442;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-source-strip__identity,
+html[data-veto-appearance="light"] .veto-client-shell .veto-outcome-nav__state > span {color:#6c7884;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-source-strip > strong {color:#955129;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-source-strip[data-state="FRESH"] > strong {color:#2f7750;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-source-strip__counts {color:#546779;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-finance-source-strip__counts b {color:#273e50;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-outcome-nav__state > strong {color:#90522f;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-outcome-nav__state[data-observed="true"] > strong {color:#327e56;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-analytics-workspace .veto-outcome-hero p {color:#526a80;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-analytics-workspace .veto-outcome-hero .veto-audit-card {
+  background:#fff;border-color:#dbe5ed;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-analytics-workspace .veto-outcomes-ledger-card__label {color:#607386;}
+html[data-veto-appearance="light"] .veto-client-shell :is(.veto-analytics-workspace table th,.veto-portfolio-workspace table th) {color:#596e82;}
+@media(max-width:1160px) {
+  .veto-client-shell .veto-portfolio-workspace .portfolio-capital-hero,
+  .veto-client-shell .veto-analytics-workspace .veto-outcome-hero {padding:21px;}
+}
+@media(max-width:760px) {
+  .veto-client-shell .veto-finance-nav > a {flex:0 0 auto;min-width:135px;}
+  .veto-client-shell .veto-finance-source-strip__counts {margin-left:0;}
+  .veto-client-shell .veto-portfolio-workspace .portfolio-capital-hero h1,
+  .veto-client-shell .veto-analytics-workspace .veto-outcome-hero h1 {font-size:clamp(28px,7vw,38px);}
+  .veto-client-shell .veto-analytics-workspace .veto-outcome-hero {padding:20px;}
+  .veto-client-shell .veto-analytics-workspace .veto-audit-card .text-6xl {font-size:40px;}
+  .veto-client-shell .veto-analytics-workspace .veto-audit-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:520px) {
+  .veto-client-shell .veto-finance-source-strip {padding:12px;}
+  .veto-client-shell .veto-finance-source-strip__identity {width:100%;}
+  .veto-client-shell .veto-finance-source-strip > strong {font-size:12px;}
+  .veto-client-shell .veto-finance-source-strip__counts {width:100%;}
+  .veto-client-shell .veto-finance-nav > a {font-size:11px;}
+  .veto-client-shell .veto-analytics-workspace .veto-audit-metrics .panel {min-height:105px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .veto-client-shell .veto-finance-nav > a {transition:none;}
+}
