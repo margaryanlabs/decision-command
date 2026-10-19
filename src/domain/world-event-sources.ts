@@ -108,3 +108,16 @@ export function normalizeUsgsEvents(raw: unknown, now: number): WorldEvent[] {
   }
   return result.sort((a,b)=>b.observedAt-a.observedAt).slice(0,MAX_PER_SOURCE);
 }
+
+/** Topic lens / causal hypothesis, never a measured price correlation. */
+export function eventMarketResearchLens(category:WorldEventCategory,ru:boolean):string {
+  const map:Record<WorldEventCategory,[string,string]>={
+    earthquake:["Infrastructure and supply-chain exposure to investigate","Проверить потенциальные риски для инфраструктуры и логистики"],
+    storm:["Ports, shipping and energy supply to investigate","Проверить порты, судоходство и энергоснабжение"],
+    wildfire:["Agriculture, utilities and insurance exposure to investigate","Проверить сельское хозяйство, энергосети и страхование"],
+    volcano:["Air freight, aviation and regional logistics to investigate","Проверить авиаперевозки и региональную логистику"],
+    flood:["Transport, crops and supply-chain exposure to investigate","Проверить транспорт, урожай и цепочки поставок"],
+    other:["Review local exposure before attributing market impact","Оценить региональную экспозицию, прежде чем приписывать влияние рынкам"],
+  };
+  return map[category][ru?1:0];
+}
