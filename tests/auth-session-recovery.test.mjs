@@ -39,7 +39,7 @@ test("VETO private shell uses ONE Supabase session restoration for its navigatio
   assert.doesNotMatch(app, /useVetoSession\(\)/);
   assert.match(provider, /const session = useVetoSession\(\)/);
   assert.equal((provider.match(/const session = useVetoSession\(\)/g) || []).length, 1);
-  assert.ok(auth.indexOf("supabase.auth.getSession()") < auth.indexOf("supabase.auth.onAuthStateChange("),
+  assert.ok(auth.indexOf("client.auth.getSession()") < auth.indexOf("client.auth.onAuthStateChange("),
     "avoid registering onAuthStateChange concurrently with Supabase token initialization");
   assert.match(auth, /event === "INITIAL_SESSION"/);
   assert.match(auth, /clearTimeout\(timeout\)/);
