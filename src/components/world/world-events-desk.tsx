@@ -167,10 +167,42 @@ export function WorldEventsDesk({
                       ))}
                     </div>
                   ) : null}
+                  {reaction ? (
+                    <div className="veto-world-events__baseline" role="group"
+                      aria-label={ru?"Контекст цены до события":"Pre-observation price context"}
+                      data-status={reaction.baseline60m.status}>
+                      <div className="veto-world-events__baseline-head">
+                        <span>{ru?"ЗА 1 ЧАС ДО НАБЛЮДЕНИЯ":"1 HOUR BEFORE OBSERVATION"}</span>
+                        <small>{ru?"Сравни с 1H после":"Compare with 1H after"}</small>
+                      </div>
+                      {reaction.baseline60m.status==="OBSERVED" && reaction.baseline60m.changePct!==null ? (
+                        <>
+                          <strong data-direction={reaction.baseline60m.changePct>=0?"up":"down"}>
+                            {reaction.baseline60m.changePct>=0?"+":""}{reaction.baseline60m.changePct.toFixed(2)}%
+                          </strong>
+                          {reaction.baseline60m.startPrice!==null &&
+                           reaction.baseline60m.endPrice!==null &&
+                           reaction.baseline60m.firstCandleAt!==null &&
+                           reaction.baseline60m.lastCandleAt!==null ? (
+                            <div className="veto-world-events__baseline-audit">
+                              <span>{observedUtc(reaction.baseline60m.firstCandleAt,ru)} ·
+                                ${reaction.baseline60m.startPrice.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
+                              <span><ArrowUpRight size={12} aria-hidden="true"/>
+                                {observedUtc(reaction.baseline60m.lastCandleAt,ru)} ·
+                                ${reaction.baseline60m.endPrice.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
+                            </div>
+                          ) : null}
+                        </>
+                      ) : <p>{ru?"Не измерено — предыдущая цена недоступна.":"Not measured — preceding price unavailable."}</p>}
+                      <p>{ru
+                        ?"Движение до события могло начаться независимо от него. Сравнение окон не доказывает причинность."
+                        :"Movement may have started before the observation. Before/after returns cannot prove causation."}</p>
+                    </div>
+                  ) : null}
                   <button type="button" disabled={measuring} onClick={()=>{void measure();}}>
                     <TrendingUp size={16} aria-hidden="true"/>
                     {measuring?(ru?"Проверяем источник и цены…":"Verifying source & prices…"):
-                      ru?"Измерить BTC · 15м / 1ч / 24ч":"Measure BTC · 15m / 1h / 24h"}
+                      ru?"BTC · до 1ч / после 15м, 1ч, 24ч":"BTC · pre 1h / post 15m, 1h, 24h"}
                   </button>
                   {reaction ? (
                     <div className="veto-world-events__reaction-audit">
