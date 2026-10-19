@@ -1,0 +1,456 @@
+/*
+ * VETO Decision Terminal / Markets + God's Eye — focused evidence desk.
+ * Scope: client shell, /markets and /gods-eye only.
+ * No price synthesis, admission decisions or authority mutations.
+ */
+
+/* The four parts of each terminal become easy to locate without a sidebar hunt. */
+.veto-client-shell .veto-markets-waypoints,
+.veto-client-shell .veto-eye-waypoints {
+  display:flex; align-items:center; min-width:0; gap:8px;
+  padding:3px 1px 9px; overflow-x:auto; overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity; scrollbar-width:thin;
+  scrollbar-color:rgba(244,153,126,.27) transparent;
+}
+.veto-client-shell .veto-markets-waypoints a,
+.veto-client-shell .veto-eye-waypoints a {
+  display:inline-flex; flex:1 0 max-content; align-items:center; gap:11px;
+  min-width:130px; min-height:46px; padding:11px 14px;
+  border:1px solid rgba(213,232,246,.13); border-radius:11px;
+  background:linear-gradient(145deg,#16212c,#111820);
+  color:#d9e5ee; font-size:12px; font-weight:660; line-height:1.25;
+  text-decoration:none; scroll-snap-align:start;
+  transition:background-color 160ms ease,border-color 160ms ease;
+}
+.veto-client-shell .veto-markets-waypoints a span,
+.veto-client-shell .veto-eye-waypoints a span {
+  color:#f1a28d; font:800 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.veto-client-shell .veto-markets-waypoints a:hover,
+.veto-client-shell .veto-eye-waypoints a:hover {
+  background:#1d2934; border-color:rgba(243,154,130,.41);
+}
+.veto-client-shell :is(
+  #veto-markets-decision,#veto-markets-radar,#veto-markets-context,#veto-markets-research,
+  #veto-eye-decision,#veto-eye-models,#veto-eye-sensors,#veto-eye-research
+) {scroll-margin-top:132px;}
+.veto-client-shell :is(.veto-markets-waypoints a,.veto-eye-waypoints a,
+  .veto-markets-results button,.veto-markets-research-drawer summary,
+  .veto-eye-research-drawer summary):focus-visible {
+  outline:2px solid #f3a08a; outline-offset:3px;
+}
+
+/* Markets: an active decision on top, an actionable universe below. */
+.veto-client-shell .markets-workspace {gap:clamp(12px,1.55vw,21px);}
+.veto-client-shell .markets-workspace .markets-command-deck {margin-bottom:0;}
+.veto-client-shell .markets-workspace .markets-universe-console {
+  overflow:hidden; border-color:rgba(209,227,242,.14); border-radius:18px;
+  background:linear-gradient(145deg,#131d27,#0e151d);
+}
+.veto-client-shell .markets-workspace .markets-universe-console__label {
+  align-items:center; gap:12px; padding-bottom:8px;
+}
+.veto-client-shell .markets-workspace .markets-universe-console__label small {
+  color:#a7b8c7; font-size:11px; line-height:1.4;
+}
+.veto-client-shell .markets-workspace .workspace-asset-tabs {
+  min-width:0; scrollbar-width:thin; scroll-snap-type:x proximity;
+}
+.veto-client-shell .markets-workspace .workspace-asset-tabs button {
+  scroll-snap-align:start; min-width:0;
+}
+.veto-client-shell .markets-workspace .markets-command-stage {margin:0;min-width:0;}
+.veto-client-shell .markets-workspace .markets-featured-chart {
+  min-width:0; margin:0;
+}
+.veto-client-shell .markets-workspace .markets-featured-chart .veto-home-trace {
+  min-height:0;
+  border-color:rgba(209,228,243,.15);
+  border-radius:20px;
+  box-shadow:0 19px 54px rgba(0,0,0,.15);
+}
+
+/* Radar is a primary workbench, not a footnote after research panels. */
+.veto-client-shell .markets-workspace .radar-section {
+  min-width:0;
+  margin-top:0;
+  padding:clamp(17px,2.4vw,31px);
+  border:1px solid rgba(210,227,242,.14);
+  border-radius:20px;
+  background:linear-gradient(155deg,#131c26,#0d131b 85%);
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 22px 57px rgba(0,0,0,.10);
+}
+.veto-client-shell .markets-workspace .radar-toolbar {
+  gap:16px; align-items:flex-end;
+}
+.veto-client-shell .markets-workspace .radar-toolbar h2 {
+  color:#f0f4f7; font-size:clamp(23px,2.7vw,37px);
+  letter-spacing:-.055em; line-height:1.08;
+}
+.veto-client-shell .markets-workspace .radar-toolbar p {
+  margin-top:7px; font-size:12px; line-height:1.65; color:#acbdcb;
+}
+.veto-client-shell .markets-workspace .radar-search {
+  min-height:47px; min-width:min(100%,260px);
+  border:1px solid rgba(217,234,247,.18);
+  border-radius:10px;
+  background:rgba(5,11,18,.42);
+}
+.veto-client-shell .markets-workspace .radar-search input {
+  color:#eff3f7; font-size:13px;
+}
+.veto-client-shell .markets-workspace .radar-search input::placeholder {color:#889dad;}
+.veto-client-shell .markets-workspace .radar-filters {
+  margin-top:18px; gap:7px;
+  overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity;
+  scrollbar-width:thin;
+  padding-bottom:5px;
+}
+.veto-client-shell .markets-workspace .radar-filters button {
+  flex:none; scroll-snap-align:start; min-height:41px;
+  padding-inline:13px; border-radius:10px;
+  font-size:11px; font-weight:710;
+  white-space:nowrap;
+}
+.veto-client-shell .markets-workspace .radar-filters button[aria-pressed="true"] {
+  border-color:rgba(243,158,132,.48);
+  box-shadow:inset 0 1px rgba(242,151,127,.11);
+}
+.veto-client-shell .veto-markets-results {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between;
+  gap:9px 18px; min-height:41px; margin-top:13px; margin-bottom:9px;
+  padding:9px 11px;
+  border:1px solid rgba(211,228,241,.09);
+  border-radius:10px;
+  background:rgba(5,11,17,.24);
+  color:#b8c7d3; font-size:11px; line-height:1.5;
+}
+.veto-client-shell .veto-markets-results strong {
+  margin-inline:5px; color:#f4f5f7;
+  font-variant-numeric:tabular-nums; font-size:14px;
+}
+.veto-client-shell .veto-markets-results__qualification {color:#9cabb8;}
+.veto-client-shell .veto-markets-results button {
+  flex:none; min-height:32px; padding:5px 11px;
+  border:1px solid rgba(245,158,136,.3);
+  border-radius:8px; color:#ffc2b1;
+  background:rgba(245,143,113,.07); font-size:11px; font-weight:700;
+}
+.veto-client-shell .veto-markets-results button:hover {
+  border-color:rgba(245,158,136,.5);background:rgba(245,143,113,.12);
+}
+.veto-client-shell .markets-workspace .radar-table {
+  width:100%; border-collapse:separate; border-spacing:0;
+}
+.veto-client-shell .markets-workspace .radar-table thead th {
+  color:#adbfcf; font-size:10px; font-weight:700;
+  letter-spacing:.065em; text-transform:uppercase;
+  padding-block:13px;
+  border-bottom:1px solid rgba(212,229,241,.16);
+}
+.veto-client-shell .markets-workspace .radar-table tbody tr {
+  transition:background-color 120ms ease;
+}
+.veto-client-shell .markets-workspace .radar-table tbody tr.is-selected {
+  background:rgba(239,149,125,.045);
+  box-shadow:inset 2px 0 rgba(241,151,126,.47);
+}
+.veto-client-shell .markets-workspace .radar-table td {
+  border-bottom-color:rgba(212,229,241,.07);
+  padding-block:14px;
+  vertical-align:middle;
+}
+.veto-client-shell .markets-workspace .radar-table .radar-price {
+  font-variant-numeric:tabular-nums;
+}
+.veto-client-shell .markets-workspace .radar-footer {
+  gap:10px; color:#a1b1c0;
+  font-size:11px; line-height:1.55;
+}
+.veto-client-shell .markets-workspace .radar-empty {
+  min-height:150px;
+  padding:27px 18px;
+  color:#bdc9d4; font-size:13px;
+  border:1px dashed rgba(206,224,238,.16);
+  border-radius:12px;
+  background:rgba(6,12,18,.15);
+}
+.veto-client-shell .markets-workspace .market-context-ribbon {
+  margin:0; border-color:rgba(212,230,244,.14);
+  border-radius:18px; background:linear-gradient(155deg,#151e27,#101720);
+}
+.veto-client-shell .markets-workspace .market-context-ribbon__head strong {
+  font-size:clamp(17px,2vw,25px);letter-spacing:-.035em;
+}
+
+/* Evidence drawer: native disclosure; actual research is mounted only on open. */
+.veto-client-shell .veto-markets-research-drawer,
+.veto-client-shell .veto-eye-research-drawer {
+  min-width:0; overflow:hidden;
+  border:1px solid rgba(217,230,243,.15);
+  border-radius:17px;
+  background:linear-gradient(154deg,#17202a,#0f151e 90%);
+}
+.veto-client-shell .veto-markets-research-drawer > summary,
+.veto-client-shell .veto-eye-research-drawer > summary {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:17px; padding:clamp(20px,2.5vw,31px);
+  cursor:pointer;list-style:none;
+}
+.veto-client-shell .veto-markets-research-drawer summary::-webkit-details-marker,
+.veto-client-shell .veto-eye-research-drawer summary::-webkit-details-marker {display:none;}
+.veto-client-shell .veto-markets-research-drawer summary > span:first-child,
+.veto-client-shell .veto-eye-research-drawer summary > span:first-child {
+  display:grid;min-width:0;gap:9px;
+}
+.veto-client-shell .veto-markets-research-drawer summary small,
+.veto-client-shell .veto-eye-research-drawer summary small {
+  color:#f4a893;font-size:10px;font-weight:770;letter-spacing:.13em;
+}
+.veto-client-shell .veto-markets-research-drawer summary strong,
+.veto-client-shell .veto-eye-research-drawer summary strong {
+  color:#f2f4f8;font-size:clamp(19px,2vw,27px);
+  font-weight:660;letter-spacing:-.044em;line-height:1.22;
+  text-wrap:balance;
+}
+.veto-client-shell .veto-markets-research-drawer summary em,
+.veto-client-shell .veto-eye-research-drawer summary em {
+  color:#aebfcd;font-size:12px;line-height:1.65;font-style:normal;
+}
+.veto-client-shell .veto-markets-research-drawer__action,
+.veto-client-shell .veto-eye-research-drawer__action {
+  display:inline-flex;align-items:center;justify-content:center;
+  gap:10px;flex:none;min-height:44px;padding:10px 14px;
+  border:1px solid rgba(241,158,138,.29);border-radius:10px;
+  background:rgba(242,150,126,.07);
+  color:#fcbba8;font-size:11px;font-weight:760;
+}
+.veto-client-shell .veto-markets-research-drawer[open] summary,
+.veto-client-shell .veto-eye-research-drawer[open] summary {
+  border-bottom:1px solid rgba(212,229,241,.11);
+}
+.veto-client-shell .veto-markets-research-drawer[open] .veto-markets-research-drawer__action svg,
+.veto-client-shell .veto-eye-research-drawer[open] .veto-eye-research-drawer__action svg {
+  transform:rotate(90deg);
+}
+.veto-client-shell .veto-markets-research-drawer__content,
+.veto-client-shell .veto-eye-research-drawer__content {
+  display:grid;gap:17px;min-width:0;
+  padding:clamp(13px,2vw,24px);
+}
+.veto-client-shell .veto-markets-research-drawer__timeline {min-width:0;}
+
+/* God's Eye: verdict / freshness -> canonical models -> sensor coverage.
+ * Do not alter backend consensus, model gates or evidence expiry. */
+.veto-client-shell .gods-eye-page {gap:14px;}
+.veto-client-shell .gods-eye-cockpit {
+  border-radius:22px;
+  padding:clamp(20px,2.6vw,34px);
+}
+.veto-client-shell .gods-eye-cockpit__header {
+  gap:24px;
+  align-items:flex-start;
+}
+.veto-client-shell .gods-eye-cockpit__header h1 {
+  font-size:clamp(32px,3.5vw,51px);
+  max-width:875px;
+  line-height:1.055;
+}
+.veto-client-shell .gods-eye-cockpit__lede {
+  color:#bac7d3;font-size:13px;line-height:1.8;
+}
+.veto-client-shell .gods-eye-selector {
+  gap:8px;border-color:rgba(216,233,245,.15);
+}
+.veto-client-shell .gods-eye-universe-rail {
+  padding-block:5px 11px;
+  gap:8px;
+}
+.veto-client-shell .gods-eye-universe-rail button {
+  min-height:71px;
+  padding:10px 12px;
+  border:1px solid rgba(221,233,244,.12);
+  background:linear-gradient(155deg,#171f28,#0e151e);
+}
+.veto-client-shell .gods-eye-universe-rail button[data-active="true"] {
+  border-color:rgba(245,159,130,.48);
+  background:linear-gradient(158deg,#28212a,#141921);
+  box-shadow:inset 0 2px rgba(244,151,126,.3);
+}
+.veto-client-shell .gods-eye-universe-rail__copy strong {
+  font-size:12px;font-weight:740;
+}
+.veto-client-shell .gods-eye-universe-rail__copy small {font-size:10px;}
+.veto-client-shell .gods-eye-decision-strip {
+  margin-top:5px;
+  gap:18px;
+  padding:clamp(19px,2.4vw,28px);
+  border-color:rgba(212,228,241,.17);
+  border-radius:17px;
+  background:linear-gradient(145deg,rgba(230,239,246,.04),rgba(229,239,250,.016));
+}
+.veto-client-shell .gods-eye-decision-strip__verdict strong {
+  font-size:clamp(23px,2.7vw,38px);
+  font-weight:690;letter-spacing:-.055em;
+  line-height:1.12;overflow-wrap:anywhere;
+}
+.veto-client-shell .gods-eye-decision-strip__verdict small {
+  max-width:610px;line-height:1.7;
+  white-space:normal;text-overflow:clip;overflow:visible;
+  color:#b9c7d2;font-size:12px;
+}
+.veto-client-shell .gods-eye-decision-strip[data-current="false"] .gods-eye-decision-strip__verdict strong {
+  color:#b4c3cf;
+}
+.veto-client-shell .veto-eye-boundary {
+  display:flex;align-items:flex-start;justify-content:space-between;gap:15px;
+  margin-top:13px;padding:13px 17px;
+  border:1px solid rgba(238,173,126,.22);
+  border-radius:11px;
+  background:rgba(204,137,81,.038);
+}
+.veto-client-shell .veto-eye-boundary span {
+  color:#edc39c;font-size:12px;font-weight:740;line-height:1.5;
+}
+.veto-client-shell .veto-eye-boundary small {
+  max-width:680px;color:#acbdca;font-size:11px;line-height:1.6;
+}
+.veto-client-shell .veto-eye-boundary[data-current="true"] {
+  border-color:rgba(144,210,176,.25);background:rgba(114,188,151,.04);
+}
+.veto-client-shell .veto-eye-boundary[data-current="true"] span {color:#93d4b2;}
+.veto-client-shell .gods-eye-consensus {
+  min-width:0;
+  gap:clamp(16px,3vw,34px);
+  margin-top:clamp(12px,2vw,24px);
+  padding:clamp(19px,2.8vw,35px);
+  border:1px solid rgba(216,234,246,.13);
+  border-radius:17px;
+  background:linear-gradient(157deg,#151e28,#0e141b 85%);
+}
+.veto-client-shell .gods-eye-consensus__verdict > div {
+  color:#edf2f6;
+  font-size:clamp(18px,2.3vw,31px);
+  letter-spacing:-.046em;line-height:1.22;
+}
+.veto-client-shell .gods-eye-consensus__verdict small {line-height:1.6;color:#a3b6c6;}
+.veto-client-shell .gods-eye-consensus__metrics {min-width:0;gap:8px;}
+.veto-client-shell .gods-eye-consensus__metrics > div {
+  min-width:0;min-height:96px;
+  padding:16px;
+  border-color:rgba(208,226,240,.12);
+  background:rgba(5,10,17,.3);
+}
+.veto-client-shell .gods-eye-consensus__metrics strong {
+  font-size:clamp(16px,1.8vw,22px);
+  line-height:1.3;letter-spacing:-.035em;
+}
+.veto-client-shell .gods-eye-context-strip,
+.veto-client-shell .gods-eye-authority-strip {
+  border-color:rgba(214,232,245,.13);border-radius:12px;
+}
+.veto-client-shell .gods-eye-sensors {gap:11px;}
+.veto-client-shell .gods-eye-sensor {
+  min-width:0;
+  padding:clamp(17px,2vw,24px);
+  border-color:rgba(216,230,242,.14);
+  background:linear-gradient(148deg,#141d26,#0c131b);
+}
+.veto-client-shell .gods-eye-sensor:hover {transform:none;border-color:rgba(242,158,134,.29);}
+.veto-client-shell .gods-eye-sensor__meta {overflow-wrap:anywhere;}
+.veto-client-shell .gods-eye-next-step {
+  border-color:rgba(218,233,244,.15);border-radius:14px;
+}
+.veto-client-shell .gods-eye-next-step__actions a {min-height:43px;}
+.veto-client-shell .gods-eye-detail {overflow:hidden;}
+.veto-client-shell .gods-eye-detail summary {min-height:61px;}
+.veto-client-shell .gods-eye-detail__body {min-width:0;}
+.veto-client-shell .veto-eye-research-drawer {
+  margin-top:clamp(17px,2.5vw,31px);
+}
+
+/* A real light theme for new editorial surfaces; existing semantic
+ * favorable/adverse colors still come from evidence components. */
+html[data-veto-appearance="light"] .veto-client-shell :is(
+  .veto-markets-waypoints a,.veto-eye-waypoints a,
+  .markets-workspace .radar-section,.markets-workspace .markets-universe-console,
+  .veto-markets-research-drawer,.veto-eye-research-drawer,
+  .gods-eye-consensus,.gods-eye-decision-strip,.gods-eye-universe-rail button,
+  .gods-eye-sensor
+) {
+  background:linear-gradient(151deg,#fff,#f3f7fa);
+  border-color:#d8e2e9;
+  box-shadow:0 6px 23px rgba(25,49,70,.03);
+}
+html[data-veto-appearance="light"] .veto-client-shell :is(
+  .veto-markets-waypoints a,.veto-eye-waypoints a
+) {color:#274052;}
+html[data-veto-appearance="light"] .veto-client-shell :is(
+  .veto-markets-waypoints a span,.veto-eye-waypoints a span
+) {color:#a65441;}
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace .radar-toolbar h2,
+html[data-veto-appearance="light"] .veto-client-shell :is(
+  .veto-markets-research-drawer summary strong,.veto-eye-research-drawer summary strong
+) {color:#1d3042;}
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace .radar-toolbar p,
+html[data-veto-appearance="light"] .veto-client-shell :is(
+  .veto-markets-research-drawer summary em,.veto-eye-research-drawer summary em
+) {color:#526779;}
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace .radar-search,
+html[data-veto-appearance="light"] .veto-client-shell .veto-markets-results,
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-consensus__metrics > div {
+  background:#f7fafc;
+  border-color:#dce5eb;
+  color:#526779;
+}
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace .radar-search input,
+html[data-veto-appearance="light"] .veto-client-shell .veto-markets-results strong,
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-consensus__verdict > div,
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-consensus__metrics strong {color:#23394d;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-markets-results__qualification,
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-boundary small {color:#536c7f;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-boundary {background:#fff8f0;border-color:#e5c9af;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-boundary span {color:#885323;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-boundary[data-current="true"] {background:#f0faf4;border-color:#b8d7c3;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-boundary[data-current="true"] span {color:#2b6b47;}
+html[data-veto-appearance="light"] .veto-client-shell :is(
+  .veto-markets-research-drawer__action,.veto-eye-research-drawer__action
+) {color:#9d4c38;background:#fff2ed;border-color:#e2bcb0;}
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-decision-strip__verdict small {color:#52687c;}
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-decision-strip[data-current="false"] .gods-eye-decision-strip__verdict strong {color:#516476;}
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace .radar-empty {color:#4a5f74;background:#f7fafc;border-color:#d5e1e8;}
+
+@media(max-width:1160px){
+  .veto-client-shell .gods-eye-consensus {grid-template-columns:1fr;}
+  .veto-client-shell .gods-eye-consensus__metrics {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .veto-client-shell .veto-eye-boundary {flex-direction:column;}
+}
+@media(max-width:760px){
+  .veto-client-shell .veto-markets-waypoints a,
+  .veto-client-shell .veto-eye-waypoints a {flex:0 0 auto;min-width:133px;font-size:11px;padding:10px 12px;}
+  .veto-client-shell .markets-workspace .radar-section {padding:15px;border-radius:16px;}
+  .veto-client-shell .markets-workspace .radar-toolbar {align-items:stretch;}
+  .veto-client-shell .markets-workspace .radar-search {width:100%;min-width:0;}
+  .veto-client-shell .markets-workspace .radar-table td {padding-block:13px;}
+  .veto-client-shell .markets-workspace .radar-footer {flex-wrap:wrap;}
+  .veto-client-shell .gods-eye-consensus__metrics {grid-template-columns:1fr;}
+  .veto-client-shell .gods-eye-consensus__metrics > div {min-height:70px;}
+  .veto-client-shell .gods-eye-decision-strip {padding:17px;}
+  .veto-client-shell .gods-eye-cockpit__header h1 {font-size:clamp(30px,7.4vw,42px);}
+  .veto-client-shell .veto-markets-research-drawer > summary,
+  .veto-client-shell .veto-eye-research-drawer > summary {flex-direction:column;align-items:stretch;padding:20px;}
+  .veto-client-shell .veto-markets-research-drawer__action,
+  .veto-client-shell .veto-eye-research-drawer__action {justify-content:center;}
+}
+@media(max-width:500px){
+  .veto-client-shell .veto-markets-results__qualification {display:block;margin-top:3px;}
+  .veto-client-shell .veto-eye-boundary {padding:13px;}
+  .veto-client-shell .markets-workspace .radar-table th {font-size:9px;}
+  .veto-client-shell .markets-workspace .radar-table td {padding-block:11px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .veto-client-shell .veto-markets-waypoints a,
+  .veto-client-shell .veto-eye-waypoints a,
+  .veto-client-shell .markets-workspace .radar-table tbody tr,
+  .veto-client-shell .gods-eye-universe-rail button {transition:none;}
+}

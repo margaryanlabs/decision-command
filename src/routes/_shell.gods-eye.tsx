@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { ArrowRight, Bot, BrainCircuit, ChevronDown, Eye, LayoutDashboard, RadioTower, Search, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { Tag } from "@/components/shared/primitives";
 import { WorkspaceWayfinder } from "@/components/shared/workspace-wayfinder";
 import { EvidenceStatusBadge } from "@/components/shared/evidence-status";
 import { evidencePresentationStatus } from "@/domain/evidence-presentation";
+import { isCurrentDecision } from "@/domain/current-decision";
 import { ADMISSION_MAX_AGE_MS } from "@/domain/evidence-freshness";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { AssetMark } from "@/components/shared/asset-identity";
@@ -201,6 +203,7 @@ function EmptySensor({
 function GodsEyePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const [deepOpen, setDeepOpen] = useState(false);
   // Keep God’s Eye in the same asset context as Decision and Markets.
   // The global catalogue contains broader assets; this model room supports
   // only the production decision universe, so fall back without changing
@@ -217,6 +220,8 @@ function GodsEyePage() {
   const models = useMultimodelLive(symbol);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
   const now = useEvidenceClock();
+  const decisionCurrent = isCurrentDecision(snapshot, now);
+  const presentedState = decisionCurrent ? snapshot.state : "UNAVAILABLE";
   const snapshotAgeMs = snapshot.updatedAt > 0
     ? now - snapshot.updatedAt
     : Number.POSITIVE_INFINITY;
@@ -253,7 +258,7 @@ function GodsEyePage() {
       ? null
       : Math.max(0, Math.min(100, canonicalConsensus.disagreement_score));
 
-  const primaryReason = snapshot.summaryCode ? decisionReason(snapshot.summaryCode, ru) : null;
+  const primaryReason = decisionCurrent && snapshot.summaryCode ? decisionReason(snapshot.summaryCode, ru) : null;
   const disagreementLabel =
     disagreement == null
       ? (ru ? "Формируется" : "Forming")
@@ -294,6 +299,12 @@ function GodsEyePage() {
   return (
     <div className="gods-eye-page">
       <WorkspaceWayfinder workspace="gods-eye" />
+      <nav className="veto-eye-waypoints" aria-label={ru ? "Разделы God’s Eye" : "God’s Eye sections"}>
+        <a href="#veto-eye-decision"><span>01</span>{ru ? "Решение и свежесть" : "Decision & freshness"}</a>
+        <a href="#veto-eye-models"><span>02</span>{ru ? "Согласие моделей" : "Model consensus"}</a>
+        <a href="#veto-eye-sensors"><span>03</span>{ru ? "Источники оценок" : "Model sensors"}</a>
+        <a href="#veto-eye-research"><span>04</span>{ru ? "Глубокий анализ" : "Deep analysis"}</a>
+      </nav>
       <section className="gods-eye-cockpit veto-ds-workspace-hero" data-consensus={consensusLabel}>
         <div className="gods-eye-cockpit__header">
           <div>
@@ -337,7 +348,7 @@ function GodsEyePage() {
           ))}
         </div>
 
-        <div className="gods-eye-decision-strip" data-state={snapshot.state}>
+        <div id="veto-eye-decision" className="gods-eye-decision-strip" data-state={presentedState} data-current={decisionCurrent}>
           <div className="gods-eye-decision-strip__asset">
             <AssetMark symbol={snapshot.symbol} size={36} />
             <div>
@@ -347,8 +358,8 @@ function GodsEyePage() {
           </div>
           <div className="gods-eye-decision-strip__verdict">
             <span>{ru ? "РЕШЕНИЕ VETO" : "VETO DECISION"}</span>
-            <strong>{decisionActionLabel(snapshot.state, ru)}</strong>
-            <small>{primaryReason ?? (ru ? "Ожидаем следующее подтверждённое решение" : "Waiting for the next verified decision")}</small>
+            <strong>{decisionActionLabel(presentedState, ru)}</strong>
+            <small>{primaryReason ?? (ru ? "Нет текущего подтверждённого решения: изучайте источники, но не открывайте сделку по сохранённому состоянию." : "No verified current decision. Inspect sources; never trade from a persisted state.")}</small>
           </div>
           <div className="gods-eye-decision-strip__actions">
             <div className="veto-ds-eye-freshness">
@@ -358,12 +369,12 @@ function GodsEyePage() {
           </div>
         </div>
 
-        <RegimeEvolution symbol={snapshot.symbol} />
-        <ResearchFlowBeacon compact />
+        <div className="veto-eye-boundary" role="status" data-current={decisionCurrent}>
+          <span>{decisionCurrent ? (ru ? "Решение актуально по проверке свежести" : "Decision passes freshness check") : (ru ? "Текущее решение не подтверждено" : "Current decision unverified")}</span>
+          <small>{ru ? "Показания моделей — отдельный исследовательский слой. Они не заменяют решение и торговые ограничения." : "Model readings are evidence only, never execution authorization."}</small>
+        </div>
 
-        <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} mode="focus" />
-
-        <div className="gods-eye-consensus">
+        <div id="veto-eye-models" className="gods-eye-consensus">
           <div className="gods-eye-consensus__verdict">
             <span>{ru ? "ЧТО ГОВОРЯТ МОДЕЛИ" : "WHAT THE MODELS SAY"}</span>
             <div>{consensusStory}</div>
@@ -422,7 +433,7 @@ function GodsEyePage() {
           <small>{ru ? "Модели дают evidence. Торговое решение формирует только VETO Decision Engine." : "Models provide evidence. Only the VETO Decision Engine forms trade decisions."}</small>
         </div>
 
-        <div className="gods-eye-sensors">
+        <div id="veto-eye-sensors" className="gods-eye-sensors">
           {models.vetoCore ? (
             <Sensor row={models.vetoCore} status={models.providerStatuses.VETO_CORE} ru={ru} />
           ) : (
@@ -451,6 +462,27 @@ function GodsEyePage() {
             <Link to="/bots" className="is-primary"><Bot />VETO Agent<ArrowRight /></Link>
           </div>
         </div>
+        <details id="veto-eye-research" className="veto-eye-research-drawer"
+          onToggle={(event) => setDeepOpen(event.currentTarget.open)}
+        >
+          <summary>
+            <span>
+              <small>GOD’S EYE / DEEP EVIDENCE</small>
+              <strong>{ru ? "Режимы, исследовательский процесс и атлас доказательств" : "Regimes, research workflow and evidence atlas"}</strong>
+              <em>{ru ? "Подробные исследования, отдельно от текущего решения" : "Additional research, separate from present trade admission"}</em>
+            </span>
+            <span className="veto-eye-research-drawer__action">
+              {ru ? "Открыть детали" : "Explore deeper"} <ArrowRight size={16} aria-hidden="true"/>
+            </span>
+          </summary>
+          {deepOpen ? (
+            <div className="veto-eye-research-drawer__content">
+              <RegimeEvolution symbol={snapshot.symbol} />
+              <ResearchFlowBeacon compact />
+              <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} mode="focus" />
+            </div>
+          ) : null}
+        </details>
       </section>
 
       <details className="gods-eye-detail">
