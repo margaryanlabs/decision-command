@@ -107,7 +107,7 @@ export function GenesisCoCreate({ru}:{ru:boolean}) {
   return <section className="vg-build" id="genesis-build">
     <div className="vg-build-head">
       <div>
-        <span className="vg-label">04 / BUILD WITH US</span>
+        <span className="vg-label">03 / BUILD WITH US</span>
         <h2>{ru?"Не просто следи за будущим VETO. Влияй на идеи.":"Don't just watch VETO evolve. Bring an idea."}</h2>
         <p>{ru?"Трейдеры знают свои проблемы лучше любого продуктового менеджера. Нам нужны не только красивые цитаты, но и конкретные вещи, которые стоит исправить или создать.":"Traders know their own frustrations. We want to hear not just memorable lessons, but concrete problems worth solving and ideas worth exploring."}</p>
       </div>
