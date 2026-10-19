@@ -263,6 +263,14 @@ export function VetoWorldEye({
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
+  const {events,feeds}=useWorldEvents();
+  const [filter,setFilter]=useState<EventCategoryFilter>("all");
+  const [selectedEventId,setSelectedEventId]=useState<string|null>(null);
+  const filteredEvents=events.filter(e=>filter==="all" || e.category===filter);
+  const chosenEvent=filteredEvents.find(e=>e.id===selectedEventId) ?? null;
+  const pending=feeds.every(f=>f.state==="loading");
+  const allFailed=feeds.every(f=>f.state==="error");
+  const partialFailure=feeds.some(f=>f.state==="error");
   const chosen=HUBS.find(x=>x.id===selected) ?? HUBS[0]!;
   const paint=()=>setRedraw(x=>x+1);
   useEffect(()=>{
@@ -273,8 +281,8 @@ export function VetoWorldEye({
     return()=>observer.disconnect();
   },[]);
   useEffect(()=>{
-    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected);
-  },[size,redraw,selected]);
+    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId);
+  },[size,redraw,selected,events,filter,selectedEventId]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
@@ -286,6 +294,13 @@ export function VetoWorldEye({
     handle=window.requestAnimationFrame(step);
     return()=>window.cancelAnimationFrame(handle);
   },[spinning]);
+  const focusEvent=(observation:WorldEvent)=>{
+    setSpinning(false);
+    setSelectedEventId(observation.id);
+    frame.current.lon=normLon(observation.longitude);
+    frame.current.lat=clamp(observation.latitude*.7,-65,65);
+    paint();
+  };
   const focus=(hub:Hub)=>{
     setSpinning(false);setSelected(hub.id);
     frame.current.lon=normLon(hub.lon);
@@ -314,7 +329,7 @@ export function VetoWorldEye({
     setZoom(frame.current.zoom);paint();
   };
   const reset=()=>{
-    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSpinning(false);paint();
+    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSelectedEventId(null);setSpinning(false);paint();
   };
   return (
     <section id="veto-eye-world" className="veto-world-eye" aria-label={ru?"Интерактивная карта мира VETO Eye":"VETO Eye interactive world map"}>
@@ -323,8 +338,8 @@ export function VetoWorldEye({
           <span className="veto-world-eye__kicker"><Globe2 size={16} aria-hidden="true"/> VETO EYE / WORLD INTELLIGENCE</span>
           <h2>{ru?"Мир как единая система сигналов.":"A world of interconnected signals."}</h2>
           <p>{ru
-            ?"Интерактивная Земля с географией мировых финансовых центров. Состояние выбранного актива берётся только из VETO — география сама по себе не объясняет движение цены."
-            :"Interactive Earth showing the geography of global financial centers. Asset decisions come only from VETO; location alone does not explain a price move."}</p>
+            ?"Наблюдения NASA и USGS с настоящими координатами, поверх географии финансовых центров. Возможное влияние на рынок требует отдельной проверки."
+            :"NASA and USGS observations with real coordinates, overlaid on global financial centers. Any market impact requires independent verification."}</p>
         </div>
         <div className="veto-world-eye__market" role="status" data-current={decisionCurrent}>
           <span>{symbol} / VETO DECISION</span>
