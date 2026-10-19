@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, BookOpenText, Check, Compass, Copy, Lightbulb, X } from "lucide-react";
 import type { GenesisMind } from "./genesis-orb-minds";
 
@@ -33,7 +34,13 @@ export function GenesisOrbInsightCard({
       }
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => { window.removeEventListener("keydown", onKeyDown); previous?.focus(); };
+    const priorOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = priorOverflow;
+      previous?.focus();
+    };
   }, [onClose]);
 
   const categoryNames: Record<GenesisMind["category"], [string,string]> = {
@@ -50,8 +57,9 @@ export function GenesisOrbInsightCard({
     } catch { setCopied(false); }
   }
 
-  return <>
-    <button className="vg-mind-scrim" type="button" tabIndex={-1} onClick={onClose}
+  if (typeof document === "undefined") return null;
+  return createPortal(<>
+    <button className="vg-mind-scrim vg-mind-dossier-scrim" type="button" tabIndex={-1} onClick={onClose}
       aria-label={ru ? "Закрыть карточку" : "Close card"} />
     <aside className="vg-mind-card vg-mind-dossier" ref={dialogRef} role="dialog" aria-modal="true"
       aria-label={(ru ? "Принцип: " : "Principle: ") + mind.name}>
@@ -104,5 +112,5 @@ export function GenesisOrbInsightCard({
         <button type="button" onClick={onNext}>{ru ? "Следующий" : "Next"}<ArrowRight size={17}/></button>
       </div>
     </aside>
-  </>;
+  </>, document.body);
 }
