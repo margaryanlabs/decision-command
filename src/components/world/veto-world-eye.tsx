@@ -172,7 +172,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const w=size.width,h=size.height,compact=w<610;
   const cx=compact?w*.5:w*.58,cy=compact?h*.51:h*.52;
-  const radius=Math.min(compact?w*.43:w*.36,h*.425,297)*view.zoom;
+  const radius=Math.min(compact?w*.45:w*.43,h*.464,358)*view.zoom;
   const bg=ctx.createLinearGradient(0,0,w,h);
   bg.addColorStop(0,"#080e16");bg.addColorStop(.55,"#101c2a");bg.addColorStop(1,"#071018");
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
@@ -299,7 +299,7 @@ export function VetoWorldEye({
   useEffect(()=>{
     const node=canvas.current;if(!node)return;
     const parent=node.parentElement;if(!parent)return;
-    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=width<610?370:500;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
+    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=width<610?415:640;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
     measure();const observer=new ResizeObserver(measure);observer.observe(parent);
     return()=>observer.disconnect();
   },[]);
@@ -360,7 +360,7 @@ export function VetoWorldEye({
     const y=(event.clientY-bounds.top)/bounds.height*size.height;
     const compact=size.width<610;
     const cx=compact?size.width*.5:size.width*.58,cy=compact?size.height*.51:size.height*.52;
-    const radius=Math.min(compact?size.width*.43:size.width*.36,size.height*.425,297)*frame.current.zoom;
+    const radius=Math.min(compact?size.width*.45:size.width*.43,size.height*.464,358)*frame.current.zoom;
     const nearest=filteredEvents.map(e=>{
       const p=project(e.longitude,e.latitude,frame.current,cx,cy,radius);
       return {event:e,distance:Math.hypot(x-p.x,y-p.y),depth:p.depth};
