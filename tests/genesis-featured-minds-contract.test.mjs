@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+const orb = readFileSync(new URL("../src/components/public/genesis-living-orb.tsx", import.meta.url),"utf8");
+const card = readFileSync(new URL("../src/components/public/genesis-orb-insight-card.tsx", import.meta.url),"utf8");
+const minds = readFileSync(new URL("../src/components/public/genesis-orb-minds.ts", import.meta.url),"utf8");
+const css = readFileSync(new URL("../src/components/public/veto-genesis-orb.css", import.meta.url),"utf8");
+test("twelve unique editorial thinkers, explicit paraphrase disclosure",()=>{
+  const matches=[...minds.matchAll(/name:"([^"]+)",category:/g)];
+  assert.equal(matches.length,12);
+  assert.equal(new Set(matches.map(match=>match[1])).size,12);
+  assert.match(minds,/NOT verbatim quotations or endorsements/);
+  assert.match(minds,/category:"trader"/);
+  assert.match(minds,/category:"risk"/);
+  assert.match(minds,/category:"investor"/);
+  assert.match(minds,/category:"macro"/);
+});
+test("mouse and finger rotation use real pointer capture and inertia",()=>{
+  assert.match(orb,/canvas\.addEventListener\("pointerdown",onDown\)/);
+  assert.match(orb,/canvas\.addEventListener\("pointermove",onMove\)/);
+  assert.match(orb,/canvas\.addEventListener\("pointerup",onUp\)/);
+  assert.match(orb,/canvas!\.setPointerCapture\(event\.pointerId\)/);
+  assert.match(orb,/momentumYaw/);
+  assert.match(orb,/momentumYaw \*= \.89/);
+  assert.match(orb,/const clicked=pick\(event\.clientX,event\.clientY\)/);
+  assert.match(orb,/filterRef\.current/);
+  assert.match(css,/touch-action:none/);
+  assert.match(css,/cursor:grabbing/);
+});
+test("insight card includes responsive mobile UX and keyboard support",()=>{
+  assert.match(orb,/GENESIS_MIND_CATEGORIES\.map/);
+  assert.match(orb,/availableMinds\.map/);
+  assert.match(orb,/tabIndex=\{0\}/);
+  assert.match(orb,/onKeyDown=/);
+  assert.match(card,/role="dialog" aria-modal="true"/);
+  assert.match(card,/event\.key === "Escape"/);
+  assert.match(card,/onPrev/);
+  assert.match(card,/onNext/);
+  assert.match(card,/not a verbatim quote or a VETO endorsement/);
+  assert.match(css,/@media\(max-width:780px\)/);
+  assert.match(css,/position:fixed/);
+});
