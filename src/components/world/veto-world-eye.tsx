@@ -164,8 +164,8 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery){
-  const dpr=Math.min(window.devicePixelRatio||1,1.4);
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.max(1,Math.round(size.width*dpr));
   canvas.height=Math.max(1,Math.round(size.height*dpr));
   const ctx=canvas.getContext("2d");if(!ctx)return;
@@ -188,7 +188,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.28,radius*.43,-.24,0,PI*2);ctx.stroke();
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.21,radius*.54,.31,0,PI*2);ctx.stroke();
   ctx.restore();
-  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date());
+  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date(),quality);
   if(!textured) {
     // Never leave the public Eye blank when satellite imagery is unavailable.
     drawSphere(ctx,cx,cy,radius,view,landMask());
@@ -276,6 +276,7 @@ export function VetoWorldEye({
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
+  const [dragging,setDragging]=useState(false);
   const [imagery,setImagery]=useState<EarthImagery>({blueMarble:null,cityLights:null});
   const {events,feeds}=useWorldEvents();
   const [policyDocs,setPolicyDocs]=useState<PolicyPublication[]>([]);
@@ -304,8 +305,9 @@ export function VetoWorldEye({
     return()=>observer.disconnect();
   },[]);
   useEffect(()=>{
-    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId,policyDocs,activePolicyId,imagery);
-  },[size,redraw,selected,events,filter,selectedEventId,policyDocs,activePolicyId,imagery]);
+    const crispQuality=(spinning || dragging) ? 1 : Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
+    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId,policyDocs,activePolicyId,imagery,crispQuality);
+  },[size,redraw,selected,events,filter,selectedEventId,policyDocs,activePolicyId,imagery,spinning,dragging]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
@@ -338,6 +340,7 @@ export function VetoWorldEye({
   };
   const down=(event:PointerEvent<HTMLCanvasElement>)=>{
     pointer.current={x:event.clientX,y:event.clientY,distance:0};
+    setDragging(true);
     setSpinning(false);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -352,6 +355,7 @@ export function VetoWorldEye({
   const release=(event:PointerEvent<HTMLCanvasElement>)=>{
     const tapped=pointer.current!==null && pointer.current.distance<7;
     pointer.current=null;
+    setDragging(false);
     if(event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
     if(!tapped || !filteredEvents.length)return;
@@ -405,6 +409,9 @@ export function VetoWorldEye({
           <canvas
             ref={canvas}
             className="veto-world-eye__canvas"
+            // CSS height must exactly equal drawing height. Responsive fixed
+            // heights distorted the orthographic circle into an oval.
+            style={{height:size.height}}
             role="img"
             aria-label={ru?"Вращаемый глобус с девятью финансовыми центрами. Выберите город в списке для клавиатурного управления.":"Rotatable globe with nine financial hubs. Use city buttons to navigate by keyboard."}
             onPointerDown={down}
