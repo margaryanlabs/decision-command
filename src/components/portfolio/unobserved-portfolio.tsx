@@ -10,7 +10,8 @@ export function UnobservedPortfolio() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const safety = useMarketSafety();
-  const observedSafety = safety.snapshots.filter((row) => Number.isFinite(row.safety_score));
+  const observedSafety = safety.snapshots.filter((row) =>
+    safety.trustedBySymbol[row.symbol.toUpperCase()] === true && Number.isFinite(row.safety_score));
   const avgSafety = observedSafety.length
     ? Math.round(observedSafety.reduce((sum, row) => sum + row.safety_score, 0) / observedSafety.length)
     : null;
@@ -36,7 +37,7 @@ export function UnobservedPortfolio() {
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Tag tone="info">CONTINUITY MODE</Tag>
-                <Tag tone="pos">{ru ? "MARKET-LEVEL DATA" : "MARKET-LEVEL DATA"}</Tag>
+                <Tag tone={observedSafety.length ? "pos" : "neutral"}>{ru ? "ТОЛЬКО РЫНОЧНЫЕ НАБЛЮДЕНИЯ" : "MARKET OBSERVATIONS ONLY"}</Tag>
               </div>
             </div>
             <div className="rounded-2xl border border-white/[.09] bg-black p-5">
@@ -44,21 +45,21 @@ export function UnobservedPortfolio() {
                 <ShieldCheck className="size-4 text-primary" />
                 <span className="veto-kicker">{ru ? "RISK PROXY" : "RISK PROXY"}</span>
               </div>
-              <div className="mt-5 text-4xl font-semibold">{avgSafety == null ? "VERIFIED" : `${avgSafety}/100`}</div>
+              <div className="mt-5 text-4xl font-semibold">{avgSafety == null ? "—" : `${avgSafety}/100`}</div>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
                 {weakest
                   ? `${weakest.symbol} · ${weakest.verdict} · ${Math.round(weakest.safety_score)}/100`
-                  : ru ? "Системный VETO proof остаётся доступным." : "System VETO proof remains available."}
+                  : ru ? "Нет свежих подтверждённых наблюдений рыночного риска." : "No fresh verified market safety observations."}
               </p>
             </div>
           </div>
         </section>
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Panel bodyClassName="p-4"><Stat label={ru ? "Активов в safety universe" : "Safety universe"} value={observedSafety.length || "LIVE"} /></Panel>
-          <Panel bodyClassName="p-4"><Stat label={ru ? "Средний safety" : "Average safety"} value={avgSafety == null ? "VERIFIED" : `${avgSafety}/100`} /></Panel>
-          <Panel bodyClassName="p-4"><Stat label={ru ? "Самый слабый контекст" : "Weakest context"} value={weakest?.symbol ?? "SYSTEM"} /></Panel>
-          <Panel bodyClassName="p-4"><Stat label={ru ? "Вердикт" : "Verdict"} value={weakest?.verdict ?? "CONTEXT"} /></Panel>
+          <Panel bodyClassName="p-4"><Stat label={ru ? "Активов в safety universe" : "Safety universe"} value={observedSafety.length} /></Panel>
+          <Panel bodyClassName="p-4"><Stat label={ru ? "Средний safety" : "Average safety"} value={avgSafety == null ? "—" : `${avgSafety}/100`} /></Panel>
+          <Panel bodyClassName="p-4"><Stat label={ru ? "Самый слабый контекст" : "Weakest context"} value={weakest?.symbol ?? "—"} /></Panel>
+          <Panel bodyClassName="p-4"><Stat label={ru ? "Вердикт" : "Verdict"} value={weakest?.verdict ?? "—"} /></Panel>
         </section>
 
         <ContinuityEvidencePanel
