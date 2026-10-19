@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowUpRight, Compass, Globe2, Pause, Play, RotateCcw, ShieldCheck, ZoomIn, ZoomOut } from "lucide-react";
 import { WORLD_LAND_RINGS } from "./veto-earth-land";
-import { useWorldEvents, eventMarketResearchLens, type WorldEvent, type WorldEventCategory } from "./use-world-events";
+import { useWorldEvents, type WorldEvent, type WorldEventCategory } from "./use-world-events";
+import { WorldEventsDesk } from "./world-events-desk";
 
 type Hub = {
   id: string; en: string; ru: string; lon: number; lat: number;
@@ -359,7 +360,7 @@ export function VetoWorldEye({
             onPointerUp={release}
             onPointerCancel={release}
           />
-          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> GEO REFERENCE · NOT LIVE EVENTS</span>
+          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> {pending?"LOADING SOURCES":allFailed?"SOURCES OFFLINE":partialFailure?"PARTIAL SOURCES":"NASA / USGS · OBSERVED EVENTS"}</span>
           <div className="veto-world-eye__controls" aria-label={ru?"Управление глобусом":"Globe controls"}>
             <button type="button" onClick={()=>setSpinning(v=>!v)} aria-label={spinning?(ru?"Остановить вращение":"Pause rotation"):(ru?"Включить вращение":"Play rotation")} aria-pressed={spinning} title="Auto rotate">{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
             <button type="button" onClick={()=>changeZoom(.1)} aria-label={ru?"Приблизить":"Zoom in"} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
@@ -388,6 +389,15 @@ export function VetoWorldEye({
           </div>
         </aside>
       </div>
+      <WorldEventsDesk
+        ru={ru}
+        events={events}
+        feeds={feeds}
+        filter={filter}
+        onFilter={(value)=>{setFilter(value);setSelectedEventId(null);}}
+        selectedEvent={chosenEvent}
+        onSelect={focusEvent}
+      />
       <footer className="veto-world-eye__foot">
         <span>{ru?"Крутите глобус пальцем или мышью, либо выберите город справа.":"Drag to rotate, or select a city from the list."}</span>
         <span>{ru?"Береговые линии: Natural Earth · 1:110m · public domain":"Coastlines: Natural Earth · 1:110m · public domain"}</span>
