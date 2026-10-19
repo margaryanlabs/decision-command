@@ -36,7 +36,7 @@ test("satellite renderer retains genuine Earth cartography, live source pins, an
   const shader=read("src/components/world/veto-earth-shader.ts");
   const css=read("src/components/world/veto-world-eye.css");
   assert.match(world,/loadEarthImagery\(\)\.then/);
-  assert.match(world,/renderTexturedEarth\(ctx,cx,cy,radius,view,imagery,new Date\(\)\)/);
+  assert.match(world,/renderTexturedEarth\(ctx,cx,cy,radius,view,imagery,new Date\(\),quality\)/);
   assert.match(world,/drawSphere\(ctx,cx,cy,radius,view,landMask\(\)\)/);
   assert.match(world,/drawGrid\(ctx,cx,cy,radius,view\)/);
   assert.match(world,/project\(observation\.longitude,observation\.latitude,view,cx,cy,radius\)/);
@@ -47,9 +47,17 @@ test("satellite renderer retains genuine Earth cartography, live source pins, an
   assert.match(shader,/blueMarble/);
   assert.match(shader,/cityLights/);
   assert.match(shader,/smooth\(-\.13,\.20,illumination\)/);
-  assert.match(shader,/NASA Blue Marble \/ night-lights mosaics/);
+  assert.match(shader,/NASA Blue Marble and night-lights mosaics/);
   assert.match(css,/\.veto-world-eye__satellite-caption/);
   assert.match(css,/\.veto-world-eye__stage/);
   assert.match(css,/@media\(max-width:740px\)/);
+  assert.match(world,/style=\{\{height:size\.height\}\}/);
+  assert.match(world,/Math\.min\(window\.devicePixelRatio\|\|1,2\)/);
+  assert.match(world,/Math\.min\(1\.85,Math\.max\(1\.55/);
+  assert.match(world,/spinning \|\| dragging/);
+  assert.match(shader,/function sampleBilinear\(/);
+  assert.match(shader,/Math\.round\(255\*edgeCoverage\)/);
+  assert.match(shader,/imageSmoothingQuality="high"/);
+  assert.match(shader,/radius\*2,clamp\(quality,1,2\)/);
   assert.doesNotMatch(shader,/executeTrade|sendOrder|setKillSwitch|fakeEvent/);
 });
