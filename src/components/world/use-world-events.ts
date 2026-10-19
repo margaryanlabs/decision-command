@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getPublicWorldFeeds } from "./world-source.functions";
+import { getPublicWorldFeeds } from "./world-source.functions.ts";
 
 /** Official, georeferenced observations only. No extrapolation from headlines. */
 export type WorldEventCategory = "earthquake" | "storm" | "wildfire" | "volcano" | "flood" | "other";
