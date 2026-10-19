@@ -313,6 +313,9 @@ function BotControlPage() {
         : (ru ? "Нет подтверждённого server paper-допуска" : "No verified server paper authority"),
     ],
   ] as const;
+  // Display-only summary. The server-authoritative execution logic above is
+  // unchanged and a count of checks is never an execution permission.
+  const confirmedChecks = gates.filter(([, ok]) => ok).length;
 
   return (
     <div className="veto-agent-workspace space-y-4">
@@ -370,7 +373,35 @@ function BotControlPage() {
         </div>
       </section>
 
+      <nav className="veto-agent-workflow-nav" aria-label={ru ? "Навигация по VETO Agent" : "VETO Agent sections"}>
+        <a href="#veto-agent-mission"><span>01</span>{ru ? "Текущий актив" : "Current asset"}</a>
+        <a href="#veto-agent-modes"><span>02</span>{ru ? "Режим работы" : "Agent mode"}</a>
+        <a href="#veto-agent-paper"><span>03</span>{ru ? "Paper и журнал" : "Paper & history"}</a>
+        <a href="#veto-agent-gates"><span>04</span>{ru ? "Проверка допуска" : "Authority checks"}</a>
+      </nav>
+      <section className="veto-agent-readiness" aria-label={ru ? "Сводка полномочий Agent" : "Agent authority summary"}>
+        <div className="veto-agent-readiness__copy">
+          <div className="veto-agent-readiness__eyebrow">
+            <ShieldCheck size={15} aria-hidden="true" /> {ru ? "ФАКТИЧЕСКИЙ ДОПУСК" : "EFFECTIVE AUTHORITY"}
+          </div>
+          <strong data-state={effectiveAuthority === "NO EXECUTION AUTHORITY" ? "restricted" : "observed"}>{humanAuthority(effectiveAuthority, ru)}</strong>
+          <p>
+            {killSwitch
+              ? (ru ? "Kill Switch активен. Режим не даёт агенту права на исполнение." : "Kill Switch is engaged. Selecting a mode does not grant execution authority.")
+              : (ru ? "Режим и фактический допуск различаются. Последнее слово — за независимыми risk gates." : "Selected mode and effective authority are different. Independent risk gates always take precedence.")}
+          </p>
+        </div>
+        <div className="veto-agent-readiness__metrics">
+          <div><span>{ru ? "ПРОВЕРКИ КОНТЕКСТА" : "CONTEXT CHECKS"}</span><strong>{confirmedChecks} / {gates.length}</strong></div>
+          <div><span>{ru ? "ИСТОЧНИК КОНТРОЛЯ" : "CONTROL SOURCE"}</span><strong>{serverControl.status === "LIVE" ? (ru ? "Сервер подтверждён" : "Server verified") : (ru ? "Не подтверждён" : "Unverified")}</strong></div>
+        </div>
+        <p className="veto-agent-readiness__note">
+          {ru ? "Счётчик показывает проверки контекста, а не разрешение торговать. Live transport остаётся заблокирован." : "These are context checks, not a trading authorization. Live transport remains locked."}
+        </p>
+      </section>
+
       <section
+        id="veto-agent-mission"
         className="veto-agent-mission rounded-2xl border border-white/[.08] bg-white/[.018] p-4 sm:p-5"
         aria-label={ru ? "Текущая миссия VETO Agent" : "Current VETO Agent mission"}
       >
@@ -381,23 +412,21 @@ function BotControlPage() {
               <strong className="text-2xl font-semibold tracking-[-.04em]">{symbol}</strong>
               <Tag
                 tone={
-                  focus?.candidate_action?.startsWith("ENTER")
-                    ? "pos"
-                    : focus?.candidate_action === "VETO"
-                      ? "neg"
-                      : "warn"
+                  !admissionTrusted ? "warn" :
+                    focus?.candidate_action?.startsWith("ENTER") ? "pos" :
+                      focus?.candidate_action === "VETO" ? "neg" : "warn"
                 }
               >
-                {candidateLabel(focus?.candidate_action, ru)}
+                {admissionTrusted ? candidateLabel(focus?.candidate_action, ru) : (ru ? "Не подтверждён" : "Unverified")}
               </Tag>
               <span className="text-xs text-muted-foreground">
-                {market?.price
+                {marketObserved && market?.price
                   ? new Intl.NumberFormat("en-US", {
                       maximumFractionDigits: market.price >= 1000 ? 0 : 4,
                     }).format(market.price)
                   : ru
-                    ? "цена обновляется"
-                    : "price refreshing"}
+                    ? "текущая цена не подтверждена"
+                    : "current quote unverified"}
               </span>
             </div>
             <p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">
@@ -418,7 +447,7 @@ function BotControlPage() {
           <div className="rounded-xl border border-white/[.07] bg-black/20 p-3">
             <div className="label-xs">ADMISSION</div>
             <div className="mt-2 text-sm font-semibold">
-              {candidateLabel(focus?.candidate_action, ru)}
+              {admissionTrusted ? candidateLabel(focus?.candidate_action, ru) : (ru ? "Нет подтверждения" : "Unverified")}
             </div>
           </div>
           <div className="rounded-xl border border-white/[.07] bg-black/20 p-3">
@@ -461,7 +490,7 @@ function BotControlPage() {
       </section>
       </div>
 
-      <section className="veto-agent-modes veto-agent-authority-ladder grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+      <section id="veto-agent-modes" className="veto-agent-modes veto-agent-authority-ladder grid gap-3 md:grid-cols-2 2xl:grid-cols-4" aria-label={ru ? "Режимы VETO Agent" : "VETO Agent modes"}>
         {BOT_MODES.map((item) => {
           const selected = item.id === mode;
           const label = modeLabel(item.id);
@@ -474,6 +503,7 @@ function BotControlPage() {
             <button
               type="button"
               key={item.id}
+              aria-pressed={selected}
               onClick={() => chooseMode(item.id)}
               className={`veto-control-cell min-h-52 rounded-2xl p-4 text-left ${selected ? "border-primary/35 bg-primary/[.045]" : "border-white/[.08] bg-black"}`}
             >
@@ -503,13 +533,15 @@ function BotControlPage() {
         })}
       </section>
 
-      <PaperSessionWorkbench
-        symbol={symbol}
-        market={market}
-        connection={live.connection}
-        ru={ru}
-      />
-      <ServerPaperPortfolio ru={ru} />
+      <div id="veto-agent-paper" className="veto-agent-paper-suite">
+        <PaperSessionWorkbench
+          symbol={symbol}
+          market={market}
+          connection={live.connection}
+          ru={ru}
+        />
+        <ServerPaperPortfolio ru={ru} />
+      </div>
 
       <Panel
         title={ru ? "ПРОФИЛЬ РИСКА" : "TRADING RISK PROFILE"}
@@ -575,7 +607,7 @@ function BotControlPage() {
         ) : null}
       </Panel>
 
-      <section className="grid gap-3 xl:grid-cols-[1.05fr_.95fr]">
+      <section id="veto-agent-gates" className="veto-agent-gates-section grid gap-3 xl:grid-cols-[1.05fr_.95fr]">
         <Panel
           title={ru ? "ГЕЙТЫ ИСПОЛНЕНИЯ" : "EXECUTION GATES"}
           subtitle={`${symbol} · fail closed`}
@@ -593,7 +625,7 @@ function BotControlPage() {
                     {ok ? (ru ? "Пройдено" : "Passed") : ru ? "Ожидаем" : "Waiting"}
                   </Tag>
                 </div>
-                <div className="mt-2 truncate text-[10px] text-muted-foreground">
+                <div className="veto-agent-gate-detail mt-2 text-[10px] text-muted-foreground">
                   {humanGateDetail(detail, ru)}
                 </div>
               </div>
@@ -612,7 +644,9 @@ function BotControlPage() {
             </div>
           ) : (
             <div className="mt-4 rounded-xl border border-white/[.1] bg-white/[.02] p-4 text-xs text-foreground">
-              All current {mode === "GUARDED_LIVE" ? "live" : "paper"} authority gates pass.
+              {ru
+                ? "Все проверки текущего режима пройдены; фактические полномочия указаны выше. Это не разрешение на реальные ордера."
+                : "Checks for this mode have passed; actual authority is shown above. This is not permission to place live orders."}
             </div>
           )}
         </Panel>
