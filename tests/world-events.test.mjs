@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { normalizeNasaEvents,normalizeUsgsEvents,eventMarketResearchLens,WORLD_NASA_URL,WORLD_USGS_URL } from "../src/components/world/use-world-events.ts";
+import { normalizeNasaEvents,normalizeUsgsEvents,eventMarketResearchLens,WORLD_NASA_URL,WORLD_USGS_URL } from "../src/domain/world-event-sources.ts";
 
 const now=Date.parse("2026-10-19T12:00:00.000Z");
 const dated=(hoursAgo)=>new Date(now-hoursAgo*3600000).toISOString();
