@@ -35,11 +35,11 @@ export function useWorldEvents(): WorldEventsClientState {
   useEffect(()=>{
     let alive=true;
     const c=new AbortController();
+    let deadline:ReturnType<typeof setTimeout>|null=null;
     const poll=async()=>{
       // Keep the last verified observations visible *during* a refresh.
       // If both fresh reads fail, clear the evidence (never fake live status).
       if(alive)setRefreshing(true);
-      let deadline:ReturnType<typeof setTimeout>|null=null;
       try {
         let server:WorldEventsSnapshot|null=null;
         try {
