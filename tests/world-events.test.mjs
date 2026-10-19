@@ -100,7 +100,7 @@ test("server-first NASA and USGS route is public, source-locked, and fail-closed
   assert.match(hook,/const refresh=useCallback\(\(\)=>setRevision\(x=>x\+1\),\[\]\)/);
   assert.match(normalized,/function officialLink\(/);
   assert.match(normalized,/function recent\(ms: number \| null/);
-  assert.match(desk,/onRefresh:()=>void/);
+  assert.match(desk,/onRefresh:\(\)=>void/);
   assert.match(desk,/onClick=\{onRefresh\}/);
   assert.match(desk,/Last source check:/);
   assert.match(eye,/const \{events,feeds,refreshing,refresh\}=useWorldEvents\(\)/);
