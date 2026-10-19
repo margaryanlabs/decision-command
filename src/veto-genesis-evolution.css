@@ -105,3 +105,36 @@
 .vg-intake-trust svg{flex:0 0 auto;color:#dea193}
 .vg-intake-trust svg:last-child{margin-left:auto}
 @media(max-width:520px){.vg-intake{padding:18px;margin-top:18px}.vg-intake-history .vg-intake-head{flex-wrap:wrap}}
+
+/* Real moderated VETO Genesis public idea archive */
+.vg-public-gallery{max-width:1450px;margin:0 auto;padding:96px clamp(20px,4vw,62px) 105px;border-top:1px solid #383137;scroll-margin-top:110px}
+.vg-gallery-header{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:35px}
+.vg-gallery-header h2{font-size:clamp(42px,5vw,72px);letter-spacing:-.065em;line-height:1.04;font-weight:540;margin:18px 0 14px;max-width:860px}
+.vg-gallery-header p{font-size:14px;line-height:1.8;color:#a6a3a8;max-width:760px}
+.vg-gallery-stamp{flex:0 0 auto;display:flex;align-items:center;gap:9px;color:#d7a39b;border:1px solid #584047;border-radius:7px;background:#1b181b;padding:12px 16px;font:10px ui-monospace,Consolas,monospace;letter-spacing:.08em}
+.vg-gallery-empty{border:1px solid #45383f;border-radius:17px;background:radial-gradient(ellipse at 60% 20%,rgba(237,98,77,.075),transparent 65%),linear-gradient(145deg,#1a1a1f,#101115);min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 24px;gap:16px;text-align:center}
+.vg-gallery-empty-icon{display:grid;place-items:center;height:72px;width:72px;color:#dfa49a;border:1px solid #67474a;border-radius:50%;background:rgba(224,124,113,.06)}
+.vg-gallery-empty>svg{color:#c39c97}
+.vg-gallery-empty h3{font-size:clamp(25px,2.8vw,39px);font-weight:550;letter-spacing:-.055em;line-height:1.14;margin:0;max-width:620px}
+.vg-gallery-empty p{max-width:550px;color:#aba4a8;font-size:13px;line-height:1.75;margin:0 0 8px}
+.vg-gallery-filters{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:21px}
+.vg-gallery-filters button{cursor:pointer;border:1px solid #443a41;padding:11px 16px;min-height:40px;border-radius:7px;background:#17171c;color:#aaa1a4;font-size:11px;font-weight:650}
+.vg-gallery-filters button.active{border-color:#c88e83;color:#fff;background:#372426}
+.vg-gallery-filters>span{margin-left:auto;color:#9c9398;font:10px ui-monospace,monospace}
+.vg-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.vg-gallery-card{display:flex;flex-direction:column;gap:15px;min-height:332px;border:1px solid #49383e;border-radius:12px;background:radial-gradient(circle at 85% 0%,rgba(220,109,85,.075),transparent 50%),#18191e;padding:clamp(20px,2.6vw,32px);scroll-margin-top:130px}
+.vg-gallery-card-top{display:flex;align-items:start;justify-content:space-between;gap:8px;flex-wrap:wrap;font:10px ui-monospace,Consolas,monospace;color:#d49b92;letter-spacing:.07em}
+.vg-gallery-stage{display:flex;align-items:center;gap:6px;border:1px solid #665046;border-radius:6px;padding:6px 8px;color:#efbeaf;background:#292327}
+.vg-gallery-card-icon{color:#e5a395;margin-top:9px}
+.vg-gallery-card h3{font-size:clamp(18px,2vw,28px);line-height:1.25;font-weight:550;letter-spacing:-.04em;overflow-wrap:anywhere;margin:0;color:#f7f1eb}
+.vg-gallery-card p{font-size:13px;line-height:1.75;color:#b6aeb2;overflow-wrap:anywhere;margin:0}
+.vg-gallery-card-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid #493d42;padding-top:17px;margin-top:auto;color:#b9aaa9;font-size:12px}
+.vg-gallery-card-foot button{display:inline-flex;align-items:center;gap:7px;color:#dfa99f;font-size:11px;cursor:pointer}
+.vg-gallery-filter-empty{font-size:13px;color:#a79da3;line-height:1.8}
+.vg-author-public-consent{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;border-top:1px solid #38343e;padding-top:9px}
+.vg-author-public-consent span{font-size:10px;color:#d1b5aa;line-height:1.4}
+.vg-author-public-consent button{cursor:pointer;padding:9px 11px;border-radius:6px;border:1px solid #6d4a4d;background:#38272b;color:#edd1c9;font-size:10px}
+.vg-author-public-consent button:hover{background:#503034}
+.vg-author-public-consent button:disabled{cursor:not-allowed;opacity:.5}
+@media(max-width:850px){.vg-gallery-header{align-items:start;flex-direction:column;gap:10px}.vg-gallery-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.vg-public-gallery{padding:68px 20px}.vg-gallery-empty{min-height:370px;padding:27px 20px}.vg-gallery-header h2{font-size:43px}.vg-gallery-card{min-height:320px}.vg-gallery-filters>span{flex-basis:100%;margin-left:0}}
