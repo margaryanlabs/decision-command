@@ -57,7 +57,7 @@ function officialLink(link: unknown, host: string): string | null {
   } catch {return null;}
 }
 function eonetCategory(v: unknown): WorldEventCategory {
-  const id = text(obj(array(v)[0])?.id,60).toLowerCase();
+  const id = text(obj(array(v)[0])?.["id"],60).toLowerCase();
   if (id === "severestorms") return "storm";
   if (id === "wildfires") return "wildfire";
   if (id === "volcanoes") return "volcano";
@@ -70,20 +70,20 @@ function eonetCategory(v: unknown): WorldEventCategory {
  * inferring a point from a large region would fabricate precision. */
 export function normalizeNasaEvents(raw: unknown, now: number): WorldEvent[] {
   const result: WorldEvent[] = [];
-  for (const item of array(obj(raw)?.events)) {
+  for (const item of array(obj(raw)?.["events"])) {
     const e = obj(item);
     if(!e)continue;
-    const id=text(e.id,90),title=text(e.title,190);
-    const url=officialLink(e.link,"eonet.gsfc.nasa.gov");
+    const id=text(e["id"],90),title=text(e["title"],190);
+    const url=officialLink(e["link"],"eonet.gsfc.nasa.gov");
     if(!id || !title || !url)continue;
-    const observations = array(e.geometry).map(obj).filter((x):x is Record<string,unknown>=>x!==null)
-      .filter(g=>g.type==="Point").map(g=>({ms:timestamp(g.date),loc:point(obj(g)?.coordinates)}))
+    const observations = array(e["geometry"]).map(obj).filter((x):x is Record<string,unknown>=>x!==null)
+      .filter(g=>g["type"]==="Point").map(g=>({ms:timestamp(g["date"]),loc:point(obj(g)?.["coordinates"])}))
       .filter((g):g is {ms:number;loc:{latitude:number;longitude:number}}=>recent(g.ms,now) && g.loc!==null)
       .sort((a,b)=>b.ms-a.ms);
     const observation=observations[0];
     if(!observation)continue;
     result.push({
-      id:"nasa:"+id,title,category:eonetCategory(e.categories),source:"NASA EONET",
+      id:"nasa:"+id,title,category:eonetCategory(e["categories"]),source:"NASA EONET",
       observedAt:observation.ms,latitude:observation.loc.latitude,longitude:observation.loc.longitude,
       sourceUrl:url,magnitude:null,
     });
@@ -93,14 +93,14 @@ export function normalizeNasaEvents(raw: unknown, now: number): WorldEvent[] {
 
 export function normalizeUsgsEvents(raw: unknown, now: number): WorldEvent[] {
   const result: WorldEvent[] = [];
-  for(const item of array(obj(raw)?.features)) {
+  for(const item of array(obj(raw)?.["features"])) {
     const f=obj(item);if(!f)continue;
-    const props=obj(f.properties),geometry=obj(f.geometry);
-    if(!props || !geometry || geometry.type!=="Point")continue;
-    const id=text(f.id,90),title=text(props.title,190);
-    const observedAt=timestamp(props.time),loc=point(geometry.coordinates);
-    const magnitude=number(props.mag);
-    const url=officialLink(props.url,"earthquake.usgs.gov");
+    const props=obj(f["properties"]),geometry=obj(f["geometry"]);
+    if(!props || !geometry || geometry["type"]!=="Point")continue;
+    const id=text(f["id"],90),title=text(props["title"],190);
+    const observedAt=timestamp(props["time"]),loc=point(geometry["coordinates"]);
+    const magnitude=number(props["mag"]);
+    const url=officialLink(props["url"],"earthquake.usgs.gov");
     if(!id || !title || !recent(observedAt,now) || !loc || !url || magnitude===null || magnitude < 4.5)continue;
     result.push({
       id:"usgs:"+id,title,category:"earthquake",source:"USGS",
