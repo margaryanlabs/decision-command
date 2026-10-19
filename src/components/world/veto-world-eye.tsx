@@ -3,6 +3,8 @@ import { ArrowUpRight, Compass, Globe2, Pause, Play, RotateCcw, ShieldCheck, Zoo
 import { WORLD_LAND_RINGS } from "./veto-earth-land";
 import { loadEarthImagery, type EarthImagery } from "./veto-earth-imagery";
 import { renderTexturedEarth } from "./veto-earth-shader";
+import { createEyeWebGlobe, type EyeGlobeRenderer } from "./veto-earth-webgl";
+import { eyeGeometry } from "./veto-earth-layout";
 import { WorldPolicyDesk } from "./world-policy-desk";
 import type { PolicyPublication } from "@/domain/world-policy-evidence";
 import { useWorldEvents, type WorldEvent, type WorldEventCategory } from "./use-world-events";
@@ -164,15 +166,18 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number){
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number,webglActive:boolean){
   const dpr=Math.min(window.devicePixelRatio||1,2);
-  canvas.width=Math.max(1,Math.round(size.width*dpr));
-  canvas.height=Math.max(1,Math.round(size.height*dpr));
+  const backingWidth=Math.max(1,Math.round(size.width*dpr));
+  const backingHeight=Math.max(1,Math.round(size.height*dpr));
+  if(canvas.width!==backingWidth)canvas.width=backingWidth;
+  if(canvas.height!==backingHeight)canvas.height=backingHeight;
   const ctx=canvas.getContext("2d");if(!ctx)return;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const w=size.width,h=size.height,compact=w<610;
-  const cx=compact?w*.5:w*.58,cy=compact?h*.51:h*.52;
-  const radius=Math.min(compact?w*.45:w*.43,h*.464,358)*view.zoom;
+  const {cx,cy,radius}=eyeGeometry(size,view.zoom);
+  ctx.clearRect(0,0,w,h);
+  if(!webglActive){
   const bg=ctx.createLinearGradient(0,0,w,h);
   bg.addColorStop(0,"#080e16");bg.addColorStop(.55,"#101c2a");bg.addColorStop(1,"#071018");
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
@@ -194,6 +199,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     drawSphere(ctx,cx,cy,radius,view,landMask());
     drawGrid(ctx,cx,cy,radius,view);
   }
+  } // GPU Earth supplies atmosphere, true depth and the entire background.
 
   // Only officially sourced, time-validated, geo-referenced events get event pins.
   for(const observation of events.slice(0,80)){
@@ -269,10 +275,14 @@ export function VetoWorldEye({
   ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
+  const glCanvas=useRef<HTMLCanvasElement|null>(null);
+  const gpu=useRef<EyeGlobeRenderer|null>(null);
+  const currentPainter=useRef<()=>void>(()=>{});
+  const pendingPaint=useRef<number|null>(null);
+  const inertiaRaf=useRef<number|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
-  const pointer=useRef<{x:number;y:number;distance:number}|null>(null);
+  const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
   const [size,setSize]=useState<Size>({width:860,height:510});
-  const [redraw,setRedraw]=useState(0);
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
@@ -289,7 +299,22 @@ export function VetoWorldEye({
   const allFailed=feeds.every(f=>f.state==="error");
   const partialFailure=feeds.some(f=>f.state==="error");
   const chosen=HUBS.find(x=>x.id===selected) ?? HUBS[0]!;
-  const paint=()=>setRedraw(x=>x+1);
+  // Frame-coalesced imperative paint: mouse motion never re-renders the entire
+  // React event ledger. GPU updates orientation uniforms, not CPU pixels.
+  const paint=()=>{
+    if(pendingPaint.current!==null)return;
+    pendingPaint.current=window.requestAnimationFrame(()=>{
+      pendingPaint.current=null;
+      currentPainter.current();
+    });
+  };
+  const stopInertia=()=>{
+    if(inertiaRaf.current!==null){
+      window.cancelAnimationFrame(inertiaRaf.current);
+      inertiaRaf.current=null;
+    }
+  };
+  useEffect(()=>()=>{stopInertia();if(pendingPaint.current!==null)window.cancelAnimationFrame(pendingPaint.current);},[]);
   useEffect(()=>{
     let active=true;
     void loadEarthImagery().then(image=>{
@@ -300,46 +325,92 @@ export function VetoWorldEye({
   useEffect(()=>{
     const node=canvas.current;if(!node)return;
     const parent=node.parentElement;if(!parent)return;
-    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=width<610?415:640;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
+    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=window.innerWidth<=740||width<610?415:640;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
     measure();const observer=new ResizeObserver(measure);observer.observe(parent);
-    return()=>observer.disconnect();
+    window.addEventListener("resize",measure,{passive:true});
+    return()=>{observer.disconnect();window.removeEventListener("resize",measure);};
   },[]);
   useEffect(()=>{
-    const crispQuality=(spinning || dragging) ? 1 : Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
-    if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,filteredEvents,selectedEventId,policyDocs,activePolicyId,imagery,crispQuality);
-  },[size,redraw,selected,events,filter,selectedEventId,policyDocs,activePolicyId,imagery,spinning,dragging]);
+    const element=glCanvas.current;
+    if(!element)return;
+    const renderer=createEyeWebGlobe(element,imagery,landMask());
+    gpu.current=renderer;
+    paint();
+    return()=>{
+      if(gpu.current===renderer)gpu.current=null;
+      renderer?.destroy();
+    };
+  },[imagery]);
+  useEffect(()=>{
+    currentPainter.current=()=>{
+      const layout=eyeGeometry(size,frame.current.zoom);
+      const renderer=gpu.current;
+      const now=new Date();
+      if(renderer)renderer.draw(size,frame.current,layout,now);
+      const crispQuality=(spinning || dragging)?1:Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
+      if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,
+        filteredEvents,selectedEventId,policyDocs,activePolicyId,imagery,crispQuality,!!renderer);
+    };
+    paint();
+  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,imagery,spinning,dragging]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
     let handle=0,last=0;
     const step=(now:number)=>{
-      if(now-last>45){frame.current.lon=normLon(frame.current.lon+.24);paint();last=now;}
+      const dt=last?Math.min(now-last,48):16.67;
+      last=now;
+      frame.current.lon=normLon(frame.current.lon+.0047*dt);
+      paint();
       handle=window.requestAnimationFrame(step);
     };
     handle=window.requestAnimationFrame(step);
     return()=>window.cancelAnimationFrame(handle);
   },[spinning]);
+  const startInertia=(lonPerMs:number,latPerMs:number)=>{
+    stopInertia();
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      Math.hypot(lonPerMs,latPerMs)<.018){
+      setDragging(false);paint();return;
+    }
+    let last=0,lonSpeed=clamp(lonPerMs,-.27,.27),latSpeed=clamp(latPerMs,-.19,.19);
+    const tick=(now:number)=>{
+      const dt=last?Math.min(now-last,50):16.67;last=now;
+      const friction=Math.exp(-dt/245);
+      lonSpeed*=friction;latSpeed*=friction;
+      frame.current.lon=normLon(frame.current.lon+lonSpeed*dt);
+      frame.current.lat=clamp(frame.current.lat+latSpeed*dt,-65,65);
+      paint();
+      if(Math.hypot(lonSpeed,latSpeed)<.003){
+        inertiaRaf.current=null;setDragging(false);paint();
+        return;
+      }
+      inertiaRaf.current=window.requestAnimationFrame(tick);
+    };
+    inertiaRaf.current=window.requestAnimationFrame(tick);
+  };
   const focusPolicy=(publication:PolicyPublication)=>{
-    setSpinning(false);setActivePolicyId(publication.id);setSelectedEventId(null);
+    stopInertia();setDragging(false);setSpinning(false);setActivePolicyId(publication.id);setSelectedEventId(null);
     frame.current.lon=normLon(publication.publisherLon);
     frame.current.lat=clamp(publication.publisherLat*.7,-65,65);
     paint();
   };
   const focusEvent=(observation:WorldEvent)=>{
-    setSpinning(false);
+    stopInertia();setDragging(false);setSpinning(false);
     setSelectedEventId(observation.id);
     frame.current.lon=normLon(observation.longitude);
     frame.current.lat=clamp(observation.latitude*.7,-65,65);
     paint();
   };
   const focus=(hub:Hub)=>{
-    setSpinning(false);setSelected(hub.id);
+    stopInertia();setDragging(false);setSpinning(false);setSelected(hub.id);
     frame.current.lon=normLon(hub.lon);
     frame.current.lat=clamp(hub.lat*.62,-55,55);
     paint();
   };
   const down=(event:PointerEvent<HTMLCanvasElement>)=>{
-    pointer.current={x:event.clientX,y:event.clientY,distance:0};
+    stopInertia();
+    pointer.current={x:event.clientX,y:event.clientY,distance:0,lastTime:event.timeStamp,vx:0,vy:0};
     setDragging(true);
     setSpinning(false);
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -347,24 +418,32 @@ export function VetoWorldEye({
   const move=(event:PointerEvent<HTMLCanvasElement>)=>{
     if(!pointer.current)return;
     const dx=event.clientX-pointer.current.x,dy=event.clientY-pointer.current.y;
+    const dt=clamp(event.timeStamp-pointer.current.lastTime,8,65);
+    const vx=clamp(-dx*.30/dt,-.27,.27),vy=clamp(dy*.22/dt,-.19,.19);
+    pointer.current.vx=pointer.current.vx*.35+vx*.65;
+    pointer.current.vy=pointer.current.vy*.35+vy*.65;
     pointer.current.distance+=Math.abs(dx)+Math.abs(dy);
-    frame.current.lon=normLon(frame.current.lon-dx*.34);
-    frame.current.lat=clamp(frame.current.lat+dy*.24,-65,65);
-    pointer.current.x=event.clientX;pointer.current.y=event.clientY;paint();
+    frame.current.lon=normLon(frame.current.lon-dx*.30);
+    frame.current.lat=clamp(frame.current.lat+dy*.22,-65,65);
+    pointer.current.x=event.clientX;pointer.current.y=event.clientY;
+    pointer.current.lastTime=event.timeStamp;paint();
   };
   const release=(event:PointerEvent<HTMLCanvasElement>)=>{
     const tapped=pointer.current!==null && pointer.current.distance<7;
+    const finalVelocity=pointer.current?{vx:pointer.current.vx,vy:pointer.current.vy,lastTime:pointer.current.lastTime}:null;
     pointer.current=null;
-    setDragging(false);
+    if(!tapped&&finalVelocity&&event.type==="pointerup"&&event.timeStamp-finalVelocity.lastTime<105){
+      startInertia(finalVelocity.vx,finalVelocity.vy);
+    }else{
+      setDragging(false);paint();
+    }
     if(event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
     if(!tapped || !filteredEvents.length)return;
     const bounds=event.currentTarget.getBoundingClientRect();
     const x=(event.clientX-bounds.left)/bounds.width*size.width;
     const y=(event.clientY-bounds.top)/bounds.height*size.height;
-    const compact=size.width<610;
-    const cx=compact?size.width*.5:size.width*.58,cy=compact?size.height*.51:size.height*.52;
-    const radius=Math.min(compact?size.width*.45:size.width*.43,size.height*.464,358)*frame.current.zoom;
+    const {cx,cy,radius}=eyeGeometry(size,frame.current.zoom);
     const nearest=filteredEvents.map(e=>{
       const p=project(e.longitude,e.latitude,frame.current,cx,cy,radius);
       return {event:e,distance:Math.hypot(x-p.x,y-p.y),depth:p.depth};
@@ -372,10 +451,12 @@ export function VetoWorldEye({
     if(nearest)focusEvent(nearest.event);
   };
   const changeZoom=(delta:number)=>{
+    stopInertia();setDragging(false);
     frame.current.zoom=clamp(frame.current.zoom+delta,.76,1.23);
     setZoom(frame.current.zoom);paint();
   };
   const reset=()=>{
+    stopInertia();setDragging(false);
     frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
   };
   return (
@@ -406,6 +487,7 @@ export function VetoWorldEye({
       </header>
       <div className="veto-world-eye__stage">
         <div className="veto-world-eye__canvas-wrap">
+          <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true" />
           <canvas
             ref={canvas}
             className="veto-world-eye__canvas"
@@ -435,6 +517,17 @@ export function VetoWorldEye({
         </div>
         <aside className="veto-world-eye__desk" aria-label={ru?"Финансовые центры":"Financial centers"}>
           <div className="veto-world-eye__desk-label">{ru?"ГЕОГРАФИЧЕСКИЕ ОРИЕНТИРЫ":"GEOGRAPHIC REFERENCE"}</div>
+          <div className="veto-world-eye__source-depth">
+            <span>INTELLIGENCE DEPTH / SOURCE LEDGER</span>
+            <strong>{ru?"Земля связана с подтверждёнными публикациями":"Earth linked to traceable observations"}</strong>
+            <div className="veto-world-eye__depth-stats">
+              <div><strong>{events.length}</strong><small>{ru?"NASA / USGS событий":"NASA / USGS observations"}</small></div>
+              <div><strong>{policyDocs.length}</strong><small>{ru?"Документов регуляторов":"Official policy releases"}</small></div>
+            </div>
+            <small>{ru
+              ?"Числа берутся только из доступных источников; местоположение само по себе не является торговым сигналом."
+              :"Counts come only from available sources. Location alone is never a trading signal."}</small>
+          </div>
           <div className="veto-world-eye__city-list">
             {HUBS.map((hub,index)=>(
               <button type="button" key={hub.id} onClick={()=>focus(hub)} aria-pressed={selected===hub.id}
