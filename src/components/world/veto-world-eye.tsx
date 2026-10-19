@@ -325,9 +325,10 @@ export function VetoWorldEye({
   useEffect(()=>{
     const node=canvas.current;if(!node)return;
     const parent=node.parentElement;if(!parent)return;
-    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=width<610?415:640;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
+    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=window.innerWidth<=740||width<610?415:640;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
     measure();const observer=new ResizeObserver(measure);observer.observe(parent);
-    return()=>observer.disconnect();
+    window.addEventListener("resize",measure,{passive:true});
+    return()=>{observer.disconnect();window.removeEventListener("resize",measure);};
   },[]);
   useEffect(()=>{
     const element=glCanvas.current;
