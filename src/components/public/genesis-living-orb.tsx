@@ -3,7 +3,8 @@ import { GENESIS_MINDS, GENESIS_MIND_CATEGORIES, type GenesisMindCategory } from
 import { GenesisOrbInsightCard } from "./genesis-orb-insight-card";
 import { GenesisPersonalInsight } from "./genesis-personal-insight";
 import { relatedGenesisMind, type GenesisPersonalStar } from "./genesis-your-star";
-import { Sparkles } from "lucide-react";
+import { Sparkles, MousePointerClick } from "lucide-react";
+import { resolveOrbTap, type OrbTapNode } from "./genesis-orb-hit-testing";
 import "./veto-genesis-orb.css";
 import "./genesis-orb-reveal.css";
 
@@ -62,6 +63,25 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: numbe
 
 type ActiveCategory = "all" | GenesisMindCategory;
 type ScreenNode = { id: string; x: number; y: number; z: number; name: string };
+
+// Visual lights are intentionally abstract. Each is associated with the nearest
+// editorial principle, so decorative star taps never behave like broken buttons.
+const EDITORIAL_ASSOCIATIONS: Record<ActiveCategory, readonly string[]> = {
+  all: [], trader: [], investor: [], risk: [], macro: [],
+};
+for (const category of ["all","trader","investor","risk","macro"] as const) {
+  const candidates = GENESIS_MINDS.filter(mind => category === "all" || mind.category === category);
+  EDITORIAL_ASSOCIATIONS[category] = SPHERE_DOTS.map(dot => {
+    let chosen = candidates[0]!;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (const mind of candidates) {
+      const target = SPHERE_DOTS[mind.dotIndex]!;
+      const distance = (target.x-dot.x)**2 + (target.y-dot.y)**2 + (target.z-dot.z)**2;
+      if (distance < bestDistance) { bestDistance=distance; chosen=mind; }
+    }
+    return chosen.id;
+  });
+}
 
 export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalStar?: GenesisPersonalStar | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -143,6 +163,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
     let selectionBurst: {id:string;started:number} | null = null;
     let focusTarget: {yaw:number;tilt:number} | null = null;
     let screenNodes: ScreenNode[] = [];
+    let screenDots: OrbTapNode[] = [];
     let personalScreen: { x: number; y: number; z: number } | null = null;
     let drag: { pointerId: number; x: number; y: number; downX: number; downY: number; moved: boolean } | null = null;
 
@@ -219,6 +240,11 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
       }
 
       const dots = SPHERE_DOTS.map(dot => project(dot, angle, pitch, cx, cy, radius));
+      // Preserve dot identity before depth sorting for reliable live hit testing.
+      screenDots = dots.map((dot,index) => ({
+        x:dot.x,y:dot.y,z:dot.z,
+        id:EDITORIAL_ASSOCIATIONS[filterRef.current][index]!,
+      }));
       for (const [i, j] of CONNECTIONS) {
         const a = dots[i]!;
         const b = dots[j]!;
@@ -430,21 +456,20 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
     }
     function pick(clientX: number, clientY: number) {
       const rect = canvas!.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
-      const filter = filterRef.current;
-      let closest: {id:string;distance:number;z:number}|null=null;
-      if(personalScreen && personalScreen.z > -.10 && Math.hypot(personalScreen.x-x,personalScreen.y-y)<31) return "your-star";
-      for (const node of screenNodes) {
-        if (node.z < -0.1) continue;
-        const mind = GENESIS_MINDS.find(m => m.id === node.id);
-        if (!mind || filter !== "all" && mind.category !== filter) continue;
-        const distance = Math.hypot(node.x-x,node.y-y);
-        const hitRadius = clientX ? (width <= 430 ? 27 : 22) : 22;
-        if (distance > hitRadius) continue;
-        if (!closest || distance < closest.distance) closest={id:node.id,distance,z:node.z};
-      }
-      return closest?.id ?? null;
+      // A cinematic CSS transform can scale the canvas while opening. Convert
+      // client coordinates back to canvas-local CSS pixels to prevent missed taps.
+      const x = (clientX - rect.left) * (width / Math.max(1,rect.width));
+      const y = (clientY - rect.top) * (height / Math.max(1,rect.height));
+      const featured: OrbTapNode[] = screenNodes
+        .filter(node => filterRef.current === "all" || GENESIS_MINDS.some(mind => mind.id === node.id && mind.category === filterRef.current))
+        .map(node => ({id:node.id,x:node.x,y:node.y,z:node.z}));
+      return resolveOrbTap({
+        x,y,cx:width*.5,cy:height*.46,radius:Math.min(width*.4,height*.4),
+        personal:personalScreen ? {...personalScreen,id:"your-star"} : null,
+        featured,
+        decorative:screenDots,
+        coarsePointer:window.matchMedia("(pointer: coarse)").matches || width <= 430,
+      });
     }
     function onDown(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0) return;
@@ -563,7 +588,7 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
     <div className="vg-orb-experience" id="genesis-minds">
       <div className="vg-orb-caption-top">
         <span>{ru ? "ГОЛОСА, ПОВЛИЯВШИЕ НА РЫНКИ" : "VOICES THAT SHAPED MARKETS"}</span>
-        <small>{ru ? "Выбери точку или поворачивай сферу" : "Rotate the globe • pick a star"}</small>
+        <small>{ru ? "Нажми на любую звезду · крути сферу пальцем" : "Tap any star · drag to rotate"}</small>
       </div>
       <div className="vg-orb-filters" role="group" aria-label={ru ? "Фильтр известных инвесторов" : "Filter market thinkers"}>
         {GENESIS_MIND_CATEGORIES.map(item=><button type="button" key={item.id}
@@ -601,6 +626,13 @@ export function GenesisLivingOrb({ ru, personalStar }: { ru: boolean; personalSt
         {personalStar
           ? <button type="button" onClick={()=>{setActiveId(null);setShowPersonal(true)}}>{ru?"Посмотреть":"View star"}</button>
           : <a href="#genesis-create">{ru?"Создать":"Create"}</a>}
+      </div>
+      <div className="vg-orb-tap-guide">
+        <span><MousePointerClick size={15}/>{ru ? "Каждая видимая звезда открывает мысль" : "Every visible star reveals a thought"}</span>
+        <button type="button" onClick={() => {
+          const next = availableMinds.find(mind=>mind.id!==activeId) ?? availableMinds[0];
+          if(next){setShowPersonal(false);setActiveId(next.id);}
+        }}><Sparkles size={14}/>{ru ? "Открыть мысль" : "Reveal a thought"}</button>
       </div>
       <div className="vg-orb-bottom">
         <span>{ru?"ИССЛЕДУЙ ПРИНЦИПЫ":"EXPLORE THE PRINCIPLES"}</span>
