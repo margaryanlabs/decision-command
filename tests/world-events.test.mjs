@@ -106,3 +106,23 @@ test("server-first NASA and USGS route is public, source-locked, and fail-closed
   assert.match(eye,/const \{events,feeds,refreshing,refresh\}=useWorldEvents\(\)/);
   assert.match(eye,/onRefresh=\{refresh\}/);
 });
+
+
+test("Market Impact Explorer makes each BTC return auditable instead of showing naked percentages",()=>{
+  const desk=readFileSync(new URL("../src/components/world/world-events-desk.tsx",import.meta.url),"utf8");
+  const styles=readFileSync(new URL("../src/components/world/world-events-desk.css",import.meta.url),"utf8");
+  assert.match(desk,/veto-world-events__impact-evidence/);
+  assert.match(desk,/row\.startPrice!==null && row\.endPrice!==null/);
+  assert.match(desk,/row\.firstCandleAt!==null && row\.lastCandleAt!==null/);
+  assert.match(desk,/observedUtc\(row\.firstCandleAt,ru\)/);
+  assert.match(desk,/observedUtc\(row\.lastCandleAt,ru\)/);
+  assert.match(desk,/row\.startPrice\.toLocaleString/);
+  assert.match(desk,/row\.endPrice\.toLocaleString/);
+  assert.match(desk,/veto-world-events__reaction-audit/);
+  assert.match(desk,/reaction\.exchange/);
+  assert.match(desk,/reaction\.eventId/);
+  assert.match(desk,/not proven economic effects/);
+  assert.match(styles,/\.veto-world-events__impact-evidence/);
+  assert.match(styles,/\.veto-world-events__reaction-audit/);
+  assert.match(styles,/max-width:480px/);
+});
