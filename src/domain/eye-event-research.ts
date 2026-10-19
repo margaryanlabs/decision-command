@@ -53,6 +53,7 @@ export type EyeMarketReaction={
   exchange:"Binance spot";
   provenance:"OFFICIAL_EVENT_AND_EXCHANGE_CANDLES";
   rows:BtcReactionRow[];
+  baseline60m:BtcReactionRow;
 };
 export function verifyMinuteClose(raw:unknown,target:number):{at:number;price:number}|null {
   if(!Array.isArray(raw))return null;
@@ -96,6 +97,27 @@ export function measuredBtcReaction(
       lastCandleAt:valid?end!.at:null,
     };
   });
+  const before=verifyMinuteClose(candles["-60"],observedAt-60*60000);
+  // The same event-minute BTC candle is the end of the preceding hour and
+  // the start of the subsequent hour. Compare like with like, not different
+  // exchanges or synthetic benchmarks.
+  const baseReady=Boolean(
+    before && start && now>=observedAt+120000 &&
+    start!.at>before!.at &&
+    start!.at-before!.at>=58*60000 &&
+    start!.at-before!.at<=62*60000
+  );
+  const baseChange=baseReady?(start!.price/before!.price-1)*100:null;
+  const baseValid=baseReady && baseChange!==null && Number.isFinite(baseChange) &&
+    Math.abs(baseChange)<=50;
+  const baseline60m:BtcReactionRow={
+    windowMinutes:60,status:baseValid?"OBSERVED":"NOT_MEASURED",
+    changePct:baseValid?baseChange:null,
+    startPrice:baseValid?before!.price:null,
+    endPrice:baseValid?start!.price:null,
+    firstCandleAt:baseValid?before!.at:null,
+    lastCandleAt:baseValid?start!.at:null,
+  };
   return {eventId,observedAt,symbol:"BTCUSDT",exchange:"Binance spot",
-    provenance:"OFFICIAL_EVENT_AND_EXCHANGE_CANDLES",rows};
+    provenance:"OFFICIAL_EVENT_AND_EXCHANGE_CANDLES",rows,baseline60m};
 }
