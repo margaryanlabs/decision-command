@@ -223,6 +223,7 @@ function ExperienceLab() {
               <div className="veto-lab__hero-actions">
                 <a href="#lab-workspace" onClick={() => setMode("market")} className="veto-lab__button veto-lab__button--primary">{t.start}<ArrowRight size={18}/></a>
                 <Link to="/live" className="veto-lab__button veto-lab__button--outline">{t.live}<ChevronRight size={17}/></Link>
+                <Link to="/scenario-explorer" className="veto-lab__button veto-lab__button--outline">{language==="ru"?"Сценарии риска":language==="hy"?"Ռիսկի սցենարներ":"Scenario Explorer"}<ArrowRight size={17}/></Link>
               </div>
             </div>
             <div className="veto-lab__hero-display" aria-label={t.routeSample}>
