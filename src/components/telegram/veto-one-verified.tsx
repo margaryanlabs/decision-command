@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BadgeCheck, BookOpen, Check, Copy, Fingerprint, LockKeyhole, Send, ShieldAlert } from "lucide-react";
+import { BadgeCheck, BookOpen, RefreshCw, Copy, Fingerprint, LockKeyhole, Send, ShieldAlert } from "lucide-react";
 import type { VetoOneCheck } from "@/domain/veto-one-miniapp";
 import type { TradePreviewInput } from "@/domain/veto-trade-risk-preview";
 import { buildVetoOneShareText, makeVetoOneShareUrl } from "@/domain/veto-one-miniapp";
@@ -166,8 +166,8 @@ export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|
         <button className="vo-copy" type="button" onClick={()=>{void copyId();}} aria-label="Скопировать номер квитанции"><Copy size={17}/></button>
       </div>
       <div className="vo-share">
-        <button className="vo-primary vo-primary--secondary" type="button" onClick={()=>{void copyChannelMessage();}}><Copy size={16}/> Текст для канала</button>
-        <button className="vo-copy" type="button" onClick={()=>{void refreshPublication();}} disabled={lookup} aria-label="Проверить публикацию"><Check size={17}/></button>
+        <button className="vo-primary vo-primary--secondary" type="button" onClick={()=>{void copyChannelMessage();}}><Copy size={16}/> Скопировать для канала</button>
+        <button className="vo-copy" type="button" onClick={()=>{void refreshPublication();}} disabled={lookup} title="Обновить статус публикации" aria-label="Обновить статус публикации"><RefreshCw size={17}/></button>
       </div>
       <p className="vo-footnote">{receipt.publicationStatus==="CHANNEL_POST_OBSERVED"
         ? "Бот подтвердил исходное сообщение в выбранном канале с точно совпадающим текстом. Это не подтверждает правдивость исходных цен или результаты торговли."
@@ -179,7 +179,7 @@ export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|
       <label className="vo-field vo-field--wide" htmlFor="vo-channel">
         <span>ID Telegram-канала</span>
         <input id="vo-channel" type="text" inputMode="numeric" placeholder="-1001234567890" value={channel} onChange={e=>{setChannel(e.currentTarget.value);requestId.current=null;}}/>
-        <small>Не ссылка и не @имя. Бот VETO должен быть администратором канала для проверки прав.</small>
+        <small>Числовой ID начинается с −100. Добавь VETO-бота администратором канала. При запуске мы добавим удобный выбор канала.</small>
       </label>
       <label className="vo-field vo-field--wide" htmlFor="vo-public-title">
         <span>Название записи</span>
