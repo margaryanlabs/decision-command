@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, BadgeCheck, BellOff, CircleAlert, Clock3, RefreshCw, Radar, ShieldCheck, Star } from "lucide-react";
 import type { VetoOneLoginState } from "./veto-one-verified";
+import { VetoOneNotificationSettings } from "./veto-one-notification-settings";
 type EventRow={
   receiptId:string;channelId:string;channelTitle:string;title:string;summary:string;
   observedAt:string;issuedAt:string;source:"TELEGRAM_CHANNEL_POST";
@@ -151,6 +152,7 @@ export function VetoOnePulse({login}:{login:VetoOneLoginState}){
           </button>
         </div>)}
       </div>}
+    <VetoOneNotificationSettings login={login}/>
     <div className="vo-pulse-notifications"><BellOff size={17}/><span>Сообщения в личный Telegram не отправляются. Избранное влияет только на ленту VETO.</span></div>
     {message&&<p className="vo-info" role="status"><CircleAlert size={15}/>{message}</p>}
     <p className="vo-footnote">Подтверждается регистрация исходного сообщения в канале, а не успешность сделки. Последующие правки или удаление сообщения пока не отслеживаются.</p>

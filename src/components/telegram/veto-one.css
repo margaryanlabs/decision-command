@@ -191,3 +191,26 @@
 .vo-pulse-follow button:disabled{opacity:.4;cursor:not-allowed;}
 .vo-pulse-notifications{margin:16px 0 13px;color:#abb1bf;}
 @media(max-width:370px){.vo-pulse-event{padding:14px;}.vo-pulse-event-header{font-size:9px;}.vo-pulse-event h2{font-size:17px;}}
+
+/* VETO ONE / explicit notification consent (Russian-first). */
+.vo-notification-settings {margin-top:19px;display:flex;flex-direction:column;gap:16px;}
+.vo-notification-settings .vo-section-head h2 {margin:7px 0 0;}
+.vo-notification-settings>p {font-size:11px;color:#aeb6c3;line-height:1.75;margin:0;}
+.vo-notify-state {display:flex;align-items:flex-start;gap:9px;font-size:11px;line-height:1.55;
+ border:1px solid #ffffff24;background:#0c1016;color:#bbd6c7;border-radius:13px;padding:12px;}
+.vo-notify-state svg {flex:0 0 auto;margin-top:1px;color:#9bd5b1;}
+.vo-notification-choices {display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.vo-notification-choices button {min-height:65px;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:7px;border-radius:13px;padding:9px;border:1px solid #ffffff23;
+ color:#aeb5bf;background:#11141c;text-align:center;font-size:11px;line-height:1.35;font-weight:650;}
+.vo-notification-choices button.active {border-color:#ff8d7b95;color:#fff;background:#ff685613;}
+.vo-notification-choices svg {color:#ff9585;}
+.vo-notification-actions {display:flex;flex-direction:column;gap:8px;}
+.vo-notification-actions .vo-primary {margin:0;}
+.vo-notification-stop {display:flex;align-items:center;justify-content:center;gap:8px;
+ min-height:43px;font-size:12px;font-weight:700;background:#1c2028;color:#d2d6df;
+ border:1px solid #ffffff26;border-radius:12px;}
+.vo-notification-actions button:disabled {opacity:.4;cursor:not-allowed;}
+.vo-notification-settings .vo-info {margin:0;}
+.vo-notification-settings .vo-footnote {margin:0;}
+@media(max-width:360px){.vo-notification-choices{gap:6px;}.vo-notification-choices button{font-size:10px;}}
