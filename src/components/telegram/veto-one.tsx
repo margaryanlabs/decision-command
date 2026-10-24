@@ -1,8 +1,9 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowLeft, ArrowRight, BadgeCheck, BookOpen, Check, CircleAlert, Clipboard, Copy, ExternalLink, Fingerprint, LockKeyhole, Radar, Send, ShieldAlert, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { Activity, ArrowRight, BadgeCheck, BookOpen, Check, CircleAlert, Copy, LockKeyhole, Radar, Send, ShieldAlert, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import { evaluateVetoOneCheck, buildVetoOneShareText, makeVetoOneShareUrl, type VetoOneCheck } from "@/domain/veto-one-miniapp";
 import type { TradePreviewInput } from "@/domain/veto-trade-risk-preview";
+import { VetoOneVerified } from "./veto-one-verified";
 import "./veto-one.css";
 
 type Section = "check" | "pulse" | "verified" | "account";
@@ -32,12 +33,12 @@ declare global {
 }
 const empty: Values = { side: "LONG", entry: "", stop: "", target: "", position: "", equity: "", limit: "1", costs: "" };
 const sample: Values = { side: "LONG", entry: "100", stop: "97", target: "106", position: "1000", equity: "5000", limit: "1", costs: "0.2" };
-const money = (n: number | null) => n === null ? "—" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n) + " $";
-const pct = (n: number | null) => n === null ? "—" : n.toFixed(2) + "%";
+const money = (n: number | null) => n === null ? "—" : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n) + " $";
+const pct = (n: number | null) => n === null ? "—" : new Intl.NumberFormat("ru-RU", {maximumFractionDigits:2, minimumFractionDigits:2}).format(n) + "%";
 const SECTIONS: { key: Section; label: string; icon: typeof Activity }[] = [
   { key: "check", label: "Проверка", icon: ShieldCheck },
-  { key: "pulse", label: "Пульс", icon: Radar },
-  { key: "verified", label: "Verified", icon: BadgeCheck },
+  { key: "pulse", label: "События", icon: Radar },
+  { key: "verified", label: "История", icon: BadgeCheck },
   { key: "account", label: "Профиль", icon: UserRound },
 ];
 
@@ -108,6 +109,12 @@ export function VetoOneMiniApp() {
   const [copied, setCopied] = useState(false);
   const [example, setExample] = useState(false);
   const login = useTelegramGuest();
+  useEffect(() => {
+    const before=document.documentElement.lang;
+    document.documentElement.lang="ru";
+    if(new URLSearchParams(window.location.search).has("receipt"))setSection("verified");
+    return ()=>{document.documentElement.lang=before;};
+  },[]);
 
   const input = useMemo<TradePreviewInput>(() => {
     const data: TradePreviewInput = {
@@ -156,22 +163,22 @@ export function VetoOneMiniApp() {
     <div className="vo-shell">
       <header className="vo-header">
         <div className="vo-brand"><img src="/veto-mark.svg" width="38" height="38" alt="" />
-          <div><strong>VETO <b>ONE</b></strong><span>DECISION INTELLIGENCE</span></div>
+          <div><strong>VETO <b>ONE</b></strong><span>АНАЛИТИКА И КОНТРОЛЬ РИСКА</span></div>
         </div>
-        <div className="vo-status"><span className="vo-dot" /> {login === "verified" ? "TELEGRAM VERIFIED" : login === "checking" ? "ПРОВЕРКА" : "GUEST MODE"}</div>
+        <div className="vo-status"><span className="vo-dot" /> {login === "verified" ? "ВХОД ПОДТВЕРЖДЁН" : login === "checking" ? "ПРОВЕРКА ВХОДА" : login === "unavailable" ? "НЕТ ПОДТВЕРЖДЕНИЯ" : "ГОСТЕВОЙ РЕЖИМ"}</div>
       </header>
 
       {section === "check" && <div className="vo-view" key="check">
         <div className="vo-hero">
-          <div className="vo-eyebrow"><Sparkles size={14}/> THE DECISION STANDARD</div>
+          <div className="vo-eyebrow"><Sparkles size={14}/> СТАНДАРТ ПРОВЕРКИ РИСКА</div>
           <h1>Не каждый трейд <em>заслуживает риск.</em></h1>
           <p>Проверь гипотетическую сделку до решения. Один понятный анализ вместо десятков разрозненных показателей.</p>
         </div>
         <section className="vo-panel vo-check" aria-label="Риск-калькулятор VETO">
-          <div className="vo-section-head"><div><span className="vo-kicker">01 / VETO CHECK</span><h2>Проверка сценария</h2></div><ShieldCheck size={23}/></div>
+          <div className="vo-section-head"><div><span className="vo-kicker">01 / ПРОВЕРКА</span><h2>Проверка сценария</h2></div><ShieldCheck size={23}/></div>
           <div className="vo-switch" role="group" aria-label="Направление позиции">
-            <button type="button" aria-pressed={values.side === "LONG"} onClick={() => update("side","LONG")} className={values.side === "LONG" ? "active" : ""}>LONG</button>
-            <button type="button" aria-pressed={values.side === "SHORT"} onClick={() => update("side","SHORT")} className={values.side === "SHORT" ? "active" : ""}>SHORT</button>
+            <button type="button" aria-pressed={values.side === "LONG"} onClick={() => update("side","LONG")} className={values.side === "LONG" ? "active" : ""}>Лонг</button>
+            <button type="button" aria-pressed={values.side === "SHORT"} onClick={() => update("side","SHORT")} className={values.side === "SHORT" ? "active" : ""}>Шорт</button>
           </div>
           <div className="vo-fields">
             <NumericInput id="entry" label="Цена входа" value={values.entry} onChange={v=>update("entry",v)}/>
@@ -188,13 +195,13 @@ export function VetoOneMiniApp() {
           {example && <p className="vo-example">Учебные числа, не текущие рыночные цены.</p>}
         </section>
         {result && <section className="vo-panel vo-result" aria-live="polite" aria-label="Результат проверки">
-          <div className="vo-section-head"><div><span className="vo-kicker">02 / RISK READOUT</span><h2>{result.headline}</h2></div>{result.status==="RISK_WARNING" ? <ShieldAlert className="vo-warning-icon"/> : <ShieldCheck className="vo-warning-icon"/>}</div>
-          <span className="vo-verdict">{result.status === "RISK_WARNING" ? "RISK LIMIT REVIEW" : "REVIEW REQUIRED"} · НЕ ДОПУСК К СДЕЛКЕ</span>
+          <div className="vo-section-head"><div><span className="vo-kicker">02 / РЕЗУЛЬТАТ</span><h2>{result.headline}</h2></div>{result.status==="RISK_WARNING" ? <ShieldAlert className="vo-warning-icon"/> : <ShieldCheck className="vo-warning-icon"/>}</div>
+          <span className="vo-verdict">{result.status === "RISK_WARNING" ? "ПРОВЕРЬ РИСК-ЛИМИТ" : "НЕОБХОДИМА ПРОВЕРКА"} · НЕ ДОПУСК К СДЕЛКЕ</span>
           <div className="vo-metrics">
             <Tile label="Дистанция стопа" value={pct(result.preview.stopDistancePct)}/>
             <Tile label="Потенциальный убыток" value={money(result.preview.estimatedStopLossUsd)}/>
             <Tile label="Риск капитала с расходами" value={pct(result.preview.accountRiskIncludingCostsPct)} warning={result.status === "RISK_WARNING"}/>
-            <Tile label="Потенциальный R:R" value={result.preview.riskRewardRatio === null ? "—" : result.preview.riskRewardRatio.toFixed(2)}/>
+            <Tile label="Соотношение дохода и риска" value={result.preview.riskRewardRatio === null ? "—" : result.preview.riskRewardRatio.toFixed(2)}/>
           </div>
           <ul className="vo-notes">{result.notes.map(note => <li key={note}><CircleAlert size={14}/><span>{note}</span></li>)}</ul>
           <div className="vo-share">
@@ -207,28 +214,24 @@ export function VetoOneMiniApp() {
       </div>}
 
       {section === "pulse" && <section className="vo-view vo-tab" aria-labelledby="vo-pulse-title">
-        <div className="vo-eyebrow"><Radar size={15}/> VETO PULSE</div><h1 id="vo-pulse-title">Только то, <em>что важно.</em></h1>
+        <div className="vo-eyebrow"><Radar size={15}/> РЫНОЧНЫЕ СОБЫТИЯ</div><h1 id="vo-pulse-title">Только то, <em>что важно.</em></h1>
         <p>Рыночные уведомления потребуют разрешённых для Mini Apps источников и свежих подтверждённых наблюдений.</p>
         <div className="vo-panel vo-feature"><Activity size={30}/><h2>Лента пока не подключена</h2><p>Мы не отображаем придуманные сигналы, котировки или статус LIVE. Исторические и криптовалютные модули большого VETO не копируются сюда автоматически.</p><span>ЗАПЛАНИРОВАНО / НЕТ ПУБЛИЧНЫХ ДАННЫХ</span></div>
       </section>}
 
-      {section === "verified" && <section className="vo-view vo-tab" aria-labelledby="vo-verified-title">
-        <div className="vo-eyebrow"><BadgeCheck size={15}/> VETO VERIFIED</div><h1 id="vo-verified-title">Прозрачность вместо <em>скриншотов.</em></h1>
-        <p>Авторам сообществ — неизменяемые результаты и публичные квитанции с датами, условиями и полным учётом неудачных сценариев.</p>
-        <div className="vo-panel vo-feature"><Fingerprint size={30}/><h2>Проверка результатов ещё не запущена</h2><p>Здесь не будет фальшивых рейтингов или вымышленных авторов. VERIFIED станет доступен только после серверного журнала событий, защиты от редактирования и расчёта результатов с учётом расходов.</p><span>ПРОЕКТИРУЕТСЯ / НЕ ВЕРИФИЦИРОВАНО</span></div>
-      </section>}
+      {section === "verified" && <VetoOneVerified check={result} login={login}/>}
 
       {section === "account" && <section className="vo-view vo-tab" aria-labelledby="vo-account-title">
-        <div className="vo-eyebrow"><UserRound size={15}/> MY VETO</div><h1 id="vo-account-title">Твой риск. <em>Твои правила.</em></h1>
+        <div className="vo-eyebrow"><UserRound size={15}/> МОЙ VETO</div><h1 id="vo-account-title">Твой риск. <em>Твои правила.</em></h1>
         <div className="vo-panel vo-feature">
           <LockKeyhole size={29}/><h2>{login === "verified" ? "Telegram-подпись проверена" : "Гостевой режим"}</h2>
           <p>{login === "verified"
             ? "Сервер проверил подпись Telegram. Это не создаёт платную подписку и не открывает доступ к приватным данным VETO."
             : login === "unavailable" ? "Telegram-подпись не проверена. Личный кабинет и платные функции недоступны; бесплатный расчёт риска работает автономно."
             : "Для проверки риска регистрация не нужна. Личные данные, сделки и биржевые ключи не сохраняются."}</p>
-          <span>PRIVATE BY DEFAULT · NO TRADING EXECUTION</span>
+          <span>ДАННЫЕ ЗАЩИЩЕНЫ · ТОРГОВЛЯ ОТКЛЮЧЕНА</span>
         </div>
-        <div className="vo-panel vo-guide"><BookOpen size={19}/><div><h2>Как работает VETO CHECK</h2><p>Мы используем существующую детерминированную модель риска VETO. Числа вводишь ты, а не торговый алгоритм. Расчёт не учитывает маржинальные правила конкретной биржи, гэпы, реальную ликвидность и исполнение.</p></div></div>
+        <div className="vo-panel vo-guide"><BookOpen size={19}/><div><h2>Как работает проверка риска</h2><p>Мы используем существующую детерминированную модель риска VETO. Числа вводишь ты, а не торговый алгоритм. Расчёт не учитывает маржинальные правила конкретной биржи, гэпы, реальную ликвидность и исполнение.</p></div></div>
       </section>}
 
       <nav className="vo-bottom" aria-label="Навигация VETO ONE">{SECTIONS.map(item => {

@@ -33,7 +33,7 @@ export function buildVetoOneShareText(check: VetoOneCheck) {
   // Intentionally omit position size, account equity, referral identity and inputs.
   // Never call a user-supplied scenario "verified" or "approved".
   return [
-    "VETO ONE / RISK CHECK",
+    "VETO ONE / ПРОВЕРКА РИСКА",
     check.status === "RISK_WARNING" ? "⚠️ Проверь риск-лимит" : "Проверка риска: требуется анализ",
     `Риск до стопа: ${percent(p.stopDistancePct)}`,
     `Риск капитала с учётом введённых расходов: ${percent(p.accountRiskIncludingCostsPct)}`,
