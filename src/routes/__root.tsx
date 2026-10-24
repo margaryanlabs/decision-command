@@ -152,21 +152,23 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const landing = pathname === "/";
+  // Keep the Telegram Mini App isolated from the full VETO chrome and account hydrators.
+  const miniApp = pathname === "/telegram";
   useEffect(() => installLightContrastGuard("data-veto-appearance"), []);
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <ActiveAssetProvider>
-        {pathname === "/eye" ? null : <CloudMemoryHydrator />}
-        <FunnelAnalytics />
+        {pathname === "/eye" || miniApp ? null : <CloudMemoryHydrator />}
+        {!miniApp ? <FunnelAnalytics /> : null}
         {landing ? (
           <div className="landing-public-nav-wrap">
             <PublicNav />
           </div>
         ) : null}
         <Outlet />
-        <div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>
-        <Toaster position="bottom-right" />
+        {!miniApp ? <div className="veto-appearance-fallback"><VetoAppearanceToggle /></div> : null}
+        {!miniApp ? <Toaster position="bottom-right" /> : null}
         </ActiveAssetProvider>
       </I18nProvider>
     </QueryClientProvider>
