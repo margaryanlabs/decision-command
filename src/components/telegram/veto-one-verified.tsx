@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, BookOpen, RefreshCw, Copy, Fingerprint, LockKeyhole, Send, ShieldAlert } from "lucide-react";
 import type { VetoOneCheck } from "@/domain/veto-one-miniapp";
 import type { TradePreviewInput } from "@/domain/veto-trade-risk-preview";
+import { VetoOneCommunity } from "./veto-one-community";
 import { buildVetoOneShareText, makeVetoOneShareUrl } from "@/domain/veto-one-miniapp";
 
 export type VetoOneLoginState = "browser" | "checking" | "verified" | "unavailable";
@@ -43,6 +44,7 @@ function codeOrFallback(code:unknown) {
     "Сервис не ответил. Повтори попытку позже.";
 }
 export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|null;scenario:TradePreviewInput|null;login:VetoOneLoginState}) {
+  const [view,setView]=useState<"receipts"|"community">("receipts");
   const [channel,setChannel]=useState("");
   const [title,setTitle]=useState("Проверка торгового риска");
   const [consent,setConsent]=useState(false);
@@ -148,6 +150,11 @@ export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|
     <div className="vo-eyebrow"><BadgeCheck size={15}/> ИСТОРИЯ И ПРОВЕРКА</div>
     <h1 id="vo-verified-title">Доверие строится <em>на фактах.</em></h1>
     <p>Регистрируй риск-сценарии с серверной отметкой времени. Никаких придуманных результатов, накрученных рейтингов и обещаний доходности.</p>
+    <div className="vo-history-tabs" role="group" aria-label="Режим истории">
+      <button type="button" className={view==="receipts"?"active":""} aria-pressed={view==="receipts"} onClick={()=>setView("receipts")}>Квитанции</button>
+      <button type="button" className={view==="community"?"active":""} aria-pressed={view==="community"} onClick={()=>setView("community")}>Сообщества</button>
+    </div>
+    {view==="community" ? <VetoOneCommunity login={login}/> : <>
     {receipt&&<section className="vo-panel vo-receipt" aria-label="Квитанция о регистрации">
       <div className="vo-section-head"><div><span className="vo-kicker">ЗАПИСЬ С СОХРАНЁННОЙ ДАТОЙ</span><h2>{receipt.title}</h2></div><Fingerprint size={22}/></div>
       <p className="vo-receipt-date">{dateRu(receipt.issuedAt)}</p>
@@ -195,5 +202,6 @@ export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|
     {lookup&&<p className="vo-info" role="status">Проверяем номер квитанции…</p>}
     {message&&<p className="vo-info" role="status"><ShieldAlert size={16}/>{message}</p>}
     <div className="vo-panel vo-guide"><BookOpen size={19}/><div><h2>Что подтверждает квитанция?</h2><p>Сначала — серверную дату регистрации и контрольный отпечаток. Если подключён Telegram webhook и бот увидел исходное сообщение с точным текстом в выбранном канале, это показывается отдельно. Доходность и правильность торговой идеи не проверяются.</p></div></div>
+    </>}
   </section>;
 }
