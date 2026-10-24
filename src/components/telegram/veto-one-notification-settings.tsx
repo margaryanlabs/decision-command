@@ -32,6 +32,7 @@ export function VetoOneNotificationSettings({login}:{login:VetoOneLoginState}) {
   const [available,setAvailable]=useState(false);
   const [message,setMessage]=useState("");
   const [delivery,setDelivery]=useState(false);
+  const [chatState,setChatState]=useState<"unknown"|"active"|"inactive">("unknown");
 
   useEffect(()=>{
     if(login!=="verified"){setAvailable(false);return;}
@@ -51,6 +52,23 @@ export function VetoOneNotificationSettings({login}:{login:VetoOneLoginState}) {
       } else {setAvailable(false);setMessage(errorText(data));}
     }).catch(()=>{if(!controller.signal.aborted){setAvailable(false);setMessage("Проверить настройки сейчас не удалось.");}})
       .finally(()=>{if(!controller.signal.aborted)setBusy(false);});
+    return ()=>controller.abort();
+  },[login]);
+  useEffect(()=>{
+    if(login!=="verified"){setChatState("unknown");return;}
+    const controller=new AbortController();
+    void fetch("/api/telegram/chat-status",{
+      method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({initData:window.Telegram?.WebApp?.initData||""}),
+      signal:controller.signal,
+    }).then(async response=>{
+      const payload:unknown=await response.json();
+      if(controller.signal.aborted||!response.ok||!payload||
+         typeof payload!=="object"||Array.isArray(payload))return;
+      const value=(payload as Record<string,unknown>).chatStarted;
+      setChatState(value===true?"active":value===false?"inactive":"unknown");
+    }).catch(()=>{ /* The status is unverified; never imply chat access. */ });
     return ()=>controller.abort();
   },[login]);
   const save=async(enabled:boolean)=>{
@@ -87,6 +105,15 @@ export function VetoOneNotificationSettings({login}:{login:VetoOneLoginState}) {
     </div>{current.enabled?<Bell size={22}/>:<BellOff size={22}/>}</div>
     <p>Решай сам, нужны ли тебе сообщения от VETO-бота. Избранное не включает рассылку автоматически.</p>
     <div className="vo-notify-state"><ShieldCheck size={16}/><span>{notificationStatusText(current,delivery)}</span></div>
+    <div className="vo-notify-chat" role="status">
+      <ShieldCheck size={16}/>
+      <span>{chatState==="active"?
+        "Личный чат с ботом подтверждён. Отправка уведомлений всё ещё выключена.":
+        chatState==="inactive"?
+        "Личный чат ещё не подтверждён. Напиши /start в чате VETO-бота.":
+        "Подтверждение личного чата пока недоступно."}</span>
+    </div>
+    <p className="vo-footnote">Чтобы подключить личный чат, напиши <code>/start</code> VETO-боту. Для отказа можно написать <code>/stop</code> — бот отзовёт сохранённое согласие. Старое согласие не даёт права на запуск доставки.</p>
     <div className="vo-notification-choices" role="group" aria-label="Будущая частота уведомлений">
       <button type="button" className={draft.frequency==="daily"?"active":""}
         aria-pressed={draft.frequency==="daily"} onClick={()=>setDraft(prev=>({...prev,frequency:"daily"}))}>

@@ -214,3 +214,11 @@
 .vo-notification-settings .vo-info {margin:0;}
 .vo-notification-settings .vo-footnote {margin:0;}
 @media(max-width:360px){.vo-notification-choices{gap:6px;}.vo-notification-choices button{font-size:10px;}}
+
+/* Explicit bot-chat authorization status, distinct from notification consent. */
+.vo-notify-chat {display:flex;align-items:flex-start;gap:9px;padding:12px;
+ background:#141821;border:1px solid #ffffff22;border-radius:13px;
+ color:#d0d4df;font-size:11px;line-height:1.6;}
+.vo-notify-chat svg {flex:0 0 auto;margin-top:1px;color:#ff9885;}
+.vo-notification-settings .vo-footnote code {color:#ffaf9b;background:#ff685615;
+ border:1px solid #ff685621;border-radius:5px;padding:1px 4px;}
