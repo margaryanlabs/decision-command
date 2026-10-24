@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, BookOpen, Check, Copy, Fingerprint, LockKeyhole, Send, ShieldAlert } from "lucide-react";
 import type { VetoOneCheck } from "@/domain/veto-one-miniapp";
+import type { TradePreviewInput } from "@/domain/veto-trade-risk-preview";
 import { buildVetoOneShareText, makeVetoOneShareUrl } from "@/domain/veto-one-miniapp";
 
 export type VetoOneLoginState = "browser" | "checking" | "verified" | "unavailable";
@@ -39,7 +40,7 @@ function codeOrFallback(code:unknown) {
   return typeof code==="string" ? ERROR_LABELS[code] || "Запрос не прошёл проверку. Повтори попытку позже." :
     "Сервис не ответил. Повтори попытку позже.";
 }
-export function VetoOneVerified({ check, login }: {check:VetoOneCheck|null;login:VetoOneLoginState}) {
+export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|null;scenario:TradePreviewInput|null;login:VetoOneLoginState}) {
   const [channel,setChannel]=useState("");
   const [title,setTitle]=useState("Проверка торгового риска");
   const [consent,setConsent]=useState(false);
@@ -74,7 +75,7 @@ export function VetoOneVerified({ check, login }: {check:VetoOneCheck|null;login
   const save=async()=>{
     if(saving)return;
     if(login!=="verified"){setMessage("Для регистрации записи открой VETO ONE внутри Telegram и подтверди вход.");return;}
-    if(!check){setMessage("Сначала выполни проверку риска на первой вкладке.");return;}
+    if(!check||!scenario){setMessage("Сначала выполни проверку риска на первой вкладке.");return;}
     if(!/^-100[1-9][0-9]{5,13}$/.test(channel.trim())){setMessage("Нужен числовой ID канала, начинающийся с -100.");return;}
     if(title.trim().length<5||title.trim().length>100){setMessage("Название должно содержать от 5 до 100 символов.");return;}
     if(!consent){setMessage("Подтверди публикацию обезличенного резюме проверки.");return;}
@@ -89,7 +90,7 @@ export function VetoOneVerified({ check, login }: {check:VetoOneCheck|null;login
         body:JSON.stringify({
           initData,
           draft:{channelId:channel.trim(),title:title.trim(),
-            riskSummary:buildVetoOneShareText(check),requestId:requestId.current},
+            scenario,requestId:requestId.current},
         }),
       });
       const payload:unknown=await response.json();
@@ -135,7 +136,7 @@ export function VetoOneVerified({ check, login }: {check:VetoOneCheck|null;login
     </section>}
     {!receipt&&<div className="vo-panel vo-feature">
       <Fingerprint size={28}/><h2>Создать запись с отметкой времени</h2>
-      <p>Сначала рассчитай риск на вкладке «Проверка». Затем подтверди права администратора канала и разреши сохранить обезличенное резюме.</p>
+      <p>Сначала рассчитай риск на вкладке «Проверка». Затем подтверди права администратора канала. Для создания публичной квитанции исходные числа отправляются на сервер, который сам пересчитывает результат и сохраняет только обезличенное резюме.</p>
       <label className="vo-field vo-field--wide" htmlFor="vo-channel">
         <span>ID Telegram-канала</span>
         <input id="vo-channel" type="text" inputMode="numeric" placeholder="-1001234567890" value={channel} onChange={e=>{setChannel(e.currentTarget.value);requestId.current=null;}}/>
@@ -145,8 +146,8 @@ export function VetoOneVerified({ check, login }: {check:VetoOneCheck|null;login
         <span>Название записи</span>
         <input id="vo-public-title" type="text" maxLength={100} value={title} onChange={e=>{setTitle(e.currentTarget.value);requestId.current=null;}}/>
       </label>
-      <label className="vo-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.currentTarget.checked)}/><span>Согласен сделать резюме расчёта общедоступным. Оно не содержит размер капитала или позиции.</span></label>
-      <button className="vo-primary" type="button" onClick={()=>{void save();}} disabled={saving||!check||login!=="verified"||!consent}>
+      <label className="vo-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.currentTarget.checked)}/><span>Согласен отправить введённые числа на сервер для пересчёта риска и сделать обезличенное резюме общедоступным. Размер капитала и позиции не сохраняются.</span></label>
+      <button className="vo-primary" type="button" onClick={()=>{void save();}} disabled={saving||!check||!scenario||login!=="verified"||!consent}>
         <LockKeyhole size={17}/>{saving?"Сохраняем…":"Зарегистрировать квитанцию"}
       </button>
       {login!=="verified"&&<p className="vo-footnote">Для записи требуется подтверждённый вход через Telegram. Гостевой режим доступен только для расчётов и просмотра публичных квитанций.</p>}

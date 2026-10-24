@@ -49,9 +49,15 @@ export function makeVetoOneShareUrl(appUrl: string, text: string) {
   if (parsed.protocol !== "https:" && !(development && parsed.protocol === "http:")) {
     throw new Error("INVALID_APP_URL");
   }
+  // Public receipt links may contain ONLY the exact UUID; remove all other
+  // user-supplied or potentially sensitive URL parameters before sharing.
+  const receipt = parsed.pathname === "/telegram" ? parsed.searchParams.get("receipt") : null;
   parsed.username = "";
   parsed.password = "";
   parsed.search = "";
   parsed.hash = "";
+  if (receipt && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(receipt)) {
+    parsed.searchParams.set("receipt", receipt.toLowerCase());
+  }
   return `https://t.me/share/url?url=${encodeURIComponent(parsed.toString())}&text=${encodeURIComponent(text)}`;
 }

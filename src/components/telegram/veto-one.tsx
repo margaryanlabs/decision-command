@@ -219,7 +219,7 @@ export function VetoOneMiniApp() {
         <div className="vo-panel vo-feature"><Activity size={30}/><h2>Лента пока не подключена</h2><p>Мы не отображаем придуманные сигналы, котировки или статус LIVE. Исторические и криптовалютные модули большого VETO не копируются сюда автоматически.</p><span>ЗАПЛАНИРОВАНО / НЕТ ПУБЛИЧНЫХ ДАННЫХ</span></div>
       </section>}
 
-      {section === "verified" && <VetoOneVerified check={result} login={login}/>}
+      {section === "verified" && <VetoOneVerified check={result} scenario={result ? input : null} login={login}/>}
 
       {section === "account" && <section className="vo-view vo-tab" aria-labelledby="vo-account-title">
         <div className="vo-eyebrow"><UserRound size={15}/> МОЙ VETO</div><h1 id="vo-account-title">Твой риск. <em>Твои правила.</em></h1>
