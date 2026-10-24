@@ -1,5 +1,6 @@
 import { verifyTelegramInitData } from "./telegram-init-data.server.ts";
 import { parseVetoReceiptDraft, type VerifiedRiskReceiptDraft } from "../domain/veto-one-receipts.ts";
+import { readVetoChannelPublication } from "./veto-one-publications.server.ts";
 
 type TelegramResult = { ok: boolean; result?: unknown };
 type ReceiptRow = {
@@ -123,7 +124,16 @@ export async function findPublicVetoReceipt(id: string) {
     const rows: unknown = await response.json();
     if (!Array.isArray(rows) || rows.length !== 1) return {status:404 as const,reason:"NOT_FOUND"};
     const row = rows[0] as ReceiptRow;
-    return {status:200 as const,receipt:publicReceipt(row)};
+    const publication=await readVetoChannelPublication(id);
+    return {
+      status:200 as const,
+      receipt:{
+        ...publicReceipt(row),
+        publicationStatus:publication.status===200 ? "CHANNEL_POST_OBSERVED" :
+          publication.status===404 ? "NOT_OBSERVED" : "STATUS_UNAVAILABLE",
+        publication:publication.status===200 ? publication.publication : null,
+      },
+    };
   } catch {return {status:503 as const,reason:"RECEIPT_STORAGE_UNAVAILABLE"};}
 }
 export {noStore};

@@ -102,3 +102,13 @@
 .vo-header .vo-status {max-width:45%;white-space:normal;text-align:right;line-height:1.35;}
 .vo-header .vo-brand {flex-shrink:0;}
 @media(max-width:370px){.vo-status {font-size:7px;}.vo-brand strong{font-size:16px;}.vo-brand img{width:32px;height:32px;}}
+
+/* Russian VETO ONE publication verification states */
+.vo-publication-state {
+  margin:15px 0; display:flex;align-items:flex-start;gap:9px;
+  padding:12px;border-radius:12px;background:#c68d3311;border:1px solid #c68d3344;
+  color:#e6bd85;font-size:12px;line-height:1.55;
+}
+.vo-publication-state svg {flex-shrink:0;margin-top:1px;}
+.vo-publication-state--confirmed {color:#aee9c5;background:#2f8e5411;border-color:#2f8e5460;}
+.vo-copy:disabled {opacity:.4;cursor:not-allowed;}

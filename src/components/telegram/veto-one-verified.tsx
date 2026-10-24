@@ -8,6 +8,8 @@ export type VetoOneLoginState = "browser" | "checking" | "verified" | "unavailab
 type Receipt = {
   id: string; title: string; issuedAt: string; summary: string;
   summaryHash: string; fingerprint: string; proofType: "SERVER_TIMESTAMP_ONLY";
+  publicationStatus?: "CHANNEL_POST_OBSERVED"|"NOT_OBSERVED"|"STATUS_UNAVAILABLE";
+  publication?: {channelId:string; messageId:number;postedAt:string;observedAt:string;messageHash:string}|null;
 };
 const ERROR_LABELS: Record<string,string> = {
   BOT_NOT_CONFIGURED:"Бот пока не настроен для квитанций.",
@@ -101,6 +103,29 @@ export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|
     }catch{setMessage("Соединение недоступно. Проверь интернет и повтори попытку.");}
     finally{setSaving(false);}
   };
+  const refreshPublication=async()=>{
+    if(!receipt||lookup)return;
+    setLookup(true);
+    try {
+      const response=await fetch("/api/telegram/receipt?id="+encodeURIComponent(receipt.id),{cache:"no-store"});
+      const data:unknown=await response.json();
+      const payload=data&&typeof data==="object" ? data as Record<string,unknown>:{};
+      const newest=readReceipt(payload.receipt);
+      if(response.ok&&newest){setReceipt(newest);setMessage(
+        newest.publicationStatus==="CHANNEL_POST_OBSERVED" ? "Telegram подтвердил публикацию именно этой записи в указанном канале." :
+        newest.publicationStatus==="STATUS_UNAVAILABLE" ? "Не удалось проверить статус публикации." :
+        "Публикация ещё не подтверждена ботом. Проверь, что сообщение отправлено целиком.");}
+      else setMessage(codeOrFallback(payload.code));
+    }catch{setMessage("Не удалось обновить статус публикации.");}
+    finally{setLookup(false);}
+  };
+  const copyChannelMessage=async()=>{
+    if(!receipt)return;
+    try{
+      await navigator.clipboard.writeText(receipt.summary+"\nКвитанция VETO: "+receipt.id);
+      setMessage("Текст публикации скопирован. Размести его без изменений в выбранном канале.");
+    }catch{setMessage("Не удалось скопировать сообщение.");}
+  };
   const shareReceipt=()=>{
     if(!receipt)return;
     try{
@@ -126,13 +151,27 @@ export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|
     {receipt&&<section className="vo-panel vo-receipt" aria-label="Квитанция о регистрации">
       <div className="vo-section-head"><div><span className="vo-kicker">ЗАПИСЬ С СОХРАНЁННОЙ ДАТОЙ</span><h2>{receipt.title}</h2></div><Fingerprint size={22}/></div>
       <p className="vo-receipt-date">{dateRu(receipt.issuedAt)}</p>
+      {receipt.publicationStatus==="CHANNEL_POST_OBSERVED" && receipt.publication ?
+        <div className="vo-publication-state vo-publication-state--confirmed" role="status">
+          <BadgeCheck size={20}/>
+          <span>Публикация подтверждена Telegram-ботом · сообщение №{receipt.publication.messageId} · {dateRu(receipt.publication.postedAt)}</span>
+        </div> :
+        <div className="vo-publication-state" role="status"><ShieldAlert size={18}/>
+          <span>{receipt.publicationStatus==="STATUS_UNAVAILABLE" ? "Статус публикации временно недоступен" : "Публикация в канале ещё не подтверждена"}</span>
+        </div>}
       <p className="vo-receipt-content">{receipt.summary}</p>
       <div className="vo-receipt-hash"><span>Контрольный отпечаток</span><code>{receipt.fingerprint}</code></div>
       <div className="vo-share">
         <button className="vo-primary vo-primary--secondary" type="button" onClick={shareReceipt}><Send size={16}/> Отправить квитанцию</button>
         <button className="vo-copy" type="button" onClick={()=>{void copyId();}} aria-label="Скопировать номер квитанции"><Copy size={17}/></button>
       </div>
-      <p className="vo-footnote">Квитанция фиксирует регистрацию записи в VETO. Она не доказывает публикацию в канале, корректность исходных цифр или итог сделки.</p>
+      <div className="vo-share">
+        <button className="vo-primary vo-primary--secondary" type="button" onClick={()=>{void copyChannelMessage();}}><Copy size={16}/> Текст для канала</button>
+        <button className="vo-copy" type="button" onClick={()=>{void refreshPublication();}} disabled={lookup} aria-label="Проверить публикацию"><Check size={17}/></button>
+      </div>
+      <p className="vo-footnote">{receipt.publicationStatus==="CHANNEL_POST_OBSERVED"
+        ? "Бот подтвердил исходное сообщение в выбранном канале с точно совпадающим текстом. Это не подтверждает правдивость исходных цен или результаты торговли."
+        : "Запись зарегистрирована, но сообщение ещё не подтверждено. Опубликуй скопированный текст целиком, затем нажми кнопку проверки. Без включённого webhook подтверждение не сработает."}</p>
     </section>}
     {!receipt&&<div className="vo-panel vo-feature">
       <Fingerprint size={28}/><h2>Создать запись с отметкой времени</h2>
@@ -155,6 +194,6 @@ export function VetoOneVerified({ check, scenario, login }: {check:VetoOneCheck|
     </div>}
     {lookup&&<p className="vo-info" role="status">Проверяем номер квитанции…</p>}
     {message&&<p className="vo-info" role="status"><ShieldAlert size={16}/>{message}</p>}
-    <div className="vo-panel vo-guide"><BookOpen size={19}/><div><h2>Что подтверждает квитанция?</h2><p>Только дату регистрации и сохранённый текст. В будущих версиях добавим доказательство самой публикации и независимый расчёт результатов — отдельными проверяемыми процедурами.</p></div></div>
+    <div className="vo-panel vo-guide"><BookOpen size={19}/><div><h2>Что подтверждает квитанция?</h2><p>Сначала — серверную дату регистрации и контрольный отпечаток. Если подключён Telegram webhook и бот увидел исходное сообщение с точным текстом в выбранном канале, это показывается отдельно. Доходность и правильность торговой идеи не проверяются.</p></div></div>
   </section>;
 }
