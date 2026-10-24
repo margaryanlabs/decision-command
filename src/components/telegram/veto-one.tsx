@@ -4,6 +4,7 @@ import { Activity, ArrowRight, BadgeCheck, BookOpen, Check, CircleAlert, Copy, L
 import { evaluateVetoOneCheck, buildVetoOneShareText, makeVetoOneShareUrl, type VetoOneCheck } from "@/domain/veto-one-miniapp";
 import type { TradePreviewInput } from "@/domain/veto-trade-risk-preview";
 import { VetoOneVerified } from "./veto-one-verified";
+import { VetoOnePulse } from "./veto-one-pulse";
 import "./veto-one.css";
 
 type Section = "check" | "pulse" | "verified" | "account";
@@ -213,11 +214,7 @@ export function VetoOneMiniApp() {
         <div className="vo-how"><LockKeyhole size={16}/><span>Без подключения биржи, API-ключей и отправки ордеров. Расчёт выполняется в браузере.</span></div>
       </div>}
 
-      {section === "pulse" && <section className="vo-view vo-tab" aria-labelledby="vo-pulse-title">
-        <div className="vo-eyebrow"><Radar size={15}/> РЫНОЧНЫЕ СОБЫТИЯ</div><h1 id="vo-pulse-title">Только то, <em>что важно.</em></h1>
-        <p>Рыночные уведомления потребуют разрешённых для Mini Apps источников и свежих подтверждённых наблюдений.</p>
-        <div className="vo-panel vo-feature"><Activity size={30}/><h2>Лента пока не подключена</h2><p>Мы не отображаем придуманные сигналы, котировки или статус LIVE. Исторические и криптовалютные модули большого VETO не копируются сюда автоматически.</p><span>ЗАПЛАНИРОВАНО / НЕТ ПУБЛИЧНЫХ ДАННЫХ</span></div>
-      </section>}
+      {section === "pulse" && <VetoOnePulse login={login}/>}
 
       {section === "verified" && <VetoOneVerified check={result} scenario={result ? input : null} login={login}/>}
 
