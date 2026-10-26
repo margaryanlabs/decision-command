@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { commandAdmissionEdge, commandRiskMeasures, commandSourceQuote } from "../src/domain/command-live-projection.ts";
 import { classifyOpportunity } from "../src/domain/live-opportunity-radar.ts";
+import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
 import {
   commandFeatureEnabled,
   isSourceCurrent,
@@ -11,6 +12,7 @@ import {
 
 const view = readFileSync(new URL("../src/components/mini/veto-command-mini.tsx", import.meta.url), "utf8");
 const live = readFileSync(new URL("../src/components/mini/veto-command-live.tsx", import.meta.url), "utf8");
+const workbench = readFileSync(new URL("../src/components/mini/veto-trade-workbench.tsx", import.meta.url), "utf8");
 const evidence = readFileSync(new URL("../src/components/mini/veto-live-evidence.tsx", import.meta.url), "utf8");
 const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.css", import.meta.url), "utf8");
 const pulse = readFileSync(new URL("../src/components/mini/veto-source-pulse.tsx", import.meta.url), "utf8");
@@ -149,4 +151,57 @@ test("original authoritative gate rejects expired, conflicted, non-owned and cac
     { priceState:"STALE" },
     { updatedAt:now-61_000 },
   ]) assert.equal(classifyOpportunity({...base,...change},now),"OFFLINE");
+});
+
+
+test("manual risk workbench reuses original public Risk Desk and never constructs trades", () => {
+  assert.match(workbench, /sizeCommandManualTrade/);
+  assert.match(live, /<VetoTradeWorkbench snapshot=\{focus\} now=\{radar\.now\} ru=\{ru\}/);
+  assert.match(workbench, /classifyOpportunity\(snapshot,now\)/);
+  assert.match(workbench, /commandSourceQuote\(snapshot,now\)/);
+  assert.match(workbench, /HYPOTHETICAL|hypothetical/);
+  assert.doesNotMatch(workbench, /placeOrder|submitOrder|executeOrder|privateKey/);
+});
+test("manual position scenario uses original VETO accounting", () => {
+  const x=sizeCommandManualTrade({
+    symbol:"BTC",side:"LONG",entry:100,stop:95,target:110,
+    equityUsd:1000,budgetPct:1,roundTripCostPct:0.2,leverageCap:3,
+  });
+  assert.ok(x);
+  assert.equal(x.status,"HYPOTHETICAL_REVIEW");
+  assert.ok(x.notionalUsd > 190 && x.notionalUsd < 193);
+  assert.equal(x.limitedBy,"RISK_BUDGET");
+  assert.ok(x.worstStopLossUsd > 0 && x.worstStopLossUsd <= x.budgetUsd + 0.01);
+  assert.ok(x.netTargetGainUsd > x.worstStopLossUsd);
+  assert.equal(x.budgetExceeded,false);
+  assert.ok(x.rrAfterAssumedCosts > 1);
+  const short=sizeCommandManualTrade({
+    symbol:"ETH",side:"SHORT",entry:100,stop:105,target:90,
+    equityUsd:1000,budgetPct:1,roundTripCostPct:0.2,leverageCap:1,
+  });
+  assert.ok(short);
+  assert.equal(short.side,"SHORT");
+  assert.ok(short.netTargetGainUsd > 0);
+});
+test("manual workbench rejects reversed stops, invalid fees and missing inputs", () => {
+  const base={
+    symbol:"BTC",side:"LONG",entry:100,stop:95,target:110,
+    equityUsd:1000,budgetPct:1,roundTripCostPct:0.2,leverageCap:3,
+  };
+  for(const invalid of [
+    {stop:101},{target:99},{side:"SHORT"},{equityUsd:0},
+    {budgetPct:0},{budgetPct:50},{roundTripCostPct:NaN},
+    {roundTripCostPct:-0.2},{roundTripCostPct:21},{leverageCap:125},
+    {entry:NaN},{stop:Infinity},{target:1000000},{symbol:"UNKNOWN SYMBOL"},
+  ]) assert.equal(sizeCommandManualTrade({...base,...invalid}),null);
+});
+test("leverage cap does not get mislabeled as risk-budget authorization", () => {
+  const x=sizeCommandManualTrade({
+    symbol:"BTC",side:"LONG",entry:100,stop:99.9,target:105,
+    equityUsd:100,budgetPct:10,roundTripCostPct:0.1,leverageCap:1,
+  });
+  assert.ok(x);
+  assert.equal(x.limitedBy,"LEVERAGE_CAP");
+  assert.ok(x.notionalUsd <= 100);
+  assert.ok(x.worstStopLossUsd <= x.budgetUsd);
 });

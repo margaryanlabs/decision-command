@@ -1,0 +1,67 @@
+/* VETO / PRE-TRADE LAB — purely hypothetical original VETO Risk Desk calculations. */
+.vc-workbench{min-width:0;overflow:hidden;border:1px solid rgba(255,129,110,.19);border-radius:19px;
+ background:linear-gradient(140deg,#231d20,#15171c 65%);color:#f4f2f4}
+.vc-workbench__heading{width:100%;display:flex;align-items:center;gap:13px;border:0;padding:18px;
+ background:transparent;color:#f4f2f4;text-align:left;min-height:90px}
+.vc-workbench__symbol{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:13px;
+ background:#392624;border:1px solid rgba(255,129,110,.2);color:#ff977f}
+.vc-workbench__heading-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.vc-workbench__heading-text small{font-size:9px;font-weight:800;letter-spacing:1.5px;color:#f29d8d}
+.vc-workbench__heading-text b{font-size:16px;line-height:1.3;letter-spacing:-.4px}
+.vc-workbench__heading-text em{font-size:10px;font-style:normal;color:#a1a0a9}
+.vc-workbench__heading>svg:last-child{flex-shrink:0;color:#a3a4ad;transition:transform .2s}
+.vc-workbench__heading>svg.open{transform:rotate(180deg)}
+.vc-workbench__body{padding:3px 18px 19px;border-top:1px solid rgba(255,255,255,.075)}
+.vc-workbench__intro{display:flex;gap:9px;align-items:start;margin:12px 0 18px;
+ padding:12px;background:rgba(247,114,92,.065);border-radius:12px}
+.vc-workbench__intro svg{color:#e9b091;flex-shrink:0;margin-top:2px}
+.vc-workbench__intro p{color:#c2afb1;margin:0;font-size:11px;line-height:1.7}
+.vc-workbench__direction{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px}
+.vc-workbench__direction button{border:1px solid rgba(255,255,255,.10);color:#aeb0ba;
+ background:#222328;border-radius:11px;min-height:43px;display:flex;align-items:center;justify-content:center;
+ gap:8px;font-size:11px;font-weight:760}
+.vc-workbench__direction button.active{border-color:rgba(255,132,109,.38);background:#382624;color:#ffc0b1}
+.vc-workbench__gate{display:flex;align-items:start;gap:9px;border-radius:12px;
+ border:1px solid rgba(230,177,112,.19);background:rgba(230,177,112,.06);
+ color:#dec6a9;padding:11px;margin-bottom:19px;font-size:10px;line-height:1.65}
+.vc-workbench__gate[data-kind="admitted"]{color:#86dabb;border-color:rgba(100,200,155,.17);background:rgba(100,200,155,.06)}
+.vc-workbench__gate svg{flex-shrink:0;margin-top:2px}
+.vc-workbench__fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.vc-workbench__field{display:flex;flex-direction:column;min-width:0;gap:7px}
+.vc-workbench__field>span{font-size:10px;line-height:1.4;color:#c0c0c9}
+.vc-workbench__field input,.vc-workbench__field select{height:43px;width:100%;min-width:0;border:1px solid rgba(255,255,255,.15);background:#111216;
+ color:#fafafa;border-radius:11px;outline:none;padding:10px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.vc-workbench__field input:focus,.vc-workbench__field select:focus{border-color:rgba(255,130,105,.65);box-shadow:0 0 0 2px rgba(255,120,100,.08)}
+.vc-workbench__field input::placeholder{color:#646871}
+.vc-workbench__field small{font-size:9px;color:#838792;line-height:1.5}
+.vc-workbench__use-quote{border:0;background:none;color:#ff9d8a;
+ display:flex;flex-wrap:wrap;align-items:center;gap:4px;justify-content:start;padding:2px 0;text-align:left;font-size:9px;font-weight:760}
+.vc-workbench__not-ready{display:flex;align-items:start;gap:10px;padding:17px;
+ border:1px dashed rgba(255,255,255,.16);border-radius:14px;margin-top:18px;color:#aaaebb}
+.vc-workbench__not-ready svg{color:#dfaa8b;flex-shrink:0}
+.vc-workbench__not-ready b{display:block;font-size:12px;margin-bottom:5px;color:#e6e5e8}
+.vc-workbench__not-ready span{display:block;font-size:10px;line-height:1.6}
+.vc-workbench__results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:19px}
+.vc-workbench__stat{min-width:0;background:#202127;border:1px solid rgba(255,255,255,.09);
+ display:flex;flex-direction:column;gap:7px;border-radius:14px;padding:13px}
+.vc-workbench__stat.primary{background:linear-gradient(145deg,#412a29,#262023);
+ border-color:rgba(255,117,98,.25)}
+.vc-workbench__stat span{font-size:10px;line-height:1.4;color:#b8b5bd}
+.vc-workbench__stat strong{font-size:clamp(17px,4.2vw,23px);letter-spacing:-.6px;line-height:1.2;
+ font-weight:780;color:#f8f7f8;overflow-wrap:anywhere}
+.vc-workbench__stat strong.negative{color:#f3aaa0}.vc-workbench__stat strong.positive{color:#80dabb}
+.vc-workbench__stat small{font-size:9px;color:#9698a5;line-height:1.5}
+.vc-workbench__detail{display:grid;gap:9px;margin:15px 0;
+ padding:13px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:#17181d}
+.vc-workbench__detail span{display:flex;justify-content:space-between;align-items:start;gap:10px;color:#999da7;font-size:10px}
+.vc-workbench__detail b{color:#eeeef0;text-align:right;font-variant-numeric:tabular-nums;font-size:10px}
+.vc-workbench__assessment{display:flex;align-items:start;gap:8px;border:1px solid rgba(99,203,159,.16);
+ background:rgba(99,203,159,.06);border-radius:11px;color:#a2d8c0;padding:12px;font-size:10px;line-height:1.65}
+.vc-workbench__assessment[data-over="true"]{border-color:rgba(248,124,104,.23);background:rgba(248,124,104,.08);color:#f6b1a3}
+.vc-workbench__assessment svg{flex-shrink:0}
+.vc-workbench__foot{display:flex;gap:8px;align-items:start;border-top:1px solid rgba(255,255,255,.07);
+ margin:16px 0 0;padding-top:13px;color:#9698a2;font-size:10px;line-height:1.65}
+.vc-workbench__foot svg{color:#d3a387;flex-shrink:0;margin-top:1px}
+@media(max-width:380px){.vc-workbench__fields{grid-template-columns:1fr}.vc-workbench__heading{padding:13px;gap:9px}.vc-workbench__heading-text b{font-size:14px}
+ .vc-workbench__body{padding:3px 13px 15px}.vc-workbench__results{grid-template-columns:1fr 1fr}.vc-workbench__stat{padding:11px}}
+@media(prefers-reduced-motion:reduce){.vc-workbench__heading>svg:last-child{transition:none}}

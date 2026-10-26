@@ -81,3 +81,12 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - The Risk Gate readout uses the same classified proof for the trade-edge estimate, not merely a "LIVE" string.
 - Reuses original opt-in useLiveEntryAlerts hook. Browser only, page must remain open, user must opt in; this is NOT Telegram push nor automated trading.
 - Adds test:command-mini to npm prebuild so VETO COMMAND contract tests run in the same build as the original larger application. Preserve existing VETO tests and original live API consumers unchanged.
+
+
+## V1.5 — Manual pre-trade Risk Workbench (web only)
+- New interactive expandable pretrade calculation integrated with selected original VETO Decision Radar asset in /command-web.
+- Reuses original publicPortfolioRiskPreview for stop-loss and budget accounting and publicScenarioStressPreview for user-supplied target profit, costs and risk/reward math.
+- All market levels are user-controlled, with optional deliberate copy of a confirmed fresh quote into an explicitly hypothetical entry input. Never auto-invents stop, target or trade.
+- Reports hypothetical size, account risk, expected P&L if user-assumed stop/target executes and indicative margin, with explicit risks and no liquidation price / trade approval.
+- Web only. Telegram edition remains public world-only. No orders, API secrets or billing changes.
+- Additional test cases in test:command-mini, which runs during prebuild.
