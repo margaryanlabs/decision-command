@@ -167,10 +167,14 @@ function RestrictedSignals({ ru }: { ru: boolean }) {
     <Card className="vc-lock-card"><LockKeyhole size={29}/><h3>{words(ru, "Торговый раздел недоступен", "Trading section unavailable")}</h3>
       <p>{words(ru, "Эта версия сфокусирована на публичной информации VETO Eye и проверяемых источниках.", "This edition focuses on VETO Eye's public intelligence and verifiable sources.")}</p></Card></>;
 }
-function OriginalEye({ ru }: { ru: boolean }) {
+function OriginalEye({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
   return <><SectionHeading kicker="VETO / ORIGINAL EYE" title={words(ru, "Глаз Бога", "VETO Eye")}
     body={words(ru, "Оригинальная интерактивная Земля и события из Decision Command. Никакой новой имитации.", "The original interactive Earth and observations from Decision Command. No replacement or mock.")}/>
     <div className="vc-original-eye"><VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode /></div>
+    {surface === "WEB" ? <div className="vc-original-deep-links">
+      <a className="vc-highlight-link" href="/gods-eye"><Radar size={18}/>{words(ru, "Оригинальный God’s Eye — торговая аналитика", "Original God’s Eye — market analytics")}<ChevronRight size={16}/></a>
+      <a className="vc-highlight-link" href="/intelligence"><BrainCircuit size={18}/>{words(ru, "Оригинальный Financial Intelligence", "Original Financial Intelligence")}<ChevronRight size={16}/></a>
+    </div> : null}
     <p className="vc-under-note"><ShieldCheck size={15}/>{words(ru, "Наблюдаемые события не доказывают причинную связь с изменением цен.", "Observed world events do not prove a causal link to price movements.")}</p></>;
 }
 function SourceAI({ ru }: { ru: boolean }) {
@@ -273,7 +277,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         {surface === "TELEGRAM" ? <p className="vc-surface-note"><ShieldCheck size={15}/>{words(ru, "Публичная разведка: без торговых приказов", "Public intelligence: no trading instructions")}</p> : null}
         {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
-        {tab === "eye" ? <OriginalEye ru={ru}/> : null}
+        {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
         {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><GroundedAssistant compact /></div> : <SourceAI ru={ru}/>) : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}

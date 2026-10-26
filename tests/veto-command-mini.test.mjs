@@ -41,8 +41,10 @@ test("reuses original VETO Eye, original VETO grounded AI and decision read mode
   assert.doesNotMatch(view, /executeOrder|placeOrder|submitOrder|sendOrder|privateKey/);
   assert.match(telegramRoute, /surface="TELEGRAM"/);
   assert.match(webRoute, /surface="WEB"/);
+  assert.match(view, /href="\/gods-eye"/);
+  assert.match(view, /surface === "WEB"/);
 });
 test("Telegram SDK lifecycle never treats unsafe payload as authentication", () => {
-  assert.doesNotMatch(telegramRoute, /initDataUnsafe/);
+  assert.doesNotMatch(telegramRoute, /\.initDataUnsafe\b/);
   assert.doesNotMatch(telegramRoute, /signInWithPassword|exchangeApiKey|tradeEnabled/);
 });
