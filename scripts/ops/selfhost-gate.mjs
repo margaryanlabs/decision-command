@@ -26,20 +26,20 @@ if (task === "preflight") {
     const isVeto = pkg.name === "tanstack_start_ts";
     requireCheck(isPromptence || isVeto, "unknown target project");
     const docker = read(isPromptence ? "deploy/selfhost/Dockerfile" : "deploy/selfhost/Dockerfile.web");
-    requireCheck(/from\\s+node:22[^\\n]*\\s+as\\s+runtime/i.test(docker), "requires isolated Node 22 runtime");
-    requireCheck(/\\bUSER node\\b/.test(docker), "runtime must drop root privileges");
+    requireCheck(/from\s+node:22[^\n]*\s+as\s+runtime/i.test(docker), "requires isolated Node 22 runtime");
+    requireCheck(/\bUSER node\b/.test(docker), "runtime must drop root privileges");
     requireCheck(docker.includes('CMD ["node", ".output/server/index.mjs"]'), "missing standalone Nitro server command");
     requireCheck(docker.includes("test -f .output/server/index.mjs"), "missing checked Nitro output");
     requireCheck(/NITRO_PRESET=node[-_]server/.test(docker), "standalone Nitro preset absent");
     requireCheck(vite.includes('from "nitro/vite"') && vite.includes("nitro()"), "Nitro Vite adapter absent");
     requireCheck(docker.includes("COPY --from=builder --chown=node:node /app/.output ./.output"), "must copy only bundled server into runtime");
     for (const term of [".git", "node_modules", ".env", ".env.*", "*.dump", "*.backup", "*.key"]) {
-      requireCheck(ignore.split(/\\r?\\n/).some(line => line.trim() === term), `missing ignore policy: ${term}`);
+      requireCheck(ignore.split(/\r?\n/).some(line => line.trim() === term), `missing ignore policy: ${term}`);
     }
-    const args = [...docker.matchAll(/^ARG\\s+([A-Z0-9_]+)/gm)].map(match => match[1]);
+    const args = [...docker.matchAll(/^ARG\s+([A-Z0-9_]+)/gm)].map(match => match[1]);
     const allowed = isPromptence ? ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"] : [];
     requireCheck(args.every(a => allowed.includes(a)), "secret or unreviewed Docker build ARG present");
-    requireCheck(!/\\b(?:SERVICE_ROLE_KEY|SECRET_KEY|OPENAI_API_KEY|DATABASE_URL|PGPASSWORD)\\s*=/m.test(docker),
+    requireCheck(!/\b(?:SERVICE_ROLE_KEY|SECRET_KEY|OPENAI_API_KEY|DATABASE_URL|PGPASSWORD)\s*=/m.test(docker),
       "backend credential wired into Docker build");
     if (isPromptence) {
       requireCheck(docker.includes("bun install --frozen-lockfile"), "Promptence must use frozen Bun lock");
@@ -54,7 +54,7 @@ if (task === "preflight") {
       requireCheck(docker.includes("npm run build"), "VETO build gate missing");
       requireCheck(pkg.scripts.prebuild.includes("test:firewall") && pkg.scripts.prebuild.includes("test:worker-ingestion") &&
         pkg.scripts.prebuild.includes("test:institutional"), "VETO prebuild safety checks missing");
-      requireCheck(!/RAILWAY_ENVIRONMENT\\s*=|RAILWAY_SERVICE_ID\\s*=/.test(docker), "cannot bypass checks through Railway environment");
+      requireCheck(!/RAILWAY_ENVIRONMENT\s*=|RAILWAY_SERVICE_ID\s*=/.test(docker), "cannot bypass checks through Railway environment");
     }
   } catch (error) {
     errors.push("unable to verify source: " + error.message);
