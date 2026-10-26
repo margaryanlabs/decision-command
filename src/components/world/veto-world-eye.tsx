@@ -272,9 +272,9 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
 }
 
 export function VetoWorldEye({
-  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,
+  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,worldOnly=false,
 }:{
-  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;
+  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;worldOnly?:boolean;
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
   const glCanvas=useRef<HTMLCanvasElement|null>(null);
@@ -558,9 +558,9 @@ export function VetoWorldEye({
               <small>{new Date(chosenEvent.observedAt).toISOString().slice(0,16).replace("T"," ")} UTC ·
                 {" "}{chosenEvent.latitude.toFixed(2)}°, {chosenEvent.longitude.toFixed(2)}°</small>
               <p>{eventMarketResearchLens(chosenEvent.category,ru)}</p>
-              <button type="button" onClick={()=>scrollEvidence("veto-eye-market-impact")}>
+              {!worldOnly ? <button type="button" onClick={()=>scrollEvidence("veto-eye-market-impact")}>
                 {ru?"Проверить BTC / ETH до и после":"Inspect BTC / ETH before & after"} <ArrowUpRight size={15} aria-hidden="true"/>
-              </button>
+              </button> : null}
               <a href={chosenEvent.sourceUrl} target="_blank" rel="noopener noreferrer">
                 {ru?"Официальная публикация":"Official observation"} <ArrowUpRight size={13} aria-hidden="true"/>
               </a>
@@ -618,6 +618,7 @@ export function VetoWorldEye({
         onFilter={(value)=>{setFilter(value);setSelectedEventId(null);}}
         selectedEvent={chosenEvent}
         onSelect={focusEvent}
+        worldOnly={worldOnly}
       />
       <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs}
         replayWindow={replayWindow} selectedPolicyId={activePolicyId} />

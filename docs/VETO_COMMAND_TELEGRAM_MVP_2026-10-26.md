@@ -36,3 +36,6 @@ Status: **draft development branch, not deployed, no bot configured, no exchange
 - Signal lifecycle / trade-plan contracts with computed and verified stop/target and outcome receipts (web only).
 - Signed Telegram account link, Telegram Stars subscriptions, notification preferences.
 - Original paper bot integration only after runtime and 24h accounting QA; live trading requires separate server governance and legal review.
+
+### Telegram Eye content boundary
+The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on the Telegram route it hides non-TON BTC/ETH market reaction exploration without changing the default original VETO Eye behavior. This is presentation protection, not a compliance certification.

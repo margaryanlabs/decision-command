@@ -170,7 +170,7 @@ function RestrictedSignals({ ru }: { ru: boolean }) {
 function OriginalEye({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
   return <><SectionHeading kicker="VETO / ORIGINAL EYE" title={words(ru, "Глаз Бога", "VETO Eye")}
     body={words(ru, "Оригинальная интерактивная Земля и события из Decision Command. Никакой новой имитации.", "The original interactive Earth and observations from Decision Command. No replacement or mock.")}/>
-    <div className="vc-original-eye"><VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode /></div>
+    <div className="vc-original-eye"><VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode worldOnly={surface === "TELEGRAM"} /></div>
     {surface === "WEB" ? <div className="vc-original-deep-links">
       <a className="vc-highlight-link" href="/gods-eye"><Radar size={18}/>{words(ru, "Оригинальный God’s Eye — торговая аналитика", "Original God’s Eye — market analytics")}<ChevronRight size={16}/></a>
       <a className="vc-highlight-link" href="/intelligence"><BrainCircuit size={18}/>{words(ru, "Оригинальный Financial Intelligence", "Original Financial Intelligence")}<ChevronRight size={16}/></a>
