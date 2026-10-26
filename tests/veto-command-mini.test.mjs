@@ -5,6 +5,7 @@ import { commandAdmissionEdge, commandRiskMeasures, commandSourceQuote } from ".
 import { classifyOpportunity } from "../src/domain/live-opportunity-radar.ts";
 import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
 import { buildCommandCandleResearch,validateResearchCandles } from "../src/domain/command-candle-research.ts";
+import { compactEyeSurface, eyeGeometry } from "../src/components/world/veto-earth-layout.ts";
 import {
   commandFeatureEnabled,
   isSourceCurrent,
@@ -267,7 +268,7 @@ test("research UI shows levels only when actual VETO directional admission match
 test("original Eye styles and responsive globe layout are activated inside Mini App", () => {
   assert.match(view, /className="vc-original-eye veto-client-shell"/);
   assert.match(view, /<VetoWorldEye ru=\{ru\}[\s\S]*?compactLayout/);
-  assert.match(view, /vc-eye-intro/);
+  assert.doesNotMatch(view, /vc-eye-intro/);
   const css = readFileSync(new URL("../src/components/mini/veto-command-mini.css",import.meta.url),"utf8");
   assert.match(css,/\.vc-original-eye\.veto-client-shell \.veto-world-eye__stage/);
   assert.match(css,/\.vc-original-eye\.veto-client-shell \.veto-world-eye__canvas-wrap/);
@@ -276,6 +277,30 @@ test("original Eye styles and responsive globe layout are activated inside Mini 
   const original = readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
   assert.match(original,/compactLayout=false/);
   assert.match(original,/parent\.getBoundingClientRect\(\)\.width/);
-  assert.match(original,/Math\.min\(520,Math\.max\(310,width<520/);
+  assert.match(original,/compactEyeSurface\(width\)\.height/);
   assert.match(original,/\},\[compactLayout\]\);/);
+});
+
+
+test("mobile Eye globe is the first source-led viewport and real radar follows Earth", () => {
+  const eye=readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
+  assert.match(eye,/const radar=<EyeEventRadar/);
+  assert.match(eye,/\{!compactLayout \? radar : null\}/);
+  assert.match(eye,/\{compactLayout \? <div className="veto-world-eye__mobile-radar">\{radar\}<\/div> : null\}/);
+  assert.ok(eye.indexOf("veto-world-eye__mobile-radar")>eye.indexOf("veto-world-eye__canvas-wrap"));
+  assert.ok(eye.indexOf("veto-world-eye__mobile-radar")<eye.indexOf("veto-world-eye__desk"));
+  assert.match(eye,/Вращай Землю пальцем/);
+});
+test("compact source geometry keeps globe inside all screen widths and zoom levels", () => {
+  for (const width of [240,260,280,320,350,375,390,430,490,560,700]){
+    const surface=compactEyeSurface(width);
+    assert.equal(surface.width,width);
+    for (const zoom of [.76,1,1.23]){
+      const p=eyeGeometry(surface,zoom);
+      assert.ok(p.cx-p.radius>=14,"cropped left: "+width+"/"+zoom);
+      assert.ok(p.cx+p.radius<=width-14,"cropped right: "+width+"/"+zoom);
+      assert.ok(p.cy-p.radius>=14,"cropped top: "+width+"/"+zoom);
+      assert.ok(p.cy+p.radius<=surface.height-14,"cropped bottom: "+width+"/"+zoom);
+    }
+  }
 });

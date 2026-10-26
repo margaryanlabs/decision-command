@@ -4,7 +4,7 @@ import { WORLD_LAND_RINGS } from "./veto-earth-land";
 import { loadEarthImagery, type EarthImagery } from "./veto-earth-imagery";
 import { renderTexturedEarth } from "./veto-earth-shader";
 import { createEyeWebGlobe, type EyeGlobeRenderer } from "./veto-earth-webgl";
-import { eyeGeometry } from "./veto-earth-layout";
+import { compactEyeSurface, eyeGeometry } from "./veto-earth-layout";
 import { WorldPolicyDesk } from "./world-policy-desk";
 import type { PolicyPublication } from "@/domain/world-policy-evidence";
 import { useWorldEvents, eventMarketResearchLens, type WorldEvent, type WorldEventCategory } from "./use-world-events";
@@ -284,7 +284,7 @@ export function VetoWorldEye({
   const inertiaRaf=useRef<number|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
   const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
-  const [size,setSize]=useState<Size>(() => compactLayout ? {width:320,height:358} : {width:860,height:510});
+  const [size,setSize]=useState<Size>(() => compactLayout ? compactEyeSurface(320) : {width:860,height:510});
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
@@ -341,9 +341,7 @@ export function VetoWorldEye({
       const width=compactLayout ? measured : Math.max(250,measured);
       // Retain the original full-platform breakpoint contract unchanged.
       const height=window.innerWidth<=740||width<610?415:640;
-      const compactHeight=compactLayout
-        ? Math.round(Math.min(520,Math.max(310,width<520 ? width*1.12 : width*.82)))
-        : height;
+      const compactHeight=compactLayout ? compactEyeSurface(width).height : height;
       setSize(old=>old.width===width&&old.height===compactHeight?old:{width,height:compactHeight});
     };
     measure();const observer=new ResizeObserver(measure);observer.observe(parent);
@@ -494,15 +492,28 @@ export function VetoWorldEye({
     stopInertia();setDragging(false);
     frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
   };
+  const radar=<EyeEventRadar
+    ru={ru}
+    events={events}
+    publications={policyDocs}
+    selectedPeriod={replaySelection}
+    onPeriod={selection=>{setReplaySelection(selection);setSelectedEventId(null);setActivePolicyId(null);}}
+    onWorld={inspectRadarEvent}
+    onPolicy={inspectRadarPolicy}
+  />;
   return (
     <section id="veto-eye-world" className="veto-world-eye" aria-label={ru?"Интерактивная карта мира VETO Eye":"VETO Eye interactive world map"}>
       <header className="veto-world-eye__head">
         <div>
           <span className="veto-world-eye__kicker"><Globe2 size={16} aria-hidden="true"/> VETO EYE / WORLD INTELLIGENCE</span>
-          <h2>{ru?"Мир как единая система сигналов.":"A world of interconnected signals."}</h2>
-          <p>{ru
-            ?"Наблюдения NASA и USGS с настоящими координатами, поверх географии финансовых центров. Возможное влияние на рынок требует отдельной проверки."
-            :"NASA and USGS observations with real coordinates, overlaid on global financial centers. Any market impact requires independent verification."}</p>
+          <h2>{compactLayout
+            ? (ru?"VETO Eye · Мир и события":"VETO Eye · World & events")
+            : (ru?"Мир как единая система сигналов.":"A world of interconnected signals.")}</h2>
+          <p>{compactLayout
+            ? (ru?"Вращай Землю пальцем. События NASA и USGS — ниже глобуса. Это наблюдения, не торговые сигналы.":"Rotate Earth by touch. NASA and USGS events are below the globe. Observations are not trade signals.")
+            : (ru
+              ?"Наблюдения NASA и USGS с настоящими координатами, поверх географии финансовых центров. Возможное влияние на рынок требует отдельной проверки."
+              :"NASA and USGS observations with real coordinates, overlaid on global financial centers. Any market impact requires independent verification.")}</p>
         </div>
         <div className="veto-world-eye__market" role="status" data-current={publicMode ? false : decisionCurrent}>
           {publicMode ? (
@@ -520,15 +531,7 @@ export function VetoWorldEye({
           )}
         </div>
       </header>
-      <EyeEventRadar
-        ru={ru}
-        events={events}
-        publications={policyDocs}
-        selectedPeriod={replaySelection}
-        onPeriod={selection=>{setReplaySelection(selection);setSelectedEventId(null);setActivePolicyId(null);}}
-        onWorld={inspectRadarEvent}
-        onPolicy={inspectRadarPolicy}
-      />
+      {!compactLayout ? radar : null}
       <div id="veto-eye-stage" className="veto-world-eye__stage">
         <div className="veto-world-eye__canvas-wrap">
           <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true" />
@@ -559,6 +562,7 @@ export function VetoWorldEye({
           </div>
           <div className="veto-world-eye__coordinate"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(2)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(2)}° {chosen.lon>=0?"E":"W"}</div>
         </div>
+        {compactLayout ? <div className="veto-world-eye__mobile-radar">{radar}</div> : null}
         <aside className="veto-world-eye__desk" aria-label={ru?"Финансовые центры":"Financial centers"}>
           <div className="veto-world-eye__desk-label">{ru?"ГЕОГРАФИЧЕСКИЕ ОРИЕНТИРЫ":"GEOGRAPHIC REFERENCE"}</div>
           {chosenEvent ? (

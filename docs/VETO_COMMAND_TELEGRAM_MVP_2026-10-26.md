@@ -108,3 +108,11 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Globe now observes its actual card width (not global viewport breakpoints); shared CSS canvas + WebGL drawing height scales roughly with the card width, without hard 415/640px wrapper clipping.
 - Consolidated duplicate marketing text on top, compact readable source badges, wrapped official titles, vertical radar/event arrangement and touch controls within screen width.
 - Added a source regression test checking CSS scope, measured canvas behavior and narrow 330px container adaptation.
+
+
+## V1.8 — Above-the-fold Eye and responsive globe regression
+- On embedded VETO COMMAND Eye, move source event radar after the real Earth canvas, while full-screen original Decision Command Eye retains its original ordering.
+- Remove redundant Mini App intro so the original Eye scene only has one headline; use a compact source-led explanation, not a false live Earth-feed label.
+- Extract compactEyeSurface card-width sizing (not browser width); validate full globe stays within visible canvas at 240–700px for 0.76×, 1× and 1.23× zoom.
+- Keep original WorldEventsDesk, WorldPolicyDesk, NASA/USGS feeds and public/Telegram restrictions unchanged.
+- This is a visual layout fix; screenshot QA on a real mobile device remains to be done.

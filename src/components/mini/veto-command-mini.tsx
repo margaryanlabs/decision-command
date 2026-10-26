@@ -100,9 +100,7 @@ function RestrictedSignals({ ru }: { ru: boolean }) {
       <p>{words(ru, "Эта версия сфокусирована на публичной информации VETO Eye и проверяемых источниках.", "This edition focuses on VETO Eye's public intelligence and verifiable sources.")}</p></Card></>;
 }
 function OriginalEye({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
-  return <><div className="vc-eye-intro"><span className="vc-eyebrow">VETO / ORIGINAL EYE</span>
-    <h1>{words(ru,"Глаз Бога","VETO Eye")}</h1>
-    <p>{words(ru,"Вся Земля на экране. Реальные наблюдения NASA, USGS и официальные публикации.","The world on your screen. Real NASA and USGS observations and official publications.")}</p></div>
+  return <>
     <div className="vc-original-eye veto-client-shell"><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Готовим глобус VETO Eye", "Preparing VETO Eye")} />}><VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode worldOnly={surface === "TELEGRAM"} compactLayout /></Suspense></div>
     {surface === "WEB" ? <div className="vc-original-deep-links">
       <a className="vc-highlight-link" href="/gods-eye"><Radar size={18}/>{words(ru, "Оригинальный God’s Eye — торговая аналитика", "Original God’s Eye — market analytics")}<ChevronRight size={16}/></a>

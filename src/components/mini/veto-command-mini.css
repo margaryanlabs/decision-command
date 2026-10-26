@@ -325,3 +325,35 @@
 @media (prefers-reduced-motion:reduce) {
   .vc-original-eye.veto-client-shell .veto-world-eye__controls button {transition:none;}
 }
+
+/* Mobile Eye 1.8: Earth first. Original VETO radar is intentionally located
+ * immediately after the globe and before the detailed evidence/hub panel. */
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-radar {
+  display:block;width:100%;min-width:0;max-width:100%;padding:0;
+  border-top:1px solid rgba(159,196,216,.13);
+  background:#0b1620;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-radar .veto-eye-radar {
+  margin:0;border-radius:0;border-left:0;border-right:0;border-top:0;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-radar .veto-eye-radar__top{
+  padding:14px 13px 10px;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-radar .veto-eye-radar__stream{
+  max-height:215px;overflow-y:auto;overscroll-behavior-y:contain;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__head{
+  gap:9px;padding:13px 14px;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__head h2{
+  font-size:clamp(20px,5.9cqw,28px);letter-spacing:-.035em;line-height:1.2;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__head p{
+  margin:5px 0 0;font-size:11px;line-height:1.48;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__market{
+  padding:8px 11px;gap:3px;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__market>strong{font-size:12px;}
+.vc-original-eye.veto-client-shell .veto-world-eye__market>small{font-size:9px;line-height:1.38;}
+.vc-original-eye.veto-client-shell .veto-world-eye__source-depth>strong{font-size:12px;line-height:1.45;}
