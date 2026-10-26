@@ -90,3 +90,13 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Reports hypothetical size, account risk, expected P&L if user-assumed stop/target executes and indicative margin, with explicit risks and no liquidation price / trade approval.
 - Web only. Telegram edition remains public world-only. No orders, API secrets or billing changes.
 - Additional test cases in test:command-mini, which runs during prebuild.
+
+
+## V1.6 — Server-side closed candle structure research (web only)
+- New GET server function from /command-web; accepted input is a 10-coin production allowlist only. POST read-only public Hyperliquid candleSnapshot server-side with timeout, response cap, bounded cache, request coalescing and no private secrets.
+- Reuses original observedClosedCandles, then strict last-48 interval quality validation: UTC 15-minute alignment, exact completed close, contiguous timestamps, sane OHLCV and recently closed bars.
+- Computes deterministic 20-bar local extrema, ATR14, 0.2 ATR stop buffer and fixed 1.5R/2.5R *research* price levels for both directional scenarios. Rejects missing sources, excessively large stop (6%), trivial stop (0.1%), stale or impossible data.
+- The server does not know or accept client-supplied trading authority. Response always includes admissionVerified=false and allowsTrading=false; no exchange orders and no claim of statistically validated edge.
+- Web client only shows levels matching the ORIGINAL currently verified VETO directional admission via classifyOpportunity; otherwise only explains why observation/research levels are hidden. Do not treat frontend visibility as an authorization boundary.
+- Fee, slippage, funding, portfolio and exact executable prices are not verified in this stage. Not for real order execution; separate authorized contract still needed.
+- Unit tests use explicitly synthetic fixtures (never visible as real market data). Tests and TS build gates must pass before publishing preview.

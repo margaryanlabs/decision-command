@@ -17,6 +17,7 @@ import { commandSourceQuote } from "@/domain/command-live-projection";
 import { VetoLiveEvidence } from "@/components/mini/veto-live-evidence";
 import { VetoSourcePulse } from "@/components/mini/veto-source-pulse";
 import { VetoTradeWorkbench } from "@/components/mini/veto-trade-workbench";
+import { VetoCandleResearch } from "@/components/mini/veto-candle-plan";
 import "./veto-command-live.css";
 
 const LIVE_UNIVERSE = ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "AVAX", "LINK", "SUI", "AAVE"];
@@ -232,6 +233,7 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
     {focus ? <VetoLiveEvidence snapshot={focus} now={radar.now}
       safety={radar.safety.bySymbol[focus.symbol] ?? null}
       riskTrusted={radar.safety.trustedBySymbol[focus.symbol] === true} ru={ru}/> : null}
+    {focus ? <VetoCandleResearch snapshot={focus} now={radar.now} ru={ru}/> : null}
     {focus ? <VetoTradeWorkbench snapshot={focus} now={radar.now} ru={ru}/> : null}
     <div className="vc-live-sectionbar"><div><span className="vc-live-kicker">MARKET CONTEXT</span><h2>{txt(ru,"Реальная структура цены","Observed price action")}</h2></div>
       <span className="vc-live-muted">{isCurrent ? txt(ru,"Контекст, не сигнал","Context, not a signal") : txt(ru,"Проверка источника","Source verification")}</span></div>

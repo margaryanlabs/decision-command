@@ -1,0 +1,50 @@
+.vc-candleplan{border:1px solid rgba(112,185,167,.22);border-radius:19px;overflow:hidden;
+background:linear-gradient(145deg,#172422,#16191e 68%);color:#f5f7f6;min-width:0}
+.vc-candleplan__heading{display:flex;width:100%;align-items:center;gap:12px;text-align:left;min-height:88px;
+padding:18px;color:inherit;border:0;background:transparent}
+.vc-candleplan__icon{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border-radius:13px;
+color:#8bd4bc;background:rgba(106,207,165,.09);border:1px solid rgba(106,207,165,.2)}
+.vc-candleplan__title{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.vc-candleplan__title small{letter-spacing:1.45px;color:#9ad6be;font-size:9px;font-weight:800}
+.vc-candleplan__title b{font-size:15px;line-height:1.2}
+.vc-candleplan__title em{font-style:normal;font-size:10px;color:#999fa9;line-height:1.4}
+.vc-candleplan__heading>svg:last-child{color:#abb1b7;flex-shrink:0;transition:transform .2s}
+.vc-candleplan__heading>svg.open{transform:rotate(180deg)}
+.vc-candleplan__body{padding:5px 17px 17px;border-top:1px solid rgba(255,255,255,.07)}
+.vc-candleplan__notice,.vc-candleplan__gate,.vc-candleplan__warning,.vc-candleplan__foot{display:flex;gap:9px;align-items:start;font-size:10px;line-height:1.7}
+.vc-candleplan__notice{color:#b6b9c0;margin-top:13px}
+.vc-candleplan__notice svg,.vc-candleplan__gate svg,.vc-candleplan__warning svg,.vc-candleplan__foot svg{flex-shrink:0;margin-top:2px}
+.vc-candleplan__gate{margin-top:14px;padding:12px;border:1px solid rgba(223,175,111,.2);
+background:rgba(223,175,111,.07);border-radius:11px;color:#e5c69d}
+.vc-candleplan__gate[data-active="true"]{background:rgba(92,187,153,.06);border-color:rgba(92,187,153,.25);color:#a5dbc5}
+.vc-candleplan__run{display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%;
+min-height:45px;margin-top:14px;padding:11px 13px;border:1px solid rgba(118,205,174,.3);
+background:#20362f;color:#c2eadb;border-radius:12px;font-size:11px;font-weight:790;text-align:left}
+.vc-candleplan__run svg:last-child{margin-left:auto}
+.vc-candleplan__run:disabled{opacity:.6}
+.vc-candleplan__research{margin-top:15px}
+.vc-candleplan__source{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;
+border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:12px}
+.vc-candleplan__source div{display:flex;gap:7px;align-items:center;color:#abdbc7}
+.vc-candleplan__source div b{font-size:11px}
+.vc-candleplan__source span{font-size:9px;color:#9da4b0}
+.vc-candleplan__side{display:flex;justify-content:space-between;align-items:center;gap:9px;margin:15px 0 10px;color:#aaadb5;font-size:10px}
+.vc-candleplan__side b{color:#b1f0d2;font-size:15px}
+.vc-candleplan__candidate{border:1px solid rgba(255,255,255,.07);background:#151d1c;border-radius:14px;padding:13px}
+.vc-candleplan__levels{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.vc-candleplan__levels>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vc-candleplan__levels span{color:#9aadb0;font-size:10px;line-height:1.4}
+.vc-candleplan__levels strong{color:#f4f8f7;font-size:17px;overflow-wrap:anywhere;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.vc-candleplan__measurement{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid rgba(255,255,255,.09);margin-top:14px;padding-top:13px}
+.vc-candleplan__measurement>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.vc-candleplan__measurement span{font-size:9px;color:#8f9d9f;line-height:1.4}
+.vc-candleplan__measurement b{font-size:11px;overflow-wrap:anywhere;color:#dbeddf}
+.vc-candleplan__warning{margin:12px 0 0;padding:11px;border-radius:10px;color:#e7b7a6;
+background:rgba(228,122,101,.09);border:1px solid rgba(228,122,101,.17)}
+.vc-candleplan__empty{display:flex;gap:8px;align-items:start;border:1px dashed rgba(255,255,255,.13);
+border-radius:11px;padding:13px;margin:15px 0 0;font-size:11px;line-height:1.65;color:#bbc2c1}
+.vc-candleplan__empty svg{color:#d7a98f;flex-shrink:0}
+.vc-candleplan__foot{border-top:1px solid rgba(255,255,255,.085);padding-top:12px;margin-top:17px;color:#989faa}
+@media(max-width:380px){.vc-candleplan__heading{padding:13px;gap:9px}.vc-candleplan__title b{font-size:13px}.vc-candleplan__body{padding:4px 12px 13px}
+.vc-candleplan__levels strong{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.vc-candleplan__heading>svg:last-child{transition:none}}

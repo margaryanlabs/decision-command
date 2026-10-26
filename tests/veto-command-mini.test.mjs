@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { commandAdmissionEdge, commandRiskMeasures, commandSourceQuote } from "../src/domain/command-live-projection.ts";
 import { classifyOpportunity } from "../src/domain/live-opportunity-radar.ts";
 import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
+import { buildCommandCandleResearch,validateResearchCandles } from "../src/domain/command-candle-research.ts";
 import {
   commandFeatureEnabled,
   isSourceCurrent,
@@ -13,6 +14,8 @@ import {
 const view = readFileSync(new URL("../src/components/mini/veto-command-mini.tsx", import.meta.url), "utf8");
 const live = readFileSync(new URL("../src/components/mini/veto-command-live.tsx", import.meta.url), "utf8");
 const workbench = readFileSync(new URL("../src/components/mini/veto-trade-workbench.tsx", import.meta.url), "utf8");
+const researchUI = readFileSync(new URL("../src/components/mini/veto-candle-plan.tsx", import.meta.url), "utf8");
+const researchServer = readFileSync(new URL("../src/components/mini/command-candle.functions.ts", import.meta.url), "utf8");
 const evidence = readFileSync(new URL("../src/components/mini/veto-live-evidence.tsx", import.meta.url), "utf8");
 const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.css", import.meta.url), "utf8");
 const pulse = readFileSync(new URL("../src/components/mini/veto-source-pulse.tsx", import.meta.url), "utf8");
@@ -204,4 +207,58 @@ test("leverage cap does not get mislabeled as risk-budget authorization", () => 
   assert.equal(x.limitedBy,"LEVERAGE_CAP");
   assert.ok(x.notionalUsd <= 100);
   assert.ok(x.worstStopLossUsd <= x.budgetUsd);
+});
+
+
+function syntheticResearchCandles(now, count=52, interval=900000) {
+  // Synthetic unit-test fixtures ONLY, not a real user-facing market source.
+  const anchor=Math.floor((now-interval*2)/interval)*interval;
+  return Array.from({length:count},(_,i)=>{
+    const at=anchor-(count-1-i)*interval,close=99.2+i*.02;
+    return {at,completedAt:at+interval-1,open:close-.01,high:close+.17,low:close-.19,close,volume:150+i};
+  });
+}
+test("server candle research only accepts 48+ recent contiguous, completed 15m observations", () => {
+  const now=1_900_000_000_000, rows=syntheticResearchCandles(now);
+  assert.ok(validateResearchCandles(rows,now));
+  assert.equal(validateResearchCandles(rows.slice(-47),now),false);
+  assert.equal(validateResearchCandles(rows,now+33*60000),false);
+  assert.equal(validateResearchCandles([...rows.slice(0,-1),{...rows.at(-1),completedAt:now+60_000}],now),false);
+  assert.equal(validateResearchCandles([...rows.slice(0,-1),{...rows.at(-1),at:rows.at(-2).at}],now),false);
+  assert.equal(validateResearchCandles([...rows.slice(0,-1),{...rows.at(-1),high:0}],now),false);
+  assert.equal(validateResearchCandles([...rows.slice(0,-1),{...rows.at(-1),volume:NaN}],now),false);
+});
+test("pure plan is never order-authoritative and exposes priced levels as research only", () => {
+  const now=1_900_000_000_000;
+  const p=buildCommandCandleResearch("BTC",syntheticResearchCandles(now),now);
+  assert.ok(p);
+  assert.equal(p.kind,"VETO_CLOSED_CANDLE_RESEARCH_ONLY");
+  assert.equal(p.admissionVerified,false);
+  assert.equal(p.allowsTrading,false);
+  assert.equal(p.candleCount,48);
+  assert.ok(p.long);
+  assert.ok(p.short);
+  assert.ok(p.long.stop<p.long.entry && p.long.entry<p.long.takeProfit1 && p.long.takeProfit1<p.long.takeProfit2);
+  assert.ok(p.short.stop>p.short.entry && p.short.entry>p.short.takeProfit1 && p.short.takeProfit1>p.short.takeProfit2);
+  assert.ok(Math.abs((p.long.takeProfit1-p.long.entry)/(p.long.entry-p.long.stop)-1.5)<.00001);
+  assert.ok(Math.abs((p.short.entry-p.short.takeProfit2)/(p.short.stop-p.short.entry)-2.5)<.00001);
+  assert.equal(buildCommandCandleResearch("NOT_A_COIN",syntheticResearchCandles(now),now),null);
+});
+test("server-only read function is allowlisted, bounded and has no client supplied approval", () => {
+  assert.match(researchServer,/createServerFn\(\{method:"GET"\}\)/);
+  assert.match(researchServer,/\.validator\(/);
+  assert.match(researchServer,/SYMBOLS\.has\(raw\.symbol\)/);
+  assert.match(researchServer,/AbortSignal\.timeout\(6_500\)/);
+  assert.match(researchServer,/observedClosedCandles\(normalized,Date\.now\(\)\)/);
+  assert.match(researchServer,/buildCommandCandleResearch\(symbol,observed,Date\.now\(\)\)/);
+  assert.doesNotMatch(researchServer,/placeOrder|executeOrder|submitOrder|privateKey/);
+  assert.doesNotMatch(researchServer,/clientAdmission|tradeAuthorized|isAuthorized|walletAddress/);
+});
+test("research UI shows levels only when actual VETO directional admission matches", () => {
+  assert.match(researchUI,/classifyOpportunity\(snapshot,now\)==="ENTRY"/);
+  assert.match(researchUI,/const canPresent=Boolean\(approved && direction && plan/);
+  assert.match(researchUI,/selected \? <>/);
+  assert.match(researchUI,/getCommandCandleResearch\(\{data:\{symbol\}\}\)/);
+  assert.match(researchUI,/No executable recommendation/);
+  assert.match(live, /<VetoCandleResearch snapshot=\{focus\} now=\{radar\.now\} ru=\{ru\}/);
 });
