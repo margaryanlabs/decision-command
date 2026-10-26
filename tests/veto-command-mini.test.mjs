@@ -12,6 +12,7 @@ const view = readFileSync(new URL("../src/components/mini/veto-command-mini.tsx"
 const live = readFileSync(new URL("../src/components/mini/veto-command-live.tsx", import.meta.url), "utf8");
 const evidence = readFileSync(new URL("../src/components/mini/veto-live-evidence.tsx", import.meta.url), "utf8");
 const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.css", import.meta.url), "utf8");
+const pulse = readFileSync(new URL("../src/components/mini/veto-source-pulse.tsx", import.meta.url), "utf8");
 const telegramRoute = readFileSync(new URL("../src/routes/command-mini.tsx", import.meta.url), "utf8");
 const webRoute = readFileSync(new URL("../src/routes/command-web.tsx", import.meta.url), "utf8");
 
@@ -102,4 +103,20 @@ test("original risk gate never displays stale scores or out-of-range factors", (
   assert.deepEqual(commandAdmissionEdge({net_edge_bps:11,required_edge_bps:16},true),
     {netBps:11,requiredBps:16,surplusBps:-5});
   assert.equal(commandAdmissionEdge({net_edge_bps:null,required_edge_bps:16},true),null);
+});
+
+
+test("original source-pulse distinguishes live market from trading admission and original risk gate", () => {
+  assert.match(live, /<VetoSourcePulse snapshots=\{radar.snapshots\}/);
+  assert.match(live, /marketConnection=\{radar.markets.connection\}/);
+  assert.match(live, /admissionStatus=\{radar.admission.status\}/);
+  assert.match(live, /safetyStatus=\{radar.safety.status\}/);
+  assert.match(pulse, /quotes>0\?"LIVE"/);
+  assert.match(pulse, /Live quotes do not authorize a trade/);
+  assert.doesNotMatch(pulse, /Math\.random\(|setInterval\(|fetch\(|placeOrder\(/);
+});
+test("the primary decision card shows independently verified prices, never a cached or synthetic number", () => {
+  assert.match(live, /const quote = commandSourceQuote\(s,now\)/);
+  assert.match(live, /quote\.state === "LIVE" \? price\(quote.price\) : "—"/);
+  assert.match(live, /useState\(true\)/);
 });

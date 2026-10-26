@@ -283,3 +283,9 @@
   .vc-live-strip__assets button .vc-live-strip__dot {display:none}
   .vc-live-feedcard__details > .vc-evidence-lens .vc-evidence-lens__risks {grid-template-columns:1fr}
 }
+
+/* Source-derived main quotation, never inferred from a trading decision. */
+.vc-live-focus__quote-block{display:flex;flex-direction:column;align-items:end;gap:5px;min-width:0;text-align:right}
+.vc-live-focus__quote-block b{font-size:17px;line-height:1.2;font-weight:770;font-variant-numeric:tabular-nums;white-space:nowrap;color:#f0f0f4}
+.vc-live-focus__quote-block small{font-size:8px;line-height:1.25;color:#9497a1;letter-spacing:.3px}
+@media(max-width:390px){.vc-live-focus__quote-block b{font-size:13px}.vc-live-focus__quote-block small{font-size:7px;max-width:110px}}

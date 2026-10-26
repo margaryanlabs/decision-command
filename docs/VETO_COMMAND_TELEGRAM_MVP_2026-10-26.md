@@ -66,3 +66,10 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 ## VETO AI context handoff
 - 'Explain with VETO AI' from the focused live decision now passes that asset symbol to the original GroundedAssistant as a natural-language initialQuestion; no separate imitation AI service.
 - Original assistant still applies its own evidence-grounded reply policy; missing runtime evidence must remain explicit. Original full-platform AI route unchanged.
+
+
+## Market source observability / above-the-fold live quote
+- Source health panel tracks three independent, original-source transports: per-market Hyperliquid freshness, Trade Admission read-model status, Market Safety read-model status. Displays partial/outage truth; no fake "99.9% uptime" badges or healthy defaults.
+- The focused primary card now shows an independently source-verified LIVE quote even if no current trading admission is published; never treats it as a buy/sell signal.
+- The original verified candle trace opens by default in mobile Web LIVE, while Telegram never loads crypto/trade components on initial open.
+- Pure source-contract tests added; full repo build and production integration still unverified.

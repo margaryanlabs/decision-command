@@ -13,6 +13,7 @@ import {
 import { presentCommandDecision } from "@/domain/command-mini-policy";
 import { commandSourceQuote } from "@/domain/command-live-projection";
 import { VetoLiveEvidence } from "@/components/mini/veto-live-evidence";
+import { VetoSourcePulse } from "@/components/mini/veto-source-pulse";
 import "./veto-command-live.css";
 
 const LIVE_UNIVERSE = ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "AVAX", "LINK", "SUI", "AAVE"];
@@ -98,8 +99,9 @@ function Timeline({ rows, ru, onSelect }: { rows: VetoLiveTimelineEvent[]; ru: b
       })}
   </div>;
 }
-function FocusDecision({ s, ru, onAI }: { s: VetoLiveSnapshot; ru: boolean; onAI: () => void }) {
+function FocusDecision({ s, now, ru, onAI }: { s: VetoLiveSnapshot; now: number; ru: boolean; onAI: () => void }) {
   const state = currentDecision(s), current = state !== "UNAVAILABLE";
+  const quote = commandSourceQuote(s,now);
   const reasonCodes = current ? s.reasonCodes.slice(0, 3) : [];
   const planAbsent = true; // Canonical admission has NO validated SL/TP contract in the mini app.
   return <article className="vc-live-focus" data-tone={toneOf(state)}>
@@ -111,7 +113,8 @@ function FocusDecision({ s, ru, onAI }: { s: VetoLiveSnapshot; ru: boolean; onAI
     </div>
     <div className="vc-live-focus__identity"><div className="vc-live-focus__asset"><span>{s.symbol.slice(0,1)}</span>
       <div><b>{s.symbol}/USDT</b><small>{txt(ru, "Оригинальный Decision Engine", "Original Decision Engine")}</small></div></div>
-      <span className="vc-live-focus__value">{current && s.priceState === "LIVE" ? price(s.price) : "—"}</span></div>
+      <span className="vc-live-focus__quote-block"><b>{quote.state === "LIVE" ? price(quote.price) : "—"}</b>
+        <small>{quote.state === "LIVE" ? "HYPERLIQUID · LIVE QUOTE" : "QUOTE UNAVAILABLE"}</small></span></div>
     <div className="vc-live-focus__action"><div className="vc-live-focus__action-prefix">
       {state === "ENTER_LONG" ? <TrendingUp size={21}/> : state === "ENTER_SHORT" ? <TrendingDown size={21}/> : state === "VETO" ? <ShieldAlert size={21}/> : <Shield size={21}/>}
       <span>{txt(ru, "Решение VETO", "VETO decision")}</span></div>
@@ -149,7 +152,7 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
   const radar = useDecisionRadar(LIVE_UNIVERSE);
   const timeline = useDecisionPulse(radar.snapshots);
   const [symbol, setSymbol] = useState("BTC");
-  const [chartOpen, setChartOpen] = useState(false);
+  const [chartOpen, setChartOpen] = useState(true);
   const current = radar.snapshots.filter(s => currentDecision(s) !== "UNAVAILABLE");
   const admitted = current.filter(s => currentDecision(s).startsWith("ENTER_"));
   const paused = current.filter(s => currentDecision(s) === "WAIT");
@@ -179,6 +182,9 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
       </div>
       <span className="vc-live-hero__visual-label">VETO / SIGNAL ATMOSPHERE · {txt(ru,"ДЕКОРАТИВНАЯ ВИЗУАЛИЗАЦИЯ","DECORATIVE VISUAL")}</span>
     </section>
+    <VetoSourcePulse snapshots={radar.snapshots} now={radar.now}
+      marketConnection={radar.markets.connection} admissionStatus={radar.admission.status}
+      safetyStatus={radar.safety.status} ru={ru}/>
     <div className="vc-live-strip" aria-label={txt(ru,"Статус наблюдаемых активов","Observed market state")}>
       <span className="vc-live-strip__label"><AudioLines size={15}/> LIVE RADAR</span>
       <div className="vc-live-strip__assets">{radar.snapshots.map(s => {
@@ -190,7 +196,7 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
     </div>
     <div className="vc-live-sectionbar"><div><span className="vc-live-kicker">THE DECISION</span><h2>{txt(ru,"Главное прямо сейчас","What matters now")}</h2></div>
       <span className="vc-live-muted"><ShieldCheck size={14}/>{txt(ru,"Решает движок, не интерфейс","Engine-authoritative")}</span></div>
-    {focus ? <FocusDecision s={focus} ru={ru} onAI={() => onAI(focus.symbol)}/> : <div className="vc-live-no-events">{txt(ru,"Данные Decision Radar не загружены.","Decision Radar is unavailable.")}</div>}
+    {focus ? <FocusDecision s={focus} now={radar.now} ru={ru} onAI={() => onAI(focus.symbol)}/> : <div className="vc-live-no-events">{txt(ru,"Данные Decision Radar не загружены.","Decision Radar is unavailable.")}</div>}
     {focus ? <VetoLiveEvidence snapshot={focus} now={radar.now}
       safety={radar.safety.bySymbol[focus.symbol] ?? null}
       riskTrusted={radar.safety.trustedBySymbol[focus.symbol] === true} ru={ru}/> : null}
