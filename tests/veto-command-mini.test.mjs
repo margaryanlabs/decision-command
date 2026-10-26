@@ -8,6 +8,8 @@ import {
 } from "../src/domain/command-mini-policy.ts";
 
 const view = readFileSync(new URL("../src/components/mini/veto-command-mini.tsx", import.meta.url), "utf8");
+const live = readFileSync(new URL("../src/components/mini/veto-command-live.tsx", import.meta.url), "utf8");
+const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.css", import.meta.url), "utf8");
 const telegramRoute = readFileSync(new URL("../src/routes/command-mini.tsx", import.meta.url), "utf8");
 const webRoute = readFileSync(new URL("../src/routes/command-web.tsx", import.meta.url), "utf8");
 
@@ -32,13 +34,14 @@ test("stale or unknown decisions cannot be promoted to directional signals", () 
   assert.equal(isSourceCurrent(Date.now() + 20_000, 20_000, Date.now()), false);
 });
 test("reuses original VETO Eye, original VETO grounded AI and decision read model", () => {
-  assert.match(view, /import \{ VetoWorldEye \} from "@\/components\/world\/veto-world-eye"/);
-  assert.match(view, /import \{ GroundedAssistant \} from "@\/components\/ai\/grounded-assistant"/);
-  assert.match(view, /import \{ useDecisionRadar \} from "@\/data\/intelligence\/use-veto-live"/);
-  assert.match(view, /import \{ useWorldEvents \} from "@\/components\/world\/use-world-events"/);
+  assert.match(view, /import\("@\/components\/world\/veto-world-eye"\)/);
+  assert.match(view, /import\("@\/components\/ai\/grounded-assistant"\)/);
+  assert.match(live, /useDecisionRadar/);
+  assert.match(live, /useDecisionPulse/);
+  assert.match(view, /useWorldEvents, eventMarketResearchLens/);
   assert.match(view, /commandFeatureEnabled\(surface, "CRYPTO_DECISIONS"\)/);
-  assert.match(view, /presentCommandDecision/);
-  assert.doesNotMatch(view, /executeOrder|placeOrder|submitOrder|sendOrder|privateKey/);
+  assert.match(live, /presentCommandDecision/);
+  assert.doesNotMatch(view + live, /executeOrder|placeOrder|submitOrder|sendOrder|privateKey/);
   assert.match(telegramRoute, /surface="TELEGRAM"/);
   assert.match(webRoute, /surface="WEB"/);
   assert.match(view, /href="\/gods-eye"/);
@@ -48,4 +51,23 @@ test("reuses original VETO Eye, original VETO grounded AI and decision read mode
 test("Telegram SDK lifecycle never treats unsafe payload as authentication", () => {
   assert.doesNotMatch(telegramRoute, /\.initDataUnsafe\b/);
   assert.doesNotMatch(telegramRoute, /signInWithPassword|exchangeApiKey|tradeEnabled/);
+});
+
+test("live command uses observed canonical values and never invents entry/SL/TP levels", () => {
+  assert.match(live, /currentDecision\(s\)/);
+  assert.match(live, /decisionReason/);
+  assert.match(live, /Entry \/ Stop Loss \/ Take Profit/);
+  assert.match(live, /CommandMarketTrace symbol=\{symbol\}/);
+  assert.match(live, /useDecisionPulse\(radar\.snapshots\)/);
+  assert.doesNotMatch(live, /Math\.random\(|setInterval\(|\bplaceOrder\b|\bsubmitOrder\b/);
+});
+test("market atmosphere is decorative and respects reduced motion", () => {
+  assert.match(live, /aria-hidden="true"/);
+  assert.match(live, /DECORATIVE VISUAL/);
+  assert.match(liveCss, /prefers-reduced-motion:reduce/);
+  assert.match(liveCss, /data-motion="active"/);
+  assert.match(view, /<VetoCommandLive/);
+  assert.match(view, /<VetoCommandDecisionFeed/);
+  assert.match(view, /Suspense fallback/);
+  assert.match(view, /lazy\(async/);
 });

@@ -196,3 +196,33 @@
 @media (prefers-reduced-motion: reduce) {
   .vc-mini *, .vc-mini *::before, .vc-mini *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Source-aware ambient stage for Telegram's actual original world observations.
+   Background orbit is decorative, never a representation of market prices. */
+.vc-stage-loading {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;
+  min-height:240px;border-radius:19px;border:1px solid rgba(255,255,255,.09);
+  background:radial-gradient(circle at 50% 35%,rgba(227,88,70,.07),transparent 61%),#15171b;
+  color:#ededef;text-align:center;padding:22px;
+}
+.vc-stage-loading b {font-size:12px;font-weight:740}
+.vc-stage-loading small {font-size:10px;color:#9296a1}
+.vc-stage-loading__ring {width:37px;height:37px;border-radius:50%;display:block;border:2px solid rgba(255,130,105,.17);border-top-color:#fb806c;animation:vc-stage-spin 1.1s linear infinite}
+@keyframes vc-stage-spin {to {transform:rotate(360deg)}}
+.vc-pulse--world {min-height:270px;background:linear-gradient(135deg,#1d1a1c,#111217 68%);isolation:isolate}
+.vc-pulse--world > *:not(.vc-world-aura) {position:relative;z-index:2}
+.vc-world-aura {position:absolute;z-index:0;top:0;right:0;width:52%;height:100%;overflow:hidden;pointer-events:none}
+.vc-world-aura__orbit {position:absolute;top:35%;right:-60px;border:1px solid rgba(255,121,97,.2);border-radius:50%;width:190px;height:190px}
+.vc-world-aura__orbit.b {top:13%;right:-112px;width:310px;height:310px;border-color:rgba(250,109,88,.11)}
+.vc-world-aura__orbit.b::after {content:"";position:absolute;width:5px;height:5px;left:18px;top:89px;border-radius:50%;background:#ff9c8b;box-shadow:0 0 15px rgba(255,124,96,.5)}
+.vc-world-aura__center {position:absolute;top:70px;right:22px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#733932,#2a1c20 75%);border:1px solid rgba(255,130,108,.24);box-shadow:0 0 45px rgba(242,89,75,.09)}
+.vc-world--observed .vc-world-aura__orbit.b {animation:vc-world-drift 24s ease-in-out infinite}
+.vc-world--observed .vc-world-aura__center {animation:vc-world-glow 8s ease-in-out infinite}
+@keyframes vc-world-drift {0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+@keyframes vc-world-glow {0%,100%{opacity:.65}50%{opacity:1}}
+@media (max-width:390px) { .vc-world-aura {opacity:.55}.vc-stage-loading {min-height:195px} }
+@media (prefers-reduced-motion:reduce) {
+ .vc-world--observed .vc-world-aura__orbit.b,
+ .vc-world--observed .vc-world-aura__center,
+ .vc-stage-loading__ring {animation:none}
+}

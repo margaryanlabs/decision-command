@@ -1,21 +1,35 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, Bot, BrainCircuit, ChevronRight,
-  CircleHelp, Clock3, ExternalLink, Globe2, House, Info, LockKeyhole, Radar,
+  CircleHelp, ExternalLink, Globe2, House, Info, LockKeyhole, Radar,
   RefreshCw, Search, Shield, ShieldAlert, ShieldCheck, Sparkles, UserRound,
 } from "lucide-react";
-import { VetoWorldEye } from "@/components/world/veto-world-eye";
+
 import { useWorldEvents, eventMarketResearchLens } from "@/components/world/use-world-events";
-import { GroundedAssistant } from "@/components/ai/grounded-assistant";
-import { useDecisionRadar, type VetoLiveSnapshot } from "@/data/intelligence/use-veto-live";
+
+
 import { useI18n } from "@/lib/i18n";
 import {
-  COMMAND_TABS, commandFeatureEnabled, presentCommandDecision, type CommandSurface,
+  COMMAND_TABS, commandFeatureEnabled, type CommandSurface,
   type CommandTab,
 } from "@/domain/command-mini-policy";
 import "@/components/world/veto-world-eye.css";
 
-const SYMBOLS = ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "AVAX", "LINK", "SUI", "AAVE"];
+
+// Dynamic imports preserve the original components while keeping Telegram's
+// source-only opening view lean: no crypto market/AI/order code on first paint.
+const VetoWorldEye = lazy(async () => ({ default: (await import("@/components/world/veto-world-eye")).VetoWorldEye }));
+const GroundedAssistant = lazy(async () => ({ default: (await import("@/components/ai/grounded-assistant")).GroundedAssistant }));
+const VetoCommandLive = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandLive }));
+const VetoCommandDecisionFeed = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandDecisionFeed }));
+
+function LoadingStage({ ru, label }: { ru: boolean; label?: string }) {
+  return <div className="vc-stage-loading" role="status" aria-live="polite">
+    <span className="vc-stage-loading__ring" aria-hidden="true"/>
+    <b>{label || (ru ? "Открываем VETO…" : "Opening VETO…")}</b>
+    <small>{ru ? "Подключаем оригинальные компоненты" : "Loading original VETO modules"}</small>
+  </div>;
+}
 
 const TABS: Record<CommandTab, typeof House> = {
   now: House, signals: Activity, eye: Globe2, ai: Sparkles, agent: Bot, me: UserRound,
@@ -25,11 +39,6 @@ function words(ru: boolean, rus: string, eng: string) { return ru ? rus : eng; }
 function observedTime(time: number | null, ru: boolean) {
   if (!time || !Number.isFinite(time)) return words(ru, "Неизвестно", "Unknown");
   return new Date(time).toLocaleString(ru ? "ru-RU" : "en-US", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-}
-function currency(value: number | null) {
-  return value !== null && Number.isFinite(value)
-    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value)
-    : "—";
 }
 function SectionHeading({ kicker, title, body }: { kicker: string; title: string; body?: string }) {
   return <header className="vc-section-heading">
@@ -53,66 +62,8 @@ function EmptyEvidence({ ru, message }: { ru: boolean; message?: string }) {
  * Renders only original VETO's server-derived decisions.
  * No client model, invented levels, order APIs, or cached LIVE promotion.
  */
-function DecisionCard({ snapshot, ru, expanded = false }: { snapshot: VetoLiveSnapshot; ru: boolean; expanded?: boolean }) {
-  const current = snapshot.isLive && snapshot.evidencePhase === "LIVE";
-  const decision = presentCommandDecision(snapshot.state, current);
-  const isLong = decision === "ENTER_LONG";
-  const isShort = decision === "ENTER_SHORT";
-  const status = isLong ? "LONG" : isShort ? "SHORT" : decision;
-  const className = isLong ? "positive" : isShort || status === "VETO" ? "negative" : status === "WAIT" ? "warning" : "neutral";
-  return <article className="vc-decision">
-    <div className="vc-decision-head">
-      <div className="vc-symbol">
-        <span className="vc-asset-symbol" aria-hidden="true">{snapshot.symbol.slice(0, 1)}</span>
-        <div><b>{snapshot.symbol} / USDT</b><small>{words(ru, "VETO Decision Radar", "VETO Decision Radar")}</small></div>
-      </div>
-      <span className={"vc-state " + className}>{status}</span>
-    </div>
-    <div className="vc-decision-metrics">
-      <div><small>{words(ru, "Наблюдаемая цена", "Observed price")}</small><strong>{currency(current ? snapshot.price : null)}</strong></div>
-      <div><small>{words(ru, "Проверенное решение", "Verified decision")}</small><strong>{current ? words(ru, "Актуально", "Current") : words(ru, "Неактуально", "Not current")}</strong></div>
-    </div>
-    <p className="vc-decision-summary">
-      {status === "UNAVAILABLE"
-        ? words(ru, "Свежего подтверждённого решения нет. Вход не предлагается.", "There is no fresh verified decision. No entry is offered.")
-        : status === "WAIT"
-          ? words(ru, "Условия входа ещё не подтверждены движком VETO.", "VETO has not verified conditions for entry.")
-          : status === "VETO"
-            ? words(ru, "Рыночный или защитный фильтр отклонил вход.", "A market or safety gate has blocked entry.")
-            : words(ru, "Движок опубликовал направленный допуск, но конкретные уровни сделки не рассчитаны для этой версии.", "The engine published a directional admission, but trade levels are not computed in this version.")}
-    </p>
-    {expanded ? <div className="vc-evidence-detail">
-      <div><span>{words(ru, "Источник", "Source")}</span><b>{current ? snapshot.decision.source : "—"}</b></div>
-      <div><span>{words(ru, "Обновлено", "Observed at")}</span><b>{current ? observedTime(snapshot.updatedAt, ru) : "—"}</b></div>
-      <div><span>{words(ru, "Основания", "Reason codes")}</span><b>{current && snapshot.reasonCodes.length ? snapshot.reasonCodes.slice(0, 3).join(" · ") : "—"}</b></div>
-      <div><span>{words(ru, "Stop / Take Profit", "Stop / Take Profit")}</span><b>{words(ru, "Не рассчитаны", "Not computed")}</b></div>
-    </div> : null}
-    <div className="vc-decision-footer">
-      <span><Clock3 size={12} /> {current ? observedTime(snapshot.updatedAt, ru) : words(ru, "Источники недоступны", "Sources unavailable")}</span>
-      <span><ShieldCheck size={13} /> {words(ru, "Не является ордером", "Not an order")}</span>
-    </div>
-  </article>;
-}
 function WebNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) => void }) {
-  const radar = useDecisionRadar(["BTC", "ETH", "SOL"]);
-  const current = radar.snapshots.filter(s => s.isLive && s.evidencePhase === "LIVE");
-  const eligible = current.filter(s => s.state === "ENTER_LONG" || s.state === "ENTER_SHORT");
-  return <>
-    <SectionHeading kicker="VETO / NOW" title={words(ru, "Рынок без шума.", "Market without noise.")}
-      body={words(ru, "Только решения из нашего оригинального VETO. Нет данных — нет сигнала.", "Only decisions from the original VETO. No evidence, no signal.")}/>
-    <Card className="vc-pulse">
-      <div className="vc-card-top"><span>MARKET PULSE</span><span className={"vc-pulse-dot " + (current.length ? "good" : "off")}>{current.length ? "OBSERVED" : "UNAVAILABLE"}</span></div>
-      <div className="vc-pulse-core"><strong>{current.length ? String(current.length).padStart(2, "0") : "—"}</strong>
-        <div><b>{words(ru, "рынка с актуальным решением", "markets with a current decision")}</b><p>{eligible.length
-          ? words(ru, "Направленные допуски присутствуют; проверяйте основания и риски.", "Directional admissions exist; review reasons and risk.")
-          : words(ru, "Свежих направленных входов нет или источники недоступны.", "No fresh directional entries, or sources are unavailable.")}</p></div>
-      </div>
-      <button className="vc-inline-action" type="button" onClick={() => navigate("signals")}>{words(ru, "Смотреть решения", "Open decisions")} <ArrowRight size={15} /></button>
-    </Card>
-    <div className="vc-list-heading"><b>{words(ru, "Решения ядра VETO", "VETO Core decisions")}</b><span>BTC · ETH · SOL</span></div>
-    {radar.snapshots.map(s => <DecisionCard key={s.symbol} snapshot={s} ru={ru} />)}
-    <button className="vc-highlight-link" type="button" onClick={() => navigate("eye")}><Globe2 size={18} />{words(ru, "Исследовать оригинальный VETO Eye", "Explore the original VETO Eye")}<ChevronRight size={16}/></button>
-  </>;
+  return <Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandLive ru={ru} onFeed={() => navigate("signals")} onAI={() => navigate("ai")} onEye={() => navigate("eye")}/></Suspense>;
 }
 function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) => void }) {
   const { events, feeds, refreshing, refresh } = useWorldEvents();
@@ -120,7 +71,8 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
   return <>
     <SectionHeading kicker="VETO / NOW" title={words(ru, "Мир. Факты. Контекст.", "World. Facts. Context.")}
       body={words(ru, "Вход в публичный VETO Eye. Подтверждённые наблюдения из официальных источников.", "Public VETO Eye. Verified observations from official sources.")}/>
-    <Card className="vc-pulse">
+    <Card className={"vc-pulse vc-pulse--world " + (available ? "vc-world--observed" : "vc-world--offline")}>
+      <div className="vc-world-aura" aria-hidden="true"><span className="vc-world-aura__orbit a"/><span className="vc-world-aura__orbit b"/><span className="vc-world-aura__center"/></div>
       <div className="vc-card-top"><span>WORLD INTELLIGENCE</span><span className={"vc-pulse-dot " + (available ? "good" : "off")}>{available ? "SOURCES READY" : "NO DATA"}</span></div>
       <div className="vc-pulse-core"><strong>{available ? events.length : "—"}</strong><div><b>{words(ru, "географических наблюдений", "geographic observations")}</b>
       <p>{words(ru, "NASA EONET и USGS. События не считаются торговыми прогнозами.", "NASA EONET and USGS. Events are not trade forecasts.")}</p></div></div>
@@ -139,27 +91,7 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
   </>;
 }
 function WebSignals({ ru }: { ru: boolean }) {
-  const radar = useDecisionRadar(SYMBOLS);
-  const [selected, setSelected] = useState<string>("ALL");
-  const [expanded, setExpanded] = useState<string>("");
-  const visible = radar.snapshots.filter(s => selected === "ALL" || s.symbol === selected);
-  const current = visible.filter(s => s.isLive && s.evidencePhase === "LIVE");
-  return <>
-    <SectionHeading kicker="VETO / DECISION FEED" title={words(ru, "Лента решений", "Decision feed")}
-      body={words(ru, "Существующие фактические выводы VETO. Мы не придумываем уровни входа и не генерируем торговые сигналы в браузере.", "Observed VETO decisions only. No invented entry levels or client-generated signals.")}/>
-    <div className="vc-filterstrip" role="group" aria-label={words(ru, "Фильтр актива", "Asset filter")}>
-      {["ALL", ...SYMBOLS].map(sym => <button key={sym} className={selected === sym ? "selected" : ""} type="button" onClick={() => { setSelected(sym); setExpanded(""); }}>{sym === "ALL" ? words(ru, "Все", "All") : sym}</button>)}
-    </div>
-    <div className="vc-list-heading"><b>{words(ru, "Актуальных наблюдений", "Current observations")}</b><span>{current.length} / {visible.length}</span></div>
-    {visible.map(s => <div key={s.symbol} className="vc-expand-wrap">
-      <DecisionCard snapshot={s} ru={ru} expanded={expanded === s.symbol}/>
-      <button className="vc-expand" type="button" onClick={() => setExpanded(v => v === s.symbol ? "" : s.symbol)}>
-        {expanded === s.symbol ? words(ru, "Скрыть основания", "Hide evidence") : words(ru, "Показать основания", "Show evidence")}
-        <ChevronRight size={15} style={{ transform: expanded === s.symbol ? "rotate(90deg)" : undefined }} />
-      </button>
-    </div>)}
-    <p className="vc-under-note"><Info size={15}/>{words(ru, "Стоп-лосс и тейк-профит появятся только после интеграции проверенного серверного Trade Plan Engine.", "Stop loss and take profit require a separately validated server Trade Plan Engine.")}</p>
-  </>;
+  return <Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandDecisionFeed ru={ru}/></Suspense>;
 }
 function RestrictedSignals({ ru }: { ru: boolean }) {
   return <><SectionHeading kicker="VETO / INTELLIGENCE" title={words(ru, "Наблюдать, не торговать.", "Observe, not trade.")}
@@ -170,7 +102,7 @@ function RestrictedSignals({ ru }: { ru: boolean }) {
 function OriginalEye({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
   return <><SectionHeading kicker="VETO / ORIGINAL EYE" title={words(ru, "Глаз Бога", "VETO Eye")}
     body={words(ru, "Оригинальная интерактивная Земля и события из Decision Command. Никакой новой имитации.", "The original interactive Earth and observations from Decision Command. No replacement or mock.")}/>
-    <div className="vc-original-eye"><VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode worldOnly={surface === "TELEGRAM"} /></div>
+    <div className="vc-original-eye"><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Готовим глобус VETO Eye", "Preparing VETO Eye")} />}><VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode worldOnly={surface === "TELEGRAM"} /></Suspense></div>
     {surface === "WEB" ? <div className="vc-original-deep-links">
       <a className="vc-highlight-link" href="/gods-eye"><Radar size={18}/>{words(ru, "Оригинальный God’s Eye — торговая аналитика", "Original God’s Eye — market analytics")}<ChevronRight size={16}/></a>
       <a className="vc-highlight-link" href="/intelligence"><BrainCircuit size={18}/>{words(ru, "Оригинальный Financial Intelligence", "Original Financial Intelligence")}<ChevronRight size={16}/></a>
@@ -278,7 +210,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
-        {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><GroundedAssistant compact /></div> : <SourceAI ru={ru}/>) : null}
+        {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact /></Suspense></div> : <SourceAI ru={ru}/>) : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
         <div className="vc-footer">VETO COMMAND <span>·</span> {words(ru, "Информация, не гарантия результата", "Information, not a guarantee of performance")}</div>

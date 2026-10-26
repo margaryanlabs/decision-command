@@ -39,3 +39,17 @@ Status: **draft development branch, not deployed, no bot configured, no exchange
 
 ### Telegram Eye content boundary
 The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on the Telegram route it hides non-TON BTC/ETH market reaction exploration without changing the default original VETO Eye behavior. This is presentation protection, not a compliance certification.
+
+
+## LIVE DESIGN LAYER (2026-10-26)
+- The original WebNow now uses VetoCommandLive, a source-aware mobile command theatre from canonical original useDecisionRadar (ten declared assets) and useDecisionPulse (server proof history + session).
+- Focus symbol selection, read-only LONG/SHORT/WAIT/VETO, source-derived reasons via original decisionReason, score/coverage, reconsideration condition, and historical-change timeline.
+- Optional expanding original CommandMarketTrace (observed closed Hyperliquid candles) with no invented sparklines or synthetic prices.
+- New VetoCommandDecisionFeed: action filter, symbol filter, evidence explanation cards, source timestamp and disclosure of absent entry/stop/target contracts.
+- Signal Atmosphere is purely decorative CSS: hidden from assistive technologies, no fabricated market paths, pauses whenever evidence unavailable, respects reduced-motion preference.
+- No module computes an order, allocates capital, or overrides original VETO pretrade firewall. Telegram still has source-only content and world-only Eye.
+- Test and mobile QA not yet complete.
+
+- Telegram NOW uses source-aware decorative world orbit, animating only when original official feeds have at least one READY source; no false 'market is live' implied.
+- Heavy original Eye, AI and web LIVE modules use React lazy imports with Suspense; Telegram source-only entry avoids downloading the web decision module on opening.
+- Public Web and Telegram entry routes skip private CloudMemory hydration.

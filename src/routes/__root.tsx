@@ -157,7 +157,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <ActiveAssetProvider>
-        {pathname === "/eye" || pathname === "/command-mini" ? null : <CloudMemoryHydrator />}
+        {pathname === "/eye" || pathname === "/command-mini" || pathname === "/command-web" ? null : <CloudMemoryHydrator />}
         <FunnelAnalytics />
         {landing ? (
           <div className="landing-public-nav-wrap">
