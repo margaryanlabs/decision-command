@@ -268,3 +268,18 @@
   .vc-live-visual[data-motion="active"] .vc-live-visual__core {animation:none}
   .vc-live-hero__action,.vc-live-chart-toggle > svg,.vc-live-feedcard__toggle > svg {transition:none}
 }
+
+/* Independent verified Hyperliquid quotes: visible even during Decision Engine outage. */
+.vc-live-system.market-only {color:#ecc58e;background:rgba(220,173,95,.085);border-color:rgba(220,173,95,.20)}
+.vc-live-hero[data-evidence="market-only"] {border-color:rgba(255,178,125,.22)}
+.vc-live-strip__symbol {font-size:10px;font-weight:740}
+.vc-live-strip__quote {color:#d0d0d5;font-size:9px;font-weight:550;font-variant-numeric:tabular-nums}
+.vc-live-strip__assets button {gap:6px;padding:8px 10px}
+.vc-live-strip__assets button.selected .vc-live-strip__quote {color:#f0e0dd}
+.vc-live-feedcard__details > .vc-evidence-lens {margin:11px 0 15px;padding:13px}
+.vc-live-feedcard__details > .vc-evidence-lens .vc-evidence-lens__risks {grid-template-columns:1fr 1fr}
+@media (max-width: 375px) {
+  .vc-live-strip__assets button {flex-direction:column;align-items:start;gap:3px;min-width:72px}
+  .vc-live-strip__assets button .vc-live-strip__dot {display:none}
+  .vc-live-feedcard__details > .vc-evidence-lens .vc-evidence-lens__risks {grid-template-columns:1fr}
+}

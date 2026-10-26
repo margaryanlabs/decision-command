@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { commandAdmissionEdge, commandRiskMeasures, commandSourceQuote } from "../src/domain/command-live-projection.ts";
 import {
   commandFeatureEnabled,
   isSourceCurrent,
@@ -9,6 +10,7 @@ import {
 
 const view = readFileSync(new URL("../src/components/mini/veto-command-mini.tsx", import.meta.url), "utf8");
 const live = readFileSync(new URL("../src/components/mini/veto-command-live.tsx", import.meta.url), "utf8");
+const evidence = readFileSync(new URL("../src/components/mini/veto-live-evidence.tsx", import.meta.url), "utf8");
 const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.css", import.meta.url), "utf8");
 const telegramRoute = readFileSync(new URL("../src/routes/command-mini.tsx", import.meta.url), "utf8");
 const webRoute = readFileSync(new URL("../src/routes/command-web.tsx", import.meta.url), "utf8");
@@ -68,6 +70,33 @@ test("market atmosphere is decorative and respects reduced motion", () => {
   assert.match(liveCss, /data-motion="active"/);
   assert.match(view, /<VetoCommandLive/);
   assert.match(view, /<VetoCommandDecisionFeed/);
+  assert.match(live, /commandSourceQuote\(s,radar\.now\)/);
+  assert.match(live, /<VetoLiveEvidence snapshot=/);
+  assert.match(evidence, /commandRiskMeasures\(safety, riskTrusted\)/);
+  assert.match(evidence, /commandAdmissionEdge\(snapshot\.descriptiveAdmission, isDecisionCurrent\)/);
   assert.match(view, /Suspense fallback/);
   assert.match(view, /lazy\(async/);
+});
+
+
+test("quotes remain visible independently of trade admission only with fresh source evidence", () => {
+  const now=100_000;
+  const fresh={ priceState:"LIVE",price:205.5,change24h:2.1,priceUpdatedAt:now-100 };
+  assert.deepEqual(commandSourceQuote(fresh,now),{state:"LIVE",price:205.5,change24h:2.1,observedAt:now-100});
+  for (const bad of [
+    { ...fresh, priceState:"STALE" },
+    { ...fresh, priceUpdatedAt:now-20_000 },
+    { ...fresh, priceUpdatedAt:now+5_000 },
+    { ...fresh, price:0 },
+    { ...fresh, price:NaN },
+  ]) assert.deepEqual(commandSourceQuote(bad,now),{state:"UNAVAILABLE",price:null,change24h:null,observedAt:null});
+});
+test("original risk gate never displays stale scores or out-of-range factors", () => {
+  const row={liquidity_risk:45,volatility_risk:78,integrity_risk:101,crowding_risk:-1,venue_risk:NaN};
+  assert.deepEqual(commandRiskMeasures(row,false),[]);
+  assert.deepEqual(commandRiskMeasures(row,true).map(r=>r.key),["liquidity_risk","volatility_risk"]);
+  assert.equal(commandAdmissionEdge({net_edge_bps:11,required_edge_bps:16},false),null);
+  assert.deepEqual(commandAdmissionEdge({net_edge_bps:11,required_edge_bps:16},true),
+    {netBps:11,requiredBps:16,surplusBps:-5});
+  assert.equal(commandAdmissionEdge({net_edge_bps:null,required_edge_bps:16},true),null);
 });

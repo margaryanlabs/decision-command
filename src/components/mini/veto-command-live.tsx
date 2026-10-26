@@ -11,6 +11,8 @@ import {
   type VetoLiveSnapshot, type VetoLiveTimelineEvent,
 } from "@/data/intelligence/use-veto-live";
 import { presentCommandDecision } from "@/domain/command-mini-policy";
+import { commandSourceQuote } from "@/domain/command-live-projection";
+import { VetoLiveEvidence } from "@/components/mini/veto-live-evidence";
 import "./veto-command-live.css";
 
 const LIVE_UNIVERSE = ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "AVAX", "LINK", "SUI", "AAVE"];
@@ -152,24 +154,27 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
   const admitted = current.filter(s => currentDecision(s).startsWith("ENTER_"));
   const paused = current.filter(s => currentDecision(s) === "WAIT");
   const blocked = current.filter(s => currentDecision(s) === "VETO");
+  // Price feed and admission feed are separate: current prices are NOT trade signals.
+  const quoteCount = radar.snapshots.filter(s => commandSourceQuote(s, radar.now).state === "LIVE").length;
   const focus = radar.bySymbol[symbol] ?? radar.snapshots[0];
   const isCurrent = Boolean(focus && currentDecision(focus) !== "UNAVAILABLE");
   return <div className="vc-live-page">
     <div className="vc-live-topline"><span className="vc-live-kicker"><Radio size={14}/> VETO / INTELLIGENCE LIVE</span>
-      <span className={"vc-live-system " + (current.length ? "verified" : "offline")}><span/>{current.length
-        ? txt(ru,"ЕСТЬ СВЕЖИЕ ДАННЫЕ","VERIFIED SOURCES")
-        : txt(ru,"НЕТ LIVE-ДОПУСКОВ","NO VERIFIED LIVE")}</span></div>
-    <section className="vc-live-hero" data-evidence={current.length ? "current" : "unavailable"}>
-      <SignalAtmosphere enabled={current.length > 0}/>
+      <span className={"vc-live-system " + (current.length ? "verified" : quoteCount ? "market-only" : "offline")}><span/>{current.length
+        ? txt(ru,"РЕШЕНИЯ ПОДТВЕРЖДЕНЫ","DECISIONS VERIFIED")
+        : quoteCount ? txt(ru,"РЫНОК LIVE · РЕШЕНИЯ НЕ ПОДТВЕРЖДЕНЫ","MARKET LIVE · DECISIONS OFFLINE")
+        : txt(ru,"LIVE-ИСТОЧНИКИ НЕДОСТУПНЫ","LIVE SOURCES UNAVAILABLE")}</span></div>
+    <section className="vc-live-hero" data-evidence={current.length ? "current" : quoteCount ? "market-only" : "unavailable"}>
+      <SignalAtmosphere enabled={quoteCount > 0 || current.length > 0}/>
       <div className="vc-live-hero__content">
         <span className="vc-live-hero__eyebrow">{txt(ru,"КОМАНДНЫЙ ЦЕНТР РЫНКА","MARKET INTELLIGENCE / LIVE")}</span>
         <h1>{txt(ru,"Видеть больше.","See beyond.")}<br/><em>{txt(ru,"Рисковать умнее.","Risk with reason.")}</em></h1>
         <p>{txt(ru,
           "Десять криптоактивов, один поток проверенных решений. VETO показывает, когда действовать нельзя — и почему.",
           "Ten assets, one verified decision feed. VETO shows when action is blocked — and why.")}</p>
-        <div className="vc-live-hero__numbers"><div><strong>{current.length ? String(current.length).padStart(2,"0") : "—"}</strong><small>{txt(ru,"Актуальных","Current")}</small></div>
+        <div className="vc-live-hero__numbers"><div><strong>{quoteCount}</strong><small>{txt(ru,"Котировок LIVE","Live quotes")}</small></div>
           <span className="vc-live-hero__rule"/><div><strong>{admitted.length}</strong><small>{txt(ru,"Допусков","Admissions")}</small></div>
-          <span className="vc-live-hero__rule"/><div><strong>{blocked.length}</strong><small>{txt(ru,"Блокировок","Blocked")}</small></div></div>
+          <span className="vc-live-hero__rule"/><div><strong>{current.length}</strong><small>{txt(ru,"Решений LIVE","Live decisions")}</small></div></div>
         <button type="button" className="vc-live-hero__action" onClick={onFeed}>{txt(ru,"Открыть всю ленту","Open decision feed")}<ArrowUpRight size={17}/></button>
       </div>
       <span className="vc-live-hero__visual-label">VETO / SIGNAL ATMOSPHERE · {txt(ru,"ДЕКОРАТИВНАЯ ВИЗУАЛИЗАЦИЯ","DECORATIVE VISUAL")}</span>
@@ -177,14 +182,18 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
     <div className="vc-live-strip" aria-label={txt(ru,"Статус наблюдаемых активов","Observed market state")}>
       <span className="vc-live-strip__label"><AudioLines size={15}/> LIVE RADAR</span>
       <div className="vc-live-strip__assets">{radar.snapshots.map(s => {
-        const state=currentDecision(s);
+        const state=currentDecision(s), quote=commandSourceQuote(s, radar.now);
         return <button type="button" aria-pressed={symbol === s.symbol} className={symbol === s.symbol ? "selected":""} key={s.symbol}
-          onClick={() => setSymbol(s.symbol)}><span className={"vc-live-strip__dot "+toneOf(state)}/>{s.symbol}</button>;
+          onClick={() => setSymbol(s.symbol)}><span className={"vc-live-strip__dot "+toneOf(state)}/>
+          <span className="vc-live-strip__symbol">{s.symbol}</span><span className="vc-live-strip__quote">{quote.state==="LIVE"?price(quote.price):"—"}</span></button>;
       })}</div>
     </div>
     <div className="vc-live-sectionbar"><div><span className="vc-live-kicker">THE DECISION</span><h2>{txt(ru,"Главное прямо сейчас","What matters now")}</h2></div>
       <span className="vc-live-muted"><ShieldCheck size={14}/>{txt(ru,"Решает движок, не интерфейс","Engine-authoritative")}</span></div>
     {focus ? <FocusDecision s={focus} ru={ru} onAI={onAI}/> : <div className="vc-live-no-events">{txt(ru,"Данные Decision Radar не загружены.","Decision Radar is unavailable.")}</div>}
+    {focus ? <VetoLiveEvidence snapshot={focus} now={radar.now}
+      safety={radar.safety.bySymbol[focus.symbol] ?? null}
+      riskTrusted={radar.safety.trustedBySymbol[focus.symbol] === true} ru={ru}/> : null}
     <div className="vc-live-sectionbar"><div><span className="vc-live-kicker">MARKET CONTEXT</span><h2>{txt(ru,"Реальная структура цены","Observed price action")}</h2></div>
       <span className="vc-live-muted">{isCurrent ? txt(ru,"Контекст, не сигнал","Context, not a signal") : txt(ru,"Проверка источника","Source verification")}</span></div>
     <div className="vc-live-chart-wrap">
@@ -256,16 +265,20 @@ export function VetoCommandDecisionFeed({ ru }: { ru: boolean }) {
     {all.length===0 ? <div className="vc-live-no-events"><ShieldAlert size={17}/>{txt(ru,"Ни одного подтверждённого решения в выбранном фильтре.","No decisions match this filter.")}</div>
     : all.map(s=>{
       const state=currentDecision(s),open=expanded===s.symbol,valid=state!=="UNAVAILABLE";
+      const quote=commandSourceQuote(s,radar.now);
       return <article className="vc-live-feedcard" key={s.symbol} data-tone={toneOf(state)}>
         <button type="button" className="vc-live-feedcard__toggle" onClick={()=>setExpanded(v=>v===s.symbol?null:s.symbol)}
           aria-expanded={open}>
           <span className="vc-live-feedcard__coin">{s.symbol.slice(0,1)}</span>
-          <span className="vc-live-feedcard__content"><b>{s.symbol}/USDT <small>{valid && s.priceState==="LIVE" ? price(s.price) : "—"}</small></b>
+          <span className="vc-live-feedcard__content"><b>{s.symbol}/USDT <small>{quote.state==="LIVE" ? price(quote.price) : "—"}</small></b>
             <span>{labelOf(s,ru)}</span></span>
           <span className={"vc-live-feedcard__decision "+toneOf(state)}>{state==="ENTER_LONG"?"LONG":state==="ENTER_SHORT"?"SHORT":state}</span>
           <ChevronDown size={17} className={open?"open":""}/>
         </button>
         {open ? <div className="vc-live-feedcard__details">
+          <VetoLiveEvidence snapshot={s} now={radar.now}
+            safety={radar.safety.bySymbol[s.symbol] ?? null}
+            riskTrusted={radar.safety.trustedBySymbol[s.symbol] === true} ru={ru}/>
           <div className="vc-live-feedcard__stats"><div><small>ADMISSION SCORE</small><b>{valid&&s.descriptiveAdmission ? Math.round(s.descriptiveAdmission.score)+"/100":"—"}</b></div>
           <div><small>EVIDENCE</small><b>{valid?percent(s.evidenceCoverage):"—"}</b></div>
           <div><small>OBSERVED</small><b>{valid?stamp(s.updatedAt,ru):"—"}</b></div></div>

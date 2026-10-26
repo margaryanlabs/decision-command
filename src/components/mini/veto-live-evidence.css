@@ -1,0 +1,39 @@
+/* Source-derived VETO MARKET READOUT: no fake prices, return forecasts, or signals. */
+.vc-evidence-lens{border:1px solid rgba(255,255,255,.09);border-radius:19px;background:linear-gradient(140deg,#181a20,#111319);padding:18px;color:#f2f2f5}
+.vc-evidence-lens__header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:9px;letter-spacing:1.2px;font-weight:750;color:#ff9081}
+.vc-evidence-lens__header>span{display:flex;align-items:center;gap:7px}
+.vc-evidence-lens__header>span:last-child{color:#a3a5ad;font-size:8px;letter-spacing:.5px}
+.vc-evidence-lens__header>span:last-child.live{color:#6bcca7}
+.vc-evidence-lens__header i{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor}
+.vc-evidence-lens__quote{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:23px 0 18px;border-bottom:1px solid rgba(255,255,255,.09)}
+.vc-evidence-lens__quote small{font-size:9px;color:#9498a3;display:block;margin-bottom:9px}
+.vc-evidence-lens__quote strong{font-size:clamp(18px,5vw,26px);font-weight:760;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.vc-evidence-lens__change{text-align:right}
+.vc-evidence-lens__change strong{display:inline-flex;align-items:center;gap:5px}
+.vc-evidence-lens__change strong[data-sign="up"]{color:#80d0b1}
+.vc-evidence-lens__change strong[data-sign="down"]{color:#f0a099}
+.vc-evidence-lens__separation{display:flex;gap:8px;padding:13px;border:1px solid rgba(223,183,121,.18);background:rgba(202,157,89,.075);border-radius:12px;color:#d9c5ac;font-size:10px;line-height:1.6;margin:16px 0 0}
+.vc-evidence-lens__separation svg{flex-shrink:0;margin-top:2px}
+.vc-evidence-lens__risk-head{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:19px 0 15px}
+.vc-evidence-lens__risk-head div{display:flex;flex-direction:column;gap:5px}
+.vc-evidence-lens__risk-head div span{color:#f08b7b;font-size:9px;letter-spacing:1.2px;font-weight:780}
+.vc-evidence-lens__risk-head div b{font-size:14px;font-weight:690}
+.vc-evidence-lens__risk-head>span{color:#efeeee;font-size:20px;font-variant-numeric:tabular-nums;font-weight:770}
+.vc-evidence-lens__risks{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.vc-evidence-lens__factor{min-width:0}
+.vc-evidence-lens__factor>div:first-child{display:flex;justify-content:space-between;gap:7px;font-size:10px;color:#a6a9b2;margin-bottom:7px}
+.vc-evidence-lens__factor b{color:#e9e7ea;font-weight:700;white-space:nowrap}
+.vc-evidence-lens__track{height:5px;border-radius:8px;background:#31343b;overflow:hidden}
+.vc-evidence-lens__track i{display:block;height:100%;border-radius:8px;background:#7bbaa1}
+.vc-evidence-lens__track i[data-level="medium"]{background:#d9ae76}
+.vc-evidence-lens__track i[data-level="high"]{background:#e68c79}
+.vc-evidence-lens__missing{display:flex;align-items:start;gap:8px;line-height:1.7;font-size:11px;color:#9fa2ac;margin:0}
+.vc-evidence-lens__missing svg{flex-shrink:0}
+.vc-evidence-lens__edge{display:flex;gap:10px;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.075);background:#242229;margin-top:17px}
+.vc-evidence-lens__edge>svg{color:#dfb292;flex-shrink:0}
+.vc-evidence-lens__edge div{display:flex;flex-direction:column;gap:6px}
+.vc-evidence-lens__edge b{font-size:11px}
+.vc-evidence-lens__edge span{font-size:10px;color:#e9e0de;line-height:1.4}
+.vc-evidence-lens__edge small,.vc-evidence-lens__foot{font-size:9px;color:#989da7;line-height:1.6}
+.vc-evidence-lens__foot{margin:17px 0 0;border-top:1px solid rgba(255,255,255,.08);padding-top:11px}
+@media (max-width:350px){.vc-evidence-lens__risks{grid-template-columns:1fr}.vc-evidence-lens__quote strong{font-size:17px}}

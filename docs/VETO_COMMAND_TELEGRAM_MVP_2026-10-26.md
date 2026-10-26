@@ -53,3 +53,11 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Telegram NOW uses source-aware decorative world orbit, animating only when original official feeds have at least one READY source; no false 'market is live' implied.
 - Heavy original Eye, AI and web LIVE modules use React lazy imports with Suspense; Telegram source-only entry avoids downloading the web decision module on opening.
 - Public Web and Telegram entry routes skip private CloudMemory hydration.
+
+
+## Source separation / Risk lens update
+- Public Hyperliquid quote is now surfaced independently from the Decision Engine: when quotes are verified but decisions are down, LIVE shows MARKET LIVE / DECISIONS OFFLINE, never BUY/SELL.
+- Verified prices require original provider status LIVE, positive finite quote, valid per-symbol observed timestamp (<= 15 seconds) and skew <= 1 second. STALE cache never promotes to LIVE.
+- Original VETO Market Safety's observed liquidity, volatility, crowding, liquidation, venue, flow and evidence-quality risk values are shown only for per-symbol trusted source. Risk 0–100 is NOT profit probability or personal portfolio risk.
+- Source model's net-edge bps vs required hurdle bps only shown on current admission and explicitly labeled a non-guaranteed estimate.
+- New pure-projection unit cases cover stale/future data and invalid risk scores. Actual CI / end-to-end verification pending.
