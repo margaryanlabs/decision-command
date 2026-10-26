@@ -339,10 +339,12 @@ export function VetoWorldEye({
       const measured=Math.round(parent.getBoundingClientRect().width);
       if (measured<=0) return;
       const width=compactLayout ? measured : Math.max(250,measured);
-      const height=compactLayout
+      // Retain the original full-platform breakpoint contract unchanged.
+      const height=window.innerWidth<=740||width<610?415:640;
+      const compactHeight=compactLayout
         ? Math.round(Math.min(520,Math.max(310,width<520 ? width*1.12 : width*.82)))
-        : (window.innerWidth<=740||width<610?415:640);
-      setSize(old=>old.width===width&&old.height===height?old:{width,height});
+        : height;
+      setSize(old=>old.width===width&&old.height===compactHeight?old:{width,height:compactHeight});
     };
     measure();const observer=new ResizeObserver(measure);observer.observe(parent);
     window.addEventListener("resize",measure,{passive:true});
