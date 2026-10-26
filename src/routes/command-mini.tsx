@@ -40,7 +40,7 @@ function TelegramCommand() {
     const script = document.createElement("script");
     script.src = "https://telegram.org/js/telegram-web-app.js";
     script.async = true;
-    script.dataset.vetoTelegramSdk = "1";
+    script.dataset["vetoTelegramSdk"] = "1";
     script.onload = () => {
       window.Telegram?.WebApp?.ready?.();
       window.Telegram?.WebApp?.expand?.();
