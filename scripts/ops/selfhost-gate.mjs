@@ -33,7 +33,7 @@ if (task === "preflight") {
     requireCheck(/NITRO_PRESET=node[-_]server/.test(docker), "standalone Nitro preset absent");
     requireCheck(vite.includes('from "nitro/vite"') && vite.includes("nitro()"), "Nitro Vite adapter absent");
     requireCheck(docker.includes("COPY --from=builder --chown=node:node /app/.output ./.output"), "must copy only bundled server into runtime");
-    for (const term of [".git", "node_modules", ".env", ".env.*", "*.dump", "*.backup", "*.key"]) {
+    for (const term of [".git", "node_modules", ".env", ".env.*", "*.dump", "*.backup", "*.key", "**/.env", "**/.env.*", "**/*.dump", "**/*.backup", "**/*.key", "**/*.pem", "**/*.p12", "**/*.pfx"]) {
       requireCheck(ignore.split(/\r?\n/).some(line => line.trim() === term), `missing ignore policy: ${term}`);
     }
     const args = [...docker.matchAll(/^ARG\s+([A-Z0-9_]+)/gm)].map(match => match[1]);
