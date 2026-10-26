@@ -52,6 +52,14 @@ if (task === "preflight") {
     if (isVeto) {
       requireCheck(docker.includes("npm ci"), "VETO must use locked npm install");
       requireCheck(docker.includes("npm run build"), "VETO build gate missing");
+      for (const [key,value] of [
+        ["VETO_EXECUTION_MODE","DISABLED"],
+        ["VETO_EXECUTION_KILL_SWITCH","true"],
+        ["VETO_BOT_KILL_SWITCH","true"],
+        ["VETO_LIVE_EXECUTION_ENABLED","false"],
+      ]) {
+        requireCheck(docker.includes(key + "=" + value), "VETO staging runtime must default to " + key + "=" + value);
+      }
       requireCheck(pkg.scripts.prebuild.includes("test:firewall") && pkg.scripts.prebuild.includes("test:worker-ingestion") &&
         pkg.scripts.prebuild.includes("test:institutional"), "VETO prebuild safety checks missing");
       requireCheck(!/RAILWAY_ENVIRONMENT\s*=|RAILWAY_SERVICE_ID\s*=/.test(docker), "cannot bypass checks through Railway environment");
