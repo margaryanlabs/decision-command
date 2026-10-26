@@ -289,3 +289,26 @@
 .vc-live-focus__quote-block b{font-size:17px;line-height:1.2;font-weight:770;font-variant-numeric:tabular-nums;white-space:nowrap;color:#f0f0f4}
 .vc-live-focus__quote-block small{font-size:8px;line-height:1.25;color:#9497a1;letter-spacing:.3px}
 @media(max-width:390px){.vc-live-focus__quote-block b{font-size:13px}.vc-live-focus__quote-block small{font-size:7px;max-width:110px}}
+
+/* VETO verified-entry alert preferences: opt-in only; never fake alerts. */
+.vc-live-alerts{
+ display:flex;align-items:center;gap:11px;padding:13px 14px;
+ background:linear-gradient(120deg,#1e1d22,#17191e);
+ border:1px solid rgba(255,121,100,.13);border-radius:16px;
+}
+.vc-live-alerts__icon{
+ width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;
+ color:#ff987c;background:rgba(246,105,81,.09);border-radius:11px;
+ border:1px solid rgba(245,128,106,.12);
+}
+.vc-live-alerts>div{min-width:0;flex:1}
+.vc-live-alerts b{color:#f5f4f6;font-size:11px;font-weight:750}
+.vc-live-alerts p{color:#999da8;font-size:10px;line-height:1.55;margin:5px 0 0}
+.vc-live-alerts>button{
+ border:1px solid rgba(255,124,96,.32);color:#ff9885;
+ border-radius:10px;padding:11px 12px;background:rgba(252,97,79,.09);
+ white-space:nowrap;font-weight:760;font-size:10px;min-height:39px;
+}
+.vc-live-alerts>button[aria-pressed="true"]{border-color:rgba(112,212,170,.29);color:#86dbb6;background:rgba(75,182,142,.06)}
+.vc-live-alerts>button:disabled{cursor:not-allowed;opacity:.4}
+@media(max-width:360px){.vc-live-alerts{gap:8px;padding:11px}.vc-live-alerts>button{padding:9px 10px}.vc-live-alerts__icon{width:30px;height:30px;flex-basis:30px}}

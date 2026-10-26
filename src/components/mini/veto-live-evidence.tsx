@@ -2,7 +2,7 @@ import { Activity, Shield, ShieldAlert, ShieldCheck, TrendingDown, TrendingUp } 
 import type { VetoLiveSnapshot } from "@/data/intelligence/use-veto-live";
 import type { EffectiveMarketSafetySnapshot } from "@/data/intelligence/use-market-safety";
 import { commandAdmissionEdge, commandRiskMeasures, commandSourceQuote } from "@/domain/command-live-projection";
-import { presentCommandDecision } from "@/domain/command-mini-policy";
+import { classifyOpportunity } from "@/domain/live-opportunity-radar";
 import "./veto-live-evidence.css";
 
 function words(ru: boolean, ruText: string, enText: string) { return ru ? ruText : enText; }
@@ -23,8 +23,7 @@ export function VetoLiveEvidence({ snapshot, now, safety, riskTrusted, ru }: {
   ru: boolean;
 }) {
   const quote = commandSourceQuote(snapshot, now);
-  const action = presentCommandDecision(snapshot.state, snapshot.isLive && snapshot.evidencePhase === "LIVE");
-  const isDecisionCurrent = action !== "UNAVAILABLE";
+  const isDecisionCurrent = classifyOpportunity(snapshot,now) !== "OFFLINE";
   const edge = commandAdmissionEdge(snapshot.descriptiveAdmission, isDecisionCurrent);
   const risks = commandRiskMeasures(safety, riskTrusted);
   return <section className="vc-evidence-lens" aria-label={words(ru, "Котировки и исходный риск-контроль", "Market quote and original risk control")}>

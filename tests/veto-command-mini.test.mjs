@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { commandAdmissionEdge, commandRiskMeasures, commandSourceQuote } from "../src/domain/command-live-projection.ts";
+import { classifyOpportunity } from "../src/domain/live-opportunity-radar.ts";
 import {
   commandFeatureEnabled,
   isSourceCurrent,
@@ -44,6 +45,7 @@ test("reuses original VETO Eye, original VETO grounded AI and decision read mode
   assert.match(view, /useWorldEvents, eventMarketResearchLens/);
   assert.match(view, /commandFeatureEnabled\(surface, "CRYPTO_DECISIONS"\)/);
   assert.match(live, /presentCommandDecision/);
+  assert.match(live, /classifyOpportunity\(s,now\)/);
   assert.doesNotMatch(view + live, /executeOrder|placeOrder|submitOrder|sendOrder|privateKey/);
   assert.match(telegramRoute, /surface="TELEGRAM"/);
   assert.match(webRoute, /surface="WEB"/);
@@ -57,7 +59,7 @@ test("Telegram SDK lifecycle never treats unsafe payload as authentication", () 
 });
 
 test("live command uses observed canonical values and never invents entry/SL/TP levels", () => {
-  assert.match(live, /currentDecision\(s\)/);
+  assert.match(live, /currentDecision\(s,radar\.now\)/);
   assert.match(live, /decisionReason/);
   assert.match(live, /Entry \/ Stop Loss \/ Take Profit/);
   assert.match(live, /CommandMarketTrace symbol=\{symbol\}/);
@@ -70,7 +72,7 @@ test("market atmosphere is decorative and respects reduced motion", () => {
   assert.match(liveCss, /prefers-reduced-motion:reduce/);
   assert.match(liveCss, /data-motion="active"/);
   assert.match(view, /<VetoCommandLive/);
-  assert.match(view, /initialQuestion=\{aiQuestion\}/);
+  assert.match(view, /initialQuestion: aiQuestion/);
   assert.match(view, /onAskAI=\{openAIFor\}/);
   assert.match(live, /onAI=\{\(\) => onAI\(focus\.symbol\)\}/);
   assert.match(view, /<VetoCommandDecisionFeed/);
@@ -78,6 +80,8 @@ test("market atmosphere is decorative and respects reduced motion", () => {
   assert.match(live, /<VetoLiveEvidence snapshot=/);
   assert.match(evidence, /commandRiskMeasures\(safety, riskTrusted\)/);
   assert.match(evidence, /commandAdmissionEdge\(snapshot\.descriptiveAdmission, isDecisionCurrent\)/);
+  assert.match(live, /useLiveEntryAlerts\(snapshots,now,ru\)/);
+  assert.match(live, /<VerifiedEntryAlerts snapshots=/);
   assert.match(view, /Suspense fallback/);
   assert.match(view, /lazy\(async/);
 });
@@ -119,4 +123,30 @@ test("the primary decision card shows independently verified prices, never a cac
   assert.match(live, /const quote = commandSourceQuote\(s,now\)/);
   assert.match(live, /quote\.state === "LIVE" \? price\(quote.price\) : "—"/);
   assert.match(live, /useState\(true\)/);
+});
+
+
+test("original authoritative gate rejects expired, conflicted, non-owned and cached entries", () => {
+  const now = 1_000_000;
+  const base = {
+    symbol: "BTC", state:"ENTER_LONG", updatedAt: now - 500, isLive:true,
+    hydrating:false, evidencePhase:"LIVE", priceState:"LIVE",
+    decision: {
+      conflict:false, evidenceId:"decision-proof-1", observedAt:now-500,
+      expiresAt:now+10_000, source:"ADMISSION",
+      admission:{action:"ENTER_LONG",symbol:"BTC"},
+    },
+  };
+  assert.equal(classifyOpportunity(base,now),"ENTRY");
+  for (const change of [
+    { decision:{...base.decision,expiresAt:now-1} },
+    { decision:{...base.decision,source:"MARKET_SAFETY"} },
+    { decision:{...base.decision,conflict:true} },
+    { decision:{...base.decision,evidenceId:null} },
+    { decision:{...base.decision,admission:{action:"ENTER_SHORT",symbol:"BTC"}} },
+    { decision:{...base.decision,admission:{action:"ENTER_LONG",symbol:"ETH"}} },
+    { hydrating:true },
+    { priceState:"STALE" },
+    { updatedAt:now-61_000 },
+  ]) assert.equal(classifyOpportunity({...base,...change},now),"OFFLINE");
 });

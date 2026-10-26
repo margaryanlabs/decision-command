@@ -73,3 +73,11 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - The focused primary card now shows an independently source-verified LIVE quote even if no current trading admission is published; never treats it as a buy/sell signal.
 - The original verified candle trace opens by default in mobile Web LIVE, while Telegram never loads crypto/trade components on initial open.
 - Pure source-contract tests added; full repo build and production integration still unverified.
+
+
+## V1.4 — Gate parity & explicit browser notifications
+- Mobile web LIVE + Feed now call ORIGINAL live-opportunity-radar classifyOpportunity for every directional admission card instead of relying on a loose render-state freshness check.
+- Requires unexpired, owner-matched, conflict-free direction, original proof ID, admission source, current quote, unhydrated original decision and consistent clock. Expired, stale, conflicting, mismatched, cached views fail closed.
+- The Risk Gate readout uses the same classified proof for the trade-edge estimate, not merely a "LIVE" string.
+- Reuses original opt-in useLiveEntryAlerts hook. Browser only, page must remain open, user must opt in; this is NOT Telegram push nor automated trading.
+- Adds test:command-mini to npm prebuild so VETO COMMAND contract tests run in the same build as the original larger application. Preserve existing VETO tests and original live API consumers unchanged.

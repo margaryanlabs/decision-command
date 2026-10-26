@@ -11,6 +11,8 @@ import {
   type VetoLiveSnapshot, type VetoLiveTimelineEvent,
 } from "@/data/intelligence/use-veto-live";
 import { presentCommandDecision } from "@/domain/command-mini-policy";
+import { classifyOpportunity } from "@/domain/live-opportunity-radar";
+import { useLiveEntryAlerts } from "@/hooks/use-live-entry-alerts";
 import { commandSourceQuote } from "@/domain/command-live-projection";
 import { VetoLiveEvidence } from "@/components/mini/veto-live-evidence";
 import { VetoSourcePulse } from "@/components/mini/veto-source-pulse";
@@ -26,12 +28,16 @@ function stamp(value: number, ru: boolean) {
 }
 function price(value: number | null) {
   return value !== null && Number.isFinite(value)
-    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value >= 100 ? 0 : 3 }).format(value)
+    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value >= 1 ? 2 : 5 }).format(value)
     : "—";
 }
-function currentDecision(s: VetoLiveSnapshot) {
-  const fresh = s.isLive && s.evidencePhase === "LIVE";
-  return presentCommandDecision(s.state, fresh);
+function currentDecision(s: VetoLiveSnapshot, now: number) {
+  // Original VETO admission firewall, including evidence ownership, expiry,
+  // conflicts, exchange quote status and matched long/short admission.
+  const permitted = classifyOpportunity(s,now);
+  if (permitted === "OFFLINE") return "UNAVAILABLE";
+  if (permitted === "ENTRY") return presentCommandDecision(s.state,true);
+  return permitted === "WAIT" ? "WAIT" : "VETO";
 }
 function phaseText(state: ReturnType<typeof currentDecision>, ru: boolean) {
   switch (state) {
@@ -46,8 +52,8 @@ function toneOf(state: ReturnType<typeof currentDecision>) {
   return state === "ENTER_LONG" ? "long" : state === "ENTER_SHORT" ? "short"
     : state === "WAIT" ? "wait" : state === "VETO" ? "veto" : "missing";
 }
-function labelOf(s: VetoLiveSnapshot, ru: boolean) {
-  const state = currentDecision(s);
+function labelOf(s: VetoLiveSnapshot, now: number, ru: boolean) {
+  const state = currentDecision(s,now);
   if (state === "UNAVAILABLE") return txt(ru, "Свежих доказательств нет. VETO не предлагает вход.", "Fresh evidence is unavailable. VETO offers no entry.");
   const first = s.reasonCodes[0];
   if (first) return decisionReason(first, ru);
@@ -100,7 +106,7 @@ function Timeline({ rows, ru, onSelect }: { rows: VetoLiveTimelineEvent[]; ru: b
   </div>;
 }
 function FocusDecision({ s, now, ru, onAI }: { s: VetoLiveSnapshot; now: number; ru: boolean; onAI: () => void }) {
-  const state = currentDecision(s), current = state !== "UNAVAILABLE";
+  const state = currentDecision(s,now), current = state !== "UNAVAILABLE";
   const quote = commandSourceQuote(s,now);
   const reasonCodes = current ? s.reasonCodes.slice(0, 3) : [];
   const planAbsent = true; // Canonical admission has NO validated SL/TP contract in the mini app.
@@ -119,7 +125,7 @@ function FocusDecision({ s, now, ru, onAI }: { s: VetoLiveSnapshot; now: number;
       {state === "ENTER_LONG" ? <TrendingUp size={21}/> : state === "ENTER_SHORT" ? <TrendingDown size={21}/> : state === "VETO" ? <ShieldAlert size={21}/> : <Shield size={21}/>}
       <span>{txt(ru, "Решение VETO", "VETO decision")}</span></div>
       <strong>{phaseText(state,ru)}</strong></div>
-    <p className="vc-live-focus__reason">{labelOf(s,ru)}</p>
+    <p className="vc-live-focus__reason">{labelOf(s,now,ru)}</p>
     <div className="vc-live-focus__stats">
       <MiniMetric title={txt(ru,"Оценка допуска","Admission score")}
         value={current && s.descriptiveAdmission ? Math.round(s.descriptiveAdmission.score) + "/100" : "—"}
@@ -146,6 +152,30 @@ function FocusDecision({ s, now, ru, onAI }: { s: VetoLiveSnapshot; now: number;
       {txt(ru,"Разобрать решение с VETO AI","Explain with VETO AI")} <ArrowRight size={16}/></button>
   </article>;
 }
+function VerifiedEntryAlerts({ snapshots, now, ru }: {
+  snapshots: VetoLiveSnapshot[]; now: number; ru: boolean;
+}) {
+  // Original VETO proof-gated notification hook. It never replays earlier
+  // signals, asks permission only on a click and only works while page is open.
+  const alerts=useLiveEntryAlerts(snapshots,now,ru);
+  const reason=alerts.notice==="denied"
+    ? txt(ru,"Уведомления заблокированы в браузере. Разрешите их в настройках сайта.","Notifications were denied. Allow them in site settings.")
+    : alerts.notice==="unsupported" || !alerts.supported
+      ? txt(ru,"Этот браузер не поддерживает локальные уведомления.","This browser does not support local notifications.")
+      : alerts.notice==="error"
+        ? txt(ru,"Не удалось активировать уведомления.","Could not enable notifications.")
+        : txt(ru,"Только новые допуски оригинального VETO, пока открыт сайт. Старые сигналы не повторяются.","Only new original VETO admissions while this page is open. Old signals never replay.");
+  return <section className="vc-live-alerts" aria-label={txt(ru,"Уведомления VETO","VETO notifications")}>
+    <span className="vc-live-alerts__icon"><BellDot size={20} aria-hidden="true"/></span>
+    <div><b>{txt(ru,"Следить за новыми допусками","Watch new admissions")}</b>
+      <p>{reason}</p></div>
+    <button type="button" disabled={!alerts.supported} aria-pressed={alerts.enabled}
+      onClick={()=>void alerts.toggle()}>
+      {alerts.enabled?txt(ru,"Выкл.","Disable"):txt(ru,"Включить","Enable")}
+    </button>
+  </section>;
+}
+
 export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
   ru: boolean; onFeed: () => void; onAI: (symbol: string) => void; onEye: () => void;
 }) {
@@ -153,14 +183,14 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
   const timeline = useDecisionPulse(radar.snapshots);
   const [symbol, setSymbol] = useState("BTC");
   const [chartOpen, setChartOpen] = useState(true);
-  const current = radar.snapshots.filter(s => currentDecision(s) !== "UNAVAILABLE");
-  const admitted = current.filter(s => currentDecision(s).startsWith("ENTER_"));
-  const paused = current.filter(s => currentDecision(s) === "WAIT");
-  const blocked = current.filter(s => currentDecision(s) === "VETO");
+  const current = radar.snapshots.filter(s => currentDecision(s,radar.now) !== "UNAVAILABLE");
+  const admitted = current.filter(s => currentDecision(s,radar.now).startsWith("ENTER_"));
+  const paused = current.filter(s => currentDecision(s,radar.now) === "WAIT");
+  const blocked = current.filter(s => currentDecision(s,radar.now) === "VETO");
   // Price feed and admission feed are separate: current prices are NOT trade signals.
   const quoteCount = radar.snapshots.filter(s => commandSourceQuote(s, radar.now).state === "LIVE").length;
   const focus = radar.bySymbol[symbol] ?? radar.snapshots[0];
-  const isCurrent = Boolean(focus && currentDecision(focus) !== "UNAVAILABLE");
+  const isCurrent = Boolean(focus && currentDecision(focus,radar.now) !== "UNAVAILABLE");
   return <div className="vc-live-page">
     <div className="vc-live-topline"><span className="vc-live-kicker"><Radio size={14}/> VETO / INTELLIGENCE LIVE</span>
       <span className={"vc-live-system " + (current.length ? "verified" : quoteCount ? "market-only" : "offline")}><span/>{current.length
@@ -185,10 +215,11 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
     <VetoSourcePulse snapshots={radar.snapshots} now={radar.now}
       marketConnection={radar.markets.connection} admissionStatus={radar.admission.status}
       safetyStatus={radar.safety.status} ru={ru}/>
+    <VerifiedEntryAlerts snapshots={radar.snapshots} now={radar.now} ru={ru}/>
     <div className="vc-live-strip" aria-label={txt(ru,"Статус наблюдаемых активов","Observed market state")}>
       <span className="vc-live-strip__label"><AudioLines size={15}/> LIVE RADAR</span>
       <div className="vc-live-strip__assets">{radar.snapshots.map(s => {
-        const state=currentDecision(s), quote=commandSourceQuote(s, radar.now);
+        const state=currentDecision(s,radar.now), quote=commandSourceQuote(s, radar.now);
         return <button type="button" aria-pressed={symbol === s.symbol} className={symbol === s.symbol ? "selected":""} key={s.symbol}
           onClick={() => setSymbol(s.symbol)}><span className={"vc-live-strip__dot "+toneOf(state)}/>
           <span className="vc-live-strip__symbol">{s.symbol}</span><span className="vc-live-strip__quote">{quote.state==="LIVE"?price(quote.price):"—"}</span></button>;
@@ -232,7 +263,7 @@ export function VetoCommandDecisionFeed({ ru }: { ru: boolean }) {
   const [sortBy,setSortBy]=useState<"STATUS"|"SYMBOL">("STATUS");
   const all = useMemo(() => {
     const rows=radar.snapshots.filter(s => {
-      const state=currentDecision(s);
+      const state=currentDecision(s,radar.now);
       if (symbol!=="ALL" && s.symbol!==symbol) return false;
       if (filter==="ENTER") return state==="ENTER_LONG"||state==="ENTER_SHORT";
       if (filter==="ALL") return true;
@@ -241,9 +272,9 @@ export function VetoCommandDecisionFeed({ ru }: { ru: boolean }) {
     if (sortBy==="SYMBOL") return rows.sort((a,b)=>a.symbol.localeCompare(b.symbol));
     const order=(state: ReturnType<typeof currentDecision>) =>
       state.startsWith("ENTER_") ? 0 : state==="WAIT" ? 1 : state==="VETO" ? 2 : 3;
-    return rows.sort((a,b)=>order(currentDecision(a))-order(currentDecision(b))||a.symbol.localeCompare(b.symbol));
-  },[radar.snapshots,filter,symbol,sortBy]);
-  const availability=radar.snapshots.filter(s=>currentDecision(s)!=="UNAVAILABLE").length;
+    return rows.sort((a,b)=>order(currentDecision(a,radar.now))-order(currentDecision(b,radar.now))||a.symbol.localeCompare(b.symbol));
+  },[radar.snapshots,radar.now,filter,symbol,sortBy]);
+  const availability=radar.snapshots.filter(s=>currentDecision(s,radar.now)!=="UNAVAILABLE").length;
   return <div className="vc-live-feed">
     <div className="vc-live-topline"><span className="vc-live-kicker"><Radio size={14}/> VETO / DECISION FEED</span>
       <span className={"vc-live-system "+(availability?"verified":"offline")}><span/>{availability ? "OBSERVED":"UNAVAILABLE"}</span></div>
@@ -253,6 +284,7 @@ export function VetoCommandDecisionFeed({ ru }: { ru: boolean }) {
         "Original LONG, SHORT, WAIT and VETO from Decision Command. No client-generated signals or stale data masquerading as live.")}</p>
       <div className="vc-live-feed__count"><b>{availability}</b><span>/ {radar.snapshots.length} {txt(ru,"с актуальными источниками","with verified fresh sources")}</span></div>
     </div>
+    <VerifiedEntryAlerts snapshots={radar.snapshots} now={radar.now} ru={ru}/>
     <div className="vc-live-feed__controls">
       <div className="vc-live-feed__filters" role="group" aria-label={txt(ru,"Статус решений","Decision filter")}>
         {(["ALL","ENTER","WAIT","VETO","UNAVAILABLE"] as const).map(kind=><button key={kind}
@@ -270,14 +302,14 @@ export function VetoCommandDecisionFeed({ ru }: { ru: boolean }) {
       <span>{txt(ru,"Все цены — только из источника","Source-derived quotes only")}</span></div>
     {all.length===0 ? <div className="vc-live-no-events"><ShieldAlert size={17}/>{txt(ru,"Ни одного подтверждённого решения в выбранном фильтре.","No decisions match this filter.")}</div>
     : all.map(s=>{
-      const state=currentDecision(s),open=expanded===s.symbol,valid=state!=="UNAVAILABLE";
+      const state=currentDecision(s,radar.now),open=expanded===s.symbol,valid=state!=="UNAVAILABLE";
       const quote=commandSourceQuote(s,radar.now);
       return <article className="vc-live-feedcard" key={s.symbol} data-tone={toneOf(state)}>
         <button type="button" className="vc-live-feedcard__toggle" onClick={()=>setExpanded(v=>v===s.symbol?null:s.symbol)}
           aria-expanded={open}>
           <span className="vc-live-feedcard__coin">{s.symbol.slice(0,1)}</span>
           <span className="vc-live-feedcard__content"><b>{s.symbol}/USDT <small>{quote.state==="LIVE" ? price(quote.price) : "—"}</small></b>
-            <span>{labelOf(s,ru)}</span></span>
+            <span>{labelOf(s,radar.now,ru)}</span></span>
           <span className={"vc-live-feedcard__decision "+toneOf(state)}>{state==="ENTER_LONG"?"LONG":state==="ENTER_SHORT"?"SHORT":state}</span>
           <ChevronDown size={17} className={open?"open":""}/>
         </button>
