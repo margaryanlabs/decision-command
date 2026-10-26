@@ -226,3 +226,102 @@
  .vc-world--observed .vc-world-aura__center,
  .vc-stage-loading__ring {animation:none}
 }
+
+
+/* VETO EYE / Mini App only: restore the original scene's stylesheet scope,
+ * then fit its genuine WebGL/Canvas Earth to the measured card width.
+ * The full Decision Command VETO Eye is deliberately unaffected. */
+.vc-eye-intro { display:grid;gap:7px;min-width:0;margin:0 0 2px; }
+.vc-eye-intro h1 { margin:1px 0 0;color:#f8f8fa;font-size:clamp(25px,6.6vw,36px);
+  line-height:1.12;letter-spacing:-.045em;font-weight:720;overflow-wrap:anywhere; }
+.vc-eye-intro p {margin:0;max-width:600px;color:#a9adb8;font-size:11px;line-height:1.6;overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell {display:block;width:100%;min-width:0;max-width:100%;
+  overflow:visible;border-radius:18px;container-type:inline-size; }
+.vc-original-eye.veto-client-shell .veto-world-eye {width:100%;max-width:100%;min-width:0;
+  overflow:hidden;border-radius:18px; }
+.vc-original-eye.veto-client-shell .veto-world-eye__head {display:grid;gap:12px;padding:16px;
+  min-width:0;align-items:start; }
+.vc-original-eye.veto-client-shell .veto-world-eye__head>div:first-child {max-width:100%;min-width:0;}
+.vc-original-eye.veto-client-shell .veto-world-eye__kicker {font-size:9px;line-height:1.45;
+  letter-spacing:.07em;white-space:normal;overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__head h2 {margin:7px 0 0;
+  font-size:clamp(20px,5.6cqw,29px);line-height:1.18;letter-spacing:-.045em;
+  text-wrap:pretty;overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__head p {margin:8px 0 0;
+  font-size:11px;line-height:1.58;color:#c0c9d2;overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__market {display:grid;flex:none;
+  min-width:0;min-height:0;width:100%;padding:10px 12px;gap:5px;border-radius:11px; }
+.vc-original-eye.veto-client-shell .veto-world-eye__market>span {font-size:9px;letter-spacing:.055em;
+  overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__market>strong {font-size:14px;line-height:1.28;
+  overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__market>small {font-size:10px;line-height:1.55;
+  overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__stage {display:flex;flex-direction:column;
+  height:auto;min-height:0;max-height:none;min-width:0; }
+.vc-original-eye.veto-client-shell .veto-world-eye__canvas-wrap {display:block;
+  width:100%;min-width:0;max-width:100%;height:auto;min-height:0;max-height:none;
+  overflow:hidden;contain:layout paint; }
+.vc-original-eye.veto-client-shell .veto-world-eye__canvas {display:block;position:relative;
+  width:100%;max-width:100%;margin:0;object-fit:fill; }
+.vc-original-eye.veto-client-shell .veto-world-eye__gpu-canvas {width:100%;max-width:100%; }
+.vc-original-eye.veto-client-shell .veto-world-eye__desk {display:flex;flex-direction:column;
+  gap:11px;min-width:0;width:100%;height:auto;min-height:0;max-height:none;
+  overflow:visible;padding:13px;border-left:0;
+  border-top:1px solid rgba(179,208,224,.12); }
+.vc-original-eye.veto-client-shell .veto-world-eye__source-depth {margin:0 0 10px;
+  padding:12px;overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__city-list {display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0; }
+.vc-original-eye.veto-client-shell .veto-world-eye__city {min-width:0;min-height:42px;
+  padding:8px; }
+.vc-original-eye.veto-client-shell .veto-world-eye__city>strong {font-size:11px;overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__selected-evidence,
+.vc-original-eye.veto-client-shell .veto-world-eye__focus {min-width:0;overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__live-flag {top:65px;left:11px;right:auto;
+  max-width:calc(100% - 22px);font-size:8px;letter-spacing:0; }
+.vc-original-eye.veto-client-shell .veto-world-eye__satellite-caption {top:10px;left:10px;
+  right:10px;max-width:calc(100% - 20px);overflow-wrap:anywhere; }
+.vc-original-eye.veto-client-shell .veto-world-eye__controls {left:10px;bottom:11px;gap:5px; }
+.vc-original-eye.veto-client-shell .veto-world-eye__controls button {width:36px;height:36px;
+  min-width:36px;min-height:36px; }
+.vc-original-eye.veto-client-shell .veto-world-eye__coordinate {right:10px;bottom:58px;
+  font-size:9px;max-width:calc(100% - 20px);text-align:right; }
+.vc-original-eye.veto-client-shell .veto-world-eye__foot {display:grid;gap:8px;
+  font-size:10px;line-height:1.55;padding:13px;overflow-wrap:anywhere; }
+/* Nested original radar/event components also use the veto-client-shell scope.
+ * Tighten typography instead of clipping long official event titles. */
+.vc-original-eye.veto-client-shell .veto-eye-radar__top {padding:14px;gap:10px;}
+.vc-original-eye.veto-client-shell .veto-eye-radar__top h3 {font-size:19px;line-height:1.2;}
+.vc-original-eye.veto-client-shell .veto-eye-radar__top p,
+.vc-original-eye.veto-client-shell .veto-world-events__heading p {font-size:11px;line-height:1.6;}
+.vc-original-eye.veto-client-shell .veto-eye-radar__stats {min-width:0;max-width:100%;}
+.vc-original-eye.veto-client-shell .veto-eye-radar__stream {grid-template-columns:1fr;gap:7px;
+  max-height:280px;overflow-y:auto;padding:0 12px 13px;}
+.vc-original-eye.veto-client-shell .veto-eye-radar__item strong {overflow-wrap:anywhere;}
+.vc-original-eye.veto-client-shell .veto-world-events__heading {padding:15px;gap:10px;}
+.vc-original-eye.veto-client-shell .veto-world-events__heading h3 {font-size:20px;line-height:1.22;
+  overflow-wrap:anywhere;}
+.vc-original-eye.veto-client-shell .veto-world-events__feed-state {min-width:0;width:100%;padding:10px 12px;}
+.vc-original-eye.veto-client-shell .veto-world-events__layout {display:flex;flex-direction:column;
+  min-width:0;gap:10px;padding:0 12px 14px;}
+.vc-original-eye.veto-client-shell .veto-world-events__list {max-height:300px;min-height:0;}
+.vc-original-eye.veto-client-shell .veto-world-events__detail {width:100%;max-width:100%;
+  min-width:0;padding:14px;overflow-wrap:anywhere;}
+.vc-original-eye.veto-client-shell .veto-world-events__detail>strong {font-size:17px;}
+.vc-original-eye.veto-client-shell .veto-world-events__filters {padding:0 12px 12px;}
+.vc-original-eye.veto-client-shell .veto-world-events__empty {margin:0 12px 13px;padding:15px;}
+@container (min-width:560px) {
+  .vc-original-eye.veto-client-shell .veto-world-eye__head {padding:21px;gap:13px;}
+  .vc-original-eye.veto-client-shell .veto-world-eye__city-list {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .vc-original-eye.veto-client-shell .veto-eye-radar__stream {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@container (max-width:330px) {
+  .vc-original-eye.veto-client-shell .veto-world-eye__head {padding:12px;}
+  .vc-original-eye.veto-client-shell .veto-world-eye__market {padding:9px;}
+  .vc-original-eye.veto-client-shell .veto-world-eye__controls button {width:34px;height:34px;min-width:34px;min-height:34px;}
+  .vc-original-eye.veto-client-shell .veto-world-eye__city-list {grid-template-columns:1fr 1fr;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .vc-original-eye.veto-client-shell .veto-world-eye__controls button {transition:none;}
+}

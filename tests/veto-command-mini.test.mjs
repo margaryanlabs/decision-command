@@ -262,3 +262,20 @@ test("research UI shows levels only when actual VETO directional admission match
   assert.match(researchUI,/No executable recommendation/);
   assert.match(live, /<VetoCandleResearch snapshot=\{focus\} now=\{radar\.now\} ru=\{ru\}/);
 });
+
+
+test("original Eye styles and responsive globe layout are activated inside Mini App", () => {
+  assert.match(view, /className="vc-original-eye veto-client-shell"/);
+  assert.match(view, /<VetoWorldEye ru=\{ru\}[\s\S]*?compactLayout/);
+  assert.match(view, /vc-eye-intro/);
+  const css = readFileSync(new URL("../src/components/mini/veto-command-mini.css",import.meta.url),"utf8");
+  assert.match(css,/\.vc-original-eye\.veto-client-shell \.veto-world-eye__stage/);
+  assert.match(css,/\.vc-original-eye\.veto-client-shell \.veto-world-eye__canvas-wrap/);
+  assert.match(css,/\.vc-original-eye\.veto-client-shell \.veto-world-eye__desk/);
+  assert.match(css,/@container \(max-width:330px\)/);
+  const original = readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
+  assert.match(original,/compactLayout=false/);
+  assert.match(original,/parent\.getBoundingClientRect\(\)\.width/);
+  assert.match(original,/Math\.min\(520,Math\.max\(310,width<520/);
+  assert.match(original,/\},\[compactLayout\]\);/);
+});

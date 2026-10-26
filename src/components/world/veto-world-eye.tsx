@@ -272,9 +272,9 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
 }
 
 export function VetoWorldEye({
-  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,worldOnly=false,
+  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,worldOnly=false,compactLayout=false,
 }:{
-  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;worldOnly?:boolean;
+  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;worldOnly?:boolean;compactLayout?:boolean;
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
   const glCanvas=useRef<HTMLCanvasElement|null>(null);
@@ -284,7 +284,7 @@ export function VetoWorldEye({
   const inertiaRaf=useRef<number|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
   const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
-  const [size,setSize]=useState<Size>({width:860,height:510});
+  const [size,setSize]=useState<Size>(() => compactLayout ? {width:320,height:358} : {width:860,height:510});
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
@@ -332,11 +332,22 @@ export function VetoWorldEye({
   useEffect(()=>{
     const node=canvas.current;if(!node)return;
     const parent=node.parentElement;if(!parent)return;
-    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=window.innerWidth<=740||width<610?415:640;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
+    const measure=()=>{
+      // The original Eye preserves its desktop geometry. In the Mini App,
+      // measure the actual card width, not the outer browser viewport; canvas,
+      // WebGL and hit targets share exactly one responsive drawing surface.
+      const measured=Math.round(parent.getBoundingClientRect().width);
+      if (measured<=0) return;
+      const width=compactLayout ? measured : Math.max(250,measured);
+      const height=compactLayout
+        ? Math.round(Math.min(520,Math.max(310,width<520 ? width*1.12 : width*.82)))
+        : (window.innerWidth<=740||width<610?415:640);
+      setSize(old=>old.width===width&&old.height===height?old:{width,height});
+    };
     measure();const observer=new ResizeObserver(measure);observer.observe(parent);
     window.addEventListener("resize",measure,{passive:true});
     return()=>{observer.disconnect();window.removeEventListener("resize",measure);};
-  },[]);
+  },[compactLayout]);
   useEffect(()=>{
     const element=glCanvas.current;
     if(!element)return;

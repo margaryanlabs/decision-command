@@ -100,3 +100,11 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Web client only shows levels matching the ORIGINAL currently verified VETO directional admission via classifyOpportunity; otherwise only explains why observation/research levels are hidden. Do not treat frontend visibility as an authorization boundary.
 - Fee, slippage, funding, portfolio and exact executable prices are not verified in this stage. Not for real order execution; separate authorized contract still needed.
 - Unit tests use explicitly synthetic fixtures (never visible as real market data). Tests and TS build gates must pass before publishing preview.
+
+
+## V1.7 — VETO Eye / compact globe layout fix
+- Root cause: new Mini App Eye lacked the original `veto-client-shell` CSS ancestor; thus original stage, WebGL canvas, event radar and source desk styles did not match at all.
+- The Mini App now restores original scoped Eye styles, with a compact container-query layer limited to `.vc-original-eye.veto-client-shell`. Main full-width Decision Command Eye remains unchanged.
+- Globe now observes its actual card width (not global viewport breakpoints); shared CSS canvas + WebGL drawing height scales roughly with the card width, without hard 415/640px wrapper clipping.
+- Consolidated duplicate marketing text on top, compact readable source badges, wrapped official titles, vertical radar/event arrangement and touch controls within screen width.
+- Added a source regression test checking CSS scope, measured canvas behavior and narrow 330px container adaptation.
