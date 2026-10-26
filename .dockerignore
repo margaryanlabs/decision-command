@@ -23,3 +23,17 @@ dist-ssr
 *.tar.gz
 *.log
 .DS_Store
+
+# Recursive protection: secrets and backups in any subdirectory.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.dump
+**/*.backup
+**/*.sqlite
+**/*.db
+**/node_modules
+**/.git
