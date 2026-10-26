@@ -1,0 +1,25 @@
+# No secrets, credentials or development state may enter the image context.
+.git
+.github
+node_modules
+.output
+dist
+dist-ssr
+.vinxi
+.nitro
+.tanstack
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.p12
+*.pfx
+*.key
+*.sqlite
+*.db
+*.backup
+*.dump
+*.tar.gz
+*.log
+.DS_Store
