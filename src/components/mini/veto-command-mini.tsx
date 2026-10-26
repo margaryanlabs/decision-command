@@ -62,8 +62,8 @@ function EmptyEvidence({ ru, message }: { ru: boolean; message?: string }) {
  * Renders only original VETO's server-derived decisions.
  * No client model, invented levels, order APIs, or cached LIVE promotion.
  */
-function WebNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) => void }) {
-  return <Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandLive ru={ru} onFeed={() => navigate("signals")} onAI={() => navigate("ai")} onEye={() => navigate("eye")}/></Suspense>;
+function WebNow({ ru, navigate, onAskAI }: { ru: boolean; navigate: (tab: CommandTab) => void; onAskAI: (symbol: string) => void }) {
+  return <Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandLive ru={ru} onFeed={() => navigate("signals")} onAI={onAskAI} onEye={() => navigate("eye")}/></Suspense>;
 }
 function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) => void }) {
   const { events, feeds, refreshing, refresh } = useWorldEvents();
@@ -187,12 +187,20 @@ function MyVeto({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
 
 export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [tab, setTab] = useState<CommandTab>("now");
+  const [aiQuestion, setAiQuestion] = useState<string | undefined>(undefined);
   const { locale } = useI18n();
   const ru = locale === "ru";
   const trading = commandFeatureEnabled(surface, "CRYPTO_DECISIONS");
   const labels: Record<CommandTab, string> = {
     now: "NOW", signals: words(ru, "Лента", "Feed"), eye: "EYE",
     ai: "VETO AI", agent: "AGENT", me: words(ru, "Я", "Me"),
+  };
+  const openAIFor = (symbol: string) => {
+    setAiQuestion(ru
+      ? "Разбери актуальное решение VETO для " + symbol + ". Объясни подтверждённые факты, ограничения риска и что изменит решение. Не выдумывай уровни входа."
+      : "Explain the current VETO decision for " + symbol + ", verified evidence, risk limits and reconsideration triggers. Do not invent trade levels.");
+    setTab("ai");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const navigate = (next: CommandTab) => { setTab(next); if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); };
   return <div className="vc-mini" data-veto-surface={surface}>
@@ -207,10 +215,10 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
       </header>
       <main className="vc-main" id="vc-main">
         {surface === "TELEGRAM" ? <p className="vc-surface-note"><ShieldCheck size={15}/>{words(ru, "Публичная разведка: без торговых приказов", "Public intelligence: no trading instructions")}</p> : null}
-        {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
+        {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
-        {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact /></Suspense></div> : <SourceAI ru={ru}/>) : null}
+        {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact initialQuestion={aiQuestion} /></Suspense></div> : <SourceAI ru={ru}/>) : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
         <div className="vc-footer">VETO COMMAND <span>·</span> {words(ru, "Информация, не гарантия результата", "Information, not a guarantee of performance")}</div>

@@ -61,3 +61,8 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Original VETO Market Safety's observed liquidity, volatility, crowding, liquidation, venue, flow and evidence-quality risk values are shown only for per-symbol trusted source. Risk 0–100 is NOT profit probability or personal portfolio risk.
 - Source model's net-edge bps vs required hurdle bps only shown on current admission and explicitly labeled a non-guaranteed estimate.
 - New pure-projection unit cases cover stale/future data and invalid risk scores. Actual CI / end-to-end verification pending.
+
+
+## VETO AI context handoff
+- 'Explain with VETO AI' from the focused live decision now passes that asset symbol to the original GroundedAssistant as a natural-language initialQuestion; no separate imitation AI service.
+- Original assistant still applies its own evidence-grounded reply policy; missing runtime evidence must remain explicit. Original full-platform AI route unchanged.

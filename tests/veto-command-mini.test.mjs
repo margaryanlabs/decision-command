@@ -69,6 +69,9 @@ test("market atmosphere is decorative and respects reduced motion", () => {
   assert.match(liveCss, /prefers-reduced-motion:reduce/);
   assert.match(liveCss, /data-motion="active"/);
   assert.match(view, /<VetoCommandLive/);
+  assert.match(view, /initialQuestion=\{aiQuestion\}/);
+  assert.match(view, /onAskAI=\{openAIFor\}/);
+  assert.match(live, /onAI=\{\(\) => onAI\(focus\.symbol\)\}/);
   assert.match(view, /<VetoCommandDecisionFeed/);
   assert.match(live, /commandSourceQuote\(s,radar\.now\)/);
   assert.match(live, /<VetoLiveEvidence snapshot=/);

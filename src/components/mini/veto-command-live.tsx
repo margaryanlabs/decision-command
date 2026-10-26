@@ -144,7 +144,7 @@ function FocusDecision({ s, ru, onAI }: { s: VetoLiveSnapshot; ru: boolean; onAI
   </article>;
 }
 export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
-  ru: boolean; onFeed: () => void; onAI: () => void; onEye: () => void;
+  ru: boolean; onFeed: () => void; onAI: (symbol: string) => void; onEye: () => void;
 }) {
   const radar = useDecisionRadar(LIVE_UNIVERSE);
   const timeline = useDecisionPulse(radar.snapshots);
@@ -170,8 +170,8 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
         <span className="vc-live-hero__eyebrow">{txt(ru,"КОМАНДНЫЙ ЦЕНТР РЫНКА","MARKET INTELLIGENCE / LIVE")}</span>
         <h1>{txt(ru,"Видеть больше.","See beyond.")}<br/><em>{txt(ru,"Рисковать умнее.","Risk with reason.")}</em></h1>
         <p>{txt(ru,
-          "Десять криптоактивов, один поток проверенных решений. VETO показывает, когда действовать нельзя — и почему.",
-          "Ten assets, one verified decision feed. VETO shows when action is blocked — and why.")}</p>
+          "Десять криптоактивов, два независимых уровня: реальные рыночные котировки и строгая проверка торговых решений VETO.",
+          "Ten assets, two separate layers: observed market quotes and strict VETO trade-decision validation.")}</p>
         <div className="vc-live-hero__numbers"><div><strong>{quoteCount}</strong><small>{txt(ru,"Котировок LIVE","Live quotes")}</small></div>
           <span className="vc-live-hero__rule"/><div><strong>{admitted.length}</strong><small>{txt(ru,"Допусков","Admissions")}</small></div>
           <span className="vc-live-hero__rule"/><div><strong>{current.length}</strong><small>{txt(ru,"Решений LIVE","Live decisions")}</small></div></div>
@@ -190,7 +190,7 @@ export function VetoCommandLive({ ru, onFeed, onAI, onEye }: {
     </div>
     <div className="vc-live-sectionbar"><div><span className="vc-live-kicker">THE DECISION</span><h2>{txt(ru,"Главное прямо сейчас","What matters now")}</h2></div>
       <span className="vc-live-muted"><ShieldCheck size={14}/>{txt(ru,"Решает движок, не интерфейс","Engine-authoritative")}</span></div>
-    {focus ? <FocusDecision s={focus} ru={ru} onAI={onAI}/> : <div className="vc-live-no-events">{txt(ru,"Данные Decision Radar не загружены.","Decision Radar is unavailable.")}</div>}
+    {focus ? <FocusDecision s={focus} ru={ru} onAI={() => onAI(focus.symbol)}/> : <div className="vc-live-no-events">{txt(ru,"Данные Decision Radar не загружены.","Decision Radar is unavailable.")}</div>}
     {focus ? <VetoLiveEvidence snapshot={focus} now={radar.now}
       safety={radar.safety.bySymbol[focus.symbol] ?? null}
       riskTrusted={radar.safety.trustedBySymbol[focus.symbol] === true} ru={ru}/> : null}
