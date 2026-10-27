@@ -456,7 +456,7 @@ test("Telegram mini uses six distinct product workspaces without duplicating VET
   assert.match(home,/data-screen="telegram-home"/);
   assert.match(home,/navigate\("live"\)/);
   assert.doesNotMatch(home,/useWorldEvents\(|<VetoWorldEye|<SourceAI|<GroundedAssistant/);
-  assert.match(view,/tab === "live" && surface === "TELEGRAM"/);
+  assert.match(view,/surface === "TELEGRAM" && \(tab === "live" \|\| liveVisited\)/);
   assert.match(view,/setChartSymbol\(asset\); navigate\("chart"\)/);
   assert.match(view,/initialSymbol=\{chartSymbol\}/);
   assert.match(view,/surface === "TELEGRAM" \? "VETO" : <>VETO <em>COMMAND<\/em><\/>/);
