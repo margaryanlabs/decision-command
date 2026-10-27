@@ -8,7 +8,7 @@ import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
 import "./veto-auto-chart.css";
 
 type Overlay="EMA"|"ZONES"|"FIB"|"TREND"|"RSI";
-type Load={key:string;data:AutoChartResponse|null;status:"LOADING"|"READY"|"UNAVAILABLE"};
+type Load={key:string;data:AutoChartResponse|null;status:"LOADING"|"READY"|"UNAVAILABLE";refreshing:boolean};
 const tools:Overlay[]=["EMA","ZONES","FIB","TREND","RSI"];
 const t=(ru:boolean,a:string,b:string)=>ru?a:b;
 const fmt=(n:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:n<1?6:n<100?4:2}).format(n);
@@ -131,27 +131,73 @@ function Interpretation({a,ru}:{a:TechnicalReadout;ru:boolean}){
     "These are deterministic methods, not an LLM forecast or trading authorization. Technical interpretations can fail.")}</div>
   </div>;
 }
-export function VetoAutoChart({ru,initialSymbol="BTC"}:{ru:boolean;initialSymbol?:string}){
+export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;initialSymbol?:string;active?:boolean}){
  const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
  const [selected,setSelected]=useState<Overlay[]>(["EMA","ZONES","TREND","RSI"]);
  const [offset,setOffset]=useState(0);
  const [cycle,setCycle]=useState(0);
- const [load,setLoad]=useState<Load>({key:"",data:null,status:"LOADING"});
+ const [load,setLoad]=useState<Load>({key:"",data:null,status:"LOADING",refreshing:false});
+ const previousInitialSymbol=useRef(initialSymbol);
  const key=symbol+"/"+interval;
+ // Preserve chart controls when navigating between Mini App tabs, but honor a
+ // NEW asset chosen through the LIVE -> Chart shortcut.
  useEffect(()=>{
+  if(previousInitialSymbol.current===initialSymbol)return;
+  previousInitialSymbol.current=initialSymbol;
+  if(AUTO_CHART_SYMBOLS.some(s=>s===initialSymbol)){
+   setSymbol(initialSymbol);
+   setOffset(0);
+  }
+ },[initialSymbol]);
+ useEffect(()=>{
+  if(!active)return;
   let cancelled=false;
+  let inFlight=false;
   const refresh=async()=>{
+   // Do not poll when Telegram is backgrounded, or overlap requests that can
+   // finish out of order. Resume immediately on visibility/focus.
+   if(cancelled||inFlight||document.visibilityState==="hidden")return;
+   inFlight=true;
+   const started=Date.now();
+   setLoad(prev=>{
+    const fresh=prev.key===key&&prev.data&&prev.data.expiresAt>started?prev.data:null;
+    return {key,data:fresh,status:fresh?"READY":"LOADING",refreshing:true};
+   });
    try{
-    const data=await getVetoAutoChart({data:{symbol,interval}});
-    if(!cancelled)setLoad({key,data,status:data?"READY":"UNAVAILABLE"});
-   }catch{if(!cancelled)setLoad({key,data:null,status:"UNAVAILABLE"});}
+    const response=await getVetoAutoChart({data:{symbol,interval}});
+    if(cancelled)return;
+    const now=Date.now();
+    setLoad(prev=>{
+     // A transient upstream error must not blank a STILL-FRESH verified chart.
+     // Expired data is never rendered, labeled LIVE, or carried as a fallback.
+     const verified=response&&response.symbol===symbol&&response.interval===interval&&
+      response.expiresAt>now?response:null;
+     const fallback=prev.key===key&&prev.data&&prev.data.expiresAt>now?prev.data:null;
+     const data=verified??fallback;
+     return {key,data,status:data?"READY":"UNAVAILABLE",refreshing:false};
+    });
+   }catch{
+    if(!cancelled)setLoad(prev=>{
+     const data=prev.key===key&&prev.data&&prev.data.expiresAt>Date.now()?prev.data:null;
+     return {key,data,status:data?"READY":"UNAVAILABLE",refreshing:false};
+    });
+   }finally{inFlight=false;}
   };
-  setLoad({key,data:null,status:"LOADING"});void refresh();
-  const handle=window.setInterval(()=>void refresh(),35_000);
-  return ()=>{cancelled=true;window.clearInterval(handle);};
- },[symbol,interval,key,cycle]);
+  void refresh();
+  const timer=window.setInterval(()=>void refresh(),35_000);
+  const onForeground=()=>{if(document.visibilityState==="visible")void refresh();};
+  document.addEventListener("visibilitychange",onForeground);
+  window.addEventListener("focus",onForeground);
+  return ()=>{
+   cancelled=true;
+   window.clearInterval(timer);
+   document.removeEventListener("visibilitychange",onForeground);
+   window.removeEventListener("focus",onForeground);
+  };
+ },[symbol,interval,key,cycle,active]);
  const data=load.key===key&&load.status==="READY"&&load.data&&load.data.expiresAt>Date.now()?load.data:null;
+ const refreshing=load.key===key&&load.refreshing;
  const maxOffset=Math.max(0,(data?.bars.length??0)-55);
  const cappedOffset=Math.min(offset,maxOffset);
  const end=data?data.bars.length-cappedOffset:0;
@@ -160,7 +206,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC"}:{ru:boolean;initialSymbol
  const analysis=useMemo(()=>data?analyzeAutoChart(data.bars.slice(0,end)):null,[data,end]);
  const visible=useMemo(()=>data?data.bars.slice(Math.max(0,end-64),end):[],[data,end]);
  const toggle=(name:Overlay)=>setSelected(a=>a.includes(name)?a.filter(x=>x!==name):[...a,name]);
- return <section className="vc-chart" aria-label="VETO AUTO CHART">
+ return <section className="vc-chart" aria-label="VETO AUTO CHART" aria-busy={refreshing}>
    <header className="vc-chart__hero"><span className="vc-chart__kicker"><Radio size={14}/> VETO / AUTO CHART</span>
     <h1>{t(ru,"Рынок. Понятно.","Market. Explained.")}</h1>
     <p>{t(ru,"Реальные свечи · уровни · тренд · Fibonacci · RSI. VETO автоматически объясняет график.",
@@ -169,7 +215,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC"}:{ru:boolean;initialSymbol
    <div className="vc-chart__market"><label>{t(ru,"Актив","Asset")}
     <select value={symbol} onChange={e=>{setSymbol(e.currentTarget.value);setOffset(0);}}>
      {AUTO_CHART_SYMBOLS.map(v=><option value={v} key={v}>{v}/USDT</option>)}</select><ChevronDown size={15}/></label>
-    <button type="button" aria-label={t(ru,"Обновить","Refresh")} onClick={()=>setCycle(x=>x+1)}><RefreshCw size={19}/></button>
+    <button type="button" className={refreshing?"vc-chart__refreshing":""} disabled={refreshing} aria-label={t(ru,"Обновить","Refresh")} onClick={()=>setCycle(x=>x+1)}><RefreshCw size={19}/></button>
    </div>
    <div className="vc-chart__interval" role="group" aria-label={t(ru,"Таймфрейм","Timeframe")}>
     {AUTO_CHART_INTERVALS.map(tf=><button key={tf} type="button" aria-pressed={tf===interval}
@@ -181,6 +227,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC"}:{ru:boolean;initialSymbol
        onClick={()=>toggle(name)}>{name==="ZONES"?t(ru,"Зоны","Zones"):
          name==="TREND"?t(ru,"Тренд","Trend"):name==="FIB"?"Fibonacci":name}</button>)}
     </nav></div>
+   {refreshing&&data?<div className="vc-chart__fetch-state" role="status">{t(ru,"Проверяем новые закрытые свечи…","Checking new closed candles…")}</div>:null}
    {data&&analysis?<><div className="vc-chart__source"><span><i/> HYPERLIQUID / CLOSED
        {cappedOffset>0? <b className="vc-chart__replay-badge">{t(ru,"ИСТОРИЯ · БЕЗ БУДУЩИХ СВЕЧЕЙ","HISTORICAL · NO FUTURE BARS")}</b>:null}
      </span>
