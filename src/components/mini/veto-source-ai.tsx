@@ -25,7 +25,7 @@ export function SourceAI({ ru }: { ru: boolean }) {
   );
   return <>
     <SectionHeading kicker="VETO / AI" title={words(ru, "Спроси VETO", "Ask VETO")}
-      body={words(ru, "В Telegram доступна ограниченная, основанная на источниках система объяснений. Полный оригинальный VETO AI работает в веб-версии.", "Telegram offers bounded, source-based explanations. The original full VETO AI is available on the web edition.")}/>
+      body={words(ru, "Это отдельный помощник по публичным наблюдениям NASA/USGS. Основной VETO Decision Engine к этому чату не подключён, его серверное состояние здесь не подтверждается.", "This is a public NASA/USGS source assistant. The original VETO Decision Engine is not connected to this chat; its server status is not verified here.")}/>
     <Card className="vc-ai-card">
       <div className="vc-ai-avatar"><BrainCircuit size={22}/></div>
       <div className="vc-ai-message"><b>VETO AI / SOURCE MODE</b>
