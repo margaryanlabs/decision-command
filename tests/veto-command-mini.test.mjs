@@ -9,6 +9,7 @@ import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "../src/components/
 import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBars,analyzeAutoChart } from "../src/domain/veto-auto-chart-analysis.ts";
 import { explainVetoChart } from "../src/domain/veto-chart-explainer.ts";
 import { selectChartReplayCutoff } from "../src/domain/veto-chart-replay.ts";
+import { chartCandleIndexAt } from "../src/domain/veto-chart-hit-test.ts";
 import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket } from "../src/domain/veto-engine-readonly.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
@@ -1072,4 +1073,20 @@ test("source packet deadline considers displayed admissions and multimodel prove
  assert.match(source,/if\(consensusReady\)requiredDeadlines\.push/);
  assert.match(source,/const validUntil=Math\.min\(now\+25_000,\.\.\.requiredDeadlines\)/);
  assert.match(sourceAi,/freshEnginePacket\(engine\.packet,clock\)/);
+});
+
+test("transformed SVG candle coordinates select only real plotted bars",()=>{
+ for(let i=0;i<100;i++){
+  const x=45+(i+0.5)*814/100;
+  assert.equal(chartCandleIndexAt(x,160,100),i);
+ }
+ for(const [x,y,n] of [[41,130,100],[870,130,100],[50,21,100],[50,338,100],
+  [Number.NaN,80,100],[50,Infinity,100],[50,120,0],[50,120,-1],
+  [50,120,251],[50,120,1.5]])
+  assert.equal(chartCandleIndexAt(x,y,n),null);
+ assert.equal(chartCandleIndexAt(42,22,100),0);
+ assert.equal(chartCandleIndexAt(869,337,100),99);
+ assert.equal(chartCandleIndexAt(44,100,1),0);
+ assert.equal(chartCandleIndexAt(869,100,250),249);
+ assert.match(autoChartUI,/chartCandleIndexAt\(px,py,visible\.length\)/);
 });
