@@ -8,6 +8,7 @@ import { explainVetoChart } from "@/domain/veto-chart-explainer";
 import { selectChartReplayCutoff } from "@/domain/veto-chart-replay";
 import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
 import { VetoEngineReadOnly } from "./veto-engine-readonly";
+import { usePublicEvidenceClock } from "./use-public-evidence-clock";
 import "./veto-auto-chart.css";
 
 type Overlay="EMA"|"ZONES"|"FIB"|"TREND"|"RSI";
@@ -254,6 +255,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true,onAskAI}:{
  const [replayAt,setReplayAt]=useState<number|null>(null);
  const [cycle,setCycle]=useState(0);
  const [load,setLoad]=useState<Load>({key:"",data:null,status:"LOADING",refreshing:false});
+ const sourceNow=usePublicEvidenceClock(active);
  const previousInitialSymbol=useRef(initialSymbol);
  const key=symbol+"/"+interval;
  // Preserve chart controls when navigating between Mini App tabs, but honor a
@@ -312,7 +314,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true,onAskAI}:{
    window.removeEventListener("focus",onForeground);
   };
  },[symbol,interval,key,cycle,active]);
- const data=load.key===key&&load.status==="READY"&&load.data&&load.data.expiresAt>Date.now()?load.data:null;
+ const data=load.key===key&&load.status==="READY"&&load.data&&load.data.expiresAt>sourceNow?load.data:null;
  const refreshing=load.key===key&&load.refreshing;
  const maxOffset=Math.max(0,(data?.bars.length??0)-55);
  // An absolute candle timestamp keeps replay fixed even as new bars arrive.
