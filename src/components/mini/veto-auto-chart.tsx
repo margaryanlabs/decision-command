@@ -7,6 +7,7 @@ import { getVetoAutoChart,type AutoChartResponse } from "./veto-auto-chart.funct
 import { explainVetoChart } from "@/domain/veto-chart-explainer";
 import { selectChartReplayCutoff } from "@/domain/veto-chart-replay";
 import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
+import { VetoEngineReadOnly } from "./veto-engine-readonly";
 import "./veto-auto-chart.css";
 
 type Overlay="EMA"|"ZONES"|"FIB"|"TREND"|"RSI";
@@ -300,6 +301,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
       <p>{t(ru,"Пропущенные или старые данные не дорисовываются. Попробуй другой таймфрейм.",
        "Missing or stale observations are never invented. Try a different timeframe.")}</p>
     </div>}
+   <VetoEngineReadOnly ru={ru} symbol={symbol} active={active}/>
    <footer className="vc-chart__footer"><Eye size={15}/>{t(ru,
     "Обновление каждые ~35 с. Анализ только закрытых свечей, не поток тиков, не финансовый совет и не торговый сигнал.",
     "Refreshed about every 35s. Completed-bar research only; not a tick feed, financial advice or trade signal.")}</footer>
