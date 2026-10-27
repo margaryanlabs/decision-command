@@ -1057,3 +1057,19 @@ test("VETO AI world claims age out while the user keeps the chat open",()=>{
  assert.equal(fresh.evidence.length,1);
  assert.equal(old.evidence.length,0);
 });
+test("Chart hit testing uses SVG coordinate transform, not approximate CSS pixel scaling",()=>{
+ assert.match(autoChartUI,/const matrix=svg\.getScreenCTM\(\)/);
+ assert.match(autoChartUI,/const point=svg\.createSVGPoint\(\)/);
+ assert.match(autoChartUI,/point\.x=event\.clientX/);
+ assert.match(autoChartUI,/point\.y=event\.clientY/);
+ assert.match(autoChartUI,/point\.matrixTransform\(matrix\.inverse\(\)\)/);
+ assert.doesNotMatch(autoChartUI,/\(event\.clientX-rect\.left\)\/rect\.width\*960/);
+});
+test("source packet deadline considers displayed admissions and multimodel provenance",()=>{
+ const source=readFileSync(new URL("../src/domain/veto-engine-readonly.ts",import.meta.url),"utf8");
+ assert.match(source,/ADMISSION_MAX_AGE_MS/);
+ assert.match(source,/timestampMs\(admission\.expires_at\)/);
+ assert.match(source,/if\(consensusReady\)requiredDeadlines\.push/);
+ assert.match(source,/const validUntil=Math\.min\(now\+25_000,\.\.\.requiredDeadlines\)/);
+ assert.match(sourceAi,/freshEnginePacket\(engine\.packet,clock\)/);
+});
