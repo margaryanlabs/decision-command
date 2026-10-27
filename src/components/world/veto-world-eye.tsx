@@ -287,6 +287,7 @@ export function VetoWorldEye({
   const [size,setSize]=useState<Size>(() => compactLayout ? compactEyeSurface(320) : {width:860,height:510});
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
+  const [detailsOpen,setDetailsOpen]=useState(false);
   const [zoom,setZoom]=useState(1);
   const [dragging,setDragging]=useState(false);
   const [imagery,setImagery]=useState<EarthImagery>({blueMarble:null,cityLights:null});
@@ -409,6 +410,7 @@ export function VetoWorldEye({
   };
   const focusPolicy=(publication:PolicyPublication)=>{
     stopInertia();setDragging(false);setSpinning(false);setActivePolicyId(publication.id);setSelectedEventId(null);
+    if(compactLayout)setDetailsOpen(true);
     frame.current.lon=normLon(publication.publisherLon);
     frame.current.lat=clamp(publication.publisherLat*.7,-65,65);
     paint();
@@ -416,6 +418,7 @@ export function VetoWorldEye({
   const focusEvent=(observation:WorldEvent)=>{
     stopInertia();setDragging(false);setSpinning(false);
     setFilter("all");setActivePolicyId(null);setSelectedEventId(observation.id);
+    if(compactLayout)setDetailsOpen(true);
     frame.current.lon=normLon(observation.longitude);
     frame.current.lat=clamp(observation.latitude*.7,-65,65);
     paint();
@@ -435,11 +438,11 @@ export function VetoWorldEye({
   };
   const inspectRadarEvent=(observation:WorldEvent)=>{
     focusEvent(observation);
-    window.requestAnimationFrame(()=>scrollEvidence("veto-eye-stage"));
+    window.requestAnimationFrame(()=>scrollEvidence(compactLayout?"veto-eye-details":"veto-eye-stage"));
   };
   const inspectRadarPolicy=(publication:PolicyPublication)=>{
     focusPolicy(publication);
-    window.requestAnimationFrame(()=>scrollEvidence("veto-eye-stage"));
+    window.requestAnimationFrame(()=>scrollEvidence(compactLayout?"veto-eye-details":"veto-eye-stage"));
   };
   const down=(event:PointerEvent<HTMLCanvasElement>)=>{
     stopInertia();
@@ -562,8 +565,28 @@ export function VetoWorldEye({
           </div>
           <div className="veto-world-eye__coordinate"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(2)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(2)}° {chosen.lon>=0?"E":"W"}</div>
         </div>
+        {compactLayout ? <div className="veto-world-eye__mobile-hubs" aria-label={ru?"Выбрать регион на глобусе":"Choose a world region"}>
+          <div className="veto-world-eye__mobile-hubs-head">
+            <strong>{ru?"Куда посмотреть?":"Explore the world"}</strong>
+            <span>{ru?"Выбери точку · вращай пальцем":"Choose a hub · drag Earth"}</span>
+          </div>
+          <div className="veto-world-eye__mobile-hubs-track">
+            {HUBS.map(hub=><button type="button" key={hub.id} onClick={()=>focus(hub)}
+              aria-pressed={selected===hub.id} title={ru?hub.roleRu:hub.roleEn}>
+              <span aria-hidden="true"/>{ru?hub.ru:hub.en}
+            </button>)}
+          </div>
+        </div> : null}
         {compactLayout ? <div className="veto-world-eye__mobile-radar">{radar}</div> : null}
-        <aside className="veto-world-eye__desk" aria-label={ru?"Финансовые центры":"Financial centers"}>
+        {compactLayout ? <button type="button" className="veto-world-eye__details-toggle"
+          onClick={()=>setDetailsOpen(open=>!open)} aria-expanded={detailsOpen}
+          aria-controls="veto-eye-details">
+          <span><strong>{ru?"Источники, города и детали":"Sources, cities and details"}</strong>
+          <small>{events.length} NASA / USGS · {policyDocs.length} {ru?"публикаций":"bulletins"}</small></span>
+          <span className="veto-world-eye__details-chevron" aria-hidden="true">{detailsOpen?"−":"+"}</span>
+        </button> : null}
+        <aside id={compactLayout?"veto-eye-details":undefined} hidden={compactLayout&&!detailsOpen}
+          className="veto-world-eye__desk" aria-label={ru?"Финансовые центры":"Financial centers"}>
           <div className="veto-world-eye__desk-label">{ru?"ГЕОГРАФИЧЕСКИЕ ОРИЕНТИРЫ":"GEOGRAPHIC REFERENCE"}</div>
           {chosenEvent ? (
             <div className="veto-world-eye__selected-evidence" role="region"

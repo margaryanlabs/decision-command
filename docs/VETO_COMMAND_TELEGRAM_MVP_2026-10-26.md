@@ -116,3 +116,10 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Extract compactEyeSurface card-width sizing (not browser width); validate full globe stays within visible canvas at 240–700px for 0.76×, 1× and 1.23× zoom.
 - Keep original WorldEventsDesk, WorldPolicyDesk, NASA/USGS feeds and public/Telegram restrictions unchanged.
 - This is a visual layout fix; screenshot QA on a real mobile device remains to be done.
+
+
+## V1.9 — Mobile Eye hub quick-navigation and compact source details
+- Original interactive globe now has horizontal, accessible, touch-sized regional shortcuts immediately under Earth. They call original focus(hub) and rotate the existing source-based globe, never a static screenshot.
+- Long city/source detail desk starts collapsed in compact Mini App only. "Sources, cities and details" toggles the full original ledger and all original city entries, with real source counts and ARIA state.
+- Choosing a source observation or official bulletin from the radar auto-expands source detail and scrolls to that region on compact; desktop original Eye retains existing scroll-to-stage.
+- Original WorldEventsDesk and WorldPolicyDesk are unaffected; missing sources still fail closed, no fake trading links. Accessibility, overflow and narrow-screen CSS tests added.

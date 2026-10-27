@@ -357,3 +357,87 @@
 .vc-original-eye.veto-client-shell .veto-world-eye__market>strong{font-size:12px;}
 .vc-original-eye.veto-client-shell .veto-world-eye__market>small{font-size:9px;line-height:1.38;}
 .vc-original-eye.veto-client-shell .veto-world-eye__source-depth>strong{font-size:12px;line-height:1.45;}
+
+
+/* VETO EYE 1.9 — mobile-first globe explorer, original source components.
+ * Horizontal regional shortcuts need only one compact row; the nine original
+ * hub cards and official source ledger remain accessible on demand. */
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs {
+  width:100%;max-width:100%;min-width:0;
+  padding:12px 0 11px;background:#0c141d;
+  border-top:1px solid rgba(166,204,228,.1);
+  border-bottom:1px solid rgba(166,204,228,.11);
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-head {
+  display:flex;justify-content:space-between;align-items:baseline;
+  gap:8px;flex-wrap:wrap;padding:0 13px 8px;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-head strong {
+  font-size:11px;color:#e7eef4;letter-spacing:.01em;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-head span {
+  font-size:9px;color:#91a4b0;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-track {
+  display:flex;align-items:stretch;gap:7px;width:100%;min-width:0;
+  overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+  padding:2px 13px 5px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-track::-webkit-scrollbar {
+  display:none;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-track button {
+  scroll-snap-align:start;flex:0 0 auto;min-height:40px;max-width:180px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid rgba(149,191,207,.16);border-radius:10px;
+  padding:9px 12px;background:#182631;color:#b9c8d2;
+  font-size:11px;line-height:1.25;font-weight:680;white-space:nowrap;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-track button>span {
+  width:5px;height:5px;border-radius:50%;background:#738c9b;flex:0 0 5px;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-track button[aria-pressed="true"] {
+  border-color:rgba(110,222,186,.5);background:#183d39;color:#b9f6de;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-track button[aria-pressed="true"]>span {
+  background:#79e8bc;box-shadow:0 0 9px rgba(94,225,173,.5);
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__details-toggle {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  width:100%;text-align:left;min-height:60px;padding:12px 15px;
+  border:0;border-top:1px solid rgba(166,204,228,.11);
+  border-bottom:1px solid rgba(166,204,228,.11);
+  background:#111c26;color:#e9f0f5;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__details-toggle>span:first-child {
+  display:grid;gap:5px;min-width:0;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__details-toggle strong {
+  font-size:12px;font-weight:760;line-height:1.4;overflow-wrap:anywhere;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__details-toggle small {
+  color:#9badb9;font-size:10px;line-height:1.4;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__details-chevron {
+  display:grid;place-items:center;flex:0 0 28px;height:28px;
+  border:1px solid rgba(158,198,214,.22);border-radius:9px;
+  font-size:20px;font-weight:450;line-height:1;color:#9fdfcc;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__desk[hidden] {
+  display:none!important;
+}
+.vc-original-eye.veto-client-shell #veto-eye-details {
+  scroll-margin-top:85px;
+}
+.vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-track button:focus-visible,
+.vc-original-eye.veto-client-shell .veto-world-eye__details-toggle:focus-visible {
+  outline:2px solid #90dac6;outline-offset:-2px;
+}
+@media (max-width:370px) {
+  .vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-head {
+    gap:4px;
+  }
+  .vc-original-eye.veto-client-shell .veto-world-eye__mobile-hubs-track button {
+    padding-inline:10px;min-height:38px;
+  }
+}

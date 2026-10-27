@@ -304,3 +304,22 @@ test("compact source geometry keeps globe inside all screen widths and zoom leve
     }
   }
 });
+
+
+test("mobile Eye provides tactile regional shortcuts without overwhelming first viewport", () => {
+  const source=readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../src/components/mini/veto-command-mini.css",import.meta.url),"utf8");
+  assert.match(source,/className="veto-world-eye__mobile-hubs-track"/);
+  assert.match(source,/\{HUBS\.map\(hub=><button type="button"/);
+  assert.match(source,/aria-pressed=\{selected===hub\.id\}/);
+  assert.match(source,/onClick=\{\(\)=>focus\(hub\)\}/);
+  assert.match(css,/scroll-snap-type:x proximity/);
+  assert.match(css,/scrollbar-width:none/);
+  assert.match(css,/veto-world-eye__mobile-hubs-track button:focus-visible/);
+  assert.match(source,/aria-controls="veto-eye-details"/);
+  assert.match(source,/aria-expanded=\{detailsOpen\}/);
+  assert.match(source,/hidden=\{compactLayout&&!detailsOpen\}/);
+  assert.match(css,/\.veto-world-eye__desk\[hidden\]\s*\{\s*display:none!important/);
+  assert.match(source,/if\(compactLayout\)setDetailsOpen\(true\)/);
+  assert.match(source,/scrollEvidence\(compactLayout\?"veto-eye-details":"veto-eye-stage"\)/);
+});
