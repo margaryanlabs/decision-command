@@ -27,12 +27,15 @@ export type WorldEventsClientState = WorldEventsSnapshot & {
   refreshing:boolean;
   refresh:()=>void;
 };
-export function useWorldEvents(): WorldEventsClientState {
+export function useWorldEvents(enabled=true): WorldEventsClientState {
   const [snapshot,setSnapshot]=useState<WorldEventsSnapshot>({events:[],feeds:emptyFeeds()});
-  const [refreshing,setRefreshing]=useState(true);
+  const [refreshing,setRefreshing]=useState(enabled);
   const [revision,setRevision]=useState(0);
   const refresh=useCallback(()=>setRevision(x=>x+1),[]);
   useEffect(()=>{
+    // In the Telegram AI chat, do not fetch NASA/USGS for engine-only questions.
+    if(!enabled){setRefreshing(false);return;}
+    setSnapshot({events:[],feeds:emptyFeeds()});
     let alive=true;
     const c=new AbortController();
     let deadline:ReturnType<typeof setTimeout>|null=null;
@@ -96,6 +99,6 @@ export function useWorldEvents(): WorldEventsClientState {
       alive=false;c.abort();if(deadline!==null)clearTimeout(deadline);
       window.clearInterval(interval);
     };
-  },[revision]);
+  },[revision,enabled]);
   return {...snapshot,refreshing,refresh};
 }
