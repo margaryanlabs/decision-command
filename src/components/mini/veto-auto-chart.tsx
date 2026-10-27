@@ -6,6 +6,7 @@ import { AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,analyzeAutoChart,type ChartInte
 import { getVetoAutoChart,type AutoChartResponse } from "./veto-auto-chart.functions";
 import { explainVetoChart } from "@/domain/veto-chart-explainer";
 import { selectChartReplayCutoff } from "@/domain/veto-chart-replay";
+import { chartCandleIndexAt } from "@/domain/veto-chart-hit-test";
 import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
 import { VetoEngineReadOnly } from "./veto-engine-readonly";
 import { usePublicEvidenceClock } from "./use-public-evidence-clock";
@@ -96,10 +97,8 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
     point.x=event.clientX;
     point.y=event.clientY;
     const {x:px,y:py}=point.matrixTransform(matrix.inverse());
-    if(!Number.isFinite(px)||!Number.isFinite(py)||
-       px<42||px>869||py<22||py>337)return;
-    const index=Math.max(0,Math.min(visible.length-1,
-      Math.floor((px-45)/814*visible.length)));
+    const index=chartCandleIndexAt(px,py,visible.length);
+    if(index===null)return;
     const bar=visible[index];
     if(bar)setSelectedAt(bar.at);
    }}
