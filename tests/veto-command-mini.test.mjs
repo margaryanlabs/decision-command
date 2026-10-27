@@ -848,5 +848,10 @@ test("interactive chart inspector shows only selected verified completed candles
   assert.ok(autoChartUI.includes("fmt(inspected."+key+")"),key);
  }
  assert.match(autoChartUI,/visible\.length-1/);
+ assert.match(autoChartUI,/<\/svg>\s*<\/div>\s*<div className="vc-chart__inspector"/);
+ assert.match(autoChartUI,/className="vc-chart__interactive"/);
+ assert.match(visualCss,/\.vc-chart__interactive/);
+ assert.match(visualCss,/\.vc-chart__interactive \.vc-chart__viewport/);
+
  assert.doesNotMatch(autoChartUI,/onClick=\{.*placeOrder/);
 });
