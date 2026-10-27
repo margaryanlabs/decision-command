@@ -716,6 +716,17 @@ test("real VETO public evidence needs fresh heartbeat + safety + state; admissio
  assert.equal(fresh.state,"OBSERVED");
  assert.equal(fresh.workerStatus,"HEALTHY");
  assert.equal(fresh.consensus.state,"READY");
+ const insufficient=projectEngineReadOnly("BTC",{
+  ...rows,consensus:[{...consensus,active_providers:["VETO_CORE"]}],
+ },now);
+ assert.equal(insufficient.state,"OBSERVED");
+ assert.equal(insufficient.consensus.state,"INSUFFICIENT");
+ assert.equal(insufficient.consensus.disagreement,null);
+ const missingScore=projectEngineReadOnly("BTC",{
+  ...rows,consensus:[{...consensus,disagreement_score:Number.NaN}],
+ },now);
+ assert.equal(missingScore.consensus.state,"INSUFFICIENT");
+
  assert.equal(fresh.admission.status,"FRESH_PUBLICATION");
  assert.equal(fresh.admission.observedAction,"ENTER_LONG");
  assert.equal(fresh.executionEnabled,false);
