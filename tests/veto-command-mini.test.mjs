@@ -591,7 +591,7 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
   assert.match(pocketLiveUI, /response\.expiresAt>now/);
   assert.match(pocketLiveUI, /document\.addEventListener\("visibilitychange",onForeground\)/);
   assert.match(pocketLiveUI, /document\.removeEventListener\("visibilitychange",onForeground\)/);
-  assert.match(pocketLiveUI, /result=status\.key===key&&status\.result&&status\.result\.expiresAt>Date\.now\(\)/);
+  assert.match(pocketLiveUI, /result=status\.key===key&&status\.result&&status\.result\.expiresAt>sourceNow/);
   assert.doesNotMatch(pocketLiveUI, /Math\.random\(|placeOrder\(|submitOrder\(/);
 });
 
