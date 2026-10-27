@@ -543,3 +543,31 @@ test("LIVE to Chart navigation passes selected asset and chart replay stays poin
   assert.match(autoChartUI,/<ChartCanvas data=\{data\} analysis=\{analysis\}/);
   assert.match(autoChartUI,/<VetoAutoChartEvidence key=\{key\+"\/"\+analysis\.at\}/);
 });
+
+
+test("Telegram chart stays mounted across tabs without background polling", () => {
+  assert.match(view, /chartVisited/);
+  assert.match(view, /hidden=\{tab !== "chart"\}/);
+  assert.match(view, /<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\}/);
+  assert.match(autoChartUI, /if\(!active\)return/);
+  assert.match(autoChartUI, /previousInitialSymbol\.current===initialSymbol/);
+});
+
+test("Auto Chart preserves only unexpired verified candles during refresh and resumes in foreground", () => {
+  assert.match(autoChartUI, /if\(cancelled\|\|inFlight\|\|document\.visibilityState==="hidden"\)return/);
+  assert.match(autoChartUI, /response\.symbol===symbol&&response\.interval===interval/);
+  assert.match(autoChartUI, /response\.expiresAt>now/);
+  assert.match(autoChartUI, /prev\.data\.expiresAt>now/);
+  assert.match(autoChartUI, /document\.addEventListener\("visibilitychange",onForeground\)/);
+  assert.match(autoChartUI, /window\.addEventListener\("focus",onForeground\)/);
+  assert.match(autoChartUI, /document\.removeEventListener\("visibilitychange",onForeground\)/);
+  assert.match(autoChartUI, /window\.removeEventListener\("focus",onForeground\)/);
+  assert.match(autoChartUI, /disabled=\{refreshing\}/);
+});
+
+test("Telegram SDK remounts without removing a shared loading script", () => {
+  assert.match(telegramRoute, /script\.addEventListener\("load", initialize\)/);
+  assert.match(telegramRoute, /script\?\.removeEventListener\("load", initialize\)/);
+  assert.doesNotMatch(telegramRoute, /script\.remove\(\)/);
+  assert.doesNotMatch(telegramRoute, /initDataUnsafe/);
+});
