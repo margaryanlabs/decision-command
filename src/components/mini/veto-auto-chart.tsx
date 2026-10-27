@@ -59,7 +59,7 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
  const grid=[0,1,2,3,4].map(i=>({price:low+(high-low)*i/4,pos:y(low+(high-low)*i/4)}));
  const volumeMax=Math.max(1,...visible.map(c=>c.volume));
  const last=visible.at(-1)!;
- return <div className="vc-chart__viewport" ref={viewport} tabIndex={0} aria-label={t(ru,"График. Прокручивай влево для ранних свечей","Scrollable chart. Move left to see earlier candles")}>
+ return <div className="vc-chart__interactive"><div className="vc-chart__viewport" ref={viewport} tabIndex={0} aria-label={t(ru,"График. Прокручивай влево для ранних свечей","Scrollable chart. Move left to see earlier candles")}>
   <svg viewBox="0 0 960 468" preserveAspectRatio="xMidYMid meet" role="img"
    onClick={event=>{
     const rect=event.currentTarget.getBoundingClientRect();
@@ -141,6 +141,7 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
      <text key={bar.at} x={x(i)} y="464" fill="#a2a6b0" textAnchor="middle" fontSize="10">
        {when(bar.at,data.interval,ru)}</text>:null)}
   </svg>
+  </div>
   <div className="vc-chart__inspector" aria-live="polite">
     <div className="vc-chart__inspector-head">
       <div><strong>{inspected?t(ru,"Выбранная свеча","Selected candle"):t(ru,"Инспектор свечей","Candle inspector")}</strong>
