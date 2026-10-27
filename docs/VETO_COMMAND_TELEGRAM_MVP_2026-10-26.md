@@ -137,3 +137,12 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - A custom premium mobile SVG chart shows verified candles, volume, optional EMA20/50, RSI14, auto-confirmed pivot zones, geometric trendlines, optional swing-anchored Fibonacci; users can navigate earlier observations without client-predicted candles.
 - Deterministic explanation distinguishes model rules from genuine LLM AI. No Elliott wave automation or live order transport claimed in this MVP. No Telegram auth, private account data or server-side trade authorization.
 - 4 new source-level and pure-math test cases integrated into existing prebuild. Do not alter original VETO production.
+
+## V2.2 — Telegram Mini App product boundary and homepage cleanup
+- Canonical repository remains margaryanlabs/decision-command. Work on PR #689 only; do not modify, merge, deploy or migrate production VETO Intelligence or PR #690.
+- Mini App Home is now a fast purpose-built product navigation hub: Chart first, dedicated Eye and AI entries, and Agent; no useWorldEvents subscription, NASA/USGS feed or fake market ticker on first paint. Live/verified recommendations remain clearly NOT CONNECTED while the owner infrastructure is blocked.
+- Removed repetitive global Telegram surface notice and changed the Telegram header identity to VETO; separate mobile-web VETO COMMAND shell stays unchanged.
+- Source Eye remains exclusively under the Eye tab, source-only explanations exclusively under VETO AI, public price/technical analysis under Chart; no invented buy/sell actions, live execution, Telegram account identity or private API keys.
+- New tests assert homepage isolation, route navigation and surface-specific CSS, in the existing test:command-mini prebuild.
+- Release held: do NOT deploy even previews until explicit owner instruction after UX, data contracts, device QA and connector/infra planning.
+- PR #690's independent AutoCharts research prototype is not merged into this branch. A single shared analytic API/engine will be selected after checking data contracts and regression tests, rather than merging two inconsistent implementations.

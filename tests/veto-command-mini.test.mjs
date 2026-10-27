@@ -420,3 +420,29 @@ test("public multi-timeframe server reader is constrained to allowlisted closed 
  assert.match(autoChartUI,/getVetoAutoChart\(\{data:\{symbol,interval\}\}\)/);
  assert.match(autoChartUI,/HYPERLIQUID \/ CLOSED/);
 });
+
+test("Telegram Home is a lightweight navigation hub, never a duplicate VETO Eye feed",()=>{
+  const start=view.indexOf("function WorldNow(");
+  const end=view.indexOf("function WebSignals(",start);
+  const home=view.slice(start,end);
+  assert.ok(start>0&&end>start);
+  assert.match(home,/data-screen="telegram-home"/);
+  assert.match(home,/vc-home-hero/);
+  assert.match(home,/navigate\("chart"\)/);
+  assert.match(home,/navigate\("eye"\)/);
+  assert.match(home,/navigate\("ai"\)/);
+  assert.match(home,/navigate\("agent"\)/);
+  assert.doesNotMatch(home,/useWorldEvents\(|NASA|USGS|events\.slice|useDecisionRadar|<VetoWorldEye|<SourceAI/);
+  assert.doesNotMatch(home,/LONG\/SHORT.*here.*ready|\bENTER_LONG\b|\bENTER_SHORT\b/);
+  assert.match(home,/no.*confirmed|require verified|нет.*провер|не называем данные живыми/i);
+});
+test("Mini App shows one dedicated Eye, one AI and one Chart workspace; Web shell remains separate",()=>{
+  const css=readFileSync(new URL("../src/components/mini/veto-command-mini.css",import.meta.url),"utf8");
+  assert.match(view,/tab === "eye" \? <OriginalEye/);
+  assert.match(view,/tab === "ai" \?/);
+  assert.match(view,/tab === "chart"/);
+  assert.match(view,/surface === "TELEGRAM" \? "VETO" : <>VETO <em>COMMAND<\/em><\/>/);
+  assert.match(css,/\.vc-mini\[data-veto-surface="TELEGRAM"\] \.vc-home/);
+  assert.match(view,/now: words\(ru, "Домой", "Home"\)/);
+  assert.doesNotMatch(view,/surface === "TELEGRAM" \? <p className="vc-surface-note"/);
+});

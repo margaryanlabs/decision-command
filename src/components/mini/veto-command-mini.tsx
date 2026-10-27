@@ -1,8 +1,8 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import {
-  Activity, ArrowRight, ArrowUpRight, Bell, Bot, BrainCircuit, ChevronRight,
+  Activity, ArrowRight, Bot, BrainCircuit, ChevronRight,
   CandlestickChart, CircleHelp, ExternalLink, Globe2, House, Info, LockKeyhole, Radar,
-  RefreshCw, Search, Shield, ShieldAlert, ShieldCheck, Sparkles, UserRound,
+  Search, Shield, ShieldCheck, Sparkles, UserRound,
 } from "lucide-react";
 
 import { useWorldEvents, eventMarketResearchLens } from "@/components/world/use-world-events";
@@ -51,13 +51,6 @@ function SectionHeading({ kicker, title, body }: { kicker: string; title: string
 function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={"vc-card " + className}>{children}</section>;
 }
-function EmptyEvidence({ ru, message }: { ru: boolean; message?: string }) {
-  return <div className="vc-empty" role="status">
-    <ShieldAlert size={23} aria-hidden="true" />
-    <b>{words(ru, "Данные пока не подтверждены", "Evidence is not verified")}</b>
-    <span>{message || words(ru, "VETO не заменяет отсутствующие данные прогнозом.", "VETO never replaces missing evidence with a prediction.")}</span>
-  </div>;
-}
 
 /**
  * Renders only original VETO's server-derived decisions.
@@ -66,36 +59,72 @@ function EmptyEvidence({ ru, message }: { ru: boolean; message?: string }) {
 function WebNow({ ru, navigate, onAskAI }: { ru: boolean; navigate: (tab: CommandTab) => void; onAskAI: (symbol: string) => void }) {
   return <Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandLive ru={ru} onFeed={() => navigate("signals")} onAI={onAskAI} onEye={() => navigate("eye")}/></Suspense>;
 }
+/**
+ * Telegram-only hub. No market/world data fetch runs on the opening screen.
+ * EYE, AI and charts own their heavy data modules and load on explicit tap.
+ */
 function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) => void }) {
-  const { events, feeds, refreshing, refresh } = useWorldEvents();
-  const available = feeds.some(f => f.state === "ready");
-  return <>
-    <SectionHeading kicker="VETO / NOW" title={words(ru, "Мир. Факты. Контекст.", "World. Facts. Context.")}
-      body={words(ru, "Вход в публичный VETO Eye. Подтверждённые наблюдения из официальных источников.", "Public VETO Eye. Verified observations from official sources.")}/>
-    <Card className={"vc-pulse vc-pulse--world " + (available ? "vc-world--observed" : "vc-world--offline")}>
-      <div className="vc-world-aura" aria-hidden="true"><span className="vc-world-aura__orbit a"/><span className="vc-world-aura__orbit b"/><span className="vc-world-aura__center"/></div>
-      <div className="vc-card-top"><span>WORLD INTELLIGENCE</span><span className={"vc-pulse-dot " + (available ? "good" : "off")}>{available ? "SOURCES READY" : "NO DATA"}</span></div>
-      <div className="vc-pulse-core"><strong>{available ? events.length : "—"}</strong><div><b>{words(ru, "географических наблюдений", "geographic observations")}</b>
-      <p>{words(ru, "NASA EONET и USGS. События не считаются торговыми прогнозами.", "NASA EONET and USGS. Events are not trade forecasts.")}</p></div></div>
-      <button type="button" className="vc-chart-entry" onClick={() => navigate("chart")}>
-        <span className="vc-chart-entry__icon"><CandlestickChart size={22}/></span>
-        <span><b>{words(ru,"VETO AUTO CHART","VETO AUTO CHART")}</b>
-          <small>{words(ru,"Настоящие свечи · автоанализ · Fibonacci · RSI","Observed candles · auto analysis · Fibonacci · RSI")}</small></span>
+  return <div className="vc-home" data-screen="telegram-home">
+    <section className="vc-home-hero" aria-label={words(ru, "Главная VETO", "VETO home")}>
+      <div className="vc-home-eyebrow">
+        <span>VETO / INTELLIGENCE OS</span>
+        <span className="vc-home-preview">{words(ru, "ПРЕДПРОСМОТР", "PREVIEW")}</span>
+      </div>
+      <h1>{words(ru, "Видеть больше.\nПонимать глубже.", "See beyond.\nUnderstand more.")}</h1>
+      <p>{words(ru,
+        "Рынок, данные и исследования VETO в одном пространстве. Выбирай инструмент — без лишних панелей и повторов.",
+        "Market observations, data and VETO research in one focused space. Open the tool you need, without duplicated panels.")}</p>
+      <button className="vc-home-feature" type="button" onClick={() => navigate("chart")}>
+        <span className="vc-home-feature-icon"><CandlestickChart size={27}/></span>
+        <span className="vc-home-feature-copy"><small>VETO / AUTO CHART</small>
+          <strong>{words(ru,"Автоанализ графиков","Automatic chart analysis")}</strong>
+          <em>{words(ru,"Свечи · Тренды · Уровни · Fibonacci","Candles · Trends · Levels · Fibonacci")}</em>
+        </span>
         <ArrowRight size={19}/>
       </button>
-      <div className="vc-action-pair">
-        <button type="button" className="vc-primary" onClick={() => navigate("eye")}><Globe2 size={16}/>{words(ru, "Открыть Eye", "Open Eye")}</button>
-        <button type="button" className="vc-secondary" onClick={refresh} disabled={refreshing}><RefreshCw size={16}/>{words(ru, "Обновить", "Refresh")}</button>
+      <div className="vc-home-hero-foot">
+        <span><ShieldCheck size={14}/>{words(ru, "Исследования по данным", "Evidence-based research")}</span>
+        <span>{words(ru, "Без реальных ордеров", "No live orders")}</span>
       </div>
-    </Card>
-    <div className="vc-list-heading"><b>{words(ru, "Последние наблюдения", "Latest observations")}</b><span>{words(ru, "Официальные источники", "Official sources")}</span></div>
-    {!available ? <EmptyEvidence ru={ru} /> : events.length === 0 ? <EmptyEvidence ru={ru} message={words(ru, "В выбранном окне нет проверенных наблюдений.", "No verified observations in this window.")}/> : events.slice(0, 5).map(item =>
-      <a className="vc-event" href={item.sourceUrl} target="_blank" rel="noopener noreferrer" key={item.id}>
-        <span className="vc-event-icon"><Radar size={18}/></span>
-        <span><b>{item.title}</b><small>{item.source} · {observedTime(item.observedAt, ru)}</small></span>
-        <ArrowUpRight size={15}/>
-      </a>)}
-  </>;
+    </section>
+
+    <div className="vc-home-section">
+      <div className="vc-home-section-title"><span>{words(ru, "Пространство VETO", "Explore VETO")}</span>
+        <small>{words(ru, "Каждый инструмент — отдельно", "Dedicated workspaces")}</small></div>
+      <div className="vc-home-grid">
+        <button type="button" className="vc-home-module" onClick={() => navigate("eye")}>
+          <span className="vc-home-module-icon"><Globe2 size={23}/></span>
+          <strong>VETO EYE</strong>
+          <small>{words(ru,"Глобус, события и проверяемые источники","Interactive Earth and source-based observations")}</small>
+          <span className="vc-home-module-open">{words(ru,"Открыть","Open")}<ArrowRight size={14}/></span>
+        </button>
+        <button type="button" className="vc-home-module" onClick={() => navigate("ai")}>
+          <span className="vc-home-module-icon"><BrainCircuit size={23}/></span>
+          <strong>VETO AI</strong>
+          <small>{words(ru,"Объяснение данных и доступных исследований","Explain observed data and available research")}</small>
+          <span className="vc-home-module-open">{words(ru,"Открыть","Open")}<ArrowRight size={14}/></span>
+        </button>
+      </div>
+      <button type="button" className="vc-home-agent" onClick={() => navigate("agent")}>
+        <span className="vc-home-agent-icon"><Bot size={21}/></span>
+        <span><b>VETO AGENT</b>
+          <small>{words(ru,"Контроль рисков и возможности агента — без включённых ордеров",
+            "Risk controls and agent capabilities — no live orders enabled")}</small>
+        </span>
+        <ArrowRight size={17}/>
+      </button>
+    </div>
+
+    <div className="vc-home-status" role="status">
+      <span className="vc-home-status-icon"><Activity size={18}/></span>
+      <div><b>{words(ru,"LIVE и рекомендации — только после проверки источников",
+        "LIVE and recommendations require verified sources")}</b>
+        <p>{words(ru,
+          "Мы не называем данные живыми, пока инфраструктура и оригинальный Decision Engine не подтверждают их актуальность. Случайных LONG/SHORT здесь нет.",
+          "No LIVE label until the infrastructure and original Decision Engine verify freshness. No invented LONG/SHORT signals.")}</p>
+      </div>
+    </div>
+  </div>;
 }
 function WebSignals({ ru }: { ru: boolean }) {
   return <Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandDecisionFeed ru={ru}/></Suspense>;
@@ -201,7 +230,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   // unavailable signal feed; original web feed and navigation stay intact.
   const tabs = COMMAND_TABS.filter(name => surface === "TELEGRAM" ? name !== "signals" : name !== "chart");
   const labels: Record<CommandTab, string> = {
-    now: "NOW", signals: words(ru, "Лента", "Feed"), chart: words(ru,"Чарт","Chart"), eye: "EYE",
+    now: words(ru, "Домой", "Home"), signals: words(ru, "Лента", "Feed"), chart: words(ru,"Чарт","Chart"), eye: "EYE",
     ai: "VETO AI", agent: "AGENT", me: words(ru, "Я", "Me"),
   };
   const openAIFor = (symbol: string) => {
@@ -216,14 +245,14 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     <div className="vc-frame">
       <header className="vc-header">
         <div className="vc-logo"><span className="vc-mark"><Shield size={19}/></span>
-          <div><strong>VETO <em>COMMAND</em></strong><small>INTELLIGENCE BEFORE EXECUTION</small></div>
+          <div><strong>{surface === "TELEGRAM" ? "VETO" : <>VETO <em>COMMAND</em></>}</strong>
+            <small>{surface === "TELEGRAM" ? "INTELLIGENCE / MINI APP" : "INTELLIGENCE BEFORE EXECUTION"}</small></div>
         </div>
         <div className="vc-header-right"><span className="vc-channel">{surface === "TELEGRAM" ? "TG" : "WEB"}</span>
           <button type="button" aria-label={words(ru, "Мой VETO", "My VETO")} onClick={() => navigate("me")}><UserRound size={20}/></button>
         </div>
       </header>
       <main className="vc-main" id="vc-main">
-        {surface === "TELEGRAM" ? <p className="vc-surface-note"><ShieldCheck size={15}/>{words(ru, "VETO Eye и автоанализ свечей · без биржевых ордеров", "VETO Eye and read-only candle analysis · no exchange orders")}</p> : null}
         {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
         {tab === "chart" && commandFeatureEnabled(surface,"PUBLIC_CHART") ? <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}><VetoAutoChart ru={ru}/></Suspense> : null}
