@@ -10,6 +10,7 @@ import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBa
 import { explainVetoChart } from "../src/domain/veto-chart-explainer.ts";
 import { selectChartReplayCutoff } from "../src/domain/veto-chart-replay.ts";
 import { projectEngineReadOnly,explainEngineReadOnly } from "../src/domain/veto-engine-readonly.ts";
+import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
 
 import {
@@ -596,7 +597,7 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
 test("Telegram source AI and full globe styles are loaded only when their tabs open", () => {
   assert.match(view,/import\("\.\/veto-source-ai"\)/);
   assert.match(view,/<SourceAI ru=\{ru\}\/>/);
-  assert.match(sourceAi,/useWorldEvents\(\)/);
+  assert.match(sourceAi,/useWorldEvents\(Boolean\(question&&intent\.kind==="WORLD"\)\)/);
   assert.match(sourceAi,/answerWorldQuestion\(/);
   assert.doesNotMatch(view,/import \{ useWorldEvents/);
   assert.doesNotMatch(view,/^import ["']@\/components\/world\/veto-world-eye\.css/m);
@@ -752,4 +753,37 @@ test("Telegram VETO Core gateway is limited to known public views, with no mutat
  assert.match(autoChartUI,/<VetoEngineReadOnly ru=\{ru\} symbol=\{symbol\} active=\{active\}/);
  assert.match(sourceAi,/explainEngineReadOnly/);
  assert.match(domain,/executionEnabled:false/);
+});
+
+test("VETO AI routes financial questions without manufacturing market evidence",()=>{
+ assert.deepEqual(routeVetoAiQuestion("Что VETO говорит по BTC?"),{
+  kind:"ENGINE",symbol:"BTC",representative:false,
+ });
+ assert.deepEqual(routeVetoAiQuestion("А Ethereum?"),{
+  kind:"ENGINE",symbol:"ETH",representative:false,
+ });
+ assert.deepEqual(routeVetoAiQuestion("Работает ли движок VETO?"),{
+  kind:"ENGINE",symbol:"BTC",representative:true,
+ });
+ assert.deepEqual(routeVetoAiQuestion("Почему рынок падает?"),{kind:"NEEDS_ASSET"});
+ assert.deepEqual(routeVetoAiQuestion("Какой прогноз по криптовалютам?"),{kind:"NEEDS_ASSET"});
+ assert.deepEqual(routeVetoAiQuestion("Какие землетрясения сейчас?"),{kind:"WORLD"});
+ assert.deepEqual(routeVetoAiQuestion("Какие источники?"),{kind:"WORLD"});
+ assert.match(sourceAi,/intent\.kind==="NEEDS_ASSET"/);
+ assert.match(sourceAi,/clock-engine\.packet\.checkedAt<=25_000/);
+ assert.match(sourceAi,/document\.addEventListener\("visibilitychange",onForeground\)/);
+ assert.match(sourceAi,/document\.removeEventListener\("visibilitychange",onForeground\)/);
+});
+
+test("public world events are demand-driven and original engine queries have bounded timeouts",()=>{
+ const hook=readFileSync(new URL("../src/components/world/use-world-events.ts",import.meta.url),"utf8");
+ const api=readFileSync(new URL("../src/components/mini/veto-engine-readonly.functions.ts",import.meta.url),"utf8");
+ assert.match(hook,/useWorldEvents\(enabled=true\)/);
+ assert.match(hook,/if\(!enabled\)\{setRefreshing\(false\);return;\}/);
+ assert.match(sourceAi,/useWorldEvents\(Boolean\(question&&intent\.kind==="WORLD"\)\)/);
+ assert.match(api,/const timer=setTimeout\(\(\)=>controller\.abort\(\),timeoutMs\)/);
+ assert.match(api,/finally\{clearTimeout\(timer\);\}/);
+ assert.match(api,/let runtime:RuntimeHealth\[\]\|null=null/);
+ assert.match(api,/if\(!alive\)/);
+ assert.doesNotMatch(api,/service_role|executeOrder\(|placeOrder\(/);
 });
