@@ -73,7 +73,7 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
       <div className="vc-home-orbit" aria-hidden="true">
         <div className="vc-home-orbit__ring vc-home-orbit__ring--outer"/>
         <div className="vc-home-orbit__ring vc-home-orbit__ring--inner"/>
-        <div className="vc-home-orbit__center"><span>V</span></div>
+        <div className="vc-home-orbit__center"><img src="/veto-mark.svg" alt="" className="vc-home-orbit__brand" width={66} height={66} draggable={false}/></div>
         <span className="vc-home-orbit__star vc-home-orbit__star--a"/>
         <span className="vc-home-orbit__star vc-home-orbit__star--b"/>
         <span className="vc-home-orbit__crosshair">+</span>
@@ -83,7 +83,7 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
         <span className="vc-home-preview">{words(ru, "ИССЛЕДОВАТЕЛЬСКИЙ РЕЖИМ", "RESEARCH MODE")}</span>
       </div>
       <div className="vc-home-edition">{words(ru,"Мобильный командный центр", "Mobile intelligence terminal")} <span> / VETO 2026</span></div>
-      <h1>{words(ru, "Видеть больше.\nПонимать глубже.", "See beyond.\nUnderstand more.")}</h1>
+      <h1>{words(ru, "Рынок. Факты.\nКонтроль.", "Markets. Evidence.\nControl.")}</h1>
       <div className="vc-home-hairline" aria-hidden="true"/>
       <p>{words(ru,
         "Рынок, данные и исследования VETO в одном пространстве. Выбирай инструмент — без лишних панелей и повторов.",
@@ -114,27 +114,21 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
       <div className="vc-home-section-title"><span><i>02 / </i>{words(ru, "Пространство VETO", "Explore VETO")}</span>
         <small>{words(ru, "Каждый инструмент — отдельно", "Dedicated workspaces")}</small></div>
       <div className="vc-home-grid">
-        <button type="button" className="vc-home-module vc-home-module--eye" onClick={() => navigate("eye")}>
-          <span className="vc-home-module-icon"><Globe2 size={23}/></span>
-          <strong>VETO EYE</strong>
-          <small>{words(ru,"Глобус, события и проверяемые источники","Interactive Earth and source-based observations")}</small>
-          <span className="vc-home-module-open">{words(ru,"Открыть","Open")}<ArrowRight size={14}/></span>
-        </button>
+
         <button type="button" className="vc-home-module vc-home-module--ai" onClick={() => navigate("ai")}>
           <span className="vc-home-module-icon"><BrainCircuit size={23}/></span>
           <strong>VETO AI</strong>
           <small>{words(ru,"Объяснение данных и доступных исследований","Explain observed data and available research")}</small>
           <span className="vc-home-module-open">{words(ru,"Открыть","Open")}<ArrowRight size={14}/></span>
         </button>
+        <button type="button" className="vc-home-module vc-home-module--agent" onClick={() => navigate("agent")}>
+          <span className="vc-home-module-icon"><Bot size={23}/></span>
+          <strong>VETO AGENT</strong>
+          <small>{words(ru,"Контроль полномочий · исполнение отключено",
+            "Execution controls · orders disabled")}</small>
+          <span className="vc-home-module-open">{words(ru,"Открыть","Open")}<ArrowRight size={14}/></span>
+        </button>
       </div>
-      <button type="button" className="vc-home-agent" onClick={() => navigate("agent")}>
-        <span className="vc-home-agent-icon"><Bot size={21}/></span>
-        <span><b>VETO AGENT <span className="vc-home-agent__index">04 / CONTROL</span></b>
-          <small>{words(ru,"Контроль рисков и возможности агента — без включённых ордеров",
-            "Risk controls and agent capabilities — no live orders enabled")}</small>
-        </span>
-        <ArrowRight size={17}/>
-      </button>
     </div>
 
     <div className="vc-home-status" role="status">
@@ -257,10 +251,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     <div className="vc-frame">
       <header className="vc-header">
         <div className="vc-logo"><span className="vc-mark" aria-label="VETO">
-          {surface === "TELEGRAM" ? <svg className="vc-mark__monogram" viewBox="0 0 32 32" role="img" aria-label="VETO logo">
-            <path d="M4 6 L14.8 26 L28 6" fill="none" stroke="currentColor" strokeWidth="4.8" strokeLinecap="square" strokeLinejoin="bevel"/>
-            <path d="M12 6 L17.5 17.8" fill="none" stroke="#ffdece" strokeWidth="2.1" strokeLinecap="round" opacity=".95"/>
-          </svg> : <Shield size={19}/>}</span>
+          {surface === "TELEGRAM" ? <img src="/veto-mark.svg" alt="" className="vc-mark__asset" width={40} height={40} draggable={false}/> : <Shield size={19}/>}</span>
           <div><strong>{surface === "TELEGRAM" ? "VETO" : <>VETO <em>COMMAND</em></>}</strong>
             <small>{surface === "TELEGRAM" ? "INTELLIGENCE / MINI APP" : "INTELLIGENCE BEFORE EXECUTION"}</small></div>
         </div>
@@ -301,7 +292,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         </div> : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
-        <div className="vc-footer">VETO COMMAND <span>·</span> {words(ru, "Информация, не гарантия результата", "Information, not a guarantee of performance")}</div>
+        <div className="vc-footer">{surface === "TELEGRAM" ? "VETO INTELLIGENCE" : "VETO COMMAND"} <span>·</span> {words(ru, "Информация, не гарантия результата", "Information, not a guarantee of performance")}</div>
       </main>
       <nav className="vc-nav" aria-label={words(ru, "Разделы", "Navigation")}>
         {tabs.map(name => { const Icon = TABS[name]; return <button type="button" key={name} className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined}
