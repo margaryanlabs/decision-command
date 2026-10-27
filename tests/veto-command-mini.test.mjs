@@ -597,7 +597,7 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
 
 test("Telegram source AI and full globe styles are loaded only when their tabs open", () => {
   assert.match(view,/import\("\.\/veto-source-ai"\)/);
-  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}\/>/);
+  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\}\/>/);
   assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
   assert.match(sourceAi,/answerWorldQuestion\(/);
   assert.doesNotMatch(view,/import \{ useWorldEvents/);
@@ -906,7 +906,7 @@ test("Telegram AI preserves its question when switching tabs but stops polling w
  assert.match(view,/if \(next === "ai"\) setAiVisited\(true\)/);
  assert.match(view,/tab === "ai" \|\| aiVisited/);
  assert.match(view,/<div hidden=\{tab !== "ai"\}>/);
- assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}\/>/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\}\/>/);
  assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion \}/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\)return/);
  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
@@ -937,10 +937,10 @@ test("Chart to SourceAI passes chosen asset with correct Back history and no exe
  assert.match(autoChartUI,/onClick=\{\(\)=>onAskAI\(symbol\)\}/);
  assert.match(autoChartUI,/className="vc-chart__ask-core"/);
  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
- assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}\/>/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\}\/>/);
  assert.match(view,/navigate\("ai"\)/);
  assert.match(sourceAi,/setQuestion\(initialQuestion\.trim\(\)\.slice\(0,300\)\)/);
- assert.match(sourceAi,/\[initialQuestion\]/);
+ assert.match(sourceAi,/\[initialQuestion,initialQuestionRevision\]/);
  assert.doesNotMatch(view+autoChartUI+sourceAi,/submitOrder\(|placeOrder\(/);
 });
 
@@ -985,4 +985,13 @@ test("LIVE handoff applies the chosen asset even when prior handoff reused the s
  assert.match(autoChartUI,/previousSelection=useRef\(\{symbol:initialSymbol,revision:selectionRevision\}\)/);
  assert.match(autoChartUI,/previousSelection\.current\.revision===selectionRevision/);
  assert.match(autoChartUI,/\[initialSymbol,selectionRevision\]/);
+});
+
+test("Chart to AI handoff revives the selected asset even when the same question was shown before",()=>{
+ assert.match(view,/const \[aiHandoffId,setAiHandoffId\]=useState\(0\)/);
+ assert.match(view,/setAiHandoffId\(id=>id\+1\)/);
+ assert.match(view,/initialQuestionRevision=\{aiHandoffId\}/);
+ assert.match(sourceAi,/initialQuestionRevision=0/);
+ assert.match(sourceAi,/\[initialQuestion,initialQuestionRevision\]/);
+ assert.doesNotMatch(view,/\/ 26\.10/);
 });
