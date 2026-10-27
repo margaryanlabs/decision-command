@@ -18,6 +18,8 @@ export type EngineReadOnlyPacket={
   state:EngineSourceState;
   reason:string;
   checkedAt:number;
+  /** Hard deadline of the earliest required source, not merely when HTTP returned. */
+  validUntil:number;
   workerHeartbeatAt:number|null;
   workerStatus:string|null;
   marketState:string|null;
@@ -119,8 +121,17 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
  const consensusReady=consensusFresh&&consensusRow?.state==="READY"&&
    consensusProviders.includes("VETO_CORE")&&consensusProviders.includes("KRONOS")&&
    finiteRange(consensusRow?.disagreement_score,0,100);
+ // The UI must not claim a fresh Engine source until its HTTP packet expires
+ // if heartbeat, safety or market state evidence expires sooner. Strictly
+ // exclude the exact expiry boundary (timestamps have no grace beyond it).
+ const requiredDeadlines=source==="OBSERVED"?[
+   (heartbeatAt??-Infinity)+HEARTBEAT_MAX_AGE_MS,
+   (timestampMs(market?.event_ts)??-Infinity)+SAFETY_MAX_AGE_MS,
+   (timestampMs(safety?.event_ts)??-Infinity)+SAFETY_MAX_AGE_MS,
+ ]:[];
+ const validUntil=Math.min(now+25_000,...requiredDeadlines);
  return {
-  symbol,state:source,reason,checkedAt:now,
+  symbol,state:source,reason,checkedAt:now,validUntil,
   workerHeartbeatAt:heartbeatAt,workerStatus:safeStr(worker?.status)??null,
   marketState:source==="OBSERVED"?safeStr(market?.market_state):null,
   marketStateAt:source==="OBSERVED"?timestampMs(market?.event_ts)??null:null,
@@ -143,6 +154,14 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
   executionEnabled:false,
   source:"VETO_PUBLIC_READ_MODEL",
  };
+}
+
+/** A packet is verifiable only while its underlying required publications remain fresh. */
+export function freshEnginePacket(packet:EngineReadOnlyPacket|null,now:number):packet is EngineReadOnlyPacket{
+ return packet!==null&&Number.isFinite(now)&&Number.isFinite(packet.checkedAt)&&
+  Number.isFinite(packet.validUntil)&&
+  packet.checkedAt<=now+1_000&&packet.checkedAt>=now-25_000&&
+  packet.validUntil>now;
 }
 
 /** Explanations never upgrade publication freshness into execution permission. */
