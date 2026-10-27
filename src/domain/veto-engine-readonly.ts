@@ -84,9 +84,12 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
    (a.direction==="long"||a.direction==="short"))
   .sort((a,b)=>(timestampMs(b.event_ts)??0)-(timestampMs(a.event_ts)??0));
  // Only original trustedAdmission rules can validate published evidence.
- const admission=source==="OBSERVED"&&market?.market_state==="READY"&&
-   safety?.verdict==="CLEAN"?
-   selected.find(a=>trustedAdmission(a,now))??null:null;
+ const trustedRows=source==="OBSERVED"&&market?.market_state==="READY"&&
+   safety?.verdict==="CLEAN"?selected.filter(a=>trustedAdmission(a,now)):[];
+ // Opposing fresh admissions must never be collapsed into one direction.
+ const conflicting=trustedRows.some(a=>a.action==="ENTER_LONG")&&
+   trustedRows.some(a=>a.action==="ENTER_SHORT");
+ const admission=conflicting?null:trustedRows[0]??null;
  const consensusRow=(rows.consensus??[]).find(c=>c?.instrument_id===canonicalInstrumentId(symbol))??null;
  const consensusAt=timestampMs(consensusRow?.observed_at)??null;
  const consensusFresh=source==="OBSERVED"&&rows.consensus!==null&&consensusRow!==null&&
