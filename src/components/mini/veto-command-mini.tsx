@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
+import { VetoMiniBoundary } from "./veto-mini-boundary";
 import {
   TELEGRAM_NAV_TABS, WEB_NAV_TABS, commandFeatureEnabled, type CommandSurface,
   type CommandTab,
@@ -52,7 +53,7 @@ function Card({ children, className = "" }: { children: ReactNode; className?: s
  * No client model, invented levels, order APIs, or cached LIVE promotion.
  */
 function WebNow({ ru, navigate, onAskAI }: { ru: boolean; navigate: (tab: CommandTab) => void; onAskAI: (symbol: string) => void }) {
-  return <Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandLive ru={ru} onFeed={() => navigate("signals")} onAI={onAskAI} onEye={() => navigate("eye")}/></Suspense>;
+  return <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandLive ru={ru} onFeed={() => navigate("signals")} onAI={onAskAI} onEye={() => navigate("eye")}/></Suspense></VetoMiniBoundary>;
 }
 /**
  * Telegram-only hub. No market/world data fetch runs on the opening screen.
@@ -129,7 +130,7 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
   </div>;
 }
 function WebSignals({ ru }: { ru: boolean }) {
-  return <Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandDecisionFeed ru={ru}/></Suspense>;
+  return <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandDecisionFeed ru={ru}/></Suspense></VetoMiniBoundary>;
 }
 function RestrictedSignals({ ru }: { ru: boolean }) {
   return <><SectionHeading kicker="VETO / INTELLIGENCE" title={words(ru, "Наблюдать, не торговать.", "Observe, not trade.")}
@@ -139,7 +140,7 @@ function RestrictedSignals({ ru }: { ru: boolean }) {
 }
 function OriginalEye({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
   return <>
-    <div className="vc-original-eye veto-client-shell"><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Готовим глобус VETO Eye", "Preparing VETO Eye")} />}><VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode worldOnly={surface === "TELEGRAM"} compactLayout /></Suspense></div>
+    <div className="vc-original-eye veto-client-shell"><VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Готовим глобус VETO Eye", "Preparing VETO Eye")} />}><VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode worldOnly={surface === "TELEGRAM"} compactLayout /></Suspense></VetoMiniBoundary></div>
     {surface === "WEB" ? <div className="vc-original-deep-links">
       <a className="vc-highlight-link" href="/gods-eye"><Radar size={18}/>{words(ru, "Оригинальный God’s Eye — торговая аналитика", "Original God’s Eye — market analytics")}<ChevronRight size={16}/></a>
       <a className="vc-highlight-link" href="/intelligence"><BrainCircuit size={18}/>{words(ru, "Оригинальный Financial Intelligence", "Original Financial Intelligence")}<ChevronRight size={16}/></a>
@@ -214,19 +215,19 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
         {surface === "TELEGRAM" && (tab === "live" || liveVisited) ?
           <div hidden={tab !== "live"}>
-            <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}>
+            <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}>
               <VetoPocketLive ru={ru} active={tab === "live"} onChart={asset => { setChartSymbol(asset); navigate("chart"); }}/>
-            </Suspense>
+            </Suspense></VetoMiniBoundary>
           </div> : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
         {(tab === "chart" || (surface === "TELEGRAM" && chartVisited)) && commandFeatureEnabled(surface,"PUBLIC_CHART") ?
           <div hidden={tab !== "chart"}>
-            <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}>
+            <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}>
               <VetoAutoChart ru={ru} initialSymbol={chartSymbol} active={tab === "chart"}/>
-            </Suspense>
+            </Suspense></VetoMiniBoundary>
           </div> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
-        {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></div> : <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru}/></Suspense>) : null}
+        {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></VetoMiniBoundary></div> : <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru}/></Suspense></VetoMiniBoundary>) : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
         <div className="vc-footer">VETO COMMAND <span>·</span> {words(ru, "Информация, не гарантия результата", "Information, not a guarantee of performance")}</div>
