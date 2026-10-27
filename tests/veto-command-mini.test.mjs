@@ -640,7 +640,7 @@ test("point-in-time chart answers use only a selected verified analysis and disc
   const time=new Date(cutoff.at).toISOString().slice(0,16).replace("T"," ");
   assert.ok(fib.answer.includes(time));
   assert.match(autoChartUI,/explainVetoChart\(question,analysis,\{symbol,interval\},ru\)/);
-  assert.match(autoChartUI,/<ChartQuestions key=\{key\+"\/"\+analysis\.at\}/);
+  assert.match(autoChartUI,/<ChartQuestions key=\{key\} analysis=/);
 });
 
 test("public source answers never decorate unsupported questions with unrelated events",()=>{
@@ -851,6 +851,10 @@ test("interactive chart inspector shows only selected verified completed candles
   assert.ok(autoChartUI.includes("fmt(inspected."+key+")"),key);
  }
  assert.match(autoChartUI,/visible\.length-1/);
+ assert.match(autoChartUI,/<ChartCanvas key=\{key\} data=\{data\}/);
+ assert.match(autoChartUI,/analysis\.ema20\.at\(-1\)==null\?"—"/);
+ assert.match(autoChartUI,/analysis\.ema50\.at\(-1\)==null\?"—"/);
+
  assert.match(autoChartUI,/<\/svg>\s*<\/div>\s*<div className="vc-chart__inspector"/);
  assert.match(autoChartUI,/className="vc-chart__interactive"/);
  assert.match(visualCss,/\.vc-chart__interactive/);
