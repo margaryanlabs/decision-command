@@ -63,3 +63,12 @@ This is a working implementation branch with outstanding QA, not a certified pro
 - New regression fixtures cover an older ENTER superseded by WAIT, invalid latest admission, newer INSUFFICIENT consensus, foreground clock wiring and expiry paths.
 - Historical Vercel ERROR previews showed test assertion mismatch and TS4111 index-access errors; these involved previous commits, not the current HEAD. A later old preview succeeded, but **no current build is certified**.
 - Device verification: foreground / background transitions, stalled server, stale cached candles, engine heartbeat recovery, contradictory admission publications, and chart questions must all fail closed.
+
+## 28 October — repeated handoff and brand isolation regression review
+
+- Chart selection is keyed by both asset and an explicit LIVE navigation revision. A user may manually select ETH on Chart and later return from LIVE with BTC even when BTC was also the previous handoff; the selection now resets correctly on **every** explicit LIVE tap, never on unrelated rerenders.
+- Chart → AI now passes an explicit question revision. A second request about the same asset reselects it even if a different question was typed in between; the persistent chat draft remains preserved during ordinary tab switches.
+- The hero label is evergreen `VETO 2026`; it no longer displays a stale hard-coded 26 October date.
+- **Shared-component scope:** inline V logo and read-only badge render only on the TELEGRAM surface. The original WEB header keeps the shield and is not incorrectly labeled READ ONLY.
+- Run smoke scenarios: LIVE(BTC) → Chart → manual Chart(ETH) → LIVE(BTC) → Chart(BTC); Chart(BTC) → AI → user types unrelated question → Chart(BTC) → AI(BTC); navigate original /command-web and check its untouched identity.
+- Static GitHub source checks are not a full test run, TypeScript compilation, rendered screenshot or mobile user acceptance.
