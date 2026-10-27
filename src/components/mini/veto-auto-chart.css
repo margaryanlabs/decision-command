@@ -94,3 +94,14 @@
 .vc-chart__back-live{min-height:44px;border:1px solid rgba(255,142,119,.3);
  border-radius:12px;background:#382725;color:#f5b4a4;padding:11px 14px;
  font-size:11px;font-weight:750}
+
+/* Contextual VETO AI path retains exact selected asset; no trade execution. */
+.vc-chart__ask-core{
+ display:inline-flex;align-items:center;justify-content:center;gap:10px;
+ min-height:46px;margin-top:18px;padding:12px 15px;border-radius:13px;
+ border:1px solid rgba(244,161,138,.3);
+ background:rgba(232,151,137,.13);color:#ffd0c1;font-size:12px;font-weight:760;
+ transition:background .18s,border-color .18s;
+}
+.vc-chart__ask-core svg:last-child{margin-left:auto}
+@media(hover:hover){.vc-chart__ask-core:hover{background:rgba(232,151,137,.21);border-color:rgba(244,161,138,.5)}}
