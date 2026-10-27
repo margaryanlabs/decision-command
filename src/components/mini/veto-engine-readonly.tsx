@@ -49,6 +49,16 @@ export function VetoEngineReadOnly({ru,symbol,active=true}:{
   load.packet:null;
  const state=packet?.state??"OFFLINE";
  const operational=state==="OBSERVED";
+ const pending=load.loading&&!packet;
+ const unavailable=!pending&&state==="OFFLINE";
+ const diagnostics=packet?.reason==="READ_MODEL_UNREACHABLE"?
+  msg(ru,"Публичная база сейчас недоступна. Анализ свечей остаётся отдельной функцией.",
+    "The public database is unavailable. Candle research remains a separate feature."):
+  packet?.reason==="WORKER_HEARTBEAT_MISSING_OR_STALE"?
+  msg(ru,"Нет свежего heartbeat. Подключение к базе само по себе не означает, что рабочий движок запущен.",
+    "No fresh heartbeat. A database connection alone does not prove the engine worker is running."):
+  msg(ru,"Нет подтверждённых свежих публикаций движка. Статус и решения не подменяются примерными данными.",
+    "No confirmed fresh engine publication. Status and decisions are not replaced with sample data.");
  return <section className="vc-engine" aria-label={msg(ru,"Двигатель VETO — проверка","VETO engine verification")}>
   <header className="vc-engine__header">
    <span className="vc-engine__icon">{operational?<ShieldCheck size={20}/>:<ServerOff size={20}/>}</span>
@@ -56,14 +66,20 @@ export function VetoEngineReadOnly({ru,symbol,active=true}:{
    <button type="button" aria-label={msg(ru,"Проверить движок снова","Recheck engine")}
     disabled={load.loading} onClick={()=>setVersion(x=>x+1)}><RefreshCw size={17}/></button>
   </header>
-  <div className="vc-engine__status" data-state={state}>
+  <div className="vc-engine__status" data-state={state} role="status" aria-live="polite">
    <Activity size={15}/>
-   <strong>{load.loading&&!packet?msg(ru,"ПРОВЕРКА","CHECKING"):
+   <strong>{pending?msg(ru,"ПРОВЕРКА","CHECKING"):
     state==="OBSERVED"?msg(ru,"СВЕЖИЕ ПУБЛИКАЦИИ","FRESH PUBLICATIONS"):
     state==="DEGRADED"?msg(ru,"ДАННЫЕ НЕ ПОДТВЕРЖДЕНЫ","DATA UNVERIFIED"):
     msg(ru,"ДВИЖОК НЕ ПОДТВЕРЖДЁН","ENGINE NOT VERIFIED")}</strong>
   </div>
-  {packet?<div className="vc-engine__grid">
+  {unavailable?<div className="vc-engine__standby">
+    <span className="vc-engine__standby-mark"><ServerOff size={24}/></span>
+    <div><strong>{msg(ru,"Режим ожидания подключения","Waiting for verified connection")}</strong>
+      <p>{diagnostics}</p><small>{msg(ru,"Можно пользоваться Chart, публичными событиями и интерфейсом без Supabase.",
+        "Chart, public world observations and navigation can be used without Supabase.")}</small></div>
+  </div>:null}
+  {packet&&state!=="OFFLINE"?<div className="vc-engine__grid">
     <div><span>{msg(ru,"Рабочий процесс","Worker")}</span>
       <b>{packet.workerStatus??"—"}</b><small>{utc(packet.workerHeartbeatAt,ru)}</small></div>
     <div><span>MARKET STATE</span>
