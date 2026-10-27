@@ -9,6 +9,7 @@ import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "../src/components/
 import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBars,analyzeAutoChart } from "../src/domain/veto-auto-chart-analysis.ts";
 import { explainVetoChart } from "../src/domain/veto-chart-explainer.ts";
 import { selectChartReplayCutoff } from "../src/domain/veto-chart-replay.ts";
+import { projectEngineReadOnly,explainEngineReadOnly } from "../src/domain/veto-engine-readonly.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
 
 import {
@@ -685,4 +686,70 @@ test("historical replay anchor remains fixed when new candles arrive",()=>{
  assert.match(autoChartUI,/selectChartReplayCutoff\(data\?\.bars\?\?\[\],replayAt\)/);
  assert.match(autoChartUI,/setReplayAt\(data!\.bars\[data!\.bars\.length-1-next\]!\.at\)/);
  assert.match(autoChartUI,/replay\.missing&&data/);
+});
+
+test("original VETO server read model fails closed when worker or public views are missing",()=>{
+ const now=1_900_000_000_000,empty={runtime:null,state:null,safety:null,admission:null,consensus:null};
+ const result=projectEngineReadOnly("BTC",empty,now);
+ assert.equal(result.state,"OFFLINE");
+ assert.equal(result.marketState,null);
+ assert.equal(result.admission.status,"UNVERIFIED");
+ assert.equal(result.executionEnabled,false);
+ assert.match(explainEngineReadOnly(result,true),/не подтверждена/);
+ assert.throws(()=>projectEngineReadOnly("UNKNOWN",empty,now),/ENGINE_SYMBOL_NOT_ALLOWED/);
+});
+test("real VETO public evidence needs fresh heartbeat + safety + state; admission remains non-executable",()=>{
+ const now=1_900_000_000_000,stamp=(delta)=>new Date(now+delta).toISOString();
+ const runtime={worker_id:"core-1",heartbeat_at:stamp(-2000),status:"HEALTHY"};
+ const state={symbol:"BTC",event_ts:stamp(-2000),market_state:"READY",
+  data_quality_score:96,data_quality_status:"GOOD"};
+ const safety={symbol:"BTC",event_ts:stamp(-2000),verdict:"CLEAN",safety_score:92};
+ const admission={symbol:"BTC",direction:"long",event_ts:stamp(-1500),expires_at:stamp(12000),
+   action:"ENTER_LONG",candidate_action:"ENTER_LONG",score:84,confidence:.77,evidence_coverage:85,
+   hard_vetoes:[],review_reasons:[],reevaluate_when:["NEXT_EVIDENCE"],factors:{quality:80},
+   model_version:"read-model-1"};
+ const consensus={instrument_id:"BTC-USDT:perpetual",observed_at:stamp(-15000),
+   state:"READY",disagreement_score:12,active_providers:["VETO_CORE","KRONOS"]};
+ const rows={runtime:[runtime],state:[state],safety:[safety],admission:[admission],consensus:[consensus]};
+ const fresh=projectEngineReadOnly("BTC",rows,now);
+ assert.equal(fresh.state,"OBSERVED");
+ assert.equal(fresh.workerStatus,"HEALTHY");
+ assert.equal(fresh.consensus.state,"READY");
+ assert.equal(fresh.admission.status,"FRESH_PUBLICATION");
+ assert.equal(fresh.admission.observedAction,"ENTER_LONG");
+ assert.equal(fresh.executionEnabled,false);
+ assert.match(explainEngineReadOnly(fresh,true),/не торговый допуск/);
+ const blocked=projectEngineReadOnly("BTC",{...rows,runtime:[{...runtime,heartbeat_at:stamp(-100000)}]},now);
+ assert.equal(blocked.state,"OFFLINE");
+ assert.equal(blocked.admission.observedAction,null);
+ const staleState=projectEngineReadOnly("BTC",{...rows,state:[{...state,event_ts:stamp(-16000)}]},now);
+ assert.equal(staleState.state,"DEGRADED");
+ assert.equal(staleState.admission.observedAction,null);
+ const conflict=projectEngineReadOnly("BTC",{...rows,admission:[admission,{
+  ...admission,direction:"short",action:"ENTER_SHORT",candidate_action:"ENTER_SHORT",
+ }]},now);
+ assert.equal(conflict.admission.status,"UNVERIFIED");
+ const missing=projectEngineReadOnly("BTC",{...rows,admission:null},now);
+ assert.equal(missing.state,"DEGRADED");
+ assert.equal(missing.admission.observedAction,null);
+});
+test("Telegram VETO Core gateway is limited to known public views, with no mutation or direct order path",()=>{
+ const api=readFileSync(new URL("../src/components/mini/veto-engine-readonly.functions.ts",import.meta.url),"utf8");
+ const panel=readFileSync(new URL("../src/components/mini/veto-engine-readonly.tsx",import.meta.url),"utf8");
+ const domain=readFileSync(new URL("../src/domain/veto-engine-readonly.ts",import.meta.url),"utf8");
+ for(const view of ["veto_runtime_health_latest","veto_market_state_latest","veto_market_safety_latest",
+  "veto_trade_admission_latest","veto_multimodel_consensus_latest"]){
+  assert.ok(api.includes("/"+view+"?select="),view);
+ }
+ assert.match(api,/fetchPublicReadModelRows/);
+ assert.match(api,/createServerFn\(\{method:"GET"\}\)/);
+ assert.match(api,/PRODUCTION_DECISION_SYMBOLS/);
+ assert.match(api,/Promise\.allSettled/);
+ assert.doesNotMatch(api,/POST|PATCH|DELETE|service_role|supabaseAdmin|placeOrder|tradeExecution/);
+ assert.match(panel,/getVetoEngineReadOnly\(\{data:\{symbol\}\}\)/);
+ assert.match(panel,/document\.visibilityState==="hidden"/);
+ assert.match(pocketLiveUI,/<VetoEngineReadOnly ru=\{ru\} symbol=\{symbol\} active=\{active\}/);
+ assert.match(autoChartUI,/<VetoEngineReadOnly ru=\{ru\} symbol=\{symbol\} active=\{active\}/);
+ assert.match(sourceAi,/explainEngineReadOnly/);
+ assert.match(domain,/executionEnabled:false/);
 });
