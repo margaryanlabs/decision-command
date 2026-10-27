@@ -65,3 +65,28 @@
 .vc-chart__refreshing svg{animation:vc-chart-refresh 1.1s linear infinite}
 @keyframes vc-chart-refresh{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.vc-chart__refreshing svg{animation:none}}
+
+
+/* VETO CHART ANSWERS: explanations stay bound to selected historical bars. */
+.vc-chart__questions{display:flex;flex-direction:column;gap:12px;padding:17px;
+ border:1px solid rgba(255,156,136,.19);border-radius:18px;
+ background:linear-gradient(145deg,#211d23,#16171e);min-width:0}
+.vc-chart__questions-head{display:flex;align-items:flex-start;gap:11px;color:#ffa18f}
+.vc-chart__questions-head>div{display:grid;gap:5px;min-width:0}
+.vc-chart__questions-head strong{font-size:13px;color:#f8f4f5}
+.vc-chart__questions-head small{font-size:8px;color:#ada2ae;line-height:1.6;letter-spacing:.3px}
+.vc-chart__question-options{display:flex;gap:7px;flex-wrap:wrap}
+.vc-chart__question-options button{padding:9px 11px;background:#30272c;
+ border:1px solid rgba(255,255,255,.1);border-radius:10px;
+ color:#ded5d9;min-height:38px;font-size:10px;text-align:left}
+.vc-chart__question-form{display:flex;min-width:0;gap:8px}
+.vc-chart__question-form input{min-width:0;flex:1;min-height:44px;
+ border:1px solid rgba(255,255,255,.15);border-radius:12px;
+ background:#171920;color:#f7f7fa;padding:11px 12px;font-size:11px}
+.vc-chart__question-form button{display:grid;place-items:center;flex:0 0 44px;
+ border:0;border-radius:12px;background:#f48a76;color:#1a0d0e}
+.vc-chart__question-form button:disabled{opacity:.45}
+.vc-chart__answer{border-left:2px solid #e99b88;padding:11px 13px;
+ background:rgba(255,255,255,.026);border-radius:0 12px 12px 0;overflow-wrap:anywhere}
+.vc-chart__answer p{margin:0;color:#e2dfe5;line-height:1.7;font-size:11px;white-space:pre-line}
+.vc-chart__answer small{display:block;color:#a49eaa;line-height:1.6;margin-top:11px;font-size:9px}
