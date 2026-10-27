@@ -78,7 +78,8 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
    ["CLEAN","CAUTION","HIGH_RISK","VETO"].includes(safety.verdict);
  const allCoreReadable=rows.runtime!==null&&rows.state!==null&&rows.safety!==null&&rows.admission!==null;
  const source:EngineSourceState=!heartFresh?"OFFLINE":!allCoreReadable||!stateFresh||!safetyFresh?"DEGRADED":"OBSERVED";
- const reason=!heartFresh?"WORKER_HEARTBEAT_MISSING_OR_STALE":
+ const reason=rows.runtime===null?"READ_MODEL_UNREACHABLE":
+  !heartFresh?"WORKER_HEARTBEAT_MISSING_OR_STALE":
   !allCoreReadable?"READ_MODEL_UNREACHABLE":
   !stateFresh?"MARKET_STATE_MISSING_OR_STALE":
   !safetyFresh?"SAFETY_MISSING_OR_STALE":"FRESH_PUBLIC_EVIDENCE";
