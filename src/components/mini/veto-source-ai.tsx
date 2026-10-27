@@ -17,8 +17,8 @@ function Card({children,className=""}:{children:ReactNode;className?:string}){
   return <section className={"vc-card "+className}>{children}</section>;
 }
 
-export function SourceAI({ ru,active=true,initialQuestion }: {
- ru:boolean;active?:boolean;initialQuestion?:string;
+export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevision=0 }: {
+ ru:boolean;active?:boolean;initialQuestion?:string;initialQuestionRevision?:number;
 }) {
   const [input, setInput] = useState("");
   const [question, setQuestion] = useState("");
@@ -28,7 +28,7 @@ export function SourceAI({ ru,active=true,initialQuestion }: {
     setQuestion(initialQuestion.trim().slice(0,300));
     setInput("");
    }
-  },[initialQuestion]);
+  },[initialQuestion,initialQuestionRevision]);
   const intent=useMemo(()=>routeVetoAiQuestion(question),[question]);
   const symbol=intent.kind==="ENGINE"?intent.symbol:null;
   const { events, feeds, refreshing } = useWorldEvents(Boolean(active&&question&&intent.kind==="WORLD"));
