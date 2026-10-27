@@ -195,6 +195,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [chartSymbol, setChartSymbol] = useState("BTC");
   const [chartVisited, setChartVisited] = useState(false);
   const [liveVisited, setLiveVisited] = useState(false);
+  const [aiVisited, setAiVisited] = useState(false);
   const { locale } = useI18n();
   const ru = locale === "ru";
   const trading = commandFeatureEnabled(surface, "CRYPTO_DECISIONS");
@@ -215,6 +216,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const navigate = (next: CommandTab) => {
     if (next === "chart") setChartVisited(true);
     if (next === "live") setLiveVisited(true);
+    if (next === "ai") setAiVisited(true);
     setTab(next);
     // Navigation should never animate through a long mobile document.
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
@@ -253,7 +255,13 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
             </Suspense></VetoMiniBoundary>
           </div> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
-        {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></VetoMiniBoundary></div> : <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru}/></Suspense></VetoMiniBoundary>) : null}
+        {tab === "ai" && trading ? <div className="vc-original-ai">
+          <SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/>
+          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></VetoMiniBoundary>
+        </div> : null}
+        {!trading && (tab === "ai" || aiVisited) ? <div hidden={tab !== "ai"}>
+          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"}/></Suspense></VetoMiniBoundary>
+        </div> : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
         <div className="vc-footer">VETO COMMAND <span>·</span> {words(ru, "Информация, не гарантия результата", "Information, not a guarantee of performance")}</div>
