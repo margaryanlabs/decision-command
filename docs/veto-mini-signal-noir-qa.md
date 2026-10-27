@@ -85,3 +85,12 @@ This is a working implementation branch with outstanding QA, not a certified pro
 - The world answer now recalculates when the clock moves and drops observations older than the source's verified seven-day window, without triggering extra fetches or requiring Supabase.
 - The world-event fallback no longer claims the VETO Core gateway is categorically absent; it correctly identifies it as a separate publication-only read model whose health is not proved by NASA/USGS evidence.
 - New regression fixture covers a real event on the seven-day expiry boundary, plus UI timer wiring. This is a source/regression coverage addition; Node runner and Telegram visual QA still need a successful build.
+
+## 28 October — real isolated chart hit testing (no paid preview)
+
+- Fixed a real touch-coordinate mismatch: `getBoundingClientRect` does not invert SVG viewBox / CSS scaling / horizontal scroll. Chart tap inspection now uses `svg.getScreenCTM().inverse()` and `SVGPoint.matrixTransform` to recover actual SVG coordinates.
+- Extracted bounds/index calculation to **`src/domain/veto-chart-hit-test.ts`**; its output is limited to verified `visible` closed-bar indices, never an interpolated price or fictitious candle.
+- Ran **three real local Node 22 `--experimental-strip-types --test` cases, all passed**: 100 actual candle centers, rejection of non-finite/outside/invalid-count taps, and edge/1-bar/250-bar clamping. A separate strict TypeScript check of the helper passed (`tsc --strict --target ES2022 --noEmit --skipLibCheck`). The local helper's Git blob SHA `67ae53b04680f2bf60cbdf31e6686be73e09284d` exactly matches the GitHub branch file.
+- Full browser rendering was attempted in headless Chromium but did not complete within the time limit. This is NOT proof of actual Telegram touch/visual QA.
+- The server-read-model packet now also expires when its displayed Trade Admission (`expires_at` / max age) or fresh Multimodel Consensus ages out, not just heartbeat and safety. Tests cover both deadlines.
+- 277 source assertion patterns match current branch content. This is not the full application Node test suite, TS project build or deployed preview.
