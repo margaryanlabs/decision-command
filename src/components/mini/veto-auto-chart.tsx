@@ -325,21 +325,21 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
        {cappedOffset>0? <b className="vc-chart__replay-badge">{t(ru,"ИСТОРИЯ · БЕЗ БУДУЩИХ СВЕЧЕЙ","HISTORICAL · NO FUTURE BARS")}</b>:null}
      </span>
      <span><Clock3 size={13}/> {when(analysis.at,interval,ru)} UTC</span></div>
-    {visible.length>0?<ChartCanvas data={data} analysis={analysis} visible={visible} offset={cappedOffset} active={selected} ru={ru}/>:null}
+    {visible.length>0?<ChartCanvas key={key} data={data} analysis={analysis} visible={visible} offset={cappedOffset} active={selected} ru={ru}/>:null}
     <div className="vc-chart__history"><button type="button" disabled={cappedOffset>=maxOffset}
       onClick={()=>{const next=Math.min(maxOffset,cappedOffset+23);setReplayAt(data!.bars[data!.bars.length-1-next]!.at);}}><ArrowLeft size={15}/>{t(ru,"Назад","Older")}</button>
       <span>{replayAt!==null?t(ru,"История: закреплённое время","Replay: fixed timestamp"):t(ru,"Последние свечи","Latest bars")}</span>
       <button type="button" disabled={cappedOffset===0} onClick={()=>{const next=Math.max(0,cappedOffset-23);setReplayAt(next?data!.bars[data!.bars.length-1-next]!.at:null);}}>
        {t(ru,"Вперёд","Newer")}<ArrowRight size={15}/></button></div>
     <div className="vc-chart__metrics">
-      <div><span>EMA 20 / 50</span><strong>{fmt(analysis.ema20.at(-1)!)} / {fmt(analysis.ema50.at(-1)!)}</strong></div>
+      <div><span>EMA 20 / 50</span><strong>{analysis.ema20.at(-1)==null?"—":fmt(analysis.ema20.at(-1)!)} / {analysis.ema50.at(-1)==null?"—":fmt(analysis.ema50.at(-1)!)}</strong></div>
       <div><span>RSI 14</span><strong>{analysis.rsi14===null?"—":fmt(analysis.rsi14)}</strong></div>
       <div><span>ATR 14</span><strong>{analysis.atr14===null?"—":fmt(analysis.atr14)}</strong></div>
       <div><span>{t(ru,"Свечей","Candles")}</span><strong>{analysis.count}</strong></div>
     </div>
     <VetoAutoChartEvidence key={key+"/"+analysis.at} analysis={analysis} interval={interval} ru={ru}/>
     <Interpretation a={analysis} ru={ru}/>
-    <ChartQuestions key={key+"/"+analysis.at} analysis={analysis} symbol={symbol} interval={interval} ru={ru}/>
+    <ChartQuestions key={key} analysis={analysis} symbol={symbol} interval={interval} ru={ru}/>
    </>:replay.missing&&data?<div className="vc-chart__empty" role="status"><Activity size={27}/>
      <strong>{t(ru,"Историческая свеча больше не доступна","Historical candle no longer available")}</strong>
      <p>{t(ru,"Источник больше не отдаёт выбранный момент. VETO не подменяет его более новыми свечами.",
