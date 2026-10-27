@@ -885,7 +885,7 @@ test("Telegram AI preserves its question when switching tabs but stops polling w
  assert.match(view,/tab === "ai" \|\| aiVisited/);
  assert.match(view,/<div hidden=\{tab !== "ai"\}>/);
  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}\/>/);
- assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true \}/);
+ assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion \}/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\)return/);
  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
  assert.match(sourceAi,/\[question,symbol,engineRevision,active\]/);
