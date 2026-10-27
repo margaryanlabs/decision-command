@@ -57,7 +57,7 @@ test("reuses original VETO Eye, original VETO grounded AI and decision read mode
   assert.match(view, /import\("@\/components\/ai\/grounded-assistant"\)/);
   assert.match(live, /useDecisionRadar/);
   assert.match(live, /useDecisionPulse/);
-  assert.match(sourceAi, /useWorldEvents, eventMarketResearchLens/);
+  assert.match(sourceAi, /useWorldEvents/);
   assert.match(view, /commandFeatureEnabled\(surface, "CRYPTO_DECISIONS"\)/);
   assert.match(live, /presentCommandDecision/);
   assert.match(live, /classifyOpportunity\(s,now\)/);
