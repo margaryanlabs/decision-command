@@ -94,3 +94,11 @@ This is a working implementation branch with outstanding QA, not a certified pro
 - Full browser rendering was attempted in headless Chromium but did not complete within the time limit. This is NOT proof of actual Telegram touch/visual QA.
 - The server-read-model packet now also expires when its displayed Trade Admission (`expires_at` / max age) or fresh Multimodel Consensus ages out, not just heartbeat and safety. Tests cover both deadlines.
 - 277 source assertion patterns match current branch content. This is not the full application Node test suite, TS project build or deployed preview.
+
+## 28 October — actionable expired states / preview link truth
+
+- Chart and LIVE now distinguish evidence `expired` from an actual loading state. A stale packet never continues to show a price; the user instead sees an explicitly expired state and a real retry action.
+- LIVE has a minimum 44px high-contrast retry button when offline, unavailable, or expired. Chart has a retry action wired to a new source-fetch revision and disabled during refresh.
+- Confirm expiration while a screen remains open with no network connection, then retry, then change timeframe; the previously observed value must never reappear as live unless a new source packet passes validation.
+- **Most recent READY Vercel build remains older commit `27f557e8ec33919736fc00788cfc0e22d02885d`**, via `https://veto-command-preview-po49uglpc-labsmargaryan-5386.vercel.app/command-mini`. It is not a preview of this PR HEAD; public page access is not independently verified. Link is for viewing the earlier real build only, not the Signal Noir revision.
+- Current PR HEAD has no build/preview because GitHub Actions repeatedly returns `startup_failure` before jobs execute; deploying the new version would require an intentional hosting action and resource usage.
