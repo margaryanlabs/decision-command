@@ -34,8 +34,12 @@ export function useWorldEvents(enabled=true): WorldEventsClientState {
   const refresh=useCallback(()=>setRevision(x=>x+1),[]);
   useEffect(()=>{
     // In the Telegram AI chat, do not fetch NASA/USGS for engine-only questions.
-    if(!enabled){setRefreshing(false);return;}
-    setSnapshot({events:[],feeds:emptyFeeds()});
+    if(!enabled){
+      // Drop previous topic evidence when disabled. Existing EYE callers still
+      // keep verified observations visible during an ordinary refresh.
+      setSnapshot({events:[],feeds:emptyFeeds()});
+      setRefreshing(false);return;
+    }
     let alive=true;
     const c=new AbortController();
     let deadline:ReturnType<typeof setTimeout>|null=null;
