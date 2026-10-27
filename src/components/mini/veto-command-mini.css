@@ -639,3 +639,13 @@
   font-size:9px;color:#afb1bc;line-height:1.48;overflow-wrap:anywhere;
 }
 .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-live-entry>svg{flex-shrink:0;color:#eea495}
+
+/* A failed lazy workspace must not take down the six-tab Telegram shell. */
+.vc-workspace-failed{display:flex;flex-direction:column;align-items:flex-start;gap:12px;
+ min-width:0;padding:24px 19px;border-radius:17px;
+ border:1px solid rgba(255,155,127,.25);background:#221c21;color:#f6f3f4}
+.vc-workspace-failed strong{font-size:16px;letter-spacing:-.25px}
+.vc-workspace-failed p{font-size:12px;line-height:1.65;color:#bab5bd;margin:0}
+.vc-workspace-failed button{min-height:44px;padding:11px 15px;border-radius:11px;
+ color:#170d0d;background:#ff987e;border:0;font-weight:750}
+.vc-workspace-failed button:focus-visible{outline:2px solid #fff;outline-offset:3px}
