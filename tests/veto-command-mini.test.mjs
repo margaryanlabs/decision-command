@@ -1032,3 +1032,17 @@ test("VETO source validity deadline is the earliest required public observation"
  assert.equal(noWorker.state,"OFFLINE");
  assert.equal(noWorker.validUntil,now+25_000);
 });
+
+test("VETO AI world claims age out while the user keeps the chat open",()=>{
+ assert.match(sourceAi,/worldNow=usePublicEvidenceClock\(active&&intent\.kind==="WORLD",15_000\)/);
+ assert.match(sourceAi,/answerWorldQuestion\(question,events,feeds,ru,worldNow\)/);
+ assert.match(sourceAi,/\[question,intent\.kind,events,feeds,ru,worldNow\]/);
+ const now=1_900_000_000_000;
+ const event={id:"quake-1",source:"USGS",category:"earthquake",title:"Example earthquake",
+   observedAt:now-7*86_400_000+1_000,magnitude:4.3,sourceUrl:"https://earthquake.usgs.gov/"};
+ const feeds=[{source:"USGS",state:"ready"}];
+ const fresh=answerWorldQuestion("Какие землетрясения?",[event],feeds,true,now);
+ const old=answerWorldQuestion("Какие землетрясения?",[event],feeds,true,now+2_000);
+ assert.equal(fresh.evidence.length,1);
+ assert.equal(old.evidence.length,0);
+});
