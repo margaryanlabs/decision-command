@@ -597,8 +597,8 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
 
 test("Telegram source AI and full globe styles are loaded only when their tabs open", () => {
   assert.match(view,/import\("\.\/veto-source-ai"\)/);
-  assert.match(view,/<SourceAI ru=\{ru\}\/>/);
-  assert.match(sourceAi,/useWorldEvents\(Boolean\(question&&intent\.kind==="WORLD"\)\)/);
+  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\}\/>/);
+  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
   assert.match(sourceAi,/answerWorldQuestion\(/);
   assert.doesNotMatch(view,/import \{ useWorldEvents/);
   assert.doesNotMatch(view,/^import ["']@\/components\/world\/veto-world-eye\.css/m);
@@ -787,7 +787,7 @@ test("VETO AI routes financial questions without manufacturing market evidence",
  assert.match(sourceAi,/document\.removeEventListener\("visibilitychange",onForeground\)/);
  assert.match(sourceAi,/className="vc-ai-recheck"/);
  assert.match(sourceAi,/onClick=\{\(\)=>setEngineRevision\(x=>x\+1\)\}/);
- assert.match(sourceAi,/\[question,symbol,engineRevision\]/);
+ assert.match(sourceAi,/\[question,symbol,engineRevision,active\]/);
  assert.match(sourceAi,/disabled=\{engine\.busy\}/);
 });
 
@@ -798,7 +798,7 @@ test("public world events are demand-driven and original engine queries have bou
  assert.match(hook,/if\(!enabled\)\{/);
  assert.match(hook,/setSnapshot\(\{events:\[\],feeds:emptyFeeds\(\)\}\)/);
  assert.match(hook,/setRefreshing\(false\);return;/);
- assert.match(sourceAi,/useWorldEvents\(Boolean\(question&&intent\.kind==="WORLD"\)\)/);
+ assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
  assert.match(api,/const timer=setTimeout\(\(\)=>controller\.abort\(\),timeoutMs\)/);
  assert.match(api,/finally\{clearTimeout\(timer\);\}/);
  assert.match(api,/let runtime:RuntimeHealth\[\]\|null=null/);
@@ -857,4 +857,32 @@ test("interactive chart inspector shows only selected verified completed candles
  assert.match(visualCss,/\.vc-chart__interactive \.vc-chart__viewport/);
 
  assert.doesNotMatch(autoChartUI,/onClick=\{.*placeOrder/);
+});
+
+test("Telegram native back uses one safe UI stack, never closes the app unexpectedly",()=>{
+ const route=readFileSync(new URL("../src/routes/command-mini.tsx",import.meta.url),"utf8");
+ assert.match(route,/BackButton\?: NativeTelegramBackButton/);
+ assert.match(route,/window\.dispatchEvent\(new Event\("veto:telegram-sdk-ready"\)\)/);
+ assert.match(view,/const tabHistory=useRef<CommandTab\[\]>\(\[\]\)/);
+ assert.match(view,/const goBack=useCallback\(\(\)=>/);
+ assert.match(view,/tabHistory\.current\.pop\(\)\?\?"now"/);
+ assert.match(view,/button\.onClick\?\.\(handleBack\)/);
+ assert.match(view,/button\.offClick\?\.\(handleBack\)/);
+ assert.match(view,/button\.hide\?\.\(\)/);
+ assert.match(view,/button\.show\?\.\(\)/);
+ assert.match(view,/className="vc-workspace-intro__back"/);
+ assert.match(visualCss,/\.vc-workspace-intro__back/);
+ assert.doesNotMatch(view,/window\.Telegram.*initDataUnsafe/);
+});
+
+test("Telegram AI preserves its question when switching tabs but stops polling while hidden",()=>{
+ assert.match(view,/const \[aiVisited, setAiVisited\] = useState\(false\)/);
+ assert.match(view,/if \(next === "ai"\) setAiVisited\(true\)/);
+ assert.match(view,/tab === "ai" \|\| aiVisited/);
+ assert.match(view,/<div hidden=\{tab !== "ai"\}>/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\}\/>/);
+ assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true \}/);
+ assert.match(sourceAi,/if\(!active\|\|!symbol\)return/);
+ assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
+ assert.match(sourceAi,/\[question,symbol,engineRevision,active\]/);
 });
