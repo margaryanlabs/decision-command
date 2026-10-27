@@ -1,0 +1,119 @@
+/**
+ * PUBLIC VETO ENGINE READ MODEL — presentation only.
+ * The original VETO worker publishes these rows. This module never runs
+ * research models, predicts admission, or authorizes order execution.
+ */
+import { evidenceFresh, HEARTBEAT_MAX_AGE_MS, SAFETY_MAX_AGE_MS, timestampMs, finiteRange } from "./evidence-freshness.ts";
+import { trustedAdmission } from "./decision-presentation.ts";
+import { canonicalInstrumentId, isProductionDecisionSymbol } from "./instrument-identity.ts";
+import type { TradeAdmissionSnapshot } from "../data/intelligence/use-trade-admission.ts";
+import type { MarketStateSnapshot } from "../data/intelligence/use-market-state.ts";
+import type { MarketSafetySnapshot } from "../data/intelligence/use-market-safety.ts";
+import type { RuntimeHealth } from "../data/intelligence/use-runtime-health.ts";
+import type { MultimodelConsensusRow } from "../data/intelligence/use-multimodel-live.ts";
+
+export type EngineSourceState="OBSERVED"|"DEGRADED"|"OFFLINE";
+export type EngineReadOnlyPacket={
+  symbol:string;
+  state:EngineSourceState;
+  reason:string;
+  checkedAt:number;
+  workerHeartbeatAt:number|null;
+  workerStatus:string|null;
+  marketState:string|null;
+  marketStateAt:number|null;
+  safetyVerdict:string|null;
+  safetyScore:number|null;
+  safetyAt:number|null;
+  admission:{
+    status:"FRESH_PUBLICATION"|"UNVERIFIED";
+    // Published evidence only, never a current executable instruction.
+    observedAction:string|null;
+    at:number|null;
+    evidenceCoverage:number|null;
+    modelVersion:string|null;
+  };
+  consensus:{
+    state:"READY"|"STALE"|"UNAVAILABLE";
+    at:number|null;
+    activeProviders:string[];
+    disagreement:number|null;
+  };
+  executionEnabled:false;
+  source:"VETO_PUBLIC_READ_MODEL";
+};
+export type EngineReadRows={
+  runtime:readonly RuntimeHealth[]|null;
+  state:readonly MarketStateSnapshot[]|null;
+  safety:readonly MarketSafetySnapshot[]|null;
+  admission:readonly TradeAdmissionSnapshot[]|null;
+  consensus:readonly MultimodelConsensusRow[]|null;
+};
+const recent=<T extends {event_ts:string}>(rows:readonly T[]|null,symbol:string):T|null=>
+ (rows??[]).filter(row=>row?.symbol?.toUpperCase()===symbol)
+  .sort((a,b)=>(timestampMs(b.event_ts)??0)-(timestampMs(a.event_ts)??0))[0]??null;
+const safeStr=(value:unknown,max=90)=>typeof value==="string"?value.slice(0,max):null;
+const strings=(raw:unknown,max=3)=>Array.isArray(raw)?
+ raw.filter((v):v is string=>typeof v==="string"&&v.length<=60).slice(0,max):[];
+/** Fail closed: do not call this a live VETO decision without an independently fresh quote. */
+export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:number):EngineReadOnlyPacket {
+ const symbol=symbolRaw.trim().toUpperCase();
+ if(!isProductionDecisionSymbol(symbol))throw new Error("ENGINE_SYMBOL_NOT_ALLOWED");
+ const worker=[...(rows.runtime??[])].sort((a,b)=>
+  (timestampMs(b.heartbeat_at)??0)-(timestampMs(a.heartbeat_at)??0))[0]??null;
+ const heartbeatAt=timestampMs(worker?.heartbeat_at)??null;
+ const heartFresh=worker?.status==="HEALTHY"&&evidenceFresh(worker.heartbeat_at,now,HEARTBEAT_MAX_AGE_MS);
+ const market=recent(rows.state,symbol);
+ const safety=recent(rows.safety,symbol);
+ const stateFresh=market!==null&&evidenceFresh(market.event_ts,now,SAFETY_MAX_AGE_MS)&&
+  (market.market_state==="NO_DATA" || (
+   finiteRange(market.data_quality_score,0,100)&&
+   ["GOOD","DEGRADED"].includes(market.data_quality_status)&&
+   ["READY","OBSERVE","WAIT","VETO"].includes(market.market_state)
+  ));
+ const safetyFresh=safety!==null&&evidenceFresh(safety.event_ts,now,SAFETY_MAX_AGE_MS)&&
+   finiteRange(safety.safety_score,0,100)&&
+   ["CLEAN","CAUTION","HIGH_RISK","VETO"].includes(safety.verdict);
+ const allCoreReadable=rows.runtime!==null&&rows.state!==null&&rows.safety!==null&&rows.admission!==null;
+ const source:EngineSourceState=!heartFresh?"OFFLINE":!allCoreReadable||!stateFresh||!safetyFresh?"DEGRADED":"OBSERVED";
+ const reason=!allCoreReadable?"READ_MODEL_UNREACHABLE":
+  !heartFresh?"WORKER_HEARTBEAT_MISSING_OR_STALE":
+  !stateFresh?"MARKET_STATE_MISSING_OR_STALE":
+  !safetyFresh?"SAFETY_MISSING_OR_STALE":"FRESH_PUBLIC_EVIDENCE";
+ const selected=(rows.admission??[]).filter(a=>a?.symbol?.toUpperCase()===symbol&&
+   (a.direction==="long"||a.direction==="short"))
+  .sort((a,b)=>(timestampMs(b.event_ts)??0)-(timestampMs(a.event_ts)??0));
+ // Only original trustedAdmission rules can validate published evidence.
+ const admission=source==="OBSERVED"&&market?.market_state==="READY"&&
+   safety?.verdict==="CLEAN"?
+   selected.find(a=>trustedAdmission(a,now))??null:null;
+ const consensusRow=(rows.consensus??[]).find(c=>c?.instrument_id===canonicalInstrumentId(symbol))??null;
+ const consensusAt=timestampMs(consensusRow?.observed_at)??null;
+ const consensusFresh=source==="OBSERVED"&&rows.consensus!==null&&consensusRow!==null&&
+   evidenceFresh(consensusRow.observed_at,now,15*60_000);
+ return {
+  symbol,state:source,reason,checkedAt:now,
+  workerHeartbeatAt:heartbeatAt,workerStatus:safeStr(worker?.status)??null,
+  marketState:source==="OBSERVED"?safeStr(market?.market_state):null,
+  marketStateAt:source==="OBSERVED"?timestampMs(market?.event_ts)??null:null,
+  safetyVerdict:source==="OBSERVED"?safeStr(safety?.verdict):null,
+  safetyScore:source==="OBSERVED"&&finiteRange(safety?.safety_score,0,100)?safety!.safety_score:null,
+  safetyAt:source==="OBSERVED"?timestampMs(safety?.event_ts)??null:null,
+  admission:{
+   status:admission?"FRESH_PUBLICATION":"UNVERIFIED",
+   observedAction:admission?safeStr(admission.action):null,
+   at:admission?timestampMs(admission.event_ts):null,
+   evidenceCoverage:admission&&finiteRange(admission.evidence_coverage,0,100)?admission.evidence_coverage:null,
+   modelVersion:admission?safeStr(admission.model_version):null,
+  },
+  consensus:{
+   state:consensusFresh?(consensusRow!.state==="READY"?"READY":"UNAVAILABLE"):consensusAt!==null?"STALE":"UNAVAILABLE",
+   at:consensusAt,
+   activeProviders:consensusFresh?strings(consensusRow?.active_providers):[],
+   disagreement:consensusFresh&&finiteRange(consensusRow?.disagreement_score,0,100)?
+    consensusRow!.disagreement_score:null,
+  },
+  executionEnabled:false,
+  source:"VETO_PUBLIC_READ_MODEL",
+ };
+}
