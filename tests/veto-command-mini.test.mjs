@@ -779,7 +779,9 @@ test("public world events are demand-driven and original engine queries have bou
  const hook=readFileSync(new URL("../src/components/world/use-world-events.ts",import.meta.url),"utf8");
  const api=readFileSync(new URL("../src/components/mini/veto-engine-readonly.functions.ts",import.meta.url),"utf8");
  assert.match(hook,/useWorldEvents\(enabled=true\)/);
- assert.match(hook,/if\(!enabled\)\{setRefreshing\(false\);return;\}/);
+ assert.match(hook,/if\(!enabled\)\{/);
+ assert.match(hook,/setSnapshot\(\{events:\[\],feeds:emptyFeeds\(\)\}\)/);
+ assert.match(hook,/setRefreshing\(false\);return;/);
  assert.match(sourceAi,/useWorldEvents\(Boolean\(question&&intent\.kind==="WORLD"\)\)/);
  assert.match(api,/const timer=setTimeout\(\(\)=>controller\.abort\(\),timeoutMs\)/);
  assert.match(api,/finally\{clearTimeout\(timer\);\}/);
