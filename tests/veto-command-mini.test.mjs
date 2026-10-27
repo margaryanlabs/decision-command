@@ -1090,3 +1090,21 @@ test("transformed SVG candle coordinates select only real plotted bars",()=>{
  assert.equal(chartCandleIndexAt(869,100,250),249);
  assert.match(autoChartUI,/chartCandleIndexAt\(px,py,visible\.length\)/);
 });
+
+test("Telegram Chart shows an explicit expired evidence state and an accessible retry",()=>{
+ assert.match(autoChartUI,/const expired=load\.key===key&&load\.data!==null&&load\.data\.expiresAt<=sourceNow/);
+ assert.match(autoChartUI,/const loading=load\.key!==key/);
+ assert.match(autoChartUI,/Наблюдения устарели/);
+ assert.match(autoChartUI,/Observations expired/);
+ assert.match(autoChartUI,/disabled=\{refreshing\} onClick=\{\(\)=>setCycle\(x=>x\+1\)\}/);
+ assert.match(autoChartUI,/Retry verified data/);
+});
+test("Telegram LIVE offers a real 44px retry after source expiry",()=>{
+ const liveStyle=readFileSync(new URL("../src/components/mini/veto-pocket-live.css",import.meta.url),"utf8");
+ assert.match(pocketLiveUI,/const expired=status\.key===key&&status\.result!==null&&status\.result\.expiresAt<=sourceNow/);
+ assert.match(pocketLiveUI,/Observations expired/);
+ assert.match(pocketLiveUI,/vc-pocket-live__retry/);
+ assert.match(pocketLiveUI,/onClick=\{\(\)=>setRefreshKey\(x=>x\+1\)\}/);
+ assert.match(liveStyle,/\.vc-pocket-live__retry/);
+ assert.match(liveStyle,/min-height:44px/);
+});
