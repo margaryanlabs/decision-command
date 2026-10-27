@@ -19,6 +19,7 @@ const workbench = readFileSync(new URL("../src/components/mini/veto-trade-workbe
 const researchUI = readFileSync(new URL("../src/components/mini/veto-candle-plan.tsx", import.meta.url), "utf8");
 const researchServer = readFileSync(new URL("../src/components/mini/command-candle.functions.ts", import.meta.url), "utf8");
 const autoChartUI=readFileSync(new URL("../src/components/mini/veto-auto-chart.tsx",import.meta.url),"utf8");
+const pocketLiveUI=readFileSync(new URL("../src/components/mini/veto-pocket-live.tsx",import.meta.url),"utf8");
 const autoChartServer=readFileSync(new URL("../src/components/mini/veto-auto-chart.functions.ts",import.meta.url),"utf8");
 const evidence = readFileSync(new URL("../src/components/mini/veto-live-evidence.tsx", import.meta.url), "utf8");
 const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.css", import.meta.url), "utf8");
@@ -570,4 +571,17 @@ test("Telegram SDK remounts without removing a shared loading script", () => {
   assert.match(telegramRoute, /script\?\.removeEventListener\("load", initialize\)/);
   assert.doesNotMatch(telegramRoute, /script\.remove\(\)/);
   assert.doesNotMatch(telegramRoute, /\.initDataUnsafe\b/);
+});
+
+test("Pocket LIVE retains controls while hidden without polling or unverified price promotion", () => {
+  assert.match(view, /liveVisited/);
+  assert.match(view, /<VetoPocketLive ru=\{ru\} active=\{tab === "live"\}/);
+  assert.match(pocketLiveUI, /if\(!active\)return/);
+  assert.match(pocketLiveUI, /inFlight\|\|document\.visibilityState==="hidden"/);
+  assert.match(pocketLiveUI, /response\.symbol===symbol&&response\.interval===interval/);
+  assert.match(pocketLiveUI, /response\.expiresAt>now/);
+  assert.match(pocketLiveUI, /document\.addEventListener\("visibilitychange",onForeground\)/);
+  assert.match(pocketLiveUI, /document\.removeEventListener\("visibilitychange",onForeground\)/);
+  assert.match(pocketLiveUI, /result=status\.key===key&&status\.result&&status\.result\.expiresAt>Date\.now\(\)/);
+  assert.doesNotMatch(pocketLiveUI, /Math\.random\(|placeOrder\(|submitOrder\(/);
 });
