@@ -4,6 +4,7 @@ import { AUTO_CHART_SYMBOLS, type ChartInterval } from "@/domain/veto-auto-chart
 import { getVetoAutoChart, type AutoChartResponse } from "./veto-auto-chart.functions";
 import "./veto-pocket-live.css";
 import { VetoEngineReadOnly } from "./veto-engine-readonly";
+import { usePublicEvidenceClock } from "./use-public-evidence-clock";
 
 type PublicStatus = { key:string; loading:boolean; result:AutoChartResponse|null };
 const words=(ru:boolean,r:string,en:string)=>ru?r:en;
@@ -22,6 +23,7 @@ export function VetoPocketLive({ru,onChart,active=true}:{
   const [interval,setInterval]=useState<ChartInterval>("15m");
   const [refreshKey,setRefreshKey]=useState(0);
   const [status,setStatus]=useState<PublicStatus>({key:"",loading:true,result:null});
+  const sourceNow=usePublicEvidenceClock(active);
   const key=symbol+"/"+interval;
   useEffect(()=>{
     if(!active)return;
@@ -66,7 +68,7 @@ export function VetoPocketLive({ru,onChart,active=true}:{
   },[symbol,interval,refreshKey,key,active]);
 
   const busy=status.key===key&&status.loading;
-  const result=status.key===key&&status.result&&status.result.expiresAt>Date.now()
+  const result=status.key===key&&status.result&&status.result.expiresAt>sourceNow
     ? status.result : null;
   const current=result?.bars.at(-1)??null;
   const previous=result?.bars.at(-2)??null;
