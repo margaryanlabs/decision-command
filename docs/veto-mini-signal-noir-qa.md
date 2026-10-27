@@ -72,3 +72,10 @@ This is a working implementation branch with outstanding QA, not a certified pro
 - **Shared-component scope:** inline V logo and read-only badge render only on the TELEGRAM surface. The original WEB header keeps the shield and is not incorrectly labeled READ ONLY.
 - Run smoke scenarios: LIVE(BTC) → Chart → manual Chart(ETH) → LIVE(BTC) → Chart(BTC); Chart(BTC) → AI → user types unrelated question → Chart(BTC) → AI(BTC); navigate original /command-web and check its untouched identity.
 - Static GitHub source checks are not a full test run, TypeScript compilation, rendered screenshot or mobile user acceptance.
+
+## 28 October — correct packet validity independent of HTTP refresh
+- `projectEngineReadOnly` now calculates a hard `validUntil` timestamp from the EARLIEST of worker heartbeat +45s, market-state publication +15s, safety publication +15s, or checkedAt +25s. Do not use HTTP fetch time as a surrogate for the age of upstream evidence.
+- The same pure `freshEnginePacket` guard is applied in **both** VETO Core Status and VETO AI. The latest HTTP call can be successful while market-safety observations inside it are already expired: in that case both screens stop claiming verified data.
+- `READ_MODEL_UNREACHABLE` takes priority when the runtime view itself cannot be read; an accessible but old/unhealthy worker reports `WORKER_HEARTBEAT_MISSING_OR_STALE`. These causes are now distinct in the disconnected state.
+- Added boundary tests: newest required state aged 13s remains valid for only 2s, expires exactly at its deadline, malformed or future timestamps are rejected, and a missing database differs from a stale heartbeat.
+- After a real successful preview build, test at exact source expiry boundaries, resume after backgrounding, and verify AI text and Core panel go unavailable simultaneously.
