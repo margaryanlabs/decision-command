@@ -32,6 +32,8 @@ jobs:
         run: npm run build
       - name: Typecheck
         run: npm run typecheck
+      - name: AutoCharts deterministic analysis tests
+        run: npm run test:auto-charts
       - name: Decision firewall policy tests
         run: npm run test:firewall
       - name: Decision experience and attribution tests
