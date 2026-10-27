@@ -15,8 +15,8 @@ import "@/components/mini/veto-visual-2026.css";
 export const Route = createFileRoute("/command-mini")({
   head: () => ({
     meta: [
-      { title: "VETO COMMAND — Telegram Edition" },
-      { name: "description", content: "VETO COMMAND Telegram: public VETO Eye and source-verified financial intelligence concepts." },
+      { title: "VETO Intelligence — Telegram Mini App" },
+      { name: "description", content: "VETO Intelligence: market observations, Auto Chart, source-grounded AI, EYE and read-only agent controls." },
       { name: "theme-color", content: "#090a0e" },
     ],
   }),
