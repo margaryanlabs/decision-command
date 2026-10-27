@@ -4,10 +4,13 @@
  * trading, or authorizes server-side entitlements.
  */
 export type CommandSurface = "TELEGRAM" | "WEB";
-export type CommandTab = "now" | "signals" | "chart" | "eye" | "ai" | "agent" | "me";
+export type CommandTab = "now" | "live" | "signals" | "chart" | "eye" | "ai" | "agent" | "me";
 export type CommandFeature = "PUBLIC_EYE" | "SOURCE_AI" | "PUBLIC_CHART" | "CRYPTO_DECISIONS" | "TRADE_PLAN" | "PAPER_AGENT" | "LIVE_ORDERS";
 
-export const COMMAND_TABS: readonly CommandTab[] = ["now", "signals", "chart", "eye", "ai", "agent", "me"];
+/** Only the Telegram Mini App exposes Pocket Live; original mobile Web remains untouched. */
+export const TELEGRAM_NAV_TABS: readonly CommandTab[] = ["now","live","chart","eye","ai","agent"];
+export const WEB_NAV_TABS: readonly CommandTab[] = ["now","signals","eye","ai","agent","me"];
+export const COMMAND_TABS: readonly CommandTab[] = ["now","live","signals","chart","eye","ai","agent","me"];
 
 export function commandFeatureEnabled(surface: CommandSurface, feature: CommandFeature): boolean {
   if (feature === "PUBLIC_EYE" || feature === "SOURCE_AI" || feature === "PUBLIC_CHART") return true;

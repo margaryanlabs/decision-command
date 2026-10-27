@@ -146,3 +146,10 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - New tests assert homepage isolation, route navigation and surface-specific CSS, in the existing test:command-mini prebuild.
 - Release held: do NOT deploy even previews until explicit owner instruction after UX, data contracts, device QA and connector/infra planning.
 - PR #690's independent AutoCharts research prototype is not merged into this branch. A single shared analytic API/engine will be selected after checking data contracts and regression tests, rather than merging two inconsistent implementations.
+
+
+## Telegram-first V2.3 — concurrent edit reconciled, NO DEPLOY
+- On top of the existing Home V2.2 cleanup, add a distinct Pocket LIVE module and 6 clean Telegram tabs: Home, Live, Chart, Eye, AI, Agent. Keep user profile in header; original VETO mobile WEB still has its six old tabs.
+- Live uses ONLY the Mini Chart public candle server reader. Prices are explicitly latest completed candle closes, never streaming/executable prices or VETO Decision Engine trade admissions. No fabricated quotes; source failure remains unavailable.
+- Keep the concurrent Home and scoped styles unchanged apart from an additive LIVE entry. Preserve all existing V2.2 UX regression tests. LIVE asset selection transfers into Chart. No backend or deployment infrastructure touched.
+- Do not deploy preview or production until owner explicitly instructs.

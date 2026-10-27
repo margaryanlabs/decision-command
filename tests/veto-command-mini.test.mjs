@@ -8,7 +8,7 @@ import { buildCommandCandleResearch,validateResearchCandles } from "../src/domai
 import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "../src/components/world/veto-earth-layout.ts";
 import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBars,analyzeAutoChart } from "../src/domain/veto-auto-chart-analysis.ts";
 import {
-  commandFeatureEnabled,
+  commandFeatureEnabled, TELEGRAM_NAV_TABS, WEB_NAV_TABS,
   isSourceCurrent,
   presentCommandDecision,
 } from "../src/domain/command-mini-policy.ts";
@@ -364,7 +364,7 @@ test("Telegram gets public auto chart but no trading permissions",()=>{
  assert.equal(commandFeatureEnabled("TELEGRAM","CRYPTO_DECISIONS"),false);
  assert.equal(commandFeatureEnabled("TELEGRAM","TRADE_PLAN"),false);
  assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
- assert.match(view,/name !== "signals" : name !== "chart"/);
+ assert.match(view,/surface === "TELEGRAM" \? TELEGRAM_NAV_TABS : WEB_NAV_TABS/);
  assert.match(view,/import\("\.\/veto-auto-chart"\)/);
  assert.match(view,/<VetoAutoChart ru=\{ru\}\/>/);
  assert.match(view,/navigate\("chart"\)/);
@@ -445,4 +445,27 @@ test("Mini App shows one dedicated Eye, one AI and one Chart workspace; Web shel
   assert.match(css,/\.vc-mini\[data-veto-surface="TELEGRAM"\] \.vc-home/);
   assert.match(view,/now: words\(ru, "Домой", "Home"\)/);
   assert.doesNotMatch(view,/surface === "TELEGRAM" \? <p className="vc-surface-note"/);
+});
+
+
+test("Telegram mini uses six distinct product workspaces without duplicating VETO EYE or AI on Home",()=>{
+  assert.deepEqual([...TELEGRAM_NAV_TABS],["now","live","chart","eye","ai","agent"]);
+  assert.deepEqual([...WEB_NAV_TABS],["now","signals","eye","ai","agent","me"]);
+  const home=view.slice(view.indexOf("function WorldNow("),view.indexOf("function WebSignals("));
+  assert.match(home,/data-screen="telegram-home"/);
+  assert.match(home,/navigate\("live"\)/);
+  assert.doesNotMatch(home,/useWorldEvents\(|<VetoWorldEye|<SourceAI|<GroundedAssistant/);
+  assert.match(view,/tab === "live" && surface === "TELEGRAM"/);
+  assert.match(view,/setChartSymbol\(asset\); navigate\("chart"\)/);
+  assert.match(view,/initialSymbol=\{chartSymbol\}/);
+  assert.match(view,/surface === "TELEGRAM" \? "VETO" : <>VETO <em>COMMAND<\/em><\/>/);
+});
+test("Pocket Live reuses public Chart source, labels completed candles, never trades",()=>{
+  const src=readFileSync(new URL("../src/components/mini/veto-pocket-live.tsx",import.meta.url),"utf8");
+  assert.match(src,/getVetoAutoChart\(\{data:\{symbol,interval\}\}\)/);
+  assert.match(src,/current\.closedAt/);
+  assert.match(src,/expiresAt>Date\.now\(\)/);
+  assert.match(src,/onChart\(symbol\)/);
+  assert.match(src,/CLOSED OHLCV/);
+  assert.doesNotMatch(src,/useDecisionRadar|ENTER_LONG|ENTER_SHORT|placeOrder|executeOrder|sendOrder|privateKey/);
 });

@@ -128,8 +128,8 @@ function Interpretation({a,ru}:{a:TechnicalReadout;ru:boolean}){
     "These are deterministic methods, not an LLM forecast or trading authorization. Technical interpretations can fail.")}</div>
   </div>;
 }
-export function VetoAutoChart({ru}:{ru:boolean}){
- const [symbol,setSymbol]=useState("BTC");
+export function VetoAutoChart({ru,initialSymbol="BTC"}:{ru:boolean;initialSymbol?:string}){
+ const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
  const [selected,setSelected]=useState<Overlay[]>(["EMA","ZONES","TREND","RSI"]);
  const [offset,setOffset]=useState(0);

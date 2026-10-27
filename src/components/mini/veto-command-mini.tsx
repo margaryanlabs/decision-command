@@ -10,7 +10,7 @@ import { useWorldEvents, eventMarketResearchLens } from "@/components/world/use-
 
 import { useI18n } from "@/lib/i18n";
 import {
-  COMMAND_TABS, commandFeatureEnabled, type CommandSurface,
+  TELEGRAM_NAV_TABS, WEB_NAV_TABS, commandFeatureEnabled, type CommandSurface,
   type CommandTab,
 } from "@/domain/command-mini-policy";
 import "@/components/world/veto-world-eye.css";
@@ -23,6 +23,7 @@ const GroundedAssistant = lazy(async () => ({ default: (await import("@/componen
 const VetoCommandLive = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandLive }));
 const VetoCommandDecisionFeed = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandDecisionFeed }));
 const VetoAutoChart = lazy(async () => ({ default: (await import("./veto-auto-chart")).VetoAutoChart }));
+const VetoPocketLive = lazy(async () => ({ default: (await import("./veto-pocket-live")).VetoPocketLive }));
 
 function LoadingStage({ ru, label }: { ru: boolean; label?: string }) {
   return <div className="vc-stage-loading" role="status" aria-live="polite">
@@ -33,7 +34,7 @@ function LoadingStage({ ru, label }: { ru: boolean; label?: string }) {
 }
 
 const TABS: Record<CommandTab, typeof House> = {
-  now: House, signals: Activity, chart: CandlestickChart, eye: Globe2, ai: Sparkles, agent: Bot, me: UserRound,
+  now: House, live: Activity, signals: Activity, chart: CandlestickChart, eye: Globe2, ai: Sparkles, agent: Bot, me: UserRound,
 };
 
 function words(ru: boolean, rus: string, eng: string) { return ru ? rus : eng; }
@@ -81,6 +82,13 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
           <em>{words(ru,"Свечи · Тренды · Уровни · Fibonacci","Candles · Trends · Levels · Fibonacci")}</em>
         </span>
         <ArrowRight size={19}/>
+      </button>
+      <button type="button" className="vc-home-live-entry" onClick={() => navigate("live")}>
+        <span className="vc-home-live-entry__icon"><Activity size={18}/></span>
+        <span><strong>VETO LIVE</strong>
+          <small>{words(ru,"Рынок по проверенным закрытым свечам. Реальная цена исполнения не заявляется.",
+            "Verified closed-candle market observations. Not an executable live quote.")}</small></span>
+        <ArrowRight size={16}/>
       </button>
       <div className="vc-home-hero-foot">
         <span><ShieldCheck size={14}/>{words(ru, "Исследования по данным", "Evidence-based research")}</span>
@@ -223,14 +231,15 @@ function MyVeto({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
 export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [tab, setTab] = useState<CommandTab>("now");
   const [aiQuestion, setAiQuestion] = useState<string | undefined>(undefined);
+  const [chartSymbol, setChartSymbol] = useState("BTC");
   const { locale } = useI18n();
   const ru = locale === "ru";
   const trading = commandFeatureEnabled(surface, "CRYPTO_DECISIONS");
   // Six tabs per surface. Telegram exposes read-only auto chart in place of
   // unavailable signal feed; original web feed and navigation stay intact.
-  const tabs = COMMAND_TABS.filter(name => surface === "TELEGRAM" ? name !== "signals" : name !== "chart");
+  const tabs = surface === "TELEGRAM" ? TELEGRAM_NAV_TABS : WEB_NAV_TABS;
   const labels: Record<CommandTab, string> = {
-    now: words(ru, "Домой", "Home"), signals: words(ru, "Лента", "Feed"), chart: words(ru,"Чарт","Chart"), eye: "EYE",
+    now: words(ru, "Домой", "Home"), live: "LIVE", signals: words(ru, "Лента", "Feed"), chart: words(ru,"Чарт","Chart"), eye: "EYE",
     ai: "VETO AI", agent: "AGENT", me: words(ru, "Я", "Me"),
   };
   const openAIFor = (symbol: string) => {
@@ -254,8 +263,9 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
       </header>
       <main className="vc-main" id="vc-main">
         {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
+        {tab === "live" && surface === "TELEGRAM" ? <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}><VetoPocketLive ru={ru} onChart={asset => { setChartSymbol(asset); navigate("chart"); }}/></Suspense> : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
-        {tab === "chart" && commandFeatureEnabled(surface,"PUBLIC_CHART") ? <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}><VetoAutoChart ru={ru}/></Suspense> : null}
+        {tab === "chart" && commandFeatureEnabled(surface,"PUBLIC_CHART") ? <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}><VetoAutoChart ru={ru} initialSymbol={chartSymbol}/></Suspense> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
         {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></div> : <SourceAI ru={ru}/>) : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}

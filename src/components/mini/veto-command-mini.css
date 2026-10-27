@@ -619,3 +619,23 @@
   .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-feature {padding:11px 9px;gap:8px}
   .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-feature-icon {flex-basis:39px;height:39px}
 }
+
+
+/* Pocket LIVE entry: a navigation affordance, never a fake live ticker on Home. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-live-entry {
+  width:100%;display:flex;align-items:center;gap:11px;min-height:65px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);
+  padding:11px 12px;border-radius:13px;color:#f2edef;text-align:left;margin-top:9px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-live-entry__icon {
+  display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:10px;
+  color:#ff9f8d;background:rgba(249,122,103,.095);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-live-entry>span:nth-child(2){
+  display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-live-entry strong{font-size:12px;letter-spacing:.3px}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-live-entry small {
+  font-size:9px;color:#afb1bc;line-height:1.48;overflow-wrap:anywhere;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-live-entry>svg{flex-shrink:0;color:#eea495}
