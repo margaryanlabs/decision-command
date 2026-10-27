@@ -30,23 +30,28 @@ declare global {
 }
 function TelegramCommand() {
   useEffect(() => {
-    // Telegram supplies signed initData via this SDK. We never use or persist
-    // initDataUnsafe, and do not grant account/order access in this route.
-    const existing = document.querySelector<HTMLScriptElement>('script[data-veto-telegram-sdk="1"]');
-    if (existing) {
-      window.Telegram?.WebApp?.ready?.();
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://telegram.org/js/telegram-web-app.js";
-    script.async = true;
-    script.dataset["vetoTelegramSdk"] = "1";
-    script.onload = () => {
+    // Telegram SDK is shared for the lifetime of the SPA. A route remount
+    // (including React StrictMode) must not remove a still-loading script.
+    // No initDataUnsafe, account identity or permission is trusted here.
+    const initialize = () => {
       window.Telegram?.WebApp?.ready?.();
       window.Telegram?.WebApp?.expand?.();
     };
-    document.head.appendChild(script);
-    return () => { script.onload = null; script.remove(); };
+    if (window.Telegram?.WebApp) {
+      initialize();
+      return;
+    }
+    let script = document.querySelector<HTMLScriptElement>('script[data-veto-telegram-sdk="1"]');
+    if (!script) {
+      script = document.createElement("script");
+      script.src = "https://telegram.org/js/telegram-web-app.js";
+      script.async = true;
+      script.dataset["vetoTelegramSdk"] = "1";
+      document.head.appendChild(script);
+    }
+    script.addEventListener("load", initialize);
+    // The public read-only shell remains usable if the Telegram SDK fails.
+    return () => script?.removeEventListener("load", initialize);
   }, []);
   return <VetoCommandMini surface="TELEGRAM" />;
 }
