@@ -466,7 +466,7 @@ test("Telegram mini uses six distinct product workspaces without duplicating VET
   assert.match(home,/navigate\("live"\)/);
   assert.doesNotMatch(home,/useWorldEvents\(|<VetoWorldEye|<SourceAI|<GroundedAssistant/);
   assert.match(view,/surface === "TELEGRAM" && \(tab === "live" \|\| liveVisited\)/);
-  assert.match(view,/setChartSymbol\(asset\); navigate\("chart"\)/);
+  assert.match(view,/setChartSymbol\(asset\); setChartJumpRevision\(x=>x\+1\); navigate\("chart"\)/);
   assert.match(view,/initialSymbol=\{chartSymbol\}/);
   assert.match(view,/surface === "TELEGRAM" \? "VETO" : <>VETO <em>COMMAND<\/em><\/>/);
 });
@@ -546,7 +546,7 @@ test("Chart explanation lists actual verified candle timestamps, source prices, 
 });
 
 test("LIVE to Chart navigation passes selected asset and chart replay stays point-in-time",()=>{
-  assert.match(view,/setChartSymbol\(asset\); navigate\("chart"\)/);
+  assert.match(view,/setChartSymbol\(asset\); setChartJumpRevision\(x=>x\+1\); navigate\("chart"\)/);
   assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
   assert.match(autoChartUI,/const cappedOffset=Math\.min\(offset,maxOffset\)/);
   assert.match(autoChartUI,/data\.bars\.slice\(0,end\)/);
@@ -558,9 +558,9 @@ test("LIVE to Chart navigation passes selected asset and chart replay stays poin
 test("Telegram chart stays mounted across tabs without background polling", () => {
   assert.match(view, /chartVisited/);
   assert.match(view, /hidden=\{tab !== "chart"\}/);
-  assert.match(view, /<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\}/);
+  assert.match(view, /<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\}/);
   assert.match(autoChartUI, /if\(!active\)return/);
-  assert.match(autoChartUI, /previousInitialSymbol\.current===initialSymbol/);
+  assert.match(autoChartUI, /previousSelection\.current\.symbol===initialSymbol/);
 });
 
 test("Auto Chart preserves only unexpired verified candles during refresh and resumes in foreground", () => {
@@ -907,7 +907,7 @@ test("Telegram AI preserves its question when switching tabs but stops polling w
  assert.match(view,/tab === "ai" \|\| aiVisited/);
  assert.match(view,/<div hidden=\{tab !== "ai"\}>/);
  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\}\/>/);
- assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion \}/);
+ assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion,initialQuestionRevision=0 \}/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\)return/);
  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
  assert.match(sourceAi,/\[question,symbol,engineRevision,active\]/);
