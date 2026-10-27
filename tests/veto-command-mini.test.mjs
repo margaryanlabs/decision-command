@@ -694,6 +694,7 @@ test("original VETO server read model fails closed when worker or public views a
  const now=1_900_000_000_000,empty={runtime:null,state:null,safety:null,admission:null,consensus:null};
  const result=projectEngineReadOnly("BTC",empty,now);
  assert.equal(result.state,"OFFLINE");
+ assert.equal(result.reason,"READ_MODEL_UNREACHABLE");
  assert.equal(result.marketState,null);
  assert.equal(result.admission.status,"UNVERIFIED");
  assert.equal(result.executionEnabled,false);
@@ -740,6 +741,7 @@ test("real VETO public evidence needs fresh heartbeat + safety + state; admissio
  assert.match(explainEngineReadOnly(fresh,true),/не торговый допуск/);
  const blocked=projectEngineReadOnly("BTC",{...rows,runtime:[{...runtime,heartbeat_at:stamp(-100000)}]},now);
  assert.equal(blocked.state,"OFFLINE");
+ assert.equal(blocked.reason,"WORKER_HEARTBEAT_MISSING_OR_STALE");
  assert.equal(blocked.admission.observedAction,null);
  const staleState=projectEngineReadOnly("BTC",{...rows,state:[{...state,event_ts:stamp(-16000)}]},now);
  assert.equal(staleState.state,"DEGRADED");
