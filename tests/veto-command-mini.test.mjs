@@ -376,7 +376,7 @@ test("Telegram gets public auto chart but no trading permissions",()=>{
  assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
  assert.match(view,/surface === "TELEGRAM" \? TELEGRAM_NAV_TABS : WEB_NAV_TABS/);
  assert.match(view,/import\("\.\/veto-auto-chart"\)/);
- assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
  assert.match(view,/navigate\("chart"\)/);
  assert.doesNotMatch(autoChartUI,/placeOrder|executeOrder|submitOrder|walletPrivateKey/);
 });
@@ -547,7 +547,7 @@ test("Chart explanation lists actual verified candle timestamps, source prices, 
 
 test("LIVE to Chart navigation passes selected asset and chart replay stays point-in-time",()=>{
   assert.match(view,/setChartSymbol\(asset\); navigate\("chart"\)/);
-  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
+  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
   assert.match(autoChartUI,/const cappedOffset=Math\.min\(offset,maxOffset\)/);
   assert.match(autoChartUI,/data\.bars\.slice\(0,end\)/);
   assert.match(autoChartUI,/<ChartCanvas key=\{key\} data=\{data\} analysis=\{analysis\}/);
@@ -936,7 +936,7 @@ test("Chart to SourceAI passes chosen asset with correct Back history and no exe
  assert.match(autoChartUI,/onAskAI\?:\(symbol:string\)=>void/);
  assert.match(autoChartUI,/onClick=\{\(\)=>onAskAI\(symbol\)\}/);
  assert.match(autoChartUI,/className="vc-chart__ask-core"/);
- assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}\/>/);
  assert.match(view,/navigate\("ai"\)/);
  assert.match(sourceAi,/setQuestion\(initialQuestion\.trim\(\)\.slice\(0,300\)\)/);
@@ -976,4 +976,13 @@ test("newest observed VETO state wins; older enter cannot override a later WAIT"
  assert.match(model,/consensusRow=\[\.\.\.\(rows\.consensus\?\?\[\]\)\]/);
  assert.match(model,/sort\(\(a,b\)=>\(timestampMs\(b\.observed_at\)/);
  assert.doesNotMatch(model,/const consensusRow=\(rows\.consensus\?\?\[\]\)\.find/);
+});
+
+test("LIVE handoff applies the chosen asset even when prior handoff reused the same symbol",()=>{
+ assert.match(view,/const \[chartJumpRevision,setChartJumpRevision\]=useState\(0\)/);
+ assert.match(view,/onChart=\{asset => \{ setChartSymbol\(asset\); setChartJumpRevision\(x=>x\+1\); navigate\("chart"\); \}\}/);
+ assert.match(autoChartUI,/selectionRevision=0,active=true/);
+ assert.match(autoChartUI,/previousSelection=useRef\(\{symbol:initialSymbol,revision:selectionRevision\}\)/);
+ assert.match(autoChartUI,/previousSelection\.current\.revision===selectionRevision/);
+ assert.match(autoChartUI,/\[initialSymbol,selectionRevision\]/);
 });
