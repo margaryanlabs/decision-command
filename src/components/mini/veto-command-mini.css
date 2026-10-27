@@ -649,3 +649,8 @@
 .vc-workspace-failed button{min-height:44px;padding:11px 15px;border-radius:11px;
  color:#170d0d;background:#ff987e;border:0;font-weight:750}
 .vc-workspace-failed button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+
+/* Answers may contain a short list of independent verified publications. */
+.vc-mini .vc-ai-answer-text{white-space:pre-line;overflow-wrap:anywhere}
+.vc-mini .vc-ai-message a{display:flex;max-width:100%;overflow-wrap:anywhere;line-height:1.5}
