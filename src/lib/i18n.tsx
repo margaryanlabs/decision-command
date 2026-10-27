@@ -48,6 +48,7 @@ const DICT: Dict = {
   godsEye: { en: "VETO Eye", ru: "VETO Eye" },
   fio: { en: "Financial Intelligence", ru: "Финансовая разведка" },
   markets: { en: "Markets", ru: "Рынки", es: "Mercados", de: "Märkte", fr: "Marchés", pt: "Mercados", tr: "Piyasalar", ar: "الأسواق", zh: "市场", ja: "市場", ko: "시장", uk: "Ринки", hi: "बाज़ार", id: "Pasar" },
+  autoCharts: { en: "Charts", ru: "Графики" },
   execution: { en: "Execution", ru: "Исполнение" },
   botControl: { en: "Agent", ru: "Агент" },
   paperTrading: { en: "Paper Trading", ru: "Paper Trading" },
