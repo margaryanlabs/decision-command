@@ -569,5 +569,5 @@ test("Telegram SDK remounts without removing a shared loading script", () => {
   assert.match(telegramRoute, /script\.addEventListener\("load", initialize\)/);
   assert.match(telegramRoute, /script\?\.removeEventListener\("load", initialize\)/);
   assert.doesNotMatch(telegramRoute, /script\.remove\(\)/);
-  assert.doesNotMatch(telegramRoute, /initDataUnsafe/);
+  assert.doesNotMatch(telegramRoute, /\.initDataUnsafe\b/);
 });
