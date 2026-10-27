@@ -246,8 +246,9 @@ function ChartQuestions({analysis,symbol,interval,ru}:{
  </section>;
 }
 
-export function VetoAutoChart({ru,initialSymbol="BTC",active=true,onAskAI}:{
- ru:boolean;initialSymbol?:string;active?:boolean;onAskAI?:(symbol:string)=>void;
+export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active=true,onAskAI}:{
+ ru:boolean;initialSymbol?:string;selectionRevision?:number;
+ active?:boolean;onAskAI?:(symbol:string)=>void;
 }){
  const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
@@ -256,18 +257,19 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true,onAskAI}:{
  const [cycle,setCycle]=useState(0);
  const [load,setLoad]=useState<Load>({key:"",data:null,status:"LOADING",refreshing:false});
  const sourceNow=usePublicEvidenceClock(active);
- const previousInitialSymbol=useRef(initialSymbol);
+ const previousSelection=useRef({symbol:initialSymbol,revision:selectionRevision});
  const key=symbol+"/"+interval;
  // Preserve chart controls when navigating between Mini App tabs, but honor a
  // NEW asset chosen through the LIVE -> Chart shortcut.
  useEffect(()=>{
-  if(previousInitialSymbol.current===initialSymbol)return;
-  previousInitialSymbol.current=initialSymbol;
+  if(previousSelection.current.symbol===initialSymbol&&
+     previousSelection.current.revision===selectionRevision)return;
+  previousSelection.current={symbol:initialSymbol,revision:selectionRevision};
   if(AUTO_CHART_SYMBOLS.some(s=>s===initialSymbol)){
    setSymbol(initialSymbol);
    setReplayAt(null);
   }
- },[initialSymbol]);
+ },[initialSymbol,selectionRevision]);
  useEffect(()=>{
   if(!active)return;
   let cancelled=false;
