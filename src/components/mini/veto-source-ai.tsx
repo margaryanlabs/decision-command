@@ -4,7 +4,7 @@ import { ArrowRight, BrainCircuit, ExternalLink, Info, Search } from "lucide-rea
 import { useWorldEvents } from "@/components/world/use-world-events";
 import { answerWorldQuestion } from "@/domain/veto-world-explainer";
 import { getVetoEngineReadOnly } from "./veto-engine-readonly.functions";
-import { explainEngineReadOnly,type EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
+import { explainEngineReadOnly,freshEnginePacket,type EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
 import { routeVetoAiQuestion } from "@/domain/veto-ai-route";
 
 const words=(ru:boolean,rus:string,eng:string)=>ru?rus:eng;
@@ -72,8 +72,7 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
     answerWorldQuestion(question,events,feeds,ru,Date.now()):null,
     [question,intent.kind,events,feeds,ru]);
   const engineKey=question+"/"+symbol;
-  const currentPacket=active&&engine.key===engineKey&&engine.packet &&
-    engine.packet.checkedAt<=clock+1000 && clock-engine.packet.checkedAt<=25_000?
+  const currentPacket=active&&engine.key===engineKey&&freshEnginePacket(engine.packet,clock)?
     engine.packet:null;
   const engineReply=symbol?currentPacket?
     (intent.kind==="ENGINE"&&intent.representative?
