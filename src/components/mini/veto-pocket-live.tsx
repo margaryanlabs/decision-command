@@ -3,6 +3,7 @@ import { Activity, ArrowRight, Clock3, Info, RefreshCw, ShieldCheck, ShieldAlert
 import { AUTO_CHART_SYMBOLS, type ChartInterval } from "@/domain/veto-auto-chart-analysis";
 import { getVetoAutoChart, type AutoChartResponse } from "./veto-auto-chart.functions";
 import "./veto-pocket-live.css";
+import { VetoEngineReadOnly } from "./veto-engine-readonly";
 
 type PublicStatus = { key:string; loading:boolean; result:AutoChartResponse|null };
 const words=(ru:boolean,r:string,en:string)=>ru?r:en;
@@ -140,6 +141,7 @@ export function VetoPocketLive({ru,onChart,active=true}:{
       <p>{words(ru,"Никаких подставных цен или сигналов. Проверь соединение либо выбери другой интервал.",
         "No made-up prices or signals. Check connectivity or choose another interval.")}</p>
     </div>}
+    <VetoEngineReadOnly ru={ru} symbol={symbol} active={active}/>
     <button type="button" className="vc-pocket-live__chart" onClick={()=>onChart(symbol)}>
       <span>{words(ru,"Подробный AUTO CHART","Open full AUTO CHART")}</span><ArrowRight size={19}/>
     </button>
