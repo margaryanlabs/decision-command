@@ -20,6 +20,8 @@ const researchUI = readFileSync(new URL("../src/components/mini/veto-candle-plan
 const researchServer = readFileSync(new URL("../src/components/mini/command-candle.functions.ts", import.meta.url), "utf8");
 const autoChartUI=readFileSync(new URL("../src/components/mini/veto-auto-chart.tsx",import.meta.url),"utf8");
 const pocketLiveUI=readFileSync(new URL("../src/components/mini/veto-pocket-live.tsx",import.meta.url),"utf8");
+const sourceAi=readFileSync(new URL("../src/components/mini/veto-source-ai.tsx",import.meta.url),"utf8");
+const miniBoundary=readFileSync(new URL("../src/components/mini/veto-mini-boundary.tsx",import.meta.url),"utf8");
 const autoChartServer=readFileSync(new URL("../src/components/mini/veto-auto-chart.functions.ts",import.meta.url),"utf8");
 const evidence = readFileSync(new URL("../src/components/mini/veto-live-evidence.tsx", import.meta.url), "utf8");
 const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.css", import.meta.url), "utf8");
@@ -52,7 +54,7 @@ test("reuses original VETO Eye, original VETO grounded AI and decision read mode
   assert.match(view, /import\("@\/components\/ai\/grounded-assistant"\)/);
   assert.match(live, /useDecisionRadar/);
   assert.match(live, /useDecisionPulse/);
-  assert.match(view, /useWorldEvents, eventMarketResearchLens/);
+  assert.match(sourceAi, /useWorldEvents, eventMarketResearchLens/);
   assert.match(view, /commandFeatureEnabled\(surface, "CRYPTO_DECISIONS"\)/);
   assert.match(live, /presentCommandDecision/);
   assert.match(live, /classifyOpportunity\(s,now\)/);
@@ -584,4 +586,29 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
   assert.match(pocketLiveUI, /document\.removeEventListener\("visibilitychange",onForeground\)/);
   assert.match(pocketLiveUI, /result=status\.key===key&&status\.result&&status\.result\.expiresAt>Date\.now\(\)/);
   assert.doesNotMatch(pocketLiveUI, /Math\.random\(|placeOrder\(|submitOrder\(/);
+});
+
+test("Telegram source AI and full globe styles are loaded only when their tabs open", () => {
+  assert.match(view,/import\("\.\/veto-source-ai"\)/);
+  assert.match(view,/<SourceAI ru=\{ru\}\/>/);
+  assert.match(sourceAi,/useWorldEvents\(\)/);
+  assert.match(sourceAi,/eventMarketResearchLens\(/);
+  assert.doesNotMatch(view,/import \{ useWorldEvents/);
+  assert.doesNotMatch(view,/^import ["']@\/components\/world\/veto-world-eye\.css/m);
+  assert.match(view,/import\("@\/components\/world\/veto-world-eye\.css"\)/);
+  assert.doesNotMatch(sourceAi,/executeOrder|submitOrder|placeOrder|privateKey|ENTER_LONG/);
+});
+
+test("mini workspace failures are contained and do not remove shell navigation", () => {
+  assert.match(view,/import \{ VetoMiniBoundary \}/);
+  assert.ok((view.match(/<VetoMiniBoundary ru=\{ru\}>/g)||[]).length>=5);
+  assert.match(miniBoundary,/getDerivedStateFromError/);
+  assert.match(miniBoundary,/role="alert"/);
+  assert.match(miniBoundary,/window\.location\.reload\(\)/);
+  assert.doesNotMatch(miniBoundary,/executeOrder|fetch\(/);
+});
+
+test("command mini regression suite is included in existing prebuild CI gate", () => {
+  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+  assert.match(pkg.scripts.prebuild,/npm run test:command-mini/);
 });
