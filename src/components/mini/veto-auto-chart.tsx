@@ -1,9 +1,10 @@
 import { useEffect,useId,useMemo,useRef,useState } from "react";
 import { Activity, ArrowLeft, ArrowRight, BrainCircuit, ChevronDown, Clock3, Eye,
  Radio, RefreshCw, ShieldCheck, SlidersHorizontal } from "lucide-react";
-import { AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,type ChartInterval,type VerifiedChartBar,
+import { AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,analyzeAutoChart,type ChartInterval,type VerifiedChartBar,
  type TechnicalReadout } from "@/domain/veto-auto-chart-analysis";
 import { getVetoAutoChart,type AutoChartResponse } from "./veto-auto-chart.functions";
+import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
 import "./veto-auto-chart.css";
 
 type Overlay="EMA"|"ZONES"|"FIB"|"TREND"|"RSI";
@@ -15,8 +16,8 @@ const when=(at:number,interval:ChartInterval,ru:boolean)=>new Date(at).toLocaleS
  timeZone:"UTC",month:"short",day:"2-digit",hour:interval==="1d"?undefined:"2-digit",
  minute:interval==="1d"?undefined:"2-digit",
 });
-function ChartCanvas({data,visible,offset,active,ru}:{
- data:AutoChartResponse;visible:VerifiedChartBar[];offset:number;active:Overlay[];ru:boolean;
+function ChartCanvas({data,analysis,visible,offset,active,ru}:{
+ data:AutoChartResponse;analysis:TechnicalReadout;visible:VerifiedChartBar[];offset:number;active:Overlay[];ru:boolean;
 }) {
  const uid=useId().replaceAll(":","");
  const viewport=useRef<HTMLDivElement|null>(null);
@@ -24,13 +25,15 @@ function ChartCanvas({data,visible,offset,active,ru}:{
    const el=viewport.current;
    if(el)el.scrollLeft=el.scrollWidth-el.clientWidth;
  },[data.symbol,data.interval,offset]);
- const read=data.analysis,values=visible.flatMap(b=>[b.high,b.low]);
+ const read=analysis,values=visible.flatMap(b=>[b.high,b.low]);
  const baseLo=Math.min(...values),baseHi=Math.max(...values);
  const pad=Math.max((baseHi-baseLo)*.16,baseHi*.0025);
  const low=baseLo-pad,high=baseHi+pad;
  const x=(i:number)=>45+(i+.5)*814/visible.length;
  const y=(n:number)=>33+(high-n)/(high-low)*295;
- const first=data.bars.length-offset-visible.length;
+ // The selected historical window MUST NOT use pivots/EMA/Fibonacci from
+ // any bar after its end. analysis ends at exactly that observed candle.
+ const first=analysis.count-visible.length;
  const width=Math.max(2.5,Math.min(12,814/visible.length*.68));
  const shown=(name:Overlay)=>active.includes(name);
  const curve=(series:(number|null)[])=>{
@@ -148,9 +151,14 @@ export function VetoAutoChart({ru,initialSymbol="BTC"}:{ru:boolean;initialSymbol
   const handle=window.setInterval(()=>void refresh(),35_000);
   return ()=>{cancelled=true;window.clearInterval(handle);};
  },[symbol,interval,key,cycle]);
- const data=load.key===key&&load.status==="READY"?load.data:null;
- const visible=useMemo(()=>data?.bars.slice(Math.max(0,data.bars.length-offset-64),data.bars.length-offset)??[],[data,offset]);
+ const data=load.key===key&&load.status==="READY"&&load.data&&load.data.expiresAt>Date.now()?load.data:null;
  const maxOffset=Math.max(0,(data?.bars.length??0)-55);
+ const cappedOffset=Math.min(offset,maxOffset);
+ const end=data?data.bars.length-cappedOffset:0;
+ // Point-in-time reconstruction: all calculations are based exclusively on
+ // candles at or before the user's selected historical end timestamp.
+ const analysis=useMemo(()=>data?analyzeAutoChart(data.bars.slice(0,end)):null,[data,end]);
+ const visible=useMemo(()=>data?data.bars.slice(Math.max(0,end-64),end):[],[data,end]);
  const toggle=(name:Overlay)=>setSelected(a=>a.includes(name)?a.filter(x=>x!==name):[...a,name]);
  return <section className="vc-chart" aria-label="VETO AUTO CHART">
    <header className="vc-chart__hero"><span className="vc-chart__kicker"><Radio size={14}/> VETO / AUTO CHART</span>
@@ -173,21 +181,24 @@ export function VetoAutoChart({ru,initialSymbol="BTC"}:{ru:boolean;initialSymbol
        onClick={()=>toggle(name)}>{name==="ZONES"?t(ru,"Зоны","Zones"):
          name==="TREND"?t(ru,"Тренд","Trend"):name==="FIB"?"Fibonacci":name}</button>)}
     </nav></div>
-   {data?<><div className="vc-chart__source"><span><i/> HYPERLIQUID / CLOSED</span>
-     <span><Clock3 size={13}/> {when(data.observedAt,interval,ru)} UTC</span></div>
-    {visible.length>0?<ChartCanvas data={data} visible={visible} offset={offset} active={selected} ru={ru}/>:null}
-    <div className="vc-chart__history"><button type="button" disabled={offset>=maxOffset}
+   {data&&analysis?<><div className="vc-chart__source"><span><i/> HYPERLIQUID / CLOSED
+       {cappedOffset>0? <b className="vc-chart__replay-badge">{t(ru,"ИСТОРИЯ · БЕЗ БУДУЩИХ СВЕЧЕЙ","HISTORICAL · NO FUTURE BARS")}</b>:null}
+     </span>
+     <span><Clock3 size={13}/> {when(analysis.at,interval,ru)} UTC</span></div>
+    {visible.length>0?<ChartCanvas data={data} analysis={analysis} visible={visible} offset={cappedOffset} active={selected} ru={ru}/>:null}
+    <div className="vc-chart__history"><button type="button" disabled={cappedOffset>=maxOffset}
       onClick={()=>setOffset(x=>Math.min(maxOffset,x+23))}><ArrowLeft size={15}/>{t(ru,"Назад","Older")}</button>
-      <span>{offset?t(ru,"История","Historical"):t(ru,"Последние свечи","Latest bars")}</span>
-      <button type="button" disabled={offset===0} onClick={()=>setOffset(x=>Math.max(0,x-23))}>
+      <span>{cappedOffset?t(ru,"На момент выбранной свечи","As of selected candle"):t(ru,"Последние свечи","Latest bars")}</span>
+      <button type="button" disabled={cappedOffset===0} onClick={()=>setOffset(x=>Math.max(0,x-23))}>
        {t(ru,"Вперёд","Newer")}<ArrowRight size={15}/></button></div>
     <div className="vc-chart__metrics">
-      <div><span>EMA 20 / 50</span><strong>{fmt(data.analysis.ema20.at(-1)!)} / {fmt(data.analysis.ema50.at(-1)!)}</strong></div>
-      <div><span>RSI 14</span><strong>{data.analysis.rsi14===null?"—":fmt(data.analysis.rsi14)}</strong></div>
-      <div><span>ATR 14</span><strong>{data.analysis.atr14===null?"—":fmt(data.analysis.atr14)}</strong></div>
-      <div><span>{t(ru,"Свечей","Candles")}</span><strong>{data.analysis.count}</strong></div>
+      <div><span>EMA 20 / 50</span><strong>{fmt(analysis.ema20.at(-1)!)} / {fmt(analysis.ema50.at(-1)!)}</strong></div>
+      <div><span>RSI 14</span><strong>{analysis.rsi14===null?"—":fmt(analysis.rsi14)}</strong></div>
+      <div><span>ATR 14</span><strong>{analysis.atr14===null?"—":fmt(analysis.atr14)}</strong></div>
+      <div><span>{t(ru,"Свечей","Candles")}</span><strong>{analysis.count}</strong></div>
     </div>
-    <Interpretation a={data.analysis} ru={ru}/>
+    <VetoAutoChartEvidence key={key+"/"+analysis.at} analysis={analysis} interval={interval} ru={ru}/>
+    <Interpretation a={analysis} ru={ru}/>
    </>:<div className="vc-chart__empty" role="status"><Activity size={27}/>
       <strong>{load.key===key&&load.status==="UNAVAILABLE"?t(ru,"Нет достоверных свечей","No verified candles"):
         t(ru,"Загружаем реальные свечи","Loading verified candles")}</strong>

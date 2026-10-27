@@ -153,3 +153,12 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Live uses ONLY the Mini Chart public candle server reader. Prices are explicitly latest completed candle closes, never streaming/executable prices or VETO Decision Engine trade admissions. No fabricated quotes; source failure remains unavailable.
 - Keep the concurrent Home and scoped styles unchanged apart from an additive LIVE entry. Preserve all existing V2.2 UX regression tests. LIVE asset selection transfers into Chart. No backend or deployment infrastructure touched.
 - Do not deploy preview or production until owner explicitly instructs.
+
+
+## V2.4 — Mini App Auto Chart: chronological correctness and source proof (not deployed)
+- Historical scrolling previously displayed the newest support/resistance zones, EMA, RSI and Fibonacci even when viewing an earlier candle. That constituted **lookahead bias**. Fix: use only prefix `bars.slice(0,end)` at each selected point, recompute `analyzeAutoChart`, and align displayed EMA indices to the exact historical window.
+- Displayed quote reference, as-of time, risk-free educational summary, EMA/RSI/ATR and overlays now use the SAME selected observation cutoff. Distinct historical badge prevents a replay from appearing as a live signal.
+- Every support/resistance band now carries timestamps and observed prices of its confirmed pivot touches. Every trendline carries the two source timestamps, and Fibonacci its 55-bar low/high anchor timestamps. New "Why did VETO draw this line?" interactive evidence selector exposes these proof points and the calculation rule, without invented AI explanations or backend permissions.
+- Strict prohibition on fake orders, sources, trades or claims of predictive accuracy is unchanged.
+- Added regression tests for historical no-lookahead and full timestamped line evidence with synthetic **test-only** fixtures.
+- Work is isolated to `feat/veto-command-telegram-mini-v1` PR #689, **not production**. Per owner directive, no Vercel build/deploy, Supabase restore, Railway calls, migrations or merges in this development step.

@@ -9,14 +9,16 @@ export const AUTO_CHART_MS: Record<ChartInterval,number> = {
   "1m":60_000,"5m":300_000,"15m":900_000,"1h":3_600_000,"4h":14_400_000,"1d":86_400_000,
 };
 export type VerifiedChartBar = {at:number;closedAt:number;open:number;high:number;low:number;close:number;volume:number};
-export type ChartBand = {kind:"support"|"resistance";price:number;lower:number;upper:number;touches:number};
-export type ChartLine = {startIndex:number;endIndex:number;startPrice:number;endPrice:number;kind:"support"|"resistance"};
+export type ChartBand = {kind:"support"|"resistance";price:number;lower:number;upper:number;touches:number;
+  proof:Array<{at:number;price:number}>};
+export type ChartLine = {startIndex:number;endIndex:number;startPrice:number;endPrice:number;kind:"support"|"resistance";
+  startAt:number;endAt:number};
 export type TechnicalReadout = {
   latest:number; at:number; count:number; trend:"UP"|"DOWN"|"SIDEWAYS";
   ema20:(number|null)[]; ema50:(number|null)[];
   rsi14:number|null; atr14:number|null;
   bands:ChartBand[]; lines:ChartLine[];
-  fibonacci:{low:number;high:number;direction:"UP"|"DOWN";levels:Array<{ratio:number;price:number}>}|null;
+  fibonacci:{low:number;high:number;lowAt:number;highAt:number;direction:"UP"|"DOWN";levels:Array<{ratio:number;price:number}>}|null;
   evidence:string[]; warnings:string[];
 };
 const finite=(x:number)=>Number.isFinite(x)&&x>0;
@@ -74,37 +76,43 @@ function calcAtr(b:readonly VerifiedChartBar[],n=14):number|null {
   for(let i=n;i<tr.length;i++)atr=(atr*(n-1)+tr[i]!)/n;
   return round(atr);
 }
-function pivots(b:readonly VerifiedChartBar[],kind:"high"|"low"):Array<{index:number;price:number}>{
-  const out:Array<{index:number;price:number}>=[];
+type ObservedPivot = {index:number;price:number;at:number};
+function pivots(b:readonly VerifiedChartBar[],kind:"high"|"low"):ObservedPivot[]{
+  const out:ObservedPivot[]=[];
   // Two completed candles after a pivot are required for confirmation.
   for(let i=2;i<b.length-2;i++){
     const p=kind==="high"?b[i]!.high:b[i]!.low;
     const others=[i-2,i-1,i+1,i+2].map(k=>kind==="high"?b[k]!.high:b[k]!.low);
-    if(kind==="high"?others.every(x=>p>x):others.every(x=>p<x))out.push({index:i,price:p});
+    if(kind==="high"?others.every(x=>p>x):others.every(x=>p<x))out.push({index:i,price:p,at:b[i]!.at});
   }
   return out;
 }
-function nearbyBands(points:Array<{index:number;price:number}>,kind:ChartBand["kind"],atr:number,last:number):ChartBand[]{
+function nearbyBands(points:ObservedPivot[],kind:ChartBand["kind"],atr:number,last:number):ChartBand[]{
   const radius=Math.max(atr*.38,last*.0015);
   const sorted=[...points].sort((a,b)=>a.price-b.price);
-  const clusters:Array<{price:number;values:number[]}>= [];
+  const clusters:Array<{price:number;pivots:ObservedPivot[]}>= [];
   for(const p of sorted){
     let group=clusters.find(c=>Math.abs(c.price-p.price)<=radius);
-    if(!group){group={price:p.price,values:[]};clusters.push(group);}
-    group.values.push(p.price);
-    group.price=group.values.reduce((a,b)=>a+b,0)/group.values.length;
+    if(!group){group={price:p.price,pivots:[]};clusters.push(group);}
+    group.pivots.push(p);
+    group.price=group.pivots.reduce((total,x)=>total+x.price,0)/group.pivots.length;
   }
-  return clusters.filter(c=>c.values.length>=2 && (kind==="support"?c.price<=last:c.price>=last))
+  return clusters.filter(c=>c.pivots.length>=2 && (kind==="support"?c.price<=last:c.price>=last))
     .sort((a,b)=>Math.abs(a.price-last)-Math.abs(b.price-last))
     .slice(0,2).map(c=>({
-      kind,price:round(c.price),lower:round(c.price-radius),upper:round(c.price+radius),touches:c.values.length,
+      kind,price:round(c.price),lower:round(c.price-radius),upper:round(c.price+radius),
+      touches:c.pivots.length,
+      // Timestamped confirmed pivots are enough to reconstruct WHY this zone
+      // exists; do not expose a proof for an as-yet-unconfirmed swing.
+      proof:c.pivots.map(p=>({at:p.at,price:round(p.price)})).sort((a,b)=>a.at-b.at),
     }));
 }
-function lineOf(points:Array<{index:number;price:number}>,kind:ChartLine["kind"]):ChartLine|null{
+function lineOf(points:ObservedPivot[],kind:ChartLine["kind"]):ChartLine|null{
   if(points.length<2)return null;
   const end=points.at(-1)!,start=points.at(-2)!;
   if(end.index<=start.index)return null;
-  return {kind,startIndex:start.index,endIndex:end.index,startPrice:round(start.price),endPrice:round(end.price)};
+  return {kind,startIndex:start.index,endIndex:end.index,startPrice:round(start.price),endPrice:round(end.price),
+    startAt:start.at,endAt:end.at};
 }
 /** Real observed bar calculations, no LLM, no retrospective "AI signal" claims. */
 export function analyzeAutoChart(b:readonly VerifiedChartBar[]):TechnicalReadout|null {
@@ -130,7 +138,7 @@ export function analyzeAutoChart(b:readonly VerifiedChartBar[]):TechnicalReadout
   const lowIndex=range.findIndex(c=>c.low===low),highIndex=range.findIndex(c=>c.high===high);
   const direction:"UP"|"DOWN"=highIndex>lowIndex?"UP":"DOWN";
   const fib=high>low && (high-low)/latest>=.002
-    ?{low:round(low),high:round(high),direction,
+    ?{low:round(low),high:round(high),lowAt:range[lowIndex]!.at,highAt:range[highIndex]!.at,direction,
       levels:[.236,.382,.5,.618,.786].map(ratio=>({ratio,price:round(direction==="UP"?high-(high-low)*ratio:low+(high-low)*ratio)}))}
     :null;
   const evidence=[

@@ -51,3 +51,9 @@
 .vc-chart__footer{display:flex;align-items:start;gap:8px;color:#989ca7;font-size:10px;line-height:1.7}
 .vc-chart__footer svg{flex-shrink:0;margin-top:2px;color:#dba18d}
 @media(max-width:355px){.vc-chart__hero{padding:17px 14px}.vc-chart__interval button{font-size:9px}.vc-chart__history button{padding:7px}.vc-chart__metrics strong{font-size:11px}}
+
+/* Historical chart replay is a calculated observation at a past cutoff, not LIVE. */
+.vc-chart__replay-badge{font-size:8px;font-weight:760;letter-spacing:.25px;
+ color:#e9c69b;border:1px solid rgba(238,187,113,.28);background:rgba(238,187,113,.08);
+ padding:5px 7px;border-radius:7px}
+.vc-chart__source>span:first-child{flex-wrap:wrap;min-width:0}

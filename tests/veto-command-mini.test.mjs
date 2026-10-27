@@ -469,3 +469,68 @@ test("Pocket Live reuses public Chart source, labels completed candles, never tr
   assert.match(src,/CLOSED OHLCV/);
   assert.doesNotMatch(src,/useDecisionRadar|ENTER_LONG|ENTER_SHORT|placeOrder|executeOrder|sendOrder|privateKey/);
 });
+
+
+// Synthetic fixtures below are restricted to deterministic unit tests. None
+// are served to users, and no future candles may leak into replay calculations.
+function chartEvidenceFixture(count=92){
+  const interval=900_000,first=1_900_000_000_000-(1_900_000_000_000%interval);
+  return Array.from({length:count},(_,i)=>{
+    const at=first+i*interval,price=120+Math.sin(i/3)*2+i*.008;
+    return {at,closedAt:at+interval-1,open:price-.18,high:price+.58,
+      low:price-.63,close:price,volume:100+i};
+  });
+}
+test("Mini Chart reconstructs every historical overlay as of the selected closed bar, never from future observations",()=>{
+  const history=chartEvidenceFixture(),oldWindow=history.slice(0,65);
+  const historical=analyzeAutoChart(oldWindow);
+  const current=analyzeAutoChart(history);
+  assert.ok(historical&&current);
+  assert.equal(historical.at,oldWindow.at(-1).closedAt);
+  assert.notEqual(historical.latest,current.latest);
+  assert.ok(historical.bands.every(b=>b.proof.every(p=>p.at<=oldWindow.at(-1).at)));
+  assert.ok(historical.lines.every(l=>l.startAt<=oldWindow.at(-1).at&&l.endAt<=oldWindow.at(-1).at));
+  if(historical.fibonacci){
+    assert.ok(historical.fibonacci.lowAt<=oldWindow.at(-1).at);
+    assert.ok(historical.fibonacci.highAt<=oldWindow.at(-1).at);
+  }
+  // A manipulated future cannot affect an already completed historical slice.
+  const extremeFuture=history.slice(65).map(b=>({...b,close:b.close*7,high:b.high*7,low:b.low*7}));
+  const revised=[...oldWindow,...extremeFuture];
+  assert.deepEqual(analyzeAutoChart(revised.slice(0,65)),historical);
+  assert.match(autoChartUI,/analyzeAutoChart\(data\.bars\.slice\(0,end\)\)/);
+  assert.match(autoChartUI,/const first=analysis\.count-visible\.length/);
+  assert.match(autoChartUI,/analysis=\{analysis\}/);
+  assert.match(autoChartUI,/<Interpretation a=\{analysis\}/);
+  assert.match(autoChartUI,/HISTORICAL · NO FUTURE BARS/);
+  assert.doesNotMatch(autoChartUI,/const read=data\.analysis/);
+});
+test("Chart explanation lists actual verified candle timestamps, source prices, and mathematical anchors",()=>{
+  const src=readFileSync(new URL("../src/components/mini/veto-auto-chart-evidence.tsx",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../src/components/mini/veto-auto-chart-evidence.css",import.meta.url),"utf8");
+  const fixture=analyzeAutoChart(chartEvidenceFixture());
+  assert.ok(fixture);
+  assert.ok(fixture.bands.length>0,"synthetic fixture must actually exercise clustered pivot evidence");
+  for(const zone of fixture.bands){
+    assert.equal(zone.touches,zone.proof.length);
+    assert.ok(zone.proof.length>=2);
+    assert.ok(zone.proof.every(p=>p.at<=fixture.at&&p.price>0));
+    assert.ok(zone.proof.every((p,i,a)=>i===0||a[i-1].at<p.at));
+  }
+  for(const line of fixture.lines){
+    assert.ok(line.startAt<line.endAt);
+    assert.ok(line.endAt<=fixture.at);
+  }
+  if(fixture.fibonacci){
+    assert.ok(fixture.fibonacci.lowAt<=fixture.at);
+    assert.ok(fixture.fibonacci.highAt<=fixture.at);
+  }
+  assert.match(src,/zone\.proof\.map/);
+  assert.match(src,/line\.startAt/);
+  assert.match(src,/fib\.lowAt/);
+  assert.match(src,/fib\.highAt/);
+  assert.match(src,/aria-pressed=\{chosen===/);
+  assert.match(autoChartUI,/VetoAutoChartEvidence key=\{key+"\/"+analysis\.at\}/);
+  assert.match(css,/vc-chart-proof__choices/);
+  assert.doesNotMatch(src,/executeOrder|submitOrder|placeOrder|privateKey/);
+});
