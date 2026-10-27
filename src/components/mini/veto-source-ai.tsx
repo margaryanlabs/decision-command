@@ -17,19 +17,19 @@ function Card({children,className=""}:{children:ReactNode;className?:string}){
   return <section className={"vc-card "+className}>{children}</section>;
 }
 
-export function SourceAI({ ru }: { ru: boolean }) {
+export function SourceAI({ ru,active=true }: { ru: boolean;active?:boolean }) {
   const [input, setInput] = useState("");
   const [question, setQuestion] = useState("");
   const [engineRevision,setEngineRevision]=useState(0);
   const intent=useMemo(()=>routeVetoAiQuestion(question),[question]);
   const symbol=intent.kind==="ENGINE"?intent.symbol:null;
-  const { events, feeds, refreshing } = useWorldEvents(Boolean(question&&intent.kind==="WORLD"));
+  const { events, feeds, refreshing } = useWorldEvents(Boolean(active&&question&&intent.kind==="WORLD"));
   const [clock,setClock]=useState(()=>Date.now());
   const [engine,setEngine]=useState<{key:string;packet:EngineReadOnlyPacket|null;busy:boolean}>({
     key:"",packet:null,busy:false,
   });
   useEffect(()=>{
-    if(!symbol)return;
+    if(!active||!symbol)return;
     const key=question+"/"+symbol;
     let cancelled=false,inFlight=false;
     const refresh=async()=>{
@@ -58,13 +58,13 @@ export function SourceAI({ ru }: { ru: boolean }) {
       document.removeEventListener("visibilitychange",onForeground);
       window.removeEventListener("focus",onForeground);
     };
-  },[question,symbol,engineRevision]);
+  },[question,symbol,engineRevision,active]);
   const ready = feeds.some(f => f.state === "ready");
   const result=useMemo(()=>question&&intent.kind==="WORLD"?
     answerWorldQuestion(question,events,feeds,ru,Date.now()):null,
     [question,intent.kind,events,feeds,ru]);
   const engineKey=question+"/"+symbol;
-  const currentPacket=engine.key===engineKey&&engine.packet &&
+  const currentPacket=active&&engine.key===engineKey&&engine.packet &&
     engine.packet.checkedAt<=clock+1000 && clock-engine.packet.checkedAt<=25_000?
     engine.packet:null;
   const engineReply=symbol?currentPacket?
