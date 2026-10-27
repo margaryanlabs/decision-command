@@ -34,6 +34,7 @@ const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.c
 const pulse = readFileSync(new URL("../src/components/mini/veto-source-pulse.tsx", import.meta.url), "utf8");
 const telegramRoute = readFileSync(new URL("../src/routes/command-mini.tsx", import.meta.url), "utf8");
 const webRoute = readFileSync(new URL("../src/routes/command-web.tsx", import.meta.url), "utf8");
+const visualCss = readFileSync(new URL("../src/components/mini/veto-visual-2026.css", import.meta.url), "utf8");
 
 test("Telegram is source/world-only: no crypto decisions, no trade plan, no paper or live trading", () => {
   assert.equal(commandFeatureEnabled("TELEGRAM", "PUBLIC_EYE"), true);
@@ -803,4 +804,49 @@ test("public world events are demand-driven and original engine queries have bou
  assert.match(api,/let runtime:RuntimeHealth\[\]\|null=null/);
  assert.match(api,/if\(!alive\)/);
  assert.doesNotMatch(api,/service_role|executeOrder\(|placeOrder\(/);
+});
+
+test("Signal Noir 2026 is scoped to Telegram and preserves the six-workspace contract",()=>{
+ assert.match(telegramRoute,/import "@\/components\/mini\/veto-visual-2026\.css"/);
+ assert.doesNotMatch(webRoute,/veto-visual-2026/);
+ assert.match(view,/className="vc-home-orbit"/);
+ assert.match(view,/vc-home-orbit__center/);
+ assert.match(view,/vc-home-feature-grid/);
+ assert.match(view,/vc-home-module--eye/);
+ assert.match(view,/vc-home-module--ai/);
+ assert.match(view,/vc-workspace-intro__name/);
+ assert.match(view,/className="vc-nav__icon"/);
+ assert.match(view,/aria-current=\{tab === name \? "page" : undefined\}/);
+ assert.deepEqual(TELEGRAM_NAV_TABS,["now","live","chart","eye","ai","agent"]);
+ assert.doesNotMatch(view,/Math\.random\(|new Audio\(|executeOrder|placeOrder/);
+});
+
+test("Signal Noir has mobile-safe boundaries, input accessibility and reduced motion",()=>{
+ for(const token of [
+  '.vc-header-mode','.vc-home-hero','.vc-home-orbit','.vc-home-module',
+  '.vc-pocket-live__quote','.vc-chart__hero','.vc-chart__questions',
+  '.vc-original-eye','.vc-ai-form','.vc-agent-card','.vc-nav__icon',
+  '.vc-chart__inspector',
+ ])assert.ok(visualCss.includes(token),token);
+ assert.match(visualCss,/\[data-veto-surface="TELEGRAM"\]/);
+ assert.match(visualCss,/prefers-reduced-motion:reduce/);
+ assert.match(visualCss,/focus-visible/);
+ assert.match(visualCss,/env\(safe-area-inset-bottom\)/);
+ assert.match(visualCss,/@media \(max-width:355px\)/);
+ assert.match(visualCss,/touch-action:manipulation/);
+ assert.doesNotMatch(visualCss,/@import\s+url\(|https?:\/\/|url\(data:/);
+});
+
+test("interactive chart inspector shows only selected verified completed candles",()=>{
+ assert.match(autoChartUI,/const \[selectedAt,setSelectedAt\]=useState<number\|null>\(null\)/);
+ assert.match(autoChartUI,/visible\.findIndex\(b=>b\.at===selectedAt\)/);
+ assert.match(autoChartUI,/if\(bar\)setSelectedAt\(bar\.at\)/);
+ assert.match(autoChartUI,/className="vc-chart__inspector"/);
+ assert.match(autoChartUI,/aria-label=\{t\(ru,"Предыдущая свеча"/);
+ assert.match(autoChartUI,/aria-label=\{t\(ru,"Следующая свеча"/);
+ for(const key of ["open","high","low","close","volume"]){
+  assert.ok(autoChartUI.includes("fmt(inspected."+key+")"),key);
+ }
+ assert.match(autoChartUI,/visible\.length-1/);
+ assert.doesNotMatch(autoChartUI,/onClick=\{.*placeOrder/);
 });
