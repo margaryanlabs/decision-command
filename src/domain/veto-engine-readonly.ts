@@ -117,3 +117,20 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
   source:"VETO_PUBLIC_READ_MODEL",
  };
 }
+
+/** Explanations never upgrade publication freshness into execution permission. */
+export function explainEngineReadOnly(packet:EngineReadOnlyPacket,ru:boolean):string{
+ const stamp=(t:number|null)=>t===null?"—":new Date(t).toISOString().slice(0,19)+" UTC";
+ if(packet.state!=="OBSERVED"){
+  return ru?
+   `VETO / ${packet.symbol}: свежая работа оригинального движка не подтверждена. Статус ${packet.state}; причина ${packet.reason}. Последний heartbeat: ${stamp(packet.workerHeartbeatAt)}. Система не может подтвердить направление, точку входа, SL/TP или рыночный прогноз. Проверить публикацию и рабочий процесс после восстановления read-model.`:
+   `VETO / ${packet.symbol}: original engine freshness is unverified. State ${packet.state}; reason ${packet.reason}. Last heartbeat: ${stamp(packet.workerHeartbeatAt)}. No direction, entry, SL/TP or forecast is confirmed. Recheck the worker and published read model.`;
+ }
+ const observed=packet.admission.status==="FRESH_PUBLICATION"?
+  (ru?`Опубликованная оценка admission: ${packet.admission.observedAction} (${stamp(packet.admission.at)}). Это только наблюдение, а не торговый допуск в Telegram.`:
+      `Published admission observation: ${packet.admission.observedAction} (${stamp(packet.admission.at)}). Observation only, not Telegram trading admission.`):
+  (ru?"Публикация Trade Admission для этого актива не подтверждена.":"Trade Admission publication is not verified for this asset.");
+ return ru?
+  `VETO / ${packet.symbol}: рабочий процесс публикует свежие результаты. Market State: ${packet.marketState??"—"}; Safety: ${packet.safetyVerdict??"—"} (${packet.safetyScore??"—"}/100); Multimodel: ${packet.consensus.state}. ${observed} Независимая свежая цена и разрешение торговли не проверены. Движок здесь используется только для чтения.`:
+  `VETO / ${packet.symbol}: fresh worker publications observed. Market State: ${packet.marketState??"—"}; Safety: ${packet.safetyVerdict??"—"} (${packet.safetyScore??"—"}/100); Multimodel: ${packet.consensus.state}. ${observed} Independent fresh price and execution authority are not verified. Read-only engine evidence.`;
+}
