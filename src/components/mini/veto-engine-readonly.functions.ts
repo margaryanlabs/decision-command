@@ -30,13 +30,25 @@ async function readEngineRows():Promise<EngineReadRows>{
   // The common pressure governor limits concurrent source requests. Cache
   // negative responses too, so an offline Supabase never causes a stampede.
   const job=(async()=>{
-    const [runtime,state,safety,admission,consensus]=await Promise.allSettled([
-      read<RuntimeHealth>(queries.runtime),read<MarketStateSnapshot>(queries.state),
-      read<MarketSafetySnapshot>(queries.safety),read<TradeAdmissionSnapshot>(queries.admission),
-      read<MultimodelConsensusRow>(queries.consensus),
+    let runtime:RuntimeHealth[]|null=null;
+    try{runtime=await read<RuntimeHealth>(queries.runtime);}catch{/* fail closed */}
+    // If the worker cannot prove freshness, do not fan out four additional
+    // REST queries into a paused/overloaded database. Diagnostics remain OFFLINE.
+    const now=Date.now();
+    const alive=runtime?.some(row=>row.status==="HEALTHY"&&
+      Number.isFinite(Date.parse(row.heartbeat_at))&&
+      Date.parse(row.heartbeat_at)<=now+1000&&now-Date.parse(row.heartbeat_at)<=45_000)??false;
+    if(!alive){
+      const rows:EngineReadRows={runtime,state:null,safety:null,admission:null,consensus:null};
+      cached={until:Date.now()+15_000,rows};
+      return rows;
+    }
+    const [state,safety,admission,consensus]=await Promise.allSettled([
+      read<MarketStateSnapshot>(queries.state),read<MarketSafetySnapshot>(queries.safety),
+      read<TradeAdmissionSnapshot>(queries.admission),read<MultimodelConsensusRow>(queries.consensus),
     ]);
     const rows:EngineReadRows={
-      runtime:runtime.status==="fulfilled"?runtime.value:null,
+      runtime,
       state:state.status==="fulfilled"?state.value:null,
       safety:safety.status==="fulfilled"?safety.value:null,
       admission:admission.status==="fulfilled"?admission.value:null,
