@@ -1,7 +1,7 @@
 import { useEffect,useState } from "react";
 import { Activity, Clock3, RefreshCw, ShieldAlert, ShieldCheck, ServerOff } from "lucide-react";
 import { getVetoEngineReadOnly } from "./veto-engine-readonly.functions";
-import type { EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
+import { freshEnginePacket,type EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
 import "./veto-engine-readonly.css";
 import { usePublicEvidenceClock } from "./use-public-evidence-clock";
 
@@ -46,8 +46,7 @@ export function VetoEngineReadOnly({ru,symbol,active=true}:{
   };
  },[active,symbol,version]);
  // An old response is never a current engine observation.
- const packet=load.symbol===symbol&&load.packet&&
-  load.packet.checkedAt<=sourceNow+1000&&sourceNow-load.packet.checkedAt<=25_000?
+ const packet=load.symbol===symbol&&freshEnginePacket(load.packet,sourceNow)?
   load.packet:null;
  const state=packet?.state??"OFFLINE";
  const operational=state==="OBSERVED";
