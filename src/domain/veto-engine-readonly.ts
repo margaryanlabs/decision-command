@@ -80,17 +80,35 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
   !allCoreReadable?"READ_MODEL_UNREACHABLE":
   !stateFresh?"MARKET_STATE_MISSING_OR_STALE":
   !safetyFresh?"SAFETY_MISSING_OR_STALE":"FRESH_PUBLIC_EVIDENCE";
- const selected=(rows.admission??[]).filter(a=>a?.symbol?.toUpperCase()===symbol&&
-   (a.direction==="long"||a.direction==="short"))
-  .sort((a,b)=>(timestampMs(b.event_ts)??0)-(timestampMs(a.event_ts)??0));
- // Only original trustedAdmission rules can validate published evidence.
+ // The LATEST observation for each direction wins, including an explicit WAIT
+ // or VETO. An older ENTER must never be resurrected merely because the most
+ // recent WAIT fails trustedAdmission or the API returns multiple rows.
+ const latestPerDirection=new Map<"long"|"short",TradeAdmissionSnapshot>();
+ for(const candidate of [...(rows.admission??[])]
+   .filter(a=>a?.symbol?.toUpperCase()===symbol&&
+     (a.direction==="long"||a.direction==="short"))
+   .sort((a,b)=>(timestampMs(b.event_ts)??-Infinity)-
+                (timestampMs(a.event_ts)??-Infinity))){
+   if(!latestPerDirection.has(candidate.direction))
+     latestPerDirection.set(candidate.direction,candidate);
+ }
+ const selected=[...latestPerDirection.values()];
+ // A trusted publication is still not an execution permit. In particular,
+ // any later WAIT or VETO supersedes a historical ENTER for that direction.
  const trustedRows=source==="OBSERVED"&&market?.market_state==="READY"&&
    safety?.verdict==="CLEAN"?selected.filter(a=>trustedAdmission(a,now)):[];
- // Opposing fresh admissions must never be collapsed into one direction.
  const conflicting=trustedRows.some(a=>a.action==="ENTER_LONG")&&
    trustedRows.some(a=>a.action==="ENTER_SHORT");
- const admission=conflicting?null:trustedRows[0]??null;
- const consensusRow=(rows.consensus??[]).find(c=>c?.instrument_id===canonicalInstrumentId(symbol))??null;
+ const admission=conflicting?null:
+   trustedRows.find(a=>a.action==="VETO")??
+   trustedRows.find(a=>a.action==="WAIT")??
+   trustedRows[0]??null;
+ // The consensus view may return several versions; use only the newest
+ // observed one and never accidentally promote an older READY row.
+ const consensusRow=[...(rows.consensus??[])]
+  .filter(c=>c?.instrument_id===canonicalInstrumentId(symbol))
+  .sort((a,b)=>(timestampMs(b.observed_at)??-Infinity)-
+               (timestampMs(a.observed_at)??-Infinity))[0]??null;
  const consensusAt=timestampMs(consensusRow?.observed_at)??null;
  const consensusFresh=source==="OBSERVED"&&rows.consensus!==null&&consensusRow!==null&&
    evidenceFresh(consensusRow.observed_at,now,15*60_000);
