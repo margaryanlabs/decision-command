@@ -472,3 +472,14 @@
 .vc-original-eye.veto-client-shell .veto-world-eye__selected-peek button:focus-visible {
   outline:2px solid #90dac6;outline-offset:2px;
 }
+
+/* Telegram read-only Auto Chart entry on the public NOW screen. */
+.vc-chart-entry{width:100%;display:flex;align-items:center;gap:11px;min-width:0;
+ padding:13px;margin:10px 0 13px;border:1px solid rgba(255,132,108,.27);
+ border-radius:13px;background:linear-gradient(110deg,#39231f,#201d23);color:#f6edec;text-align:left}
+.vc-chart-entry__icon{display:grid;place-items:center;flex:0 0 42px;height:42px;
+ border-radius:12px;background:rgba(255,127,101,.13);color:#ff9e8b}
+.vc-chart-entry>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.vc-chart-entry b{font-size:12px;font-weight:750}
+.vc-chart-entry small{font-size:10px;color:#b5aaad;line-height:1.45}
+.vc-chart-entry>svg:last-child{color:#fcb39f;flex-shrink:0}

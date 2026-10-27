@@ -129,3 +129,11 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Pinch zoom uses pointer capture with two measured pointers, clamps camera zoom to original VETO bounds and persists zoom on gesture release. Single touch retains existing swipe-inertia behavior. Desktop original Eye continues unchanged.
 - Tapping an observed radar item focuses the original Earth first instead of auto-scrolling below it; a compact, provenance-labelled event peek beside the globe opens the original full source ledger on demand.
 - Updated concise touch-help copy and styles, with unit regression cases for extreme pinch distances and globe geometry.
+
+
+## V2.1 — Telegram VETO Auto Chart (read-only MVP)
+- Telegram now exposes a dedicated CHART bottom tab in place of the unavailable crypto signals tab. Mobile Web retains its existing 6-tab trading interface unchanged. The public NOW screen also links to Chart.
+- Six selectable real Hyperliquid timeframes (1m,5m,15m,1h,4h,1d); 10 allowlisted assets. New bounded server GET reader fetches only public closed OHLCV and fails closed on gaps, stale timestamps, invalid OHLCV. Responses cached for 30s and UI refreshes ~35s; no mock chart data.
+- A custom premium mobile SVG chart shows verified candles, volume, optional EMA20/50, RSI14, auto-confirmed pivot zones, geometric trendlines, optional swing-anchored Fibonacci; users can navigate earlier observations without client-predicted candles.
+- Deterministic explanation distinguishes model rules from genuine LLM AI. No Elliott wave automation or live order transport claimed in this MVP. No Telegram auth, private account data or server-side trade authorization.
+- 4 new source-level and pure-math test cases integrated into existing prebuild. Do not alter original VETO production.

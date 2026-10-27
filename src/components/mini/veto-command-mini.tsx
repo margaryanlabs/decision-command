@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, Bot, BrainCircuit, ChevronRight,
-  CircleHelp, ExternalLink, Globe2, House, Info, LockKeyhole, Radar,
+  CandlestickChart, CircleHelp, ExternalLink, Globe2, House, Info, LockKeyhole, Radar,
   RefreshCw, Search, Shield, ShieldAlert, ShieldCheck, Sparkles, UserRound,
 } from "lucide-react";
 
@@ -22,6 +22,7 @@ const VetoWorldEye = lazy(async () => ({ default: (await import("@/components/wo
 const GroundedAssistant = lazy(async () => ({ default: (await import("@/components/ai/grounded-assistant")).GroundedAssistant }));
 const VetoCommandLive = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandLive }));
 const VetoCommandDecisionFeed = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandDecisionFeed }));
+const VetoAutoChart = lazy(async () => ({ default: (await import("./veto-auto-chart")).VetoAutoChart }));
 
 function LoadingStage({ ru, label }: { ru: boolean; label?: string }) {
   return <div className="vc-stage-loading" role="status" aria-live="polite">
@@ -32,7 +33,7 @@ function LoadingStage({ ru, label }: { ru: boolean; label?: string }) {
 }
 
 const TABS: Record<CommandTab, typeof House> = {
-  now: House, signals: Activity, eye: Globe2, ai: Sparkles, agent: Bot, me: UserRound,
+  now: House, signals: Activity, chart: CandlestickChart, eye: Globe2, ai: Sparkles, agent: Bot, me: UserRound,
 };
 
 function words(ru: boolean, rus: string, eng: string) { return ru ? rus : eng; }
@@ -76,6 +77,12 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
       <div className="vc-card-top"><span>WORLD INTELLIGENCE</span><span className={"vc-pulse-dot " + (available ? "good" : "off")}>{available ? "SOURCES READY" : "NO DATA"}</span></div>
       <div className="vc-pulse-core"><strong>{available ? events.length : "—"}</strong><div><b>{words(ru, "географических наблюдений", "geographic observations")}</b>
       <p>{words(ru, "NASA EONET и USGS. События не считаются торговыми прогнозами.", "NASA EONET and USGS. Events are not trade forecasts.")}</p></div></div>
+      <button type="button" className="vc-chart-entry" onClick={() => navigate("chart")}>
+        <span className="vc-chart-entry__icon"><CandlestickChart size={22}/></span>
+        <span><b>{words(ru,"VETO AUTO CHART","VETO AUTO CHART")}</b>
+          <small>{words(ru,"Настоящие свечи · автоанализ · Fibonacci · RSI","Observed candles · auto analysis · Fibonacci · RSI")}</small></span>
+        <ArrowRight size={19}/>
+      </button>
       <div className="vc-action-pair">
         <button type="button" className="vc-primary" onClick={() => navigate("eye")}><Globe2 size={16}/>{words(ru, "Открыть Eye", "Open Eye")}</button>
         <button type="button" className="vc-secondary" onClick={refresh} disabled={refreshing}><RefreshCw size={16}/>{words(ru, "Обновить", "Refresh")}</button>
@@ -190,8 +197,11 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const trading = commandFeatureEnabled(surface, "CRYPTO_DECISIONS");
+  // Six tabs per surface. Telegram exposes read-only auto chart in place of
+  // unavailable signal feed; original web feed and navigation stay intact.
+  const tabs = COMMAND_TABS.filter(name => surface === "TELEGRAM" ? name !== "signals" : name !== "chart");
   const labels: Record<CommandTab, string> = {
-    now: "NOW", signals: words(ru, "Лента", "Feed"), eye: "EYE",
+    now: "NOW", signals: words(ru, "Лента", "Feed"), chart: words(ru,"Чарт","Chart"), eye: "EYE",
     ai: "VETO AI", agent: "AGENT", me: words(ru, "Я", "Me"),
   };
   const openAIFor = (symbol: string) => {
@@ -213,9 +223,10 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         </div>
       </header>
       <main className="vc-main" id="vc-main">
-        {surface === "TELEGRAM" ? <p className="vc-surface-note"><ShieldCheck size={15}/>{words(ru, "Публичная разведка: без торговых приказов", "Public intelligence: no trading instructions")}</p> : null}
+        {surface === "TELEGRAM" ? <p className="vc-surface-note"><ShieldCheck size={15}/>{words(ru, "VETO Eye и автоанализ свечей · без биржевых ордеров", "VETO Eye and read-only candle analysis · no exchange orders")}</p> : null}
         {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
+        {tab === "chart" && commandFeatureEnabled(surface,"PUBLIC_CHART") ? <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}><VetoAutoChart ru={ru}/></Suspense> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
         {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></div> : <SourceAI ru={ru}/>) : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
@@ -223,7 +234,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         <div className="vc-footer">VETO COMMAND <span>·</span> {words(ru, "Информация, не гарантия результата", "Information, not a guarantee of performance")}</div>
       </main>
       <nav className="vc-nav" aria-label={words(ru, "Разделы", "Navigation")}>
-        {COMMAND_TABS.map(name => { const Icon = TABS[name]; return <button type="button" key={name} className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined}
+        {tabs.map(name => { const Icon = TABS[name]; return <button type="button" key={name} className={tab === name ? "active" : ""} aria-current={tab === name ? "page" : undefined}
           aria-label={labels[name]} onClick={() => navigate(name)}><Icon size={21} strokeWidth={tab === name ? 2.2 : 1.8}/><span>{labels[name]}</span></button>; })}
       </nav>
     </div>

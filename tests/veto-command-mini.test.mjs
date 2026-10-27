@@ -6,6 +6,7 @@ import { classifyOpportunity } from "../src/domain/live-opportunity-radar.ts";
 import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
 import { buildCommandCandleResearch,validateResearchCandles } from "../src/domain/command-candle-research.ts";
 import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "../src/components/world/veto-earth-layout.ts";
+import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBars,analyzeAutoChart } from "../src/domain/veto-auto-chart-analysis.ts";
 import {
   commandFeatureEnabled,
   isSourceCurrent,
@@ -17,6 +18,8 @@ const live = readFileSync(new URL("../src/components/mini/veto-command-live.tsx"
 const workbench = readFileSync(new URL("../src/components/mini/veto-trade-workbench.tsx", import.meta.url), "utf8");
 const researchUI = readFileSync(new URL("../src/components/mini/veto-candle-plan.tsx", import.meta.url), "utf8");
 const researchServer = readFileSync(new URL("../src/components/mini/command-candle.functions.ts", import.meta.url), "utf8");
+const autoChartUI=readFileSync(new URL("../src/components/mini/veto-auto-chart.tsx",import.meta.url),"utf8");
+const autoChartServer=readFileSync(new URL("../src/components/mini/veto-auto-chart.functions.ts",import.meta.url),"utf8");
 const evidence = readFileSync(new URL("../src/components/mini/veto-live-evidence.tsx", import.meta.url), "utf8");
 const liveCss = readFileSync(new URL("../src/components/mini/veto-command-live.css", import.meta.url), "utf8");
 const pulse = readFileSync(new URL("../src/components/mini/veto-source-pulse.tsx", import.meta.url), "utf8");
@@ -352,4 +355,67 @@ test("pinch input and source event focus remain scoped to compact Eye",()=>{
   assert.match(eye,/className="veto-world-eye__selected-peek"/);
   assert.match(eye,/scrollEvidence\("veto-eye-details"\)/);
   assert.match(css,/\.vc-original-eye\.veto-client-shell \.veto-world-eye__selected-peek/);
+});
+
+
+test("Telegram gets public auto chart but no trading permissions",()=>{
+ assert.equal(commandFeatureEnabled("TELEGRAM","PUBLIC_CHART"),true);
+ assert.equal(commandFeatureEnabled("WEB","PUBLIC_CHART"),true);
+ assert.equal(commandFeatureEnabled("TELEGRAM","CRYPTO_DECISIONS"),false);
+ assert.equal(commandFeatureEnabled("TELEGRAM","TRADE_PLAN"),false);
+ assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
+ assert.match(view,/name !== "signals" : name !== "chart"/);
+ assert.match(view,/import\("\.\/veto-auto-chart"\)/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\}\/>/);
+ assert.match(view,/navigate\("chart"\)/);
+ assert.doesNotMatch(autoChartUI,/placeOrder|executeOrder|submitOrder|walletPrivateKey/);
+});
+function fixtureChart(tf="15m",len=92,now=2_000_000_000_000) {
+ const ms=AUTO_CHART_MS[tf],last=Math.floor((now-ms)/ms)*ms;
+ return Array.from({length:len},(_,i)=>{
+  const at=last-(len-i-1)*ms,trend=90+i*.11,wave=Math.sin(i*.61)*1.3;
+  const close=trend+wave,open=close-.08;
+  return {at,closedAt:at+ms-1,open,high:Math.max(open,close)+.55,low:Math.min(open,close)-.54,close,volume:20+i};
+ });
+}
+test("verified multi-timeframe market observations reject missing, stale and future candles",()=>{
+ const now=2_000_000_000_000;
+ for(const tf of AUTO_CHART_INTERVALS){
+  const bars=fixtureChart(tf,92,now);
+  assert.equal(verifyAutoChartBars(bars,tf,now).length,92);
+  assert.equal(verifyAutoChartBars(bars.slice(0,-1),tf,now).length,91);
+  assert.deepEqual(verifyAutoChartBars(bars,tf,now+5*AUTO_CHART_MS[tf]),[]);
+  assert.deepEqual(verifyAutoChartBars([...bars.slice(0,-1),{...bars.at(-1),close:0}],tf,now),[]);
+  assert.deepEqual(verifyAutoChartBars([...bars.slice(0,-1),{...bars.at(-1),closedAt:now+50000}],tf,now),[]);
+  assert.deepEqual(verifyAutoChartBars([...bars.slice(0,-1),{...bars.at(-1),at:bars.at(-2).at}],tf,now),[]);
+ }
+ assert.equal(AUTO_CHART_SYMBOLS.length,10);
+});
+test("auto chart computes EMA, RSI, ATR, pivots and Fibonacci without trade prediction",()=>{
+ const bars=verifyAutoChartBars(fixtureChart(), "15m", 2_000_000_000_000);
+ const analysis=analyzeAutoChart(bars);
+ assert.ok(analysis);
+ assert.equal(analysis.ema20.length,bars.length);
+ assert.equal(analysis.ema50.length,bars.length);
+ assert.equal(analysis.ema20[0],null);
+ assert.equal(analysis.ema50[48],null);
+ assert.ok(analysis.ema20.at(-1)>0);
+ assert.ok(analysis.ema50.at(-1)>0);
+ assert.ok(analysis.rsi14>=0&&analysis.rsi14<=100);
+ assert.ok(analysis.atr14>0);
+ assert.ok(["UP","DOWN","SIDEWAYS"].includes(analysis.trend));
+ assert.ok(analysis.fibonacci && analysis.fibonacci.levels.length===5);
+ assert.ok(analysis.fibonacci.levels.every(x=>x.price>0));
+ assert.ok(analysis.warnings.includes("NO_PROFIT_PROBABILITY_OR_TRADE_ADMISSION"));
+});
+test("public multi-timeframe server reader is constrained to allowlisted closed candles",()=>{
+ assert.match(autoChartServer,/createServerFn\(\{method:"GET"\}\)/);
+ assert.match(autoChartServer,/symbols\.has\(raw\.symbol\)/);
+ assert.match(autoChartServer,/intervals\.has\(raw\.interval\)/);
+ assert.match(autoChartServer,/AbortSignal\.timeout\(6500\)/);
+ assert.match(autoChartServer,/verifyAutoChartBars\(bars,interval,now\)/);
+ assert.match(autoChartServer,/analyzeAutoChart\(verified\)/);
+ assert.doesNotMatch(autoChartServer,/orderSubmission|executeOrder|privateKey|telegramInitData/);
+ assert.match(autoChartUI,/getVetoAutoChart\(\{data:\{symbol,interval\}\}\)/);
+ assert.match(autoChartUI,/HYPERLIQUID \/ CLOSED/);
 });

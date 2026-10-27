@@ -1,0 +1,51 @@
+.vc-chart{--edge:rgba(255,255,255,.1);display:flex;flex-direction:column;gap:13px;min-width:0;color:#f6f5f6}
+.vc-chart__hero{padding:22px 19px;border-radius:23px;border:1px solid rgba(255,124,105,.21);
+ background:radial-gradient(ellipse at 92% 15%,rgba(223,83,69,.17),transparent 55%),linear-gradient(130deg,#251d21,#121418)}
+.vc-chart__kicker{display:flex;gap:7px;align-items:center;color:#ffa08d;letter-spacing:1.5px;font-size:9px;font-weight:800}
+.vc-chart__hero h1{font-size:clamp(27px,7.5vw,41px);letter-spacing:-1.3px;line-height:1.1;margin:18px 0 10px;color:#fff}
+.vc-chart__hero p{font-size:11px;line-height:1.7;color:#b2b3be;margin:0}
+.vc-chart__market{display:flex;gap:8px}
+.vc-chart__market label{display:flex;align-items:center;gap:9px;min-width:0;flex:1;border:1px solid var(--edge);
+ border-radius:12px;padding:10px 12px;background:#1d1e24;color:#969ba6;font-size:10px}
+.vc-chart__market select{min-width:0;flex:1;border:0;background:transparent;appearance:none;outline:none;color:#fff;font-size:14px;font-weight:770}
+.vc-chart__market option{background:#1c1d22}
+.vc-chart__market label svg{color:#bbbcc4}
+.vc-chart__market>button{display:grid;place-items:center;flex:0 0 43px;border:1px solid var(--edge);
+ background:#1d1e24;color:#ff9788;border-radius:12px}
+.vc-chart__interval{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:5px;border:1px solid var(--edge);border-radius:13px;background:#191b20}
+.vc-chart__interval button{font-size:10px;font-weight:750;color:#aaaeb7;background:transparent;border:1px solid transparent;border-radius:9px;min-width:0;min-height:39px}
+.vc-chart__interval button[aria-pressed="true"]{color:#ffb2a4;border-color:rgba(255,139,113,.3);background:#352724}
+.vc-chart__tools{padding:13px;background:#1a1b21;border:1px solid var(--edge);border-radius:14px}
+.vc-chart__tools>div{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:730;color:#c8cad2}
+.vc-chart__tools>div svg{color:#eea58f}
+.vc-chart__tools nav{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.vc-chart__tools button{border:1px solid var(--edge);color:#aeb0bb;background:#25262c;border-radius:10px;min-height:33px;padding:8px 11px;font-size:10px;font-weight:710}
+.vc-chart__tools button[aria-pressed="true"]{border-color:rgba(255,137,110,.31);color:#ffb9a8;background:#392825}
+.vc-chart__source{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:9px;color:#a6a9b3}
+.vc-chart__source>span{display:flex;align-items:center;gap:6px}
+.vc-chart__source i{height:6px;width:6px;border-radius:50%;background:#71ccb0}
+.vc-chart__viewport{min-width:0;overflow:hidden;border-radius:17px;background:#101216;border:1px solid var(--edge);padding:3px}
+.vc-chart__viewport svg{width:100%;height:auto;display:block;aspect-ratio:960/468}
+.vc-chart__history{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.vc-chart__history button{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:#222328;color:#e6e7eb;border:1px solid var(--edge);min-height:36px;font-size:10px}
+.vc-chart__history button:disabled{opacity:.4;cursor:not-allowed}
+.vc-chart__history span{font-size:9px;color:#969ba4;text-align:center}
+.vc-chart__metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vc-chart__metrics>div{display:flex;flex-direction:column;gap:7px;min-width:0;border:1px solid var(--edge);border-radius:12px;background:#1a1b21;padding:12px}
+.vc-chart__metrics span{font-size:10px;color:#9ca0ab}
+.vc-chart__metrics strong{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vc-chart__analysis{border:1px solid rgba(252,132,111,.2);border-radius:16px;background:linear-gradient(150deg,#241e23,#15171c);padding:17px}
+.vc-chart__analysis-head{display:flex;align-items:center;gap:10px;color:#ff9e88;font-weight:780;font-size:12px}
+.vc-chart__analysis-head span{display:flex;flex-direction:column;gap:5px}
+.vc-chart__analysis-head small{color:#9195a0;font-size:8px;letter-spacing:1px}
+.vc-chart__analysis p{color:#c2c2ca;font-size:11px;line-height:1.7;margin:14px 0 0}
+.vc-chart__analysis p b{color:#fafafa}
+.vc-chart__disclosure{display:flex;align-items:start;gap:8px;margin-top:14px;border-top:1px solid var(--edge);padding-top:12px;color:#a9aab5;font-size:10px;line-height:1.6}
+.vc-chart__disclosure svg{flex-shrink:0;margin-top:2px;color:#e1ab93}
+.vc-chart__empty{border:1px dashed rgba(255,255,255,.15);border-radius:17px;background:#16171c;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:46px 20px}
+.vc-chart__empty svg{color:#e9a391}
+.vc-chart__empty strong{font-size:14px}
+.vc-chart__empty p{font-size:11px;line-height:1.6;color:#a3a7b2;max-width:360px;margin:0}
+.vc-chart__footer{display:flex;align-items:start;gap:8px;color:#989ca7;font-size:10px;line-height:1.7}
+.vc-chart__footer svg{flex-shrink:0;margin-top:2px;color:#dba18d}
+@media(max-width:355px){.vc-chart__hero{padding:17px 14px}.vc-chart__interval button{font-size:9px}.vc-chart__history button{padding:7px}.vc-chart__metrics strong{font-size:11px}}

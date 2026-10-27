@@ -1,0 +1,196 @@
+import { useEffect,useId,useMemo,useState } from "react";
+import { Activity, ArrowLeft, ArrowRight, BrainCircuit, ChevronDown, Clock3, Eye,
+ Radio, RefreshCw, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,type ChartInterval,type VerifiedChartBar,
+ type TechnicalReadout } from "@/domain/veto-auto-chart-analysis";
+import { getVetoAutoChart,type AutoChartResponse } from "./veto-auto-chart.functions";
+import "./veto-auto-chart.css";
+
+type Overlay="EMA"|"ZONES"|"FIB"|"TREND"|"RSI";
+type Load={key:string;data:AutoChartResponse|null;status:"LOADING"|"READY"|"UNAVAILABLE"};
+const tools:Overlay[]=["EMA","ZONES","FIB","TREND","RSI"];
+const t=(ru:boolean,a:string,b:string)=>ru?a:b;
+const fmt=(n:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:n<1?6:n<100?4:2}).format(n);
+const when=(at:number,interval:ChartInterval,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{
+ timeZone:"UTC",month:"short",day:"2-digit",hour:interval==="1d"?undefined:"2-digit",
+ minute:interval==="1d"?undefined:"2-digit",
+});
+function ChartCanvas({data,visible,offset,active,ru}:{
+ data:AutoChartResponse;visible:VerifiedChartBar[];offset:number;active:Overlay[];ru:boolean;
+}) {
+ const uid=useId().replaceAll(":","");
+ const read=data.analysis,values=visible.flatMap(b=>[b.high,b.low]);
+ const baseLo=Math.min(...values),baseHi=Math.max(...values);
+ const pad=Math.max((baseHi-baseLo)*.16,baseHi*.0025);
+ const low=baseLo-pad,high=baseHi+pad;
+ const x=(i:number)=>45+(i+.5)*814/visible.length;
+ const y=(n:number)=>33+(high-n)/(high-low)*295;
+ const first=data.bars.length-offset-visible.length;
+ const width=Math.max(2.5,Math.min(12,814/visible.length*.68));
+ const shown=(name:Overlay)=>active.includes(name);
+ const curve=(series:(number|null)[])=>{
+  let d="",started=false;
+  for(let i=0;i<visible.length;i++){
+   const v=series[first+i];
+   if(v==null||!Number.isFinite(v)){started=false;continue;}
+   d+=(started?"L":"M")+x(i).toFixed(2)+" "+y(v).toFixed(2)+" ";started=true;
+  }return d;
+ };
+ const grid=[0,1,2,3,4].map(i=>({price:low+(high-low)*i/4,pos:y(low+(high-low)*i/4)}));
+ const volumeMax=Math.max(1,...visible.map(c=>c.volume));
+ const last=visible.at(-1)!;
+ return <div className="vc-chart__viewport">
+  <svg viewBox="0 0 960 468" preserveAspectRatio="xMidYMid meet" role="img"
+   aria-label={t(ru,"Проверенные свечи Hyperliquid с автоматическим теханализом","Verified Hyperliquid candles with technical overlays")}>
+   <defs><clipPath id={uid+"plot"}><rect x="42" y="22" width="829" height="315"/></clipPath></defs>
+   <rect x="0" y="0" width="960" height="468" fill="#101216"/>
+   {grid.map((p,i)=><g key={i}><line x1="42" x2="869" y1={p.pos} y2={p.pos}
+     stroke="#fff" strokeOpacity=".09" strokeDasharray="3 6"/>
+     <text x="878" y={p.pos+4} fontSize="12" fill="#a4a9b3">{fmt(p.price)}</text></g>)}
+   <g clipPath={"url(#"+uid+"plot)"}>
+    {shown("ZONES")&&read.bands.map((band,i)=><g key={band.kind+i}>
+      <rect x="42" y={y(band.upper)} width="825" height={Math.max(1,y(band.lower)-y(band.upper))}
+       fill={band.kind==="support"?"#56c9a9":"#f18a79"} opacity=".13"/>
+      <line x1="42" x2="869" y1={y(band.price)} y2={y(band.price)} strokeWidth="1.8"
+       stroke={band.kind==="support"?"#62d9b6":"#fda18d"} strokeDasharray="7 5"/>
+     </g>)}
+    {shown("FIB")&&read.fibonacci?.levels.map(level=><line key={level.ratio} x1="42" x2="869"
+      y1={y(level.price)} y2={y(level.price)} stroke="#bcadff" strokeOpacity=".6" strokeDasharray="3 7"/>)}
+    {visible.map((bar,i)=>{
+      const up=bar.close>=bar.open;
+      return <g key={bar.at} stroke={up?"#67d9b4":"#ed887c"}>
+        <line x1={x(i)} x2={x(i)} y1={y(bar.high)} y2={y(bar.low)} strokeWidth="1.6"/>
+        <rect x={x(i)-width/2} y={y(Math.max(bar.open,bar.close))} width={width}
+          height={Math.max(1.9,Math.abs(y(bar.open)-y(bar.close)))} rx="1" strokeWidth=".5"
+          fill={up?"#67d9b4":"#ed887c"}/>
+      </g>;
+    })}
+    {shown("EMA")?<><path d={curve(read.ema20)} fill="none" stroke="#f4bd7b" strokeWidth="2.6"/>
+      <path d={curve(read.ema50)} fill="none" stroke="#7fb8ed" strokeWidth="2.2"/></>:null}
+    {shown("TREND")&&read.lines.map((line,i)=>{
+      const slope=(line.endPrice-line.startPrice)/(line.endIndex-line.startIndex);
+      return <line key={i} x1={x(0)} x2={x(visible.length-1)}
+       y1={y(line.startPrice+(first-line.startIndex)*slope)}
+       y2={y(line.startPrice+(first+visible.length-1-line.startIndex)*slope)}
+       stroke={line.kind==="support"?"#8be3ca":"#f3b2a2"} strokeWidth="2"
+       strokeDasharray="6 6"/>;
+    })}
+    <line x1="42" x2="869" y1={y(last.close)} y2={y(last.close)} stroke="#dce0e8"
+      strokeOpacity=".5" strokeDasharray="2 5"/>
+   </g>
+   {shown("ZONES")&&read.bands.filter(b=>y(b.price)>30&&y(b.price)<331).map((b,i)=>
+    <text key={i} x="51" y={y(b.price)-7} fill={b.kind==="support"?"#89edd3":"#ffb8a8"}
+      fontSize="11">{b.kind==="support"?"SUPPORT":"RESISTANCE"} · {b.touches}x</text>)}
+   {shown("FIB")&&read.fibonacci?.levels.filter(b=>y(b.price)>31&&y(b.price)<330).map((b,i)=>
+    <text key={i} x="770" y={y(b.price)-4} fill="#c6b9ff" fontSize="10">FIB {b.ratio}</text>)}
+   <text x="46" y="17" fill="#b5b9c2" fontSize="11">HYPERLIQUID · CLOSED CANDLES</text>
+   <text x="865" y="17" fill="#eeeef4" fontSize="11" textAnchor="end">{fmt(read.latest)} USDT</text>
+   {visible.map((bar,i)=><rect key={bar.at} x={x(i)-width/2}
+     y={380-bar.volume/volumeMax*28} width={width} height={bar.volume/volumeMax*28}
+     fill={bar.close>=bar.open?"#438a78":"#a26564"} opacity=".75"/>)}
+   <text x="44" y="394" fill="#9297a2" fontSize="10">VOLUME</text>
+   {shown("RSI")&&read.rsi14!==null?<g>
+    <rect x="44" y="405" width="822" height="30" rx="7" fill="#24242d"/>
+    {[30,70].map(n=><line key={n} x1={44+n/100*822} x2={44+n/100*822}
+      y1="405" y2="435" stroke="#a88af0" strokeDasharray="2 3"/>)}
+    <line x1={44+read.rsi14/100*822} x2={44+read.rsi14/100*822}
+      y1="404" y2="436" stroke="#c5a9ff" strokeWidth="3"/>
+    <text x="44" y="449" fontSize="11" fill="#d2c2fa">RSI14 · {fmt(read.rsi14)} / 30–70</text>
+   </g>:null}
+   {visible.map((bar,i)=>i%Math.max(1,Math.floor(visible.length/5))===0?
+     <text key={bar.at} x={x(i)} y="464" fill="#a2a6b0" textAnchor="middle" fontSize="10">
+       {when(bar.at,data.interval,ru)}</text>:null)}
+  </svg>
+ </div>;
+}
+function Interpretation({a,ru}:{a:TechnicalReadout;ru:boolean}){
+ const direction=a.trend==="UP"?t(ru,"Восходящий EMA-тренд","EMA uptrend"):a.trend==="DOWN"?
+   t(ru,"Нисходящий EMA-тренд","EMA downtrend"):t(ru,"Неопределённая структура","Inconclusive structure");
+ const nearest=[...a.bands].sort((x,y)=>Math.abs(x.price-a.latest)-Math.abs(y.price-a.latest))[0];
+ return <div className="vc-chart__analysis"><div className="vc-chart__analysis-head">
+   <BrainCircuit size={20}/><span>VETO AUTO ANALYSIS<small>DETERMINISTIC · VERIFIED BARS</small></span></div>
+   <p><b>{direction}.</b> {a.rsi14==null?"":t(ru,
+    "RSI14 = "+fmt(a.rsi14)+". "+(a.rsi14>=70?"Зона перекупленности.":a.rsi14<=30?"Зона перепроданности.":"Нет экстремального RSI."),
+    "RSI14 = "+fmt(a.rsi14)+". "+(a.rsi14>=70?"Overbought zone.":a.rsi14<=30?"Oversold zone.":"No extreme RSI."))}</p>
+   <p>{nearest?t(ru,
+    "Ближайшая зона: "+(nearest.kind==="support"?"поддержка ":"сопротивление ")+fmt(nearest.price)+", подтверждённых касаний: "+nearest.touches+".",
+    "Closest "+nearest.kind+" zone: "+fmt(nearest.price)+" with "+nearest.touches+" pivot touches."):
+    t(ru,"Подтверждённые зоны в этом окне не найдены.","No repeatable confirmed zones in this window.")}</p>
+   <p>{t(ru,"Фибоначчи: фактические экстремумы последних 55 свечей. Линии не являются прогнозом.",
+     "Fibonacci: observed 55-bar extremes. These lines are not forecasts.")}</p>
+   <div className="vc-chart__disclosure"><ShieldCheck size={15}/>{t(ru,
+    "Это математические правила, не LLM-прогноз и не разрешение торговать. Разметка может ошибаться.",
+    "These are deterministic methods, not an LLM forecast or trading authorization. Technical interpretations can fail.")}</div>
+  </div>;
+}
+export function VetoAutoChart({ru}:{ru:boolean}){
+ const [symbol,setSymbol]=useState("BTC");
+ const [interval,setInterval]=useState<ChartInterval>("1h");
+ const [selected,setSelected]=useState<Overlay[]>(["EMA","ZONES","TREND","RSI"]);
+ const [offset,setOffset]=useState(0);
+ const [cycle,setCycle]=useState(0);
+ const [load,setLoad]=useState<Load>({key:"",data:null,status:"LOADING"});
+ const key=symbol+"/"+interval;
+ useEffect(()=>{
+  let cancelled=false;
+  const refresh=async()=>{
+   try{
+    const data=await getVetoAutoChart({data:{symbol,interval}});
+    if(!cancelled)setLoad({key,data,status:data?"READY":"UNAVAILABLE"});
+   }catch{if(!cancelled)setLoad({key,data:null,status:"UNAVAILABLE"});}
+  };
+  setLoad({key,data:null,status:"LOADING"});void refresh();
+  const handle=window.setInterval(()=>void refresh(),35_000);
+  return ()=>{cancelled=true;window.clearInterval(handle);};
+ },[symbol,interval,key,cycle]);
+ const data=load.key===key&&load.status==="READY"?load.data:null;
+ const visible=useMemo(()=>data?.bars.slice(Math.max(0,data.bars.length-offset-64),data.bars.length-offset)??[],[data,offset]);
+ const maxOffset=Math.max(0,(data?.bars.length??0)-55);
+ const toggle=(name:Overlay)=>setSelected(a=>a.includes(name)?a.filter(x=>x!==name):[...a,name]);
+ return <section className="vc-chart" aria-label="VETO AUTO CHART">
+   <header className="vc-chart__hero"><span className="vc-chart__kicker"><Radio size={14}/> VETO / AUTO CHART</span>
+    <h1>{t(ru,"Рынок. Понятно.","Market. Explained.")}</h1>
+    <p>{t(ru,"Реальные свечи · уровни · тренд · Fibonacci · RSI. VETO автоматически объясняет график.",
+      "Real candles · zones · trend · Fibonacci · RSI. VETO computes and explains the chart.")}</p>
+   </header>
+   <div className="vc-chart__market"><label>{t(ru,"Актив","Asset")}
+    <select value={symbol} onChange={e=>{setSymbol(e.currentTarget.value);setOffset(0);}}>
+     {AUTO_CHART_SYMBOLS.map(v=><option value={v} key={v}>{v}/USDT</option>)}</select><ChevronDown size={15}/></label>
+    <button type="button" aria-label={t(ru,"Обновить","Refresh")} onClick={()=>setCycle(x=>x+1)}><RefreshCw size={19}/></button>
+   </div>
+   <div className="vc-chart__interval" role="group" aria-label={t(ru,"Таймфрейм","Timeframe")}>
+    {AUTO_CHART_INTERVALS.map(tf=><button key={tf} type="button" aria-pressed={tf===interval}
+      onClick={()=>{setInterval(tf);setOffset(0);}}>{tf.toUpperCase()}</button>)}
+   </div>
+   <div className="vc-chart__tools"><div><SlidersHorizontal size={15}/> {t(ru,"Автоматические инструменты","Auto overlays")}</div>
+    <nav aria-label={t(ru,"Графические инструменты","Chart overlays")}>
+     {tools.map(name=><button type="button" key={name} aria-pressed={selected.includes(name)}
+       onClick={()=>toggle(name)}>{name==="ZONES"?t(ru,"Зоны","Zones"):
+         name==="TREND"?t(ru,"Тренд","Trend"):name==="FIB"?"Fibonacci":name}</button>)}
+    </nav></div>
+   {data?<><div className="vc-chart__source"><span><i/> HYPERLIQUID / CLOSED</span>
+     <span><Clock3 size={13}/> {when(data.observedAt,interval,ru)} UTC</span></div>
+    {visible.length>0?<ChartCanvas data={data} visible={visible} offset={offset} active={selected} ru={ru}/>:null}
+    <div className="vc-chart__history"><button type="button" disabled={offset>=maxOffset}
+      onClick={()=>setOffset(x=>Math.min(maxOffset,x+23))}><ArrowLeft size={15}/>{t(ru,"Назад","Older")}</button>
+      <span>{offset?t(ru,"История","Historical"):t(ru,"Последние свечи","Latest bars")}</span>
+      <button type="button" disabled={offset===0} onClick={()=>setOffset(x=>Math.max(0,x-23))}>
+       {t(ru,"Вперёд","Newer")}<ArrowRight size={15}/></button></div>
+    <div className="vc-chart__metrics">
+      <div><span>EMA 20 / 50</span><strong>{fmt(data.analysis.ema20.at(-1)!)} / {fmt(data.analysis.ema50.at(-1)!)}</strong></div>
+      <div><span>RSI 14</span><strong>{data.analysis.rsi14===null?"—":fmt(data.analysis.rsi14)}</strong></div>
+      <div><span>ATR 14</span><strong>{data.analysis.atr14===null?"—":fmt(data.analysis.atr14)}</strong></div>
+      <div><span>{t(ru,"Свечей","Candles")}</span><strong>{data.analysis.count}</strong></div>
+    </div>
+    <Interpretation a={data.analysis} ru={ru}/>
+   </>:<div className="vc-chart__empty" role="status"><Activity size={27}/>
+      <strong>{load.key===key&&load.status==="UNAVAILABLE"?t(ru,"Нет достоверных свечей","No verified candles"):
+        t(ru,"Загружаем реальные свечи","Loading verified candles")}</strong>
+      <p>{t(ru,"Пропущенные или старые данные не дорисовываются. Попробуй другой таймфрейм.",
+       "Missing or stale observations are never invented. Try a different timeframe.")}</p>
+    </div>}
+   <footer className="vc-chart__footer"><Eye size={15}/>{t(ru,
+    "Обновление каждые ~35 с. Анализ только закрытых свечей, не поток тиков, не финансовый совет и не торговый сигнал.",
+    "Refreshed about every 35s. Completed-bar research only; not a tick feed, financial advice or trade signal.")}</footer>
+  </section>;
+}
