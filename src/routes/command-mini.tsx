@@ -23,7 +23,15 @@ export const Route = createFileRoute("/command-mini")({
   component: TelegramCommand,
 });
 
-type NativeTelegram = { ready?: () => void; expand?: () => void };
+type NativeTelegramBackButton = {
+  show?: () => void; hide?: () => void;
+  onClick?: (callback: () => void) => void;
+  offClick?: (callback: () => void) => void;
+};
+type NativeTelegram = {
+  ready?: () => void; expand?: () => void;
+  BackButton?: NativeTelegramBackButton;
+};
 declare global {
   interface Window {
     Telegram?: { WebApp?: NativeTelegram };
@@ -37,6 +45,7 @@ function TelegramCommand() {
     const initialize = () => {
       window.Telegram?.WebApp?.ready?.();
       window.Telegram?.WebApp?.expand?.();
+      window.dispatchEvent(new Event("veto:telegram-sdk-ready"));
     };
     if (window.Telegram?.WebApp) {
       initialize();
