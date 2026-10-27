@@ -550,7 +550,7 @@ test("LIVE to Chart navigation passes selected asset and chart replay stays poin
   assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\}\/>/);
   assert.match(autoChartUI,/const cappedOffset=Math\.min\(offset,maxOffset\)/);
   assert.match(autoChartUI,/data\.bars\.slice\(0,end\)/);
-  assert.match(autoChartUI,/<ChartCanvas data=\{data\} analysis=\{analysis\}/);
+  assert.match(autoChartUI,/<ChartCanvas key=\{key\} data=\{data\} analysis=\{analysis\}/);
   assert.match(autoChartUI,/<VetoAutoChartEvidence key=\{key\+"\/"\+analysis\.at\}/);
 });
 
