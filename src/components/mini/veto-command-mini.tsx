@@ -257,15 +257,15 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     <div className="vc-frame">
       <header className="vc-header">
         <div className="vc-logo"><span className="vc-mark" aria-label="VETO">
-          <svg className="vc-mark__monogram" viewBox="0 0 32 32" role="img" aria-label="VETO logo">
+          {surface === "TELEGRAM" ? <svg className="vc-mark__monogram" viewBox="0 0 32 32" role="img" aria-label="VETO logo">
             <path d="M4 6 L14.8 26 L28 6" fill="none" stroke="currentColor" strokeWidth="4.8" strokeLinecap="square" strokeLinejoin="bevel"/>
             <path d="M12 6 L17.5 17.8" fill="none" stroke="#ffdece" strokeWidth="2.1" strokeLinecap="round" opacity=".95"/>
-          </svg></span>
+          </svg> : <Shield size={19}/>}</span>
           <div><strong>{surface === "TELEGRAM" ? "VETO" : <>VETO <em>COMMAND</em></>}</strong>
             <small>{surface === "TELEGRAM" ? "INTELLIGENCE / MINI APP" : "INTELLIGENCE BEFORE EXECUTION"}</small></div>
         </div>
         <div className="vc-header-right">
-          <span className="vc-header-mode"><span aria-hidden="true"/>{words(ru,"ТОЛЬКО ЧТЕНИЕ","READ ONLY")}</span>
+          {surface === "TELEGRAM" ? <span className="vc-header-mode"><span aria-hidden="true"/>{words(ru,"ТОЛЬКО ЧТЕНИЕ","READ ONLY")}</span> : null}
           <span className="vc-channel">{surface === "TELEGRAM" ? "TG" : "WEB"}</span>
           <button type="button" aria-label={words(ru, "Мой VETO", "My VETO")} onClick={() => navigate("me")}><UserRound size={20}/></button>
         </div>
