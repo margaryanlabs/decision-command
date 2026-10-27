@@ -7,6 +7,9 @@ import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts
 import { buildCommandCandleResearch,validateResearchCandles } from "../src/domain/command-candle-research.ts";
 import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "../src/components/world/veto-earth-layout.ts";
 import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBars,analyzeAutoChart } from "../src/domain/veto-auto-chart-analysis.ts";
+import { explainVetoChart } from "../src/domain/veto-chart-explainer.ts";
+import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
+
 import {
   commandFeatureEnabled, TELEGRAM_NAV_TABS, WEB_NAV_TABS,
   isSourceCurrent,
@@ -592,7 +595,7 @@ test("Telegram source AI and full globe styles are loaded only when their tabs o
   assert.match(view,/import\("\.\/veto-source-ai"\)/);
   assert.match(view,/<SourceAI ru=\{ru\}\/>/);
   assert.match(sourceAi,/useWorldEvents\(\)/);
-  assert.match(sourceAi,/eventMarketResearchLens\(/);
+  assert.match(sourceAi,/answerWorldQuestion\(/);
   assert.doesNotMatch(view,/import \{ useWorldEvents/);
   assert.doesNotMatch(view,/^import ["']@\/components\/world\/veto-world-eye\.css/m);
   assert.match(view,/import\("@\/components\/world\/veto-world-eye\.css"\)/);
@@ -611,4 +614,58 @@ test("mini workspace failures are contained and do not remove shell navigation",
 test("command mini regression suite is included in existing prebuild CI gate", () => {
   const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
   assert.match(pkg.scripts.prebuild,/npm run test:command-mini/);
+});
+
+test("point-in-time chart answers use only a selected verified analysis and disclose mode",()=>{
+  const bars=chartEvidenceFixture(), cutoff=analyzeAutoChart(bars.slice(0,65));
+  assert.ok(cutoff);
+  const context={symbol:"BTC",interval:"15m"};
+  const zones=explainVetoChart("Где поддержка?",cutoff,context,true);
+  assert.equal(zones.mode,"CHART_RULES_ONLY");
+  assert.match(zones.answer,/BTC.*15m/);
+  assert.match(zones.evidence[1],/UTC/);
+  assert.ok(zones.evidence.every(row=>typeof row==="string"));
+  const combo=explainVetoChart("Объясни RSI и ATR",cutoff,context,true);
+  assert.match(combo.answer,/RSI14/);
+  assert.match(combo.answer,/ATR14/);
+  const trade=explainVetoChart("Дай LONG с SL и TP",cutoff,context,true);
+  assert.match(trade.answer,/не подключён|не рассчитывается/);
+  assert.doesNotMatch(trade.answer,/Разрешён LONG|ENTER_LONG/);
+  const fib=explainVetoChart("Фибоначчи",cutoff,context,true);
+  assert.match(fib.answer,/55/);
+  const time=new Date(cutoff.at).toISOString().slice(0,16).replace("T"," ");
+  assert.ok(fib.answer.includes(time));
+  assert.match(autoChartUI,/explainVetoChart\(question,analysis,\{symbol,interval\},ru\)/);
+  assert.match(autoChartUI,/<ChartQuestions key=\{key\+"\/"\+analysis\.at\}/);
+});
+
+test("public source answers never decorate unsupported questions with unrelated events",()=>{
+  const now=1_900_000_000_000;
+  const quake={id:"usgs:x",title:"M5.1 near Country A",category:"earthquake",
+    latitude:12,longitude:22,observedAt:now-1000,source:"USGS",
+    sourceUrl:"https://earthquake.usgs.gov/earthquakes/eventpage/x",magnitude:5.1};
+  const fire={id:"nasa:y",title:"Wildfire in Region B",category:"wildfire",
+    latitude:10,longitude:20,observedAt:now-2000,source:"NASA EONET",
+    sourceUrl:"https://eonet.gsfc.nasa.gov/api/v3/events/y",magnitude:null};
+  const feeds=[{source:"USGS",state:"ready",fetchedAt:now,count:1},
+    {source:"NASA EONET",state:"ready",fetchedAt:now,count:1}];
+  const unsupported=answerWorldQuestion("Какая прибыль BTC сегодня?",[quake,fire],feeds,true,now);
+  assert.deepEqual(unsupported.evidence,[]);
+  assert.match(unsupported.answer,/Торговые решения/);
+  const onlyQuake=answerWorldQuestion("Какие землетрясения?",[quake,fire],feeds,true,now);
+  assert.deepEqual(onlyQuake.evidence.map(e=>e.id),["usgs:x"]);
+  assert.match(onlyQuake.answer,/5\.1/);
+  const engine=answerWorldQuestion("Работает ли Decision Engine?",[quake,fire],feeds,true,now);
+  assert.deepEqual(engine.evidence,[]);
+  assert.match(engine.answer,/не подключены/);
+  const unmatched=answerWorldQuestion("Что с незнакомой страной ZZZ?",[quake,fire],feeds,true,now);
+  assert.deepEqual(unmatched.evidence,[]);
+  const unavailable=answerWorldQuestion("Последние события",[quake,fire],
+    [{source:"USGS",state:"error",fetchedAt:null,count:0}],true,now);
+  assert.deepEqual(unavailable.evidence,[]);
+  const current=answerWorldQuestion("Последние события",[{...quake,observedAt:now-8*86400000}],feeds,true,now);
+  assert.deepEqual(current.evidence,[]);
+  assert.match(sourceAi,/result\?\.evidence\.map/);
+  assert.doesNotMatch(sourceAi,/latest\.sourceUrl/);
+  assert.doesNotMatch(sourceAi,/latest\.title/);
 });
