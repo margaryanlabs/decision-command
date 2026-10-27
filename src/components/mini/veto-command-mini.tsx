@@ -11,12 +11,20 @@ import {
   TELEGRAM_NAV_TABS, WEB_NAV_TABS, commandFeatureEnabled, type CommandSurface,
   type CommandTab,
 } from "@/domain/command-mini-policy";
-import "@/components/world/veto-world-eye.css";
+
 
 
 // Dynamic imports preserve the original components while keeping Telegram's
 // source-only opening view lean: no crypto market/AI/order code on first paint.
-const VetoWorldEye = lazy(async () => ({ default: (await import("@/components/world/veto-world-eye")).VetoWorldEye }));
+const VetoWorldEye = lazy(async () => {
+  // The original Earth/WebGL styles are large and only needed after EYE opens.
+  // CSS and renderer are resolved together before rendering the globe.
+  const [world] = await Promise.all([
+    import("@/components/world/veto-world-eye"),
+    import("@/components/world/veto-world-eye.css"),
+  ]);
+  return { default: world.VetoWorldEye };
+});
 const GroundedAssistant = lazy(async () => ({ default: (await import("@/components/ai/grounded-assistant")).GroundedAssistant }));
 const VetoCommandLive = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandLive }));
 const VetoCommandDecisionFeed = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandDecisionFeed }));
