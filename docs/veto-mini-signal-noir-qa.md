@@ -79,3 +79,9 @@ This is a working implementation branch with outstanding QA, not a certified pro
 - `READ_MODEL_UNREACHABLE` takes priority when the runtime view itself cannot be read; an accessible but old/unhealthy worker reports `WORKER_HEARTBEAT_MISSING_OR_STALE`. These causes are now distinct in the disconnected state.
 - Added boundary tests: newest required state aged 13s remains valid for only 2s, expires exactly at its deadline, malformed or future timestamps are rejected, and a missing database differs from a stale heartbeat.
 - After a real successful preview build, test at exact source expiry boundaries, resume after backgrounding, and verify AI text and Core panel go unavailable simultaneously.
+
+## 28 October — public AI world-source freshness
+- VETO AI's separate NASA/USGS answer path now uses its own 15-second active-only observation clock. Previously `answerWorldQuestion(...,Date.now())` was memoized without time as a dependency, so a stale event could remain in the answer as long as no source state changed.
+- The world answer now recalculates when the clock moves and drops observations older than the source's verified seven-day window, without triggering extra fetches or requiring Supabase.
+- The world-event fallback no longer claims the VETO Core gateway is categorically absent; it correctly identifies it as a separate publication-only read model whose health is not proved by NASA/USGS evidence.
+- New regression fixture covers a real event on the seven-day expiry boundary, plus UI timer wiring. This is a source/regression coverage addition; Node runner and Telegram visual QA still need a successful build.
