@@ -70,6 +70,7 @@ export function VetoPocketLive({ru,onChart,active=true}:{
   const busy=status.key===key&&status.loading;
   const result=status.key===key&&status.result&&status.result.expiresAt>sourceNow
     ? status.result : null;
+  const expired=status.key===key&&status.result!==null&&status.result.expiresAt<=sourceNow;
   const current=result?.bars.at(-1)??null;
   const previous=result?.bars.at(-2)??null;
   const change=current&&previous&&previous.close>0
@@ -138,11 +139,18 @@ export function VetoPocketLive({ru,onChart,active=true}:{
       </div>
     </>:<div className="vc-pocket-live__unavailable" role="status">
       {status.key===key&&status.loading?<Activity size={24}/>:<ShieldAlert size={24}/>}
-      <strong>{status.key===key&&status.loading?words(ru,"Получаем наблюдения","Loading observations")
-        :words(ru,"Подтверждённых данных пока нет","Verified data unavailable")}</strong>
-      <p>{words(ru,"Никаких подставных цен или сигналов. Проверь соединение либо выбери другой интервал.",
+      <strong>{expired?words(ru,"Наблюдения устарели","Observations expired"):
+        status.key!==key||busy?words(ru,"Получаем наблюдения","Loading observations"):
+        words(ru,"Подтверждённых данных пока нет","Verified data unavailable")}</strong>
+      <p>{expired?words(ru,"Ранее подтверждённые свечи больше не актуальны. Обнови данные.",
+        "Previously verified candle evidence expired. Refresh the observations."):
+        words(ru,"Никаких подставных цен или сигналов. Проверь соединение либо выбери другой интервал.",
         "No made-up prices or signals. Check connectivity or choose another interval.")}</p>
-    </div>}
+      {!busy?<button type="button" className="vc-pocket-live__retry"
+        onClick={()=>setRefreshKey(x=>x+1)}><RefreshCw size={16}/>
+        {words(ru,"Повторить проверку","Retry observations")}
+      </button>:null}
+    </div>
     <VetoEngineReadOnly ru={ru} symbol={symbol} active={active}/>
     <button type="button" className="vc-pocket-live__chart" onClick={()=>onChart(symbol)}>
       <span>{words(ru,"Подробный AUTO CHART","Open full AUTO CHART")}</span><ArrowRight size={19}/>
