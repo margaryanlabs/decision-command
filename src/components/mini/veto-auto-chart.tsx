@@ -24,6 +24,15 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
 }) {
  const uid=useId().replaceAll(":","");
  const viewport=useRef<HTMLDivElement|null>(null);
+ const [selectedAt,setSelectedAt]=useState<number|null>(null);
+ const selectedIndex=visible.findIndex(b=>b.at===selectedAt);
+ const inspected=selectedIndex>=0?visible[selectedIndex]??null:null;
+ const inspectStep=(direction:-1|1)=>{
+  const next=selectedIndex<0?visible.length-1:
+   Math.max(0,Math.min(visible.length-1,selectedIndex+direction));
+  const bar=visible[next];
+  if(bar)setSelectedAt(bar.at);
+ };
  useEffect(()=>{
    const el=viewport.current;
    if(el)el.scrollLeft=el.scrollWidth-el.clientWidth;
@@ -52,7 +61,19 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
  const last=visible.at(-1)!;
  return <div className="vc-chart__viewport" ref={viewport} tabIndex={0} aria-label={t(ru,"График. Прокручивай влево для ранних свечей","Scrollable chart. Move left to see earlier candles")}>
   <svg viewBox="0 0 960 468" preserveAspectRatio="xMidYMid meet" role="img"
-   aria-label={t(ru,"Проверенные свечи Hyperliquid с автоматическим теханализом","Verified Hyperliquid candles with technical overlays")}>
+   onClick={event=>{
+    const rect=event.currentTarget.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const px=(event.clientX-rect.left)/rect.width*960;
+    const py=(event.clientY-rect.top)/rect.height*468;
+    if(px<42||px>869||py<22||py>337)return;
+    const index=Math.max(0,Math.min(visible.length-1,
+      Math.floor((px-45)/814*visible.length)));
+    const bar=visible[index];
+    if(bar)setSelectedAt(bar.at);
+   }}
+   aria-label={t(ru,"Проверенные свечи Hyperliquid. Коснись свечи для OHLC и объёма.",
+     "Verified Hyperliquid candles. Tap a candle to inspect OHLC and volume.")}>
    <defs><clipPath id={uid+"plot"}><rect x="42" y="22" width="829" height="315"/></clipPath></defs>
    <rect x="0" y="0" width="960" height="468" fill="#101216"/>
    {grid.map((p,i)=><g key={i}><line x1="42" x2="869" y1={p.pos} y2={p.pos}
@@ -88,6 +109,14 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
     })}
     <line x1="42" x2="869" y1={y(last.close)} y2={y(last.close)} stroke="#dce0e8"
       strokeOpacity=".5" strokeDasharray="2 5"/>
+    {inspected&&selectedIndex>=0?<g aria-hidden="true">
+      <rect x={x(selectedIndex)-width*1.5} y="23" width={width*3}
+        height="312" rx="3" fill="#eab9a9" fillOpacity=".09"/>
+      <line x1={x(selectedIndex)} x2={x(selectedIndex)} y1="22" y2="338"
+        stroke="#e9ae9b" strokeWidth="1.3" strokeDasharray="3 5"/>
+      <circle cx={x(selectedIndex)} cy={y(inspected.close)} r="5"
+        fill="#f2baaa" stroke="#14151a" strokeWidth="2"/>
+    </g>:null}
    </g>
    {shown("ZONES")&&read.bands.filter(b=>y(b.price)>30&&y(b.price)<331).map((b,i)=>
     <text key={i} x="51" y={y(b.price)-7} fill={b.kind==="support"?"#89edd3":"#ffb8a8"}
@@ -112,6 +141,27 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
      <text key={bar.at} x={x(i)} y="464" fill="#a2a6b0" textAnchor="middle" fontSize="10">
        {when(bar.at,data.interval,ru)}</text>:null)}
   </svg>
+  <div className="vc-chart__inspector" aria-live="polite">
+    <div className="vc-chart__inspector-head">
+      <div><strong>{inspected?t(ru,"Выбранная свеча","Selected candle"):t(ru,"Инспектор свечей","Candle inspector")}</strong>
+       <small>{inspected?when(inspected.at,data.interval,ru)+" UTC":
+        t(ru,"Коснись свечи или нажми стрелку — только исторические данные",
+          "Tap a candle or use the arrows — historical data only")}</small></div>
+      <div className="vc-chart__inspector-nav">
+       <button type="button" disabled={selectedIndex===0}
+        onClick={()=>inspectStep(-1)} aria-label={t(ru,"Предыдущая свеча","Previous candle")}><ArrowLeft size={16}/></button>
+       <button type="button" disabled={selectedIndex===visible.length-1}
+        onClick={()=>inspectStep(1)} aria-label={t(ru,"Следующая свеча","Next candle")}><ArrowRight size={16}/></button>
+      </div>
+    </div>
+    {inspected?<div className="vc-chart__inspector-values">
+      <span><small>OPEN</small><b>{fmt(inspected.open)}</b></span>
+      <span><small>HIGH</small><b>{fmt(inspected.high)}</b></span>
+      <span><small>LOW</small><b>{fmt(inspected.low)}</b></span>
+      <span><small>CLOSE</small><b>{fmt(inspected.close)}</b></span>
+      <span><small>VOL</small><b>{fmt(inspected.volume)}</b></span>
+    </div>:null}
+  </div>
  </div>;
 }
 function Interpretation({a,ru}:{a:TechnicalReadout;ru:boolean}){
