@@ -232,6 +232,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [tab, setTab] = useState<CommandTab>("now");
   const [aiQuestion, setAiQuestion] = useState<string | undefined>(undefined);
   const [chartSymbol, setChartSymbol] = useState("BTC");
+  const [chartVisited, setChartVisited] = useState(false);
   const { locale } = useI18n();
   const ru = locale === "ru";
   const trading = commandFeatureEnabled(surface, "CRYPTO_DECISIONS");
@@ -247,9 +248,14 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
       ? "Разбери актуальное решение VETO для " + symbol + ". Объясни подтверждённые факты, ограничения риска и что изменит решение. Не выдумывай уровни входа."
       : "Explain the current VETO decision for " + symbol + ", verified evidence, risk limits and reconsideration triggers. Do not invent trade levels.");
     setTab("ai");
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
   };
-  const navigate = (next: CommandTab) => { setTab(next); if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const navigate = (next: CommandTab) => {
+    if (next === "chart") setChartVisited(true);
+    setTab(next);
+    // Navigation should never animate through a long mobile document.
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
+  };
   return <div className="vc-mini" data-veto-surface={surface}>
     <div className="vc-frame">
       <header className="vc-header">
@@ -265,7 +271,12 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
         {tab === "live" && surface === "TELEGRAM" ? <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}><VetoPocketLive ru={ru} onChart={asset => { setChartSymbol(asset); navigate("chart"); }}/></Suspense> : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
-        {tab === "chart" && commandFeatureEnabled(surface,"PUBLIC_CHART") ? <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}><VetoAutoChart ru={ru} initialSymbol={chartSymbol}/></Suspense> : null}
+        {(tab === "chart" || (surface === "TELEGRAM" && chartVisited)) && commandFeatureEnabled(surface,"PUBLIC_CHART") ?
+          <div hidden={tab !== "chart"}>
+            <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}>
+              <VetoAutoChart ru={ru} initialSymbol={chartSymbol} active={tab === "chart"}/>
+            </Suspense>
+          </div> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
         {tab === "ai" ? (trading ? <div className="vc-original-ai"><SectionHeading kicker="VETO / ORIGINAL AI" title="VETO AI" body={words(ru, "Оригинальная система объяснений решений из Decision Command. Ответы ограничены проверенными данными; это не новый LLM.", "The original Decision Command assistant, based on observed evidence. This is not a newly connected LLM.")}/><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></div> : <SourceAI ru={ru}/>) : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
