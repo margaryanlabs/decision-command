@@ -54,3 +54,12 @@ This is a working implementation branch with outstanding QA, not a certified pro
 - In the absence of Supabase/worker heartbeat, the VETO CORE diagnostic panel shows a designed, explicit `Waiting for verified connection` standby card, not four rows of fake or missing worker numbers.
 - The top brand now uses a locally rendered inline vector VETO-V glyph (no downloaded brand art or external imagery).
 - Confirm in native Telegram: chart-to-AI-to-back flow, AI question hydration on a newly selected asset, no-data fallback, keyboard accessibility at desktop width, the official source notice and no orders.
+
+## 28 October 2026 — source expiry and latest-publication hardening
+
+- Foreground-only public evidence clock ticks every 5 seconds. Chart and LIVE stop showing observations once their response `expiresAt` passes, even when a network request is stuck, delayed or its timer was throttled in mobile WebView. The Core panel also expires its published status after 25 seconds independently of fetching.
+- The read-model projector selects the **latest observation for each direction** before applying admission trust. A later WAIT, VETO or malformed observation cannot silently expose an earlier ENTER for the same side. Opposing fresh entries remain blocked.
+- The Multimodel presenter sorts publications by observed timestamp and must not revive an older READY when a newer row reports INSUFFICIENT.
+- New regression fixtures cover an older ENTER superseded by WAIT, invalid latest admission, newer INSUFFICIENT consensus, foreground clock wiring and expiry paths.
+- Historical Vercel ERROR previews showed test assertion mismatch and TS4111 index-access errors; these involved previous commits, not the current HEAD. A later old preview succeeded, but **no current build is certified**.
+- Device verification: foreground / background transitions, stalled server, stale cached candles, engine heartbeat recovery, contradictory admission publications, and chart questions must all fail closed.
