@@ -6,6 +6,7 @@ import { answerWorldQuestion } from "@/domain/veto-world-explainer";
 import { getVetoEngineReadOnly } from "./veto-engine-readonly.functions";
 import { explainEngineReadOnly,freshEnginePacket,type EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
 import { routeVetoAiQuestion } from "@/domain/veto-ai-route";
+import { usePublicEvidenceClock } from "./use-public-evidence-clock";
 
 const words=(ru:boolean,rus:string,eng:string)=>ru?rus:eng;
 function SectionHeading({kicker,title,body}:{kicker:string;title:string;body?:string}){
@@ -32,6 +33,7 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
   const intent=useMemo(()=>routeVetoAiQuestion(question),[question]);
   const symbol=intent.kind==="ENGINE"?intent.symbol:null;
   const { events, feeds, refreshing } = useWorldEvents(Boolean(active&&question&&intent.kind==="WORLD"));
+  const worldNow=usePublicEvidenceClock(active&&intent.kind==="WORLD",15_000);
   const [clock,setClock]=useState(()=>Date.now());
   const [engine,setEngine]=useState<{key:string;packet:EngineReadOnlyPacket|null;busy:boolean}>({
     key:"",packet:null,busy:false,
@@ -69,8 +71,8 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
   },[question,symbol,engineRevision,active]);
   const ready = feeds.some(f => f.state === "ready");
   const result=useMemo(()=>question&&intent.kind==="WORLD"?
-    answerWorldQuestion(question,events,feeds,ru,Date.now()):null,
-    [question,intent.kind,events,feeds,ru]);
+    answerWorldQuestion(question,events,feeds,ru,worldNow):null,
+    [question,intent.kind,events,feeds,ru,worldNow]);
   const engineKey=question+"/"+symbol;
   const currentPacket=active&&engine.key===engineKey&&freshEnginePacket(engine.packet,clock)?
     engine.packet:null;
