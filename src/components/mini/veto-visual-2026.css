@@ -593,3 +593,11 @@
   font-size:8px;
  }
 }
+
+/* 15 — In-house VETO V glyph; crisp vector, no brand asset or image CDN. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-mark__monogram{
+ width:26px;height:26px;display:block;filter:drop-shadow(0 1px 5px rgba(247,146,129,.16));
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-mark:after{
+ inset:5px;border-color:rgba(255,212,195,.1);
+}
