@@ -1,6 +1,6 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, ArrowRight, Bot, BrainCircuit, ChevronRight,
+  Activity, ArrowLeft, ArrowRight, Bot, BrainCircuit, ChevronRight,
   CandlestickChart, CircleHelp, Globe2, House, Info, LockKeyhole, Radar,
   Shield, ShieldCheck, Sparkles, UserRound,
 } from "lucide-react";
@@ -196,6 +196,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [chartVisited, setChartVisited] = useState(false);
   const [liveVisited, setLiveVisited] = useState(false);
   const [aiVisited, setAiVisited] = useState(false);
+  const tabHistory=useRef<CommandTab[]>([]);
   const { locale } = useI18n();
   const ru = locale === "ru";
   const trading = commandFeatureEnabled(surface, "CRYPTO_DECISIONS");
@@ -213,14 +214,43 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     setTab("ai");
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
   };
+  const goBack=useCallback(()=>{
+    const previous=tabHistory.current.pop()??"now";
+    if(previous==="chart")setChartVisited(true);
+    if(previous==="live")setLiveVisited(true);
+    if(previous==="ai")setAiVisited(true);
+    setTab(previous);
+    if(typeof window!=="undefined")window.scrollTo({top:0,behavior:"auto"});
+  },[]);
   const navigate = (next: CommandTab) => {
+    if(next===tab)return;
+    // Selecting HOME resets internal tab history; Back is never an exit trap.
+    if(next==="now")tabHistory.current=[];
+    else tabHistory.current=[...tabHistory.current.slice(-11),tab];
     if (next === "chart") setChartVisited(true);
     if (next === "live") setLiveVisited(true);
     if (next === "ai") setAiVisited(true);
     setTab(next);
-    // Navigation should never animate through a long mobile document.
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
+    if(typeof window!=="undefined")window.scrollTo({top:0,behavior:"auto"});
   };
+  useEffect(()=>{
+    if(surface!=="TELEGRAM")return;
+    const handleBack=()=>goBack();
+    const attach=()=>{
+      const button=window.Telegram?.WebApp?.BackButton;
+      if(!button)return;
+      button.offClick?.(handleBack);
+      button.onClick?.(handleBack);
+      if(tab==="now")button.hide?.();
+      else button.show?.();
+    };
+    attach();
+    window.addEventListener("veto:telegram-sdk-ready",attach);
+    return ()=>{
+      window.removeEventListener("veto:telegram-sdk-ready",attach);
+      window.Telegram?.WebApp?.BackButton?.offClick?.(handleBack);
+    };
+  },[surface,tab,goBack]);
   return <div className="vc-mini" data-veto-surface={surface}>
     <div className="vc-frame">
       <header className="vc-header">
@@ -236,6 +266,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
       </header>
       <main className="vc-main" id="vc-main">
         {surface === "TELEGRAM" && tab !== "now" ? <div className="vc-workspace-intro">
+          <button type="button" className="vc-workspace-intro__back" aria-label={words(ru,"Назад","Back")} onClick={goBack}><ArrowLeft size={17}/></button>
           <span className="vc-workspace-intro__kicker">VETO / {tab === "live" ? "02" : tab === "chart" ? "01" : tab === "eye" ? "03" : tab === "ai" ? "04" : tab === "agent" ? "05" : "06"}</span>
           <span className="vc-workspace-intro__name">{labels[tab]}</span>
           <span className="vc-workspace-intro__lock"><ShieldCheck size={12}/>{words(ru,"без ордеров","no orders")}</span>
