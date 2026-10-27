@@ -21,7 +21,14 @@ const queries={
   admission:"/veto_trade_admission_latest?select=symbol,direction,event_ts,action,score,confidence,evidence_coverage,model_version,expires_at,hard_vetoes,review_reasons,reevaluate_when,factors&order=event_ts.desc&limit=30",
   consensus:"/veto_multimodel_consensus_latest?select=instrument_id,observed_at,state,disagreement_score,active_providers&order=observed_at.desc&limit=25",
 } as const;
-const read=<T>(path:string)=>fetchPublicReadModelRows<T>(path,new AbortController().signal);
+// A paused read-model must not leave Telegram waiting on the generic 8s
+// transport timeout (and its retry) for each serial phase.
+const read=async<T>(path:string,timeoutMs=4_000):Promise<T[]>=>{
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetchPublicReadModelRows<T>(path,controller.signal);}
+  finally{clearTimeout(timer);}
+};
 let cached:{until:number;rows:EngineReadRows}|null=null;
 let pending:Promise<EngineReadRows>|null=null;
 async function readEngineRows():Promise<EngineReadRows>{
