@@ -233,6 +233,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [aiQuestion, setAiQuestion] = useState<string | undefined>(undefined);
   const [chartSymbol, setChartSymbol] = useState("BTC");
   const [chartVisited, setChartVisited] = useState(false);
+  const [liveVisited, setLiveVisited] = useState(false);
   const { locale } = useI18n();
   const ru = locale === "ru";
   const trading = commandFeatureEnabled(surface, "CRYPTO_DECISIONS");
@@ -252,6 +253,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   };
   const navigate = (next: CommandTab) => {
     if (next === "chart") setChartVisited(true);
+    if (next === "live") setLiveVisited(true);
     setTab(next);
     // Navigation should never animate through a long mobile document.
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
@@ -269,7 +271,12 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
       </header>
       <main className="vc-main" id="vc-main">
         {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
-        {tab === "live" && surface === "TELEGRAM" ? <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}><VetoPocketLive ru={ru} onChart={asset => { setChartSymbol(asset); navigate("chart"); }}/></Suspense> : null}
+        {surface === "TELEGRAM" && (tab === "live" || liveVisited) ?
+          <div hidden={tab !== "live"}>
+            <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}>
+              <VetoPocketLive ru={ru} active={tab === "live"} onChart={asset => { setChartSymbol(asset); navigate("chart"); }}/>
+            </Suspense>
+          </div> : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
         {(tab === "chart" || (surface === "TELEGRAM" && chartVisited)) && commandFeatureEnabled(surface,"PUBLIC_CHART") ?
           <div hidden={tab !== "chart"}>
