@@ -87,11 +87,17 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
     "Chart: tap or use left/right arrows to select a candle; Home and End jump to the edges")}>
   <svg viewBox="0 0 960 468" preserveAspectRatio="xMidYMid meet" role="img"
    onClick={event=>{
-    const rect=event.currentTarget.getBoundingClientRect();
-    if(!rect.width||!rect.height)return;
-    const px=(event.clientX-rect.left)/rect.width*960;
-    const py=(event.clientY-rect.top)/rect.height*468;
-    if(px<42||px>869||py<22||py>337)return;
+    // getBoundingClientRect does not account for viewBox letterboxing,
+    // scroll offsets or SVG transforms. Map the tap to real SVG coordinates.
+    const svg=event.currentTarget;
+    const matrix=svg.getScreenCTM();
+    if(!matrix||!visible.length)return;
+    const point=svg.createSVGPoint();
+    point.x=event.clientX;
+    point.y=event.clientY;
+    const {x:px,y:py}=point.matrixTransform(matrix.inverse());
+    if(!Number.isFinite(px)||!Number.isFinite(py)||
+       px<42||px>869||py<22||py>337)return;
     const index=Math.max(0,Math.min(visible.length-1,
       Math.floor((px-45)/814*visible.length)));
     const bar=visible[index];
