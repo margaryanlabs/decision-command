@@ -4,7 +4,7 @@ import { WORLD_LAND_RINGS } from "./veto-earth-land";
 import { loadEarthImagery, type EarthImagery } from "./veto-earth-imagery";
 import { renderTexturedEarth } from "./veto-earth-shader";
 import { createEyeWebGlobe, type EyeGlobeRenderer } from "./veto-earth-webgl";
-import { compactEyeSurface, eyeGeometry } from "./veto-earth-layout";
+import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "./veto-earth-layout";
 import { WorldPolicyDesk } from "./world-policy-desk";
 import type { PolicyPublication } from "@/domain/world-policy-evidence";
 import { useWorldEvents, eventMarketResearchLens, type WorldEvent, type WorldEventCategory } from "./use-world-events";
@@ -284,6 +284,8 @@ export function VetoWorldEye({
   const inertiaRaf=useRef<number|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
   const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
+  const touchPoints=useRef<Map<number,{x:number;y:number}>>(new Map());
+  const pinch=useRef<{distance:number;zoom:number}|null>(null);
   const [size,setSize]=useState<Size>(() => compactLayout ? compactEyeSurface(320) : {width:860,height:510});
   const [selected,setSelected]=useState("dxb");
   const [spinning,setSpinning]=useState(false);
@@ -438,20 +440,46 @@ export function VetoWorldEye({
   };
   const inspectRadarEvent=(observation:WorldEvent)=>{
     focusEvent(observation);
-    window.requestAnimationFrame(()=>scrollEvidence(compactLayout?"veto-eye-details":"veto-eye-stage"));
+    // In mobile, bring the newly focused Earth into view rather than hiding it
+    // by automatically scrolling past the globe to the details ledger.
+    window.requestAnimationFrame(()=>scrollEvidence("veto-eye-stage"));
   };
   const inspectRadarPolicy=(publication:PolicyPublication)=>{
     focusPolicy(publication);
-    window.requestAnimationFrame(()=>scrollEvidence(compactLayout?"veto-eye-details":"veto-eye-stage"));
+    window.requestAnimationFrame(()=>scrollEvidence("veto-eye-stage"));
   };
   const down=(event:PointerEvent<HTMLCanvasElement>)=>{
     stopInertia();
+    if(compactLayout){
+      touchPoints.current.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if(touchPoints.current.size>=2){
+        const [a,b]=Array.from(touchPoints.current.values());
+        const distance=Math.hypot(a!.x-b!.x,a!.y-b!.y);
+        pinch.current={distance:Math.max(1,distance),zoom:frame.current.zoom};
+        pointer.current=null;
+        setDragging(true);setSpinning(false);
+        event.currentTarget.setPointerCapture(event.pointerId);
+        return;
+      }
+    }
     pointer.current={x:event.clientX,y:event.clientY,distance:0,lastTime:event.timeStamp,vx:0,vy:0};
     setDragging(true);
     setSpinning(false);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move=(event:PointerEvent<HTMLCanvasElement>)=>{
+    if(compactLayout&&touchPoints.current.has(event.pointerId)){
+      touchPoints.current.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if(touchPoints.current.size>=2){
+        const [a,b]=Array.from(touchPoints.current.values());
+        const distance=Math.hypot(a!.x-b!.x,a!.y-b!.y);
+        if(pinch.current){
+          frame.current.zoom=pinchEyeZoom(pinch.current.zoom,pinch.current.distance,distance);
+          paint();
+        }
+        return;
+      }
+    }
     if(!pointer.current)return;
     const dx=event.clientX-pointer.current.x,dy=event.clientY-pointer.current.y;
     const dt=clamp(event.timeStamp-pointer.current.lastTime,8,65);
@@ -465,7 +493,24 @@ export function VetoWorldEye({
     pointer.current.lastTime=event.timeStamp;paint();
   };
   const release=(event:PointerEvent<HTMLCanvasElement>)=>{
-    const tapped=pointer.current!==null && pointer.current.distance<7;
+    if(compactLayout){
+      touchPoints.current.delete(event.pointerId);
+      if(pinch.current){
+        // Finishing a pinch must never accidentally select an event or start
+        // momentum rotation; remaining finger can begin a fresh single drag.
+        pinch.current=null;
+        setZoom(frame.current.zoom);
+        const remaining=Array.from(touchPoints.current.values())[0];
+        pointer.current=remaining
+          ? {x:remaining.x,y:remaining.y,distance:999,lastTime:event.timeStamp,vx:0,vy:0}
+          : null;
+        if(!remaining)setDragging(false);
+        if(event.currentTarget.hasPointerCapture(event.pointerId))
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        paint();return;
+      }
+    }
+    const tapped=event.type==="pointerup" && pointer.current!==null && pointer.current.distance<7;
     const finalVelocity=pointer.current?{vx:pointer.current.vx,vy:pointer.current.vy,lastTime:pointer.current.lastTime}:null;
     pointer.current=null;
     if(!tapped&&finalVelocity&&event.type==="pointerup"&&event.timeStamp-finalVelocity.lastTime<105){
@@ -513,7 +558,7 @@ export function VetoWorldEye({
             ? (ru?"VETO Eye · Мир и события":"VETO Eye · World & events")
             : (ru?"Мир как единая система сигналов.":"A world of interconnected signals.")}</h2>
           <p>{compactLayout
-            ? (ru?"Вращай Землю пальцем. События NASA и USGS — ниже глобуса. Это наблюдения, не торговые сигналы.":"Rotate Earth by touch. NASA and USGS events are below the globe. Observations are not trade signals.")
+            ? (ru?"Вращай Землю одним пальцем, приближай двумя. События NASA и USGS — ниже. Это наблюдения, не торговые сигналы.":"Drag with one finger, pinch with two. NASA and USGS events are below. Observations are not trade signals.")
             : (ru
               ?"Наблюдения NASA и USGS с настоящими координатами, поверх географии финансовых центров. Возможное влияние на рынок требует отдельной проверки."
               :"NASA and USGS observations with real coordinates, overlaid on global financial centers. Any market impact requires independent verification.")}</p>
@@ -565,10 +610,19 @@ export function VetoWorldEye({
           </div>
           <div className="veto-world-eye__coordinate"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(2)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(2)}° {chosen.lon>=0?"E":"W"}</div>
         </div>
+        {compactLayout && (chosenEvent || chosenPolicy) ? <div className="veto-world-eye__selected-peek" role="status">
+          <div><span>{chosenEvent ? (ru?"СОБЫТИЕ НА ЗЕМЛЕ":"EARTH EVENT") : (ru?"ПУБЛИКАЦИЯ":"OFFICIAL BULLETIN")}</span>
+            <strong>{chosenEvent?.title ?? chosenPolicy?.title}</strong>
+            <small>{chosenEvent ? chosenEvent.source : (ru?"Официальный документ":"Official source")}</small>
+          </div>
+          <button type="button" onClick={()=>scrollEvidence("veto-eye-details")}>
+            {ru?"Подробнее":"Details"} <ArrowUpRight size={14} aria-hidden="true"/>
+          </button>
+        </div> : null}
         {compactLayout ? <div className="veto-world-eye__mobile-hubs" aria-label={ru?"Выбрать регион на глобусе":"Choose a world region"}>
           <div className="veto-world-eye__mobile-hubs-head">
             <strong>{ru?"Куда посмотреть?":"Explore the world"}</strong>
-            <span>{ru?"Выбери точку · вращай пальцем":"Choose a hub · drag Earth"}</span>
+            <span>{ru?"Поворот — палец · масштаб — два":"Drag to rotate · pinch to zoom"}</span>
           </div>
           <div className="veto-world-eye__mobile-hubs-track">
             {HUBS.map(hub=><button type="button" key={hub.id} onClick={()=>focus(hub)}

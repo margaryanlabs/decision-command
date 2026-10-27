@@ -32,3 +32,10 @@ export function compactEyeSurface(measuredWidth:number):EyeSize {
   const height=Math.round(Math.min(520,Math.max(265,width<520?width*1.09:width*.82)));
   return {width,height};
 }
+
+/** Pinch zoom is a UI camera gesture, never a source-data transform. */
+export function pinchEyeZoom(startZoom:number,startDistance:number,currentDistance:number):number {
+  if (![startZoom,startDistance,currentDistance].every(Number.isFinite) ||
+      startDistance <= 0 || currentDistance <= 0) return clamp(startZoom,.76,1.23);
+  return clamp(startZoom*currentDistance/startDistance,.76,1.23);
+}

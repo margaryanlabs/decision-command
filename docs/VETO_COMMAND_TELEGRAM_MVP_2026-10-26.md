@@ -123,3 +123,9 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Long city/source detail desk starts collapsed in compact Mini App only. "Sources, cities and details" toggles the full original ledger and all original city entries, with real source counts and ARIA state.
 - Choosing a source observation or official bulletin from the radar auto-expands source detail and scrolls to that region on compact; desktop original Eye retains existing scroll-to-stage.
 - Original WorldEventsDesk and WorldPolicyDesk are unaffected; missing sources still fail closed, no fake trading links. Accessibility, overflow and narrow-screen CSS tests added.
+
+
+## V2.0 — Gesture zoom and focused source events (compact Eye only)
+- Pinch zoom uses pointer capture with two measured pointers, clamps camera zoom to original VETO bounds and persists zoom on gesture release. Single touch retains existing swipe-inertia behavior. Desktop original Eye continues unchanged.
+- Tapping an observed radar item focuses the original Earth first instead of auto-scrolling below it; a compact, provenance-labelled event peek beside the globe opens the original full source ledger on demand.
+- Updated concise touch-help copy and styles, with unit regression cases for extreme pinch distances and globe geometry.

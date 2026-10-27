@@ -5,7 +5,7 @@ import { commandAdmissionEdge, commandRiskMeasures, commandSourceQuote } from ".
 import { classifyOpportunity } from "../src/domain/live-opportunity-radar.ts";
 import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
 import { buildCommandCandleResearch,validateResearchCandles } from "../src/domain/command-candle-research.ts";
-import { compactEyeSurface, eyeGeometry } from "../src/components/world/veto-earth-layout.ts";
+import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "../src/components/world/veto-earth-layout.ts";
 import {
   commandFeatureEnabled,
   isSourceCurrent,
@@ -289,7 +289,7 @@ test("mobile Eye globe is the first source-led viewport and real radar follows E
   assert.match(eye,/\{compactLayout \? <div className="veto-world-eye__mobile-radar">\{radar\}<\/div> : null\}/);
   assert.ok(eye.indexOf("veto-world-eye__mobile-radar")>eye.indexOf("veto-world-eye__canvas-wrap"));
   assert.ok(eye.indexOf("veto-world-eye__mobile-radar")<eye.indexOf("veto-world-eye__desk"));
-  assert.match(eye,/Вращай Землю пальцем/);
+  assert.match(eye,/Вращай Землю одним пальцем/);
 });
 test("compact source geometry keeps globe inside all screen widths and zoom levels", () => {
   for (const width of [240,260,280,320,350,375,390,430,490,560,700]){
@@ -321,5 +321,35 @@ test("mobile Eye provides tactile regional shortcuts without overwhelming first 
   assert.match(source,/hidden=\{compactLayout&&!detailsOpen\}/);
   assert.match(css,/\.veto-world-eye__desk\[hidden\]\s*\{\s*display:none!important/);
   assert.match(source,/if\(compactLayout\)setDetailsOpen\(true\)/);
-  assert.match(source,/scrollEvidence\(compactLayout\?"veto-eye-details":"veto-eye-stage"\)/);
+  assert.match(source,/scrollEvidence\("veto-eye-stage"\)/);
+});
+
+
+test("mobile pinch zoom is clamped and never exceeds the globe drawing geometry",()=>{
+  assert.equal(pinchEyeZoom(1,100,110),1.1);
+  assert.equal(pinchEyeZoom(1,100,200),1.23);
+  assert.equal(pinchEyeZoom(1,100,10),.76);
+  assert.equal(pinchEyeZoom(1,0,200),1);
+  assert.equal(pinchEyeZoom(1,100,NaN),1);
+  for(const width of [240,320,390,560,700]){
+    const size=compactEyeSurface(width);
+    for(const nextDist of [15,50,100,150,500]){
+      const zoom=pinchEyeZoom(1,100,nextDist);
+      const g=eyeGeometry(size,zoom);
+      assert.ok(g.cx-g.radius>=14&&g.cx+g.radius<=size.width-14);
+      assert.ok(g.cy-g.radius>=14&&g.cy+g.radius<=size.height-14);
+    }
+  }
+});
+test("pinch input and source event focus remain scoped to compact Eye",()=>{
+  const eye=readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../src/components/mini/veto-command-mini.css",import.meta.url),"utf8");
+  assert.match(eye,/touchPoints=useRef<Map<number/);
+  assert.match(eye,/pinchEyeZoom\(pinch.current.zoom,pinch.current.distance,distance\)/);
+  assert.match(eye,/if\(compactLayout&&touchPoints.current.has\(event.pointerId\)\)/);
+  assert.match(eye,/setZoom\(frame.current.zoom\)/);
+  assert.match(eye,/scrollEvidence\("veto-eye-stage"\)/);
+  assert.match(eye,/className="veto-world-eye__selected-peek"/);
+  assert.match(eye,/scrollEvidence\("veto-eye-details"\)/);
+  assert.match(css,/\.vc-original-eye\.veto-client-shell \.veto-world-eye__selected-peek/);
 });
