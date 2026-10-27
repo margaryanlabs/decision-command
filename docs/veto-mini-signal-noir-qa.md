@@ -38,3 +38,11 @@ The `veto-visual-2026.css` file is imported by the Telegram route **after** the 
 - Existing READY Vercel preview predates the Signal Noir revision, so it is **not** a verified visual test of the current PR head.
 
 This is a working implementation branch with outstanding QA, not a certified production release.
+
+## Native navigation and continuity pass
+
+- On the Telegram Mini App route, `Telegram.WebApp.BackButton` is attached after SDK readiness and removed on effect cleanup. Back mirrors the in-app breadcrumb button; no user identity is taken from `initDataUnsafe`.
+- Navigating among Chart, LIVE, EYE, AI and Agent maintains a bounded stack. Choosing Home clears it. On first deep entry, Back always returns Home, never attempts an unintended order or exits through a custom action.
+- Telegram AI stays mounted after its first visit to preserve the last question and draft. Engine/world polling is paused while its tab is hidden, and source freshness is reevaluated on return.
+- Chart inspection is keyed by symbol/timeframe, so the prior asset's candle highlight does not spill onto another asset. The Q&A component stays mounted when a new verified candle arrives and recomputes the answer from the current selected analysis. Unavailable EMA values display a dash, not an implied zero.
+- Verify on Android Telegram native Back, the web fallback Back button, Home reset, switching Chart to LIVE and back, AI draft preservation, and browser background/foreground refresh behavior.
