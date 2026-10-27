@@ -601,3 +601,22 @@
 .vc-mini[data-veto-surface="TELEGRAM"] .vc-mark:after{
  inset:5px;border-color:rgba(255,212,195,.1);
 }
+
+/* 16 — Actual VETO brand mark from /public/veto-mark.svg.
+   The icon is shared with the main Decision Command, not a mock V glyph. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-mark{
+  background:#0b0c0f;border-color:#2a2c33;box-shadow:none;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-mark:after{content:none}
+.vc-mark__asset{display:block;width:100%;height:100%;object-fit:contain;flex-shrink:0}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-orbit__brand{
+  width:calc(100% - 11px);height:calc(100% - 11px);object-fit:contain;
+  border-radius:17px;filter:drop-shadow(0 8px 13px rgba(0,0,0,.3));
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-module--agent{
+  background:linear-gradient(146deg,#1d1b22,#14171c 90%);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-module--agent .vc-home-module-icon{
+  color:#c8b2c8;background:rgba(161,137,164,.075);
+  border-color:rgba(196,173,197,.16);
+}
