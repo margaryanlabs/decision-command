@@ -102,3 +102,14 @@ This is a working implementation branch with outstanding QA, not a certified pro
 - Confirm expiration while a screen remains open with no network connection, then retry, then change timeframe; the previously observed value must never reappear as live unless a new source packet passes validation.
 - **Most recent READY Vercel build remains older commit `27f557e8ec33919736fc00788cfc0e22d02885d`**, via `https://veto-command-preview-po49uglpc-labsmargaryan-5386.vercel.app/command-mini`. It is not a preview of this PR HEAD; public page access is not independently verified. Link is for viewing the earlier real build only, not the Signal Noir revision.
 - Current PR HEAD has no build/preview because GitHub Actions repeatedly returns `startup_failure` before jobs execute; deploying the new version would require an intentional hosting action and resource usage.
+
+## 28 October — screenshot-driven identity / homepage correction
+
+User screenshots of `https://veto-command-preview-po49uglpc-labsmargaryan-5386.vercel.app/command-mini` show **old build SHA 27f557e8**: shield masthead reading `VETO COMMAND`, EYE-centered `NOW` content with a separate EYE tab, and the former 6-tab navigation. This is **not** the Signal Noir branch. Do not send or describe that URL as proof of the new design.
+
+Corrective code in PR #689:
+- Replaced both Mini header icons (Telegram and companion Web surface) and the Telegram hero's fabricated letter V with the repo's existing, canonical `/veto-mark.svg` asset. This asset has the same two-opposing-vector V design as `src/components/shared/logo.tsx`; no new made-up brand glyph.
+- Removed promotional EYE entry from the **Telegram NOW** hub. Its functional standalone EYE tab remains available; the NOW CTA hierarchy is Auto Chart → LIVE → VETO AI / Agent, with no duplicated World Intelligence panel or globe.
+- Homepage copy now emphasizes **markets, evidence, control**, while keeping missing Core/Trade signals fail-closed. Telegram page metadata identifies the VETO Intelligence Mini App, not EYE-only COMMAND.
+- Check via future *matching-SHA* fresh preview (not yet available): header actual mark, no `VETO COMMAND` in Telegram, exactly one EYE tab, no EYE-centric main, Chart/LIVE/AI/Agent tap targets, and same brand mark in companion Web header.
+- Static source contracts match, but this is NOT visual QA. Before sharing an up-to-date viewable link, independently confirm Vercel READY deployment git SHA equals PR HEAD and mobile browser works.
