@@ -20,6 +20,7 @@ function Card({children,className=""}:{children:ReactNode;className?:string}){
 export function SourceAI({ ru }: { ru: boolean }) {
   const [input, setInput] = useState("");
   const [question, setQuestion] = useState("");
+  const [engineRevision,setEngineRevision]=useState(0);
   const intent=useMemo(()=>routeVetoAiQuestion(question),[question]);
   const symbol=intent.kind==="ENGINE"?intent.symbol:null;
   const { events, feeds, refreshing } = useWorldEvents(Boolean(question&&intent.kind==="WORLD"));
@@ -57,7 +58,7 @@ export function SourceAI({ ru }: { ru: boolean }) {
       document.removeEventListener("visibilitychange",onForeground);
       window.removeEventListener("focus",onForeground);
     };
-  },[question,symbol]);
+  },[question,symbol,engineRevision]);
   const ready = feeds.some(f => f.state === "ready");
   const result=useMemo(()=>question&&intent.kind==="WORLD"?
     answerWorldQuestion(question,events,feeds,ru,Date.now()):null,
@@ -89,13 +90,17 @@ export function SourceAI({ ru }: { ru: boolean }) {
             "Specify an asset such as BTC, ETH or SOL. VETO will not substitute unrelated world events or invent a BTC market forecast.")
           :symbol?engineReply:result?.answer}</p>
         {intent.kind==="WORLD"&&result?.evidence.map(item=><a key={item.id} href={item.sourceUrl}
-          target="_blank" rel="noopener noreferrer">{item.source} · {item.title.slice(0,80)} <ExternalLink size={13}/></a>)}</div></> : null}
+          target="_blank" rel="noopener noreferrer">{item.source} · {item.title.slice(0,80)} <ExternalLink size={13}/></a>)}
+        {symbol?<button type="button" className="vc-ai-recheck" disabled={engine.busy}
+          onClick={()=>setEngineRevision(x=>x+1)} aria-label={words(ru,"Проверить состояние VETO сейчас","Recheck VETO status now")}>
+          {engine.busy?words(ru,"Проверяем…","Checking…"):words(ru,"Проверить ещё раз","Recheck now")}
+        </button>:null}</div></> : null}
       {intent.kind==="WORLD" && Boolean(question) && !ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
       <div className="vc-ai-suggestions">
         {[words(ru,"Что VETO говорит по BTC?","What is VETO saying about BTC?"), words(ru,"Работает ли движок VETO?","Is VETO Engine operating?"), words(ru, "Какие события сейчас?", "Latest world events?"), words(ru, "Какие источники?", "Which sources?")].map(q =>
-          <button key={q} type="button" onClick={() => { setQuestion(q); setInput(""); }}>{q}</button>)}
+          <button key={q} type="button" onClick={() => { setQuestion(q); setInput(""); if(q===question)setEngineRevision(x=>x+1); }}>{q}</button>)}
       </div>
-      <form className="vc-ai-form" onSubmit={e => { e.preventDefault(); if (input.trim()) { setQuestion(input.trim().slice(0, 300)); setInput(""); } }}>
+      <form className="vc-ai-form" onSubmit={e => { e.preventDefault(); if (input.trim()) { const next=input.trim().slice(0,300);setQuestion(next);if(next===question)setEngineRevision(x=>x+1);setInput(""); } }}>
         <Search size={18}/><input value={input} maxLength={300} onChange={e => setInput(e.target.value)} aria-label={words(ru, "Вопрос VETO", "Ask VETO")}
           placeholder={words(ru, "VETO, BTC, риски или события…", "VETO, BTC, risk or world events…")}/>
         <button type="submit" disabled={!input.trim()} aria-label={words(ru, "Отправить", "Send")}><ArrowRight size={19}/></button>
