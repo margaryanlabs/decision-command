@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { VetoCommandMini } from "@/components/mini/veto-command-mini";
 import "@/components/mini/veto-command-mini.css";
+import "@/components/mini/veto-visual-2026.css";
 
 /**
  * Telegram Mini App surface: public world observations / source-based AI only.
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/command-mini")({
     meta: [
       { title: "VETO COMMAND — Telegram Edition" },
       { name: "description", content: "VETO COMMAND Telegram: public VETO Eye and source-verified financial intelligence concepts." },
-      { name: "theme-color", content: "#08090c" },
+      { name: "theme-color", content: "#090a0e" },
     ],
   }),
   component: TelegramCommand,
