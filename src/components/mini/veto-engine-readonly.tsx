@@ -3,6 +3,7 @@ import { Activity, Clock3, RefreshCw, ShieldAlert, ShieldCheck, ServerOff } from
 import { getVetoEngineReadOnly } from "./veto-engine-readonly.functions";
 import type { EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
 import "./veto-engine-readonly.css";
+import { usePublicEvidenceClock } from "./use-public-evidence-clock";
 
 type Load={symbol:string;packet:EngineReadOnlyPacket|null;loading:boolean};
 const msg=(ru:boolean,r:string,e:string)=>ru?r:e;
@@ -18,6 +19,7 @@ export function VetoEngineReadOnly({ru,symbol,active=true}:{
 }){
  const [version,setVersion]=useState(0);
  const [load,setLoad]=useState<Load>({symbol:"",packet:null,loading:true});
+ const sourceNow=usePublicEvidenceClock(active);
  useEffect(()=>{
   if(!active)return;
   let cancelled=false,inFlight=false;
@@ -45,7 +47,7 @@ export function VetoEngineReadOnly({ru,symbol,active=true}:{
  },[active,symbol,version]);
  // An old response is never a current engine observation.
  const packet=load.symbol===symbol&&load.packet&&
-  load.packet.checkedAt<=Date.now()+1000&&Date.now()-load.packet.checkedAt<=25_000?
+  load.packet.checkedAt<=sourceNow+1000&&sourceNow-load.packet.checkedAt<=25_000?
   load.packet:null;
  const state=packet?.state??"OFFLINE";
  const operational=state==="OBSERVED";
