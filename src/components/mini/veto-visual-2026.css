@@ -548,3 +548,22 @@
   transform:translate(-50%,105%);pointer-events:none;
  }
 }
+
+/* 13 — iOS Telegram focus behavior and minimum primary control targets. */
+.vc-mini[data-veto-surface="TELEGRAM"] :is(.vc-ai-form input,.vc-chart__question-form input){
+ font-size:16px;line-height:1.25;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] :is(.vc-pocket-live__controls select,.vc-chart__market select){
+ font-size:16px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__interval button,
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__tools button,
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__history button{
+ min-height:44px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-nav button{
+ min-height:44px;height:44px;width:44px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__market>button{
+ min-height:44px;flex-basis:44px;
+}
