@@ -5,6 +5,7 @@ import { AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,analyzeAutoChart,type ChartInte
  type TechnicalReadout } from "@/domain/veto-auto-chart-analysis";
 import { getVetoAutoChart,type AutoChartResponse } from "./veto-auto-chart.functions";
 import { explainVetoChart } from "@/domain/veto-chart-explainer";
+import { selectChartReplayCutoff } from "@/domain/veto-chart-replay";
 import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
 import "./veto-auto-chart.css";
 
@@ -172,7 +173,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
  const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
  const [selected,setSelected]=useState<Overlay[]>(["EMA","ZONES","TREND","RSI"]);
- const [offset,setOffset]=useState(0);
+ const [replayAt,setReplayAt]=useState<number|null>(null);
  const [cycle,setCycle]=useState(0);
  const [load,setLoad]=useState<Load>({key:"",data:null,status:"LOADING",refreshing:false});
  const previousInitialSymbol=useRef(initialSymbol);
@@ -184,7 +185,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
   previousInitialSymbol.current=initialSymbol;
   if(AUTO_CHART_SYMBOLS.some(s=>s===initialSymbol)){
    setSymbol(initialSymbol);
-   setOffset(0);
+   setReplayAt(null);
   }
  },[initialSymbol]);
  useEffect(()=>{
@@ -236,12 +237,15 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
  const data=load.key===key&&load.status==="READY"&&load.data&&load.data.expiresAt>Date.now()?load.data:null;
  const refreshing=load.key===key&&load.refreshing;
  const maxOffset=Math.max(0,(data?.bars.length??0)-55);
+ // An absolute candle timestamp keeps replay fixed even as new bars arrive.
+ const replay=useMemo(()=>selectChartReplayCutoff(data?.bars??[],replayAt),[data,replayAt]);
+ const offset=replay.offset;
  const cappedOffset=Math.min(offset,maxOffset);
- const end=data?data.bars.length-cappedOffset:0;
+ const end=data&&!replay.missing?data.bars.length-cappedOffset:0;
  // Point-in-time reconstruction: all calculations are based exclusively on
  // candles at or before the user's selected historical end timestamp.
- const analysis=useMemo(()=>data?analyzeAutoChart(data.bars.slice(0,end)):null,[data,end]);
- const visible=useMemo(()=>data?data.bars.slice(Math.max(0,end-64),end):[],[data,end]);
+ const analysis=useMemo(()=>data&&!replay.missing?analyzeAutoChart(data.bars.slice(0,end)):null,[data,end,replay.missing]);
+ const visible=useMemo(()=>data&&!replay.missing?data.bars.slice(Math.max(0,end-64),end):[],[data,end,replay.missing]);
  const toggle=(name:Overlay)=>setSelected(a=>a.includes(name)?a.filter(x=>x!==name):[...a,name]);
  return <section className="vc-chart" aria-label="VETO AUTO CHART" aria-busy={refreshing}>
    <header className="vc-chart__hero"><span className="vc-chart__kicker"><Radio size={14}/> VETO / AUTO CHART</span>
@@ -250,13 +254,13 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
       "Real candles · zones · trend · Fibonacci · RSI. VETO computes and explains the chart.")}</p>
    </header>
    <div className="vc-chart__market"><label>{t(ru,"Актив","Asset")}
-    <select value={symbol} onChange={e=>{setSymbol(e.currentTarget.value);setOffset(0);}}>
+    <select value={symbol} onChange={e=>{setSymbol(e.currentTarget.value);setReplayAt(null);}}>
      {AUTO_CHART_SYMBOLS.map(v=><option value={v} key={v}>{v}/USDT</option>)}</select><ChevronDown size={15}/></label>
     <button type="button" className={refreshing?"vc-chart__refreshing":""} disabled={refreshing} aria-label={t(ru,"Обновить","Refresh")} onClick={()=>setCycle(x=>x+1)}><RefreshCw size={19}/></button>
    </div>
    <div className="vc-chart__interval" role="group" aria-label={t(ru,"Таймфрейм","Timeframe")}>
     {AUTO_CHART_INTERVALS.map(tf=><button key={tf} type="button" aria-pressed={tf===interval}
-      onClick={()=>{setInterval(tf);setOffset(0);}}>{tf.toUpperCase()}</button>)}
+      onClick={()=>{setInterval(tf);setReplayAt(null);}}>{tf.toUpperCase()}</button>)}
    </div>
    <div className="vc-chart__tools"><div><SlidersHorizontal size={15}/> {t(ru,"Автоматические инструменты","Auto overlays")}</div>
     <nav aria-label={t(ru,"Графические инструменты","Chart overlays")}>
@@ -271,9 +275,9 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
      <span><Clock3 size={13}/> {when(analysis.at,interval,ru)} UTC</span></div>
     {visible.length>0?<ChartCanvas data={data} analysis={analysis} visible={visible} offset={cappedOffset} active={selected} ru={ru}/>:null}
     <div className="vc-chart__history"><button type="button" disabled={cappedOffset>=maxOffset}
-      onClick={()=>setOffset(x=>Math.min(maxOffset,x+23))}><ArrowLeft size={15}/>{t(ru,"Назад","Older")}</button>
-      <span>{cappedOffset?t(ru,"На момент выбранной свечи","As of selected candle"):t(ru,"Последние свечи","Latest bars")}</span>
-      <button type="button" disabled={cappedOffset===0} onClick={()=>setOffset(x=>Math.max(0,x-23))}>
+      onClick={()=>{const next=Math.min(maxOffset,cappedOffset+23);setReplayAt(data!.bars[data!.bars.length-1-next]!.at);}}><ArrowLeft size={15}/>{t(ru,"Назад","Older")}</button>
+      <span>{replayAt!==null?t(ru,"История: закреплённое время","Replay: fixed timestamp"):t(ru,"Последние свечи","Latest bars")}</span>
+      <button type="button" disabled={cappedOffset===0} onClick={()=>{const next=Math.max(0,cappedOffset-23);setReplayAt(next?data!.bars[data!.bars.length-1-next]!.at:null);}}>
        {t(ru,"Вперёд","Newer")}<ArrowRight size={15}/></button></div>
     <div className="vc-chart__metrics">
       <div><span>EMA 20 / 50</span><strong>{fmt(analysis.ema20.at(-1)!)} / {fmt(analysis.ema50.at(-1)!)}</strong></div>
@@ -284,7 +288,13 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
     <VetoAutoChartEvidence key={key+"/"+analysis.at} analysis={analysis} interval={interval} ru={ru}/>
     <Interpretation a={analysis} ru={ru}/>
     <ChartQuestions key={key+"/"+analysis.at} analysis={analysis} symbol={symbol} interval={interval} ru={ru}/>
-   </>:<div className="vc-chart__empty" role="status"><Activity size={27}/>
+   </>:replay.missing&&data?<div className="vc-chart__empty" role="status"><Activity size={27}/>
+     <strong>{t(ru,"Историческая свеча больше не доступна","Historical candle no longer available")}</strong>
+     <p>{t(ru,"Источник больше не отдаёт выбранный момент. VETO не подменяет его более новыми свечами.",
+       "The source no longer includes this cutoff. VETO will not replace it with newer candles.")}</p>
+     <button type="button" className="vc-chart__back-live" onClick={()=>setReplayAt(null)}>
+       {t(ru,"Вернуться к последним свечам","Return to latest bars")}</button>
+   </div>:<div className="vc-chart__empty" role="status"><Activity size={27}/>
       <strong>{load.key===key&&load.status==="UNAVAILABLE"?t(ru,"Нет достоверных свечей","No verified candles"):
         t(ru,"Загружаем реальные свечи","Loading verified candles")}</strong>
       <p>{t(ru,"Пропущенные или старые данные не дорисовываются. Попробуй другой таймфрейм.",
