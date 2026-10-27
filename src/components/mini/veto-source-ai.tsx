@@ -25,27 +25,52 @@ function Card({children,className=""}:{children:ReactNode;className?:string}){
 export function SourceAI({ ru }: { ru: boolean }) {
   const [input, setInput] = useState("");
   const [question, setQuestion] = useState("");
-  const { events, feeds, refreshing } = useWorldEvents();
+  const symbol=useMemo(()=>engineSymbol(question),[question]);
+  const { events, feeds, refreshing } = useWorldEvents(Boolean(question&&!symbol));
+  const [clock,setClock]=useState(()=>Date.now());
   const [engine,setEngine]=useState<{key:string;packet:EngineReadOnlyPacket|null;busy:boolean}>({
     key:"",packet:null,busy:false,
   });
-  const symbol=useMemo(()=>engineSymbol(question),[question]);
   useEffect(()=>{
     if(!symbol)return;
     const key=question+"/"+symbol;
-    let cancelled=false;
-    setEngine({key,packet:null,busy:true});
-    void getVetoEngineReadOnly({data:{symbol}})
-      .then(packet=>{if(!cancelled)setEngine({key,packet,busy:false});})
-      .catch(()=>{if(!cancelled)setEngine({key,packet:null,busy:false});});
-    return ()=>{cancelled=true;};
+    let cancelled=false,inFlight=false;
+    const refresh=async()=>{
+      if(cancelled||inFlight||document.visibilityState==="hidden")return;
+      inFlight=true;
+      setClock(Date.now());
+      setEngine(prev=>prev.key===key?{...prev,busy:true}:{key,packet:null,busy:true});
+      try{
+        const packet=await getVetoEngineReadOnly({data:{symbol}});
+        if(!cancelled){setClock(Date.now());setEngine({key,packet,busy:false});}
+      }catch{
+        if(!cancelled){setClock(Date.now());setEngine({key,packet:null,busy:false});}
+      }finally{inFlight=false;}
+    };
+    void refresh();
+    const timer=window.setInterval(()=>void refresh(),20_000);
+    const ticker=window.setInterval(()=>setClock(Date.now()),5_000);
+    const onForeground=()=>{
+      setClock(Date.now());
+      if(document.visibilityState==="visible")void refresh();
+    };
+    document.addEventListener("visibilitychange",onForeground);
+    window.addEventListener("focus",onForeground);
+    return ()=>{
+      cancelled=true;window.clearInterval(timer);window.clearInterval(ticker);
+      document.removeEventListener("visibilitychange",onForeground);
+      window.removeEventListener("focus",onForeground);
+    };
   },[question,symbol]);
   const ready = feeds.some(f => f.state === "ready");
   const result=useMemo(()=>question&&!symbol?answerWorldQuestion(question,events,feeds,ru,Date.now()):null,
     [question,symbol,events,feeds,ru]);
   const engineKey=question+"/"+symbol;
-  const engineReply=symbol?engine.key===engineKey&&engine.packet?
-    explainEngineReadOnly(engine.packet,ru):
+  const currentPacket=engine.key===engineKey&&engine.packet &&
+    engine.packet.checkedAt<=clock+1000 && clock-engine.packet.checkedAt<=25_000?
+    engine.packet:null;
+  const engineReply=symbol?currentPacket?
+    explainEngineReadOnly(currentPacket,ru):
     engine.key===engineKey&&engine.busy?
       words(ru,"Проверяем публичную проекцию оригинального VETO…","Checking original VETO public read model…"):
       words(ru,"Публичный контур движка недоступен. Это не торговый сигнал.","Engine public read model unavailable. No trading signal."):null;
@@ -63,7 +88,7 @@ export function SourceAI({ ru }: { ru: boolean }) {
       {question ? <><div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>VETO AI</b><p className="vc-ai-answer-text">{symbol?engineReply:result?.answer}</p>
         {!symbol&&result?.evidence.map(item=><a key={item.id} href={item.sourceUrl}
           target="_blank" rel="noopener noreferrer">{item.source} · {item.title.slice(0,80)} <ExternalLink size={13}/></a>)}</div></> : null}
-      {!ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
+      {!symbol && Boolean(question) && !ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
       <div className="vc-ai-suggestions">
         {[words(ru,"Что VETO говорит по BTC?","What is VETO saying about BTC?"), words(ru,"Работает ли движок VETO?","Is VETO Engine operating?"), words(ru, "Какие события сейчас?", "Latest world events?"), words(ru, "Какие источники?", "Which sources?")].map(q =>
           <button key={q} type="button" onClick={() => { setQuestion(q); setInput(""); }}>{q}</button>)}
