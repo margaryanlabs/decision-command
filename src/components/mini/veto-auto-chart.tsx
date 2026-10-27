@@ -323,6 +323,8 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
  },[symbol,interval,key,cycle,active]);
  const data=load.key===key&&load.status==="READY"&&load.data&&load.data.expiresAt>sourceNow?load.data:null;
  const refreshing=load.key===key&&load.refreshing;
+ const expired=load.key===key&&load.data!==null&&load.data.expiresAt<=sourceNow;
+ const loading=load.key!==key||(load.status==="LOADING"&&refreshing);
  const maxOffset=Math.max(0,(data?.bars.length??0)-55);
  // An absolute candle timestamp keeps replay fixed even as new bars arrive.
  const replay=useMemo(()=>selectChartReplayCutoff(data?.bars??[],replayAt),[data,replayAt]);
@@ -385,10 +387,17 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
      <button type="button" className="vc-chart__back-live" onClick={()=>setReplayAt(null)}>
        {t(ru,"Вернуться к последним свечам","Return to latest bars")}</button>
    </div>:<div className="vc-chart__empty" role="status"><Activity size={27}/>
-      <strong>{load.key===key&&load.status==="UNAVAILABLE"?t(ru,"Нет достоверных свечей","No verified candles"):
-        t(ru,"Загружаем реальные свечи","Loading verified candles")}</strong>
-      <p>{t(ru,"Пропущенные или старые данные не дорисовываются. Попробуй другой таймфрейм.",
-       "Missing or stale observations are never invented. Try a different timeframe.")}</p>
+      <strong>{expired?t(ru,"Наблюдения устарели","Observations expired"):
+        loading?t(ru,"Загружаем реальные свечи","Loading verified candles"):
+        t(ru,"Нет достоверных свечей","No verified candles")}</strong>
+      <p>{expired?t(ru,"Срок подтверждения свечей истёк. Обнови источник, чтобы продолжить анализ.",
+        "Verified candle evidence expired. Refresh the source to resume analysis."):
+        t(ru,"Пропущенные или старые данные не дорисовываются. Попробуй другой таймфрейм.",
+         "Missing or stale observations are never invented. Try another timeframe.")}</p>
+      {!loading?<button type="button" className="vc-chart__back-live"
+        disabled={refreshing} onClick={()=>setCycle(x=>x+1)}>
+        <RefreshCw size={16}/>{refreshing?t(ru,"Проверяем…","Checking…"):t(ru,"Повторить проверку","Retry verified data")}
+      </button>:null}
     </div>}
    <VetoEngineReadOnly ru={ru} symbol={symbol} active={active}/>
    <footer className="vc-chart__footer"><Eye size={15}/>{t(ru,
