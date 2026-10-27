@@ -921,3 +921,11 @@ test("Chart to SourceAI passes chosen asset with correct Back history and no exe
  assert.match(sourceAi,/\[initialQuestion\]/);
  assert.doesNotMatch(view+autoChartUI+sourceAi,/submitOrder\(|placeOrder\(/);
 });
+
+test("Signal Noir uses an original local VETO mark rather than a generic shield image",()=>{
+ assert.match(view,/className="vc-mark__monogram"/);
+ assert.match(view,/viewBox="0 0 32 32"/);
+ assert.match(view,/aria-label="VETO logo"/);
+ assert.match(visualCss,/\.vc-mark__monogram/);
+ assert.doesNotMatch(view,/className="vc-mark"><Shield/);
+});
