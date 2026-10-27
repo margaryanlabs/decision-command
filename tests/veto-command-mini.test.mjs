@@ -784,6 +784,10 @@ test("VETO AI routes financial questions without manufacturing market evidence",
  assert.match(sourceAi,/clock-engine\.packet\.checkedAt<=25_000/);
  assert.match(sourceAi,/document\.addEventListener\("visibilitychange",onForeground\)/);
  assert.match(sourceAi,/document\.removeEventListener\("visibilitychange",onForeground\)/);
+ assert.match(sourceAi,/className="vc-ai-recheck"/);
+ assert.match(sourceAi,/onClick=\{\(\)=>setEngineRevision\(x=>x\+1\)\}/);
+ assert.match(sourceAi,/\[question,symbol,engineRevision\]/);
+ assert.match(sourceAi,/disabled=\{engine\.busy\}/);
 });
 
 test("public world events are demand-driven and original engine queries have bounded timeouts",()=>{
