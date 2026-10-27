@@ -4,6 +4,7 @@ import { Activity, ArrowLeft, ArrowRight, BrainCircuit, ChevronDown, Clock3, Eye
 import { AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,analyzeAutoChart,type ChartInterval,type VerifiedChartBar,
  type TechnicalReadout } from "@/domain/veto-auto-chart-analysis";
 import { getVetoAutoChart,type AutoChartResponse } from "./veto-auto-chart.functions";
+import { explainVetoChart } from "@/domain/veto-chart-explainer";
 import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
 import "./veto-auto-chart.css";
 
@@ -131,6 +132,42 @@ function Interpretation({a,ru}:{a:TechnicalReadout;ru:boolean}){
     "These are deterministic methods, not an LLM forecast or trading authorization. Technical interpretations can fail.")}</div>
   </div>;
 }
+/** In-chart Q&A never calls the original decision engine or a generative model. */
+function ChartQuestions({analysis,symbol,interval,ru}:{
+ analysis:TechnicalReadout;symbol:string;interval:ChartInterval;ru:boolean;
+}){
+ const [draft,setDraft]=useState("");
+ const [question,setQuestion]=useState("");
+ const suggestions=[
+  t(ru,"Где поддержка и сопротивление?","Where are support and resistance?"),
+  t(ru,"Что показывает тренд EMA?","What does the EMA trend show?"),
+  t(ru,"Объясни RSI и ATR","Explain RSI and ATR"),
+  t(ru,"Откуда линии Fibonacci?","Where do Fibonacci lines come from?"),
+ ];
+ const answer=useMemo(()=>question?explainVetoChart(question,analysis,{symbol,interval},ru):null,
+  [question,analysis,symbol,interval,ru]);
+ const ask=(q:string)=>{setQuestion(q.slice(0,300));setDraft("");};
+ return <section className="vc-chart__questions" aria-label={t(ru,"Объяснения VETO по графику","VETO chart explanations")}>
+   <div className="vc-chart__questions-head"><BrainCircuit size={19}/>
+     <div><strong>{t(ru,"Спроси VETO о графике","Ask VETO about this chart")}</strong>
+       <small>{t(ru,"ОТВЕТЫ ПО ПРОВЕРЕННЫМ СВЕЧАМ · НЕ ТОРГОВЫЙ ДВИЖОК","VERIFIED BAR EXPLANATIONS · NOT TRADE ENGINE")}</small></div>
+   </div>
+   <div className="vc-chart__question-options">
+     {suggestions.map(q=><button key={q} type="button" onClick={()=>ask(q)}>{q}</button>)}
+   </div>
+   <form className="vc-chart__question-form" onSubmit={e=>{e.preventDefault();if(draft.trim())ask(draft.trim());}}>
+      <input value={draft} maxLength={300} onChange={e=>setDraft(e.currentTarget.value)}
+        placeholder={t(ru,"Спроси об уровнях, индикаторах, источнике…","Ask about levels, indicators, sources…")}
+        aria-label={t(ru,"Вопрос по графику","Chart question")}/>
+      <button type="submit" disabled={!draft.trim()} aria-label={t(ru,"Получить объяснение","Get explanation")}><ArrowRight size={18}/></button>
+   </form>
+   {answer?<div className="vc-chart__answer" role="status">
+      <p>{answer.answer}</p>
+      <small>{t(ru,"Основание: ","Evidence: ")}{answer.evidence.join(" · ")}</small>
+   </div>:null}
+ </section>;
+}
+
 export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;initialSymbol?:string;active?:boolean}){
  const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
@@ -246,6 +283,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
     </div>
     <VetoAutoChartEvidence key={key+"/"+analysis.at} analysis={analysis} interval={interval} ru={ru}/>
     <Interpretation a={analysis} ru={ru}/>
+    <ChartQuestions key={key+"/"+analysis.at} analysis={analysis} symbol={symbol} interval={interval} ru={ru}/>
    </>:<div className="vc-chart__empty" role="status"><Activity size={27}/>
       <strong>{load.key===key&&load.status==="UNAVAILABLE"?t(ru,"Нет достоверных свечей","No verified candles"):
         t(ru,"Загружаем реальные свечи","Loading verified candles")}</strong>
