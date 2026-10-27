@@ -38,3 +38,12 @@
 .vc-pocket-live__fetch-state{font-size:10px;color:#b9abb2;line-height:1.5;
  border:1px solid rgba(255,255,255,.08);border-radius:10px;
  background:rgba(255,255,255,.025);padding:9px 12px}
+
+/* No-data states are actionable; refreshing never invents a candle. */
+.vc-pocket-live__retry{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+ min-height:44px;padding:11px 16px;margin-top:3px;border-radius:12px;
+ border:1px solid rgba(242,166,143,.36);color:#f3b9a6;
+ background:rgba(230,154,133,.085);font-size:12px;font-weight:750;
+ transition:background .18s ease,border-color .18s ease}
+.vc-pocket-live__retry:hover{background:rgba(230,154,133,.16)}
+.vc-pocket-live__retry:focus-visible{outline:2px solid #ffbeac;outline-offset:2px}
