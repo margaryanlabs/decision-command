@@ -716,10 +716,10 @@ test("real VETO public evidence needs fresh heartbeat + safety + state; admissio
  const rows={runtime:[runtime],state:[state],safety:[safety],admission:[admission],consensus:[consensus]};
  const fresh=projectEngineReadOnly("BTC",rows,now);
  assert.equal(fresh.state,"OBSERVED");
- assert.equal(fresh.validUntil,now+13_000);
+ assert.equal(fresh.validUntil,now+12_000);
  assert.equal(freshEnginePacket(fresh,now),true);
- assert.equal(freshEnginePacket(fresh,now+12_999),true);
- assert.equal(freshEnginePacket(fresh,now+13_000),false);
+ assert.equal(freshEnginePacket(fresh,now+11_999),true);
+ assert.equal(freshEnginePacket(fresh,now+12_000),false);
  assert.equal(freshEnginePacket(fresh,now+25_001),false);
  assert.equal(freshEnginePacket(fresh,now-10_000),false);
  assert.equal(fresh.workerStatus,"HEALTHY");
@@ -735,6 +735,17 @@ test("real VETO public evidence needs fresh heartbeat + safety + state; admissio
  },now);
  assert.equal(missingScore.consensus.state,"INSUFFICIENT");
 
+ const expiringAdmission=projectEngineReadOnly("BTC",{
+  ...rows,admission:[{...admission,expires_at:stamp(500)}],
+ },now);
+ assert.equal(expiringAdmission.validUntil,now+500);
+ assert.equal(freshEnginePacket(expiringAdmission,now+500),false);
+ const nearingConsensusDeadline=projectEngineReadOnly("BTC",{
+  ...rows,consensus:[{...consensus,observed_at:stamp(-15*60_000+500)}],
+ },now);
+ assert.equal(nearingConsensusDeadline.consensus.state,"READY");
+ assert.equal(nearingConsensusDeadline.validUntil,now+500);
+ assert.equal(freshEnginePacket(nearingConsensusDeadline,now+500),false);
  assert.equal(fresh.admission.status,"FRESH_PUBLICATION");
  assert.equal(fresh.admission.observedAction,"ENTER_LONG");
  assert.equal(fresh.executionEnabled,false);
