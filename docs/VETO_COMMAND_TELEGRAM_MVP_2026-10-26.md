@@ -162,3 +162,9 @@ The original VetoWorldEye / WorldEventsDesk now support optional `worldOnly`; on
 - Strict prohibition on fake orders, sources, trades or claims of predictive accuracy is unchanged.
 - Added regression tests for historical no-lookahead and full timestamped line evidence with synthetic **test-only** fixtures.
 - Work is isolated to `feat/veto-command-telegram-mini-v1` PR #689, **not production**. Per owner directive, no Vercel build/deploy, Supabase restore, Railway calls, migrations or merges in this development step.
+
+
+## V2.4 — Chart navigation test compatibility (draft only)
+- Corrected stale regression assertion for the real <VetoAutoChart initialSymbol={chartSymbol}/> invocation; verifies asset transfer from Telegram LIVE to Chart.
+- Added static regression checks for historical point-in-time recalculation and proof-panel isolation.
+- No deployment or production change. The TypeScript build and Android/Telegram interaction tests still require execution prior to release.

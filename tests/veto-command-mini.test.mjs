@@ -366,7 +366,7 @@ test("Telegram gets public auto chart but no trading permissions",()=>{
  assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
  assert.match(view,/surface === "TELEGRAM" \? TELEGRAM_NAV_TABS : WEB_NAV_TABS/);
  assert.match(view,/import\("\.\/veto-auto-chart"\)/);
- assert.match(view,/<VetoAutoChart ru=\{ru\}\/>/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\}\/>/);
  assert.match(view,/navigate\("chart"\)/);
  assert.doesNotMatch(autoChartUI,/placeOrder|executeOrder|submitOrder|walletPrivateKey/);
 });
@@ -533,4 +533,13 @@ test("Chart explanation lists actual verified candle timestamps, source prices, 
   assert.match(autoChartUI,/VetoAutoChartEvidence key=\{key+"\/"+analysis\.at\}/);
   assert.match(css,/vc-chart-proof__choices/);
   assert.doesNotMatch(src,/executeOrder|submitOrder|placeOrder|privateKey/);
+});
+
+test("LIVE to Chart navigation passes selected asset and chart replay stays point-in-time",()=>{
+  assert.match(view,/setChartSymbol\(asset\); navigate\("chart"\)/);
+  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\}\/>/);
+  assert.match(autoChartUI,/const cappedOffset=Math\.min\(offset,maxOffset\)/);
+  assert.match(autoChartUI,/data\.bars\.slice\(0,end\)/);
+  assert.match(autoChartUI,/<ChartCanvas data=\{data\} analysis=\{analysis\}/);
+  assert.match(autoChartUI,/<VetoAutoChartEvidence key=\{key\+"\/"\+analysis\.at\}/);
 });
