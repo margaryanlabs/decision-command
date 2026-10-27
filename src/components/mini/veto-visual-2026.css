@@ -567,3 +567,29 @@
 .vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__market>button{
  min-height:44px;flex-basis:44px;
 }
+
+/* 14 — Navigation is a real stack, not an exit trap. Native Telegram BackButton
+   mirrors this control, with a normal accessible fallback in mobile browsers. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-workspace-intro__back{
+ flex:0 0 44px;display:grid;place-items:center;width:44px;height:44px;
+ margin:-4px 0 -4px -5px;background:rgba(232,158,140,.075);
+ border:1px solid rgba(236,159,137,.14);border-radius:13px;
+ color:#ebae9d;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-workspace-intro__back:active{
+ background:rgba(232,158,140,.18);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-workspace-intro__kicker{
+ flex:0 0 auto;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-workspace-intro__name{
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+@media(max-width:355px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-workspace-intro__back{
+  flex-basis:40px;width:40px;height:44px;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-workspace-intro__lock{
+  font-size:8px;
+ }
+}
