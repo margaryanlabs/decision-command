@@ -9,7 +9,7 @@ import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "../src/components/
 import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBars,analyzeAutoChart } from "../src/domain/veto-auto-chart-analysis.ts";
 import { explainVetoChart } from "../src/domain/veto-chart-explainer.ts";
 import { selectChartReplayCutoff } from "../src/domain/veto-chart-replay.ts";
-import { projectEngineReadOnly,explainEngineReadOnly } from "../src/domain/veto-engine-readonly.ts";
+import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket } from "../src/domain/veto-engine-readonly.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
 
@@ -715,6 +715,12 @@ test("real VETO public evidence needs fresh heartbeat + safety + state; admissio
  const rows={runtime:[runtime],state:[state],safety:[safety],admission:[admission],consensus:[consensus]};
  const fresh=projectEngineReadOnly("BTC",rows,now);
  assert.equal(fresh.state,"OBSERVED");
+ assert.equal(fresh.validUntil,now+13_000);
+ assert.equal(freshEnginePacket(fresh,now),true);
+ assert.equal(freshEnginePacket(fresh,now+12_999),true);
+ assert.equal(freshEnginePacket(fresh,now+13_000),false);
+ assert.equal(freshEnginePacket(fresh,now+25_001),false);
+ assert.equal(freshEnginePacket(fresh,now-10_000),false);
  assert.equal(fresh.workerStatus,"HEALTHY");
  assert.equal(fresh.consensus.state,"READY");
  const insufficient=projectEngineReadOnly("BTC",{
@@ -804,7 +810,7 @@ test("VETO AI routes financial questions without manufacturing market evidence",
  assert.deepEqual(routeVetoAiQuestion("Какие землетрясения сейчас?"),{kind:"WORLD"});
  assert.deepEqual(routeVetoAiQuestion("Какие источники?"),{kind:"WORLD"});
  assert.match(sourceAi,/intent\.kind==="NEEDS_ASSET"/);
- assert.match(sourceAi,/clock-engine\.packet\.checkedAt<=25_000/);
+ assert.match(sourceAi,/freshEnginePacket\(engine\.packet,clock\)/);
  assert.match(sourceAi,/document\.addEventListener\("visibilitychange",onForeground\)/);
  assert.match(sourceAi,/document\.removeEventListener\("visibilitychange",onForeground\)/);
  assert.match(sourceAi,/className="vc-ai-recheck"/);
@@ -966,7 +972,7 @@ test("public observations expire on a foreground-only clock, even if server poll
  assert.match(pocketLiveUI,/const sourceNow=usePublicEvidenceClock\(active\)/);
  assert.match(pocketLiveUI,/status\.result\.expiresAt>sourceNow/);
  assert.match(engine,/const sourceNow=usePublicEvidenceClock\(active\)/);
- assert.match(engine,/sourceNow-load\.packet\.checkedAt<=25_000/);
+ assert.match(engine,/freshEnginePacket\(load\.packet,sourceNow\)/);
 });
 test("newest observed VETO state wins; older enter cannot override a later WAIT",()=>{
  const model=readFileSync(new URL("../src/domain/veto-engine-readonly.ts",import.meta.url),"utf8");
@@ -1001,4 +1007,26 @@ test("Telegram-only visual identity never mislabels full web Decision Command as
  assert.match(view,/: <Shield size=\{19\}\/>/);
  assert.match(view,/surface === "TELEGRAM" \? <span className="vc-header-mode"/);
  assert.doesNotMatch(webRoute,/veto-visual-2026\.css/);
+});
+
+test("VETO source validity deadline is the earliest required public observation",()=>{
+ const now=1_900_000_000_000,ts=n=>new Date(n).toISOString();
+ const runtime={worker_id:"w",heartbeat_at:ts(now-10_000),status:"HEALTHY"};
+ const state={symbol:"BTC",event_ts:ts(now-13_000),market_state:"READY",
+   data_quality_status:"GOOD",data_quality_score:96};
+ const safety={symbol:"BTC",event_ts:ts(now-5_000),verdict:"CLEAN",safety_score:100};
+ const packet=projectEngineReadOnly("BTC",{
+   runtime:[runtime],state:[state],safety:[safety],admission:[],consensus:[]
+ },now);
+ assert.equal(packet.state,"OBSERVED");
+ assert.equal(packet.validUntil,now+2_000);
+ assert.equal(freshEnginePacket(packet,now+1_999),true);
+ assert.equal(freshEnginePacket(packet,now+2_000),false);
+ assert.equal(freshEnginePacket({...packet,validUntil:Number.NaN},now),false);
+ assert.equal(freshEnginePacket(null,now),false);
+ const noWorker=projectEngineReadOnly("BTC",{
+   runtime:null,state:null,safety:null,admission:null,consensus:null
+ },now);
+ assert.equal(noWorker.state,"OFFLINE");
+ assert.equal(noWorker.validUntil,now+25_000);
 });
