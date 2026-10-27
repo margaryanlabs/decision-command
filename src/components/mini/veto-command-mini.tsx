@@ -192,6 +192,7 @@ function MyVeto({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
 export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [tab, setTab] = useState<CommandTab>("now");
   const [aiQuestion, setAiQuestion] = useState<string | undefined>(undefined);
+  const [aiHandoffId,setAiHandoffId]=useState(0);
   const [chartSymbol, setChartSymbol] = useState("BTC");
   const [chartJumpRevision,setChartJumpRevision]=useState(0);
   const [chartVisited, setChartVisited] = useState(false);
@@ -209,6 +210,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     ai: "VETO AI", agent: "AGENT", me: words(ru, "Я", "Me"),
   };
   const openAIFor = (symbol: string) => {
+    setAiHandoffId(id=>id+1);
     setAiQuestion(ru
       ? "Разбери актуальное решение VETO для " + symbol + ". Объясни подтверждённые факты, ограничения риска и что изменит решение. Не выдумывай уровни входа."
       : "Explain the current VETO decision for " + symbol + ", verified evidence, risk limits and reconsideration triggers. Do not invent trade levels.");
@@ -295,7 +297,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
           <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></VetoMiniBoundary>
         </div> : null}
         {!trading && (tab === "ai" || aiVisited) ? <div hidden={tab !== "ai"}>
-          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"} initialQuestion={aiQuestion}/></Suspense></VetoMiniBoundary>
+          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"} initialQuestion={aiQuestion} initialQuestionRevision={aiHandoffId}/></Suspense></VetoMiniBoundary>
         </div> : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
