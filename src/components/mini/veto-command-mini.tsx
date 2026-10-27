@@ -211,8 +211,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     setAiQuestion(ru
       ? "Разбери актуальное решение VETO для " + symbol + ". Объясни подтверждённые факты, ограничения риска и что изменит решение. Не выдумывай уровни входа."
       : "Explain the current VETO decision for " + symbol + ", verified evidence, risk limits and reconsideration triggers. Do not invent trade levels.");
-    setTab("ai");
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
+    navigate("ai");
   };
   const goBack=useCallback(()=>{
     const previous=tabHistory.current.pop()??"now";
@@ -282,7 +281,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         {(tab === "chart" || (surface === "TELEGRAM" && chartVisited)) && commandFeatureEnabled(surface,"PUBLIC_CHART") ?
           <div hidden={tab !== "chart"}>
             <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}>
-              <VetoAutoChart ru={ru} initialSymbol={chartSymbol} active={tab === "chart"}/>
+              <VetoAutoChart ru={ru} initialSymbol={chartSymbol} active={tab === "chart"} onAskAI={openAIFor}/>
             </Suspense></VetoMiniBoundary>
           </div> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
@@ -291,7 +290,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
           <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></VetoMiniBoundary>
         </div> : null}
         {!trading && (tab === "ai" || aiVisited) ? <div hidden={tab !== "ai"}>
-          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"}/></Suspense></VetoMiniBoundary>
+          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"} initialQuestion={aiQuestion}/></Suspense></VetoMiniBoundary>
         </div> : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
