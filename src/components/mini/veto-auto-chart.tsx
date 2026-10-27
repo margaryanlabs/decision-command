@@ -245,7 +245,9 @@ function ChartQuestions({analysis,symbol,interval,ru}:{
  </section>;
 }
 
-export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;initialSymbol?:string;active?:boolean}){
+export function VetoAutoChart({ru,initialSymbol="BTC",active=true,onAskAI}:{
+ ru:boolean;initialSymbol?:string;active?:boolean;onAskAI?:(symbol:string)=>void;
+}){
  const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
  const [selected,setSelected]=useState<Overlay[]>(["EMA","ZONES","TREND","RSI"]);
@@ -328,6 +330,9 @@ export function VetoAutoChart({ru,initialSymbol="BTC",active=true}:{ru:boolean;i
     <h1>{t(ru,"Рынок. Понятно.","Market. Explained.")}</h1>
     <p>{t(ru,"Реальные свечи · уровни · тренд · Fibonacci · RSI. VETO автоматически объясняет график.",
       "Real candles · zones · trend · Fibonacci · RSI. VETO computes and explains the chart.")}</p>
+    {onAskAI?<button className="vc-chart__ask-core" type="button" onClick={()=>onAskAI(symbol)}>
+      <BrainCircuit size={17}/>{t(ru,"Спросить VETO о "+symbol,"Ask VETO about "+symbol)}<ArrowRight size={16}/>
+    </button>:null}
    </header>
    <div className="vc-chart__market"><label>{t(ru,"Актив","Asset")}
     <select value={symbol} onChange={e=>{setSymbol(e.currentTarget.value);setReplayAt(null);}}>
