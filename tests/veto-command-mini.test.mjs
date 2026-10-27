@@ -854,7 +854,8 @@ test("Signal Noir 2026 is scoped to Telegram and preserves the six-workspace con
  assert.match(view,/className="vc-home-orbit"/);
  assert.match(view,/vc-home-orbit__center/);
  assert.match(view,/vc-home-feature-grid/);
- assert.match(view,/vc-home-module--eye/);
+ assert.doesNotMatch(view,/vc-home-module--eye/);
+ assert.match(view,/vc-home-module--agent/);
  assert.match(view,/vc-home-module--ai/);
  assert.match(view,/vc-workspace-intro__name/);
  assert.match(view,/className="vc-nav__icon"/);
@@ -964,12 +965,15 @@ test("Chart to SourceAI passes chosen asset with correct Back history and no exe
  assert.doesNotMatch(view+autoChartUI+sourceAi,/submitOrder\(|placeOrder\(/);
 });
 
-test("Signal Noir uses an original local VETO mark rather than a generic shield image",()=>{
- assert.match(view,/className="vc-mark__monogram"/);
- assert.match(view,/viewBox="0 0 32 32"/);
- assert.match(view,/aria-label="VETO logo"/);
- assert.match(visualCss,/\.vc-mark__monogram/);
- assert.doesNotMatch(view,/className="vc-mark"><Shield/);
+test("Production VETO logo asset used in the header and hero",()=>{
+ const mark=readFileSync(new URL("../public/veto-mark.svg",import.meta.url),"utf8");
+ assert.match(mark,/viewBox="0 0 40 40"/);
+ assert.match(mark,/M8\.5 11\.5 19\.7 29/);
+ assert.match(view,/src="\/veto-mark\.svg" alt="" className="vc-mark__asset"/);
+ assert.match(view,/src="\/veto-mark\.svg" alt="" className="vc-home-orbit__brand"/);
+ assert.match(visualCss,/\.vc-mark__asset/);
+ assert.match(visualCss,/\.vc-home-orbit__brand/);
+ assert.doesNotMatch(view,/vc-mark__monogram|<span>V<\/span>/);
 });
 
 test("public observations expire on a foreground-only clock, even if server polling stalls",()=>{
@@ -1016,11 +1020,12 @@ test("Chart to AI handoff revives the selected asset even when the same question
  assert.doesNotMatch(view,/\/ 26\.10/);
 });
 
-test("Telegram-only visual identity never mislabels full web Decision Command as read-only",()=>{
- assert.match(view,/surface === "TELEGRAM" \? <svg className="vc-mark__monogram"/);
- assert.match(view,/: <Shield size=\{19\}\/>/);
+test("Shared VETO logo and distinct Telegram access labeling",()=>{
+ assert.match(view,/src="\/veto-mark\.svg" alt="" className="vc-mark__asset"/);
  assert.match(view,/surface === "TELEGRAM" \? <span className="vc-header-mode"/);
+ assert.match(view,/surface === "TELEGRAM" \? "VETO INTELLIGENCE" : "VETO COMMAND"/);
  assert.doesNotMatch(webRoute,/veto-visual-2026\.css/);
+ assert.match(telegramRoute,/VETO Intelligence — Telegram Mini App/);
 });
 
 test("VETO source validity deadline is the earliest required public observation",()=>{
@@ -1107,4 +1112,12 @@ test("Telegram LIVE offers a real 44px retry after source expiry",()=>{
  assert.match(pocketLiveUI,/onClick=\{\(\)=>setRefreshKey\(x=>x\+1\)\}/);
  assert.match(liveStyle,/\.vc-pocket-live__retry/);
  assert.match(liveStyle,/min-height:44px/);
+});
+
+test("Telegram home is a command center, not a second EYE landing page",()=>{
+ const home=view.slice(view.indexOf("function WorldNow("),view.indexOf("function WebSignals("));
+ for(const tab of ["chart","live","ai","agent"])assert.ok(home.includes('navigate("'+tab+'")'),tab);
+ assert.doesNotMatch(home,/navigate\("eye"\)|VETO EYE|WORLD INTELLIGENCE|SOURCES READY/);
+ assert.match(view,/tab === "eye" \? <OriginalEye/);
+ assert.equal(TELEGRAM_NAV_TABS.filter(x=>x==="eye").length,1);
 });
