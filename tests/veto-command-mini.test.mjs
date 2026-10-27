@@ -413,7 +413,8 @@ test("public multi-timeframe server reader is constrained to allowlisted closed 
  assert.match(autoChartServer,/symbols\.has\(raw\.symbol\)/);
  assert.match(autoChartServer,/intervals\.has\(raw\.interval\)/);
  assert.match(autoChartServer,/AbortSignal\.timeout\(6500\)/);
- assert.match(autoChartServer,/verifyAutoChartBars\(bars,interval,now\)/);
+ assert.match(autoChartServer,/const completed=bars\.filter\(b=>b\.closedAt<=now\)/);
+ assert.match(autoChartServer,/verifyAutoChartBars\(completed,interval,now\)/);
  assert.match(autoChartServer,/analyzeAutoChart\(verified\)/);
  assert.doesNotMatch(autoChartServer,/orderSubmission|executeOrder|privateKey|telegramInitData/);
  assert.match(autoChartUI,/getVetoAutoChart\(\{data:\{symbol,interval\}\}\)/);

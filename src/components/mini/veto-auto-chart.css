@@ -25,7 +25,9 @@
 .vc-chart__source>span{display:flex;align-items:center;gap:6px}
 .vc-chart__source i{height:6px;width:6px;border-radius:50%;background:#71ccb0}
 .vc-chart__viewport{min-width:0;overflow:hidden;border-radius:17px;background:#101216;border:1px solid var(--edge);padding:3px}
-.vc-chart__viewport svg{width:100%;height:auto;display:block;aspect-ratio:960/468}
+.vc-chart__viewport svg{width:max(100%,720px);max-width:none;height:auto;display:block;aspect-ratio:960/468}
+.vc-chart__viewport{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#53434b #15161c}
+.vc-chart__viewport:focus-visible{outline:2px solid #e99781;outline-offset:3px}
 .vc-chart__history{display:flex;align-items:center;justify-content:space-between;gap:7px}
 .vc-chart__history button{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:#222328;color:#e6e7eb;border:1px solid var(--edge);min-height:36px;font-size:10px}
 .vc-chart__history button:disabled{opacity:.4;cursor:not-allowed}

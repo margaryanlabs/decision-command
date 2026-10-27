@@ -1,4 +1,4 @@
-import { useEffect,useId,useMemo,useState } from "react";
+import { useEffect,useId,useMemo,useRef,useState } from "react";
 import { Activity, ArrowLeft, ArrowRight, BrainCircuit, ChevronDown, Clock3, Eye,
  Radio, RefreshCw, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,type ChartInterval,type VerifiedChartBar,
@@ -19,6 +19,11 @@ function ChartCanvas({data,visible,offset,active,ru}:{
  data:AutoChartResponse;visible:VerifiedChartBar[];offset:number;active:Overlay[];ru:boolean;
 }) {
  const uid=useId().replaceAll(":","");
+ const viewport=useRef<HTMLDivElement|null>(null);
+ useEffect(()=>{
+   const el=viewport.current;
+   if(el)el.scrollLeft=el.scrollWidth-el.clientWidth;
+ },[data.symbol,data.interval,offset]);
  const read=data.analysis,values=visible.flatMap(b=>[b.high,b.low]);
  const baseLo=Math.min(...values),baseHi=Math.max(...values);
  const pad=Math.max((baseHi-baseLo)*.16,baseHi*.0025);
@@ -39,7 +44,7 @@ function ChartCanvas({data,visible,offset,active,ru}:{
  const grid=[0,1,2,3,4].map(i=>({price:low+(high-low)*i/4,pos:y(low+(high-low)*i/4)}));
  const volumeMax=Math.max(1,...visible.map(c=>c.volume));
  const last=visible.at(-1)!;
- return <div className="vc-chart__viewport">
+ return <div className="vc-chart__viewport" ref={viewport} tabIndex={0} aria-label={t(ru,"График. Прокручивай влево для ранних свечей","Scrollable chart. Move left to see earlier candles")}>
   <svg viewBox="0 0 960 468" preserveAspectRatio="xMidYMid meet" role="img"
    aria-label={t(ru,"Проверенные свечи Hyperliquid с автоматическим теханализом","Verified Hyperliquid candles with technical overlays")}>
    <defs><clipPath id={uid+"plot"}><rect x="42" y="22" width="829" height="315"/></clipPath></defs>
