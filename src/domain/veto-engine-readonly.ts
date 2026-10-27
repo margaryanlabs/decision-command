@@ -34,7 +34,7 @@ export type EngineReadOnlyPacket={
     modelVersion:string|null;
   };
   consensus:{
-    state:"READY"|"STALE"|"UNAVAILABLE";
+    state:"READY"|"INSUFFICIENT"|"STALE"|"UNAVAILABLE";
     at:number|null;
     activeProviders:string[];
     disagreement:number|null;
@@ -94,6 +94,13 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
  const consensusAt=timestampMs(consensusRow?.observed_at)??null;
  const consensusFresh=source==="OBSERVED"&&rows.consensus!==null&&consensusRow!==null&&
    evidenceFresh(consensusRow.observed_at,now,15*60_000);
+ // A single published model cannot be advertised as verified multimodel
+ // consensus, even when an upstream row is incorrectly labeled READY.
+ const consensusProviders=consensusFresh?strings(consensusRow?.active_providers,8)
+   .map(value=>value.toUpperCase()):[];
+ const consensusReady=consensusFresh&&consensusRow?.state==="READY"&&
+   consensusProviders.includes("VETO_CORE")&&consensusProviders.includes("KRONOS")&&
+   finiteRange(consensusRow?.disagreement_score,0,100);
  return {
   symbol,state:source,reason,checkedAt:now,
   workerHeartbeatAt:heartbeatAt,workerStatus:safeStr(worker?.status)??null,
@@ -110,11 +117,10 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
    modelVersion:admission?safeStr(admission.model_version):null,
   },
   consensus:{
-   state:consensusFresh?(consensusRow!.state==="READY"?"READY":"UNAVAILABLE"):consensusAt!==null?"STALE":"UNAVAILABLE",
+   state:consensusReady?"READY":consensusFresh?"INSUFFICIENT":consensusAt!==null?"STALE":"UNAVAILABLE",
    at:consensusAt,
-   activeProviders:consensusFresh?strings(consensusRow?.active_providers):[],
-   disagreement:consensusFresh&&finiteRange(consensusRow?.disagreement_score,0,100)?
-    consensusRow!.disagreement_score:null,
+   activeProviders:consensusProviders,
+   disagreement:consensusReady?consensusRow!.disagreement_score:null,
   },
   executionEnabled:false,
   source:"VETO_PUBLIC_READ_MODEL",
