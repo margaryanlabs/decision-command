@@ -49,7 +49,7 @@ export type EngineReadRows={
   admission:readonly TradeAdmissionSnapshot[]|null;
   consensus:readonly MultimodelConsensusRow[]|null;
 };
-const recent=<T extends {event_ts:string}>(rows:readonly T[]|null,symbol:string):T|null=>
+const recent=<T extends {event_ts:string;symbol:string}>(rows:readonly T[]|null,symbol:string):T|null=>
  (rows??[]).filter(row=>row?.symbol?.toUpperCase()===symbol)
   .sort((a,b)=>(timestampMs(b.event_ts)??0)-(timestampMs(a.event_ts)??0))[0]??null;
 const safeStr=(value:unknown,max=90)=>typeof value==="string"?value.slice(0,max):null;
