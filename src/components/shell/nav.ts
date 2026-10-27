@@ -39,11 +39,12 @@ export interface NavItem {
 
 /**
  * One product hierarchy everywhere.
- * Desktop and mobile must teach the same five destinations.
+ * Desktop and mobile must teach the same core destinations.
  */
 export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "decision", fallback: "Decision", to: "/app", icon: LayoutDashboard },
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
+  { labelKey: "autoCharts", fallback: "Charts", to: "/charts", icon: ChartNoAxesCombined },
   { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
   { labelKey: "botControl", fallback: "Agent", to: "/bots", icon: Bot },
   { labelKey: "paperTrading", fallback: "Paper Trading", to: "/paper-trading", icon: FlaskConical },
