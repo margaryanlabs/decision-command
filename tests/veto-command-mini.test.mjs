@@ -376,7 +376,7 @@ test("Telegram gets public auto chart but no trading permissions",()=>{
  assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
  assert.match(view,/surface === "TELEGRAM" \? TELEGRAM_NAV_TABS : WEB_NAV_TABS/);
  assert.match(view,/import\("\.\/veto-auto-chart"\)/);
- assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\}\/>/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
  assert.match(view,/navigate\("chart"\)/);
  assert.doesNotMatch(autoChartUI,/placeOrder|executeOrder|submitOrder|walletPrivateKey/);
 });
@@ -547,7 +547,7 @@ test("Chart explanation lists actual verified candle timestamps, source prices, 
 
 test("LIVE to Chart navigation passes selected asset and chart replay stays point-in-time",()=>{
   assert.match(view,/setChartSymbol\(asset\); navigate\("chart"\)/);
-  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\}\/>/);
+  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
   assert.match(autoChartUI,/const cappedOffset=Math\.min\(offset,maxOffset\)/);
   assert.match(autoChartUI,/data\.bars\.slice\(0,end\)/);
   assert.match(autoChartUI,/<ChartCanvas key=\{key\} data=\{data\} analysis=\{analysis\}/);
@@ -597,7 +597,7 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
 
 test("Telegram source AI and full globe styles are loaded only when their tabs open", () => {
   assert.match(view,/import\("\.\/veto-source-ai"\)/);
-  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\}\/>/);
+  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}\/>/);
   assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
   assert.match(sourceAi,/answerWorldQuestion\(/);
   assert.doesNotMatch(view,/import \{ useWorldEvents/);
@@ -884,9 +884,40 @@ test("Telegram AI preserves its question when switching tabs but stops polling w
  assert.match(view,/if \(next === "ai"\) setAiVisited\(true\)/);
  assert.match(view,/tab === "ai" \|\| aiVisited/);
  assert.match(view,/<div hidden=\{tab !== "ai"\}>/);
- assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\}\/>/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}\/>/);
  assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true \}/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\)return/);
  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
  assert.match(sourceAi,/\[question,symbol,engineRevision,active\]/);
+});
+
+test("chart keyboard interaction follows confirmed candles and preserves OHLCV inspection",()=>{
+ assert.match(autoChartUI,/onKeyDown=\{event=>\{/);
+ assert.match(autoChartUI,/event\.key==="ArrowLeft"\|\|event\.key==="ArrowRight"/);
+ assert.match(autoChartUI,/event\.key==="Home"/);
+ assert.match(autoChartUI,/event\.key==="End"/);
+ assert.match(autoChartUI,/el\.scrollLeft=point-el\.clientWidth\+margin/);
+ assert.match(autoChartUI,/selectedIndex<0\)return/);
+ assert.match(autoChartUI,/inspectStep\(event\.key==="ArrowLeft"\?-1:1\)/);
+ assert.doesNotMatch(autoChartUI,/placeOrder\(|executeOrder\(/);
+});
+test("missing core publication has a clear offline screen, never mock worker values",()=>{
+ const engine=readFileSync(new URL("../src/components/mini/veto-engine-readonly.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/mini/veto-engine-readonly.css",import.meta.url),"utf8");
+ assert.match(engine,/const unavailable=!pending&&state==="OFFLINE"/);
+ assert.match(engine,/className="vc-engine__standby"/);
+ assert.match(engine,/packet&&state!=="OFFLINE"/);
+ assert.match(engine,/aria-live="polite"/);
+ assert.match(css,/\.vc-engine__standby/);
+});
+test("Chart to SourceAI passes chosen asset with correct Back history and no execution",()=>{
+ assert.match(autoChartUI,/onAskAI\?:\(symbol:string\)=>void/);
+ assert.match(autoChartUI,/onClick=\{\(\)=>onAskAI\(symbol\)\}/);
+ assert.match(autoChartUI,/className="vc-chart__ask-core"/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}\/>/);
+ assert.match(view,/navigate\("ai"\)/);
+ assert.match(sourceAi,/setQuestion\(initialQuestion\.trim\(\)\.slice\(0,300\)\)/);
+ assert.match(sourceAi,/\[initialQuestion\]/);
+ assert.doesNotMatch(view+autoChartUI+sourceAi,/submitOrder\(|placeOrder\(/);
 });
