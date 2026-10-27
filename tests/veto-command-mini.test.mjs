@@ -8,6 +8,7 @@ import { buildCommandCandleResearch,validateResearchCandles } from "../src/domai
 import { compactEyeSurface, eyeGeometry, pinchEyeZoom } from "../src/components/world/veto-earth-layout.ts";
 import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBars,analyzeAutoChart } from "../src/domain/veto-auto-chart-analysis.ts";
 import { explainVetoChart } from "../src/domain/veto-chart-explainer.ts";
+import { selectChartReplayCutoff } from "../src/domain/veto-chart-replay.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
 
 import {
@@ -668,4 +669,20 @@ test("public source answers never decorate unsupported questions with unrelated 
   assert.match(sourceAi,/result\?\.evidence\.map/);
   assert.doesNotMatch(sourceAi,/latest\.sourceUrl/);
   assert.doesNotMatch(sourceAi,/latest\.title/);
+});
+
+test("historical replay anchor remains fixed when new candles arrive",()=>{
+ const history=chartEvidenceFixture(112),cutoff=history[71].at;
+ const before=selectChartReplayCutoff(history,cutoff);
+ assert.deepEqual(before,{end:72,offset:40,missing:false});
+ const newest={...history.at(-1),at:history.at(-1).at+900000,
+    closedAt:history.at(-1).closedAt+900000};
+ const after=selectChartReplayCutoff([...history,newest],cutoff);
+ assert.deepEqual(after,{end:72,offset:41,missing:false});
+ assert.deepEqual(selectChartReplayCutoff(history,null),{end:112,offset:0,missing:false});
+ assert.equal(selectChartReplayCutoff(history,history[12].at).missing,true);
+ assert.equal(selectChartReplayCutoff(history,12345).missing,true);
+ assert.match(autoChartUI,/selectChartReplayCutoff\(data\?\.bars\?\?\[\],replayAt\)/);
+ assert.match(autoChartUI,/setReplayAt\(data!\.bars\[data!\.bars\.length-1-next\]!\.at\)/);
+ assert.match(autoChartUI,/replay\.missing&&data/);
 });
