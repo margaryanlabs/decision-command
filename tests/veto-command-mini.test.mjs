@@ -531,7 +531,7 @@ test("Chart explanation lists actual verified candle timestamps, source prices, 
   assert.match(src,/fib\.lowAt/);
   assert.match(src,/fib\.highAt/);
   assert.match(src,/aria-pressed=\{chosen===/);
-  assert.match(autoChartUI,/VetoAutoChartEvidence key=\{key+"\/"+analysis\.at\}/);
+  assert.match(autoChartUI,/VetoAutoChartEvidence key=\{key\+"\/"\+analysis\.at\}/);
   assert.match(css,/vc-chart-proof__choices/);
   assert.doesNotMatch(src,/executeOrder|submitOrder|placeOrder|privateKey/);
 });
