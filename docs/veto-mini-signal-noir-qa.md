@@ -46,3 +46,11 @@ This is a working implementation branch with outstanding QA, not a certified pro
 - Telegram AI stays mounted after its first visit to preserve the last question and draft. Engine/world polling is paused while its tab is hidden, and source freshness is reevaluated on return.
 - Chart inspection is keyed by symbol/timeframe, so the prior asset's candle highlight does not spill onto another asset. The Q&A component stays mounted when a new verified candle arrives and recomputes the answer from the current selected analysis. Unavailable EMA values display a dash, not an implied zero.
 - Verify on Android Telegram native Back, the web fallback Back button, Home reset, switching Chart to LIVE and back, AI draft preservation, and browser background/foreground refresh behavior.
+
+## Chart inspection and research-link polishing
+
+- Chart `ArrowLeft` / `ArrowRight` moves between actual source candles while focused. `Home` / `End` jump to first/last candle. The horizontal plot follows the selected OHLCV timestamp; this must not scroll the stationary inspector itself.
+- Chart's VETO AI button sends the **currently selected market symbol** into the evidence assistant. Returning with the in-app or Telegram BackButton should restore Chart and its controls. An unanswered question is not translated into a trade prediction.
+- In the absence of Supabase/worker heartbeat, the VETO CORE diagnostic panel shows a designed, explicit `Waiting for verified connection` standby card, not four rows of fake or missing worker numbers.
+- The top brand now uses a locally rendered inline vector VETO-V glyph (no downloaded brand art or external imagery).
+- Confirm in native Telegram: chart-to-AI-to-back flow, AI question hydration on a newly selected asset, no-data fallback, keyboard accessibility at desktop width, the official source notice and no orders.
