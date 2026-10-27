@@ -36,6 +36,13 @@ export function explainVetoChart(
   if(forbidden.test(q))return response(say(ru,
     "Торговый допуск не рассчитывается этим модулем. Auto Chart не подключён к Regime, Multimodel или Trade Admission. ",
     "This module cannot issue trading approval. Auto Chart is not connected to Regime, Multimodel or Trade Admission. ")+noTrade);
+  if(/rsi/i.test(q)&&/atr/i.test(q)){
+    return response("RSI14 = "+(analysis.rsi14===null?"—":price(analysis.rsi14))+
+      "; ATR14 = "+(analysis.atr14===null?"—":price(analysis.atr14))+". "+
+      say(ru,"RSI измеряет баланс изменений цены; ATR — средний истинный диапазон в ценовых единицах. Ни один не подтверждает вход.",
+        "RSI describes the balance of price changes; ATR measures average true range in price units. Neither authorizes an entry."),
+      ["RSI_14_WILDER_FROM_CLOSED_BARS","ATR_14_FROM_CLOSED_BARS"]);
+  }
   if(/(?:rsi|перекуп|перепрод|импульс)/i.test(q)){
     const r=analysis.rsi14;
     if(r===null)return response(say(ru,"Недостаточно свечей для RSI14.","Insufficient bars for RSI14."));
