@@ -3,7 +3,7 @@
  * The original VETO worker publishes these rows. This module never runs
  * research models, predicts admission, or authorizes order execution.
  */
-import { evidenceFresh, HEARTBEAT_MAX_AGE_MS, SAFETY_MAX_AGE_MS, timestampMs, finiteRange } from "./evidence-freshness.ts";
+import { evidenceFresh, ADMISSION_MAX_AGE_MS, HEARTBEAT_MAX_AGE_MS, SAFETY_MAX_AGE_MS, timestampMs, finiteRange } from "./evidence-freshness.ts";
 import { trustedAdmission } from "./decision-presentation.ts";
 import { canonicalInstrumentId, isProductionDecisionSymbol } from "./instrument-identity.ts";
 import type { TradeAdmissionSnapshot } from "../data/intelligence/use-trade-admission.ts";
@@ -130,6 +130,13 @@ export function projectEngineReadOnly(symbolRaw:string,rows:EngineReadRows,now:n
    (timestampMs(market?.event_ts)??-Infinity)+SAFETY_MAX_AGE_MS,
    (timestampMs(safety?.event_ts)??-Infinity)+SAFETY_MAX_AGE_MS,
  ]:[];
+ // Supplemental claims have their own deadlines. Do not continue displaying
+ // an expired admission or consensus just because the worker is still healthy.
+ if(admission){
+   requiredDeadlines.push((timestampMs(admission.event_ts)??-Infinity)+ADMISSION_MAX_AGE_MS);
+   requiredDeadlines.push(timestampMs(admission.expires_at)??-Infinity);
+ }
+ if(consensusReady)requiredDeadlines.push((consensusAt??-Infinity)+15*60_000);
  const validUntil=Math.min(now+25_000,...requiredDeadlines);
  return {
   symbol,state:source,reason,checkedAt:now,validUntil,
