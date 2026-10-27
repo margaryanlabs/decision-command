@@ -834,6 +834,9 @@ test("Signal Noir has mobile-safe boundaries, input accessibility and reduced mo
  assert.match(visualCss,/env\(safe-area-inset-bottom\)/);
  assert.match(visualCss,/@media \(max-width:355px\)/);
  assert.match(visualCss,/touch-action:manipulation/);
+ assert.match(visualCss,/iOS Telegram focus behavior/);
+ assert.match(visualCss,/font-size:16px/);
+ assert.match(visualCss,/min-height:44px/);
  assert.doesNotMatch(visualCss,/@import\s+url\(|https?:\/\/|url\(data:/);
 });
 
