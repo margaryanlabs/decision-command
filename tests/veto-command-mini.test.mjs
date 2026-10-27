@@ -951,3 +951,29 @@ test("Signal Noir uses an original local VETO mark rather than a generic shield 
  assert.match(visualCss,/\.vc-mark__monogram/);
  assert.doesNotMatch(view,/className="vc-mark"><Shield/);
 });
+
+test("public observations expire on a foreground-only clock, even if server polling stalls",()=>{
+ const clock=readFileSync(new URL("../src/components/mini/use-public-evidence-clock.ts",import.meta.url),"utf8");
+ const engine=readFileSync(new URL("../src/components/mini/veto-engine-readonly.tsx",import.meta.url),"utf8");
+ assert.match(clock,/export function usePublicEvidenceClock\(active=true,periodMs=5_000\)/);
+ assert.match(clock,/if\(!active\)return/);
+ assert.match(clock,/document\.visibilityState==="visible"/);
+ assert.match(clock,/setNow\(Date\.now\(\)\)/);
+ assert.match(clock,/window\.clearInterval\(interval\)/);
+ assert.match(clock,/document\.removeEventListener\("visibilitychange",tick\)/);
+ assert.match(autoChartUI,/const sourceNow=usePublicEvidenceClock\(active\)/);
+ assert.match(autoChartUI,/load\.data\.expiresAt>sourceNow\?load\.data:null/);
+ assert.match(pocketLiveUI,/const sourceNow=usePublicEvidenceClock\(active\)/);
+ assert.match(pocketLiveUI,/status\.result\.expiresAt>sourceNow/);
+ assert.match(engine,/const sourceNow=usePublicEvidenceClock\(active\)/);
+ assert.match(engine,/sourceNow-load\.packet\.checkedAt<=25_000/);
+});
+test("newest observed VETO state wins; older enter cannot override a later WAIT",()=>{
+ const model=readFileSync(new URL("../src/domain/veto-engine-readonly.ts",import.meta.url),"utf8");
+ assert.match(model,/const latestPerDirection=new Map/);
+ assert.match(model,/if\(!latestPerDirection\.has\(candidate\.direction\)\)/);
+ assert.match(model,/trustedRows\.find\(a=>a\.action==="WAIT"\)/);
+ assert.match(model,/consensusRow=\[\.\.\.\(rows\.consensus\?\?\[\]\)\]/);
+ assert.match(model,/sort\(\(a,b\)=>\(timestampMs\(b\.observed_at\)/);
+ assert.doesNotMatch(model,/const consensusRow=\(rows\.consensus\?\?\[\]\)\.find/);
+});
