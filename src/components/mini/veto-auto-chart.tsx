@@ -37,6 +37,18 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
    const el=viewport.current;
    if(el)el.scrollLeft=el.scrollWidth-el.clientWidth;
  },[data.symbol,data.interval,offset]);
+ useEffect(()=>{
+  const el=viewport.current;
+  const svg=el?.querySelector("svg");
+  if(!el||!svg||selectedIndex<0)return;
+  const width=svg.getBoundingClientRect().width;
+  if(!width)return;
+  const point=(45+(selectedIndex+.5)*814/visible.length)/960*width;
+  const margin=Math.min(90,el.clientWidth*.2);
+  if(point<el.scrollLeft+margin)el.scrollLeft=Math.max(0,point-margin);
+  else if(point>el.scrollLeft+el.clientWidth-margin)
+   el.scrollLeft=point-el.clientWidth+margin;
+ },[selectedIndex,visible.length,data.symbol,data.interval,offset]);
  const read=analysis,values=visible.flatMap(b=>[b.high,b.low]);
  const baseLo=Math.min(...values),baseHi=Math.max(...values);
  const pad=Math.max((baseHi-baseLo)*.16,baseHi*.0025);
@@ -59,7 +71,19 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
  const grid=[0,1,2,3,4].map(i=>({price:low+(high-low)*i/4,pos:y(low+(high-low)*i/4)}));
  const volumeMax=Math.max(1,...visible.map(c=>c.volume));
  const last=visible.at(-1)!;
- return <div className="vc-chart__interactive"><div className="vc-chart__viewport" ref={viewport} tabIndex={0} aria-label={t(ru,"График. Прокручивай влево для ранних свечей","Scrollable chart. Move left to see earlier candles")}>
+ return <div className="vc-chart__interactive"><div className="vc-chart__viewport" ref={viewport} tabIndex={0}
+  onKeyDown={event=>{
+   if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+    event.preventDefault();
+    inspectStep(event.key==="ArrowLeft"?-1:1);
+   }else if(event.key==="Home"){
+    event.preventDefault();setSelectedAt(visible[0]?.at??null);
+   }else if(event.key==="End"){
+    event.preventDefault();setSelectedAt(visible.at(-1)?.at??null);
+   }
+  }}
+  aria-label={t(ru,"График: касание или стрелки влево/вправо выбирают свечу, Home и End переходят к краям",
+    "Chart: tap or use left/right arrows to select a candle; Home and End jump to the edges")}>
   <svg viewBox="0 0 960 468" preserveAspectRatio="xMidYMid meet" role="img"
    onClick={event=>{
     const rect=event.currentTarget.getBoundingClientRect();
