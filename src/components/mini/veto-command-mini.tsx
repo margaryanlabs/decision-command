@@ -251,7 +251,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     <div className="vc-frame">
       <header className="vc-header">
         <div className="vc-logo"><span className="vc-mark" aria-label="VETO">
-          {surface === "TELEGRAM" ? <img src="/veto-mark.svg" alt="" className="vc-mark__asset" width={40} height={40} draggable={false}/> : <Shield size={19}/>}</span>
+          <img src="/veto-mark.svg" alt="" className="vc-mark__asset" width={40} height={40} draggable={false}/></span>
           <div><strong>{surface === "TELEGRAM" ? "VETO" : <>VETO <em>COMMAND</em></>}</strong>
             <small>{surface === "TELEGRAM" ? "INTELLIGENCE / MINI APP" : "INTELLIGENCE BEFORE EXECUTION"}</small></div>
         </div>
