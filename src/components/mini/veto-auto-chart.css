@@ -90,3 +90,7 @@
  background:rgba(255,255,255,.026);border-radius:0 12px 12px 0;overflow-wrap:anywhere}
 .vc-chart__answer p{margin:0;color:#e2dfe5;line-height:1.7;font-size:11px;white-space:pre-line}
 .vc-chart__answer small{display:block;color:#a49eaa;line-height:1.6;margin-top:11px;font-size:9px}
+
+.vc-chart__back-live{min-height:44px;border:1px solid rgba(255,142,119,.3);
+ border-radius:12px;background:#382725;color:#f5b4a4;padding:11px 14px;
+ font-size:11px;font-weight:750}
