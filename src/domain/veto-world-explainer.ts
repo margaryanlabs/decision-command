@@ -49,8 +49,8 @@ export function answerWorldQuestion(
   });
   if(!q)return limited(speak(ru,"Спроси об официальных наблюдениях NASA или USGS.","Ask about NASA or USGS observations."));
   if(engineQuestion.test(q))return limited(speak(ru,
-    "Telegram VETO AI работает в режиме публичных источников. Original Decision Engine, Regime, Multimodel и Trade Admission к этому чату не подключены. Я не могу подтвердить их текущий серверный статус.",
-    "Telegram VETO AI uses public source mode. Original Decision Engine, Regime, Multimodel and Trade Admission are not connected to this chat. I cannot verify their runtime status."));
+    "Этот раздел отвечает только по NASA/USGS. Состояние оригинального VETO Core проверяется отдельным серверным шлюзом, если доступны свежие публикации. Здесь оно не подтверждено.",
+    "This section answers only from NASA/USGS. Original VETO Core status is checked by a separate server gateway when fresh publications are available. It is not verified by world-event evidence."));
   if(tradeQuestion.test(q))return limited(speak(ru,
     "Торговые решения и цены криптовалют недоступны в этом режиме VETO AI. Я не буду приписывать рынку выводы из землетрясений и стихийных событий.",
     "Trading decisions and cryptocurrency prices are unavailable in this VETO AI mode. I will not infer crypto price moves from natural events."));
