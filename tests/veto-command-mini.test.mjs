@@ -995,3 +995,10 @@ test("Chart to AI handoff revives the selected asset even when the same question
  assert.match(sourceAi,/\[initialQuestion,initialQuestionRevision\]/);
  assert.doesNotMatch(view,/\/ 26\.10/);
 });
+
+test("Telegram-only visual identity never mislabels full web Decision Command as read-only",()=>{
+ assert.match(view,/surface === "TELEGRAM" \? <svg className="vc-mark__monogram"/);
+ assert.match(view,/: <Shield size=\{19\}\/>/);
+ assert.match(view,/surface === "TELEGRAM" \? <span className="vc-header-mode"/);
+ assert.doesNotMatch(webRoute,/veto-visual-2026\.css/);
+});
