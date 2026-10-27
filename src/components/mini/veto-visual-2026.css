@@ -485,3 +485,48 @@
   animation:none!important;transition:none!important;scroll-behavior:auto!important;
  }
 }
+
+/* 12 — Precise candle inspector: actual selected OHLCV, never invented ticks. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector{
+ min-width:0;margin:3px 0 0;background:linear-gradient(140deg,#20212a,#171921);
+ border-top:1px solid rgba(255,255,255,.09);padding:13px 15px 15px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-head{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-head>div:first-child{
+ min-width:0;display:grid;gap:5px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-head strong{
+ font-size:11px;color:#e9e4e6;font-weight:760;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-head small{
+ font-size:9px;color:#aba2a9;line-height:1.4;overflow-wrap:anywhere;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-nav{
+ flex:0 0 auto;display:flex;gap:7px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-nav button{
+ height:37px;width:37px;display:grid;place-items:center;border-radius:10px;
+ border:1px solid rgba(255,255,255,.13);background:#2c2b35;color:#f3b3a2;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-nav button:disabled{opacity:.4}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-values{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:13px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-values span{
+ display:flex;flex-direction:column;gap:5px;min-width:0;padding:9px 7px;
+ border-radius:8px;background:rgba(255,255,255,.035);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-values small{
+ font-size:8px;letter-spacing:.065em;color:#9d969f;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-values b{
+ font-size:clamp(9px,2.5vw,12px);color:#f0e6e5;overflow-wrap:anywhere;
+ font-variant-numeric:tabular-nums;
+}
+@media(max-width:410px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__inspector-values{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
+}
