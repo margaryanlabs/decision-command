@@ -14,8 +14,8 @@ const formatPrice=(value:number)=>new Intl.NumberFormat("en-US",{
  * Telegram LIVE is a public-observation desk, not a streaming trade feed.
  * The original Decision Engine remains disabled in this public surface.
  */
-export function VetoPocketLive({ru,onChart}:{
-  ru:boolean;onChart:(symbol:string)=>void;
+export function VetoPocketLive({ru,onChart,active=true}:{
+  ru:boolean;onChart:(symbol:string)=>void;active?:boolean;
 }) {
   const [symbol,setSymbol]=useState("BTC");
   const [interval,setInterval]=useState<ChartInterval>("15m");
@@ -23,29 +23,56 @@ export function VetoPocketLive({ru,onChart}:{
   const [status,setStatus]=useState<PublicStatus>({key:"",loading:true,result:null});
   const key=symbol+"/"+interval;
   useEffect(()=>{
+    if(!active)return;
     let canceled=false;
+    let inFlight=false;
     const update=async()=>{
-      try {
-        const result=await getVetoAutoChart({data:{symbol,interval}});
-        if(!canceled)setStatus({key,loading:false,result});
-      } catch {
-        if(!canceled)setStatus({key,loading:false,result:null});
-      }
+      if(canceled||inFlight||document.visibilityState==="hidden")return;
+      inFlight=true;
+      const started=Date.now();
+      setStatus(prev=>{
+        const valid=prev.key===key&&prev.result&&prev.result.expiresAt>started?prev.result:null;
+        return {key,loading:true,result:valid};
+      });
+      try{
+        const response=await getVetoAutoChart({data:{symbol,interval}});
+        if(canceled)return;
+        const now=Date.now();
+        setStatus(prev=>{
+          const fresh=response&&response.symbol===symbol&&response.interval===interval&&
+            response.expiresAt>now?response:null;
+          const fallback=prev.key===key&&prev.result&&prev.result.expiresAt>now?prev.result:null;
+          return {key,loading:false,result:fresh??fallback};
+        });
+      }catch{
+        if(!canceled)setStatus(prev=>{
+          const valid=prev.key===key&&prev.result&&prev.result.expiresAt>Date.now()?prev.result:null;
+          return {key,loading:false,result:valid};
+        });
+      }finally{inFlight=false;}
     };
-    setStatus({key,loading:true,result:null});
     void update();
     const timer=window.setInterval(()=>void update(),35_000);
-    return ()=>{canceled=true;window.clearInterval(timer);};
-  },[symbol,interval,refreshKey,key]);
+    const onForeground=()=>{if(document.visibilityState==="visible")void update();};
+    document.addEventListener("visibilitychange",onForeground);
+    window.addEventListener("focus",onForeground);
+    return ()=>{
+      canceled=true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange",onForeground);
+      window.removeEventListener("focus",onForeground);
+    };
+  },[symbol,interval,refreshKey,key,active]);
 
-  const result=status.key===key&&!status.loading&&status.result&&status.result.expiresAt>Date.now()
+  const busy=status.key===key&&status.loading;
+  const result=status.key===key&&status.result&&status.result.expiresAt>Date.now()
     ? status.result : null;
   const current=result?.bars.at(-1)??null;
   const previous=result?.bars.at(-2)??null;
   const change=current&&previous&&previous.close>0
     ? (current.close-previous.close)/previous.close*100 : null;
   const trend=result?.analysis.trend??null;
-  return <section className="vc-pocket-live" aria-label={words(ru,"Рынок VETO LIVE","VETO LIVE market desk")}>
+  return <section className="vc-pocket-live" aria-label={words(ru,"Рынок VETO LIVE","VETO LIVE market desk")} aria-busy={busy}>
     <header className="vc-pocket-live__header">
       <span className="vc-pocket-live__kicker"><Activity size={14}/> VETO / MARKET OBSERVATIONS</span>
       <h1>VETO <em>LIVE</em></h1>
@@ -65,9 +92,10 @@ export function VetoPocketLive({ru,onChart}:{
         </select>
       </label>
       <button type="button" aria-label={words(ru,"Обновить наблюдения","Refresh observations")}
-        disabled={status.loading&&status.key===key} onClick={()=>setRefreshKey(value=>value+1)}>
+        disabled={busy} onClick={()=>setRefreshKey(value=>value+1)}>
         <RefreshCw size={18}/></button>
     </div>
+    {busy&&result?<div className="vc-pocket-live__fetch-state" role="status">{words(ru,"Обновляем подтверждённые свечи…","Refreshing verified candles…")}</div>:null}
     {result&&current ? <>
       <div className="vc-pocket-live__quote">
         <span className="vc-pocket-live__source"><ShieldCheck size={15}/> HYPERLIQUID / CLOSED OHLCV</span>
