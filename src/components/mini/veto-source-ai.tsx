@@ -5,14 +5,9 @@ import { useWorldEvents } from "@/components/world/use-world-events";
 import { answerWorldQuestion } from "@/domain/veto-world-explainer";
 import { getVetoEngineReadOnly } from "./veto-engine-readonly.functions";
 import { explainEngineReadOnly,type EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
-import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
+import { routeVetoAiQuestion } from "@/domain/veto-ai-route";
 
 const words=(ru:boolean,rus:string,eng:string)=>ru?rus:eng;
-const engineSymbol=(question:string):string|null=>{
- const upper=question.toUpperCase();
- const match=PRODUCTION_DECISION_SYMBOLS.find(s=>new RegExp("(^|[^A-Z0-9])"+s+"([^A-Z0-9]|$)").test(upper));
- return match??(/\b(?:VETO|CORE|ENGINE|ADMISSION|REGIME|MULTIMODEL)\b|движок|торгов|рынок|сигнал|модел|решени/i.test(question)?"BTC":null);
-};
 function SectionHeading({kicker,title,body}:{kicker:string;title:string;body?:string}){
   return <header className="vc-section-heading">
     <span className="vc-eyebrow">{kicker}</span><h2>{title}</h2>{body?<p>{body}</p>:null}
@@ -25,8 +20,9 @@ function Card({children,className=""}:{children:ReactNode;className?:string}){
 export function SourceAI({ ru }: { ru: boolean }) {
   const [input, setInput] = useState("");
   const [question, setQuestion] = useState("");
-  const symbol=useMemo(()=>engineSymbol(question),[question]);
-  const { events, feeds, refreshing } = useWorldEvents(Boolean(question&&!symbol));
+  const intent=useMemo(()=>routeVetoAiQuestion(question),[question]);
+  const symbol=intent.kind==="ENGINE"?intent.symbol:null;
+  const { events, feeds, refreshing } = useWorldEvents(Boolean(question&&intent.kind==="WORLD"));
   const [clock,setClock]=useState(()=>Date.now());
   const [engine,setEngine]=useState<{key:string;packet:EngineReadOnlyPacket|null;busy:boolean}>({
     key:"",packet:null,busy:false,
@@ -63,13 +59,16 @@ export function SourceAI({ ru }: { ru: boolean }) {
     };
   },[question,symbol]);
   const ready = feeds.some(f => f.state === "ready");
-  const result=useMemo(()=>question&&!symbol?answerWorldQuestion(question,events,feeds,ru,Date.now()):null,
-    [question,symbol,events,feeds,ru]);
+  const result=useMemo(()=>question&&intent.kind==="WORLD"?
+    answerWorldQuestion(question,events,feeds,ru,Date.now()):null,
+    [question,intent.kind,events,feeds,ru]);
   const engineKey=question+"/"+symbol;
   const currentPacket=engine.key===engineKey&&engine.packet &&
     engine.packet.checkedAt<=clock+1000 && clock-engine.packet.checkedAt<=25_000?
     engine.packet:null;
   const engineReply=symbol?currentPacket?
+    (intent.kind==="ENGINE"&&intent.representative?
+      words(ru,"Проверка по BTC как примеру, не по всем активам. ","BTC is a sample, not the entire asset universe. "):"")+
     explainEngineReadOnly(currentPacket,ru):
     engine.key===engineKey&&engine.busy?
       words(ru,"Проверяем публичную проекцию оригинального VETO…","Checking original VETO public read model…"):
@@ -85,10 +84,13 @@ export function SourceAI({ ru }: { ru: boolean }) {
         <p>{words(ru,"Спроси о BTC, состоянии VETO Engine, Market Safety или мировых событиях. Все ответы ограничены подтверждёнными публикациями.",
      "Ask about BTC, VETO Engine status, Market Safety or world events. Answers are limited to verifiable publications.")}</p>
       </div>
-      {question ? <><div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>VETO AI</b><p className="vc-ai-answer-text">{symbol?engineReply:result?.answer}</p>
-        {!symbol&&result?.evidence.map(item=><a key={item.id} href={item.sourceUrl}
+      {question ? <><div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>VETO AI</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
+          words(ru,"Уточни актив: BTC, ETH, SOL или другой поддерживаемый. Без указанного актива VETO не подменяет рыночный вопрос случайными мировыми событиями и не выбирает BTC как прогноз.",
+            "Specify an asset such as BTC, ETH or SOL. VETO will not substitute unrelated world events or invent a BTC market forecast.")
+          :symbol?engineReply:result?.answer}</p>
+        {intent.kind==="WORLD"&&result?.evidence.map(item=><a key={item.id} href={item.sourceUrl}
           target="_blank" rel="noopener noreferrer">{item.source} · {item.title.slice(0,80)} <ExternalLink size={13}/></a>)}</div></> : null}
-      {!symbol && Boolean(question) && !ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
+      {intent.kind==="WORLD" && Boolean(question) && !ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
       <div className="vc-ai-suggestions">
         {[words(ru,"Что VETO говорит по BTC?","What is VETO saying about BTC?"), words(ru,"Работает ли движок VETO?","Is VETO Engine operating?"), words(ru, "Какие события сейчас?", "Latest world events?"), words(ru, "Какие источники?", "Which sources?")].map(q =>
           <button key={q} type="button" onClick={() => { setQuestion(q); setInput(""); }}>{q}</button>)}
