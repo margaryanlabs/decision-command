@@ -738,6 +738,28 @@ test("real VETO public evidence needs fresh heartbeat + safety + state; admissio
  const staleState=projectEngineReadOnly("BTC",{...rows,state:[{...state,event_ts:stamp(-16000)}]},now);
  assert.equal(staleState.state,"DEGRADED");
  assert.equal(staleState.admission.observedAction,null);
+ const superseded=projectEngineReadOnly("BTC",{
+  ...rows,admission:[admission,{
+   ...admission,action:"WAIT",candidate_action:"WAIT",
+   event_ts:stamp(-500),
+  }],
+ },now);
+ assert.equal(superseded.admission.status,"FRESH_PUBLICATION");
+ assert.equal(superseded.admission.observedAction,"WAIT");
+ const malformedLatest=projectEngineReadOnly("BTC",{
+  ...rows,admission:[admission,{
+   ...admission,action:"WAIT",candidate_action:"WAIT",confidence:NaN,
+   event_ts:stamp(-500),
+  }],
+ },now);
+ assert.equal(malformedLatest.admission.status,"UNVERIFIED");
+ assert.equal(malformedLatest.admission.observedAction,null);
+ const olderConsensus=projectEngineReadOnly("BTC",{
+  ...rows,consensus:[
+    consensus,{...consensus,observed_at:stamp(-1000),state:"INSUFFICIENT"},
+  ],
+ },now);
+ assert.equal(olderConsensus.consensus.state,"INSUFFICIENT");
  const conflict=projectEngineReadOnly("BTC",{...rows,admission:[admission,{
   ...admission,direction:"short",action:"ENTER_SHORT",candidate_action:"ENTER_SHORT",
  }]},now);
