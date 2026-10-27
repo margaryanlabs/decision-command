@@ -41,8 +41,8 @@ async function retrieve(symbol:string,interval:ChartInterval):Promise<AutoChartR
     // Reject absent fields rather than allowing Number(null) to synthesize a $0 candle.
     if(["t","T","o","h","l","c","v"].some(k=>r[k]===null||r[k]===undefined||r[k]===""))return null;
     const bar={
-      at:Number(r.t),closedAt:Number(r.T),open:Number(r.o),high:Number(r.h),
-      low:Number(r.l),close:Number(r.c),volume:Number(r.v),
+      at:Number(r["t"]),closedAt:Number(r["T"]),open:Number(r["o"]),high:Number(r["h"]),
+      low:Number(r["l"]),close:Number(r["c"]),volume:Number(r["v"]),
     };
     if(![bar.at,bar.closedAt,bar.open,bar.high,bar.low,bar.close,bar.volume].every(finite))return null;
     bars.push(bar);

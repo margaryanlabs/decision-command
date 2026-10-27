@@ -128,7 +128,7 @@ export function analyzeAutoChart(b:readonly VerifiedChartBar[]):TechnicalReadout
   const range=b.slice(-55);
   const low=Math.min(...range.map(c=>c.low)),high=Math.max(...range.map(c=>c.high));
   const lowIndex=range.findIndex(c=>c.low===low),highIndex=range.findIndex(c=>c.high===high);
-  const direction=highIndex>lowIndex?"UP":"DOWN";
+  const direction:"UP"|"DOWN"=highIndex>lowIndex?"UP":"DOWN";
   const fib=high>low && (high-low)/latest>=.002
     ?{low:round(low),high:round(high),direction,
       levels:[.236,.382,.5,.618,.786].map(ratio=>({ratio,price:round(direction==="UP"?high-(high-low)*ratio:low+(high-low)*ratio)}))}
