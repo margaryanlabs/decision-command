@@ -82,7 +82,7 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
         <span className="vc-home-brand-line"><span className="vc-home-brand-dot" aria-hidden="true"/> VETO / INTELLIGENCE OS</span>
         <span className="vc-home-preview">{words(ru, "ИССЛЕДОВАТЕЛЬСКИЙ РЕЖИМ", "RESEARCH MODE")}</span>
       </div>
-      <div className="vc-home-edition">{words(ru,"Мобильный командный центр", "Mobile intelligence terminal")} <span> / 26.10</span></div>
+      <div className="vc-home-edition">{words(ru,"Мобильный командный центр", "Mobile intelligence terminal")} <span> / VETO 2026</span></div>
       <h1>{words(ru, "Видеть больше.\nПонимать глубже.", "See beyond.\nUnderstand more.")}</h1>
       <div className="vc-home-hairline" aria-hidden="true"/>
       <p>{words(ru,
