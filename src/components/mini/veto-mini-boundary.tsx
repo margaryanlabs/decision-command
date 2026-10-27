@@ -10,10 +10,10 @@ type State = { failed: boolean };
  * the reliable retry path instead of silently retrying a rejected module.
  */
 export class VetoMiniBoundary extends Component<Props, State> {
-  state: State = { failed: false };
+  override state: State = { failed: false };
   static getDerivedStateFromError(): State { return { failed: true }; }
 
-  render() {
+  override render() {
     if (!this.state.failed) return this.props.children;
     const ru = this.props.ru;
     return <section className="vc-workspace-failed" role="alert">
