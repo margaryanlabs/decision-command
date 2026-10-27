@@ -2,12 +2,11 @@ import { lazy, Suspense, useState, type ReactNode } from "react";
 import {
   Activity, ArrowRight, Bot, BrainCircuit, ChevronRight,
   CandlestickChart, CircleHelp, Globe2, House, Info, LockKeyhole, Radar,
-  Shield, ShieldCheck, Sparkles, UserRound, Crosshair, Layers3, RadioTower, Orbit,
+  Shield, ShieldCheck, Sparkles, UserRound,
 } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
 import { VetoMiniBoundary } from "./veto-mini-boundary";
-import "./veto-visual-2026.css";
 import {
   TELEGRAM_NAV_TABS, WEB_NAV_TABS, commandFeatureEnabled, type CommandSurface,
   type CommandTab,
