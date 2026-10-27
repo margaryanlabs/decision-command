@@ -1,0 +1,197 @@
+import type { Candle } from "@/data/market/market-intelligence";
+
+/**
+ * Deterministic, read-only auto technical analysis. The output is a hypothesis
+ * about *observed closed candles*, not a trade admission or price prediction.
+ * Consumers (web and Telegram) can share this engine and its contracts.
+ */
+export const AUTO_CHART_INTERVALS = {
+  "5m": 300_000,
+  "15m": 900_000,
+  "1h": 3_600_000,
+  "4h": 14_400_000,
+  "1d": 86_400_000,
+} as const;
+export type AutoChartInterval = keyof typeof AUTO_CHART_INTERVALS;
+export type AutoChartStatus = "READY" | "STALE" | "INSUFFICIENT";
+export type AutoChartDirection = "UP" | "DOWN" | "RANGE";
+export type AutoChartLevel = {
+  kind: "support" | "resistance";
+  price: number;
+  touches: number;
+  firstTime: number;
+  lastTime: number;
+  source: "confirmed_pivots";
+};
+export type AutoChartFibonacci = {
+  ratio: number;
+  price: number;
+};
+export type AutoChartPivot = { index: number; price: number; time: number };
+export type AutoChartResult = {
+  status: AutoChartStatus;
+  rows: Candle[];
+  lastCloseTime: number | null;
+  latestPrice: number | null;
+  lastChangePct: number | null;
+  direction: AutoChartDirection | null;
+  atr14: number | null;
+  rsi14: number | null;
+  ema20: Array<number | null>;
+  ema50: Array<number | null>;
+  supports: AutoChartLevel[];
+  resistances: AutoChartLevel[];
+  fibonacci: AutoChartFibonacci[];
+  confirmedHighs: AutoChartPivot[];
+  confirmedLows: AutoChartPivot[];
+  swing: { startTime: number; endTime: number; startPrice: number; endPrice: number } | null;
+};
+const validPrice = (v: number) => Number.isFinite(v) && v > 0;
+
+/** No fabricated, future, duplicate or malformed exchange bars. */
+export function closedAutoChartCandles(rows: readonly Candle[], interval: AutoChartInterval, now: number): Candle[] {
+  if (!Array.isArray(rows) || !Number.isFinite(now)) return [];
+  const span = AUTO_CHART_INTERVALS[interval];
+  const byTime = new Map<number, Candle>();
+  for (const c of rows) {
+    if (!c || !Number.isFinite(c.openTime) || !Number.isFinite(c.closeTime) ||
+        c.openTime < now - span * 501 || c.openTime > now ||
+        c.closeTime < c.openTime || c.closeTime > now ||
+        ![c.open, c.high, c.low, c.close].every(validPrice) ||
+        c.low > Math.min(c.open, c.close) || c.high < Math.max(c.open, c.close) ||
+        c.low > c.high || !Number.isFinite(c.volume) || c.volume < 0) continue;
+    byTime.set(c.openTime, c);
+  }
+  const sorted = [...byTime.values()].sort((a, b) => a.openTime - b.openTime);
+  // A missing bar cannot be silently spanned by EMA, pivots or RSI.
+  let start = sorted.length - 1;
+  while (start > 0 && sorted[start]!.openTime - sorted[start - 1]!.openTime === span) start--;
+  return sorted.slice(Math.max(0, start)).slice(-240);
+}
+
+function movingEma(rows: readonly Candle[], period: number): Array<number | null> {
+  const out: Array<number | null> = [];
+  let previous = 0;
+  let total = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const value = rows[i]!.close;
+    if (i < period - 1) {
+      total += value;
+      out.push(null);
+    } else if (i === period - 1) {
+      previous = (total + value) / period;
+      out.push(previous);
+    } else {
+      previous += (2 / (period + 1)) * (value - previous);
+      out.push(previous);
+    }
+  }
+  return out;
+}
+function averageTrueRange(rows: readonly Candle[], period = 14): number | null {
+  if (rows.length < period + 1) return null;
+  let total = 0;
+  for (let i = rows.length - period; i < rows.length; i++) {
+    const c = rows[i]!, prev = rows[i - 1]!;
+    total += Math.max(c.high - c.low, Math.abs(c.high - prev.close), Math.abs(c.low - prev.close));
+  }
+  return total / period;
+}
+function rsiWilder(rows: readonly Candle[], period = 14): number | null {
+  if (rows.length < period + 1) return null;
+  let gains = 0, losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const change = rows[i]!.close - rows[i - 1]!.close;
+    gains += Math.max(change, 0);
+    losses += Math.max(-change, 0);
+  }
+  gains /= period;
+  losses /= period;
+  for (let i = period + 1; i < rows.length; i++) {
+    const change = rows[i]!.close - rows[i - 1]!.close;
+    gains = (gains * (period - 1) + Math.max(change, 0)) / period;
+    losses = (losses * (period - 1) + Math.max(-change, 0)) / period;
+  }
+  if (losses === 0) return gains === 0 ? 50 : 100;
+  return 100 - 100 / (1 + gains / losses);
+}
+function confirmedPivots(rows: readonly Candle[], kind: "high" | "low", wing = 3): AutoChartPivot[] {
+  const pivots: AutoChartPivot[] = [];
+  // The newest 3 bars are intentionally not confirmed by future bars.
+  for (let i = wing; i < rows.length - wing; i++) {
+    const price = kind === "high" ? rows[i]!.high : rows[i]!.low;
+    let confirmed = true;
+    for (let j = i - wing; j <= i + wing; j++) {
+      if (j === i) continue;
+      const compare = kind === "high" ? rows[j]!.high : rows[j]!.low;
+      if (kind === "high" ? compare >= price : compare <= price) { confirmed = false; break; }
+    }
+    if (confirmed) pivots.push({ index: i, price, time: rows[i]!.closeTime });
+  }
+  return pivots;
+}
+function clusterLevels(pivots: AutoChartPivot[], kind: "support" | "resistance", last: number, tolerance: number): AutoChartLevel[] {
+  type Group = { sum: number; points: AutoChartPivot[] };
+  const groups: Group[] = [];
+  for (const pivot of pivots) {
+    if (kind === "support" ? pivot.price >= last : pivot.price <= last) continue;
+    const match = groups.find((g) => Math.abs(g.sum / g.points.length - pivot.price) <= tolerance);
+    if (match) { match.sum += pivot.price; match.points.push(pivot); }
+    else groups.push({ sum: pivot.price, points: [pivot] });
+  }
+  return groups.map((g) => ({
+    kind,
+    price: g.sum / g.points.length,
+    touches: g.points.length,
+    firstTime: Math.min(...g.points.map((p) => p.time)),
+    lastTime: Math.max(...g.points.map((p) => p.time)),
+    source: "confirmed_pivots" as const,
+  })).sort((a, b) => Math.abs(a.price - last) - Math.abs(b.price - last) ||
+    b.touches - a.touches).slice(0, 4);
+}
+export function analyzeAutoChart(raw: readonly Candle[], interval: AutoChartInterval, now: number): AutoChartResult {
+  const rows = closedAutoChartCandles(raw, interval, now);
+  const last = rows.at(-1);
+  const empty: AutoChartResult = {
+    status: "INSUFFICIENT", rows, lastCloseTime: last?.closeTime ?? null,
+    latestPrice: last?.close ?? null, lastChangePct: null, direction: null,
+    atr14: null, rsi14: null, ema20: [], ema50: [],
+    supports: [], resistances: [], fibonacci: [],
+    confirmedHighs: [], confirmedLows: [], swing: null,
+  };
+  if (rows.length < 60 || !last) return empty;
+  const ema20 = movingEma(rows, 20), ema50 = movingEma(rows, 50);
+  const atr14 = averageTrueRange(rows);
+  const rsi14 = rsiWilder(rows);
+  const ref = rows[Math.max(0, rows.length - 21)]!.close;
+  const delta = ((last.close - ref) / ref) * 100;
+  const fast = ema20.at(-1)!, slow = ema50.at(-1)!;
+  const floor = Math.max(0.2, ((atr14 ?? 0) / last.close) * 100 * 0.4);
+  const direction: AutoChartDirection =
+    fast != null && slow != null && fast > slow && delta > floor ? "UP" :
+    fast != null && slow != null && fast < slow && delta < -floor ? "DOWN" : "RANGE";
+  const confirmedHighs = confirmedPivots(rows, "high");
+  const confirmedLows = confirmedPivots(rows, "low");
+  const tolerance = Math.max(last.close * 0.003, (atr14 ?? 0) * 0.6);
+  const supports = clusterLevels(confirmedLows, "support", last.close, tolerance);
+  const resistances = clusterLevels(confirmedHighs, "resistance", last.close, tolerance);
+  const lookback = rows.slice(-90);
+  const max = lookback.reduce((x, c) => c.high > x.high ? c : x);
+  const min = lookback.reduce((x, c) => c.low < x.low ? c : x);
+  // Chronological swing direction, with Fib retracements inside observed range.
+  const rising = min.openTime < max.openTime;
+  const start = rising ? min : max, end = rising ? max : min;
+  const startPrice = rising ? min.low : max.high;
+  const endPrice = rising ? max.high : min.low;
+  const fib = [0.236, 0.382, 0.5, 0.618, 0.786].map((ratio) => ({
+    ratio, price: endPrice + (startPrice - endPrice) * ratio,
+  }));
+  return {
+    status: now - last.closeTime > AUTO_CHART_INTERVALS[interval] * 2 + 90_000 ? "STALE" : "READY",
+    rows, lastCloseTime: last.closeTime, latestPrice: last.close,
+    lastChangePct: delta, direction, atr14, rsi14, ema20, ema50,
+    supports, resistances, fibonacci: fib,
+    confirmedHighs, confirmedLows,
+    swing: { startTime: start.closeTime, endTime: end.closeTime, startPrice, endPrice },
+  };
+}
