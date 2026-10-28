@@ -9,6 +9,7 @@ import { routeVetoAiQuestion } from "@/domain/veto-ai-route";
 import { usePublicEvidenceClock } from "./use-public-evidence-clock";
 import { explainVetoChart } from "@/domain/veto-chart-explainer";
 import { freshVetoChartAiHandoff,type VetoChartAiHandoff } from "@/domain/veto-chart-ai-handoff";
+import { isChartEvidenceQuestion } from "@/domain/veto-chart-ai-intent";
 
 const words=(ru:boolean,rus:string,eng:string)=>ru?rus:eng;
 function SectionHeading({kicker,title,body}:{kicker:string;title:string;body?:string}){
@@ -36,11 +37,13 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
    }
   },[initialQuestion,initialQuestionRevision]);
   const intent=useMemo(()=>routeVetoAiQuestion(question),[question]);
-  const symbol=intent.kind==="ENGINE"?intent.symbol:null;
-  // A Chart handoff is already a verified public candle snapshot. It must
-  // never trigger or pretend to require the unrelated original VETO Core.
-  const chartQuestionActive=Boolean(chartContextOpen&&symbol&&question&&
-    initialChartEvidence&&initialChartEvidence.symbol===symbol);
+  // Intent for candle research stays bound to the exact selected symbol;
+  // technical follow-ups like "RSI?" need not repeat BTC on every turn.
+  const chartQuestionActive=Boolean(chartContextOpen&&initialChartEvidence&&question&&
+    (question===initialQuestion||
+      isChartEvidenceQuestion(question,initialChartEvidence.symbol)));
+  const symbol=chartQuestionActive?initialChartEvidence!.symbol:
+    intent.kind==="ENGINE"?intent.symbol:null;
   const { events, feeds, refreshing } = useWorldEvents(Boolean(active&&question&&intent.kind==="WORLD"));
   const worldNow=usePublicEvidenceClock(active&&intent.kind==="WORLD",15_000);
   // Independent foreground clock expires chart and core evidence even when
@@ -159,7 +162,7 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
             onClick={()=>onOpenChart(symbol)}>
             {words(ru,"Обновить график · ","Refresh chart · ")}{symbol}<ArrowRight size={15}/>
           </button>:null}</div>:null}
-        <div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>{chartQuestionActive?"VETO AI / CHART":"VETO AI / CORE"}</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
+        <div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>{chartQuestionActive?"VETO AI / CHART":symbol?"VETO AI / CORE":"VETO AI / WORLD"}</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
           words(ru,"Уточни актив: BTC, ETH, SOL или другой поддерживаемый. Без указанного актива VETO не подменяет рыночный вопрос случайными мировыми событиями и не выбирает BTC как прогноз.",
             "Specify an asset such as BTC, ETH or SOL. VETO will not substitute unrelated world events or invent a BTC market forecast.")
           :symbol?engineReply:result?.answer}</p>
@@ -174,9 +177,15 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
         {[words(ru,"Что VETO говорит по BTC?","What is VETO saying about BTC?"), words(ru,"Работает ли движок VETO?","Is VETO Engine operating?"), words(ru, "Какие события сейчас?", "Latest world events?"), words(ru, "Какие источники?", "Which sources?")].map(q =>
           <button key={q} type="button" onClick={() => { setChartContextOpen(false);setQuestion(q);setInput(""); if(q===question)setEngineRevision(x=>x+1); }}>{q}</button>)}
       </div>
-      <form className="vc-ai-form" onSubmit={e => { e.preventDefault(); if (input.trim()) { const next=input.trim().slice(0,300);setQuestion(next);
-   if(next===question&&!chartQuestionActive)setEngineRevision(x=>x+1);
-   setInput(""); } }}>
+      <form className="vc-ai-form" onSubmit={e => { e.preventDefault(); if (input.trim()) {
+        const next=input.trim().slice(0,300);
+        const keepChart=Boolean(chartContextOpen&&initialChartEvidence&&
+          isChartEvidenceQuestion(next,initialChartEvidence.symbol));
+        setChartContextOpen(keepChart);
+        setQuestion(next);
+        if(next===question&&!keepChart)setEngineRevision(x=>x+1);
+        setInput("");
+      } }}>
         <Search size={18}/><input value={input} maxLength={300} onChange={e => setInput(e.target.value)} aria-label={words(ru, "Вопрос VETO", "Ask VETO")}
           placeholder={words(ru, "VETO, BTC, риски или события…", "VETO, BTC, risk or world events…")}/>
         <button type="submit" disabled={!input.trim()} aria-label={words(ru, "Отправить", "Send")}><ArrowRight size={19}/></button>
