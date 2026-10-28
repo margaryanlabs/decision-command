@@ -306,9 +306,9 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
             <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}>
               <VetoAutoChart ru={ru} initialSymbol={chartSymbol} selectionRevision={chartJumpRevision}
                 active={tab === "chart"} onAskAI={openAIFor}
-                onOpenLive={asset => {
+                {...(surface==="TELEGRAM"?{onOpenLive:(asset:string) => {
                   setChartSymbol(asset);setLiveJumpRevision(x=>x+1);navigate("live");
-                }}/>
+                }}:{})}/>
             </Suspense></VetoMiniBoundary>
           </div> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
