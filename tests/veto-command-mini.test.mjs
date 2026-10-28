@@ -11,6 +11,7 @@ import { explainVetoChart } from "../src/domain/veto-chart-explainer.ts";
 import { selectChartReplayCutoff } from "../src/domain/veto-chart-replay.ts";
 import { chartCandleIndexAt } from "../src/domain/veto-chart-hit-test.ts";
 import { isExpectedHyperliquidCandle } from "../src/domain/veto-chart-source-identity.ts";
+import { createVetoCandleEvidenceCsv } from "../src/domain/veto-chart-evidence-export.ts";
 import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket } from "../src/domain/veto-engine-readonly.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
@@ -1174,4 +1175,28 @@ test("LIVE and Chart hand off selected assets both directions without trading",(
  assert.match(autoChartUI,/onClick=\{\(\)=>onOpenLive\(symbol\)\}/);
  assert.match(autoChartUI,/className="vc-chart__open-live"/);
  assert.doesNotMatch(pocketLiveUI+autoChartUI,/submitOrder\(|placeOrder\(/);
+});
+
+test("evidence CSV exports only fresh source-verified bars and hides future replay candles",()=>{
+ const now=2_000_000_000_000,bars=fixtureChart("1h",90,now);
+ const packet={symbol:"BTC",interval:"1h",source:"HYPERLIQUID_PUBLIC_CLOSED",
+  observedAt:bars.at(-1).at,computedAt:now-1_000,expiresAt:now+35_000,bars};
+ const full=createVetoCandleEvidenceCsv(packet,now);
+ assert.equal(full.count,90);
+ assert.match(full.filename,/VETO_BTC_1h_/);
+ assert.equal(full.csv.trim().split("\r\n").length,91);
+ assert.match(full.csv,/source,symbol,interval,checked_at_utc,opened_at_utc/);
+ const cutoff=bars[60].at,replay=createVetoCandleEvidenceCsv(packet,now,cutoff);
+ assert.equal(replay.count,61);
+ assert.equal(replay.csv.trim().split("\r\n").length,62);
+ assert.equal(createVetoCandleEvidenceCsv(packet,now,cutoff+1),null);
+ assert.equal(createVetoCandleEvidenceCsv(packet,now,bars[12].at),null);
+ assert.equal(createVetoCandleEvidenceCsv({...packet,expiresAt:now},now),null);
+ assert.equal(createVetoCandleEvidenceCsv({...packet,symbol:"=HYPERLINK('x')"},now),null);
+ assert.equal(createVetoCandleEvidenceCsv({...packet,bars:bars.filter((_,i)=>i!==25)},now),null);
+ assert.equal(createVetoCandleEvidenceCsv({...packet,bars:bars.map((b,i)=>i===5?{...b,open:NaN}:b)},now),null);
+ assert.match(autoChartUI,/createVetoCandleEvidenceCsv\(data,Date\.now\(\)/);
+ assert.match(autoChartUI,/replayAt!==null\?analysis\.at:undefined/);
+ assert.match(autoChartUI,/className="vc-chart__export"/);
+ assert.match(autoChartUI,/URL\.revokeObjectURL\(url\)/);
 });
