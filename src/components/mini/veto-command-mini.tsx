@@ -324,7 +324,11 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
           <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></VetoMiniBoundary>
         </div> : null}
         {!trading && (tab === "ai" || aiVisited) ? <div hidden={tab !== "ai"}>
-          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"} initialQuestion={aiQuestion} initialQuestionRevision={aiHandoffId} initialChartEvidence={aiChartEvidence}/></Suspense></VetoMiniBoundary>
+          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"} initialQuestion={aiQuestion}
+            initialQuestionRevision={aiHandoffId} initialChartEvidence={aiChartEvidence}
+            onOpenChart={asset=>{
+              setChartSymbol(asset);setChartJumpRevision(x=>x+1);navigate("chart");
+            }}/></Suspense></VetoMiniBoundary>
         </div> : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
