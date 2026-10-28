@@ -38,6 +38,9 @@ async function retrieve(symbol:string,interval:ChartInterval):Promise<AutoChartR
   for(const record of raw){
     if(!record||typeof record!=="object"||Array.isArray(record))return null;
     const r=record as Record<string,unknown>;
+    // Never display candles for the wrong instrument or timeframe even if the
+    // exchange responds 200 OK. Both identifiers are mandatory evidence.
+    if(r["s"]!==symbol||r["i"]!==interval)return null;
     // Reject absent fields rather than allowing Number(null) to synthesize a $0 candle.
     if(["t","T","o","h","l","c","v"].some(k=>r[k]===null||r[k]===undefined||r[k]===""))return null;
     const bar={
