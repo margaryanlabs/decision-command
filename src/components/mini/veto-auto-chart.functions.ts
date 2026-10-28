@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isExpectedHyperliquidCandle } from "@/domain/veto-chart-source-identity";
 import {
   AUTO_CHART_INTERVALS, AUTO_CHART_MS, AUTO_CHART_SYMBOLS,
   analyzeAutoChart, verifyAutoChartBars, type ChartInterval, type TechnicalReadout,
@@ -40,7 +41,7 @@ async function retrieve(symbol:string,interval:ChartInterval):Promise<AutoChartR
     const r=record as Record<string,unknown>;
     // Never display candles for the wrong instrument or timeframe even if the
     // exchange responds 200 OK. Both identifiers are mandatory evidence.
-    if(r["s"]!==symbol||r["i"]!==interval)return null;
+    if(!isExpectedHyperliquidCandle(r,symbol,interval))return null;
     // Reject absent fields rather than allowing Number(null) to synthesize a $0 candle.
     if(["t","T","o","h","l","c","v"].some(k=>r[k]===null||r[k]===undefined||r[k]===""))return null;
     const bar={
