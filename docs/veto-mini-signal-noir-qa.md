@@ -125,3 +125,10 @@ Corrective code in PR #689:
 - Follow-up production QA still requires a current SHA Vercel preview, a complete TypeScript/Vite build and testing inside Android/iOS Telegram WebViews.
 
 Do not conflate an independent HTML visual prototype with original server-rendered Mini App. Do not send old Vercel SHA `27f557e8` as though it contained ATLAS.
+
+## 28 Oct — ATLAS v2 request-race and exchange identity hardening
+- Standalone conversation artifact `veto_intelligence_atlas_preview.html` v2 now discards responses from superseded chart/LIVE/EYE requests. An older cancelled or delayed BTC/NASA response cannot overwrite a newer ETH/world result, or incorrectly clear it in a catch branch.
+- The preview's top `ИСТОЧНИКИ` badge is now deliberately neutral. Success/failure is shown per source; homepage market verification expires automatically after 90 seconds even if user stays on Home. No false global green `SOURCES READY`.
+- Browser-tested at 320/390/768/1440px, all six tabs and no horizontal overflow or JS errors, 100%-mocked Hyperliquid chart OHLC and AI explanation; NASA/USGS evidence + link safety; **rapid BTC→ETH racing requests**, rapid EYE refresh, and **503 offline failures** where neither chart nor world event invents verified data.
+- The original PR server gateway now requires EACH Hyperliquid candle to match requested `s` symbol and `i` timeframe. Implemented in separately testable `src/domain/veto-chart-source-identity.ts`. Verified its GitHub blob SHA `c4b6ae314ac53d93a22bc34e7876523b19894bde` matches the local file; isolated Node 22 unit test passed **1/1**, and `tsc --strict` typecheck passed.
+- Real GitHub source-level static pattern checks: 300/300. This remains distinct from full npm/test suite, TypeScript application build, Vercel preview or actual Telegram WebView acceptance.
