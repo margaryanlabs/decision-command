@@ -378,7 +378,7 @@ test("Telegram gets public auto chart but no trading permissions",()=>{
  assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
  assert.match(view,/surface === "TELEGRAM" \? TELEGRAM_NAV_TABS : WEB_NAV_TABS/);
  assert.match(view,/import\("\.\/veto-auto-chart"\)/);
- assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\}[\s\S]*?active=\{tab === "chart"\} onAskAI=\{openAIFor\}[\s\S]*?onOpenLive=\{asset =>/);
  assert.match(view,/navigate\("chart"\)/);
  assert.doesNotMatch(autoChartUI,/placeOrder|executeOrder|submitOrder|walletPrivateKey/);
 });
@@ -468,7 +468,7 @@ test("Telegram mini uses six distinct product workspaces without duplicating VET
   assert.match(home,/navigate\("live"\)/);
   assert.doesNotMatch(home,/useWorldEvents\(|<VetoWorldEye|<SourceAI|<GroundedAssistant/);
   assert.match(view,/surface === "TELEGRAM" && \(tab === "live" \|\| liveVisited\)/);
-  assert.match(view,/setChartSymbol\(asset\); setChartJumpRevision\(x=>x\+1\); navigate\("chart"\)/);
+ assert.match(view,/setChartSymbol\(asset\);\s*setChartJumpRevision\(x=>x\+1\);\s*navigate\("chart"\)/);
   assert.match(view,/initialSymbol=\{chartSymbol\}/);
   assert.match(view,/surface === "TELEGRAM" \? "VETO" : <>VETO <em>COMMAND<\/em><\/>/);
 });
@@ -548,8 +548,8 @@ test("Chart explanation lists actual verified candle timestamps, source prices, 
 });
 
 test("LIVE to Chart navigation passes selected asset and chart replay stays point-in-time",()=>{
-  assert.match(view,/setChartSymbol\(asset\); setChartJumpRevision\(x=>x\+1\); navigate\("chart"\)/);
-  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
+ assert.match(view,/setChartSymbol\(asset\);\s*setChartJumpRevision\(x=>x\+1\);\s*navigate\("chart"\)/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\}[\s\S]*?active=\{tab === "chart"\} onAskAI=\{openAIFor\}[\s\S]*?onOpenLive=\{asset =>/);
   assert.match(autoChartUI,/const cappedOffset=Math\.min\(offset,maxOffset\)/);
   assert.match(autoChartUI,/data\.bars\.slice\(0,end\)/);
   assert.match(autoChartUI,/<ChartCanvas key=\{key\} data=\{data\} analysis=\{analysis\}/);
@@ -560,7 +560,7 @@ test("LIVE to Chart navigation passes selected asset and chart replay stays poin
 test("Telegram chart stays mounted across tabs without background polling", () => {
   assert.match(view, /chartVisited/);
   assert.match(view, /hidden=\{tab !== "chart"\}/);
-  assert.match(view, /<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\}/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\}[\s\S]*?active=\{tab === "chart"\} onAskAI=\{openAIFor\}[\s\S]*?onOpenLive=\{asset =>/);
   assert.match(autoChartUI, /if\(!active\)return/);
   assert.match(autoChartUI, /previousSelection\.current\.symbol===initialSymbol/);
 });
@@ -586,7 +586,7 @@ test("Telegram SDK remounts without removing a shared loading script", () => {
 
 test("Pocket LIVE retains controls while hidden without polling or unverified price promotion", () => {
   assert.match(view, /liveVisited/);
-  assert.match(view, /<VetoPocketLive ru=\{ru\} active=\{tab === "live"\}/);
+ assert.match(view,/<VetoPocketLive ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{liveJumpRevision\}[\s\S]*?active=\{tab === "live"\}/);
   assert.match(pocketLiveUI, /if\(!active\)return/);
   assert.match(pocketLiveUI, /inFlight\|\|document\.visibilityState==="hidden"/);
   assert.match(pocketLiveUI, /response\.symbol===symbol&&response\.interval===interval/);
@@ -958,7 +958,7 @@ test("Chart to SourceAI passes chosen asset with correct Back history and no exe
  assert.match(autoChartUI,/onAskAI\?:\(symbol:string\)=>void/);
  assert.match(autoChartUI,/onClick=\{\(\)=>onAskAI\(symbol\)\}/);
  assert.match(autoChartUI,/className="vc-chart__ask-core"/);
- assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\} active=\{tab === "chart"\} onAskAI=\{openAIFor\}\/>/);
+ assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\}[\s\S]*?active=\{tab === "chart"\} onAskAI=\{openAIFor\}[\s\S]*?onOpenLive=\{asset =>/);
  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\}\/>/);
  assert.match(view,/navigate\("ai"\)/);
  assert.match(sourceAi,/setQuestion\(initialQuestion\.trim\(\)\.slice\(0,300\)\)/);
@@ -1005,7 +1005,7 @@ test("newest observed VETO state wins; older enter cannot override a later WAIT"
 
 test("LIVE handoff applies the chosen asset even when prior handoff reused the same symbol",()=>{
  assert.match(view,/const \[chartJumpRevision,setChartJumpRevision\]=useState\(0\)/);
- assert.match(view,/onChart=\{asset => \{ setChartSymbol\(asset\); setChartJumpRevision\(x=>x\+1\); navigate\("chart"\); \}\}/);
+ assert.match(view,/onChart=\{asset => \{[\s\S]*?setChartSymbol\(asset\);setChartJumpRevision\(x=>x\+1\);navigate\("chart"\);/);
  assert.match(autoChartUI,/selectionRevision=0,active=true/);
  assert.match(autoChartUI,/previousSelection=useRef\(\{symbol:initialSymbol,revision:selectionRevision\}\)/);
  assert.match(autoChartUI,/previousSelection\.current\.revision===selectionRevision/);
@@ -1158,4 +1158,20 @@ test("public candles cannot impersonate a different asset or timeframe",()=>{
  assert.equal(isExpectedHyperliquidCandle(null,"BTC","1h"),false);
  assert.equal(isExpectedHyperliquidCandle([],"BTC","1h"),false);
  assert.match(autoChartServer,/isExpectedHyperliquidCandle\(r,symbol,interval\)/);
+});
+
+test("LIVE and Chart hand off selected assets both directions without trading",()=>{
+ assert.match(view,/const \[liveJumpRevision,setLiveJumpRevision\]=useState\(0\)/);
+ assert.match(view,/selectionRevision=\{liveJumpRevision\}/);
+ assert.match(view,/onOpenLive=\{asset => \{/);
+ assert.match(view,/setLiveJumpRevision\(x=>x\+1\)/);
+ assert.match(view,/navigate\("live"\)/);
+ assert.match(pocketLiveUI,/initialSymbol="BTC",selectionRevision=0/);
+ assert.match(pocketLiveUI,/lastSelection=useRef\(\{symbol:initialSymbol,revision:selectionRevision\}\)/);
+ assert.match(pocketLiveUI,/lastSelection\.current\.revision===selectionRevision/);
+ assert.match(pocketLiveUI,/\[initialSymbol,selectionRevision\]/);
+ assert.match(autoChartUI,/onOpenLive\?:\(symbol:string\)=>void/);
+ assert.match(autoChartUI,/onClick=\{\(\)=>onOpenLive\(symbol\)\}/);
+ assert.match(autoChartUI,/className="vc-chart__open-live"/);
+ assert.doesNotMatch(pocketLiveUI+autoChartUI,/submitOrder\(|placeOrder\(/);
 });
