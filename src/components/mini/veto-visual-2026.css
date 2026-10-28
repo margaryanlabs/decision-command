@@ -806,3 +806,29 @@
 .vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-expired__refresh:focus-visible{
  outline:2px solid #f8b6a5;outline-offset:2px;
 }
+
+/* 19 — Research questions are actionable, scoped to the same source snapshot. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-evidence__questions{
+ display:flex;flex-wrap:wrap;gap:8px;margin:3px 0 0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-evidence__questions button{
+ padding:9px 12px;min-height:44px;border:1px solid rgba(173,217,194,.22);
+ border-radius:11px;background:rgba(131,199,174,.055);color:#b6d7c8;
+ font-size:11px;line-height:1.35;font-weight:720;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-evidence__questions button:hover{
+ background:rgba(131,199,174,.15);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-evidence__core{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ width:100%;min-height:44px;padding:10px 12px;border-radius:11px;
+ background:rgba(255,255,255,.026);border:1px solid rgba(255,255,255,.13);
+ font-size:11px;text-align:left;color:#c6c6cd;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] :is(
+ .vc-ai-chart-evidence__core,.vc-ai-chart-evidence__questions button):focus-visible{
+ outline:2px solid #b1e0c9;outline-offset:2px;
+}
+@media(max-width:355px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-evidence__questions button{flex:1 1 46%}
+}
