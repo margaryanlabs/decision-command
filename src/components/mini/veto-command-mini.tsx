@@ -210,6 +210,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [aiHandoffId,setAiHandoffId]=useState(0);
   const [chartSymbol, setChartSymbol] = useState("BTC");
   const [chartJumpRevision,setChartJumpRevision]=useState(0);
+  const [liveJumpRevision,setLiveJumpRevision]=useState(0);
   const [chartVisited, setChartVisited] = useState(false);
   const [liveVisited, setLiveVisited] = useState(false);
   const [aiVisited, setAiVisited] = useState(false);
@@ -293,14 +294,21 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
         {surface === "TELEGRAM" && (tab === "live" || liveVisited) ?
           <div hidden={tab !== "live"}>
             <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}>
-              <VetoPocketLive ru={ru} active={tab === "live"} onChart={asset => { setChartSymbol(asset); setChartJumpRevision(x=>x+1); navigate("chart"); }}/>
+              <VetoPocketLive ru={ru} initialSymbol={chartSymbol} selectionRevision={liveJumpRevision}
+                active={tab === "live"} onChart={asset => {
+                  setChartSymbol(asset);setChartJumpRevision(x=>x+1);navigate("chart");
+                }}/>
             </Suspense></VetoMiniBoundary>
           </div> : null}
         {tab === "signals" ? (trading ? <WebSignals ru={ru}/> : <RestrictedSignals ru={ru}/>) : null}
         {(tab === "chart" || (surface === "TELEGRAM" && chartVisited)) && commandFeatureEnabled(surface,"PUBLIC_CHART") ?
           <div hidden={tab !== "chart"}>
             <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем умный график","Loading auto chart")} />}>
-              <VetoAutoChart ru={ru} initialSymbol={chartSymbol} selectionRevision={chartJumpRevision} active={tab === "chart"} onAskAI={openAIFor}/>
+              <VetoAutoChart ru={ru} initialSymbol={chartSymbol} selectionRevision={chartJumpRevision}
+                active={tab === "chart"} onAskAI={openAIFor}
+                onOpenLive={asset => {
+                  setChartSymbol(asset);setLiveJumpRevision(x=>x+1);navigate("live");
+                }}/>
             </Suspense></VetoMiniBoundary>
           </div> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
