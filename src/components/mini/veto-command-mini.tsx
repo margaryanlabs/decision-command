@@ -230,9 +230,13 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const openAIFor = (symbol: string,chartEvidence?:VetoChartAiHandoff) => {
     setAiHandoffId(id=>id+1);
     setAiChartEvidence(chartEvidence??null);
-    setAiQuestion(ru
-      ? "Разбери актуальное решение VETO для " + symbol + ". Объясни подтверждённые факты, ограничения риска и что изменит решение. Не выдумывай уровни входа."
-      : "Explain the current VETO decision for " + symbol + ", verified evidence, risk limits and reconsideration triggers. Do not invent trade levels.");
+    setAiQuestion(chartEvidence?
+      (ru
+        ? "Объясни структуру закрытых свечей, EMA, RSI и ATR для "+symbol+". Это не запрос торгового допуска."
+        : "Explain completed-candle structure, EMA, RSI and ATR for "+symbol+". This is not a trade approval request.")
+      :(ru
+        ? "Разбери публикации оригинального VETO для "+symbol+". Без выдуманных входов."
+        : "Explain original VETO publications for "+symbol+". Do not invent entries."));
     navigate("ai");
   };
   const goBack=useCallback(()=>{
