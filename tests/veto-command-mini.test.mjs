@@ -10,6 +10,7 @@ import { AUTO_CHART_MS,AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,verifyAutoChartBa
 import { explainVetoChart } from "../src/domain/veto-chart-explainer.ts";
 import { selectChartReplayCutoff } from "../src/domain/veto-chart-replay.ts";
 import { chartCandleIndexAt } from "../src/domain/veto-chart-hit-test.ts";
+import { isExpectedHyperliquidCandle } from "../src/domain/veto-chart-source-identity.ts";
 import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket } from "../src/domain/veto-engine-readonly.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
@@ -1145,4 +1146,16 @@ test("ATLAS mobile and foldable styling provides genuinely responsive evidence l
  assert.match(visualCss,/@media\(max-width:355px\)/);
  assert.match(visualCss,/\[hidden\]\{/);
  assert.match(visualCss,/min-height:46px/);
+});
+
+test("public candles cannot impersonate a different asset or timeframe",()=>{
+ const row={s:"BTC",i:"1h",t:1_900_000_000_000,T:1_900_000_003_599,
+  o:"100",h:"110",l:"90",c:"105",v:"5"};
+ assert.equal(isExpectedHyperliquidCandle(row,"BTC","1h"),true);
+ assert.equal(isExpectedHyperliquidCandle({...row,s:"ETH"},"BTC","1h"),false);
+ assert.equal(isExpectedHyperliquidCandle({...row,i:"15m"},"BTC","1h"),false);
+ assert.equal(isExpectedHyperliquidCandle({t:row.t,o:row.o},"BTC","1h"),false);
+ assert.equal(isExpectedHyperliquidCandle(null,"BTC","1h"),false);
+ assert.equal(isExpectedHyperliquidCandle([],"BTC","1h"),false);
+ assert.match(autoChartServer,/isExpectedHyperliquidCandle\(r,symbol,interval\)/);
 });
