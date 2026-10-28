@@ -832,7 +832,7 @@ test("VETO AI routes financial questions without manufacturing market evidence",
  assert.match(sourceAi,/document\.removeEventListener\("visibilitychange",onForeground\)/);
  assert.match(sourceAi,/className="vc-ai-recheck"/);
  assert.match(sourceAi,/onClick=\{\(\)=>setEngineRevision\(x=>x\+1\)\}/);
- assert.match(sourceAi,/\[question,symbol,engineRevision,active\]/);
+ assert.match(sourceAi,/\[question,symbol,engineRevision,active,chartQuestionActive\]/);
  assert.match(sourceAi,/disabled=\{engine\.busy\}/);
 });
 
@@ -932,9 +932,9 @@ test("Telegram AI preserves its question when switching tabs but stops polling w
  assert.match(view,/<div hidden=\{tab !== "ai"\}>/);
  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}\/>/);
  assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion,initialQuestionRevision=0,initialChartEvidence=null \}/);
- assert.match(sourceAi,/if\(!active\|\|!symbol\)return/);
+ assert.match(sourceAi,/if\(!active\|\|!symbol\|\|chartQuestionActive\)return/);
  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
- assert.match(sourceAi,/\[question,symbol,engineRevision,active\]/);
+ assert.match(sourceAi,/\[question,symbol,engineRevision,active,chartQuestionActive\]/);
 });
 
 test("chart keyboard interaction follows confirmed candles and preserves OHLCV inspection",()=>{
@@ -1214,6 +1214,11 @@ test("Chart research handoff is source-bound, expires and never authorizes an or
  assert.equal(freshVetoChartAiHandoff({...item,source:"UNKNOWN"},now,"BTC"),false);
  assert.equal(freshVetoChartAiHandoff({...item,computedAt:now+12_000},now,"BTC"),false);
  assert.equal(freshVetoChartAiHandoff({...item,analysis:{...analysis,latest:NaN}},now,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff({...item,analysis:{...analysis,ema20:[1]}},now,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff({...item,analysis:{...analysis,rsi14:101}},now,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff({...item,analysis:{...analysis,atr14:-1}},now,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff({...item,analysis:{...analysis,at:analysis.at+1}},now,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff({...item,analysis:{...analysis,trend:"UNKNOWN"}},now,"BTC"),false);
  assert.equal(freshVetoChartAiHandoff(null,now,"BTC"),false);
  assert.match(view,/const \[aiChartEvidence,setAiChartEvidence\]=useState<VetoChartAiHandoff\|null>\(null\)/);
  assert.match(view,/setAiChartEvidence\(chartEvidence\?\?null\)/);
@@ -1226,4 +1231,15 @@ test("Chart research handoff is source-bound, expires and never authorizes an or
  assert.match(sourceAi,/explainVetoChart\("RSI ATR"/);
  assert.match(sourceAi,/Chart.*Core|VETO Core/);
  assert.doesNotMatch(sourceAi,/submitOrder\(|placeOrder\(/);
+});
+
+test("Chart-only AI never polls original Core while its independent clock expires evidence",()=>{
+ assert.match(sourceAi,/const chartQuestionActive=Boolean\(symbol&&question&&question===initialQuestion/);
+ assert.match(sourceAi,/initialChartEvidence&&initialChartEvidence\.symbol===symbol/);
+ assert.match(sourceAi,/if\(!active\|\|!symbol\|\|chartQuestionActive\)return/);
+ assert.match(sourceAi,/const clock=usePublicEvidenceClock\(active&&Boolean\(symbol\)\)/);
+ assert.match(sourceAi,/chartQuestionActive\?\s*words\(ru,/);
+ assert.match(sourceAi,/freshVetoChartAiHandoff\(initialChartEvidence,clock,symbol\)/);
+ assert.doesNotMatch(sourceAi,/window\.setInterval\(\(\)=>setClock/);
+ assert.doesNotMatch(sourceAi,/setClock\(Date\.now\(\)\)/);
 });
