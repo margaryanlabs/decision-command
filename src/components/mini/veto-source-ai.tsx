@@ -152,13 +152,13 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
           <div className="vc-ai-chart-evidence__caution">{words(ru,
             "Это отдельный технический анализ свечей, а не публикация оригинального VETO Core или сигнал на сделку.",
             "This is separate candle research, not an original VETO Core publication or trade signal.")}</div>
-        </section>:chartQuestionActive?<p className="vc-ai-chart-expired" role="status">{words(ru,
+        </section>:chartQuestionActive?<div className="vc-ai-chart-expired" role="status">{words(ru,
           "Переданный анализ графика устарел. Открой Chart и обнови подтверждённые свечи.",
           "The chart research snapshot expired. Open Chart and refresh verified candles.")}
           {onOpenChart&&symbol?<button type="button" className="vc-ai-chart-expired__refresh"
             onClick={()=>onOpenChart(symbol)}>
             {words(ru,"Обновить график · ","Refresh chart · ")}{symbol}<ArrowRight size={15}/>
-          </button>:null}</p>:null}
+          </button>:null}</div>:null}
         <div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>{chartQuestionActive?"VETO AI / CHART":"VETO AI / CORE"}</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
           words(ru,"Уточни актив: BTC, ETH, SOL или другой поддерживаемый. Без указанного актива VETO не подменяет рыночный вопрос случайными мировыми событиями и не выбирает BTC как прогноз.",
             "Specify an asset such as BTC, ETH or SOL. VETO will not substitute unrelated world events or invent a BTC market forecast.")
