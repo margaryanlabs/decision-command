@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { VetoChartAiHandoff } from "@/domain/veto-chart-ai-handoff";
 import {
   Activity, ArrowLeft, ArrowRight, Bot, BrainCircuit, ChevronRight,
   CandlestickChart, CircleHelp, Globe2, House, Info, LockKeyhole, Radar,
@@ -207,6 +208,7 @@ function MyVeto({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
 export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [tab, setTab] = useState<CommandTab>("now");
   const [aiQuestion, setAiQuestion] = useState<string | undefined>(undefined);
+  const [aiChartEvidence,setAiChartEvidence]=useState<VetoChartAiHandoff|null>(null);
   const [aiHandoffId,setAiHandoffId]=useState(0);
   const [chartSymbol, setChartSymbol] = useState("BTC");
   const [chartJumpRevision,setChartJumpRevision]=useState(0);
@@ -225,8 +227,9 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     now: words(ru, "Домой", "Home"), live: "LIVE", signals: words(ru, "Лента", "Feed"), chart: words(ru,"Чарт","Chart"), eye: "EYE",
     ai: "VETO AI", agent: "AGENT", me: words(ru, "Я", "Me"),
   };
-  const openAIFor = (symbol: string) => {
+  const openAIFor = (symbol: string,chartEvidence?:VetoChartAiHandoff) => {
     setAiHandoffId(id=>id+1);
+    setAiChartEvidence(chartEvidence??null);
     setAiQuestion(ru
       ? "Разбери актуальное решение VETO для " + symbol + ". Объясни подтверждённые факты, ограничения риска и что изменит решение. Не выдумывай уровни входа."
       : "Explain the current VETO decision for " + symbol + ", verified evidence, risk limits and reconsideration triggers. Do not invent trade levels.");
@@ -317,7 +320,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
           <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Загружаем VETO AI", "Loading VETO AI")} />}><GroundedAssistant compact {...(aiQuestion ? { initialQuestion: aiQuestion } : {})} /></Suspense></VetoMiniBoundary>
         </div> : null}
         {!trading && (tab === "ai" || aiVisited) ? <div hidden={tab !== "ai"}>
-          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"} initialQuestion={aiQuestion} initialQuestionRevision={aiHandoffId}/></Suspense></VetoMiniBoundary>
+          <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Загружаем источники VETO AI","Loading VETO AI sources")} />}><SourceAI ru={ru} active={tab === "ai"} initialQuestion={aiQuestion} initialQuestionRevision={aiHandoffId} initialChartEvidence={aiChartEvidence}/></Suspense></VetoMiniBoundary>
         </div> : null}
         {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
