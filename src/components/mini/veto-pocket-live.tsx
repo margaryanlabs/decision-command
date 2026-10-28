@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowRight, Clock3, Info, RefreshCw, ShieldCheck, ShieldAlert, TrendingDown, TrendingUp } from "lucide-react";
 import { AUTO_CHART_SYMBOLS, type ChartInterval } from "@/domain/veto-auto-chart-analysis";
 import { getVetoAutoChart, type AutoChartResponse } from "./veto-auto-chart.functions";
@@ -16,10 +16,19 @@ const formatPrice=(value:number)=>new Intl.NumberFormat("en-US",{
  * Telegram LIVE is a public-observation desk, not a streaming trade feed.
  * The original Decision Engine remains disabled in this public surface.
  */
-export function VetoPocketLive({ru,onChart,active=true}:{
-  ru:boolean;onChart:(symbol:string)=>void;active?:boolean;
+export function VetoPocketLive({ru,onChart,initialSymbol="BTC",selectionRevision=0,active=true}:{
+  ru:boolean;onChart:(symbol:string)=>void;initialSymbol?:string;
+  selectionRevision?:number;active?:boolean;
 }) {
-  const [symbol,setSymbol]=useState("BTC");
+  const [symbol,setSymbol]=useState(()=>
+    AUTO_CHART_SYMBOLS.some(s=>s===initialSymbol)?initialSymbol:"BTC");
+  const lastSelection=useRef({symbol:initialSymbol,revision:selectionRevision});
+  useEffect(()=>{
+    if(lastSelection.current.symbol===initialSymbol&&
+       lastSelection.current.revision===selectionRevision)return;
+    lastSelection.current={symbol:initialSymbol,revision:selectionRevision};
+    if(AUTO_CHART_SYMBOLS.some(s=>s===initialSymbol))setSymbol(initialSymbol);
+  },[initialSymbol,selectionRevision]);
   const [interval,setInterval]=useState<ChartInterval>("15m");
   const [refreshKey,setRefreshKey]=useState(0);
   const [status,setStatus]=useState<PublicStatus>({key:"",loading:true,result:null});
