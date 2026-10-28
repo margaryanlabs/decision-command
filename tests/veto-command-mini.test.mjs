@@ -603,7 +603,7 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
 test("Telegram source AI and full globe styles are loaded only when their tabs open", () => {
   assert.match(view,/import\("\.\/veto-source-ai"\)/);
   assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}[\s\S]*?initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}[\s\S]*?onOpenChart=\{asset=>/);
-  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
+  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"&&!chartQuestionActive\)\)/);
   assert.match(sourceAi,/answerWorldQuestion\(/);
   assert.doesNotMatch(view,/import \{ useWorldEvents/);
   assert.doesNotMatch(view,/^import ["']@\/components\/world\/veto-world-eye\.css/m);
@@ -844,7 +844,7 @@ test("public world events are demand-driven and original engine queries have bou
  assert.match(hook,/if\(!enabled\)\{/);
  assert.match(hook,/setSnapshot\(\{events:\[\],feeds:emptyFeeds\(\)\}\)/);
  assert.match(hook,/setRefreshing\(false\);return;/);
- assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
+ assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"&&!chartQuestionActive\)\)/);
  assert.match(api,/const timer=setTimeout\(\(\)=>controller\.abort\(\),timeoutMs\)/);
  assert.match(api,/finally\{clearTimeout\(timer\);\}/);
  assert.match(api,/let runtime:RuntimeHealth\[\]\|null=null/);
@@ -934,7 +934,7 @@ test("Telegram AI preserves its question when switching tabs but stops polling w
  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}[\s\S]*?initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}[\s\S]*?onOpenChart=\{asset=>/);
  assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion,initialQuestionRevision=0,initialChartEvidence=null,onOpenChart \}/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\|\|chartQuestionActive\)return/);
- assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
+ assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"&&!chartQuestionActive\)\)/);
  assert.match(sourceAi,/\[question,symbol,engineRevision,active,chartQuestionActive\]/);
 });
 
@@ -1055,9 +1055,9 @@ test("VETO source validity deadline is the earliest required public observation"
 });
 
 test("VETO AI world claims age out while the user keeps the chat open",()=>{
- assert.match(sourceAi,/worldNow=usePublicEvidenceClock\(active&&intent\.kind==="WORLD",15_000\)/);
+ assert.match(sourceAi,/worldNow=usePublicEvidenceClock\(active&&intent\.kind==="WORLD"&&!chartQuestionActive,15_000\)/);
  assert.match(sourceAi,/answerWorldQuestion\(question,events,feeds,ru,worldNow\)/);
- assert.match(sourceAi,/\[question,intent\.kind,events,feeds,ru,worldNow\]/);
+ assert.match(sourceAi,/\[question,intent\.kind,chartQuestionActive,events,feeds,ru,worldNow\]/);
  const now=1_900_000_000_000;
  const event={id:"quake-1",source:"USGS",category:"earthquake",title:"Example earthquake",
    observedAt:now-7*86_400_000+1_000,magnitude:4.3,sourceUrl:"https://earthquake.usgs.gov/"};
@@ -1267,7 +1267,7 @@ test("Chart AI follow-up questions stay on selected verified snapshot, Core requ
  assert.match(sourceAi,/Fibonacci/);
  assert.match(sourceAi,/setQuestion\(chartEvidence\.symbol\+" · "\+prompt\)/);
  assert.match(sourceAi,/className="vc-ai-chart-evidence__core"/);
- assert.match(sourceAi,/onClick=\{\(\)=>setChartContextOpen\(false\)\}/);
+ assert.match(sourceAi,/onClick=\{\(\)=>\{\s*setChartContextOpen\(false\);[\s\S]*?setQuestion\(ru/);
  assert.match(sourceAi,/symbol&&!chartQuestionActive\?<button/);
  assert.match(sourceAi,/setChartContextOpen\(false\);setQuestion\(q\)/);
  assert.match(visualCss,/\.vc-ai-chart-evidence__questions button/);
@@ -1286,4 +1286,15 @@ test("chart AI keeps technical follow-ups on selected instrument and routes unre
  assert.match(sourceAi,/setChartContextOpen\(keepChart\)/);
  assert.match(sourceAi,/className="vc-ai-chart-expired" role="status"/);
  assert.doesNotMatch(sourceAi,/<p className="vc-ai-chart-expired"/);
+});
+
+test("Chart follow-ups cannot accidentally start NASA/USGS and switching to Core keeps the selected symbol",()=>{
+ assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"&&!chartQuestionActive\)\)/);
+ assert.match(sourceAi,/worldNow=usePublicEvidenceClock\(active&&intent\.kind==="WORLD"&&!chartQuestionActive,15_000\)/);
+ assert.match(sourceAi,/question&&intent\.kind==="WORLD"&&!chartQuestionActive\?/);
+ assert.match(sourceAi,/\[question,intent\.kind,chartQuestionActive,events,feeds,ru,worldNow\]/);
+ assert.match(sourceAi,/intent\.kind==="WORLD" && !chartQuestionActive && Boolean\(question\)/);
+ assert.match(sourceAi,/setChartContextOpen\(false\);\s*if\(initialChartEvidence\)setQuestion\(ru/);
+ assert.match(sourceAi,/VETO Core говорит по /);
+ assert.match(sourceAi,/What is VETO Core reporting for /);
 });
