@@ -795,3 +795,14 @@
  background:rgba(224,152,123,.07);border:1px solid rgba(224,152,123,.22);
  border-radius:12px;padding:11px 13px;color:#efc2b4;font-size:11px;line-height:1.6;
 }
+
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-expired__refresh{
+ display:flex;align-items:center;justify-content:space-between;gap:9px;
+ margin-top:12px;min-height:44px;padding:10px 12px;
+ border-radius:11px;border:1px solid rgba(244,173,153,.32);
+ color:#ffd1bd;background:rgba(244,173,153,.075);
+ font-size:11px;font-weight:760;width:100%;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-expired__refresh:focus-visible{
+ outline:2px solid #f8b6a5;outline-offset:2px;
+}
