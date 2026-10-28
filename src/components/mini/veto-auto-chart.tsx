@@ -1,12 +1,13 @@
 import { useEffect,useId,useMemo,useRef,useState } from "react";
 import { Activity, ArrowLeft, ArrowRight, BrainCircuit, ChevronDown, Clock3, Eye,
- Radio, RefreshCw, ShieldCheck, SlidersHorizontal } from "lucide-react";
+ Download, Radio, RefreshCw, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { AUTO_CHART_SYMBOLS,AUTO_CHART_INTERVALS,analyzeAutoChart,type ChartInterval,type VerifiedChartBar,
  type TechnicalReadout } from "@/domain/veto-auto-chart-analysis";
 import { getVetoAutoChart,type AutoChartResponse } from "./veto-auto-chart.functions";
 import { explainVetoChart } from "@/domain/veto-chart-explainer";
 import { selectChartReplayCutoff } from "@/domain/veto-chart-replay";
 import { chartCandleIndexAt } from "@/domain/veto-chart-hit-test";
+import { createVetoCandleEvidenceCsv } from "@/domain/veto-chart-evidence-export";
 import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
 import { VetoEngineReadOnly } from "./veto-engine-readonly";
 import { usePublicEvidenceClock } from "./use-public-evidence-clock";
@@ -261,6 +262,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
  const [replayAt,setReplayAt]=useState<number|null>(null);
  const [cycle,setCycle]=useState(0);
  const [load,setLoad]=useState<Load>({key:"",data:null,status:"LOADING",refreshing:false});
+ const [exportError,setExportError]=useState(false);
  const sourceNow=usePublicEvidenceClock(active);
  const previousSelection=useRef({symbol:initialSymbol,revision:selectionRevision});
  const key=symbol+"/"+interval;
@@ -336,6 +338,19 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
  const analysis=useMemo(()=>data&&!replay.missing?analyzeAutoChart(data.bars.slice(0,end)):null,[data,end,replay.missing]);
  const visible=useMemo(()=>data&&!replay.missing?data.bars.slice(Math.max(0,end-64),end):[],[data,end,replay.missing]);
  const toggle=(name:Overlay)=>setSelected(a=>a.includes(name)?a.filter(x=>x!==name):[...a,name]);
+ const downloadEvidence=()=>{
+  if(!data||!analysis)return;
+  const file=createVetoCandleEvidenceCsv(data,Date.now(),
+    replayAt!==null?analysis.at:undefined);
+  if(!file){setExportError(true);return;}
+  setExportError(false);
+  const blob=new Blob(["\uFEFF",file.csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement("a");
+  anchor.href=url;anchor.download=file.filename;anchor.hidden=true;
+  document.body.append(anchor);anchor.click();anchor.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1_000);
+ };
  return <section className="vc-chart" aria-label="VETO AUTO CHART" aria-busy={refreshing}>
    <header className="vc-chart__hero"><span className="vc-chart__kicker"><Radio size={14}/> VETO / AUTO CHART</span>
     <h1>{t(ru,"Рынок. Понятно.","Market. Explained.")}</h1>
@@ -369,7 +384,14 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
    {data&&analysis?<><div className="vc-chart__source"><span><i/> HYPERLIQUID / CLOSED
        {cappedOffset>0? <b className="vc-chart__replay-badge">{t(ru,"ИСТОРИЯ · БЕЗ БУДУЩИХ СВЕЧЕЙ","HISTORICAL · NO FUTURE BARS")}</b>:null}
      </span>
-     <span><Clock3 size={13}/> {when(analysis.at,interval,ru)} UTC</span></div>
+     <span><Clock3 size={13}/> {when(analysis.at,interval,ru)} UTC</span>
+     <button type="button" className="vc-chart__export" onClick={downloadEvidence}
+       aria-label={t(ru,"Скачать проверенные свечи CSV","Download verified candle CSV")}>
+       <Download size={15}/> {t(ru,"CSV доказательства","Evidence CSV")}
+     </button></div>
+    {exportError?<p className="vc-chart__export-error" role="alert">{t(ru,
+      "Экспорт заблокирован: источник устарел или история не подтверждена. Обнови свечи.",
+      "Export blocked: source expired or history unverified. Refresh candles.")}</p>:null}
     {visible.length>0?<ChartCanvas key={key} data={data} analysis={analysis} visible={visible} offset={cappedOffset} active={selected} ru={ru}/>:null}
     <div className="vc-chart__history"><button type="button" disabled={cappedOffset>=maxOffset}
       onClick={()=>{const next=Math.min(maxOffset,cappedOffset+23);setReplayAt(data!.bars[data!.bars.length-1-next]!.at);}}><ArrowLeft size={15}/>{t(ru,"Назад","Older")}</button>
