@@ -44,8 +44,8 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
       isChartEvidenceQuestion(question,initialChartEvidence.symbol)));
   const symbol=chartQuestionActive?initialChartEvidence!.symbol:
     intent.kind==="ENGINE"?intent.symbol:null;
-  const { events, feeds, refreshing } = useWorldEvents(Boolean(active&&question&&intent.kind==="WORLD"));
-  const worldNow=usePublicEvidenceClock(active&&intent.kind==="WORLD",15_000);
+  const { events, feeds, refreshing } = useWorldEvents(Boolean(active&&question&&intent.kind==="WORLD"&&!chartQuestionActive));
+  const worldNow=usePublicEvidenceClock(active&&intent.kind==="WORLD"&&!chartQuestionActive,15_000);
   // Independent foreground clock expires chart and core evidence even when
   // no database request is in flight (including after a Telegram tab resume).
   const clock=usePublicEvidenceClock(active&&Boolean(symbol));
@@ -81,9 +81,9 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
     };
   },[question,symbol,engineRevision,active,chartQuestionActive]);
   const ready = feeds.some(f => f.state === "ready");
-  const result=useMemo(()=>question&&intent.kind==="WORLD"?
+  const result=useMemo(()=>question&&intent.kind==="WORLD"&&!chartQuestionActive?
     answerWorldQuestion(question,events,feeds,ru,worldNow):null,
-    [question,intent.kind,events,feeds,ru,worldNow]);
+    [question,intent.kind,chartQuestionActive,events,feeds,ru,worldNow]);
   const engineKey=question+"/"+symbol;
   const currentPacket=active&&engine.key===engineKey&&freshEnginePacket(engine.packet,clock)?
     engine.packet:null;
@@ -149,7 +149,13 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
               }}>{label}</button>)}
           </div>
           <button type="button" className="vc-ai-chart-evidence__core"
-            onClick={()=>setChartContextOpen(false)}>
+            onClick={()=>{
+              setChartContextOpen(false);
+              if(initialChartEvidence)setQuestion(ru
+                ?"Что VETO Core говорит по "+initialChartEvidence.symbol+"?"
+                :"What is VETO Core reporting for "+initialChartEvidence.symbol+"?");
+              setInput("");
+            }}>
             {words(ru,"Отдельно проверить VETO Core","Separately check original VETO Core")}<ArrowRight size={15}/>
           </button>
           <div className="vc-ai-chart-evidence__caution">{words(ru,
@@ -172,7 +178,7 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
           onClick={()=>setEngineRevision(x=>x+1)} aria-label={words(ru,"Проверить состояние VETO сейчас","Recheck VETO status now")}>
           {engine.busy?words(ru,"Проверяем…","Checking…"):words(ru,"Проверить ещё раз","Recheck now")}
         </button>:null}</div></> : null}
-      {intent.kind==="WORLD" && Boolean(question) && !ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
+      {intent.kind==="WORLD" && !chartQuestionActive && Boolean(question) && !ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
       <div className="vc-ai-suggestions">
         {[words(ru,"Что VETO говорит по BTC?","What is VETO saying about BTC?"), words(ru,"Работает ли движок VETO?","Is VETO Engine operating?"), words(ru, "Какие события сейчас?", "Latest world events?"), words(ru, "Какие источники?", "Which sources?")].map(q =>
           <button key={q} type="button" onClick={() => { setChartContextOpen(false);setQuestion(q);setInput(""); if(q===question)setEngineRevision(x=>x+1); }}>{q}</button>)}
