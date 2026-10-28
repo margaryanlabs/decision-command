@@ -1234,11 +1234,11 @@ test("Chart research handoff is source-bound, expires and never authorizes an or
 });
 
 test("Chart-only AI never polls original Core while its independent clock expires evidence",()=>{
- assert.match(sourceAi,/const chartQuestionActive=Boolean\(symbol&&question&&question===initialQuestion/);
+ assert.match(sourceAi,/const chartQuestionActive=Boolean\(chartContextOpen&&symbol&&question/);
  assert.match(sourceAi,/initialChartEvidence&&initialChartEvidence\.symbol===symbol/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\|\|chartQuestionActive\)return/);
  assert.match(sourceAi,/const clock=usePublicEvidenceClock\(active&&Boolean\(symbol\)\)/);
- assert.match(sourceAi,/chartQuestionActive\?\s*words\(ru,/);
+ assert.match(sourceAi,/chartQuestionActive\?\s*chartEvidence\?/);
  assert.match(sourceAi,/freshVetoChartAiHandoff\(initialChartEvidence,clock,symbol\)/);
  assert.doesNotMatch(sourceAi,/window\.setInterval\(\(\)=>setClock/);
  assert.doesNotMatch(sourceAi,/setClock\(Date\.now\(\)\)/);
@@ -1252,4 +1252,22 @@ test("expired Chart evidence has an accessible return-to-asset action in VETO AI
  assert.match(sourceAi,/className="vc-ai-chart-expired__refresh"/);
  assert.match(visualCss,/\.vc-ai-chart-expired__refresh/);
  assert.match(visualCss,/min-height:44px/);
+});
+
+test("Chart AI follow-up questions stay on selected verified snapshot, Core requires explicit opt-in",()=>{
+ assert.match(sourceAi,/const \[chartContextOpen,setChartContextOpen\]=useState\(false\)/);
+ assert.match(sourceAi,/setChartContextOpen\(Boolean\(initialChartEvidence\)\)/);
+ assert.match(sourceAi,/chartQuestionActive=Boolean\(chartContextOpen&&symbol&&question/);
+ assert.match(sourceAi,/if\(!active\|\|!symbol\|\|chartQuestionActive\)return/);
+ assert.match(sourceAi,/const chartResponse=chartEvidence\?/);
+ assert.match(sourceAi,/explainVetoChart\(question,chartEvidence\.analysis/);
+ assert.match(sourceAi,/vc-ai-chart-evidence__questions/);
+ assert.match(sourceAi,/поддержка сопротивление/);
+ assert.match(sourceAi,/Fibonacci/);
+ assert.match(sourceAi,/setQuestion\(chartEvidence\.symbol\+" · "\+prompt\)/);
+ assert.match(sourceAi,/className="vc-ai-chart-evidence__core"/);
+ assert.match(sourceAi,/onClick=\{\(\)=>setChartContextOpen\(false\)\}/);
+ assert.match(sourceAi,/symbol&&!chartQuestionActive\?<button/);
+ assert.match(sourceAi,/setChartContextOpen\(false\);setQuestion\(q\)/);
+ assert.match(visualCss,/\.vc-ai-chart-evidence__questions button/);
 });
