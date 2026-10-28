@@ -1274,7 +1274,7 @@ test("Chart AI follow-up questions stay on selected verified snapshot, Core requ
 });
 
 test("chart AI keeps technical follow-ups on selected instrument and routes unrelated questions",()=>{
- for(const q of ["EMA","А RSI?","ATR","Fibonacci","поддержка и сопротивление","уровни","Свечи","trend BTC","BTC · RSI ATR"])
+ for(const q of ["EMA","А RSI?","ATR","Fibonacci","поддержка и сопротивление","уровни","Свечи","trend BTC","BTC · RSI ATR","BTC · источники","BTC · source","история свечей"])
   assert.equal(isChartEvidenceQuestion(q,"BTC"),true,q);
  for(const q of ["", "Работает ли VETO Core?", "Какие землетрясения сейчас?",
   "Что VETO говорит по BTC?","RSI ETH","EMA SOL","BTC и ETH RSI","Купить BTC","BTC новости"])
