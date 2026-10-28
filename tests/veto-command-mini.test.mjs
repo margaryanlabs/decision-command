@@ -601,7 +601,7 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
 
 test("Telegram source AI and full globe styles are loaded only when their tabs open", () => {
   assert.match(view,/import\("\.\/veto-source-ai"\)/);
-  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}\/>/);
+  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}[\s\S]*?initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}[\s\S]*?onOpenChart=\{asset=>/);
   assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
   assert.match(sourceAi,/answerWorldQuestion\(/);
   assert.doesNotMatch(view,/import \{ useWorldEvents/);
@@ -930,8 +930,8 @@ test("Telegram AI preserves its question when switching tabs but stops polling w
  assert.match(view,/if \(next === "ai"\) setAiVisited\(true\)/);
  assert.match(view,/tab === "ai" \|\| aiVisited/);
  assert.match(view,/<div hidden=\{tab !== "ai"\}>/);
- assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}\/>/);
- assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion,initialQuestionRevision=0,initialChartEvidence=null \}/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}[\s\S]*?initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}[\s\S]*?onOpenChart=\{asset=>/);
+ assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion,initialQuestionRevision=0,initialChartEvidence=null,onOpenChart \}/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\|\|chartQuestionActive\)return/);
  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
  assert.match(sourceAi,/\[question,symbol,engineRevision,active,chartQuestionActive\]/);
@@ -961,7 +961,7 @@ test("Chart to SourceAI passes chosen asset with correct Back history and no exe
  assert.match(autoChartUI,/onAskAI\(symbol,data&&analysis\?\{/);
  assert.match(autoChartUI,/className="vc-chart__ask-core"/);
  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\}[\s\S]*?active=\{tab === "chart"\} onAskAI=\{openAIFor\}[\s\S]*?surface==="TELEGRAM"\?\{onOpenLive:/);
- assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}\/>/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\}[\s\S]*?initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}[\s\S]*?onOpenChart=\{asset=>/);
  assert.match(view,/navigate\("ai"\)/);
  assert.match(sourceAi,/setQuestion\(initialQuestion\.trim\(\)\.slice\(0,300\)\)/);
  assert.match(sourceAi,/\[initialQuestion,initialQuestionRevision\]/);
@@ -1242,4 +1242,14 @@ test("Chart-only AI never polls original Core while its independent clock expire
  assert.match(sourceAi,/freshVetoChartAiHandoff\(initialChartEvidence,clock,symbol\)/);
  assert.doesNotMatch(sourceAi,/window\.setInterval\(\(\)=>setClock/);
  assert.doesNotMatch(sourceAi,/setClock\(Date\.now\(\)\)/);
+});
+
+test("expired Chart evidence has an accessible return-to-asset action in VETO AI",()=>{
+ assert.match(view,/onOpenChart=\{asset=>\{/);
+ assert.match(view,/setChartSymbol\(asset\);setChartJumpRevision\(x=>x\+1\);navigate\("chart"\)/);
+ assert.match(sourceAi,/onOpenChart\?:\(symbol:string\)=>void/);
+ assert.match(sourceAi,/onClick=\{\(\)=>onOpenChart\(symbol\)\}/);
+ assert.match(sourceAi,/className="vc-ai-chart-expired__refresh"/);
+ assert.match(visualCss,/\.vc-ai-chart-expired__refresh/);
+ assert.match(visualCss,/min-height:44px/);
 });
