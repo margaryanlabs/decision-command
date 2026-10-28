@@ -121,3 +121,14 @@
 .vc-chart__hero-actions :is(.vc-chart__ask-core,.vc-chart__open-live):focus-visible{
  outline:2px solid #ffc7b4;outline-offset:2px;
 }
+
+/* Reproducible evidence: download only validated closed-bar history. */
+.vc-chart__export{display:inline-flex;justify-content:center;align-items:center;gap:7px;
+  border:1px solid rgba(230,164,150,.25);color:#e7b3a5;
+  background:rgba(215,132,111,.055);border-radius:11px;
+  padding:9px 12px;min-height:44px;font-size:10px;font-weight:760;
+  margin-left:auto;white-space:nowrap}
+.vc-chart__export:focus-visible{outline:2px solid #f8b6a5;outline-offset:2px}
+.vc-chart__export:hover{background:rgba(215,132,111,.14)}
+.vc-chart__export-error{margin:4px 0 9px;color:#f4aca1;font-size:11px;line-height:1.6}
+@media(max-width:440px){.vc-chart__source .vc-chart__export{width:100%;margin:4px 0 0}}
