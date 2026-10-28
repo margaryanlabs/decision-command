@@ -8,6 +8,7 @@ import { explainVetoChart } from "@/domain/veto-chart-explainer";
 import { selectChartReplayCutoff } from "@/domain/veto-chart-replay";
 import { chartCandleIndexAt } from "@/domain/veto-chart-hit-test";
 import { createVetoCandleEvidenceCsv } from "@/domain/veto-chart-evidence-export";
+import type { VetoChartAiHandoff } from "@/domain/veto-chart-ai-handoff";
 import { VetoAutoChartEvidence } from "./veto-auto-chart-evidence";
 import { VetoEngineReadOnly } from "./veto-engine-readonly";
 import { usePublicEvidenceClock } from "./use-public-evidence-clock";
@@ -254,7 +255,7 @@ function ChartQuestions({analysis,symbol,interval,ru}:{
 
 export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active=true,onAskAI,onOpenLive}:{
  ru:boolean;initialSymbol?:string;selectionRevision?:number;
- active?:boolean;onAskAI?:(symbol:string)=>void;onOpenLive?:(symbol:string)=>void;
+ active?:boolean;onAskAI?:(symbol:string,handoff?:VetoChartAiHandoff)=>void;onOpenLive?:(symbol:string)=>void;
 }){
  const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
@@ -360,8 +361,12 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
       {onOpenLive?<button className="vc-chart__open-live" type="button" onClick={()=>onOpenLive(symbol)}>
         <Activity size={17}/>{t(ru,"LIVE · "+symbol,"LIVE · "+symbol)}<ArrowRight size={16}/>
       </button>:null}
-      {onAskAI?<button className="vc-chart__ask-core" type="button" onClick={()=>onAskAI(symbol)}>
-        <BrainCircuit size={17}/>{t(ru,"Спросить VETO","Ask VETO")}<ArrowRight size={16}/>
+      {onAskAI?<button className="vc-chart__ask-core" type="button" onClick={()=>
+        onAskAI(symbol,data&&analysis?{
+          symbol,interval,source:"HYPERLIQUID_PUBLIC_CLOSED",
+          computedAt:data.computedAt,expiresAt:data.expiresAt,analysis,
+        }:undefined)}>
+        <BrainCircuit size={17}/>{t(ru,"Объяснить в VETO AI","Explain in VETO AI")}<ArrowRight size={16}/>
       </button>:null}
     </div>:null}
    </header>
