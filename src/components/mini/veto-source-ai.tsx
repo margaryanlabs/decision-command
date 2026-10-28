@@ -35,43 +35,46 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
   },[initialQuestion,initialQuestionRevision]);
   const intent=useMemo(()=>routeVetoAiQuestion(question),[question]);
   const symbol=intent.kind==="ENGINE"?intent.symbol:null;
+  // A Chart handoff is already a verified public candle snapshot. It must
+  // never trigger or pretend to require the unrelated original VETO Core.
+  const chartQuestionActive=Boolean(symbol&&question&&question===initialQuestion&&
+    initialChartEvidence&&initialChartEvidence.symbol===symbol);
   const { events, feeds, refreshing } = useWorldEvents(Boolean(active&&question&&intent.kind==="WORLD"));
   const worldNow=usePublicEvidenceClock(active&&intent.kind==="WORLD",15_000);
-  const [clock,setClock]=useState(()=>Date.now());
+  // Independent foreground clock expires chart and core evidence even when
+  // no database request is in flight (including after a Telegram tab resume).
+  const clock=usePublicEvidenceClock(active&&Boolean(symbol));
   const [engine,setEngine]=useState<{key:string;packet:EngineReadOnlyPacket|null;busy:boolean}>({
     key:"",packet:null,busy:false,
   });
   useEffect(()=>{
-    if(!active||!symbol)return;
+    if(!active||!symbol||chartQuestionActive)return;
     const key=question+"/"+symbol;
     let cancelled=false,inFlight=false;
     const refresh=async()=>{
       if(cancelled||inFlight||document.visibilityState==="hidden")return;
       inFlight=true;
-      setClock(Date.now());
       setEngine(prev=>prev.key===key?{...prev,busy:true}:{key,packet:null,busy:true});
       try{
         const packet=await getVetoEngineReadOnly({data:{symbol}});
-        if(!cancelled){setClock(Date.now());setEngine({key,packet,busy:false});}
+        if(!cancelled)setEngine({key,packet,busy:false});
       }catch{
-        if(!cancelled){setClock(Date.now());setEngine({key,packet:null,busy:false});}
+        if(!cancelled)setEngine({key,packet:null,busy:false});
       }finally{inFlight=false;}
     };
     void refresh();
     const timer=window.setInterval(()=>void refresh(),20_000);
-    const ticker=window.setInterval(()=>setClock(Date.now()),5_000);
     const onForeground=()=>{
-      setClock(Date.now());
       if(document.visibilityState==="visible")void refresh();
     };
     document.addEventListener("visibilitychange",onForeground);
     window.addEventListener("focus",onForeground);
     return ()=>{
-      cancelled=true;window.clearInterval(timer);window.clearInterval(ticker);
+      cancelled=true;window.clearInterval(timer);
       document.removeEventListener("visibilitychange",onForeground);
       window.removeEventListener("focus",onForeground);
     };
-  },[question,symbol,engineRevision,active]);
+  },[question,symbol,engineRevision,active,chartQuestionActive]);
   const ready = feeds.some(f => f.state === "ready");
   const result=useMemo(()=>question&&intent.kind==="WORLD"?
     answerWorldQuestion(question,events,feeds,ru,worldNow):null,
@@ -79,7 +82,6 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
   const engineKey=question+"/"+symbol;
   const currentPacket=active&&engine.key===engineKey&&freshEnginePacket(engine.packet,clock)?
     engine.packet:null;
-  const chartQuestionActive=Boolean(symbol&&question&&question===initialQuestion&&initialChartEvidence);
   const chartEvidence=chartQuestionActive&&symbol&&
     freshVetoChartAiHandoff(initialChartEvidence,clock,symbol)?
     initialChartEvidence:null;
@@ -91,7 +93,10 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
     explainVetoChart("RSI ATR",chartEvidence.analysis,{
       symbol:chartEvidence.symbol,interval:chartEvidence.interval,
     },ru):null;
-  const engineReply=symbol?currentPacket?
+  const engineReply=symbol?chartQuestionActive?
+    words(ru,"Здесь показаны наблюдения закрытых свечей. Оригинальный VETO Core не опрашивается для этого объяснения.",
+      "This answer uses completed-candle observations. Original VETO Core is not queried for this explanation."):
+    currentPacket?
     (intent.kind==="ENGINE"&&intent.representative?
       words(ru,"Проверка по BTC как примеру, не по всем активам. ","BTC is a sample, not the entire asset universe. "):"")+
     explainEngineReadOnly(currentPacket,ru):
