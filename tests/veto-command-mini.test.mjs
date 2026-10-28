@@ -12,6 +12,7 @@ import { selectChartReplayCutoff } from "../src/domain/veto-chart-replay.ts";
 import { chartCandleIndexAt } from "../src/domain/veto-chart-hit-test.ts";
 import { isExpectedHyperliquidCandle } from "../src/domain/veto-chart-source-identity.ts";
 import { createVetoCandleEvidenceCsv } from "../src/domain/veto-chart-evidence-export.ts";
+import { freshVetoChartAiHandoff } from "../src/domain/veto-chart-ai-handoff.ts";
 import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket } from "../src/domain/veto-engine-readonly.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
@@ -600,7 +601,7 @@ test("Pocket LIVE retains controls while hidden without polling or unverified pr
 
 test("Telegram source AI and full globe styles are loaded only when their tabs open", () => {
   assert.match(view,/import\("\.\/veto-source-ai"\)/);
-  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\}\/>/);
+  assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}\/>/);
   assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
   assert.match(sourceAi,/answerWorldQuestion\(/);
   assert.doesNotMatch(view,/import \{ useWorldEvents/);
@@ -929,8 +930,8 @@ test("Telegram AI preserves its question when switching tabs but stops polling w
  assert.match(view,/if \(next === "ai"\) setAiVisited\(true\)/);
  assert.match(view,/tab === "ai" \|\| aiVisited/);
  assert.match(view,/<div hidden=\{tab !== "ai"\}>/);
- assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\}\/>/);
- assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion,initialQuestionRevision=0 \}/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}\/>/);
+ assert.match(sourceAi,/export function SourceAI\(\{ ru,active=true,initialQuestion,initialQuestionRevision=0,initialChartEvidence=null \}/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\)return/);
  assert.match(sourceAi,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"\)\)/);
  assert.match(sourceAi,/\[question,symbol,engineRevision,active\]/);
@@ -956,11 +957,11 @@ test("missing core publication has a clear offline screen, never mock worker val
  assert.match(css,/\.vc-engine__standby/);
 });
 test("Chart to SourceAI passes chosen asset with correct Back history and no execution",()=>{
- assert.match(autoChartUI,/onAskAI\?:\(symbol:string\)=>void/);
- assert.match(autoChartUI,/onClick=\{\(\)=>onAskAI\(symbol\)\}/);
+ assert.match(autoChartUI,/onAskAI\?:\(symbol:string,handoff\?:VetoChartAiHandoff\)=>void/);
+ assert.match(autoChartUI,/onAskAI\(symbol,data&&analysis\?\{/);
  assert.match(autoChartUI,/className="vc-chart__ask-core"/);
  assert.match(view,/<VetoAutoChart ru=\{ru\} initialSymbol=\{chartSymbol\} selectionRevision=\{chartJumpRevision\}[\s\S]*?active=\{tab === "chart"\} onAskAI=\{openAIFor\}[\s\S]*?surface==="TELEGRAM"\?\{onOpenLive:/);
- assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\}\/>/);
+ assert.match(view,/<SourceAI ru=\{ru\} active=\{tab === "ai"\} initialQuestion=\{aiQuestion\} initialQuestionRevision=\{aiHandoffId\} initialChartEvidence=\{aiChartEvidence\}\/>/);
  assert.match(view,/navigate\("ai"\)/);
  assert.match(sourceAi,/setQuestion\(initialQuestion\.trim\(\)\.slice\(0,300\)\)/);
  assert.match(sourceAi,/\[initialQuestion,initialQuestionRevision\]/);
@@ -1199,4 +1200,30 @@ test("evidence CSV exports only fresh source-verified bars and hides future repl
  assert.match(autoChartUI,/replayAt!==null\?analysis\.at:undefined/);
  assert.match(autoChartUI,/className="vc-chart__export"/);
  assert.match(autoChartUI,/URL\.revokeObjectURL\(url\)/);
+});
+
+test("Chart research handoff is source-bound, expires and never authorizes an order",()=>{
+ const now=2_000_000_000_000,bars=fixtureChart("1h",90,now);
+ const analysis=analyzeAutoChart(bars);
+ assert.ok(analysis);
+ const item={symbol:"BTC",interval:"1h",source:"HYPERLIQUID_PUBLIC_CLOSED",
+   computedAt:now-1_000,expiresAt:now+34_000,analysis};
+ assert.equal(freshVetoChartAiHandoff(item,now,"BTC"),true);
+ assert.equal(freshVetoChartAiHandoff(item,now+34_000,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff(item,now,"ETH"),false);
+ assert.equal(freshVetoChartAiHandoff({...item,source:"UNKNOWN"},now,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff({...item,computedAt:now+12_000},now,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff({...item,analysis:{...analysis,latest:NaN}},now,"BTC"),false);
+ assert.equal(freshVetoChartAiHandoff(null,now,"BTC"),false);
+ assert.match(view,/const \[aiChartEvidence,setAiChartEvidence\]=useState<VetoChartAiHandoff\|null>\(null\)/);
+ assert.match(view,/setAiChartEvidence\(chartEvidence\?\?null\)/);
+ assert.match(view,/initialChartEvidence=\{aiChartEvidence\}/);
+ assert.match(autoChartUI,/source:"HYPERLIQUID_PUBLIC_CLOSED"/);
+ assert.match(autoChartUI,/computedAt:data\.computedAt,expiresAt:data\.expiresAt,analysis/);
+ assert.match(sourceAi,/freshVetoChartAiHandoff\(initialChartEvidence,clock,symbol\)/);
+ assert.match(sourceAi,/className="vc-ai-chart-evidence"/);
+ assert.match(sourceAi,/explainVetoChart\("EMA тренд"/);
+ assert.match(sourceAi,/explainVetoChart\("RSI ATR"/);
+ assert.match(sourceAi,/Chart.*Core|VETO Core/);
+ assert.doesNotMatch(sourceAi,/submitOrder\(|placeOrder\(/);
 });
