@@ -113,3 +113,15 @@ Corrective code in PR #689:
 - Homepage copy now emphasizes **markets, evidence, control**, while keeping missing Core/Trade signals fail-closed. Telegram page metadata identifies the VETO Intelligence Mini App, not EYE-only COMMAND.
 - Check via future *matching-SHA* fresh preview (not yet available): header actual mark, no `VETO COMMAND` in Telegram, exactly one EYE tab, no EYE-centric main, Chart/LIVE/AI/Agent tap targets, and same brand mark in companion Web header.
 - Static source contracts match, but this is NOT visual QA. Before sharing an up-to-date viewable link, independently confirm Vercel READY deployment git SHA equals PR HEAD and mobile browser works.
+
+## 28 October — VETO ATLAS visual-system uplift and independently tested HTML
+
+**In GitHub PR #689**: the Telegram opening screen now has an evidence-first Source Intelligence passport (explicit Hyperliquid on-demand, original VETO Core unverified), a market/source check shortcut to LIVE, revised product copy, and a responsive premium ATLAS visual layer. EYE remains a separate tab; this home does not become another EYE landing. Mobile adaptation at <=355px, <=520px, and desktop/Fold split >=700px is encoded in CSS. Source badges are intentionally static **policies**, not live telemetry; market health requires an actual network read. No order endpoint or authorization changed.
+
+**Standalone design/interaction artifact, separate from production build**:
+- `veto_intelligence_atlas_preview.html` is shared as a conversation HTML file, **not** deployed to Vercel or compiled from PR #689. It uses the exact canonical published VETO brand vectors.
+- Its optional user-initiated read-only browser data loaders use official Hyperliquid `candleSnapshot` (fully completed/validated OHLCV only), NASA EONET and USGS, explicitly failing closed on network/CORS denial. AI in this file is transparent local source-bound logic, **not** the original LLM or private VETO worker; Agent remains locked.
+- **Actually browser-tested** using Chromium at widths 320, 390, 768 and 1440 px: all six navigation tabs work, no horizontal overflow or page JS errors. API responses were mocked with deterministic test fixtures in a separate test browser to verify verified-bar chart rendering, OHLC candle inspector and source-grounded AI explanation, and separately NASA/USGS source links and event Q&A. These are **UI smoke tests**, not live network/API success claims.
+- Follow-up production QA still requires a current SHA Vercel preview, a complete TypeScript/Vite build and testing inside Android/iOS Telegram WebViews.
+
+Do not conflate an independent HTML visual prototype with original server-rendered Mini App. Do not send old Vercel SHA `27f557e8` as though it contained ATLAS.
