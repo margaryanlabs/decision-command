@@ -105,3 +105,19 @@
 }
 .vc-chart__ask-core svg:last-child{margin-left:auto}
 @media(hover:hover){.vc-chart__ask-core:hover{background:rgba(232,151,137,.21);border-color:rgba(244,161,138,.5)}}
+
+/* Evidence workspaces: carry the selected asset both ways without duplication. */
+.vc-chart__hero-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:9px;margin-top:17px}
+.vc-chart__hero-actions :is(.vc-chart__ask-core,.vc-chart__open-live){
+ flex:1 1 150px;min-width:0;margin:0;display:inline-flex;align-items:center;
+ justify-content:center;gap:8px;min-height:46px;padding:10px 12px;border-radius:12px;
+ font-size:11px;font-weight:770;text-align:center;
+}
+.vc-chart__hero-actions .vc-chart__open-live{
+ border:1px solid rgba(255,255,255,.16);color:#f2ecea;
+ background:rgba(255,255,255,.048);
+}
+.vc-chart__hero-actions .vc-chart__open-live:hover{background:rgba(255,255,255,.085)}
+.vc-chart__hero-actions :is(.vc-chart__ask-core,.vc-chart__open-live):focus-visible{
+ outline:2px solid #ffc7b4;outline-offset:2px;
+}
