@@ -13,6 +13,7 @@ import { chartCandleIndexAt } from "../src/domain/veto-chart-hit-test.ts";
 import { isExpectedHyperliquidCandle } from "../src/domain/veto-chart-source-identity.ts";
 import { createVetoCandleEvidenceCsv } from "../src/domain/veto-chart-evidence-export.ts";
 import { freshVetoChartAiHandoff } from "../src/domain/veto-chart-ai-handoff.ts";
+import { isChartEvidenceQuestion } from "../src/domain/veto-chart-ai-intent.ts";
 import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket } from "../src/domain/veto-engine-readonly.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
@@ -1234,8 +1235,8 @@ test("Chart research handoff is source-bound, expires and never authorizes an or
 });
 
 test("Chart-only AI never polls original Core while its independent clock expires evidence",()=>{
- assert.match(sourceAi,/const chartQuestionActive=Boolean\(chartContextOpen&&symbol&&question/);
- assert.match(sourceAi,/initialChartEvidence&&initialChartEvidence\.symbol===symbol/);
+ assert.match(sourceAi,/const chartQuestionActive=Boolean\(chartContextOpen&&initialChartEvidence&&question/);
+ assert.match(sourceAi,/isChartEvidenceQuestion\(question,initialChartEvidence\.symbol\)/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\|\|chartQuestionActive\)return/);
  assert.match(sourceAi,/const clock=usePublicEvidenceClock\(active&&Boolean\(symbol\)\)/);
  assert.match(sourceAi,/chartQuestionActive\?\s*chartEvidence\?/);
@@ -1257,7 +1258,7 @@ test("expired Chart evidence has an accessible return-to-asset action in VETO AI
 test("Chart AI follow-up questions stay on selected verified snapshot, Core requires explicit opt-in",()=>{
  assert.match(sourceAi,/const \[chartContextOpen,setChartContextOpen\]=useState\(false\)/);
  assert.match(sourceAi,/setChartContextOpen\(Boolean\(initialChartEvidence\)\)/);
- assert.match(sourceAi,/chartQuestionActive=Boolean\(chartContextOpen&&symbol&&question/);
+ assert.match(sourceAi,/chartQuestionActive=Boolean\(chartContextOpen&&initialChartEvidence&&question/);
  assert.match(sourceAi,/if\(!active\|\|!symbol\|\|chartQuestionActive\)return/);
  assert.match(sourceAi,/const chartResponse=chartEvidence\?/);
  assert.match(sourceAi,/explainVetoChart\(question,chartEvidence\.analysis/);
@@ -1270,4 +1271,19 @@ test("Chart AI follow-up questions stay on selected verified snapshot, Core requ
  assert.match(sourceAi,/symbol&&!chartQuestionActive\?<button/);
  assert.match(sourceAi,/setChartContextOpen\(false\);setQuestion\(q\)/);
  assert.match(visualCss,/\.vc-ai-chart-evidence__questions button/);
+});
+
+test("chart AI keeps technical follow-ups on selected instrument and routes unrelated questions",()=>{
+ for(const q of ["EMA","А RSI?","ATR","Fibonacci","поддержка и сопротивление","уровни","Свечи","trend BTC","BTC · RSI ATR"])
+  assert.equal(isChartEvidenceQuestion(q,"BTC"),true,q);
+ for(const q of ["", "Работает ли VETO Core?", "Какие землетрясения сейчас?",
+  "Что VETO говорит по BTC?","RSI ETH","EMA SOL","BTC и ETH RSI","Купить BTC","BTC новости"])
+  assert.equal(isChartEvidenceQuestion(q,"BTC"),false,q);
+ assert.equal(isChartEvidenceQuestion("RSI","UNKNOWN"),false);
+ assert.match(sourceAi,/const symbol=chartQuestionActive\?initialChartEvidence!\.symbol:/);
+ assert.match(sourceAi,/const keepChart=Boolean\(chartContextOpen&&initialChartEvidence&&/);
+ assert.match(sourceAi,/isChartEvidenceQuestion\(next,initialChartEvidence\.symbol\)/);
+ assert.match(sourceAi,/setChartContextOpen\(keepChart\)/);
+ assert.match(sourceAi,/className="vc-ai-chart-expired" role="status"/);
+ assert.doesNotMatch(sourceAi,/<p className="vc-ai-chart-expired"/);
 });
