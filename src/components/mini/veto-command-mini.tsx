@@ -86,8 +86,8 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
       <h1>{words(ru, "Рынок. Факты.\nКонтроль.", "Markets. Evidence.\nControl.")}</h1>
       <div className="vc-home-hairline" aria-hidden="true"/>
       <p>{words(ru,
-        "Рынок, данные и исследования VETO в одном пространстве. Выбирай инструмент — без лишних панелей и повторов.",
-        "Market observations, data and VETO research in one focused space. Open the tool you need, without duplicated panels.")}</p>
+        "Проверяемые наблюдения, автоматический анализ графиков и прозрачный контроль решений. Каждый инструмент — в своём пространстве.",
+        "Verifiable observations, automatic chart analysis and accountable controls. Every tool has a dedicated workspace.")}</p>
       <div className="vc-home-hero__actions-label"><span>01 / {words(ru,"ОСНОВНОЙ ИНСТРУМЕНТ","PRIMARY WORKSPACE")}</span><span>CHART / RESEARCH</span></div>
       <button className="vc-home-feature" type="button" onClick={() => navigate("chart")}>
         <span className="vc-home-feature-icon"><CandlestickChart size={27}/><span className="vc-home-feature-grid" aria-hidden="true"/></span>
@@ -105,11 +105,32 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
         <ArrowRight size={16}/>
       </button>
       <div className="vc-home-hero-foot">
-        <span><ShieldCheck size={14}/>{words(ru, "Исследования по данным", "Evidence-based research")}</span>
+        <span><ShieldCheck size={14}/>{words(ru, "Источник важнее прогноза", "Evidence before forecast")}</span>
         <span>{words(ru, "Без реальных ордеров", "No live orders")}</span>
       </div>
     </section>
 
+    <section className="vc-home-terminal" aria-label={words(ru,"Паспорт источников","Source passport")}>
+      <div className="vc-home-terminal__header">
+        <span className="vc-home-terminal__eyebrow"><Activity size={16}/> SOURCE INTELLIGENCE</span>
+        <span className="vc-home-terminal__mode">READ ONLY / NO ORDERS</span>
+      </div>
+      <div className="vc-home-terminal__body">
+        <div className="vc-home-terminal__primary">
+          <strong>{words(ru,"Источник прежде решения.","Evidence before a decision.")}</strong>
+          <p>{words(ru,
+            "Публичные свечи проверяются в LIVE и Chart. Статус оригинального VETO Core подтверждается только свежими публикациями, а не красивой анимацией.",
+            "Public candles are verified in LIVE and Chart. Original VETO Core status requires fresh publications, not visual decoration.")}</p>
+        </div>
+        <div className="vc-home-terminal__health">
+          <div><span className="vc-home-terminal__dot"/><span>HYPERLIQUID</span><b>{words(ru,"ПО ЗАПРОСУ","ON DEMAND")}</b></div>
+          <div><span className="vc-home-terminal__dot"/><span>VETO CORE</span><b>{words(ru,"НЕ ПОДТВЕРЖДЁН","UNVERIFIED")}</b></div>
+        </div>
+      </div>
+      <button type="button" className="vc-home-terminal__open" onClick={() => navigate("live")}>
+        {words(ru,"Проверить рыночный источник","Check market source")} <ArrowRight size={16}/>
+      </button>
+    </section>
     <div className="vc-home-section">
       <div className="vc-home-section-title"><span><i>02 / </i>{words(ru, "Пространство VETO", "Explore VETO")}</span>
         <small>{words(ru, "Каждый инструмент — отдельно", "Dedicated workspaces")}</small></div>
