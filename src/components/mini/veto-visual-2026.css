@@ -620,3 +620,148 @@
   color:#c8b2c8;background:rgba(161,137,164,.075);
   border-color:rgba(196,173,197,.16);
 }
+
+/* 17 — VETO ATLAS: meaningful evidence-first command center.
+   These are presentation refinements only; no inferred live state. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home{
+ gap:18px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-hero{
+ min-height:435px;padding:24px clamp(20px,4vw,31px) 21px;
+ background:
+  radial-gradient(ellipse 350px 300px at 94% 10%,rgba(117,62,66,.19),transparent 77%),
+  linear-gradient(140deg,#232026,#16171d 53%,#101216);
+ border-color:rgba(239,169,153,.19);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-orbit{
+ right:-45px;top:22px;opacity:.47;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-orbit__center{
+ border-radius:22px;background:#0b0c0f;inset:101px;
+ transform:rotate(-8deg);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-orbit__brand{
+ border-radius:15px;transform:rotate(8deg);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-edition{
+ margin-top:62px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-hero h1{
+ white-space:pre-line;font-size:clamp(37px,8.9vw,60px);
+ letter-spacing:-.073em;line-height:1.045;
+ max-width:470px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-hero p{
+ font-size:12px;line-height:1.78;max-width:445px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-feature{
+ border-radius:15px;min-height:86px;
+ background:linear-gradient(105deg,#573532,#2f252b 70%,#25232b);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-feature:hover{
+ border-color:rgba(255,201,179,.56);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-live-entry{
+ min-height:65px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal{
+ padding:20px;border-radius:21px;
+ background:linear-gradient(140deg,#1d1d24,#111319);
+ border:1px solid rgba(255,243,236,.105);
+ box-shadow:inset 0 1px rgba(255,255,255,.045);
+ display:flex;flex-direction:column;gap:17px;min-width:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__header{
+ display:flex;justify-content:space-between;gap:9px;align-items:center;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__eyebrow{
+ display:flex;align-items:center;gap:8px;
+ color:#dfa89c;font-size:10px;font-weight:810;letter-spacing:.13em;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__mode{
+ color:#8e8b96;letter-spacing:.08em;font-size:8px;font-weight:720;text-align:right;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__body{
+ display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+ gap:15px;align-items:start;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__primary strong{
+ display:block;font-size:21px;letter-spacing:-.05em;color:#eee7e2;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__primary p{
+ color:#a9a6ae;line-height:1.7;font-size:11px;margin:9px 0 0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health{
+ display:grid;gap:7px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health>div{
+ display:flex;align-items:center;gap:7px;min-width:0;
+ border:1px solid rgba(255,255,255,.065);border-radius:10px;
+ background:rgba(255,255,255,.017);padding:10px 9px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__dot{
+ height:6px;width:6px;flex:0 0 6px;background:#bd9f98;border-radius:50%;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health span:nth-child(2){
+ color:#b8b5c1;font-size:9px;letter-spacing:.04em;min-width:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health b{
+ color:#d2a89f;font-size:8px;font-weight:770;white-space:nowrap;margin-left:auto;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__open{
+ border:1px solid rgba(250,178,156,.28);border-radius:12px;
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;min-height:46px;padding:12px 14px;text-align:left;
+ background:rgba(248,153,126,.055);color:#e9b8a6;
+ font-size:11px;font-weight:750;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__open:hover{
+ background:rgba(248,153,126,.14);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-section-title{
+ margin-bottom:11px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-module{
+ min-height:165px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-status{
+ display:flex;align-items:flex-start;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] [hidden]{
+ display:none!important;
+}
+@media(min-width:700px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:15px;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-hero{grid-column:span 3;min-height:515px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal{grid-column:span 2;justify-content:space-between}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__body{
+  grid-template-columns:1fr;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-section,
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-status{grid-column:span 5}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__body{
+  grid-template-columns:1fr;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health{
+  grid-template-columns:1fr 1fr;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health>div{
+  flex-wrap:wrap;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health b{width:100%;margin:0 0 0 13px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-orbit{right:-97px;opacity:.33}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-edition{margin-top:51px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-hero h1{font-size:clamp(35px,9.3vw,43px)}
+}
+@media(max-width:355px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal{padding:16px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__mode{font-size:7px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health{grid-template-columns:1fr}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-terminal__health b{width:auto;margin-left:auto}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-orbit{right:-121px}
+}
