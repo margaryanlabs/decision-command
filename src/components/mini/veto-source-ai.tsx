@@ -26,10 +26,12 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
 }) {
   const [input, setInput] = useState("");
   const [question, setQuestion] = useState("");
+  const [chartContextOpen,setChartContextOpen]=useState(false);
   const [engineRevision,setEngineRevision]=useState(0);
   useEffect(()=>{
    if(typeof initialQuestion==="string"&&initialQuestion.trim()){
     setQuestion(initialQuestion.trim().slice(0,300));
+    setChartContextOpen(Boolean(initialChartEvidence));
     setInput("");
    }
   },[initialQuestion,initialQuestionRevision]);
@@ -37,7 +39,7 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
   const symbol=intent.kind==="ENGINE"?intent.symbol:null;
   // A Chart handoff is already a verified public candle snapshot. It must
   // never trigger or pretend to require the unrelated original VETO Core.
-  const chartQuestionActive=Boolean(symbol&&question&&question===initialQuestion&&
+  const chartQuestionActive=Boolean(chartContextOpen&&symbol&&question&&
     initialChartEvidence&&initialChartEvidence.symbol===symbol);
   const { events, feeds, refreshing } = useWorldEvents(Boolean(active&&question&&intent.kind==="WORLD"));
   const worldNow=usePublicEvidenceClock(active&&intent.kind==="WORLD",15_000);
@@ -93,9 +95,19 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
     explainVetoChart("RSI ATR",chartEvidence.analysis,{
       symbol:chartEvidence.symbol,interval:chartEvidence.interval,
     },ru):null;
+  const chartResponse=chartEvidence?
+    explainVetoChart(question,chartEvidence.analysis,{
+      symbol:chartEvidence.symbol,interval:chartEvidence.interval,
+    },ru):null;
+  const initialChartQuestion=chartQuestionActive&&question===initialQuestion;
   const engineReply=symbol?chartQuestionActive?
-    words(ru,"Здесь показаны наблюдения закрытых свечей. Оригинальный VETO Core не опрашивается для этого объяснения.",
-      "This answer uses completed-candle observations. Original VETO Core is not queried for this explanation."):
+    chartEvidence?initialChartQuestion?
+      words(ru,"Исследование выше основано на закрытых свечах. Для уровней, Fibonacci и индикаторов используй вопросы ниже.",
+        "The research above uses closed candles. Ask a follow-up about zones, Fibonacci or indicators below."):
+      chartResponse?.answer??null:
+      words(ru,"Срок действия наблюдений истёк. Обнови Chart для нового технического анализа.",
+        "Evidence expired. Refresh Chart to request new technical analysis."):
+  
     currentPacket?
     (intent.kind==="ENGINE"&&intent.representative?
       words(ru,"Проверка по BTC как примеру, не по всем активам. ","BTC is a sample, not the entire asset universe. "):"")+
@@ -119,8 +131,24 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
           <div className="vc-ai-chart-evidence__source"><ShieldCheck size={15}/> HYPERLIQUID / CLOSED CANDLES</div>
           <strong>{words(ru,"Исследование ","Research ")}{chartEvidence.symbol} · {chartEvidence.interval}</strong>
           <small>{new Date(chartEvidence.analysis.at).toISOString().replace("T"," ").slice(0,16)} UTC · {chartEvidence.analysis.count} {words(ru,"закрытых свечей","closed bars")}</small>
-          {chartStructure?<p>{chartStructure.answer}</p>:null}
-          {chartMomentum?<p>{chartMomentum.answer}</p>:null}
+          {initialChartQuestion&&chartStructure?<p>{chartStructure.answer}</p>:null}
+          {initialChartQuestion&&chartMomentum?<p>{chartMomentum.answer}</p>:null}
+          <div className="vc-ai-chart-evidence__questions" aria-label={words(ru,"Вопросы по графику","Chart follow-up questions")}>
+            {[
+              [words(ru,"Тренд / EMA","Trend / EMA"),"EMA тренд"],
+              [words(ru,"RSI / ATR","RSI / ATR"),"RSI ATR"],
+              [words(ru,"Уровни","Levels"),"поддержка сопротивление"],
+              ["Fibonacci","Fibonacci"],
+              [words(ru,"Источники","Sources"),"источники"],
+            ].map(([label,prompt])=>
+              <button key={prompt} type="button" onClick={()=>{
+                setQuestion(chartEvidence.symbol+" · "+prompt);setInput("");
+              }}>{label}</button>)}
+          </div>
+          <button type="button" className="vc-ai-chart-evidence__core"
+            onClick={()=>setChartContextOpen(false)}>
+            {words(ru,"Отдельно проверить VETO Core","Separately check original VETO Core")}<ArrowRight size={15}/>
+          </button>
           <div className="vc-ai-chart-evidence__caution">{words(ru,
             "Это отдельный технический анализ свечей, а не публикация оригинального VETO Core или сигнал на сделку.",
             "This is separate candle research, not an original VETO Core publication or trade signal.")}</div>
@@ -131,22 +159,24 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
             onClick={()=>onOpenChart(symbol)}>
             {words(ru,"Обновить график · ","Refresh chart · ")}{symbol}<ArrowRight size={15}/>
           </button>:null}</p>:null}
-        <div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>VETO AI / CORE</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
+        <div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>{chartQuestionActive?"VETO AI / CHART":"VETO AI / CORE"}</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
           words(ru,"Уточни актив: BTC, ETH, SOL или другой поддерживаемый. Без указанного актива VETO не подменяет рыночный вопрос случайными мировыми событиями и не выбирает BTC как прогноз.",
             "Specify an asset such as BTC, ETH or SOL. VETO will not substitute unrelated world events or invent a BTC market forecast.")
           :symbol?engineReply:result?.answer}</p>
         {intent.kind==="WORLD"&&result?.evidence.map(item=><a key={item.id} href={item.sourceUrl}
           target="_blank" rel="noopener noreferrer">{item.source} · {item.title.slice(0,80)} <ExternalLink size={13}/></a>)}
-        {symbol?<button type="button" className="vc-ai-recheck" disabled={engine.busy}
+        {symbol&&!chartQuestionActive?<button type="button" className="vc-ai-recheck" disabled={engine.busy}
           onClick={()=>setEngineRevision(x=>x+1)} aria-label={words(ru,"Проверить состояние VETO сейчас","Recheck VETO status now")}>
           {engine.busy?words(ru,"Проверяем…","Checking…"):words(ru,"Проверить ещё раз","Recheck now")}
         </button>:null}</div></> : null}
       {intent.kind==="WORLD" && Boolean(question) && !ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
       <div className="vc-ai-suggestions">
         {[words(ru,"Что VETO говорит по BTC?","What is VETO saying about BTC?"), words(ru,"Работает ли движок VETO?","Is VETO Engine operating?"), words(ru, "Какие события сейчас?", "Latest world events?"), words(ru, "Какие источники?", "Which sources?")].map(q =>
-          <button key={q} type="button" onClick={() => { setQuestion(q); setInput(""); if(q===question)setEngineRevision(x=>x+1); }}>{q}</button>)}
+          <button key={q} type="button" onClick={() => { setChartContextOpen(false);setQuestion(q);setInput(""); if(q===question)setEngineRevision(x=>x+1); }}>{q}</button>)}
       </div>
-      <form className="vc-ai-form" onSubmit={e => { e.preventDefault(); if (input.trim()) { const next=input.trim().slice(0,300);setQuestion(next);if(next===question)setEngineRevision(x=>x+1);setInput(""); } }}>
+      <form className="vc-ai-form" onSubmit={e => { e.preventDefault(); if (input.trim()) { const next=input.trim().slice(0,300);setQuestion(next);
+   if(next===question&&!chartQuestionActive)setEngineRevision(x=>x+1);
+   setInput(""); } }}>
         <Search size={18}/><input value={input} maxLength={300} onChange={e => setInput(e.target.value)} aria-label={words(ru, "Вопрос VETO", "Ask VETO")}
           placeholder={words(ru, "VETO, BTC, риски или события…", "VETO, BTC, risk or world events…")}/>
         <button type="submit" disabled={!input.trim()} aria-label={words(ru, "Отправить", "Send")}><ArrowRight size={19}/></button>
