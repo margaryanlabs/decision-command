@@ -3,7 +3,7 @@ import { AUTO_CHART_SYMBOLS } from "./veto-auto-chart-analysis.ts";
 /** A follow-up may reuse the user's still-current Chart evidence only when
  * it is about technical candle research, not unrelated Core or world status.
  */
-const chartTerms=/\b(?:ema|rsi|atr|fibonacci|fib|trend|candle|candles|chart|support|resistance|volume|pivot|indicator|indicators)\b|(?:фибоначчи|фиб|тренд|свеч|график|индикатор|уровн|поддержк|сопротивлен|волатильност|объ[её]м)/i;
+const chartTerms=/\b(?:ema|rsi|atr|fibonacci|fib|trend|candle|candles|chart|support|resistance|volume|pivot|indicator|indicators|source|sources|history|replay)\b|(?:фибоначчи|фиб|тренд|свеч|график|индикатор|уровн|поддержк|сопротивлен|волатильност|объ[её]м|источн|истори)/i;
 
 export function isChartEvidenceQuestion(question:string,selectedSymbol:string):boolean{
  const q=question.trim().slice(0,300);
