@@ -1,12 +1,14 @@
 /** Lazy, public VETO Eye source explanations for Telegram (no trading or user identity). */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowRight, BrainCircuit, ExternalLink, Info, Search } from "lucide-react";
+import { ArrowRight, BrainCircuit, ExternalLink, Info, Search, ShieldCheck } from "lucide-react";
 import { useWorldEvents } from "@/components/world/use-world-events";
 import { answerWorldQuestion } from "@/domain/veto-world-explainer";
 import { getVetoEngineReadOnly } from "./veto-engine-readonly.functions";
 import { explainEngineReadOnly,freshEnginePacket,type EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
 import { routeVetoAiQuestion } from "@/domain/veto-ai-route";
 import { usePublicEvidenceClock } from "./use-public-evidence-clock";
+import { explainVetoChart } from "@/domain/veto-chart-explainer";
+import { freshVetoChartAiHandoff,type VetoChartAiHandoff } from "@/domain/veto-chart-ai-handoff";
 
 const words=(ru:boolean,rus:string,eng:string)=>ru?rus:eng;
 function SectionHeading({kicker,title,body}:{kicker:string;title:string;body?:string}){
@@ -18,8 +20,9 @@ function Card({children,className=""}:{children:ReactNode;className?:string}){
   return <section className={"vc-card "+className}>{children}</section>;
 }
 
-export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevision=0 }: {
+export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevision=0,initialChartEvidence=null }: {
  ru:boolean;active?:boolean;initialQuestion?:string;initialQuestionRevision?:number;
+ initialChartEvidence?:VetoChartAiHandoff|null;
 }) {
   const [input, setInput] = useState("");
   const [question, setQuestion] = useState("");
@@ -76,6 +79,18 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
   const engineKey=question+"/"+symbol;
   const currentPacket=active&&engine.key===engineKey&&freshEnginePacket(engine.packet,clock)?
     engine.packet:null;
+  const chartQuestionActive=Boolean(symbol&&question&&question===initialQuestion&&initialChartEvidence);
+  const chartEvidence=chartQuestionActive&&symbol&&
+    freshVetoChartAiHandoff(initialChartEvidence,clock,symbol)?
+    initialChartEvidence:null;
+  const chartStructure=chartEvidence?
+    explainVetoChart("EMA тренд",chartEvidence.analysis,{
+      symbol:chartEvidence.symbol,interval:chartEvidence.interval,
+    },ru):null;
+  const chartMomentum=chartEvidence?
+    explainVetoChart("RSI ATR",chartEvidence.analysis,{
+      symbol:chartEvidence.symbol,interval:chartEvidence.interval,
+    },ru):null;
   const engineReply=symbol?currentPacket?
     (intent.kind==="ENGINE"&&intent.representative?
       words(ru,"Проверка по BTC как примеру, не по всем активам. ","BTC is a sample, not the entire asset universe. "):"")+
@@ -94,7 +109,20 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
         <p>{words(ru,"Спроси о BTC, состоянии VETO Engine, Market Safety или мировых событиях. Все ответы ограничены подтверждёнными публикациями.",
      "Ask about BTC, VETO Engine status, Market Safety or world events. Answers are limited to verifiable publications.")}</p>
       </div>
-      {question ? <><div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>VETO AI</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
+      {question ? <>{chartEvidence?<section className="vc-ai-chart-evidence"
+        aria-label={words(ru,"Проверенное исследование Auto Chart","Verified Auto Chart research")}>
+          <div className="vc-ai-chart-evidence__source"><ShieldCheck size={15}/> HYPERLIQUID / CLOSED CANDLES</div>
+          <strong>{words(ru,"Исследование ","Research ")}{chartEvidence.symbol} · {chartEvidence.interval}</strong>
+          <small>{new Date(chartEvidence.analysis.at).toISOString().replace("T"," ").slice(0,16)} UTC · {chartEvidence.analysis.count} {words(ru,"закрытых свечей","closed bars")}</small>
+          {chartStructure?<p>{chartStructure.answer}</p>:null}
+          {chartMomentum?<p>{chartMomentum.answer}</p>:null}
+          <div className="vc-ai-chart-evidence__caution">{words(ru,
+            "Это отдельный технический анализ свечей, а не публикация оригинального VETO Core или сигнал на сделку.",
+            "This is separate candle research, not an original VETO Core publication or trade signal.")}</div>
+        </section>:chartQuestionActive?<p className="vc-ai-chart-expired" role="status">{words(ru,
+          "Переданный анализ графика устарел. Открой Chart и обнови подтверждённые свечи.",
+          "The chart research snapshot expired. Open Chart and refresh verified candles.")}</p>:null}
+        <div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>VETO AI / CORE</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
           words(ru,"Уточни актив: BTC, ETH, SOL или другой поддерживаемый. Без указанного актива VETO не подменяет рыночный вопрос случайными мировыми событиями и не выбирает BTC как прогноз.",
             "Specify an asset such as BTC, ETH or SOL. VETO will not substitute unrelated world events or invent a BTC market forecast.")
           :symbol?engineReply:result?.answer}</p>
