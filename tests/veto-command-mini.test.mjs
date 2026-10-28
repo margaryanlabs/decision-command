@@ -1121,3 +1121,28 @@ test("Telegram home is a command center, not a second EYE landing page",()=>{
  assert.match(view,/tab === "eye" \? <OriginalEye/);
  assert.equal(TELEGRAM_NAV_TABS.filter(x=>x==="eye").length,1);
 });
+
+test("ATLAS home separates operational sources from market predictions",()=>{
+ const home=view.slice(view.indexOf("function WorldNow("),view.indexOf("function WebSignals("));
+ assert.match(home,/className="vc-home-terminal"/);
+ assert.match(home,/SOURCE INTELLIGENCE/);
+ assert.match(home,/HYPERLIQUID/);
+ assert.match(home,/VETO CORE/);
+ assert.match(home,/ПО ЗАПРОСУ/);
+ assert.match(home,/НЕ ПОДТВЕРЖДЁН/);
+ assert.match(home,/navigate\("live"\)/);
+ assert.match(home,/Рынок\. Факты\./);
+ assert.doesNotMatch(home,/navigate\("eye"\)|SOURCES READY|WORLD INTELLIGENCE|VETO EYE/);
+ assert.doesNotMatch(home,/placeOrder\(|executeOrder\(|Math\.random\(/);
+});
+test("ATLAS mobile and foldable styling provides genuinely responsive evidence layout",()=>{
+ assert.match(visualCss,/17 — VETO ATLAS/);
+ assert.match(visualCss,/\.vc-home-terminal__body/);
+ assert.match(visualCss,/\.vc-home-terminal__health/);
+ assert.match(visualCss,/\.vc-home-terminal__open/);
+ assert.match(visualCss,/@media\(min-width:700px\)/);
+ assert.match(visualCss,/@media\(max-width:520px\)/);
+ assert.match(visualCss,/@media\(max-width:355px\)/);
+ assert.match(visualCss,/\[hidden\]\{/);
+ assert.match(visualCss,/min-height:46px/);
+});
