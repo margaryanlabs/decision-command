@@ -343,7 +343,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
           <div hidden={tab !== "live"}>
             <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}>
               <VetoPocketLive ru={ru} initialSymbol={chartSymbol} selectionRevision={liveJumpRevision}
-                active={tab === "live"} onChart={asset => {
+                active={tab === "live"} onSymbolChange={setChartSymbol} onChart={asset => {
                   setChartSymbol(asset);setChartJumpRevision(x=>x+1);navigate("chart");
                 }}/>
             </Suspense></VetoMiniBoundary>
@@ -356,7 +356,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
                 active={tab === "chart"} onAskAI={openAIFor}
                 {...(surface==="TELEGRAM"?{onOpenLive:(asset:string) => {
                   setChartSymbol(asset);setLiveJumpRevision(x=>x+1);navigate("live");
-                }}:{})}/>
+                },onSymbolChange:setChartSymbol}:{})}/>
             </Suspense></VetoMiniBoundary>
           </div> : null}
         {tab === "eye" ? <OriginalEye ru={ru} surface={surface}/> : null}
