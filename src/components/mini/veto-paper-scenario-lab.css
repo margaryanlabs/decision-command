@@ -91,3 +91,18 @@
  border-radius:11px;background:#22232b;color:#daccc9;
  font-size:11px;line-height:1.55
 }
+
+/* Editing reloads only user assumptions into the form, not the saved snapshot.
+ * Saved scenarios remain immutable; no exchange order or write is performed. */
+.vc-paper-lab__record-actions{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.vc-paper-lab__record-actions .vc-paper-lab__load{
+ color:#efbfaf;font-size:10px;min-width:75px;border-radius:10px;
+ padding:0 9px;border:1px solid rgba(239,191,175,.18);
+ background:rgba(239,191,175,.055)
+}
+.vc-paper-lab__record-actions .vc-paper-lab__load:hover{
+ background:rgba(239,191,175,.13)
+}
+.vc-paper-lab__record-actions .vc-paper-lab__load span{font-size:10px;color:inherit}
+@media(max-width:355px){.vc-paper-lab__record-actions .vc-paper-lab__load span{display:none}
+ .vc-paper-lab__record-actions .vc-paper-lab__load{min-width:44px}}
