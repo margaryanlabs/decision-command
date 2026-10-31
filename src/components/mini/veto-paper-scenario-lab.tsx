@@ -1,8 +1,8 @@
 /** Web-only manual paper scenarios. Never reads live quotes, places orders or persists records. */
 import { useMemo, useRef, useState } from "react";
-import { Calculator, CircleAlert, ClipboardList, Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Calculator, CircleAlert, ClipboardList, Download, FileUp, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "@/domain/command-trade-workbench";
-import { serializePaperScenariosCsv } from "@/domain/veto-paper-scenario-export";
+import { serializePaperScenariosCsv, parsePaperScenariosCsv } from "@/domain/veto-paper-scenario-export";
 import "./veto-paper-scenario-lab.css";
 
 type Scenario = { id:number; assumptions:CommandManualTrade; result:CommandSizingPreview };
@@ -31,12 +31,30 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  const [journal,setJournal]=useState<Scenario[]>([]);
  const nextId=useRef(1);
  const [exportError,setExportError]=useState(false);
+ const [importError,setImportError]=useState(false);
+ const [importedCount,setImportedCount]=useState(0);
+ const fileInput=useRef<HTMLInputElement|null>(null);
  const assumptions=useMemo<CommandManualTrade>(()=>({
    symbol,side,entry:parse(entry),stop:parse(stop),target:parse(target),
    equityUsd:parse(equity),budgetPct:parse(risk),roundTripCostPct:parse(cost),
    leverageCap:parse(leverage),
  }),[symbol,side,entry,stop,target,equity,risk,cost,leverage]);
  const result=useMemo(()=>sizeCommandManualTrade(assumptions),[assumptions]);
+ const restoreCsv=async(file:File)=>{
+   try{
+     if(file.size<=0||file.size>32_768)throw Error("invalid CSV size");
+     const rows=parsePaperScenariosCsv(await file.text());
+     if(!rows)throw Error("invalid or inconsistent VETO CSV");
+     // Explicit user import replaces the current unsaved paper hypotheses.
+     // Existing IDs remain unique for subsequent additions.
+     nextId.current=Math.max(...rows.map(item=>item.id))+1;
+     setJournal(rows);
+     setImportError(false);setExportError(false);setImportedCount(rows.length);
+   }catch{
+     // Fail closed. Do not erase the existing session on an invalid import.
+     setImportError(true);setImportedCount(0);
+   }
+ };
  const exportCsv=()=>{
    const csv=serializePaperScenariosCsv(journal);
    if(!csv){setExportError(true);return;}
@@ -67,7 +85,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
    const id=nextId.current++;
    setJournal(prev=>prev.length>=MAX_SCENARIOS?prev:
      [{id,assumptions:{...assumptions},result:{...result}},...prev]);
-   setExportError(false);
+   setExportError(false);setImportedCount(0);setImportError(false);
  };
  return <section className="vc-paper-lab" aria-label={say(ru,"Бумажная лаборатория сценариев","Paper scenario laboratory")}>
    <header className="vc-paper-lab__header"><Calculator size={24}/>
@@ -134,15 +152,33 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
      "Not a backtest or realized P&L. Stop/target execution, liquidation, slippage, funding and gaps are not modeled. No trade execution.")}</p>
    <div className="vc-paper-lab__journal"><div className="vc-paper-lab__journal-head">
      <strong><ClipboardList size={16}/>{say(ru,"Локальные гипотезы","Session hypotheses")}</strong>
-     {journal.length?<div className="vc-paper-lab__journal-actions">
+     <input ref={fileInput} type="file" accept=".csv,text/csv" hidden
+       aria-label={say(ru,"Выбрать CSV лаборатории VETO","Choose VETO laboratory CSV")}
+       onChange={event=>{
+         const file=event.currentTarget.files?.[0];
+         event.currentTarget.value="";
+         if(file)void restoreCsv(file);
+       }}/>
+     <div className="vc-paper-lab__journal-actions">
+       <button type="button" className="vc-paper-lab__import" onClick={()=>fileInput.current?.click()}>
+         <FileUp size={15}/>{say(ru,"Импорт CSV","Import CSV")}
+       </button>
+       {journal.length?<>
        <button type="button" className="vc-paper-lab__download" onClick={exportCsv}>
          <Download size={15}/>{say(ru,"Экспорт CSV","Export CSV")}
        </button>
-       <button type="button" onClick={()=>{setJournal([]);setExportError(false);}}>
+       <button type="button" onClick={()=>{setJournal([]);setExportError(false);setImportError(false);setImportedCount(0);}}> 
          <Trash2 size={15}/>{say(ru,"Очистить","Clear")}
        </button>
-     </div>:null}
+       </>:null}
+     </div>
    </div>
+   {importError?<p className="vc-paper-lab__export-error" role="alert">{say(ru,
+     "Импорт отклонён: файл повреждён, не принадлежит VETO Paper Lab или суммы не совпадают с формулами Risk Desk.",
+     "Import rejected: invalid VETO Paper Lab file or values differ from Risk Desk calculations.")}</p>:null}
+   {importedCount>0?<p className="vc-paper-lab__import-success" role="status">
+     {say(ru,"Восстановлено сценариев: ","Restored scenarios: ")}{importedCount}.
+     {" "}{say(ru,"Только локальные гипотезы, не сделки.","Local hypotheses only; no trades.")}</p>:null}
    {exportError?<p className="vc-paper-lab__export-error" role="alert">
      {say(ru,"Невозможно выгрузить журнал. Проверьте данные или поддержку скачивания файлов в браузере.",
        "Cannot export the journal. Check the data or browser download support.")}
