@@ -1378,3 +1378,14 @@ test("Telegram focus without keyboard no longer hides rail or mobile navigation"
  assert.match(responsiveCss,/@media \(min-width:700px\)/);
  assert.doesNotMatch(webRoute,/veto-mini-responsive\.css/);
 });
+
+test("Source AI clears only its local question and does not mislabel asset requests as world intelligence",()=>{
+ assert.match(sourceAi,/intent\.kind==="NEEDS_ASSET"\?"VETO AI \/ ASSET NEEDED"/);
+ assert.match(sourceAi,/className="vc-ai-session-tools"/);
+ assert.match(sourceAi,/aria-label=\{words\(ru,"Начать новый вопрос","Start a new question"\)\}/);
+ assert.match(sourceAi,/setInput\(""\);setQuestion\(""\);setChartContextOpen\(false\)/);
+ assert.match(sourceAi,/enterKeyHint="send" autoComplete="off"/);
+ assert.match(responsiveCss,/\.vc-ai-session-tools button/);
+ assert.match(responsiveCss,/\.vc-ai-session-tools button:focus-visible/);
+ assert.doesNotMatch(sourceAi,/localStorage|sessionStorage|initDataUnsafe|submitOrder\(/);
+});
