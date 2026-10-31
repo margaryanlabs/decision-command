@@ -425,3 +425,44 @@ automated browser checks and actual Telegram touch QA remain mandatory.
   previously checked PR run. Official action checkout/setup-node pins
   resolve to released versions; this does not explain the startup failure.
   Do not merge or deploy until CI and device QA pass.
+
+## 1 November — Paper Lab integrity and edit/review UX
+
+- A saved WEB paper hypothesis can be loaded back into the manual form
+  for changes; this never edits the original saved journal entry, places
+  an order, requests a quote, or changes the evidence sources.
+- CSV scenario IDs now have a bounded range (1–1,000,000) so importing
+  an otherwise JavaScript-safe but enormous ID cannot overflow the next
+  client-generated scenario ID. The Save action disables at the bound.
+- Repeated rapid file selections have a monotonic import-request gate:
+  an older file read cannot replace the more recent selection. Existing
+  journal presence is checked against the latest committed React state
+  before asking to overwrite. Saving/deleting/clearing during an import
+  invalidates the older asynchronous file read.
+- The 8 committed pure CSV regression tests (using the original VETO Risk
+  Desk arithmetic after removing TypeScript syntax) passed in an
+  **isolated V8 harness**, not in a full build. Two new UI-only
+  static-contract tests also matched the current live source. This is
+  not browser QA, React integration testing, TypeScript typechecking,
+  or a verified GitHub Actions build.
+- Local environment includes Node 22 and tsc, but the connected private
+  repository cannot be cloned through network from that environment.
+  Do not claim a complete local build based on isolated tests.
+- Keep the original restrictions: no deployment, main merge, Supabase
+  mutation, paid CI retry, exchange order, broker connectivity, or
+  fabricated model-based trade recommendation.
+
+### Acceptance tests when runnable CI/preview becomes available
+
+1. Import file A, immediately select file B while A is still reading;
+   only B can be committed. Trigger a local edit/clear during file read;
+   the stale import must be ignored.
+2. Save a hypothesis, load it into the form, edit the price inputs,
+   and save another record. The first record must not mutate.
+3. Save eight scenarios and verify the cap, delete one and save a
+   replacement with a different ID, import a bounded high-ID record.
+4. On Android Chrome, iOS Safari and folded/unfolded displays, inspect
+   narrow buttons, safe areas, scrolling and browser download behavior.
+5. Full `npm run test:command-mini`, `npm run typecheck`, and app build
+   must run successfully before release. GitHub Actions remains a
+   `startup_failure` that occurs before jobs begin.
