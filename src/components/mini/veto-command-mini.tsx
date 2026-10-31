@@ -33,6 +33,8 @@ const VetoCommandDecisionFeed = lazy(async () => ({ default: (await import("./ve
 const VetoAutoChart = lazy(async () => ({ default: (await import("./veto-auto-chart")).VetoAutoChart }));
 const VetoPocketLive = lazy(async () => ({ default: (await import("./veto-pocket-live")).VetoPocketLive }));
 const SourceAI = lazy(async () => ({ default: (await import("./veto-source-ai")).SourceAI }));
+const VetoResearchNotebook = lazy(async () => ({ default: (await import("./veto-research-notebook")).VetoResearchNotebook }));
+const VetoPaperScenarioLab = lazy(async () => ({ default: (await import("./veto-paper-scenario-lab")).VetoPaperScenarioLab }));
 
 function LoadingStage({ ru, label }: { ru: boolean; label?: string }) {
   return <div className="vc-stage-loading" role="status" aria-live="polite">
@@ -183,14 +185,16 @@ function OriginalEye({ ru, surface }: { ru: boolean; surface: CommandSurface }) 
     </div> : null}
     <p className="vc-under-note"><ShieldCheck size={15}/>{words(ru, "Наблюдаемые события не доказывают причинную связь с изменением цен.", "Observed world events do not prove a causal link to price movements.")}</p></>;
 }
-function Agent({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
+function Agent({ ru, surface, currentSymbol }: { ru: boolean; surface: CommandSurface; currentSymbol: string }) {
   return <><SectionHeading kicker="VETO / AGENT" title={words(ru, "Контроль прежде действия.", "Control before action.")}
     body={words(ru, "Виртуальные агенты и реальная торговля не активируются автоматически в новом интерфейсе.", "Paper agents and live trading are not automatically activated by this interface.")}/>
     <Card className="vc-agent-card"><div className="vc-agent-shield"><Shield size={34}/></div><span className="vc-eyebrow">EXECUTION AUTHORITY</span>
       <h3>LOCKED</h3><p>{words(ru, "Ни один ордер не может быть отправлен через эту версию. Защитные правила оригинального VETO не изменены.", "This version cannot send any order. Original VETO safety gates remain unchanged.")}</p>
       <div className="vc-agent-stats"><span><ShieldCheck size={15}/> READ ONLY</span><span><LockKeyhole size={15}/> NO ORDERS</span></div>
     </Card>
-    {surface === "WEB" ? <a className="vc-highlight-link" href="/paper-trading"><Bot size={18}/>{words(ru, "Оригинальная лаборатория Paper Trading", "Original Paper Trading Lab")}<ChevronRight size={17}/></a> : null}
+    {surface === "TELEGRAM" ? <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Открываем дневник исследований", "Loading research notebook")} />}><VetoResearchNotebook ru={ru} currentSymbol={currentSymbol}/></Suspense></VetoMiniBoundary> :
+      <><VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Открываем лабораторию сценариев", "Loading scenario lab")} />}><VetoPaperScenarioLab ru={ru}/></Suspense></VetoMiniBoundary>
+        <a className="vc-highlight-link" href="/paper-trading"><Bot size={18}/>{words(ru, "Оригинальная лаборатория Paper Trading", "Original Paper Trading Lab")}<ChevronRight size={17}/></a></>}
     <div className="vc-under-note"><CircleHelp size={15}/>{words(ru, "Реальная торговля потребует отдельной авторизации биржи, серверного контроля и проверки безопасности.", "Live trading requires separate exchange authorization, server-side policy and security validation.")}</div>
   </>;
 }
@@ -218,6 +222,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [chartVisited, setChartVisited] = useState(false);
   const [liveVisited, setLiveVisited] = useState(false);
   const [aiVisited, setAiVisited] = useState(false);
+  const [agentVisited, setAgentVisited] = useState(false);
   const tabHistory=useRef<CommandTab[]>([]);
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -285,6 +290,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     if(previous==="chart")setChartVisited(true);
     if(previous==="live")setLiveVisited(true);
     if(previous==="ai")setAiVisited(true);
+    if(previous==="agent")setAgentVisited(true);
     setTab(previous);
     if(typeof window!=="undefined")window.scrollTo({top:0,behavior:"auto"});
   },[]);
@@ -296,6 +302,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
     if (next === "chart") setChartVisited(true);
     if (next === "live") setLiveVisited(true);
     if (next === "ai") setAiVisited(true);
+    if (next === "agent") setAgentVisited(true);
     setTab(next);
     if(typeof window!=="undefined")window.scrollTo({top:0,behavior:"auto"});
   };
@@ -371,7 +378,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
               setChartSymbol(asset);setChartJumpRevision(x=>x+1);navigate("chart");
             }}/></Suspense></VetoMiniBoundary>
         </div> : null}
-        {tab === "agent" ? <Agent ru={ru} surface={surface}/> : null}
+        {tab === "agent" || agentVisited ? <div hidden={tab !== "agent"}><Agent ru={ru} surface={surface} currentSymbol={chartSymbol}/></div> : null}
         {tab === "me" ? <MyVeto ru={ru} surface={surface}/> : null}
         <div className="vc-footer">{surface === "TELEGRAM" ? "VETO INTELLIGENCE" : "VETO COMMAND"} <span>·</span> {words(ru, "Информация, не гарантия результата", "Information, not a guarantee of performance")}</div>
       </main>
