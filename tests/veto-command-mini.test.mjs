@@ -1473,3 +1473,23 @@ test("Research laboratory is primary and autonomous execution stays secondary an
  assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
  assert.equal(commandFeatureEnabled("WEB","LIVE_ORDERS"),false);
 });
+
+
+test("web Paper Scenario Lab compares only saved assumptions and safely exports them",()=>{
+ assert.match(paperScenarioLab,/serializePaperScenariosCsv\(journal\)/);
+ assert.match(paperScenarioLab,/const csv=serializePaperScenariosCsv\(journal\)/);
+ assert.match(paperScenarioLab,/if\(!csv\)\{setExportError\(true\);return;\}/);
+ assert.match(paperScenarioLab,/new Blob\(\["\\uFEFF",csv\]/);
+ assert.match(paperScenarioLab,/URL\.createObjectURL\(/);
+ assert.match(paperScenarioLab,/URL\.revokeObjectURL\(url\)/);
+ assert.match(paperScenarioLab,/VETO_PAPER_hypothetical_scenarios\.csv/);
+ assert.match(paperScenarioLab,/className="vc-paper-lab__comparison" role="region" tabIndex=\{0\}/);
+ assert.match(paperScenarioLab,/<caption>\{say\(ru,"Сравнение предположений, не результатов сделок"/);
+ assert.match(paperScenarioLab,/journal\.length>1/);
+ assert.match(paperScenarioLab,/item\.result\.modeledLossPctEquity\.toFixed\(2\)/);
+ assert.match(paperScenarioLab,/item\.result\.rrAfterAssumedCosts/);
+ assert.match(paperScenarioLab,/className="vc-paper-lab__export-error" role="alert"/);
+ assert.match(paperScenarioLabCss,/\.vc-paper-lab__comparison/);
+ assert.match(paperScenarioLabCss,/overflow-x:auto/);
+ assert.doesNotMatch(paperScenarioLab,/getVetoAutoChart|fetch\(|placeOrder\(|submitOrder\(|localStorage|sessionStorage/);
+});
