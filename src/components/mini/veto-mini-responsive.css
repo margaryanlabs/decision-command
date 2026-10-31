@@ -131,3 +131,19 @@
 .vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-session-tools button:focus-visible{
   outline:2px solid #f5baa5;outline-offset:2px;
 }
+
+/* Telegram notebook first, concise execution notice second. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-agent-card--compact{
+ min-height:0;padding:17px 15px;gap:9px;
+ border-radius:15px;background:#17191f;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-agent-card--compact:before{display:none}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-agent-card--compact .vc-agent-shield{
+ width:46px;height:46px;border-radius:14px;margin:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-agent-card--compact h3{
+ font-size:21px;letter-spacing:.07em;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-agent-card--compact .vc-agent-stats{
+ margin-top:4px;justify-content:center;
+}
