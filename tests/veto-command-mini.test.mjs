@@ -1521,3 +1521,27 @@ test("Paper Scenario export checks canonical calculations and releases temporary
  assert.match(paperScenarioLab,/CSV скачивается лишь по вашему нажатию/);
  assert.doesNotMatch(exporter,/fetch\(|getVetoAutoChart|placeOrder\(|submitOrder\(|localStorage/);
 });
+
+
+test("WEB Paper Scenario Lab restores only a user-selected validated local CSV",()=>{
+ const csvModule=readFileSync(new URL("../src/domain/veto-paper-scenario-export.ts",import.meta.url),"utf8");
+ assert.match(csvModule,/export function parsePaperScenariosCsv\(/);
+ assert.match(csvModule,/input\.length>32_768/);
+ assert.match(csvModule,/lines\.length<2\|\|lines\.length>9/);
+ assert.match(csvModule,/lines\[0\]!==COLUMNS\.join\(","\)/);
+ assert.match(csvModule,/cols\[0\]!=="HYPOTHETICAL_NOT_EXECUTED"/);
+ assert.match(csvModule,/const calculated=sizeCommandManualTrade\(assumptions\)/);
+ assert.match(csvModule,/calculated\.netTargetGainUsd!==netTargetGainUsd/);
+ assert.match(csvModule,/serializePaperScenariosCsv\(entries\)\?entries:null/);
+ assert.match(paperScenarioLab,/parsePaperScenariosCsv\(await file\.text\(\)\)/);
+ assert.match(paperScenarioLab,/file\.size<=0\|\|file\.size>32_768/);
+ assert.match(paperScenarioLab,/type="file" accept="\.csv,text\/csv" hidden/);
+ assert.match(paperScenarioLab,/onClick=\{\(\)=>fileInput\.current\?\.click\(\)\}/);
+ assert.match(paperScenarioLab,/if\(journal\.length>0 && !window\.confirm/);
+ assert.match(paperScenarioLab,/setJournal\(rows\)/);
+ assert.match(paperScenarioLab,/nextId\.current=Math\.max\(\.\.\.rows\.map\(item=>item\.id\)\)\+1/);
+ assert.match(paperScenarioLab,/Импорт отклонён: файл повреждён/);
+ assert.match(paperScenarioLab,/Восстановлено сценариев/);
+ assert.match(paperScenarioLabCss,/\.vc-paper-lab__import-success/);
+ assert.doesNotMatch(paperScenarioLab,/fetch\(|FormData|submitOrder\(|placeOrder\(|sessionStorage|localStorage/);
+});
