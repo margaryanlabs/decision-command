@@ -1,0 +1,119 @@
+/** Web-only manual paper scenarios. Never reads live quotes, places orders or persists records. */
+import { useMemo, useState } from "react";
+import { Calculator, CircleAlert, ClipboardList, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "@/domain/command-trade-workbench";
+import "./veto-paper-scenario-lab.css";
+
+type Scenario = { id:number; assumptions:CommandManualTrade; result:CommandSizingPreview };
+const say=(ru:boolean,rus:string,en:string)=>ru?rus:en;
+const currency=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(n);
+const parse=(s:string)=>s.trim()?Number(s):NaN;
+const MAX_SCENARIOS=8;
+
+function Amount({label,value,onChange,placeholder}:{label:string;value:string;onChange:(s:string)=>void;placeholder?:string}){
+ return <label className="vc-paper-lab__field"><span>{label}</span>
+   <input type="number" step="any" inputMode="decimal" value={value} placeholder={placeholder??"—"}
+      onChange={e=>onChange(e.currentTarget.value)}/>
+ </label>;
+}
+
+export function VetoPaperScenarioLab({ru}:{ru:boolean}){
+ const [symbol,setSymbol]=useState("BTC");
+ const [side,setSide]=useState<"LONG"|"SHORT">("LONG");
+ const [entry,setEntry]=useState("");
+ const [stop,setStop]=useState("");
+ const [target,setTarget]=useState("");
+ const [equity,setEquity]=useState("");
+ const [risk,setRisk]=useState("1");
+ const [cost,setCost]=useState("");
+ const [leverage,setLeverage]=useState("1");
+ const [journal,setJournal]=useState<Scenario[]>([]);
+ const [nextId,setNextId]=useState(1);
+ const assumptions=useMemo<CommandManualTrade>(()=>({
+   symbol,side,entry:parse(entry),stop:parse(stop),target:parse(target),
+   equityUsd:parse(equity),budgetPct:parse(risk),roundTripCostPct:parse(cost),
+   leverageCap:parse(leverage),
+ }),[symbol,side,entry,stop,target,equity,risk,cost,leverage]);
+ const result=useMemo(()=>sizeCommandManualTrade(assumptions),[assumptions]);
+ const save=()=>{
+   if(!result||journal.length>=MAX_SCENARIOS)return;
+   setJournal(prev=>[{id:nextId,assumptions:{...assumptions},result:{...result}},...prev].slice(0,MAX_SCENARIOS));
+   setNextId(x=>x+1);
+ };
+ return <section className="vc-paper-lab" aria-label={say(ru,"Бумажная лаборатория сценариев","Paper scenario laboratory")}>
+   <header className="vc-paper-lab__header"><Calculator size={24}/>
+     <div><small>VETO / PAPER SCENARIO LAB</small>
+       <h3>{say(ru,"Проверь свой сценарий","Stress-test your own scenario")}</h3>
+       <p>{say(ru,"Вводите свои параметры. Используются существующие формулы VETO Risk Desk; данные рынка не подставляются и сделки не исполняются.",
+          "Enter your own assumptions. Uses existing VETO Risk Desk math; no market quote is supplied and no order can be executed.")}</p>
+     </div>
+   </header>
+   <div className="vc-paper-lab__boundary"><ShieldCheck size={16}/>
+      {say(ru,"Локальный расчёт · без аккаунта, биржи и сохранения · журнал исчезает при обновлении страницы",
+      "Local calculation · no account, exchange or persistence · journal clears on refresh")}</div>
+   <div className="vc-paper-lab__choice" role="group" aria-label={say(ru,"Сторона гипотезы","Hypothetical direction")}>
+     {(["LONG","SHORT"] as const).map(dir=><button type="button" key={dir}
+       aria-pressed={side===dir} onClick={()=>setSide(dir)}>{dir}</button>)}
+   </div>
+   <div className="vc-paper-lab__fields">
+     <label className="vc-paper-lab__field"><span>{say(ru,"Инструмент","Instrument")}</span>
+       <select value={symbol} onChange={e=>setSymbol(e.currentTarget.value)}>
+         {["BTC","ETH","SOL","XAU"].map(x=><option value={x} key={x}>{x}</option>)}
+       </select></label>
+     <Amount label={say(ru,"Капитал, USD","Equity, USD")} value={equity} onChange={setEquity} placeholder="1000"/>
+     <Amount label={say(ru,"Вход (гипотеза)","Assumed entry")} value={entry} onChange={setEntry}/>
+     <Amount label={say(ru,"Стоп (гипотеза)","Assumed stop")} value={stop} onChange={setStop}/>
+     <Amount label={say(ru,"Цель (гипотеза)","Assumed target")} value={target} onChange={setTarget}/>
+     <Amount label={say(ru,"Лимит риска, %","Risk budget, %")} value={risk} onChange={setRisk}/>
+     <Amount label={say(ru,"Издержки round-trip, %","Round-trip costs, %")} value={cost} onChange={setCost}/>
+     <label className="vc-paper-lab__field"><span>{say(ru,"Ограничение плеча","Leverage cap")}</span>
+       <select value={leverage} onChange={e=>setLeverage(e.currentTarget.value)}>
+         {[1,2,3,5,10].map(n=><option value={n} key={n}>{n}×</option>)}
+       </select></label>
+   </div>
+   {!result?<div className="vc-paper-lab__empty" role="status"><CircleAlert size={19}/>
+     <span>{say(ru,"Укажите все параметры. Для LONG стоп ниже входа, цель выше; для SHORT — наоборот. Комиссии нужно ввести явно.",
+       "Complete every field. LONG needs stop below entry and target above; SHORT reverses that. Enter the costs explicitly.")}</span>
+   </div>:<>
+     <div className="vc-paper-lab__results" aria-live="polite">
+       <div><small>{say(ru,"Условный объём позиции","Hypothetical notional")}</small><strong>{currency(result.notionalUsd)}</strong></div>
+       <div><small>{say(ru,"Убыток на стопе + издержки","Modeled stop loss + costs")}</small><strong className="loss">−{currency(result.worstStopLossUsd)}</strong></div>
+       <div><small>{say(ru,"Результат на цели − издержки","Modeled target after costs")}</small>
+         <strong>{result.netTargetGainUsd<0?"−":"+"}{currency(Math.abs(result.netTargetGainUsd))}</strong></div>
+       <div><small>{say(ru,"Reward / risk после издержек","Net reward / risk")}</small><strong>{result.rrAfterAssumedCosts}:1</strong></div>
+     </div>
+     <div className="vc-paper-lab__risk" data-exceeded={result.budgetExceeded}>
+       <CircleAlert size={16}/><span>{result.budgetExceeded?
+         say(ru,"Модельный риск превысил установленный лимит. Это не одобрение.",
+         "Modeled risk exceeds the user limit. This is not an approval."):
+         say(ru,"Расчётный риск в заданном лимите. Это не торговый допуск.",
+         "Modeled risk fits your limit. This is not a trading admission.")}
+         {" "}{say(ru,"Начальная маржа (условно): ","Indicative margin: ")}{currency(result.indicativeMarginUsd)}
+       </span>
+     </div>
+     <button type="button" className="vc-paper-lab__save" disabled={journal.length>=MAX_SCENARIOS} onClick={save}>
+       <Plus size={17}/>{say(ru,"Сохранить гипотезу в этой сессии","Keep hypothesis this session")}
+       <small>{journal.length}/{MAX_SCENARIOS}</small>
+     </button>
+   </>}
+   <p className="vc-paper-lab__caution">{say(ru,
+     "Это не бэктест и не подтверждённый P&L. Достижение стопа/цели, ликвидация, проскальзывание, funding и гэпы не моделируются. Сценарии не исполняются.",
+     "Not a backtest or realized P&L. Stop/target execution, liquidation, slippage, funding and gaps are not modeled. No trade execution.")}</p>
+   <div className="vc-paper-lab__journal"><div className="vc-paper-lab__journal-head">
+     <strong><ClipboardList size={16}/>{say(ru,"Локальные гипотезы","Session hypotheses")}</strong>
+     {journal.length?<button type="button" onClick={()=>setJournal([])}><Trash2 size={15}/>{say(ru,"Очистить","Clear")}</button>:null}
+   </div>
+   {journal.length?<ol>{journal.map(item=><li key={item.id}>
+     <div><b>{item.assumptions.symbol} · {item.assumptions.side}</b>
+       <button type="button" onClick={()=>setJournal(prev=>prev.filter(x=>x.id!==item.id))}
+         aria-label={say(ru,"Удалить гипотезу","Remove hypothesis")}><Trash2 size={16}/></button>
+     </div>
+     <span>{say(ru,"Условный объём","Notional")} {currency(item.result.notionalUsd)} ·
+       {say(ru," стоп-убыток "," stop risk ")}{currency(item.result.worstStopLossUsd)} ·
+       {say(ru," цель "," target ")}{currency(item.result.netTargetGainUsd)}</span>
+     <small>{say(ru,"Только гипотеза · не реальный результат","Hypothesis only · not realized performance")}</small>
+   </li>)}</ol>:<p>{say(ru,"Нет сохранённых сценариев. Фиктивная статистика доходности не создаётся.",
+       "No scenarios kept. No fictional performance history is generated.")}</p>}
+   </div>
+ </section>;
+}
