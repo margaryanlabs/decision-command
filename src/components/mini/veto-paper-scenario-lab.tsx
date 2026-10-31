@@ -1,8 +1,8 @@
 /** Web-only manual paper scenarios. Never reads live quotes, places orders or persists records. */
 import { useMemo, useRef, useState } from "react";
-import { Calculator, CircleAlert, ClipboardList, Download, FileUp, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Calculator, CircleAlert, ClipboardList, Download, FileUp, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "@/domain/command-trade-workbench";
-import { serializePaperScenariosCsv, parsePaperScenariosCsv } from "@/domain/veto-paper-scenario-export";
+import { serializePaperScenariosCsv, parsePaperScenariosCsv, MAX_PAPER_SCENARIO_ID } from "@/domain/veto-paper-scenario-export";
 import "./veto-paper-scenario-lab.css";
 
 type Scenario = { id:number; assumptions:CommandManualTrade; result:CommandSizingPreview };
@@ -29,6 +29,9 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  const [cost,setCost]=useState("");
  const [leverage,setLeverage]=useState("1");
  const [journal,setJournal]=useState<Scenario[]>([]);
+ const journalRef=useRef(journal);
+ journalRef.current=journal;
+ const importRequest=useRef(0);
  const nextId=useRef(1);
  const [exportError,setExportError]=useState(false);
  const [importError,setImportError]=useState(false);
@@ -41,13 +44,15 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  }),[symbol,side,entry,stop,target,equity,risk,cost,leverage]);
  const result=useMemo(()=>sizeCommandManualTrade(assumptions),[assumptions]);
  const restoreCsv=async(file:File)=>{
+   const request=++importRequest.current;
    try{
      if(file.size<=0||file.size>32_768)throw Error("invalid CSV size");
      const rows=parsePaperScenariosCsv(await file.text());
+     if(request!==importRequest.current)return;
      if(!rows)throw Error("invalid or inconsistent VETO CSV");
      // An imported journal replaces, rather than silently appends to,
      // the in-memory lab. Never destroy existing notes without permission.
-     if(journal.length>0 && !window.confirm(say(ru,
+     if(journalRef.current.length>0 && !window.confirm(say(ru,
        "Импорт заменит текущие гипотезы. Продолжить?",
        "Import replaces your current hypotheses. Continue?"))){
        setImportError(false);
@@ -58,6 +63,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
      setImportError(false);setExportError(false);setImportedCount(rows.length);
    }catch{
      // Fail closed. Do not erase the existing session on an invalid import.
+     if(request!==importRequest.current)return;
      setImportError(true);setImportedCount(0);
    }
  };
@@ -86,8 +92,16 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
      link?.remove();
    }
  };
+ const loadScenario=(scenario:Scenario)=>{
+   const a=scenario.assumptions;
+   setSymbol(a.symbol);setSide(a.side);setEntry(String(a.entry));
+   setStop(String(a.stop));setTarget(String(a.target));
+   setEquity(String(a.equityUsd));setRisk(String(a.budgetPct));
+   setCost(String(a.roundTripCostPct));setLeverage(String(a.leverageCap));
+   setExportError(false);setImportError(false);setImportedCount(0);
+ };
  const save=()=>{
-   if(!result||journal.length>=MAX_SCENARIOS)return;
+   if(!result||journal.length>=MAX_SCENARIOS||nextId.current>MAX_PAPER_SCENARIO_ID)return;
    const id=nextId.current++;
    setJournal(prev=>prev.length>=MAX_SCENARIOS?prev:
      [{id,assumptions:{...assumptions},result:{...result}},...prev]);
@@ -148,7 +162,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
        <p className="vc-paper-lab__caution" role="note">{say(ru,
          "Для короткой позиции убыток может превысить модельный стоп: гэп, проскальзывание и маржа здесь не рассчитываются.",
          "For a short position, losses may exceed the modeled stop; gaps, slippage and margin mechanics are not calculated.")}</p>:null}
-     <button type="button" className="vc-paper-lab__save" disabled={journal.length>=MAX_SCENARIOS} onClick={save}>
+     <button type="button" className="vc-paper-lab__save" disabled={journal.length>=MAX_SCENARIOS||nextId.current>MAX_PAPER_SCENARIO_ID} onClick={save}>
        <Plus size={17}/>{say(ru,"Сохранить гипотезу в этой сессии","Keep hypothesis this session")}
        <small>{journal.length}/{MAX_SCENARIOS}</small>
      </button>
@@ -211,8 +225,17 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
    </div>:null}
    {journal.length?<ol>{journal.map(item=><li key={item.id}>
      <div><b>{item.assumptions.symbol} · {item.assumptions.side}</b>
-       <button type="button" onClick={()=>{setJournal(prev=>prev.filter(x=>x.id!==item.id));setImportedCount(0);}}
-         aria-label={say(ru,"Удалить гипотезу","Remove hypothesis")}><Trash2 size={16}/></button>
+       <div className="vc-paper-lab__record-actions">
+         <button type="button" className="vc-paper-lab__load"
+           onClick={event=>{
+             loadScenario(item);
+             event.currentTarget.closest(".vc-paper-lab")?.scrollIntoView({behavior:"auto",block:"start"});
+           }} aria-label={say(ru,"Загрузить сценарий в форму","Load scenario into form")}>
+           <Pencil size={15}/><span>{say(ru,"Изменить","Edit")}</span>
+         </button>
+         <button type="button" onClick={()=>{setJournal(prev=>prev.filter(x=>x.id!==item.id));setImportedCount(0);}}
+           aria-label={say(ru,"Удалить гипотезу","Remove hypothesis")}><Trash2 size={16}/></button>
+       </div>
      </div>
      <span>{say(ru,"Условный объём","Notional")} {currency(item.result.notionalUsd)} ·
        {say(ru," стоп-убыток "," stop risk ")}{currency(item.result.worstStopLossUsd)} ·
