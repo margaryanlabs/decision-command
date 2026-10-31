@@ -147,3 +147,16 @@
 .vc-mini[data-veto-surface="TELEGRAM"] .vc-agent-card--compact .vc-agent-stats{
  margin-top:4px;justify-content:center;
 }
+
+/* Evidence truth in VETO AI — no green "online" indicator for absent sources. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-source-state{
+ display:flex;align-items:center;gap:9px;padding:10px 12px;
+ border-radius:12px;border:1px solid rgba(255,255,255,.1);
+ background:#202027;color:#c7babe;font-size:11px;line-height:1.5;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-source-state svg{
+ flex:0 0 auto;color:#e0ab99;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-source-state span{
+ min-width:0;overflow-wrap:anywhere;
+}
