@@ -53,3 +53,27 @@
 .vc-paper-lab :is(button,input,select):focus-visible{outline:2px solid #ffc0ad;outline-offset:2px}
 @media(max-width:430px){.vc-paper-lab{padding:15px}.vc-paper-lab__fields{grid-template-columns:1fr}
  .vc-paper-lab__results strong{font-size:15px}}
+
+/* Hypotheses only: comparison is descriptive, no simulated win rate. */
+.vc-paper-lab__journal-actions{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.vc-paper-lab__journal-actions button{white-space:nowrap;padding:0 9px}
+.vc-paper-lab__journal-actions button.vc-paper-lab__download{color:#f0c3b3}
+.vc-paper-lab__comparison{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+ border:1px solid rgba(255,255,255,.11);border-radius:13px;
+ scrollbar-width:thin;scrollbar-color:#66515d #181920}
+.vc-paper-lab__comparison:focus-visible{outline:2px solid #f7bca8;outline-offset:2px}
+.vc-paper-lab__comparison table{border-collapse:collapse;width:100%;min-width:570px;
+ font-size:11px;text-align:left;font-variant-numeric:tabular-nums}
+.vc-paper-lab__comparison caption{text-align:left;padding:11px 13px;
+ color:#dac7c4;caption-side:top;font-size:11px;font-weight:710;
+ background:#24242b}
+.vc-paper-lab__comparison th,.vc-paper-lab__comparison td{
+ padding:11px 12px;border-top:1px solid rgba(255,255,255,.085);
+ color:#d6d2da;white-space:nowrap}
+.vc-paper-lab__comparison thead th{font-size:9px;letter-spacing:.02em;
+ color:#a7a3ad;background:#24232b;font-weight:700}
+.vc-paper-lab__comparison tbody th{color:#f0cabc;font-weight:760}
+.vc-paper-lab__comparison tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
+.vc-paper-lab__export-error{margin:0;color:#ffc1ae;font-size:11px;line-height:1.6}
+@media(max-width:430px){.vc-paper-lab__journal-head{align-items:flex-start;flex-wrap:wrap}
+ .vc-paper-lab__journal-actions{width:100%;justify-content:flex-end}}
