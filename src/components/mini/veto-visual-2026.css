@@ -543,11 +543,9 @@
 .vc-mini[data-veto-surface="TELEGRAM"] .vc-chart__interactive .vc-chart__inspector{
  border-top:1px solid rgba(255,255,255,.09);margin:0;
 }
-@supports selector(.vc-mini:has(.vc-ai-form input:focus)){
- .vc-mini[data-veto-surface="TELEGRAM"]:has(.vc-ai-form input:focus) .vc-nav{
-  transform:translate(-50%,105%);pointer-events:none;
- }
-}
+/* Input focus alone must never hide navigation: a connected keyboard or
+   unfolded Fold does not occlude the viewport. The Telegram-only visual
+   viewport gate in veto-command-mini.tsx controls the mobile dock instead. */
 
 /* 13 — iOS Telegram focus behavior and minimum primary control targets. */
 .vc-mini[data-veto-surface="TELEGRAM"] :is(.vc-ai-form input,.vc-chart__question-form input){
