@@ -1,5 +1,5 @@
 /** A client-memory-only notebook. Not an agent, signal, data source or storage service. */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BookOpen, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import "./veto-research-notebook.css";
 
@@ -13,14 +13,14 @@ export function VetoResearchNotebook({ ru, currentSymbol }: { ru:boolean; curren
   const [topic,setTopic]=useState<ObservationTopic>("CHART");
   const [note,setNote]=useState("");
   const [records,setRecords]=useState<Observation[]>([]);
-  const [nextId,setNextId]=useState(1);
+  const nextId=useRef(1);
   const add=()=>{
     const value=note.trim().slice(0,300);
     if(!value || records.length>=MAX_NOTES)return;
-    setRecords(prev=>[{
-      id:nextId,topic,asset:topic==="CHART"?currentSymbol:"—",note:value,
-    },...prev].slice(0,MAX_NOTES));
-    setNextId(id=>id+1);
+    const id=nextId.current++;
+    setRecords(prev=>prev.length>=MAX_NOTES?prev:[{
+      id,topic,asset:topic==="CHART"?currentSymbol:"—",note:value,
+    },...prev]);
     setNote("");
   };
   return <section className="vc-notebook" aria-label={say(ru,"Исследовательский дневник","Research notebook")}>
