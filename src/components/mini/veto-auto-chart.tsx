@@ -253,9 +253,9 @@ function ChartQuestions({analysis,symbol,interval,ru}:{
  </section>;
 }
 
-export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active=true,onAskAI,onOpenLive}:{
+export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active=true,onAskAI,onOpenLive,onSymbolChange}:{
  ru:boolean;initialSymbol?:string;selectionRevision?:number;
- active?:boolean;onAskAI?:(symbol:string,handoff?:VetoChartAiHandoff)=>void;onOpenLive?:(symbol:string)=>void;
+ active?:boolean;onAskAI?:(symbol:string,handoff?:VetoChartAiHandoff)=>void;onOpenLive?:(symbol:string)=>void;onSymbolChange?:(symbol:string)=>void;
 }){
  const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
@@ -371,7 +371,7 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
     </div>:null}
    </header>
    <div className="vc-chart__market"><label>{t(ru,"Актив","Asset")}
-    <select value={symbol} onChange={e=>{setSymbol(e.currentTarget.value);setReplayAt(null);}}>
+    <select value={symbol} onChange={e=>{const next=e.currentTarget.value;if(!AUTO_CHART_SYMBOLS.some(s=>s===next))return;setSymbol(next);setReplayAt(null);onSymbolChange?.(next);}}>
      {AUTO_CHART_SYMBOLS.map(v=><option value={v} key={v}>{v}/USDT</option>)}</select><ChevronDown size={15}/></label>
     <button type="button" className={refreshing?"vc-chart__refreshing":""} disabled={refreshing} aria-label={t(ru,"Обновить","Refresh")} onClick={()=>setCycle(x=>x+1)}><RefreshCw size={19}/></button>
    </div>
