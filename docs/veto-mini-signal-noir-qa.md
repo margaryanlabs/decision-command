@@ -262,3 +262,16 @@ deployment, Telegram identity or billing.
 This is branch-only source work. No deployment, Supabase reconnect, Railway
 action, production merge, or live-trade authorization. Full TypeScript/build,
 automated browser checks and actual Telegram touch QA remain mandatory.
+
+### Source AI question workflow (31 October)
+- After answering, **New question** clears the local active question and
+  chart context only. It must not write user data, reset Supabase, call a
+  trading engine, or falsely present the previous answer as fresh.
+- The native keyboard action advertises **Send**. Pressing it uses the
+  existing evidence-grounded submit flow (no new LLM or trading permissions).
+- A financial question lacking an asset gets the **ASSET NEEDED** response
+  label, never a WORLD classification label on the visible answer.
+- Existing Chart → AI handoffs still select the exact observed snapshot,
+  and old chart evidence still expires instead of becoming a forecast.
+- Manually verify focus, blur, tap target, empty question and Russian/English
+  text in Telegram Android/iOS. App build/device validation is pending.
