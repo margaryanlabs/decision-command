@@ -108,7 +108,7 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
   aria-label={t(ru,"График: касание или стрелки влево/вправо выбирают свечу, Home и End переходят к краям",
     "Chart: tap or use left/right arrows to select a candle; Home and End jump to the edges")}>
   <svg viewBox="0 0 960 468" preserveAspectRatio="xMidYMid meet" role="img"
-   style={{touchAction:scrubMode?"none":"pan-x"}}
+   style={{touchAction:scrubMode?"none":"auto"}}
    onPointerDown={event=>{
     if(!scrubMode||!event.isPrimary)return;
     activePointer.current=event.pointerId;
