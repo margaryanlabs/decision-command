@@ -331,3 +331,38 @@ automated browser checks and actual Telegram touch QA remain mandatory.
   No actual signal, return, predictive win rate, order, broker API, auth
   or database write may be inferred from saved paper hypotheses.
 - Continue to require full TS/test/build and real Telegram device QA.
+
+## 31 October — Paper Scenario comparison and reproducible CSV
+
+- Web-only Paper Scenario Lab compares 2–8 **locally created** hypotheses
+  using the previously calculated net stop risk, modeled target net P&L,
+  modeled risk/equity and risk/reward. Rows never represent filled orders.
+- Users may download an explicitly named `VETO_PAPER_hypothetical_scenarios.csv`
+  with `record_type=HYPOTHETICAL_NOT_EXECUTED` on every row. Exports include
+  user assumptions, cost assumptions and already-modeled results, but no
+  synthetic win rates, realized P&L, backtested dates or trade IDs.
+- The independent CSV serializer rejects malformed/non-finite input,
+  identity mismatches, duplicate IDs, invalid stop/target direction,
+  unsupported leverage and CSV formula-like symbols. Empty export refuses.
+- Comparison table is horizontally scrollable and keyboard focusable on a
+  narrow device. Users must explicitly tap Export; no automatic download.
+- New executable regression fixtures are included in the existing
+  `test:command-mini` npm script, which is already part of `prebuild`.
+- Isolated source verification ran 4 committed test cases successfully in
+  an equivalent JS V8 harness (plus 10 supplementary checks). **This is
+  not** proof that the entire project passes Node/npm, TypeScript, Vite,
+  or Android/iOS/Fold/browser QA.
+- No paid CI run, deployment, Supabase/Railway write or main merge.
+
+### Required manual release checks
+1. Web: input all mandatory values and deliberately reverse stop/target,
+   enter NaN/large numbers, use zero or high assumed fees, and switch LONG/SHORT.
+   The UI must not provide simulated risk without valid inputs.
+2. Save two to eight independent hypotheticals; verify comparison uses
+   immutable snapshots even after changing the active form.
+3. Export CSV from a browser, inspect UTF-8 BOM, header count, CRLF and
+   `HYPOTHETICAL_NOT_EXECUTED` in every data row.
+4. Delete one row and clear all: comparison/export must match the updated
+   journal. Refresh the page: all journal data must disappear.
+5. Confirm Telegram excludes all scenario export and retains its separate
+   notes-only research journal and locked execution authority.
