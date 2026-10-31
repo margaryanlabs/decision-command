@@ -396,3 +396,32 @@ automated browser checks and actual Telegram touch QA remain mandatory.
 - Full test suite, typecheck, build, on-device Telegram keyboard/touch UX,
   CSV download in Safari and folded/unfolded layouts remain release gates.
 - Supabase, Vercel, Railway, live trading, `main` and deployment untouched.
+
+## 31 October — offline CSV restore (browser-only)
+
+- Paper Scenario Lab on `/command-web` can **manually import** one locally
+  saved VETO CSV. No user account, database read/write, exchange connection,
+  server upload, auth token or automatic save is introduced.
+- Import requires the exact 17-column `VETO_PAPER` export header and the
+  `HYPOTHETICAL_NOT_EXECUTED` marker on **every** row. Up to eight scenarios
+  and 32 KiB max file; optional UTF-8 BOM and LF line endings accepted.
+- Every imported financial result is recomputed against the original VETO
+  `sizeCommandManualTrade` Risk Desk. Unknown columns, malformed amounts,
+  duplicate IDs, CSV injection, wrong side/stop, mismatched reward/risk,
+  forged target P&L and incorrect budget flags fail closed.
+- A failed import leaves the current in-memory journal untouched. A valid
+  import asks for explicit confirmation before replacing an existing journal.
+  Newly entered scenarios receive IDs above imported IDs.
+- Neither importing nor exporting constitutes a backtest, fills, a market
+  prediction, user holdings or a valid execution signal.
+- Seven committed CSV import/export tests passed in an isolated JS V8 run
+  using source-compatible TypeScript-stripped Risk Desk, sizing and CSV
+  module functions. Full TypeScript, complete npm suite, production build
+  and browser/Telegram visual checks remain **unverified**.
+- Acceptance on browsers: export 2 scenarios, reload, import the same CSV,
+  confirm exact replay; modify one number in CSV, ensure refusal with
+  original journal unchanged; cancel overwrite, verify no data loss.
+- GitHub Actions still reports `startup_failure` and zero jobs for the
+  previously checked PR run. Official action checkout/setup-node pins
+  resolve to released versions; this does not explain the startup failure.
+  Do not merge or deploy until CI and device QA pass.
