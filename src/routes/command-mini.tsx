@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { VetoCommandMini } from "@/components/mini/veto-command-mini";
 import "@/components/mini/veto-command-mini.css";
 import "@/components/mini/veto-visual-2026.css";
+import "@/components/mini/veto-mini-responsive.css";
 
 /**
  * Telegram Mini App surface: public world observations / source-based AI only.
