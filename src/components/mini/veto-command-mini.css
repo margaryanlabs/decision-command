@@ -660,3 +660,17 @@
  min-height:44px;border:1px solid rgba(255,144,120,.3);border-radius:11px;
  background:rgba(255,145,125,.07);color:#eeb2a4;font-size:11px;font-weight:700}
 .vc-mini .vc-ai-recheck:disabled{opacity:.55;cursor:wait}
+
+/* WEB scenario lab remains the primary workspace; the lock is a notice. */
+.vc-mini[data-veto-surface="WEB"] .vc-agent-card--compact{
+ padding:17px;gap:8px;border-radius:14px;
+}
+.vc-mini[data-veto-surface="WEB"] .vc-agent-card--compact .vc-agent-shield{
+ width:44px;height:44px;border-radius:13px;margin:0;
+}
+.vc-mini[data-veto-surface="WEB"] .vc-agent-card--compact h3{
+ font-size:19px;letter-spacing:.08em;
+}
+.vc-mini[data-veto-surface="WEB"] .vc-agent-card--compact .vc-agent-stats{
+ margin-top:5px;justify-content:center;
+}
