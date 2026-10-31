@@ -227,3 +227,14 @@ deployment, Telegram identity or billing.
 - New CSS is imported only by `src/routes/command-mini.tsx` after Signal Noir.
 - GitHub Actions / full typecheck / build and physical-device acceptance remain
   required before release. Do not claim this branch is deployed or production-ready.
+
+### Unified market symbol continuity (31 October)
+- On Telegram LIVE select ETH, then use the bottom Chart tab: ETH should remain
+  selected even without using the special LIVE → Chart button.
+- On Chart select SOL, then use the bottom LIVE tab: SOL should remain selected.
+  Neither manual selection should write backend state or start hidden-screen polling.
+- Use Chart historical Replay, manually select another asset, and verify Replay
+  clears instead of applying the old symbol's cutoff to the new symbol.
+- Confirm a repeated explicit LIVE → Chart or Chart → LIVE handoff still wins
+  over stale tab state. No URL, account profile, Supabase write or trade authority.
+- Original `/command-web` has no new cross-tab propagation and is unchanged.
