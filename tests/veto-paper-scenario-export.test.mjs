@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { serializePaperScenariosCsv, parsePaperScenariosCsv } from "../src/domain/veto-paper-scenario-export.ts";
+import { serializePaperScenariosCsv, parsePaperScenariosCsv, MAX_PAPER_SCENARIO_ID } from "../src/domain/veto-paper-scenario-export.ts";
 import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
 
 const fixture=()=>{
@@ -129,4 +129,21 @@ test("restored multi-scenario CSV cannot smuggle tampered P&L, duplicates or ext
  columns[13]=String(Number(columns[13])+0.01);
  lines[2]=columns.join(",");
  assert.equal(parsePaperScenariosCsv(lines.join("\r\n")+"\r\n"),null);
+});
+
+
+test("local IDs are bounded before export and restore so future additions stay safe",()=>{
+ const sample=fixture();
+ const valid={...sample,id:MAX_PAPER_SCENARIO_ID};
+ const csv=serializePaperScenariosCsv([valid]);
+ assert.ok(csv);
+ assert.deepEqual(parsePaperScenariosCsv(csv),[valid]);
+ assert.equal(serializePaperScenariosCsv([{...sample,id:MAX_PAPER_SCENARIO_ID+1}]),null);
+ const overflow=csv.replace(
+   ","+MAX_PAPER_SCENARIO_ID+",BTC,LONG,",","+String(MAX_PAPER_SCENARIO_ID+1)+",BTC,LONG,",
+ );
+ assert.equal(parsePaperScenariosCsv(overflow),null);
+ assert.equal(parsePaperScenariosCsv(csv.replace(
+   ","+MAX_PAPER_SCENARIO_ID+",BTC,LONG,",",9007199254740991,BTC,LONG,",
+ )),null);
 });
