@@ -275,3 +275,45 @@ automated browser checks and actual Telegram touch QA remain mandatory.
   and old chart evidence still expires instead of becoming a forecast.
 - Manually verify focus, blur, tap target, empty question and Russian/English
   text in Telegram Android/iOS. App build/device validation is pending.
+
+## 31 October — Research Notebook / Paper Scenario Lab (branch-only)
+
+### Telegram `/command-mini` — research notebook, NOT trading
+- AGENT workspace opens the local **Research Notebook** before the compact
+  execution-locked notice. Chart is contextual asset text, not a verified
+  evidence link or claim that the VETO engine approved a hypothesis.
+- User writes up to 300 characters per manual note, chooses Chart/EYE/Manual,
+  and may keep 12 entries in the React session. Each item clearly indicates
+  it is a user note; deletion and clear-all are available. Refresh loses
+  everything. No network request, Supabase write, user account, local storage
+  or invented performance metrics.
+- Switching tabs preserves the notebook during the SPA session (lazy mount
+  after first open). Reloading does not preserve it. Notes must never be
+  promoted to verified candle research or signals.
+- Telegram remains excluded from `PAPER_AGENT`, `TRADE_PLAN` and
+  `LIVE_ORDERS` by the existing feature policy.
+
+### WEB `/command-web` — Paper Scenario Lab, not full Paper Trading
+- Reuses `sizeCommandManualTrade` and thus VETO's existing original
+  public risk-desk math for hypothetical equity, entry, stop, target,
+  risk-budget, fees and permitted leverage-cap scenarios.
+- NO market quote is auto-filled. All scenario values are user inputs,
+  with no default fee, return, stop price or target price.
+- Calculates hypothetical notional, stop+cost loss, target-after-cost
+  gain, modeled R/R and indicative margin; only a modeled warning,
+  never execution admission. Wrong-sided stops/targets or missing
+  assumptions show the empty form state.
+- Supports up to eight in-memory paper hypotheses with per-item delete
+  and clear-all. These are **not** trades or realized results.
+- Explicitly does NOT model liquidation, funding, gaps, guaranteed
+  stop execution or backtest performance. Original `/paper-trading`
+  remains a separate link; its backend and trading policies are unchanged.
+
+### Release gates
+- Inspect 320, 390, 699, 700 and 768 px viewports, Android/iPhone/Fold.
+  Verify 16px textarea/input sizing avoids unexpected iOS zoom, soft
+  keyboard hides bottom dock only when occluded, and navigation history
+  retains both notebooks without hidden polling.
+- Full Node suite, TypeScript typecheck, app build and Telegram device QA
+  still required. Existing CI startup failure is not repaired by these
+  branch-only features. Supabase, Railway, Vercel and `main` untouched.
