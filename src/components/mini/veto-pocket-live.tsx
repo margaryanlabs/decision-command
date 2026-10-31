@@ -16,8 +16,8 @@ const formatPrice=(value:number)=>new Intl.NumberFormat("en-US",{
  * Telegram LIVE is a public-observation desk, not a streaming trade feed.
  * The original Decision Engine remains disabled in this public surface.
  */
-export function VetoPocketLive({ru,onChart,initialSymbol="BTC",selectionRevision=0,active=true}:{
-  ru:boolean;onChart:(symbol:string)=>void;initialSymbol?:string;
+export function VetoPocketLive({ru,onChart,onSymbolChange,initialSymbol="BTC",selectionRevision=0,active=true}:{
+  ru:boolean;onChart:(symbol:string)=>void;onSymbolChange?:(symbol:string)=>void;initialSymbol?:string;
   selectionRevision?:number;active?:boolean;
 }) {
   const [symbol,setSymbol]=useState(()=>
@@ -95,7 +95,7 @@ export function VetoPocketLive({ru,onChart,initialSymbol="BTC",selectionRevision
     </header>
     <div className="vc-pocket-live__controls">
       <label><span>{words(ru,"Актив","Asset")}</span>
-        <select value={symbol} onChange={e=>setSymbol(e.currentTarget.value)}>
+        <select value={symbol} onChange={e=>{const next=e.currentTarget.value;if(!AUTO_CHART_SYMBOLS.some(s=>s===next))return;setSymbol(next);onSymbolChange?.(next);}}>
           {AUTO_CHART_SYMBOLS.map(asset=><option value={asset} key={asset}>{asset}/USDT</option>)}
         </select>
       </label>
