@@ -1,6 +1,6 @@
 /** Lazy, public VETO Eye source explanations for Telegram (no trading or user identity). */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowRight, BrainCircuit, ExternalLink, Info, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, BrainCircuit, ExternalLink, Info, RotateCcw, Search, ShieldCheck } from "lucide-react";
 import { useWorldEvents } from "@/components/world/use-world-events";
 import { answerWorldQuestion } from "@/domain/veto-world-explainer";
 import { getVetoEngineReadOnly } from "./veto-engine-readonly.functions";
@@ -168,7 +168,7 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
             onClick={()=>onOpenChart(symbol)}>
             {words(ru,"Обновить график · ","Refresh chart · ")}{symbol}<ArrowRight size={15}/>
           </button>:null}</div>:null}
-        <div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>{chartQuestionActive?"VETO AI / CHART":symbol?"VETO AI / CORE":"VETO AI / WORLD"}</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
+        <div className="vc-ai-user">{question}</div><div className="vc-ai-message"><b>{chartQuestionActive?"VETO AI / CHART":intent.kind==="NEEDS_ASSET"?"VETO AI / ASSET NEEDED":symbol?"VETO AI / CORE":"VETO AI / WORLD"}</b><p className="vc-ai-answer-text">{intent.kind==="NEEDS_ASSET"?
           words(ru,"Уточни актив: BTC, ETH, SOL или другой поддерживаемый. Без указанного актива VETO не подменяет рыночный вопрос случайными мировыми событиями и не выбирает BTC как прогноз.",
             "Specify an asset such as BTC, ETH or SOL. VETO will not substitute unrelated world events or invent a BTC market forecast.")
           :symbol?engineReply:result?.answer}</p>
@@ -179,6 +179,14 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
           {engine.busy?words(ru,"Проверяем…","Checking…"):words(ru,"Проверить ещё раз","Recheck now")}
         </button>:null}</div></> : null}
       {intent.kind==="WORLD" && !chartQuestionActive && Boolean(question) && !ready && !refreshing ? <p className="vc-under-note"><Info size={14}/>{words(ru, "Нет подтверждённых загрузок публичных источников.", "No public feeds have confirmed loading.")}</p> : null}
+      {question?<div className="vc-ai-session-tools">
+        <span>{words(ru,"Вопросы по проверяемым источникам","Source-grounded questions")}</span>
+        <button type="button" onClick={()=>{
+          setInput("");setQuestion("");setChartContextOpen(false);
+        }} aria-label={words(ru,"Начать новый вопрос","Start a new question")}>
+          <RotateCcw size={15}/>{words(ru,"Новый вопрос","New question")}
+        </button>
+      </div>:null}
       <div className="vc-ai-suggestions">
         {[words(ru,"Что VETO говорит по BTC?","What is VETO saying about BTC?"), words(ru,"Работает ли движок VETO?","Is VETO Engine operating?"), words(ru, "Какие события сейчас?", "Latest world events?"), words(ru, "Какие источники?", "Which sources?")].map(q =>
           <button key={q} type="button" onClick={() => { setChartContextOpen(false);setQuestion(q);setInput(""); if(q===question)setEngineRevision(x=>x+1); }}>{q}</button>)}
@@ -192,7 +200,7 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
         if(next===question&&!keepChart)setEngineRevision(x=>x+1);
         setInput("");
       } }}>
-        <Search size={18}/><input value={input} maxLength={300} onChange={e => setInput(e.target.value)} aria-label={words(ru, "Вопрос VETO", "Ask VETO")}
+        <Search size={18}/><input value={input} maxLength={300} enterKeyHint="send" autoComplete="off" onChange={e => setInput(e.target.value)} aria-label={words(ru, "Вопрос VETO", "Ask VETO")}
           placeholder={words(ru, "VETO, BTC, риски или события…", "VETO, BTC, risk or world events…")}/>
         <button type="submit" disabled={!input.trim()} aria-label={words(ru, "Отправить", "Send")}><ArrowRight size={19}/></button>
       </form>
