@@ -445,8 +445,8 @@ automated browser checks and actual Telegram touch QA remain mandatory.
   static-contract tests also matched the current live source. This is
   not browser QA, React integration testing, TypeScript typechecking,
   or a verified GitHub Actions build.
-- Local environment includes Node 22 and tsc, but the connected private
-  repository cannot be cloned through network from that environment.
+- Local environment includes Node 22 and tsc, but the connected
+  repository could not be cloned from that environment (DNS unavailable).
   Do not claim a complete local build based on isolated tests.
 - Keep the original restrictions: no deployment, main merge, Supabase
   mutation, paid CI retry, exchange order, broker connectivity, or
