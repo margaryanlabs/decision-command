@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { VetoChartAiHandoff } from "@/domain/veto-chart-ai-handoff";
+import { isMiniKeyboardOccluding } from "@/domain/command-mini-viewport";
 import {
   Activity, ArrowLeft, ArrowRight, Bot, BrainCircuit, ChevronRight,
   CandlestickChart, CircleHelp, Globe2, House, Info, LockKeyhole, Radar,
@@ -208,6 +209,7 @@ function MyVeto({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
 export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const [tab, setTab] = useState<CommandTab>("now");
   const [aiQuestion, setAiQuestion] = useState<string | undefined>(undefined);
+  const [keyboardOpen,setKeyboardOpen] = useState(false);
   const [aiChartEvidence,setAiChartEvidence]=useState<VetoChartAiHandoff|null>(null);
   const [aiHandoffId,setAiHandoffId]=useState(0);
   const [chartSymbol, setChartSymbol] = useState("BTC");
@@ -219,6 +221,45 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
   const tabHistory=useRef<CommandTab[]>([]);
   const { locale } = useI18n();
   const ru = locale === "ru";
+  // Telegram input mode: suppress the dock only when the on-screen keyboard
+  // actually occludes the viewport. An external keyboard or focused desktop
+  // input must not remove the navigation.
+  useEffect(()=>{
+    if(surface!=="TELEGRAM")return;
+    let baselineHeight=Math.max(window.innerHeight,window.visualViewport?.height??0);
+    let baselineWidth=window.innerWidth;
+    const measure=()=>{
+      const vp=window.visualViewport;
+      const width=window.innerWidth;
+      // New Fold posture / rotation: discard the prior viewport baseline.
+      if(Math.abs(width-baselineWidth)>64){
+        baselineWidth=width;
+        baselineHeight=Math.max(window.innerHeight,vp?.height??0);
+      }
+      const focused=document.activeElement;
+      const editing=focused instanceof HTMLElement &&
+        (focused.isContentEditable ||
+          focused.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, select'));
+      if(!editing)baselineHeight=Math.max(baselineHeight,window.innerHeight,vp?.height??0);
+      setKeyboardOpen(isMiniKeyboardOccluding({
+        editing,layoutHeight:window.innerHeight,visualHeight:vp?.height??window.innerHeight,
+        offsetTop:vp?.offsetTop??0,baselineHeight,
+      }));
+    };
+    measure();
+    window.addEventListener("resize",measure);
+    window.visualViewport?.addEventListener("resize",measure);
+    window.visualViewport?.addEventListener("scroll",measure);
+    document.addEventListener("focusin",measure);
+    document.addEventListener("focusout",measure);
+    return ()=>{
+      window.removeEventListener("resize",measure);
+      window.visualViewport?.removeEventListener("resize",measure);
+      window.visualViewport?.removeEventListener("scroll",measure);
+      document.removeEventListener("focusin",measure);
+      document.removeEventListener("focusout",measure);
+    };
+  },[surface]);
   const trading = commandFeatureEnabled(surface, "CRYPTO_DECISIONS");
   // Six tabs per surface. Telegram exposes read-only auto chart in place of
   // unavailable signal feed; original web feed and navigation stay intact.
@@ -276,7 +317,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
       window.Telegram?.WebApp?.BackButton?.offClick?.(handleBack);
     };
   },[surface,tab,goBack]);
-  return <div className="vc-mini" data-veto-surface={surface}>
+  return <div className="vc-mini" data-veto-surface={surface} data-keyboard-open={keyboardOpen ? "true" : "false"}>
     <div className="vc-frame">
       <header className="vc-header">
         <div className="vc-logo"><span className="vc-mark" aria-label="VETO">
