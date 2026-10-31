@@ -45,8 +45,14 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
      if(file.size<=0||file.size>32_768)throw Error("invalid CSV size");
      const rows=parsePaperScenariosCsv(await file.text());
      if(!rows)throw Error("invalid or inconsistent VETO CSV");
-     // Explicit user import replaces the current unsaved paper hypotheses.
-     // Existing IDs remain unique for subsequent additions.
+     // An imported journal replaces, rather than silently appends to,
+     // the in-memory lab. Never destroy existing notes without permission.
+     if(journal.length>0 && !window.confirm(say(ru,
+       "Импорт заменит текущие гипотезы. Продолжить?",
+       "Import replaces your current hypotheses. Continue?"))){
+       setImportError(false);
+       return;
+     }
      nextId.current=Math.max(...rows.map(item=>item.id))+1;
      setJournal(rows);
      setImportError(false);setExportError(false);setImportedCount(rows.length);
@@ -205,7 +211,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
    </div>:null}
    {journal.length?<ol>{journal.map(item=><li key={item.id}>
      <div><b>{item.assumptions.symbol} · {item.assumptions.side}</b>
-       <button type="button" onClick={()=>setJournal(prev=>prev.filter(x=>x.id!==item.id))}
+       <button type="button" onClick={()=>{setJournal(prev=>prev.filter(x=>x.id!==item.id));setImportedCount(0);}}
          aria-label={say(ru,"Удалить гипотезу","Remove hypothesis")}><Trash2 size={16}/></button>
      </div>
      <span>{say(ru,"Условный объём","Notional")} {currency(item.result.notionalUsd)} ·
