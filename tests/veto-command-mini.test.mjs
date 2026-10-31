@@ -1344,3 +1344,37 @@ test("manual asset selection stays in the shared Telegram research session acros
  assert.match(view,/setLiveJumpRevision\(x=>x\+1\);navigate\("live"\)/);
  assert.doesNotMatch(view,/submitOrder\(|placeOrder\(/);
 });
+
+test("mobile chart scrub mode is opt-in, source-bound and reversible",()=>{
+ assert.match(autoChartUI,/const \[scrubMode,setScrubMode\]=useState\(false\)/);
+ assert.match(autoChartUI,/const activePointer=useRef<number\|null>\(null\)/);
+ assert.match(autoChartUI,/style=\{\{touchAction:scrubMode\?"none":"auto"\}\}/);
+ assert.match(autoChartUI,/onPointerDown=\{event=>\{/);
+ assert.match(autoChartUI,/if\(!scrubMode\|\|!event\.isPrimary\)return/);
+ assert.match(autoChartUI,/activePointer\.current=event\.pointerId/);
+ assert.match(autoChartUI,/onPointerMove=\{event=>\{/);
+ assert.match(autoChartUI,/activePointer\.current!==event\.pointerId/);
+ assert.match(autoChartUI,/onPointerCancel=\{event=>\{/);
+ assert.match(autoChartUI,/onPointerUp=\{event=>\{/);
+ assert.match(autoChartUI,/inspectPointer\(event\.currentTarget,event\.clientX,event\.clientY\)/);
+ assert.match(autoChartUI,/const matrix=svg\.getScreenCTM\(\)/);
+ assert.match(autoChartUI,/chartCandleIndexAt\(px,py,visible\.length\)/);
+ assert.match(autoChartUI,/setSelectedAt\(previous=>previous===bar\.at\?previous:bar\.at\)/);
+ assert.match(autoChartUI,/aria-pressed=\{scrubMode\}/);
+ assert.match(autoChartUI,/setScrubMode\(value=>!value\)/);
+ assert.match(autoChartUI,/onClick=\{\(\)=>setSelectedAt\(last\.at\)\}/);
+ assert.match(autoChartUI,/disabled=\{selectedAt===last\.at\}/);
+ assert.match(autoChartUI,/className="vc-chart__inspect-hint"/);
+ assert.match(responsiveCss,/\.vc-chart__scrub-toggle\[aria-pressed="true"\]/);
+ assert.match(responsiveCss,/\.vc-chart__inspect-actions button:focus-visible/);
+ assert.match(responsiveCss,/min-height:44px/);
+ assert.doesNotMatch(autoChartUI,/submitOrder\(|placeOrder\(|executeOrder\(/);
+});
+test("Telegram focus without keyboard no longer hides rail or mobile navigation",()=>{
+ assert.doesNotMatch(visualCss,/:has\(\.vc-ai-form input:focus\) \.vc-nav/);
+ assert.match(view,/data-keyboard-open=\{keyboardOpen \? "true" : "false"\}/);
+ assert.match(responsiveCss,/data-keyboard-open="true"\] \.vc-nav/);
+ assert.match(responsiveCss,/@media \(max-width:699px\)/);
+ assert.match(responsiveCss,/@media \(min-width:700px\)/);
+ assert.doesNotMatch(webRoute,/veto-mini-responsive\.css/);
+});
