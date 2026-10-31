@@ -238,3 +238,27 @@ deployment, Telegram identity or billing.
 - Confirm a repeated explicit LIVE → Chart or Chart → LIVE handoff still wins
   over stale tab state. No URL, account profile, Supabase write or trade authority.
 - Original `/command-web` has no new cross-tab propagation and is unchanged.
+
+## 31 October — precise touch inspection (no runtime infrastructure)
+
+- Chart defaults to normal touch scrolling; a single tap still selects an
+  existing, source-verified closed candle and updates the stationary OHLCV tray.
+- **Mode: inspect** is an explicit, accessible toggle. While active, drag a
+  finger/stylus along the visible candle plot to move the crosshair through
+  actual bars. Pointer cancellation or release ends the drag. A second tap on
+  the toggle returns normal horizontal/vertical scrolling.
+- **Latest candle** means the last verified *completed* bar in the current
+  historical/window context. It is not an exchange execution price.
+- Swipes in ordinary mode must never trap vertical page scrolling. In inspect
+  mode pointer mapping uses the current SVG screen matrix and verified source
+  indexes. Out-of-plot hits never fabricate bars.
+- Real-device checks required: Android Telegram (320/390px), iOS Telegram,
+  Fold folded/unfolded, rotate while touching, reduced motion, source timeout,
+  switching symbol/timeframe/replay, software keyboard and external keyboard.
+- Previous `:has(input:focus)` navigation-hiding CSS was removed: focus
+  alone is not evidence that the software keyboard overlaps content.
+  The measured keyboard gate remains limited to narrow Telegram screens.
+
+This is branch-only source work. No deployment, Supabase reconnect, Railway
+action, production merge, or live-trade authorization. Full TypeScript/build,
+automated browser checks and actual Telegram touch QA remain mandatory.
