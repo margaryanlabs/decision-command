@@ -112,7 +112,7 @@ export function parsePaperScenariosCsv(input:string):VetoPaperScenario[]|null{
   const [
    entry,stop,target,equityUsd,budgetPct,roundTripCostPct,leverageCap,
    notionalUsd,worstStopLossUsd,netTargetGainUsd,rrAfterAssumedCosts,modeledLossPctEquity,
-  ]=v as number[];
+  ]=v as [number,number,number,number,number,number,number,number,number,number,number,number];
   const assumptions:CommandManualTrade={
    symbol,side,entry,stop,target,equityUsd,budgetPct,
    roundTripCostPct,leverageCap,
