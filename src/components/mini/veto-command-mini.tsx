@@ -149,8 +149,8 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
         <button type="button" className="vc-home-module vc-home-module--agent" onClick={() => navigate("agent")}>
           <span className="vc-home-module-icon"><Bot size={23}/></span>
           <strong>VETO AGENT</strong>
-          <small>{words(ru,"Контроль полномочий · исполнение отключено",
-            "Execution controls · orders disabled")}</small>
+          <small>{words(ru,"Дневник наблюдений · исполнение отключено",
+            "Research notebook · orders disabled")}</small>
           <span className="vc-home-module-open">{words(ru,"Открыть","Open")}<ArrowRight size={14}/></span>
         </button>
       </div>
@@ -186,16 +186,25 @@ function OriginalEye({ ru, surface }: { ru: boolean; surface: CommandSurface }) 
     <p className="vc-under-note"><ShieldCheck size={15}/>{words(ru, "Наблюдаемые события не доказывают причинную связь с изменением цен.", "Observed world events do not prove a causal link to price movements.")}</p></>;
 }
 function Agent({ ru, surface, currentSymbol }: { ru: boolean; surface: CommandSurface; currentSymbol: string }) {
-  return <><SectionHeading kicker="VETO / AGENT" title={words(ru, "Контроль прежде действия.", "Control before action.")}
-    body={words(ru, "Виртуальные агенты и реальная торговля не активируются автоматически в новом интерфейсе.", "Paper agents and live trading are not automatically activated by this interface.")}/>
-    <Card className="vc-agent-card"><div className="vc-agent-shield"><Shield size={34}/></div><span className="vc-eyebrow">EXECUTION AUTHORITY</span>
-      <h3>LOCKED</h3><p>{words(ru, "Ни один ордер не может быть отправлен через эту версию. Защитные правила оригинального VETO не изменены.", "This version cannot send any order. Original VETO safety gates remain unchanged.")}</p>
-      <div className="vc-agent-stats"><span><ShieldCheck size={15}/> READ ONLY</span><span><LockKeyhole size={15}/> NO ORDERS</span></div>
-    </Card>
+  return <><SectionHeading kicker="VETO / RESEARCH LAB"
+    title={words(ru, "Лаборатория VETO", "VETO Research Lab")}
+    body={words(ru,
+      "Проверка собственных гипотез без торговых разрешений. Исследовательские заметки и расчёты не заменяют оригинальный Decision Engine.",
+      "Explore your own hypotheses without trade authority. Research notes and scenario calculations are not the original Decision Engine.")}/>
     {surface === "TELEGRAM" ? <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Открываем дневник исследований", "Loading research notebook")} />}><VetoResearchNotebook ru={ru} currentSymbol={currentSymbol}/></Suspense></VetoMiniBoundary> :
       <><VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru, "Открываем лабораторию сценариев", "Loading scenario lab")} />}><VetoPaperScenarioLab ru={ru}/></Suspense></VetoMiniBoundary>
         <a className="vc-highlight-link" href="/paper-trading"><Bot size={18}/>{words(ru, "Оригинальная лаборатория Paper Trading", "Original Paper Trading Lab")}<ChevronRight size={17}/></a></>}
-    <div className="vc-under-note"><CircleHelp size={15}/>{words(ru, "Реальная торговля потребует отдельной авторизации биржи, серверного контроля и проверки безопасности.", "Live trading requires separate exchange authorization, server-side policy and security validation.")}</div>
+    <Card className="vc-agent-card vc-agent-card--compact">
+      <div className="vc-agent-shield"><Shield size={26}/></div>
+      <span className="vc-eyebrow">EXECUTION AUTHORITY</span>
+      <h3>LOCKED</h3><p>{words(ru,
+        "Реальные ордера и автономные агенты здесь отключены. Данные этой лаборатории не отправляются на биржу.",
+        "Real orders and autonomous agents are disabled. Nothing in this lab is sent to an exchange.")}</p>
+      <div className="vc-agent-stats"><span><ShieldCheck size={15}/> READ ONLY</span><span><LockKeyhole size={15}/> NO ORDERS</span></div>
+    </Card>
+    <div className="vc-under-note"><CircleHelp size={15}/>{words(ru,
+      "Для настоящего исполнения потребуются отдельная авторизация биржи, серверные проверки и контроль риска.",
+      "Live execution requires separate exchange authorization, server-side verification and risk controls.")}</div>
   </>;
 }
 function MyVeto({ ru, surface }: { ru: boolean; surface: CommandSurface }) {
