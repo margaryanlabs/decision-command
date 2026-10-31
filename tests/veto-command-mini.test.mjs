@@ -41,6 +41,10 @@ const pulse = readFileSync(new URL("../src/components/mini/veto-source-pulse.tsx
 const telegramRoute = readFileSync(new URL("../src/routes/command-mini.tsx", import.meta.url), "utf8");
 const webRoute = readFileSync(new URL("../src/routes/command-web.tsx", import.meta.url), "utf8");
 const visualCss = readFileSync(new URL("../src/components/mini/veto-visual-2026.css", import.meta.url), "utf8");
+const researchNotebook=readFileSync(new URL("../src/components/mini/veto-research-notebook.tsx",import.meta.url),"utf8");
+const researchNotebookCss=readFileSync(new URL("../src/components/mini/veto-research-notebook.css",import.meta.url),"utf8");
+const paperScenarioLab=readFileSync(new URL("../src/components/mini/veto-paper-scenario-lab.tsx",import.meta.url),"utf8");
+const paperScenarioLabCss=readFileSync(new URL("../src/components/mini/veto-paper-scenario-lab.css",import.meta.url),"utf8");
 const responsiveCss = readFileSync(new URL("../src/components/mini/veto-mini-responsive.css", import.meta.url), "utf8");
 
 test("Telegram is source/world-only: no crypto decisions, no trade plan, no paper or live trading", () => {
@@ -1388,4 +1392,57 @@ test("Source AI clears only its local question and does not mislabel asset reque
  assert.match(responsiveCss,/\.vc-ai-session-tools button/);
  assert.match(responsiveCss,/\.vc-ai-session-tools button:focus-visible/);
  assert.doesNotMatch(sourceAi,/localStorage|sessionStorage|initDataUnsafe|submitOrder\(/);
+});
+
+
+test("Telegram notebook is a real client-only workspace, not an activated execution agent",()=>{
+ assert.equal(commandFeatureEnabled("TELEGRAM","PAPER_AGENT"),false);
+ assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
+ assert.match(view,/const VetoResearchNotebook = lazy\(async/);
+ assert.match(view,/import\("\.\/veto-research-notebook"\)/);
+ assert.match(view,/surface === "TELEGRAM" \? <VetoMiniBoundary/);
+ assert.match(view,/<VetoResearchNotebook ru=\{ru\} currentSymbol=\{currentSymbol\}\/>/);
+ assert.match(view,/const \[agentVisited, setAgentVisited\] = useState\(false\)/);
+ assert.match(view,/if \(next === "agent"\) setAgentVisited\(true\)/);
+ assert.match(view,/tab === "agent" \|\| agentVisited \? <div hidden=\{tab !== "agent"\}>/);
+ assert.match(view,/<h3>LOCKED<\/h3>/);
+ assert.match(researchNotebook,/const MAX_NOTES=12/);
+ assert.match(researchNotebook,/const \[records,setRecords\]=useState<Observation\[\]>\(\[\]\)/);
+ assert.match(researchNotebook,/note\.trim\(\)\.slice\(0,300\)/);
+ assert.match(researchNotebook,/topic==="CHART"\?currentSymbol:"—"/);
+ assert.match(researchNotebook,/setRecords\(prev=>prev\.filter\(x=>x\.id!==record\.id\)\)/);
+ assert.match(researchNotebook,/setRecords\(\[\]\)/);
+ assert.match(researchNotebook,/личная заметка/);
+ assert.match(researchNotebook,/после перезагрузки/);
+ assert.match(researchNotebookCss,/font-size:16px/);
+ assert.doesNotMatch(researchNotebook,/fetch\(|localStorage|sessionStorage|submitOrder\(|placeOrder\(|initDataUnsafe/);
+});
+
+test("Web-only paper scenario lab reuses original VETO Risk Desk, never brokers or fabricated PnL",()=>{
+ assert.equal(commandFeatureEnabled("WEB","LIVE_ORDERS"),false);
+ assert.match(view,/const VetoPaperScenarioLab = lazy\(async/);
+ assert.match(view,/import\("\.\/veto-paper-scenario-lab"\)/);
+ assert.match(view,/<VetoPaperScenarioLab ru=\{ru\}\/>/);
+ assert.match(view,/surface === "TELEGRAM" \? <VetoMiniBoundary[\s\S]*?:\s*<><VetoMiniBoundary/);
+ assert.match(view,/href="\/paper-trading"/);
+ assert.match(paperScenarioLab,/sizeCommandManualTrade\(assumptions\)/);
+ assert.match(paperScenarioLab,/const MAX_SCENARIOS=8/);
+ assert.match(paperScenarioLab,/const \[journal,setJournal\]=useState<Scenario\[\]>\(\[\]\)/);
+ assert.match(paperScenarioLab,/onClick=\{save\}/);
+ assert.match(paperScenarioLab,/setJournal\(\[\]\)/);
+ assert.match(paperScenarioLab,/не бэктест/);
+ assert.match(paperScenarioLab,/not realized performance/);
+ assert.match(paperScenarioLab,/risk\.trim\(\)|risk:parse\(risk\)|budgetPct:parse\(risk\)/);
+ assert.match(paperScenarioLabCss,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(paperScenarioLabCss,/@media\(max-width:430px\)/);
+ assert.doesNotMatch(paperScenarioLab,/getVetoAutoChart|fetch\(|localStorage|sessionStorage|placeOrder\(|submitOrder\(|exchangeClient|initDataUnsafe/);
+ const hypothetical=sizeCommandManualTrade({
+   symbol:"BTC",side:"LONG",entry:100,stop:95,target:110,
+   equityUsd:1000,budgetPct:1,roundTripCostPct:.2,leverageCap:1,
+ });
+ assert.ok(hypothetical);
+ assert.equal(hypothetical.status,"HYPOTHETICAL_REVIEW");
+ assert.ok(hypothetical.notionalUsd>0);
+ assert.ok(hypothetical.worstStopLossUsd>0);
+ assert.equal(hypothetical.budgetExceeded,false);
 });
