@@ -1329,3 +1329,18 @@ test("Fold and tablet rail are isolated to Telegram, leaving the original web su
  assert.match(responsiveCss,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(responsiveCss,/\bsubmitOrder\b|\bplaceOrder\b|\binitDataUnsafe\b|\bservice_role\b/);
 });
+
+test("manual asset selection stays in the shared Telegram research session across tab switches",()=>{
+ assert.match(view,/active=\{tab === "live"\} onSymbolChange=\{setChartSymbol\} onChart=/);
+ assert.match(view,/surface==="TELEGRAM"\?\{onOpenLive:[\s\S]*?,onSymbolChange:setChartSymbol\}:\{\}\)/);
+ assert.match(pocketLiveUI,/onSymbolChange\?:\(symbol:string\)=>void/);
+ assert.match(autoChartUI,/onSymbolChange\?:\(symbol:string\)=>void/);
+ assert.match(pocketLiveUI,/onSymbolChange\?\.\(next\)/);
+ assert.match(autoChartUI,/onSymbolChange\?\.\(next\)/);
+ assert.match(pocketLiveUI,/AUTO_CHART_SYMBOLS\.some\(s=>s===next\)/);
+ assert.match(autoChartUI,/AUTO_CHART_SYMBOLS\.some\(s=>s===next\)/);
+ assert.match(autoChartUI,/setReplayAt\(null\);onSymbolChange\?\.\(next\)/);
+ assert.match(view,/setChartJumpRevision\(x=>x\+1\);navigate\("chart"\)/);
+ assert.match(view,/setLiveJumpRevision\(x=>x\+1\);navigate\("live"\)/);
+ assert.doesNotMatch(view,/submitOrder\(|placeOrder\(/);
+});
