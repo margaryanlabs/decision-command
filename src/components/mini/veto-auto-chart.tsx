@@ -29,6 +29,8 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
  const uid=useId().replaceAll(":","");
  const viewport=useRef<HTMLDivElement|null>(null);
  const [selectedAt,setSelectedAt]=useState<number|null>(null);
+ const [scrubMode,setScrubMode]=useState(false);
+ const activePointer=useRef<number|null>(null);
  const selectedIndex=visible.findIndex(b=>b.at===selectedAt);
  const inspected=selectedIndex>=0?visible[selectedIndex]??null:null;
  const inspectStep=(direction:-1|1)=>{
@@ -75,6 +77,23 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
  const grid=[0,1,2,3,4].map(i=>({price:low+(high-low)*i/4,pos:y(low+(high-low)*i/4)}));
  const volumeMax=Math.max(1,...visible.map(c=>c.volume));
  const last=visible.at(-1)!;
+ // Scrubbing is opt-in. Outside of this mode, horizontal swipes keep scrolling
+ // the chart. Touch positions use the same screen->SVG transform as taps.
+ const inspectPointer=(svg:SVGSVGElement,clientX:number,clientY:number)=>{
+  const matrix=svg.getScreenCTM();
+  if(!matrix||!visible.length)return;
+  try{
+   const point=svg.createSVGPoint();
+   point.x=clientX;point.y=clientY;
+   const {x:px,y:py}=point.matrixTransform(matrix.inverse());
+   const index=chartCandleIndexAt(px,py,visible.length);
+   if(index===null)return;
+   const bar=visible[index];
+   if(bar)setSelectedAt(previous=>previous===bar.at?previous:bar.at);
+  }catch{
+   // A noninvertible transform or an unmounted SVG is never candle evidence.
+  }
+ };
  return <div className="vc-chart__interactive"><div className="vc-chart__viewport" ref={viewport} tabIndex={0}
   onKeyDown={event=>{
    if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
@@ -89,6 +108,23 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
   aria-label={t(ru,"График: касание или стрелки влево/вправо выбирают свечу, Home и End переходят к краям",
     "Chart: tap or use left/right arrows to select a candle; Home and End jump to the edges")}>
   <svg viewBox="0 0 960 468" preserveAspectRatio="xMidYMid meet" role="img"
+   style={{touchAction:scrubMode?"none":"pan-x"}}
+   onPointerDown={event=>{
+    if(!scrubMode||!event.isPrimary)return;
+    activePointer.current=event.pointerId;
+    inspectPointer(event.currentTarget,event.clientX,event.clientY);
+    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{/* capture optional */}
+   }}
+   onPointerMove={event=>{
+    if(!scrubMode||activePointer.current!==event.pointerId)return;
+    inspectPointer(event.currentTarget,event.clientX,event.clientY);
+   }}
+   onPointerUp={event=>{
+    if(activePointer.current===event.pointerId)activePointer.current=null;
+   }}
+   onPointerCancel={event=>{
+    if(activePointer.current===event.pointerId)activePointer.current=null;
+   }}
    onClick={event=>{
     // getBoundingClientRect does not account for viewBox letterboxing,
     // scroll offsets or SVG transforms. Map the tap to real SVG coordinates.
@@ -187,6 +223,23 @@ function ChartCanvas({data,analysis,visible,offset,active,ru}:{
         onClick={()=>inspectStep(1)} aria-label={t(ru,"Следующая свеча","Next candle")}><ArrowRight size={16}/></button>
       </div>
     </div>
+    <div className="vc-chart__inspect-actions" role="group" aria-label={t(ru,"Управление инспектором свечей","Candle inspector controls")}>
+      <button type="button" className="vc-chart__scrub-toggle" aria-pressed={scrubMode}
+        onClick={()=>{activePointer.current=null;setScrubMode(value=>!value);}}>
+        {scrubMode?t(ru,"Режим: изучение","Mode: inspect"):t(ru,"Режим: прокрутка","Mode: scroll")}
+      </button>
+      <button type="button" className="vc-chart__latest-candle"
+        onClick={()=>setSelectedAt(last.at)}
+        disabled={selectedAt===last.at}
+        aria-label={t(ru,"Выбрать последнюю закрытую свечу","Select latest completed candle")}>
+        {t(ru,"Последняя свеча","Latest candle")}<ArrowRight size={15}/>
+      </button>
+    </div>
+    <p className="vc-chart__inspect-hint">{scrubMode?
+      t(ru,"Веди пальцем по свечам. Чтобы листать график, верни режим прокрутки.",
+        "Drag across candles to inspect. Switch back to scroll mode to pan the chart."):
+      t(ru,"Листай график горизонтально. Коснись свечи или включи режим изучения.",
+        "Swipe to scroll. Tap a candle or turn on inspect mode to scrub.")}</p>
     {inspected?<div className="vc-chart__inspector-values">
       <span><small>OPEN</small><b>{fmt(inspected.open)}</b></span>
       <span><small>HIGH</small><b>{fmt(inspected.high)}</b></span>
