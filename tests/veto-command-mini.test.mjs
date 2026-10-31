@@ -1545,3 +1545,23 @@ test("WEB Paper Scenario Lab restores only a user-selected validated local CSV",
  assert.match(paperScenarioLabCss,/\.vc-paper-lab__import-success/);
  assert.doesNotMatch(paperScenarioLab,/fetch\(|FormData|submitOrder\(|placeOrder\(|sessionStorage|localStorage/);
 });
+
+
+test("Paper Lab reuses saved assumptions non-destructively and bounds client ID generation",()=>{
+ const exporter=readFileSync(new URL("../src/domain/veto-paper-scenario-export.ts",import.meta.url),"utf8");
+ assert.match(exporter,/MAX_PAPER_SCENARIO_ID=1_000_000/);
+ assert.match(exporter,/item\.id>MAX_PAPER_SCENARIO_ID/);
+ assert.match(exporter,/id>MAX_PAPER_SCENARIO_ID/);
+ assert.match(paperScenarioLab,/const loadScenario=\(scenario:Scenario\)=>/);
+ assert.match(paperScenarioLab,/setSymbol\(a\.symbol\);setSide\(a\.side\);setEntry\(String\(a\.entry\)\)/);
+ assert.match(paperScenarioLab,/setStop\(String\(a\.stop\)\);setTarget\(String\(a\.target\)\)/);
+ assert.match(paperScenarioLab,/setCost\(String\(a\.roundTripCostPct\)\);setLeverage\(String\(a\.leverageCap\)\)/);
+ assert.match(paperScenarioLab,/loadScenario\(item\)/);
+ assert.match(paperScenarioLab,/nextId\.current>MAX_PAPER_SCENARIO_ID/);
+ assert.match(paperScenarioLab,/const request=\+\+importRequest\.current/);
+ assert.match(paperScenarioLab,/if\(request!==importRequest\.current\)return/);
+ assert.match(paperScenarioLab,/if\(journalRef\.current\.length>0 && !window\.confirm/);
+ assert.match(paperScenarioLabCss,/\.vc-paper-lab__record-actions/);
+ assert.match(paperScenarioLabCss,/\.vc-paper-lab__load/);
+ assert.doesNotMatch(paperScenarioLab,/submitOrder\(|placeOrder\(|fetch\(|localStorage|sessionStorage/);
+});
