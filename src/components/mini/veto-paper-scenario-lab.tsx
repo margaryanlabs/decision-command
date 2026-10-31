@@ -41,7 +41,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
    const csv=serializePaperScenariosCsv(journal);
    if(!csv){setExportError(true);return;}
    try{
-     const url=URL.createObjectURL(new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
+     const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
      const link=document.createElement("a");
      link.href=url;
      link.download="VETO_PAPER_hypothetical_scenarios.csv";
