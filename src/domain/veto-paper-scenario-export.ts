@@ -7,6 +7,9 @@ export type VetoPaperScenario = {
   result: CommandSizingPreview;
 };
 
+/** Bound local IDs to leave headroom for future client-only additions. */
+export const MAX_PAPER_SCENARIO_ID=1_000_000;
+
 const COLUMNS = [
   "record_type", "local_scenario_id", "symbol", "hypothetical_side",
   "assumed_entry", "assumed_stop", "assumed_target", "assumed_equity_usd",
@@ -30,7 +33,7 @@ export function serializePaperScenariosCsv(
   const ids=new Set<number>();
   const rows:string[]=[COLUMNS.join(",")];
   for (const item of journal) {
-    if (!item || !Number.isSafeInteger(item.id) || item.id<1 || ids.has(item.id)) return null;
+    if (!item || !Number.isSafeInteger(item.id) || item.id<1 || item.id>MAX_PAPER_SCENARIO_ID || ids.has(item.id)) return null;
     ids.add(item.id);
     const a=item.assumptions,r=item.result;
     if (!a || !r || r.status!=="HYPOTHETICAL_REVIEW" ||
@@ -103,7 +106,7 @@ export function parsePaperScenariosCsv(input:string):VetoPaperScenario[]|null{
   const cols=line.split(",");
   if(cols.length!==COLUMNS.length||cols[0]!=="HYPOTHETICAL_NOT_EXECUTED")return null;
   const id=numberField(cols[1]!);
-  if(id===null||!Number.isSafeInteger(id)||id<1||ids.has(id))return null;
+  if(id===null||!Number.isSafeInteger(id)||id<1||id>MAX_PAPER_SCENARIO_ID||ids.has(id))return null;
   ids.add(id);
   const symbol=cols[2]!,side=cols[3]!;
   if(!isSafeSymbol(symbol)||(side!=="LONG"&&side!=="SHORT"))return null;
