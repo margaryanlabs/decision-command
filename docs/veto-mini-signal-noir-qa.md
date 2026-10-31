@@ -194,3 +194,36 @@ Do not conflate an independent HTML visual prototype with original server-render
 - **Real isolated Node execution:** 3/3 chart intent tests passed on GitHub blob `1950142937bef7f32860081ae21739eaccb6d6ea`, plus strict TypeScript compilation with explicit TS extension support. No application modules or third-party services were mocked as live in this run.
 - Standalone downloadable `veto_intelligence_atlas_preview.html` had a separate bug: an indicator question without an explicit asset defaulted to BTC even after ETH Chart. Corrected to preserve the currently selected asset and to reject ambiguous requests listing multiple tickers. Real Chromium smoke tests with controlled 85-bar ETH API fixtures passed at 320/390/768/1440px; all four confirmed ETH follow-up, rejection of dual-symbol query, zero page JS errors and no horizontal overflow.
 - GitHub Actions remains `startup_failure` with **zero started jobs**. Current-HEAD TS/Vite build and Telegram WebView QA remain unverified; no production/Supabase changes or paid deployment.
+
+## 31 October 2026 — Telegram keyboard and Fold navigation review
+
+**Scope:** UX-only changes on `feat/veto-command-telegram-mini-v1`, never the original
+`/command-web` surface. No new API requests, trading authority, Supabase dependency,
+deployment, Telegram identity or billing.
+
+### Responsive acceptance matrix (requires actual device/compiled PR QA)
+- Android Telegram narrow 320–390px: Home, LIVE, Chart and Source AI fit without
+  horizontal overflow. Focus the AI input: when the software keyboard genuinely
+  obstructs the viewport, the 6-tab bottom dock disappears and the input remains
+  reachable. Close the keyboard: tabs return. Do not treat a browser address bar
+  height change as keyboard activation.
+- iPhone Telegram WebKit: repeat input focus/blur with `visualViewport` shrinking
+  while the layout viewport may stay constant; test notch safe areas and the send
+  button on the keyboard edge.
+- Android hardware keyboard and desktop: an editable input that merely has focus
+  MUST NOT hide navigation without measured occlusion.
+- Fold open / tablet >=700px: confirm six navigation buttons appear as a vertical
+  left rail, with readable labels, keyboard navigation and no overlap with Chart
+  SVG, EYE or Source AI. Rotate with keyboard open and test the new baseline.
+- Tablet landscape height <=550px: the rail can scroll vertically, and top/bottom
+  buttons remain reachable; no fixed 6-button strip covers content.
+- 699px vs 700px: confirm a clean bottom-dock to left-rail change. The original
+  `/command-web` must retain its existing layout at every viewport.
+- Reduced-motion, stale data and disconnected Core behaviour MUST remain unchanged.
+
+### Verification boundaries
+- Pure keyboard occlusion logic has Node regression cases for iOS/Android layouts,
+  focus, small browser-chrome changes, invalid geometry and landscape.
+- New CSS is imported only by `src/routes/command-mini.tsx` after Signal Noir.
+- GitHub Actions / full typecheck / build and physical-device acceptance remain
+  required before release. Do not claim this branch is deployed or production-ready.
