@@ -14,6 +14,7 @@ import { isExpectedHyperliquidCandle } from "../src/domain/veto-chart-source-ide
 import { createVetoCandleEvidenceCsv } from "../src/domain/veto-chart-evidence-export.ts";
 import { freshVetoChartAiHandoff } from "../src/domain/veto-chart-ai-handoff.ts";
 import { isChartEvidenceQuestion } from "../src/domain/veto-chart-ai-intent.ts";
+import { isMiniKeyboardOccluding } from "../src/domain/command-mini-viewport.ts";
 import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket } from "../src/domain/veto-engine-readonly.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
@@ -40,6 +41,7 @@ const pulse = readFileSync(new URL("../src/components/mini/veto-source-pulse.tsx
 const telegramRoute = readFileSync(new URL("../src/routes/command-mini.tsx", import.meta.url), "utf8");
 const webRoute = readFileSync(new URL("../src/routes/command-web.tsx", import.meta.url), "utf8");
 const visualCss = readFileSync(new URL("../src/components/mini/veto-visual-2026.css", import.meta.url), "utf8");
+const responsiveCss = readFileSync(new URL("../src/components/mini/veto-mini-responsive.css", import.meta.url), "utf8");
 
 test("Telegram is source/world-only: no crypto decisions, no trade plan, no paper or live trading", () => {
   assert.equal(commandFeatureEnabled("TELEGRAM", "PUBLIC_EYE"), true);
@@ -1297,4 +1299,33 @@ test("Chart follow-ups cannot accidentally start NASA/USGS and switching to Core
  assert.match(sourceAi,/setChartContextOpen\(false\);\s*if\(initialChartEvidence\)setQuestion\(ru/);
  assert.match(sourceAi,/VETO Core говорит по /);
  assert.match(sourceAi,/What is VETO Core reporting for /);
+});
+
+test("Telegram keyboard occlusion only hides bottom tabs when an editable field is obstructed",()=>{
+ const baseline={editing:true,layoutHeight:800,visualHeight:800,offsetTop:0,baselineHeight:800};
+ assert.equal(isMiniKeyboardOccluding(baseline),false);
+ assert.equal(isMiniKeyboardOccluding({...baseline,visualHeight:520}),true); // iOS visualViewport
+ assert.equal(isMiniKeyboardOccluding({...baseline,layoutHeight:500,visualHeight:500}),true); // Android resize
+ assert.equal(isMiniKeyboardOccluding({...baseline,visualHeight:735}),false); // browser chrome
+ assert.equal(isMiniKeyboardOccluding({...baseline,visualHeight:520,editing:false}),false); // no input focus
+ assert.equal(isMiniKeyboardOccluding({...baseline,visualHeight:520,offsetTop:-1}),false);
+ assert.equal(isMiniKeyboardOccluding({...baseline,visualHeight:NaN}),false);
+ assert.equal(isMiniKeyboardOccluding({...baseline,baselineHeight:0}),false);
+ assert.equal(isMiniKeyboardOccluding({...baseline,layoutHeight:450,visualHeight:270,baselineHeight:450}),true); // landscape
+ assert.match(view,/window\.visualViewport\?\.addEventListener\("resize",measure\)/);
+ assert.match(view,/document\.addEventListener\("focusin",measure\)/);
+ assert.match(view,/window\.visualViewport\?\.removeEventListener\("resize",measure\)/);
+ assert.match(view,/data-keyboard-open=\{keyboardOpen \? "true" : "false"\}/);
+ assert.match(responsiveCss,/data-keyboard-open="true"\] \.vc-nav/);
+ assert.match(responsiveCss,/data-keyboard-open="true"\] \.vc-ai-form/);
+});
+test("Fold and tablet rail are isolated to Telegram, leaving the original web surface untouched",()=>{
+ assert.match(telegramRoute,/veto-mini-responsive\.css/);
+ assert.doesNotMatch(webRoute,/veto-mini-responsive\.css/);
+ assert.match(responsiveCss,/@media \(min-width:700px\)/);
+ assert.match(responsiveCss,/\.vc-frame\{[\s\S]*?padding-left:98px/);
+ assert.match(responsiveCss,/\.vc-nav\{[\s\S]*?flex-direction:column/);
+ assert.match(responsiveCss,/@media \(min-width:700px\) and \(max-height:550px\)/);
+ assert.match(responsiveCss,/prefers-reduced-motion:reduce/);
+ assert.doesNotMatch(responsiveCss,/\bsubmitOrder\b|\bplaceOrder\b|\binitDataUnsafe\b|\bservice_role\b/);
 });
