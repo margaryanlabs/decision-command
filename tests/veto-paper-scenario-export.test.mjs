@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { serializePaperScenariosCsv } from "../src/domain/veto-paper-scenario-export.ts";
+import { serializePaperScenariosCsv, parsePaperScenariosCsv } from "../src/domain/veto-paper-scenario-export.ts";
 import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
 
 const fixture=()=>{
@@ -79,4 +79,54 @@ test("exports independent scenarios without inventing sequence, returns or win r
  assert.ok(rows[2].includes(","+b.result.netTargetGainUsd+","+b.result.rrAfterAssumedCosts+","));
  assert.ok(rows[2].endsWith(","+String(b.result.budgetExceeded)));
  assert.doesNotMatch(csv,/profit_probability|win_rate|executed_at|exchange_order_id/);
+});
+
+
+test("round-trips VETO CSV with canonical sizing, IDs and optional BOM",()=>{
+ const original=[fixture()];
+ const csv=serializePaperScenariosCsv(original);
+ assert.ok(csv);
+ const restored=parsePaperScenariosCsv(csv);
+ assert.deepEqual(restored,original);
+ assert.deepEqual(parsePaperScenariosCsv("\uFEFF"+csv),original);
+ assert.deepEqual(parsePaperScenariosCsv(csv.replace(/\r\n/g,"\n")),original);
+ assert.equal(serializePaperScenariosCsv(restored),csv);
+});
+
+test("refuses malformed CSV formats and does not import arbitrary spreadsheet data",()=>{
+ const csv=serializePaperScenariosCsv([fixture()]);
+ assert.ok(csv);
+ for(const invalid of [
+  "", "not csv", "A,B,C", csv+"x", csv.replace("record_type","exchange_order_id"),
+  csv.replace("HYPOTHETICAL_NOT_EXECUTED","FILLED"),
+  csv.replace("BTC,LONG","=IMPORTXML(),LONG"),
+  csv.replace(",100,95,110,",",100,96,110,"),
+  csv.replace(",100,95,110,",",100,95,999,"),
+  csv.replace(",1,BTC",",0,BTC"),
+  csv.replace(",1,BTC",",1.5,BTC"),
+  csv.replace(",false\r\n",",TRUE\r\n"),
+  csv.replace(/,false\r\n$/,",false,extra\r\n"),
+  csv+"Z".repeat(32_769),
+  csv+"\rBAD",
+  csv+"\0",
+ ])assert.equal(parsePaperScenariosCsv(invalid),null,invalid.slice(0,60));
+});
+
+test("restored multi-scenario CSV cannot smuggle tampered P&L, duplicates or extra rows",()=>{
+ const a=fixture();
+ const short={...a.assumptions,symbol:"ETH",side:"SHORT",stop:105,target:99.9};
+ const shortResult=sizeCommandManualTrade(short);
+ assert.ok(shortResult);
+ const original=[a,{id:2,assumptions:short,result:shortResult}];
+ const csv=serializePaperScenariosCsv(original);
+ assert.ok(csv);
+ assert.deepEqual(parsePaperScenariosCsv(csv),original);
+ const second=csv.trimEnd().split("\r\n")[2];
+ assert.ok(second);
+ assert.equal(parsePaperScenariosCsv(csv+second+"\r\n"),null);
+ const lines=csv.trimEnd().split("\r\n");
+ const columns=lines[2].split(",");
+ columns[13]=String(Number(columns[13])+0.01);
+ lines[2]=columns.join(",");
+ assert.equal(parsePaperScenariosCsv(lines.join("\r\n")+"\r\n"),null);
 });
