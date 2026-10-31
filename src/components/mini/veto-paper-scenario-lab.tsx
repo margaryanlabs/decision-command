@@ -40,19 +40,26 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  const exportCsv=()=>{
    const csv=serializePaperScenariosCsv(journal);
    if(!csv){setExportError(true);return;}
+   let url:string|null=null;
+   let link:HTMLAnchorElement|null=null;
    try{
-     const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
-     const link=document.createElement("a");
+     url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
+     link=document.createElement("a");
      link.href=url;
      link.download="VETO_PAPER_hypothetical_scenarios.csv";
      document.body.appendChild(link);
      link.click();
-     link.remove();
-     // Do not revoke synchronously: Safari's download handler is asynchronous.
-     window.setTimeout(()=>URL.revokeObjectURL(url),1_000);
+     // Safari's download handler is asynchronous: keep the URL briefly.
+     const downloadUrl=url;
+     window.setTimeout(()=>URL.revokeObjectURL(downloadUrl),1_000);
+     url=null;
      setExportError(false);
    }catch{
+     // If creating or clicking the download failed, release the object URL.
+     if(url){try{URL.revokeObjectURL(url);}catch{/* platform denied cleanup */}}
      setExportError(true);
+   }finally{
+     link?.remove();
    }
  };
  const save=()=>{
@@ -111,6 +118,10 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
          {" "}{say(ru,"Начальная маржа (условно): ","Indicative margin: ")}{currency(result.indicativeMarginUsd)}
        </span>
      </div>
+     {result.riskWarnings.includes("SHORT_LOSSES_CAN_EXCEED_STOP_ESTIMATE")?
+       <p className="vc-paper-lab__caution" role="note">{say(ru,
+         "Для короткой позиции убыток может превысить модельный стоп: гэп, проскальзывание и маржа здесь не рассчитываются.",
+         "For a short position, losses may exceed the modeled stop; gaps, slippage and margin mechanics are not calculated.")}</p>:null}
      <button type="button" className="vc-paper-lab__save" disabled={journal.length>=MAX_SCENARIOS} onClick={save}>
        <Plus size={17}/>{say(ru,"Сохранить гипотезу в этой сессии","Keep hypothesis this session")}
        <small>{journal.length}/{MAX_SCENARIOS}</small>
