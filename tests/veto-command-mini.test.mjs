@@ -1446,3 +1446,30 @@ test("Web-only paper scenario lab reuses original VETO Risk Desk, never brokers 
  assert.ok(hypothetical.worstStopLossUsd>0);
  assert.equal(hypothetical.budgetExceeded,false);
 });
+
+test("Source AI provenance labels never upgrade stale or missing evidence to verified",()=>{
+ assert.match(sourceAi,/const sourceStatus=chartQuestionActive\?/);
+ assert.match(sourceAi,/chartEvidence\?/);
+ assert.match(sourceAi,/currentPacket\?/);
+ assert.match(sourceAi,/engine\.busy\?/);
+ assert.match(sourceAi,/refreshing\?/);
+ assert.match(sourceAi,/result\?\.evidence\.length/);
+ assert.match(sourceAi,/Core недоступен или источник устарел/);
+ assert.match(sourceAi,/Публичные источники недоступны/);
+ assert.match(sourceAi,/className="vc-ai-source-state" role="status"/);
+ assert.match(responsiveCss,/\.vc-ai-source-state/);
+ assert.doesNotMatch(sourceAi,/sourceStatus\s*=\s*["']ONLINE/);
+});
+test("Research laboratory is primary and autonomous execution stays secondary and locked",()=>{
+ const labIndex=view.indexOf('kicker="VETO / RESEARCH LAB"');
+ const toolIndex=view.indexOf('<VetoResearchNotebook ru={ru} currentSymbol={currentSymbol}/>');
+ const lockIndex=view.indexOf('<h3>LOCKED</h3>',labIndex);
+ assert.ok(labIndex>=0 && toolIndex>labIndex && lockIndex>toolIndex);
+ assert.match(view,/className="vc-agent-card vc-agent-card--compact"/);
+ assert.match(view,/Дневник наблюдений · исполнение отключено/);
+ assert.match(responsiveCss,/\.vc-agent-card--compact/);
+ assert.match(view,/const \[agentVisited, setAgentVisited\] = useState\(false\)/);
+ assert.match(view,/if\(previous==="agent"\)setAgentVisited\(true\)/);
+ assert.equal(commandFeatureEnabled("TELEGRAM","LIVE_ORDERS"),false);
+ assert.equal(commandFeatureEnabled("WEB","LIVE_ORDERS"),false);
+});
