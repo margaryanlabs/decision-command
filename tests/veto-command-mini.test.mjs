@@ -1537,7 +1537,7 @@ test("WEB Paper Scenario Lab restores only a user-selected validated local CSV",
  assert.match(paperScenarioLab,/file\.size<=0\|\|file\.size>32_768/);
  assert.match(paperScenarioLab,/type="file" accept="\.csv,text\/csv" hidden/);
  assert.match(paperScenarioLab,/onClick=\{\(\)=>fileInput\.current\?\.click\(\)\}/);
- assert.match(paperScenarioLab,/if\(journal\.length>0 && !window\.confirm/);
+ assert.match(paperScenarioLab,/if\(journalRef\.current\.length>0 && !window\.confirm/);
  assert.match(paperScenarioLab,/setJournal\(rows\)/);
  assert.match(paperScenarioLab,/nextId\.current=Math\.max\(\.\.\.rows\.map\(item=>item\.id\)\)\+1/);
  assert.match(paperScenarioLab,/Импорт отклонён: файл повреждён/);
