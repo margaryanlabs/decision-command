@@ -1,5 +1,5 @@
 /** Web-only manual paper scenarios. Never reads live quotes, places orders or persists records. */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Calculator, CircleAlert, ClipboardList, Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "@/domain/command-trade-workbench";
 import { serializePaperScenariosCsv } from "@/domain/veto-paper-scenario-export";
@@ -29,7 +29,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  const [cost,setCost]=useState("");
  const [leverage,setLeverage]=useState("1");
  const [journal,setJournal]=useState<Scenario[]>([]);
- const [nextId,setNextId]=useState(1);
+ const nextId=useRef(1);
  const [exportError,setExportError]=useState(false);
  const assumptions=useMemo<CommandManualTrade>(()=>({
    symbol,side,entry:parse(entry),stop:parse(stop),target:parse(target),
@@ -64,8 +64,10 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  };
  const save=()=>{
    if(!result||journal.length>=MAX_SCENARIOS)return;
-   setJournal(prev=>[{id:nextId,assumptions:{...assumptions},result:{...result}},...prev].slice(0,MAX_SCENARIOS));
-   setNextId(x=>x+1);
+   const id=nextId.current++;
+   setJournal(prev=>prev.length>=MAX_SCENARIOS?prev:
+     [{id,assumptions:{...assumptions},result:{...result}},...prev]);
+   setExportError(false);
  };
  return <section className="vc-paper-lab" aria-label={say(ru,"Бумажная лаборатория сценариев","Paper scenario laboratory")}>
    <header className="vc-paper-lab__header"><Calculator size={24}/>
