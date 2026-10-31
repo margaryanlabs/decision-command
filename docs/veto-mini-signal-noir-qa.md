@@ -317,3 +317,17 @@ automated browser checks and actual Telegram touch QA remain mandatory.
 - Full Node suite, TypeScript typecheck, app build and Telegram device QA
   still required. Existing CI startup failure is not repaired by these
   branch-only features. Supabase, Railway, Vercel and `main` untouched.
+
+### Final UI reliability addendum — VETO AI and AGENT ordering
+- AGENT presents the useful local notebook / web paper calculator first.
+  `EXECUTION AUTHORITY: LOCKED` is now a smaller, secondary notice,
+  never an implication that an auto-trading agent has started working.
+- VETO AI source-state display is strictly derived from actual fresh
+  `chartEvidence`, `currentPacket` or published world-evidence count.
+  Expired snapshots, unavailable Core, missing required asset and empty
+  NASA/USGS results have distinct explanations; the UI adds no network
+  requests or fabricated availability labels.
+- Manual notebook text must stay visibly unverified and client-memory-only.
+  No actual signal, return, predictive win rate, order, broker API, auth
+  or database write may be inferred from saved paper hypotheses.
+- Continue to require full TS/test/build and real Telegram device QA.
