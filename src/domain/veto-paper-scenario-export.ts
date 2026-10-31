@@ -1,4 +1,4 @@
-import type { CommandManualTrade, CommandSizingPreview } from "./command-trade-workbench.ts";
+import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "./command-trade-workbench.ts";
 
 /** User-created, session-local PAPER hypotheses; never realized or historical trades. */
 export type VetoPaperScenario = {
@@ -51,6 +51,19 @@ export function serializePaperScenariosCsv(
     if (a.side==="LONG" ?
       a.stop>=a.entry || a.target<=a.entry :
       a.stop<=a.entry || a.target>=a.entry) return null;
+    // Recompute from the canonical Risk Desk equations. Trust no stored
+    // projection, even one that has plausible-looking numbers and a label.
+    // This also prevents CSV exports of stale/out-of-sync formula snapshots.
+    const verified=sizeCommandManualTrade(a);
+    if (!verified || [
+      "notionalUsd","worstStopLossUsd","netTargetGainUsd",
+      "rrAfterAssumedCosts","modeledLossPctEquity",
+      "indicativeMarginUsd","budgetUsd","grossStopLossUsd",
+      "stopDistancePct","targetDistancePct","quantity",
+    ].some(field=>r[field as keyof CommandSizingPreview]!==verified[field as keyof CommandSizingPreview]) ||
+      r.budgetExceeded!==verified.budgetExceeded ||
+      r.limitedBy!==verified.limitedBy ||
+      r.status!==verified.status) return null;
     rows.push([
       "HYPOTHETICAL_NOT_EXECUTED",item.id,a.symbol,a.side,
       a.entry,a.stop,a.target,a.equityUsd,a.budgetPct,a.roundTripCostPct,
