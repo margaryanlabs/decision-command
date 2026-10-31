@@ -78,8 +78,8 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
      </div>
    </header>
    <div className="vc-paper-lab__boundary"><ShieldCheck size={16}/>
-      {say(ru,"Локальный расчёт · без аккаунта, биржи и сохранения · журнал исчезает при обновлении страницы",
-      "Local calculation · no account, exchange or persistence · journal clears on refresh")}</div>
+      {say(ru,"Нет аккаунта или биржи · журнал только в памяти · CSV скачивается лишь по вашему нажатию",
+      "No account or exchange · session-memory only · CSV downloads only when you tap Export")}</div>
    <div className="vc-paper-lab__choice" role="group" aria-label={say(ru,"Сторона гипотезы","Hypothetical direction")}>
      {(["LONG","SHORT"] as const).map(dir=><button type="button" key={dir}
        aria-pressed={side===dir} onClick={()=>setSide(dir)}>{dir}</button>)}
