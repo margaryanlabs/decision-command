@@ -366,3 +366,33 @@ automated browser checks and actual Telegram touch QA remain mandatory.
    journal. Refresh the page: all journal data must disappear.
 5. Confirm Telegram excludes all scenario export and retains its separate
    notes-only research journal and locked execution authority.
+
+## 31 October — scenario-integrity hardening and CI blocker diagnosis
+
+- CSV export now **recomputes every snapshot** with the existing
+  `sizeCommandManualTrade` / `veto-public-risk-desk` functions. A mismatch in
+  modeled size, loss, target P&L, quantity, margin, budget, risk percentages,
+  risk-budget flag or sizing constraint blocks the complete export.
+  Plausible but edited numbers are not accepted as evidence.
+- The exporter remains an offline, manual browser action. Temporary blob
+  links are removed on success or error. Never export real exchange trade IDs.
+- Paper Scenario and Telegram Research Notebook use a monotonic in-memory ID
+  counter and functional, hard-capped state updates to avoid duplicate IDs
+  during rapid interactions. No new persistence or network access.
+- Original Risk Desk's `SHORT_LOSSES_CAN_EXCEED_STOP_ESTIMATE` warning is
+  presented directly in the paper form for short scenarios.
+- Export regression fixtures now derive model outputs from the canonical
+  sizing function rather than handcrafting expected financial estimates;
+  tampering with otherwise plausible results must fail closed.
+- All four committed exporter regression tests were executed against the
+  committed underlying function bodies (type syntax stripped) in an isolated
+  V8 harness and passed. This is a targeted functionality check, **not** a
+  full Node/npm execution, TypeScript typecheck or browser screenshot.
+- GitHub Actions run associated with commit `dfe48bf` finished with
+  `startup_failure` and returned **zero jobs**. No user-code test or
+  build step began. The exact platform/account/workflow reason is not
+  available from the returned metadata. Do not assert a TypeScript failure
+  or mark the CI blocker resolved.
+- Full test suite, typecheck, build, on-device Telegram keyboard/touch UX,
+  CSV download in Safari and folded/unfolded layouts remain release gates.
+- Supabase, Vercel, Railway, live trading, `main` and deployment untouched.
