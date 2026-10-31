@@ -1493,3 +1493,31 @@ test("web Paper Scenario Lab compares only saved assumptions and safely exports 
  assert.match(paperScenarioLabCss,/overflow-x:auto/);
  assert.doesNotMatch(paperScenarioLab,/getVetoAutoChart|fetch\(|placeOrder\(|submitOrder\(|localStorage|sessionStorage/);
 });
+
+
+test("research notebook and paper lab keep distinct IDs under rapid actions",()=>{
+ assert.match(researchNotebook,/import \{ useRef, useState \} from "react"/);
+ assert.match(researchNotebook,/const nextId=useRef\(1\)/);
+ assert.match(researchNotebook,/const id=nextId\.current\+\+/);
+ assert.match(researchNotebook,/setRecords\(prev=>prev\.length>=MAX_NOTES\?prev:/);
+ assert.match(paperScenarioLab,/import \{ useMemo, useRef, useState \} from "react"/);
+ assert.match(paperScenarioLab,/const nextId=useRef\(1\)/);
+ assert.match(paperScenarioLab,/const id=nextId\.current\+\+/);
+ assert.match(paperScenarioLab,/setJournal\(prev=>prev\.length>=MAX_SCENARIOS\?prev:/);
+ assert.doesNotMatch(paperScenarioLab,/setNextId\(x=>x\+1\)/);
+ assert.doesNotMatch(researchNotebook,/setNextId\(id=>id\+1\)/);
+});
+test("Paper Scenario export checks canonical calculations and releases temporary objects on failure",()=>{
+ const exporter=readFileSync(new URL("../src/domain/veto-paper-scenario-export.ts",import.meta.url),"utf8");
+ assert.match(exporter,/sizeCommandManualTrade\(a\)/);
+ assert.match(exporter,/r\[field as keyof CommandSizingPreview\]!==verified\[field as keyof CommandSizingPreview\]/);
+ assert.match(exporter,/r\.budgetExceeded!==verified\.budgetExceeded/);
+ assert.match(exporter,/r\.limitedBy!==verified\.limitedBy/);
+ assert.match(paperScenarioLab,/let url:string\|null=null/);
+ assert.match(paperScenarioLab,/let link:HTMLAnchorElement\|null=null/);
+ assert.match(paperScenarioLab,/URL\.revokeObjectURL\(url\)/);
+ assert.match(paperScenarioLab,/link\?\.remove\(\)/);
+ assert.match(paperScenarioLab,/SHORT_LOSSES_CAN_EXCEED_STOP_ESTIMATE/);
+ assert.match(paperScenarioLab,/CSV скачивается лишь по вашему нажатию/);
+ assert.doesNotMatch(exporter,/fetch\(|getVetoAutoChart|placeOrder\(|submitOrder\(|localStorage/);
+});
