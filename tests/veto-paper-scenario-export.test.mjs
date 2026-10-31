@@ -1,22 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { serializePaperScenariosCsv } from "../src/domain/veto-paper-scenario-export.ts";
+import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
 
-const fixture=()=>({
- id:1,
- assumptions:{
+const fixture=()=>{
+ const assumptions={
   symbol:"BTC",side:"LONG",entry:100,stop:95,target:110,
   equityUsd:1000,budgetPct:1,roundTripCostPct:.2,leverageCap:1,
- },
- result:{
-  status:"HYPOTHETICAL_REVIEW",symbol:"BTC",side:"LONG",
-  notionalUsd:192.30,quantity:1.923,indicativeMarginUsd:192.3,
-  budgetUsd:10,worstStopLossUsd:10,grossStopLossUsd:9.615,
-  netTargetGainUsd:18.846,rrAfterAssumedCosts:1.88,
-  stopDistancePct:5,targetDistancePct:10,modeledLossPctEquity:1,
-  budgetExceeded:false,limitedBy:"RISK_BUDGET",riskWarnings:[],
- },
-});
+ };
+ const result=sizeCommandManualTrade(assumptions);
+ assert.ok(result,"canonical Risk Desk should size this scenario");
+ return {id:1,assumptions,result};
+};
 
 test("exports only user-entered scenarios with explicit hypothetical record labels",()=>{
  const csv=serializePaperScenariosCsv([fixture()]);
@@ -53,6 +48,10 @@ test("never emits spreadsheet formulas, nonfinite financials or mismatched prove
   {...a,result:{...a.result,notionalUsd:NaN}},
   {...a,result:{...a.result,rrAfterAssumedCosts:Infinity}},
   {...a,result:{...a.result,netTargetGainUsd:1e99}},
+  {...a,result:{...a.result,notionalUsd:a.result.notionalUsd+1}},
+  {...a,result:{...a.result,worstStopLossUsd:a.result.worstStopLossUsd+.01}},
+  {...a,result:{...a.result,rrAfterAssumedCosts:a.result.rrAfterAssumedCosts+.01}},
+  {...a,result:{...a.result,modeledLossPctEquity:0}},
   {...a,assumptions:{...a.assumptions,roundTripCostPct:-1}},
   {...a,assumptions:{...a.assumptions,roundTripCostPct:21}},
   {...a,assumptions:{...a.assumptions,stop:105}},
@@ -63,17 +62,17 @@ test("never emits spreadsheet formulas, nonfinite financials or mismatched prove
 
 test("exports independent scenarios without inventing sequence, returns or win rates",()=>{
  const a=fixture();
- const b={...fixture(),id:2,
-  assumptions:{...a.assumptions,symbol:"ETH",side:"SHORT",entry:100,stop:105,target:90},
-  result:{...a.result,symbol:"ETH",side:"SHORT",netTargetGainUsd:-1.25,
-   rrAfterAssumedCosts:-0.12,budgetExceeded:true},
- };
+ const bAssumptions={...a.assumptions,symbol:"ETH",side:"SHORT",entry:100,stop:105,target:99.9};
+ const bResult=sizeCommandManualTrade(bAssumptions);
+ assert.ok(bResult,"canonical Risk Desk should size short scenario");
+ const b={id:2,assumptions:bAssumptions,result:bResult};
  const csv=serializePaperScenariosCsv([a,b]);
  assert.ok(csv);
  const rows=csv.trim().split("\r\n");
  assert.equal(rows.length,3);
  assert.ok(rows[2].startsWith("HYPOTHETICAL_NOT_EXECUTED,2,ETH,SHORT"));
- assert.ok(rows[2].includes(",-1.25,-0.12,"));
- assert.ok(rows[2].endsWith(",true"));
+ assert.ok(b.result.netTargetGainUsd<0,"costed near-flat target can be negative");
+ assert.ok(rows[2].includes(","+b.result.netTargetGainUsd+","+b.result.rrAfterAssumedCosts+","));
+ assert.ok(rows[2].endsWith(","+String(b.result.budgetExceeded)));
  assert.doesNotMatch(csv,/profit_probability|win_rate|executed_at|exchange_order_id/);
 });
