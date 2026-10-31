@@ -36,7 +36,7 @@
   width:100%;min-width:0;resize:vertical;min-height:85px;
   padding:12px;border-radius:13px;background:#111319;
   border:1px solid rgba(255,255,255,.17);
-  color:#f5f1f1;font-size:16px;line-height:1.45;font:inherit
+  color:#f5f1f1;font-size:16px;line-height:1.45;font-family:inherit
 }
 .vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__add{
   display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;
