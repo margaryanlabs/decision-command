@@ -1,5 +1,5 @@
 /** Web-only manual paper scenarios. Never reads live quotes, places orders or persists records. */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Calculator, CircleAlert, ClipboardList, Download, FileUp, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "@/domain/command-trade-workbench";
 import { serializePaperScenariosCsv, parsePaperScenariosCsv, MAX_PAPER_SCENARIO_ID } from "@/domain/veto-paper-scenario-export";
@@ -30,7 +30,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  const [leverage,setLeverage]=useState("1");
  const [journal,setJournal]=useState<Scenario[]>([]);
  const journalRef=useRef(journal);
- journalRef.current=journal;
+ useEffect(()=>{journalRef.current=journal;},[journal]);
  const importRequest=useRef(0);
  const nextId=useRef(1);
  const [exportError,setExportError]=useState(false);
@@ -102,6 +102,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  };
  const save=()=>{
    if(!result||journal.length>=MAX_SCENARIOS||nextId.current>MAX_PAPER_SCENARIO_ID)return;
+   importRequest.current++; // New local edits supersede in-flight file reads.
    const id=nextId.current++;
    setJournal(prev=>prev.length>=MAX_SCENARIOS?prev:
      [{id,assumptions:{...assumptions},result:{...result}},...prev]);
@@ -187,7 +188,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
        <button type="button" className="vc-paper-lab__download" onClick={exportCsv}>
          <Download size={15}/>{say(ru,"Экспорт CSV","Export CSV")}
        </button>
-       <button type="button" onClick={()=>{setJournal([]);setExportError(false);setImportError(false);setImportedCount(0);}}> 
+       <button type="button" onClick={()=>{importRequest.current++;setJournal([]);setExportError(false);setImportError(false);setImportedCount(0);}}> 
          <Trash2 size={15}/>{say(ru,"Очистить","Clear")}
        </button>
        </>:null}
@@ -233,7 +234,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
            }} aria-label={say(ru,"Загрузить сценарий в форму","Load scenario into form")}>
            <Pencil size={15}/><span>{say(ru,"Изменить","Edit")}</span>
          </button>
-         <button type="button" onClick={()=>{setJournal(prev=>prev.filter(x=>x.id!==item.id));setImportedCount(0);}}
+         <button type="button" onClick={()=>{importRequest.current++;setJournal(prev=>prev.filter(x=>x.id!==item.id));setImportedCount(0);}}
            aria-label={say(ru,"Удалить гипотезу","Remove hypothesis")}><Trash2 size={16}/></button>
        </div>
      </div>
