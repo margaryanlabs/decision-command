@@ -118,6 +118,27 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
     engine.key===engineKey&&engine.busy?
       words(ru,"Проверяем публичную проекцию оригинального VETO…","Checking original VETO public read model…"):
       words(ru,"Публичный контур движка недоступен. Это не торговый сигнал.","Engine public read model unavailable. No trading signal."):null;
+  // Provenance is derived from the same fresh answer inputs; UI labels never
+  // upgrade an unavailable Core or missing event to a verified source.
+  const sourceStatus=chartQuestionActive?
+    chartEvidence?
+      words(ru,"Закрытые свечи · свежий проверенный снимок","Closed candles · fresh verified snapshot"):
+      words(ru,"Снимок графика устарел","Chart snapshot expired"):
+    intent.kind==="NEEDS_ASSET"?
+      words(ru,"Требуется актив для проверки","Specify an asset to check"):
+    intent.kind==="ENGINE"?
+      currentPacket?
+        words(ru,"Оригинальный Core · свежая публикация","Original Core · recent publication"):
+        engine.busy?
+          words(ru,"Проверяем доступность Core","Checking Core availability"):
+          words(ru,"Core недоступен или источник устарел","Core unavailable or evidence stale"):
+    refreshing?
+      words(ru,"Проверяем публичные источники","Checking public sources"):
+      (result?.evidence.length??0)>0?
+        words(ru,"NASA / USGS · есть подтверждённые события","NASA / USGS · sourced events found"):
+        ready?
+          words(ru,"NASA / USGS · нет подходящих событий","NASA / USGS · no matching events"):
+          words(ru,"Публичные источники недоступны","Public sources unavailable");
   return <>
     <SectionHeading kicker="VETO / AI" title={words(ru, "Спроси VETO", "Ask VETO")}
       body={words(ru,
@@ -129,6 +150,9 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
         <p>{words(ru,"Спроси о BTC, состоянии VETO Engine, Market Safety или мировых событиях. Все ответы ограничены подтверждёнными публикациями.",
      "Ask about BTC, VETO Engine status, Market Safety or world events. Answers are limited to verifiable publications.")}</p>
       </div>
+      {question ? <div className="vc-ai-source-state" role="status">
+        <Info size={15}/><span>{sourceStatus}</span>
+      </div> : null}
       {question ? <>{chartEvidence?<section className="vc-ai-chart-evidence"
         aria-label={words(ru,"Проверенное исследование Auto Chart","Verified Auto Chart research")}>
           <div className="vc-ai-chart-evidence__source"><ShieldCheck size={15}/> HYPERLIQUID / CLOSED CANDLES</div>
