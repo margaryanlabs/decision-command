@@ -1,7 +1,8 @@
 /** Web-only manual paper scenarios. Never reads live quotes, places orders or persists records. */
 import { useMemo, useState } from "react";
-import { Calculator, CircleAlert, ClipboardList, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Calculator, CircleAlert, ClipboardList, Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "@/domain/command-trade-workbench";
+import { serializePaperScenariosCsv } from "@/domain/veto-paper-scenario-export";
 import "./veto-paper-scenario-lab.css";
 
 type Scenario = { id:number; assumptions:CommandManualTrade; result:CommandSizingPreview };
@@ -29,12 +30,31 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  const [leverage,setLeverage]=useState("1");
  const [journal,setJournal]=useState<Scenario[]>([]);
  const [nextId,setNextId]=useState(1);
+ const [exportError,setExportError]=useState(false);
  const assumptions=useMemo<CommandManualTrade>(()=>({
    symbol,side,entry:parse(entry),stop:parse(stop),target:parse(target),
    equityUsd:parse(equity),budgetPct:parse(risk),roundTripCostPct:parse(cost),
    leverageCap:parse(leverage),
  }),[symbol,side,entry,stop,target,equity,risk,cost,leverage]);
  const result=useMemo(()=>sizeCommandManualTrade(assumptions),[assumptions]);
+ const exportCsv=()=>{
+   const csv=serializePaperScenariosCsv(journal);
+   if(!csv){setExportError(true);return;}
+   try{
+     const url=URL.createObjectURL(new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
+     const link=document.createElement("a");
+     link.href=url;
+     link.download="VETO_PAPER_hypothetical_scenarios.csv";
+     document.body.appendChild(link);
+     link.click();
+     link.remove();
+     // Do not revoke synchronously: Safari's download handler is asynchronous.
+     window.setTimeout(()=>URL.revokeObjectURL(url),1_000);
+     setExportError(false);
+   }catch{
+     setExportError(true);
+   }
+ };
  const save=()=>{
    if(!result||journal.length>=MAX_SCENARIOS)return;
    setJournal(prev=>[{id:nextId,assumptions:{...assumptions},result:{...result}},...prev].slice(0,MAX_SCENARIOS));
@@ -101,8 +121,39 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
      "Not a backtest or realized P&L. Stop/target execution, liquidation, slippage, funding and gaps are not modeled. No trade execution.")}</p>
    <div className="vc-paper-lab__journal"><div className="vc-paper-lab__journal-head">
      <strong><ClipboardList size={16}/>{say(ru,"Локальные гипотезы","Session hypotheses")}</strong>
-     {journal.length?<button type="button" onClick={()=>setJournal([])}><Trash2 size={15}/>{say(ru,"Очистить","Clear")}</button>:null}
+     {journal.length?<div className="vc-paper-lab__journal-actions">
+       <button type="button" className="vc-paper-lab__download" onClick={exportCsv}>
+         <Download size={15}/>{say(ru,"Экспорт CSV","Export CSV")}
+       </button>
+       <button type="button" onClick={()=>{setJournal([]);setExportError(false);}}>
+         <Trash2 size={15}/>{say(ru,"Очистить","Clear")}
+       </button>
+     </div>:null}
    </div>
+   {exportError?<p className="vc-paper-lab__export-error" role="alert">
+     {say(ru,"Невозможно выгрузить журнал. Проверьте данные или поддержку скачивания файлов в браузере.",
+       "Cannot export the journal. Check the data or browser download support.")}
+   </p>:null}
+   {journal.length>1?<div className="vc-paper-lab__comparison" role="region" tabIndex={0}
+     aria-label={say(ru,"Сравнение гипотетических сценариев","Hypothetical scenario comparison")}>
+     <table>
+       <caption>{say(ru,"Сравнение предположений, не результатов сделок","Comparing assumptions, not realized trades")}</caption>
+       <thead><tr>
+         <th scope="col">{say(ru,"Сценарий","Scenario")}</th>
+         <th scope="col">{say(ru,"Риск, % капитала","Stop risk, % equity")}</th>
+         <th scope="col">{say(ru,"Убыток при стопе","Stop loss")}</th>
+         <th scope="col">{say(ru,"Цель после издержек","Target net")}</th>
+         <th scope="col">R:R</th>
+       </tr></thead>
+       <tbody>{journal.map(item=><tr key={item.id}>
+         <th scope="row">{item.assumptions.symbol} · {item.assumptions.side} #{item.id}</th>
+         <td>{item.result.modeledLossPctEquity.toFixed(2)}%</td>
+         <td>−{currency(item.result.worstStopLossUsd)}</td>
+         <td>{item.result.netTargetGainUsd<0?"−":"+"}{currency(Math.abs(item.result.netTargetGainUsd))}</td>
+         <td>{item.result.rrAfterAssumedCosts}:1</td>
+       </tr>)}</tbody>
+     </table>
+   </div>:null}
    {journal.length?<ol>{journal.map(item=><li key={item.id}>
      <div><b>{item.assumptions.symbol} · {item.assumptions.side}</b>
        <button type="button" onClick={()=>setJournal(prev=>prev.filter(x=>x.id!==item.id))}
