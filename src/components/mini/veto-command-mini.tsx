@@ -32,6 +32,7 @@ const VetoCommandLive = lazy(async () => ({ default: (await import("./veto-comma
 const VetoCommandDecisionFeed = lazy(async () => ({ default: (await import("./veto-command-live")).VetoCommandDecisionFeed }));
 const VetoAutoChart = lazy(async () => ({ default: (await import("./veto-auto-chart")).VetoAutoChart }));
 const VetoPocketLive = lazy(async () => ({ default: (await import("./veto-pocket-live")).VetoPocketLive }));
+const VetoHomeSnapshot = lazy(async () => ({ default: (await import("./veto-home-snapshot")).VetoHomeSnapshot }));
 const SourceAI = lazy(async () => ({ default: (await import("./veto-source-ai")).SourceAI }));
 const VetoResearchNotebook = lazy(async () => ({ default: (await import("./veto-research-notebook")).VetoResearchNotebook }));
 const VetoPaperScenarioLab = lazy(async () => ({ default: (await import("./veto-paper-scenario-lab")).VetoPaperScenarioLab }));
@@ -68,12 +69,15 @@ function WebNow({ ru, navigate, onAskAI }: { ru: boolean; navigate: (tab: Comman
   return <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} />}><VetoCommandLive ru={ru} onFeed={() => navigate("signals")} onAI={onAskAI} onEye={() => navigate("eye")}/></Suspense></VetoMiniBoundary>;
 }
 /**
- * Telegram-only hub. No market/world data fetch runs on the opening screen.
- * EYE, AI and charts own their heavy data modules and load on explicit tap.
+ * Telegram Command Desk reuses the original VETO source reader and preserves
+ * the single, actual WebGL EYE workspace. No fake market or engine status.
  */
-function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) => void }) {
-  return <div className="vc-home" data-screen="telegram-home">
-    <section className="vc-home-hero" aria-label={words(ru, "Главная VETO", "VETO home")}>
+function WorldNow({ ru, navigate, onChart, onLive }: {
+  ru: boolean; navigate: (tab: CommandTab) => void;
+  onChart: (symbol: string) => void; onLive: (symbol: string) => void;
+}) {
+  return <div className="vc-home vc-home--command" data-screen="telegram-home">
+    <section className="vc-home-hero vc-home-hero--command" aria-label={words(ru,"Главная VETO","VETO home")}>
       <div className="vc-home-orbit" aria-hidden="true">
         <div className="vc-home-orbit__ring vc-home-orbit__ring--outer"/>
         <div className="vc-home-orbit__ring vc-home-orbit__ring--inner"/>
@@ -83,36 +87,53 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
         <span className="vc-home-orbit__crosshair">+</span>
       </div>
       <div className="vc-home-eyebrow">
-        <span className="vc-home-brand-line"><span className="vc-home-brand-dot" aria-hidden="true"/> VETO / INTELLIGENCE OS</span>
-        <span className="vc-home-preview">{words(ru, "ИССЛЕДОВАТЕЛЬСКИЙ РЕЖИМ", "RESEARCH MODE")}</span>
+        <span className="vc-home-brand-line"><span className="vc-home-brand-dot" aria-hidden="true"/> VETO / COMMAND DESK</span>
+        <span className="vc-home-preview">{words(ru,"ИССЛЕДОВАНИЯ / ТОЛЬКО ЧТЕНИЕ","RESEARCH / READ ONLY")}</span>
       </div>
-      <div className="vc-home-edition">{words(ru,"Мобильный командный центр", "Mobile intelligence terminal")} <span> / VETO 2026</span></div>
-      <h1>{words(ru, "Рынок. Факты.\nКонтроль.", "Markets. Evidence.\nControl.")}</h1>
+      <div className="vc-home-edition">{words(ru,"ОПЕРАТИВНАЯ ПАНЕЛЬ","INTELLIGENCE DESK")} <span> / VETO 2026</span></div>
+      <h1>{words(ru,"Что происходит\nс рынком?","What is happening\nin the market?")}</h1>
       <div className="vc-home-hairline" aria-hidden="true"/>
       <p>{words(ru,
-        "Проверяемые наблюдения, автоматический анализ графиков и прозрачный контроль решений. Каждый инструмент — в своём пространстве.",
-        "Verifiable observations, automatic chart analysis and accountable controls. Every tool has a dedicated workspace.")}</p>
-      <div className="vc-home-hero__actions-label"><span>01 / {words(ru,"ОСНОВНОЙ ИНСТРУМЕНТ","PRIMARY WORKSPACE")}</span><span>CHART / RESEARCH</span></div>
+        "Последние подтверждённые свечи, структура, источники и инструменты анализа — без выдуманных сигналов.",
+        "Verified closed candles, structure, sources and analysis tools — no fabricated signals.")}</p>
+      <div className="vc-home-hero__actions-label">
+        <span>01 / {words(ru,"ИНСТРУМЕНТЫ","WORKSPACES")}</span>
+        <span>CHART / LIVE / EYE</span>
+      </div>
       <button className="vc-home-feature" type="button" onClick={() => navigate("chart")}>
         <span className="vc-home-feature-icon"><CandlestickChart size={27}/><span className="vc-home-feature-grid" aria-hidden="true"/></span>
-        <span className="vc-home-feature-copy"><small>VETO / AUTO CHART <span className="vc-feature-index">01—06</span></small>
-          <strong>{words(ru,"Автоанализ графиков","Automatic chart analysis")}</strong>
-          <em>{words(ru,"Свечи · Тренды · Уровни · Fibonacci","Candles · Trends · Levels · Fibonacci")}</em>
+        <span className="vc-home-feature-copy">
+          <small>VETO / AUTO CHART <span className="vc-feature-index">01—06</span></small>
+          <strong>{words(ru,"Разобрать движение","Examine the move")}</strong>
+          <em>{words(ru,"Свечи · EMA / RSI · Зоны · Fibonacci","Candles · EMA / RSI · Zones · Fibonacci")}</em>
         </span>
         <ArrowRight size={19}/>
       </button>
-      <button type="button" className="vc-home-live-entry" onClick={() => navigate("live")}>
-        <span className="vc-home-live-entry__icon"><Activity size={18}/></span>
-        <span><strong>VETO LIVE</strong>
-          <small>{words(ru,"Рынок по проверенным закрытым свечам. Реальная цена исполнения не заявляется.",
-            "Verified closed-candle market observations. Not an executable live quote.")}</small></span>
-        <ArrowRight size={16}/>
-      </button>
+      <div className="vc-home--command__quick">
+        <button className="vc-home-live-entry" type="button" onClick={() => navigate("live")}>
+          <span className="vc-home-live-entry__icon"><Activity size={18}/></span>
+          <span><strong>VETO LIVE</strong><small>{words(ru,"Проверить свечи","Check observations")}</small></span>
+          <ArrowRight size={16}/>
+        </button>
+        <button className="vc-home-live-entry vc-home-eye-entry" type="button" onClick={() => navigate("eye")}>
+          <span className="vc-home-live-entry__icon"><Globe2 size={18}/></span>
+          <span><strong>VETO EYE</strong><small>{words(ru,"Наш настоящий глобус","Original WebGL globe")}</small></span>
+          <ArrowRight size={16}/>
+        </button>
+      </div>
       <div className="vc-home-hero-foot">
-        <span><ShieldCheck size={14}/>{words(ru, "Источник важнее прогноза", "Evidence before forecast")}</span>
-        <span>{words(ru, "Без реальных ордеров", "No live orders")}</span>
+        <span><ShieldCheck size={14}/>{words(ru,"Проверяемые источники","Source-backed")}</span>
+        <span>{words(ru,"Без реальных ордеров","No live orders")}</span>
       </div>
     </section>
+
+    <div className="vc-home--command__market">
+      <VetoMiniBoundary ru={ru}>
+        <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Открываем паспорт рынка","Opening market passport")}/>}>
+          <VetoHomeSnapshot ru={ru} onChart={onChart} onLive={onLive}/>
+        </Suspense>
+      </VetoMiniBoundary>
+    </div>
 
     <section className="vc-home-terminal" aria-label={words(ru,"Паспорт источников","Source passport")}>
       <div className="vc-home-terminal__header">
@@ -121,10 +142,10 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
       </div>
       <div className="vc-home-terminal__body">
         <div className="vc-home-terminal__primary">
-          <strong>{words(ru,"Источник прежде решения.","Evidence before a decision.")}</strong>
+          <strong>{words(ru,"Что мы действительно знаем?","What do we actually know?")}</strong>
           <p>{words(ru,
-            "Публичные свечи проверяются в LIVE и Chart. Статус оригинального VETO Core подтверждается только свежими публикациями, а не красивой анимацией.",
-            "Public candles are verified in LIVE and Chart. Original VETO Core status requires fresh publications, not visual decoration.")}</p>
+            "HYPERLIQUID предоставляет закрытые свечи для наблюдения. Анализ Chart вычисляет уровни и индикаторы; VETO Core не объявляется активным без независимой проверки.",
+            "HYPERLIQUID supplies completed candles for research. Chart computes levels and indicators; VETO Core stays unverified until independently checked.")}</p>
         </div>
         <div className="vc-home-terminal__health">
           <div><span className="vc-home-terminal__dot"/><span>HYPERLIQUID</span><b>{words(ru,"ПО ЗАПРОСУ","ON DEMAND")}</b></div>
@@ -132,37 +153,37 @@ function WorldNow({ ru, navigate }: { ru: boolean; navigate: (tab: CommandTab) =
         </div>
       </div>
       <button type="button" className="vc-home-terminal__open" onClick={() => navigate("live")}>
-        {words(ru,"Проверить рыночный источник","Check market source")} <ArrowRight size={16}/>
+        {words(ru,"Открыть проверку рынка","Open market verification")} <ArrowRight size={16}/>
       </button>
     </section>
-    <div className="vc-home-section">
-      <div className="vc-home-section-title"><span><i>02 / </i>{words(ru, "Пространство VETO", "Explore VETO")}</span>
-        <small>{words(ru, "Каждый инструмент — отдельно", "Dedicated workspaces")}</small></div>
-      <div className="vc-home-grid">
 
-        <button type="button" className="vc-home-module vc-home-module--ai" onClick={() => navigate("ai")}>
+    <div className="vc-home-section">
+      <div className="vc-home-section-title">
+        <span><i>02 / </i>{words(ru,"Инструменты аналитика","Research workspaces")}</span>
+        <small>{words(ru,"Никаких дубликатов","No duplicate modules")}</small>
+      </div>
+      <div className="vc-home-grid">
+        <button className="vc-home-module vc-home-module--ai" type="button" onClick={() => navigate("ai")}>
           <span className="vc-home-module-icon"><BrainCircuit size={23}/></span>
           <strong>VETO AI</strong>
-          <small>{words(ru,"Объяснение данных и доступных исследований","Explain observed data and available research")}</small>
+          <small>{words(ru,"Проверить объяснение по источникам","Source-backed explanations")}</small>
           <span className="vc-home-module-open">{words(ru,"Открыть","Open")}<ArrowRight size={14}/></span>
         </button>
-        <button type="button" className="vc-home-module vc-home-module--agent" onClick={() => navigate("agent")}>
+        <button className="vc-home-module vc-home-module--agent" type="button" onClick={() => navigate("agent")}>
           <span className="vc-home-module-icon"><Bot size={23}/></span>
           <strong>VETO AGENT</strong>
-          <small>{words(ru,"Дневник наблюдений · исполнение отключено",
-            "Research notebook · orders disabled")}</small>
+          <small>{words(ru,"Дневник гипотез и сценарии риска","Research notebook and risk scenarios")}</small>
           <span className="vc-home-module-open">{words(ru,"Открыть","Open")}<ArrowRight size={14}/></span>
         </button>
       </div>
     </div>
 
     <div className="vc-home-status" role="status">
-      <span className="vc-home-status-icon"><Activity size={18}/></span>
-      <div><b>{words(ru,"LIVE и рекомендации — только после проверки источников",
-        "LIVE and recommendations require verified sources")}</b>
+      <span className="vc-home-status-icon"><ShieldCheck size={18}/></span>
+      <div><b>{words(ru,"LIVE и рекомендации требуют проверки источников","LIVE and recommendations require verified sources")}</b>
         <p>{words(ru,
-          "Мы не называем данные живыми, пока инфраструктура и оригинальный Decision Engine не подтверждают их актуальность. Случайных LONG/SHORT здесь нет.",
-          "No LIVE label until the infrastructure and original Decision Engine verify freshness. No invented LONG/SHORT signals.")}</p>
+          "Цена закрытия свечи — не цена входа. История, индикаторы и наблюдения не доказывают будущую прибыль и не разрешают сделки.",
+          "A completed candle close is not an entry quote. History and technical readings do not predict profits or authorize trades.")}</p>
       </div>
     </div>
   </div>;
@@ -354,7 +375,13 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
           <span className="vc-workspace-intro__name">{labels[tab]}</span>
           <span className="vc-workspace-intro__lock"><ShieldCheck size={12}/>{words(ru,"без ордеров","no orders")}</span>
         </div> : null}
-        {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}/>) : null}
+        {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}
+          onChart={asset => {
+            setChartSymbol(asset);setChartJumpRevision(x=>x+1);navigate("chart");
+          }}
+          onLive={asset => {
+            setChartSymbol(asset);setLiveJumpRevision(x=>x+1);navigate("live");
+          }}/>) : null}
         {surface === "TELEGRAM" && (tab === "live" || liveVisited) ?
           <div hidden={tab !== "live"}>
             <VetoMiniBoundary ru={ru}><Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Проверяем источник рынка","Checking market source")} />}>
