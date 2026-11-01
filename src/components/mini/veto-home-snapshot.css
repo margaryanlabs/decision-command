@@ -130,3 +130,11 @@
   flex-basis:100%;text-align:left;margin-left:0
  }
 }
+
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__refreshing{
+ display:flex;align-items:center;gap:7px;margin:0;
+ font-size:10px;line-height:1.4;color:#cbb5ab;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__refreshing svg{
+ color:#e7a991;flex-shrink:0;
+}
