@@ -1,6 +1,7 @@
 """Independent cross-engine parity contract, synthetic fixture only."""
 from __future__ import annotations
 import copy
+import hashlib
 import unittest
 import test_offline_walk_forward as wf
 from veto_intelligence.offline_parity import compare
@@ -40,6 +41,29 @@ class TestOfflineParity(unittest.TestCase):
         self.assertEqual(result['parity'], 'PASS_WITHIN_1E-7')
         self.assertEqual(result['trading_admission'], 'DENIED')
         self.assertFalse(result['validated_alpha'])
+
+    def test_pinned_file_binding_rejects_changed_source_hashes(self):
+        root = wf.TestOfflineWalkForward.root
+        js = copy.deepcopy(self.js)
+        js['source_git_blobs'] = {}
+        for sym in ('BTC', 'ETH', 'SOL'):
+            data = (root / (sym + 'USDT.json')).read_bytes()
+            js['source_git_blobs'][sym] = hashlib.sha1(
+                b'blob ' + str(len(data)).encode('ascii') + b'\x00' + data
+            ).hexdigest()
+        correct = compare(self.py, js, archive_dir=root)
+        self.assertEqual(correct['source_binding'], 'BOTH_ENGINES_MATCH_ARCHIVED_BYTES')
+        tampered_python = copy.deepcopy(self.py)
+        tampered_python['input_sha256']['BTC'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'CROSS_ENGINE_SOURCE_BYTES_MISMATCH_BTC'):
+            compare(tampered_python, js, archive_dir=root)
+        js['source_git_blobs']['ETH'] = '0' * 40
+        with self.assertRaisesRegex(ValueError, 'CROSS_ENGINE_SOURCE_BYTES_MISMATCH_ETH'):
+            compare(self.py, js, archive_dir=root)
+
+    def test_source_binding_refuses_missing_js_provenance(self):
+        with self.assertRaisesRegex(ValueError, 'SOURCE_PROVENANCE_MISSING'):
+            compare(self.py, self.js, archive_dir=wf.TestOfflineWalkForward.root)
 
     def test_reject_modified_pooled_brier(self):
         altered = copy.deepcopy(self.js)
