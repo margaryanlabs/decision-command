@@ -3,6 +3,7 @@ import { Activity, ArrowRight, Clock3, RefreshCw, ShieldAlert, ShieldCheck } fro
 import { AUTO_CHART_SYMBOLS, type ChartInterval } from "@/domain/veto-auto-chart-analysis";
 import { getVetoAutoChart, type AutoChartResponse } from "./veto-auto-chart.functions";
 import { usePublicEvidenceClock } from "./use-public-evidence-clock";
+import { selectHomeMarketEvidence } from "@/domain/veto-home-market-evidence";
 import "./veto-home-snapshot.css";
 
 type Packet = { key: string; busy: boolean; checked: boolean; response: AutoChartResponse | null };
@@ -44,29 +45,24 @@ export function VetoHomeSnapshot({ ru, symbol, onSymbolChange, onChart, onLive }
     // Keep only still-fresh, same-instrument evidence while the source refreshes.
     // A new asset never inherits readings from the previous selection.
     setPacket(previous => {
-      const fresh = previous.key === key && previous.response &&
-        previous.response.expiresAt > Date.now() ? previous.response : null;
+      const fresh=selectHomeMarketEvidence(
+        previous.key===key?previous.response:null,null,symbol,interval,Date.now(),"TRANSPORT_ERROR");
       return { key, busy: true, checked: previous.checked, response: fresh };
     });
     const check = async () => {
       try {
         const response = await getVetoAutoChart({ data: { symbol, interval } });
         if (canceled) return;
-        const valid = response &&
-          response.source === "HYPERLIQUID_PUBLIC_CLOSED" &&
-          response.symbol === symbol && response.interval === interval &&
-          response.expiresAt > Date.now() && response.bars.length >= 55 &&
-          response.bars.at(-1)?.closedAt === response.observedAt;
-        setPacket(previous => {
-          const fallback = previous.key === key && previous.response &&
-            previous.response.expiresAt > Date.now() ? previous.response : null;
-          return { key, busy: false, checked: true, response: valid ? response : fallback };
-        });
+        // A completed server response is authoritative: a null, cross-asset,
+        // expired or malformed packet must clear the old observation.
+        const selected=selectHomeMarketEvidence(
+          null,response,symbol,interval,Date.now(),"RECEIVED");
+        setPacket({key,busy:false,checked:true,response:selected});
       } catch {
         if (!canceled) setPacket(previous => ({
           key, busy: false, checked: true,
-          response: previous.key === key && previous.response &&
-            previous.response.expiresAt > Date.now() ? previous.response : null,
+          response: selectHomeMarketEvidence(
+            previous.key===key?previous.response:null,null,symbol,interval,Date.now(),"TRANSPORT_ERROR"),
         }));
       }
     };
@@ -75,8 +71,8 @@ export function VetoHomeSnapshot({ ru, symbol, onSymbolChange, onChart, onLive }
   }, [symbol, interval, revision, key]);
 
   // Never retain an expired or wrong-symbol observation as a current market fact.
-  const result = packet.key === key && packet.response?.expiresAt && packet.response.expiresAt > now
-    ? packet.response : null;
+  const result=packet.key===key
+    ? selectHomeMarketEvidence(null,packet.response,symbol,interval,now,"RECEIVED") : null;
   const last = result?.bars.at(-1) ?? null;
   const previous = result?.bars.at(-2) ?? null;
   const change = last && previous && previous.close > 0
