@@ -103,3 +103,26 @@ PYTHONPATH=services/veto_intelligence python3 -m unittest discover -s services/v
 ```
 
 Sixteen deterministic tests for source validation, no-lookahead training, model/clock validity and the ledger bridge were run locally using **synthetic** source fixtures and passed. Actual Binance network access, full GitHub CI and production deployment were **not** tested; the repository's GitHub Actions runner has reported `startup_failure`. The earlier nine standalone ledger tests are separate.
+
+### 4. Automatically resolve the binary event from a later saved candle snapshot
+
+After the next 1-hour candle has **fully closed**, save a NEW folder (never overwrite the original forecast source):
+
+```sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_candle_snapshot \
+  --out-dir .veto-zero/sources-next --limit 1000
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_risk_settlement \
+  --db .veto-zero/evidence.sqlite --id btc-prospective-0001 \
+  --before .veto-zero/sources/BTCUSDT.json \
+  --after .veto-zero/sources-next/BTCUSDT.json
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_evidence_ledger \
+  --db .veto-zero/evidence.sqlite report
+```
+
+The settlement module checks the original **entire source-file SHA256** against the frozen forecast receipt; verifies the same closed previous bar is present unchanged in the new snapshot; checks next candle time/price and the original fixed risk-event rule; and then records a 0/1 outcome through the existing append-only ledger. This is **derived from locally saved public-format candles**, not independently exchange-certified. It does not auto-run in the background or place trades. Duplicate outcomes are rejected by the ledger.
+
+The snapshot refresh must still contain the old closing candle; do not wait until a rolling 1000-bar archive no longer overlaps the original. A second downloaded archive is an external input and may fail if the provider is blocked. Unsettled predictions remain explicitly counted; they are **not** silently declared successful.
+
+### Verified local scope
+
+The risk/source/settlement components have **22 deterministic passing offline tests** using synthetic fixtures and a mocked ledger adapter in bridge tests. The original ledger has its own separate nine tests. The code was not validated against a running production database, live market API, full CI or device UI. GitHub PR remains draft.
