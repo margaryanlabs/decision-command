@@ -142,6 +142,11 @@ def inspect(report: dict, archive_dir: Path | None = None) -> dict:
         source = frozen_source_check(archive_dir)
         if source["aligned_closed_bars_each"] != report["bar_count_per_asset"]:
             raise ValueError("DIAGNOSTIC_ARCHIVE_ROW_COUNT_MISMATCH")
+        archive_first = _utc(source["first_open_utc"])
+        archive_last_close = _utc(source["last_close_utc"])
+        if any(_utc(f["test_first_asof_utc"]) < archive_first or
+               _utc(f["test_last_target_utc"]) > archive_last_close for f in folds):
+            raise ValueError("DIAGNOSTIC_FOLD_OUTSIDE_FROZEN_ARCHIVE")
         for symbol in ASSETS:
             actual = git_blob_sha((archive_dir / (symbol + "USDT.json")).read_bytes())
             if actual != source_ids[symbol]:
