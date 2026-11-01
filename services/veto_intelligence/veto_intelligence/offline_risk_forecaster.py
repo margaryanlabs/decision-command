@@ -84,6 +84,8 @@ def read_candles(path: str | Path) -> tuple[list[Candle], str]:
         timestamp = entry[0]
         if type(timestamp) is not int or timestamp < 0 or timestamp % HOUR_MS:
             raise ValueError("INVALID_CANDLE_OPEN_UTC")
+        if type(entry[6]) is not int or entry[6] != timestamp + HOUR_MS - 1:
+            raise ValueError("INVALID_CANDLE_CLOSE_UTC")
         try:
             opening, high, low, close, volume = [float(entry[i]) for i in (1, 2, 3, 4, 7)]
         except (ValueError, TypeError, OverflowError) as exc:
