@@ -105,17 +105,17 @@ function CommandDashboard() {
         <div className="veto-terminal-intro__copy">
           <span className="veto-terminal-intro__eyebrow">VETO / DECISION COMMAND</span>
           <div className="veto-terminal-intro__heading">
-            {ru ? "В центре — решение. В основе — доказательства." : "The decision first. Evidence at its core."}
+            {ru ? "Решение · риск · доказательства" : "Decision · risk · evidence"}
           </div>
           <p>
             {ru
-              ? "Выбранный актив, свежесть источников и ограничения риска определяют, можно ли действовать. Нет подтверждённых данных — нет торгового допуска."
-              : "Your selected asset, source freshness and risk limits determine whether action is permitted. No verified evidence means no trading admission."}
+              ? "Один актив, одна проверяемая цепочка: наблюдение → допуск → ограничения. Нет свежих данных — нет торгового решения."
+              : "One asset, one verifiable chain: observation → admission → controls. Without current evidence, there is no trade verdict."}
           </p>
         </div>
         <Link to="/gods-eye" className="veto-terminal-intro__action">
           <Eye size={16} aria-hidden="true" />
-          {ru ? "Почему это решение" : "Why this decision"}
+          {ru ? "Комната доказательств" : "Evidence room"}
           <ChevronRight size={15} aria-hidden="true" />
         </Link>
       </header>
