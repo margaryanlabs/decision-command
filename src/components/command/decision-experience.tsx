@@ -16,6 +16,7 @@ import {
 } from "@/data/intelligence/use-veto-live";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { isCurrentDecision } from "@/domain/current-decision";
+import { sameMultimodelInstrument } from "@/domain/multimodel-observation-boundary";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
@@ -916,12 +917,19 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
   const ru = locale === "ru";
   const health = useDataHealth();
   const models = useMultimodelLive(symbol);
-  const context =
-    health.rows.find((row) => row.dataset === "context" && row.instrument_id === symbol) ?? null;
-  const featureHealth =
-    health.rows.find((row) => row.dataset === "features" && row.instrument_id === symbol) ?? null;
-  const regimeHealth =
-    health.rows.find((row) => row.dataset === "regime" && row.instrument_id === symbol) ?? null;
+  // Data-health rows use canonical instrument IDs, while the selector exposes
+  // compact symbols. Never silently mismatch BTC vs BTC-USDT:perpetual.
+  const healthFor = (dataset: string) =>
+    health.rows.find((row) =>
+      row.dataset === dataset && sameMultimodelInstrument(row.instrument_id, symbol),
+    ) ?? null;
+  const context = healthFor("context");
+  const featureHealth = healthFor("features");
+  const regimeHealth = healthFor("regime");
+  // A cached LIVE row is not LIVE when its read-model transport has failed.
+  const healthAvailable = health.transport === "LIVE";
+  const sourceStatus = (value: string | null | undefined) =>
+    healthAvailable ? (value ?? "PENDING") : "UNAVAILABLE";
   const consensus = models.consensus && models.consensusFresh && models.consensusStatus === "LIVE"
     ? models.consensus : null;
 
@@ -932,7 +940,7 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
       value: models.providerStatuses.VETO_CORE === "LIVE"
         ? modelDirection(models.vetoCore?.direction_score, ru)
         : (ru ? "НЕТ LIVE" : "NOT LIVE"),
-      detail: featureHealth?.effectiveStatus === "LIVE" && models.providerStatuses.VETO_CORE === "LIVE"
+      detail: sourceStatus(featureHealth?.effectiveStatus) === "LIVE" && models.providerStatuses.VETO_CORE === "LIVE"
         ? `${ru ? "признаки" : "features"} · ${featureHealth.effectiveStatus}`
         : (ru ? "Направление не подтверждено свежими данными" : "No currently verified model direction"),
     },
@@ -958,15 +966,15 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
     },
     {
       label: ru ? "РЕЖИМ" : "REGIME",
-      status: regimeHealth?.effectiveStatus ?? "PENDING",
-      value: regimeHealth?.effectiveStatus ? humanEvidenceState(regimeHealth.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
-      detail: regimeHealth?.detail ?? (ru ? "режим рынка" : "market regime"),
+      status: sourceStatus(regimeHealth?.effectiveStatus),
+      value: humanEvidenceState(sourceStatus(regimeHealth?.effectiveStatus), ru),
+      detail: healthAvailable ? (regimeHealth?.detail ?? (ru ? "режим рынка" : "market regime")) : (ru ? "Источник данных недоступен" : "Source unavailable"),
     },
     {
       label: ru ? "КОНТЕКСТ" : "CONTEXT",
-      status: context?.effectiveStatus ?? "PENDING",
-      value: context?.effectiveStatus ? humanEvidenceState(context.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
-      detail: context?.detail ?? (ru ? "макро / потоки / события" : "macro / flow / events"),
+      status: sourceStatus(context?.effectiveStatus),
+      value: humanEvidenceState(sourceStatus(context?.effectiveStatus), ru),
+      detail: healthAvailable ? (context?.detail ?? (ru ? "макро / потоки / события" : "macro / flow / events")) : (ru ? "Источник данных недоступен" : "Source unavailable"),
     },
   ];
 
