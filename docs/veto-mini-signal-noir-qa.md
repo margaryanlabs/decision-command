@@ -693,3 +693,46 @@ source is not deployed. GitHub Actions latest run observed was
 or compiler executed. Prior attempted Vercel preview calls returned
 HTTP 402 `api-deployments-free-per-day` and retry-after 86400.
 Do not bypass these checks with a static clone.
+
+### 1 November — Eye foreground and renderer diagnostics; CI blocker clarified
+
+Original `VetoWorldEye` incremental fixes in PR #689:
+
+- `paint()` now skips hidden frames. Hiding the document cancels an
+  already queued paint; foreground re-entry requests a redraw and
+  resets the CPU fallback frame clock.
+- The view-size observer has a resize-event fallback for embedded
+  browsers without `ResizeObserver`, instead of throwing at mount.
+- The **actual globe** now reports `3D / WEBGL` or `2D / SAFE`
+  based on the renderer successfully created, including context loss
+  and restoration. The status is about rendering technology only,
+  **not** source readiness or trading approval.
+- The top source chip now distinguishes official NASA/USGS event
+  observations from published policy references and from zero
+  events in the selected replay/filter window.
+- Fifteen original committed source-contract tests were run against
+  the latest connected GitHub files in an isolated JavaScript test
+  harness: **15/15 passed**. Separately, nine actual Source AI
+  selector function scenarios were exercised: **9/9 passed**.
+  None of this proves full app integration, TypeScript compilation
+  or Android GPU compatibility.
+
+**CI diagnosis:** `.github/workflows/ci.yml` exists on main and
+the feature branch and has build, typecheck and test job definitions,
+but inspected GitHub Actions run `41300848160` concluded
+`startup_failure` with **zero jobs**. No checkout, compiler,
+build or tests began. This does not identify a TypeScript failure
+and cannot safely be solved by changing test assertions or making
+up a new workflow. Review repository Actions availability, private
+repository billing/usage, organization policy and workflow run
+message in GitHub settings as possible account-level causes.
+**Do not assert any one cause without evidence.**
+
+Vercel project `veto-command-preview` last confirmed READY commit
+remains `27f557e`; new builds previously failed with HTTP 402
+`api-deployments-free-per-day`. No replacement HTML site and no
+release deployment were made.
+
+Release gates still open: full `npm ci`, `npm run typecheck`,
+`npm run test:command-mini`, full build, then real Android/iPhone
+WebGL loss/restoration and multi-tab source recheck.
