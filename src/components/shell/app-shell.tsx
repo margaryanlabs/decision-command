@@ -1,5 +1,5 @@
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
@@ -108,6 +108,7 @@ function SidebarBody({
   runtimeStatus: "LIVE" | "DEGRADED" | "OFFLINE";
 }) {
   const { locale, setLocale, t } = useI18n();
+  const groupIdPrefix = useId();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const activeToolGroup = TOOL_GROUPS.find((group) =>
     group.paths.some((route) => matchesWorkspacePath(pathname, route)),
@@ -194,7 +195,7 @@ function SidebarBody({
                     <button
                       type="button"
                       aria-expanded={expandedGroup === group.id}
-                      aria-controls={`veto-tool-group-${group.id}`}
+                      aria-controls={`${groupIdPrefix}-veto-tool-group-${group.id}`}
                       onClick={() => setExpandedGroup((open) => open === group.id ? null : group.id)}
                       className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-[10px] font-semibold uppercase tracking-[.10em] text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground"
                     >
@@ -204,7 +205,7 @@ function SidebarBody({
                         <ChevronDown className={cn("size-3.5 transition-transform", expandedGroup === group.id && "rotate-180")} aria-hidden="true" />
                       </span>
                     </button>
-                    <div id={`veto-tool-group-${group.id}`} className="space-y-1" hidden={expandedGroup !== group.id}>
+                    <div id={`${groupIdPrefix}-veto-tool-group-${group.id}`} className="space-y-1" hidden={expandedGroup !== group.id}>
                       {items.map((i) => (
                         <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />
                       ))}
