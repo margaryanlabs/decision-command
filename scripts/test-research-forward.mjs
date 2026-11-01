@@ -5,7 +5,7 @@
 import {spawnSync} from "node:child_process";
 import {resolve} from "node:path";
 const root=resolve("services/veto_intelligence");
-const suites=["test_research_forward_paper.py","test_research_h017.py","test_research_h017_audit.py","test_research_replication_022.py","test_research_h023_capture.py"];
+const suites=["test_research_forward_paper.py","test_research_h017.py","test_research_h017_audit.py","test_research_replication_022.py","test_research_h023_capture.py","test_offline_evidence_ledger.py"];
 for(const file of suites){
   const result=spawnSync("python3",[
     "-m","unittest","discover","-s",resolve(root,"tests"),"-p",file,"-v",
@@ -19,4 +19,4 @@ for(const file of suites){
   if(result.status!==0)process.exit(result.status??1);
   console.log("PASS:",file);
 }
-console.log("Forward 014, Frontier H017, independent audit and H022 holdout and H023 prospective source capture suites passed.");
+console.log("Forward, Frontier historical/prospective and VETO ZERO offline evidence tests passed.");
