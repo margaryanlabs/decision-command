@@ -91,9 +91,6 @@
   }
   /* Keep source identity glanceable at 360–390px, rather than 4 giant
    * vertical cards. Long evidence IDs wrap within their own cell. */
-  .my-veto-command-v3 .veto-evidence-passport__fields {
-    grid-template-columns:repeat(2,minmax(0,1fr));
-  }
   .my-veto-command-v3 .veto-evidence-passport__fields > div {
     padding:10px 9px;
   }
@@ -111,11 +108,6 @@
   }
   .my-veto-command-v3 .veto-evidence-passport__links > a {
     justify-content:space-between;
-  }
-}
-@media(max-width:340px) {
-  .my-veto-command-v3 .veto-evidence-passport__fields {
-    grid-template-columns:minmax(0,1fr);
   }
 }
 html[data-veto-appearance="light"] .my-veto-command-v3 {
