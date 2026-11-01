@@ -16,6 +16,7 @@ import { freshVetoChartAiHandoff } from "../src/domain/veto-chart-ai-handoff.ts"
 import { isChartEvidenceQuestion } from "../src/domain/veto-chart-ai-intent.ts";
 import { isMiniKeyboardOccluding } from "../src/domain/command-mini-viewport.ts";
 import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket,selectFreshEnginePublication } from "../src/domain/veto-engine-readonly.ts";
+import { selectHomeMarketEvidence,validHomeMarketEvidence } from "../src/domain/veto-home-market-evidence.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
 
@@ -1592,11 +1593,10 @@ test("Command Desk Home reuses the real public candle reader, and never invents 
  assert.match(view,/import\("\.\/veto-home-snapshot"\)/);
  assert.match(home,/<VetoHomeSnapshot ru=\{ru\} symbol=\{symbol\} onSymbolChange=\{onSymbolChange\} onChart=\{onChart\} onLive=\{onLive\}\/>/);
  assert.match(src,/getVetoAutoChart\(\{ data: \{ symbol, interval \} \}\)/);
- assert.match(src,/response\.source === "HYPERLIQUID_PUBLIC_CLOSED"/);
- assert.match(src,/response\.symbol === symbol && response\.interval === interval/);
- assert.match(src,/response\.expiresAt > Date\.now\(\)/);
- assert.match(src,/response\.bars\.at\(-1\)\?\.closedAt === response\.observedAt/);
- assert.match(src,/packet\.response\.expiresAt > now/);
+ assert.match(src,/selectHomeMarketEvidence\(/);
+ assert.match(src,/"TRANSPORT_ERROR"/);
+ assert.match(src,/"RECEIVED"/);
+ assert.match(src,/getVetoAutoChart\(/);
  assert.match(src,/usePublicEvidenceClock\(true\)/);
  assert.match(src,/window\.setInterval\(refresh, 35_000\)/);
  assert.match(src,/document\.visibilityState === "visible"/);
@@ -1653,11 +1653,12 @@ test("Command Desk keeps still-fresh evidence during source rechecks but never c
  const src=readFileSync(new URL("../src/components/mini/veto-home-snapshot.tsx",import.meta.url),"utf8");
  const css=readFileSync(new URL("../src/components/mini/veto-home-snapshot.css",import.meta.url),"utf8");
  assert.match(src,/setPacket\(previous => \{/);
- assert.match(src,/previous\.key === key && previous\.response &&/);
- assert.match(src,/previous\.response\.expiresAt > Date\.now\(\)/);
- assert.match(src,/response: valid \? response : fallback/);
+ assert.match(src,/previous\.key===key\?previous\.response:null/);
+ assert.match(src,/selectHomeMarketEvidence\(/);
+ assert.match(src,/const selected=selectHomeMarketEvidence\(/);
+ assert.doesNotMatch(src,/response: valid \? response : fallback/);
  assert.match(src,/if \(!canceled\) setPacket\(previous => \(\{/);
- assert.match(src,/packet\.response\.expiresAt > now/);
+ assert.match(src,/selectHomeMarketEvidence\(null,packet\.response,symbol,interval,now,"RECEIVED"\)/);
  assert.match(src,/aria-busy=\{busy\}/);
  assert.match(src,/busy && result \? <p className="vc-home-snapshot__refreshing"/);
  assert.match(css,/vc-home-snapshot__refreshing/);
@@ -1735,4 +1736,34 @@ test("Original VETO Eye visibility, low-end fallbacks and source flags remain so
  assert.match(css,/\.veto-world-eye__render-mode/);
  assert.match(css,/@media\(max-width:740px\)/);
  assert.doesNotMatch(eye,/Math\.random\(|fakeEvents|fakeGlobe|submitOrder\(/);
+});
+
+
+test("Market snapshot rejects malformed, wrong-asset and expired responses; preserves verified data only on transport failure",()=>{
+ const now=1_900_000_000_000;
+ const bars=Array.from({length:55},(_,i)=>({
+   closedAt:now-(55-i)*900_000,close:100+i,
+ }));
+ const observedAt=bars.at(-1).closedAt;
+ const good={symbol:"BTC",interval:"15m",source:"HYPERLIQUID_PUBLIC_CLOSED",
+   observedAt,computedAt:now-1_000,expiresAt:now+35_000,bars,analysis:{at:observedAt}};
+ const receive=(packet,asset="BTC",period="15m")=>
+   selectHomeMarketEvidence(good,packet,asset,period,now,"RECEIVED");
+ const failure=(old,asset="BTC",period="15m")=>
+   selectHomeMarketEvidence(old,null,asset,period,now,"TRANSPORT_ERROR");
+ assert.equal(validHomeMarketEvidence(good,"BTC","15m",now),true);
+ assert.equal(receive(good),good);
+ assert.equal(receive(null),null);
+ assert.equal(receive({...good,symbol:"ETH"}),null);
+ assert.equal(receive({...good,interval:"1h"}),null);
+ assert.equal(receive({...good,source:"SPOOF"}),null);
+ assert.equal(receive({...good,expiresAt:now}),null);
+ assert.equal(receive({...good,computedAt:now+3_000}),null);
+ assert.equal(receive({...good,bars:bars.slice(0,54)}),null);
+ assert.equal(receive({...good,bars:[...bars.slice(0,-1),{...bars.at(-1),close:0}]}),null);
+ assert.equal(receive({...good,analysis:{at:observedAt-900_000}}),null);
+ assert.equal(failure(good),good);
+ assert.equal(failure(good,"ETH"),null);
+ assert.equal(failure(good,"BTC","1h"),null);
+ assert.equal(failure({...good,expiresAt:now}),null);
 });
