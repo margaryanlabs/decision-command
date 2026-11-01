@@ -57,6 +57,9 @@ test("one command verdict and a non-invasive, inspectable source passport", () =
   assert.match(shell, /pathname !== "\/app"/);
   assert.match(experience, /<DecisionEvidencePassport snapshot=\{snapshot\} current=\{decisionCurrent\} \/>/);
   assert.match(passport, /projectDecisionPassport\(snapshot, current\)/);
+  assert.match(passport, /const passportCurrent = passport\.status === "CURRENT"/);
+  assert.match(passport, /data-current=\{passportCurrent \? "true" : "false"\}/);
+  assert.doesNotMatch(passport, /\{current\s*\?/);
   assert.doesNotMatch(passport, /useRuntimeHealth\(|useVetoLive\(|usePublicEvidence\(/);
   assert.match(route, /DecisionWorkspace/);
   assert.match(css, /max-width:480px/);
