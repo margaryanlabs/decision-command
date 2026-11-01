@@ -13,6 +13,14 @@
 7. `src/routes/alpha-factory.tsx`, `research-ops.tsx`, `research-discovery.tsx`, `research-prospective.tsx`, `frontier.tsx` represent distinct experiments, but need a single research hub with contextual project navigation.
 8. Public `/eye` intentionally allows source-backed world evidence without auth; private `/gods-eye` and other guarded destinations must stay protected. Data absence is not evidence of a running engine.
 
+## Quantified scope from the main branch tree
+- 1,823 file blobs across 1,908 tree entries (files and directories).
+- 99 `src/routes` TS/TSX files, 90 of which are TSX pages/layouts; not all are independent customer-facing destinations.
+- 88 source CSS files under `src`, totaling 1,150,439 source bytes (about 1.1 MiB **before** minification and bundling; this is **not** the production CSS payload).
+- `src/components/shell/app-shell.tsx` is 672 lines long and mixes navigation, group metadata, state and viewport handling.
+- The current `DICT` in `src/lib/i18n.tsx` has 92 EN and 92 RU values, versus **8 out of 92** for each of the 12 other selectable locales (based on dictionary literal entries). Route-level conditional strings are not included and may lower real coverage.
+- Prioritize locale completeness and honest partial-language disclosure before claiming global coverage; `ar` RTL must be separately regression-tested.
+
 ## Open work, not part of main
 - #689 `feat/veto-command-telegram-mini-v1`: `/command-mini`, `/command-web`; in DRAFT, overlaps research and globe/AI UI.
 - #690 `feat/veto-autocharts-workspace-20261027`: `/charts`, adds nav and i18n entries; in DRAFT. **Do not add `/charts` link to main until route is merged or staged together.**
