@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { serializePaperScenariosCsv, parsePaperScenariosCsv, MAX_PAPER_SCENARIO_ID } from "../src/domain/veto-paper-scenario-export.ts";
+import { serializePaperScenariosCsv, parsePaperScenariosCsv, allocatePaperScenarioId, MAX_PAPER_SCENARIO_ID } from "../src/domain/veto-paper-scenario-export.ts";
 import { sizeCommandManualTrade } from "../src/domain/command-trade-workbench.ts";
 
 const fixture=()=>{
@@ -146,4 +146,24 @@ test("local IDs are bounded before export and restore so future additions stay s
  assert.equal(parsePaperScenariosCsv(csv.replace(
    ","+MAX_PAPER_SCENARIO_ID+",BTC,LONG,",",9007199254740991,BTC,LONG,",
  )),null);
+});
+
+
+test("allocator keeps Save possible after importing maximum bounded ID",()=>{
+ assert.equal(allocatePaperScenarioId([],1),1);
+ assert.equal(allocatePaperScenarioId([{id:MAX_PAPER_SCENARIO_ID}],MAX_PAPER_SCENARIO_ID+1),1);
+ assert.equal(allocatePaperScenarioId([{id:MAX_PAPER_SCENARIO_ID}],MAX_PAPER_SCENARIO_ID),1);
+ assert.equal(allocatePaperScenarioId([{id:MAX_PAPER_SCENARIO_ID-1}],MAX_PAPER_SCENARIO_ID),MAX_PAPER_SCENARIO_ID);
+ assert.equal(allocatePaperScenarioId([{id:1},{id:2},{id:3}],1),4);
+ assert.equal(allocatePaperScenarioId([{id:1},{id:3}],2),2);
+});
+
+test("allocator refuses impossible or malformed journal states rather than colliding",()=>{
+ assert.equal(allocatePaperScenarioId(Array.from({length:8},(_,i)=>({id:i+1})),1),null);
+ assert.equal(allocatePaperScenarioId([{id:1},{id:1}],1),null);
+ assert.equal(allocatePaperScenarioId([{id:0}],1),null);
+ assert.equal(allocatePaperScenarioId([{id:MAX_PAPER_SCENARIO_ID+1}],1),null);
+ assert.equal(allocatePaperScenarioId([{id:NaN}],1),null);
+ assert.equal(allocatePaperScenarioId([{id:1.5}],1),null);
+ assert.equal(allocatePaperScenarioId(Array.from({length:9},(_,i)=>({id:i+1})),1),null);
 });
