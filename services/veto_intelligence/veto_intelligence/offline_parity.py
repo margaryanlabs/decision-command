@@ -6,6 +6,7 @@ NOT establish alpha, independent venue replication or exchange attestation.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -37,7 +38,7 @@ def _equal_number(a: object, b: object, name: str) -> None:
         raise ValueError('CROSS_ENGINE_DIVERGENCE_' + name)
 
 
-def compare(python: dict, javascript: dict) -> dict:
+def compare(python: dict, javascript: dict, *, archive_dir: str | Path | None = None) -> dict:
     if not isinstance(python, dict) or python.get('protocol') != PY_PROTOCOL:
         raise ValueError('INVALID_PYTHON_EVIDENCE_PROTOCOL')
     if not isinstance(javascript, dict) or javascript.get('protocol') != JS_PROTOCOL:
@@ -45,6 +46,27 @@ def compare(python: dict, javascript: dict) -> dict:
     if (python.get('validated_alpha') is not False or python.get('trading_enabled') is not False or
         javascript.get('validated_alpha') is not False or javascript.get('trade_execution_enabled') is not False):
         raise ValueError('FORBIDDEN_RESEARCH_AUTHORITY')
+    # Numerical agreement is not sufficient: bind BOTH engine reports to
+    # identical archived source bytes when validating an actual reproduction.
+    source_binding = 'UNVERIFIED_NO_SOURCE_FILES'
+    if archive_dir is not None:
+        archive = Path(archive_dir)
+        py_sha = python.get('input_sha256')
+        js_blobs = javascript.get('source_git_blobs')
+        if not isinstance(py_sha, dict) or set(py_sha) != set(SYMS) or \
+           not isinstance(js_blobs, dict) or set(js_blobs) != set(SYMS):
+            raise ValueError('SOURCE_PROVENANCE_MISSING')
+        js_sha = javascript.get('source_sha256')
+        if js_sha is not None and (not isinstance(js_sha, dict) or set(js_sha) != set(SYMS)):
+            raise ValueError('SOURCE_PROVENANCE_MISSING')
+        for symbol in SYMS:
+            data = (archive / (symbol + 'USDT.json')).read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            blob = hashlib.sha1(b'blob ' + str(len(data)).encode('ascii') + b'\x00' + data).hexdigest()
+            if py_sha[symbol] != digest or js_blobs[symbol] != blob or \
+               (js_sha is not None and js_sha[symbol] != digest):
+                raise ValueError('CROSS_ENGINE_SOURCE_BYTES_MISMATCH_' + symbol)
+        source_binding = 'BOTH_ENGINES_MATCH_ARCHIVED_BYTES'
     ps, js = python.get('folds'), javascript.get('folds')
     if not isinstance(ps, list) or not isinstance(js, list) or len(ps) != len(js) or len(ps) != 4:
         raise ValueError('FOLD_PARITY_COUNT_MISMATCH')
@@ -88,6 +110,7 @@ def compare(python: dict, javascript: dict) -> dict:
     return {'protocol': 'VETO_ZERO_FROZEN_JS_PYTHON_PARITY_V1',
             'parity': 'PASS_WITHIN_1E-7', 'test_rows': js_pooled['test_rows'],
             'events': js_pooled['events'], 'folds': len(ps),
+            'source_binding': source_binding,
             'stable_incremental_edge': False, 'validated_alpha': False,
             'independent_replication': False, 'trading_admission': 'DENIED',
             'warning': 'Cross-engine agreement on one retrospective source is not forward market validation'}
@@ -98,10 +121,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--python', required=True)
     parser.add_argument('--js', required=True)
     parser.add_argument('--out', required=True)
+    parser.add_argument('--archive-dir', required=True, help='Exact original archived candle directory')
     args = parser.parse_args(argv)
     try:
         result = compare(json.loads(Path(args.python).read_text('utf8')),
-                         json.loads(Path(args.js).read_text('utf8')))
+                         json.loads(Path(args.js).read_text('utf8')), archive_dir=args.archive_dir)
         dest = Path(args.out)
         dest.parent.mkdir(parents=True, exist_ok=True)
         with dest.open('x', encoding='utf8') as file:
