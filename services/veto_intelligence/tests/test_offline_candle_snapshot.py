@@ -60,10 +60,28 @@ class TestPublicSnapshot(unittest.TestCase):
             with patch("veto_intelligence.offline_candle_snapshot.fetch_snapshot", return_value=payload):
                 self.assertEqual(main(["--out-dir", str(target)]), 0)
                 self.assertEqual(sorted(p.name for p in target.iterdir()),
-                                 ["BTCUSDT.json", "ETHUSDT.json", "SOLUSDT.json"])
+                                 ["BTCUSDT.json", "ETHUSDT.json", "SOLUSDT.json", "capture_receipt.json"])
+                receipt = json.loads((target / "capture_receipt.json").read_text())
+                self.assertTrue(receipt["complete"])
+                self.assertFalse(receipt["exchange_attested"])
+                self.assertEqual(receipt["closed_bars_each"], len(self.rows))
                 # No file can be overwritten or appended by a second invocation.
                 self.assertEqual(main(["--out-dir", str(target)]), 2)
                 self.assertEqual((target / "BTCUSDT.json").read_bytes(), payload)
+
+    def test_cross_asset_clock_mismatch_is_refused_before_any_file_is_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "new-snapshot"
+            first = json.dumps(fixture()).encode()
+            shifted = fixture()
+            for bar in shifted:
+                bar[0] += 3600000
+                bar[6] += 3600000
+            second = json.dumps(shifted).encode()
+            with patch("veto_intelligence.offline_candle_snapshot.fetch_snapshot",
+                       side_effect=[first, second, first]):
+                self.assertEqual(main(["--out-dir", str(target)]), 2)
+            self.assertFalse(target.exists())
 
     def test_rollback_when_middle_asset_file_write_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
