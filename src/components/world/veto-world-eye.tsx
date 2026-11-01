@@ -281,6 +281,9 @@ export function VetoWorldEye({
   const gpu=useRef<EyeGlobeRenderer|null>(null);
   const currentPainter=useRef<()=>void>(()=>{});
   const pendingPaint=useRef<number|null>(null);
+  const lastCpuPaint=useRef(0);
+  const [webglEpoch,setWebglEpoch]=useState(0);
+  const [webglLost,setWebglLost]=useState(false);
   const inertiaRaf=useRef<number|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
   const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
@@ -324,7 +327,23 @@ export function VetoWorldEye({
       inertiaRaf.current=null;
     }
   };
-  useEffect(()=>()=>{stopInertia();if(pendingPaint.current!==null)window.cancelAnimationFrame(pendingPaint.current);},[]);
+  useEffect(()=>{
+    const onVisibility=()=>{
+      if(document.visibilityState!=="hidden")return;
+      // A hidden Telegram tab must never burn GPU/CPU on inertia.
+      stopInertia();
+      pointer.current=null;
+      touchPoints.current.clear();
+      pinch.current=null;
+      setDragging(false);
+    };
+    document.addEventListener("visibilitychange",onVisibility);
+    return()=>{
+      document.removeEventListener("visibilitychange",onVisibility);
+      stopInertia();
+      if(pendingPaint.current!==null)window.cancelAnimationFrame(pendingPaint.current);
+    };
+  },[]);
   useEffect(()=>{
     let active=true;
     void loadEarthImagery().then(image=>{
@@ -354,6 +373,29 @@ export function VetoWorldEye({
   useEffect(()=>{
     const element=glCanvas.current;
     if(!element)return;
+    // Browsers can evict a mobile WebGL context under memory pressure.
+    // Hide the lost GPU surface and let the existing source-backed 2D
+    // renderer draw until a restored context is recreated.
+    const onLost=(event:Event)=>{
+      event.preventDefault();
+      gpu.current=null;
+      setWebglLost(true);
+      paint();
+    };
+    const onRestored=()=>{
+      setWebglLost(false);
+      setWebglEpoch(value=>value+1);
+    };
+    element.addEventListener("webglcontextlost",onLost);
+    element.addEventListener("webglcontextrestored",onRestored);
+    return()=>{
+      element.removeEventListener("webglcontextlost",onLost);
+      element.removeEventListener("webglcontextrestored",onRestored);
+    };
+  },[]);
+  useEffect(()=>{
+    const element=glCanvas.current;
+    if(!element)return;
     const renderer=createEyeWebGlobe(element,imagery,landMask());
     gpu.current=renderer;
     paint();
@@ -361,12 +403,19 @@ export function VetoWorldEye({
       if(gpu.current===renderer)gpu.current=null;
       renderer?.destroy();
     };
-  },[imagery]);
+  },[imagery,webglEpoch]);
   useEffect(()=>{
     currentPainter.current=()=>{
       const layout=eyeGeometry(size,frame.current.zoom);
       const renderer=gpu.current;
       const now=new Date();
+      if(!renderer && (spinning || inertiaRaf.current!==null)){
+        // The existing CPU fallback may shade thousands of pixels per
+        // frame; cap it around 25 FPS during motion on low-end Android.
+        const tick=Date.now();
+        if(tick-lastCpuPaint.current<40)return;
+        lastCpuPaint.current=tick;
+      }
       if(renderer)renderer.draw(size,frame.current,layout,now);
       const crispQuality=(spinning || dragging)?1:Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
       if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,
@@ -377,16 +426,29 @@ export function VetoWorldEye({
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
-    let handle=0,last=0;
+    let handle:number|null=null,last=0,disposed=false;
     const step=(now:number)=>{
+      handle=null;
+      if(disposed || document.visibilityState==="hidden")return;
       const dt=last?Math.min(now-last,48):16.67;
       last=now;
       frame.current.lon=normLon(frame.current.lon+.0047*dt);
       paint();
       handle=window.requestAnimationFrame(step);
     };
-    handle=window.requestAnimationFrame(step);
-    return()=>window.cancelAnimationFrame(handle);
+    const resume=()=>{
+      if(disposed || document.visibilityState==="hidden" || handle!==null)return;
+      last=0;handle=window.requestAnimationFrame(step);
+    };
+    document.addEventListener("visibilitychange",resume);
+    window.addEventListener("focus",resume);
+    resume();
+    return()=>{
+      disposed=true;
+      document.removeEventListener("visibilitychange",resume);
+      window.removeEventListener("focus",resume);
+      if(handle!==null)window.cancelAnimationFrame(handle);
+    };
   },[spinning]);
   const startInertia=(lonPerMs:number,latPerMs:number)=>{
     stopInertia();
@@ -582,7 +644,7 @@ export function VetoWorldEye({
       {!compactLayout ? radar : null}
       <div id="veto-eye-stage" className="veto-world-eye__stage">
         <div className="veto-world-eye__canvas-wrap">
-          <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true" />
+          <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height,visibility:webglLost?"hidden":"visible"}} aria-hidden="true" />
           <canvas
             ref={canvas}
             className="veto-world-eye__canvas"
