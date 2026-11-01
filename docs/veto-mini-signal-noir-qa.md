@@ -433,7 +433,8 @@ automated browser checks and actual Telegram touch QA remain mandatory.
   an order, requests a quote, or changes the evidence sources.
 - CSV scenario IDs now have a bounded range (1–1,000,000) so importing
   an otherwise JavaScript-safe but enormous ID cannot overflow the next
-  client-generated scenario ID. The Save action disables at the bound.
+  client-generated scenario ID. A bounded free-ID allocator safely wraps to
+  the next unused ID, so Save stays available while the journal has room.
 - Repeated rapid file selections have a monotonic import-request gate:
   an older file read cannot replace the more recent selection. Existing
   journal presence is checked against the latest committed React state
@@ -466,3 +467,22 @@ automated browser checks and actual Telegram touch QA remain mandatory.
 5. Full `npm run test:command-mini`, `npm run typecheck`, and app build
    must run successfully before release. GitHub Actions remains a
    `startup_failure` that occurs before jobs begin.
+
+## 1 November — high-ID collision and import lifecycle regression
+
+- Confirmed bug: importing a scenario whose ID equals the allowed maximum
+  could permanently disable Save despite available journal slots. Added
+  `allocatePaperScenarioId` in the original client-only CSV domain,
+  selecting an unused in-range ID in at most nine probes (maximum eight
+  live hypotheses); it fails closed for malformed or duplicate records.
+- The React lab now uses the allocator for both Save and disabled state,
+  rotates after the maximum ID, and preserves original scenario IDs for
+  export/review. Existing snapshots are not silently mutated.
+- Pending async CSV imports are invalidated on component unmount and after
+  local writes, preventing delayed confirmation dialogs and stale imports.
+- Ten committed pure-domain regression tests passed in a source-equivalent
+  JS harness (TypeScript annotations removed); two new allocator tests cover
+  maximum ID, wraparound, duplicates and exhausted record capacity.
+- Full Node suite, TypeScript typecheck, Vite build and Android/iOS/Fold
+  browser/device validation remain release blockers. Local GitHub clone
+  is blocked by unavailable DNS; GitHub Actions still starts zero jobs.
