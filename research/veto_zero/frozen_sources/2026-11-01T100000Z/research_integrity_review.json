@@ -1,0 +1,27 @@
+{
+  "protocol": "VETO-ZERO-JS-REPORT-MATH-AND-SOURCE-REF-INSPECTION-V1",
+  "status": "INTERNAL_CONSISTENCY_CONFIRMED_NOT_INDEPENDENT_REPLICATION",
+  "errors": [],
+  "checked_against_existing_archive_git_refs": true,
+  "source_github_blobs": {
+    "BTC": "80c55b8ff2e3bc30efda5b2b5910a9d9801cd8b3",
+    "ETH": "1fd0c15a8bbdcbe02206e1b947cf75c34c1989dc",
+    "SOL": "cf50ddd9626925fea184d2a2a9e85e805eed5be8"
+  },
+  "asset_hours": 1152,
+  "events": 154,
+  "folds": 4,
+  "folds_where_four_beats_range": 2,
+  "pooled_brier": {
+    "constant": 0.11580246893911103,
+    "range": 0.10772304483394649,
+    "four": 0.10768946498391567
+  },
+  "four_minus_range_brier": -0.00003357985003081543,
+  "scientifically_validated": false,
+  "alpha_claim": false,
+  "production_promotion_authorized": false,
+  "trading_authorized": false,
+  "confirmed_by_python_real_source_run": false,
+  "limits": "Checks Git blob refs and arithmetic of an existing JS diagnostic. Original independent evaluation input event labels and scientific merit are NOT independently verified; no Python execution of real archive or source attestation."
+}
