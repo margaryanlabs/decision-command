@@ -1663,3 +1663,38 @@ test("Command Desk keeps still-fresh evidence during source rechecks but never c
  assert.match(css,/vc-home-snapshot__refreshing/);
  assert.doesNotMatch(src,/localStorage|sessionStorage|placeOrder|Math\.random/);
 });
+
+
+test("Real VETO Eye pauses work in background and recovers Android WebGL loss without replacing the globe",()=>{
+ const eye=readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
+ const renderer=readFileSync(new URL("../src/components/world/veto-earth-webgl.ts",import.meta.url),"utf8");
+ assert.match(eye,/createEyeWebGlobe\(element,imagery,landMask\(\)\)/);
+ assert.match(eye,/webglcontextlost/);
+ assert.match(eye,/webglcontextrestored/);
+ assert.match(eye,/event\.preventDefault\(\)/);
+ assert.match(eye,/gpu\.current=null;\s*setWebglLost\(true\)/);
+ assert.match(eye,/setWebglEpoch\(value=>value\+1\)/);
+ assert.match(eye,/\[imagery,webglEpoch\]/);
+ assert.match(eye,/visibility:webglLost\?"hidden":"visible"/);
+ assert.match(eye,/document\.visibilityState==="hidden"/);
+ assert.match(eye,/document\.addEventListener\("visibilitychange",resume\)/);
+ assert.match(eye,/document\.removeEventListener\("visibilitychange",resume\)/);
+ assert.match(eye,/window\.cancelAnimationFrame\(handle\)/);
+ assert.match(eye,/tick-lastCpuPaint\.current<40/);
+ assert.match(eye,/if\(!webglActive\)\{/);
+ assert.match(eye,/drawSphere\(ctx,cx,cy,radius,view,landMask\(\)\)/);
+ assert.match(renderer,/gl\.drawArrays|gl!\.drawArrays/);
+ assert.doesNotMatch(eye,/Math\.random\(|submitOrder\(|placeOrder\(/);
+});
+
+test("VETO Source AI never masks new OFFLINE evidence with prior source state",()=>{
+ const ai=readFileSync(new URL("../src/components/mini/veto-source-ai.tsx",import.meta.url),"utf8");
+ assert.match(ai,/prev\.key===key&&freshEnginePacket\(prev\.packet,Date\.now\(\)\)/);
+ assert.match(ai,/const verified=freshEnginePacket\(packet,Date\.now\(\)\)\?packet:null/);
+ assert.match(ai,/return \{key,packet:verified\?\?fallback,busy:false\}/);
+ assert.match(ai,/network failure only preserves an otherwise fresh same-key row/);
+ assert.match(ai,/freshEnginePacket\(engine\.packet,clock\)/);
+ assert.match(ai,/const currentPacket=active&&engine\.key===engineKey/);
+ assert.match(ai,/document\.addEventListener\("visibilitychange",onForeground\)/);
+ assert.doesNotMatch(ai,/executeOrder\(|placeOrder\(|submitOrder\(/);
+});
