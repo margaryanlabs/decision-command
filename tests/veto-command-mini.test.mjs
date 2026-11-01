@@ -1590,7 +1590,7 @@ test("Command Desk Home reuses the real public candle reader, and never invents 
  const css=readFileSync(new URL("../src/components/mini/veto-home-snapshot.css",import.meta.url),"utf8");
  assert.match(view,/const VetoHomeSnapshot = lazy\(/);
  assert.match(view,/import\("\.\/veto-home-snapshot"\)/);
- assert.match(home,/<VetoHomeSnapshot ru=\{ru\} onChart=\{onChart\} onLive=\{onLive\}\/>/);
+ assert.match(home,/<VetoHomeSnapshot ru=\{ru\} symbol=\{symbol\} onSymbolChange=\{onSymbolChange\} onChart=\{onChart\} onLive=\{onLive\}\/>/);
  assert.match(src,/getVetoAutoChart\(\{ data: \{ symbol, interval \} \}\)/);
  assert.match(src,/response\.source === "HYPERLIQUID_PUBLIC_CLOSED"/);
  assert.match(src,/response\.symbol === symbol && response\.interval === interval/);
@@ -1608,6 +1608,12 @@ test("Command Desk Home reuses the real public candle reader, and never invents 
  assert.match(src,/result\.analysis\.bands\.length/);
  assert.match(src,/onChart\(symbol\)/);
  assert.match(src,/onLive\(symbol\)/);
+ assert.match(src,/onSymbolChange\(asset\)/);
+ assert.match(src,/symbol === asset/);
+ assert.match(view,/symbol=\{chartSymbol\} onSymbolChange=\{setChartSymbol\}/);
+ assert.match(home,/vc-home-snapshot/);
+ assert.ok(home.indexOf("vc-home--command__market")<home.indexOf("vc-home-hero--command"),"verified market first");
+ assert.match(css,/vc-home-snapshot__watchlist/);
  assert.doesNotMatch(src,/Math\.random|ENTER_LONG|ENTER_SHORT|executeOrder|placeOrder|VETO CORE READY/);
  for(const token of [".vc-home-snapshot__metrics",".vc-home-snapshot__controls","@media(max-width:390px)","focus-visible"])
    assert.ok(css.includes(token),token);
@@ -1626,4 +1632,18 @@ test("Command Desk retains single original WebGL Eye, source-specific symbol han
  assert.match(visualCss,/Command Desk homepage/);
  assert.match(visualCss,/\.vc-home--command__market/);
  assert.match(visualCss,/@media\(min-width:700px\)/);
+});
+
+
+test("VETO AutoCharts defaults to explainable Fibonacci and offers a direct evidence jump",()=>{
+ const source=readFileSync(new URL("../src/components/mini/veto-auto-chart.tsx",import.meta.url),"utf8");
+ const style=readFileSync(new URL("../src/components/mini/veto-auto-chart.css",import.meta.url),"utf8");
+ assert.match(source,/useState<Overlay\[\]>\(\["EMA","ZONES","FIB","TREND","RSI"\]\)/);
+ assert.match(source,/const evidenceRef=useRef<HTMLDivElement\|null>\(null\)/);
+ assert.match(source,/evidenceRef\.current\?\.scrollIntoView/);
+ assert.match(source,/Почему VETO нарисовал эти линии/);
+ assert.match(source,/<VetoAutoChartEvidence key=\{key\+"\/"\+analysis\.at\}/);
+ assert.match(style,/\.vc-chart__why-lines/);
+ assert.match(style,/\.vc-chart__proof-anchor/);
+ assert.doesNotMatch(source,/Math\.random|fakeCandles|executeOrder\(|placeOrder\(/);
 });
