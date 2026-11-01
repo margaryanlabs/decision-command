@@ -14,9 +14,11 @@ import "./decision-evidence-passport.css";
 export function DecisionEvidencePassport({
   snapshot,
   current,
+  onInspectSources,
 }: {
   snapshot: VetoLiveSnapshot;
   current: boolean;
+  onInspectSources?: () => void;
 }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -107,7 +109,7 @@ export function DecisionEvidencePassport({
           </div>
         </dl>
         <nav className="veto-evidence-passport__links" aria-label={ru ? "Проверка доказательств" : "Evidence investigation"}>
-          <a href="#veto-command-evidence">
+          <a href="#veto-command-evidence" onClick={onInspectSources}>
             {ru ? "Проверить источники" : "Inspect sources"} <ArrowUpRight size={13} aria-hidden="true" />
           </a>
           <Link to="/runtime">
