@@ -19,4 +19,16 @@ for(const file of suites){
   if(result.status!==0)process.exit(result.status??1);
   console.log("PASS:",file);
 }
+// This additional Node suite re-fits and re-scores the exact REAL frozen Binance
+// source archive; unlike the synthetic Python fixtures, it verifies empirical
+// reproducibility of the saved JS diagnostic, NOT independent alpha.
+const js=spawnSync(process.execPath,["--test","tests/reproduce-veto-zero-js.test.mjs"],
+  {encoding:"utf8",timeout:60_000});
+if(js.stdout)process.stdout.write(js.stdout);
+if(js.stderr)process.stderr.write(js.stderr);
+if(js.error || js.status!==0){
+  console.error("Frozen-source JS reproduction did not pass",js.error?.message??js.status);
+  process.exit(js.status??1);
+}
+console.log("PASS: frozen real-source JS risk reproduction (retrospective only)");
 console.log("Forward, Frontier and VETO ZERO ledger, risk-model, public source outcome settlement, and chronological evaluation, frozen-source integrity and walk-forward, research governance and true SQLite end-to-end and two-engine parity tests passed.");
