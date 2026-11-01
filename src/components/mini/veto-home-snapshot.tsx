@@ -13,10 +13,10 @@ const phrase = (ru: boolean, a: string, b: string) => ru ? a : b;
 
 /** Home uses the existing public, closed-candle source. No VETO Core status or
  * trade permission is inferred from candles. Responses expire after 35s. */
-export function VetoHomeSnapshot({ ru, onChart, onLive }: {
-  ru: boolean; onChart: (asset: string) => void; onLive: (asset: string) => void;
+export function VetoHomeSnapshot({ ru, symbol, onSymbolChange, onChart, onLive }: {
+  ru: boolean; symbol: string; onSymbolChange: (asset: string) => void;
+  onChart: (asset: string) => void; onLive: (asset: string) => void;
 }) {
-  const [symbol, setSymbol] = useState("BTC");
   const [interval, setInterval] = useState<ChartInterval>("15m");
   const [revision, setRevision] = useState(0);
   const [packet, setPacket] = useState<Packet>({ key: "", busy: true, checked: false, response: null });
@@ -80,11 +80,18 @@ export function VetoHomeSnapshot({ ru, onChart, onLive }: {
           : phrase(ru, "НЕТ СВЕЖИХ ДАННЫХ", "NO FRESH DATA")}
       </span>
     </div>
+    <div className="vc-home-snapshot__watchlist" role="group"
+      aria-label={phrase(ru, "Быстрый выбор актива", "Quick asset selection")}>
+      {(["BTC", "ETH", "SOL"] as const).map(asset =>
+        <button type="button" key={asset} aria-pressed={symbol === asset}
+          onClick={() => onSymbolChange(asset)}>{asset}</button>)}
+      <span>{phrase(ru, "По запросу · закрытые свечи", "On demand · completed bars")}</span>
+    </div>
     <div className="vc-home-snapshot__controls">
       <label><span>{phrase(ru, "Актив", "Asset")}</span>
         <select aria-label={phrase(ru, "Актив", "Asset")} value={symbol} onChange={e => {
           const next = e.currentTarget.value;
-          if (AUTO_CHART_SYMBOLS.some(asset => asset === next)) setSymbol(next);
+          if (AUTO_CHART_SYMBOLS.some(asset => asset === next)) onSymbolChange(next);
         }}>
           {AUTO_CHART_SYMBOLS.map(asset => <option key={asset} value={asset}>{asset}/USDT</option>)}
         </select>
