@@ -398,7 +398,8 @@ export function VetoWorldEye({
       paint();
     };
     const onRestored=()=>{
-      setWebglLost(false);
+      // Keep GPU hidden until the next effect has actually recreated
+      // shaders and textures. Do not flash an empty WebGL canvas.
       setWebglEpoch(value=>value+1);
     };
     element.addEventListener("webglcontextlost",onLost);
@@ -414,6 +415,8 @@ export function VetoWorldEye({
     const renderer=createEyeWebGlobe(element,imagery,landMask());
     gpu.current=renderer;
     setRenderMode(renderer?"WEBGL":"2D");
+    // A failed recreation remains on the original 2D fallback.
+    if(renderer)setWebglLost(false);
     paint();
     return()=>{
       if(gpu.current===renderer)gpu.current=null;
