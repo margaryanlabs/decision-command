@@ -1,0 +1,137 @@
+/*
+ * VETO Command / mobile-first navigation refinement.
+ * Route-scoped: all rules target .my-veto-command-v3.
+ * No synthetic market data, verdicts or new interaction permissions.
+ */
+.my-veto-command-v3 {
+  --command-mobile-line:rgba(210,225,234,.115);
+  --command-mobile-text:#d9e2e8;
+  --command-mobile-muted:#aebbc6;
+}
+.my-veto-command-v3 .veto-terminal-quicklinks > a,
+.my-veto-command-v3 .veto-command-waypoints__link {
+  -webkit-tap-highlight-color:transparent;
+}
+.my-veto-command-v3 .veto-command-waypoints {
+  min-width:0;
+}
+.my-veto-command-v3 :is(
+  #veto-command-market,
+  #veto-command-evidence,
+  #veto-command-personal,
+  #veto-decision-current,
+  #veto-decision-support,
+  #veto-decision-journey,
+  #veto-decision-system
+) {
+  scroll-margin-top:clamp(92px,12vh,160px);
+}
+.my-veto-command-v3 .veto-evidence-passport__fields dd {
+  font-variant-numeric:tabular-nums;
+}
+.my-veto-command-v3 .veto-evidence-passport__links a {
+  min-height:44px;
+}
+@media(max-width:700px) {
+  /* The main verdict stays the largest element; cross-desk shortcuts form
+   * a short, swipeable rail instead of three full-width tall cards. */
+  .my-veto-command-v3 .veto-terminal-quicklinks {
+    display:grid;
+    grid-template-columns:none;
+    grid-auto-flow:column;
+    grid-auto-columns:minmax(166px,75%);
+    overflow-x:auto;
+    overscroll-behavior-inline:contain;
+    scroll-snap-type:x proximity;
+    scroll-padding-inline:4px;
+    scrollbar-width:thin;
+    padding:2px 2px 12px;
+    gap:10px;
+    min-width:0;
+    -webkit-overflow-scrolling:touch;
+  }
+  .my-veto-command-v3 .veto-terminal-quicklinks > a {
+    min-height:56px;
+    scroll-snap-align:start;
+    white-space:normal;
+    font-size:12px;
+    padding:12px 14px;
+    gap:8px;
+  }
+  .my-veto-command-v3 .veto-terminal-quicklinks > a > span {
+    min-width:0;
+  }
+  .my-veto-command-v3 .veto-terminal-quicklinks > a svg {
+    flex:none;
+  }
+  .my-veto-command-v3 .veto-command-waypoints {
+    display:flex;
+    align-items:center;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    overscroll-behavior-inline:contain;
+    scroll-snap-type:x proximity;
+    scroll-padding-inline:8px;
+    padding-block:7px;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+  }
+  .my-veto-command-v3 .veto-command-waypoints__caption {
+    flex:0 0 auto;
+  }
+  .my-veto-command-v3 .veto-command-waypoints__link {
+    flex:0 0 auto;
+    min-height:44px;
+    scroll-snap-align:start;
+  }
+}
+@media(max-width:480px) {
+  .my-veto-command-v3 .veto-terminal-quicklinks {
+    grid-auto-columns:minmax(160px,82%);
+  }
+  /* Keep source identity glanceable at 360–390px, rather than 4 giant
+   * vertical cards. Long evidence IDs wrap within their own cell. */
+  .my-veto-command-v3 .veto-evidence-passport__fields {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .my-veto-command-v3 .veto-evidence-passport__fields > div {
+    padding:10px 9px;
+  }
+  .my-veto-command-v3 .veto-evidence-passport__fields dt {
+    align-items:flex-start;
+    line-height:1.45;
+  }
+  .my-veto-command-v3 .veto-evidence-passport__fields dd {
+    font-size:10px;
+    overflow-wrap:anywhere;
+  }
+  .my-veto-command-v3 .veto-evidence-passport__links {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+  }
+  .my-veto-command-v3 .veto-evidence-passport__links > a {
+    justify-content:space-between;
+  }
+}
+@media(max-width:340px) {
+  .my-veto-command-v3 .veto-evidence-passport__fields {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 {
+  --command-mobile-line:rgba(30,52,70,.16);
+  --command-mobile-text:#203448;
+  --command-mobile-muted:#526477;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-evidence-passport__caveat {
+  color:#4b5e70;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-evidence-passport__identity small,
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-evidence-passport__fields dt {
+  color:#526477;
+}
+@media(prefers-reduced-motion:reduce) {
+  .my-veto-command-v3 :is(.veto-terminal-quicklinks,.veto-command-waypoints) {
+    scroll-behavior:auto;
+  }
+}
