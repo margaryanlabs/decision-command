@@ -830,3 +830,104 @@
 @media(max-width:355px){
  .vc-mini[data-veto-surface="TELEGRAM"] .vc-ai-chart-evidence__questions button{flex:1 1 46%}
 }
+
+/* 19 — Command Desk homepage: factual market passport first, promotional hero second.
+ * Scoped to the original Telegram shell; never touches the VETO EYE renderer. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command{
+ gap:15px;min-width:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-hero--command{
+ padding:22px clamp(18px,3.5vw,26px) 18px;min-height:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-orbit{
+ top:-17px;right:-93px;opacity:.37;transform:scale(.84);transform-origin:top right;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-edition{
+ margin-top:29px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-hero h1{
+ max-width:365px;font-size:clamp(30px,7.8vw,44px);
+ margin:10px 0 12px;white-space:pre-line;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-hero p{
+ margin-bottom:17px;max-width:430px;font-size:11px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-hairline{
+ margin-bottom:12px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-feature{
+ min-height:76px;padding:12px 14px;border-radius:14px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-feature-icon{
+ width:43px;flex-basis:43px;height:43px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__quick{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__quick .vc-home-live-entry{
+ min-width:0;min-height:65px;padding:11px;display:flex;
+ border-radius:13px;text-align:left;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__quick .vc-home-live-entry>span:nth-child(2){
+ min-width:0;flex:1;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__quick .vc-home-live-entry strong{
+ display:block;font-size:10px;letter-spacing:.04em;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__quick .vc-home-live-entry small{
+ display:block;font-size:9px;white-space:normal;line-height:1.45;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__quick .vc-home-eye-entry{
+ border-color:rgba(160,175,208,.14);background:rgba(157,164,196,.035);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-hero-foot{
+ margin-top:15px;padding-top:12px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__market{min-width:0}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-terminal{
+ padding:17px;gap:12px;border-radius:17px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-terminal__primary strong{
+ font-size:17px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-terminal__primary p{
+ font-size:10px;line-height:1.75;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-module{
+ min-height:142px;padding:15px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-section-title{
+ margin-bottom:11px;
+}
+@media(min-width:700px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-hero--command{
+  grid-column:span 3;min-height:0;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__market{
+  grid-column:span 3;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-terminal{
+  grid-column:span 2;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-section{
+  grid-column:span 4;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-status{
+  grid-column:span 6;
+ }
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+}
+@media(max-width:520px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-edition{margin-top:23px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-orbit{right:-133px;opacity:.28}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-terminal__health b{margin-left:auto;width:auto}
+}
+@media(max-width:355px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command__quick{grid-template-columns:1fr}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home--command .vc-home-hero h1{font-size:32px}
+}
