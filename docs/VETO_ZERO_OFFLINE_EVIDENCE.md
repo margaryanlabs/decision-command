@@ -179,3 +179,21 @@ What happens:
 **Verification available in the present development session:** 45/45 deterministic offline tests passed, including six new frozen-manifest tests; the new Python reproducer actually ran against a *synthetic* frozen archive inside the test suite. Source and test files were independently matched to the exact pushed Git blobs. **The actual real-archive Python report has not yet been executed and must not be represented as validated.** GitHub Actions is still failing before runner allocation.
 
 This archive documents what the public provider returned at the time of capture; hash matching detects accidental alterations, not privileged rewriting or economic truth. The short retrospective results are not prospective evidence, scientific validation, a trade signal or independently replicated alpha.
+
+## Phase 5 — four expanding, **disjoint** walk-forward test periods
+
+A single 60/20/20 chronological holdout may accidentally land in one unusually favourable regime. The new `offline_walk_forward.py` runs four successive **96-hour test windows** with a fresh four-factor fit and independent range-only baseline trained on an increasingly long **strict past prefix** before each window. The test windows do not overlap, and no outcome label from one fold's own test window is allowed into that fold's fit. Later folds naturally train on periods that earlier folds tested; this is normal walk-forward chronology, **not independent multi-venue replication**.
+
+The four-window layout requires **at least 700 contiguous hourly candles per asset** (798 archived BTC/ETH/SOL bars satisfy the requirement). It holds the model configuration and test lengths fixed, refuses unmatched source calendars and future/unclosed bars, and returns every fold's BTC/ETH/SOL Brier scores, pooled descriptive metrics, differences vs range-only, model hashes, training timestamps, provenance and explicit NO_ALPHA status. This is not an optimization or trading simulation.
+
+Once the historical archive has been obtained from the PR:
+
+```sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_walk_forward \
+  --input-dir research/veto_zero/frozen_sources/2026-11-01T100000Z \
+  --out .veto-zero/walkforward-4fold-20261101.json
+```
+
+**Falsification rule:** review how many of the four windows show lower Brier than the range-only baseline; if results flip across windows, do not describe the model as consistently superior, even if the pooled average looks better. **Four successful windows still would not prove alpha**: all share the same venue, similar economic regime and correlated assets, with no independent preregistration, longer stress periods or prospective trading economics.
+
+**Validation:** six walk-forward unit tests passed locally on synthetic OHLCV data, including a changed future-holdout invariant and all temporal/nonoverlap checks. The combined VETO ZERO set now has **51/51 locally passed offline tests**. GitHub Actions/full production CI remain blocked by runner startup failures. Python walk-forward on the real archived source is still pending, so no outcome numbers are asserted here.
