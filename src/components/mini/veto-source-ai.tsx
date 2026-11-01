@@ -59,12 +59,25 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
     const refresh=async()=>{
       if(cancelled||inFlight||document.visibilityState==="hidden")return;
       inFlight=true;
-      setEngine(prev=>prev.key===key?{...prev,busy:true}:{key,packet:null,busy:true});
+      setEngine(prev=>{
+        const cached=prev.key===key&&freshEnginePacket(prev.packet,Date.now())?prev.packet:null;
+        return {key,packet:cached,busy:true};
+      });
       try{
         const packet=await getVetoEngineReadOnly({data:{symbol}});
-        if(!cancelled)setEngine({key,packet,busy:false});
+        if(!cancelled)setEngine(prev=>{
+          const verified=freshEnginePacket(packet,Date.now())?packet:null;
+          const fallback=prev.key===key&&freshEnginePacket(prev.packet,Date.now())?prev.packet:null;
+          // New OFFLINE/DEGRADED evidence overrides previous OBSERVED; a
+          // network failure only preserves an otherwise fresh same-key row.
+          return {key,packet:verified??fallback,busy:false};
+        });
       }catch{
-        if(!cancelled)setEngine({key,packet:null,busy:false});
+        if(!cancelled)setEngine(prev=>({
+          key,
+          packet:prev.key===key&&freshEnginePacket(prev.packet,Date.now())?prev.packet:null,
+          busy:false,
+        }));
       }finally{inFlight=false;}
     };
     void refresh();
