@@ -30,6 +30,7 @@ export function loadFrozen(folder){
   if(!Array.isArray(json)||json.length<700||json.length!==meta.count)fail("BAD_ROW_COUNT_"+sym);
   const bars=json.map((row,i)=>{
    if(!Array.isArray(row)||row.length<8||!Number.isSafeInteger(row[0])||row[0]%H)fail("BAD_TIME_"+sym);
+   if(!Number.isSafeInteger(row[6])||row[6]!==row[0]+H-1)fail("BAD_CANDLE_CLOSE_TIME_"+sym);
    const o=+row[1],h=+row[2],l=+row[3],c=+row[4],v=+row[7];
    if(![o,h,l,c,v].every(Number.isFinite)||Math.min(o,h,l,c,v)<=0||
       l>Math.min(o,c)||h<Math.max(o,c)||h<l||row[0]+H>cutoff||
