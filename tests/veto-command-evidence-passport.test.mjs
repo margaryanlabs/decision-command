@@ -63,3 +63,15 @@ test("one command verdict and a non-invasive, inspectable source passport", () =
   assert.match(passport, /Last record · not live/);
   assert.match(passport, /No trading admission is shown without current evidence/);
 });
+
+test("secondary Command Cockpit never promotes an old decision or its risk scores", () => {
+  const cockpit = read("src/components/command/command-cockpit.tsx");
+  assert.match(cockpit, /isCurrentDecision\(snapshot, now\)/);
+  assert.match(cockpit, /const presentedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
+  assert.match(cockpit, /data-live=\{decisionCurrent \? "true" : "false"\}/);
+  assert.match(cockpit, /data-state=\{presentedState\}/);
+  assert.match(cockpit, /decisionCurrent \? score\(snapshot\.confidence\) : "—"/);
+  assert.match(cockpit, /decisionCurrent \? \(snapshot\.safetyVerdict/);
+  assert.match(cockpit, /текущее решение \$\{presentedState\}/);
+  assert.doesNotMatch(cockpit, /current decision \$\{snapshot\.state\}/);
+});
