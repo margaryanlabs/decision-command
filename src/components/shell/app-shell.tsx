@@ -109,15 +109,18 @@ function SidebarBody({
 }) {
   const { locale, setLocale, t } = useI18n();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const onToolRoute = TOOL_NAV.some((item) =>
-    matchesWorkspacePath(pathname, item.to),
+  const activeToolGroup = TOOL_GROUPS.find((group) =>
+    group.paths.some((route) => matchesWorkspacePath(pathname, route)),
   );
-  const [toolsOpen, setToolsOpen] = useState(onToolRoute);
+  const [toolsOpen, setToolsOpen] = useState(Boolean(activeToolGroup));
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(activeToolGroup?.id ?? null);
   useEffect(() => {
-    // A deep link into Risk, God's Eye, Models etc. must remain visible in
-    // the navigation hierarchy on desktop AND in the mobile drawer.
-    if (onToolRoute) setToolsOpen(true);
-  }, [onToolRoute]);
+    // Highlight the correct group for both desktop and mobile deep links.
+    if (activeToolGroup) {
+      setToolsOpen(true);
+      setExpandedGroup(activeToolGroup.id);
+    }
+  }, [activeToolGroup]);
   const primaryItems = authenticated ? PRIMARY_NAV : PUBLIC_NAV;
   return (
     <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 py-5">
@@ -188,10 +191,20 @@ function SidebarBody({
                     key={group.en}
                     className={groupIndex ? "border-t border-white/[.06] pt-2" : ""}
                   >
-                    <p className="px-2 pb-1 text-[8px] font-semibold uppercase tracking-[.15em] text-muted-foreground/65">
-                      {locale === "ru" ? group.ru : group.en}
-                    </p>
-                    <div className="space-y-1">
+                    <button
+                      type="button"
+                      aria-expanded={expandedGroup === group.id}
+                      aria-controls={`veto-tool-group-${group.id}`}
+                      onClick={() => setExpandedGroup((open) => open === group.id ? null : group.id)}
+                      className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-[10px] font-semibold uppercase tracking-[.10em] text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground"
+                    >
+                      <span>{locale === "ru" ? group.ru : group.en}</span>
+                      <span className="flex items-center gap-2">
+                        <span className="font-mono text-[9px] tracking-normal text-muted-foreground/65">{items.length}</span>
+                        <ChevronDown className={cn("size-3.5 transition-transform", expandedGroup === group.id && "rotate-180")} aria-hidden="true" />
+                      </span>
+                    </button>
+                    <div id={`veto-tool-group-${group.id}`} className="space-y-1" hidden={expandedGroup !== group.id}>
                       {items.map((i) => (
                         <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />
                       ))}
@@ -203,8 +216,8 @@ function SidebarBody({
           ) : (
             <p className="px-3 py-1 text-[10px] leading-4 text-muted-foreground/70">
               {locale === "ru"
-                ? "Risk, VETO Eye, Decision Memory, Outcomes, AI и системные инструменты остаются рядом, не перегружая главный маршрут."
-                : "Risk, VETO Eye, Decision Memory, Outcomes, AI and system tools stay close without crowding the primary journey."}
+                ? "Откройте нужную группу: сделки, разведка, исследования, результаты или система."
+                : "Open the relevant group: trade, intelligence, research, outcomes or system."}
             </p>
           )}
         </div>
