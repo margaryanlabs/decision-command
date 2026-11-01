@@ -674,7 +674,7 @@ export function VetoWorldEye({
             onPointerUp={release}
             onPointerCancel={release}
           />
-          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> {pending?"LOADING SOURCES":allFailed?"SOURCES OFFLINE":partialFailure?"PARTIAL SOURCES":visibleEvents.length+visiblePolicyDocs.length===0?"NO EVENTS IN WINDOW":"NASA / USGS · OBSERVED EVENTS"}</span>
+          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> {pending?"LOADING SOURCES":allFailed?"SOURCES OFFLINE":partialFailure?"PARTIAL SOURCES":visibleEvents.length>0?"NASA / USGS · OBSERVED EVENTS":visiblePolicyDocs.length>0?"POLICY · PUBLISHED SOURCES":"NO EVENTS IN WINDOW"}</span>
           <span className="veto-world-eye__render-mode" data-mode={renderMode}
             title={renderMode==="2D"?(ru?"Безопасный 2D-режим: WebGL не поддерживается или потерян":"Safe 2D mode: WebGL unavailable or lost"):undefined}>
             {renderMode==="WEBGL"?"3D / WEBGL":renderMode==="2D"?"2D / SAFE":"RENDER / CHECK"}
