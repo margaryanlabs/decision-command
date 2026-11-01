@@ -74,6 +74,16 @@ No merge or live execution action is authorized by this document.
 
 **CI status (2026-11-01):** latest GitHub Actions run for this PR head reports `startup_failure` with **zero jobs** (run `41301729628`). This is not a test failure from the updated files; its exact underlying platform cause is not established. Full Node suite, TypeScript checking, Vite build, browser QA and screenshots remain unverified. Do not merge/deploy on that basis.
 
+## Phase 2 progress — Command Center 2.0 (2026-11-01)
+- **Truth reconciliation:** global decision strip previously used a separate timestamp/boolean check and did not require `evidencePhase === "LIVE"`; it now calls the same `isCurrentDecision(snapshot, now)` as the main Decision Workspace. This is a safety/consistency fix, not a new trading capability.
+- **One primary verdict:** global decision strip is hidden only on `/app`, where a separate selected-asset hero already owns the decision; the strip remains available on other eligible private desks.
+- **Institutional first-fold hierarchy:** /app introduction shortened to a compact task header; action correctly describes the private evidence room rather than implying it is an explanation of a guaranteed verdict. The rest of the original hero, gates, asset selector and quicklinks remain.
+- **Source passport:** `src/components/command/decision-evidence-passport.tsx` renders a read-only disclosure under the original decision stage with source identity, observed UTC, evidence ID and model version; it uses the same selected snapshot, no new data queries. Its pure `src/domain/decision-evidence-passport.ts` projection distinguishes `CURRENT`, `HISTORICAL` and `UNAVAILABLE` based on the existing current-decision gate and actual observation metadata; no records are fabricated.
+- **Legacy detailed cockpit fix:** expired/stale verdicts and their risk/confidence/evidence scores no longer appear as current, including the AI Brief query. An independently fresh quote remains distinct from a current decision.
+- **Responsive/accessibility:** route-scoped disclosure styling includes small viewports, keyboard focus, light appearance and reduced-motion constraints.
+- **Tests:** new `tests/veto-command-evidence-passport.test.mjs` is wired into `test:decision-experience` (prebuild); the existing legacy global-strip contract was strengthened to require `isCurrentDecision`. 12 connector-side static assertions passed for code wiring and route preservation. **Node/TS/browser/CI execution not confirmed**.
+- **Remaining:** visual QA in real browser and devices, trace through actual stale/missing source states, verify bundling/typechecks and conflicting PRs #689/#690 before integrating. Do not deploy or merge until these are done.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
