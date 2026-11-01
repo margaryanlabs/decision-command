@@ -9,7 +9,8 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { ADVANCED_NAV, PRIMARY_NAV, PUBLIC_NAV, SECONDARY_NAV } from "@/components/shell/nav";
+import { ADVANCED_NAV, FOOTER_NAV, PRIMARY_NAV, PUBLIC_NAV, SECONDARY_NAV } from "@/components/shell/nav";
+import { TOOL_GROUPS } from "@/domain/veto-workspace-taxonomy";
 import { aiProvider } from "@/lib/providers";
 import { useI18n } from "@/lib/i18n";
 import { ASSET_CATALOG } from "@/domain/asset-catalog";
@@ -44,12 +45,13 @@ export function CommandPalette({
     onOpenChange(false);
     void navigate({ to: "/ai", search: { q: question } });
   };
-  const authenticatedNav = [...PRIMARY_NAV, ...SECONDARY_NAV, ...ADVANCED_NAV];
-  const decisionLoopPaths = ["/app", "/gods-eye", "/bots", "/behavior-memory", "/analytics"];
-  const decisionLoop = decisionLoopPaths
-    .map((path) => authenticatedNav.find((item) => item.to === path))
-    .filter((item): item is (typeof authenticatedNav)[number] => Boolean(item));
-  const otherAuthenticatedNav = authenticatedNav.filter((item) => !decisionLoopPaths.includes(item.to));
+  const toolNav = [...SECONDARY_NAV, ...ADVANCED_NAV];
+  const groupedTools = TOOL_GROUPS.map((group) => ({
+    ...group,
+    items: group.paths
+      .map((path) => toolNav.find((item) => item.to === path))
+      .filter((item): item is (typeof toolNav)[number] => Boolean(item)),
+  }));
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput placeholder={t("search")} />
@@ -59,11 +61,11 @@ export function CommandPalette({
         </CommandEmpty>
         {authenticated ? (
           <>
-            <CommandGroup heading={locale === "ru" ? "Цикл решения VETO" : "VETO Decision Loop"}>
-              {decisionLoop.map((n) => {
+            <CommandGroup heading={locale === "ru" ? "Главные пространства" : "Core workspaces"}>
+              {PRIMARY_NAV.map((n) => {
                 const label = t(n.labelKey) || n.fallback;
                 return (
-                  <CommandItem key={n.to} value={`decision loop ${label}`} onSelect={() => go(n.to)}>
+                  <CommandItem key={n.to} value={label} onSelect={() => go(n.to)}>
                     <n.icon className="size-4 text-primary" />
                     {label}
                   </CommandItem>
@@ -83,8 +85,21 @@ export function CommandPalette({
               ))}
             </CommandGroup>
             <CommandSeparator />
-            <CommandGroup heading={locale === "ru" ? "Остальные разделы" : "More workspaces"}>
-              {otherAuthenticatedNav.map((n) => {
+            {groupedTools.map((group) => (
+              <CommandGroup key={group.id} heading={locale === "ru" ? group.ru : group.en}>
+                {group.items.map((n) => {
+                  const label = t(n.labelKey) || n.fallback;
+                  return (
+                    <CommandItem key={n.to} value={label} onSelect={() => go(n.to)}>
+                      <n.icon className="size-4" />
+                      {label}
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            ))}
+            <CommandGroup heading={locale === "ru" ? "Настройки" : "Settings"}>
+              {FOOTER_NAV.map((n) => {
                 const label = t(n.labelKey) || n.fallback;
                 return (
                   <CommandItem key={n.to} value={label} onSelect={() => go(n.to)}>
