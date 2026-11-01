@@ -1611,7 +1611,7 @@ test("Command Desk Home reuses the real public candle reader, and never invents 
  assert.match(src,/onSymbolChange\(asset\)/);
  assert.match(src,/symbol === asset/);
  assert.match(view,/symbol=\{chartSymbol\} onSymbolChange=\{setChartSymbol\}/);
- assert.match(home,/vc-home-snapshot/);
+ assert.match(home,/<VetoHomeSnapshot/);
  assert.ok(home.indexOf("vc-home--command__market")<home.indexOf("vc-home-hero--command"),"verified market first");
  assert.match(css,/vc-home-snapshot__watchlist/);
  assert.doesNotMatch(src,/Math\.random|ENTER_LONG|ENTER_SHORT|executeOrder|placeOrder|VETO CORE READY/);
