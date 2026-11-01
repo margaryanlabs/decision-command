@@ -15,7 +15,7 @@ import { createVetoCandleEvidenceCsv } from "../src/domain/veto-chart-evidence-e
 import { freshVetoChartAiHandoff } from "../src/domain/veto-chart-ai-handoff.ts";
 import { isChartEvidenceQuestion } from "../src/domain/veto-chart-ai-intent.ts";
 import { isMiniKeyboardOccluding } from "../src/domain/command-mini-viewport.ts";
-import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket } from "../src/domain/veto-engine-readonly.ts";
+import { projectEngineReadOnly,explainEngineReadOnly,freshEnginePacket,selectFreshEnginePublication } from "../src/domain/veto-engine-readonly.ts";
 import { routeVetoAiQuestion } from "../src/domain/veto-ai-route.ts";
 import { answerWorldQuestion } from "../src/domain/veto-world-explainer.ts";
 
@@ -834,7 +834,7 @@ test("VETO AI routes financial questions without manufacturing market evidence",
  assert.deepEqual(routeVetoAiQuestion("Какие землетрясения сейчас?"),{kind:"WORLD"});
  assert.deepEqual(routeVetoAiQuestion("Какие источники?"),{kind:"WORLD"});
  assert.match(sourceAi,/intent\.kind==="NEEDS_ASSET"/);
- assert.match(sourceAi,/freshEnginePacket\(engine\.packet,clock\)/);
+ assert.match(sourceAi,/selectFreshEnginePublication\(null,engine\.packet,symbol\?\?"",clock,"RECEIVED"\)/);
  assert.match(sourceAi,/document\.addEventListener\("visibilitychange",onForeground\)/);
  assert.match(sourceAi,/document\.removeEventListener\("visibilitychange",onForeground\)/);
  assert.match(sourceAi,/className="vc-ai-recheck"/);
@@ -1087,7 +1087,7 @@ test("source packet deadline considers displayed admissions and multimodel prove
  assert.match(source,/timestampMs\(admission\.expires_at\)/);
  assert.match(source,/if\(consensusReady\)requiredDeadlines\.push/);
  assert.match(source,/const validUntil=Math\.min\(now\+25_000,\.\.\.requiredDeadlines\)/);
- assert.match(sourceAi,/freshEnginePacket\(engine\.packet,clock\)/);
+ assert.match(sourceAi,/selectFreshEnginePublication\(null,engine\.packet,symbol\?\?"",clock,"RECEIVED"\)/);
 });
 
 test("transformed SVG candle coordinates select only real plotted bars",()=>{
@@ -1687,14 +1687,27 @@ test("Real VETO Eye pauses work in background and recovers Android WebGL loss wi
  assert.doesNotMatch(eye,/Math\.random\(|submitOrder\(|placeOrder\(/);
 });
 
-test("VETO Source AI never masks new OFFLINE evidence with prior source state",()=>{
+test("VETO Source AI selection requires exact symbol, source and expiry",()=>{
  const ai=readFileSync(new URL("../src/components/mini/veto-source-ai.tsx",import.meta.url),"utf8");
- assert.match(ai,/prev\.key===key&&freshEnginePacket\(prev\.packet,Date\.now\(\)\)/);
- assert.match(ai,/const verified=freshEnginePacket\(packet,Date\.now\(\)\)\?packet:null/);
- assert.match(ai,/return \{key,packet:verified\?\?fallback,busy:false\}/);
- assert.match(ai,/network failure only preserves an otherwise fresh same-key row/);
- assert.match(ai,/freshEnginePacket\(engine\.packet,clock\)/);
+ assert.match(ai,/selectFreshEnginePublication\(prev\.key===key\?prev\.packet:null,null,symbol,Date\.now\(\),"TRANSPORT_ERROR"\)/);
+ assert.match(ai,/selectFreshEnginePublication\(null,packet,symbol,Date\.now\(\),"RECEIVED"\)/);
+ assert.match(ai,/selectFreshEnginePublication\(null,engine\.packet,symbol\?\?"",clock,"RECEIVED"\)/);
  assert.match(ai,/const currentPacket=active&&engine\.key===engineKey/);
  assert.match(ai,/document\.addEventListener\("visibilitychange",onForeground\)/);
  assert.doesNotMatch(ai,/executeOrder\(|placeOrder\(|submitOrder\(/);
+
+ const now=2_000_000_000_000;
+ const missing={runtime:null,state:null,safety:null,admission:null,consensus:null};
+ const offline=projectEngineReadOnly("BTC",missing,now);
+ assert.equal(offline.state,"OFFLINE");
+ const observed={...offline,state:"OBSERVED"};
+ assert.equal(selectFreshEnginePublication(observed,null,"BTC",now,"TRANSPORT_ERROR"),observed);
+ assert.equal(selectFreshEnginePublication(observed,offline,"BTC",now,"RECEIVED"),offline);
+ assert.equal(selectFreshEnginePublication(observed,null,"BTC",now,"RECEIVED"),null);
+ assert.equal(selectFreshEnginePublication(observed,{...offline,symbol:"ETH"},"BTC",now,"RECEIVED"),null);
+ assert.equal(selectFreshEnginePublication(observed,{...offline,source:"SPOOF"},"BTC",now,"RECEIVED"),null);
+ assert.equal(selectFreshEnginePublication(observed,{...offline,executionEnabled:true},"BTC",now,"RECEIVED"),null);
+ assert.equal(selectFreshEnginePublication(observed,{...offline,validUntil:now},"BTC",now,"RECEIVED"),null);
+ assert.equal(selectFreshEnginePublication({...observed,checkedAt:now-26_000},null,"BTC",now,"TRANSPORT_ERROR"),null);
+ assert.equal(selectFreshEnginePublication(observed,null,"ETH",now,"TRANSPORT_ERROR"),null);
 });
