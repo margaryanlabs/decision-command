@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Calculator, CircleAlert, ClipboardList, Download, FileUp, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "@/domain/command-trade-workbench";
-import { serializePaperScenariosCsv, parsePaperScenariosCsv, MAX_PAPER_SCENARIO_ID } from "@/domain/veto-paper-scenario-export";
+import { serializePaperScenariosCsv, parsePaperScenariosCsv, allocatePaperScenarioId, MAX_PAPER_SCENARIO_ID } from "@/domain/veto-paper-scenario-export";
 import "./veto-paper-scenario-lab.css";
 
 type Scenario = { id:number; assumptions:CommandManualTrade; result:CommandSizingPreview };
@@ -58,7 +58,8 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
        setImportError(false);
        return;
      }
-     nextId.current=Math.max(...rows.map(item=>item.id))+1;
+     const highestId=Math.max(...rows.map(item=>item.id));
+     nextId.current=highestId===MAX_PAPER_SCENARIO_ID?1:highestId+1;
      setJournal(rows);
      setImportError(false);setExportError(false);setImportedCount(rows.length);
    }catch{
@@ -101,9 +102,11 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
    setExportError(false);setImportError(false);setImportedCount(0);
  };
  const save=()=>{
-   if(!result||journal.length>=MAX_SCENARIOS||nextId.current>MAX_PAPER_SCENARIO_ID)return;
+   if(!result||journal.length>=MAX_SCENARIOS)return;
+   const id=allocatePaperScenarioId(journal,nextId.current);
+   if(id===null)return;
    importRequest.current++; // New local edits supersede in-flight file reads.
-   const id=nextId.current++;
+   nextId.current=id===MAX_PAPER_SCENARIO_ID?1:id+1;
    setJournal(prev=>prev.length>=MAX_SCENARIOS?prev:
      [{id,assumptions:{...assumptions},result:{...result}},...prev]);
    setExportError(false);setImportedCount(0);setImportError(false);
@@ -163,7 +166,7 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
        <p className="vc-paper-lab__caution" role="note">{say(ru,
          "Для короткой позиции убыток может превысить модельный стоп: гэп, проскальзывание и маржа здесь не рассчитываются.",
          "For a short position, losses may exceed the modeled stop; gaps, slippage and margin mechanics are not calculated.")}</p>:null}
-     <button type="button" className="vc-paper-lab__save" disabled={journal.length>=MAX_SCENARIOS||nextId.current>MAX_PAPER_SCENARIO_ID} onClick={save}>
+     <button type="button" className="vc-paper-lab__save" disabled={journal.length>=MAX_SCENARIOS||allocatePaperScenarioId(journal,nextId.current)===null} onClick={save}>
        <Plus size={17}/>{say(ru,"Сохранить гипотезу в этой сессии","Keep hypothesis this session")}
        <small>{journal.length}/{MAX_SCENARIOS}</small>
      </button>
