@@ -5,7 +5,7 @@
 import {spawnSync} from "node:child_process";
 import {resolve} from "node:path";
 const root=resolve("services/veto_intelligence");
-const suites=["test_research_forward_paper.py","test_research_h017.py","test_research_h017_audit.py","test_research_replication_022.py","test_research_h023_capture.py","test_offline_evidence_ledger.py","test_offline_risk_forecaster.py","test_offline_candle_snapshot.py","test_offline_risk_settlement.py","test_offline_risk_evaluation.py","test_offline_reproduce.py","test_offline_walk_forward.py","test_offline_research_gate.py"];
+const suites=["test_research_forward_paper.py","test_research_h017.py","test_research_h017_audit.py","test_research_replication_022.py","test_research_h023_capture.py","test_offline_evidence_ledger.py","test_offline_risk_forecaster.py","test_offline_candle_snapshot.py","test_offline_risk_settlement.py","test_offline_risk_evaluation.py","test_offline_reproduce.py","test_offline_walk_forward.py","test_offline_research_gate.py","test_offline_end_to_end.py"];
 for(const file of suites){
   const result=spawnSync("python3",[
     "-m","unittest","discover","-s",resolve(root,"tests"),"-p",file,"-v",
@@ -19,4 +19,4 @@ for(const file of suites){
   if(result.status!==0)process.exit(result.status??1);
   console.log("PASS:",file);
 }
-console.log("Forward, Frontier and VETO ZERO ledger, risk-model, public source outcome settlement, and chronological evaluation, frozen-source integrity and walk-forward and research governance offline tests passed.");
+console.log("Forward, Frontier and VETO ZERO ledger, risk-model, public source outcome settlement, and chronological evaluation, frozen-source integrity and walk-forward, research governance and true SQLite end-to-end tests passed.");
