@@ -39,6 +39,8 @@ test("no evidence id or model version independently creates a CURRENT decision",
 test("only the existing fail-closed decision predicate may authorize CURRENT presentation", () => {
   const live = { isLive:true, hydrating:false, evidencePhase:"LIVE", updatedAt:now-1_000 };
   assert.equal(projectDecisionPassport(observation,isCurrentDecision(live,now)).status,"CURRENT");
+  assert.equal(projectDecisionPassport({...observation,updatedAt:0},true).status,"UNAVAILABLE",
+    "even a caller claiming CURRENT cannot fabricate an observation timestamp");
   assert.equal(projectDecisionPassport(observation,isCurrentDecision({...live,evidencePhase:"STALE"},now)).status,"HISTORICAL");
   assert.equal(projectDecisionPassport(observation,isCurrentDecision({...live,hydrating:true},now)).status,"HISTORICAL");
   assert.equal(projectDecisionPassport(observation,isCurrentDecision({...live,updatedAt:now-61_000},now)).status,"HISTORICAL");
