@@ -1,0 +1,149 @@
+{
+  "protocol": "veto-zero-frozen-archive-js-independent-method-crosscheck-20261101",
+  "dataset": "research/veto_zero/frozen_sources/2026-11-01T100000Z/",
+  "source_git_blobs": {
+    "BTC": "80c55b8ff2e3bc30efda5b2b5910a9d9801cd8b3",
+    "ETH": "1fd0c15a8bbdcbe02206e1b947cf75c34c1989dc",
+    "SOL": "cf50ddd9626925fea184d2a2a9e85e805eed5be8"
+  },
+  "source_read_from_github": true,
+  "source_signed_by_exchange": false,
+  "method": "Replicated fixed four-feature E2A-style pooled logistic and range-only training on four expanding fixed-prefix folds in JS; Python evaluator NOT executed on real archive",
+  "bar_count_per_asset": 798,
+  "folds": [
+    {
+      "fold": 1,
+      "test_first_asof_utc": "2026-10-11T18:00:00.000Z",
+      "test_last_target_utc": "2026-10-15T18:00:00.000Z",
+      "test_rows": 288,
+      "events": 51,
+      "brier": {
+        "four": 0.1371559364566146,
+        "range": 0.1339973405853692,
+        "constant": 0.14785688705234065
+      },
+      "four_minus_range": 0.003158595871245423,
+      "bySym": {
+        "BTC": {
+          "four": 0.1322608872880461,
+          "range": 0.12970134445835832,
+          "events": 16
+        },
+        "ETH": {
+          "four": 0.1690071226817084,
+          "range": 0.16360634098789148,
+          "events": 22
+        },
+        "SOL": {
+          "four": 0.11019979940008913,
+          "range": 0.1086843363098577,
+          "events": 13
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "test_first_asof_utc": "2026-10-17T07:00:00.000Z",
+      "test_last_target_utc": "2026-10-21T07:00:00.000Z",
+      "test_rows": 288,
+      "events": 36,
+      "brier": {
+        "four": 0.097415519103495,
+        "range": 0.0975861603019612,
+        "constant": 0.10948780383613117
+      },
+      "four_minus_range": -0.00017064119846620096,
+      "bySym": {
+        "BTC": {
+          "four": 0.10392064501485283,
+          "range": 0.1045608364758976,
+          "events": 14
+        },
+        "ETH": {
+          "four": 0.10712899269662278,
+          "range": 0.10695041853541494,
+          "events": 12
+        },
+        "SOL": {
+          "four": 0.08119691959900947,
+          "range": 0.08124722589457109,
+          "events": 10
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "test_first_asof_utc": "2026-10-22T20:00:00.000Z",
+      "test_last_target_utc": "2026-10-26T20:00:00.000Z",
+      "test_rows": 288,
+      "events": 39,
+      "brier": {
+        "four": 0.1099893916549652,
+        "range": 0.1099848445332051,
+        "constant": 0.11708019757194849
+      },
+      "four_minus_range": 0.00000454712176009564,
+      "bySym": {
+        "BTC": {
+          "four": 0.1026087187593558,
+          "range": 0.10280805432085104,
+          "events": 13
+        },
+        "ETH": {
+          "four": 0.10022627030278264,
+          "range": 0.10048309354285694,
+          "events": 12
+        },
+        "SOL": {
+          "four": 0.12713318590275682,
+          "range": 0.1266633857359075,
+          "events": 14
+        }
+      }
+    },
+    {
+      "fold": 4,
+      "test_first_asof_utc": "2026-10-28T09:00:00.000Z",
+      "test_last_target_utc": "2026-11-01T09:00:00.000Z",
+      "test_rows": 288,
+      "events": 28,
+      "brier": {
+        "four": 0.08619701272058758,
+        "range": 0.08932383391525045,
+        "constant": 0.08878498729602513
+      },
+      "four_minus_range": -0.003126821194662871,
+      "bySym": {
+        "BTC": {
+          "four": 0.07481119597624847,
+          "range": 0.07631292588179056,
+          "events": 8
+        },
+        "ETH": {
+          "four": 0.10002843695572189,
+          "range": 0.10411853196723353,
+          "events": 11
+        },
+        "SOL": {
+          "four": 0.08375140522979235,
+          "range": 0.08754004389672715,
+          "events": 9
+        }
+      }
+    }
+  ],
+  "pooled": {
+    "test_rows": 1152,
+    "events": 154,
+    "brier": {
+      "constant": 0.11580246893911103,
+      "range": 0.10772304483394649,
+      "four": 0.10768946498391567
+    },
+    "four_minus_range": -0.00003357985003081543,
+    "four_better_folds": 2
+  },
+  "bias_warning": "Retrospective, same-venue, small window, crypto-correlated and prior exploratory model selection; no prospective validation, independent replication or profit proof",
+  "validated_alpha": false,
+  "trade_execution_enabled": false
+}
