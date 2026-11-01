@@ -1,0 +1,65 @@
+# VETO Decision Command — Institutional UX & IA Audit
+**Date:** 2026-11-01  
+**Baseline:** `main` @ `d030c1d9c267e30d428dbf05b2862545aac36dc0` (last observed head; recheck before merge)  
+**Scope:** code-level information-architecture, navigation, localization, style layering, account/workspaces and integration plan. No browser/production QA claimed.
+
+## Verified facts (source files)
+1. `src/components/shell/nav.ts` defines 6 private PRIMARY items and 28 SECONDARY+ADVANCED tool destinations, plus separate PUBLIC/FOOTER navigation. These are not all distinct user roles or all independent workflows.
+2. `src/components/shell/app-shell.tsx` contains a manually-maintained `TOOL_GROUPS` classification and a separate route-path-to-mode switch. `src/components/shell/command-palette.tsx` independently constructs navigation search groupings. `src/components/account/my-veto-nav.tsx` maintains a fourth independent set for personal workspace tabs. **Risk:** contradictory locations, omission after adding a new route.
+3. `src/routes/__root.tsx` links 14 global CSS stylesheets (including successive polishing, red theme, institutional, research, design system, light appearance, and responsive safety), in addition to component CSS. This is a maintainability and specificity audit target; specific cascade collisions require visual review.
+4. `src/lib/i18n.tsx` offers 14 locale options; string lookup falls back to English. Many pages branch with `locale === 'ru'`, so other selections can display English text and mixed-language surfaces. **Do not claim full 14-language coverage.**
+5. `src/routes/_shell.app.tsx` layers a decision-specific in-page section navigator over global navigation. Dashboard imports multiple cockpit/experience sections; content priority needs browser verification, not speculative deletion.
+6. `src/routes/_shell.profile.tsx`, `_shell.account.tsx`, `_shell.settings.tsx`, `_shell.connections.tsx`, `_shell.portfolio.tsx` overlap in user's mental model of `My VETO`. Keep account identity/security separated from exchange permissions and portfolio data.
+7. `src/routes/alpha-factory.tsx`, `research-ops.tsx`, `research-discovery.tsx`, `research-prospective.tsx`, `frontier.tsx` represent distinct experiments, but need a single research hub with contextual project navigation.
+8. Public `/eye` intentionally allows source-backed world evidence without auth; private `/gods-eye` and other guarded destinations must stay protected. Data absence is not evidence of a running engine.
+
+## Open work, not part of main
+- #689 `feat/veto-command-telegram-mini-v1`: `/command-mini`, `/command-web`; in DRAFT, overlaps research and globe/AI UI.
+- #690 `feat/veto-autocharts-workspace-20261027`: `/charts`, adds nav and i18n entries; in DRAFT. **Do not add `/charts` link to main until route is merged or staged together.**
+- #691 offline prospective evidence ledger; DRAFT, no requirement for live data / deployment.
+- #688 selfhost recovery staging; DRAFT. Do not depend on restored Railway/Supabase.
+No merge or live execution action is authorized by this document.
+
+## Target IA (product-level, not an immediate breaking route rewrite)
+- **COMMAND:** `/app` — one current-context decision, risk verdict, freshness, evidence; link out to specialist desks.
+- **MARKETS:** `/markets`, `/asset/$symbol`, `/terminal/$symbol`, then `/charts` after #690 integration. Asset/workbench navigation stays contextual.
+- **INTELLIGENCE:** public `/eye`, private `/gods-eye`, `/fio`, `/ai`, `/network` and sourced event timelines. Link observation → evidence → hypothesis → market reaction without causal overclaim.
+- **CAPITAL & RISK:** `/portfolio`, `/risk`, `/flow`, `/bots`, `/paper-trading`, `/alerts`, `/automations`. Paper vs live and read-only vs authorized must never blur.
+- **RESEARCH:** `/research-ops` as index into Alpha Factory, Discovery, Prospective, Frontier, validation, experiments, models, outcomes. Specialist routes are contextual tabs, not top-level clutter.
+- **MY VETO:** `/profile` (overview), `/account` (exchange connections/permissions), `/connections` (sources), `/settings` (security and policy), plus personal preferences. `/portfolio` may be linked here but remains a capital workspace.
+- **OPERATOR/ENTERPRISE:** preserve entitlement-gated URLs; omit from ordinary navigation unless the user has the capability. Never move access control to display-only checks.
+- **PUBLIC:** guest data sources, `/eye`, public intelligence and source status, with accurate OFFLINE/STALE/NOT_MEASURED states.
+
+## Visual system
+- Canonical dark theme: near-black surfaces, VETO vermilion accent, neutral separators, muted density; reserve green/amber/red for quantified states, not decoration. Light mode must remain accessible.
+- Shell hierarchy: compact global topbar (asset, source freshness, search, account), narrow collapsible left rail (5-ish destinations), content-specific tabs, optional right evidence inspector. A mobile bottom bar must preserve direct entry to critical workspaces, not hide safety/portfolio in accidental menus.
+- Standard units: typography scale, spacing/density, border radii, table row heights, graph tooltips, data status and empty states. Use design tokens, gradually remove conflicting global rules only with regression coverage.
+- Bloomberg lesson: fast keyboard navigation and information density. Palantir lesson: clickable source chain and explicit provenance. VETO differentiator: auditable abstention/risk gate and outcome learning.
+
+## Prioritized execution
+### Phase 0 — safe in code, no infrastructure
+1. Inventory + record IA and cross-PR conflict map (this document).
+2. Improve labels and contextual group organization while preserving all 28 tool routes and private guards (same draft PR).
+3. Establish minimal unit regression for all route destinations to appear exactly once in tool groups and keyboard search. No production merge until validated.
+### Phase 1 — shell/navigation
+4. Consolidate route metadata into one typed registry used by sidebar, command palette, breadcrumbs, right inspector and mobile. Account and operator access is still enforced server-side.
+5. Add explicit workspace states: Public / Private, Source LIVE / STALE / OFFLINE, Read-only / Paper / Live Locked.
+6. Create responsive IA at 360, 390, 768, 1024, 1440+ widths; preserve visual fallback if WebGL is unavailable.
+### Phase 2 — workspaces
+7. Simplify /app into a prioritized decision cockpit with collapsible details and evidence inspector.
+8. Integrate AutoCharts only after #690 passes tests; avoid duplicate chart engines from #689.
+9. Group research routes under a hub without removing existing deep links, then align My VETO account/security navigation.
+### Phase 3 — languages and visual debt
+10. Audit dictionary coverage per locale and per public/private page. Prioritize full EN/RU; label partial locales honestly and finish accessibility/RTL before claiming support.
+11. Introduce design tokens + one clearly ordered stylesheet architecture. Consolidate CSS in small reversible changes, verify dark/light and reduced motion.
+### Phase 4 — offline QA and release gates
+12. Typecheck, lint, unit tests, CI check, local no-backend mode, keyboard UX, screenshots/browser comparisons, source-freshness and fail-closed checks.
+13. Before integrating drafts: review #689/#690 overlap, rebase safely without rewriting published history, run required tests, then stage. Keep Supabase/Railway/ClickHouse and trading execution untouched.
+
+## Acceptance conditions
+- Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
+- No fictitious live data, no forced redirects to paused backend, no implied trading permission.
+- Primary task discoverable in <=2 navigation actions (to be measured during UX QA).
+- RU and EN labels consistent in the revised shell; untranslated locales not presented as finished.
+- 320–390px navigation, keyboard, RTL and no-WebGL fallback verified before launch.
+- All production, historical data, service credentials, live orders and deployment untouched until separately approved.
