@@ -103,6 +103,15 @@ No merge or live execution action is authorized by this document.
 - GitHub branch review verified the Evidence ID copy action already exists with explicit success/failure states; this phase leaves that existing implementation unchanged.
 - Connector-side verification checked twelve positive source/interaction contracts, **not** a Node/browser execution. The Actions `startup_failure` blocker still requires resolution before merge.
 
+## Phase 4 progress — CI blocker triage and chart inspection (2026-11-01)
+- **Platform CI evidence:** GitHub Actions runs on `main` have reported `startup_failure` since before this PR (e.g. runs `41119295818`, `41297924921`). The latest PR run `41303893167` reports zero jobs, no usable job logs, workflow label `BuildFailed`. This matches already-existing open platform issue **#507**, created 2026-10-10. The root cause is NOT established. Do not try to "fix" it by swapping pinned workflow actions or touching production.
+- **Owner-only next step for CI:** inspect repository/organization GitHub Settings → Actions → General, billing/spending limits, and runner provisioning, then consult GitHub Support with issue #507 and run IDs. Only actual allocated jobs and passing checks will clear this gate.
+- **Offline test entrypoint:** `npm run test:command-offline` runs four source/pure-domain tests via Node's built-in test runner with `--experimental-strip-types`. It is designed to need neither market-data infrastructure nor `npm ci` (Node 22 with TS strip support). Included the same chart test in the standard `test:decision-experience` suite. **No executable checkout was available here**; this is a new reproducible command, not a claim that tests ran.
+- **Chart correctness:** selected-candle cursor color now reflects that candle's observed OHLC (close versus open), instead of the entire viewed window's net return. Original observed-only candles, volume, UTC and keyboard navigation stay unchanged.
+- **Passport consistency:** status text, marker and disclaimer now agree on the validated passport projection. A caller's `current` flag cannot produce a CURRENT label when observed time is invalid.
+- **Deep-link reliability:** clicking the passport's source link now directly reveals the source lens even if the hash is unchanged. Existing hash navigation and source verification route are kept.
+- **Static source verification:** eight targeted source contracts passed for the above changes, but cannot substitute for Node, TypeScript, CI, actual rendering or touch QA.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
