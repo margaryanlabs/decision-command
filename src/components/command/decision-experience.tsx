@@ -3,9 +3,9 @@ import { DecisionEvidencePassport } from "@/components/command/decision-evidence
 import { CommandMarketTrace } from "@/components/command/command-market-trace";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { DecisionPersonalContext } from "@/components/intelligence/decision-personal-context";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Clock3, Info } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Clock3, Info } from "lucide-react";
 import { AssetIdentity, AssetMark } from "@/components/shared/asset-identity";
 import { VetoGlyph, type VetoGlyphName } from "@/components/shared/veto-glyph";
 import {
@@ -997,6 +997,18 @@ export function DecisionWorkspace() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const { symbol, symbols, setSymbol } = useActiveAsset();
+  // The market chart stays immediately inspectable; the more expensive AI
+  // source and personal-risk lenses mount only when the user opens them.
+  const [openDetail, setOpenDetail] = useState<"evidence" | "personal" | null>(null);
+  useEffect(() => {
+    const openHashTarget = () => {
+      if (window.location.hash === "#veto-command-evidence") setOpenDetail("evidence");
+      if (window.location.hash === "#veto-command-personal") setOpenDetail("personal");
+    };
+    openHashTarget();
+    window.addEventListener("hashchange", openHashTarget);
+    return () => window.removeEventListener("hashchange", openHashTarget);
+  }, []);
   const radar = useDecisionRadar(symbols);
   const events = useDecisionPulse(radar.snapshots);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
@@ -1164,10 +1176,10 @@ export function DecisionWorkspace() {
         <a href="#veto-command-market" className="veto-command-waypoints__link">
           <Clock3 size={15} aria-hidden="true" />{ru ? "Рынок и переходы" : "Market & changes"}
         </a>
-        <a href="#veto-command-evidence" className="veto-command-waypoints__link">
+        <a href="#veto-command-evidence" className="veto-command-waypoints__link" onClick={() => setOpenDetail("evidence")}>
           <Info size={15} aria-hidden="true" />{ru ? "Проверка источников" : "Source verification"}
         </a>
-        <a href="#veto-command-personal" className="veto-command-waypoints__link">
+        <a href="#veto-command-personal" className="veto-command-waypoints__link" onClick={() => setOpenDetail("personal")}>
           <ArrowUpRight size={15} aria-hidden="true" />{ru ? "Мой риск-контекст" : "Personal risk context"}
         </a>
       </nav>
@@ -1229,30 +1241,60 @@ export function DecisionWorkspace() {
         <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} />
       </details>
 
-      <section id="veto-command-evidence" className="decision-evidence-command">
+      <section id="veto-command-evidence" className="decision-evidence-command veto-command-review-lens">
         <div className="decision-evidence-command__head">
           <div>
-            <span>{ru ? "03 / ЖИВЫЕ ДОКАЗАТЕЛЬСТВА" : "03 / LIVE EVIDENCE"}</span>
-            <strong>{ru ? "Что VETO реально видит прямо сейчас" : "What VETO actually sees right now"}</strong>
+            <span>{ru ? "03 / МОДЕЛИ И ИСТОЧНИКИ" : "03 / MODELS & SOURCES"}</span>
+            <strong>{ru ? "Какие данные подтверждают решение" : "Which sources support the decision"}</strong>
+            <p className="veto-command-review-lens__hint">
+              {ru ? "Раскройте реальные статусы моделей и источников. Отсутствующие данные не заменяются прогнозом." : "Inspect observed model and feed status. Missing data is never replaced by a prediction."}
+            </p>
           </div>
-          <Link to="/gods-eye">
-            {ru ? "Полный слой доказательств" : "Open evidence room"}
-            <ArrowUpRight />
-          </Link>
+          <div className="veto-command-review-lens__actions">
+            <button type="button" className="veto-command-review-lens__toggle"
+              aria-expanded={openDetail === "evidence"} aria-controls="veto-command-evidence-panel"
+              onClick={() => setOpenDetail((value) => value === "evidence" ? null : "evidence")}>
+              {openDetail === "evidence"
+                ? (ru ? "Свернуть" : "Collapse")
+                : (ru ? "Показать источники" : "Show sources")}
+              <ChevronDown size={15} aria-hidden="true" />
+            </button>
+            <Link to="/gods-eye">
+              {ru ? "Комната доказательств" : "Evidence room"}
+              <ArrowUpRight />
+            </Link>
+          </div>
         </div>
-        <LiveEvidenceRail symbol={snapshot.symbol} />
+        <div id="veto-command-evidence-panel" hidden={openDetail !== "evidence"}>
+          {openDetail === "evidence" ? <LiveEvidenceRail symbol={snapshot.symbol} /> : null}
+        </div>
       </section>
 
-      <section id="veto-command-personal" className="decision-personal-command">
+      <section id="veto-command-personal" className="decision-personal-command veto-command-review-lens">
         <div className="decision-personal-command__head">
-          <span>{ru ? "04 / ВАШ КОНТЕКСТ" : "04 / YOUR CONTEXT"}</span>
-          <strong>{ru ? "Рынок — один. Допустимый риск — персональный." : "The market is shared. Admissible risk is personal."}</strong>
+          <div>
+            <span>{ru ? "04 / КАПИТАЛ И ОГРАНИЧЕНИЯ" : "04 / CAPITAL & CONSTRAINTS"}</span>
+            <strong>{ru ? "Один рынок — персональный допустимый риск" : "Shared market · personal risk limits"}</strong>
+            <p className="veto-command-review-lens__hint">
+              {ru ? "Портфель и персональные ограничения проверяются отдельно от рыночного вердикта." : "Portfolio and personal constraints are independent of the market verdict."}
+            </p>
+          </div>
+          <button type="button" className="veto-command-review-lens__toggle"
+            aria-expanded={openDetail === "personal"} aria-controls="veto-command-personal-panel"
+            onClick={() => setOpenDetail((value) => value === "personal" ? null : "personal")}>
+            {openDetail === "personal" ? (ru ? "Свернуть" : "Collapse") : (ru ? "Показать риск" : "Show risk")}
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
         </div>
-        <DecisionPersonalContext
-          key={snapshot.symbol}
-          symbol={snapshot.symbol}
-          marketState={presentedState}
-        />
+        <div id="veto-command-personal-panel" hidden={openDetail !== "personal"}>
+          {openDetail === "personal" ? (
+            <DecisionPersonalContext
+              key={snapshot.symbol}
+              symbol={snapshot.symbol}
+              marketState={presentedState}
+            />
+          ) : null}
+        </div>
       </section>
 
       <details className="deep-evidence-disclosure decision-evidence-vault">
