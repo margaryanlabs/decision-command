@@ -93,6 +93,16 @@ No merge or live execution action is authorized by this document.
 - Added two source regression tests in `tests/veto-command-evidence-passport.test.mjs` for actual ID copying, missing-ID handling, keyboard a11y, mobile navigation route preservation, anchor existence, and dark/light/reduced-motion declarations. The test is already linked to `test:decision-experience`.
 - **Verification limit:** connector-side source checks only. No verified browser or real-device screenshots, Node test execution, TypeScript build, WebGL behavior or data-source reinstatement. All production resources remain untouched.
 
+## Phase 3 progress — dense review lenses and mobile (2026-11-01)
+- Preserved the real first-fold DecisionHero, DecisionProofPanel, selected-asset market OHLC chart, and fail-closed Evidence Passport.
+- Converted secondary `/app` model/feed inspection and personal-risk context into **accessible disclosure lenses** with one open at a time. Both are closed initially, their hook/data-heavy descendants mount only when requested, and in-page links or direct `#veto-command-evidence` / `#veto-command-personal` URLs open the correct panel.
+- Existing optional Evidence Atlas and full Evidence Vault now also defer mounting until their native `<details>` disclosures open; saved evidence was not modified.
+- Added route-scoped `command-review-lenses.css`: calmer source/risk hierarchy, touch-sized triggers, compact mobile horizontal waypoint scrolling, focus visibility, explicit light appearance, and reduced motion. No new made-up graph data or signal colors.
+- Extended unit/contract tests `tests/veto-command-review-lenses.test.mjs` into the standard `test:decision-experience` prebuild gate; validates lazy source/risk/Atlas/Vault mounting, deep links, accessibility, CSS scope, and preservation of existing decision protection.
+- Strengthened `projectDecisionPassport` so no `CURRENT` status is projected without a valid observed UTC timestamp, including a regression case.
+- GitHub branch review verified the Evidence ID copy action already exists with explicit success/failure states; this phase leaves that existing implementation unchanged.
+- Connector-side verification checked twelve positive source/interaction contracts, **not** a Node/browser execution. The Actions `startup_failure` blocker still requires resolution before merge.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
