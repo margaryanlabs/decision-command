@@ -40,6 +40,7 @@ python3 -m veto_intelligence.offline_walk_forward \
 python3 -m veto_intelligence.offline_parity \
   --python "$STAGE/walkforward-python.json" \
   --js "$SOURCE_DIR/walkforward_js_crosscheck.json" \
+  --archive-dir "$SOURCE_DIR" \
   --out "$STAGE/parity.json" > "$STAGE/parity.stdout.json"
 python3 -m veto_intelligence.offline_research_gate \
   --diagnostic "$SOURCE_DIR/walkforward_js_crosscheck.json" \
