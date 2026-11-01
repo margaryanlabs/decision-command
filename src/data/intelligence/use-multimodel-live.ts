@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
 import { canonicalDisplaySymbol, canonicalInstrumentId, confidencePoints, PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
 import { currentMultimodelObservation, sameMultimodelInstrument } from "@/domain/multimodel-observation-boundary";
@@ -76,6 +77,8 @@ function providerStatus(
 export function useMultimodelLive(symbol = "BTC") {
   const upper = symbol.toUpperCase();
   const instrumentId = canonicalInstrumentId(upper);
+  // Shared clock forces cached observations to expire even when polling stalls.
+  const evidenceNow = useEvidenceClock();
   const [rows, setRows] = useState<MultimodelLiveRow[]>([]);
   const [consensusRows, setConsensusRows] = useState<MultimodelConsensusRow[]>([]);
   const [transport, setTransport] = useState<PublicReadModelTransport>(publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV");
@@ -118,11 +121,11 @@ export function useMultimodelLive(symbol = "BTC") {
   }, [instrumentId]);
 
   return useMemo(() => {
-    const now = Date.now();
+    const now = evidenceNow;
     // React preserves hook state between symbol selections. Never let the
     // previous symbol's rows pass as the new symbol's observation.
     const normalized: NormalizedMultimodelLiveRow[] = rows.filter((row) =>
-      sameMultimodelInstrument(row.instrument_id, instrumentId),
+      typeof row?.provider === "string" && sameMultimodelInstrument(row.instrument_id, instrumentId),
     ).map((row) => {
       const observedMs = new Date(row.observed_at).getTime();
       const ageMs = Number.isFinite(observedMs) ? Math.max(0, now - observedMs) : Number.POSITIVE_INFINITY;
@@ -179,7 +182,7 @@ export function useMultimodelLive(symbol = "BTC") {
       transport,
       isLive: transport === "LIVE" && active.length > 0,
     } as const;
-  }, [rows, consensusRows, transport, instrumentId]);
+  }, [rows, consensusRows, transport, instrumentId, evidenceNow]);
 }
 
 
@@ -190,6 +193,7 @@ export type MultimodelConsensusUniverseRow = MultimodelConsensusRow & {
 };
 
 export function useMultimodelConsensusUniverse() {
+  const evidenceNow = useEvidenceClock();
   const [rows, setRows] = useState<MultimodelConsensusRow[]>([]);
   const [transport, setTransport] = useState<PublicReadModelTransport>(
     publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV",
@@ -228,8 +232,10 @@ export function useMultimodelConsensusUniverse() {
   }, []);
 
   return useMemo(() => {
-    const now = Date.now();
-    const normalized: MultimodelConsensusUniverseRow[] = rows.map((row) => {
+    const now = evidenceNow;
+    const normalized: MultimodelConsensusUniverseRow[] = rows.filter((row) =>
+      typeof row?.instrument_id === "string" && row.instrument_id.trim().length > 0,
+    ).map((row) => {
       const observedMs = new Date(row.observed_at).getTime();
       const ageMs = Number.isFinite(observedMs)
         ? Math.max(0, now - observedMs)
@@ -238,7 +244,7 @@ export function useMultimodelConsensusUniverse() {
         ...row,
         symbol: canonicalDisplaySymbol(row.instrument_id),
         ageMs,
-        fresh: ageMs <= maxAgeForProvider("KRONOS"),
+        fresh: currentMultimodelObservation(observedMs, now, maxAgeForProvider("KRONOS"), transport),
       };
     });
     return {
@@ -247,5 +253,5 @@ export function useMultimodelConsensusUniverse() {
       transport,
       isLive: transport === "LIVE" && normalized.some((row) => row.fresh),
     } as const;
-  }, [rows, transport]);
+  }, [rows, transport, evidenceNow]);
 }
