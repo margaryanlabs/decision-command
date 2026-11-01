@@ -45,12 +45,19 @@ test("unreachable, missing, stale or future observations cannot be current", () 
 
 test("shared multimodel hook filters both provider rows and consensus by selected instrument", () => {
   const hook = read("src/data/intelligence/use-multimodel-live.ts");
-  assert.match(hook, /rows\.filter\(\(row\) =>\s*sameMultimodelInstrument\(row\.instrument_id, instrumentId\)/);
+  assert.match(hook, /rows\.filter\(\(row\) =>\s*typeof row\?\.provider === "string" && sameMultimodelInstrument\(row\.instrument_id, instrumentId\)/);
   assert.match(hook, /consensusRows\.find\(\(row\) =>\s*sameMultimodelInstrument\(row\.instrument_id, instrumentId\)/);
   assert.match(hook, /fresh: currentMultimodelObservation\(observedMs, now, maxAgeForProvider\(row\.provider\), transport\)/);
   assert.match(hook, /const consensusFresh = currentMultimodelObservation\(consensusObservedMs, now, maxAgeForProvider\("KRONOS"\), transport\)/);
   assert.match(hook, /if \(transport === "DEGRADED"\) return "DEGRADED";/);
   assert.match(hook, /const active = normalized\.filter\(\(row\) => row\.fresh\)/);
+  assert.match(hook, /const evidenceNow = useEvidenceClock\(\)/);
+  assert.equal((hook.match(/const now = evidenceNow;/g) ?? []).length, 2,
+    "selected model and universe model views must expire independently of responses");
+  assert.match(hook, /\[rows, consensusRows, transport, instrumentId, evidenceNow\]/);
+  assert.match(hook, /\[rows, transport, evidenceNow\]/);
+  assert.match(hook, /fresh: currentMultimodelObservation\(observedMs, now, maxAgeForProvider\("KRONOS"\), transport\)/);
+
 });
 
 test("Command source desk does not expose a stale provider direction or fake current consensus", () => {
