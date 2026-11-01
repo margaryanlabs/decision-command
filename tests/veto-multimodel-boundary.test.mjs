@@ -47,14 +47,19 @@ test("shared multimodel hook filters both provider rows and consensus by selecte
   const hook = read("src/data/intelligence/use-multimodel-live.ts");
   assert.match(hook, /rows\.filter\(\(row\) =>\s*typeof row\?\.provider === "string" && sameMultimodelInstrument\(row\.instrument_id, instrumentId\)/);
   assert.match(hook, /consensusRows\.find\(\(row\) =>\s*sameMultimodelInstrument\(row\.instrument_id, instrumentId\)/);
-  assert.match(hook, /fresh: currentMultimodelObservation\(observedMs, now, maxAgeForProvider\(row\.provider\), transport\)/);
-  assert.match(hook, /const consensusFresh = currentMultimodelObservation\(consensusObservedMs, now, maxAgeForProvider\("KRONOS"\), transport\)/);
+  assert.match(hook, /fresh: currentMultimodelObservation\(observedMs, now, maxAgeForProvider\(row\.provider\), selectedTransport\)/);
+  assert.match(hook, /const consensusFresh = currentMultimodelObservation\(consensusObservedMs, now, maxAgeForProvider\("KRONOS"\), selectedTransport\)/);
   assert.match(hook, /if \(transport === "DEGRADED"\) return "DEGRADED";/);
   assert.match(hook, /const active = normalized\.filter\(\(row\) => row\.fresh\)/);
+  assert.match(hook, /transportInstrumentId === instrumentId \? transport : "CONNECTING"/);
+  assert.match(hook, /setTransportInstrumentId\(instrumentId\)/);
+  assert.match(hook, /setTransport\("CONNECTING"\)/);
+  assert.match(hook, /transport: selectedTransport/);
+  assert.match(hook, /isLive: selectedTransport === "LIVE"/);
   assert.match(hook, /const evidenceNow = useEvidenceClock\(\)/);
   assert.equal((hook.match(/const now = evidenceNow;/g) ?? []).length, 2,
     "selected model and universe model views must expire independently of responses");
-  assert.match(hook, /\[rows, consensusRows, transport, instrumentId, evidenceNow\]/);
+  assert.match(hook, /\[rows, consensusRows, selectedTransport, instrumentId, evidenceNow\]/);
   assert.match(hook, /\[rows, transport, evidenceNow\]/);
   assert.match(hook, /fresh: currentMultimodelObservation\(observedMs, now, maxAgeForProvider\("KRONOS"\), transport\)/);
 
