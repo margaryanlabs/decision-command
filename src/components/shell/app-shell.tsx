@@ -41,38 +41,30 @@ import "./veto-shell-final-polish.css";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
 const TOOL_GROUPS = [
-  { en: "Research labs", ru: "Научные лаборатории", paths: ["/research-ops", "/alpha-factory", "/research-discovery", "/research-prospective"] },
-  { en: "Trade", ru: "Сделка", paths: ["/risk", "/terminal", "/flow", "/alerts"] },
   {
-    en: "Intelligence",
-    ru: "Интеллект",
+    en: "Trade controls",
+    ru: "Контроль сделок",
+    paths: ["/risk", "/terminal", "/flow", "/alerts"],
+  },
+  {
+    en: "Intelligence & AI",
+    ru: "Разведка и ИИ",
     paths: ["/explore", "/eye", "/fio", "/network", "/discover", "/ai"],
   },
   {
-    en: "Learn",
-    ru: "Обучение",
-    paths: [
-      "/journal",
-      "/casebook",
-      "/analytics",
-      "/behavior-memory",
-      "/behavior",
-      "/playbooks",
-      "/edge-lab",
-    ],
+    en: "Research & validation",
+    ru: "Исследования и проверка",
+    paths: ["/research-ops", "/alpha-factory", "/research-discovery", "/research-prospective", "/models", "/edge-lab"],
   },
   {
-    en: "System",
-    ru: "Система",
-    paths: [
-      "/connections",
-      "/runtime",
-      "/models",
-      "/account",
-      "/profile",
-      "/growth",
-      "/automations",
-    ],
+    en: "Outcomes & learning",
+    ru: "Результаты и обучение",
+    paths: ["/journal", "/casebook", "/analytics", "/behavior-memory", "/behavior", "/playbooks"],
+  },
+  {
+    en: "System & account",
+    ru: "Система и аккаунт",
+    paths: ["/connections", "/runtime", "/account", "/profile", "/growth", "/automations"],
   },
 ] as const;
 
