@@ -89,8 +89,10 @@ def walk_forward(directory: str | Path, *, now: datetime | None = None) -> dict:
                 "model_sha256": model["model_sha256"],
                 "brier": {key: scored[key]["brier"] for key in scored},
                 "four_minus_range_brier": scored["four"]["brier"] - scored["range"]["brier"],
-                "per_symbol": {symbol: {key: _metrics([row for row in rows if row["symbol"] == symbol], key)["brier"]
-                                       for key in ("range", "four")} for symbol in SYMBOLS},
+                "per_symbol": {symbol: {**{key: _metrics([row for row in rows if row["symbol"] == symbol], key)["brier"]
+                                       for key in ("range", "four")},
+                                       "events": sum(row["event"] for row in rows if row["symbol"] == symbol)}
+                               for symbol in SYMBOLS},
                 "training_uses_future_outcomes": False, "prospective_test": False}
         folds.append(fold)
         all_holdout.extend(rows)
