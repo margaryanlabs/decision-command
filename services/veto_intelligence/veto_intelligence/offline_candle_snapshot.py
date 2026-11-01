@@ -6,6 +6,7 @@ on provider blocking/HTTP errors, partial candles, gaps, or malformed payloads.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
@@ -69,6 +70,22 @@ def main(argv: list[str] | None = None) -> int:
     try:
         # Collect and validate ALL assets before saving any files to disk.
         snapshots = {symbol: fetch_snapshot(symbol, limit=args.limit) for symbol in SYMBOLS}
+        # The provider is queried sequentially, potentially across an hour
+        # boundary. All three assets must cover exactly the same closed bars.
+        timelines = {symbol: [row[0] for row in json.loads(data)]
+                     for symbol, data in snapshots.items()}
+        if any(timelines[symbol] != timelines[SYMBOLS[0]] for symbol in SYMBOLS[1:]):
+            raise ValueError("SOURCE_CROSS_ASSET_TIMELINE_MISMATCH")
+        receipt = {
+            "schema": "veto-zero-public-source-snapshot-v1",
+            "source": HOST,
+            "captured_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "complete": True,
+            "exchange_attested": False,
+            "source_sha256": {symbol: hashlib.sha256(data).hexdigest()
+                              for symbol, data in snapshots.items()},
+            "closed_bars_each": len(timelines[SYMBOLS[0]]),
+        }
         folder = Path(args.out_dir)
         # Every download is an immutable, new snapshot directory. Never add to or
         # replace an existing research directory, including an empty one.
@@ -79,11 +96,17 @@ def main(argv: list[str] | None = None) -> int:
                 file = folder / (symbol + "USDT.json")
                 with file.open("xb") as stream:
                     stream.write(data)
+            # Completion receipt is the last write, never issued before all
+            # three source snapshots have been fully persisted.
+            with (folder / "capture_receipt.json").open("x", encoding="utf8") as stream:
+                json.dump(receipt, stream, indent=2, sort_keys=True)
+                stream.write("\n")
         except BaseException:
             # Roll back only the three files we created in our newly allocated
             # directory. Avoid leaving a misleading partial 1/3 or 2/3 archive.
             for symbol in SYMBOLS:
                 (folder / (symbol + "USDT.json")).unlink(missing_ok=True)
+            (folder / "capture_receipt.json").unlink(missing_ok=True)
             folder.rmdir()
             raise
         print(json.dumps({"saved": len(snapshots), "directory": str(folder), "source": HOST,
