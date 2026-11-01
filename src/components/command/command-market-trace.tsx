@@ -71,8 +71,11 @@ function CommandMarketTraceView({ symbol }: { symbol: string }) {
   const selectedX = points.length > 1 ? 13 + selectedIndex * (794 / (points.length - 1)) : 13;
   const selectedY = selected && low !== null && high !== null
     ? (high > low ? 206 - ((selected.close - low) / (high - low)) * 170 : 121) : 121;
-  const fresh = source.symbol === symbol && last !== null && last.completedAt <= clock
-    && clock - last.completedAt <= 32 * 60_000;
+  const lastCloseAgeMinutes = last && last.completedAt <= clock
+    ? Math.floor((clock - last.completedAt) / 60_000)
+    : null;
+  const fresh = source.symbol === symbol && lastCloseAgeMinutes !== null
+    && lastCloseAgeMinutes <= 32;
   const path = useMemo(() => {
     if (!ready || low === null || high === null) return "";
     const span = high - low;
@@ -112,7 +115,13 @@ function CommandMarketTraceView({ symbol }: { symbol: string }) {
       <span data-status={fresh && ready ? "recent" : "historic"}>{ready && fresh ? (ru ? "СВЕЖАЯ ИСТОРИЯ" : "RECENT HISTORY") : source.state === "LOADING" || source.symbol !== symbol
         ? (ru ? "ЗАГРУЖАЕМ" : "LOADING") : ready ? (ru ? "ИСТОРИЧЕСКАЯ ЗАПИСЬ" : "HISTORICAL OBSERVATION") : (ru ? "НЕТ РЯДА" : "NO SERIES")}</span>
       <span className="veto-home-trace__coverage" data-complete={ready && points.length >= windowHours * 4}>{ready ? (ru ? "Свечей: " : "Closed bars: ") + points.length + " / " + windowHours * 4 : "—"}</span>
-      <span><Clock3 size={12} />{source.symbol === symbol && last && ready ? timeLabel(last.completedAt, ru) : "—"}</span>
+      <span><Clock3 size={12} />{source.symbol === symbol && last && ready ? timeLabel(last.completedAt, ru) : "—"}
+        {ready && lastCloseAgeMinutes !== null ? (
+          <small className="veto-home-trace__age">
+            {ru ? `закрыто ${lastCloseAgeMinutes} мин назад` : `closed ${lastCloseAgeMinutes}m ago`}
+          </small>
+        ) : null}
+      </span>
     </div>
     {ready && path && first && last && low !== null && high !== null
       ? <div className="veto-home-trace__range" aria-label={ru ? "Измерения выбранного периода" : "Observed window measurements"}>
@@ -129,8 +138,11 @@ function CommandMarketTraceView({ symbol }: { symbol: string }) {
         onPointerMove={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
           if (bounds.width <= 0) return;
-          setHoverIndex(Math.max(0, Math.min(points.length - 1,
-            Math.round((event.clientX - bounds.left) / bounds.width * (points.length - 1)))));
+          // SVG coordinates span 0..820 while data occupies only 13..807.
+          // Match the cursor to the plotted OHLC candle, including at edges.
+          const viewportX = (event.clientX - bounds.left) / bounds.width * 820;
+          const normalizedX = Math.max(0, Math.min(1, (viewportX - 13) / 794));
+          setHoverIndex(Math.round(normalizedX * (points.length - 1)));
         }}
         onPointerLeave={() => setHoverIndex(null)}
         onKeyDown={(event) => {
