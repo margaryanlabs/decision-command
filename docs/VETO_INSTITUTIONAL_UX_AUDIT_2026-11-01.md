@@ -64,6 +64,14 @@ No merge or live execution action is authorized by this document.
 12. Typecheck, lint, unit tests, CI check, local no-backend mode, keyboard UX, screenshots/browser comparisons, source-freshness and fail-closed checks.
 13. Before integrating drafts: review #689/#690 overlap, rebase safely without rewriting published history, run required tests, then stage. Keep Supabase/Railway/ClickHouse and trading execution untouched.
 
+### Phase 1 progress in draft #692 (2026-11-01)
+- Added `src/domain/veto-workspace-taxonomy.ts` with five centrally defined tool groups and a pure `resolveWorkspaceMode` function. This powers the sidebar and Command Palette and fixes certain previously unclassified workspaces (Paper Trading, Research Terminal).
+- Changed sidebar to collapsed-by-desk secondary navigation (one group expanded at a time), auto-revealing deep-link groups and using `useId` to avoid desktop/mobile duplicate element IDs.
+- Command Palette now searches core destinations, 28 grouped specialist destinations, account settings and assets without claiming `/charts` before #690 lands.
+- Improved RU labels for Paper Trading, alerts and Edge Lab; clearly marked the twelve non-EN/RU locale choices as previews because most dictionary entries fall back to English.
+- Added source-based `tests/veto-navigation-taxonomy.test.mjs` to the existing `test:design-system` step of `prebuild`.
+- Connector-side source review confirms all 28 grouped tool routes are unique and preserved. **Not yet verified by local Node, typecheck, browser or CI**; do not merge until those gates pass.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
