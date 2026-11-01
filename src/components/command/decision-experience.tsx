@@ -855,7 +855,7 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
         </div>
       </div>
 
-      <div className="decision-proof__checks">
+      <div className="decision-proof__checks" role="region" tabIndex={0} aria-label={ru ? "Показатели доказательств · прокрутка" : "Evidence metrics · scrollable"}>
         <article data-tone={edge === null || hurdle === null ? "unknown" : edgePass ? "good" : "warn"}>
           <span>{ru ? "ПРЕИМУЩЕСТВО ПОКРЫВАЕТ РИСК?" : "DOES THE EDGE PAY FOR RISK?"}</span>
           <strong>{formatBps(edge)}</strong>
