@@ -1,4 +1,5 @@
-import { ArrowUpRight, Clock3, DatabaseZap, Fingerprint, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Check, Clock3, Copy, DatabaseZap, Fingerprint, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { VetoLiveSnapshot } from "@/data/intelligence/use-veto-live";
 import { projectDecisionPassport } from "@/domain/decision-evidence-passport";
@@ -21,6 +22,21 @@ export function DecisionEvidencePassport({
   const ru = locale === "ru";
   const passport = projectDecisionPassport(snapshot, current);
   const { observedUtc: observed, source, evidenceId: id, modelVersion: model } = passport;
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => setCopyStatus("idle"), [id]);
+  const copyEvidenceId = async () => {
+    // Read-only browser copy; never claim success if unavailable or rejected.
+    if (!id || typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setCopyStatus("failed");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
+  };
 
   return (
     <details className="veto-evidence-passport" data-current={passport.status === "CURRENT" ? "true" : "false"}>
@@ -62,7 +78,27 @@ export function DecisionEvidencePassport({
           </div>
           <div>
             <dt><Fingerprint size={13} aria-hidden="true" /> Evidence ID</dt>
-            <dd title={id ?? undefined}>{id ?? (ru ? "Отсутствует" : "Unavailable")}</dd>
+            <dd title={id ?? undefined} className="veto-evidence-passport__id-value">
+              <span>{id ?? (ru ? "Отсутствует" : "Unavailable")}</span>
+              {id ? (
+                <button
+                  type="button"
+                  className="veto-evidence-passport__copy"
+                  onClick={() => { void copyEvidenceId(); }}
+                  aria-label={ru ? "Копировать идентификатор доказательства" : "Copy evidence ID"}
+                  title={ru ? "Копировать Evidence ID" : "Copy evidence ID"}
+                >
+                  {copyStatus === "copied" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                </button>
+              ) : null}
+              <span className="veto-evidence-passport__copy-status" role="status" aria-live="polite">
+                {copyStatus === "copied"
+                  ? (ru ? "ID скопирован" : "ID copied")
+                  : copyStatus === "failed"
+                    ? (ru ? "Не удалось скопировать" : "Copy failed")
+                    : ""}
+              </span>
+            </dd>
           </div>
           <div>
             <dt><ShieldCheck size={13} aria-hidden="true" /> {ru ? "Версия модели" : "Model version"}</dt>
