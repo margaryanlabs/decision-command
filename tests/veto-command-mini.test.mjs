@@ -1559,6 +1559,7 @@ test("Paper Lab reuses saved assumptions non-destructively and bounds client ID 
  assert.match(paperScenarioLab,/loadScenario\(item\)/);
  assert.match(paperScenarioLab,/allocatePaperScenarioId\(journal,nextId\.current\)===null/);
  assert.match(paperScenarioLab,/const request=\+\+importRequest\.current/);
+ assert.match(paperScenarioLab,/useEffect\(\(\)=>\(\)=>\{importRequest\.current\+\+;\},\[\]\)/);
  assert.match(paperScenarioLab,/if\(request!==importRequest\.current\)return/);
  assert.match(paperScenarioLab,/if\(journalRef\.current\.length>0 && !window\.confirm/);
  assert.match(paperScenarioLabCss,/\.vc-paper-lab__record-actions/);
