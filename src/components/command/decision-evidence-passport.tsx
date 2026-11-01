@@ -21,6 +21,7 @@ export function DecisionEvidencePassport({
   const { locale } = useI18n();
   const ru = locale === "ru";
   const passport = projectDecisionPassport(snapshot, current);
+  const passportCurrent = passport.status === "CURRENT";
   const { observedUtc: observed, source, evidenceId: id, modelVersion: model } = passport;
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   useEffect(() => setCopyStatus("idle"), [id]);
@@ -39,7 +40,7 @@ export function DecisionEvidencePassport({
   };
 
   return (
-    <details className="veto-evidence-passport" data-current={passport.status === "CURRENT" ? "true" : "false"}>
+    <details className="veto-evidence-passport" data-current={passportCurrent ? "true" : "false"}>
       <summary className="veto-evidence-passport__summary">
         <span className="veto-evidence-passport__identity">
           <Fingerprint size={16} aria-hidden="true" />
@@ -50,7 +51,7 @@ export function DecisionEvidencePassport({
         </span>
         <span className="veto-evidence-passport__status" role="status">
           <span className="veto-evidence-passport__dot" aria-hidden="true" />
-          {current
+          {passportCurrent
             ? (ru ? "Решение актуально" : "Current decision")
             : passport.status === "HISTORICAL"
               ? (ru ? "Последняя запись · не LIVE" : "Last record · not live")
@@ -59,7 +60,7 @@ export function DecisionEvidencePassport({
       </summary>
       <div className="veto-evidence-passport__body">
         <p className="veto-evidence-passport__caveat">
-          {current
+          {passportCurrent
             ? (ru
               ? "Данные относятся только к выбранному активу. Подтверждённое рыночное решение не даёт разрешения на исполнение сделки."
               : "Evidence applies only to the selected asset. A current market verdict does not grant execution authority.")
