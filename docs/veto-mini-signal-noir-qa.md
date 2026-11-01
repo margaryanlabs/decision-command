@@ -531,3 +531,39 @@ Reference incidents:
 This report does not assert that billing is broken or that the backend
 registry is corrupted; administrator checks and/or GitHub Support are
 required to distinguish them.
+
+## 1 November — VETO Command Desk homepage (original WebGL edition)
+
+Continuation of the existing `feat/veto-command-telegram-mini-v1` /
+PR #689. **Do not replace this branch with an isolated HTML clone.**
+
+- Replaced the oversized Telegram Home marketing pitch with a compact
+  `VETO / COMMAND DESK` header, direct original Chart, LIVE and Eye
+  navigation, and separate AI + Agent workspace links.
+- Integrated a lazily loaded `VetoHomeSnapshot` that reuses the exact
+  `getVetoAutoChart` public server reader. The latest **verified closed
+  candle** provides the observed close, completed-bar change, technical
+  trend, RSI(14), number of confirmed zones, and last closed time UTC.
+  It explicitly does **not** claim a live executable price, current
+  VETO Core status, a prediction, or trading permission.
+- The snapshot validates instrument, timeframe, source marker, closed-bar
+  provenance, minimum verified bars, and a **35-second expiry**. Expired
+  readings disappear immediately on the foreground evidence clock.
+  It refreshes every 35 seconds while visible and rechecks on returning
+  to the app. Pending requests are ignored after unmount or symbol change.
+- Symbol selection carries into the existing AUTO CHART and LIVE screens.
+- **Original VETO EYE stays in one dedicated workspace** with the lazy
+  `VetoWorldEye` WebGL component, event modules and real globe renderer.
+  The Home button opens it; there is no second mocked globe.
+- Source-specific component tests and UI contract checks were updated to
+  assert the original Eye, freshness handling and responsive styles.
+- **Deployment not yet published:** GitHub Actions still fails at startup
+  with 0 jobs; the attempted Vercel preview deployment API returned HTTP
+  402 `api-deployments-free-per-day` (free API deployment quota over 100,
+  reported retry-after 86400 seconds). The previously deployed
+  `veto-command-preview` URL therefore remains an **older build**.
+  Do not say the homepage is visible at that URL until a new deployment
+  is confirmed READY and its app is actually inspected.
+
+Follow-up release gates: typecheck / build / complete tests / Android +
+Fold + iPhone navigation and EYE/WebGL checks / source-freshness QA.
