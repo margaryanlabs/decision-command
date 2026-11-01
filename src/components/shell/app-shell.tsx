@@ -41,6 +41,11 @@ import "./veto-capital-outcomes-desk.css";
 import "./veto-shell-final-polish.css";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
+// Languages other than EN/RU currently fall back to English on many screens.
+function localeSelectLabel(code: Locale, label: string): string {
+  return code === "en" || code === "ru" ? label : `${label} · preview`;
+}
+
 const BUILD_SHA = import.meta.env.VITE_GIT_SHA?.trim().slice(0, 7) ?? "";
 const RELEASE = import.meta.env.VITE_VETO_RELEASE?.trim() ?? "";
 const DEPLOY_ENV = import.meta.env.VITE_DEPLOY_ENV?.trim() ?? "";
@@ -284,12 +289,17 @@ function SidebarBody({
             >
               {LOCALE_OPTIONS.map((option) => (
                 <option key={option.code} value={option.code} className="bg-black text-white">
-                  {option.label}
+                  {localeSelectLabel(option.code, option.label)}
                 </option>
               ))}
             </select>
           </label>
         )}
+        {!collapsed && locale !== "en" && locale !== "ru" ? (
+          <p className="px-3 text-[10px] leading-4 text-muted-foreground" role="status">
+            Preview language: untranslated sections appear in English.
+          </p>
+        ) : null}
       </div>
     </nav>
   );
@@ -473,7 +483,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 {LOCALE_OPTIONS.map((option) => (
                   <option key={option.code} value={option.code} className="bg-black text-white">
-                    {option.short} · {option.label}
+                    {option.short} · {localeSelectLabel(option.code, option.label)}
                   </option>
                 ))}
               </select>
