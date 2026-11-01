@@ -105,6 +105,8 @@ test("mobile Command shortcuts and evidence navigation remain reachable without 
   assert.match(css, /overscroll-behavior-inline:contain/);
   assert.match(css, /veto-command-waypoints__link/);
   assert.match(css, /scroll-margin-top/);
+  assert.match(workspace, /className="decision-proof__checks" role="region" tabIndex=\{0\}/);
+  assert.match(workspace, /Evidence metrics · scrollable/);
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /data-veto-appearance="light"/);
   for (const anchor of ["veto-command-market","veto-command-evidence","veto-command-personal"]) {
