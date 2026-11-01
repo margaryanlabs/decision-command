@@ -42,7 +42,7 @@ export function projectDecisionPassport(
 ): DecisionPassport {
   const observedUtc = formatDecisionObservedUtc(snapshot.updatedAt);
   return {
-    status: current ? "CURRENT" : observedUtc ? "HISTORICAL" : "UNAVAILABLE",
+    status: current && observedUtc ? "CURRENT" : observedUtc ? "HISTORICAL" : "UNAVAILABLE",
     source: snapshot.decision.source === "NONE" ? null : nonEmpty(snapshot.decision.source),
     observedUtc,
     evidenceId: nonEmpty(snapshot.decision.evidenceId),
