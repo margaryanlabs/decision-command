@@ -486,3 +486,48 @@ automated browser checks and actual Telegram touch QA remain mandatory.
 - Full Node suite, TypeScript typecheck, Vite build and Android/iOS/Fold
   browser/device validation remain release blockers. Local GitHub clone
   is blocked by unavailable DNS; GitHub Actions still starts zero jobs.
+
+## 1 November — repo-wide GitHub Actions startup failure triage
+
+Evidence from the GitHub Actions REST API (read-only):
+
+- Current PR #689 head `268be133b508f7663463fea95c7c9f13781ef0fc`,
+  run `41259987830`: `startup_failure`, empty workflow name,
+  `path: BuildFailed`, **zero jobs**.
+- The same empty-name `BuildFailed` startup failure appears on the
+  **main branch's scheduled runs**, including `41255511487`
+  (2026-11-01 00:09:45 UTC), not just on VETO Mini App changes.
+- The most recent successful workflow runs returned by the status-filtered
+  Actions endpoint were on 2026-09-07: `34143508188` (VETO Build) and
+  `34143508242` (VETO Intelligence). This is not a complete audit
+  of every run in the interval.
+- Latest PR check still returns `startup_failure` before runner,
+  checkout, typecheck, test or build. A branch-only code fix cannot be
+  counted as a successful CI run.
+- Identical `BuildFailed` + 0-job cases have been described in GitHub's
+  public community discussions. Reported root causes include account
+  billing locks **or** backend workflow registration / dispatch faults.
+  These reports are not proof of this repository's root cause.
+
+Safe next diagnostics for someone with account admin access, **without
+updating workflow files or merging code**:
+
+1. Review the GitHub account Billing & Licensing page for unpaid invoices,
+   payment-method verification, Actions spending budgets or restrictions.
+2. Review repository **Settings → Actions → General** for enabled and
+   permitted workflows. Check whether settings changed after the last
+   successful run.
+3. If account and repo billing/policies are healthy, open a GitHub Support
+   case with repo `margaryanlabs/decision-command`, the two run IDs above,
+   the empty `BuildFailed` record, workflow ID `352925983`, and the fact
+   that `main` scheduled workflows also fail with 0 jobs. Ask Support to
+   inspect the Actions dispatch/workflow registry. Do not delete workflows
+   or rotate secrets merely to test a speculative fix.
+
+Reference incidents:
+- https://github.com/orgs/community/discussions/208287
+- https://github.com/orgs/community/discussions/206103
+
+This report does not assert that billing is broken or that the backend
+registry is corrupted; administrator checks and/or GitHub Support are
+required to distinguish them.
