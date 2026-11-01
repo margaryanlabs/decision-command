@@ -632,3 +632,20 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__selected-
 html[data-veto-appearance="light"] .veto-client-shell .veto-world-eye__selected-evidence button{
   color:#94513e;background:#ffe7dc;border-color:#d9a692;
 }
+
+/* Renderer diagnostics on the existing real Eye globe (never source readiness). */
+.veto-client-shell .veto-world-eye__render-mode{
+ position:absolute;top:68px;right:22px;z-index:2;
+ display:inline-flex;align-items:center;pointer-events:none;
+ min-height:25px;padding:5px 9px;border:1px solid rgba(159,206,224,.20);
+ border-radius:8px;background:rgba(8,19,30,.82);
+ color:#b8d2d9;font:750 9px/1.1 ui-monospace,monospace;letter-spacing:.08em;
+}
+.veto-client-shell .veto-world-eye__render-mode[data-mode="2D"]{
+ color:#e8b7a5;border-color:rgba(227,171,146,.28);
+}
+@media(max-width:740px){
+ .veto-client-shell .veto-world-eye__render-mode{
+  top:107px;left:13px;right:auto;min-height:23px;font-size:8px;
+ }
+}
