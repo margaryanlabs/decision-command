@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
 import { canonicalDisplaySymbol, canonicalInstrumentId, confidencePoints, PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
-import { currentMultimodelObservation, sameMultimodelInstrument } from "@/domain/multimodel-observation-boundary";
+import { currentMultimodelObservation, latestConsensusBySymbol, sameMultimodelInstrument } from "@/domain/multimodel-observation-boundary";
 
 export type MultimodelLiveRow = {
   instrument_id: string;
@@ -266,7 +266,7 @@ export function useMultimodelConsensusUniverse() {
     });
     return {
       rows: normalized,
-      bySymbol: Object.fromEntries(normalized.map((row) => [row.symbol, row])),
+      bySymbol: latestConsensusBySymbol(normalized, now),
       transport,
       isLive: transport === "LIVE" && normalized.some((row) => row.fresh),
     } as const;
