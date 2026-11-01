@@ -209,3 +209,28 @@ Observed pooled **1,152 held-out hourly asset observations**, including **154** 
 **Methods/limits:** This is a separately written JS calculation, not an executed Python `offline_walk_forward.py` real-source run. The same source bytes are now frozen in GitHub, but exact parity with the Python code remains to be run and reviewed. The JS diagnostic script itself is not presently published as an independent executable, so the accompanying JSON is a traceable diagnostic rather than an independently verified reproducible research result. All four folds use one correlated-asset Binance futures sample of ~33 days; there was no pre-registration of hypotheses or external replication. The observed differences do not provide statistical, economic or scientific proof of new predictive ability. No live trade, order, fee-adjusted strategy or real customer metric was evaluated.
 
 **Decision:** keep the feature under `RESEARCH_ONLY`; the next step is repeatable Python execution from frozen source files followed by longer, independently held-out periods and stronger risk baselines.
+
+## Phase 6 — evidence governance: a stronger historical result must not unlock trading
+
+The system now includes \`offline_research_gate.py\` to **prevent promotion of research claims based solely on attractive retrospective statistics**. It inspects the existing independently authored JS 4-fold cross-check JSON and:
+
+- Requires precisely four 96-hour, **non-overlapping UTC** test windows, full BTC/ETH/SOL coverage, and 288 sample rows per fold.
+- Independently recomputes fold-to-pooled Brier arithmetic and the number of better-than-range folds, using the supplied per-asset results. Rejects inconsistent scores, labels, missing metrics, non-finite numbers, non-UTC clock records and fabricated reporting flags.
+- With the archived source directory supplied, first calls \`frozen_source_check\` for SHA256 manifest integrity, verifies raw **Git blob SHA-1** against diagnostic source refs, checks row counts and **ensures every test window lies inside the originally frozen market archive**.
+- Refuses model promotion/trading access even if all four historical folds outperform the range-only model. A better retrospective Brier is never independent forward market replication.
+- Returns an auditable report with \`model_promotion_allowed:false\`, \`trading_admission:"DENIED"\` and explicit source verification level.
+
+Run on a local clone of this PR (Python 3.12+, standard library only):
+
+\`\`\`sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_research_gate \
+  --diagnostic research/veto_zero/frozen_sources/2026-11-01T100000Z/walkforward_js_crosscheck.json \
+  --archive-dir research/veto_zero/frozen_sources/2026-11-01T100000Z \
+  --out .veto-zero/research-governance-20261101.json
+\`\`\`
+
+The lightweight, independent JS arithmetic-and-Git-ref review of the archived report is separately saved as \`research/veto_zero/frozen_sources/2026-11-01T100000Z/research_integrity_review.json\`. It found no internal arithmetic or source-ref discrepancy: **1,152 hourly asset observations, 154 large-move labels, four-factor Brier 0.10768946 versus range-only 0.10772304, and only 2/4 fold wins**. Its verdict is **no stable incremental edge demonstrated**, not a validated market discovery.
+
+**Testing:** Eight original governance tests plus an additional frozen-archive clock-boundary regression, combined **61/61 local Python offline tests passing**, including existing previous tests; corresponding Git source and test blob SHA checked against local files. Running \`offline_research_gate.py\` against the **actual real Binance archive in Python** has not been completed in this development environment, which lacks direct access to private-GitHub archive bytes. Local test fixtures are synthetic. This is not evidence of future alpha or execution ability.
+
+**Remaining scientific gates:** run the exact Python real-archive reproduction; add longer disjoint holdouts across distinct regimes/venues and strong volatility baselines; register and timestamp genuinely prospective predictions; accumulate sufficient mature outcomes; independently audit model quality and decision benefit. GitHub Actions runner remains broken with \`startup_failure\` and needs repair before merge/deploy.
