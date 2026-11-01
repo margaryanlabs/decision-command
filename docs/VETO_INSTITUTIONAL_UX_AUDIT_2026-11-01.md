@@ -112,6 +112,15 @@ No merge or live execution action is authorized by this document.
 - **Deep-link reliability:** clicking the passport's source link now directly reveals the source lens even if the hash is unchanged. Existing hash navigation and source verification route are kept.
 - **Static source verification:** eight targeted source contracts passed for the above changes, but cannot substitute for Node, TypeScript, CI, actual rendering or touch QA.
 
+## Phase 5 progress — per-asset multimodel truth and historical chart clarity (2026-11-01)
+- **Cross-asset bug:** `useMultimodelLive(symbol)` retains prior React hook state while selecting a different symbol. Previously its `rows` and `consensusRows` were not filtered to the requested `instrumentId` at presentation time, so prior-asset estimates could momentarily appear in the new asset's source desk. Added `src/domain/multimodel-observation-boundary.ts` and matching filters for both model provider rows and consensus. No server-side model or decision authority changed.
+- **Freshness contract:** model and consensus rows now require LIVE read-model transport, finite positive time, provider cadence, and no timestamp beyond 5 seconds in the future; a degraded transport takes precedence over previously cached fresh provider rows.
+- **Command source desk:** VETO Core, KRONOS and FinGPT directions show only when their individual provider status is LIVE; otherwise they display an explicit unverified state rather than a cached direction. Consensus shows NO CURRENT CONSENSUS unless the actual consensus is LIVE. Header now says SOURCE STATUS, not an unconditional LIVE EVIDENCE claim.
+- **Data-health identity:** features/regime/context status rows use canonical symbol matching (`BTC` ↔ `BTC-USDT:perpetual`) and become unavailable when data-health transport is not LIVE. No cross-symbol fallback.
+- **Chart accuracy:** UTC last-closed-candle time now includes age in minutes, distinct from the engine's LIVE decision; chart cursor index accounts for viewBox's internal [13, 807] plot boundaries instead of interpolating across the entire 820-unit canvas. Exact 32-minute source-freshness threshold remains unchanged.
+- **Regression gates:** added `tests/veto-multimodel-boundary.test.mjs` to `test:command-offline` and `test:decision-experience`, and enhanced `tests/veto-command-chart-review.test.mjs` for chart cursor/age correctness. Source-level inspection confirmed **17/17 wiring assertions**. **Not yet tested with Node, TypeScript or a browser** due to inaccessible remote checkout/zero-job GitHub Actions.
+- **Release blocker:** do not merge/deploy without healthy GitHub Actions, typecheck and actual real-device source-outage and asset-switch testing. Follow pre-existing #507 for owner-level Actions runner investigation.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
