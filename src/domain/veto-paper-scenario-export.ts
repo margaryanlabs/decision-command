@@ -10,6 +10,33 @@ export type VetoPaperScenario = {
 /** Bound local IDs to leave headroom for future client-only additions. */
 export const MAX_PAPER_SCENARIO_ID=1_000_000;
 
+/**
+ * Allocate a unique, bounded session ID without losing Save availability
+ * after importing an otherwise valid snapshot with ID 1,000,000.
+ * At most eight records are kept, so nine probes always find a free ID.
+ * This is not a trade ID or exchange order identifier.
+ */
+export function allocatePaperScenarioId(
+  journal:readonly Pick<VetoPaperScenario,"id">[],
+  preferred:number,
+):number|null{
+  if(!Array.isArray(journal)||journal.length>8)return null;
+  const seen=new Set<number>();
+  for(const row of journal){
+    if(!row||!Number.isSafeInteger(row.id)||row.id<1||
+      row.id>MAX_PAPER_SCENARIO_ID||seen.has(row.id))return null;
+    seen.add(row.id);
+  }
+  if(seen.size>=8)return null;
+  let candidate=Number.isSafeInteger(preferred)&&preferred>=1&&
+    preferred<=MAX_PAPER_SCENARIO_ID?preferred:1;
+  for(let i=0;i<=seen.size;i++){
+    if(!seen.has(candidate))return candidate;
+    candidate=candidate===MAX_PAPER_SCENARIO_ID?1:candidate+1;
+  }
+  return null;
+}
+
 const COLUMNS = [
   "record_type", "local_scenario_id", "symbol", "hypothetical_side",
   "assumed_entry", "assumed_stop", "assumed_target", "assumed_equity_usd",
