@@ -608,3 +608,53 @@ no new Render clone, no mock globe and no new core deployment.
 Before release: full test/typecheck/build gate, mobile visual/browser QA,
 source-unavailable/stale test, Eye WebGL canvas on Android, and six-tab
 navigation on mobile and fold.
+
+### 1 November — Original Eye mobile lifecycle and Source AI resilience
+
+This is a **continuation of PR #689** in the existing
+`margaryanlabs/decision-command` codebase, not an HTML/SVG clone.
+
+#### Eye lifecycle
+- Original `VetoWorldEye` and `createEyeWebGlobe` are retained.
+- User-initiated auto-rotation schedules requestAnimationFrame only while
+  the document is foreground-visible; background resumes reset the motion
+  delta so a long sleep does not jump the longitude.
+- On backgrounding, inertia and pending touch gesture state are cleared;
+  cleanup removes visibility/focus listeners and cancels animation frames.
+- `webglcontextlost` prevents default discard, removes the lost renderer
+  from the paint path and reveals the **existing 2D globe fallback**;
+  `webglcontextrestored` increments the renderer epoch to recreate
+  GL resources and redisplay the GPU surface.
+- CPU fallback globe updates are capped to approximately 25 fps *during
+  inertia or auto-spin*, while static and manual interactions still paint.
+  The original event pins remain source-bound; no fabricated events.
+
+#### AI source continuity
+- The existing read-only VETO Engine publication reader is unchanged.
+- A failed refresh keeps only an unexpired **same question+symbol** packet;
+  fresh `OFFLINE` or `DEGRADED` server verdicts supersede earlier
+  `OBSERVED` packets. No client assertion of trading readiness.
+- Engine freshness still expires on `usePublicEvidenceClock` even when a
+  request stalls or the Telegram view resumes.
+
+#### Checks and release boundary
+- New source-contract tests cover WebGL context loss/restoration, proper
+  pause/resume and listener cleanup, CPU fallback, and AI fail-closed
+  response selection.
+- The two new test bodies and six previously committed navigation/source
+  contracts were evaluated against the latest GitHub branch: **8/8 passed**
+  in the isolated contract harness. This does NOT replace Node tests,
+  compilation or a real mobile browser session.
+- Latest observed GitHub Actions run `41299616353`:
+  `startup_failure` and **zero jobs**, so no build or tests ran in CI.
+- Vercel's prior preview-deployment requests returned
+  `api-deployments-free-per-day` HTTP 402. No fresh preview was
+  successfully published during this change. The existing public
+  Vercel/Render links are still based on an **older commit**.
+- No production deploy, branch merge, credential action, database
+  mutation or real trades.
+
+Remaining release gates: actual TypeScript build + full tests, browser
+`webglcontextlost/restored` simulation, Android canvas behavior, iOS
+WebGL fallback, background/resume performance measurements, and real
+Source AI fetch-resilience checks.
