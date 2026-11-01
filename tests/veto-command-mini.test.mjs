@@ -1647,3 +1647,19 @@ test("VETO AutoCharts defaults to explainable Fibonacci and offers a direct evid
  assert.match(style,/\.vc-chart__proof-anchor/);
  assert.doesNotMatch(source,/Math\.random|fakeCandles|executeOrder\(|placeOrder\(/);
 });
+
+
+test("Command Desk keeps still-fresh evidence during source rechecks but never carries stale or wrong-asset packets",()=>{
+ const src=readFileSync(new URL("../src/components/mini/veto-home-snapshot.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/mini/veto-home-snapshot.css",import.meta.url),"utf8");
+ assert.match(src,/setPacket\(previous => \{/);
+ assert.match(src,/previous\.key === key && previous\.response &&/);
+ assert.match(src,/previous\.response\.expiresAt > Date\.now\(\)/);
+ assert.match(src,/response: valid \? response : fallback/);
+ assert.match(src,/if \(!canceled\) setPacket\(previous => \(\{/);
+ assert.match(src,/packet\.response\.expiresAt > now/);
+ assert.match(src,/aria-busy=\{busy\}/);
+ assert.match(src,/busy && result \? <p className="vc-home-snapshot__refreshing"/);
+ assert.match(css,/vc-home-snapshot__refreshing/);
+ assert.doesNotMatch(src,/localStorage|sessionStorage|placeOrder|Math\.random/);
+});
