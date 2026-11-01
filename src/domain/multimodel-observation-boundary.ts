@@ -5,7 +5,8 @@ import { canonicalInstrumentId } from "./instrument-identity.ts";
  * A hook may retain the previous asset's rows while switching symbols. Such
  * rows must never be presented as the newly selected asset's LIVE evidence.
  */
-export function sameMultimodelInstrument(observed: string, selected: string): boolean {
+export function sameMultimodelInstrument(observed: unknown, selected: unknown): boolean {
+  if (typeof observed !== "string" || typeof selected !== "string") return false;
   if (!observed.trim() || !selected.trim()) return false;
   return canonicalInstrumentId(observed).toUpperCase() === canonicalInstrumentId(selected).toUpperCase();
 }
