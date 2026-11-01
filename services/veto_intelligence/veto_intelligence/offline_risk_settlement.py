@@ -48,6 +48,15 @@ def settle_from_snapshots(db_path: str | Path, *, forecast_id: str,
         if before[-1].closed_ms != asof_ms:
             raise ValueError("SNAPSHOT_NOT_ORIGINAL_ASOF")
         after, after_sha = read_candles(after_path)
+        # Provider history can be revised or replaced. Reconcile EVERY candle
+        # shared by the immutable original forecast source and later snapshot,
+        # not just the latest candle used as the price denominator. Rolling
+        # market history may discard the oldest bars; require at least the 25
+        # overlapping candles needed to substantiate the trailing RMS event.
+        originals = {bar.closed_ms: bar for bar in before}
+        overlap = [bar for bar in after if bar.closed_ms in originals]
+        if len(overlap) < 25 or any(bar != originals[bar.closed_ms] for bar in overlap):
+            raise ValueError("CANDLE_SEQUENCE_NOT_RECONCILED")
         old = next((b for b in after if b.closed_ms == asof_ms), None)
         future = next((b for b in after if b.closed_ms == asof_ms + HOUR_MS), None)
         if old is None or future is None or old != before[-1]:
