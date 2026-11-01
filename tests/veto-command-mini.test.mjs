@@ -442,7 +442,7 @@ test("public multi-timeframe server reader is constrained to allowlisted closed 
  assert.match(autoChartUI,/HYPERLIQUID \/ CLOSED/);
 });
 
-test("Telegram Home is a lightweight navigation hub, never a duplicate VETO Eye feed",()=>{
+test("Telegram Home opens original EYE while preserving one source-backed globe workspace",()=>{
   const start=view.indexOf("function WorldNow(");
   const end=view.indexOf("function WebSignals(",start);
   const home=view.slice(start,end);
@@ -1124,10 +1124,12 @@ test("Telegram LIVE offers a real 44px retry after source expiry",()=>{
  assert.match(liveStyle,/min-height:44px/);
 });
 
-test("Telegram home is a command center, not a second EYE landing page",()=>{
+test("Telegram home links into actual Eye without mounting an additional globe",()=>{
  const home=view.slice(view.indexOf("function WorldNow("),view.indexOf("function WebSignals("));
  for(const tab of ["chart","live","ai","agent"])assert.ok(home.includes('navigate("'+tab+'")'),tab);
- assert.doesNotMatch(home,/navigate\("eye"\)|VETO EYE|WORLD INTELLIGENCE|SOURCES READY/);
+ assert.match(home,/navigate\("eye"\)/);
+ assert.match(home,/VETO EYE/);
+ assert.doesNotMatch(home,/<VetoWorldEye|WORLD INTELLIGENCE|SOURCES READY/);
  assert.match(view,/tab === "eye" \? <OriginalEye/);
  assert.equal(TELEGRAM_NAV_TABS.filter(x=>x==="eye").length,1);
 });
@@ -1141,8 +1143,9 @@ test("ATLAS home separates operational sources from market predictions",()=>{
  assert.match(home,/ПО ЗАПРОСУ/);
  assert.match(home,/НЕ ПОДТВЕРЖДЁН/);
  assert.match(home,/navigate\("live"\)/);
- assert.match(home,/Рынок\. Факты\./);
- assert.doesNotMatch(home,/navigate\("eye"\)|SOURCES READY|WORLD INTELLIGENCE|VETO EYE/);
+ assert.match(home,/Что происходит/);
+ assert.match(home,/navigate\("eye"\)/);
+ assert.doesNotMatch(home,/<VetoWorldEye|SOURCES READY|WORLD INTELLIGENCE/);
  assert.doesNotMatch(home,/placeOrder\(|executeOrder\(|Math\.random\(/);
 });
 test("ATLAS mobile and foldable styling provides genuinely responsive evidence layout",()=>{
@@ -1578,4 +1581,45 @@ test("Paper saved-scenario allocator rotates safely after imported maximum IDs",
  assert.match(paperScenarioLab,/nextId\.current=id===MAX_PAPER_SCENARIO_ID\?1:id\+1/);
  assert.match(paperScenarioLab,/disabled=\{journal\.length>=MAX_SCENARIOS\|\|allocatePaperScenarioId\(journal,nextId\.current\)===null\}/);
  assert.doesNotMatch(paperScenarioLab,/nextId\.current>MAX_PAPER_SCENARIO_ID/);
+});
+
+
+test("Command Desk Home reuses the real public candle reader, and never invents decision status",()=>{
+ const home=view.slice(view.indexOf("function WorldNow("),view.indexOf("function WebSignals("));
+ const src=readFileSync(new URL("../src/components/mini/veto-home-snapshot.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/mini/veto-home-snapshot.css",import.meta.url),"utf8");
+ assert.match(view,/const VetoHomeSnapshot = lazy\(/);
+ assert.match(view,/import\("\.\/veto-home-snapshot"\)/);
+ assert.match(home,/<VetoHomeSnapshot ru=\{ru\} onChart=\{onChart\} onLive=\{onLive\}\/>/);
+ assert.match(src,/getVetoAutoChart\(\{ data: \{ symbol, interval \} \}\)/);
+ assert.match(src,/response\.source === "HYPERLIQUID_PUBLIC_CLOSED"/);
+ assert.match(src,/response\.symbol === symbol && response\.interval === interval/);
+ assert.match(src,/response\.expiresAt > Date\.now\(\)/);
+ assert.match(src,/response\.bars\.at\(-1\)\?\.closedAt === response\.observedAt/);
+ assert.match(src,/packet\.response\.expiresAt > now/);
+ assert.match(src,/usePublicEvidenceClock\(true\)/);
+ assert.match(src,/if \(canceled\) return/);
+ assert.match(src,/last\.closedAt/);
+ assert.match(src,/result\.analysis\.rsi14/);
+ assert.match(src,/result\.analysis\.bands\.length/);
+ assert.match(src,/onChart\(symbol\)/);
+ assert.match(src,/onLive\(symbol\)/);
+ assert.doesNotMatch(src,/Math\.random|ENTER_LONG|ENTER_SHORT|executeOrder|placeOrder|VETO CORE READY/);
+ for(const token of [".vc-home-snapshot__metrics",".vc-home-snapshot__controls","@media(max-width:390px)","focus-visible"])
+   assert.ok(css.includes(token),token);
+});
+
+test("Command Desk retains single original WebGL Eye, source-specific symbol handoff and mobile navigation",()=>{
+ const home=view.slice(view.indexOf("function WorldNow("),view.indexOf("function WebSignals("));
+ assert.match(home,/onClick=\{\(\) => navigate\("eye"\)\}/);
+ assert.doesNotMatch(home,/<VetoWorldEye/);
+ assert.match(view,/const VetoWorldEye = lazy\(/);
+ assert.match(view,/import\("@\/components\/world\/veto-world-eye"\)/);
+ assert.match(view,/<VetoWorldEye ru=\{ru\}/);
+ assert.match(view,/setChartSymbol\(asset\);setChartJumpRevision\(x=>x\+1\);navigate\("chart"\)/);
+ assert.match(view,/setChartSymbol\(asset\);setLiveJumpRevision\(x=>x\+1\);navigate\("live"\)/);
+ assert.match(view,/TELEGRAM_NAV_TABS/);
+ assert.match(visualCss,/Command Desk homepage/);
+ assert.match(visualCss,/\.vc-home--command__market/);
+ assert.match(visualCss,/@media\(min-width:700px\)/);
 });
