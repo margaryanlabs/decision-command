@@ -148,3 +148,34 @@ The output is a JSON evidence receipt with dataset SHA256, model SHA256, source 
 **Interpretation:** This is a *retrospective check on available historical data*, not proof of independently validated forecasting, not a prospective study, and not a capital-deployment strategy. Even if the four-feature model beats the range-only control within one dataset, an additional independent period, independent venues, predeclared evaluation protocol, prospective future forecasts, full calibration and cost-aware decision measurements are required before a scientific or trading superiority claim.
 
 **Test scope:** 8 additional deterministic tests were run locally with synthetic source archives, including the crucial invariant that **changing future holdout candles does not change the frozen fitted model**. All previous 31 offline tests remain passing, giving **39/39 local offline tests** for VETO ZERO. GitHub Actions still needs independent repair and re-run.
+
+
+## Phase 4 — actually frozen Binance snapshot and reproducible Python benchmark
+
+An immutable **source snapshot** has now been recorded on this research branch in:
+
+\`research/veto_zero/frozen_sources/2026-11-01T100000Z/\`
+
+- \`BTCUSDT.json\`, \`ETHUSDT.json\`, \`SOLUSDT.json\`: each **798 source-recorded, closed, one-hour Binance USD-M futures candles**, first open 2026-09-29 04:00 UTC, last close 2026-11-01 10:00 UTC.
+- \`manifest.json\`: exact file byte lengths, SHA-256 of all three saved JSON files, source endpoint, cutoff, timestamps and explicit \`NONE_PUBLIC_API_UNATTESTED\` provenance.
+- The data originated from the **read-only connected Binance** public market-data tool. The exchange has not signed the files. These observations concern the real market but are not an independent venue replication.
+- The separate local JS retrospective diagnostic reported earlier in the PR has **not** been replaced with a run of the Python engine on this newly archived dataset.
+
+On a local clone of this GitHub branch (no API keys, no database, no network required once cloned), run the **exact Python evaluator**:
+
+\`\`\`sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_reproduce \
+  --archive-dir research/veto_zero/frozen_sources/2026-11-01T100000Z \
+  --out .veto-zero/frozen-evaluation-20261101.json \
+  --bootstrap-draws 300
+\`\`\`
+
+What happens:
+
+1. \`offline_reproduce.frozen_source_check\` verifies the manifest's protocol and restrictive research flags, all three saved file **SHA-256 and byte lengths**, row counts, true UTC first/last candle boundaries and exact cross-asset clock alignment.
+2. Only if those checks pass, it runs the **repository's own** \`offline_risk_evaluation.evaluate\`: 60/20/20 temporal holdout, frozen training-prefix fit, constant and range-only controls, per-asset scores, held-out calibration bins and synchronized 24h-block descriptive uncertainty.
+3. It compares the evaluator's own input SHA256 hashes to the frozen source hashes and generates a new local JSON research report using exclusive creation (no replacement of a previous report).
+
+**Verification available in the present development session:** 45/45 deterministic offline tests passed, including six new frozen-manifest tests; the new Python reproducer actually ran against a *synthetic* frozen archive inside the test suite. Source and test files were independently matched to the exact pushed Git blobs. **The actual real-archive Python report has not yet been executed and must not be represented as validated.** GitHub Actions is still failing before runner allocation.
+
+This archive documents what the public provider returned at the time of capture; hash matching detects accidental alterations, not privileged rewriting or economic truth. The short retrospective results are not prospective evidence, scientific validation, a trade signal or independently replicated alpha.
