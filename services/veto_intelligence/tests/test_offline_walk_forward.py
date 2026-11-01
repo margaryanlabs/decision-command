@@ -40,6 +40,19 @@ class TestOfflineWalkForward(unittest.TestCase):
         for earlier, later in zip(folds, folds[1:]):
             self.assertLess(earlier["test_last_target_closed_utc"], later["test_first_asof_utc"])
 
+    def test_forecast_asof_is_closed_candle_time_not_open(self):
+        # First training ends at candle index 299; first test candle is 301.
+        # Features of candle 301 only become knowable at its close, index 302.
+        expected = START + timedelta(hours=302)
+        self.assertEqual(
+            self.report["folds"][0]["test_first_asof_utc"],
+            expected.isoformat(),
+        )
+        self.assertEqual(
+            self.report["folds"][0]["test_last_target_closed_utc"],
+            (START + timedelta(hours=398)).isoformat(),
+        )
+
     def test_no_pretend_profit_or_scientific_confirmation(self):
         self.assertEqual(self.report["prospective_events"], 0)
         for key in ("validated_alpha", "trading_enabled", "independent_replication", "source_attested"):
