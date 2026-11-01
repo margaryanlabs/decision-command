@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   sameMultimodelInstrument,
   currentMultimodelObservation,
+  latestConsensusBySymbol,
 } from "../src/domain/multimodel-observation-boundary.ts";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -43,6 +44,24 @@ test("unreachable, missing, stale or future observations cannot be current", () 
   assert.equal(currentMultimodelObservation(now, Number.NaN, 120_000, "LIVE"), false);
 });
 
+test("consensus selection keeps the newest observed row and rejects future poison", () => {
+  const old = {symbol:"BTC",observed_at:new Date(now - 45_000).toISOString(),fresh:true,state:"READY"};
+  const latest = {symbol:"BTC",observed_at:new Date(now - 1_000).toISOString(),fresh:true,state:"READY"};
+  const future = {symbol:"BTC",observed_at:new Date(now + 20_000).toISOString(),fresh:false,state:"READY"};
+  const eth = {symbol:"ETH",observed_at:new Date(now - 25_000).toISOString(),fresh:false,state:"INSUFFICIENT"};
+  const selected = latestConsensusBySymbol([latest,old,future,eth],now);
+  assert.equal(selected.BTC,latest, "an older row must not overwrite the latest one");
+  assert.equal(selected.ETH,eth);
+  assert.equal(latestConsensusBySymbol([future],now).BTC,undefined);
+  assert.deepEqual(latestConsensusBySymbol([latest],Number.NaN),{});
+});
+
+test("polling stalls must not leave yesterday's provider evidence marked LIVE", () => {
+  assert.equal(currentMultimodelObservation(now - 30_000,now,120_000,"LIVE"),true);
+  assert.equal(currentMultimodelObservation(now - 30_000,now + 121_000,120_000,"LIVE"),false);
+  assert.equal(currentMultimodelObservation(now - 30_000,now + 121_000,120_000,"DEGRADED"),false);
+});
+
 test("shared multimodel hook filters both provider rows and consensus by selected instrument", () => {
   const hook = read("src/data/intelligence/use-multimodel-live.ts");
   assert.match(hook, /rows\.filter\(\(row\) =>\s*typeof row\?\.provider === "string" && sameMultimodelInstrument\(row\.instrument_id, instrumentId\)/);
@@ -56,6 +75,12 @@ test("shared multimodel hook filters both provider rows and consensus by selecte
   assert.match(hook, /setTransport\("CONNECTING"\)/);
   assert.match(hook, /transport: selectedTransport/);
   assert.match(hook, /isLive: selectedTransport === "LIVE"/);
+  assert.match(hook, /bySymbol: latestConsensusBySymbol\(normalized, now\)/);
+  assert.equal((hook.match(/retryAfterMs = 60_000;/g) ?? []).length, 2,
+    "both per-asset and universe polls must back off for one minute on outage");
+  assert.match(hook, /retryAfterMs = resultState === "LIVE" \? 5_000 : 30_000/);
+  assert.match(hook, /retryAfterMs = next\.length \? 5_000 : 30_000/);
+
   assert.match(hook, /const evidenceNow = useEvidenceClock\(\)/);
   assert.equal((hook.match(/const now = evidenceNow;/g) ?? []).length, 2,
     "selected model and universe model views must expire independently of responses");
