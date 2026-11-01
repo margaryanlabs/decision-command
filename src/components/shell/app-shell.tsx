@@ -110,8 +110,9 @@ function SidebarBody({
   const { locale, setLocale, t } = useI18n();
   const groupIdPrefix = useId();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const toolPath = pathname === "/gods-eye" ? "/eye" : pathname;
   const activeToolGroup = TOOL_GROUPS.find((group) =>
-    group.paths.some((route) => matchesWorkspacePath(pathname, route)),
+    group.paths.some((route) => matchesWorkspacePath(toolPath, route)),
   );
   const [toolsOpen, setToolsOpen] = useState(Boolean(activeToolGroup));
   const [expandedGroup, setExpandedGroup] = useState<string | null>(activeToolGroup?.id ?? null);
@@ -159,8 +160,8 @@ function SidebarBody({
             setToolsOpen(true);
             onExpand?.();
           }}
-          aria-label={locale === "ru" ? "Развернуть инструменты VETO" : "Expand VETO tools"}
-          title={locale === "ru" ? "Инструменты и система" : "Tools & system"}
+          aria-label={locale === "ru" ? "Показать рабочие пространства VETO" : "Expand VETO tools"}
+          title={locale === "ru" ? "Рабочие пространства" : "Workspaces"}
           className="veto-ds-collapsed-tools mx-auto grid min-h-11 w-11 place-items-center rounded-xl border border-white/[.08] bg-white/[.025] text-muted-foreground hover:border-primary/30 hover:text-foreground"
         >
           <Layers3 className="size-4" aria-hidden="true" />
@@ -175,7 +176,7 @@ function SidebarBody({
             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.03] hover:text-foreground"
             aria-expanded={toolsOpen}
           >
-            <span>{locale === "ru" ? "Инструменты и система" : "Tools & system"}</span>
+            <span>{locale === "ru" ? "Рабочие пространства" : "Workspaces"}</span>
             <ChevronDown
               className={cn("size-3.5 transition-transform", toolsOpen && "rotate-180")}
             />
