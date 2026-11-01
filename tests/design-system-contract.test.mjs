@@ -369,7 +369,7 @@ test("MY VETO market chart uses observed closed candles only, no synthetic gaps 
 test("Global command strip cannot offer a trade action from expired or cached observations", () => {
   const strip = root("src/components/command/global-decision-strip.tsx");
   const proof = root("src/components/command/decision-experience.tsx");
-  assert.match(strip, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(strip, /const decisionCurrent = isCurrentDecision\(snapshot, now\)/);
   assert.match(strip, /const displayedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
   assert.match(strip, /primaryAction\(displayedState, symbol, ru\)/);
   assert.match(strip, /compactState\(displayedState, ru\)/);
