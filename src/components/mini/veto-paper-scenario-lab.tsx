@@ -32,6 +32,9 @@ export function VetoPaperScenarioLab({ru}:{ru:boolean}){
  const journalRef=useRef(journal);
  useEffect(()=>{journalRef.current=journal;},[journal]);
  const importRequest=useRef(0);
+ // An async file read must not show an overwrite dialog after the user
+ // navigates away from the lab (or write into an unmounted workspace).
+ useEffect(()=>()=>{importRequest.current++;},[]);
  const nextId=useRef(1);
  const [exportError,setExportError]=useState(false);
  const [importError,setImportError]=useState(false);
