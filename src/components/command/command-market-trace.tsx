@@ -74,8 +74,8 @@ function CommandMarketTraceView({ symbol }: { symbol: string }) {
   const lastCloseAgeMinutes = last && last.completedAt <= clock
     ? Math.floor((clock - last.completedAt) / 60_000)
     : null;
-  const fresh = source.symbol === symbol && lastCloseAgeMinutes !== null
-    && lastCloseAgeMinutes <= 32;
+  const fresh = source.symbol === symbol && last !== null
+    && last.completedAt <= clock && clock - last.completedAt <= 32 * 60_000;
   const path = useMemo(() => {
     if (!ready || low === null || high === null) return "";
     const span = high - low;
