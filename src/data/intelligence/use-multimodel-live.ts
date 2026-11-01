@@ -82,9 +82,16 @@ export function useMultimodelLive(symbol = "BTC") {
   const [rows, setRows] = useState<MultimodelLiveRow[]>([]);
   const [consensusRows, setConsensusRows] = useState<MultimodelConsensusRow[]>([]);
   const [transport, setTransport] = useState<PublicReadModelTransport>(publicReadModelConfigured ? "CONNECTING" : "MISSING_ENV");
+  const [transportInstrumentId, setTransportInstrumentId] = useState(instrumentId);
+  // A successful request for ETH cannot declare BTC reachable after a rapid
+  // asset switch. Stamp the transport with the instrument that was requested.
+  const selectedTransport: PublicReadModelTransport =
+    transportInstrumentId === instrumentId ? transport : "CONNECTING";
 
   useEffect(() => {
     if (!publicReadModelConfigured) return;
+    setTransportInstrumentId(instrumentId);
+    setTransport("CONNECTING");
     let alive = true;
     let timer: number | undefined;
     let controller: AbortController | undefined;
@@ -104,9 +111,11 @@ export function useMultimodelLive(symbol = "BTC") {
         if (!alive) return;
         setRows(next);
         setConsensusRows(nextConsensus);
+        setTransportInstrumentId(instrumentId);
         setTransport(next.length || nextConsensus.length ? "LIVE" : "EMPTY");
       } catch {
         if (!alive) return;
+        setTransportInstrumentId(instrumentId);
         setTransport("DEGRADED");
       } finally {
         if (alive) timer = window.setTimeout(refresh, 5000);
@@ -132,7 +141,7 @@ export function useMultimodelLive(symbol = "BTC") {
       return {
         ...row,
         ageMs,
-        fresh: currentMultimodelObservation(observedMs, now, maxAgeForProvider(row.provider), transport),
+        fresh: currentMultimodelObservation(observedMs, now, maxAgeForProvider(row.provider), selectedTransport),
         confidencePoints: confidencePoints(row.confidence),
       };
     });
@@ -143,7 +152,7 @@ export function useMultimodelLive(symbol = "BTC") {
     const consensusAgeMs = Number.isFinite(consensusObservedMs)
       ? Math.max(0, now - consensusObservedMs)
       : Number.POSITIVE_INFINITY;
-    const consensusFresh = currentMultimodelObservation(consensusObservedMs, now, maxAgeForProvider("KRONOS"), transport);
+    const consensusFresh = currentMultimodelObservation(consensusObservedMs, now, maxAgeForProvider("KRONOS"), selectedTransport);
 
     const kronos = normalized.find((row) => row.provider.toUpperCase() === "KRONOS") ?? null;
     const fingpt = normalized.find((row) => row.provider.toUpperCase() === "FINGPT") ?? null;
@@ -154,11 +163,11 @@ export function useMultimodelLive(symbol = "BTC") {
     const negative = directional.filter((row) => (row.direction_score ?? 0) < -0.12).length;
     const agreement = directional.length < 2 ? "INSUFFICIENT" : positive === directional.length || negative === directional.length ? "HIGH" : Math.abs(positive - negative) >= 2 ? "MODERATE" : "SPLIT";
     const providerStatuses = {
-      VETO_CORE: providerStatus("VETO_CORE", normalized, transport),
-      KRONOS: providerStatus("KRONOS", normalized, transport),
-      FINGPT: providerStatus("FINGPT", normalized, transport),
+      VETO_CORE: providerStatus("VETO_CORE", normalized, selectedTransport),
+      KRONOS: providerStatus("KRONOS", normalized, selectedTransport),
+      FINGPT: providerStatus("FINGPT", normalized, selectedTransport),
     } as const;
-    const consensusStatus: EvidenceProviderStatus = transport === "DEGRADED"
+    const consensusStatus: EvidenceProviderStatus = selectedTransport === "DEGRADED"
       ? "DEGRADED"
       : consensus && consensusFresh
         ? consensus.state === "READY" ? "LIVE" : "DEGRADED"
@@ -179,10 +188,10 @@ export function useMultimodelLive(symbol = "BTC") {
       consensusAgeMs,
       consensusStatus,
       agreement,
-      transport,
-      isLive: transport === "LIVE" && active.length > 0,
+      transport: selectedTransport,
+      isLive: selectedTransport === "LIVE" && active.length > 0,
     } as const;
-  }, [rows, consensusRows, transport, instrumentId, evidenceNow]);
+  }, [rows, consensusRows, selectedTransport, instrumentId, evidenceNow]);
 }
 
 
