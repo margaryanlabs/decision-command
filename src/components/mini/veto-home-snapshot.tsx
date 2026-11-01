@@ -23,6 +23,22 @@ export function VetoHomeSnapshot({ ru, onChart, onLive }: {
   const now = usePublicEvidenceClock(true);
   const key = symbol + "/" + interval;
 
+  // Source packets expire after 35 seconds. Refresh while this screen is
+  // visible, and recheck after returning from a backgrounded Telegram view.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") setRevision(value => value + 1);
+    };
+    const timer = window.setInterval(refresh, 35_000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
   useEffect(() => {
     let canceled = false;
     setPacket({ key, busy: true, checked: false, response: null });
