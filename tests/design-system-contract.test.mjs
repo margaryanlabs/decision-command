@@ -866,7 +866,10 @@ test("Public VETO Eye is discoverable from public navigation and home, while pri
   const css = root("src/components/public/veto-public-eye.css");
   assert.match(nav, /to: "\/eye", label: "VETO Eye"/);
   assert.match(sidebar, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/eye"/);
-  assert.match(shell, /paths: \["\/explore", "\/eye", "\/fio"/);
+  const taxonomy = root("src/domain/veto-workspace-taxonomy.ts");
+  assert.match(taxonomy, /paths: \["\/explore", "\/eye", "\/fio"/);
+  assert.match(shell, /TOOL_GROUPS\.find\(/);
+  assert.match(shell, /matchesWorkspacePath\(toolPath, route\)/);
   assert.match(home, /to="\/eye"/);
   assert.match(css, /\.veto-public-eye-intro/);
   assert.match(css, /\.veto-public-eye-bottom/);
