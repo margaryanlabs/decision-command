@@ -127,6 +127,8 @@ def evaluate(input_dir: str | Path, *, now: datetime | None = None, draws: int =
         if len(bars) < MIN_CANDLES or any(b.closed_ms > int(wall.timestamp() * 1000) for b in bars):
             raise ValueError("INSUFFICIENT_OR_FUTURE_SOURCE_" + sym)
         snapshots[sym], hashes[sym] = bars, digest
+    # Timeline values are ALREADY candle CLOSE times, not opening timestamps.
+    # Do not add HOUR_MS again when reporting validation/test as-of.
     times = [b.closed_ms for b in snapshots[SYMBOLS[0]]]
     if any([b.closed_ms for b in snapshots[sym]] != times for sym in SYMBOLS[1:]):
         raise ValueError("INSTRUMENT_TIMELINES_NOT_ALIGNED")
@@ -185,8 +187,8 @@ def evaluate(input_dir: str | Path, *, now: datetime | None = None, draws: int =
             "event_definition": model["event_definition"], "symbols": list(SYMBOLS),
             "split": {"train_rows": len(train), "validation_rows": len(validation), "test_rows": len(test),
                       "train_last_closed_utc": train_cutoff.isoformat(),
-                      "validation_first_asof_utc": datetime.fromtimestamp((times[train_end + 1] + HOUR_MS) / 1000, timezone.utc).isoformat(),
-                      "test_first_asof_utc": datetime.fromtimestamp((times[valid_end + 1] + HOUR_MS) / 1000, timezone.utc).isoformat(),
+                      "validation_first_asof_utc": datetime.fromtimestamp(times[train_end + 1] / 1000, timezone.utc).isoformat(),
+                      "test_first_asof_utc": datetime.fromtimestamp(times[valid_end + 1] / 1000, timezone.utc).isoformat(),
                       "boundary_purge_hours": 1, "training_fit_uses_only_prefix": True},
             "metrics": metrics, "by_symbol": by_symbol,
             "paired_uncertainty": _paired_block_ci(test, draws=draws),
