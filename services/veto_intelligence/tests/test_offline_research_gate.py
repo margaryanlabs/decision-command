@@ -103,6 +103,16 @@ class TestOfflineResearchGovernance(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "POOLED_EVENT_MISMATCH"):
             inspect(self.report)
 
+    def test_rejects_report_dates_outside_original_frozen_archive(self):
+        # Preserve internally consistent four folds while shifting all periods
+        # beyond the end of the original frozen source candle window.
+        shift = timedelta(days=60)
+        for fold in self.report["folds"]:
+            for key in ("test_first_asof_utc", "test_last_target_utc"):
+                fold[key] = (datetime.fromisoformat(fold[key]) + shift).isoformat()
+        with self.assertRaisesRegex(ValueError, "DIAGNOSTIC_FOLD_OUTSIDE_FROZEN_ARCHIVE"):
+            inspect(self.report, self.root)
+
     def test_even_four_out_of_four_wins_cannot_unlock_trading(self):
         self.report = self.fixture_report()
         for fold in self.report["folds"]:
