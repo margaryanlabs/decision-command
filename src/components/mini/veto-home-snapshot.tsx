@@ -41,7 +41,13 @@ export function VetoHomeSnapshot({ ru, symbol, onSymbolChange, onChart, onLive }
 
   useEffect(() => {
     let canceled = false;
-    setPacket({ key, busy: true, checked: false, response: null });
+    // Keep only still-fresh, same-instrument evidence while the source refreshes.
+    // A new asset never inherits readings from the previous selection.
+    setPacket(previous => {
+      const fresh = previous.key === key && previous.response &&
+        previous.response.expiresAt > Date.now() ? previous.response : null;
+      return { key, busy: true, checked: previous.checked, response: fresh };
+    });
     const check = async () => {
       try {
         const response = await getVetoAutoChart({ data: { symbol, interval } });
@@ -51,9 +57,17 @@ export function VetoHomeSnapshot({ ru, symbol, onSymbolChange, onChart, onLive }
           response.symbol === symbol && response.interval === interval &&
           response.expiresAt > Date.now() && response.bars.length >= 55 &&
           response.bars.at(-1)?.closedAt === response.observedAt;
-        setPacket({ key, busy: false, checked: true, response: valid ? response : null });
+        setPacket(previous => {
+          const fallback = previous.key === key && previous.response &&
+            previous.response.expiresAt > Date.now() ? previous.response : null;
+          return { key, busy: false, checked: true, response: valid ? response : fallback };
+        });
       } catch {
-        if (!canceled) setPacket({ key, busy: false, checked: true, response: null });
+        if (!canceled) setPacket(previous => ({
+          key, busy: false, checked: true,
+          response: previous.key === key && previous.response &&
+            previous.response.expiresAt > Date.now() ? previous.response : null,
+        }));
       }
     };
     void check();
@@ -70,7 +84,8 @@ export function VetoHomeSnapshot({ ru, symbol, onSymbolChange, onChart, onLive }
   const busy = packet.key !== key || packet.busy;
   const expired = packet.key === key && packet.response !== null && !result;
   const trend = result?.analysis.trend;
-  return <section className="vc-home-snapshot" aria-label={phrase(ru, "Паспорт рыночного наблюдения", "Market observation passport")}>
+  return <section className="vc-home-snapshot" aria-busy={busy}
+    aria-label={phrase(ru, "Паспорт рыночного наблюдения", "Market observation passport")}>
     <div className="vc-home-snapshot__top">
       <span className="vc-home-snapshot__eyebrow"><Activity size={15} /> VETO / MARKET SNAPSHOT</span>
       <span className="vc-home-snapshot__state" data-verified={Boolean(result)}>
@@ -109,6 +124,9 @@ export function VetoHomeSnapshot({ ru, symbol, onSymbolChange, onChart, onLive }
       </button>
     </div>
 
+    {busy && result ? <p className="vc-home-snapshot__refreshing" role="status">
+      <RefreshCw size={13} />{phrase(ru,"Перепроверяем закрытые свечи…","Refreshing completed candles…")}
+    </p> : null}
     {result && last ? <>
       <div className="vc-home-snapshot__reading" role="status">
         <div><small>{phrase(ru, "Последнее закрытие", "Last completed close")}</small>
