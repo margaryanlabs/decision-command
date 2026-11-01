@@ -70,7 +70,7 @@
 .my-veto-command-v3 .veto-evidence-passport__copy:hover {border-color:var(--primary)}
 .my-veto-command-v3 .veto-evidence-passport__copy:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
 .my-veto-command-v3 .veto-evidence-passport__copy-status {
-  flex-basis:100%;font:500 10px/1.45 var(--font-sans);
+  flex-basis:100%;font-size:10px;font-weight:500;line-height:1.45;
   color:var(--muted-foreground);
 }
 .my-veto-command-v3 .veto-evidence-passport__copy-status:empty {display:none}
