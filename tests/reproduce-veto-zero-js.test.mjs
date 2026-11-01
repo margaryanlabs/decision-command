@@ -68,6 +68,17 @@ test("reject conflicting Git blob identity even when numbers match",()=>{
  const r=copy(original);r.source_git_blobs.BTC="0".repeat(40);
  assert.equal(verifyPublished(recalculated,r).parity,"FAIL");
 });
+test("reject forged raw candle close time even with matching updated source SHA256",()=>{
+ mutateArchive(dir=>{
+  const p=join(dir,"BTCUSDT.json"),rows=JSON.parse(readFileSync(p,"utf8"));
+  rows[12][6]+=1000;
+  const bytes=JSON.stringify(rows)+"\n";writeFileSync(p,bytes);
+  const mf=join(dir,"manifest.json"),m=JSON.parse(readFileSync(mf,"utf8"));
+  m.files.BTCUSDT.sha256=createHash("sha256").update(bytes).digest("hex");
+  m.files.BTCUSDT.bytes=Buffer.byteLength(bytes);
+  writeFileSync(mf,JSON.stringify(m));
+ },/BAD_CANDLE_CLOSE_TIME/);
+});
 test("retrospective report cannot authorize live trading",()=>{
  assert.equal(recalculated.validated_alpha,false);
  assert.equal(recalculated.trade_execution_enabled,false);
