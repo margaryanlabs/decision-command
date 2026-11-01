@@ -63,3 +63,11 @@ test("Russian My VETO controls have correctly localized security labels", () => 
   assert.match(account, /en: "Security", ru: "Безопасность"/);
   assert.match(account, /Личный центр управления/);
 });
+
+test("language selector discloses partial locale coverage", () => {
+  const i18n = read("../src/lib/i18n.tsx");
+  assert.match(shell, /localeSelectLabel\(option\.code, option\.label\)/);
+  assert.match(shell, /Preview language: untranslated sections appear in English/);
+  assert.match(i18n, /paperTrading: \{ en: "Paper Trading", ru: "Учебная торговля" \}/);
+  assert.match(i18n, /edgeLab: \{ en: "Edge Lab", ru: "Лаборатория преимуществ" \}/);
+});
