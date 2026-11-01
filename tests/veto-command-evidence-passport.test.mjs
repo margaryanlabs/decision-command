@@ -75,3 +75,40 @@ test("secondary Command Cockpit never promotes an old decision or its risk score
   assert.match(cockpit, /текущее решение \$\{presentedState\}/);
   assert.doesNotMatch(cockpit, /current decision \$\{snapshot\.state\}/);
 });
+
+test("Evidence Passport copy control is optional, read-only and honest about failures", () => {
+  const passport = read("src/components/command/decision-evidence-passport.tsx");
+  const styles = read("src/components/command/decision-evidence-passport.css");
+  assert.match(passport, /\{id \? \(/, "no copy action when evidence ID is absent");
+  assert.match(passport, /navigator\.clipboard\?\.writeText/);
+  assert.match(passport, /await navigator\.clipboard\.writeText\(id\)/);
+  assert.match(passport, /setCopyStatus\("failed"\)/);
+  assert.match(passport, /aria-label=\{ru \? "Копировать идентификатор доказательства"/);
+  assert.match(passport, /role="status" aria-live="polite"/);
+  assert.match(styles, /veto-evidence-passport__copy:focus-visible/);
+  assert.match(styles, /max-width:480px/);
+  assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(styles, /max-width:340px/);
+});
+
+test("mobile Command shortcuts and evidence navigation remain reachable without extra data calls", () => {
+  const page = read("src/routes/_shell.app.tsx");
+  const css = read("src/components/command/command-workspace-mobile.css");
+  const workspace = read("src/components/command/decision-experience.tsx");
+  assert.ok(page.indexOf("my-veto-command-v3.css") < page.indexOf("command-workspace-mobile.css"));
+  assert.match(page, /className="veto-terminal-quicklinks grid/);
+  for (const destination of ["/markets","/portfolio","/research-terminal"]) {
+    assert.ok(page.includes('to="' + destination + '"'), destination + " remains reachable");
+  }
+  assert.match(css, /grid-auto-flow:column/);
+  assert.match(css, /scroll-snap-type:x proximity/);
+  assert.match(css, /overscroll-behavior-inline:contain/);
+  assert.match(css, /veto-command-waypoints__link/);
+  assert.match(css, /scroll-margin-top/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /data-veto-appearance="light"/);
+  for (const anchor of ["veto-command-market","veto-command-evidence","veto-command-personal"]) {
+    assert.ok(workspace.includes('href="#' + anchor + '"'), anchor + " is linked");
+    assert.ok(workspace.includes('id="' + anchor + '"'), anchor + " target exists");
+  }
+});
