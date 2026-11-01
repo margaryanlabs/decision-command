@@ -273,3 +273,18 @@ The script runs offline unit tests, the archived Binance 60/20/20 Python holdout
 **Exact GitHub blob SHA matched the tested local files** for `offline_parity.py`, `test_offline_parity.py` and `replay-veto-zero-frozen.sh`.
 
 **Crucial qualification:** the cross-engine smoke-test's JS-shaped report was generated from the Python **synthetic** output in order to test the parity validator and full script wiring. Therefore it is a contract and integration test, **not an independent algorithm replication**. Running the same pipeline on the **original real-source GitHub archive** remains an open execution gate; the local Python sandbox has no direct private GitHub network checkout, and GitHub Actions continues to fail before allocating runner jobs. Do **not** claim real-source Python/JS parity, alpha, profitability or scientific discovery.
+
+## Phase 9 — reproducible JS four-fold historical evaluation
+
+New `scripts/reproduce-veto-zero-js.mjs` and `tests/reproduce-veto-zero-js.test.mjs` independently recompute the 4-fold E2A-style historical diagnostic on the exact frozen BTC/ETH/SOL hourly archives, validate original source SHA-256 hashes and UTC windows, and reject contradictions with the archived diagnostic.
+
+Run on the research branch:
+
+```
+node scripts/reproduce-veto-zero-js.mjs --archive-dir research/veto_zero/frozen_sources/2026-11-01T100000Z --reference research/veto_zero/frozen_sources/2026-11-01T100000Z/walkforward_js_crosscheck.json --out .veto-zero/js-replay.json
+node --test tests/reproduce-veto-zero-js.test.mjs
+```
+
+A separate actual-source JS calculation using read-only GitHub archives independently matched the earlier reported fold scores and labels (1,152 pooled observations, 154 events). Brier: 0.10768946 four-factor versus 0.10772304 range-only; just 2/4 fold wins. The recalculated observation is saved as `reproduced_js_readonly_20261101.json`. No stable incremental edge, forward alpha or trade admission is established.
+
+Local Node 22 equivalent: 7/7 synthetic source-contract tests passed. The exact committed Node tests on the real archive have not yet run in a full checkout, and the Python real-archive replay remains blocked. Original 70 Python offline tests passed locally on synthetic fixtures only.
