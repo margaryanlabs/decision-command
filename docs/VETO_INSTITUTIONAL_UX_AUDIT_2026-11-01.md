@@ -121,6 +121,16 @@ No merge or live execution action is authorized by this document.
 - **Regression gates:** added `tests/veto-multimodel-boundary.test.mjs` to `test:command-offline` and `test:decision-experience`, and enhanced `tests/veto-command-chart-review.test.mjs` for chart cursor/age correctness. Source-level inspection confirmed **17/17 wiring assertions**. **Not yet tested with Node, TypeScript or a browser** due to inaccessible remote checkout/zero-job GitHub Actions.
 - **Release blocker:** do not merge/deploy without healthy GitHub Actions, typecheck and actual real-device source-outage and asset-switch testing. Follow pre-existing #507 for owner-level Actions runner investigation.
 
+## Phase 6 progress — clock expiry, scoped network status, bounded polling and executed domain tests (2026-11-01)
+- **Clock-driven expiry:** `useMultimodelLive` and `useMultimodelConsensusUniverse` now subscribe to the shared `useEvidenceClock`, so provider/consensus freshness is re-evaluated every second even when no new rows arrive. The previous `Date.now()` inside `useMemo` only recalculated on row/transport changes.
+- **Rapid-symbol-switch safety:** a per-asset transport identity prevents a previous BTC/ETH request from describing a newly selected asset as reachable while its current read remains pending. Model rows and consensus remain strictly filtered by canonical `instrumentId`.
+- **Order-independent consensus:** `latestConsensusBySymbol` chooses the newest valid observation per asset, preferring current evidence; invalid/future timestamps cannot override an observed row. The former `Object.fromEntries` over server-descending rows could select the oldest duplicate.
+- **Read-model pressure:** per-asset and universe polls now use 5 seconds after nonempty success, 30 seconds after empty success, and 60 seconds following failure instead of a permanent 5-second retry loop. Source authority and existing public read endpoint contracts remain unchanged.
+- **Malformed provider guard:** invalid provider values cannot trigger `.toUpperCase()` in the Command source desk.
+- **Repository tests:** added `tests/veto-multimodel-pure.test.mjs` (8 pure tests) to `test:command-offline` and `test:decision-experience`; expanded source contracts for transport/symbol identity, clock re-evaluation and pressure backoff.
+- **Actually executed (local isolated subset):** Node v22.16.0 `--experimental-strip-types` passed the 8 tests from the exact GitHub `veto-multimodel-pure.test.mjs` (8/8), plus two original pure tests from `veto-multimodel-boundary.test.mjs` (2/2). The exact tested production module bytes were verified against GitHub blob SHA: `src/domain/instrument-identity.ts` `b260f5f…`, `src/domain/multimodel-observation-boundary.ts` `65fc833…`; committed pure test `5ae0869…`. These are **domain-only tests**, not the complete repository suite.
+- **Not verified:** frontend typecheck/build, React lifecycle integration, real browser chart/touch behavior, authenticated data flows, and successful hosted CI. Existing issue #507 still blocks zero-job Actions runs. Remain DRAFT, no merge/deploy.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
