@@ -4,7 +4,7 @@ import { ArrowRight, BrainCircuit, ExternalLink, Info, RotateCcw, Search, Shield
 import { useWorldEvents } from "@/components/world/use-world-events";
 import { answerWorldQuestion } from "@/domain/veto-world-explainer";
 import { getVetoEngineReadOnly } from "./veto-engine-readonly.functions";
-import { explainEngineReadOnly,freshEnginePacket,type EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
+import { explainEngineReadOnly,selectFreshEnginePublication,type EngineReadOnlyPacket } from "@/domain/veto-engine-readonly";
 import { routeVetoAiQuestion } from "@/domain/veto-ai-route";
 import { usePublicEvidenceClock } from "./use-public-evidence-clock";
 import { explainVetoChart } from "@/domain/veto-chart-explainer";
@@ -60,22 +60,21 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
       if(cancelled||inFlight||document.visibilityState==="hidden")return;
       inFlight=true;
       setEngine(prev=>{
-        const cached=prev.key===key&&freshEnginePacket(prev.packet,Date.now())?prev.packet:null;
+        const cached=selectFreshEnginePublication(prev.key===key?prev.packet:null,null,symbol,Date.now(),"TRANSPORT_ERROR");
         return {key,packet:cached,busy:true};
       });
       try{
         const packet=await getVetoEngineReadOnly({data:{symbol}});
         if(!cancelled)setEngine(prev=>{
-          const verified=freshEnginePacket(packet,Date.now())?packet:null;
-          const fallback=prev.key===key&&freshEnginePacket(prev.packet,Date.now())?prev.packet:null;
-          // New OFFLINE/DEGRADED evidence overrides previous OBSERVED; a
-          // network failure only preserves an otherwise fresh same-key row.
-          return {key,packet:verified??fallback,busy:false};
+          // A received response is authoritative: mismatched or stale data
+          // never inherits a previous successful response.
+          const checked=selectFreshEnginePublication(null,packet,symbol,Date.now(),"RECEIVED");
+          return {key,packet:checked,busy:false};
         });
       }catch{
         if(!cancelled)setEngine(prev=>({
           key,
-          packet:prev.key===key&&freshEnginePacket(prev.packet,Date.now())?prev.packet:null,
+          packet:selectFreshEnginePublication(prev.key===key?prev.packet:null,null,symbol,Date.now(),"TRANSPORT_ERROR"),
           busy:false,
         }));
       }finally{inFlight=false;}
@@ -98,8 +97,8 @@ export function SourceAI({ ru,active=true,initialQuestion,initialQuestionRevisio
     answerWorldQuestion(question,events,feeds,ru,worldNow):null,
     [question,intent.kind,chartQuestionActive,events,feeds,ru,worldNow]);
   const engineKey=question+"/"+symbol;
-  const currentPacket=active&&engine.key===engineKey&&freshEnginePacket(engine.packet,clock)?
-    engine.packet:null;
+  const currentPacket=active&&engine.key===engineKey?
+    selectFreshEnginePublication(null,engine.packet,symbol??"",clock,"RECEIVED"):null;
   const chartEvidence=chartQuestionActive&&symbol&&
     freshVetoChartAiHandoff(initialChartEvidence,clock,symbol)?
     initialChartEvidence:null;
