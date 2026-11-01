@@ -1,4 +1,5 @@
 import { DecisionContext } from "@/components/command/decision-context";
+import { DecisionEvidencePassport } from "@/components/command/decision-evidence-passport";
 import { CommandMarketTrace } from "@/components/command/command-market-trace";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { DecisionPersonalContext } from "@/components/intelligence/decision-personal-context";
@@ -1151,6 +1152,10 @@ export function DecisionWorkspace() {
           </section>
         </div>
       </div>
+
+      {/* Same selected observation as the hero; no independent source fetch or
+          historic verdict promoted to a live trading decision. */}
+      <DecisionEvidencePassport snapshot={snapshot} current={decisionCurrent} />
 
       <nav className="veto-command-waypoints" aria-label={ru ? "Разделы текущего решения" : "Decision sections"}>
         <span className="veto-command-waypoints__caption">
