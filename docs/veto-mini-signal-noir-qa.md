@@ -736,3 +736,45 @@ release deployment were made.
 Release gates still open: full `npm ci`, `npm run typecheck`,
 `npm run test:command-mini`, full build, then real Android/iPhone
 WebGL loss/restoration and multi-tab source recheck.
+
+### 1 November — Authoritative Home evidence + WebGL reveal gate
+
+**Existing PR #689 only. No clone, no production promotion.**
+
+- Added `src/domain/veto-home-market-evidence.ts`: the Home
+  public completed-candle display gate checks exact
+  `HYPERLIQUID_PUBLIC_CLOSED` provenance, selected symbol/timeframe,
+  finite observation/expiry/computation times, >=55 observed bars,
+  last-bar close >0, last close timestamp, and matching analysis.
+- A **received** invalid/null response clears prior readings,
+  even when the previous reading was unexpired. Only a genuine thrown
+  transport error can preserve the same-symbol/timeframe,
+  still-valid reading. Existing market/Chart/LIVE handoff remains.
+- The evidence gate was exercised with 15 behavior cases using the
+  current GitHub TypeScript implementation's executable function
+  bodies (type syntax removed for the isolated JS harness):
+  **15/15 passed** — including wrong-asset, wrong-timeframe, stale,
+  missing, spoofed-source, mismatched-analysis and error fallback.
+- The isolated `veto-home-market-evidence` TypeScript module was
+  also checked with `tsc 5.8.3 --noEmit --strict --target es2022`
+  using a source-equivalent local copy. This is **not** a project
+  typecheck.
+- The original WebGL Eye now waits for a **successfully recreated**
+  renderer before revealing its GPU canvas after a lost context.
+  If WebGL recreation fails, the source-bound 2D view remains visible.
+- Fifteen existing source-contract tests including Home/Chart,
+  Eye/WebGL, navigation, mobile styling and renderer lifecycle
+  were evaluated against the latest feature branch:
+  **15/15 passed** in the isolated structural harness.
+
+**Open release blockers:** GitHub Actions continues to report
+`startup_failure` with 0 jobs (not a TypeScript or build result).
+Vercel preview remains at its older READY build; the last checked
+new-deploy attempt failed with API HTTP 402
+`api-deployments-free-per-day`. No new public preview has been
+published. For release, require actual `npm ci`, full
+`npm run typecheck`, `npm run test:command-mini`,
+`npm run build`, mobile Eye WebGL context-restoration test, and
+six-workspace browser verification.
+
+Do not report those gates as passed while service CI is unavailable.
