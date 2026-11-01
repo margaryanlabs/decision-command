@@ -92,6 +92,15 @@ class TestOfflineRisk(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     read_candles(file)
 
+    def test_reject_provider_falsified_hourly_close_timestamp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "BTCUSDT.json"
+            bars = fixture()
+            bars[23][6] += 1000  # Source claims inconsistent kline interval.
+            file.write_text(json.dumps(bars), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "INVALID_CANDLE_CLOSE_UTC"):
+                read_candles(file)
+
     def test_invalid_price_and_volume_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "BTCUSDT.json"
