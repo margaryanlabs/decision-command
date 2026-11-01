@@ -315,7 +315,7 @@ export function VetoWorldEye({
   // Frame-coalesced imperative paint: mouse motion never re-renders the entire
   // React event ledger. GPU updates orientation uniforms, not CPU pixels.
   const paint=()=>{
-    if(pendingPaint.current!==null)return;
+    if(document.visibilityState==="hidden" || pendingPaint.current!==null)return;
     pendingPaint.current=window.requestAnimationFrame(()=>{
       pendingPaint.current=null;
       currentPainter.current();
@@ -329,8 +329,17 @@ export function VetoWorldEye({
   };
   useEffect(()=>{
     const onVisibility=()=>{
-      if(document.visibilityState!=="hidden")return;
+      if(document.visibilityState==="visible"){
+        lastCpuPaint.current=0;
+        // A source, size or camera change while hidden must be redrawn.
+        paint();
+        return;
+      }
       // A hidden Telegram tab must never burn GPU/CPU on inertia.
+      if(pendingPaint.current!==null){
+        window.cancelAnimationFrame(pendingPaint.current);
+        pendingPaint.current=null;
+      }
       stopInertia();
       pointer.current=null;
       touchPoints.current.clear();
@@ -366,9 +375,13 @@ export function VetoWorldEye({
       const compactHeight=compactLayout ? compactEyeSurface(width).height : height;
       setSize(old=>old.width===width&&old.height===compactHeight?old:{width,height:compactHeight});
     };
-    measure();const observer=new ResizeObserver(measure);observer.observe(parent);
+    measure();
+    // Some embedded browsers and older WebViews omit ResizeObserver;
+    // the window-resize listener is the safe fallback.
+    const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
+    observer?.observe(parent);
     window.addEventListener("resize",measure,{passive:true});
-    return()=>{observer.disconnect();window.removeEventListener("resize",measure);};
+    return()=>{observer?.disconnect();window.removeEventListener("resize",measure);};
   },[compactLayout]);
   useEffect(()=>{
     const element=glCanvas.current;
