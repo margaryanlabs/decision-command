@@ -5,7 +5,7 @@
 import {spawnSync} from "node:child_process";
 import {resolve} from "node:path";
 const root=resolve("services/veto_intelligence");
-const suites=["test_research_forward_paper.py","test_research_h017.py","test_research_h017_audit.py","test_research_replication_022.py","test_research_h023_capture.py","test_offline_evidence_ledger.py","test_offline_risk_forecaster.py","test_offline_candle_snapshot.py","test_offline_risk_settlement.py","test_offline_risk_evaluation.py","test_offline_reproduce.py","test_offline_walk_forward.py","test_offline_research_gate.py","test_offline_end_to_end.py","test_offline_parity.py"];
+const suites=["test_research_forward_paper.py","test_research_h017.py","test_research_h017_audit.py","test_research_replication_022.py","test_research_h023_capture.py","test_offline_evidence_ledger.py","test_offline_risk_forecaster.py","test_offline_candle_snapshot.py","test_offline_risk_settlement.py","test_offline_risk_evaluation.py","test_offline_reproduce.py","test_offline_walk_forward.py","test_offline_research_gate.py","test_offline_end_to_end.py","test_offline_parity.py","test_offline_real_archive_gate.py"];
 for(const file of suites){
   const result=spawnSync("python3",[
     "-m","unittest","discover","-s",resolve(root,"tests"),"-p",file,"-v",
