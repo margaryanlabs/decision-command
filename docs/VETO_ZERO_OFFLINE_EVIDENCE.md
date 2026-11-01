@@ -257,3 +257,19 @@ bash scripts/replay-veto-zero-frozen.sh .veto-zero/replay-20261101-second
 The script runs offline unit tests, the archived Binance 60/20/20 Python holdout, Python four-fold expanding walk-forward and the source integrity/governance checks before publishing a **complete local evidence folder**. The script itself passed `bash -n` and a fail-closed missing-dependencies smoke test. This real-archive Python replay has **not yet run** in the present environment because the private GitHub repository cannot be cloned directly from the isolated Python container; do not claim Python results for real Binance data.
 
 **CI startup blocker:** GitHub Actions returns `BuildFailed` / `startup_failure` with **zero scheduled jobs** (example [run #41305133918](https://github.com/margaryanlabs/decision-command/actions/runs/41305133918)). This occurs before Python checkout. The repository already has [issue #507](https://github.com/margaryanlabs/decision-command/issues/507) documenting possible account/policy/billing/workflow registration causes; none is verified. No production deployment or trading admission is authorized.
+
+
+## Phase 8 — cross-engine parity and verified local end-to-end execution
+
+**New, tested components:**
+
+- `offline_parity.py` compares the *actual Python four-window output structure* to the previously saved independent JS retrospective diagnostic: identical UTC fold boundaries, 288 observations and event counts per fold, 3-asset event counts and Brier values, four-factor vs range-only deltas, 1,152 pooled observations and aggregate error. Brier tolerance: **1e-7 absolute**; anything outside causes a fail-closed result.
+- `offline_walk_forward.py` now records per-asset **event counts** (not only per-asset Brier) to make cross-engine event-label parity check possible.
+- `scripts/replay-veto-zero-frozen.sh` now **requires cross-language parity and source governance checks before finalizing a report bundle**. False source identities, missing/altered folds, mismatched timestamps, model probabilities or label counts are not silently accepted.
+- The scientific admission gate still always denies real trading, regardless of model error or cross-language parity.
+
+**Verification actually executed locally (2026-11-01):** **70/70 offline Python tests PASS**, including 2 exact-time regressions, 2 real SQLite end-to-end integration tests with synthetic OHLCV, 5 JS-vs-Python parity-contract tests and all earlier suites. The complete Bash pipeline also ran successfully against a fully synthetic 798-bar/asset dataset, producing holdout, walk-forward, governance, parity and test logs in one evidence bundle. It verified `PASS_WITHIN_1E-7` on aligned synthetic reporting and `trading_admission: DENIED`. Negative-path tests of deliberately altered fold metrics, source/date mismatches and event counts correctly rejected those invalid cases.
+
+**Exact GitHub blob SHA matched the tested local files** for `offline_parity.py`, `test_offline_parity.py` and `replay-veto-zero-frozen.sh`.
+
+**Crucial qualification:** the cross-engine smoke-test's JS-shaped report was generated from the Python **synthetic** output in order to test the parity validator and full script wiring. Therefore it is a contract and integration test, **not an independent algorithm replication**. Running the same pipeline on the **original real-source GitHub archive** remains an open execution gate; the local Python sandbox has no direct private GitHub network checkout, and GitHub Actions continues to fail before allocating runner jobs. Do **not** claim real-source Python/JS parity, alpha, profitability or scientific discovery.
