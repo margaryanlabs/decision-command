@@ -778,3 +778,38 @@ published. For release, require actual `npm ci`, full
 six-workspace browser verification.
 
 Do not report those gates as passed while service CI is unavailable.
+
+### 1 November — One OHLCV verifier + resilient official world polling
+
+- `src/domain/veto-home-market-evidence.ts` now **reuses** the
+  original `verifyAutoChartBars` validator and rejects invalid,
+  duplicate, missing, out-of-order, incomplete or inconsistent OHLCV
+  histories. It requires the confirmed close to agree with the
+  analysis's latest and time. Home no longer maintains a weaker
+  independent candle-verification interpretation.
+- The current validator and display gate were exercised together using
+  their real function bodies from GitHub (only TypeScript annotations
+  stripped in the isolated JS harness): **21/21 scenarios passed**.
+  This is not the full repository build, compile or end-to-end QA.
+- `src/components/world/use-world-events.ts` now allocates a new
+  AbortController for every public NASA/USGS poll, avoids overlapping
+  requests, pauses polling while hidden, cancels pending browser fetches
+  upon backgrounding/unmount and rechecks upon returning to foreground.
+  This fixes the previous single-controller lifetime: a timeout used
+  to abort all later polls until the component was remounted.
+- Two committed source-contract tests were executed against current
+  original Eye, CSS, Source AI and official source hook: **2/2 passed**.
+- Inspected earlier Vercel failed deployment logs: an October 27
+  revision had TS4111 unsafe index accesses and TS2322 Fibonacci
+  direction typing; another had a stale `verifyAutoChartBars` test
+  assertion. Those old mismatches differ from the current source,
+  and do not prove the latest branch compiles.
+- GitHub Actions currently ends at `startup_failure` with **zero
+  jobs**. Workflow `.github/workflows/ci.yml` exists and defines
+  jobs; the exact account/policy admission failure is unconfirmed.
+  Owner should inspect repository Actions settings and GitHub Billing
+  > Actions spending/usage before attempting further workflow changes.
+- The authenticated Vercel workspace's plan is **Hobby** and previous
+  API attempts hit `api-deployments-free-per-day`. Its published
+  Command Preview remains the older READY commit `27f557e`; this
+  change is **not deployed**.
