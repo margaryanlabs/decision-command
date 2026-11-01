@@ -34,7 +34,7 @@ test("source and risk drilldowns remain reachable by deep links and accessible b
 test("primary decision, genuine market trace, and evidence passport remain present", () => {
   assert.match(ui, /<DecisionHero snapshot=\{presented\} \/>/);
   assert.match(ui, /<DecisionProofPanel snapshot=\{presented\} visualBars \/>/);
-  assert.match(ui, /<DecisionEvidencePassport snapshot=\{snapshot\} current=\{decisionCurrent\} \/>/);
+  assert.match(ui, /<DecisionEvidencePassport snapshot=\{snapshot\} current=\{decisionCurrent\} onInspectSources=\{\(\) => setOpenDetail\("evidence"\)\} \/>/);
   assert.match(ui, /<CommandMarketTrace symbol=\{snapshot\.symbol\} \/>/);
   assert.match(ui, /marketState=\{presentedState\}/);
   assert.match(ui, /const decisionCurrent = isCurrentDecision\(snapshot, radar\.now\)/);
