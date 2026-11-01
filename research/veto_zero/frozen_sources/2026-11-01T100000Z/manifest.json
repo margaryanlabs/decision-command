@@ -1,0 +1,54 @@
+{
+  "schema": "veto-zero-closed-historical-benchmark-v1",
+  "snapshot_cutoff_utc": "2026-11-01T10:00:00.000Z",
+  "frozen_universe": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "source": "Binance USD-M futures public 1h klines via read-only connector",
+  "source_archive_attestation": "NONE_PUBLIC_API_UNATTESTED",
+  "downloaded_by": "CONNECTED_BINANCE_READ_ONLY",
+  "has_live_trades": false,
+  "raw_sources_archived": true,
+  "not_independent_replication": true,
+  "expected_file_format": "Binance kline array, with as-retrieved source fields; filtered by close timestamp strictly earlier than cutoff",
+  "files": {
+    "BTCUSDT": {
+      "symbol": "BTCUSDT",
+      "count": 798,
+      "first_open_utc": "2026-09-29T04:00:00.000Z",
+      "last_close_utc": "2026-11-01T10:00:00.000Z",
+      "sha256": "4ea0fe62302669f198a9ac56209b8e2c00c227e2b6887e83539b9037ee47cb18",
+      "bytes": 113355,
+      "venue": "Binance USD-M futures",
+      "interval": "1h",
+      "public_endpoint": "/fapi/v1/klines"
+    },
+    "ETHUSDT": {
+      "symbol": "ETHUSDT",
+      "count": 798,
+      "first_open_utc": "2026-09-29T04:00:00.000Z",
+      "last_close_utc": "2026-11-01T10:00:00.000Z",
+      "sha256": "cd469431aed365d5b905274dd1a01c1640157667411e45bee48b75402d2993a9",
+      "bytes": 112195,
+      "venue": "Binance USD-M futures",
+      "interval": "1h",
+      "public_endpoint": "/fapi/v1/klines"
+    },
+    "SOLUSDT": {
+      "symbol": "SOLUSDT",
+      "count": 798,
+      "first_open_utc": "2026-09-29T04:00:00.000Z",
+      "last_close_utc": "2026-11-01T10:00:00.000Z",
+      "sha256": "7b11f3e9ebaa681e774460949cde8658723d9f8481adcf4a63f8a1c3f7efec4e",
+      "bytes": 114955,
+      "venue": "Binance USD-M futures",
+      "interval": "1h",
+      "public_endpoint": "/fapi/v1/klines"
+    }
+  },
+  "scientific_validated": false,
+  "profitability_claim": false,
+  "caveat": "Exploratory retrospective sample, same venue and correlated cryptocurrencies; no model evaluation from frozen archive performed here."
+}
