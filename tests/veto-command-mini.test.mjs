@@ -1598,6 +1598,10 @@ test("Command Desk Home reuses the real public candle reader, and never invents 
  assert.match(src,/response\.bars\.at\(-1\)\?\.closedAt === response\.observedAt/);
  assert.match(src,/packet\.response\.expiresAt > now/);
  assert.match(src,/usePublicEvidenceClock\(true\)/);
+ assert.match(src,/window\.setInterval\(refresh, 35_000\)/);
+ assert.match(src,/document\.visibilityState === "visible"/);
+ assert.match(src,/document\.addEventListener\("visibilitychange", refresh\)/);
+ assert.match(src,/window\.clearInterval\(timer\)/);
  assert.match(src,/if \(canceled\) return/);
  assert.match(src,/last\.closedAt/);
  assert.match(src,/result\.analysis\.rsi14/);
