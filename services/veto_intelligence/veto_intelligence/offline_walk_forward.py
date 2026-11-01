@@ -82,7 +82,7 @@ def walk_forward(directory: str | Path, *, now: datetime | None = None) -> dict:
         scored = {key: _metrics(rows, key) for key in ("constant", "range", "four")}
         fold = {"fold": fold_no + 1,
                 "train_last_closed_utc": train_clock.isoformat(),
-                "test_first_asof_utc": datetime.fromtimestamp(timeline[start] / 1000, timezone.utc).isoformat(),
+                "test_first_asof_utc": datetime.fromtimestamp((timeline[start] + HOUR_MS) / 1000, timezone.utc).isoformat(),
                 "test_last_target_closed_utc": datetime.fromtimestamp((timeline[stop - 1] + 2 * HOUR_MS) / 1000, timezone.utc).isoformat(),
                 "train_examples": model["training_examples"], "test_rows": len(rows),
                 "test_events": scored["four"]["events"],
