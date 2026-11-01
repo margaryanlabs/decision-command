@@ -96,6 +96,8 @@ export function useMultimodelLive(symbol = "BTC") {
     let timer: number | undefined;
     let controller: AbortController | undefined;
     const refresh = async () => {
+      // Do not hammer a suspended public read model every five seconds.
+      let retryAfterMs = 5_000;
       controller = new AbortController();
       try {
         const [next, nextConsensus] = await Promise.all([
@@ -112,13 +114,16 @@ export function useMultimodelLive(symbol = "BTC") {
         setRows(next);
         setConsensusRows(nextConsensus);
         setTransportInstrumentId(instrumentId);
-        setTransport(next.length || nextConsensus.length ? "LIVE" : "EMPTY");
+        const resultState = next.length || nextConsensus.length ? "LIVE" : "EMPTY";
+        setTransport(resultState);
+        retryAfterMs = resultState === "LIVE" ? 5_000 : 30_000;
       } catch {
         if (!alive) return;
         setTransportInstrumentId(instrumentId);
         setTransport("DEGRADED");
+        retryAfterMs = 60_000;
       } finally {
-        if (alive) timer = window.setTimeout(refresh, 5000);
+        if (alive) timer = window.setTimeout(refresh, retryAfterMs);
       }
     };
     void refresh();
@@ -216,6 +221,7 @@ export function useMultimodelConsensusUniverse() {
     const instrumentIds = PRODUCTION_DECISION_SYMBOLS.map((symbol) => canonicalInstrumentId(symbol));
     const filter = encodeURIComponent(instrumentIds.join(","));
     const refresh = async () => {
+      let retryAfterMs = 5_000;
       controller = new AbortController();
       try {
         const next = await fetchPublicReadModelRows<MultimodelConsensusRow>(
@@ -225,11 +231,13 @@ export function useMultimodelConsensusUniverse() {
         if (!alive) return;
         setRows(next);
         setTransport(next.length ? "LIVE" : "EMPTY");
+        retryAfterMs = next.length ? 5_000 : 30_000;
       } catch {
         if (!alive) return;
         setTransport("DEGRADED");
+        retryAfterMs = 60_000;
       } finally {
-        if (alive) timer = window.setTimeout(refresh, 5000);
+        if (alive) timer = window.setTimeout(refresh, retryAfterMs);
       }
     };
     void refresh();
