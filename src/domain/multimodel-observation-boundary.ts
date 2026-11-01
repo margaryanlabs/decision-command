@@ -1,4 +1,4 @@
-import { canonicalInstrumentId } from "./instrument-identity";
+import { canonicalInstrumentId } from "./instrument-identity.ts";
 
 /**
  * Pure identity and freshness gates for multimodel public read-model snapshots.
