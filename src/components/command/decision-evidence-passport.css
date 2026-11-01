@@ -88,8 +88,11 @@
 }
 @media (max-width:480px) {
  .my-veto-command-v3 .veto-evidence-passport__summary {align-items:flex-start;flex-direction:column}
- .my-veto-command-v3 .veto-evidence-passport__fields {grid-template-columns:minmax(0,1fr)}
+ .my-veto-command-v3 .veto-evidence-passport__fields {grid-template-columns:repeat(2,minmax(0,1fr))}
  .my-veto-command-v3 .veto-evidence-passport__links a {flex:1 1 100%}
+}
+@media (max-width:340px) {
+ .my-veto-command-v3 .veto-evidence-passport__fields {grid-template-columns:minmax(0,1fr)}
 }
 html[data-veto-appearance="light"] .my-veto-command-v3 .veto-evidence-passport {
   background:var(--card);border-color:var(--border);color:var(--foreground);
