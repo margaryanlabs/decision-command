@@ -1000,6 +1000,8 @@ export function DecisionWorkspace() {
   // The market chart stays immediately inspectable; the more expensive AI
   // source and personal-risk lenses mount only when the user opens them.
   const [openDetail, setOpenDetail] = useState<"evidence" | "personal" | null>(null);
+  const [atlasOpen, setAtlasOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
   useEffect(() => {
     const openHashTarget = () => {
       if (window.location.hash === "#veto-command-evidence") setOpenDetail("evidence");
@@ -1233,12 +1235,12 @@ export function DecisionWorkspace() {
         </div>
       </details>
 
-      <details className="my-veto-atlas-disclosure">
+      <details className="my-veto-atlas-disclosure" onToggle={(event) => setAtlasOpen(event.currentTarget.open)}>
         <summary><span><strong>{ru ? "Атлас доказательств и история наблюдений" : "Evidence atlas and observed history"}</strong>
           <small>{ru ? "Источники, факторы качества и хронология — без моделируемых значений." : "Source coverage, integrity and history — with no synthetic values."}</small></span>
           <ArrowUpRight size={17}/>
         </summary>
-        <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} />
+        {atlasOpen ? <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} /> : null}
       </details>
 
       <section id="veto-command-evidence" className="decision-evidence-command veto-command-review-lens">
@@ -1297,16 +1299,18 @@ export function DecisionWorkspace() {
         </div>
       </section>
 
-      <details className="deep-evidence-disclosure decision-evidence-vault">
+      <details className="deep-evidence-disclosure decision-evidence-vault" onToggle={(event) => setVaultOpen(event.currentTarget.open)}>
         <summary>
           <span>{ru ? "05 / Открыть полный Evidence Vault" : "05 / Open the full Evidence Vault"}</span>
           <small>{ru ? "Модели · источники · факторы · история решения" : "Models · sources · factors · decision history"}</small>
         </summary>
-        <div className="deep-evidence-stack">
-          <DecisionEvidence snapshot={presented} />
-          <DecisionPulse events={events} live={decisionCurrent} />
-          <DecisionContext symbol={snapshot.symbol} />
-        </div>
+        {vaultOpen ? (
+          <div className="deep-evidence-stack">
+            <DecisionEvidence snapshot={presented} />
+            <DecisionPulse events={events} live={decisionCurrent} />
+            <DecisionContext symbol={snapshot.symbol} />
+          </div>
+        ) : null}
       </details>
     </div>
   );
