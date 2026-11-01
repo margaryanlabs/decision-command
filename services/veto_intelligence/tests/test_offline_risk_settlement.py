@@ -76,6 +76,28 @@ class TestSettlement(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "RECONCILED"):
             self.settle()
 
+    def test_reject_changed_prior_candle_not_just_last(self):
+        future = fixture(n=N+1)
+        # The old implementation reconciled only before[-1]. A change to a
+        # previous candle was silently ignored although source history differed.
+        future[N-10][4] = str(float(future[N-10][4]) + 2)
+        future[N-10][2] = str(float(future[N-10][4]) + 3)
+        self.after.write_text(json.dumps(future), encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "CANDLE_SEQUENCE_NOT_RECONCILED"):
+            self.settle()
+
+    def test_accept_fully_consistent_rolling_snapshot(self):
+        future = fixture(n=N+1)[10:]
+        self.after.write_text(json.dumps(future), encoding="utf8")
+        self.assertIn(self.settle()["binary_event"], (0, 1))
+
+    def test_accept_minimal_25_bar_overlap(self):
+        # Exactly 25 archived pre-event bars plus the newly closed outcome bar.
+        future = fixture(n=N+1)[N-25:]
+        self.after.write_text(json.dumps(future), encoding="utf8")
+        # This still provides the required 25-bar overlap; it must pass.
+        self.assertIn(self.settle()["binary_event"], (0, 1))
+
     def test_reject_unmatured_target(self):
         self.wall = START + timedelta(hours=N, minutes=59)
         with self.assertRaisesRegex(ValueError, "MATURE"):
