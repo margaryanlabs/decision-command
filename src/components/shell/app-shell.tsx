@@ -564,7 +564,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
-        {authenticated && mode !== "account" && mode !== "operations" ? (
+        {/* /app already owns a dedicated observed decision header + hero.
+            Retain the strip in other desks, not two competing verdicts on Command. */}
+        {authenticated && mode !== "account" && mode !== "operations" && pathname !== "/app" ? (
           <GlobalDecisionStrip />
         ) : null}
         <main id="veto-main-content" tabIndex={-1} className="veto-workspace min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">
