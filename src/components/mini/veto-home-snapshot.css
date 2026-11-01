@@ -109,3 +109,24 @@
 @media(prefers-reduced-motion:reduce){
  .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot *{transition:none}
 }
+
+/* Fast watchlist: changes the selected source, never displays made-up prices. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__watchlist{
+ display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__watchlist button{
+ min-height:36px;min-width:51px;border-radius:10px;padding:7px 10px;
+ border:1px solid rgba(255,255,255,.11);background:#211f27;
+ color:#b8adb3;font:inherit;font-size:11px;font-weight:780;cursor:pointer;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__watchlist button[aria-pressed="true"]{
+ background:rgba(174,102,88,.17);border-color:rgba(237,171,151,.43);color:#ffd0bf;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__watchlist span{
+ color:#918b96;font-size:9px;margin-left:auto;text-align:right;
+}
+@media(max-width:390px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__watchlist span{
+  flex-basis:100%;text-align:left;margin-left:0
+ }
+}
