@@ -72,11 +72,20 @@ function WebNow({ ru, navigate, onAskAI }: { ru: boolean; navigate: (tab: Comman
  * Telegram Command Desk reuses the original VETO source reader and preserves
  * the single, actual WebGL EYE workspace. No fake market or engine status.
  */
-function WorldNow({ ru, navigate, onChart, onLive }: {
-  ru: boolean; navigate: (tab: CommandTab) => void;
+function WorldNow({ ru, symbol, onSymbolChange, navigate, onChart, onLive }: {
+  ru: boolean; symbol: string; onSymbolChange: (asset: string) => void;
+  navigate: (tab: CommandTab) => void;
   onChart: (symbol: string) => void; onLive: (symbol: string) => void;
 }) {
   return <div className="vc-home vc-home--command" data-screen="telegram-home">
+    <div className="vc-home--command__market">
+      <VetoMiniBoundary ru={ru}>
+        <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Открываем паспорт рынка","Opening market passport")}/>}>
+          <VetoHomeSnapshot ru={ru} symbol={symbol} onSymbolChange={onSymbolChange} onChart={onChart} onLive={onLive}/>
+        </Suspense>
+      </VetoMiniBoundary>
+    </div>
+
     <section className="vc-home-hero vc-home-hero--command" aria-label={words(ru,"Главная VETO","VETO home")}>
       <div className="vc-home-orbit" aria-hidden="true">
         <div className="vc-home-orbit__ring vc-home-orbit__ring--outer"/>
@@ -126,14 +135,6 @@ function WorldNow({ ru, navigate, onChart, onLive }: {
         <span>{words(ru,"Без реальных ордеров","No live orders")}</span>
       </div>
     </section>
-
-    <div className="vc-home--command__market">
-      <VetoMiniBoundary ru={ru}>
-        <Suspense fallback={<LoadingStage ru={ru} label={words(ru,"Открываем паспорт рынка","Opening market passport")}/>}>
-          <VetoHomeSnapshot ru={ru} onChart={onChart} onLive={onLive}/>
-        </Suspense>
-      </VetoMiniBoundary>
-    </div>
 
     <section className="vc-home-terminal" aria-label={words(ru,"Паспорт источников","Source passport")}>
       <div className="vc-home-terminal__header">
@@ -375,7 +376,7 @@ export function VetoCommandMini({ surface }: { surface: CommandSurface }) {
           <span className="vc-workspace-intro__name">{labels[tab]}</span>
           <span className="vc-workspace-intro__lock"><ShieldCheck size={12}/>{words(ru,"без ордеров","no orders")}</span>
         </div> : null}
-        {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} navigate={navigate}
+        {tab === "now" ? (trading ? <WebNow ru={ru} navigate={navigate} onAskAI={openAIFor}/> : <WorldNow ru={ru} symbol={chartSymbol} onSymbolChange={setChartSymbol} navigate={navigate}
           onChart={asset => {
             setChartSymbol(asset);setChartJumpRevision(x=>x+1);navigate("chart");
           }}
