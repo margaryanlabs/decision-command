@@ -54,6 +54,26 @@
   margin:0;font:500 11px/1.5 var(--font-mono);
   color:var(--foreground);overflow-wrap:anywhere;
 }
+.my-veto-command-v3 .veto-evidence-passport__id-value {
+  display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap;
+}
+.my-veto-command-v3 .veto-evidence-passport__id-value > span:first-child {
+  flex:1 1 85px;min-width:0;overflow-wrap:anywhere;
+}
+.my-veto-command-v3 .veto-evidence-passport__copy {
+  flex:none;display:inline-grid;place-items:center;
+  width:36px;height:36px;margin:-8px -5px -8px 0;
+  border:1px solid rgba(203,219,230,.14);border-radius:9px;
+  color:var(--foreground);background:rgba(255,255,255,.025);
+  cursor:pointer;
+}
+.my-veto-command-v3 .veto-evidence-passport__copy:hover {border-color:var(--primary)}
+.my-veto-command-v3 .veto-evidence-passport__copy:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
+.my-veto-command-v3 .veto-evidence-passport__copy-status {
+  flex-basis:100%;font:500 10px/1.45 var(--font-sans);
+  color:var(--muted-foreground);
+}
+.my-veto-command-v3 .veto-evidence-passport__copy-status:empty {display:none}
 .my-veto-command-v3 .veto-evidence-passport__links {
   display:flex;gap:8px;flex-wrap:wrap;
 }
