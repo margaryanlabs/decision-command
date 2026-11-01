@@ -22,3 +22,20 @@ export function eyeGeometry(size:EyeSize, zoom:number):EyeGeometry {
   );
   return {cx,cy,radius:clamp(base*zoom,24,maxRadius)};
 }
+
+/**
+ * Independent of outer viewport width: the embed can be 300px while a fold
+ * or desktop browser is 900px wide. All layers must share this CSS height.
+ */
+export function compactEyeSurface(measuredWidth:number):EyeSize {
+  const width=Math.max(1,Math.round(Number.isFinite(measuredWidth)?measuredWidth:320));
+  const height=Math.round(Math.min(520,Math.max(265,width<520?width*1.09:width*.82)));
+  return {width,height};
+}
+
+/** Pinch zoom is a UI camera gesture, never a source-data transform. */
+export function pinchEyeZoom(startZoom:number,startDistance:number,currentDistance:number):number {
+  if (![startZoom,startDistance,currentDistance].every(Number.isFinite) ||
+      startDistance <= 0 || currentDistance <= 0) return clamp(startZoom,.76,1.23);
+  return clamp(startZoom*currentDistance/startDistance,.76,1.23);
+}

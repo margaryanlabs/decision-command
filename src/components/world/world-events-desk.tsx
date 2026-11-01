@@ -20,12 +20,12 @@ export const observedUtc = (value:number,ru:boolean)=>new Date(value).toLocaleSt
 })+" UTC";
 
 export function WorldEventsDesk({
-  ru,events,feeds,refreshing,onRefresh,filter,onFilter,selectedEvent,onSelect,
+  ru,events,feeds,refreshing,onRefresh,filter,onFilter,selectedEvent,onSelect,worldOnly=false,
 }:{
   ru:boolean;events:readonly WorldEvent[];feeds:readonly WorldFeedStatus[];
   refreshing:boolean;onRefresh:()=>void;
   filter:EventCategoryFilter;onFilter:(value:EventCategoryFilter)=>void;
-  selectedEvent:WorldEvent|null;onSelect:(value:WorldEvent)=>void;
+  selectedEvent:WorldEvent|null;onSelect:(value:WorldEvent)=>void;worldOnly?:boolean;
 }){
   const [reaction,setReaction]=useState<EyeMarketReaction|null>(null);
   const [symbol,setSymbol]=useState<EyeSpotSymbol>("BTCUSDT");
@@ -138,7 +138,7 @@ export function WorldEventsDesk({
                   <p>{eventMarketResearchLens(selectedEvent.category,ru)}</p>
                   <small>{ru?"Экономическая зависимость не доказана. Даже измеренное движение цены после события не означает причинности или торгового разрешения.":"A measured price movement after an event never proves causality or grants trading permission."}</small>
                 </div>
-                <div className="veto-world-events__impact" id="veto-eye-market-impact" role="region" aria-label={ru?"Измеренные рыночные реакции":"Measured market reaction"}>
+                {!worldOnly ? <div className="veto-world-events__impact" id="veto-eye-market-impact" role="region" aria-label={ru?"Измеренные рыночные реакции":"Measured market reaction"}>
                   <span><Activity size={15} aria-hidden="true"/> MARKET IMPACT EXPLORER · {symbol==="BTCUSDT"?"BTC/USDT":"ETH/USDT"}</span>
                   <p>{ru
                     ?"Проверим цену выбранного актива после времени, когда источник зарегистрировал событие. Это не проверка причинности."
@@ -260,7 +260,7 @@ export function WorldEventsDesk({
                   <small>{ru
                     ?"Показано изменение выбранной цены ПОСЛЕ времени наблюдения, а не экономический эффект события. Только Binance Spot; недоступные свечи не заменяются оценками."
                     :"These are spot-price movements AFTER the observation timestamp, not proven economic effects. Binance Spot only; missing candles are never estimated."}</small>
-                </div>
+                </div> : null}
               </>
             ):(
               <div className="veto-world-events__prompt">

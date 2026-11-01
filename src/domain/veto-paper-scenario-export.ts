@@ -1,0 +1,162 @@
+import { sizeCommandManualTrade, type CommandManualTrade, type CommandSizingPreview } from "./command-trade-workbench.ts";
+
+/** User-created, session-local PAPER hypotheses; never realized or historical trades. */
+export type VetoPaperScenario = {
+  id: number;
+  assumptions: CommandManualTrade;
+  result: CommandSizingPreview;
+};
+
+/** Bound local IDs to leave headroom for future client-only additions. */
+export const MAX_PAPER_SCENARIO_ID=1_000_000;
+
+/**
+ * Allocate a unique, bounded session ID without losing Save availability
+ * after importing an otherwise valid snapshot with ID 1,000,000.
+ * At most eight records are kept, so nine probes always find a free ID.
+ * This is not a trade ID or exchange order identifier.
+ */
+export function allocatePaperScenarioId(
+  journal:readonly Pick<VetoPaperScenario,"id">[],
+  preferred:number,
+):number|null{
+  if(!Array.isArray(journal)||journal.length>8)return null;
+  const seen=new Set<number>();
+  for(const row of journal){
+    if(!row||!Number.isSafeInteger(row.id)||row.id<1||
+      row.id>MAX_PAPER_SCENARIO_ID||seen.has(row.id))return null;
+    seen.add(row.id);
+  }
+  if(seen.size>=8)return null;
+  let candidate=Number.isSafeInteger(preferred)&&preferred>=1&&
+    preferred<=MAX_PAPER_SCENARIO_ID?preferred:1;
+  for(let i=0;i<=seen.size;i++){
+    if(!seen.has(candidate))return candidate;
+    candidate=candidate===MAX_PAPER_SCENARIO_ID?1:candidate+1;
+  }
+  return null;
+}
+
+const COLUMNS = [
+  "record_type", "local_scenario_id", "symbol", "hypothetical_side",
+  "assumed_entry", "assumed_stop", "assumed_target", "assumed_equity_usd",
+  "user_risk_budget_pct", "assumed_round_trip_cost_pct", "user_leverage_cap",
+  "modeled_notional_usd", "modeled_stop_loss_with_costs_usd",
+  "modeled_target_pnl_with_costs_usd", "modeled_net_reward_risk",
+  "modeled_stop_loss_pct_equity", "modeled_risk_budget_exceeded",
+] as const;
+const cleanNumber=(n:number)=>Number.isFinite(n)&&Math.abs(n)<=1e12;
+const isSafeSymbol=(s:string)=>/^[A-Z0-9][A-Z0-9/_-]{1,19}$/.test(s);
+
+/**
+ * No external market sources, service calls, CSV formulas, or fabricated P&L.
+ * Returns null for malformed or unsupported snapshots rather than exporting
+ * partial/possibly misleading financial projections.
+ */
+export function serializePaperScenariosCsv(
+  journal: readonly VetoPaperScenario[],
+): string | null {
+  if (!Array.isArray(journal) || journal.length===0 || journal.length>8) return null;
+  const ids=new Set<number>();
+  const rows:string[]=[COLUMNS.join(",")];
+  for (const item of journal) {
+    if (!item || !Number.isSafeInteger(item.id) || item.id<1 || item.id>MAX_PAPER_SCENARIO_ID || ids.has(item.id)) return null;
+    ids.add(item.id);
+    const a=item.assumptions,r=item.result;
+    if (!a || !r || r.status!=="HYPOTHETICAL_REVIEW" ||
+      !isSafeSymbol(a.symbol) || a.symbol!==r.symbol ||
+      !["LONG","SHORT"].includes(a.side) || a.side!==r.side ||
+      typeof r.budgetExceeded!=="boolean") return null;
+    const nums=[
+      a.entry,a.stop,a.target,a.equityUsd,a.budgetPct,a.roundTripCostPct,a.leverageCap,
+      r.notionalUsd,r.worstStopLossUsd,r.netTargetGainUsd,r.rrAfterAssumedCosts,
+      r.modeledLossPctEquity,
+    ];
+    if (!nums.every(cleanNumber) || a.entry<=0 || a.stop<=0 || a.target<=0 ||
+      a.equityUsd<=0 || a.budgetPct<=0 || a.budgetPct>10 ||
+      a.roundTripCostPct<0 || a.roundTripCostPct>20 ||
+      ![1,2,3,5,10].includes(a.leverageCap) ||
+      r.notionalUsd<=0 || r.worstStopLossUsd<=0 ||
+      r.modeledLossPctEquity<0) return null;
+    if (a.side==="LONG" ?
+      a.stop>=a.entry || a.target<=a.entry :
+      a.stop<=a.entry || a.target>=a.entry) return null;
+    // Recompute from the canonical Risk Desk equations. Trust no stored
+    // projection, even one that has plausible-looking numbers and a label.
+    // This also prevents CSV exports of stale/out-of-sync formula snapshots.
+    const verified=sizeCommandManualTrade(a);
+    if (!verified || [
+      "notionalUsd","worstStopLossUsd","netTargetGainUsd",
+      "rrAfterAssumedCosts","modeledLossPctEquity",
+      "indicativeMarginUsd","budgetUsd","grossStopLossUsd",
+      "stopDistancePct","targetDistancePct","quantity",
+    ].some(field=>r[field as keyof CommandSizingPreview]!==verified[field as keyof CommandSizingPreview]) ||
+      r.budgetExceeded!==verified.budgetExceeded ||
+      r.limitedBy!==verified.limitedBy ||
+      r.status!==verified.status) return null;
+    rows.push([
+      "HYPOTHETICAL_NOT_EXECUTED",item.id,a.symbol,a.side,
+      a.entry,a.stop,a.target,a.equityUsd,a.budgetPct,a.roundTripCostPct,
+      a.leverageCap,r.notionalUsd,r.worstStopLossUsd,r.netTargetGainUsd,
+      r.rrAfterAssumedCosts,r.modeledLossPctEquity,
+      r.budgetExceeded?"true":"false",
+    ].join(","));
+  }
+  // CRLF for spreadsheet compatibility; all cells are safe numbers or
+  // fixed/allowlisted ASCII tokens, never user-provided formulas.
+  return rows.join("\r\n")+"\r\n";
+}
+
+
+/** Only imports the exact VETO CSV generated by the local Paper Scenario Lab.
+ * Files are plain numeric snapshots, not exchange fills or signed evidence.
+ * Recalculate every row from the original Risk Desk; never trust imported P&L.
+ */
+export function parsePaperScenariosCsv(input:string):VetoPaperScenario[]|null{
+ if(typeof input!=="string"||input.length===0||input.length>32_768)return null;
+ const csv=input.startsWith("\uFEFF")?input.slice(1):input;
+ // Accept CRLF or LF produced by text editors, but not embedded fields,
+ // quoted CSV, binary payloads, unknown columns or unbounded rows.
+ if(csv.includes("\0")||csv.includes("\r")&&!csv.includes("\r\n")||
+    csv.replace(/\r\n/g,"").includes("\r"))return null;
+ const lines=csv.trimEnd().split(/\r?\n/);
+ if(lines.length<2||lines.length>9||lines[0]!==COLUMNS.join(","))return null;
+ const entries:VetoPaperScenario[]=[];
+ const ids=new Set<number>();
+ const numberField=(text:string):number|null=>{
+  if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text))return null;
+  const parsed=Number(text);
+  return Number.isFinite(parsed)?parsed:null;
+ };
+ for(const line of lines.slice(1)){
+  if(line.length===0||line.includes('"'))return null;
+  const cols=line.split(",");
+  if(cols.length!==COLUMNS.length||cols[0]!=="HYPOTHETICAL_NOT_EXECUTED")return null;
+  const id=numberField(cols[1]!);
+  if(id===null||!Number.isSafeInteger(id)||id<1||id>MAX_PAPER_SCENARIO_ID||ids.has(id))return null;
+  ids.add(id);
+  const symbol=cols[2]!,side=cols[3]!;
+  if(!isSafeSymbol(symbol)||(side!=="LONG"&&side!=="SHORT"))return null;
+  const v=cols.slice(4,16).map(numberField);
+  if(v.length!==12||v.some(n=>n===null))return null;
+  const [
+   entry,stop,target,equityUsd,budgetPct,roundTripCostPct,leverageCap,
+   notionalUsd,worstStopLossUsd,netTargetGainUsd,rrAfterAssumedCosts,modeledLossPctEquity,
+  ]=v as [number,number,number,number,number,number,number,number,number,number,number,number];
+  const assumptions:CommandManualTrade={
+   symbol,side,entry,stop,target,equityUsd,budgetPct,
+   roundTripCostPct,leverageCap,
+  };
+  const calculated=sizeCommandManualTrade(assumptions);
+  if(!calculated || cols[16]!==String(calculated.budgetExceeded) ||
+     calculated.notionalUsd!==notionalUsd ||
+     calculated.worstStopLossUsd!==worstStopLossUsd ||
+     calculated.netTargetGainUsd!==netTargetGainUsd ||
+     calculated.rrAfterAssumedCosts!==rrAfterAssumedCosts ||
+     calculated.modeledLossPctEquity!==modeledLossPctEquity)return null;
+  entries.push({id,assumptions,result:calculated});
+ }
+ // Final independent round-trip integrity check: importer cannot accept
+ // a projection that its own exporter would subsequently refuse.
+ return serializePaperScenariosCsv(entries)?entries:null;
+}

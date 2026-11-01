@@ -1,0 +1,108 @@
+.vc-paper-lab{min-width:0;display:grid;gap:16px;border-radius:20px;
+ padding:20px;border:1px solid rgba(226,157,139,.2);
+ background:linear-gradient(145deg,#1d1d25,#111318);color:#ece9ec}
+.vc-paper-lab__header{display:flex;gap:12px;align-items:start;min-width:0}
+.vc-paper-lab__header>svg{flex:0 0 auto;color:#e5a28f}
+.vc-paper-lab__header>div{min-width:0}
+.vc-paper-lab__header small{color:#cba094;font-size:9px;letter-spacing:.1em;font-weight:800}
+.vc-paper-lab__header h3{font-size:19px;margin:6px 0 9px;color:#f7f1ed}
+.vc-paper-lab__header p,.vc-paper-lab__caution{font-size:11px;color:#aaa6af;line-height:1.7;margin:0}
+.vc-paper-lab__boundary{display:flex;gap:9px;align-items:start;line-height:1.55;
+ padding:12px;border:1px solid rgba(252,193,172,.12);border-radius:12px;
+ background:rgba(232,151,136,.04);font-size:11px;color:#d6b4a9}
+.vc-paper-lab__boundary svg{flex:0 0 auto}
+.vc-paper-lab__choice{display:flex;gap:8px}
+.vc-paper-lab__choice button{flex:1;min-height:45px;border:1px solid rgba(255,255,255,.12);
+ background:#272730;color:#aeb0b9;border-radius:12px;font-weight:750}
+.vc-paper-lab__choice button[aria-pressed="true"]{background:#493038;color:#f6c7b8;border-color:rgba(236,170,150,.35)}
+.vc-paper-lab__fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vc-paper-lab__field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.vc-paper-lab__field span{font-size:10px;color:#b5b2bd;line-height:1.4}
+.vc-paper-lab__field :is(input,select){width:100%;min-width:0;min-height:45px;padding:9px 12px;
+ border:1px solid rgba(255,255,255,.14);border-radius:11px;background:#111319;
+ color:#f8f2f2;font-size:16px}
+.vc-paper-lab__results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vc-paper-lab__results>div{min-width:0;display:grid;gap:8px;background:#24242b;border:1px solid rgba(255,255,255,.08);
+ padding:15px 12px;border-radius:12px}
+.vc-paper-lab__results small{font-size:10px;line-height:1.5;color:#aeb0b9}
+.vc-paper-lab__results strong{font-size:17px;color:#eee7e6;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.vc-paper-lab__results strong.loss{color:#ffb4a3}
+.vc-paper-lab__risk,.vc-paper-lab__empty{display:flex;gap:10px;align-items:start;padding:12px 13px;
+ border:1px solid rgba(255,255,255,.1);border-radius:12px;color:#bdb9c0;
+ font-size:11px;line-height:1.6;background:#1a1b21}
+.vc-paper-lab__risk svg,.vc-paper-lab__empty svg{flex:0 0 auto}
+.vc-paper-lab__risk[data-exceeded="true"]{border-color:rgba(255,123,104,.36);color:#ffd2be}
+.vc-paper-lab__save{display:flex;gap:8px;align-items:center;justify-content:center;
+ min-height:46px;border:1px solid rgba(255,205,185,.2);border-radius:12px;
+ background:#d7a091;color:#25191a;font-size:11px;font-weight:800}
+.vc-paper-lab__save small{margin-left:auto;padding:0 12px}
+.vc-paper-lab__save:disabled{opacity:.5}
+.vc-paper-lab__journal{display:grid;gap:10px;border-top:1px solid rgba(255,255,255,.09);padding-top:14px}
+.vc-paper-lab__journal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.vc-paper-lab__journal-head strong{display:inline-flex;align-items:center;gap:7px;font-size:12px}
+.vc-paper-lab__journal-head button,.vc-paper-lab__journal li button{border:0;
+ min-height:44px;min-width:44px;background:transparent;color:#dfa696;display:inline-flex;
+ justify-content:center;align-items:center;gap:5px;font-size:10px}
+.vc-paper-lab__journal ol{display:grid;gap:8px;list-style:none;padding:0;margin:0}
+.vc-paper-lab__journal li{display:grid;gap:7px;padding:8px 12px 12px;
+ background:#1b1c23;border:1px solid rgba(255,255,255,.08);border-radius:12px}
+.vc-paper-lab__journal li>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.vc-paper-lab__journal li span{color:#ded2d4;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.vc-paper-lab__journal li small{color:#9f9ca6;font-size:10px}
+.vc-paper-lab__journal>p{font-size:11px;line-height:1.6;color:#999aa6;margin:0}
+.vc-paper-lab :is(button,input,select):focus-visible{outline:2px solid #ffc0ad;outline-offset:2px}
+@media(max-width:430px){.vc-paper-lab{padding:15px}.vc-paper-lab__fields{grid-template-columns:1fr}
+ .vc-paper-lab__results strong{font-size:15px}}
+
+/* Hypotheses only: comparison is descriptive, no simulated win rate. */
+.vc-paper-lab__journal-actions{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.vc-paper-lab__journal-actions button{white-space:nowrap;padding:0 9px}
+.vc-paper-lab__journal-actions button.vc-paper-lab__download{color:#f0c3b3}
+.vc-paper-lab__comparison{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+ border:1px solid rgba(255,255,255,.11);border-radius:13px;
+ scrollbar-width:thin;scrollbar-color:#66515d #181920}
+.vc-paper-lab__comparison:focus-visible{outline:2px solid #f7bca8;outline-offset:2px}
+.vc-paper-lab__comparison table{border-collapse:collapse;width:100%;min-width:570px;
+ font-size:11px;text-align:left;font-variant-numeric:tabular-nums}
+.vc-paper-lab__comparison caption{text-align:left;padding:11px 13px;
+ color:#dac7c4;caption-side:top;font-size:11px;font-weight:710;
+ background:#24242b}
+.vc-paper-lab__comparison th,.vc-paper-lab__comparison td{
+ padding:11px 12px;border-top:1px solid rgba(255,255,255,.085);
+ color:#d6d2da;white-space:nowrap}
+.vc-paper-lab__comparison thead th{font-size:9px;letter-spacing:.02em;
+ color:#a7a3ad;background:#24232b;font-weight:700}
+.vc-paper-lab__comparison tbody th{color:#f0cabc;font-weight:760}
+.vc-paper-lab__comparison tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
+.vc-paper-lab__export-error{margin:0;color:#ffc1ae;font-size:11px;line-height:1.6}
+@media(max-width:430px){.vc-paper-lab__journal-head{align-items:flex-start;flex-wrap:wrap}
+ .vc-paper-lab__journal-actions{width:100%;justify-content:flex-end}}
+
+/* Explicit local CSV restore. No background upload or account sync. */
+.vc-paper-lab__journal-actions button.vc-paper-lab__import{
+ color:#efbfb1;border:1px solid rgba(232,172,150,.21);
+ border-radius:11px;background:rgba(218,147,127,.075)
+}
+.vc-paper-lab__journal-actions button.vc-paper-lab__import:hover{
+ background:rgba(218,147,127,.16)
+}
+.vc-paper-lab__import-success{
+ margin:0;padding:9px 12px;border:1px solid rgba(255,255,255,.12);
+ border-radius:11px;background:#22232b;color:#daccc9;
+ font-size:11px;line-height:1.55
+}
+
+/* Editing reloads only user assumptions into the form, not the saved snapshot.
+ * Saved scenarios remain immutable; no exchange order or write is performed. */
+.vc-paper-lab__record-actions{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.vc-paper-lab__record-actions .vc-paper-lab__load{
+ color:#efbfaf;font-size:10px;min-width:75px;border-radius:10px;
+ padding:0 9px;border:1px solid rgba(239,191,175,.18);
+ background:rgba(239,191,175,.055)
+}
+.vc-paper-lab__record-actions .vc-paper-lab__load:hover{
+ background:rgba(239,191,175,.13)
+}
+.vc-paper-lab__record-actions .vc-paper-lab__load span{font-size:10px;color:inherit}
+@media(max-width:355px){.vc-paper-lab__record-actions .vc-paper-lab__load span{display:none}
+ .vc-paper-lab__record-actions .vc-paper-lab__load{min-width:44px}}

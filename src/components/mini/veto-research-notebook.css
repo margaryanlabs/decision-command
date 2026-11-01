@@ -1,0 +1,75 @@
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook{
+  display:grid;gap:14px;min-width:0;padding:19px;
+  border:1px solid rgba(227,161,148,.18);border-radius:19px;
+  background:linear-gradient(150deg,#1d1d25,#13141a);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__header{display:flex;align-items:start;gap:12px}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__icon{
+  flex:0 0 43px;height:43px;border-radius:13px;background:rgba(233,158,142,.1);
+  display:grid;place-items:center;color:#eab09c
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__header>div:last-child{min-width:0}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__header small{
+  color:#cb988f;letter-spacing:.11em;font-size:9px;font-weight:740
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__header h3{font-size:18px;color:#f5eeed;margin:7px 0}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__header p,
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__empty{
+  color:#aaa4b1;font-size:11px;line-height:1.65;margin:0
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__scope{
+  display:flex;align-items:start;gap:8px;color:#bcb0b6;font-size:10px;line-height:1.55;
+  border-top:1px solid rgba(255,255,255,.07);padding-top:12px
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__scope svg{flex-shrink:0}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__topics{display:flex;gap:7px;flex-wrap:wrap}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__topics button{
+  min-height:44px;padding:8px 14px;background:#29272e;color:#bdb4bd;
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;font-size:11px
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__topics button[aria-pressed="true"]{
+  color:#f7c5b7;background:#3b2a2e;border-color:rgba(234,159,139,.4)
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__entry{display:grid;gap:8px;min-width:0}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__entry span{color:#e5dbe0;font-size:11px;font-weight:680}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__entry textarea{
+  width:100%;min-width:0;resize:vertical;min-height:85px;
+  padding:12px;border-radius:13px;background:#111319;
+  border:1px solid rgba(255,255,255,.17);
+  color:#f5f1f1;font-size:16px;line-height:1.45;font-family:inherit
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__add{
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;
+  border:1px solid rgba(246,185,166,.3);border-radius:12px;
+  background:#b47d70;color:#1c1216;font-weight:760;font-size:12px
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__add small{margin-left:auto;padding-right:13px}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__records{display:grid;gap:10px}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__list-title,
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__records li>div{
+  display:flex;justify-content:space-between;align-items:center;gap:10px
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__list-title{font-size:11px;color:#e8e0e1}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__list-title button,
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__records li button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;min-width:44px;border:0;background:transparent;color:#d1a99e;font-size:10px
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__records ol{
+  list-style:none;display:grid;gap:8px;margin:0;padding:0
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__records li{
+  min-width:0;border:1px solid rgba(255,255,255,.1);border-radius:12px;
+  background:#181920;padding:5px 12px 12px
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__records li span{
+  color:#bb9897;font-size:9px;letter-spacing:.045em
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook__records li p{
+  color:#ded7dc;margin:0;font-size:12px;line-height:1.6;
+  white-space:pre-wrap;overflow-wrap:anywhere
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook :is(button,textarea):focus-visible{
+  outline:2px solid #f6b9a6;outline-offset:2px
+}
+@media(max-width:355px){.vc-mini[data-veto-surface="TELEGRAM"] .vc-notebook{padding:14px}}

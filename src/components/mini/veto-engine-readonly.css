@@ -1,0 +1,41 @@
+.vc-engine{display:grid;gap:12px;min-width:0;border:1px solid rgba(249,145,129,.2);
+ border-radius:17px;background:linear-gradient(145deg,#221c22,#15171c);
+ color:#f6f2f3;padding:16px}
+.vc-engine__header{display:flex;align-items:center;gap:10px;min-width:0}
+.vc-engine__icon{height:36px;width:36px;flex:0 0 36px;display:grid;place-items:center;
+ border-radius:10px;background:rgba(255,145,124,.1);color:#f09f8e}
+.vc-engine__header>span:nth-child(2){display:grid;gap:5px;min-width:0;flex:1}
+.vc-engine__header strong{font-size:12px;letter-spacing:.6px}
+.vc-engine__header small{font-size:9px;color:#a8a4ad;line-height:1.5}
+.vc-engine__header>button{flex:0 0 38px;min-height:38px;display:grid;place-items:center;
+ border:1px solid rgba(255,255,255,.13);border-radius:10px;background:#29242a;color:#f3a191}
+.vc-engine__header>button:disabled{opacity:.5}
+.vc-engine__status{display:flex;align-items:center;gap:7px;padding:11px 12px;border-radius:11px;
+ background:rgba(255,255,255,.036);border:1px solid rgba(255,255,255,.07);color:#bdb8c1}
+.vc-engine__status strong{font-size:10px;letter-spacing:.5px}
+.vc-engine__status[data-state="OBSERVED"]{color:#92d3c5}
+.vc-engine__status[data-state="DEGRADED"]{color:#f6c19b}
+.vc-engine__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vc-engine__grid>div{display:flex;flex-direction:column;gap:6px;min-width:0;
+ border:1px solid rgba(255,255,255,.09);background:#1b1d23;padding:12px;border-radius:12px}
+.vc-engine__grid span{font-size:9px;letter-spacing:.5px;color:#a9a5b0}
+.vc-engine__grid b{font-size:12px;overflow-wrap:anywhere}
+.vc-engine__grid small{font-size:9px;line-height:1.6;color:#a5a4ad;overflow-wrap:anywhere}
+.vc-engine__publication{display:block;margin:0;color:#eac5b9;font-size:10px;line-height:1.75;
+ border-left:2px solid #e69b85;padding:10px 12px;background:rgba(255,145,125,.05)}
+.vc-engine__publication svg{display:inline-block;vertical-align:middle;margin-right:6px}
+.vc-engine__foot{display:flex;align-items:flex-start;gap:8px;color:#aba6ae;font-size:10px;line-height:1.6}
+.vc-engine__foot svg{flex-shrink:0;margin-top:1px}
+.vc-engine__disclaimer{margin:0;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);
+ color:#8e919b;line-height:1.65;font-size:10px}
+@media(max-width:350px){.vc-engine{padding:12px}.vc-engine__grid{gap:6px}.vc-engine__grid>div{padding:9px}}
+
+/* Offline VETO CORE communicates a real dependency, not fake market state. */
+.vc-engine__standby{display:flex;gap:13px;align-items:flex-start;padding:17px 14px;
+ border:1px dashed rgba(220,151,135,.2);border-radius:14px;background:rgba(255,255,255,.018)}
+.vc-engine__standby-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;
+ border-radius:12px;color:#c5a7a0;background:rgba(223,153,137,.075)}
+.vc-engine__standby>div{min-width:0}
+.vc-engine__standby strong{display:block;font-size:12px;color:#e8dcd9;line-height:1.5}
+.vc-engine__standby p{margin:8px 0 10px;color:#aaa4ac;font-size:11px;line-height:1.7}
+.vc-engine__standby small{display:block;color:#8c8e9c;font-size:10px;line-height:1.55}

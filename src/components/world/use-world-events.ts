@@ -27,18 +27,30 @@ export type WorldEventsClientState = WorldEventsSnapshot & {
   refreshing:boolean;
   refresh:()=>void;
 };
-export function useWorldEvents(): WorldEventsClientState {
+export function useWorldEvents(enabled=true): WorldEventsClientState {
   const [snapshot,setSnapshot]=useState<WorldEventsSnapshot>({events:[],feeds:emptyFeeds()});
-  const [refreshing,setRefreshing]=useState(true);
+  const [refreshing,setRefreshing]=useState(enabled);
   const [revision,setRevision]=useState(0);
   const refresh=useCallback(()=>setRevision(x=>x+1),[]);
   useEffect(()=>{
-    let alive=true;
-    const c=new AbortController();
+    // In the Telegram AI chat, do not fetch NASA/USGS for engine-only questions.
+    if(!enabled){
+      // Drop previous topic evidence when disabled. Existing EYE callers still
+      // keep verified observations visible during an ordinary refresh.
+      setSnapshot({events:[],feeds:emptyFeeds()});
+      setRefreshing(false);return;
+    }
+    let alive=true,inFlight=false;
+    let activeController:AbortController|null=null;
     let deadline:ReturnType<typeof setTimeout>|null=null;
     const poll=async()=>{
-      // Keep the last verified observations visible *during* a refresh.
-      // If both fresh reads fail, clear the evidence (never fake live status).
+      // Do not poll a hidden Eye, overlap requests, or reuse a previously
+      // aborted controller. Every source attempt gets its own cancellation.
+      if(!alive||inFlight||document.visibilityState==="hidden")return;
+      inFlight=true;
+      const c=new AbortController();
+      activeController=c;
+      // Keep last verified observations visible only during a refresh.
       if(alive)setRefreshing(true);
       try {
         let server:WorldEventsSnapshot|null=null;
@@ -49,8 +61,10 @@ export function useWorldEvents(): WorldEventsClientState {
               deadline=setTimeout(()=>resolve(null),11_000);
             }),
           ]);
-        } finally {if(deadline!==null)clearTimeout(deadline);}
-        if(!alive)return;
+        } finally {
+          if(deadline!==null){clearTimeout(deadline);deadline=null;}
+        }
+        if(!alive||document.visibilityState==="hidden")return;
         if(server && server.feeds.some(f=>f.state==="ready")){
           // First-party ingestion avoids mobile browser CORS failures.
           setSnapshot(server);
@@ -65,7 +79,7 @@ export function useWorldEvents(): WorldEventsClientState {
             getJson(WORLD_NASA_URL,"events",c.signal),
             getJson(WORLD_USGS_URL,"features",c.signal),
           ]);
-          if(!alive)return;
+          if(!alive||document.visibilityState==="hidden")return;
           const nasa=jobs[0]?.status==="fulfilled"?normalizeNasaEvents(jobs[0].value,now):[];
           const usgs=jobs[1]?.status==="fulfilled"?normalizeUsgsEvents(jobs[1].value,now):[];
           const browserFeeds:WorldFeedStatus[]=[
@@ -87,15 +101,30 @@ export function useWorldEvents(): WorldEventsClientState {
           ],
         });
       } finally {
+        if(activeController===c)activeController=null;
+        inFlight=false;
         if(alive)setRefreshing(false);
       }
     };
     void poll();
     const interval=window.setInterval(()=>{void poll();},POLL_MS);
-    return()=>{
-      alive=false;c.abort();if(deadline!==null)clearTimeout(deadline);
-      window.clearInterval(interval);
+    const onVisibility=()=>{
+      if(document.visibilityState==="hidden"){
+        activeController?.abort();
+        return;
+      }
+      // The previous in-flight request belongs to a canceled lifecycle.
+      // React cleanup aborts it and the new effect fetches fresh evidence.
+      refresh();
     };
-  },[revision]);
+    document.addEventListener("visibilitychange",onVisibility);
+    return()=>{
+      alive=false;
+      activeController?.abort();
+      if(deadline!==null)clearTimeout(deadline);
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange",onVisibility);
+    };
+  },[revision,enabled]);
   return {...snapshot,refreshing,refresh};
 }
