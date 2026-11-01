@@ -44,6 +44,20 @@ class TestOfflineRiskEvaluation(unittest.TestCase):
         self.assertLess(result["split"]["validation_first_asof_utc"],
                         result["split"]["test_first_asof_utc"])
 
+    def test_validation_and_test_asof_are_closed_bar_times(self):
+        # Raw timestamps are opens; a model only sees bar features after close.
+        result = self.report["split"]
+        train_end = int(N * .6) - 1
+        valid_end = int(N * .8) - 1
+        self.assertEqual(
+            datetime.fromisoformat(result["validation_first_asof_utc"]),
+            START + timedelta(hours=train_end + 2),
+        )
+        self.assertEqual(
+            datetime.fromisoformat(result["test_first_asof_utc"]),
+            START + timedelta(hours=valid_end + 2),
+        )
+
     def test_full_four_feature_and_strong_range_only_baseline(self):
         result = self.report
         for key in ("four", "range", "constant"):
