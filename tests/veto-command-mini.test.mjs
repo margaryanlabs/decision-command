@@ -1675,6 +1675,9 @@ test("Real VETO Eye pauses work in background and recovers Android WebGL loss wi
  assert.match(eye,/event\.preventDefault\(\)/);
  assert.match(eye,/gpu\.current=null;\s*setWebglLost\(true\)/);
  assert.match(eye,/setWebglEpoch\(value=>value\+1\)/);
+ assert.match(eye,/if\(renderer\)setWebglLost\(false\)/);
+ const restore=eye.slice(eye.indexOf("const onRestored=()=>"),eye.indexOf('element.addEventListener("webglcontextlost"'));
+ assert.doesNotMatch(restore,/setWebglLost\(false\)/);
  assert.match(eye,/\[imagery,webglEpoch\]/);
  assert.match(eye,/visibility:webglLost\?"hidden":"visible"/);
  assert.match(eye,/document\.visibilityState==="hidden"/);
