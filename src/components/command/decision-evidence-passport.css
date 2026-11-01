@@ -1,0 +1,82 @@
+/* VETO Command / audited evidence passport. Route-scoped, no animated status. */
+.my-veto-command-v3 .veto-evidence-passport {
+  overflow: hidden;
+  border: 1px solid rgba(203,219,230,.12);
+  border-radius: 14px;
+  background: linear-gradient(110deg,rgba(14,19,24,.96),rgba(10,13,17,.95));
+}
+.my-veto-command-v3 .veto-evidence-passport__summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  min-height: 58px; padding: 12px 16px; cursor: pointer; list-style: none;
+}
+.my-veto-command-v3 .veto-evidence-passport__summary::-webkit-details-marker {display:none}
+.my-veto-command-v3 .veto-evidence-passport__summary:focus-visible,
+.my-veto-command-v3 .veto-evidence-passport__links :is(a):focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 3px;
+}
+.my-veto-command-v3 .veto-evidence-passport__identity {
+  display: flex; align-items: center; gap: 11px; min-width: 0;
+}
+.my-veto-command-v3 .veto-evidence-passport__identity > svg {flex-shrink:0;color:var(--primary)}
+.my-veto-command-v3 .veto-evidence-passport__identity > span {display:grid;gap:2px;min-width:0}
+.my-veto-command-v3 .veto-evidence-passport__identity strong {
+  font-size: 12px; font-weight: 650; letter-spacing:.015em;
+}
+.my-veto-command-v3 .veto-evidence-passport__identity small {
+  font-size: 10px; color: var(--muted-foreground);
+}
+.my-veto-command-v3 .veto-evidence-passport__status {
+  display:inline-flex;flex-shrink:0;align-items:center;gap:7px;
+  color:var(--muted-foreground);font-size:10px;letter-spacing:.025em;
+}
+.my-veto-command-v3 .veto-evidence-passport__dot {
+  width:6px;height:6px;border-radius:50%;background:var(--muted-foreground);
+}
+.my-veto-command-v3 .veto-evidence-passport[data-current="true"] .veto-evidence-passport__dot {background:var(--pos)}
+.my-veto-command-v3 .veto-evidence-passport__body {
+  display:grid;gap:14px;padding:13px 16px 17px;border-top:1px solid rgba(203,219,230,.09);
+}
+.my-veto-command-v3 .veto-evidence-passport__caveat {
+  margin:0;color:var(--muted-foreground);font-size:11px;line-height:1.65;
+}
+.my-veto-command-v3 .veto-evidence-passport__fields {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;
+}
+.my-veto-command-v3 .veto-evidence-passport__fields > div {
+  min-width:0;border:1px solid rgba(203,219,230,.085);
+  border-radius:10px;padding:10px 11px;background:rgba(255,255,255,.018);
+}
+.my-veto-command-v3 .veto-evidence-passport__fields dt {
+  display:flex;align-items:center;gap:6px;color:var(--muted-foreground);
+  font-size:10px;margin-bottom:8px;
+}
+.my-veto-command-v3 .veto-evidence-passport__fields dd {
+  margin:0;font:500 11px/1.5 var(--font-mono);
+  color:var(--foreground);overflow-wrap:anywhere;
+}
+.my-veto-command-v3 .veto-evidence-passport__links {
+  display:flex;gap:8px;flex-wrap:wrap;
+}
+.my-veto-command-v3 .veto-evidence-passport__links a {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:38px;padding:0 11px;border:1px solid rgba(203,219,230,.13);
+  border-radius:9px;color:var(--foreground);font-size:11px;
+}
+.my-veto-command-v3 .veto-evidence-passport__links a:hover {border-color:var(--primary)}
+@media (max-width:780px) {
+ .my-veto-command-v3 .veto-evidence-passport__fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:480px) {
+ .my-veto-command-v3 .veto-evidence-passport__summary {align-items:flex-start;flex-direction:column}
+ .my-veto-command-v3 .veto-evidence-passport__fields {grid-template-columns:minmax(0,1fr)}
+ .my-veto-command-v3 .veto-evidence-passport__links a {flex:1 1 100%}
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-evidence-passport {
+  background:var(--card);border-color:var(--border);color:var(--foreground);
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-evidence-passport__fields > div {
+  background:var(--surface);border-color:var(--border);
+}
+@media (prefers-reduced-motion: reduce) {
+ .my-veto-command-v3 .veto-evidence-passport * {animation:none;transition:none}
+}
