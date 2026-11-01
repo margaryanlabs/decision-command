@@ -33,6 +33,10 @@ python3 -m veto_intelligence.offline_reproduce \
 python3 -m veto_intelligence.offline_walk_forward \
   --input-dir "$SOURCE_DIR" --out "$STAGE/walkforward-python.json" \
   > "$STAGE/walkforward.stdout.json"
+python3 -m veto_intelligence.offline_parity \
+  --python "$STAGE/walkforward-python.json" \
+  --js "$SOURCE_DIR/walkforward_js_crosscheck.json" \
+  --out "$STAGE/parity.json" > "$STAGE/parity.stdout.json"
 python3 -m veto_intelligence.offline_research_gate \
   --diagnostic "$SOURCE_DIR/walkforward_js_crosscheck.json" \
   --archive-dir "$SOURCE_DIR" --out "$STAGE/governance.json" \
@@ -44,12 +48,15 @@ p = Path(sys.argv[1])
 held = json.loads((p / "holdout.json").read_text())
 walk = json.loads((p / "walkforward-python.json").read_text())
 gate = json.loads((p / "governance.json").read_text())
+parity = json.loads((p / "parity.json").read_text())
 if held.get("validated_alpha") or held.get("production_trading_enabled"):
     raise SystemExit("Research holdout incorrectly claims production authority")
 if walk.get("validated_alpha") or walk.get("trading_enabled"):
     raise SystemExit("Research walk-forward incorrectly claims production authority")
 if gate.get("trading_admission") != "DENIED" or gate.get("model_promotion_allowed") is not False:
     raise SystemExit("Research governance did not reject trading admission")
+if parity.get("parity") != "PASS_WITHIN_1E-7" or parity.get("trading_admission") != "DENIED":
+    raise SystemExit("Cross-engine research parity did not pass")
 print("VETO ZERO frozen research package: complete, historical research only")
 PY
 mkdir -p "$(dirname "$DEST")"
