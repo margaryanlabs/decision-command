@@ -55,8 +55,9 @@ test("one command verdict and a non-invasive, inspectable source passport", () =
   const css = read("src/components/command/decision-evidence-passport.css");
   assert.match(strip, /isCurrentDecision\(snapshot, now\)/);
   assert.match(shell, /pathname !== "\/app"/);
-  assert.match(experience, /<DecisionEvidencePassport snapshot=\{snapshot\} current=\{decisionCurrent\} \/>/);
+  assert.match(experience, /<DecisionEvidencePassport snapshot=\{snapshot\} current=\{decisionCurrent\} onInspectSources=\{\(\) => setOpenDetail\("evidence"\)\} \/>/);
   assert.match(passport, /projectDecisionPassport\(snapshot, current\)/);
+  assert.match(passport, /onClick=\{onInspectSources\}/);
   assert.match(passport, /const passportCurrent = passport\.status === "CURRENT"/);
   assert.match(passport, /data-current=\{passportCurrent \? "true" : "false"\}/);
   assert.doesNotMatch(passport, /\{current\s*\?/);
