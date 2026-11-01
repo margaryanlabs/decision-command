@@ -1502,7 +1502,7 @@ test("research notebook and paper lab keep distinct IDs under rapid actions",()=
  assert.match(researchNotebook,/setRecords\(prev=>prev\.length>=MAX_NOTES\?prev:/);
  assert.match(paperScenarioLab,/import \{ useMemo, useRef, useState \} from "react"/);
  assert.match(paperScenarioLab,/const nextId=useRef\(1\)/);
- assert.match(paperScenarioLab,/const id=nextId\.current\+\+/);
+ assert.match(paperScenarioLab,/const id=allocatePaperScenarioId\(journal,nextId\.current\)/);
  assert.match(paperScenarioLab,/setJournal\(prev=>prev\.length>=MAX_SCENARIOS\?prev:/);
  assert.doesNotMatch(paperScenarioLab,/setNextId\(x=>x\+1\)/);
  assert.doesNotMatch(researchNotebook,/setNextId\(id=>id\+1\)/);
@@ -1539,7 +1539,7 @@ test("WEB Paper Scenario Lab restores only a user-selected validated local CSV",
  assert.match(paperScenarioLab,/onClick=\{\(\)=>fileInput\.current\?\.click\(\)\}/);
  assert.match(paperScenarioLab,/if\(journalRef\.current\.length>0 && !window\.confirm/);
  assert.match(paperScenarioLab,/setJournal\(rows\)/);
- assert.match(paperScenarioLab,/nextId\.current=Math\.max\(\.\.\.rows\.map\(item=>item\.id\)\)\+1/);
+ assert.match(paperScenarioLab,/nextId\.current=highestId===MAX_PAPER_SCENARIO_ID\?1:highestId\+1/);
  assert.match(paperScenarioLab,/Импорт отклонён: файл повреждён/);
  assert.match(paperScenarioLab,/Восстановлено сценариев/);
  assert.match(paperScenarioLabCss,/\.vc-paper-lab__import-success/);
@@ -1557,11 +1557,24 @@ test("Paper Lab reuses saved assumptions non-destructively and bounds client ID 
  assert.match(paperScenarioLab,/setStop\(String\(a\.stop\)\);setTarget\(String\(a\.target\)\)/);
  assert.match(paperScenarioLab,/setCost\(String\(a\.roundTripCostPct\)\);setLeverage\(String\(a\.leverageCap\)\)/);
  assert.match(paperScenarioLab,/loadScenario\(item\)/);
- assert.match(paperScenarioLab,/nextId\.current>MAX_PAPER_SCENARIO_ID/);
+ assert.match(paperScenarioLab,/allocatePaperScenarioId\(journal,nextId\.current\)===null/);
  assert.match(paperScenarioLab,/const request=\+\+importRequest\.current/);
  assert.match(paperScenarioLab,/if\(request!==importRequest\.current\)return/);
  assert.match(paperScenarioLab,/if\(journalRef\.current\.length>0 && !window\.confirm/);
  assert.match(paperScenarioLabCss,/\.vc-paper-lab__record-actions/);
  assert.match(paperScenarioLabCss,/\.vc-paper-lab__load/);
  assert.doesNotMatch(paperScenarioLab,/submitOrder\(|placeOrder\(|fetch\(|localStorage|sessionStorage/);
+});
+
+
+test("Paper saved-scenario allocator rotates safely after imported maximum IDs",()=>{
+ const model=readFileSync(new URL("../src/domain/veto-paper-scenario-export.ts",import.meta.url),"utf8");
+ assert.match(model,/export function allocatePaperScenarioId\(/);
+ assert.match(model,/const seen=new Set<number>\(\)/);
+ assert.match(model,/candidate===MAX_PAPER_SCENARIO_ID\?1:candidate\+1/);
+ assert.match(model,/if\(seen\.size>=8\)return null/);
+ assert.match(paperScenarioLab,/const id=allocatePaperScenarioId\(journal,nextId\.current\)/);
+ assert.match(paperScenarioLab,/nextId\.current=id===MAX_PAPER_SCENARIO_ID\?1:id\+1/);
+ assert.match(paperScenarioLab,/disabled=\{journal\.length>=MAX_SCENARIOS\|\|allocatePaperScenarioId\(journal,nextId\.current\)===null\}/);
+ assert.doesNotMatch(paperScenarioLab,/nextId\.current>MAX_PAPER_SCENARIO_ID/);
 });
