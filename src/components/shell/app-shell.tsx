@@ -24,6 +24,7 @@ import {
   SECONDARY_NAV,
   type NavItem,
 } from "@/components/shell/nav";
+import { TOOL_GROUPS, matchesWorkspacePath, resolveWorkspaceMode } from "@/domain/veto-workspace-taxonomy";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -40,34 +41,6 @@ import "./veto-capital-outcomes-desk.css";
 import "./veto-shell-final-polish.css";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
-const TOOL_GROUPS = [
-  {
-    en: "Trade controls",
-    ru: "Контроль сделок",
-    paths: ["/risk", "/terminal", "/flow", "/alerts"],
-  },
-  {
-    en: "Intelligence & AI",
-    ru: "Разведка и ИИ",
-    paths: ["/explore", "/eye", "/fio", "/network", "/discover", "/ai"],
-  },
-  {
-    en: "Research & validation",
-    ru: "Исследования и проверка",
-    paths: ["/research-ops", "/alpha-factory", "/research-discovery", "/research-prospective", "/models", "/edge-lab"],
-  },
-  {
-    en: "Outcomes & learning",
-    ru: "Результаты и обучение",
-    paths: ["/journal", "/casebook", "/analytics", "/behavior-memory", "/behavior", "/playbooks"],
-  },
-  {
-    en: "System & account",
-    ru: "Система и аккаунт",
-    paths: ["/connections", "/runtime", "/account", "/profile", "/growth", "/automations"],
-  },
-] as const;
-
 const BUILD_SHA = import.meta.env.VITE_GIT_SHA?.trim().slice(0, 7) ?? "";
 const RELEASE = import.meta.env.VITE_VETO_RELEASE?.trim() ?? "";
 const DEPLOY_ENV = import.meta.env.VITE_DEPLOY_ENV?.trim() ?? "";
@@ -137,7 +110,7 @@ function SidebarBody({
   const { locale, setLocale, t } = useI18n();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const onToolRoute = TOOL_NAV.some((item) =>
-    pathname === item.to || pathname.startsWith(`${item.to}/`),
+    matchesWorkspacePath(pathname, item.to),
   );
   const [toolsOpen, setToolsOpen] = useState(onToolRoute);
   useEffect(() => {
@@ -321,9 +294,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   // reachable on small screens without silently demoting one to the fifth tab.
   const mobileTabs = authenticated ? PRIMARY_NAV.slice(0, 4) : PUBLIC_NAV;
   const mobileMoreActive = authenticated && !mobileTabs.some((tab) =>
-    pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(`${tab.to}/`)),
+    matchesWorkspacePath(pathname, tab.to),
   );
   const { t, locale, setLocale } = useI18n();
+  // Asset and private Eye detail routes inherit their parent desk labels.
+  const labelPath = pathname.startsWith("/asset/") ? "/markets" : pathname === "/gods-eye" ? "/eye" : pathname;
   const currentNav = [
     ...PRIMARY_NAV,
     ...PUBLIC_NAV,
@@ -331,47 +306,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     ...ADVANCED_NAV,
     ...FOOTER_NAV,
   ]
-    .filter((item) => pathname === item.to || (item.to !== "/app" && pathname.startsWith(item.to)))
+    .filter((item) => matchesWorkspacePath(labelPath, item.to))
     .sort((a, b) => b.to.length - a.to.length)[0];
   const currentLabel = currentNav ? t(currentNav.labelKey) || currentNav.fallback : "VETO";
-  const mode = !authenticated
-    ? "public"
-    : pathname.startsWith("/operator-") ||
-        pathname.startsWith("/pilot") ||
-        pathname.startsWith("/enterprise-")
-      ? "operations"
-      : ["/markets", "/asset/"].some((route) => pathname.startsWith(route))
-        ? "market"
-        : ["/portfolio", "/risk", "/terminal", "/bots", "/flow", "/alerts"].some((route) =>
-              pathname.startsWith(route),
-            )
-          ? "capital"
-          : [
-                "/journal",
-                "/casebook",
-                "/analytics",
-                "/behavior-memory",
-                "/behavior",
-                "/playbooks",
-              ].some((route) => pathname.startsWith(route))
-            ? "learn"
-            : [
-                  "/intelligence",
-                  "/fio",
-                  "/gods-eye",
-                  "/models",
-                  "/edge-lab",
-                  "/network",
-                  "/discover",
-                ].some((route) => pathname.startsWith(route))
-              ? "research"
-              : pathname.startsWith("/runtime")
-                ? "system"
-                : ["/profile", "/account", "/settings", "/connections", "/automations"].some(
-                      (route) => pathname.startsWith(route),
-                    )
-                  ? "account"
-                  : "decision";
+  const mode = resolveWorkspaceMode(pathname, authenticated);
   const modeLabel =
     locale === "ru"
       ? (
@@ -616,7 +554,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {mobileTabs.map((tab) => {
             const active =
-              pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(tab.to));
+              matchesWorkspacePath(pathname, tab.to);
             const label = t(tab.labelKey) || tab.fallback;
             return (
               <Link
