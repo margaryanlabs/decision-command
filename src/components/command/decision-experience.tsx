@@ -940,7 +940,7 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
       value: models.providerStatuses.VETO_CORE === "LIVE"
         ? modelDirection(models.vetoCore?.direction_score, ru)
         : (ru ? "НЕТ LIVE" : "NOT LIVE"),
-      detail: sourceStatus(featureHealth?.effectiveStatus) === "LIVE" && models.providerStatuses.VETO_CORE === "LIVE"
+      detail: featureHealth !== null && sourceStatus(featureHealth.effectiveStatus) === "LIVE" && models.providerStatuses.VETO_CORE === "LIVE"
         ? `${ru ? "признаки" : "features"} · ${featureHealth.effectiveStatus}`
         : (ru ? "Направление не подтверждено свежими данными" : "No currently verified model direction"),
     },
