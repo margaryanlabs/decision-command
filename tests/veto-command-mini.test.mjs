@@ -1744,12 +1744,16 @@ test("Original VETO Eye visibility, low-end fallbacks and source flags remain so
 
 test("Market snapshot rejects malformed, wrong-asset and expired responses; preserves verified data only on transport failure",()=>{
  const now=1_900_000_000_000;
- const bars=Array.from({length:55},(_,i)=>({
-   closedAt:now-(55-i)*900_000,close:100+i,
- }));
+ const duration=900_000,boundary=Math.floor(now/duration)*duration;
+ const bars=Array.from({length:55},(_,i)=>{
+   const at=boundary-(55-i)*duration,close=100+i;
+   return {at,closedAt:at+duration-1,open:close-0.25,high:close+1,
+     low:close-1,close,volume:25};
+ });
  const observedAt=bars.at(-1).closedAt;
  const good={symbol:"BTC",interval:"15m",source:"HYPERLIQUID_PUBLIC_CLOSED",
-   observedAt,computedAt:now-1_000,expiresAt:now+35_000,bars,analysis:{at:observedAt}};
+   observedAt,computedAt:now-1_000,expiresAt:now+35_000,bars,
+   analysis:{at:observedAt,latest:bars.at(-1).close}};
  const receive=(packet,asset="BTC",period="15m")=>
    selectHomeMarketEvidence(good,packet,asset,period,now,"RECEIVED");
  const failure=(old,asset="BTC",period="15m")=>
@@ -1764,7 +1768,13 @@ test("Market snapshot rejects malformed, wrong-asset and expired responses; pres
  assert.equal(receive({...good,computedAt:now+3_000}),null);
  assert.equal(receive({...good,bars:bars.slice(0,54)}),null);
  assert.equal(receive({...good,bars:[...bars.slice(0,-1),{...bars.at(-1),close:0}]}),null);
- assert.equal(receive({...good,analysis:{at:observedAt-900_000}}),null);
+ assert.equal(receive({...good,analysis:{at:observedAt-900_000,latest:154}}),null);
+ assert.equal(receive({...good,analysis:{at:observedAt,latest:999}}),null);
+ assert.equal(receive({...good,bars:[...bars.slice(0,-1),{...bars.at(-1),high:1}]}),null);
+ assert.equal(receive({...good,bars:[...bars.slice(0,-1),{...bars.at(-1),closedAt:now+900_000}]}),null);
+ assert.equal(receive({...good,bars:[...bars.slice(0,-1),{...bars.at(-1),at:bars.at(-2).at}]}),null);
+ assert.equal(receive({...good,bars:[...bars.slice(1,2),bars[0],...bars.slice(2)]}),null);
+ assert.equal(receive({...good,bars:[...bars.slice(0,53),bars[54]]}),null);
  assert.equal(failure(good),good);
  assert.equal(failure(good,"ETH"),null);
  assert.equal(failure(good,"BTC","1h"),null);
