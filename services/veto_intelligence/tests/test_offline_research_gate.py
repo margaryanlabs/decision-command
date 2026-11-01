@@ -20,7 +20,7 @@ class TestOfflineResearchGovernance(unittest.TestCase):
         self.report = self.fixture_report()
 
     def fixture_report(self):
-        first = datetime(2026, 9, 15, tzinfo=timezone.utc)
+        first = datetime(2026, 9, 3, tzinfo=timezone.utc)
         folds = []
         for i, delta in enumerate([.004, -.0003, .00001, -.0038]):
             at = first + timedelta(hours=i*120)
