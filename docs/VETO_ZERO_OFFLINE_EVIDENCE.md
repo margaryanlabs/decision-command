@@ -126,3 +126,25 @@ The snapshot refresh must still contain the old closing candle; do not wait unti
 ### Verified local scope
 
 The risk/source/settlement components have **22 deterministic passing offline tests** using synthetic fixtures and a mocked ledger adapter in bridge tests. The original ledger has its own separate nine tests. The code was not validated against a running production database, live market API, full CI or device UI. GitHub PR remains draft.
+
+## Phase 3 — retrospective model falsification against stronger baseline
+
+`offline_risk_evaluation.py` evaluates the *existing* E2A-style four-feature model from Phase 2 against two baseline forecasts:
+
+- A constant rate frozen from **training outcomes only**.
+- An additional **range-only logistic classifier** fitted on training with the same fixed gradient-descent and regularization recipe. This is the stronger, essential volatility-clustering control identified in historical E2A research.
+
+The evaluation uses aligned BTC/ETH/SOL **closed hourly** archives with at least 600 bars each. It fails closed on unaligned clocks, stale/corrupted source shapes, inadequate history and impossible training classes. The strictly chronological split is **60% train, 20% validation, 20% test**. A one-hour boundary purge prevents labels that touch another phase. Only the training-prefix candle bytes are submitted to the four-feature trainer, so changing later holdout data cannot refit the model. The risk-selection threshold comes from **validation predictions only**. The test set measures held-out Brier, log-loss, ROC AUC, calibration-bin counts, asset-level metrics, false alerts and missing events. A joint timestamp-clustered **24-hour circular block bootstrap** supplies a descriptive, not confirmatory, uncertainty interval for four-feature **minus range-only Brier**. Lower is better.
+
+Using a **new snapshot directory** containing 600+ contiguous historical hours per asset:
+
+```sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_risk_evaluation \
+  --input-dir .veto-zero/sources --out .veto-zero/evaluation-v1.json --bootstrap-draws 300
+```
+
+The output is a JSON evidence receipt with dataset SHA256, model SHA256, source windows, split counts, per-asset scores, selectivity, descriptive uncertainty and explicit `validated_alpha:false`. It **will not overwrite** a prior report file. To reproduce, preserve all three original raw input JSON files and the script revision.
+
+**Interpretation:** This is a *retrospective check on available historical data*, not proof of independently validated forecasting, not a prospective study, and not a capital-deployment strategy. Even if the four-feature model beats the range-only control within one dataset, an additional independent period, independent venues, predeclared evaluation protocol, prospective future forecasts, full calibration and cost-aware decision measurements are required before a scientific or trading superiority claim.
+
+**Test scope:** 8 additional deterministic tests were run locally with synthetic source archives, including the crucial invariant that **changing future holdout candles does not change the frozen fitted model**. All previous 31 offline tests remain passing, giving **39/39 local offline tests** for VETO ZERO. GitHub Actions still needs independent repair and re-run.
