@@ -77,6 +77,21 @@
 .my-veto-command-v3 #veto-command-market,
 .my-veto-command-v3 #veto-command-evidence,
 .my-veto-command-v3 #veto-command-personal {scroll-margin-top:145px;}
+/* Historical candle age is evidence metadata, never a LIVE price badge. */
+.my-veto-command-v3 .veto-home-trace__age {
+  margin-inline-start:6px;
+  color:#a6b4c2;
+  font-size:10px;
+  font-weight:500;
+  letter-spacing:normal;
+  white-space:nowrap;
+}
+@media (max-width:490px) {
+  .my-veto-command-v3 .veto-home-trace__status {align-items:flex-start;}
+  .my-veto-command-v3 .veto-home-trace__age {display:block;margin-inline-start:0;margin-top:4px;}
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__age {color:#526579;}
+
 /* Distinct horizontal content areas must be usable without page-wide overflow. */
 .my-veto-command-v3 .veto-home-trace,
 .my-veto-command-v3 .my-veto-events,
