@@ -172,6 +172,27 @@ export function freshEnginePacket(packet:EngineReadOnlyPacket|null,now:number):p
   packet.validUntil>now;
 }
 
+/**
+ * Source AI selection gate. A transport error may preserve a previous
+ * same-symbol, still-fresh publication; a received response is authoritative:
+ * a stale, wrong-symbol or invalid publication clears the displayed packet.
+ * New OFFLINE / DEGRADED responses therefore always supersede OBSERVED.
+ */
+export function selectFreshEnginePublication(
+  previous:EngineReadOnlyPacket|null,
+  received:EngineReadOnlyPacket|null,
+  expectedSymbol:string,
+  now:number,
+  mode:"RECEIVED"|"TRANSPORT_ERROR",
+):EngineReadOnlyPacket|null{
+ const trusted=(packet:EngineReadOnlyPacket|null)=>freshEnginePacket(packet,now)&&
+   packet.source==="VETO_PUBLIC_READ_MODEL" &&
+   packet.symbol===expectedSymbol &&
+   packet.executionEnabled===false;
+ if(mode==="RECEIVED")return trusted(received)?received:null;
+ return trusted(previous)?previous:null;
+}
+
 /** Explanations never upgrade publication freshness into execution permission. */
 export function explainEngineReadOnly(packet:EngineReadOnlyPacket,ru:boolean):string{
  const stamp=(t:number|null)=>t===null?"—":new Date(t).toISOString().slice(0,19)+" UTC";
