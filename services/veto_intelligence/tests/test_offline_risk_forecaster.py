@@ -132,6 +132,12 @@ class TestOfflineRisk(unittest.TestCase):
             for field in ("training_examples", "training_event_rate", "feature_center", "feature_scale", "weights"):
                 self.assertEqual(truncated_model[field], self.model[field])
 
+    def test_wrong_symbol_source_archive_rejected_before_db_write(self):
+        with self.assertRaisesRegex(ValueError, "FORECAST_SYMBOL_ARCHIVE_MISMATCH"):
+            record_prediction(self.root / "evidence.sqlite", model=self.model,
+                candles_path=self.input / "ETHUSDT.json", forecast_id="btc-mislabel",
+                symbol="BTC", now=self.wall)
+
     def test_prediction_ledger_bridge_passes_actual_computed_probability(self):
         import sys
         ledger = types.ModuleType("veto_intelligence.offline_evidence_ledger")
