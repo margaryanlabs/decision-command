@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchPublicReadModelRows, publicReadModelConfigured, type PublicReadModelTransport } from "@/lib/public-read-model";
 import { canonicalDisplaySymbol, canonicalInstrumentId, confidencePoints, PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
+import { currentMultimodelObservation, sameMultimodelInstrument } from "@/domain/multimodel-observation-boundary";
 
 export type MultimodelLiveRow = {
   instrument_id: string;
@@ -65,8 +66,9 @@ function providerStatus(
 ): EvidenceProviderStatus {
   const normalizedProvider = provider.toUpperCase();
   const row = rows.find((item) => item.provider.toUpperCase() === normalizedProvider);
-  if (row) return row.fresh ? "LIVE" : "STALE";
+  // Reachability takes precedence over a previously cached fresh row.
   if (transport === "DEGRADED") return "DEGRADED";
+  if (row) return row.fresh ? "LIVE" : "STALE";
   if (normalizedProvider === "FINGPT" && CONNECTED_PROVIDERS.has(normalizedProvider)) return "QUIET";
   return CONNECTED_PROVIDERS.has(normalizedProvider) ? "OFFLINE" : "NOT_CONNECTED";
 }
@@ -117,22 +119,28 @@ export function useMultimodelLive(symbol = "BTC") {
 
   return useMemo(() => {
     const now = Date.now();
-    const normalized: NormalizedMultimodelLiveRow[] = rows.map((row) => {
+    // React preserves hook state between symbol selections. Never let the
+    // previous symbol's rows pass as the new symbol's observation.
+    const normalized: NormalizedMultimodelLiveRow[] = rows.filter((row) =>
+      sameMultimodelInstrument(row.instrument_id, instrumentId),
+    ).map((row) => {
       const observedMs = new Date(row.observed_at).getTime();
       const ageMs = Number.isFinite(observedMs) ? Math.max(0, now - observedMs) : Number.POSITIVE_INFINITY;
       return {
         ...row,
         ageMs,
-        fresh: ageMs <= maxAgeForProvider(row.provider),
+        fresh: currentMultimodelObservation(observedMs, now, maxAgeForProvider(row.provider), transport),
         confidencePoints: confidencePoints(row.confidence),
       };
     });
-    const consensus = consensusRows[0] ?? null;
+    const consensus = consensusRows.find((row) =>
+      sameMultimodelInstrument(row.instrument_id, instrumentId),
+    ) ?? null;
     const consensusObservedMs = consensus ? new Date(consensus.observed_at).getTime() : Number.NaN;
     const consensusAgeMs = Number.isFinite(consensusObservedMs)
       ? Math.max(0, now - consensusObservedMs)
       : Number.POSITIVE_INFINITY;
-    const consensusFresh = consensusAgeMs <= maxAgeForProvider("KRONOS");
+    const consensusFresh = currentMultimodelObservation(consensusObservedMs, now, maxAgeForProvider("KRONOS"), transport);
 
     const kronos = normalized.find((row) => row.provider.toUpperCase() === "KRONOS") ?? null;
     const fingpt = normalized.find((row) => row.provider.toUpperCase() === "FINGPT") ?? null;
