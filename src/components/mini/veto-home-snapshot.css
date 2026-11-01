@@ -1,0 +1,111 @@
+/* VETO Command Desk — source-backed public observation on the original Telegram surface.
+ * No styling here may imply an exchange connection, VETO Core readiness or trade permission. */
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot{
+ min-width:0;display:grid;gap:17px;padding:20px;
+ border:1px solid rgba(227,150,140,.19);border-radius:22px;
+ background:radial-gradient(ellipse 300px 140px at 100% -20%,rgba(173,77,74,.14),transparent 78%),linear-gradient(160deg,#1c1a21,#121319 70%);
+ box-shadow:inset 0 1px rgba(255,255,255,.06),0 15px 42px rgba(0,0,0,.12);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__top,
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__reading,
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__actions{
+ display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__eyebrow{
+ display:inline-flex;gap:8px;align-items:center;font-size:9px;font-weight:820;
+ color:#e6af9f;letter-spacing:.11em;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__state{
+ display:inline-flex;align-items:center;gap:5px;font-size:8px;letter-spacing:.045em;
+ color:#e5bd87;background:rgba(191,139,73,.075);border:1px solid rgba(213,176,128,.16);
+ border-radius:100px;padding:7px 9px;font-weight:750;text-align:right;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__state[data-verified="true"]{
+ color:#8fdbba;border-color:rgba(103,208,172,.26);background:rgba(103,208,172,.07);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__controls{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,112px) 42px;gap:8px;min-width:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__controls label{
+ display:grid;gap:7px;min-width:0;color:#a6a0aa;font-size:9px;font-weight:680;letter-spacing:.04em;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__controls select{
+ appearance:auto;min-width:0;width:100%;border-radius:12px;min-height:44px;
+ border:1px solid rgba(245,228,219,.14);background:#25222a;color:#f3eae7;
+ font:inherit;font-weight:720;font-size:12px;padding:10px 8px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__refresh{
+ align-self:end;border:1px solid rgba(245,228,219,.14);border-radius:12px;
+ background:#242229;color:#e4aa9c;height:44px;width:42px;
+ display:grid;place-items:center;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__reading{
+ padding-top:15px;border-top:1px solid rgba(255,255,255,.065);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__reading>div{
+ display:grid;gap:6px;min-width:0;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__reading small{
+ font-size:10px;color:#aaa3ac;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__reading strong{
+ font-weight:720;font-variant-numeric:tabular-nums;letter-spacing:-.05em;
+ font-size:clamp(29px,7vw,43px);color:#fbf5f1;line-height:1.1;overflow-wrap:anywhere;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__reading strong em{
+ font-style:normal;font-size:11px;letter-spacing:0;color:#aa9ba2;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__delta{
+ white-space:nowrap;font-size:14px;font-weight:770;color:#e5a19b;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__delta[data-positive="true"]{color:#8fdbba}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__delta small{display:block;text-align:right;color:#89858f;font-size:9px}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__metrics{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__metrics>div{
+ padding:12px 10px;border-radius:13px;border:1px solid rgba(255,255,255,.085);
+ background:rgba(255,255,255,.025);min-width:0;display:grid;gap:9px;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__metrics span{color:#9996a1;font-size:9px;line-height:1.35}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__metrics strong{
+ font-size:13px;letter-spacing:-.025em;color:#ede5e4;overflow-wrap:anywhere;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__provenance{
+ display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0;
+ font-size:9px;color:#aaa4ad;letter-spacing:.04em;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__unavailable{
+ border-radius:14px;border:1px dashed rgba(227,150,140,.2);padding:17px;
+ background:rgba(164,83,87,.045);
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__unavailable strong{font-size:13px;color:#eadcd9}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__unavailable p{
+ margin:7px 0 0;color:#a8a1ab;font-size:10px;line-height:1.65;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__actions button{
+ display:flex;justify-content:space-between;align-items:center;gap:9px;flex:1 1 0;
+ min-width:0;min-height:46px;border-radius:12px;padding:10px 12px;
+ border:1px solid rgba(224,150,135,.22);background:rgba(184,102,91,.11);
+ color:#f5d0c4;font-size:10px;font-weight:760;text-align:left;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__actions button:first-child{
+ background:linear-gradient(110deg,#633c3d,#382831);color:#fce9e1;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__disclaimer{
+ margin:0;font-size:9px;line-height:1.65;color:#9d98a4;
+}
+.vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot :is(button,select):focus-visible{
+ outline:2px solid #f3b9a9;outline-offset:2px;
+}
+@media(max-width:390px){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot{padding:15px;gap:13px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__top{align-items:flex-start;flex-wrap:wrap}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__metrics>div{padding:10px 7px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__metrics strong{font-size:11px}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__actions{flex-wrap:wrap}
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot__actions button{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .vc-mini[data-veto-surface="TELEGRAM"] .vc-home-snapshot *{transition:none}
+}
