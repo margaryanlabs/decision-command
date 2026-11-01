@@ -222,6 +222,10 @@ def record_prediction(dbpath: str | Path, *, model: dict, candles_path: str | Pa
                       forecast_id: str, symbol: str, now: datetime | None = None) -> dict:
     if symbol not in SYMBOLS:
         raise ValueError("UNSUPPORTED_SYMBOL")
+    # A local file name is not exchange attestation, but this prevents a BTC
+    # forecast receipt from accidentally pointing at an ETH/SOL candle file.
+    if Path(candles_path).name != symbol + "USDT.json":
+        raise ValueError("FORECAST_SYMBOL_ARCHIVE_MISMATCH")
     if Path(dbpath).resolve() == Path(candles_path).resolve():
         raise ValueError("DATABASE_MUST_DIFFER_FROM_MARKET_ARCHIVE")
     clock = now or datetime.now(timezone.utc)
