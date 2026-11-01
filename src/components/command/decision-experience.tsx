@@ -1169,7 +1169,7 @@ export function DecisionWorkspace() {
 
       {/* Same selected observation as the hero; no independent source fetch or
           historic verdict promoted to a live trading decision. */}
-      <DecisionEvidencePassport snapshot={snapshot} current={decisionCurrent} />
+      <DecisionEvidencePassport snapshot={snapshot} current={decisionCurrent} onInspectSources={() => setOpenDetail("evidence")} />
 
       <nav className="veto-command-waypoints" aria-label={ru ? "Разделы текущего решения" : "Decision sections"}>
         <span className="veto-command-waypoints__caption">
