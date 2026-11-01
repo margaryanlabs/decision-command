@@ -1711,3 +1711,28 @@ test("VETO Source AI selection requires exact symbol, source and expiry",()=>{
  assert.equal(selectFreshEnginePublication({...observed,checkedAt:now-26_000},null,"BTC",now,"TRANSPORT_ERROR"),null);
  assert.equal(selectFreshEnginePublication(observed,null,"ETH",now,"TRANSPORT_ERROR"),null);
 });
+
+
+test("Original VETO Eye visibility, low-end fallbacks and source flags remain source-honest",()=>{
+ const eye=readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/world/veto-world-eye.css",import.meta.url),"utf8");
+ assert.match(eye,/if\(document\.visibilityState==="hidden" \|\| pendingPaint\.current!==null\)return/);
+ assert.match(eye,/if\(document\.visibilityState==="visible"\)\{/);
+ assert.match(eye,/window\.cancelAnimationFrame\(pendingPaint\.current\)/);
+ assert.match(eye,/lastCpuPaint\.current=0/);
+ assert.match(eye,/typeof ResizeObserver!=="undefined"\?new ResizeObserver\(measure\):null/);
+ assert.match(eye,/observer\?\.observe\(parent\)/);
+ assert.match(eye,/observer\?\.disconnect\(\)/);
+ assert.match(eye,/setRenderMode\(renderer\?"WEBGL":"2D"\)/);
+ assert.match(eye,/setRenderMode\("2D"\)/);
+ assert.match(eye,/webglcontextlost/);
+ assert.match(eye,/webglcontextrestored/);
+ assert.match(eye,/data-mode=\{renderMode\}/);
+ assert.match(eye,/renderMode==="WEBGL"\?"3D \/ WEBGL"/);
+ assert.match(eye,/renderMode==="2D"\?"2D \/ SAFE"/);
+ assert.match(eye,/visibleEvents\.length>0\?"NASA \/ USGS · OBSERVED EVENTS"/);
+ assert.match(eye,/visiblePolicyDocs\.length>0\?"POLICY · PUBLISHED SOURCES":"NO EVENTS IN WINDOW"/);
+ assert.match(css,/\.veto-world-eye__render-mode/);
+ assert.match(css,/@media\(max-width:740px\)/);
+ assert.doesNotMatch(eye,/Math\.random\(|fakeEvents|fakeGlobe|submitOrder\(/);
+});
