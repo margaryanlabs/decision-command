@@ -66,6 +66,8 @@ function CommandMarketTraceView({ symbol }: { symbol: string }) {
   const observedChangePct = first && last && first.close > 0 ? ((last.close / first.close) - 1) * 100 : null;
   const selectedIndex = Math.max(0, Math.min(points.length - 1, hoverIndex ?? points.length - 1));
   const selected = ready ? (points[selectedIndex] ?? null) : null;
+  // The cursor marks the selected candle, not the overall window trend.
+  const selectedRising = selected !== null && selected.close >= selected.open;
   const selectedX = points.length > 1 ? 13 + selectedIndex * (794 / (points.length - 1)) : 13;
   const selectedY = selected && low !== null && high !== null
     ? (high > low ? 206 - ((selected.close - low) / (high - low)) * 170 : 121) : 121;
@@ -157,7 +159,7 @@ function CommandMarketTraceView({ symbol }: { symbol: string }) {
               })}
 
           <line x1={selectedX} x2={selectedX} y1="13" y2="220" stroke="#ee9f8b" strokeOpacity={hoverIndex === null ? 0 : .65} strokeDasharray="4 6"/>
-          <circle cx={selectedX} cy={selectedY} r="5.5" fill={rising ? "#93d5b3" : "#f1a39b"} />
+          <circle cx={selectedX} cy={selectedY} r="5.5" fill={selectedRising ? "#93d5b3" : "#f1a39b"} />
         </svg>
         <div className="veto-home-trace__volume" aria-label={ru ? "Объёмы фактических закрытых свечей" : "Observed closed-candle volume"}>
           <span>{ru ? "ОБЪЁМ / " + symbol + " · ЗАКРЫТЫЕ СВЕЧИ" : "VOLUME / " + symbol + " · CLOSED CANDLES"}</span>
