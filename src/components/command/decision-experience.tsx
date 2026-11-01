@@ -922,28 +922,39 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
     health.rows.find((row) => row.dataset === "features" && row.instrument_id === symbol) ?? null;
   const regimeHealth =
     health.rows.find((row) => row.dataset === "regime" && row.instrument_id === symbol) ?? null;
-  const consensus = models.consensus && models.consensusFresh ? models.consensus : null;
+  const consensus = models.consensus && models.consensusFresh && models.consensusStatus === "LIVE"
+    ? models.consensus : null;
 
   const cells = [
     {
       label: "VETO CORE",
       status: models.providerStatuses.VETO_CORE,
-      value: modelDirection(models.vetoCore?.direction_score, ru),
-      detail: featureHealth?.effectiveStatus
+      value: models.providerStatuses.VETO_CORE === "LIVE"
+        ? modelDirection(models.vetoCore?.direction_score, ru)
+        : (ru ? "НЕТ LIVE" : "NOT LIVE"),
+      detail: featureHealth?.effectiveStatus === "LIVE" && models.providerStatuses.VETO_CORE === "LIVE"
         ? `${ru ? "признаки" : "features"} · ${featureHealth.effectiveStatus}`
-        : ru ? "канонический движок решений" : "canonical decision engine",
+        : (ru ? "Направление не подтверждено свежими данными" : "No currently verified model direction"),
     },
     {
       label: "KRONOS",
       status: models.providerStatuses.KRONOS,
-      value: modelDirection(models.kronos?.direction_score, ru),
-      detail: models.kronos?.model_version ?? (ru ? "ожидает подтверждения" : "awaiting evidence"),
+      value: models.providerStatuses.KRONOS === "LIVE"
+        ? modelDirection(models.kronos?.direction_score, ru)
+        : (ru ? "НЕТ LIVE" : "NOT LIVE"),
+      detail: models.providerStatuses.KRONOS === "LIVE"
+        ? (models.kronos?.model_version ?? (ru ? "ожидает подтверждения" : "awaiting evidence"))
+        : (ru ? "Нет свежего наблюдения KRONOS" : "No current KRONOS observation"),
     },
     {
       label: "FinGPT",
       status: models.providerStatuses.FINGPT,
-      value: modelDirection(models.fingpt?.direction_score, ru),
-      detail: models.fingpt?.model_version ?? (ru ? "сенсор не подтверждён" : "sensor not observed"),
+      value: models.providerStatuses.FINGPT === "LIVE"
+        ? modelDirection(models.fingpt?.direction_score, ru)
+        : (ru ? "НЕТ LIVE" : "NOT LIVE"),
+      detail: models.providerStatuses.FINGPT === "LIVE"
+        ? (models.fingpt?.model_version ?? (ru ? "сенсор не подтверждён" : "sensor not observed"))
+        : (ru ? "Сенсор не публиковал свежие данные" : "No currently verified sensor output"),
     },
     {
       label: ru ? "РЕЖИМ" : "REGIME",
@@ -959,22 +970,22 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
     },
   ];
 
-  const consensusState = consensus?.state ?? models.consensusStatus;
-  const consensusDirection = consensus
+  const consensusState = models.consensusStatus;
+  const consensusDirection = consensus && consensusState === "LIVE"
     ? modelDirection(consensus.consensus_direction, ru)
-    : ru ? "консенсус формируется" : "consensus forming";
+    : (ru ? "НЕТ СВЕЖЕГО КОНСЕНСУСА" : "NO CURRENT CONSENSUS");
 
   return (
-    <section className="live-evidence-rail" aria-label={ru ? "Живые источники решения" : "Live decision evidence"}>
+    <section className="live-evidence-rail" aria-label={ru ? "Статус источников решения" : "Decision source status"}>
       <div className="live-evidence-rail__head">
         <div>
-          <span>LIVE EVIDENCE</span>
-          <strong>{ru ? "Что реально видит VETO сейчас" : "What VETO actually sees now"}</strong>
+          <span>{ru ? "СТАТУС ИСТОЧНИКОВ" : "SOURCE STATUS"}</span>
+          <strong>{ru ? "Подтверждённые наблюдения выбранного актива" : "Verified observations for selected asset"}</strong>
         </div>
         <div className="live-evidence-rail__consensus" data-tone={sourceTone(consensusState)}>
           <span>{ru ? "МОДЕЛЬНЫЙ КОНСЕНСУС" : "MODEL CONSENSUS"}</span>
           <strong>{consensusDirection}</strong>
-          <small>{humanEvidenceState(consensusState, ru)} · {models.providerCount} {ru ? "свежих сенсора" : "fresh sensor(s)"}</small>
+          <small>{humanEvidenceState(consensusState, ru)} · {models.providerCount} {ru ? "актуальных источников" : "current source(s)"}</small>
         </div>
       </div>
       <div className="live-evidence-rail__grid">
