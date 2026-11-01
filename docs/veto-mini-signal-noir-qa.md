@@ -658,3 +658,38 @@ Remaining release gates: actual TypeScript build + full tests, browser
 `webglcontextlost/restored` simulation, Android canvas behavior, iOS
 WebGL fallback, background/resume performance measurements, and real
 Source AI fetch-resilience checks.
+
+### 1 November — Source AI identity gate and runtime checks
+
+The existing Source AI component now reuses a deterministic
+`selectFreshEnginePublication` gate from
+`src/domain/veto-engine-readonly.ts`:
+
+- A received read-model packet must match the **exact requested asset**
+  (`symbol`), must be sourced from `VETO_PUBLIC_READ_MODEL`, must have
+  `executionEnabled:false` and must pass the established timestamp
+  and validity deadline rules.
+- A new response is authoritative. OFFLINE and DEGRADED can replace
+  OBSERVED, while stale, cross-symbol and malformed responses clear
+  previous data instead of resurrecting an earlier positive status.
+- Transient **transport failures only** may temporarily preserve the
+  last same-symbol still-fresh packet.
+- The displayed packet is revalidated on the foreground evidence clock.
+  No client-only market or trade-ready state is constructed.
+
+**Executed checks:** nine behavioral cases were exercised with the
+actual selector/function bodies extracted from this PR's TypeScript
+source (type syntax removed by the isolated harness), including
+cross-asset rejection, spoofed source rejection, disabled execution,
+expiry boundary and authoritative OFFLINE. **9/9 passed**. Fourteen
+existing targeted source-contract test bodies were also evaluated
+against the updated GitHub files: **14/14 passed**. These do **not**
+constitute a full TypeScript build or an on-device WebGL test.
+
+**Publish gate:** The original Vercel preview's last known READY
+revision is still commit `27f557e` (October 27). The PR's newer
+source is not deployed. GitHub Actions latest run observed was
+`41299616353`, `startup_failure` with zero jobs: no test command
+or compiler executed. Prior attempted Vercel preview calls returned
+HTTP 402 `api-deployments-free-per-day` and retry-after 86400.
+Do not bypass these checks with a static clone.
