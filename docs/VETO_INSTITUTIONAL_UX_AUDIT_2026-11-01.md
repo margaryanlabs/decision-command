@@ -84,6 +84,15 @@ No merge or live execution action is authorized by this document.
 - **Tests:** new `tests/veto-command-evidence-passport.test.mjs` is wired into `test:decision-experience` (prebuild); the existing legacy global-strip contract was strengthened to require `isCurrentDecision`. 12 connector-side static assertions passed for code wiring and route preservation. **Node/TS/browser/CI execution not confirmed**.
 - **Remaining:** visual QA in real browser and devices, trace through actual stale/missing source states, verify bundling/typechecks and conflicting PRs #689/#690 before integrating. Do not deploy or merge until these are done.
 
+## Phase 3 progress — mobile command readability and evidence traceability (2026-11-01)
+- New route-scoped `command-workspace-mobile.css` is imported **after** the prior Command themes. The three original Markets / Portfolio / Research links form a touch-scrollable horizontal row under 700px, preserving the original destinations and not pushing three full-width tiles down the screen.
+- Existing `veto-command-waypoints` anchors to Market / Source verification / Personal context become scrollable keyboard-linked navigation on narrow screens. Target sections receive an offset for the shell header; no new routes.
+- The metrics rail in `DecisionProofPanel` now has a focusable named region for keyboard scrolling; the market data and gate logic are unchanged.
+- Evidence Passport now offers a *user-triggered, read-only* **Copy Evidence ID** button when a real ID is present. Clipboard success/failure is handled explicitly, including unavailable browser permissions. The control never saves, sends, generates or mutates evidence IDs.
+- The Passport itself owns its responsive 2-column summary under 480px and 1-column fallback under 340px; no duplicate responsive source rules in the mobile stylesheet. Copy feedback has an accessible live region and focus indication.
+- Added two source regression tests in `tests/veto-command-evidence-passport.test.mjs` for actual ID copying, missing-ID handling, keyboard a11y, mobile navigation route preservation, anchor existence, and dark/light/reduced-motion declarations. The test is already linked to `test:decision-experience`.
+- **Verification limit:** connector-side source checks only. No verified browser or real-device screenshots, Node test execution, TypeScript build, WebGL behavior or data-source reinstatement. All production resources remain untouched.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
