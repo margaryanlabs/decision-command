@@ -1780,3 +1780,25 @@ test("Market snapshot rejects malformed, wrong-asset and expired responses; pres
  assert.equal(failure(good,"BTC","1h"),null);
  assert.equal(failure({...good,expiresAt:now}),null);
 });
+
+
+test("VETO Eye official sources recover after aborted mobile requests and never poll while hidden",()=>{
+ const source=readFileSync(new URL("../src/components/world/use-world-events.ts",import.meta.url),"utf8");
+ const eye=readFileSync(new URL("../src/components/world/veto-world-eye.tsx",import.meta.url),"utf8");
+ const ai=readFileSync(new URL("../src/components/mini/veto-source-ai.tsx",import.meta.url),"utf8");
+ assert.match(eye,/useWorldEvents\(\)/);
+ assert.match(ai,/useWorldEvents\(Boolean\(active&&question&&intent\.kind==="WORLD"/);
+ assert.match(source,/let alive=true,inFlight=false/);
+ assert.match(source,/if\(!alive\|\|inFlight\|\|document\.visibilityState==="hidden"\)return/);
+ assert.match(source,/const c=new AbortController\(\)/);
+ assert.match(source,/activeController=c/);
+ assert.match(source,/activeController\?\.abort\(\)/);
+ assert.match(source,/document\.addEventListener\("visibilitychange",onVisibility\)/);
+ assert.match(source,/document\.removeEventListener\("visibilitychange",onVisibility\)/);
+ assert.match(source,/if\(!alive\|\|document\.visibilityState==="hidden"\)return/);
+ assert.match(source,/if\(activeController===c\)activeController=null/);
+ assert.match(source,/inFlight=false/);
+ assert.match(source,/window\.clearInterval\(interval\)/);
+ assert.match(source,/refresh\(\)/);
+ assert.doesNotMatch(source,/const c=new AbortController\(\);\s*let deadline/);
+});
