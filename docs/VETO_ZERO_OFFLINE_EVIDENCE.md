@@ -329,3 +329,27 @@ A review of prospective public-source capture and next-hour outcome settlement i
 **Validation:** 8 added Python regression tests, **83/83 total local offline tests passed** (Python 3.13), including partial write rollback, existing-output refusal, cross-asset hour mismatch, false close timestamp rejection, earlier-history tampering and valid rolling 25-bar overlap. The six modified source/test GitHub blobs matched the locally tested bytes by SHA-1. A separate read-only inspection of the **original GitHub BTC/ETH/SOL archived 798 rows each** found zero invalid close-time fields, so the new strict source format does not reject the known original archive.
 
 **Important scope:** Original real-source Python retrospective reproduction and Python/JS agreement are still **not executed** in this local environment because the private GitHub raw files are not mounted there. All Python regression fixtures are synthetic. GitHub Actions still fails at runner startup with no scheduled jobs. No market alpha, prospective accuracy, trade permission, production change or paid deployment is implied.
+
+
+## Phase 12 — cross-engine input identity, not just matching Brier numbers (2026-11-01)
+
+The reproducibility audit found two provenance gaps. Both are now corrected on the research branch:
+
+1. `scripts/reproduce-veto-zero-js.mjs` previously checked the source SHA256, timestamp and OHLCV data but **did not verify the original Binance kline close-time column**. Python's source reader already required it. Node now explicitly requires `row[6] === row[0] + 3_600_000 - 1`, for every candle, and a negative test rejects a forged close-time field even when an attacker recomputes the modified source SHA256 and manifest byte length. The locally tested equivalent Node suite passed **8/8** tests.
+2. `offline_parity.py` previously compared Python and JS event counts and Brier metrics without independently binding **both reports to the same source bytes**. Its CLI now **requires** `--archive-dir`. It compares the Python report's input SHA256, the JS report's archived Git blob SHA-1, and (if provided) JS SHA256 against actual source-file contents for BTC/ETH/SOL. If any source identifier differs, parity fails regardless of matching scores. Output explicitly distinguishes `BOTH_ENGINES_MATCH_ARCHIVED_BYTES` from an unverified in-memory comparison. Two extra tests confirm changed/missing source provenance is rejected.
+
+The one-command `scripts/replay-veto-zero-frozen.sh` also now passes `--archive-dir` to the parity gate, in addition to the already existing exact-original source-pinning step.
+
+**Local checks:** **85/85 Python offline unit tests** passed on synthetic fixtures and **8/8 Node source-integrity tests** passed locally. Shell script syntax check passed. The original frozen Binance archive's 2,394 rows had been checked against the strict close-time condition in the prior phase. The actual private GitHub raw source archive is *still not mounted* inside the local Python runtime; these software checks do **not** establish a real-source Python parity result or an independently validated predictive edge.
+
+Exact command for direct cross-engine/source verification on the *original* source files:
+
+```sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_parity \
+  --python .veto-zero/replay-20261101/walkforward-python.json \
+  --js research/veto_zero/frozen_sources/2026-11-01T100000Z/walkforward_js_crosscheck.json \
+  --archive-dir research/veto_zero/frozen_sources/2026-11-01T100000Z \
+  --out .veto-zero/parity-source-checked.json
+```
+
+**No automatic trading, no production merge, no new paid infrastructure.** GitHub Actions runner `startup_failure` remains unresolved.
