@@ -236,25 +236,24 @@ The lightweight, independent JS arithmetic-and-Git-ref review of the archived re
 **Remaining scientific gates:** run the exact Python real-archive reproduction; add longer disjoint holdouts across distinct regimes/venues and strong volatility baselines; register and timestamp genuinely prospective predictions; accumulate sufficient mature outcomes; independently audit model quality and decision benefit. GitHub Actions runner remains broken with \`startup_failure\` and needs repair before merge/deploy.
 
 
-## Phase 7 — truthful candle-close timestamps and one-command reproducibility
+## Phase 7 — verified candle-close clock semantics, end-to-end integration and reproducibility
 
-**Fixed a methodological timestamp defect** in the Python historical evaluators:
+The Python evaluation code uses **two different timestamp representations** and they must not be confused:
 
-- The data source's \`open_ms\` is the **beginning** of an hourly candle. A forecast using that candle's final OHLCV cannot exist until **one hour later, at candle close**.
-- \`offline_walk_forward.py\` had labeled \`test_first_asof_utc\` with the **candle open time**, and \`offline_risk_evaluation.py\` used that same wrong definition for \`validation_first_asof_utc\` and \`test_first_asof_utc\`. Both now add \`HOUR_MS\` so these report fields show the earliest legitimate event time.
-- Added explicit regression tests with exact expected UTC timestamps, not just tests that check chronological order. The change is in timestamp **reporting**, not the previously computed Brier results; nevertheless a full Python archive rerun is required before certifying historical output.
-- Unlike a retrospective as-of label, actual prospective ledger records continue to require that the target close is in the future. No Python output is marked \`LIVE\` or \`TRADE_AUTHORIZED\`.
+- `offline_walk_forward.py` builds `timeline` from **candle opening timestamps** (`open_ms`). Its `test_first_asof_utc` must therefore use `open_ms + 1 hour`. This has been corrected.
+- `offline_risk_evaluation.py` builds `times` from **already-closed timestamps** (`closed_ms`). These values must be passed through **without** adding another hour. An earlier attempted correction mistakenly added an extra hour; a newly run exact-time regression test caught it. The double shift has been reverted, and a comment prevents recurrence.
+- The scientific metric values were not intentionally adjusted by the timestamp fix. A full real-source Python run remains necessary before certifying empirical output.
 
-**Single command to replay all local, frozen, real-source research with no internet/paid servers after cloning the branch:**
+**Local validation:** 65/65 VETO ZERO offline Python tests passed with Python 3.13, including two exact-time regressions and **two new full end-to-end SQLite integration tests** (no ledger mocks, no network). These integration tests train an E2A-style model on synthetic candles, write an actual prospective forecast to an SQLite file, settle a completed next-hour event from a later preserved snapshot, check the resulting Brier and reject settlement before the target matures. They verify software behavior, not market accuracy. The full repository TypeScript/Python/production suite remains unverified.
 
-\`\`\`sh
+**One command to replay the full frozen, real-source experiment after cloning the branch:**
+
+```sh
 bash scripts/replay-veto-zero-frozen.sh
-# or specify an entirely new local output folder:
+# Optional separate output folder (will never overwrite):
 bash scripts/replay-veto-zero-frozen.sh .veto-zero/replay-20261101-second
-\`\`\`
+```
 
-The entrypoint runs the existing offline Python unit tests, validates source SHA256 and evaluates the **actual archived hourly Binance files**, runs the four-fold Python walk-forward evaluation, checks the separate historical JS diagnostic against the same original Git blobs through the governance gate, and writes an **atomic, no-overwrite** research output bundle with per-stage JSON reports and test logs. It never requests exchange credentials, connects to production, places trades, or automatically publishes scientific conclusions. If a step fails, no completed evidence bundle is published, and the temporary run directory is removed.
+The script runs offline unit tests, the archived Binance 60/20/20 Python holdout, Python four-fold expanding walk-forward and the source integrity/governance checks before publishing a **complete local evidence folder**. The script itself passed `bash -n` and a fail-closed missing-dependencies smoke test. This real-archive Python replay has **not yet run** in the present environment because the private GitHub repository cannot be cloned directly from the isolated Python container; do not claim Python results for real Binance data.
 
-The shell script is committed as \`scripts/replay-veto-zero-frozen.sh\` and has been separately checked with \`bash -n\` and a **failure-path smoke test** on a missing-dependencies miniature checkout. GitHub's exact saved script SHA matched the locally inspected source. However the **full script has not been executed in the real repo environment**: the current Python sandbox cannot directly fetch the connected private GitHub clone, while GitHub Actions fails at startup before creating any jobs. Local test counts reported before this phase were **61 passing**; the two new exact-timestamp regression tests are committed but **not independently run as part of the full suite yet**. Do not claim 63 passing tests or Python real-source study results until actually executed.
-
-**CI diagnosis:** Reconfirmed \`BuildFailed\` / \`startup_failure\` with **zero jobs** (e.g., GitHub Actions run #41305133918). This failure occurs before checkout/Python; a repository-side YAML fix alone is not established. GitHub owner Actions permissions, usage/billing restrictions and possible workflow dispatcher registry issues need investigation; exact cause remains unknown. Updated GitHub [issue #507](https://github.com/margaryanlabs/decision-command/issues/507) with run IDs and evidence. Avoid unnecessary paid infrastructure while waiting for an explicit platform reason.
+**CI startup blocker:** GitHub Actions returns `BuildFailed` / `startup_failure` with **zero scheduled jobs** (example [run #41305133918](https://github.com/margaryanlabs/decision-command/actions/runs/41305133918)). This occurs before Python checkout. The repository already has [issue #507](https://github.com/margaryanlabs/decision-command/issues/507) documenting possible account/policy/billing/workflow registration causes; none is verified. No production deployment or trading admission is authorized.
