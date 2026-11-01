@@ -72,6 +72,8 @@ No merge or live execution action is authorized by this document.
 - Added source-based `tests/veto-navigation-taxonomy.test.mjs` to the existing `test:design-system` step of `prebuild`.
 - Connector-side source review confirms all 28 grouped tool routes are unique and preserved. **Not yet verified by local Node, typecheck, browser or CI**; do not merge until those gates pass.
 
+**CI status (2026-11-01):** latest GitHub Actions run for this PR head reports `startup_failure` with **zero jobs** (run `41301729628`). This is not a test failure from the updated files; its exact underlying platform cause is not established. Full Node suite, TypeScript checking, Vite build, browser QA and screenshots remain unverified. Do not merge/deploy on that basis.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
