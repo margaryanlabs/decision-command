@@ -284,6 +284,7 @@ export function VetoWorldEye({
   const lastCpuPaint=useRef(0);
   const [webglEpoch,setWebglEpoch]=useState(0);
   const [webglLost,setWebglLost]=useState(false);
+  const [renderMode,setRenderMode]=useState<"CHECKING"|"WEBGL"|"2D">("CHECKING");
   const inertiaRaf=useRef<number|null>(null);
   const frame=useRef<View>({lon:39,lat:20,zoom:1});
   const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
@@ -308,8 +309,8 @@ export function VetoWorldEye({
   const filteredEvents=visibleEvents.filter(e=>filter==="all" || e.category===filter);
   const chosenEvent=filteredEvents.find(e=>e.id===selectedEventId) ?? null;
   const chosenPolicy=visiblePolicyDocs.find(p=>p.id===activePolicyId) ?? null;
-  const pending=feeds.every(f=>f.state==="loading");
-  const allFailed=feeds.every(f=>f.state==="error");
+  const pending=feeds.length===0||feeds.every(f=>f.state==="loading");
+  const allFailed=feeds.length>0&&feeds.every(f=>f.state==="error");
   const partialFailure=feeds.some(f=>f.state==="error");
   const chosen=HUBS.find(x=>x.id===selected) ?? HUBS[0]!;
   // Frame-coalesced imperative paint: mouse motion never re-renders the entire
@@ -393,6 +394,7 @@ export function VetoWorldEye({
       event.preventDefault();
       gpu.current=null;
       setWebglLost(true);
+      setRenderMode("2D");
       paint();
     };
     const onRestored=()=>{
@@ -411,6 +413,7 @@ export function VetoWorldEye({
     if(!element)return;
     const renderer=createEyeWebGlobe(element,imagery,landMask());
     gpu.current=renderer;
+    setRenderMode(renderer?"WEBGL":"2D");
     paint();
     return()=>{
       if(gpu.current===renderer)gpu.current=null;
@@ -671,7 +674,11 @@ export function VetoWorldEye({
             onPointerUp={release}
             onPointerCancel={release}
           />
-          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> {pending?"LOADING SOURCES":allFailed?"SOURCES OFFLINE":partialFailure?"PARTIAL SOURCES":"NASA / USGS · OBSERVED EVENTS"}</span>
+          <span className="veto-world-eye__live-flag"><span aria-hidden="true"/> {pending?"LOADING SOURCES":allFailed?"SOURCES OFFLINE":partialFailure?"PARTIAL SOURCES":visibleEvents.length+visiblePolicyDocs.length===0?"NO EVENTS IN WINDOW":"NASA / USGS · OBSERVED EVENTS"}</span>
+          <span className="veto-world-eye__render-mode" data-mode={renderMode}
+            title={renderMode==="2D"?(ru?"Безопасный 2D-режим: WebGL не поддерживается или потерян":"Safe 2D mode: WebGL unavailable or lost"):undefined}>
+            {renderMode==="WEBGL"?"3D / WEBGL":renderMode==="2D"?"2D / SAFE":"RENDER / CHECK"}
+          </span>
           <div className="veto-world-eye__satellite-caption" aria-label={ru?"Сведения о поверхности Земли":"Earth surface attribution"}>
             <span className="veto-world-eye__satellite-dot" aria-hidden="true"/>
             <strong>{imagery.blueMarble?"SATELLITE COMPOSITE · NASA GSFC":"OFFLINE TERRAIN · NATURAL EARTH"}</strong>
