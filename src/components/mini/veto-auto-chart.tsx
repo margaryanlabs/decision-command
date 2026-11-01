@@ -312,11 +312,12 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
 }){
  const [symbol,setSymbol]=useState(()=>AUTO_CHART_SYMBOLS.some(a=>a===initialSymbol)?initialSymbol:"BTC");
  const [interval,setInterval]=useState<ChartInterval>("1h");
- const [selected,setSelected]=useState<Overlay[]>(["EMA","ZONES","TREND","RSI"]);
+ const [selected,setSelected]=useState<Overlay[]>(["EMA","ZONES","FIB","TREND","RSI"]);
  const [replayAt,setReplayAt]=useState<number|null>(null);
  const [cycle,setCycle]=useState(0);
  const [load,setLoad]=useState<Load>({key:"",data:null,status:"LOADING",refreshing:false});
  const [exportError,setExportError]=useState(false);
+ const evidenceRef=useRef<HTMLDivElement|null>(null);
  const sourceNow=usePublicEvidenceClock(active);
  const previousSelection=useRef({symbol:initialSymbol,revision:selectionRevision});
  const key=symbol+"/"+interval;
@@ -437,7 +438,13 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
      {tools.map(name=><button type="button" key={name} aria-pressed={selected.includes(name)}
        onClick={()=>toggle(name)}>{name==="ZONES"?t(ru,"Зоны","Zones"):
          name==="TREND"?t(ru,"Тренд","Trend"):name==="FIB"?"Fibonacci":name}</button>)}
-    </nav></div>
+    </nav>
+    <button type="button" className="vc-chart__why-lines" disabled={!data || !analysis}
+      onClick={() => evidenceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+      <ShieldCheck size={15}/>{t(ru,"Почему VETO нарисовал эти линии?","Why did VETO draw these lines?")}
+      <ArrowRight size={15}/>
+    </button>
+   </div>
    {refreshing&&data?<div className="vc-chart__fetch-state" role="status">{t(ru,"Проверяем новые закрытые свечи…","Checking new closed candles…")}</div>:null}
    {data&&analysis?<><div className="vc-chart__source"><span><i/> HYPERLIQUID / CLOSED
        {cappedOffset>0? <b className="vc-chart__replay-badge">{t(ru,"ИСТОРИЯ · БЕЗ БУДУЩИХ СВЕЧЕЙ","HISTORICAL · NO FUTURE BARS")}</b>:null}
@@ -462,7 +469,9 @@ export function VetoAutoChart({ru,initialSymbol="BTC",selectionRevision=0,active
       <div><span>ATR 14</span><strong>{analysis.atr14===null?"—":fmt(analysis.atr14)}</strong></div>
       <div><span>{t(ru,"Свечей","Candles")}</span><strong>{analysis.count}</strong></div>
     </div>
-    <VetoAutoChartEvidence key={key+"/"+analysis.at} analysis={analysis} interval={interval} ru={ru}/>
+    <div ref={evidenceRef} className="vc-chart__proof-anchor" id="veto-chart-proof">
+      <VetoAutoChartEvidence key={key+"/"+analysis.at} analysis={analysis} interval={interval} ru={ru}/>
+    </div>
     <Interpretation a={analysis} ru={ru}/>
     <ChartQuestions key={key} analysis={analysis} symbol={symbol} interval={interval} ru={ru}/>
    </>:replay.missing&&data?<div className="vc-chart__empty" role="status"><Activity size={27}/>
