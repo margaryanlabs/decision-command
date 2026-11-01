@@ -28,6 +28,18 @@ test("real chart inspection remains usable with pointer and keyboard", () => {
   assert.match(chart, /aria-pressed=\{windowHours === hours\}/);
   assert.match(chart, /aria-pressed=\{chartMode === mode\}/);
   assert.match(chart, /onPointerMove=\{\(event\) =>/);
+  assert.match(chart, /const viewportX = \(event\.clientX - bounds\.left\) \/ bounds\.width \* 820/);
+  assert.match(chart, /const normalizedX = Math\.max\(0, Math\.min\(1, \(viewportX - 13\) \/ 794\)\)/);
+  assert.match(chart, /setHoverIndex\(Math\.round\(normalizedX \* \(points\.length - 1\)\)\)/);
+  assert.match(chart, /clock - last\.completedAt <= 32 \* 60_000/);
+  assert.match(chart, /lastCloseAgeMinutes/);
+  const pointerIndex = (clientX, width, total) => {
+    const x = clientX / width * 820;
+    return Math.round(Math.max(0, Math.min(1, (x - 13) / 794)) * (total - 1));
+  };
+  assert.equal(pointerIndex(0, 320, 48), 0);
+  assert.equal(pointerIndex(320, 320, 48), 47);
+  assert.equal(pointerIndex(160, 320, 48), 24);
   assert.match(chart, /onKeyDown=\{\(event\) =>/);
   assert.match(chart, /event\.key === "ArrowLeft"/);
   assert.match(chart, /event\.key === "End"/);
