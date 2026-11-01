@@ -54,3 +54,52 @@ Optional: provide `--source-sha256` when **actual preserved input data** were ha
 ## Release/test gates
 
 Targeted offline tests are deterministic and have no network or paid dependencies. Full project CI, browser QA and production health are still separate gates. Do not merge merely because this module's tests pass.
+
+## Phase 2 — VETO calculates a risk probability from hourly candles
+
+This module uses a **new E2A-style** four-feature ridge logistic classifier trained on local, historical Binance-format closed 1-hour candles. It replicates the E2A *feature definitions and training recipe* rather than claiming to reuse E2A's original fitted weights. It is not E2A's published AUC, a proven edge, directional advice or a trading strategy.
+
+All commands run locally on Python 3.12+ with only the standard library.
+
+### 1. Fetch a source snapshot with zero credentials
+
+```sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_candle_snapshot --out-dir .veto-zero/sources --limit 1000
+```
+
+This makes BTCUSDT.json, ETHUSDT.json, SOLUSDT.json from the **fixed public** Binance USD-M `/fapi/v1/klines` endpoint. The code rejects incomplete/gapped/malformed candles and strips the one forming current hourly candle when present. It may fail if the public API is blocked, rate-limited, unavailable or offers insufficient history; it never invents fallback prices. Data-provenance is local/unattested. It refuses to overwrite existing snapshot files: choose a **new output directory** for every refresh. Free API usage may still be subject to provider rate limits and terms.
+
+### 2. Train an immutable-model-file candidate
+
+For the exact UTC hour that just closed (on Unix/bash):
+
+```sh
+CUTOFF="$(date -u +%Y-%m-%dT%H:00:00Z)"
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_risk_forecaster train \
+  --input-dir .veto-zero/sources --cutoff "$CUTOFF" \
+  --model-out .veto-zero/model-v1.json
+```
+
+On other shells, manually supply the matching completed UTC hour in `--cutoff`. The model only uses candles whose closing times are at or before the cutoff, with next-hour training labels known by that cutoff. The training base-rate comparison is **a weak constant baseline**, not a comprehensive benchmark. Model file records source-file SHA256, training ranges, scale, coefficients and its own checksum. The hash does not independently attest source authenticity.
+
+### 3. Register a genuinely future-looking BTC/ETH/SOL forecast
+
+Initialize your ledger first as above. Use the freshly saved `BTCUSDT.json` file (or ETH/SOL counterpart). The saved last hourly candle must be closed and **less than an hour old**, and the next-hour target must not have elapsed.
+
+```sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_risk_forecaster predict \
+  --model .veto-zero/model-v1.json --candles .veto-zero/sources/BTCUSDT.json \
+  --symbol BTC --db .veto-zero/evidence.sqlite --id btc-prospective-0001
+```
+
+The program itself computes `probability`, freezes the training base-rate `baseline`, binds source archive SHA256 and model fingerprint, and writes the result through **the existing VETO ZERO append-only forecast function**. It rejects stale, future, incomplete and invalid market files. No orders and no automatic event settlement. After the next hour closes, review independent source evidence and register the correct binary label using the ledger's `settle` command. Repeat with new source files and unique IDs.
+
+**Known limitations:** no long-term forward metrics yet, no risk calibration proof, no independent timestamp/candle attestation, no backtesting claims from these local runs, no paper account or broker interface. Existing E2A research was exploratory. Please do not interpret a lower local Brier score on a few observations as an established profit opportunity.
+
+### Tests
+
+```sh
+PYTHONPATH=services/veto_intelligence python3 -m unittest discover -s services/veto_intelligence/tests -p 'test_offline_*.py' -v
+```
+
+Sixteen deterministic tests for source validation, no-lookahead training, model/clock validity and the ledger bridge were run locally using **synthetic** source fixtures and passed. Actual Binance network access, full GitHub CI and production deployment were **not** tested; the repository's GitHub Actions runner has reported `startup_failure`. The earlier nine standalone ledger tests are separate.
