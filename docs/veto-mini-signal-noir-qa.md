@@ -567,3 +567,44 @@ PR #689. **Do not replace this branch with an isolated HTML clone.**
 
 Follow-up release gates: typecheck / build / complete tests / Android +
 Fold + iPhone navigation and EYE/WebGL checks / source-freshness QA.
+
+### 1 November — Source-first Home, persist selection, explainable default Chart
+
+This change continues the **same original Command Mini App**. There is
+no new Render clone, no mock globe and no new core deployment.
+
+- **Market first:** the verified `VetoHomeSnapshot` renders before the
+  secondary Command Desk hero on phones and on desktop/fold layouts. The
+  existing header, original logo, six-tab navigation and real Eye remain.
+- **Shared selection:** Home, Chart and LIVE reuse the parent's currently
+  selected asset. BTC / ETH / SOL quick filters are merely on-demand
+  selectors; they do not show fabricated watchlist prices. XAU is not
+  advertised as a live source because this public Hyperliquid reader's
+  allowlist does not include it.
+- **Still-fresh continuity:** background/foreground and periodic
+  recalculation retain only same-symbol, unexpired completed-candle
+  packets while fetching. Failed requests preserve only still-valid
+  results. Wrong-asset and expired packets immediately disappear.
+- **Explainability:** Fibonacci overlay is enabled by default alongside
+  EMA, zones, trendlines and RSI. A visible "Why did VETO draw these
+  lines?" button scrolls to the already implemented candle/pivot proof
+  inspector; it does not create invented rationales.
+- **Contract QA:** 13 targeted tests from the committed test file were
+  executed against live GitHub file contents with an isolated JavaScript
+  source-contract harness. 13/13 passed. This **is not** a full
+  `npm test`, TypeScript compile, Playwright/device test, or
+  server-backed integration check.
+- **Preview gate remains closed:** attempted deploy on existing Vercel
+  `veto-command-preview` via the same branch, preview-only, received
+  HTTP 402 `api-deployments-free-per-day` and `retryAfter: 86400`.
+  The old READY Vercel preview remains an *older* build. Never claim
+  this new Home appears there without a newly READY deployment and
+  browser inspection. GitHub Actions runs also have repository-level
+  `startup_failure` before jobs are created.
+- **Production safety:** no main merge, no Railway/Supabase writes,
+  no actual trade orders, and no changes to the original
+  `VetoWorldEye` WebGL implementation.
+
+Before release: full test/typecheck/build gate, mobile visual/browser QA,
+source-unavailable/stale test, Eye WebGL canvas on Android, and six-tab
+navigation on mobile and fold.
