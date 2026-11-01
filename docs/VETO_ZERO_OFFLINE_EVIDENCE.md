@@ -288,3 +288,31 @@ node --test tests/reproduce-veto-zero-js.test.mjs
 A separate actual-source JS calculation using read-only GitHub archives independently matched the earlier reported fold scores and labels (1,152 pooled observations, 154 events). Brier: 0.10768946 four-factor versus 0.10772304 range-only; just 2/4 fold wins. The recalculated observation is saved as `reproduced_js_readonly_20261101.json`. No stable incremental edge, forward alpha or trade admission is established.
 
 Local Node 22 equivalent: 7/7 synthetic source-contract tests passed. The exact committed Node tests on the real archive have not yet run in a full checkout, and the Python real-archive replay remains blocked. Original 70 Python offline tests passed locally on synthetic fixtures only.
+
+
+## Phase 10 — pin the *actual* archived market bytes (not just a self-consistent manifest)
+
+Local sandbox archives with the same filenames as the original data were inspected and found to contain **synthetic fixture candles** (e.g., prices near 100 rather than the archived real market). A generated synthetic `manifest.json` and its matching SHA256 values can be self-consistent, but cannot constitute original Binance evidence.
+
+The new `offline_real_archive_gate.py` therefore pins **exact** source identities to the original files already committed under `research/veto_zero/frozen_sources/2026-11-01T100000Z/`. This extra check is deliberately separate from the earlier general-purpose fixture-friendly `offline_reproduce.frozen_source_check`.
+
+Pinned source IDs:
+
+| Original source | SHA256 prefix | Original Git blob SHA-1 |
+| --- | --- | --- |
+| BTCUSDT.json | `4ea0fe623026` | `80c55b8ff2e3bc30efda5b2b5910a9d9801cd8b3` |
+| ETHUSDT.json | `cd469431aed3` | `1fd0c15a8bbdcbe02206e1b947cf75c34c1989dc` |
+| SOLUSDT.json | `7b11f3e9ebaa` | `cf50ddd9626925fea184d2a2a9e85e805eed5be8` |
+
+The manifest itself is independently pinned to Git blob `5f40d79f4b746b5918834ca86ad698c7b1fd13ea`. The gate checks all complete, hardcoded source SHA-256, Git blob SHA-1, byte lengths, 798 closed-hour candles per asset, the exact 2026-09-29 04:00 UTC to 2026-11-01 10:00 UTC time range, and preservation of research-only source claims. Those source SHA and Git blob values were refetched and cross-checked from the actual connected GitHub repository in this development session.
+
+**Mandatory replay order:** `scripts/replay-veto-zero-frozen.sh` now invokes the exact-original gate **before running test suites, training, numerical evaluation, or publishing any report**. On the synthetic local fixtures it exits with `PINNED_ORIGINAL_MANIFEST_MISMATCH` and produces **no successful research bundle**. This blocks accidental rebranding of synthetic fixture calculations as verified market results. The gate does not authenticate Binance itself and privileged editors can still change repository code and checksums together.
+
+You may run the identity gate directly after checking out PR #691:
+
+```sh
+PYTHONPATH=services/veto_intelligence python3 -m veto_intelligence.offline_real_archive_gate \
+  --archive-dir research/veto_zero/frozen_sources/2026-11-01T100000Z
+```
+
+**Local verification:** 5 added unit tests for exact-source identity and tampering, **75/75 total offline Python tests passed**, matching Git blob SHA hashes for both new Python module and tests, `bash -n` passed and a complete fail-closed shell smoke-test successfully refused the local synthetic archive. **A successful real-archive Python replay is still NOT established** because the available Python container lacks the original raw GitHub private-file bytes and has no GitHub network access. GitHub Actions continues to report runner `startup_failure` before allocating jobs. No main merge, production deployment or trade authorization has occurred.
