@@ -21,6 +21,10 @@ cleanup() { [[ -d "$STAGE" ]] && rm -rf -- "$STAGE"; }
 trap cleanup EXIT
 
 export PYTHONPATH="services/veto_intelligence${PYTHONPATH:+:$PYTHONPATH}"
+# Fail closed BEFORE tests or model fitting: a self-consistent synthetic copy
+# is not the original 2026-11-01 GitHub market archive.
+python3 -m veto_intelligence.offline_real_archive_gate \
+  --archive-dir "$SOURCE_DIR" > "$STAGE/source-pin.json"
 python3 -m unittest discover -s services/veto_intelligence/tests -p 'test_offline_*.py' -v \
   > "$STAGE/tests.stdout.log" 2> "$STAGE/tests.stderr.log" || {
     cat "$STAGE/tests.stderr.log" >&2
