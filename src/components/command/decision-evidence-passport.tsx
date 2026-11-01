@@ -1,14 +1,9 @@
 import { ArrowUpRight, Clock3, DatabaseZap, Fingerprint, ShieldCheck } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { VetoLiveSnapshot } from "@/data/intelligence/use-veto-live";
+import { projectDecisionPassport } from "@/domain/decision-evidence-passport";
 import { useI18n } from "@/lib/i18n";
 import "./decision-evidence-passport.css";
-
-function utcTime(value: number): string | null {
-  if (!Number.isFinite(value) || value <= 0 || value > 8.64e15) return null;
-  const iso = new Date(value).toISOString();
-  return iso.replace("T", " ").replace(".000Z", " UTC").replace("Z", " UTC");
-}
 
 /**
  * An inspectable identity of the exact selected decision observation.
@@ -24,15 +19,11 @@ export function DecisionEvidencePassport({
 }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const observed = utcTime(snapshot.updatedAt);
-  const source = snapshot.decision.source === "NONE"
-    ? null
-    : snapshot.decision.source;
-  const id = snapshot.decision.evidenceId || null;
-  const model = snapshot.modelVersion || null;
+  const passport = projectDecisionPassport(snapshot, current);
+  const { observedUtc: observed, source, evidenceId: id, modelVersion: model } = passport;
 
   return (
-    <details className="veto-evidence-passport" data-current={current ? "true" : "false"}>
+    <details className="veto-evidence-passport" data-current={passport.status === "CURRENT" ? "true" : "false"}>
       <summary className="veto-evidence-passport__summary">
         <span className="veto-evidence-passport__identity">
           <Fingerprint size={16} aria-hidden="true" />
@@ -45,7 +36,7 @@ export function DecisionEvidencePassport({
           <span className="veto-evidence-passport__dot" aria-hidden="true" />
           {current
             ? (ru ? "Решение актуально" : "Current decision")
-            : observed
+            : passport.status === "HISTORICAL"
               ? (ru ? "Последняя запись · не LIVE" : "Last record · not live")
               : (ru ? "Нет подтверждённой записи" : "No verified record")}
         </span>
