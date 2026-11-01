@@ -70,11 +70,22 @@ def main(argv: list[str] | None = None) -> int:
         # Collect and validate ALL assets before saving any files to disk.
         snapshots = {symbol: fetch_snapshot(symbol, limit=args.limit) for symbol in SYMBOLS}
         folder = Path(args.out_dir)
-        folder.mkdir(parents=True, exist_ok=True)
-        for symbol, data in snapshots.items():
-            file = folder / (symbol + "USDT.json")
-            with file.open("xb") as stream:
-                stream.write(data)
+        # Every download is an immutable, new snapshot directory. Never add to or
+        # replace an existing research directory, including an empty one.
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(exist_ok=False)
+        try:
+            for symbol, data in snapshots.items():
+                file = folder / (symbol + "USDT.json")
+                with file.open("xb") as stream:
+                    stream.write(data)
+        except BaseException:
+            # Roll back only the three files we created in our newly allocated
+            # directory. Avoid leaving a misleading partial 1/3 or 2/3 archive.
+            for symbol in SYMBOLS:
+                (folder / (symbol + "USDT.json")).unlink(missing_ok=True)
+            folder.rmdir()
+            raise
         print(json.dumps({"saved": len(snapshots), "directory": str(folder), "source": HOST,
                           "role": "PUBLIC_READ_ONLY", "exchange_attested": False}))
         return 0
