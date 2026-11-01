@@ -59,4 +59,8 @@ test("Command source desk does not expose a stale provider direction or fake cur
   assert.match(ui, /NO CURRENT CONSENSUS/);
   assert.match(ui, /SOURCE STATUS/);
   assert.match(ui, /No currently verified sensor output/);
+  assert.match(ui, /row\.dataset === dataset && sameMultimodelInstrument\(row\.instrument_id, symbol\)/);
+  assert.match(ui, /const healthAvailable = health\.transport === "LIVE"/);
+  assert.match(ui, /healthAvailable \? \(value \?\? "PENDING"\) : "UNAVAILABLE"/);
+  assert.doesNotMatch(ui, /row\.instrument_id === symbol/);
 });
