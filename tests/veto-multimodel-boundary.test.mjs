@@ -15,6 +15,9 @@ test("selected BTC must never display ETH, SOL or another instrument's model row
   assert.equal(sameMultimodelInstrument("ETH-USDT:perpetual", "BTC"), false);
   assert.equal(sameMultimodelInstrument("SOL-USDT:perpetual", "ETH"), false);
   assert.equal(sameMultimodelInstrument("", "BTC"), false);
+  assert.equal(sameMultimodelInstrument(null, "BTC"), false);
+  assert.equal(sameMultimodelInstrument(42, "ETH"), false);
+  assert.equal(sameMultimodelInstrument("BTC-USDT:perpetual", undefined), false);
   const previousAsset = [
     {instrument_id: "BTC-USDT:perpetual", provider: "KRONOS", direction_score: 0.95},
     {instrument_id: "ETH-USDT:perpetual", provider: "VETO_CORE", direction_score: -0.70},
