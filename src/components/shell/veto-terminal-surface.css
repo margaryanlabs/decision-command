@@ -164,8 +164,26 @@
   gap: clamp(12px,1.6vw,23px);
 }
 .veto-client-shell .veto-terminal-intro--command {
-  padding-block: 24px;
+  /* A small contextual command header, not another oversized hero. */
+  align-items: center;
+  gap: 12px 24px;
+  padding: 16px clamp(16px,2vw,24px);
+  border-radius: 16px;
 }
+.veto-client-shell .veto-terminal-intro--command .veto-terminal-intro__heading {
+  margin-top: 6px;
+  font-size: clamp(17px,1.7vw,22px);
+  letter-spacing: -.035em;
+  line-height: 1.25;
+}
+.veto-client-shell .veto-terminal-intro--command p {
+  margin-top: 5px;
+  max-width: 720px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.veto-client-shell .veto-terminal-intro--command::before {width:58px}
+
 .veto-client-shell .veto-terminal-quicklinks {
   gap: 10px;
 }
