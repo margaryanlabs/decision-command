@@ -1,6 +1,6 @@
 import type { Candle } from "@/data/market/market-intelligence";
 import {
-  analyzeAutoChart, AUTO_CHART_INTERVALS,
+  analyzeAutoChart,
   type AutoChartDirection, type AutoChartInterval, type AutoChartLevel, type AutoChartResult,
 } from "./auto-chart-analysis";
 
