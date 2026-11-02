@@ -740,7 +740,7 @@ test("Capital/outcomes desk has compact accessible light and mobile presentation
 test("Authenticated mobile VETO has four core destinations and functional More drawer", () => {
   const shell = root("src/components/shell/app-shell.tsx");
   const nav = root("src/components/shell/nav.ts");
-  assert.match(shell, /const mobileTabs = authenticated \? PRIMARY_NAV\.slice\(0, 4\) : PUBLIC_NAV/);
+  assert.match(shell, /const mobileTabs = authenticated \? MOBILE_PRIMARY_NAV : PUBLIC_NAV/);
   assert.match(shell, /const mobileMoreActive = authenticated && !mobileTabs\.some/);
   assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-4"/);
   assert.match(shell, /className="veto-mobile-drawer flex h-\[100dvh\]/);
@@ -749,6 +749,7 @@ test("Authenticated mobile VETO has four core destinations and functional More d
   assert.match(shell, /aria-current=\{active \? "page" : undefined\}/);
   assert.match(shell, /className=\{cn\(\s*"veto-mobile-more/);
   assert.match(shell, /Открыть все разделы VETO/);
+  assert.match(nav, /export const MOBILE_PRIMARY_NAV: NavItem\[\]/);
   const core = nav.slice(nav.indexOf("export const PRIMARY_NAV"),nav.indexOf("export const PUBLIC_NAV"));
   const destinations = ["/app","/markets","/eye","/research-terminal","/academy","/portfolio"].map(p=>core.indexOf('to: "'+p+'"'));
   assert.ok(destinations.every((n,i)=>n>=0 && (i===0 || n>destinations[i-1])));
