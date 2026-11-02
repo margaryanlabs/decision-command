@@ -451,7 +451,7 @@ export function VetoChartsExperience() {
           onClick={()=>setChatDrawerOpen(false)}/>}
         {!focus&&<VetoChartsIntelligencePanel
           ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
-          selectedId={selectedId} stories={stories} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
+          selectedId={selectedId} stories={stories} replaying={replaying} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
           onNavigateSymbol={(next)=>{
             chooseSymbol(next);
             if(typeof window!=="undefined") window.requestAnimationFrame(()=>
