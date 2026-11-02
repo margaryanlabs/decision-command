@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { resolveVetoSpace, matchesWorkspacePath } from "../src/domain/veto-workspace-taxonomy.ts";
+import { resolveVetoSpace, primaryVetoDestination, matchesWorkspacePath } from "../src/domain/veto-workspace-taxonomy.ts";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const nav = read("src/components/shell/nav.ts");
@@ -69,6 +69,25 @@ test("six visual contexts preserve segment boundaries, domain routing and privat
   assert.equal(resolveVetoSpace("/markets-old"),"now");
   assert.match(taxonomy, /Unified Noir only defines presentation context, not access authorization/);
   assert.match(shell, /data-veto-space=\{resolveVetoSpace\(pathname\)\}/);
+});
+
+test("nested routes activate their parent space without inventing a selected tab", () => {
+  for (const [route, parent] of Object.entries({
+    "/app":"/app", "/markets":"/markets", "/asset/BTC":"/markets",
+    "/gods-eye":"/eye", "/eye":"/eye",
+    "/research-terminal":"/research-terminal", "/alpha-factory":"/research-terminal",
+    "/research-ops":"/research-terminal", "/frontier":"/research-terminal",
+    "/academy/book":"/academy", "/portfolio":"/portfolio",
+    "/paper-trading":"/portfolio", "/bots":"/portfolio",
+    "/risk":"/portfolio", "/terminal/BTC":"/markets",
+  })) {
+    assert.equal(primaryVetoDestination(route), parent, route);
+  }
+  for (const route of ["/system-status", "/runtime", "/operator-today", "/markets-old", "/risk-check"]) {
+    assert.equal(primaryVetoDestination(route), null, route);
+  }
+  assert.match(shell, /const activePrimaryDestination = primaryVetoDestination\(pathname\)/);
+  assert.match(shell, /tab\.to === activePrimaryDestination/);
 });
 
 test("mobile has four reachable quick links, one real drawer, and no duplicate asset selector on NOW", () => {
