@@ -1,7 +1,7 @@
 import type { AutoChartInterval, AutoChartLevel, AutoChartResult } from "./auto-chart-analysis";
 
-export type ChartIntent = "support" | "resistance" | "structure" | "risk" | "fibonacci" | "history" | "delta" | "scenario" | "help";
-export type ChartAssistantAction = "highlight_support" | "highlight_resistance" | "show_fibonacci" | "start_replay" | "show_delta" | null;
+export type ChartIntent = "support" | "resistance" | "structure" | "risk" | "fibonacci" | "history" | "delta" | "watch" | "scenario" | "help";
+export type ChartAssistantAction = "highlight_support" | "highlight_resistance" | "show_fibonacci" | "start_replay" | "show_delta" | "show_watch" | null;
 export type ChartAnswer = {
   intent: ChartIntent;
   title: string;
@@ -17,6 +17,7 @@ const fmt = (value: number | null | undefined) =>
 
 export function classifyChartQuestion(question: string): ChartIntent {
   const q = question.trim().toLowerCase();
+  if (match(q, /(?:следи|отслеж|наблюд|watch|monitor|alert|уведом)/u)) return "watch";
   if (match(q, /(?:изменил|изменени|измени|разниц|сравн|delta|what changed|compare)/u)) return "delta";
   if (match(q, /(?:фиб|fibo|retracement|коррекци)/u)) return "fibonacci";
   if (match(q, /(?:истори|раньше|прошл|вчера|time machine|replay|past|histor)/u)) return "history";
@@ -88,6 +89,14 @@ export function answerChartQuestion(
         "Enabling Fibonacci derived from the algorithm's observed swing.",
       ru ? "Уровни коррекции сами по себе не являются прогнозами или вероятностями." :
         "Retracement levels are not forecasts or probabilities."], "show_fibonacci");
+  }
+  if (intent === "watch") {
+    return reply(ru ? "Наблюдение за условием" : "Watch a confirmation condition",
+      [ru ? "Открываю Scenario Watch. Выбери подтверждённый уровень и одно или два закрытия подряд — наблюдение создаётся только после твоего нажатия." :
+        "Opening Scenario Watch. Choose a confirmed level and one or two consecutive closed bars; a watch starts only when you click Create.",
+       ru ? "Проверка работает при открытой странице и только по новым свечам после создания. Фоновых уведомлений нет." :
+        "Checks run only while the page is open and for bars closing after creation; no background notifications."],
+      "show_watch");
   }
   if (intent === "delta") {
     return reply(ru ? "Что изменилось на графике" : "What changed on the chart",
