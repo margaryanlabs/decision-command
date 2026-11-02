@@ -183,6 +183,7 @@ function ChartStage({
           <circle cx={g.x(hover)} cy={g.y(hovered.close)} r="3" fill="#fff"/>
         </g>}
       </g>
+      <g clipPath="url(#v2Clip)">
       {overlays.includes("trendlines") && structure.trendlines.map(line=>{
         const active=selectedLine?.id===line.id;
         const color=line.side==="support"?"#a5c9b7":"#fa8d79";
@@ -211,6 +212,7 @@ function ChartStage({
               fill={color}>{event.kind.startsWith("BOS")?"BOS":"SHIFT?"}</text>
           </g>;
         })}
+      </g>
       {overlays.includes("levels") && allLevels.filter((level)=>g.y(level.price)>STAGE.top+13&&g.y(level.price)<STAGE.bottom-13).map((level)=>{
         const active=selected!=null&&levelId(selected)===levelId(level);
         const labelY=g.y(level.price), resistance=level.kind==="resistance";
@@ -402,9 +404,10 @@ export function VetoChartsExperience() {
   const canReplay=replayMax>=64&&!current.failed&&!current.pending;
   const toggleReplay=()=>{
     setSelectedId(null);
+    setSelectedLineId(null);
     setReplay(replay===null?Math.max(60,Math.floor(replayMax*.75)):null);
   };
-  const stepReplay=(delta:number)=>{setSelectedId(null);setReplay(p=>Math.max(59,Math.min(replayMax,(p??replayMax)+delta)));};
+  const stepReplay=(delta:number)=>{setSelectedId(null);setSelectedLineId(null);setReplay(p=>Math.max(59,Math.min(replayMax,(p??replayMax)+delta)));};
 
   return <div className={"v2-app"+(focus?" v2-focus":"")}>
     <header className="v2-header">
@@ -516,7 +519,7 @@ export function VetoChartsExperience() {
               document.querySelector(".v2-plot-column")?.scrollIntoView({block:"start",behavior:"smooth"})
             );
           }}
-          onSelectLevel={(level)=>setSelectedId(level?levelId(level):null)}
+          onSelectLevel={(level)=>{setSelectedId(level?levelId(level):null);if(level)setSelectedLineId(null);}}
           onAction={(action)=>{
             if(action==="highlight_support") {
               setLayers(current=>current.includes("levels")?current:[...current,"levels"]);
