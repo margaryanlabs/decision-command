@@ -1,549 +1,488 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check,
-  ChevronDown, CircleAlert, CircleHelp, Clock3, Copy, Crosshair,
-  Download, Eye, EyeOff, Focus, Layers3, LockKeyhole, Maximize2,
-  Orbit, Radio, RefreshCw, ShieldCheck, Sparkles, X,
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Check,
+  ChevronRight, Clock3, Copy, Crosshair, Download, Eye,
+  Layers3, LockKeyhole, Maximize2, Pause, Play, RefreshCw,
+  ShieldCheck, SkipBack, SkipForward, X,
 } from "lucide-react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import {
-  analyzeAutoChart, AUTO_CHART_INTERVALS,
+  analyzeAutoChart,
   type AutoChartInterval, type AutoChartLevel, type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
+import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
 import { useI18n } from "@/lib/i18n";
 import "./veto-charts-experience.css";
 
-const MARKETS = ["BTC", "ETH", "SOL"] as const;
-type Market = (typeof MARKETS)[number];
+const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
+type SymbolName = (typeof SYMBOLS)[number];
+const INTERVALS: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 type Layer = "levels" | "ema" | "fibonacci" | "pivots";
-type MarketRequest = { key: string; pending: boolean; failed: boolean; candles: Candle[]; fetchedAt: number };
-const PERIODS: AutoChartInterval[] = ["15m", "1h", "4h", "1d", "5m"];
-const LAYER_IDS: Layer[] = ["levels", "ema", "fibonacci", "pivots"];
-const INITIAL: MarketRequest = { key: "", pending: true, failed: false, candles: [], fetchedAt: 0 };
-const formatPrice = (n: number | null | undefined) =>
-  n == null || !Number.isFinite(n) ? "—" :
-    new Intl.NumberFormat("en-US", { maximumFractionDigits: n < 10 ? 4 : n < 100 ? 3 : 2 }).format(n);
-const formatTime = (n: number | null | undefined, ru: boolean) =>
-  n == null || !Number.isFinite(n) ? "—" :
-    new Date(n).toLocaleString(ru ? "ru-RU" : "en-US", {
+type MarketSnapshot = {
+  key: string; pending: boolean; failed: boolean; rows: Candle[]; fetchedAt: number;
+};
+const EMPTY: MarketSnapshot = { key: "", pending: true, failed: false, rows: [], fetchedAt: 0 };
+const STAGE = { left: 45, right: 1300, top: 38, bottom: 564, volumeTop: 614, volumeBottom: 670 };
+const HIGHLIGHT = { support: "#a2b7b1", resistance: "#ff846b" };
+
+const fmt = (number: number | null | undefined) => {
+  if (number == null || !Number.isFinite(number)) return "—";
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: number < 10 ? 4 : number < 100 ? 3 : 2 }).format(number);
+};
+const when = (time: number | null | undefined, ru: boolean) =>
+  time == null || !Number.isFinite(time) ? "—" :
+    new Date(time).toLocaleString(ru ? "ru-RU" : "en-US", {
       timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
     }) + " UTC";
-const levelKey = (v: AutoChartLevel) => v.kind + ":" + v.price;
-const colors = { support: "#36dfc5", resistance: "#f3b77d" };
-const safeNow = () => Date.now();
-
-function MarketOrb() {
-  return <div className="vx-orbit" aria-hidden="true">
-    <div className="vx-orbit-halo" />
-    <svg viewBox="0 0 220 220" role="presentation">
-      <defs>
-        <radialGradient id="vxOrb" cx="40%" cy="32%"><stop offset="0" stopColor="#77e7dc" stopOpacity=".65"/>
-          <stop offset=".35" stopColor="#1d7e88" stopOpacity=".29"/><stop offset="1" stopColor="#0c2736" stopOpacity=".06"/></radialGradient>
-        <linearGradient id="vxRing" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#5eead4" stopOpacity=".9"/><stop offset="1" stopColor="#7898ff" stopOpacity=".08"/></linearGradient>
-      </defs>
-      <circle cx="110" cy="110" r="67" fill="url(#vxOrb)"/>
-      <circle cx="110" cy="110" r="79" fill="none" stroke="#71bbcb" opacity=".18" strokeWidth=".7"/>
-      <circle cx="110" cy="110" r="94" fill="none" stroke="#d5f5ff" opacity=".1" strokeDasharray="1 8"/>
-      <ellipse cx="110" cy="110" rx="98" ry="30" fill="none" stroke="url(#vxRing)" strokeWidth="1.3" transform="rotate(-26 110 110)"/>
-      <ellipse cx="110" cy="110" rx="83" ry="40" fill="none" stroke="#61c7cd" strokeOpacity=".36" strokeWidth=".9" transform="rotate(54 110 110)"/>
-      <ellipse cx="110" cy="110" rx="45" ry="70" fill="none" stroke="#7ee9f0" strokeOpacity=".22" strokeWidth=".7"/>
-      <path d="M45 112Q110 75 176 113 M48 128Q110 157 175 128 M58 86Q110 119 164 86" fill="none" stroke="#7ae9d9" strokeOpacity=".20"/>
-      <circle cx="36" cy="144" r="3.3" fill="#74f9df"/><circle cx="173" cy="71" r="2.5" fill="#c9a8ff"/>
-      <circle cx="110" cy="110" r="3" fill="#dcfff5" opacity=".9"/>
-    </svg>
-  </div>;
-}
+const levelId = (level: AutoChartLevel) => level.kind + ":" + level.price;
 
 type Geometry = {
-  x: (i: number) => number;
-  y: (v: number) => number;
-  volumeY: (v: number) => number;
-  width: number;
-  emaPath: (data: Array<number | null>) => string;
-  closePath: string;
-  lastX: number;
-  lastY: number;
-  labels: number[];
+  rows: Candle[];
+  start: number;
+  x: (index: number) => number;
+  y: (price: number) => number;
+  volume: (value: number) => number;
+  barWidth: number;
+  axes: number[];
+  path: (values: Array<number | null>) => string;
+};
+function chartGeometry(result: AutoChartResult, count: number): Geometry | null {
+  const rows = result.rows.slice(-count);
+  if (rows.length < 2) return null;
+  const start = result.rows.length - rows.length;
+  const prices = rows.flatMap((c) => [c.low, c.high]);
+  const rangeMin = Math.min(...prices);
+  const rangeMax = Math.max(...prices);
+  if (!Number.isFinite(rangeMin) || !Number.isFinite(rangeMax)) return null;
+  const span = Math.max((rangeMax - rangeMin) * 1.2, rangeMax * .004);
+  const middle = (rangeMax + rangeMin) / 2;
+  const low = middle - span / 2;
+  const high = middle + span / 2;
+  const dx = STAGE.right - STAGE.left;
+  const x = (index: number) => STAGE.left + (index - start + .5) * dx / rows.length;
+  const y = (price: number) => STAGE.top + (high - price) * (STAGE.bottom - STAGE.top) / (high - low);
+  const maxVol = Math.max(...rows.map((c) => c.volume), 1);
+  const volume = (value: number) => STAGE.volumeBottom - value / maxVol * (STAGE.volumeBottom - STAGE.volumeTop);
+  const path = (values: Array<number | null>) => values.slice(start).map((p, i) =>
+    p == null ? "" : ((i === 0 || values[start + i - 1] == null) ? "M" : "L") +
+      x(start + i).toFixed(2) + " " + y(p).toFixed(2)).join(" ");
+  return {
+    rows, start, x, y, volume, path,
+    barWidth: Math.max(2.8, Math.min(12, dx / rows.length * .59)),
+    axes: Array.from({ length: 6 }, (_, i) => high - (high - low) * i / 5),
+  };
+}
+type Story = {
+  id: string;
+  label: string;
+  title: string;
+  explanation: string;
+  side: "neutral" | "support" | "resistance";
+  level: AutoChartLevel | null;
 };
 
-function useGeometry(result: AutoChartResult, layers: Layer[]): Geometry | null {
-  return useMemo(() => {
-    const rows = result.rows;
-    if (rows.length < 2) return null;
-    const prices = rows.flatMap((v) => [v.low, v.high]);
-    if (layers.includes("levels")) {
-      prices.push(...result.supports.map((v) => v.price), ...result.resistances.map((v) => v.price));
-    }
-    const min = Math.min(...prices), max = Math.max(...prices);
-    if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
-    const spread = Math.max((max - min) * 1.21, max * .004);
-    const middle = (min + max) / 2;
-    const lo = middle - spread / 2, hi = middle + spread / 2;
-    const left = 44, width = 930, top = 40, bottom = 486;
-    const x = (i: number) => left + (i + .5) * width / rows.length;
-    const y = (v: number) => top + (hi - v) * (bottom - top) / (hi - lo);
-    const maxVolume = Math.max(...rows.map((v) => v.volume), 1);
-    const volumeY = (v: number) => 574 - (v / maxVolume) * 56;
-    const emaPath = (data: Array<number | null>) =>
-      data.map((v, i) => v == null ? "" : (i === 0 || data[i - 1] == null ? "M" : "L") +
-        x(i).toFixed(2) + " " + y(v).toFixed(2)).join(" ");
-    const closePath = rows.map((c, i) => (i === 0 ? "M" : "L") +
-      x(i).toFixed(2) + " " + y(c.close).toFixed(2)).join(" ");
-    return {
-      x, y, volumeY, width: Math.max(2.6, Math.min(11, (width / rows.length) * .64)),
-      emaPath, closePath, lastX: x(rows.length - 1),
-      lastY: y(rows[rows.length - 1]!.close),
-      labels: Array.from({ length: 6 }, (_, i) => hi - i * (hi - lo) / 5),
-    };
-  }, [result, layers]);
-}
-
-function ImmersiveChart({
-  result, layers, selected, onSelect, ru, waiting,
+function ChartStage({
+  result, selected, select, overlays, count, ru, waiting, focus, hide,
 }: {
   result: AutoChartResult;
-  layers: Layer[];
   selected: AutoChartLevel | null;
-  onSelect: (value: string | null) => void;
+  select: (level: AutoChartLevel | null) => void;
+  overlays: Layer[];
+  count: number;
   ru: boolean;
   waiting: boolean;
+  focus: boolean;
+  hide: () => void;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  const geometry = useGeometry(result, layers);
-  const rows = result.rows;
-  const levels = [...result.supports, ...result.resistances];
-  const selectedRow = hover == null ? null : rows[hover] ?? null;
-  const state = result.status;
-  const sourceReady = state === "READY";
-
-  const highlightedPivots = useMemo(() => {
+  const g = useMemo(() => chartGeometry(result, count), [result, count]);
+  const allLevels = [...result.supports, ...result.resistances];
+  const hovered = hover == null ? null : result.rows[hover];
+  const latest = result.rows.at(-1);
+  const localPoints = useMemo(() => {
     if (!selected) return [];
-    const pool = selected.kind === "support" ? result.confirmedLows : result.confirmedHighs;
+    const pivots = selected.kind === "support" ? result.confirmedLows : result.confirmedHighs;
     const tolerance = Math.max((result.latestPrice ?? 0) * .003, (result.atr14 ?? 0) * .6);
-    return pool.filter((p) => p.time >= selected.firstTime && p.time <= selected.lastTime &&
+    return pivots.filter((p) => p.time >= selected.firstTime && p.time <= selected.lastTime &&
       Math.abs(p.price - selected.price) <= tolerance);
   }, [selected, result]);
 
-  function pointerMove(event: PointerEvent<SVGSVGElement>) {
-    if (!geometry || rows.length < 2) return;
-    const r = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - r.left) / r.width) * 1120;
-    const i = Math.floor((x - 44) / 930 * rows.length);
-    setHover(x < 44 || x > 974 ? null : Math.max(0, Math.min(rows.length - 1, i)));
+  function move(event: PointerEvent<SVGSVGElement>) {
+    if (!g) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const at = (event.clientX - rect.left) / rect.width * 1440;
+    if (at < STAGE.left || at > STAGE.right) { setHover(null); return; }
+    const index = g.start + Math.floor((at - STAGE.left) / (STAGE.right - STAGE.left) * g.rows.length);
+    setHover(Math.max(g.start, Math.min(result.rows.length - 1, index)));
   }
 
-  return <div className="vx-chart-area">
-    <div className="vx-scanline" aria-hidden="true" />
-    <div className="vx-chart-watermark" aria-hidden="true">V<span>∕</span> CHARTS</div>
-    {!geometry && <div className="vx-no-source" role="status">
-      <div className="vx-no-source-icon"><Activity size={26}/></div>
-      <strong>{waiting ? (ru ? "Подключаем биржевые свечи" : "Connecting exchange candles") :
-        (ru ? "Недостаточно проверенной истории" : "Insufficient verified history")}</strong>
-      <span>{ru ? "Мы не подменяем отсутствующие данные нарисованными котировками." :
-        "Missing market data is never replaced with invented prices."}</span>
-    </div>}
-    {geometry && <svg viewBox="0 0 1120 620" className="vx-chart-svg" role="img"
-      aria-label={ru ? "Биржевой свечной график с кликабельными уровнями" : "Exchange candle chart with interactive levels"}
-      onPointerMove={pointerMove} onPointerLeave={() => setHover(null)}>
+  return <div className={"v2-stage"+(focus?" v2-stage-focus":"")}>
+    {!g && <div className="v2-empty" role="status"><Activity size={24}/>
+      <strong>{waiting ? (ru?"Подключаем биржу":"Connecting market feed") :
+        (ru?"Нет полной проверенной истории":"Verified history unavailable")}</strong>
+      <span>{ru?"При недоступности данных VETO не показывает вымышленные котировки.":
+        "No invented prices will be substituted for unavailable exchange data."}</span></div>}
+    {g && <div className="v2-chart-scroll"><svg viewBox="0 0 1440 710" className="v2-chart-svg"
+      onPointerMove={move} onPointerLeave={() => setHover(null)}
+      aria-label={ru?"Свечной график и объяснимые уровни":"Candlestick chart and explainable price levels"}>
       <defs>
-        <linearGradient id="vxChartBG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0b1628"/><stop offset=".7" stopColor="#09121f"/><stop offset="1" stopColor="#070f1b"/>
-        </linearGradient>
-        <linearGradient id="vxUnderCurve" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#50ebcf" stopOpacity=".09"/><stop offset="1" stopColor="#50ebcf" stopOpacity="0"/>
-        </linearGradient>
-        <filter id="vxGlow"><feGaussianBlur stdDeviation="4"/></filter>
-        <clipPath id="vxPlotClip"><rect x="44" y="40" width="930" height="446" /></clipPath>
+        <clipPath id="v2Clip"><rect x={STAGE.left} y={STAGE.top} width={STAGE.right - STAGE.left} height={STAGE.bottom - STAGE.top}/></clipPath>
       </defs>
-      <rect x="0" y="0" width="1120" height="620" fill="url(#vxChartBG)" />
-      {geometry.labels.map((value, i) => <g key={i}>
-        <line x1="44" y1={geometry.y(value)} x2="974" y2={geometry.y(value)} stroke="#93bed0" opacity=".10" strokeDasharray="3 8"/>
-        <text x="991" y={geometry.y(value) + 4} fill="#79909e" fontSize="12" fontFamily="monospace">{formatPrice(value)}</text>
+      {g.axes.map((price, i) => <g key={i}>
+        <line x1={STAGE.left} x2={STAGE.right} y1={g.y(price)} y2={g.y(price)} stroke="#f4f4f4" opacity=".065" strokeDasharray="3 9"/>
+        <text x="1314" y={g.y(price)+4} fill="#737a82" fontSize="13" fontFamily="monospace">{fmt(price)}</text>
       </g>)}
       {Array.from({ length: 9 }, (_, i) => {
-        const index = Math.min(rows.length - 1, Math.floor(i * (rows.length - 1) / 8));
-        const at = geometry.x(index);
-        return <g key={i}>
-          <line x1={at} x2={at} y1="40" y2="576" stroke="#9bc2d2" opacity=".08" strokeWidth="1"/>
-          <text x={at} y="604" fontSize="11" fill="#687f90" textAnchor="middle">
-            {new Date(rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
+        const idx = g.start + Math.floor(i * (g.rows.length - 1) / 8);
+        const candle = result.rows[idx];
+        if (!candle) return null;
+        return <g key={idx}>
+          <line x1={g.x(idx)} x2={g.x(idx)} y1={STAGE.top} y2={STAGE.volumeBottom}
+            stroke="#f4f4f4" opacity=".045"/>
+          <text x={g.x(idx)} y="698" fontSize="11" textAnchor="middle" fill="#6d737a">
+            {new Date(candle.openTime).toLocaleDateString(ru?"ru-RU":"en-US",{month:"short",day:"numeric",timeZone:"UTC"})}
           </text>
         </g>;
       })}
-      <g clipPath="url(#vxPlotClip)">
-        <path d={geometry.closePath + " L " + geometry.lastX + " 488 L " + geometry.x(0) + " 488 Z"} fill="url(#vxUnderCurve)" />
-        <path d={geometry.closePath} fill="none" stroke="#44dfc4" strokeWidth="5" opacity=".12" filter="url(#vxGlow)"/>
-        <path d={geometry.closePath} fill="none" stroke="#449fbd" strokeOpacity=".28" strokeWidth="1"/>
-        {layers.includes("fibonacci") && result.fibonacci.map((f) => <g key={f.ratio}>
-          <line x1="44" x2="974" y1={geometry.y(f.price)} y2={geometry.y(f.price)}
-            stroke="#b59af5" opacity=".36" strokeWidth="1" strokeDasharray="6 8"/>
-          <text x="51" y={geometry.y(f.price) - 6} fill="#bca6e8" opacity=".85" fontSize="10">FIB {(f.ratio * 100).toFixed(1)}</text>
+      <g clipPath="url(#v2Clip)">
+        {overlays.includes("fibonacci") && result.fibonacci.filter((f)=>g.y(f.price)>=STAGE.top&&g.y(f.price)<=STAGE.bottom).map((f)=><g key={f.ratio}>
+          <line x1={STAGE.left} x2={STAGE.right} y1={g.y(f.price)} y2={g.y(f.price)} stroke="#b1a6a1" strokeOpacity=".35" strokeDasharray="3 10"/>
+          <text x="55" y={g.y(f.price)-5} fill="#8d8683" fontSize="11">FIB {(f.ratio*100).toFixed(1)}</text>
         </g>)}
-        {layers.includes("ema") && <g fill="none">
-          <path d={geometry.emaPath(result.ema20)} stroke="#69b5fb" strokeWidth="1.7" opacity=".9" />
-          <path d={geometry.emaPath(result.ema50)} stroke="#c09dff" strokeWidth="1.7" opacity=".82"/>
+        {overlays.includes("ema") && <g fill="none">
+          <path d={g.path(result.ema20)} stroke="#c9c7c2" opacity=".75" strokeWidth="1.4"/>
+          <path d={g.path(result.ema50)} stroke="#9f7e75" opacity=".75" strokeWidth="1.4"/>
         </g>}
-        {layers.includes("pivots") && <g>
-          {result.confirmedHighs.slice(-12).map((p) => <circle key={"h"+p.time}
-            cx={geometry.x(p.index)} cy={geometry.y(p.price)} r="3.1" fill="#efbb7d" opacity=".72"/>)}
-          {result.confirmedLows.slice(-12).map((p) => <circle key={"l"+p.time}
-            cx={geometry.x(p.index)} cy={geometry.y(p.price)} r="3.1" fill="#40dfca" opacity=".72"/>)}
-        </g>}
-        {rows.map((c, i) => {
+        {g.rows.map((c, j) => {
+          const i = g.start + j;
+          const bodyTop = g.y(Math.max(c.open, c.close));
+          const bodyBottom = g.y(Math.min(c.open, c.close));
           const up = c.close >= c.open;
-          const color = up ? "#57d8c2" : "#ea8088";
-          const highest = geometry.y(Math.max(c.open, c.close));
-          const lowest = geometry.y(Math.min(c.open, c.close));
+          const color = up ? "#d6d7d8" : "#e36d5d";
           return <g key={c.openTime}>
-            <line x1={geometry.x(i)} x2={geometry.x(i)} y1={geometry.y(c.high)} y2={geometry.y(c.low)}
-              stroke={color} strokeWidth="1.08" opacity=".96"/>
-            <rect x={geometry.x(i)-geometry.width/2} y={highest} width={geometry.width}
-              height={Math.max(1.8, lowest-highest)} rx=".7" fill={color}/>
+            <line x1={g.x(i)} x2={g.x(i)} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} opacity=".82" strokeWidth="1.1"/>
+            <rect x={g.x(i)-g.barWidth/2} y={bodyTop} width={g.barWidth}
+              height={Math.max(2,bodyBottom-bodyTop)} fill={color} rx=".65"/>
           </g>;
         })}
-        {highlightedPivots.map((p) => <g key={p.time}>
-          <circle cx={geometry.x(p.index)} cy={geometry.y(p.price)} r="10" fill="none" stroke="#e6f8ff" opacity=".45"/>
-          <circle cx={geometry.x(p.index)} cy={geometry.y(p.price)} r="4" fill="#e6f8ff"/>
+        {overlays.includes("pivots") && [...result.confirmedHighs.slice(-25),...result.confirmedLows.slice(-25)]
+          .filter((p)=>p.index>=g.start).map((p)=><circle key={p.time+":"+p.price}
+            cx={g.x(p.index)} cy={g.y(p.price)} r="3" stroke="#d7a49b" fill="#101115" strokeWidth="1.3"/>)}
+        {localPoints.filter((p)=>p.index>=g.start).map((p)=><g key={p.time+":"+p.price}>
+          <circle cx={g.x(p.index)} cy={g.y(p.price)} r="12" stroke="#ff8a73" strokeOpacity=".75" fill="none" strokeWidth="1.4"/>
+          <circle cx={g.x(p.index)} cy={g.y(p.price)} r="4" fill="#ffe1da"/>
         </g>)}
-        {layers.includes("levels") && levels.map((level) => {
-          const active = selected && levelKey(selected) === levelKey(level);
-          return <g key={levelKey(level)} onClick={() => onSelect(active ? null : levelKey(level))}
-            className="vx-line-hit" role="button" tabIndex={0}
-            aria-label={(level.kind === "support" ? "Support " : "Resistance ") + formatPrice(level.price)}
-            onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(active ? null : levelKey(level)); } }}>
-            <line x1="44" x2="974" y1={geometry.y(level.price)} y2={geometry.y(level.price)}
-              stroke="transparent" strokeWidth="18"/>
-            <line x1="44" x2="974" y1={geometry.y(level.price)} y2={geometry.y(level.price)}
-              stroke={colors[level.kind]} strokeWidth={active ? "2.4" : "1.15"}
-              strokeDasharray={level.touches < 2 ? "5 7" : undefined} opacity={active ? "1" : ".6"}/>
-            <rect x="839" y={geometry.y(level.price)-14} width="133" height="27" rx="8"
-              fill={active ? "#233b46" : "#102735"} stroke={colors[level.kind]} strokeOpacity={active ? ".9" : ".32"}/>
-            <text x="849" y={geometry.y(level.price)+4.5} fontSize="11" fill={colors[level.kind]} fontFamily="monospace" fontWeight="600">
-              {level.kind === "support" ? "S" : "R"} · {formatPrice(level.price)}
-            </text>
-          </g>;
-        })}
-        {hover != null && selectedRow && <g pointerEvents="none">
-          <line x1={geometry.x(hover)} x2={geometry.x(hover)} y1="40" y2="486" stroke="#f0f9ff"
-            strokeOpacity=".4" strokeDasharray="5 7"/>
-          <circle cx={geometry.x(hover)} cy={geometry.y(selectedRow.close)} r="4" fill="#d0ffff"/>
+        {hover != null && hovered && <g pointerEvents="none">
+          <line x1={g.x(hover)} x2={g.x(hover)} y1={STAGE.top} y2={STAGE.bottom} stroke="#ededee" opacity=".3" strokeDasharray="4 5"/>
+          <circle cx={g.x(hover)} cy={g.y(hovered.close)} r="3" fill="#fff"/>
         </g>}
       </g>
-      <line x1="44" x2="974" y1="515" y2="515" stroke="#82aec1" opacity=".2"/>
-      {rows.map((c, i) => <rect key={"v"+c.openTime} x={geometry.x(i)-geometry.width/2}
-        y={geometry.volumeY(c.volume)} width={geometry.width} height={574-geometry.volumeY(c.volume)}
-        rx=".6" fill={c.close>=c.open?"#38bba6":"#b36073"} opacity=".45"/>)}
-      <text x="49" y="531" fill="#7294a5" fontSize="10" letterSpacing="2">VOLUME</text>
-      <line x1="44" x2="974" y1={geometry.lastY} y2={geometry.lastY} stroke="#d9eefa" strokeOpacity=".38" strokeDasharray="2 5"/>
-      <circle cx={geometry.lastX} cy={geometry.lastY} r="7" fill="#55e8cc" opacity=".27"/>
-      <circle cx={geometry.lastX} cy={geometry.lastY} r="3.3" fill="#b6fff1"/>
-      <rect x="976" y={geometry.lastY-16} width="138" height="32" rx="9" fill="#dcf8f3"/>
-      <text x="1045" y={geometry.lastY+5} textAnchor="middle" fontSize="14" fontFamily="monospace" fontWeight="bold" fill="#081f29">{formatPrice(result.latestPrice)}</text>
-      <text x="50" y="25" fill="#76a7ba" fontSize="11" letterSpacing="2">{sourceReady?"CLOSED-CANDLE RESEARCH":"HISTORICAL / NOT LIVE"} · HYPERLIQUID</text>
-    </svg>}
-    {selectedRow && <div className="vx-candle-inspector" role="status">
-      <span>{formatTime(selectedRow.closeTime, ru)}</span>
-      <span>O {formatPrice(selectedRow.open)}</span><span>H {formatPrice(selectedRow.high)}</span>
-      <span>L {formatPrice(selectedRow.low)}</span><span>C {formatPrice(selectedRow.close)}</span>
+      {overlays.includes("levels") && allLevels.filter((level)=>g.y(level.price)>STAGE.top+13&&g.y(level.price)<STAGE.bottom-13).map((level)=>{
+        const active=selected!=null&&levelId(selected)===levelId(level);
+        const labelY=g.y(level.price), resistance=level.kind==="resistance";
+        const color=HIGHLIGHT[level.kind];
+        const label = resistance ? (ru?"СОПРОТИВЛЕНИЕ":"RESISTANCE"):(ru?"ПОДДЕРЖКА":"SUPPORT");
+        return <g key={levelId(level)} role="button" tabIndex={0}
+          aria-label={label+" "+fmt(level.price)} aria-pressed={active}
+          className={"v2-level"+(active?" v2-active":"")}
+          onClick={()=>select(active?null:level)}
+          onKeyDown={(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();select(active?null:level);}}}>
+          <line x1={STAGE.left} x2={STAGE.right} y1={labelY} y2={labelY} stroke="transparent" strokeWidth="24"/>
+          <line x1={STAGE.left} x2={STAGE.right} y1={labelY} y2={labelY}
+            stroke={color} strokeWidth={active?2.1:1} strokeOpacity={active?1:.57}
+            strokeDasharray={level.touches<2?"5 8":undefined}/>
+          <rect x={resistance?1014:940} y={labelY-21} rx="7" width={resistance?263:228} height="42"
+            fill={active?"#32211e":"#16191d"} stroke={color} strokeOpacity={active?".95":".5"}/>
+          <circle cx={resistance?1032:958} cy={labelY} r="4" fill={color}/>
+          <text x={resistance?1044:972} y={labelY+4} fontSize="11" fill={color} fontFamily="monospace">
+            {label} · {fmt(level.price)}
+          </text>
+          <text x={resistance?1258:1150} y={labelY+4} fontSize="10" textAnchor="end" fill="#a9a9a9">↗</text>
+        </g>;
+      })}
+      {latest && <g>
+        <line x1={STAGE.left} x2={STAGE.right} y1={g.y(latest.close)} y2={g.y(latest.close)}
+          stroke="#f2f2f2" strokeOpacity=".32" strokeDasharray="3 7"/>
+        <rect x="1303" y={g.y(latest.close)-16} width="128" height="32" rx="5" fill="#f5f1ed"/>
+        <text x="1367" y={g.y(latest.close)+5} textAnchor="middle" fontFamily="monospace" fontWeight="bold"
+          fontSize="14" fill="#151313">{fmt(latest.close)}</text>
+      </g>}
+      <line x1={STAGE.left} x2={STAGE.right} y1="595" y2="595" stroke="#f7f7f7" strokeOpacity=".09"/>
+      <text x={STAGE.left} y="607" fill="#7b7777" fontSize="10" letterSpacing="2.6">VOLUME / OBSERVED</text>
+      {g.rows.map((c,j)=>{
+        const up=c.close>=c.open;const index=g.start+j;
+        return <rect key={c.openTime} x={g.x(index)-g.barWidth/2} y={g.volume(c.volume)}
+          width={g.barWidth} height={STAGE.volumeBottom-g.volume(c.volume)}
+          fill={up?"#797d80":"#bf6155"} opacity=".5"/>;
+      })}
+    </svg></div>}
+    {hovered && g && <div className="v2-crosshair" role="status">
+      <span>{when(hovered.closeTime,ru)}</span>
+      <span>O {fmt(hovered.open)}</span><span>H {fmt(hovered.high)}</span>
+      <span>L {fmt(hovered.low)}</span><span>C {fmt(hovered.close)}</span>
     </div>}
-    {!geometry && waiting && <div className="vx-chart-progress" aria-hidden="true" />}
-    <div className="vx-chart-foot"><span><i className={sourceReady ? "vx-dot is-live" : "vx-dot"} />
-      {sourceReady ? (ru ? "Свечи проверены" : "Closed candles verified") : (ru ? "Нет подтверждённого live-анализа" : "No verified live analysis")}</span>
-      <span>{ru ? "Только наблюдение · Без исполнения сделок" : "Observation only · No order execution"}</span>
-    </div>
+    {selected && g && <section className="v2-inspector" aria-label={ru?"Причина уровня":"Level evidence"}>
+      <div className="v2-inspector-title">
+        <span>{selected.kind==="support"?(ru?"ПОЧЕМУ ЗДЕСЬ ПОДДЕРЖКА":"WHY THIS SUPPORT"):(ru?"ПОЧЕМУ ЗДЕСЬ СОПРОТИВЛЕНИЕ":"WHY THIS RESISTANCE")}</span>
+        <button type="button" aria-label={ru?"Закрыть":"Close"} onClick={hide}><X size={16}/></button>
+      </div>
+      <strong>{fmt(selected.price)}</strong>
+      <p>{ru?"Уровень вычислен из подтверждённых локальных экстремумов закрытых биржевых свечей.":
+        "The level is computed from confirmed pivots on closed exchange candles."}</p>
+      <div className="v2-inspector-facts">
+        <span>{ru?"Точек: ":"Confirmed: "}<b>{selected.touches}</b></span>
+        <span>{ru?"Первая: ":"First: "}<b>{when(selected.firstTime,ru)}</b></span>
+        <span>{ru?"Последняя: ":"Last: "}<b>{when(selected.lastTime,ru)}</b></span>
+      </div>
+      {selected.touches<2&&<small>{ru?"Единственный экстремум: низкая доказательная сила.":
+        "Single confirmed pivot: limited evidence."}</small>}
+    </section>}
   </div>;
 }
 
 export function VetoChartsExperience() {
-  const { locale } = useI18n();
-  const ru = locale === "ru";
-  const [symbol, setSymbol] = useState<Market>("BTC");
-  const [period, setPeriod] = useState<AutoChartInterval>("1h");
-  const [layers, setLayers] = useState<Layer[]>(["levels", "ema"]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [focusMode, setFocusMode] = useState(false);
-  const [market, setMarket] = useState<MarketRequest>(INITIAL);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [expandedStory, setExpandedStory] = useState("structure");
-  const [copyState, setCopyState] = useState<"idle" | "done" | "error">("idle");
-  const key = symbol + ":" + period;
+  const { locale }=useI18n();
+  const ru=locale==="ru";
+  const [symbol,setSymbol]=useState<SymbolName>("BTC");
+  const [interval,setIntervalValue]=useState<AutoChartInterval>("4h");
+  const [source,setSource]=useState<MarketSnapshot>(EMPTY);
+  const [reload,setReload]=useState(0);
+  const [replay,setReplay]=useState<number|null>(null);
+  const [selectedId,setSelectedId]=useState<string|null>(null);
+  const [layers,setLayers]=useState<Layer[]>(["levels"]);
+  const [visibleBars,setVisibleBars]=useState(140);
+  const [focus,setFocus]=useState(false);
+  const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
+  const requestKey=symbol+":"+interval;
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const candles = await fetchCandles(symbol, period, 240);
-        if (!cancelled) setMarket({ key, pending: false, failed: false, candles, fetchedAt: safeNow() });
-      } catch {
-        if (!cancelled) setMarket({ key, pending: false, failed: true, candles: [], fetchedAt: safeNow() });
+  useEffect(()=>{
+    let cancelled=false;
+    const run=async()=>{
+      try{
+        const rows=await fetchCandles(symbol,interval,240);
+        if(!cancelled)setSource({key:requestKey,pending:false,failed:false,rows,fetchedAt:Date.now()});
+      }catch{
+        if(!cancelled)setSource({key:requestKey,pending:false,failed:true,rows:[],fetchedAt:Date.now()});
       }
     };
-    setMarket({ key, pending: true, failed: false, candles: [], fetchedAt: 0 });
-    setSelectedId(null);
-    void load();
-    const ticker = window.setInterval(() => void load(), 60_000);
-    return () => { cancelled = true; window.clearInterval(ticker); };
-  }, [key, symbol, period, refreshTick]);
+    setSource({key:requestKey,pending:true,failed:false,rows:[],fetchedAt:0});
+    void run();
+    const timer=window.setInterval(()=>void run(),60_000);
+    return ()=>{cancelled=true;window.clearInterval(timer);};
+  },[requestKey,symbol,interval,reload]);
 
-  const current = market.key === key ? market : INITIAL;
-  const result = useMemo(() => analyzeAutoChart(current.candles, period, current.fetchedAt || safeNow()),
-    [current.candles, current.fetchedAt, period]);
-  const ready = !current.failed && !current.pending && result.status === "READY";
-  const levels = useMemo(() => [...result.supports, ...result.resistances].sort((a, b) =>
-    Math.abs(a.price-(result.latestPrice??0))-Math.abs(b.price-(result.latestPrice??0))), [result]);
-  const selected = levels.find((item) => levelKey(item) === selectedId) ?? null;
-  const closestSupport = result.supports[0] ?? null;
-  const closestResistance = result.resistances[0] ?? null;
-  const direction = result.direction === "UP" ? (ru ? "Восходящая структура" : "Upward structure")
-    : result.direction === "DOWN" ? (ru ? "Нисходящая структура" : "Downward structure")
-      : (ru ? "Баланс / неопределённость" : "Balance / uncertainty");
-  const movement = result.lastChangePct;
-  const statusLabel = current.pending ? (ru ? "Подключение к рынку" : "Connecting to market")
-    : current.failed ? (ru ? "Источник недоступен" : "Source unavailable")
-      : result.status === "STALE" ? (ru ? "Данные устарели" : "Data is stale")
-        : result.status === "INSUFFICIENT" ? (ru ? "Недостаточно истории" : "Insufficient history")
-          : (ru ? "Данные подтверждены" : "Data verified");
-  const toggleLayer = (layer: Layer) => setLayers((now) =>
-    now.includes(layer) ? now.filter((p) => p !== layer) : [...now, layer]);
+  const current=source.key===requestKey?source:EMPTY;
+  const historical=useMemo(()=>buildChartReplayWindow(current.rows,replay,current.fetchedAt||Date.now()),
+    [current.rows,current.fetchedAt,replay]);
+  const result=useMemo(()=>analyzeAutoChart(historical.candles,interval,historical.asOf),
+    [historical.candles,historical.asOf,interval]);
+  const ready=!current.pending&&!current.failed&&result.status==="READY";
+  const replaying=replay!=null;
+  const levels=useMemo(()=>[...result.supports,...result.resistances].sort((a,b)=>
+    Math.abs(a.price-(result.latestPrice??0))-Math.abs(b.price-(result.latestPrice??0))),[result]);
+  const selected=levels.find((v)=>levelId(v)===selectedId)??null;
+  const support=result.supports[0]??null;
+  const resistance=result.resistances[0]??null;
+  const direction=result.direction==="UP"?(ru?"Восходящий уклон":"Upward bias"):
+    result.direction==="DOWN"?(ru?"Нисходящий уклон":"Downward bias"):
+    (ru?"Нейтральный / диапазон":"Neutral / range");
+  const freshness=current.pending?(ru?"Загрузка":"Loading"):
+    current.failed?(ru?"Источник недоступен":"Source unavailable"):
+    result.status==="INSUFFICIENT"?(ru?"Мало истории":"Insufficient history"):
+    result.status==="STALE"?(ru?"Устаревшие свечи":"Stale candles"):
+    replaying?(ru?"Исторический просмотр":"Point-in-time replay"):
+    (ru?"Источник проверен":"Source verified");
+  const change=result.lastChangePct;
 
-  const snapshot = () => ({
-    kind: "VETO_CHARTS_RESEARCH_SNAPSHOT_V1",
-    symbol, period, venue: "Hyperliquid", captured_at: new Date().toISOString(),
-    source_fetched_at: current.fetchedAt ? new Date(current.fetchedAt).toISOString() : null,
-    last_closed_candle_at: result.lastCloseTime ? new Date(result.lastCloseTime).toISOString() : null,
-    status: ready ? "READY" : statusLabel,
-    not_a_trade_signal: true,
-    market_structure: result.direction,
-    indicators: { rsi14: result.rsi14, atr14: result.atr14 },
-    supports: result.supports, resistances: result.resistances, fibonacci: result.fibonacci,
-    observed_candles: result.rows,
-    note: "Local evidence export only; this is not a server-verified immutable prediction or performance record.",
+  const stories:Story[]=ready?[
+    {id:"regime",label:"01 / STRUCTURE",title:direction,
+      explanation:result.direction==="UP"?(ru?"EMA 20 выше EMA 50; движение за 20 свечей положительное. Это описание наблюдаемой структуры, не прогноз.":
+        "EMA 20 above EMA 50 with a positive 20-bar move. Observed structure, not a prediction."):
+        result.direction==="DOWN"?(ru?"EMA 20 ниже EMA 50; движение за 20 свечей отрицательное. Это не торговый приказ.":
+          "EMA 20 below EMA 50 with a negative 20-bar move. Not a trading instruction."):
+          (ru?"Средние и движение цены не дают согласованного направленного подтверждения.":
+            "Moving averages and recent price change do not establish directional agreement."),
+      side:"neutral",level:null},
+    ...(resistance?[{id:"resistance",label:"02 / PRICE STRUCTURE",
+      title:(ru?"Сопротивление ":"Resistance ")+fmt(resistance.price),
+      explanation:(ru?"Найдены локальные максимумы, подтверждённые последующими закрытыми свечами. Точек: ":
+        "Confirmed local highs from observed closed bars. Pivot count: ")+resistance.touches+".",
+      side:"resistance" as const,level:resistance}]:[]),
+    ...(support?[{id:"support",label:"03 / PRICE STRUCTURE",
+      title:(ru?"Поддержка ":"Support ")+fmt(support.price),
+      explanation:(ru?"Найдены подтверждённые локальные минимумы. Точек: ":"Confirmed local lows. Pivot count: ")+support.touches+".",
+      side:"support" as const,level:support}]:[]),
+    {id:"context",label:"04 / MARKET CONTEXT",title:ru?"Волатильность и импульс":"Volatility & momentum",
+      explanation:"ATR 14: "+fmt(result.atr14)+" · RSI 14: "+fmt(result.rsi14)+
+        (ru?". Индикаторы не дают объективной вероятности прибыльной сделки.":". No calibrated probability of profit is implied."),
+      side:"neutral",level:null},
+  ]:[];
+  const chooseSymbol=(newSymbol:SymbolName)=>{setSymbol(newSymbol);setReplay(null);setSelectedId(null);};
+  const chooseInterval=(newInterval:AutoChartInterval)=>{setIntervalValue(newInterval);setReplay(null);setSelectedId(null);};
+  const chooseStory=(story:Story)=>setSelectedId(story.level?levelId(story.level):null);
+  const exportPayload=()=>({
+    schema:"veto-charts-observed-research-v2",venue:"Hyperliquid",symbol,interval,
+    analysis_mode:replaying?"POINT_IN_TIME_REPLAY":"RECENT_OBSERVATION",
+    observed_at:new Date(historical.asOf).toISOString(),
+    last_closed_bar:result.lastCloseTime?new Date(result.lastCloseTime).toISOString():null,
+    captured_at:new Date().toISOString(),status:result.status,not_trading_advice:true,
+    ema_direction:result.direction,rsi14:result.rsi14,atr14:result.atr14,
+    supports:result.supports,resistances:result.resistances,fibonacci:result.fibonacci,
+    candles:result.rows,disclaimer:"Exported from client. Not an immutable server-signed prediction ledger.",
   });
-
-  function downloadEvidence() {
-    if (!ready) return;
-    const data = new Blob([JSON.stringify(snapshot(), null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(data);
-    const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = "veto-charts-" + symbol.toLowerCase() + "-" + period + "-evidence.json";
-    document.body.appendChild(anchor); anchor.click(); anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  function download(){
+    if(!ready)return;
+    const blob=new Blob([JSON.stringify(exportPayload(),null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);const link=document.createElement("a");
+    link.href=url;link.download="veto-"+symbol.toLowerCase()+"-"+interval+"-evidence.json";
+    document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),200);
   }
-
-  async function copyEvidence() {
-    if (!ready) return;
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(snapshot(), null, 2));
-      setCopyState("done");
-    } catch { setCopyState("error"); }
+  async function copy(){
+    if(!ready)return;
+    try{await navigator.clipboard.writeText(JSON.stringify(exportPayload(),null,2));setCopyStatus("copied");}
+    catch{setCopyStatus("error");}
   }
+  const canReplay=current.rows.length>=65&&!current.failed&&!current.pending;
+  const replayMax=Math.max(0,current.rows.length-1);
+  const toggleReplay=()=>{
+    setSelectedId(null);
+    setReplay(replay===null?Math.max(60,Math.floor(replayMax*.75)):null);
+  };
+  const stepReplay=(delta:number)=>{setSelectedId(null);setReplay(p=>Math.max(59,Math.min(replayMax,(p??replayMax)+delta)));};
 
-  const narratives = ready ? [
-    {
-      id: "structure", kind: "STRUCTURE", time: "EMA 20/50",
-      title: direction,
-      body: result.direction === "UP"
-        ? (ru ? "EMA20 выше EMA50 и изменение за 20 свечей положительное. Это наблюдаемое состояние, а не прогноз роста." :
-          "EMA20 is above EMA50 with a positive 20-bar move. Observed state, not a price forecast.")
-        : result.direction === "DOWN"
-          ? (ru ? "EMA20 ниже EMA50, изменение за 20 свечей отрицательное. Это не самостоятельный сигнал на продажу." :
-            "EMA20 is below EMA50 with a negative 20-bar move. Not a standalone sell signal.")
-          : (ru ? "Краткосрочный импульс и средние не дают согласованного направления." :
-            "Short-term price movement and averages do not provide directional agreement."),
-      kindClass: "cyan", target: null as string | null,
-    },
-    ...(closestResistance ? [{
-      id: "resistance", kind: "RESISTANCE", time: String(closestResistance.touches) + " pivots",
-      title: (ru ? "Сопротивление " : "Resistance ") + formatPrice(closestResistance.price),
-      body: (ru ? "Зона собрана из подтверждённых экстремумов. Нажмите, чтобы увидеть первую и последнюю точку." :
-        "Clustered from confirmed pivots. Open to inspect the first and last observation."),
-      kindClass: "amber", target: levelKey(closestResistance),
-    }] : []),
-    ...(closestSupport ? [{
-      id: "support", kind: "SUPPORT", time: String(closestSupport.touches) + " pivots",
-      title: (ru ? "Поддержка " : "Support ") + formatPrice(closestSupport.price),
-      body: (ru ? "Ближайшая найденная поддержка, основанная на закрытых свечах. Один экстремум — слабое подтверждение." :
-        "Nearest detected support from closed candles. One pivot represents weak evidence."),
-      kindClass: "mint", target: levelKey(closestSupport),
-    }] : []),
-    {
-      id: "volatility", kind: "CONTEXT", time: "ATR · RSI",
-      title: (ru ? "Волатильность и импульс" : "Volatility & momentum"),
-      body: "ATR 14: " + formatPrice(result.atr14) + " · RSI 14: " + formatPrice(result.rsi14) +
-        (ru ? ". Это описательные индикаторы, а не вычисленная вероятность успеха." :
-          ". Descriptive indicators, not a calibrated probability of success."),
-      kindClass: "violet", target: null as string | null,
-    },
-  ] : [];
-
-  return <div className={"vx-app" + (focusMode ? " vx-focus-mode" : "")}>
-    <div className="vx-ambient vx-ambient-one"/><div className="vx-ambient vx-ambient-two"/>
-    <header className="vx-topbar">
-      <Link to="/veto-charts" className="vx-brand" aria-label="VETO Charts home">
-        <span className="vx-brand-mark"><span/><span/><span/></span>
-        <span className="vx-brand-name">VETO<span>CHARTS</span></span>
-        <span className="vx-brand-divider"/><span className="vx-brand-tag">INTELLIGENCE SYSTEM</span>
+  return <div className={"v2-app"+(focus?" v2-focus":"")}>
+    <header className="v2-header">
+      <Link to="/veto-charts" className="v2-logo">
+        <img src="/veto-mark.svg" width="36" height="36" alt="" />
+        <span>VETO<em>CHARTS</em></span>
       </Link>
-      <div className="vx-top-navigation">
-        <span className="vx-top-current"><span className="vx-top-pulse"/> WORKSPACE / 01</span>
-        <a href="#vx-how" className="vx-nav-link">{ru ? "Технология" : "Technology"}</a>
-        <Link to="/pricing" className="vx-nav-link">{ru ? "Тарифы VETO" : "VETO pricing"}</Link>
-      </div>
-      <Link to="/auth" search={{ next: "/veto-charts" }} className="vx-account"><span>{ru ? "Войти / Регистрация" : "Sign in / Register"}</span><ArrowUpRight size={16}/></Link>
+      <div className="v2-header-center"><span className="v2-header-index">01 / MARKET INTELLIGENCE</span>
+        <span className="v2-header-separator"/><span className="v2-header-edition">EVIDENCE WORKSPACE</span></div>
+      <nav className="v2-header-actions">
+        <Link to="/pricing" className="v2-text-link">{ru?"Планы VETO":"VETO plans"}</Link>
+        <Link to="/auth" search={{next:"/veto-charts"}} className="v2-signin">{ru?"Войти / Регистрация":"Sign in / Register"} <ArrowUpRight size={15}/></Link>
+      </nav>
     </header>
-
-    <main className="vx-main">
-      {!focusMode && <section className="vx-hero">
-        <div className="vx-hero-copy">
-          <div className="vx-overline"><span className="vx-overline-rule"/> MARKET INTELLIGENCE, REIMAGINED <span className="vx-version">/ V1 PREVIEW</span></div>
-          <h1>{ru ? <>Рынок говорит.<br/><em>VETO объясняет.</em></> :
-            <>The market speaks.<br/><em>VETO explains.</em></>}</h1>
-          <p>{ru ? "Не очередной терминал. Один график, в котором каждый уровень имеет причину, а каждое наблюдение — источник." :
-            "Not another terminal. One chart where every line has a reason and every observation has a source."}</p>
-          <div className="vx-hero-tags">
-            <span><Crosshair size={13}/>{ru ? "Кликабельная структура" : "Interactive structure"}</span>
-            <span><ShieldCheck size={13}/>{ru ? "Проверенные свечи" : "Verified candles"}</span>
-            <span><Eye size={13}/>{ru ? "Никаких выдуманных сигналов" : "No fabricated signals"}</span>
-          </div>
-        </div>
-        <div className="vx-hero-visual"><MarketOrb/><div className="vx-orbit-caption"><span>THE MARKET,</span><strong>DECODED.</strong></div></div>
-      </section>}
-
-      <section className="vx-workspace" aria-label="VETO Charts analysis workspace">
-        <div className="vx-workspace-toolbar">
-          <div className="vx-symbol-picker" role="group" aria-label={ru ? "Выбор актива" : "Asset selector"}>
-            {MARKETS.map((item) => <button key={item} type="button" aria-pressed={symbol===item}
-              className={symbol===item?"active":""} onClick={() => setSymbol(item)}>
-              <span className="vx-coin-circle">{item === "BTC" ? "₿" : item === "ETH" ? "◆" : "◎"}</span>
-              <span>{item}<small>/ USD</small></span>
-            </button>)}
-          </div>
-          <div className="vx-toolbar-utility">
-            <div className="vx-period-picker" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
-              {PERIODS.map((item) => <button type="button" key={item} onClick={() => setPeriod(item)}
-                aria-pressed={period===item} className={period===item?"active":""}>{item.toUpperCase()}</button>)}
+    <main className="v2-main">
+      <section className="v2-toolbar">
+        <div className="v2-market-identity">
+          <div className="v2-kicker">{ru?"ИНСТРУМЕНТ / РЫНОК":"ASSET / MARKET"}<span className="v2-kicker-dash">—</span>HYPERLIQUID</div>
+          <div className="v2-market-controls">
+            <div className="v2-tickers" role="group" aria-label={ru?"Актив":"Asset"}>
+              {SYMBOLS.map(s=><button key={s} type="button" aria-pressed={symbol===s} className={symbol===s?"active":""}
+                onClick={()=>chooseSymbol(s)}>{s}</button>)}
             </div>
-            <button className="vx-tool-button" type="button" onClick={() => setRefreshTick((n)=>n+1)} title={ru ? "Обновить" : "Refresh"} aria-label={ru ? "Обновить" : "Refresh"}><RefreshCw size={17}/></button>
-            <button className="vx-tool-button" type="button" onClick={()=>setFocusMode((v)=>!v)}
-              aria-label={focusMode ? (ru?"Обычный вид":"Normal view") : (ru?"Режим фокуса":"Focus mode")}>
-              {focusMode ? <X size={18}/> : <Maximize2 size={17}/>}</button>
+            <div className="v2-price">{fmt(result.latestPrice)}
+              {ready&&change!=null&&<span className={change>=0?"up":"down"}>
+                {change>=0?<ArrowUpRight size={15}/>:<ArrowDownRight size={15}/>}
+                {Math.abs(change).toFixed(2)}%
+              </span>}</div>
           </div>
         </div>
-
-        <div className="vx-chart-head">
-          <div className="vx-chart-identity">
-            <div className="vx-chart-market-icon">{symbol === "BTC" ? "₿" : symbol === "ETH" ? "◆" : "◎"}</div>
-            <div><span className="vx-overline vx-small">HYPERLIQUID · {symbol}/USD · {period.toUpperCase()}</span>
-              <div className="vx-price-line"><strong>{formatPrice(result.latestPrice)}</strong>
-                {ready && movement != null && <span className={movement>=0?"vx-positive":"vx-negative"}>
-                  {movement>=0?<ArrowUpRight size={15}/>:<ArrowDownRight size={15}/>}
-                  {Math.abs(movement).toFixed(2)}% <small>/ 20 {ru?"свечей":"bars"}</small>
-                </span>}</div></div>
+        <div className="v2-toolbar-right">
+          <div className="v2-timeframes" role="group" aria-label={ru?"Интервал":"Interval"}>
+            {INTERVALS.map(tf=><button type="button" key={tf} aria-pressed={interval===tf}
+              onClick={()=>chooseInterval(tf)}>{tf.toUpperCase()}</button>)}
           </div>
-          <div className="vx-chart-microstatus">
-            <span className={ready?"vx-status-ready":"vx-status-wait"}><i/>{statusLabel}</span>
-            <span className="vx-microtime">{formatTime(result.lastCloseTime,ru)}</span>
-          </div>
+          <button className="v2-tool" type="button" onClick={()=>setReload(n=>n+1)}
+            title={ru?"Обновить":"Refresh"} aria-label={ru?"Обновить":"Refresh"}><RefreshCw size={17}/></button>
+          <button className="v2-tool" type="button" onClick={()=>setFocus(v=>!v)}
+            title={ru?"Развернуть":"Focus"} aria-label={ru?"Развернуть":"Focus"}>{focus?<X size={17}/>:<Maximize2 size={17}/>}</button>
         </div>
-
-        <div className="vx-analysis-meta">
-          <div className="vx-market-sentence"><span className="vx-sentence-star"><Sparkles size={16}/></span>
-            <div><small>VETO / MARKET READOUT</small>
-              <p>{!ready ? (ru ? "Ожидаем достоверные данные. Анализ пока недоступен." : "Waiting for verified market data. Analysis unavailable.") :
-                direction + " · " + (ru ? "проверено " : "observed over ") + result.rows.length + (ru ? " закрытых свечей" : " closed candles")}</p>
-            </div></div>
-          <div className="vx-layer-pills" role="group" aria-label={ru?"Слои графика":"Chart layers"}>
-            {LAYER_IDS.map((layer) => <button key={layer} type="button" aria-pressed={layers.includes(layer)}
-              onClick={()=>toggleLayer(layer)} className={layers.includes(layer)?"active":""}>
-              {layer==="levels"?<Layers3 size={12}/>:layer==="ema"?<Activity size={12}/>:layer==="fibonacci"?<Orbit size={12}/>:<Crosshair size={12}/>}
-              {layer==="levels" ? (ru?"Уровни":"Levels"):layer==="pivots"?(ru?"Экстремумы":"Pivots"):layer==="fibonacci"?"Fibonacci":"EMA"}
-            </button>)}
-          </div>
-        </div>
-
-        <div className="vx-main-grid">
-          <section className="vx-chart-panel">
-            <ImmersiveChart result={result} ru={ru} layers={layers} selected={selected}
-              onSelect={setSelectedId} waiting={current.pending}/>
-            <div className="vx-chart-actions">
-              <div className="vx-footprint"><span className="vx-footprint-symbol">⌁</span>
-                {ready ? (ru ? "Нажмите на цветные уровни или события справа" : "Click a colored level or an event on the right") :
-                  (ru ? "Источник: Hyperliquid · без демонстрационных котировок" : "Source: Hyperliquid · no demo quotes")}</div>
-              <div className="vx-action-group">
-                <button type="button" disabled={!ready} onClick={copyEvidence} title={ru?"Копировать данные":"Copy evidence"}><Copy size={15}/>{copyState==="done"?(ru?"Скопировано":"Copied"):copyState==="error"?(ru?"Ошибка копирования":"Copy failed"):(ru?"Копировать":"Copy")}</button>
-                <button type="button" disabled={!ready} onClick={downloadEvidence}><Download size={15}/>{ru?"Снимок JSON":"Export snapshot"}</button>
-              </div>
-            </div>
-          </section>
-
-          {!focusMode && <aside className="vx-intelligence-rail" aria-label="Market narrative">
-            <div className="vx-rail-header"><div><span className="vx-overline vx-small">VETO / OBSERVATION FEED</span>
-              <h2>{ru?"Рынок, понятным языком":"The market, decoded"}</h2></div><span className="vx-feed-live"><Radio size={15}/> {ru?"АНАЛИЗ":"ANALYSIS"}</span></div>
-            <div className="vx-rail-subline"><span className="vx-rail-led"/>{ru?"Без догадок. Только вычисленные наблюдения.":"No guesses. Only computed observations."}</div>
-            <div className="vx-feed-scroller">
-              {!ready && <div className="vx-feed-empty"><CircleAlert size={22}/>
-                <strong>{statusLabel}</strong><p>{ru ? "Не публикуем подтверждённые уровни и выводы при отсутствии свежих полных данных." :
-                  "We do not publish verified levels when full, fresh source data is unavailable."}</p></div>}
-              {narratives.map((item,i) => {
-                const open = expandedStory===item.id || (item.target!=null && selectedId===item.target);
-                return <button type="button" key={item.id} className={"vx-story vx-story-"+item.kindClass+(open?" expanded":"")}
-                  aria-expanded={open} onClick={()=>{setExpandedStory(open?"":item.id);setSelectedId(item.target);}}>
-                  <div className="vx-story-index">{String(i+1).padStart(2,"0")}<span className="vx-story-rail"/></div>
-                  <div className="vx-story-content">
-                    <div className="vx-story-type"><span>{item.kind}</span><small>{item.time}</small></div>
-                    <strong>{item.title}</strong>
-                    {open && <p>{item.body}</p>}
-                    <div className="vx-story-bottom"><span>{open?(ru?"Свернуть":"Collapse"):(ru?"Открыть объяснение":"Open evidence")}</span><ChevronDown size={13}/></div>
-                  </div>
-                </button>;
-              })}
-            </div>
-            <div className="vx-rail-footer"><ShieldCheck size={16}/><div><strong>NO BLACK BOX</strong><span>{ru?"Алгоритмический анализ. Вероятности не придуманы.":"Algorithmic analysis. No invented confidence."}</span></div></div>
-          </aside>}
-        </div>
-
-        <div className="vx-below-stage">
-          <section className="vx-evidence-card">
-            <div className="vx-bottom-eyebrow"><Crosshair size={14}/> {ru?"ИНСПЕКТОР УРОВНЯ":"LEVEL INSPECTOR"}</div>
-            {ready && selected ? <>
-              <div className="vx-evidence-head"><div><span>{selected.kind==="support"?(ru?"ПОДДЕРЖКА":"SUPPORT"):(ru?"СОПРОТИВЛЕНИЕ":"RESISTANCE")}</span>
-                <strong style={{color:colors[selected.kind]}}>{formatPrice(selected.price)}</strong></div>
-                <button type="button" onClick={()=>setSelectedId(null)} aria-label={ru?"Закрыть объяснение":"Close explanation"}><X size={17}/></button></div>
-              <p>{ru ? "Уровень построен группировкой подтверждённых локальных экстремумов, а не нарисован AI произвольно." :
-                "This level is clustered from confirmed local pivots rather than arbitrarily placed by an AI model."}</p>
-              <div className="vx-evidence-metrics">
-                <div><small>{ru?"Экстремумов":"Confirmed pivots"}</small><strong>{selected.touches}</strong></div>
-                <div><small>{ru?"Первый":"First observation"}</small><strong>{formatTime(selected.firstTime,ru)}</strong></div>
-                <div><small>{ru?"Последний":"Latest observation"}</small><strong>{formatTime(selected.lastTime,ru)}</strong></div>
-              </div>
-              {selected.touches<2 && <span className="vx-low-evidence"><CircleAlert size={13}/>{ru?"Одно касание — ограниченное подтверждение":"Single pivot — limited evidence"}</span>}
-            </> : <div className="vx-evidence-placeholder"><span className="vx-evidence-glyph"><Crosshair size={22}/></span>
-              <p>{ready ? (ru?"Выберите линию на графике или событие в ленте — здесь появится причина её построения." :
-                "Select a chart line or narrative event to inspect its observed evidence.") :
-                (ru?"Инспектор откроется после загрузки проверенных свечей.":"The inspector becomes available after verified candles load.")}</p></div>}
-          </section>
-          <section className="vx-proof-card" id="vx-how">
-            <div className="vx-bottom-eyebrow"><Clock3 size={14}/> VETO / PROOF MEMORY</div>
-            <div className="vx-proof-heading"><div><span>02 / INTELLIGENCE ROADMAP</span><h3>{ru?"График с памятью. Не только с линиями.":"A chart with memory, not just lines."}</h3></div><BookOpen size={22}/></div>
-            <p>{ru ? "Сегодня можно выгрузить вычисленный снимок с исходными закрытыми свечами. Неизменяемый серверный архив прогнозов и независимая проверка исходов — следующий этап." :
-              "Export a local evidence snapshot with observed candles now. An immutable server ledger and independent forward evaluation are the next milestone."}</p>
-            <div className="vx-roadmap-steps"><span className="is-ready"><Check size={12}/>{ru?"Автоанализ":"Auto analysis"}</span>
-              <span className="is-ready"><Check size={12}/>{ru?"Снимок JSON":"Evidence export"}</span>
-              <span><LockKeyhole size={12}/>{ru?"Архив сценариев — позже":"Immutable ledger — next"}</span></div>
-          </section>
-        </div>
-        <footer className="vx-bottom-disclaimer">VETO CHARTS / RESEARCH PREVIEW · {ru ?
-          "Наблюдения на основе закрытых свечей. Не персональная инвестиционная рекомендация. Подписка Charts и платёжный шлюз ещё не запущены." :
-          "Closed-candle research, not personal financial advice. Charts subscriptions and checkout are not yet launched."}</footer>
       </section>
-      {!focusMode && <section className="vx-closing">
-        <div><span className="vx-overline vx-small">ONE CHART. TOTAL CONTEXT.</span>
-          <h2>{ru?"Вместо сотни инструментов — один понятный рынок.":"One market you can understand. Not a hundred tools."}</h2>
-          <p>{ru?"Уже сейчас можно исследовать график. Личный архив, автоматические уведомления и Pro-подписка появятся после проверки инфраструктуры." :
-            "Explore a chart today. Personal history, alerts and Pro access follow after infrastructure validation."}</p></div>
-        <Link to="/auth" search={{next:"/veto-charts"}} className="vx-join-button">{ru?"Создать VETO аккаунт":"Create VETO account"} <ArrowRight size={17}/></Link>
-      </section>}
+      <div className="v2-statebar">
+        <div className="v2-state-primary"><span className={"v2-indicator"+(ready?" verified":"")}/>
+          <b>{freshness}</b><span className="v2-state-divider">/</span>
+          {replaying?<span>{ru?"Срез на ":"As of "}{when(result.lastCloseTime,ru)}</span>:
+            <span>{ru?"Последняя закрытая свеча: ":"Last closed bar: "}{when(result.lastCloseTime,ru)}</span>}</div>
+        {ready&&<div className="v2-state-market">{direction} <span>/</span> RSI {fmt(result.rsi14)} <span>/</span> ATR {fmt(result.atr14)}</div>}
+      </div>
+
+      <section className="v2-product" aria-label="VETO market analysis">
+        <div className="v2-plot-column">
+          <div className="v2-plot-head">
+            <div><span>VETO / STRUCTURE ANALYSIS</span>
+              <h1>{ru?"Рынок. Без лишнего.":"Market clarity."}</h1></div>
+            <div className="v2-plot-head-right">
+              <span className="v2-source-kind">CLOSED OHLCV · READ ONLY</span>
+              <div className="v2-zoom" role="group" aria-label={ru?"Масштаб":"Chart zoom"}>
+                {[90,140,240].map(count=><button type="button" key={count} aria-pressed={visibleBars===count}
+                  onClick={()=>setVisibleBars(count)}>{count}</button>)}
+              </div>
+            </div>
+          </div>
+          <div className="v2-layerbar">
+            <span>{ru?"НА СЛОЯХ":"OVERLAYS"}</span>
+            {(["levels","ema","fibonacci","pivots"] as Layer[]).map(layer=><button type="button" key={layer}
+              aria-pressed={layers.includes(layer)} onClick={()=>setLayers(cur=>
+                cur.includes(layer)?cur.filter(v=>v!==layer):[...cur,layer])}>
+              {layers.includes(layer)&&<Check size={11}/>}
+              {layer==="levels"?(ru?"Уровни":"Levels"):layer==="pivots"?(ru?"Экстремумы":"Pivots"):layer==="fibonacci"?"Fibonacci":"EMA 20/50"}
+            </button>)}
+          </div>
+          <ChartStage result={result} selected={selected} select={(level)=>setSelectedId(level?levelId(level):null)}
+            hide={()=>setSelectedId(null)} overlays={layers} count={visibleBars} ru={ru}
+            waiting={current.pending} focus={focus}/>
+          <div className="v2-travel">
+            <div className="v2-travel-description"><Clock3 size={15}/>
+              <div><strong>TIME MACHINE</strong><span>{ru?"Просматривай рынок только с доступными на тот момент свечами.":
+                "Inspect only candles available at the chosen historical moment."}</span></div></div>
+            <div className="v2-travel-controls">
+              <button type="button" className={"v2-replay-button"+(replaying?" active":"")}
+                onClick={toggleReplay} disabled={!canReplay}>{replaying?<><Play size={14}/>{ru?"К текущим":"Return to present"}</>:
+                  <><SkipBack size={14}/>{ru?"В прошлое":"Replay past"}</>}</button>
+              {replaying&&<div className="v2-replay-range">
+                <button type="button" onClick={()=>stepReplay(-1)} aria-label={ru?"Шаг назад":"Step back"}><SkipBack size={13}/></button>
+                <input type="range" aria-label={ru?"Исторический курсор":"Historical cursor"}
+                  min="59" max={replayMax} value={Math.min(replay??replayMax,replayMax)}
+                  onChange={e=>{setReplay(Number(e.target.value));setSelectedId(null);}}/>
+                <button type="button" onClick={()=>stepReplay(1)} aria-label={ru?"Шаг вперёд":"Step forward"}><SkipForward size={13}/></button>
+              </div>}
+            </div>
+          </div>
+        </div>
+        {!focus&&<aside className="v2-rail">
+          <div className="v2-rail-head"><div><span>VETO / OBSERVATION STREAM</span>
+            <h2>{ru?"Что важно сейчас":"What matters now"}</h2></div>
+            <span className="v2-rail-count">{ready?String(stories.length).padStart(2,"0"):"00"}</span></div>
+          <p className="v2-rail-intro">{ru?"Все выводы построены только на наблюдаемых свечах выбранного временного среза.":
+            "All statements use only observed candles from the selected information horizon."}</p>
+          <div className="v2-stories">
+            {!ready&&<div className="v2-story-unavailable"><Activity size={18}/><strong>{freshness}</strong>
+              <p>{ru?"Анализ не публикуется, когда история неполная, источник недоступен или свечи устарели.":
+                "Analysis is not published when observed data is missing, stale or unavailable."}</p></div>}
+            {stories.map(story=><button type="button" key={story.id}
+              className={"v2-story v2-story-"+story.side+(story.level&&selectedId===levelId(story.level)?" selected":"")}
+              onClick={()=>chooseStory(story)}>
+              <span className="v2-story-meta">{story.label}</span>
+              <strong>{story.title}</strong><p>{story.explanation}</p>
+              <span className="v2-story-action">{story.level?(ru?"ПОКАЗАТЬ НА ГРАФИКЕ":"INSPECT LEVEL"):
+                (ru?"ВЫВОД ИЗ ДАННЫХ":"DERIVED FROM DATA")} <ChevronRight size={13}/></span>
+            </button>)}
+          </div>
+          <div className="v2-rail-bottom"><ShieldCheck size={17}/><div><strong>NO HINDSIGHT · NO FABRICATED CONFIDENCE</strong>
+            <p>{ru?"Ни одна оценка не выдаётся за вероятность успеха. Это исследование, не разрешение на сделку.":
+              "No score is presented as a probability of profit. Research only, not trade authorization."}</p></div></div>
+        </aside>}
+      </section>
+      <section className="v2-foot-panels">
+        <div className="v2-foot-stat"><span>01 / EVIDENCE</span><strong>{ready?result.rows.length:"—"}</strong>
+          <small>{ru?"Проверенных закрытых свечей":"Closed, validated candles"}</small></div>
+        <div className="v2-foot-stat"><span>02 / PIVOT LEVELS</span><strong>{ready?result.supports.length+result.resistances.length:"—"}</strong>
+          <small>{ru?"Алгоритмических уровней":"Computed price levels"}</small></div>
+        <div className="v2-foot-stat"><span>03 / DATA AGE</span><strong>{ready&&result.lastCloseTime?interval.toUpperCase():"—"}</strong>
+          <small>{replaying?(ru?"Исторический режим":"Historical mode"):
+            (ru?"Последний выбранный период":"Selected candle interval")}</small></div>
+        <div className="v2-foot-export"><span>04 / AUDIT TRACE</span>
+          <div><button type="button" disabled={!ready} onClick={copy}><Copy size={15}/>{copyStatus==="copied"?(ru?"Скопировано":"Copied"):copyStatus==="error"?(ru?"Ошибка":"Failed"):(ru?"Копировать":"Copy")}</button>
+            <button type="button" disabled={!ready} onClick={download}><Download size={15}/> JSON</button></div>
+          <small>{ru?"Экспорт исходных данных и расчётов. Пока без серверной подписи.":"Raw data + derived analysis; not a server-signed receipt."}</small>
+        </div>
+      </section>
+      <footer className="v2-footer"><span><LockKeyhole size={13}/> VETO CHARTS · RESEARCH PREVIEW</span>
+        <span>{ru?"Работа с реальными данными при доступном источнике. Подписка Charts не запущена. Результаты не гарантируют доход.":
+          "Real source data when available. Charts subscription not launched. No performance claims."}</span></footer>
     </main>
   </div>;
 }
