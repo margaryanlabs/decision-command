@@ -112,9 +112,13 @@ function CommandDashboard() {
               : "Decision → evidence → constraints. No current observations means no market admission."}
           </p>
         </div>
-        <Link to="/eye" className="veto-now-masthead__link">
-          <Eye size={16} aria-hidden="true" />
-          {ru ? "Открыть VETO Eye" : "Open VETO Eye"}
+        <Link
+          to="/eye"
+          aria-label={ru ? "Открыть VETO Eye" : "Open VETO Eye"}
+          className="veto-now-masthead__link"
+        >
+          <Eye size={17} aria-hidden="true" />
+          <span>{ru ? "Открыть VETO Eye" : "Open VETO Eye"}</span>
           <ChevronRight size={14} aria-hidden="true" />
         </Link>
       </header>
