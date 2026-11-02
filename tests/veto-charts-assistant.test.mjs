@@ -22,6 +22,8 @@ test("routes Russian and English questions to grounded intents", () => {
   assert.equal(classifyChartQuestion("trend EMA"), "structure");
   assert.equal(classifyChartQuestion("Что изменилось?"), "delta");
   assert.equal(classifyChartQuestion("What changed?"), "delta");
+  assert.equal(classifyChartQuestion("Следи за уровнем"), "watch");
+  assert.equal(classifyChartQuestion("monitor resistance"), "watch");
 });
 test("support and resistance answer references observed levels and produces action", () => {
   const result = answerChartQuestion("Где ближайшая поддержка?", base, "BTC", "4h", true);
@@ -38,6 +40,12 @@ test("decision delta can be opened from an evidence question", () => {
   assert.equal(answer.action,"show_delta");
   assert.equal(answer.intent,"delta");
   assert.equal(answer.evidence.status,"READY");
+});
+
+test("watch action opens setup but cannot execute an order or create a watch", () => {
+  const answer=answerChartQuestion("Следи за уровнем",base,"BTC","4h",true);
+  assert.equal(answer.action,"show_watch");
+  assert.ok(answer.lines.some(text=>/нажатия/.test(text)));
 });
 
 test("rejects stale snapshot instead of claiming live confidence", () => {
