@@ -25,14 +25,14 @@ export const TOOL_GROUPS = [
     en: "Trade controls",
     ru: "Контроль сделок",
     mode: "capital",
-    paths: ["/risk", "/terminal", "/flow", "/alerts"],
+    paths: ["/risk", "/terminal", "/flow", "/alerts", "/bots", "/paper-trading"],
   },
   {
     id: "intelligence",
     en: "Intelligence & AI",
     ru: "Разведка и ИИ",
     mode: "research",
-    paths: ["/explore", "/eye", "/fio", "/network", "/discover", "/ai"],
+    paths: ["/explore", "/fio", "/network", "/discover", "/ai"],
   },
   {
     id: "research",
