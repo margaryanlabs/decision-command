@@ -97,9 +97,9 @@ function ChartStage({
   hide: () => void;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  const [mobile,setMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width:640px)").matches);
+  const [mobile,setMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width:1100px)").matches);
   useEffect(()=>{
-    const query=window.matchMedia("(max-width:640px)");
+    const query=window.matchMedia("(max-width:1100px)");
     const onChange=()=>setMobile(query.matches);
     query.addEventListener("change",onChange);
     return ()=>query.removeEventListener("change",onChange);
@@ -260,7 +260,7 @@ export function VetoChartsExperience() {
   const [replay,setReplay]=useState<number|null>(null);
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [layers,setLayers]=useState<Layer[]>(["levels"]);
-  const [visibleBars,setVisibleBars]=useState(() => typeof window!=="undefined" && window.matchMedia("(max-width:640px)").matches?58:140);
+  const [visibleBars,setVisibleBars]=useState(() => typeof window!=="undefined" && window.matchMedia("(max-width:1100px)").matches?58:140);
   const [layersOpen,setLayersOpen]=useState(false);
   const [focus,setFocus]=useState(false);
   const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
@@ -419,7 +419,7 @@ export function VetoChartsExperience() {
               <button className="v2-mobile-layer-toggle" type="button" onClick={()=>setLayersOpen(v=>!v)}
                 aria-expanded={layersOpen} aria-controls="v2-layer-controls"><Layers3 size={14}/>{ru?"Слои":"Layers"}</button>
               <div className="v2-zoom" role="group" aria-label={ru?"Масштаб":"Chart zoom"}>
-                {(typeof window!=="undefined"&&window.matchMedia("(max-width:640px)").matches?[34,58,90]:[90,140,240]).map(count=><button type="button" key={count} aria-pressed={visibleBars===count}
+                {(typeof window!=="undefined"&&window.matchMedia("(max-width:1100px)").matches?[34,58,90]:[90,140,240]).map(count=><button type="button" key={count} aria-pressed={visibleBars===count}
                   onClick={()=>setVisibleBars(count)}>{count}</button>)}
               </div>
             </div>
