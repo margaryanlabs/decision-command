@@ -88,8 +88,10 @@ test("Decision Command links target real in-page sections without hiding risk ga
 
 test("Active specialist pages open the correct shared navigation disclosure", () => {
   const shell = root("src/components/shell/app-shell.tsx");
-  assert.match(shell, /onToolRoute\s*=\s*TOOL_NAV\.some\(/);
-  assert.match(shell, /if\s*\(onToolRoute\)\s*setToolsOpen\(true\)/);
+  assert.match(shell, /const activeToolGroup = TOOL_GROUPS\.find\(/);
+  assert.match(shell, /if \(activeToolGroup\) \{/);
+  assert.match(shell, /setToolsOpen\(true\)/);
+  assert.match(shell, /setExpandedGroup\(activeToolGroup\.id\)/);
   assert.match(shell, /aria-expanded=\{toolsOpen\}/);
   assert.match(shell, /onExpand\?\.\(\)/);
 });
