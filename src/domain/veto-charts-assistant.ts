@@ -19,8 +19,8 @@ export function classifyChartQuestion(question: string): ChartIntent {
   const q = question.trim().toLowerCase();
   if (match(q, /(?:фиб|fibo|retracement|коррекци)/u)) return "fibonacci";
   if (match(q, /(?:истори|раньше|прошл|вчера|time machine|replay|past|histor)/u)) return "history";
+  if (match(q, /(?:риск|отмен|опроверг|слом|против|ошиб|инвалид|слабост|risk|invalid|wrong|contradict)/u)) return "risk";
   if (match(q, /(?:сценар|вариант|что если|пробо|развити|scenario|breakout|what if)/u)) return "scenario";
-  if (match(q, /(?:риск|отмен|слом|против|ошиб|инвалид|слабост|risk|invalid|wrong|contradict)/u)) return "risk";
   if (match(q, /(?:поддержк|support|снизу|ниже)/u)) return "support";
   if (match(q, /(?:сопротивлен|resistance|сверху|выше)/u)) return "resistance";
   if (match(q, /(?:тренд|структур|режим|направлен|ema|rsi|trend|structure|momentum)/u)) return "structure";
