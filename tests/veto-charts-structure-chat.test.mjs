@@ -46,7 +46,7 @@ test("trendline answer cites real anchor prices, dates and exact targeted line",
 test("BOS/Shift explains last confirmed event with observed swing and closed date",()=>{
  const a=answerChartQuestion("Почему слом структуры?",result,"BTC","4h",true,structure);
  assert.equal(a.action,"show_structure");
- assert.match(a.title,/SHIFT\\?/);
+ assert.ok(a.title.includes('SHIFT?'));
  assert.ok(a.lines.some(v=>v.includes("95")));
  assert.ok(a.lines.some(v=>v.includes("72")));
 });
