@@ -31,15 +31,17 @@ const date = (value: number, ru: boolean) =>
   }) + " UTC";
 
 export function VetoChartsIntelligencePanel({
-  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction,
+  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose,
 }: {
   ru: boolean; result: AutoChartResult; symbol: string; interval: AutoChartInterval;
   ready: boolean; selectedId: string | null; stories: ChartStory[];
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onAction: (action: ChartAssistantAction) => void;
+  drawerOpen: boolean; onClose: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("observations");
   const [input, setInput] = useState("");
+  useEffect(() => { if (drawerOpen) setTab("ask"); }, [drawerOpen]);
   const [messages, setMessages] = useState<Array<{ question: string; answer: ChartAnswer }>>([]);
   const [saved, setSaved] = useState<SavedChart[]>([]);
   const [storageReady, setStorageReady] = useState(false);
@@ -106,7 +108,8 @@ export function VetoChartsIntelligencePanel({
     answer.evidence.symbol !== symbol || answer.evidence.interval !== interval ||
     answer.evidence.closedAt !== result.lastCloseTime;
 
-  return <aside className="v2-rail v3-intelligence" aria-label="VETO Intelligence">
+  return <aside id="veto-charts-intelligence-panel" className={"v2-rail v3-intelligence"+(drawerOpen?" v3-drawer-open":"")} aria-label="VETO Intelligence">
+    {drawerOpen&&<button className="v3-drawer-close" type="button" onClick={onClose} aria-label={ru?"Закрыть чат":"Close assistant"}><X size={18}/></button>}
     <div className="v3-tabs" role="tablist" aria-label="VETO Intelligence">
       {(["observations","ask","scenarios","memory"] as Tab[]).map((name, index) =>
         <button key={name} type="button" role="tab" aria-selected={tab===name}
