@@ -9,7 +9,7 @@ import { VetoChartsStructurePanel } from "./veto-charts-structure-panel";
 import type { ChartStructure, EvidenceTrendline } from "@/domain/veto-charts-structure";
 import "./veto-charts-intelligence-panel.css";
 
-type Tab = "observations" | "radar" | "delta" | "ask" | "scenarios" | "memory";
+type Tab = "observations" | "structure" | "radar" | "delta" | "ask" | "scenarios" | "memory";
 export type ChartStory = {
   id: string; label: string; title: string; explanation: string;
   side: "neutral" | "support" | "resistance"; level: AutoChartLevel | null;
@@ -40,7 +40,7 @@ const date = (value: number, ru: boolean) =>
   }) + " UTC";
 
 export function VetoChartsIntelligencePanel({
-  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol, replaying, structure, selectedLineId, onSelectTrendline, onShowStructure,
+  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol, replaying, structure, selectedLineId, onSelectTrendline, onShowStructure, overviewRequest,
 }: {
   ru: boolean; result: AutoChartResult; symbol: "BTC" | "ETH" | "SOL"; interval: AutoChartInterval;
   ready: boolean; selectedId: string | null; stories: ChartStory[];
@@ -51,11 +51,13 @@ export function VetoChartsIntelligencePanel({
   onAction: (action: ChartAssistantAction) => void;
   drawerOpen: boolean; onClose: () => void;
   replaying: boolean;
+  overviewRequest: number;
   onNavigateSymbol: (symbol: "BTC" | "ETH" | "SOL") => void;
 }) {
   const [tab, setTab] = useState<Tab>("observations");
   const [input, setInput] = useState("");
   useEffect(() => { if (drawerOpen) setTab("ask"); }, [drawerOpen]);
+  useEffect(() => { setTab("observations"); }, [overviewRequest]);
   const [messages, setMessages] = useState<Array<{ question: string; answer: ChartAnswer }>>([]);
   const [saved, setSaved] = useState<SavedChart[]>([]);
   const [storageReady, setStorageReady] = useState(false);
@@ -120,50 +122,83 @@ export function VetoChartsIntelligencePanel({
     catch { setStorageReady(false); }
   }
 
-  const suggestions = ru ? ["Обзор", "Радар", "Изменения", "Спросить", "Сценарии", "Память"] :
-    ["Insights", "Radar", "Delta", "Ask VETO", "Scenarios", "Memory"];
+  const suggestions = ru ? ["Обзор", "Структура", "Радар", "Изменения", "Сценарии", "Спросить VETO", "Память"] :
+    ["Overview", "Structure", "Radar", "Delta", "Scenarios", "Ask VETO", "Memory"];
   const titles = ru ? {
-    observations: "Что важно сейчас", radar: "Рынки под наблюдением", delta: "Что изменилось", ask: "Спроси о графике",
+    observations: "Что действительно важно", structure:"Структура рынка", radar: "Рынки под наблюдением", delta: "Что изменилось", ask: "Спроси о графике",
     scenarios: "Условия изменения", memory: "Память рынка",
   } : {
-    observations: "What matters now", radar: "Markets in focus", delta: "Decision Delta", ask: "Interrogate this chart",
+    observations: "What matters now", structure:"Market structure", radar: "Markets in focus", delta: "Decision Delta", ask: "Interrogate this chart",
     scenarios: "Conditional scenarios", memory: "Market memory",
   };
   const questionContextChanged = (answer: ChartAnswer) =>
     answer.evidence.symbol !== symbol || answer.evidence.interval !== interval ||
     answer.evidence.closedAt !== result.lastCloseTime;
 
-  return <aside id="veto-charts-intelligence-panel" className={"v2-rail v3-intelligence"+(drawerOpen?" v3-drawer-open":"")} aria-label="VETO Intelligence">
+  return <aside id="veto-charts-intelligence-panel" data-v9-tab={tab} className={"v2-rail v3-intelligence v9-intelligence"+(drawerOpen?" v3-drawer-open":"")} aria-label="VETO Intelligence">
     {drawerOpen&&<button className="v3-drawer-close" type="button" onClick={onClose} aria-label={ru?"Закрыть чат":"Close assistant"}><X size={18}/></button>}
     <div className="v3-tabs" role="tablist" aria-label="VETO Intelligence">
-      {(["observations","radar","delta","ask","scenarios","memory"] as Tab[]).map((name, index) =>
+      {(["observations","structure","radar","delta","scenarios","ask","memory"] as Tab[]).map((name, index) =>
         <button key={name} type="button" role="tab" aria-selected={tab===name}
           onClick={() => setTab(name)}>{name==="ask"&&<BrainCircuit size={13}/>}
           {name==="memory"&&<Clock3 size={13}/>}
           {suggestions[index]}</button>)}
     </div>
     <div className="v2-rail-head"><div>
-      <span>VETO / {tab === "ask" ? "EVIDENCE ASSISTANT" : tab === "radar" ? "MARKET RADAR" : tab === "delta" ? "DECISION DELTA" : tab === "scenarios" ? "CONDITIONAL MAP" : tab === "memory" ? "LOCAL OBSERVATIONS" : "OBSERVATION STREAM"}</span>
+      <span>VETO / {tab === "ask" ? "EVIDENCE ASSISTANT" : tab === "radar" ? "MARKET RADAR" : tab === "structure" ? "STRUCTURE INTELLIGENCE" : tab === "delta" ? "DECISION DELTA" : tab === "scenarios" ? "CONDITIONAL MAP" : tab === "memory" ? "LOCAL OBSERVATIONS" : "OBSERVATION STREAM"}</span>
       <h2>{titles[tab]}</h2>
     </div><span className="v2-rail-count">{tab==="observations" ? String(stories.length).padStart(2,"0") : tab==="memory" ? String(saved.length).padStart(2,"0") : "V3"}</span></div>
-    {tab==="observations" && <>
+    {tab==="observations" && <div className="v9-overview-pane">
+      <div className="v9-thesis">
+        <span>01 / EXECUTIVE SUMMARY</span>
+        <strong>{!ready ? (ru?"Данные не подтверждены":"Source not verified") :
+          result.direction==="UP" ? (ru?"Восходящий уклон":"Upward market bias") :
+          result.direction==="DOWN" ? (ru?"Нисходящий уклон":"Downward market bias") :
+            (ru?"Диапазон · ожидание":"Range · unresolved")}</strong>
+        <p>{!ready ? (ru?"Нет свежих подтверждённых свечей. Уровни не подставляются.":"Fresh verified bars unavailable; no levels invented.") :
+          result.direction==="UP" ? (ru?"EMA20 выше EMA50, 20-свечной импульс положителен. Это наблюдение, не прогноз.":"EMA20 above EMA50, recent impulse positive. Observation, not a forecast.") :
+          result.direction==="DOWN" ? (ru?"EMA20 ниже EMA50, 20-свечной импульс отрицателен. Это наблюдение, не прогноз.":"EMA20 below EMA50, recent impulse negative. Observation, not a forecast.") :
+          (ru?"EMA и импульс не подтверждают единое направление.":"EMA and momentum do not confirm a single direction.")}</p>
+      </div>
+      <div className="v9-paired-levels">
+        {(["resistance","support"] as const).map(kind=>{
+          const level=ready?(kind==="support"?result.supports[0]:result.resistances[0])??null:null;
+          return <button type="button" className="v9-level-card" key={kind} disabled={!level}
+            onClick={()=>onSelectLevel(level)}>
+            <small>{kind==="support"?(ru?"ПОДДЕРЖКА":"SUPPORT"):(ru?"СОПРОТИВЛЕНИЕ":"RESISTANCE")}</small>
+            <strong>{fmt(level?.price??null)}</strong>
+            <span>{level?(ru?"Показать доказательства ↗":"Show evidence ↗"):(ru?"Не подтверждено":"Unconfirmed")}</span>
+          </button>;
+        })}
+      </div>
+      <div className="v9-context-row">
+        <span>RSI 14 <b>{ready?fmt(result.rsi14):"—"}</b></span>
+        <span>ATR 14 <b>{ready?fmt(result.atr14):"—"}</b></span>
+        <span>{ru?"Свечей":"Bars"} <b>{ready?result.rows.length:"—"}</b></span>
+      </div>
+      <div className="v9-panel-actions">
+        <button type="button" onClick={()=>setTab("structure")}>{ru?"Структура и BOS":"Structure & BOS"} ↗</button>
+        <button type="button" onClick={()=>setTab("scenarios")}>{ru?"Сценарии":"Scenarios"} ↗</button>
+      </div>
+      <details className="v9-evidence-details">
+        <summary>{ru?"Полная лента наблюдений":"Full observation stream"} <span>{String(stories.length).padStart(2,"0")}</span></summary>
+        <div className="v2-stories">
+          {!ready && <div className="v2-story-unavailable"><AlertTriangle size={17}/>
+            <strong>{ru?"Анализ недоступен":"Analysis unavailable"}</strong></div>}
+          {stories.map(story => <button key={story.id} type="button"
+            className={"v2-story v2-story-"+story.side} onClick={()=>onSelectLevel(story.level)}>
+            <span className="v2-story-meta">{story.label}</span>
+            <strong>{story.title}</strong><p>{story.explanation}</p>
+            <span className="v2-story-action">{ru?"ПОДРОБНЕЕ":"INSPECT"} ↗</span>
+          </button>)}
+        </div>
+      </details>
+    </div>}
+    {tab==="structure" && <>
+      <div className="v9-structure-intro"><span>02 / STRUCTURE INTELLIGENCE</span>
+        <p>{ru?"Подтверждённые точки, трендовые и сломы. Никаких линий без опорных свечей.":"Confirmed pivots, trendlines and breaks. No unsupported lines."}</p></div>
       <VetoChartsStructurePanel ru={ru} structure={structure}
         selectedLineId={selectedLineId} onShowLine={onSelectTrendline} onShowEvents={onShowStructure}/>
-      <p className="v2-rail-intro">{ru ? "Наблюдения вычислены по закрытым свечам выбранного периода." :
-        "Observations use only the selected timeframe's closed bars."}</p>
-      <div className="v2-stories">
-        {!ready && <div className="v2-story-unavailable"><AlertTriangle size={17}/>
-          <strong>{ru?"Анализ временно недоступен":"Analysis unavailable"}</strong>
-          <p>{ru?"Проверенные свечи отсутствуют или устарели.":"Valid, fresh source bars are unavailable."}</p></div>}
-        {stories.map(story => <button key={story.id} type="button"
-          className={"v2-story v2-story-"+story.side+(story.level && selectedId===story.level.kind+":"+story.level.price ? " selected" : "")}
-          onClick={() => onSelectLevel(story.level)}>
-          <span className="v2-story-meta">{story.label}</span>
-          <strong>{story.title}</strong><p>{story.explanation}</p>
-          <span className="v2-story-action">{story.level ? (ru ? "ПОКАЗАТЬ НА ГРАФИКЕ" : "INSPECT LEVEL") :
-            (ru ? "РАСЧЁТ ИЗ ДАННЫХ" : "DATA-DERIVED")} <ArrowUpRight size={12}/></span>
-        </button>)}
-      </div>
     </>}
     {tab==="radar"&&<VetoChartsMarketRadar ru={ru} interval={interval} activeSymbol={symbol}
       onSelectSymbol={(next)=>{ onNavigateSymbol(next); onClose(); }}/> }
@@ -262,10 +297,10 @@ export function VetoChartsIntelligencePanel({
         <button type="button" onClick={()=>removeObservation(item.id)} aria-label={ru?"Удалить снимок":"Remove snapshot"}><X size={14}/></button>
       </div>)}
     </div>}
-    <div className="v2-rail-bottom"><ShieldCheck size={17}/><div>
+    <details className="v9-method"><summary>{ru?"Методология и ограничения":"Methodology & limits"} ↗</summary><div className="v2-rail-bottom"><ShieldCheck size={17}/><div>
       <strong>EXPLAINABLE · NO HINDSIGHT CLAIMS</strong>
       <p>{ru?"VETO не выдумывает рыночные данные. Решения остаются за пользователем." :
         "VETO does not fabricate evidence or automate trade decisions."}</p>
-    </div></div>
+    </div></div></details>
   </aside>;
 }
