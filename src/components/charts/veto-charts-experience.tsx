@@ -312,7 +312,7 @@ export function VetoChartsExperience() {
   const [panelNavigation,setPanelNavigation]=useState<{
     tab:"observations"|"structure"|"scenarios"|"ask"; nonce:number;
   }>({tab:"observations",nonce:0});
-  const [dockTarget,setDockTarget]=useState<VetoDockTarget>("chart");
+  const [dockTarget,setDockTarget]=useState<VetoDockTarget|null>("chart");
   const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
   const requestKey=symbol+":"+interval;
 
@@ -491,7 +491,7 @@ export function VetoChartsExperience() {
               <h1>{ru?"Структура рынка":"Market structure"}</h1></div>
             <div className="v2-plot-head-right">
               <span className="v2-source-kind">CLOSED OHLCV · READ ONLY</span>
-              <button type="button" className="v3-ask-chart" onClick={()=>{setFocus(false);setChatDrawerOpen(true);}}>
+              <button type="button" className="v3-ask-chart" onClick={()=>{setFocus(false);navigateMobile("ask");}}>
                 ✦ {ru?"Спросить VETO":"Ask VETO"}
               </button>
               <div className="v2-zoom" role="group" aria-label={ru?"Масштаб":"Chart zoom"}>
@@ -533,13 +533,18 @@ export function VetoChartsExperience() {
           </div>
         </div>
         {chatDrawerOpen&&<button className="v3-mobile-mask" type="button" aria-label={ru?"Закрыть чат":"Close assistant"}
-          onClick={()=>setChatDrawerOpen(false)}/>}
+          onClick={()=>{setChatDrawerOpen(false);setDockTarget(null);}}/>}
         {!focus&&<VetoChartsIntelligencePanel
           ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
           selectedId={selectedId} stories={stories} structure={structure} selectedLineId={selectedLineId} navigationRequest={panelNavigation}
           onSelectTrendline={(line)=>{setLayers(cur=>cur.includes("trendlines")?cur:[...cur,"trendlines"]);setSelectedLineId(line.id);setSelectedId(null);if(typeof window!=="undefined" && window.matchMedia("(max-width:820px)").matches)scrollChart();}}
           onShowStructure={()=>{setLayers(cur=>cur.includes("structure")?cur:[...cur,"structure"]);if(typeof window!=="undefined"&&window.matchMedia("(max-width:820px)").matches)scrollChart();}}
-          replaying={replaying} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
+          replaying={replaying} drawerOpen={chatDrawerOpen}
+          onClose={()=>{setChatDrawerOpen(false);setDockTarget(null);}}
+          onTabChange={(next)=>{
+            if(next==="observations"||next==="structure"||next==="scenarios"||next==="ask")setDockTarget(next);
+            else setDockTarget(null);
+          }}
           onNavigateSymbol={(next)=>{
             chooseSymbol(next);
             scrollChart();
