@@ -206,6 +206,22 @@ export function VetoChartsIntelligencePanel({
       </form>
     </>}
     {tab==="scenarios"&&<><div className="v3-scenario-body">
+      <div className="v8-structure-context">
+        <span>VETO / {ru?"СТРУКТУРНЫЕ ДОКАЗАТЕЛЬСТВА":"STRUCTURE EVIDENCE"}</span>
+        <strong>{ready && structure.status==="READY" ?
+          structure.latestSwingState :
+          (ru?"История не подтверждена":"Source unavailable")}</strong>
+        <p>{structure.status==="READY" && structure.events.length>0 ?
+          (ru?"Последнее событие: ":"Latest event: ")+
+            structure.events.at(-1)!.kind.replaceAll("_"," ")+
+            " · "+date(structure.events.at(-1)!.time,ru)+
+            " · "+(ru?"закрытие ":"close ")+fmt(structure.events.at(-1)!.close) :
+          (ru?"Подтверждённого BOS / Shift по текущим закрытым свечам нет." :
+            "No confirmed BOS / Shift on the observed closed bars.")}</p>
+        <button type="button" disabled={!ready||structure.events.length===0} onClick={onShowStructure}>
+          {ru?"Показать BOS на графике":"Highlight BOS evidence"} <ArrowUpRight size={12}/>
+        </button>
+      </div>
       <p>{ru ? "Условные сценарии. Без выдуманных вероятностей, целей и сигналов." :
         "Conditional theses only. No fabricated probabilities or trade signals."}</p>
       {!ready ? <div className="v3-absence">{ru?"Нет подтверждённых данных.":"Verified market data required."}</div> :
@@ -214,9 +230,18 @@ export function VetoChartsIntelligencePanel({
           { label: ru?"Нижняя граница":"Lower boundary", lvl:result.supports[0]??null, kind:"down" },
         ] as const).map(({label,lvl,kind})=><div className="v3-scenario" key={kind}>
           <div className="v3-scenario-header"><span>{kind==="up"?"↗":"↘"} {label}</span><strong>{fmt(lvl?.price??null)}</strong></div>
+          <span className="v8-scenario-criterion">{ru?"Триггер":"Trigger"}: {lvl?(kind==="up"?(ru?"Закрытие выше ":"Close above "):(ru?"Закрытие ниже ":"Close below "))+fmt(lvl.price) :
+            (ru?"Уровень не подтверждён":"Level not confirmed")}</span>
           <p>{lvl ? (kind==="up"?(ru?"Закрытие выше уровня требует повторного подтверждения структуры. Не автоматическая покупка.":"Close above requires structure reconfirmation, not an automatic buy.") :
             (ru?"Закрытие ниже требует повторной проверки. Не автоматическая продажа.":"Close below requires new evidence, not an automatic sell.")) :
             (ru?"Недостаточно подтверждённых точек.":"Not enough confirmed pivots.")}</p>
+          {lvl && <small className="v8-scenario-counter">{ru?"Противоположное свидетельство: ":"Opposing evidence: "}
+            {kind==="up" ?
+              (result.supports[0]?(ru?"потеря поддержки ":"support loss ")+fmt(result.supports[0].price):
+                (ru?"поддержка не подтверждена":"support not confirmed")) :
+              (result.resistances[0]?(ru?"возврат выше сопротивления ":"reclaim above resistance ")+fmt(result.resistances[0].price):
+                (ru?"сопротивление не подтверждено":"resistance not confirmed"))}
+          </small>}
           {lvl&&<button type="button" onClick={()=>onSelectLevel(lvl)}>{ru?"Показать линию":"Highlight level"} <ArrowUpRight size={12}/></button>}
         </div>)}
           <div className="v3-scenario-note"><ShieldCheck size={16}/>{ru?"Вероятности станут доступны только после независимой проверки исходов.":"Outcome likelihoods require separately validated results."}</div>
