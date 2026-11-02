@@ -14,6 +14,7 @@ import {
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
 import { analyzeChartStructure, type ChartStructure, type EvidenceTrendline } from "@/domain/veto-charts-structure";
 import { VetoChartsIntelligencePanel } from "@/components/charts/veto-charts-intelligence-panel";
+import { VetoChartsVerdictStrip } from "@/components/charts/veto-charts-verdict-strip";
 import { useI18n } from "@/lib/i18n";
 import "./veto-charts-experience.css";
 
@@ -307,6 +308,7 @@ export function VetoChartsExperience() {
   const [visibleBars,setVisibleBars]=useState(140);
   const [focus,setFocus]=useState(false);
   const [chatDrawerOpen,setChatDrawerOpen]=useState(false);
+  const [overviewRequest,setOverviewRequest]=useState(0);
   const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
   const requestKey=symbol+":"+interval;
 
@@ -457,11 +459,19 @@ export function VetoChartsExperience() {
         {ready&&<div className="v2-state-market">{direction} <span>/</span> RSI {fmt(result.rsi14)} <span>/</span> ATR {fmt(result.atr14)}</div>}
       </div>
 
+      {!focus&&<VetoChartsVerdictStrip ru={ru} result={result} structure={structure}
+        ready={ready} replaying={replaying} symbol={symbol} interval={interval}
+        onInspect={()=>{
+          setOverviewRequest(v=>v+1);
+          if(typeof window!=="undefined")window.requestAnimationFrame(()=>
+            document.querySelector("#veto-charts-intelligence-panel")?.scrollIntoView({block:"start",behavior:"smooth"})
+          );
+        }}/>}
       <section className="v2-product" aria-label="VETO market analysis">
         <div className="v2-plot-column">
           <div className="v2-plot-head">
             <div><span>VETO / STRUCTURE ANALYSIS</span>
-              <h1>{ru?"Рынок. Без лишнего.":"Market clarity."}</h1></div>
+              <h1>{ru?"Структура рынка":"Market structure"}</h1></div>
             <div className="v2-plot-head-right">
               <span className="v2-source-kind">CLOSED OHLCV · READ ONLY</span>
               <button type="button" className="v3-ask-chart" onClick={()=>{setFocus(false);setChatDrawerOpen(true);}}>
@@ -509,7 +519,7 @@ export function VetoChartsExperience() {
           onClick={()=>setChatDrawerOpen(false)}/>}
         {!focus&&<VetoChartsIntelligencePanel
           ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
-          selectedId={selectedId} stories={stories} structure={structure} selectedLineId={selectedLineId}
+          selectedId={selectedId} stories={stories} structure={structure} selectedLineId={selectedLineId} overviewRequest={overviewRequest}
           onSelectTrendline={(line)=>{setLayers(cur=>cur.includes("trendlines")?cur:[...cur,"trendlines"]);setSelectedLineId(line.id);setSelectedId(null);}}
           onShowStructure={()=>setLayers(cur=>cur.includes("structure")?cur:[...cur,"structure"])}
           replaying={replaying} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
@@ -536,6 +546,8 @@ export function VetoChartsExperience() {
           }}
         />}
       </section>
+      <details className="v9-audit">
+        <summary><span>DATA INTEGRITY</span><strong>{ru?"Источник, методология и экспорт":"Data quality, methodology & export"}</strong><em>{ru?"РАСКРЫТЬ ＋":"EXPAND +"}</em></summary>
       <section className="v2-foot-panels">
         <div className="v2-foot-stat"><span>01 / EVIDENCE</span><strong>{ready?result.rows.length:"—"}</strong>
           <small>{ru?"Проверенных закрытых свечей":"Closed, validated candles"}</small></div>
@@ -550,6 +562,7 @@ export function VetoChartsExperience() {
           <small>{ru?"Экспорт исходных данных и расчётов. Пока без серверной подписи.":"Raw data + derived analysis; not a server-signed receipt."}</small>
         </div>
       </section>
+      </details>
       <footer className="v2-footer"><span><LockKeyhole size={13}/> VETO CHARTS · RESEARCH PREVIEW</span>
         <span>{ru?"Работа с реальными данными при доступном источнике. Подписка Charts не запущена. Результаты не гарантируют доход.":
           "Real source data when available. Charts subscription not launched. No performance claims."}</span></footer>
