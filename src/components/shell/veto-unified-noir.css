@@ -228,6 +228,11 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-now-masthead__label 
 html[data-veto-appearance="light"] .veto-client-shell .veto-now-masthead__copy {color:#435568;}
 html[data-veto-appearance="light"] .veto-client-shell .veto-now-masthead__link {color:#ab412f;border-color:#ab412f55;}
 
+/* Deep-linked specialist sections must clear the sticky Command topbar. */
+.veto-client-shell .veto-ds-command-section[id] {
+  scroll-margin-top:calc(88px + env(safe-area-inset-top,0px));
+}
+
 /* Shortcuts are secondary and must not visually compete with the verdict. */
 .veto-client-shell .my-veto-command-v3 .veto-terminal-quicklinks {
   gap:9px;
