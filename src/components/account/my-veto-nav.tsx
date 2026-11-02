@@ -7,7 +7,7 @@ const ITEMS = [
   { to: "/account", icon: Link2, en: "Exchange", ru: "Биржа" },
   { to: "/connections", icon: PlugZap, en: "Connections", ru: "Подключения" },
   { to: "/portfolio", icon: Wallet, en: "Portfolio", ru: "Портфель" },
-  { to: "/settings", icon: KeyRound, en: "Security", ru: "Security" },
+  { to: "/settings", icon: KeyRound, en: "Security", ru: "Безопасность" },
 ] as const;
 
 export function MyVetoNav() {
@@ -25,11 +25,11 @@ export function MyVetoNav() {
           </span>
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">MY VETO</div>
-            <div className="text-xs text-foreground/75">{ru ? "Приватный control plane" : "Private control plane"}</div>
+            <div className="text-xs text-foreground/75">{ru ? "Личный центр управления" : "Private control plane"}</div>
           </div>
         </div>
         <span className="hidden text-[11px] uppercase tracking-[.07em] text-muted-foreground/65 sm:block">
-          {ru ? "read-only first · server policy wins" : "read-only first · server policy wins"}
+          {ru ? "Только чтение · серверные ограничения" : "Read-only first · server policy wins"}
         </span>
       </div>
 

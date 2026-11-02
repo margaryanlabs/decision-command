@@ -11,6 +11,8 @@ import "@/components/public/veto-public-eye.css";
  * private market-model hooks, account queries or trade controls.
  * Its World globe consumes open geodata and the read-only policy bulletin APIs.
  */
+import "@/components/shared/veto-unified-workspace-surfaces.css";
+
 export const Route = createFileRoute("/eye")({
   head: () => ({
     meta: [

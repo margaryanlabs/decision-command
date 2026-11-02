@@ -1,10 +1,11 @@
 import { DecisionContext } from "@/components/command/decision-context";
+import { DecisionEvidencePassport } from "@/components/command/decision-evidence-passport";
 import { CommandMarketTrace } from "@/components/command/command-market-trace";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { DecisionPersonalContext } from "@/components/intelligence/decision-personal-context";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Clock3, Info } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Clock3, Info } from "lucide-react";
 import { AssetIdentity, AssetMark } from "@/components/shared/asset-identity";
 import { VetoGlyph, type VetoGlyphName } from "@/components/shared/veto-glyph";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/data/intelligence/use-veto-live";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { isCurrentDecision } from "@/domain/current-decision";
+import { sameMultimodelInstrument } from "@/domain/multimodel-observation-boundary";
 import { useDataHealth } from "@/data/intelligence/use-data-health";
 import { useMultimodelLive } from "@/data/intelligence/use-multimodel-live";
 import { useI18n } from "@/lib/i18n";
@@ -854,7 +856,7 @@ export function DecisionProofPanel({ snapshot, visualBars = false }: { snapshot:
         </div>
       </div>
 
-      <div className="decision-proof__checks">
+      <div className="decision-proof__checks" role="region" tabIndex={0} aria-label={ru ? "Показатели доказательств · прокрутка" : "Evidence metrics · scrollable"}>
         <article data-tone={edge === null || hurdle === null ? "unknown" : edgePass ? "good" : "warn"}>
           <span>{ru ? "ПРЕИМУЩЕСТВО ПОКРЫВАЕТ РИСК?" : "DOES THE EDGE PAY FOR RISK?"}</span>
           <strong>{formatBps(edge)}</strong>
@@ -915,65 +917,83 @@ function LiveEvidenceRail({ symbol }: { symbol: string }) {
   const ru = locale === "ru";
   const health = useDataHealth();
   const models = useMultimodelLive(symbol);
-  const context =
-    health.rows.find((row) => row.dataset === "context" && row.instrument_id === symbol) ?? null;
-  const featureHealth =
-    health.rows.find((row) => row.dataset === "features" && row.instrument_id === symbol) ?? null;
-  const regimeHealth =
-    health.rows.find((row) => row.dataset === "regime" && row.instrument_id === symbol) ?? null;
-  const consensus = models.consensus && models.consensusFresh ? models.consensus : null;
+  // Data-health rows use canonical instrument IDs, while the selector exposes
+  // compact symbols. Never silently mismatch BTC vs BTC-USDT:perpetual.
+  const healthFor = (dataset: string) =>
+    health.rows.find((row) =>
+      row.dataset === dataset && sameMultimodelInstrument(row.instrument_id, symbol),
+    ) ?? null;
+  const context = healthFor("context");
+  const featureHealth = healthFor("features");
+  const regimeHealth = healthFor("regime");
+  // A cached LIVE row is not LIVE when its read-model transport has failed.
+  const healthAvailable = health.transport === "LIVE";
+  const sourceStatus = (value: string | null | undefined) =>
+    healthAvailable ? (value ?? "PENDING") : "UNAVAILABLE";
+  const consensus = models.consensus && models.consensusFresh && models.consensusStatus === "LIVE"
+    ? models.consensus : null;
 
   const cells = [
     {
       label: "VETO CORE",
       status: models.providerStatuses.VETO_CORE,
-      value: modelDirection(models.vetoCore?.direction_score, ru),
-      detail: featureHealth?.effectiveStatus
+      value: models.providerStatuses.VETO_CORE === "LIVE"
+        ? modelDirection(models.vetoCore?.direction_score, ru)
+        : (ru ? "НЕТ LIVE" : "NOT LIVE"),
+      detail: featureHealth !== null && sourceStatus(featureHealth.effectiveStatus) === "LIVE" && models.providerStatuses.VETO_CORE === "LIVE"
         ? `${ru ? "признаки" : "features"} · ${featureHealth.effectiveStatus}`
-        : ru ? "канонический движок решений" : "canonical decision engine",
+        : (ru ? "Направление не подтверждено свежими данными" : "No currently verified model direction"),
     },
     {
       label: "KRONOS",
       status: models.providerStatuses.KRONOS,
-      value: modelDirection(models.kronos?.direction_score, ru),
-      detail: models.kronos?.model_version ?? (ru ? "ожидает подтверждения" : "awaiting evidence"),
+      value: models.providerStatuses.KRONOS === "LIVE"
+        ? modelDirection(models.kronos?.direction_score, ru)
+        : (ru ? "НЕТ LIVE" : "NOT LIVE"),
+      detail: models.providerStatuses.KRONOS === "LIVE"
+        ? (models.kronos?.model_version ?? (ru ? "ожидает подтверждения" : "awaiting evidence"))
+        : (ru ? "Нет свежего наблюдения KRONOS" : "No current KRONOS observation"),
     },
     {
       label: "FinGPT",
       status: models.providerStatuses.FINGPT,
-      value: modelDirection(models.fingpt?.direction_score, ru),
-      detail: models.fingpt?.model_version ?? (ru ? "сенсор не подтверждён" : "sensor not observed"),
+      value: models.providerStatuses.FINGPT === "LIVE"
+        ? modelDirection(models.fingpt?.direction_score, ru)
+        : (ru ? "НЕТ LIVE" : "NOT LIVE"),
+      detail: models.providerStatuses.FINGPT === "LIVE"
+        ? (models.fingpt?.model_version ?? (ru ? "сенсор не подтверждён" : "sensor not observed"))
+        : (ru ? "Сенсор не публиковал свежие данные" : "No currently verified sensor output"),
     },
     {
       label: ru ? "РЕЖИМ" : "REGIME",
-      status: regimeHealth?.effectiveStatus ?? "PENDING",
-      value: regimeHealth?.effectiveStatus ? humanEvidenceState(regimeHealth.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
-      detail: regimeHealth?.detail ?? (ru ? "режим рынка" : "market regime"),
+      status: sourceStatus(regimeHealth?.effectiveStatus),
+      value: humanEvidenceState(sourceStatus(regimeHealth?.effectiveStatus), ru),
+      detail: healthAvailable ? (regimeHealth?.detail ?? (ru ? "режим рынка" : "market regime")) : (ru ? "Источник данных недоступен" : "Source unavailable"),
     },
     {
       label: ru ? "КОНТЕКСТ" : "CONTEXT",
-      status: context?.effectiveStatus ?? "PENDING",
-      value: context?.effectiveStatus ? humanEvidenceState(context.effectiveStatus, ru) : (ru ? "ожидание" : "pending"),
-      detail: context?.detail ?? (ru ? "макро / потоки / события" : "macro / flow / events"),
+      status: sourceStatus(context?.effectiveStatus),
+      value: humanEvidenceState(sourceStatus(context?.effectiveStatus), ru),
+      detail: healthAvailable ? (context?.detail ?? (ru ? "макро / потоки / события" : "macro / flow / events")) : (ru ? "Источник данных недоступен" : "Source unavailable"),
     },
   ];
 
-  const consensusState = consensus?.state ?? models.consensusStatus;
-  const consensusDirection = consensus
+  const consensusState = models.consensusStatus;
+  const consensusDirection = consensus && consensusState === "LIVE"
     ? modelDirection(consensus.consensus_direction, ru)
-    : ru ? "консенсус формируется" : "consensus forming";
+    : (ru ? "НЕТ СВЕЖЕГО КОНСЕНСУСА" : "NO CURRENT CONSENSUS");
 
   return (
-    <section className="live-evidence-rail" aria-label={ru ? "Живые источники решения" : "Live decision evidence"}>
+    <section className="live-evidence-rail" aria-label={ru ? "Статус источников решения" : "Decision source status"}>
       <div className="live-evidence-rail__head">
         <div>
-          <span>LIVE EVIDENCE</span>
-          <strong>{ru ? "Что реально видит VETO сейчас" : "What VETO actually sees now"}</strong>
+          <span>{ru ? "СТАТУС ИСТОЧНИКОВ" : "SOURCE STATUS"}</span>
+          <strong>{ru ? "Подтверждённые наблюдения выбранного актива" : "Verified observations for selected asset"}</strong>
         </div>
         <div className="live-evidence-rail__consensus" data-tone={sourceTone(consensusState)}>
           <span>{ru ? "МОДЕЛЬНЫЙ КОНСЕНСУС" : "MODEL CONSENSUS"}</span>
           <strong>{consensusDirection}</strong>
-          <small>{humanEvidenceState(consensusState, ru)} · {models.providerCount} {ru ? "свежих сенсора" : "fresh sensor(s)"}</small>
+          <small>{humanEvidenceState(consensusState, ru)} · {models.providerCount} {ru ? "актуальных источников" : "current source(s)"}</small>
         </div>
       </div>
       <div className="live-evidence-rail__grid">
@@ -996,6 +1016,20 @@ export function DecisionWorkspace() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const { symbol, symbols, setSymbol } = useActiveAsset();
+  // The market chart stays immediately inspectable; the more expensive AI
+  // source and personal-risk lenses mount only when the user opens them.
+  const [openDetail, setOpenDetail] = useState<"evidence" | "personal" | null>(null);
+  const [atlasOpen, setAtlasOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
+  useEffect(() => {
+    const openHashTarget = () => {
+      if (window.location.hash === "#veto-command-evidence") setOpenDetail("evidence");
+      if (window.location.hash === "#veto-command-personal") setOpenDetail("personal");
+    };
+    openHashTarget();
+    window.addEventListener("hashchange", openHashTarget);
+    return () => window.removeEventListener("hashchange", openHashTarget);
+  }, []);
   const radar = useDecisionRadar(symbols);
   const events = useDecisionPulse(radar.snapshots);
   const snapshot = radar.bySymbol[symbol] ?? radar.snapshots[0]!;
@@ -1152,6 +1186,10 @@ export function DecisionWorkspace() {
         </div>
       </div>
 
+      {/* Same selected observation as the hero; no independent source fetch or
+          historic verdict promoted to a live trading decision. */}
+      <DecisionEvidencePassport snapshot={snapshot} current={decisionCurrent} onInspectSources={() => setOpenDetail("evidence")} />
+
       <nav className="veto-command-waypoints" aria-label={ru ? "Разделы текущего решения" : "Decision sections"}>
         <span className="veto-command-waypoints__caption">
           {ru ? "ДАЛЬШЕ В АНАЛИЗЕ" : "CONTINUE INVESTIGATING"}
@@ -1159,10 +1197,10 @@ export function DecisionWorkspace() {
         <a href="#veto-command-market" className="veto-command-waypoints__link">
           <Clock3 size={15} aria-hidden="true" />{ru ? "Рынок и переходы" : "Market & changes"}
         </a>
-        <a href="#veto-command-evidence" className="veto-command-waypoints__link">
+        <a href="#veto-command-evidence" className="veto-command-waypoints__link" onClick={() => setOpenDetail("evidence")}>
           <Info size={15} aria-hidden="true" />{ru ? "Проверка источников" : "Source verification"}
         </a>
-        <a href="#veto-command-personal" className="veto-command-waypoints__link">
+        <a href="#veto-command-personal" className="veto-command-waypoints__link" onClick={() => setOpenDetail("personal")}>
           <ArrowUpRight size={15} aria-hidden="true" />{ru ? "Мой риск-контекст" : "Personal risk context"}
         </a>
       </nav>
@@ -1216,50 +1254,82 @@ export function DecisionWorkspace() {
         </div>
       </details>
 
-      <details className="my-veto-atlas-disclosure">
+      <details className="my-veto-atlas-disclosure" onToggle={(event) => setAtlasOpen(event.currentTarget.open)}>
         <summary><span><strong>{ru ? "Атлас доказательств и история наблюдений" : "Evidence atlas and observed history"}</strong>
           <small>{ru ? "Источники, факторы качества и хронология — без моделируемых значений." : "Source coverage, integrity and history — with no synthetic values."}</small></span>
           <ArrowUpRight size={17}/>
         </summary>
-        <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} />
+        {atlasOpen ? <EvidenceAtlas snapshots={radar.snapshots} selected={snapshot.symbol} onSelect={setSymbol} events={events} /> : null}
       </details>
 
-      <section id="veto-command-evidence" className="decision-evidence-command">
+      <section id="veto-command-evidence" className="decision-evidence-command veto-command-review-lens">
         <div className="decision-evidence-command__head">
           <div>
-            <span>{ru ? "03 / ЖИВЫЕ ДОКАЗАТЕЛЬСТВА" : "03 / LIVE EVIDENCE"}</span>
-            <strong>{ru ? "Что VETO реально видит прямо сейчас" : "What VETO actually sees right now"}</strong>
+            <span>{ru ? "03 / МОДЕЛИ И ИСТОЧНИКИ" : "03 / MODELS & SOURCES"}</span>
+            <strong>{ru ? "Какие данные подтверждают решение" : "Which sources support the decision"}</strong>
+            <p className="veto-command-review-lens__hint">
+              {ru ? "Раскройте реальные статусы моделей и источников. Отсутствующие данные не заменяются прогнозом." : "Inspect observed model and feed status. Missing data is never replaced by a prediction."}
+            </p>
           </div>
-          <Link to="/gods-eye">
-            {ru ? "Полный слой доказательств" : "Open evidence room"}
-            <ArrowUpRight />
-          </Link>
+          <div className="veto-command-review-lens__actions">
+            <button type="button" className="veto-command-review-lens__toggle"
+              aria-expanded={openDetail === "evidence"} aria-controls="veto-command-evidence-panel"
+              onClick={() => setOpenDetail((value) => value === "evidence" ? null : "evidence")}>
+              {openDetail === "evidence"
+                ? (ru ? "Свернуть" : "Collapse")
+                : (ru ? "Показать источники" : "Show sources")}
+              <ChevronDown size={15} aria-hidden="true" />
+            </button>
+            <Link to="/gods-eye">
+              {ru ? "Комната доказательств" : "Evidence room"}
+              <ArrowUpRight />
+            </Link>
+          </div>
         </div>
-        <LiveEvidenceRail symbol={snapshot.symbol} />
+        <div id="veto-command-evidence-panel" hidden={openDetail !== "evidence"}>
+          {openDetail === "evidence" ? <LiveEvidenceRail symbol={snapshot.symbol} /> : null}
+        </div>
       </section>
 
-      <section id="veto-command-personal" className="decision-personal-command">
+      <section id="veto-command-personal" className="decision-personal-command veto-command-review-lens">
         <div className="decision-personal-command__head">
-          <span>{ru ? "04 / ВАШ КОНТЕКСТ" : "04 / YOUR CONTEXT"}</span>
-          <strong>{ru ? "Рынок — один. Допустимый риск — персональный." : "The market is shared. Admissible risk is personal."}</strong>
+          <div>
+            <span>{ru ? "04 / КАПИТАЛ И ОГРАНИЧЕНИЯ" : "04 / CAPITAL & CONSTRAINTS"}</span>
+            <strong>{ru ? "Один рынок — персональный допустимый риск" : "Shared market · personal risk limits"}</strong>
+            <p className="veto-command-review-lens__hint">
+              {ru ? "Портфель и персональные ограничения проверяются отдельно от рыночного вердикта." : "Portfolio and personal constraints are independent of the market verdict."}
+            </p>
+          </div>
+          <button type="button" className="veto-command-review-lens__toggle"
+            aria-expanded={openDetail === "personal"} aria-controls="veto-command-personal-panel"
+            onClick={() => setOpenDetail((value) => value === "personal" ? null : "personal")}>
+            {openDetail === "personal" ? (ru ? "Свернуть" : "Collapse") : (ru ? "Показать риск" : "Show risk")}
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
         </div>
-        <DecisionPersonalContext
-          key={snapshot.symbol}
-          symbol={snapshot.symbol}
-          marketState={presentedState}
-        />
+        <div id="veto-command-personal-panel" hidden={openDetail !== "personal"}>
+          {openDetail === "personal" ? (
+            <DecisionPersonalContext
+              key={snapshot.symbol}
+              symbol={snapshot.symbol}
+              marketState={presentedState}
+            />
+          ) : null}
+        </div>
       </section>
 
-      <details className="deep-evidence-disclosure decision-evidence-vault">
+      <details className="deep-evidence-disclosure decision-evidence-vault" onToggle={(event) => setVaultOpen(event.currentTarget.open)}>
         <summary>
           <span>{ru ? "05 / Открыть полный Evidence Vault" : "05 / Open the full Evidence Vault"}</span>
           <small>{ru ? "Модели · источники · факторы · история решения" : "Models · sources · factors · decision history"}</small>
         </summary>
-        <div className="deep-evidence-stack">
-          <DecisionEvidence snapshot={presented} />
-          <DecisionPulse events={events} live={decisionCurrent} />
-          <DecisionContext symbol={snapshot.symbol} />
-        </div>
+        {vaultOpen ? (
+          <div className="deep-evidence-stack">
+            <DecisionEvidence snapshot={presented} />
+            <DecisionPulse events={events} live={decisionCurrent} />
+            <DecisionContext symbol={snapshot.symbol} />
+          </div>
+        ) : null}
       </details>
     </div>
   );

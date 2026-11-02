@@ -1,0 +1,144 @@
+/*
+ * Command Center 2.0 / review lenses
+ * Deliberately scoped to /app. Restores the decision-first hierarchy while
+ * keeping market history visible and secondary data queries on demand.
+ * No fabricated metrics, execution affordances or animated live indicators.
+ */
+.my-veto-command-v3 .veto-command-review-lens {
+  min-width:0;
+  overflow:hidden;
+  border:1px solid rgba(202,220,230,.12);
+  border-radius:17px;
+  background:linear-gradient(132deg,rgba(17,24,31,.96),rgba(10,14,19,.97));
+  scroll-margin-top:150px;
+  transition:border-color .16s ease;
+}
+.my-veto-command-v3 .veto-command-review-lens:focus-within {
+  border-color:rgba(236,155,133,.35);
+}
+.my-veto-command-v3 .veto-command-review-lens :is(.decision-evidence-command__head,.decision-personal-command__head) {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:18px;min-height:90px;padding:18px 21px;
+  border-bottom:0;
+}
+.my-veto-command-v3 .veto-command-review-lens :is(.decision-evidence-command__head,.decision-personal-command__head) > div:first-child {
+  min-width:0;
+}
+.my-veto-command-v3 .veto-command-review-lens :is(.decision-evidence-command__head,.decision-personal-command__head) strong {
+  display:block;margin-top:5px;font-size:clamp(15px,1.65vw,19px);
+  font-weight:680;letter-spacing:-.025em;line-height:1.3;
+}
+.my-veto-command-v3 .veto-command-review-lens__hint {
+  max-width:680px;margin-top:7px;color:#aab6c2;
+  font-size:11px;line-height:1.6;
+}
+.my-veto-command-v3 .veto-command-review-lens__actions {
+  display:flex;flex-shrink:0;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;
+}
+.my-veto-command-v3 .veto-command-review-lens__toggle {
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:42px;padding:10px 13px;border:1px solid rgba(214,229,238,.16);
+  border-radius:10px;background:rgba(218,231,240,.045);
+  color:#e3ebef;font-size:11px;font-weight:650;white-space:nowrap;
+  transition:background-color .15s ease,border-color .15s ease;
+}
+.my-veto-command-v3 .veto-command-review-lens__toggle:hover {
+  background:rgba(234,153,133,.10);border-color:rgba(234,153,133,.40);
+}
+.my-veto-command-v3 .veto-command-review-lens__toggle[aria-expanded="true"] {
+  color:#f9bbac;background:rgba(232,137,112,.095);border-color:rgba(232,137,112,.35);
+}
+.my-veto-command-v3 .veto-command-review-lens__toggle svg {
+  flex-shrink:0;transition:transform .16s ease;
+}
+.my-veto-command-v3 .veto-command-review-lens__toggle[aria-expanded="true"] svg {
+  transform:rotate(180deg);
+}
+.my-veto-command-v3 .veto-command-review-lens__toggle:focus-visible {
+  outline:2px solid #f5a18d;outline-offset:3px;
+}
+.my-veto-command-v3 .veto-command-review-lens > div[id$="-panel"]:not([hidden]) {
+  padding:0 13px 13px;
+  border-top:1px solid rgba(202,220,230,.09);
+}
+.my-veto-command-v3 .veto-command-review-lens [hidden] {display:none !important;}
+.my-veto-command-v3 .veto-command-review-lens > div[id$="-panel"] > :first-child {
+  margin-top:12px;
+}
+.my-veto-command-v3 .veto-command-waypoints {
+  scroll-margin-top:135px;
+}
+.my-veto-command-v3 .veto-command-waypoints__link {
+  min-height:44px;
+}
+.my-veto-command-v3 .veto-command-waypoints__link:focus-visible {
+  outline:2px solid #f5a18d;outline-offset:3px;
+}
+.my-veto-command-v3 #veto-command-market,
+.my-veto-command-v3 #veto-command-evidence,
+.my-veto-command-v3 #veto-command-personal {scroll-margin-top:145px;}
+/* Historical candle age is evidence metadata, never a LIVE price badge. */
+.my-veto-command-v3 .veto-home-trace__age {
+  margin-inline-start:6px;
+  color:#a6b4c2;
+  font-size:10px;
+  font-weight:500;
+  letter-spacing:normal;
+  white-space:nowrap;
+}
+@media (max-width:490px) {
+  .my-veto-command-v3 .veto-home-trace__status {align-items:flex-start;}
+  .my-veto-command-v3 .veto-home-trace__age {display:block;margin-inline-start:0;margin-top:4px;}
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-home-trace__age {color:#526579;}
+
+/* Distinct horizontal content areas must be usable without page-wide overflow. */
+.my-veto-command-v3 .veto-home-trace,
+.my-veto-command-v3 .my-veto-events,
+.my-veto-command-v3 .decision-market-context,
+.my-veto-command-v3 .live-evidence-rail {min-width:0;max-width:100%;}
+@media (max-width:760px) {
+  .my-veto-command-v3 .veto-command-review-lens :is(.decision-evidence-command__head,.decision-personal-command__head) {
+    flex-wrap:wrap;align-items:flex-start;gap:12px;padding:16px;
+  }
+  .my-veto-command-v3 .veto-command-review-lens__actions {width:100%;justify-content:flex-start;}
+  .my-veto-command-v3 .veto-command-review-lens__toggle {min-height:44px;}
+  .my-veto-command-v3 .veto-command-review-lens > div[id$="-panel"]:not([hidden]) {padding:0 8px 10px;}
+}
+@media (max-width:490px) {
+  .my-veto-command-v3 .veto-command-review-lens__actions {flex-direction:column;align-items:stretch;}
+  .my-veto-command-v3 .veto-command-review-lens__toggle {width:100%;justify-content:space-between;}
+  .my-veto-command-v3 .veto-command-review-lens__actions a {justify-content:center;min-height:44px;}
+  .my-veto-command-v3 .veto-command-waypoints {
+    display:flex;align-items:stretch;gap:8px;
+    overflow-x:auto;overscroll-behavior-inline:contain;
+    scroll-snap-type:x proximity;
+    padding-bottom:8px;
+  }
+  .my-veto-command-v3 .veto-command-waypoints__caption {display:none;}
+  .my-veto-command-v3 .veto-command-waypoints__link {
+    display:flex;flex:0 0 auto;align-items:center;justify-content:center;
+    min-width:146px;scroll-snap-align:start;
+    white-space:normal;text-align:center;
+  }
+}
+/* Explicit light appearance; preserve signal meaning and readable source labels. */
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-command-review-lens {
+  background:linear-gradient(140deg,#fff,#f3f6f9);
+  border-color:rgba(38,58,77,.16);
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-command-review-lens__hint {color:#536579;}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-command-review-lens__toggle {
+  background:#f2f5f8;border-color:#cbd5df;color:#223748;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-command-review-lens__toggle[aria-expanded="true"] {
+  background:#fff1ea;border-color:#b87967;color:#713a2f;
+}
+html[data-veto-appearance="light"] .my-veto-command-v3 .veto-command-review-lens > div[id$="-panel"]:not([hidden]) {
+  border-color:rgba(38,58,77,.13);
+}
+@media (prefers-reduced-motion:reduce) {
+  .my-veto-command-v3 .veto-command-review-lens,
+  .my-veto-command-v3 .veto-command-review-lens__toggle,
+  .my-veto-command-v3 .veto-command-review-lens__toggle svg {transition:none !important;}
+}

@@ -4,6 +4,7 @@ import { AssetMark } from "@/components/shared/asset-identity";
 import { EvidenceBadge } from "@/components/shared/evidence-badge";
 import { useVetoLive } from "@/data/intelligence/use-veto-live";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
+import { isCurrentDecision } from "@/domain/current-decision";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { useI18n } from "@/lib/i18n";
 
@@ -60,8 +61,9 @@ export function GlobalDecisionStrip() {
   const { symbol, symbols, setSymbol } = useActiveAsset();
   const { snapshot } = useVetoLive(symbol);
   const now = useEvidenceClock();
-  const decisionCurrent = snapshot.isLive && !snapshot.hydrating && snapshot.updatedAt > 0
-    && now >= snapshot.updatedAt - 5_000 && now - snapshot.updatedAt <= 60_000;
+  // Reuse the exact point-in-time fail-closed check from DecisionWorkspace.
+  // A recent timestamp alone is not proof that the decision is LIVE.
+  const decisionCurrent = isCurrentDecision(snapshot, now);
   const displayedState = decisionCurrent ? snapshot.state : "UNAVAILABLE";
   const quoteVisible = snapshot.price !== null && Number.isFinite(snapshot.price)
     && (snapshot.priceState === "LIVE" || snapshot.priceState === "STALE");

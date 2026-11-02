@@ -6,6 +6,8 @@ import {UnifiedAssetScope} from "@/components/system/unified-asset-scope";
 import {MarketSourceStatus} from "@/components/system/market-source-status";
 import {TechnicalTerms} from "@/components/system/technical-terms";
 
+import "@/components/shared/veto-unified-workspace-surfaces.css";
+
 export const Route=createFileRoute("/research-terminal")({
   head:()=>({meta:[
     {title:"VETO Research Terminal — Unified Scientific Workstation | Margaryan Labs"},

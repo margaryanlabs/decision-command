@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Activity, Bookmark, Bot, ChevronRight, Compass, Eye, History, Layers3, RadioTower, Wallet, type LucideIcon } from "lucide-react";
 import { CommandCockpit } from "@/components/command/command-cockpit";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import "@/components/command/my-veto-command-v3.css";
 import "@/components/command/command-first-fold-premium.css";
+import "@/components/command/command-review-lenses.css";
+import "@/components/command/command-workspace-mobile.css";
 import { DecisionEntry } from "@/components/command/decision-entry";
 import { InstitutionalCommand } from "@/components/command/institutional-command";
 import { DecisionWorkspace } from "@/components/command/decision-experience";
@@ -98,25 +100,47 @@ function CommandDashboard() {
   const ru = locale === "ru";
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
+  const advancedRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // Deep links must remain usable even though the heavy analyst desks mount
+    // lazily behind Advanced. No data calls or trading authority are changed.
+    const openLinkedSection = () => {
+      if (!["#veto-decision-support", "#veto-decision-journey", "#veto-decision-system"]
+        .includes(window.location.hash)) return;
+      if (advancedRef.current) advancedRef.current.open = true;
+      setAdvancedOpen(true);
+    };
+    openLinkedSection();
+    window.addEventListener("hashchange", openLinkedSection);
+    return () => window.removeEventListener("hashchange", openLinkedSection);
+  }, []);
+  useEffect(() => {
+    if (!advancedOpen) return;
+    const hash = window.location.hash.slice(1);
+    if (!["veto-decision-support", "veto-decision-journey", "veto-decision-system"].includes(hash))
+      return;
+    document.getElementById(hash)?.scrollIntoView({ block: "start" });
+  }, [advancedOpen]);
 
   return (
     <div className="decision-command-page veto-ds-command-layout my-veto-command-v3 space-y-5">
-      <header className="veto-terminal-intro veto-terminal-intro--command">
-        <div className="veto-terminal-intro__copy">
-          <span className="veto-terminal-intro__eyebrow">VETO / DECISION COMMAND</span>
-          <div className="veto-terminal-intro__heading">
-            {ru ? "В центре — решение. В основе — доказательства." : "The decision first. Evidence at its core."}
-          </div>
-          <p>
+      <header className="veto-now-masthead">
+        <div>
+          <span className="veto-now-masthead__label">VETO 3.0 / NOW</span>
+          <p className="veto-now-masthead__copy">
             {ru
-              ? "Выбранный актив, свежесть источников и ограничения риска определяют, можно ли действовать. Нет подтверждённых данных — нет торгового допуска."
-              : "Your selected asset, source freshness and risk limits determine whether action is permitted. No verified evidence means no trading admission."}
+              ? "Решение → доказательства → ограничения. Нет текущих данных — нет допуска."
+              : "Decision → evidence → constraints. No current observations means no market admission."}
           </p>
         </div>
-        <Link to="/gods-eye" className="veto-terminal-intro__action">
-          <Eye size={16} aria-hidden="true" />
-          {ru ? "Почему это решение" : "Why this decision"}
-          <ChevronRight size={15} aria-hidden="true" />
+        <Link
+          to="/eye"
+          aria-label={ru ? "Открыть VETO Eye" : "Open VETO Eye"}
+          className="veto-now-masthead__link"
+        >
+          <Eye size={17} aria-hidden="true" />
+          <span>{ru ? "Открыть VETO Eye" : "Open VETO Eye"}</span>
+          <ChevronRight size={14} aria-hidden="true" />
         </Link>
       </header>
       {/* One task first. No experimental/research controls compete with the
@@ -137,13 +161,13 @@ function CommandDashboard() {
           <span className="flex items-center gap-2"><Wallet size={17} />{ru ? "Мой портфель" : "My portfolio"}</span>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
-        <Link to="/research-terminal" className="flex min-h-14 items-center justify-between rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm font-semibold hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-          <span className="flex items-center gap-2"><Activity size={17} />{ru ? "Исследования" : "Research"}</span>
+        <Link to="/academy" className="flex min-h-14 items-center justify-between rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm font-semibold hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          <span className="flex items-center gap-2"><Activity size={17} />{ru ? "Академия" : "Academy"}</span>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </nav>
 
-      <details className="workspace-disclosure veto-ds-command-section"
+      <details ref={advancedRef} className="workspace-disclosure veto-ds-command-section"
         onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
         <summary>
           {ru ? "Дополнительные инструменты и подробный анализ" : "Advanced tools and detailed analysis"}

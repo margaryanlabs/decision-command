@@ -1,0 +1,280 @@
+/*
+ * VETO 3.0 / Unified Noir
+ * Academy-inspired editorial black, warm-white typography, restrained coral.
+ * Shared presentation only. Never changes source health, trade authority,
+ * authentication, route permissions or the meaning of evidence statuses.
+ */
+.veto-client-shell {
+  --veto-noir-base:#050607;
+  --veto-noir-panel:#0d1013;
+  --veto-noir-raised:#14181c;
+  --veto-noir-line:rgba(233,234,233,.105);
+  --veto-noir-ink:#f3f3f1;
+  --veto-noir-muted:#a2a7ab;
+  --veto-noir-coral:#ff553d;
+  --terminal-panel:var(--veto-noir-panel);
+  --terminal-panel-raised:var(--veto-noir-raised);
+  --terminal-border:var(--veto-noir-line);
+  --terminal-ink:var(--veto-noir-ink);
+  --terminal-muted:var(--veto-noir-muted);
+  --terminal-coral:var(--veto-noir-coral);
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell {
+  background:#050607;
+  color:var(--veto-noir-ink);
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-sidebar {
+  background:#080a0c;
+  border-right:1px solid var(--veto-noir-line);
+  box-shadow:none;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-topbar {
+  background:rgba(6,7,8,.96);
+  border-bottom:1px solid var(--veto-noir-line);
+  box-shadow:none;
+}
+.veto-client-shell .veto-sidebar .veto-nav-item {
+  min-height:46px;
+  font-size:12px;
+  font-weight:610;
+  border:1px solid transparent;
+  border-radius:10px;
+  letter-spacing:.008em;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-sidebar .veto-nav-item {
+  color:#b1b6b7;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-sidebar .veto-nav-item:hover {
+  color:#f3f3f1;
+  background:rgba(255,255,255,.055);
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-sidebar .veto-nav-item[aria-current="page"] {
+  background:rgba(255,85,61,.095);
+  border-color:rgba(255,85,61,.25);
+  color:#fff1ea;
+  box-shadow:inset 2px 0 0 #ff553d;
+}
+.veto-client-shell .veto-sidebar .label-xs {
+  font-size:9px;
+  font-weight:760;
+  letter-spacing:.20em;
+}
+.veto-client-shell .veto-workspace {
+  width:min(100%,1600px);
+  padding-top:clamp(16px,2.5vw,34px);
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-topbar :is(.veto-command-search,.veto-mobile-menu,.veto-mobile-search) {
+  background:#101316;
+  border-color:rgba(243,243,241,.115);
+  color:#c1c4c5;
+  box-shadow:none;
+}
+.veto-client-shell :is(.veto-nav-item,.veto-mobile-nav a,.veto-mobile-nav button,.veto-terminal-intro__action):focus-visible {
+  outline:2px solid #ff725d;
+  outline-offset:2px;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav {
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  background:rgba(7,8,9,.97);
+  border-top:1px solid var(--veto-noir-line);
+  box-shadow:0 -14px 35px rgba(0,0,0,.35);
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav :is(a,button) {
+  color:#aeb2b6;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav :is(a[data-space-active="true"],button[data-current="true"]) {
+  color:#ff917f;
+  background:linear-gradient(180deg,rgba(255,85,61,.10),transparent 83%);
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav :is(a,button) > svg {
+  stroke-width:1.75;
+}
+html:not([data-veto-appearance="light"]) .veto-mobile-drawer {
+  background:#090b0d;
+  border-right:1px solid rgba(243,243,241,.13);
+  color:#f3f3f1;
+}
+html:not([data-veto-appearance="light"]) .veto-mobile-drawer .veto-nav-item[aria-current="page"] {
+  background:rgba(255,85,61,.09);
+  border:1px solid rgba(255,85,61,.22);
+  color:#fff2ed;
+}
+
+/* Shared editorial hierarchy across all six actual product spaces. */
+.veto-client-shell[data-veto-space] .veto-terminal-intro {
+  border-color:rgba(243,243,241,.10);
+  box-shadow:none;
+}
+.veto-client-shell[data-veto-space] .veto-terminal-intro__eyebrow {
+  color:#ff806a;
+  letter-spacing:.17em;
+  font-size:10px;
+}
+.veto-client-shell[data-veto-space] .veto-terminal-intro__heading {
+  font-weight:750;
+  letter-spacing:-.05em;
+}
+.veto-client-shell[data-veto-space] .veto-workspace :is(.veto-eyebrow,.observatory-label) {
+  letter-spacing:.16em;
+}
+/* Eye and Research remain distinct workspaces without inventing new brand colors. */
+.veto-client-shell[data-veto-space="eye"] .veto-workspace,
+.veto-client-shell[data-veto-space="research"] .veto-workspace,
+.veto-client-shell[data-veto-space="markets"] .veto-workspace {
+  isolation:isolate;
+}
+
+/* VETO NOW: decision-first, not another dashboard above the dashboard. */
+.veto-client-shell .my-veto-command-v3 {
+  --myv-red:#ff654f;
+  --myv-red-soft:rgba(255,85,61,.10);
+  --myv-ink:#080a0c;
+  --myv-card:#0f1316;
+  --fold-line:rgba(243,243,241,.105);
+  --fold-soft:rgba(243,243,241,.045);
+  --fold-ink:#f3f3f1;
+  --fold-muted:#a5a8aa;
+  --fold-accent:#ff806a;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .my-veto-command-v3 :is(
+  .my-veto-overview-bar,
+  .decision-proof,
+  .decision-command-action-panel,
+  .decision-market-context > *,
+  .veto-command-review-lens,
+  .decision-universe-console,
+  .my-veto-atlas-disclosure,
+  .deep-evidence-disclosure
+) {
+  border-color:rgba(243,243,241,.105);
+  box-shadow:none;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .my-veto-command-v3 :is(
+  .veto-command-review-lens,
+  .decision-universe-console,
+  .my-veto-atlas-disclosure,
+  .deep-evidence-disclosure
+) {
+  background:linear-gradient(140deg,#111519,#0b0d10);
+}
+.veto-client-shell .my-veto-command-v3 .my-veto-overview-bar {
+  border-radius:12px;
+}
+.veto-client-shell .my-veto-command-v3 .my-veto-overview-bar__sigil {
+  border-radius:8px;
+  color:#ff654f;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell .my-veto-command-v3 .my-veto-overview-bar__identity h1 {
+  color:#f3f3f1;
+  font-weight:740;
+  letter-spacing:-.04em;
+}
+.veto-client-shell .my-veto-command-v3 .decision-command-stage {
+  gap:clamp(12px,1.45vw,20px);
+}
+.veto-client-shell .my-veto-command-v3 .decision-verdict-word {
+  letter-spacing:-.055em;
+}
+.veto-client-shell .my-veto-command-v3 .veto-command-waypoints {
+  border-color:rgba(243,243,241,.1);
+}
+.veto-client-shell .my-veto-command-v3 :is(.veto-command-review-lens__toggle,.decision-evidence-command__head a):focus-visible {
+  outline:2px solid #ff806a;
+  outline-offset:3px;
+}
+/* Parent workspaces are visually highlighted without falsely setting aria-current=page. */
+html[data-veto-appearance="light"] .veto-client-shell .veto-mobile-nav a[data-space-active="true"] {
+  color:#a73929;
+  background:linear-gradient(180deg,rgba(255,85,61,.09),transparent 90%);
+}
+.veto-client-shell .veto-now-masthead {
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  padding:4px 2px 2px;
+}
+.veto-client-shell .veto-now-masthead__label {
+  display:block;
+  color:#ff806a;
+  font-size:10px;
+  letter-spacing:.19em;
+  font-weight:780;
+}
+.veto-client-shell .veto-now-masthead__copy {
+  margin-top:6px;
+  color:#abb0b1;
+  max-width:650px;
+  font-size:12px;
+  line-height:1.65;
+}
+.veto-client-shell .veto-now-masthead__link {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:42px;
+  padding:8px 13px;
+  border-radius:8px;
+  border:1px solid rgba(255,85,61,.26);
+  color:#ffac9b;
+  font-size:12px;
+  font-weight:680;
+  white-space:nowrap;
+}
+.veto-client-shell .veto-now-masthead__link:hover {
+  background:rgba(255,85,61,.085);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-now-masthead__label {color:#b84232;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-now-masthead__copy {color:#435568;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-now-masthead__link {color:#ab412f;border-color:#ab412f55;}
+
+/* Deep-linked specialist sections must clear the sticky Command topbar. */
+.veto-client-shell .veto-ds-command-section[id] {
+  scroll-margin-top:calc(88px + env(safe-area-inset-top,0px));
+}
+
+/* Shortcuts are secondary and must not visually compete with the verdict. */
+.veto-client-shell .my-veto-command-v3 .veto-terminal-quicklinks {
+  gap:9px;
+}
+.veto-client-shell .my-veto-command-v3 .veto-terminal-quicklinks > a {
+  min-height:50px;
+  background:rgba(255,255,255,.018);
+  border:1px solid rgba(243,243,241,.09);
+  border-radius:10px;
+  font-size:12px;
+}
+.veto-client-shell .my-veto-command-v3 .veto-terminal-quicklinks > a:hover {
+  border-color:rgba(255,85,61,.35);
+  background:rgba(255,85,61,.04);
+}
+.veto-client-shell .my-veto-command-v3 .workspace-disclosure {
+  scroll-margin-top:100px;
+}
+.veto-client-shell .my-veto-command-v3 > .workspace-disclosure > summary {
+  padding-block:16px;
+  font-weight:680;
+}
+@media (max-width:1023px) {
+  .veto-client-shell .veto-topbar {height:62px;min-height:62px}
+  .veto-client-shell .veto-workspace {padding-top:16px}
+  .veto-client-shell[data-veto-space="now"] .veto-topbar .veto-mobile-asset {display:none}
+  .veto-client-shell .veto-now-masthead__copy {font-size:11px}
+}
+@media(max-width:600px) {
+  .veto-client-shell .veto-workspace {padding-inline:12px;padding-top:14px}
+  /* The first real market verdict, not another hero button, owns the first fold. */
+  .veto-client-shell .veto-now-masthead {display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:start;gap:10px}
+  .veto-client-shell .veto-now-masthead__copy {margin-top:4px;line-height:1.45}
+  .veto-client-shell .veto-now-masthead__link {width:42px;height:42px;min-height:42px;padding:0;justify-content:center;white-space:normal}
+  .veto-client-shell .veto-now-masthead__link > span,
+  .veto-client-shell .veto-now-masthead__link > svg:last-child {display:none}
+  .veto-client-shell .my-veto-command-v3 .decision-command-stage {gap:11px}
+  .veto-client-shell .my-veto-command-v3 .my-veto-overview-bar {border-radius:10px}
+  .veto-client-shell .veto-mobile-nav :is(a,button) {font-size:9px;letter-spacing:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  .veto-client-shell :is(.veto-nav-item,.veto-now-masthead__link,.veto-terminal-quicklinks a) {
+    transition:none !important;animation:none !important;
+  }
+}

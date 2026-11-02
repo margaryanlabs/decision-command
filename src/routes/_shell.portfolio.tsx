@@ -9,6 +9,8 @@ import { UnobservedPortfolio } from "@/components/portfolio/unobserved-portfolio
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import "@/portfolio-workspace.css";
 
+import "@/components/shared/veto-unified-workspace-surfaces.css";
+
 export const Route = createFileRoute("/_shell/portfolio")({
   head: () => ({ meta: [
     { title: "Portfolio — VETO" },

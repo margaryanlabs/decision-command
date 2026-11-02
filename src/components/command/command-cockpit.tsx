@@ -16,6 +16,7 @@ import { Tag } from "@/components/shared/primitives";
 import { EvidenceStatusBadge } from "@/components/shared/evidence-status";
 import { evidencePresentationStatus } from "@/domain/evidence-presentation";
 import { ADMISSION_MAX_AGE_MS } from "@/domain/evidence-freshness";
+import { isCurrentDecision } from "@/domain/current-decision";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
 import { useServerPaperPortfolio } from "@/data/account/use-server-paper-portfolio";
@@ -104,9 +105,16 @@ export function CommandCockpit() {
   const { snapshot } = useVetoLive(symbol);
   const snapshotAgeMs =
     snapshot.updatedAt > 0 ? now - snapshot.updatedAt : Number.POSITIVE_INFINITY;
+  const decisionCurrent = isCurrentDecision(snapshot, now);
+  const presentedState = decisionCurrent ? snapshot.state : "UNAVAILABLE";
+  const quoteCurrent = snapshot.priceState === "LIVE" && !snapshot.hydrating
+    && snapshot.price !== null && Number.isFinite(snapshot.price)
+    && snapshot.priceUpdatedAt !== null && snapshot.priceUpdatedAt > 0
+    && now >= snapshot.priceUpdatedAt - 5_000
+    && now - snapshot.priceUpdatedAt <= 35_000;
   const snapshotFreshness = evidencePresentationStatus({
     hasSnapshot: snapshot.updatedAt > 0,
-    trusted: snapshot.isLive && snapshot.evidencePhase === "LIVE",
+    trusted: decisionCurrent,
     ageMs: snapshotAgeMs,
     freshnessLimitMs: ADMISSION_MAX_AGE_MS,
   });
@@ -144,7 +152,7 @@ export function CommandCockpit() {
         </div>
 
         <div className="command-cockpit__status-stack">
-          <Tag tone={stateTone(snapshot.state)}>{stateLabel(snapshot.state)}</Tag>
+          <Tag tone={stateTone(presentedState)}>{stateLabel(presentedState)}</Tag>
           <Tag tone={runtimeTone(runtime.effective)}>RUNTIME {runtime.effective}</Tag>
           <EvidenceStatusBadge status={snapshotFreshness} ageMs={snapshotAgeMs} locale={locale} />
         </div>
@@ -153,33 +161,33 @@ export function CommandCockpit() {
       <div className="command-cockpit__primary">
         <div className="command-cockpit__decision">
           <div className="command-cockpit__decision-top">
-            <span className="command-cockpit__pulse" data-live={snapshot.isLive ? "true" : "false"} />
+            <span className="command-cockpit__pulse" data-live={decisionCurrent ? "true" : "false"} />
             <span>{ru ? "ТЕКУЩЕЕ РЕШЕНИЕ" : "CURRENT DECISION"}</span>
           </div>
-          <div className="command-cockpit__decision-value" data-state={snapshot.state}>
-            {stateLabel(snapshot.state)}
+          <div className="command-cockpit__decision-value" data-state={presentedState}>
+            {stateLabel(presentedState)}
           </div>
           <p>
-            {snapshot.nextTrigger
-              ?? (ru
-                ? "Следующая переоценка — при новом подтверждённом evidence."
-                : "Next re-evaluation follows new verified evidence.")}
+            {(decisionCurrent ? snapshot.nextTrigger : null)
+              ?? (decisionCurrent
+                ? (ru ? "Следующая переоценка — при новом подтверждённом наблюдении." : "Reassessment follows the next verified observation.")
+                : (ru ? "Нет свежего решения. Последняя запись не даёт торгового допуска." : "No current verdict. A previous record is not trade admission."))}
           </p>
           <div className="command-cockpit__decision-metrics">
             <div>
               <small>{ru ? "Цена" : "Price"}</small>
-              <strong>{money(snapshot.price)}</strong>
+              <strong>{quoteCurrent ? money(snapshot.price) : "—"}</strong>
             </div>
             <div>
               <small>Confidence</small>
-              <strong>{score(snapshot.confidence)}</strong>
+              <strong>{decisionCurrent ? score(snapshot.confidence) : "—"}</strong>
             </div>
             <div>
               <small>Evidence</small>
-              <strong>{score(snapshot.evidenceCoverage)}</strong>
+              <strong>{decisionCurrent ? score(snapshot.evidenceCoverage) : "—"}</strong>
             </div>
             <div>
-              <small>{ru ? "Обновлено" : "Observed"}</small>
+              <small>{ru ? "Последняя запись" : "Last observed"}</small>
               <strong>{observedAt(snapshot.updatedAt)}</strong>
             </div>
           </div>
@@ -193,13 +201,13 @@ export function CommandCockpit() {
           </div>
           <div>
             <small>RISK</small>
-            <strong>{snapshot.safetyVerdict ?? "UNOBSERVED"}</strong>
-            <span>{snapshot.safetyScore == null ? (ru ? "нет свежего score" : "no fresh score") : score(snapshot.safetyScore)}</span>
+            <strong>{decisionCurrent ? (snapshot.safetyVerdict ?? "UNOBSERVED") : "UNOBSERVED"}</strong>
+            <span>{!decisionCurrent || snapshot.safetyScore == null ? (ru ? "нет свежей оценки" : "no current score") : score(snapshot.safetyScore)}</span>
           </div>
           <div>
             <small>{ru ? "ДАННЫЕ" : "DATA"}</small>
             <strong>{snapshot.dataStatus}</strong>
-            <span>{ru ? "integrity" : "integrity"} {score(snapshot.dataIntegrity)}</span>
+            <span>{ru ? "целостность" : "integrity"} {decisionCurrent ? score(snapshot.dataIntegrity) : "—"}</span>
           </div>
         </div>
       </div>
@@ -208,9 +216,9 @@ export function CommandCockpit() {
         <CockpitCard
           icon={DatabaseZap}
           eyebrow={ru ? "EVIDENCE" : "EVIDENCE"}
-          value={snapshot.contextCoverage == null ? score(snapshot.evidenceCoverage) : `${score(snapshot.evidenceCoverage)} / ${score(snapshot.contextCoverage)}`}
+          value={!decisionCurrent ? "—" : snapshot.contextCoverage == null ? score(snapshot.evidenceCoverage) : `${score(snapshot.evidenceCoverage)} / ${score(snapshot.contextCoverage)}`}
           detail={ru ? "Decision evidence / external context coverage" : "Decision evidence / external context coverage"}
-          meta={snapshot.modelVersion ?? "VERIFIED"}
+          meta={decisionCurrent ? (snapshot.modelVersion ?? "NOT PUBLISHED") : "NOT CURRENT"}
           to="/gods-eye"
         />
         <CockpitCard
@@ -277,8 +285,8 @@ export function CommandCockpit() {
             to="/ai"
             search={{
               q: ru
-                ? `Дай мне короткий Command Brief по ${symbol}: текущее решение ${snapshot.state}, evidence ${snapshot.evidenceCoverage ?? "unobserved"}, safety ${snapshot.safetyVerdict ?? "unobserved"}, models ${models.providerCount} providers. Используй только verified VETO evidence и скажи, что требует внимания сейчас.`
-                : `Give me a concise Command Brief for ${symbol}: current decision ${snapshot.state}, evidence ${snapshot.evidenceCoverage ?? "unobserved"}, safety ${snapshot.safetyVerdict ?? "unobserved"}, models ${models.providerCount} providers. Use verified VETO evidence only and tell me what needs attention now.`,
+                ? `Дай мне короткий Command Brief по ${symbol}: текущее решение ${presentedState}, evidence ${decisionCurrent ? (snapshot.evidenceCoverage ?? "unobserved") : "not current"}, safety ${decisionCurrent ? (snapshot.safetyVerdict ?? "unobserved") : "not current"}, models ${models.providerCount} providers. Используй только verified VETO evidence и скажи, что требует внимания сейчас.`
+                : `Give me a concise Command Brief for ${symbol}: current decision ${presentedState}, evidence ${decisionCurrent ? (snapshot.evidenceCoverage ?? "unobserved") : "not current"}, safety ${decisionCurrent ? (snapshot.safetyVerdict ?? "unobserved") : "not current"}, models ${models.providerCount} providers. Use verified VETO evidence only and tell me what needs attention now.`,
             }}
           >
             <BrainCircuit />

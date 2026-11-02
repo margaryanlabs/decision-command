@@ -12,6 +12,7 @@ import {
   Compass,
   Eye,
   FlaskConical,
+  GraduationCap,
   Gauge,
   History,
   LayoutDashboard,
@@ -38,23 +39,35 @@ export interface NavItem {
 }
 
 /**
- * One product hierarchy everywhere.
- * Desktop and mobile must teach the same five destinations.
+ * VETO 3.0 / Unified Noir. Six true destinations; specialist tools remain
+ * reachable in the shared workspaces disclosure and command palette.
+ * Public Eye and Academy do not acquire authentication restrictions.
  */
 export const PRIMARY_NAV: NavItem[] = [
-  { labelKey: "decision", fallback: "Decision", to: "/app", icon: LayoutDashboard },
+  { labelKey: "vetoNow", fallback: "VETO NOW", to: "/app", icon: LayoutDashboard },
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
-  { labelKey: "portfolio", fallback: "Portfolio", to: "/portfolio", icon: Wallet },
-  { labelKey: "botControl", fallback: "Agent", to: "/bots", icon: Bot },
-  { labelKey: "paperTrading", fallback: "Paper Trading", to: "/paper-trading", icon: FlaskConical },
+  { labelKey: "godsEye", fallback: "VETO Eye", to: "/eye", icon: Eye },
   { labelKey: "research", fallback: "Research", to: "/research-terminal", icon: Search },
+  { labelKey: "academy", fallback: "Academy", to: "/academy", icon: GraduationCap },
+  { labelKey: "myVeto", fallback: "My VETO", to: "/portfolio", icon: Wallet },
 ];
+
+/**
+ * Four daily mobile actions + More. A personal account/risk destination
+ * deserves a permanent slot; Research and Academy remain one tap away
+ * in the fully accessible drawer. This derives from PRIMARY_NAV to prevent
+ * route drift between mobile and desktop.
+ */
+export const MOBILE_PRIMARY_NAV: NavItem[] =
+  [PRIMARY_NAV[0], PRIMARY_NAV[1], PRIMARY_NAV[2], PRIMARY_NAV[5]]
+    .filter((item): item is NavItem => Boolean(item));
 
 /** Public shell is intentionally smaller than the authenticated workspace. */
 export const PUBLIC_NAV: NavItem[] = [
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
-  { labelKey: "live", fallback: "Public Live", to: "/live", icon: RadioTower },
+  { labelKey: "godsEye", fallback: "VETO Eye", to: "/eye", icon: Eye },
   { labelKey: "research", fallback: "Research", to: "/research-terminal", icon: Search },
+  { labelKey: "academy", fallback: "Academy", to: "/academy", icon: GraduationCap },
 ];
 
 /**
@@ -62,12 +75,13 @@ export const PUBLIC_NAV: NavItem[] = [
  * the core primary destinations.
  */
 export const SECONDARY_NAV: NavItem[] = [
+  { labelKey: "botControl", fallback: "Agent", to: "/bots", icon: Bot },
+  { labelKey: "paperTrading", fallback: "Paper Trading", to: "/paper-trading", icon: FlaskConical },
   { labelKey: "exploreSystem", fallback: "Explore VETO", to: "/explore", icon: Compass },
   { labelKey: "researchMission", fallback: "Research Lab", to: "/research-ops", icon: FlaskConical },
   { labelKey: "alphaFactory", fallback: "Alpha Factory", to: "/alpha-factory", icon: Beaker },
   { labelKey: "researchDiscovery", fallback: "Discovery Engine", to: "/research-discovery", icon: FlaskConical },
   { labelKey: "researchProspective", fallback: "Prospective Study", to: "/research-prospective", icon: Beaker },
-  { labelKey: "godsEye", fallback: "VETO Eye", to: "/eye", icon: Eye },
   { labelKey: "riskGate", fallback: "Risk", to: "/risk", icon: ShieldAlert },
   { labelKey: "execution", fallback: "Trade Review", to: "/terminal", icon: Terminal },
   { labelKey: "journal", fallback: "Journal", to: "/journal", icon: BookOpen },

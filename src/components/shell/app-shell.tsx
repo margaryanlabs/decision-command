@@ -1,5 +1,5 @@
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
@@ -20,10 +20,12 @@ import {
   ADVANCED_NAV,
   FOOTER_NAV,
   PRIMARY_NAV,
+  MOBILE_PRIMARY_NAV,
   PUBLIC_NAV,
   SECONDARY_NAV,
   type NavItem,
 } from "@/components/shell/nav";
+import { TOOL_GROUPS, matchesWorkspacePath, primaryVetoDestination, resolveVetoSpace, resolveWorkspaceMode } from "@/domain/veto-workspace-taxonomy";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -38,48 +40,33 @@ import "./veto-command-agent-workflow.css";
 import "./veto-markets-eye-desk.css";
 import "./veto-capital-outcomes-desk.css";
 import "./veto-shell-final-polish.css";
+import "./veto-unified-noir.css";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
-const TOOL_GROUPS = [
-  { en: "Research labs", ru: "Научные лаборатории", paths: ["/research-ops", "/alpha-factory", "/research-discovery", "/research-prospective"] },
-  { en: "Trade", ru: "Сделка", paths: ["/risk", "/terminal", "/flow", "/alerts"] },
-  {
-    en: "Intelligence",
-    ru: "Интеллект",
-    paths: ["/explore", "/eye", "/fio", "/network", "/discover", "/ai"],
-  },
-  {
-    en: "Learn",
-    ru: "Обучение",
-    paths: [
-      "/journal",
-      "/casebook",
-      "/analytics",
-      "/behavior-memory",
-      "/behavior",
-      "/playbooks",
-      "/edge-lab",
-    ],
-  },
-  {
-    en: "System",
-    ru: "Система",
-    paths: [
-      "/connections",
-      "/runtime",
-      "/models",
-      "/account",
-      "/profile",
-      "/growth",
-      "/automations",
-    ],
-  },
-] as const;
+// Languages other than EN/RU currently fall back to English on many screens.
+function localeSelectLabel(code: Locale, label: string): string {
+  return code === "en" || code === "ru" ? label : `${label} · preview`;
+}
 
 const BUILD_SHA = import.meta.env.VITE_GIT_SHA?.trim().slice(0, 7) ?? "";
 const RELEASE = import.meta.env.VITE_VETO_RELEASE?.trim() ?? "";
 const DEPLOY_ENV = import.meta.env.VITE_DEPLOY_ENV?.trim() ?? "";
 const BUILD_AT = import.meta.env.VITE_BUILD_AT?.trim() ?? "";
+
+/** Bottom tabs have shorter visible captions; full locale label stays in aria-label. */
+const MOBILE_TAB_CAPTIONS: Readonly<Record<string, { ru: string; en: string }>> = {
+  "/app": { ru: "Сейчас", en: "Now" },
+  "/markets": { ru: "Рынки", en: "Markets" },
+  "/eye": { ru: "Eye", en: "Eye" },
+  "/research-terminal": { ru: "Наука", en: "Research" },
+  "/academy": { ru: "Учёба", en: "Academy" },
+  "/portfolio": { ru: "Мой VETO", en: "My VETO" },
+};
+
+function compactMobileTabLabel(to: string, locale: Locale, fullLabel: string): string {
+  const caption = MOBILE_TAB_CAPTIONS[to];
+  return caption && (locale === "ru" || locale === "en") ? caption[locale] : fullLabel;
+}
 
 function BuildStamp() {
   const parts = [RELEASE, BUILD_SHA ? `build ${BUILD_SHA}` : "local build", DEPLOY_ENV].filter(
@@ -143,16 +130,21 @@ function SidebarBody({
   runtimeStatus: "LIVE" | "DEGRADED" | "OFFLINE";
 }) {
   const { locale, setLocale, t } = useI18n();
+  const groupIdPrefix = useId();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const onToolRoute = TOOL_NAV.some((item) =>
-    pathname === item.to || pathname.startsWith(`${item.to}/`),
+  const toolPath = pathname === "/gods-eye" ? "/eye" : pathname;
+  const activeToolGroup = TOOL_GROUPS.find((group) =>
+    group.paths.some((route) => matchesWorkspacePath(toolPath, route)),
   );
-  const [toolsOpen, setToolsOpen] = useState(onToolRoute);
+  const [toolsOpen, setToolsOpen] = useState(Boolean(activeToolGroup));
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(activeToolGroup?.id ?? null);
   useEffect(() => {
-    // A deep link into Risk, God's Eye, Models etc. must remain visible in
-    // the navigation hierarchy on desktop AND in the mobile drawer.
-    if (onToolRoute) setToolsOpen(true);
-  }, [onToolRoute]);
+    // Highlight the correct group for both desktop and mobile deep links.
+    if (activeToolGroup) {
+      setToolsOpen(true);
+      setExpandedGroup(activeToolGroup.id);
+    }
+  }, [activeToolGroup]);
   const primaryItems = authenticated ? PRIMARY_NAV : PUBLIC_NAV;
   return (
     <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 py-5">
@@ -190,8 +182,8 @@ function SidebarBody({
             setToolsOpen(true);
             onExpand?.();
           }}
-          aria-label={locale === "ru" ? "Развернуть инструменты VETO" : "Expand VETO tools"}
-          title={locale === "ru" ? "Инструменты и система" : "Tools & system"}
+          aria-label={locale === "ru" ? "Показать рабочие пространства VETO" : "Expand VETO tools"}
+          title={locale === "ru" ? "Рабочие пространства" : "Workspaces"}
           className="veto-ds-collapsed-tools mx-auto grid min-h-11 w-11 place-items-center rounded-xl border border-white/[.08] bg-white/[.025] text-muted-foreground hover:border-primary/30 hover:text-foreground"
         >
           <Layers3 className="size-4" aria-hidden="true" />
@@ -206,7 +198,7 @@ function SidebarBody({
             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.03] hover:text-foreground"
             aria-expanded={toolsOpen}
           >
-            <span>{locale === "ru" ? "Инструменты и система" : "Tools & system"}</span>
+            <span>{locale === "ru" ? "Специализированные инструменты" : "Specialist tools"}</span>
             <ChevronDown
               className={cn("size-3.5 transition-transform", toolsOpen && "rotate-180")}
             />
@@ -223,10 +215,20 @@ function SidebarBody({
                     key={group.en}
                     className={groupIndex ? "border-t border-white/[.06] pt-2" : ""}
                   >
-                    <p className="px-2 pb-1 text-[8px] font-semibold uppercase tracking-[.15em] text-muted-foreground/65">
-                      {locale === "ru" ? group.ru : group.en}
-                    </p>
-                    <div className="space-y-1">
+                    <button
+                      type="button"
+                      aria-expanded={expandedGroup === group.id}
+                      aria-controls={`${groupIdPrefix}-veto-tool-group-${group.id}`}
+                      onClick={() => setExpandedGroup((open) => open === group.id ? null : group.id)}
+                      className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-[10px] font-semibold uppercase tracking-[.10em] text-muted-foreground transition hover:bg-white/[.035] hover:text-foreground"
+                    >
+                      <span>{locale === "ru" ? group.ru : group.en}</span>
+                      <span className="flex items-center gap-2">
+                        <span className="font-mono text-[9px] tracking-normal text-muted-foreground/65">{items.length}</span>
+                        <ChevronDown className={cn("size-3.5 transition-transform", expandedGroup === group.id && "rotate-180")} aria-hidden="true" />
+                      </span>
+                    </button>
+                    <div id={`${groupIdPrefix}-veto-tool-group-${group.id}`} className="space-y-1" hidden={expandedGroup !== group.id}>
                       {items.map((i) => (
                         <NavLink key={i.to} item={i} collapsed={false} onNavigate={onNavigate} />
                       ))}
@@ -238,8 +240,8 @@ function SidebarBody({
           ) : (
             <p className="px-3 py-1 text-[10px] leading-4 text-muted-foreground/70">
               {locale === "ru"
-                ? "Risk, VETO Eye, Decision Memory, Outcomes, AI и системные инструменты остаются рядом, не перегружая главный маршрут."
-                : "Risk, VETO Eye, Decision Memory, Outcomes, AI and system tools stay close without crowding the primary journey."}
+                ? "Откройте нужную группу: сделки, разведка, исследования, результаты или система."
+                : "Open the relevant group: trade, intelligence, research, outcomes or system."}
             </p>
           )}
         </div>
@@ -304,12 +306,17 @@ function SidebarBody({
             >
               {LOCALE_OPTIONS.map((option) => (
                 <option key={option.code} value={option.code} className="bg-black text-white">
-                  {option.label}
+                  {localeSelectLabel(option.code, option.label)}
                 </option>
               ))}
             </select>
           </label>
         )}
+        {!collapsed && locale !== "en" && locale !== "ru" ? (
+          <p className="px-3 text-[10px] leading-4 text-muted-foreground" role="status">
+            Preview language: untranslated sections appear in English.
+          </p>
+        ) : null}
       </div>
     </nav>
   );
@@ -324,14 +331,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const auth = useVetoShellSession();
   const authenticated = auth.authenticated;
   const homeTo = authenticated ? "/app" : "/markets";
-  // Four durable core destinations + an explicit full-workspace drawer.
-  // Paper Trading, Research, Analytics, God’s Eye and other deep tools remain
-  // reachable on small screens without silently demoting one to the fifth tab.
-  const mobileTabs = authenticated ? PRIMARY_NAV.slice(0, 4) : PUBLIC_NAV;
+  // NOW, Markets, Eye and My VETO are the four daily mobile shortcuts.
+  // Research, Academy and specialists stay reachable in the full drawer.
+  const mobileTabs = authenticated ? MOBILE_PRIMARY_NAV : PUBLIC_NAV;
+  const activePrimaryDestination = primaryVetoDestination(pathname);
   const mobileMoreActive = authenticated && !mobileTabs.some((tab) =>
-    pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(`${tab.to}/`)),
+    tab.to === activePrimaryDestination,
   );
   const { t, locale, setLocale } = useI18n();
+  // Asset and private Eye detail routes inherit their parent desk labels.
+  const labelPath = pathname.startsWith("/asset/") ? "/markets" : pathname === "/gods-eye" ? "/eye" : pathname;
   const currentNav = [
     ...PRIMARY_NAV,
     ...PUBLIC_NAV,
@@ -339,47 +348,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     ...ADVANCED_NAV,
     ...FOOTER_NAV,
   ]
-    .filter((item) => pathname === item.to || (item.to !== "/app" && pathname.startsWith(item.to)))
+    .filter((item) => matchesWorkspacePath(labelPath, item.to))
     .sort((a, b) => b.to.length - a.to.length)[0];
   const currentLabel = currentNav ? t(currentNav.labelKey) || currentNav.fallback : "VETO";
-  const mode = !authenticated
-    ? "public"
-    : pathname.startsWith("/operator-") ||
-        pathname.startsWith("/pilot") ||
-        pathname.startsWith("/enterprise-")
-      ? "operations"
-      : ["/markets", "/asset/"].some((route) => pathname.startsWith(route))
-        ? "market"
-        : ["/portfolio", "/risk", "/terminal", "/bots", "/flow", "/alerts"].some((route) =>
-              pathname.startsWith(route),
-            )
-          ? "capital"
-          : [
-                "/journal",
-                "/casebook",
-                "/analytics",
-                "/behavior-memory",
-                "/behavior",
-                "/playbooks",
-              ].some((route) => pathname.startsWith(route))
-            ? "learn"
-            : [
-                  "/intelligence",
-                  "/fio",
-                  "/gods-eye",
-                  "/models",
-                  "/edge-lab",
-                  "/network",
-                  "/discover",
-                ].some((route) => pathname.startsWith(route))
-              ? "research"
-              : pathname.startsWith("/runtime")
-                ? "system"
-                : ["/profile", "/account", "/settings", "/connections", "/automations"].some(
-                      (route) => pathname.startsWith(route),
-                    )
-                  ? "account"
-                  : "decision";
+  const mode = resolveWorkspaceMode(pathname, authenticated);
   const modeLabel =
     locale === "ru"
       ? (
@@ -396,6 +368,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           } as const
         )[mode]
       : mode.toUpperCase();
+  // The visual identity follows the six main spaces. Specialist/system
+  // pages keep their true runtime/security context, never a false NOW label.
+  const spaceLabel = locale === "ru"
+    ? ({
+        now: "VETO NOW", markets: "РЫНКИ", eye: "VETO EYE",
+        research: "ИССЛЕДОВАНИЯ", academy: "АКАДЕМИЯ", "my-veto": "МОЙ VETO",
+      } as const)[resolveVetoSpace(pathname)]
+    : resolveVetoSpace(pathname).toUpperCase().replace("-", " ");
   const runtime = useRuntimeHealth();
   const runtimeClass =
     runtime.effective === "LIVE"
@@ -409,6 +389,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       data-workspace-mode={mode}
       data-authenticated={authenticated ? "true" : "false"}
       data-sidebar={collapsed ? "collapsed" : "expanded"}
+      data-veto-space={resolveVetoSpace(pathname)}
     >
       <a className="veto-skip-link" href="#veto-main-content">
         {locale === "ru" ? "Перейти к содержимому" : "Skip to main content"}
@@ -468,9 +449,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SheetTrigger aria-label={locale === "ru" ? "Открыть навигацию" : "Open navigation"} className="veto-mobile-menu grid size-10 shrink-0 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
               <Menu className="size-4" />
             </SheetTrigger>
-            <SheetContent side="left" className="veto-mobile-drawer w-72 border-white/[.07] bg-black p-0">
+            <SheetContent side="left" className="veto-mobile-drawer flex h-[100dvh] w-[min(90vw,320px)] flex-col overflow-hidden border-white/[.07] bg-black p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <div className="flex h-[76px] items-center border-b border-white/[.07] px-4">
+              <div className="flex h-[76px] shrink-0 items-center border-b border-white/[.07] pl-4 pr-12">
                 <span className="min-w-0">
                   <Wordmark size="sm" />
                   <BuildStamp />
@@ -489,7 +470,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <div className="hidden min-w-[132px] flex-col lg:flex">
             <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">
-              {modeLabel}
+              {activePrimaryDestination ? spaceLabel : modeLabel}
             </span>
             <strong className="mt-0.5 break-words text-[12px] font-medium leading-4 text-foreground/90">
               {currentLabel}
@@ -528,7 +509,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 {LOCALE_OPTIONS.map((option) => (
                   <option key={option.code} value={option.code} className="bg-black text-white">
-                    {option.short} · {option.label}
+                    {option.short} · {localeSelectLabel(option.code, option.label)}
                   </option>
                 ))}
               </select>
@@ -609,7 +590,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
-        {authenticated && mode !== "account" && mode !== "operations" ? (
+        {/* /app already owns a dedicated observed decision header + hero.
+            Retain the strip in other desks, not two competing verdicts on Command. */}
+        {authenticated && mode !== "account" && mode !== "operations" && pathname !== "/app" ? (
           <GlobalDecisionStrip />
         ) : null}
         <main id="veto-main-content" tabIndex={-1} className="veto-workspace min-w-0 flex-1 px-3 pb-24 pt-4 sm:px-5 lg:px-7 lg:pb-10 lg:pt-6">
@@ -618,20 +601,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav
           className={cn(
             "veto-mobile-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden",
-            authenticated ? "grid-cols-5" : "grid-cols-3",
+            authenticated ? "grid-cols-5" : "grid-cols-4",
           )}
           aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}
         >
           {mobileTabs.map((tab) => {
-            const active =
-              pathname === tab.to || (tab.to !== "/app" && pathname.startsWith(tab.to));
+            const active = tab.to === activePrimaryDestination;
             const label = t(tab.labelKey) || tab.fallback;
             return (
               <Link
                 key={tab.to}
                 to={tab.to}
                 aria-label={label}
-                aria-current={active ? "page" : undefined}
+                // A parent space can be visually active for /asset/BTC or /bots,
+                // but it is not literally the current URL for screen readers.
+                aria-current={matchesWorkspacePath(pathname, tab.to) ? "page" : undefined}
+                data-space-active={active ? "true" : undefined}
                 className={cn(
                   "relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] uppercase tracking-[.06em]",
                   active ? "text-primary" : "text-foreground/60",
@@ -641,7 +626,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span className="absolute inset-x-5 top-0 h-px bg-primary shadow-[0_0_12px_var(--primary)]" />
                 )}
                 <tab.icon className="size-5 shrink-0" />
-                <span className="max-w-full truncate">{label}</span>
+                <span className="max-w-full truncate">{compactMobileTabLabel(tab.to, locale, label)}</span>
               </Link>
             );
           })}

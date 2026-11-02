@@ -88,8 +88,10 @@ test("Decision Command links target real in-page sections without hiding risk ga
 
 test("Active specialist pages open the correct shared navigation disclosure", () => {
   const shell = root("src/components/shell/app-shell.tsx");
-  assert.match(shell, /onToolRoute\s*=\s*TOOL_NAV\.some\(/);
-  assert.match(shell, /if\s*\(onToolRoute\)\s*setToolsOpen\(true\)/);
+  assert.match(shell, /const activeToolGroup = TOOL_GROUPS\.find\(/);
+  assert.match(shell, /if \(activeToolGroup\) \{/);
+  assert.match(shell, /setToolsOpen\(true\)/);
+  assert.match(shell, /setExpandedGroup\(activeToolGroup\.id\)/);
   assert.match(shell, /aria-expanded=\{toolsOpen\}/);
   assert.match(shell, /onExpand\?\.\(\)/);
 });
@@ -369,7 +371,7 @@ test("MY VETO market chart uses observed closed candles only, no synthetic gaps 
 test("Global command strip cannot offer a trade action from expired or cached observations", () => {
   const strip = root("src/components/command/global-decision-strip.tsx");
   const proof = root("src/components/command/decision-experience.tsx");
-  assert.match(strip, /const decisionCurrent = snapshot\.isLive && !snapshot\.hydrating/);
+  assert.match(strip, /const decisionCurrent = isCurrentDecision\(snapshot, now\)/);
   assert.match(strip, /const displayedState = decisionCurrent \? snapshot\.state : "UNAVAILABLE"/);
   assert.match(strip, /primaryAction\(displayedState, symbol, ru\)/);
   assert.match(strip, /compactState\(displayedState, ru\)/);
@@ -738,17 +740,19 @@ test("Capital/outcomes desk has compact accessible light and mobile presentation
 test("Authenticated mobile VETO has four core destinations and functional More drawer", () => {
   const shell = root("src/components/shell/app-shell.tsx");
   const nav = root("src/components/shell/nav.ts");
-  assert.match(shell, /const mobileTabs = authenticated \? PRIMARY_NAV\.slice\(0, 4\) : PUBLIC_NAV/);
+  assert.match(shell, /const mobileTabs = authenticated \? MOBILE_PRIMARY_NAV : PUBLIC_NAV/);
   assert.match(shell, /const mobileMoreActive = authenticated && !mobileTabs\.some/);
-  assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-3"/);
-  assert.match(shell, /className="veto-mobile-drawer w-72/);
+  assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-4"/);
+  assert.match(shell, /className="veto-mobile-drawer flex h-\[100dvh\]/);
   assert.match(shell, /onClick=\{\(\) => setMobileNav\(true\)\}/);
   assert.match(shell, /aria-expanded=\{mobileNav\}/);
-  assert.match(shell, /aria-current=\{active \? "page" : undefined\}/);
+  assert.match(shell, /aria-current=\{matchesWorkspacePath\(pathname, tab\.to\) \? "page" : undefined\}/);
+  assert.match(shell, /data-space-active=\{active \? "true" : undefined\}/);
   assert.match(shell, /className=\{cn\(\s*"veto-mobile-more/);
   assert.match(shell, /Открыть все разделы VETO/);
+  assert.match(nav, /export const MOBILE_PRIMARY_NAV: NavItem\[\]/);
   const core = nav.slice(nav.indexOf("export const PRIMARY_NAV"),nav.indexOf("export const PUBLIC_NAV"));
-  const destinations = ["/app","/markets","/portfolio","/bots"].map(p=>core.indexOf('to: "'+p+'"'));
+  const destinations = ["/app","/markets","/eye","/research-terminal","/academy","/portfolio"].map(p=>core.indexOf('to: "'+p+'"'));
   assert.ok(destinations.every((n,i)=>n>=0 && (i===0 || n>destinations[i-1])));
   assert.match(nav, /to: "\/paper-trading"/);
   assert.match(nav, /to: "\/research-terminal"/);
@@ -866,7 +870,14 @@ test("Public VETO Eye is discoverable from public navigation and home, while pri
   const css = root("src/components/public/veto-public-eye.css");
   assert.match(nav, /to: "\/eye", label: "VETO Eye"/);
   assert.match(sidebar, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/eye"/);
-  assert.match(shell, /paths: \["\/explore", "\/eye", "\/fio"/);
+  const taxonomy = root("src/domain/veto-workspace-taxonomy.ts");
+  // Eye is promoted to a first-level destination; specialist taxonomy must not duplicate it.
+  const primary = root("src/components/shell/nav.ts");
+  assert.match(primary, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/eye"/);
+  assert.match(taxonomy, /paths: \["\/explore", "\/fio"/);
+  assert.doesNotMatch(taxonomy, /paths: \["\/explore", "\/eye"/);
+  assert.match(shell, /TOOL_GROUPS\.find\(/);
+  assert.match(shell, /matchesWorkspacePath\(toolPath, route\)/);
   assert.match(home, /to="\/eye"/);
   assert.match(css, /\.veto-public-eye-intro/);
   assert.match(css, /\.veto-public-eye-bottom/);
