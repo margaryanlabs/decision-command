@@ -63,6 +63,33 @@ export const TOOL_GROUPS = [
   paths: readonly string[];
 }>;
 
+/**
+ * Unified Noir only defines presentation context, not access authorization.
+ * Public Academy/Eye stay public; protected /app, portfolio, bots and risk
+ * remain gated by the existing route shell.
+ */
+export type VetoSpace = "now" | "markets" | "eye" | "research" | "academy" | "my-veto";
+
+export function resolveVetoSpace(pathname: string): VetoSpace {
+  if (matchesWorkspacePath(pathname, "/academy")) return "academy";
+  if (matchesWorkspacePath(pathname, "/eye") || matchesWorkspacePath(pathname, "/gods-eye")) return "eye";
+  if (matchesWorkspacePath(pathname, "/markets") || matchesWorkspacePath(pathname, "/asset") ||
+      matchesWorkspacePath(pathname, "/terminal")) return "markets";
+  if (matchesWorkspacePath(pathname, "/portfolio") || matchesWorkspacePath(pathname, "/profile") ||
+      matchesWorkspacePath(pathname, "/account") || matchesWorkspacePath(pathname, "/bots") ||
+      matchesWorkspacePath(pathname, "/paper-trading") || matchesWorkspacePath(pathname, "/risk") ||
+      matchesWorkspacePath(pathname, "/settings")) return "my-veto";
+  if (matchesWorkspacePath(pathname, "/research-terminal") ||
+      matchesWorkspacePath(pathname, "/alpha-factory") ||
+      matchesWorkspacePath(pathname, "/frontier") ||
+      matchesWorkspacePath(pathname, "/research-ops") ||
+      matchesWorkspacePath(pathname, "/history-lab") ||
+      matchesWorkspacePath(pathname, "/models") ||
+      matchesWorkspacePath(pathname, "/research-discovery") ||
+      matchesWorkspacePath(pathname, "/research-prospective")) return "research";
+  return "now";
+}
+
 /** Exact path or descendant; avoids matching /risk when URL is /risk-check. */
 export function matchesWorkspacePath(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(route + "/");
