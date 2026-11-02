@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useState,type KeyboardEvent as ReactKeyboardEvent} from "react";
 import {Link} from "@tanstack/react-router";
 import {
   Activity, ArrowRight, ArrowUpRight, BarChart3, BookOpen, CheckCircle2,
@@ -14,9 +14,10 @@ import {ProspectiveResearchMr05} from "@/components/research/prospective-researc
 import {AlphaFactoryConsole} from "@/components/research/alpha-factory-console";
 import {AlphaFactoryAutomation} from "@/components/research/alpha-factory-automation";
 import "./unified-research-terminal.css";
+import { RESEARCH_TAB_IDS, nextResearchTab, type ResearchTabId } from "@/domain/research-tab-navigation";
 
-const workspaceKeys=["overview","market","discovery","prospective","factory","governance"] as const;
-export type ResearchTerminalWorkspace=(typeof workspaceKeys)[number];
+const workspaceKeys=RESEARCH_TAB_IDS;
+export type ResearchTerminalWorkspace=ResearchTabId;
 const workspaces=[
   {id:"overview",icon:BarChart3,code:"00",en:"Overview",ru:"Обзор",captionEn:"Evidence command center",captionRu:"Центр наблюдений"},
   {id:"market",icon:Activity,code:"01",en:"Market states",ru:"Состояния рынков",captionEn:"MR-02 / MR-03",captionRu:"MR-02 / MR-03"},
@@ -113,6 +114,17 @@ export function UnifiedResearchTerminal(){
       window.history.replaceState(window.history.state,"",u.pathname+u.search+u.hash);
     }
   }
+  function onResearchTabKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    const next = nextResearchTab(workspace, event.key);
+    if (!next) return;
+    event.preventDefault();
+    activate(next);
+    // Only the selected tab belongs in the regular Tab order. Arrow/Home/End
+    // can still move focus between all six actual tab buttons.
+    event.currentTarget.parentElement
+      ?.querySelector<HTMLButtonElement>("#vrt-tab-" + next)
+      ?.focus();
+  }
   const CurrentIcon=selected.icon;
   return <div className="vrt" aria-label={ru?"Единый научно-исследовательский терминал VETO":"VETO unified scientific research terminal"}>
     <header className="vrt-hero">
@@ -131,9 +143,10 @@ export function UnifiedResearchTerminal(){
             return <button key={row.id} type="button"
               id={"vrt-tab-"+row.id}
               role="tab" aria-selected={workspace===row.id}
+              tabIndex={workspace===row.id ? 0 : -1}
               aria-controls="vrt-workspace-panel"
               className="vrt-sidebar__tab" data-active={workspace===row.id}
-              onClick={()=>activate(row.id)}>
+              onClick={()=>activate(row.id)} onKeyDown={onResearchTabKeyDown}>
               <span className="vrt-sidebar__icon"><Icon size={20}/></span>
               <span className="vrt-sidebar__tabcopy"><strong>{ru?row.ru:row.en}</strong><small>{ru?row.captionRu:row.captionEn}</small></span>
               <span className="vrt-sidebar__index">{row.code}</span>
