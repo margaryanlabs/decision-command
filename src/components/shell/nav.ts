@@ -52,6 +52,16 @@ export const PRIMARY_NAV: NavItem[] = [
   { labelKey: "myVeto", fallback: "My VETO", to: "/portfolio", icon: Wallet },
 ];
 
+/**
+ * Four daily mobile actions + More. A personal account/risk destination
+ * deserves a permanent slot; Research and Academy remain one tap away
+ * in the fully accessible drawer. This derives from PRIMARY_NAV to prevent
+ * route drift between mobile and desktop.
+ */
+export const MOBILE_PRIMARY_NAV: NavItem[] =
+  [PRIMARY_NAV[0], PRIMARY_NAV[1], PRIMARY_NAV[2], PRIMARY_NAV[5]]
+    .filter((item): item is NavItem => Boolean(item));
+
 /** Public shell is intentionally smaller than the authenticated workspace. */
 export const PUBLIC_NAV: NavItem[] = [
   { labelKey: "markets", fallback: "Markets", to: "/markets", icon: LineChart },
