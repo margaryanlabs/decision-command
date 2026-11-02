@@ -29,6 +29,8 @@ const SUGGESTIONS = [
   { ru: "Открой Time Machine", en: "Open Time Machine" },
   { ru: "Что изменилось?", en: "What changed?" },
   { ru: "Следи за уровнем", en: "Watch a level" },
+  { ru: "Почему эта трендовая?", en: "Why this trendline?" },
+  { ru: "Где BOS или Shift?", en: "Show BOS or structure shift" },
 ];
 const fmt = (value: number | null) => value == null ? "—" :
   new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : value < 100 ? 3 : 2 }).format(value);
@@ -75,15 +77,24 @@ export function VetoChartsIntelligencePanel({
     setStorageReady(true);
   }, []);
 
+  const runEvidenceAction = (answer: ChartAnswer) => {
+    if (questionContextChanged(answer) || !ready) return;
+    if (answer.action === "show_delta") setTab("delta");
+    else if (answer.action === "show_watch") setTab("scenarios");
+    else if (answer.action === "show_scenarios") setTab("scenarios");
+    else if (answer.action === "highlight_trendline" && answer.targetLineId) {
+      const line = structure.trendlines.find(item => item.id === answer.targetLineId);
+      if (line) onSelectTrendline(line);
+    } else if (answer.action === "show_structure") onShowStructure();
+    else if (answer.action) onAction(answer.action);
+  };
   const submit = (question: string) => {
     const q = question.trim().slice(0, 350);
     if (!q) return;
-    const answer = answerChartQuestion(q, result, symbol, interval, ru);
+    const answer = answerChartQuestion(q, result, symbol, interval, ru, structure);
     setMessages((previous) => [...previous.slice(-6), { question: q, answer }]);
     setInput("");
-    if (answer.action === "show_delta") setTab("delta");
-    else if (answer.action === "show_watch") setTab("scenarios");
-    else if (answer.action) onAction(answer.action);
+    runEvidenceAction(answer);
   };
 
   function saveObservation() {
@@ -177,6 +188,11 @@ export function VetoChartsIntelligencePanel({
           <div className="v3-answer"><strong>{item.answer.title}</strong>
             {item.answer.lines.map((line,i)=><p key={i}>{line}</p>)}
             {questionContextChanged(item.answer)&&<div className="v3-old-answer"><AlertTriangle size={12}/>{ru?"Ответ относится к прежнему срезу данных.":"Answer belongs to a previous chart snapshot."}</div>}
+            {!questionContextChanged(item.answer) && item.answer.action && <button type="button"
+              className="v8-evidence-action" onClick={()=>runEvidenceAction(item.answer)}
+              aria-label={ru?"Показать доказательство":"Show chart evidence"}>
+              {ru?"ПОКАЗАТЬ НА ГРАФИКЕ":"SHOW ON CHART"} <ArrowUpRight size={12}/>
+            </button>}
             <small>{item.answer.evidence.symbol} · {item.answer.evidence.interval.toUpperCase()} · {item.answer.evidence.status}
               {item.answer.evidence.closedAt && " · " + date(item.answer.evidence.closedAt,ru)}</small>
           </div>
