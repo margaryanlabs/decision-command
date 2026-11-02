@@ -2,7 +2,7 @@ import type { Candle } from "@/data/market/market-intelligence";
 import {
   analyzeAutoChart,
   type AutoChartDirection, type AutoChartInterval, type AutoChartLevel, type AutoChartResult,
-} from "./auto-chart-analysis";
+} from "./auto-chart-analysis.ts";
 
 export type DeltaLevelKind = "ADDED" | "NO_LONGER_DETECTED" | "UPDATED";
 export type DeltaLevelEvent = {
