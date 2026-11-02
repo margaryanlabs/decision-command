@@ -743,7 +743,7 @@ test("Authenticated mobile VETO has four core destinations and functional More d
   assert.match(shell, /const mobileTabs = authenticated \? PRIMARY_NAV\.slice\(0, 4\) : PUBLIC_NAV/);
   assert.match(shell, /const mobileMoreActive = authenticated && !mobileTabs\.some/);
   assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-4"/);
-  assert.match(shell, /className="veto-mobile-drawer w-72/);
+  assert.match(shell, /className="veto-mobile-drawer flex h-\[100dvh\]/);
   assert.match(shell, /onClick=\{\(\) => setMobileNav\(true\)\}/);
   assert.match(shell, /aria-expanded=\{mobileNav\}/);
   assert.match(shell, /aria-current=\{active \? "page" : undefined\}/);
