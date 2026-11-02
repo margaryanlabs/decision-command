@@ -1,12 +1,15 @@
 import type { AutoChartInterval, AutoChartLevel, AutoChartResult } from "./auto-chart-analysis";
+import type { ChartStructure, EvidenceTrendline } from "./veto-charts-structure";
 
-export type ChartIntent = "support" | "resistance" | "structure" | "risk" | "fibonacci" | "history" | "delta" | "watch" | "scenario" | "help";
-export type ChartAssistantAction = "highlight_support" | "highlight_resistance" | "show_fibonacci" | "start_replay" | "show_delta" | "show_watch" | null;
+export type ChartIntent = "support" | "resistance" | "structure" | "risk" | "fibonacci" | "history" | "delta" | "watch" | "scenario" | "trendline" | "break" | "help";
+export type ChartAssistantAction = "highlight_support" | "highlight_resistance" | "show_fibonacci" | "start_replay" | "show_delta" | "show_watch" | "highlight_trendline" | "show_structure" | "show_scenarios" | null;
 export type ChartAnswer = {
   intent: ChartIntent;
   title: string;
   lines: string[];
   action: ChartAssistantAction;
+  /** Stable ID for the exact line described by this answer, when available. */
+  targetLineId?: string;
   evidence: { symbol: string; interval: string; closedAt: number | null; status: string };
 };
 
@@ -18,6 +21,8 @@ const fmt = (value: number | null | undefined) =>
 export function classifyChartQuestion(question: string): ChartIntent {
   const q = question.trim().toLowerCase();
   if (match(q, /(?:следи|отслеж|наблюд|watch|monitor|alert|уведом)/u)) return "watch";
+  if (match(q, /(?:трендов|трендовы|линии тренда|trendline|trend line)/u)) return "trendline";
+  if (match(q, /(?:\bbos\b|\bchoch\b|слом структур|смен.*характер|break of structure|structure break|character change)/u)) return "break";
   if (match(q, /(?:изменил|изменени|измени|разниц|сравн|delta|what changed|compare)/u)) return "delta";
   if (match(q, /(?:фиб|fibo|retracement|коррекци)/u)) return "fibonacci";
   if (match(q, /(?:истори|раньше|прошл|вчера|time machine|replay|past|histor)/u)) return "history";
@@ -48,11 +53,13 @@ export function answerChartQuestion(
   symbol: string,
   interval: AutoChartInterval,
   ru: boolean,
+  structure?: ChartStructure,
 ): ChartAnswer {
   const intent = classifyChartQuestion(question);
   const evidence = { symbol, interval, closedAt: result.lastCloseTime, status: result.status };
-  const reply = (title: string, lines: string[], action: ChartAssistantAction = null): ChartAnswer =>
-    ({ intent, title, lines, action, evidence });
+  const reply = (title: string, lines: string[], action: ChartAssistantAction = null,
+    targetLineId?: string): ChartAnswer =>
+    ({ intent, title, lines, action, targetLineId, evidence });
   if (result.status !== "READY" || !result.rows.length) {
     return reply(
       ru ? "Нельзя подтвердить анализ" : "Analysis cannot be verified",
@@ -62,6 +69,66 @@ export function answerChartQuestion(
       ru ? "Обновите источник или выберите исторический срез с проверенной последовательностью свечей."
         : "Refresh the source or select a validated historical window."],
     );
+  }
+  if (intent === "trendline") {
+    const available = (structure?.status === "READY" ? structure.trendlines : [])
+      .filter(line => Number.isFinite(line.endPrice) && line.anchors.every(p => Number.isFinite(p.price)));
+    const candidate = [...available].sort((a, b) =>
+      Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE") ||
+      b.touches - a.touches ||
+      Math.abs(a.endPrice - (result.latestPrice ?? a.endPrice)) -
+      Math.abs(b.endPrice - (result.latestPrice ?? b.endPrice)))[0] as EvidenceTrendline | undefined;
+    if (!candidate) {
+      return reply(ru ? "Подтверждённой трендовой пока нет" : "No confirmed trendline",
+        [ru ? "Алгоритм не обнаружил две подходящие подтверждённые опорные точки. VETO не дорисовывает линию без данных." :
+          "Two suitable confirmed pivots are unavailable. VETO does not invent a trendline."]);
+    }
+    const [a, b] = candidate.anchors;
+    const side = candidate.side === "support" ?
+      (ru ? "опорная" : "support") : (ru ? "сопротивление" : "resistance");
+    const status = candidate.status === "BROKEN" ?
+      (ru ? "нарушена двумя последовательными закрытиями" : "broken by two consecutive closes") :
+      (ru ? "пока не нарушена по заданным правилам" : "not yet breached by the defined criterion");
+    const lastBar = candidate.brokenAtIndex == null ? null : result.rows[candidate.brokenAtIndex];
+    return reply(ru ? "Объяснение трендовой линии" : "Why this trendline?",
+      [
+        (ru ? "Тип: " : "Type: ") + side + ". " +
+          (ru ? "Состояние: " : "State: ") + status + ".",
+        (ru ? "Опора A: " : "Anchor A: ") + fmt(a.price) + " · " + new Date(a.time).toISOString() +
+          " · " + (ru ? "свеча №" : "bar #") + a.index + ".",
+        (ru ? "Опора B: " : "Anchor B: ") + fmt(b.price) + " · " + new Date(b.time).toISOString() +
+          " · " + (ru ? "свеча №" : "bar #") + b.index + ".",
+        (ru ? "Наклон за свечу: " : "Slope per bar: ") + fmt(candidate.slopePerBar) +
+          ". " + (ru ? "Сопоставимых опор: " : "Matching pivots: ") + candidate.touches + ".",
+        ...(lastBar ? [(ru ? "Нарушение подтверждено: " : "Breach confirmed: ") +
+          new Date(lastBar.closeTime).toISOString() + "."] : []),
+        ru ? "Продолжение линии — геометрическая проекция, не цель цены и не прогноз." :
+          "The line extension is geometric, not a price target or forecast.",
+      ], "highlight_trendline", candidate.id);
+  }
+  if (intent === "break") {
+    const latest = structure?.status === "READY" ? structure.events.at(-1) : null;
+    if (!latest) {
+      return reply(ru ? "Подтверждённого BOS пока нет" : "No confirmed BOS yet",
+        [ru ? "Нет закрытия за доступным на тот момент подтверждённым swing-уровнем. Просто прокол тенью не считается." :
+          "There is no closed-bar break beyond a previously confirmed swing. A wick alone is insufficient."]);
+    }
+    const candidate = latest.kind.startsWith("SHIFT_CANDIDATE");
+    const label = candidate ? "SHIFT? / " : "BOS / ";
+    return reply(label + (latest.kind.endsWith("UP") ? "UP" : "DOWN"),
+      [
+        (ru ? "Подтверждающая свеча: " : "Confirming close: ") + fmt(latest.close) +
+          " · " + new Date(latest.time).toISOString() + ".",
+        (ru ? "Пробитый подтверждённый swing: " : "Previously confirmed swing: ") +
+          fmt(latest.brokenPivot.price) + " · " + new Date(latest.brokenPivot.time).toISOString() + ".",
+        (ru ? "Доступно на момент события свечей: " : "Bars available at event: ") +
+          latest.availableBars + ".",
+        candidate ?
+          (ru ? "SHIFT? — только возможная смена направления последовательности сломов, не подтверждённый разворот." :
+            "SHIFT? marks a change in break sequence, not a verified reversal.") :
+          (ru ? "BOS подтверждён закрытием, но сам по себе не означает вероятную прибыль." :
+            "A close-based BOS is observed, but is not proof of trading profitability."),
+      ], "show_structure");
   }
   const support = nearestConfirmedLevel(result, "support");
   const resistance = nearestConfirmedLevel(result, "resistance");
@@ -147,9 +214,13 @@ export function answerChartQuestion(
           ": check the confirmation of support loss.") :
         (ru ? "Сценарий пробоя вниз без подтверждённой поддержки не сформирован." :
           "No downward breakout level is confirmed."),
+      ...(structure?.status === "READY" && structure.events.length ?
+        [(ru ? "Последнее структурное событие: " : "Latest structure event: ") +
+          structure.events.at(-1)!.kind.replaceAll("_", " ") +
+          " · " + new Date(structure.events.at(-1)!.time).toISOString() + "."] : []),
       ru ? "VETO не назначает проценты вероятности или TP/SL без отдельной валидации." :
         "VETO does not invent probabilities or TP/SL targets.",
-    ]);
+    ], "show_scenarios");
   }
   return reply(ru ? "Спросите VETO о графике" : "Ask VETO about this chart", [
     ru ? "Я могу показать поддержку, сопротивление, структуру, риски и условные сценарии, включить Fibonacci или открыть Time Machine." :

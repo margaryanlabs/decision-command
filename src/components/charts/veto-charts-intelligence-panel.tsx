@@ -29,6 +29,8 @@ const SUGGESTIONS = [
   { ru: "Открой Time Machine", en: "Open Time Machine" },
   { ru: "Что изменилось?", en: "What changed?" },
   { ru: "Следи за уровнем", en: "Watch a level" },
+  { ru: "Почему эта трендовая?", en: "Why this trendline?" },
+  { ru: "Где BOS или Shift?", en: "Show BOS or structure shift" },
 ];
 const fmt = (value: number | null) => value == null ? "—" :
   new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : value < 100 ? 3 : 2 }).format(value);
@@ -75,15 +77,24 @@ export function VetoChartsIntelligencePanel({
     setStorageReady(true);
   }, []);
 
+  const runEvidenceAction = (answer: ChartAnswer) => {
+    if (questionContextChanged(answer) || !ready) return;
+    if (answer.action === "show_delta") setTab("delta");
+    else if (answer.action === "show_watch") setTab("scenarios");
+    else if (answer.action === "show_scenarios") setTab("scenarios");
+    else if (answer.action === "highlight_trendline" && answer.targetLineId) {
+      const line = structure.trendlines.find(item => item.id === answer.targetLineId);
+      if (line) onSelectTrendline(line);
+    } else if (answer.action === "show_structure") onShowStructure();
+    else if (answer.action) onAction(answer.action);
+  };
   const submit = (question: string) => {
     const q = question.trim().slice(0, 350);
     if (!q) return;
-    const answer = answerChartQuestion(q, result, symbol, interval, ru);
+    const answer = answerChartQuestion(q, result, symbol, interval, ru, structure);
     setMessages((previous) => [...previous.slice(-6), { question: q, answer }]);
     setInput("");
-    if (answer.action === "show_delta") setTab("delta");
-    else if (answer.action === "show_watch") setTab("scenarios");
-    else if (answer.action) onAction(answer.action);
+    runEvidenceAction(answer);
   };
 
   function saveObservation() {
@@ -177,6 +188,11 @@ export function VetoChartsIntelligencePanel({
           <div className="v3-answer"><strong>{item.answer.title}</strong>
             {item.answer.lines.map((line,i)=><p key={i}>{line}</p>)}
             {questionContextChanged(item.answer)&&<div className="v3-old-answer"><AlertTriangle size={12}/>{ru?"Ответ относится к прежнему срезу данных.":"Answer belongs to a previous chart snapshot."}</div>}
+            {!questionContextChanged(item.answer) && item.answer.action && <button type="button"
+              className="v8-evidence-action" onClick={()=>runEvidenceAction(item.answer)}
+              aria-label={ru?"Показать доказательство":"Show chart evidence"}>
+              {ru?"ПОКАЗАТЬ НА ГРАФИКЕ":"SHOW ON CHART"} <ArrowUpRight size={12}/>
+            </button>}
             <small>{item.answer.evidence.symbol} · {item.answer.evidence.interval.toUpperCase()} · {item.answer.evidence.status}
               {item.answer.evidence.closedAt && " · " + date(item.answer.evidence.closedAt,ru)}</small>
           </div>
@@ -190,6 +206,22 @@ export function VetoChartsIntelligencePanel({
       </form>
     </>}
     {tab==="scenarios"&&<><div className="v3-scenario-body">
+      <div className="v8-structure-context">
+        <span>VETO / {ru?"СТРУКТУРНЫЕ ДОКАЗАТЕЛЬСТВА":"STRUCTURE EVIDENCE"}</span>
+        <strong>{ready && structure.status==="READY" ?
+          structure.latestSwingState :
+          (ru?"История не подтверждена":"Source unavailable")}</strong>
+        <p>{structure.status==="READY" && structure.events.length>0 ?
+          (ru?"Последнее событие: ":"Latest event: ")+
+            structure.events.at(-1)!.kind.replaceAll("_"," ")+
+            " · "+date(structure.events.at(-1)!.time,ru)+
+            " · "+(ru?"закрытие ":"close ")+fmt(structure.events.at(-1)!.close) :
+          (ru?"Подтверждённого BOS / Shift по текущим закрытым свечам нет." :
+            "No confirmed BOS / Shift on the observed closed bars.")}</p>
+        <button type="button" disabled={!ready||structure.events.length===0} onClick={onShowStructure}>
+          {ru?"Показать BOS на графике":"Highlight BOS evidence"} <ArrowUpRight size={12}/>
+        </button>
+      </div>
       <p>{ru ? "Условные сценарии. Без выдуманных вероятностей, целей и сигналов." :
         "Conditional theses only. No fabricated probabilities or trade signals."}</p>
       {!ready ? <div className="v3-absence">{ru?"Нет подтверждённых данных.":"Verified market data required."}</div> :
@@ -198,9 +230,18 @@ export function VetoChartsIntelligencePanel({
           { label: ru?"Нижняя граница":"Lower boundary", lvl:result.supports[0]??null, kind:"down" },
         ] as const).map(({label,lvl,kind})=><div className="v3-scenario" key={kind}>
           <div className="v3-scenario-header"><span>{kind==="up"?"↗":"↘"} {label}</span><strong>{fmt(lvl?.price??null)}</strong></div>
+          <span className="v8-scenario-criterion">{ru?"Триггер":"Trigger"}: {lvl?(kind==="up"?(ru?"Закрытие выше ":"Close above "):(ru?"Закрытие ниже ":"Close below "))+fmt(lvl.price) :
+            (ru?"Уровень не подтверждён":"Level not confirmed")}</span>
           <p>{lvl ? (kind==="up"?(ru?"Закрытие выше уровня требует повторного подтверждения структуры. Не автоматическая покупка.":"Close above requires structure reconfirmation, not an automatic buy.") :
             (ru?"Закрытие ниже требует повторной проверки. Не автоматическая продажа.":"Close below requires new evidence, not an automatic sell.")) :
             (ru?"Недостаточно подтверждённых точек.":"Not enough confirmed pivots.")}</p>
+          {lvl && <small className="v8-scenario-counter">{ru?"Противоположное свидетельство: ":"Opposing evidence: "}
+            {kind==="up" ?
+              (result.supports[0]?(ru?"потеря поддержки ":"support loss ")+fmt(result.supports[0].price):
+                (ru?"поддержка не подтверждена":"support not confirmed")) :
+              (result.resistances[0]?(ru?"возврат выше сопротивления ":"reclaim above resistance ")+fmt(result.resistances[0].price):
+                (ru?"сопротивление не подтверждено":"resistance not confirmed"))}
+          </small>}
           {lvl&&<button type="button" onClick={()=>onSelectLevel(lvl)}>{ru?"Показать линию":"Highlight level"} <ArrowUpRight size={12}/></button>}
         </div>)}
           <div className="v3-scenario-note"><ShieldCheck size={16}/>{ru?"Вероятности станут доступны только после независимой проверки исходов.":"Outcome likelihoods require separately validated results."}</div>
