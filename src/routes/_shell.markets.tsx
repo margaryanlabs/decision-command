@@ -32,6 +32,8 @@ import { VenueHealthIncidents } from "@/components/markets/venue-health-incident
 import { useI18n } from "@/lib/i18n";
 import { useActiveAsset } from "@/lib/active-asset-context";
 
+import "@/components/shared/veto-unified-workspace-surfaces.css";
+
 export const Route = createFileRoute("/_shell/markets")({
   head: () => ({
     meta: [
