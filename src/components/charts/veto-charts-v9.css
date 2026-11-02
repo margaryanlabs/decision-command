@@ -144,5 +144,6 @@
  .v9-intelligence.v3-drawer-open{bottom:calc(64px + env(safe-area-inset-bottom))!important}
  .v2-plot-column,.v9-intelligence{scroll-margin-top:10px}
 }
+@media(max-width:820px){body:has(.v9-intelligence input:focus) .v9-mobile-dock{display:none}}
 @media(max-width:370px){.v9-mobile-dock button{font-size:9px}.v9-mobile-dock svg{height:18px;width:18px}}
 @media(prefers-reduced-motion:reduce){.v9-mobile-dock *{scroll-behavior:auto}}
