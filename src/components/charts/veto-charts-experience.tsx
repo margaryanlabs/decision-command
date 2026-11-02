@@ -343,8 +343,8 @@ export function VetoChartsExperience() {
     try{await navigator.clipboard.writeText(JSON.stringify(exportPayload(),null,2));setCopyStatus("copied");}
     catch{setCopyStatus("error");}
   }
-  const canReplay=current.rows.length>=65&&!current.failed&&!current.pending;
-  const replayMax=Math.max(0,current.rows.length-1);
+  const replayMax=Math.max(0,current.rows.filter((bar)=>bar.closeTime<=current.fetchedAt).length-1);
+  const canReplay=replayMax>=64&&!current.failed&&!current.pending;
   const toggleReplay=()=>{
     setSelectedId(null);
     setReplay(replay===null?Math.max(60,Math.floor(replayMax*.75)):null);
