@@ -254,6 +254,7 @@ export function VetoChartsExperience() {
   const [layers,setLayers]=useState<Layer[]>(["levels"]);
   const [visibleBars,setVisibleBars]=useState(140);
   const [focus,setFocus]=useState(false);
+  const [chatDrawerOpen,setChatDrawerOpen]=useState(false);
   const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
   const requestKey=symbol+":"+interval;
 
@@ -407,6 +408,9 @@ export function VetoChartsExperience() {
               <h1>{ru?"Рынок. Без лишнего.":"Market clarity."}</h1></div>
             <div className="v2-plot-head-right">
               <span className="v2-source-kind">CLOSED OHLCV · READ ONLY</span>
+              <button type="button" className="v3-ask-chart" onClick={()=>{setFocus(false);setChatDrawerOpen(true);}}>
+                ✦ {ru?"Спросить VETO":"Ask VETO"}
+              </button>
               <div className="v2-zoom" role="group" aria-label={ru?"Масштаб":"Chart zoom"}>
                 {[90,140,240].map(count=><button type="button" key={count} aria-pressed={visibleBars===count}
                   onClick={()=>setVisibleBars(count)}>{count}</button>)}
@@ -443,9 +447,11 @@ export function VetoChartsExperience() {
             </div>
           </div>
         </div>
+        {chatDrawerOpen&&<button className="v3-mobile-mask" type="button" aria-label={ru?"Закрыть чат":"Close assistant"}
+          onClick={()=>setChatDrawerOpen(false)}/>}
         {!focus&&<VetoChartsIntelligencePanel
           ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
-          selectedId={selectedId} stories={stories}
+          selectedId={selectedId} stories={stories} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
           onSelectLevel={(level)=>setSelectedId(level?levelId(level):null)}
           onAction={(action)=>{
             if(action==="highlight_support") {
