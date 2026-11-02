@@ -18,20 +18,26 @@ export function buildChartReplayWindow(
   position: number | null,
   fetchedAt: number,
 ): ChartReplayWindow {
+  // Some providers include the still-forming bar. A replay cursor is never
+  // allowed to turn that unclosed bar into a historical fact.
+  const closed = observed.filter((bar) =>
+    Number.isFinite(bar.openTime) && Number.isFinite(bar.closeTime) &&
+    bar.openTime < bar.closeTime && bar.closeTime <= fetchedAt
+  );
   if (position == null) {
-    return { candles: [...observed], asOf: fetchedAt, cursor: observed.length - 1, total: observed.length };
+    return { candles: [...observed], asOf: fetchedAt, cursor: closed.length - 1, total: closed.length };
   }
-  if (!Number.isFinite(position) || !Number.isInteger(position) || observed.length === 0) {
-    return { candles: [], asOf: fetchedAt, cursor: -1, total: observed.length };
+  if (!Number.isFinite(position) || !Number.isInteger(position) || closed.length === 0) {
+    return { candles: [], asOf: fetchedAt, cursor: -1, total: closed.length };
   }
-  const cursor = Math.max(0, Math.min(observed.length - 1, position));
-  const candles = observed.slice(0, cursor + 1);
+  const cursor = Math.max(0, Math.min(closed.length - 1, position));
+  const candles = closed.slice(0, cursor + 1);
   const latest = candles.at(-1);
   return {
     candles,
     // Closed candle at timestamp T is visible only after T.
     asOf: latest ? latest.closeTime + 1 : fetchedAt,
     cursor,
-    total: observed.length,
+    total: closed.length,
   };
 }
