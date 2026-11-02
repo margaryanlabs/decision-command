@@ -1,4 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { ArrowRight, Globe2, Menu, Radio } from "lucide-react";
 import "./public-nav-v2.css";
 import "./veto-public-unified-noir.css";
@@ -29,6 +30,38 @@ export function PublicNav() {
   const { locale, setLocale } = useI18n();
   const copy = PUBLIC_COPY[locale];
   const ru = locale === "ru";
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const desktopMoreRef = useRef<HTMLDetailsElement>(null);
+  const mobileMoreRef = useRef<HTMLDetailsElement>(null);
+  const closeMore = () => {
+    if (desktopMoreRef.current) desktopMoreRef.current.open = false;
+    if (mobileMoreRef.current) mobileMoreRef.current.open = false;
+  };
+  // Native <details> does not close when TanStack updates a route in place.
+  useEffect(() => {
+    if (desktopMoreRef.current) desktopMoreRef.current.open = false;
+    if (mobileMoreRef.current) mobileMoreRef.current.open = false;
+  }, [pathname]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (desktopMoreRef.current) desktopMoreRef.current.open = false;
+        if (mobileMoreRef.current) mobileMoreRef.current.open = false;
+      }
+    };
+    const onOutsidePointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (desktopMoreRef.current && !desktopMoreRef.current.contains(target)) desktopMoreRef.current.open = false;
+      if (mobileMoreRef.current && !mobileMoreRef.current.contains(target)) mobileMoreRef.current.open = false;
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onOutsidePointer);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onOutsidePointer);
+    };
+  }, []);
   const trackNav = (destination: string) => trackProductEvent("cta_click", { source: "public_nav", destination, locale });
   const primary = [
     { to: "/live", label: "VETO NOW", key: "veto_now" },
@@ -63,10 +96,10 @@ export function PublicNav() {
               {item.label}
             </Link>
           ))}
-          <details className="veto-public-nav__more">
+          <details ref={desktopMoreRef} className="veto-public-nav__more">
             <summary><Menu aria-hidden="true" className="size-4" />{ru ? "Ещё" : "More"}</summary>
             <div className="veto-public-nav__drawer" aria-label={ru ? "Другие разделы" : "Other sections"}>
-              {additional.map((item) => <Link key={item.to} to={item.to} onClick={() => trackNav(item.key)}>{item.label}<ArrowRight className="size-3.5" /></Link>)}
+              {additional.map((item) => <Link key={item.to} to={item.to} onClick={() => { trackNav(item.key); closeMore(); }}>{item.label}<ArrowRight className="size-3.5" /></Link>)}
             </div>
           </details>
         </nav>
@@ -85,11 +118,11 @@ export function PublicNav() {
       </div>
       <nav className="veto-public-nav__mobile mx-auto flex max-w-[1600px] items-center gap-1 border-t border-white/[.055] px-3 py-2 min-[1440px]:hidden" aria-label={ru ? "Быстрые разделы" : "Quick navigation"}>
         {primary.slice(0, 3).map((item) => <Link key={item.to} to={item.to} onClick={() => trackNav(item.key)} className="veto-public-nav__quick">{item.label}</Link>)}
-        <details className="veto-public-nav__more veto-public-nav__more--mobile">
+        <details ref={mobileMoreRef} className="veto-public-nav__more veto-public-nav__more--mobile">
           <summary><Menu aria-hidden="true" className="size-4" /><span>{ru ? "Ещё" : "More"}</span></summary>
           <div className="veto-public-nav__drawer veto-public-nav__drawer--mobile" aria-label={ru ? "Все разделы" : "All sections"}>
             {[...primary.slice(3), ...additional].map((item) => (
-              <Link key={item.to} to={item.to} onClick={() => trackNav(item.key)}>{item.label}<ArrowRight className="size-3.5" /></Link>
+              <Link key={item.to} to={item.to} onClick={() => { trackNav(item.key); closeMore(); }}>{item.label}<ArrowRight className="size-3.5" /></Link>
             ))}
             <label className="veto-public-nav__locale-mobile sm:hidden"><Globe2 aria-hidden="true" className="size-4" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
           </div>
