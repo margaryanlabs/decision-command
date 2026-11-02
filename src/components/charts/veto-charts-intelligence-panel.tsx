@@ -4,6 +4,7 @@ import type { AutoChartInterval, AutoChartLevel, AutoChartResult } from "@/domai
 import { answerChartQuestion, type ChartAssistantAction, type ChartAnswer } from "@/domain/veto-charts-assistant";
 import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
+import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
 import "./veto-charts-intelligence-panel.css";
 
 type Tab = "observations" | "radar" | "delta" | "ask" | "scenarios" | "memory";
@@ -34,13 +35,14 @@ const date = (value: number, ru: boolean) =>
   }) + " UTC";
 
 export function VetoChartsIntelligencePanel({
-  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol,
+  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol, replaying,
 }: {
   ru: boolean; result: AutoChartResult; symbol: "BTC" | "ETH" | "SOL"; interval: AutoChartInterval;
   ready: boolean; selectedId: string | null; stories: ChartStory[];
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onAction: (action: ChartAssistantAction) => void;
   drawerOpen: boolean; onClose: () => void;
+  replaying: boolean;
   onNavigateSymbol: (symbol: "BTC" | "ETH" | "SOL") => void;
 }) {
   const [tab, setTab] = useState<Tab>("observations");
@@ -178,7 +180,7 @@ export function VetoChartsIntelligencePanel({
         <button type="submit" disabled={!input.trim()} aria-label={ru?"Отправить":"Send"}><Send size={17}/></button>
       </form>
     </>}
-    {tab==="scenarios"&&<div className="v3-scenario-body">
+    {tab==="scenarios"&&<><div className="v3-scenario-body">
       <p>{ru ? "Условные сценарии. Без выдуманных вероятностей, целей и сигналов." :
         "Conditional theses only. No fabricated probabilities or trade signals."}</p>
       {!ready ? <div className="v3-absence">{ru?"Нет подтверждённых данных.":"Verified market data required."}</div> :
@@ -194,7 +196,8 @@ export function VetoChartsIntelligencePanel({
         </div>)}
           <div className="v3-scenario-note"><ShieldCheck size={16}/>{ru?"Вероятности станут доступны только после независимой проверки исходов.":"Outcome likelihoods require separately validated results."}</div>
         </>}
-    </div>}
+    </div><VetoChartsScenarioWatch ru={ru} result={result} symbol={symbol} interval={interval}
+      ready={ready} replaying={replaying} onSelectLevel={onSelectLevel}/></>}
     {tab==="memory"&&<div className="v3-memory-body">
       <p>{ru ? "Локальные снимки только в этом браузере. Не серверный журнал прогнозов." :
         "Local snapshots in this browser only. Not a server prediction ledger."}</p>
