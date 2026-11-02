@@ -74,6 +74,7 @@ html:not([data-veto-appearance="light"]) .veto-client-shell .veto-topbar :is(.ve
   outline-offset:2px;
 }
 html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav {
+  padding-bottom:env(safe-area-inset-bottom,0px);
   background:rgba(7,8,9,.97);
   border-top:1px solid var(--veto-noir-line);
   box-shadow:0 -14px 35px rgba(0,0,0,.35);
