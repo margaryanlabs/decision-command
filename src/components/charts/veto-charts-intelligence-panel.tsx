@@ -5,6 +5,8 @@ import { answerChartQuestion, type ChartAssistantAction, type ChartAnswer } from
 import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
 import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
+import { VetoChartsStructurePanel } from "./veto-charts-structure-panel";
+import type { ChartStructure, EvidenceTrendline } from "@/domain/veto-charts-structure";
 import "./veto-charts-intelligence-panel.css";
 
 type Tab = "observations" | "radar" | "delta" | "ask" | "scenarios" | "memory";
@@ -36,10 +38,13 @@ const date = (value: number, ru: boolean) =>
   }) + " UTC";
 
 export function VetoChartsIntelligencePanel({
-  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol, replaying,
+  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol, replaying, structure, selectedLineId, onSelectTrendline, onShowStructure,
 }: {
   ru: boolean; result: AutoChartResult; symbol: "BTC" | "ETH" | "SOL"; interval: AutoChartInterval;
   ready: boolean; selectedId: string | null; stories: ChartStory[];
+  structure: ChartStructure; selectedLineId: string | null;
+  onSelectTrendline: (line: EvidenceTrendline) => void;
+  onShowStructure: () => void;
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onAction: (action: ChartAssistantAction) => void;
   drawerOpen: boolean; onClose: () => void;
@@ -131,6 +136,8 @@ export function VetoChartsIntelligencePanel({
       <h2>{titles[tab]}</h2>
     </div><span className="v2-rail-count">{tab==="observations" ? String(stories.length).padStart(2,"0") : tab==="memory" ? String(saved.length).padStart(2,"0") : "V3"}</span></div>
     {tab==="observations" && <>
+      <VetoChartsStructurePanel ru={ru} structure={structure}
+        selectedLineId={selectedLineId} onShowLine={onSelectTrendline} onShowEvents={onShowStructure}/>
       <p className="v2-rail-intro">{ru ? "Наблюдения вычислены по закрытым свечам выбранного периода." :
         "Observations use only the selected timeframe's closed bars."}</p>
       <div className="v2-stories">
