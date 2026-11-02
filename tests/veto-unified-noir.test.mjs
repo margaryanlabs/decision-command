@@ -188,6 +188,18 @@ test("Research tablist supports roving focus and arrow/Home/End while retaining 
   assert.match(researchTerminal, /role="tabpanel" aria-labelledby=\{"vrt-tab-"/);
 });
 
+test("NOW lazily mounts advanced sections but honors external hash deep links", () => {
+  assert.match(now, /const advancedRef = useRef<HTMLDetailsElement>\(null\)/);
+  assert.match(now, /ref=\{advancedRef\} className="workspace-disclosure/);
+  assert.match(now, /window\.addEventListener\("hashchange", openLinkedSection\)/);
+  assert.match(now, /window\.removeEventListener\("hashchange", openLinkedSection\)/);
+  assert.match(now, /advancedRef\.current\.open = true/);
+  assert.match(now, /setAdvancedOpen\(true\)/);
+  assert.match(now, /document\.getElementById\(hash\)\?\.scrollIntoView/);
+  assert.match(now, /\{advancedOpen && \(/);
+  assert.match(css, /scroll-margin-top:calc\(88px/);
+});
+
 test("NOW stays decision-first, with actual DecisionWorkspace and specialist panels intact", () => {
   assert.match(now, /className="veto-now-masthead"/);
   assert.match(now, /<DecisionWorkspace\s*\/>/);
