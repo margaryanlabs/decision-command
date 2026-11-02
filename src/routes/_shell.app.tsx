@@ -103,22 +103,19 @@ function CommandDashboard() {
 
   return (
     <div className="decision-command-page veto-ds-command-layout my-veto-command-v3 space-y-5">
-      <header className="veto-terminal-intro veto-terminal-intro--command">
-        <div className="veto-terminal-intro__copy">
-          <span className="veto-terminal-intro__eyebrow">VETO / DECISION COMMAND</span>
-          <div className="veto-terminal-intro__heading">
-            {ru ? "Решение · риск · доказательства" : "Decision · risk · evidence"}
-          </div>
-          <p>
+      <header className="veto-now-masthead">
+        <div>
+          <span className="veto-now-masthead__label">VETO 3.0 / NOW</span>
+          <p className="veto-now-masthead__copy">
             {ru
-              ? "Один актив, одна проверяемая цепочка: наблюдение → допуск → ограничения. Нет свежих данных — нет торгового решения."
-              : "One asset, one verifiable chain: observation → admission → controls. Without current evidence, there is no trade verdict."}
+              ? "Решение → доказательства → ограничения. Нет текущих данных — нет допуска."
+              : "Decision → evidence → constraints. No current observations means no market admission."}
           </p>
         </div>
-        <Link to="/gods-eye" className="veto-terminal-intro__action">
+        <Link to="/eye" className="veto-now-masthead__link">
           <Eye size={16} aria-hidden="true" />
-          {ru ? "Комната доказательств" : "Evidence room"}
-          <ChevronRight size={15} aria-hidden="true" />
+          {ru ? "Открыть VETO Eye" : "Open VETO Eye"}
+          <ChevronRight size={14} aria-hidden="true" />
         </Link>
       </header>
       {/* One task first. No experimental/research controls compete with the
@@ -139,8 +136,8 @@ function CommandDashboard() {
           <span className="flex items-center gap-2"><Wallet size={17} />{ru ? "Мой портфель" : "My portfolio"}</span>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
-        <Link to="/research-terminal" className="flex min-h-14 items-center justify-between rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm font-semibold hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-          <span className="flex items-center gap-2"><Activity size={17} />{ru ? "Исследования" : "Research"}</span>
+        <Link to="/academy" className="flex min-h-14 items-center justify-between rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm font-semibold hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          <span className="flex items-center gap-2"><Activity size={17} />{ru ? "Академия" : "Academy"}</span>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </nav>
