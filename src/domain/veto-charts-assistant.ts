@@ -1,7 +1,7 @@
 import type { AutoChartInterval, AutoChartLevel, AutoChartResult } from "./auto-chart-analysis";
 
-export type ChartIntent = "support" | "resistance" | "structure" | "risk" | "fibonacci" | "history" | "scenario" | "help";
-export type ChartAssistantAction = "highlight_support" | "highlight_resistance" | "show_fibonacci" | "start_replay" | null;
+export type ChartIntent = "support" | "resistance" | "structure" | "risk" | "fibonacci" | "history" | "delta" | "scenario" | "help";
+export type ChartAssistantAction = "highlight_support" | "highlight_resistance" | "show_fibonacci" | "start_replay" | "show_delta" | null;
 export type ChartAnswer = {
   intent: ChartIntent;
   title: string;
@@ -17,6 +17,7 @@ const fmt = (value: number | null | undefined) =>
 
 export function classifyChartQuestion(question: string): ChartIntent {
   const q = question.trim().toLowerCase();
+  if (match(q, /(?:изменил|изменени|измени|разниц|сравн|delta|what changed|compare)/u)) return "delta";
   if (match(q, /(?:фиб|fibo|retracement|коррекци)/u)) return "fibonacci";
   if (match(q, /(?:истори|раньше|прошл|вчера|time machine|replay|past|histor)/u)) return "history";
   if (match(q, /(?:риск|отмен|опроверг|слом|против|ошиб|инвалид|слабост|risk|invalid|wrong|contradict)/u)) return "risk";
@@ -87,6 +88,14 @@ export function answerChartQuestion(
         "Enabling Fibonacci derived from the algorithm's observed swing.",
       ru ? "Уровни коррекции сами по себе не являются прогнозами или вероятностями." :
         "Retracement levels are not forecasts or probabilities."], "show_fibonacci");
+  }
+  if (intent === "delta") {
+    return reply(ru ? "Что изменилось на графике" : "What changed on the chart",
+      [ru ? "Открываю Decision Delta: сравнение двух реконструированных состояний на основе закрытых свечей." :
+        "Opening Decision Delta: two reconstructed point-in-time states based on closed bars.",
+       ru ? "Это не сохранённый прогноз, не доказанная точность и не прогноз будущей доходности." :
+        "This is not a saved forecast, verified accuracy or a prediction of future profit."],
+      "show_delta");
   }
   if (intent === "history") {
     return reply(ru ? "История без будущих данных" : "Point-in-time analysis",
