@@ -24,6 +24,7 @@ const SUGGESTIONS = [
   { ru: "Покажи условные сценарии", en: "Show conditional scenarios" },
   { ru: "Включи Fibonacci", en: "Enable Fibonacci" },
   { ru: "Открой Time Machine", en: "Open Time Machine" },
+  { ru: "Что изменилось?", en: "What changed?" },
 ];
 const fmt = (value: number | null) => value == null ? "—" :
   new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : value < 100 ? 3 : 2 }).format(value);
@@ -72,7 +73,8 @@ export function VetoChartsIntelligencePanel({
     const answer = answerChartQuestion(q, result, symbol, interval, ru);
     setMessages((previous) => [...previous.slice(-6), { question: q, answer }]);
     setInput("");
-    if (answer.action) onAction(answer.action);
+    if (answer.action === "show_delta") setTab("delta");
+    else if (answer.action) onAction(answer.action);
   };
 
   function saveObservation() {
