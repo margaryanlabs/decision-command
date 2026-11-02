@@ -47,3 +47,17 @@
 .v3-memory-item button{background:none;border:0;color:#ac9694;cursor:pointer}
 @media(max-width:640px){.v3-tabs button{min-height:45px;font-size:11px}.v3-ask-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.v3-ask-prompts button{min-height:50px;padding:9px}.v3-assistant-intro{padding:15px}.v3-transcript{max-height:400px}}
 @media(prefers-reduced-motion:reduce){.v3-tabs button{transition:none}}
+
+/* One-tap contextual sheet. Only the new intelligence surface is affected. */
+.v3-ask-chart{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:32px;padding:0 11px;border:1px solid #8d4c43;background:#30201d;color:#ffb5a5;border-radius:5px;font-size:10px;font-weight:760;cursor:pointer}
+.v3-ask-chart:hover{background:#4a2923}
+.v3-drawer-close{display:none}
+.v3-mobile-mask{display:none}
+@media(max-width:1100px){
+  .v3-mobile-mask{position:fixed;inset:0;z-index:50;display:block;width:100%;height:100%;border:0;background:#010204bd;backdrop-filter:blur(4px);cursor:pointer}
+  .v3-mobile-mask:not(.v3-mobile-mask){display:none}
+  .v3-intelligence.v3-drawer-open{position:fixed!important;z-index:51;left:12px;right:12px;top:auto;bottom:9px;max-height:min(78vh,800px);overflow:auto;border:1px solid #815046;border-radius:13px;box-shadow:0 0 80px #000e}
+  .v3-intelligence.v3-drawer-open .v3-tabs{position:sticky;top:31px;z-index:3}
+  .v3-intelligence.v3-drawer-open .v3-drawer-close{position:sticky;top:0;margin-left:auto;display:grid;place-items:center;border:0;background:#2d201d;color:#fff;width:38px;height:31px;z-index:4}
+}
+@media(max-width:640px){.v3-ask-chart{padding:0 8px;font-size:10px}}
