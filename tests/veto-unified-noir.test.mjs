@@ -94,13 +94,16 @@ test("nested routes activate their parent space without inventing a selected tab
 });
 
 test("mobile has four reachable quick links, one real drawer, and no duplicate asset selector on NOW", () => {
-  assert.match(shell, /PRIMARY_NAV\.slice\(0, 4\)/);
+  assert.match(shell, /authenticated \? MOBILE_PRIMARY_NAV : PUBLIC_NAV/);
   assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-4"/);
   assert.match(shell, /onClick=\{\(\) => setMobileNav\(true\)\}/);
   assert.match(shell, /className="veto-mobile-drawer flex h-\[100dvh\]/);
   assert.match(shell, /flex-col overflow-hidden border-white/);
   assert.match(shell, /shrink-0 items-center border-b border-white/);
   assert.match(shell, /overflow-y-auto px-2\.5 py-5/);
+  assert.match(nav, /export const MOBILE_PRIMARY_NAV: NavItem\[\]/);
+  assert.match(nav, /\[PRIMARY_NAV\[0\], PRIMARY_NAV\[1\], PRIMARY_NAV\[2\], PRIMARY_NAV\[5\]\]/);
+  assert.match(shell, /MOBILE_PRIMARY_NAV,/);
   assert.match(shell, /const MOBILE_TAB_CAPTIONS:/);
   assert.match(shell, /"\/research-terminal": \{ ru: "Наука", en: "Research" \}/);
   assert.match(shell, /compactMobileTabLabel\(tab\.to, locale, label\)/);
