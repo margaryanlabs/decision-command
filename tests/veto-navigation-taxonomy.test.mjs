@@ -28,7 +28,7 @@ test("each secondary/advanced route belongs to exactly one shared workspace grou
 });
 
 test("all shell and search navigation consume the same group taxonomy", () => {
-  assert.match(shell, /import \{ TOOL_GROUPS, matchesWorkspacePath, resolveWorkspaceMode \}/);
+  assert.match(shell, /import \{ TOOL_GROUPS, matchesWorkspacePath, resolveVetoSpace, resolveWorkspaceMode \}/);
   assert.match(shell, /TOOL_GROUPS\.map\(/);
   assert.match(shell, /resolveWorkspaceMode\(pathname, authenticated\)/);
   assert.match(shell, /aria-expanded=\{expandedGroup === group\.id\}/);
