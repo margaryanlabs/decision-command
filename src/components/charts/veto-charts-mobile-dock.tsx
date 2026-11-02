@@ -7,7 +7,7 @@ export function VetoChartsMobileDock({
   ru, active, onNavigate,
 }:{
   ru: boolean;
-  active: VetoDockTarget;
+  active: VetoDockTarget | null;
   onNavigate: (next: VetoDockTarget) => void;
 }){
   const items=[
