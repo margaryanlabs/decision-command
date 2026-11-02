@@ -1,5 +1,5 @@
 import type { Candle } from "@/data/market/market-intelligence";
-import { AUTO_CHART_INTERVALS, type AutoChartInterval, type AutoChartLevel } from "./auto-chart-analysis";
+import { AUTO_CHART_INTERVALS, type AutoChartInterval, type AutoChartLevel } from "./auto-chart-analysis.ts";
 
 export type ScenarioWatchStatus = "WATCHING" | "CONFIRMED" | "DATA_GAP";
 export type ScenarioWatch = {
