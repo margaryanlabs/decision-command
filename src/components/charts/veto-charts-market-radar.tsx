@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowRight, ArrowUpRight, RefreshCw, Radar, ShieldAlert } from "lucide-react";
+import { Activity, ArrowUpRight, RefreshCw, Radar, ShieldAlert } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { analyzeAutoChart, type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import {
@@ -50,7 +50,7 @@ export function VetoChartsMarketRadar({
       }));
       if (cancelled) return;
       setSnapshots(results.map((item, index) =>
-        item.status === "fulfilled" ? item.value : radarUnavailable(SYMBOLS[index], "SOURCE_ERROR")
+        item.status === "fulfilled" ? item.value : radarUnavailable(SYMBOLS[index]!, "SOURCE_ERROR")
       ));
       setFetchedAt(Date.now());
       setPending(false);
