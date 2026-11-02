@@ -20,6 +20,7 @@ import {
   ADVANCED_NAV,
   FOOTER_NAV,
   PRIMARY_NAV,
+  MOBILE_PRIMARY_NAV,
   PUBLIC_NAV,
   SECONDARY_NAV,
   type NavItem,
@@ -330,9 +331,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const auth = useVetoShellSession();
   const authenticated = auth.authenticated;
   const homeTo = authenticated ? "/app" : "/markets";
-  // Four quick destinations + a full drawer containing the six VETO spaces.
-  // Never squeeze six unreadable tabs into a 360px mobile viewport.
-  const mobileTabs = authenticated ? PRIMARY_NAV.slice(0, 4) : PUBLIC_NAV;
+  // NOW, Markets, Eye and My VETO are the four daily mobile shortcuts.
+  // Research, Academy and specialists stay reachable in the full drawer.
+  const mobileTabs = authenticated ? MOBILE_PRIMARY_NAV : PUBLIC_NAV;
   const activePrimaryDestination = primaryVetoDestination(pathname);
   const mobileMoreActive = authenticated && !mobileTabs.some((tab) =>
     tab.to === activePrimaryDestination,
