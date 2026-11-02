@@ -9,6 +9,8 @@ const shell = read("src/components/shell/app-shell.tsx");
 const css = read("src/components/shell/veto-unified-noir.css");
 const now = read("src/routes/_shell.app.tsx");
 const academy = read("src/routes/academy.tsx");
+const publicNav = read("src/components/public/public-nav.tsx");
+const publicCss = read("src/components/public/veto-public-unified-noir.css");
 const taxonomy = read("src/domain/veto-workspace-taxonomy.ts");
 
 function destinations(registry) {
@@ -35,6 +37,15 @@ test("Unified Noir teaches exactly six distinct top-level VETO spaces", () => {
 
 test("public users can reach Academy and Eye; guarded workspaces keep their real access boundary", () => {
   assert.deepEqual(destinations("PUBLIC_NAV"), ["/markets","/eye","/research-terminal","/academy"]);
+  const links = ["/live","/markets","/eye","/research-terminal","/academy","/app"];
+  let lastIndex = -1;
+  for (const path of links) {
+    const current = publicNav.indexOf('to: "' + path + '"');
+    assert.ok(current > lastIndex, "public navigation must share six-space order: " + path);
+    lastIndex = current;
+  }
+  assert.ok(publicNav.indexOf('to: "/data"') > publicNav.indexOf("const additional ="),
+    "Data belongs in specialist, not the six primary spaces");
   assert.match(academy, /createFileRoute\("\/academy"\)/);
   assert.match(shell, /authenticated \? PRIMARY_NAV : PUBLIC_NAV/);
   const gate = read("src/routes/_shell.tsx");
@@ -75,6 +86,10 @@ test("Academy-inspired palette is centralized, reduced-motion and light-theme aw
   assert.match(css, /--veto-noir-base:#050607/);
   assert.match(css, /--veto-noir-ink:#f3f3f1/);
   assert.match(css, /--veto-noir-coral:#ff553d/);
+  assert.match(publicNav, /veto-public-unified-noir\.css/);
+  assert.match(publicCss, /\.veto-public-eye-shell,\.veto-research-terminal/);
+  assert.match(publicCss, /#050607/);
+  assert.match(publicCss, /#ff553d/);
   assert.match(css, /data-veto-appearance="light"/);
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /:focus-visible/);
