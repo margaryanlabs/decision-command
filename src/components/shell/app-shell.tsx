@@ -425,9 +425,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SheetTrigger aria-label={locale === "ru" ? "Открыть навигацию" : "Open navigation"} className="veto-mobile-menu grid size-10 shrink-0 place-items-center rounded-xl border border-white/[.09] bg-black lg:hidden">
               <Menu className="size-4" />
             </SheetTrigger>
-            <SheetContent side="left" className="veto-mobile-drawer w-72 border-white/[.07] bg-black p-0">
+            <SheetContent side="left" className="veto-mobile-drawer flex h-[100dvh] w-[min(90vw,320px)] flex-col overflow-hidden border-white/[.07] bg-black p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <div className="flex h-[76px] items-center border-b border-white/[.07] px-4">
+              <div className="flex h-[76px] shrink-0 items-center border-b border-white/[.07] pl-4 pr-12">
                 <span className="min-w-0">
                   <Wordmark size="sm" />
                   <BuildStamp />
