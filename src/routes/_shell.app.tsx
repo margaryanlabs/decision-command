@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Activity, Bookmark, Bot, ChevronRight, Compass, Eye, History, Layers3, RadioTower, Wallet, type LucideIcon } from "lucide-react";
 import { CommandCockpit } from "@/components/command/command-cockpit";
@@ -100,6 +100,27 @@ function CommandDashboard() {
   const ru = locale === "ru";
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
+  const advancedRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // Deep links must remain usable even though the heavy analyst desks mount
+    // lazily behind Advanced. No data calls or trading authority are changed.
+    const openLinkedSection = () => {
+      if (!["#veto-decision-support", "#veto-decision-journey", "#veto-decision-system"]
+        .includes(window.location.hash)) return;
+      if (advancedRef.current) advancedRef.current.open = true;
+      setAdvancedOpen(true);
+    };
+    openLinkedSection();
+    window.addEventListener("hashchange", openLinkedSection);
+    return () => window.removeEventListener("hashchange", openLinkedSection);
+  }, []);
+  useEffect(() => {
+    if (!advancedOpen) return;
+    const hash = window.location.hash.slice(1);
+    if (!["veto-decision-support", "veto-decision-journey", "veto-decision-system"].includes(hash))
+      return;
+    document.getElementById(hash)?.scrollIntoView({ block: "start" });
+  }, [advancedOpen]);
 
   return (
     <div className="decision-command-page veto-ds-command-layout my-veto-command-v3 space-y-5">
@@ -146,7 +167,7 @@ function CommandDashboard() {
         </Link>
       </nav>
 
-      <details className="workspace-disclosure veto-ds-command-section"
+      <details ref={advancedRef} className="workspace-disclosure veto-ds-command-section"
         onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
         <summary>
           {ru ? "Дополнительные инструменты и подробный анализ" : "Advanced tools and detailed analysis"}
