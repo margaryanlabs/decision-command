@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
+
+const BASE = 1_780_000_000_000, SPAN = 3_600_000;
+const bar = (i, close) => ({
+  openTime: BASE + i * SPAN, closeTime: BASE + (i + 1) * SPAN - 1,
+  open: close, high: close + 2, low: close - 2, close, volume: 300, trades: 10,
+});
+function result(extra = {}) {
+  const rows = Array.from({length:95},(_,i)=>bar(i,110));
+  const lows = [{index:14,price:99,time:rows[14].closeTime},
+    {index:40,price:103,time:rows[40].closeTime},
+    {index:65,price:108,time:rows[65].closeTime}];
+  const highs = [{index:20,price:122,time:rows[20].closeTime},
+    {index:49,price:126,time:rows[49].closeTime},
+    {index:70,price:119,time:rows[70].closeTime}];
+  return {status:"READY",rows,latestPrice:110,lastCloseTime:rows.at(-1).closeTime,
+    atr14:10,direction:"UP",confirmedHighs:highs,confirmedLows:lows,
+    rsi14:55,ema20:[],ema50:[],lastChangePct:0,
+    supports:[],resistances:[],fibonacci:[],swing:null,...extra};
+}
+test("confirmed pivots have explicit right-wing delay and HH/HL/LH structure labels",()=>{
+  const x=analyzeChartStructure(result());
+  assert.equal(x.status,"READY");
+  assert.ok(x.swings.some(p=>p.label==="HH"));
+  assert.ok(x.swings.some(p=>p.label==="HL"));
+  assert.ok(x.swings.some(p=>p.label==="LH"));
+  assert.ok(x.swings.every(p=>p.confirmedAtIndex===p.index+3));
+});
+test("trendlines expose exactly two source anchors and price per bar, not confidence",()=>{
+  const x=analyzeChartStructure(result());
+  assert.equal(x.trendlines.length,2);
+  for(const line of x.trendlines){
+    assert.equal(line.anchors.length,2);
+    assert.ok(line.anchors[0].index<line.anchors[1].index);
+    assert.ok(Number.isFinite(line.slopePerBar));
+    assert.ok(!("confidence" in line));
+  }
+});
+test("two closed bars past the support line mark a breach, not a forecast",()=>{
+  const base=result();
+  // Last two low pivots define ascending support. Following closes well below projection.
+  const rows=base.rows.map((c,i)=>i>=69?bar(i,95):c);
+  const x=analyzeChartStructure({...base,rows,latestPrice:rows.at(-1).close});
+  const line=x.trendlines.find(v=>v.side==="support");
+  assert.equal(line?.status,"BROKEN");
+  assert.equal(line?.brokenAtIndex,70);
+});
+test("cannot claim a structure break before the relevant pivot has 3 right-side confirmations",()=>{
+  const x=result();const rows=x.rows.map((c,i)=>i===50?bar(i,128):c);
+  const events=analyzeChartStructure({...x,rows}).events;
+  assert.ok(events.every(ev=>ev.index>ev.brokenPivot.index+3));
+  // High pivot at index 49 is only available after bar 52 closes.
+  assert.ok(!events.some(ev=>ev.index===50&&ev.brokenPivot.index===49));
+});
+test("historical as-of snapshot cannot include events from an appended future",()=>{
+  const base=result();
+  const before=analyzeChartStructure(base);
+  const rows=[...base.rows,...Array.from({length:20},(_,j)=>bar(95+j,300))];
+  const future=analyzeChartStructure({...base,rows});
+  const prefix=analyzeChartStructure({...base,rows:rows.slice(0,95)});
+  assert.deepEqual(prefix,before);
+  assert.ok(future.events.every(e=>e.index<rows.length));
+});
+test("stale and insufficient sources never draw structure or trendlines",()=>{
+  for(const status of ["STALE","INSUFFICIENT"]){
+    const x=analyzeChartStructure(result({status}));
+    assert.deepEqual(x.trendlines,[]);
+    assert.deepEqual(x.events,[]);
+  }
+});
+test("implausibly steep trendlines are withheld rather than projected",()=>{
+  const x=result();const lows=[
+    {index:14,price:11,time:1},{index:40,price:20,time:2},
+    {index:65,price:900,time:3}
+  ];
+  const a=analyzeChartStructure({...x,confirmedLows:lows});
+  assert.ok(!a.trendlines.some(v=>v.side==="support"));
+});

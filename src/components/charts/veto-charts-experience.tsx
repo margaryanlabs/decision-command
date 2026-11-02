@@ -12,6 +12,7 @@ import {
   type AutoChartInterval, type AutoChartLevel, type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
+import { analyzeChartStructure, type ChartStructure, type EvidenceTrendline } from "@/domain/veto-charts-structure";
 import { VetoChartsIntelligencePanel } from "@/components/charts/veto-charts-intelligence-panel";
 import { useI18n } from "@/lib/i18n";
 import "./veto-charts-experience.css";
@@ -19,7 +20,7 @@ import "./veto-charts-experience.css";
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
 const INTERVALS: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
-type Layer = "levels" | "ema" | "fibonacci" | "pivots";
+type Layer = "levels" | "ema" | "fibonacci" | "pivots" | "trendlines" | "structure";
 type MarketSnapshot = {
   key: string; pending: boolean; failed: boolean; rows: Candle[]; fetchedAt: number;
 };
@@ -84,11 +85,14 @@ type Story = {
 };
 
 function ChartStage({
-  result, selected, select, overlays, count, ru, waiting, focus, hide,
+  result, selected, select, overlays, count, ru, waiting, focus, hide, structure, selectedLine, onSelectLine,
 }: {
   result: AutoChartResult;
   selected: AutoChartLevel | null;
   select: (level: AutoChartLevel | null) => void;
+  structure: ChartStructure;
+  selectedLine: EvidenceTrendline | null;
+  onSelectLine: (line: EvidenceTrendline | null) => void;
   overlays: Layer[];
   count: number;
   ru: boolean;
@@ -179,6 +183,36 @@ function ChartStage({
           <circle cx={g.x(hover)} cy={g.y(hovered.close)} r="3" fill="#fff"/>
         </g>}
       </g>
+      <g clipPath="url(#v2Clip)">
+      {overlays.includes("trendlines") && structure.trendlines.map(line=>{
+        const active=selectedLine?.id===line.id;
+        const color=line.side==="support"?"#a5c9b7":"#fa8d79";
+        const [a,b]=line.anchors;
+        return <g key={line.id} className={"v7-trendline"+(active?" active":"")} role="button" tabIndex={0}
+          aria-label={(ru?"Объяснить трендовую линию ":"Explain trendline ")+line.side}
+          onClick={()=>onSelectLine(active?null:line)}
+          onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onSelectLine(active?null:line);}}}>
+          <line x1={g.x(a.index)} y1={g.y(a.price)} x2={g.x(line.endIndex)} y2={g.y(line.endPrice)}
+            stroke="transparent" strokeWidth="23"/>
+          <line x1={g.x(a.index)} y1={g.y(a.price)} x2={g.x(line.endIndex)} y2={g.y(line.endPrice)}
+            stroke={color} strokeWidth={active?2.3:1.45} strokeOpacity={active?1:.8}
+            strokeDasharray={line.status==="BROKEN"?"5 5":undefined}/>
+          {[a,b].map(p=><circle key={p.index} cx={g.x(p.index)} cy={g.y(p.price)}
+            r={active?5:3} fill="#111317" stroke={color} strokeWidth="1.7"/>)}
+        </g>;
+      })}
+      {overlays.includes("structure") && structure.events.slice(-5)
+        .filter(event=>event.index>=g.start && event.index<result.rows.length)
+        .map(event=>{
+          const color=event.kind.endsWith("UP")?"#a5c9b7":"#f39b8d";
+          const yy=g.y(event.close);
+          return <g key={event.time+":"+event.kind} className="v7-structure-marker" pointerEvents="none">
+            <circle cx={g.x(event.index)} cy={yy} r="5" fill="#0d0e12" stroke={color} strokeWidth="1.8"/>
+            <text x={g.x(event.index)+7} y={yy-12} fontSize="11" fontWeight="700"
+              fill={color}>{event.kind.startsWith("BOS")?"BOS":"SHIFT?"}</text>
+          </g>;
+        })}
+      </g>
       {overlays.includes("levels") && allLevels.filter((level)=>g.y(level.price)>STAGE.top+13&&g.y(level.price)<STAGE.bottom-13).map((level)=>{
         const active=selected!=null&&levelId(selected)===levelId(level);
         const labelY=g.y(level.price), resistance=level.kind==="resistance";
@@ -223,6 +257,23 @@ function ChartStage({
       <span>O {fmt(hovered.open)}</span><span>H {fmt(hovered.high)}</span>
       <span>L {fmt(hovered.low)}</span><span>C {fmt(hovered.close)}</span>
     </div>}
+    {selectedLine && g && <section className="v2-inspector v7-line-inspector" aria-label={ru?"Причина трендовой линии":"Trendline evidence"}>
+      <div className="v2-inspector-title">
+        <span>{ru?"ПОЧЕМУ ЭТА ТРЕНДОВАЯ?":"WHY THIS TRENDLINE?"}</span>
+        <button type="button" aria-label={ru?"Закрыть":"Close"} onClick={()=>onSelectLine(null)}><X size={16}/></button>
+      </div>
+      <strong>{selectedLine.side==="support"?(ru?"Линия опоры":"Pivot support"):(ru?"Линия сопротивления":"Pivot resistance")}</strong>
+      <p>{ru?"Построена ровно через два подтверждённых swing-экстремума, а не произвольно. Продолжение линии — геометрическая проекция, не прогноз цены.":
+        "Drawn through two confirmed swing pivots. Its extension is geometric, not a price forecast."}</p>
+      <div className="v2-inspector-facts">
+        <span>{ru?"Точка A":"Anchor A"}<b>{fmt(selectedLine.anchors[0].price)} · #{selectedLine.anchors[0].index}</b></span>
+        <span>{ru?"Точка B":"Anchor B"}<b>{fmt(selectedLine.anchors[1].price)} · #{selectedLine.anchors[1].index}</b></span>
+        <span>{ru?"Касаний":"Pivot touches"}<b>{selectedLine.touches}</b></span>
+        <span>{ru?"Наклон за свечу":"Slope / bar"}<b>{fmt(selectedLine.slopePerBar)}</b></span>
+        <span>{ru?"Состояние":"Status"}<b>{selectedLine.status==="ACTIVE"?(ru?"Действует":"Active"):(ru?"Нарушена":"Broken")}</b></span>
+      </div>
+      {selectedLine.status==="BROKEN"&&<small>{ru?"Нарушение подтверждено двумя закрытиями за линией с допуском ATR.":"Broken only after two closes beyond the ATR-adjusted line."}</small>}
+    </section>}
     {selected && g && <section className="v2-inspector" aria-label={ru?"Причина уровня":"Level evidence"}>
       <div className="v2-inspector-title">
         <span>{selected.kind==="support"?(ru?"ПОЧЕМУ ЗДЕСЬ ПОДДЕРЖКА":"WHY THIS SUPPORT"):(ru?"ПОЧЕМУ ЗДЕСЬ СОПРОТИВЛЕНИЕ":"WHY THIS RESISTANCE")}</span>
@@ -251,6 +302,7 @@ export function VetoChartsExperience() {
   const [reload,setReload]=useState(0);
   const [replay,setReplay]=useState<number|null>(null);
   const [selectedId,setSelectedId]=useState<string|null>(null);
+  const [selectedLineId,setSelectedLineId]=useState<string|null>(null);
   const [layers,setLayers]=useState<Layer[]>(["levels"]);
   const [visibleBars,setVisibleBars]=useState(140);
   const [focus,setFocus]=useState(false);
@@ -280,6 +332,8 @@ export function VetoChartsExperience() {
   const result=useMemo(()=>analyzeAutoChart(historical.candles,interval,historical.asOf),
     [historical.candles,historical.asOf,interval]);
   const ready=!current.pending&&!current.failed&&result.status==="READY";
+  const structure=useMemo(()=>analyzeChartStructure(result),[result]);
+  const selectedLine=structure.trendlines.find(l=>l.id===selectedLineId)??null;
   const replaying=replay!=null;
   const levels=useMemo(()=>[...result.supports,...result.resistances].sort((a,b)=>
     Math.abs(a.price-(result.latestPrice??0))-Math.abs(b.price-(result.latestPrice??0))),[result]);
@@ -320,8 +374,8 @@ export function VetoChartsExperience() {
         (ru?". Индикаторы не дают объективной вероятности прибыльной сделки.":". No calibrated probability of profit is implied."),
       side:"neutral",level:null},
   ]:[];
-  const chooseSymbol=(newSymbol:SymbolName)=>{setSymbol(newSymbol);setReplay(null);setSelectedId(null);};
-  const chooseInterval=(newInterval:AutoChartInterval)=>{setIntervalValue(newInterval);setReplay(null);setSelectedId(null);};
+  const chooseSymbol=(newSymbol:SymbolName)=>{setSymbol(newSymbol);setReplay(null);setSelectedId(null);setSelectedLineId(null);};
+  const chooseInterval=(newInterval:AutoChartInterval)=>{setIntervalValue(newInterval);setReplay(null);setSelectedId(null);setSelectedLineId(null);};
   const chooseStory=(story:Story)=>setSelectedId(story.level?levelId(story.level):null);
   const exportPayload=()=>({
     schema:"veto-charts-observed-research-v2",venue:"Hyperliquid",symbol,interval,
@@ -331,6 +385,7 @@ export function VetoChartsExperience() {
     captured_at:new Date().toISOString(),status:result.status,not_trading_advice:true,
     ema_direction:result.direction,rsi14:result.rsi14,atr14:result.atr14,
     supports:result.supports,resistances:result.resistances,fibonacci:result.fibonacci,
+    structure,
     candles:result.rows,disclaimer:"Exported from client. Not an immutable server-signed prediction ledger.",
   });
   function download(){
@@ -349,9 +404,10 @@ export function VetoChartsExperience() {
   const canReplay=replayMax>=64&&!current.failed&&!current.pending;
   const toggleReplay=()=>{
     setSelectedId(null);
+    setSelectedLineId(null);
     setReplay(replay===null?Math.max(60,Math.floor(replayMax*.75)):null);
   };
-  const stepReplay=(delta:number)=>{setSelectedId(null);setReplay(p=>Math.max(59,Math.min(replayMax,(p??replayMax)+delta)));};
+  const stepReplay=(delta:number)=>{setSelectedId(null);setSelectedLineId(null);setReplay(p=>Math.max(59,Math.min(replayMax,(p??replayMax)+delta)));};
 
   return <div className={"v2-app"+(focus?" v2-focus":"")}>
     <header className="v2-header">
@@ -419,14 +475,16 @@ export function VetoChartsExperience() {
           </div>
           <div className="v2-layerbar">
             <span>{ru?"НА СЛОЯХ":"OVERLAYS"}</span>
-            {(["levels","ema","fibonacci","pivots"] as Layer[]).map(layer=><button type="button" key={layer}
+            {(["levels","ema","fibonacci","pivots","trendlines","structure"] as Layer[]).map(layer=><button type="button" key={layer}
               aria-pressed={layers.includes(layer)} onClick={()=>setLayers(cur=>
                 cur.includes(layer)?cur.filter(v=>v!==layer):[...cur,layer])}>
               {layers.includes(layer)&&<Check size={11}/>}
-              {layer==="levels"?(ru?"Уровни":"Levels"):layer==="pivots"?(ru?"Экстремумы":"Pivots"):layer==="fibonacci"?"Fibonacci":"EMA 20/50"}
+              {layer==="levels"?(ru?"Уровни":"Levels"):layer==="pivots"?(ru?"Экстремумы":"Pivots"):layer==="fibonacci"?"Fibonacci":layer==="trendlines"?(ru?"Трендовые":"Trendlines"):layer==="structure"?"BOS / Shift":"EMA 20/50"}
             </button>)}
           </div>
-          <ChartStage result={result} selected={selected} select={(level)=>setSelectedId(level?levelId(level):null)}
+          <ChartStage result={result} selected={selected} structure={structure} selectedLine={selectedLine}
+            onSelectLine={(line)=>{setSelectedLineId(line?.id??null);if(line)setSelectedId(null);}}
+            select={(level)=>{setSelectedId(level?levelId(level):null);if(level)setSelectedLineId(null);}}
             hide={()=>setSelectedId(null)} overlays={layers} count={visibleBars} ru={ru}
             waiting={current.pending} focus={focus}/>
           <div className="v2-travel">
@@ -451,14 +509,17 @@ export function VetoChartsExperience() {
           onClick={()=>setChatDrawerOpen(false)}/>}
         {!focus&&<VetoChartsIntelligencePanel
           ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
-          selectedId={selectedId} stories={stories} replaying={replaying} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
+          selectedId={selectedId} stories={stories} structure={structure} selectedLineId={selectedLineId}
+          onSelectTrendline={(line)=>{setLayers(cur=>cur.includes("trendlines")?cur:[...cur,"trendlines"]);setSelectedLineId(line.id);setSelectedId(null);}}
+          onShowStructure={()=>setLayers(cur=>cur.includes("structure")?cur:[...cur,"structure"])}
+          replaying={replaying} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
           onNavigateSymbol={(next)=>{
             chooseSymbol(next);
             if(typeof window!=="undefined") window.requestAnimationFrame(()=>
               document.querySelector(".v2-plot-column")?.scrollIntoView({block:"start",behavior:"smooth"})
             );
           }}
-          onSelectLevel={(level)=>setSelectedId(level?levelId(level):null)}
+          onSelectLevel={(level)=>{setSelectedId(level?levelId(level):null);if(level)setSelectedLineId(null);}}
           onAction={(action)=>{
             if(action==="highlight_support") {
               setLayers(current=>current.includes("levels")?current:[...current,"levels"]);
