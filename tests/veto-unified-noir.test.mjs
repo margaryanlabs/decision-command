@@ -94,6 +94,11 @@ test("mobile has four reachable quick links, one real drawer, and no duplicate a
   assert.match(shell, /PRIMARY_NAV\.slice\(0, 4\)/);
   assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-4"/);
   assert.match(shell, /onClick=\{\(\) => setMobileNav\(true\)\}/);
+  assert.match(shell, /className="veto-mobile-drawer flex h-\[100dvh\]/);
+  assert.match(shell, /flex-col overflow-hidden border-white/);
+  assert.match(shell, /shrink-0 items-center border-b border-white/);
+  assert.match(shell, /overflow-y-auto px-2\.5 py-5/);
+
   assert.match(shell, /<SidebarBody[\s\S]*?onNavigate=\{\(\) => setMobileNav\(false\)\}/);
   assert.match(css, /data-veto-space="now"\] \.veto-topbar \.veto-mobile-asset \{display:none\}/);
   assert.match(css, /env\(safe-area-inset-bottom/);
