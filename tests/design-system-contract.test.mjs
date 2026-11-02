@@ -742,7 +742,7 @@ test("Authenticated mobile VETO has four core destinations and functional More d
   const nav = root("src/components/shell/nav.ts");
   assert.match(shell, /const mobileTabs = authenticated \? PRIMARY_NAV\.slice\(0, 4\) : PUBLIC_NAV/);
   assert.match(shell, /const mobileMoreActive = authenticated && !mobileTabs\.some/);
-  assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-3"/);
+  assert.match(shell, /authenticated \? "grid-cols-5" : "grid-cols-4"/);
   assert.match(shell, /className="veto-mobile-drawer w-72/);
   assert.match(shell, /onClick=\{\(\) => setMobileNav\(true\)\}/);
   assert.match(shell, /aria-expanded=\{mobileNav\}/);
@@ -750,7 +750,7 @@ test("Authenticated mobile VETO has four core destinations and functional More d
   assert.match(shell, /className=\{cn\(\s*"veto-mobile-more/);
   assert.match(shell, /Открыть все разделы VETO/);
   const core = nav.slice(nav.indexOf("export const PRIMARY_NAV"),nav.indexOf("export const PUBLIC_NAV"));
-  const destinations = ["/app","/markets","/portfolio","/bots"].map(p=>core.indexOf('to: "'+p+'"'));
+  const destinations = ["/app","/markets","/eye","/research-terminal","/academy","/portfolio"].map(p=>core.indexOf('to: "'+p+'"'));
   assert.ok(destinations.every((n,i)=>n>=0 && (i===0 || n>destinations[i-1])));
   assert.match(nav, /to: "\/paper-trading"/);
   assert.match(nav, /to: "\/research-terminal"/);
