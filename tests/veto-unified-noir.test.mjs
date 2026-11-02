@@ -115,6 +115,20 @@ test("mobile has four reachable quick links, one real drawer, and no duplicate a
   assert.match(css, /env\(safe-area-inset-bottom/);
 });
 
+test("public six-space More drawer closes on navigation, Escape and outside taps", () => {
+  assert.match(publicNav, /const desktopMoreRef = useRef<HTMLDetailsElement>\(null\)/);
+  assert.match(publicNav, /const mobileMoreRef = useRef<HTMLDetailsElement>\(null\)/);
+  assert.match(publicNav, /ref=\{desktopMoreRef\}/);
+  assert.match(publicNav, /ref=\{mobileMoreRef\}/);
+  assert.match(publicNav, /\}, \[pathname\]\)/);
+  assert.match(publicNav, /event\.key === "Escape"/);
+  assert.match(publicNav, /document\.addEventListener\("pointerdown", onOutsidePointer\)/);
+  assert.match(publicNav, /document\.removeEventListener\("pointerdown", onOutsidePointer\)/);
+  assert.equal((publicNav.match(/trackNav\(item\.key\); closeMore\(\);/g) ?? []).length, 2);
+  assert.match(publicNav, /min-\[1440px\]:flex/);
+  assert.match(publicNav, /min-\[1440px\]:hidden/);
+});
+
 test("Academy-inspired palette is centralized, reduced-motion and light-theme aware", () => {
   assert.match(academy, /bg-\[#050607\]/);
   assert.match(academy, /#ff553d/);
