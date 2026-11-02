@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Globe2, Menu, Radio } from "lucide-react";
 import "./public-nav-v2.css";
+import "./veto-public-unified-noir.css";
 import { Wordmark } from "@/components/shared/logo";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
@@ -33,12 +34,12 @@ export function PublicNav() {
     { to: "/live", label: "VETO NOW", key: "veto_now" },
     { to: "/markets", label: copy.markets, key: "markets" },
     { to: "/eye", label: "VETO Eye", key: "public_eye" },
-    { to: "/app", label: ru ? "Мой VETO" : "My VETO", key: "my_veto" },
     { to: "/research-terminal", label: ru ? "Исследования" : "Research", key: "research_terminal" },
     { to: "/academy", label: ru ? "Академия" : "Academy", key: "academy" },
-    { to: "/data", label: ru ? "Данные" : "Data", key: "data_observatory" },
+    { to: "/app", label: ru ? "Мой VETO" : "My VETO", key: "my_veto" },
   ] as const;
   const additional = [
+    { to: "/data", label: ru ? "Данные" : "Data", key: "data_observatory" },
     { to: "/risk-check", label: ru ? "Проверить риск сделки" : "Free Risk Check", key: "free_risk_check" },
     { to: "/experience-lab", label: ru ? "Попробовать VETO" : "Try VETO / Experience Lab", key: "experience_lab" },
     { to: "/explore", label: ru ? "Карта VETO" : "Explore VETO", key: "visual_explorer" },
