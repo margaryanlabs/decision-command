@@ -20,6 +20,8 @@ test("routes Russian and English questions to grounded intents", () => {
   assert.equal(classifyChartQuestion("show fibonacci"), "fibonacci");
   assert.equal(classifyChartQuestion("replay history"), "history");
   assert.equal(classifyChartQuestion("trend EMA"), "structure");
+  assert.equal(classifyChartQuestion("Что изменилось?"), "delta");
+  assert.equal(classifyChartQuestion("What changed?"), "delta");
 });
 test("support and resistance answer references observed levels and produces action", () => {
   const result = answerChartQuestion("Где ближайшая поддержка?", base, "BTC", "4h", true);
@@ -31,6 +33,13 @@ test("support and resistance answer references observed levels and produces acti
   assert.match(other.title, /111/);
   assert.ok(other.lines.some(v => v.includes("3")));
 });
+test("decision delta can be opened from an evidence question", () => {
+  const answer=answerChartQuestion("Что изменилось?",base,"BTC","4h",true);
+  assert.equal(answer.action,"show_delta");
+  assert.equal(answer.intent,"delta");
+  assert.equal(answer.evidence.status,"READY");
+});
+
 test("rejects stale snapshot instead of claiming live confidence", () => {
   const stale = answerChartQuestion("Buy now? Show support", { ...base, status: "STALE" }, "ETH", "1h", true);
   assert.equal(stale.action, null);

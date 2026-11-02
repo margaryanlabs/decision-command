@@ -3,9 +3,10 @@ import { AlertTriangle, ArrowUpRight, BrainCircuit, Clock3, Save, Send, ShieldCh
 import type { AutoChartInterval, AutoChartLevel, AutoChartResult } from "@/domain/auto-chart-analysis";
 import { answerChartQuestion, type ChartAssistantAction, type ChartAnswer } from "@/domain/veto-charts-assistant";
 import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
+import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
 import "./veto-charts-intelligence-panel.css";
 
-type Tab = "observations" | "radar" | "ask" | "scenarios" | "memory";
+type Tab = "observations" | "radar" | "delta" | "ask" | "scenarios" | "memory";
 export type ChartStory = {
   id: string; label: string; title: string; explanation: string;
   side: "neutral" | "support" | "resistance"; level: AutoChartLevel | null;
@@ -23,6 +24,7 @@ const SUGGESTIONS = [
   { ru: "Покажи условные сценарии", en: "Show conditional scenarios" },
   { ru: "Включи Fibonacci", en: "Enable Fibonacci" },
   { ru: "Открой Time Machine", en: "Open Time Machine" },
+  { ru: "Что изменилось?", en: "What changed?" },
 ];
 const fmt = (value: number | null) => value == null ? "—" :
   new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : value < 100 ? 3 : 2 }).format(value);
@@ -71,7 +73,8 @@ export function VetoChartsIntelligencePanel({
     const answer = answerChartQuestion(q, result, symbol, interval, ru);
     setMessages((previous) => [...previous.slice(-6), { question: q, answer }]);
     setInput("");
-    if (answer.action) onAction(answer.action);
+    if (answer.action === "show_delta") setTab("delta");
+    else if (answer.action) onAction(answer.action);
   };
 
   function saveObservation() {
@@ -97,13 +100,13 @@ export function VetoChartsIntelligencePanel({
     catch { setStorageReady(false); }
   }
 
-  const suggestions = ru ? ["Обзор", "Радар", "Спросить", "Сценарии", "Память"] :
-    ["Insights", "Radar", "Ask VETO", "Scenarios", "Memory"];
+  const suggestions = ru ? ["Обзор", "Радар", "Изменения", "Спросить", "Сценарии", "Память"] :
+    ["Insights", "Radar", "Delta", "Ask VETO", "Scenarios", "Memory"];
   const titles = ru ? {
-    observations: "Что важно сейчас", radar: "Рынки под наблюдением", ask: "Спроси о графике",
+    observations: "Что важно сейчас", radar: "Рынки под наблюдением", delta: "Что изменилось", ask: "Спроси о графике",
     scenarios: "Условия изменения", memory: "Память рынка",
   } : {
-    observations: "What matters now", radar: "Markets in focus", ask: "Interrogate this chart",
+    observations: "What matters now", radar: "Markets in focus", delta: "Decision Delta", ask: "Interrogate this chart",
     scenarios: "Conditional scenarios", memory: "Market memory",
   };
   const questionContextChanged = (answer: ChartAnswer) =>
@@ -113,14 +116,14 @@ export function VetoChartsIntelligencePanel({
   return <aside id="veto-charts-intelligence-panel" className={"v2-rail v3-intelligence"+(drawerOpen?" v3-drawer-open":"")} aria-label="VETO Intelligence">
     {drawerOpen&&<button className="v3-drawer-close" type="button" onClick={onClose} aria-label={ru?"Закрыть чат":"Close assistant"}><X size={18}/></button>}
     <div className="v3-tabs" role="tablist" aria-label="VETO Intelligence">
-      {(["observations","radar","ask","scenarios","memory"] as Tab[]).map((name, index) =>
+      {(["observations","radar","delta","ask","scenarios","memory"] as Tab[]).map((name, index) =>
         <button key={name} type="button" role="tab" aria-selected={tab===name}
           onClick={() => setTab(name)}>{name==="ask"&&<BrainCircuit size={13}/>}
           {name==="memory"&&<Clock3 size={13}/>}
           {suggestions[index]}</button>)}
     </div>
     <div className="v2-rail-head"><div>
-      <span>VETO / {tab === "ask" ? "EVIDENCE ASSISTANT" : tab === "radar" ? "MARKET RADAR" : tab === "scenarios" ? "CONDITIONAL MAP" : tab === "memory" ? "LOCAL OBSERVATIONS" : "OBSERVATION STREAM"}</span>
+      <span>VETO / {tab === "ask" ? "EVIDENCE ASSISTANT" : tab === "radar" ? "MARKET RADAR" : tab === "delta" ? "DECISION DELTA" : tab === "scenarios" ? "CONDITIONAL MAP" : tab === "memory" ? "LOCAL OBSERVATIONS" : "OBSERVATION STREAM"}</span>
       <h2>{titles[tab]}</h2>
     </div><span className="v2-rail-count">{tab==="observations" ? String(stories.length).padStart(2,"0") : tab==="memory" ? String(saved.length).padStart(2,"0") : "V3"}</span></div>
     {tab==="observations" && <>
@@ -142,6 +145,8 @@ export function VetoChartsIntelligencePanel({
     </>}
     {tab==="radar"&&<VetoChartsMarketRadar ru={ru} interval={interval} activeSymbol={symbol}
       onSelectSymbol={(next)=>{ onNavigateSymbol(next); onClose(); }}/> }
+    {tab==="delta" && <VetoChartsDecisionDelta ru={ru} result={result} interval={interval}
+      ready={ready} onSelectLevel={onSelectLevel}/> }
     {tab==="ask" && <>
       <div className="v3-assistant-intro">
         <BrainCircuit size={18}/>
