@@ -23,7 +23,8 @@ type MarketSnapshot = {
   key: string; pending: boolean; failed: boolean; rows: Candle[]; fetchedAt: number;
 };
 const EMPTY: MarketSnapshot = { key: "", pending: true, failed: false, rows: [], fetchedAt: 0 };
-const STAGE = { left: 45, right: 1300, top: 38, bottom: 564, volumeTop: 614, volumeBottom: 670 };
+const DESKTOP_STAGE = { left: 45, right: 1300, top: 38, bottom: 564, volumeTop: 614, volumeBottom: 670 };
+const MOBILE_STAGE = { left: 16, right: 407, top: 27, bottom: 452, volumeTop: 488, volumeBottom: 531 };
 const HIGHLIGHT = { support: "#a2b7b1", resistance: "#ff846b" };
 
 const fmt = (number: number | null | undefined) => {
@@ -47,7 +48,7 @@ type Geometry = {
   axes: number[];
   path: (values: Array<number | null>) => string;
 };
-function chartGeometry(result: AutoChartResult, count: number): Geometry | null {
+function chartGeometry(result: AutoChartResult, count: number, stage: typeof DESKTOP_STAGE): Geometry | null {
   const rows = result.rows.slice(-count);
   if (rows.length < 2) return null;
   const start = result.rows.length - rows.length;
@@ -59,11 +60,11 @@ function chartGeometry(result: AutoChartResult, count: number): Geometry | null 
   const middle = (rangeMax + rangeMin) / 2;
   const low = middle - span / 2;
   const high = middle + span / 2;
-  const dx = STAGE.right - STAGE.left;
-  const x = (index: number) => STAGE.left + (index - start + .5) * dx / rows.length;
-  const y = (price: number) => STAGE.top + (high - price) * (STAGE.bottom - STAGE.top) / (high - low);
+  const dx = stage.right - stage.left;
+  const x = (index: number) => stage.left + (index - start + .5) * dx / rows.length;
+  const y = (price: number) => stage.top + (high - price) * (stage.bottom - stage.top) / (high - low);
   const maxVol = Math.max(...rows.map((c) => c.volume), 1);
-  const volume = (value: number) => STAGE.volumeBottom - value / maxVol * (STAGE.volumeBottom - STAGE.volumeTop);
+  const volume = (value: number) => stage.volumeBottom - value / maxVol * (stage.volumeBottom - stage.volumeTop);
   const path = (values: Array<number | null>) => values.slice(start).map((p, i) =>
     p == null ? "" : ((i === 0 || values[start + i - 1] == null) ? "M" : "L") +
       x(start + i).toFixed(2) + " " + y(p).toFixed(2)).join(" ");
@@ -96,7 +97,15 @@ function ChartStage({
   hide: () => void;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  const g = useMemo(() => chartGeometry(result, count), [result, count]);
+  const [mobile,setMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width:640px)").matches);
+  useEffect(()=>{
+    const query=window.matchMedia("(max-width:640px)");
+    const onChange=()=>setMobile(query.matches);
+    query.addEventListener("change",onChange);
+    return ()=>query.removeEventListener("change",onChange);
+  },[]);
+  const stage = mobile ? MOBILE_STAGE : DESKTOP_STAGE;
+  const g = useMemo(() => chartGeometry(result, count, stage), [result, count, stage]);
   const allLevels = [...result.supports, ...result.resistances];
   const hovered = hover == null ? null : result.rows[hover];
   const latest = result.rows.at(-1);
@@ -111,9 +120,9 @@ function ChartStage({
   function move(event: PointerEvent<SVGSVGElement>) {
     if (!g) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const at = (event.clientX - rect.left) / rect.width * 1440;
-    if (at < STAGE.left || at > STAGE.right) { setHover(null); return; }
-    const index = g.start + Math.floor((at - STAGE.left) / (STAGE.right - STAGE.left) * g.rows.length);
+    const at = (event.clientX - rect.left) / rect.width * (mobile?520:1440);
+    if (at < stage.left || at > stage.right) { setHover(null); return; }
+    const index = g.start + Math.floor((at - stage.left) / (stage.right - stage.left) * g.rows.length);
     setHover(Math.max(g.start, Math.min(result.rows.length - 1, index)));
   }
 
@@ -123,31 +132,31 @@ function ChartStage({
         (ru?"Нет полной проверенной истории":"Verified history unavailable")}</strong>
       <span>{ru?"При недоступности данных VETO не показывает вымышленные котировки.":
         "No invented prices will be substituted for unavailable exchange data."}</span></div>}
-    {g && <div className="v2-chart-scroll"><svg viewBox="0 0 1440 710" className="v2-chart-svg"
+    {g && <div className="v2-chart-scroll"><svg viewBox={mobile?"0 0 520 573":"0 0 1440 710"} className="v2-chart-svg"
       onPointerMove={move} onPointerLeave={() => setHover(null)}
       aria-label={ru?"Свечной график и объяснимые уровни":"Candlestick chart and explainable price levels"}>
       <defs>
-        <clipPath id="v2Clip"><rect x={STAGE.left} y={STAGE.top} width={STAGE.right - STAGE.left} height={STAGE.bottom - STAGE.top}/></clipPath>
+        <clipPath id="v2Clip"><rect x={stage.left} y={stage.top} width={stage.right - stage.left} height={stage.bottom - stage.top}/></clipPath>
       </defs>
       {g.axes.map((price, i) => <g key={i}>
-        <line x1={STAGE.left} x2={STAGE.right} y1={g.y(price)} y2={g.y(price)} stroke="#f4f4f4" opacity=".065" strokeDasharray="3 9"/>
-        <text x="1314" y={g.y(price)+4} fill="#737a82" fontSize="13" fontFamily="monospace">{fmt(price)}</text>
+        <line x1={stage.left} x2={stage.right} y1={g.y(price)} y2={g.y(price)} stroke="#f4f4f4" opacity=".065" strokeDasharray="3 9"/>
+        <text x={stage.right+9} y={g.y(price)+4} fill="#a19b9b" fontSize={mobile?15:13} fontFamily="monospace">{fmt(price)}</text>
       </g>)}
-      {Array.from({ length: 9 }, (_, i) => {
-        const idx = g.start + Math.floor(i * (g.rows.length - 1) / 8);
+      {Array.from({ length: mobile?4:9 }, (_, i) => {
+        const idx = g.start + Math.floor(i * (g.rows.length - 1) / (mobile?3:8));
         const candle = result.rows[idx];
         if (!candle) return null;
         return <g key={idx}>
-          <line x1={g.x(idx)} x2={g.x(idx)} y1={STAGE.top} y2={STAGE.volumeBottom}
+          <line x1={g.x(idx)} x2={g.x(idx)} y1={stage.top} y2={stage.volumeBottom}
             stroke="#f4f4f4" opacity=".045"/>
-          <text x={g.x(idx)} y="698" fontSize="11" textAnchor="middle" fill="#6d737a">
+          <text x={g.x(idx)} y={mobile?564:698} fontSize={mobile?15:11} textAnchor="middle" fill="#6d737a">
             {new Date(candle.openTime).toLocaleDateString(ru?"ru-RU":"en-US",{month:"short",day:"numeric",timeZone:"UTC"})}
           </text>
         </g>;
       })}
       <g clipPath="url(#v2Clip)">
-        {overlays.includes("fibonacci") && result.fibonacci.filter((f)=>g.y(f.price)>=STAGE.top&&g.y(f.price)<=STAGE.bottom).map((f)=><g key={f.ratio}>
-          <line x1={STAGE.left} x2={STAGE.right} y1={g.y(f.price)} y2={g.y(f.price)} stroke="#b1a6a1" strokeOpacity=".35" strokeDasharray="3 10"/>
+        {overlays.includes("fibonacci") && result.fibonacci.filter((f)=>g.y(f.price)>=stage.top&&g.y(f.price)<=stage.bottom).map((f)=><g key={f.ratio}>
+          <line x1={stage.left} x2={stage.right} y1={g.y(f.price)} y2={g.y(f.price)} stroke="#b1a6a1" strokeOpacity=".35" strokeDasharray="3 10"/>
           <text x="55" y={g.y(f.price)-5} fill="#8d8683" fontSize="11">FIB {(f.ratio*100).toFixed(1)}</text>
         </g>)}
         {overlays.includes("ema") && <g fill="none">
@@ -174,11 +183,11 @@ function ChartStage({
           <circle cx={g.x(p.index)} cy={g.y(p.price)} r="4" fill="#ffe1da"/>
         </g>)}
         {hover != null && hovered && <g pointerEvents="none">
-          <line x1={g.x(hover)} x2={g.x(hover)} y1={STAGE.top} y2={STAGE.bottom} stroke="#ededee" opacity=".3" strokeDasharray="4 5"/>
+          <line x1={g.x(hover)} x2={g.x(hover)} y1={stage.top} y2={stage.bottom} stroke="#ededee" opacity=".3" strokeDasharray="4 5"/>
           <circle cx={g.x(hover)} cy={g.y(hovered.close)} r="3" fill="#fff"/>
         </g>}
       </g>
-      {overlays.includes("levels") && allLevels.filter((level)=>g.y(level.price)>STAGE.top+13&&g.y(level.price)<STAGE.bottom-13).map((level)=>{
+      {overlays.includes("levels") && allLevels.filter((level)=>g.y(level.price)>stage.top+13&&g.y(level.price)<stage.bottom-13).map((level)=>{
         const active=selected!=null&&levelId(selected)===levelId(level);
         const labelY=g.y(level.price), resistance=level.kind==="resistance";
         const color=HIGHLIGHT[level.kind];
@@ -188,32 +197,32 @@ function ChartStage({
           className={"v2-level"+(active?" v2-active":"")}
           onClick={()=>select(active?null:level)}
           onKeyDown={(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();select(active?null:level);}}}>
-          <line x1={STAGE.left} x2={STAGE.right} y1={labelY} y2={labelY} stroke="transparent" strokeWidth="24"/>
-          <line x1={STAGE.left} x2={STAGE.right} y1={labelY} y2={labelY}
+          <line x1={stage.left} x2={stage.right} y1={labelY} y2={labelY} stroke="transparent" strokeWidth="24"/>
+          <line x1={stage.left} x2={stage.right} y1={labelY} y2={labelY}
             stroke={color} strokeWidth={active?2.1:1} strokeOpacity={active?1:.57}
             strokeDasharray={level.touches<2?"5 8":undefined}/>
-          <rect x={resistance?1014:940} y={labelY-21} rx="7" width={resistance?263:228} height="42"
+          <rect x={mobile?stage.right-139:resistance?1014:940} y={labelY-(mobile?17:21)} rx="7" width={mobile?138:resistance?263:228} height={mobile?34:42}
             fill={active?"#32211e":"#16191d"} stroke={color} strokeOpacity={active?".95":".5"}/>
-          <circle cx={resistance?1032:958} cy={labelY} r="4" fill={color}/>
-          <text x={resistance?1044:972} y={labelY+4} fontSize="11" fill={color} fontFamily="monospace">
-            {label} · {fmt(level.price)}
+          <circle cx={mobile?stage.right-122:resistance?1032:958} cy={labelY} r="4" fill={color}/>
+          <text x={mobile?stage.right-111:resistance?1044:972} y={labelY+4} fontSize={mobile?15:11} fill={color} fontFamily="monospace">
+            {mobile?(resistance?"R ":"S ")+fmt(level.price):label+" · "+fmt(level.price)}
           </text>
-          <text x={resistance?1258:1150} y={labelY+4} fontSize="10" textAnchor="end" fill="#a9a9a9">↗</text>
+          {!mobile && <text x={resistance?1258:1150} y={labelY+4} fontSize="10" textAnchor="end" fill="#a9a9a9">↗</text>}
         </g>;
       })}
       {latest && <g>
-        <line x1={STAGE.left} x2={STAGE.right} y1={g.y(latest.close)} y2={g.y(latest.close)}
+        <line x1={stage.left} x2={stage.right} y1={g.y(latest.close)} y2={g.y(latest.close)}
           stroke="#f2f2f2" strokeOpacity=".32" strokeDasharray="3 7"/>
-        <rect x="1303" y={g.y(latest.close)-16} width="128" height="32" rx="5" fill="#f5f1ed"/>
-        <text x="1367" y={g.y(latest.close)+5} textAnchor="middle" fontFamily="monospace" fontWeight="bold"
-          fontSize="14" fill="#151313">{fmt(latest.close)}</text>
+        <rect x={stage.right+3} y={g.y(latest.close)-(mobile?15:16)} width={(mobile?520:1440)-stage.right-8} height={mobile?30:32} rx="5" fill="#f5f1ed"/>
+        <text x={(stage.right+(mobile?520:1440)-5)/2} y={g.y(latest.close)+5} textAnchor="middle" fontFamily="monospace" fontWeight="bold"
+          fontSize={mobile?15:14} fill="#151313">{fmt(latest.close)}</text>
       </g>}
-      <line x1={STAGE.left} x2={STAGE.right} y1="595" y2="595" stroke="#f7f7f7" strokeOpacity=".09"/>
-      <text x={STAGE.left} y="607" fill="#7b7777" fontSize="10" letterSpacing="2.6">VOLUME / OBSERVED</text>
+      <line x1={stage.left} x2={stage.right} y1={stage.volumeTop-13} y2={stage.volumeTop-13} stroke="#f7f7f7" strokeOpacity=".09"/>
+      <text x={stage.left} y={stage.volumeTop-2} fill="#a29a98" fontSize={mobile?12:10} letterSpacing="2">VOLUME / OBSERVED</text>
       {g.rows.map((c,j)=>{
         const up=c.close>=c.open;const index=g.start+j;
         return <rect key={c.openTime} x={g.x(index)-g.barWidth/2} y={g.volume(c.volume)}
-          width={g.barWidth} height={STAGE.volumeBottom-g.volume(c.volume)}
+          width={g.barWidth} height={stage.volumeBottom-g.volume(c.volume)}
           fill={up?"#797d80":"#bf6155"} opacity=".5"/>;
       })}
     </svg></div>}
@@ -251,7 +260,8 @@ export function VetoChartsExperience() {
   const [replay,setReplay]=useState<number|null>(null);
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [layers,setLayers]=useState<Layer[]>(["levels"]);
-  const [visibleBars,setVisibleBars]=useState(140);
+  const [visibleBars,setVisibleBars]=useState(() => typeof window!=="undefined" && window.matchMedia("(max-width:640px)").matches?58:140);
+  const [layersOpen,setLayersOpen]=useState(false);
   const [focus,setFocus]=useState(false);
   const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
   const requestKey=symbol+":"+interval;
@@ -406,13 +416,15 @@ export function VetoChartsExperience() {
               <h1>{ru?"Рынок. Без лишнего.":"Market clarity."}</h1></div>
             <div className="v2-plot-head-right">
               <span className="v2-source-kind">CLOSED OHLCV · READ ONLY</span>
+              <button className="v2-mobile-layer-toggle" type="button" onClick={()=>setLayersOpen(v=>!v)}
+                aria-expanded={layersOpen} aria-controls="v2-layer-controls"><Layers3 size={14}/>{ru?"Слои":"Layers"}</button>
               <div className="v2-zoom" role="group" aria-label={ru?"Масштаб":"Chart zoom"}>
-                {[90,140,240].map(count=><button type="button" key={count} aria-pressed={visibleBars===count}
+                {(typeof window!=="undefined"&&window.matchMedia("(max-width:640px)").matches?[34,58,90]:[90,140,240]).map(count=><button type="button" key={count} aria-pressed={visibleBars===count}
                   onClick={()=>setVisibleBars(count)}>{count}</button>)}
               </div>
             </div>
           </div>
-          <div className="v2-layerbar">
+          <div id="v2-layer-controls" className={"v2-layerbar"+(layersOpen?" v2-layerbar-open":"")}>
             <span>{ru?"НА СЛОЯХ":"OVERLAYS"}</span>
             {(["levels","ema","fibonacci","pivots"] as Layer[]).map(layer=><button type="button" key={layer}
               aria-pressed={layers.includes(layer)} onClick={()=>setLayers(cur=>
@@ -420,6 +432,14 @@ export function VetoChartsExperience() {
               {layers.includes(layer)&&<Check size={11}/>}
               {layer==="levels"?(ru?"Уровни":"Levels"):layer==="pivots"?(ru?"Экстремумы":"Pivots"):layer==="fibonacci"?"Fibonacci":"EMA 20/50"}
             </button>)}
+          </div>
+          <div className="v2-mobile-market-readout" aria-live="polite">
+            <span className="v2-mobile-readout-mark">◈</span>
+            <div>
+              <strong>{ready?direction:(ru?"VETO / ИСТОЧНИК ДАННЫХ":"VETO / DATA SOURCE")}</strong>
+              <p>{ready?(ru?result.supports.length+result.resistances.length+" уровней. Нажмите на линию — покажем основание.":"Tap any level to inspect its evidence."):
+                (ru?"Получаем проверенную историю.":"Waiting for verified market history.")}</p>
+            </div>
           </div>
           <ChartStage result={result} selected={selected} select={(level)=>setSelectedId(level?levelId(level):null)}
             hide={()=>setSelectedId(null)} overlays={layers} count={visibleBars} ru={ru}
