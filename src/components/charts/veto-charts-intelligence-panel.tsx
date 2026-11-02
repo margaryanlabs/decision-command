@@ -53,6 +53,7 @@ export function VetoChartsIntelligencePanel({
           "id" in item && typeof item.id === "string" &&
           "symbol" in item && typeof item.symbol === "string" &&
           "capturedAt" in item && typeof item.capturedAt === "number" &&
+          "lastClosedAt" in item && typeof item.lastClosedAt === "number" &&
           "note" in item && item.note === "LOCAL_ONLY"
         ).slice(0, 12));
       }
