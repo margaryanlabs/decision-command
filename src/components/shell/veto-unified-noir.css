@@ -82,7 +82,7 @@ html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav {
 html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav :is(a,button) {
   color:#aeb2b6;
 }
-html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav :is(a[aria-current="page"],button[data-current="true"]) {
+html:not([data-veto-appearance="light"]) .veto-client-shell .veto-mobile-nav :is(a[data-space-active="true"],button[data-current="true"]) {
   color:#ff917f;
   background:linear-gradient(180deg,rgba(255,85,61,.10),transparent 83%);
 }
@@ -181,6 +181,11 @@ html:not([data-veto-appearance="light"]) .veto-client-shell .my-veto-command-v3 
 .veto-client-shell .my-veto-command-v3 :is(.veto-command-review-lens__toggle,.decision-evidence-command__head a):focus-visible {
   outline:2px solid #ff806a;
   outline-offset:3px;
+}
+/* Parent workspaces are visually highlighted without falsely setting aria-current=page. */
+html[data-veto-appearance="light"] .veto-client-shell .veto-mobile-nav a[data-space-active="true"] {
+  color:#a73929;
+  background:linear-gradient(180deg,rgba(255,85,61,.09),transparent 90%);
 }
 .veto-client-shell .veto-now-masthead {
   display:flex;
