@@ -98,6 +98,11 @@ test("mobile has four reachable quick links, one real drawer, and no duplicate a
   assert.match(shell, /flex-col overflow-hidden border-white/);
   assert.match(shell, /shrink-0 items-center border-b border-white/);
   assert.match(shell, /overflow-y-auto px-2\.5 py-5/);
+  assert.match(shell, /const MOBILE_TAB_CAPTIONS:/);
+  assert.match(shell, /"\/research-terminal": \{ ru: "Наука", en: "Research" \}/);
+  assert.match(shell, /compactMobileTabLabel\(tab\.to, locale, label\)/);
+  assert.match(shell, /aria-label=\{label\}/);
+
 
   assert.match(shell, /<SidebarBody[\s\S]*?onNavigate=\{\(\) => setMobileNav\(false\)\}/);
   assert.match(css, /data-veto-space="now"\] \.veto-topbar \.veto-mobile-asset \{display:none\}/);
