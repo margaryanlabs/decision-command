@@ -52,6 +52,21 @@ const RELEASE = import.meta.env.VITE_VETO_RELEASE?.trim() ?? "";
 const DEPLOY_ENV = import.meta.env.VITE_DEPLOY_ENV?.trim() ?? "";
 const BUILD_AT = import.meta.env.VITE_BUILD_AT?.trim() ?? "";
 
+/** Bottom tabs have shorter visible captions; full locale label stays in aria-label. */
+const MOBILE_TAB_CAPTIONS: Readonly<Record<string, { ru: string; en: string }>> = {
+  "/app": { ru: "Сейчас", en: "Now" },
+  "/markets": { ru: "Рынки", en: "Markets" },
+  "/eye": { ru: "Eye", en: "Eye" },
+  "/research-terminal": { ru: "Наука", en: "Research" },
+  "/academy": { ru: "Учёба", en: "Academy" },
+  "/portfolio": { ru: "Мой VETO", en: "My VETO" },
+};
+
+function compactMobileTabLabel(to: string, locale: Locale, fullLabel: string): string {
+  const caption = MOBILE_TAB_CAPTIONS[to];
+  return caption && (locale === "ru" || locale === "en") ? caption[locale] : fullLabel;
+}
+
 function BuildStamp() {
   const parts = [RELEASE, BUILD_SHA ? `build ${BUILD_SHA}` : "local build", DEPLOY_ENV].filter(
     Boolean,
@@ -599,7 +614,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span className="absolute inset-x-5 top-0 h-px bg-primary shadow-[0_0_12px_var(--primary)]" />
                 )}
                 <tab.icon className="size-5 shrink-0" />
-                <span className="max-w-full truncate">{label}</span>
+                <span className="max-w-full truncate">{compactMobileTabLabel(tab.to, locale, label)}</span>
               </Link>
             );
           })}
