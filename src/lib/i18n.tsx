@@ -40,6 +40,8 @@ export const localeDirection = (locale: Locale): "ltr" | "rtl" => (locale === "a
 type Dict = Record<string, { en: string } & Partial<Record<Locale, string>>>;
 
 const DICT: Dict = {
+  vetoNow: { en: "VETO NOW", ru: "VETO NOW" },
+  academy: { en: "Academy", ru: "Академия" },
   decision: { en: "Decision", ru: "Решение" },
   research: { en: "Research", ru: "Исследования" },
   command: { en: "Command", ru: "Командный центр", es: "Comando", de: "Kommando", fr: "Commande", pt: "Comando", tr: "Komuta", ar: "القيادة", zh: "决策中心", ja: "コマンド", ko: "커맨드", uk: "Командний центр", hi: "कमांड", id: "Komando" },
