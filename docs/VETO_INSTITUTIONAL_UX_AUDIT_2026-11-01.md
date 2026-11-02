@@ -151,6 +151,14 @@ No merge or live execution action is authorized by this document.
 - Expanded `tests/veto-unified-noir.test.mjs` to 7 regression cases (deep links, guest authorization, drawer reachability, role/contrast, quick labels and authentic data components). Updated two legacy nav/design contracts.
 - **Validation scope:** Source-readback invariants passed 20/20 on the revised source at the time of inspection; checks are structural, **not executed TypeScript, browser, or Node test suite**. Preview is still not deployed because the linked Vercel team reached its `api-deployments-free-per-day` limit. Keep release gated.
 
+### Phase 7C — actual recorded mobile menu issues (2026-11-02)
+- Reviewed existing mobile recording of old VETO; its public More menu could obscure the entire viewport. It now has desktop/mobile refs, closes on route navigation, Escape, outside pointerdown and menu-link selection, with cleaned-up event listeners.
+- Public navigation switches from six desktop links to the compact mobile row below 1440px, protecting the RU desktop header from narrow-width overlap.
+- Authenticated mobile quick actions derive directly from the six-space registry: NOW, Markets, Eye, My VETO (formerly Research was fourth). Research/Academy remain reachable in the full drawer, rather than hiding personal portfolio access.
+- Parent-active state for nested asset, model and risk pages is now `data-space-active`; `aria-current="page"` is reserved for actual page routes to avoid misleading accessibility announcements. Both dark and light styles are supported.
+- Expanded `tests/veto-unified-noir.test.mjs` to 8 contract tests; revised older responsive assertions. Latest GitHub source readback confirmed 19/19 targeted invariants (not executed Node/browser tests).
+- Nothing deployed to production. These changes do not modify execution authority, trading models, data access, or authentication.
+
 - **Release gate:** PR #692 stays draft until actual full prebuild tests, browser validation (390px/768px/1440px), guest vs signed-in navigation, and source-outage states pass. No production merge, migrations, live model/runtime or trading engine changes.
 
 ## Acceptance conditions
