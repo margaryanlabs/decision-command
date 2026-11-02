@@ -12,6 +12,12 @@ const academy = read("src/routes/academy.tsx");
 const publicNav = read("src/components/public/public-nav.tsx");
 const publicCss = read("src/components/public/veto-public-unified-noir.css");
 const taxonomy = read("src/domain/veto-workspace-taxonomy.ts");
+const workspaceSurfaces = read("src/components/shared/veto-unified-workspace-surfaces.css");
+const researchTerminal = read("src/components/research/unified-research-terminal.tsx");
+const marketsRoute = read("src/routes/_shell.markets.tsx");
+const portfolioRoute = read("src/routes/_shell.portfolio.tsx");
+const researchRoute = read("src/routes/research-terminal.tsx");
+const eyeRoute = read("src/routes/eye.tsx");
 
 function destinations(registry) {
   const rx = new RegExp("export const " + registry + ": NavItem\\[\\] = \\[([\\s\\S]*?)\\];");
@@ -147,6 +153,39 @@ test("Academy-inspired palette is centralized, reduced-motion and light-theme aw
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /:focus-visible/);
   assert.doesNotMatch(css, /Math\.random|simulated.*signal|fake.*confidence/i);
+});
+
+test("all four independent workspaces load a consistent Academy-derived surface theme", () => {
+  for (const [name, route] of [
+    ["Markets", marketsRoute], ["My VETO", portfolioRoute],
+    ["Research", researchRoute], ["Eye", eyeRoute],
+  ]) {
+    assert.match(route, /import "@\/components\/shared\/veto-unified-workspace-surfaces\.css"/, name);
+  }
+  for (const selector of [
+    '.veto-client-shell[data-veto-space="markets"]',
+    '.veto-client-shell[data-veto-space="my-veto"]',
+    '.veto-research-terminal',
+    '.veto-public-eye-shell',
+  ]) assert.ok(workspaceSurfaces.includes(selector), selector);
+  for (const color of ["#050607", "#f3f3f1", "#ff553d"]) {
+    assert.ok(workspaceSurfaces.includes(color), color);
+  }
+  assert.match(workspaceSurfaces, /html:not\(\[data-veto-appearance="light"\]\)/);
+  assert.match(workspaceSurfaces, /prefers-reduced-motion:reduce/);
+  assert.doesNotMatch(workspaceSurfaces, /display:none|visibility:hidden|fake.*signal|Math\.random/i);
+});
+
+test("Research tablist supports roving focus and arrow/Home/End while retaining deep-link state", () => {
+  assert.match(researchTerminal, /role="tablist"/);
+  assert.match(researchTerminal, /role="tab" aria-selected=\{workspace===row\.id\}/);
+  assert.match(researchTerminal, /tabIndex=\{workspace===row\.id \? 0 : -1\}/);
+  assert.match(researchTerminal, /onKeyDown=\{onResearchTabKeyDown\}/);
+  assert.match(researchTerminal, /nextResearchTab\(workspace, event\.key\)/);
+  assert.match(researchTerminal, /event\.preventDefault\(\)/);
+  assert.match(researchTerminal, /\?\.focus\(\)/);
+  assert.match(researchTerminal, /window\.history\.replaceState/);
+  assert.match(researchTerminal, /role="tabpanel" aria-labelledby=\{"vrt-tab-"/);
 });
 
 test("NOW stays decision-first, with actual DecisionWorkspace and specialist panels intact", () => {
