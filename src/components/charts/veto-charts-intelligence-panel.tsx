@@ -40,7 +40,7 @@ const date = (value: number, ru: boolean) =>
   }) + " UTC";
 
 export function VetoChartsIntelligencePanel({
-  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol, replaying, structure, selectedLineId, onSelectTrendline, onShowStructure, overviewRequest,
+  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol, replaying, structure, selectedLineId, onSelectTrendline, onShowStructure, navigationRequest, onTabChange,
 }: {
   ru: boolean; result: AutoChartResult; symbol: "BTC" | "ETH" | "SOL"; interval: AutoChartInterval;
   ready: boolean; selectedId: string | null; stories: ChartStory[];
@@ -51,13 +51,14 @@ export function VetoChartsIntelligencePanel({
   onAction: (action: ChartAssistantAction) => void;
   drawerOpen: boolean; onClose: () => void;
   replaying: boolean;
-  overviewRequest: number;
+  navigationRequest: { tab:"observations"|"structure"|"scenarios"|"ask"; nonce:number };
+  onTabChange: (tab:Tab) => void;
   onNavigateSymbol: (symbol: "BTC" | "ETH" | "SOL") => void;
 }) {
   const [tab, setTab] = useState<Tab>("observations");
   const [input, setInput] = useState("");
   useEffect(() => { if (drawerOpen) setTab("ask"); }, [drawerOpen]);
-  useEffect(() => { setTab("observations"); }, [overviewRequest]);
+  useEffect(() => { setTab(navigationRequest.tab); }, [navigationRequest]);
   const [messages, setMessages] = useState<Array<{ question: string; answer: ChartAnswer }>>([]);
   const [saved, setSaved] = useState<SavedChart[]>([]);
   const [storageReady, setStorageReady] = useState(false);
@@ -140,7 +141,7 @@ export function VetoChartsIntelligencePanel({
     <div className="v3-tabs" role="tablist" aria-label="VETO Intelligence">
       {(["observations","structure","radar","delta","scenarios","ask","memory"] as Tab[]).map((name, index) =>
         <button key={name} type="button" role="tab" aria-selected={tab===name}
-          onClick={() => setTab(name)}>{name==="ask"&&<BrainCircuit size={13}/>}
+          onClick={() => {setTab(name);onTabChange(name);}}>{name==="ask"&&<BrainCircuit size={13}/>}
           {name==="memory"&&<Clock3 size={13}/>}
           {suggestions[index]}</button>)}
     </div>

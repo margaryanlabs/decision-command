@@ -15,6 +15,7 @@ import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
 import { analyzeChartStructure, type ChartStructure, type EvidenceTrendline } from "@/domain/veto-charts-structure";
 import { VetoChartsIntelligencePanel } from "@/components/charts/veto-charts-intelligence-panel";
 import { VetoChartsVerdictStrip } from "@/components/charts/veto-charts-verdict-strip";
+import { VetoChartsMobileDock, type VetoDockTarget } from "@/components/charts/veto-charts-mobile-dock";
 import { useI18n } from "@/lib/i18n";
 import "./veto-charts-experience.css";
 
@@ -308,7 +309,10 @@ export function VetoChartsExperience() {
   const [visibleBars,setVisibleBars]=useState(140);
   const [focus,setFocus]=useState(false);
   const [chatDrawerOpen,setChatDrawerOpen]=useState(false);
-  const [overviewRequest,setOverviewRequest]=useState(0);
+  const [panelNavigation,setPanelNavigation]=useState<{
+    tab:"observations"|"structure"|"scenarios"|"ask"; nonce:number;
+  }>({tab:"observations",nonce:0});
+  const [dockTarget,setDockTarget]=useState<VetoDockTarget|null>("chart");
   const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
   const requestKey=symbol+":"+interval;
 
@@ -378,6 +382,22 @@ export function VetoChartsExperience() {
   ]:[];
   const chooseSymbol=(newSymbol:SymbolName)=>{setSymbol(newSymbol);setReplay(null);setSelectedId(null);setSelectedLineId(null);};
   const chooseInterval=(newInterval:AutoChartInterval)=>{setIntervalValue(newInterval);setReplay(null);setSelectedId(null);setSelectedLineId(null);};
+  const scrollChart=()=>{
+    if(typeof window!=="undefined")window.requestAnimationFrame(()=>
+      document.querySelector(".v2-plot-column")?.scrollIntoView({block:"start",behavior:"smooth"})
+    );
+    setDockTarget("chart");
+  };
+  const navigateMobile=(destination:VetoDockTarget)=>{
+    setDockTarget(destination);
+    if(destination==="chart"){setChatDrawerOpen(false);scrollChart();return;}
+    if(destination==="ask"){setChatDrawerOpen(true);return;}
+    setChatDrawerOpen(false);
+    setPanelNavigation(current=>({tab:destination,nonce:current.nonce+1}));
+    if(typeof window!=="undefined")window.requestAnimationFrame(()=>
+      document.querySelector("#veto-charts-intelligence-panel")?.scrollIntoView({block:"start",behavior:"smooth"})
+    );
+  };
   const chooseStory=(story:Story)=>setSelectedId(story.level?levelId(story.level):null);
   const exportPayload=()=>({
     schema:"veto-charts-observed-research-v2",venue:"Hyperliquid",symbol,interval,
@@ -462,10 +482,7 @@ export function VetoChartsExperience() {
       {!focus&&<VetoChartsVerdictStrip ru={ru} result={result} structure={structure}
         ready={ready} replaying={replaying} symbol={symbol} interval={interval}
         onInspect={()=>{
-          setOverviewRequest(v=>v+1);
-          if(typeof window!=="undefined")window.requestAnimationFrame(()=>
-            document.querySelector("#veto-charts-intelligence-panel")?.scrollIntoView({block:"start",behavior:"smooth"})
-          );
+          navigateMobile("observations");
         }}/>}
       <section className="v2-product" aria-label="VETO market analysis">
         <div className="v2-plot-column">
@@ -474,7 +491,7 @@ export function VetoChartsExperience() {
               <h1>{ru?"Структура рынка":"Market structure"}</h1></div>
             <div className="v2-plot-head-right">
               <span className="v2-source-kind">CLOSED OHLCV · READ ONLY</span>
-              <button type="button" className="v3-ask-chart" onClick={()=>{setFocus(false);setChatDrawerOpen(true);}}>
+              <button type="button" className="v3-ask-chart" onClick={()=>{setFocus(false);navigateMobile("ask");}}>
                 ✦ {ru?"Спросить VETO":"Ask VETO"}
               </button>
               <div className="v2-zoom" role="group" aria-label={ru?"Масштаб":"Chart zoom"}>
@@ -516,20 +533,23 @@ export function VetoChartsExperience() {
           </div>
         </div>
         {chatDrawerOpen&&<button className="v3-mobile-mask" type="button" aria-label={ru?"Закрыть чат":"Close assistant"}
-          onClick={()=>setChatDrawerOpen(false)}/>}
+          onClick={()=>{setChatDrawerOpen(false);setDockTarget(null);}}/>}
         {!focus&&<VetoChartsIntelligencePanel
           ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
-          selectedId={selectedId} stories={stories} structure={structure} selectedLineId={selectedLineId} overviewRequest={overviewRequest}
-          onSelectTrendline={(line)=>{setLayers(cur=>cur.includes("trendlines")?cur:[...cur,"trendlines"]);setSelectedLineId(line.id);setSelectedId(null);}}
-          onShowStructure={()=>setLayers(cur=>cur.includes("structure")?cur:[...cur,"structure"])}
-          replaying={replaying} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
+          selectedId={selectedId} stories={stories} structure={structure} selectedLineId={selectedLineId} navigationRequest={panelNavigation}
+          onSelectTrendline={(line)=>{setLayers(cur=>cur.includes("trendlines")?cur:[...cur,"trendlines"]);setSelectedLineId(line.id);setSelectedId(null);if(typeof window!=="undefined" && window.matchMedia("(max-width:820px)").matches)scrollChart();}}
+          onShowStructure={()=>{setLayers(cur=>cur.includes("structure")?cur:[...cur,"structure"]);if(typeof window!=="undefined"&&window.matchMedia("(max-width:820px)").matches)scrollChart();}}
+          replaying={replaying} drawerOpen={chatDrawerOpen}
+          onClose={()=>{setChatDrawerOpen(false);setDockTarget(null);}}
+          onTabChange={(next)=>{
+            if(next==="observations"||next==="structure"||next==="scenarios"||next==="ask")setDockTarget(next);
+            else setDockTarget(null);
+          }}
           onNavigateSymbol={(next)=>{
             chooseSymbol(next);
-            if(typeof window!=="undefined") window.requestAnimationFrame(()=>
-              document.querySelector(".v2-plot-column")?.scrollIntoView({block:"start",behavior:"smooth"})
-            );
+            scrollChart();
           }}
-          onSelectLevel={(level)=>{setSelectedId(level?levelId(level):null);if(level)setSelectedLineId(null);}}
+          onSelectLevel={(level)=>{setSelectedId(level?levelId(level):null);if(level){setSelectedLineId(null);if(typeof window!=="undefined"&&window.matchMedia("(max-width:820px)").matches)scrollChart();}}}
           onAction={(action)=>{
             if(action==="highlight_support") {
               setLayers(current=>current.includes("levels")?current:[...current,"levels"]);
@@ -567,5 +587,6 @@ export function VetoChartsExperience() {
         <span>{ru?"Работа с реальными данными при доступном источнике. Подписка Charts не запущена. Результаты не гарантируют доход.":
           "Real source data when available. Charts subscription not launched. No performance claims."}</span></footer>
     </main>
+    {!focus&&<VetoChartsMobileDock ru={ru} active={dockTarget} onNavigate={navigateMobile}/>}
   </div>;
 }
