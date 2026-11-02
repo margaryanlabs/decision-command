@@ -56,7 +56,7 @@ export function PublicNav() {
     <header className="veto-public-nav sticky top-0 z-50 border-b border-white/[.07] bg-[#07090b]/95 backdrop-blur-2xl">
       <div className="veto-public-nav__top mx-auto flex h-[68px] max-w-[1600px] min-w-0 items-center justify-between gap-2 px-4 sm:px-8">
         <Link to="/" onClick={() => trackNav("home")} aria-label="VETO home" className="veto-public-nav__brand shrink-0"><Wordmark size="md" /></Link>
-        <nav className="veto-public-nav__desktop hidden min-w-0 items-center gap-1 xl:flex" aria-label={ru ? "Основная навигация" : "Main navigation"}>
+        <nav className="veto-public-nav__desktop hidden min-w-0 items-center gap-1 min-[1440px]:flex" aria-label={ru ? "Основная навигация" : "Main navigation"}>
           {primary.map((item) => (
             <Link key={item.to} to={item.to} onClick={() => trackNav(item.key)} className="veto-public-nav__link">
               {item.to === "/live" ? <Radio aria-hidden="true" className="size-3.5" /> : null}
@@ -83,7 +83,7 @@ export function PublicNav() {
           </Link>
         </div>
       </div>
-      <nav className="veto-public-nav__mobile mx-auto flex max-w-[1600px] items-center gap-1 border-t border-white/[.055] px-3 py-2 xl:hidden" aria-label={ru ? "Быстрые разделы" : "Quick navigation"}>
+      <nav className="veto-public-nav__mobile mx-auto flex max-w-[1600px] items-center gap-1 border-t border-white/[.055] px-3 py-2 min-[1440px]:hidden" aria-label={ru ? "Быстрые разделы" : "Quick navigation"}>
         {primary.slice(0, 3).map((item) => <Link key={item.to} to={item.to} onClick={() => trackNav(item.key)} className="veto-public-nav__quick">{item.label}</Link>)}
         <details className="veto-public-nav__more veto-public-nav__more--mobile">
           <summary><Menu aria-hidden="true" className="size-4" /><span>{ru ? "Ещё" : "More"}</span></summary>
