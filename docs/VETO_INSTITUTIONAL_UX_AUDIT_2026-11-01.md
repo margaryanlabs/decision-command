@@ -161,6 +161,14 @@ No merge or live execution action is authorized by this document.
 
 - **Release gate:** PR #692 stays draft until actual full prebuild tests, browser validation (390px/768px/1440px), guest vs signed-in navigation, and source-outage states pass. No production merge, migrations, live model/runtime or trading engine changes.
 
+## Phase 8 — Six-space surfaces, accessible research and valid deep links (2026-11-02)
+- A new scoped stylesheet `src/components/shared/veto-unified-workspace-surfaces.css` is loaded by Markets (`/_shell/markets`), My VETO Portfolio, public Research Terminal and VETO Eye. Backgrounds, non-semantic borders, type hierarchy and focus styles converge on Academy's `#050607`, `#f3f3f1`, `#ff553d`. Live/stale/risk states, charts, market facts and trade gates are not replaced or hidden.
+- Research Terminal's 6 tabs now implement roving tabindex with focusable ArrowUp/Down/Left/Right and Home/End. `src/domain/research-tab-navigation.ts` is a standalone pure keyboard helper; the same six identities back `ResearchTerminalWorkspace` and direct `?view=` links still work. Tab state does not execute trades.
+- **Executed domain tests:** `tests/veto-research-tab-navigation.test.mjs`, exact same Git blob SHA as GitHub `27da5971f0215048ded572bf8426783d16549a05`, ran under Node v22.16.0: **6/6 passed**. Domain module blob SHA `1a81fa45d903ff4d333b95ccbfe1a19a0404aa9d` verified against local copied bytes; `tsc --noEmit --strict --noUncheckedIndexedAccess` passed the domain module after repairing undefined-safe tuple indexing. This does not constitute a full React/TypeScript/frontend build.
+- Fixed VETO NOW deep links: `#veto-decision-support`, `#veto-decision-journey`, `#veto-decision-system` open the appropriate lazy advanced `details`, mount children, and scroll with sticky-topbar clearance. Outside hash destinations are not altered.
+- Added two design/Research contract tests to `tests/veto-unified-noir.test.mjs` and a deep-link regression (11 tests declared); pure research tabs included in both `test:command-offline` and `test:design-system`. The source-level readback confirmed 15/15 targeted structural invariants at the time of inspection, not the full executable integration suite.
+- No production, schema, worker, authentication, paid account or market-execution modifications. PR remains draft until full build/browser QA. Previous Vercel quota blocker means no new VETO 3.0 live link has been verified.
+
 ## Acceptance conditions
 - Zero missing/duplicate tool destinations; direct links and existing role guards preserved.
 - No fictitious live data, no forced redirects to paused backend, no implied trading permission.
