@@ -746,7 +746,8 @@ test("Authenticated mobile VETO has four core destinations and functional More d
   assert.match(shell, /className="veto-mobile-drawer flex h-\[100dvh\]/);
   assert.match(shell, /onClick=\{\(\) => setMobileNav\(true\)\}/);
   assert.match(shell, /aria-expanded=\{mobileNav\}/);
-  assert.match(shell, /aria-current=\{active \? "page" : undefined\}/);
+  assert.match(shell, /aria-current=\{matchesWorkspacePath\(pathname, tab\.to\) \? "page" : undefined\}/);
+  assert.match(shell, /data-space-active=\{active \? "true" : undefined\}/);
   assert.match(shell, /className=\{cn\(\s*"veto-mobile-more/);
   assert.match(shell, /Открыть все разделы VETO/);
   assert.match(nav, /export const MOBILE_PRIMARY_NAV: NavItem\[\]/);
