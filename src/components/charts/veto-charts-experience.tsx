@@ -452,6 +452,12 @@ export function VetoChartsExperience() {
         {!focus&&<VetoChartsIntelligencePanel
           ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
           selectedId={selectedId} stories={stories} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
+          onNavigateSymbol={(next)=>{
+            chooseSymbol(next);
+            if(typeof window!=="undefined") window.requestAnimationFrame(()=>
+              document.querySelector(".v2-plot-column")?.scrollIntoView({block:"start",behavior:"smooth"})
+            );
+          }}
           onSelectLevel={(level)=>setSelectedId(level?levelId(level):null)}
           onAction={(action)=>{
             if(action==="highlight_support") {
