@@ -108,6 +108,10 @@ test("mobile has four reachable quick links, one real drawer, and no duplicate a
   assert.match(shell, /"\/research-terminal": \{ ru: "Наука", en: "Research" \}/);
   assert.match(shell, /compactMobileTabLabel\(tab\.to, locale, label\)/);
   assert.match(shell, /aria-label=\{label\}/);
+  assert.match(shell, /aria-current=\{matchesWorkspacePath\(pathname, tab\.to\) \? "page" : undefined\}/);
+  assert.match(shell, /data-space-active=\{active \? "true" : undefined\}/);
+  assert.match(css, /a\[data-space-active="true"\]/);
+
 
 
   assert.match(shell, /<SidebarBody[\s\S]*?onNavigate=\{\(\) => setMobileNav\(false\)\}/);
