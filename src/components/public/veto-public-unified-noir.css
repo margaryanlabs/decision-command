@@ -4,9 +4,10 @@
  * authenticated shell, without modifying their independent data/route gates.
  */
 html:not([data-veto-appearance="light"]) .veto-public-nav {
-  background:rgba(5,6,7,.97);
+  /* Legacy public-nav-v2 specifies !important. Scope this override to dark only. */
+  background:rgba(5,6,7,.97) !important;
   color:#f3f3f1;
-  border-bottom-color:rgba(243,243,241,.10);
+  border-bottom-color:rgba(243,243,241,.10) !important;
   box-shadow:none;
 }
 html:not([data-veto-appearance="light"]) .veto-public-nav__mobile {
@@ -21,12 +22,12 @@ html:not([data-veto-appearance="light"]) .veto-public-nav__quick {
 }
 html:not([data-veto-appearance="light"]) .veto-public-nav__link:hover,
 html:not([data-veto-appearance="light"]) .veto-public-nav__quick:hover,
-html:not([data-veto-appearance="light"]) .veto-public-nav__link[aria-current="page"],
-html:not([data-veto-appearance="light"]) .veto-public-nav__quick[aria-current="page"] {
+html:not([data-veto-appearance="light"]) .veto-public-nav__link[data-status="active"],
+html:not([data-veto-appearance="light"]) .veto-public-nav__quick[data-status="active"] {
   background:rgba(255,85,61,.085);
   color:#ff9f90;
 }
-html:not([data-veto-appearance="light"]) .veto-public-nav__cta {
+html:not([data-veto-appearance="light"]) .veto-public-nav .veto-public-nav__cta {
   background:#ff553d;
   border-color:#ff553d;
   color:#150705;
@@ -65,7 +66,8 @@ html:not([data-veto-appearance="light"]) .veto-research-terminal :is(.veto-eyebr
   outline-offset:3px;
 }
 @media(max-width:767px) {
-  .veto-public-nav__top {min-height:58px;height:58px}
+  /* Preserve the compact header without overriding the existing mobile safe-area rules. */
+  .veto-public-nav__top {min-height:58px}
   .veto-public-nav__mobile {scrollbar-width:none}
   .veto-public-nav__mobile .veto-public-nav__quick {min-height:40px}
 }
