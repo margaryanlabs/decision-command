@@ -51,3 +51,13 @@ test("replay handles missing or malformed cursor without inventing candles", () 
   assert.equal(buildChartReplayWindow([], 30, BASE).candles.length, 0);
   assert.equal(buildChartReplayWindow(bars(), null, BASE).asOf, BASE);
 });
+
+test("unfinished newest exchange candle is excluded from historical replay", () => {
+  const sample = bars();
+  const lastClosedAt = sample[158].closeTime + 1;
+  const result = buildChartReplayWindow(sample, 159, lastClosedAt);
+  assert.equal(result.total, 159);
+  assert.equal(result.candles.length, 159);
+  assert.equal(result.candles.at(-1).closeTime, sample[158].closeTime);
+  assert.equal(result.asOf, sample[158].closeTime + 1);
+});
