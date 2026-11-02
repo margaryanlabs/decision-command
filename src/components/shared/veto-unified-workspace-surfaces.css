@@ -1,0 +1,185 @@
+/*
+ * VETO 3.0 / Unified Noir workspace surfaces
+ *
+ * Shared editorial design across Markets, Research, Eye and My VETO.
+ * Academy defines the reference palette: #050607 / #f3f3f1 / #ff553d.
+ * Visual-only rules: never alter status colors (LIVE, risk, stale), source
+ * authority, factual metrics, price series or any trading gate.
+ */
+html:not([data-veto-appearance="light"]) :is(
+  .veto-client-shell[data-veto-space="markets"],
+  .veto-client-shell[data-veto-space="my-veto"],
+  .veto-research-terminal,
+  .veto-public-eye-shell
+) {
+  --veto-noir-base:#050607;
+  --veto-noir-surface:#0d1013;
+  --veto-noir-raised:#13171b;
+  --veto-noir-divider:rgba(243,243,241,.105);
+  --veto-noir-text:#f3f3f1;
+  --veto-noir-subtext:#a8afb3;
+  --veto-noir-brand:#ff553d;
+  color:var(--veto-noir-text);
+}
+
+/* Markets: a calm command console; leave genuine market observations intact. */
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="markets"] :is(
+  .markets-command-deck,
+  .markets-universe-console,
+  .markets-command-stage,
+  .radar-section,
+  .market-context-ribbon,
+  .veto-markets-research-drawer
+) {
+  border-color:var(--veto-noir-divider);
+  box-shadow:none;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="markets"] .markets-command-deck {
+  background:linear-gradient(120deg,#11161a 0%,#0a0d10 74%);
+  border-radius:16px;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="markets"] .markets-command-deck h1 {
+  color:var(--veto-noir-text);
+  font-weight:740;
+  line-height:1.08;
+  letter-spacing:-.052em;
+  max-width:840px;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="markets"] .markets-command-deck .observatory-label {
+  color:#ff8d79;
+  letter-spacing:.19em;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="markets"] :is(
+  .markets-universe-console,
+  .radar-section,
+  .market-context-ribbon,
+  .veto-markets-research-drawer
+) {
+  background-color:var(--veto-noir-surface);
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="markets"] .veto-markets-waypoints a:hover {
+  border-color:rgba(255,85,61,.35);
+}
+
+/* My VETO: make capital and source status prominent, not a second promotional hero. */
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="my-veto"] .veto-portfolio-workspace :is(
+  .veto-terminal-intro,
+  .veto-finance-source-strip,
+  .veto-finance-nav,
+  .panel
+) {
+  border-color:var(--veto-noir-divider);
+  box-shadow:none;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="my-veto"] .veto-portfolio-workspace .veto-terminal-intro {
+  background:linear-gradient(120deg,#12171b,#0a0d10 75%);
+  border-radius:16px;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="my-veto"] .veto-portfolio-workspace .veto-terminal-intro__heading {
+  color:var(--veto-noir-text);
+  letter-spacing:-.05em;
+  font-weight:745;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="my-veto"] .veto-portfolio-workspace .veto-terminal-intro__eyebrow {
+  color:#ff8d79;
+}
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="my-veto"] .veto-portfolio-workspace .veto-terminal-intro__action:hover {
+  border-color:rgba(255,85,61,.35);
+}
+/* Keep source states and personal P&L unaltered; these are only frames. */
+html:not([data-veto-appearance="light"]) .veto-client-shell[data-veto-space="my-veto"] .veto-portfolio-workspace .veto-finance-source-strip {
+  background-color:#101418;
+}
+
+/* Research: one family with Academy's editorial typography and quieter surfaces. */
+html:not([data-veto-appearance="light"]) .veto-research-terminal {
+  background:#050607;
+}
+html:not([data-veto-appearance="light"]) .veto-research-terminal .vrt {
+  --vrt-brand:#ff553d;
+  --vrt-line:rgba(243,243,241,.11);
+}
+html:not([data-veto-appearance="light"]) .veto-research-terminal .vrt-hero h1 {
+  color:#f3f3f1;
+  letter-spacing:-.085em;
+}
+html:not([data-veto-appearance="light"]) .veto-research-terminal .vrt-hero h1 em,
+html:not([data-veto-appearance="light"]) .veto-research-terminal .vrt-stage__head > div > span {
+  color:#ff9a86;
+}
+html:not([data-veto-appearance="light"]) .veto-research-terminal :is(
+  .vrt-hero__seal,
+  .vrt-sidebar,
+  .vrt-stage,
+  .vrt-audit__card
+) {
+  border-color:rgba(243,243,241,.11);
+  box-shadow:none;
+}
+html:not([data-veto-appearance="light"]) .veto-research-terminal :is(.vrt-hero__seal,.vrt-sidebar) {
+  background:linear-gradient(150deg,#13171a,#0c0e11);
+}
+html:not([data-veto-appearance="light"]) .veto-research-terminal .vrt-stage {
+  background:linear-gradient(145deg,#111519,#0a0d10);
+}
+html:not([data-veto-appearance="light"]) .veto-research-terminal .vrt-sidebar__tab[data-active="true"] {
+  background:rgba(255,85,61,.09);
+  border-color:rgba(255,85,61,.25);
+  color:#f3f3f1;
+}
+.veto-research-terminal .vrt-sidebar__tab:focus-visible {
+  outline:2px solid #ff806a;
+  outline-offset:2px;
+}
+
+/* VETO Eye: the globe stays central and factual; its frame follows Academy. */
+html:not([data-veto-appearance="light"]) .veto-public-eye-shell {
+  background:
+    radial-gradient(ellipse at 50% 8%,rgba(255,85,61,.045),transparent 46%),
+    #050607;
+}
+html:not([data-veto-appearance="light"]) .veto-public-eye-shell .veto-public-eye-intro h1 {
+  color:#f3f3f1;
+  letter-spacing:-.07em;
+  font-weight:740;
+}
+html:not([data-veto-appearance="light"]) .veto-public-eye-shell .veto-public-eye-intro h1 em {
+  color:#ff937e;
+}
+html:not([data-veto-appearance="light"]) .veto-public-eye-shell :is(.veto-public-eye-intro p,.veto-public-eye-bottom p) {
+  color:#adb2b6;
+}
+html:not([data-veto-appearance="light"]) .veto-public-eye-shell .veto-public-eye-intro__link {
+  border-color:rgba(243,243,241,.15);
+  background:#14181c;
+  color:#f3f3f1;
+}
+html:not([data-veto-appearance="light"]) .veto-public-eye-shell .veto-public-eye-bottom__account {
+  border-color:rgba(255,85,61,.32);
+  background:rgba(255,85,61,.09);
+}
+
+/* Consistent focus & compact panels, no loss of keyboard or touch access. */
+@media(max-width:760px) {
+  .veto-client-shell[data-veto-space="markets"] .markets-command-deck,
+  .veto-client-shell[data-veto-space="my-veto"] .veto-portfolio-workspace .veto-terminal-intro {
+    border-radius:12px;
+  }
+  .veto-research-terminal .vrt-hero {
+    gap:14px;
+    padding-bottom:22px;
+  }
+  .veto-research-terminal .vrt-sidebar__tab {
+    min-height:48px;
+  }
+  .veto-public-eye-shell .veto-public-eye-intro {
+    padding-bottom:18px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .veto-research-terminal .vrt-sidebar__tab,
+  .veto-public-eye-shell .veto-public-eye-intro__link {
+    transition:none !important;
+    animation:none !important;
+  }
+}
