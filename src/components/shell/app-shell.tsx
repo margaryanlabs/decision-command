@@ -367,6 +367,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           } as const
         )[mode]
       : mode.toUpperCase();
+  // The visual identity follows the six main spaces. Specialist/system
+  // pages keep their true runtime/security context, never a false NOW label.
+  const spaceLabel = locale === "ru"
+    ? ({
+        now: "VETO NOW", markets: "РЫНКИ", eye: "VETO EYE",
+        research: "ИССЛЕДОВАНИЯ", academy: "АКАДЕМИЯ", "my-veto": "МОЙ VETO",
+      } as const)[resolveVetoSpace(pathname)]
+    : resolveVetoSpace(pathname).toUpperCase().replace("-", " ");
   const runtime = useRuntimeHealth();
   const runtimeClass =
     runtime.effective === "LIVE"
@@ -461,7 +469,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <div className="hidden min-w-[132px] flex-col lg:flex">
             <span className="text-[8px] font-semibold uppercase tracking-[.16em] text-muted-foreground/70">
-              {modeLabel}
+              {activePrimaryDestination ? spaceLabel : modeLabel}
             </span>
             <strong className="mt-0.5 break-words text-[12px] font-medium leading-4 text-foreground/90">
               {currentLabel}
