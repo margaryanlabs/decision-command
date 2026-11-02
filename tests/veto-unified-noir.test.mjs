@@ -69,6 +69,9 @@ test("six visual contexts preserve segment boundaries, domain routing and privat
   assert.equal(resolveVetoSpace("/markets-old"),"now");
   assert.match(taxonomy, /Unified Noir only defines presentation context, not access authorization/);
   assert.match(shell, /data-veto-space=\{resolveVetoSpace\(pathname\)\}/);
+  assert.match(shell, /const spaceLabel = locale === "ru"/);
+  assert.match(shell, /activePrimaryDestination \? spaceLabel : modeLabel/);
+
 });
 
 test("nested routes activate their parent space without inventing a selected tab", () => {
