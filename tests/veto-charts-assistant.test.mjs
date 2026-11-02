@@ -14,6 +14,8 @@ test("routes Russian and English questions to grounded intents", () => {
   assert.equal(classifyChartQuestion("Почему поддержка здесь?"), "support");
   assert.equal(classifyChartQuestion("Покажи сопротивление"), "resistance");
   assert.equal(classifyChartQuestion("Что если пробой?"), "scenario");
+  assert.equal(classifyChartQuestion("Что отменит сценарий?"), "risk");
+  assert.equal(classifyChartQuestion("Что может опровергнуть анализ?"), "risk");
   assert.equal(classifyChartQuestion("Что отменит идею?"), "risk");
   assert.equal(classifyChartQuestion("show fibonacci"), "fibonacci");
   assert.equal(classifyChartQuestion("replay history"), "history");
