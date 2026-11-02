@@ -12,6 +12,7 @@ import {
   type AutoChartInterval, type AutoChartLevel, type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
+import { VetoChartsIntelligencePanel } from "@/components/charts/veto-charts-intelligence-panel";
 import { useI18n } from "@/lib/i18n";
 import "./veto-charts-experience.css";
 
@@ -253,6 +254,7 @@ export function VetoChartsExperience() {
   const [layers,setLayers]=useState<Layer[]>(["levels"]);
   const [visibleBars,setVisibleBars]=useState(140);
   const [focus,setFocus]=useState(false);
+  const [chatDrawerOpen,setChatDrawerOpen]=useState(false);
   const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
   const requestKey=symbol+":"+interval;
 
@@ -406,6 +408,9 @@ export function VetoChartsExperience() {
               <h1>{ru?"Рынок. Без лишнего.":"Market clarity."}</h1></div>
             <div className="v2-plot-head-right">
               <span className="v2-source-kind">CLOSED OHLCV · READ ONLY</span>
+              <button type="button" className="v3-ask-chart" onClick={()=>{setFocus(false);setChatDrawerOpen(true);}}>
+                ✦ {ru?"Спросить VETO":"Ask VETO"}
+              </button>
               <div className="v2-zoom" role="group" aria-label={ru?"Масштаб":"Chart zoom"}>
                 {[90,140,240].map(count=><button type="button" key={count} aria-pressed={visibleBars===count}
                   onClick={()=>setVisibleBars(count)}>{count}</button>)}
@@ -442,29 +447,27 @@ export function VetoChartsExperience() {
             </div>
           </div>
         </div>
-        {!focus&&<aside className="v2-rail">
-          <div className="v2-rail-head"><div><span>VETO / OBSERVATION STREAM</span>
-            <h2>{ru?"Что важно сейчас":"What matters now"}</h2></div>
-            <span className="v2-rail-count">{ready?String(stories.length).padStart(2,"0"):"00"}</span></div>
-          <p className="v2-rail-intro">{ru?"Все выводы построены только на наблюдаемых свечах выбранного временного среза.":
-            "All statements use only observed candles from the selected information horizon."}</p>
-          <div className="v2-stories">
-            {!ready&&<div className="v2-story-unavailable"><Activity size={18}/><strong>{freshness}</strong>
-              <p>{ru?"Анализ не публикуется, когда история неполная, источник недоступен или свечи устарели.":
-                "Analysis is not published when observed data is missing, stale or unavailable."}</p></div>}
-            {stories.map(story=><button type="button" key={story.id}
-              className={"v2-story v2-story-"+story.side+(story.level&&selectedId===levelId(story.level)?" selected":"")}
-              onClick={()=>chooseStory(story)}>
-              <span className="v2-story-meta">{story.label}</span>
-              <strong>{story.title}</strong><p>{story.explanation}</p>
-              <span className="v2-story-action">{story.level?(ru?"ПОКАЗАТЬ НА ГРАФИКЕ":"INSPECT LEVEL"):
-                (ru?"ВЫВОД ИЗ ДАННЫХ":"DERIVED FROM DATA")} <ChevronRight size={13}/></span>
-            </button>)}
-          </div>
-          <div className="v2-rail-bottom"><ShieldCheck size={17}/><div><strong>NO HINDSIGHT · NO FABRICATED CONFIDENCE</strong>
-            <p>{ru?"Ни одна оценка не выдаётся за вероятность успеха. Это исследование, не разрешение на сделку.":
-              "No score is presented as a probability of profit. Research only, not trade authorization."}</p></div></div>
-        </aside>}
+        {chatDrawerOpen&&<button className="v3-mobile-mask" type="button" aria-label={ru?"Закрыть чат":"Close assistant"}
+          onClick={()=>setChatDrawerOpen(false)}/>}
+        {!focus&&<VetoChartsIntelligencePanel
+          ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
+          selectedId={selectedId} stories={stories} drawerOpen={chatDrawerOpen} onClose={()=>setChatDrawerOpen(false)}
+          onSelectLevel={(level)=>setSelectedId(level?levelId(level):null)}
+          onAction={(action)=>{
+            if(action==="highlight_support") {
+              setLayers(current=>current.includes("levels")?current:[...current,"levels"]);
+              setSelectedId(support?levelId(support):null);
+            } else if(action==="highlight_resistance") {
+              setLayers(current=>current.includes("levels")?current:[...current,"levels"]);
+              setSelectedId(resistance?levelId(resistance):null);
+            } else if(action==="show_fibonacci") {
+              setLayers(current=>current.includes("fibonacci")?current:[...current,"fibonacci"]);
+            } else if(action==="start_replay" && canReplay) {
+              setSelectedId(null);
+              setReplay(current=>current===null?Math.max(60,Math.floor(replayMax*.75)):current);
+            }
+          }}
+        />}
       </section>
       <section className="v2-foot-panels">
         <div className="v2-foot-stat"><span>01 / EVIDENCE</span><strong>{ready?result.rows.length:"—"}</strong>

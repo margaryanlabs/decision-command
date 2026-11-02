@@ -1,0 +1,209 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { AlertTriangle, ArrowUpRight, BrainCircuit, Clock3, Save, Send, ShieldCheck, X } from "lucide-react";
+import type { AutoChartInterval, AutoChartLevel, AutoChartResult } from "@/domain/auto-chart-analysis";
+import { answerChartQuestion, type ChartAssistantAction, type ChartAnswer } from "@/domain/veto-charts-assistant";
+import "./veto-charts-intelligence-panel.css";
+
+type Tab = "observations" | "ask" | "scenarios" | "memory";
+export type ChartStory = {
+  id: string; label: string; title: string; explanation: string;
+  side: "neutral" | "support" | "resistance"; level: AutoChartLevel | null;
+};
+type SavedChart = {
+  id: string; symbol: string; interval: AutoChartInterval; capturedAt: number;
+  lastClosedAt: number; direction: string | null; lastPrice: number | null;
+  supports: number[]; resistances: number[]; note: "LOCAL_ONLY";
+};
+const KEY = "veto-charts-local-observations-v1";
+const SUGGESTIONS = [
+  { ru: "Почему здесь поддержка?", en: "Why is this support here?" },
+  { ru: "Покажи сопротивление", en: "Show resistance" },
+  { ru: "Что может опровергнуть анализ?", en: "What contradicts the analysis?" },
+  { ru: "Покажи условные сценарии", en: "Show conditional scenarios" },
+  { ru: "Включи Fibonacci", en: "Enable Fibonacci" },
+  { ru: "Открой Time Machine", en: "Open Time Machine" },
+];
+const fmt = (value: number | null) => value == null ? "—" :
+  new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : value < 100 ? 3 : 2 }).format(value);
+const date = (value: number, ru: boolean) =>
+  new Date(value).toLocaleString(ru ? "ru-RU" : "en-US", {
+    timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+  }) + " UTC";
+
+export function VetoChartsIntelligencePanel({
+  ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose,
+}: {
+  ru: boolean; result: AutoChartResult; symbol: string; interval: AutoChartInterval;
+  ready: boolean; selectedId: string | null; stories: ChartStory[];
+  onSelectLevel: (level: AutoChartLevel | null) => void;
+  onAction: (action: ChartAssistantAction) => void;
+  drawerOpen: boolean; onClose: () => void;
+}) {
+  const [tab, setTab] = useState<Tab>("observations");
+  const [input, setInput] = useState("");
+  useEffect(() => { if (drawerOpen) setTab("ask"); }, [drawerOpen]);
+  const [messages, setMessages] = useState<Array<{ question: string; answer: ChartAnswer }>>([]);
+  const [saved, setSaved] = useState<SavedChart[]>([]);
+  const [storageReady, setStorageReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const data: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
+      if (Array.isArray(data)) {
+        setSaved(data.filter((item: unknown): item is SavedChart =>
+          item !== null && typeof item === "object" &&
+          "id" in item && typeof item.id === "string" &&
+          "symbol" in item && typeof item.symbol === "string" &&
+          "capturedAt" in item && typeof item.capturedAt === "number" &&
+          "lastClosedAt" in item && typeof item.lastClosedAt === "number" &&
+          "note" in item && item.note === "LOCAL_ONLY"
+        ).slice(0, 12));
+      }
+    } catch { setSaved([]); }
+    setStorageReady(true);
+  }, []);
+
+  const submit = (question: string) => {
+    const q = question.trim().slice(0, 350);
+    if (!q) return;
+    const answer = answerChartQuestion(q, result, symbol, interval, ru);
+    setMessages((previous) => [...previous.slice(-6), { question: q, answer }]);
+    setInput("");
+    if (answer.action) onAction(answer.action);
+  };
+
+  function saveObservation() {
+    if (!ready || result.lastCloseTime == null) return;
+    const entry: SavedChart = {
+      id: symbol+"-"+interval+"-"+result.lastCloseTime+"-"+Date.now(),
+      symbol, interval, capturedAt: Date.now(), lastClosedAt: result.lastCloseTime,
+      direction: result.direction, lastPrice: result.latestPrice,
+      supports: result.supports.map((v) => v.price),
+      resistances: result.resistances.map((v) => v.price),
+      note: "LOCAL_ONLY",
+    };
+    const next = [entry, ...saved].slice(0, 12);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+      setSaved(next);
+    } catch { setStorageReady(false); }
+  }
+
+  function removeObservation(id: string) {
+    const next = saved.filter((record) => record.id !== id);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); setSaved(next); }
+    catch { setStorageReady(false); }
+  }
+
+  const suggestions = ru ? ["Обзор", "Спросить", "Сценарии", "Память"] :
+    ["Insights", "Ask VETO", "Scenarios", "Memory"];
+  const titles = ru ? {
+    observations: "Что важно сейчас", ask: "Спроси о графике",
+    scenarios: "Условия изменения", memory: "Память рынка",
+  } : {
+    observations: "What matters now", ask: "Interrogate this chart",
+    scenarios: "Conditional scenarios", memory: "Market memory",
+  };
+  const questionContextChanged = (answer: ChartAnswer) =>
+    answer.evidence.symbol !== symbol || answer.evidence.interval !== interval ||
+    answer.evidence.closedAt !== result.lastCloseTime;
+
+  return <aside id="veto-charts-intelligence-panel" className={"v2-rail v3-intelligence"+(drawerOpen?" v3-drawer-open":"")} aria-label="VETO Intelligence">
+    {drawerOpen&&<button className="v3-drawer-close" type="button" onClick={onClose} aria-label={ru?"Закрыть чат":"Close assistant"}><X size={18}/></button>}
+    <div className="v3-tabs" role="tablist" aria-label="VETO Intelligence">
+      {(["observations","ask","scenarios","memory"] as Tab[]).map((name, index) =>
+        <button key={name} type="button" role="tab" aria-selected={tab===name}
+          onClick={() => setTab(name)}>{name==="ask"&&<BrainCircuit size={13}/>}
+          {name==="memory"&&<Clock3 size={13}/>}
+          {suggestions[index]}</button>)}
+    </div>
+    <div className="v2-rail-head"><div>
+      <span>VETO / {tab === "ask" ? "EVIDENCE ASSISTANT" : tab === "scenarios" ? "CONDITIONAL MAP" : tab === "memory" ? "LOCAL OBSERVATIONS" : "OBSERVATION STREAM"}</span>
+      <h2>{titles[tab]}</h2>
+    </div><span className="v2-rail-count">{tab==="observations" ? String(stories.length).padStart(2,"0") : tab==="memory" ? String(saved.length).padStart(2,"0") : "V3"}</span></div>
+    {tab==="observations" && <>
+      <p className="v2-rail-intro">{ru ? "Наблюдения вычислены по закрытым свечам выбранного периода." :
+        "Observations use only the selected timeframe's closed bars."}</p>
+      <div className="v2-stories">
+        {!ready && <div className="v2-story-unavailable"><AlertTriangle size={17}/>
+          <strong>{ru?"Анализ временно недоступен":"Analysis unavailable"}</strong>
+          <p>{ru?"Проверенные свечи отсутствуют или устарели.":"Valid, fresh source bars are unavailable."}</p></div>}
+        {stories.map(story => <button key={story.id} type="button"
+          className={"v2-story v2-story-"+story.side+(story.level && selectedId===story.level.kind+":"+story.level.price ? " selected" : "")}
+          onClick={() => onSelectLevel(story.level)}>
+          <span className="v2-story-meta">{story.label}</span>
+          <strong>{story.title}</strong><p>{story.explanation}</p>
+          <span className="v2-story-action">{story.level ? (ru ? "ПОКАЗАТЬ НА ГРАФИКЕ" : "INSPECT LEVEL") :
+            (ru ? "РАСЧЁТ ИЗ ДАННЫХ" : "DATA-DERIVED")} <ArrowUpRight size={12}/></span>
+        </button>)}
+      </div>
+    </>}
+    {tab==="ask" && <>
+      <div className="v3-assistant-intro">
+        <BrainCircuit size={18}/>
+        <div><strong>VETO Evidence Assistant</strong>
+          <p>{ru?"Контекстные вопросы и команды к графику. Ответы строятся по проверенным данным; свободная LLM пока не подключена.":
+            "Evidence-based chart commands. This is not yet a general-purpose LLM."}</p>
+        </div>
+      </div>
+      <div className="v3-ask-prompts">
+        {SUGGESTIONS.map(item=> <button type="button" key={item.en}
+          onClick={() => submit(ru ? item.ru : item.en)}>{ru ? item.ru : item.en}<ArrowUpRight size={12}/></button>)}
+      </div>
+      <div className="v3-transcript" aria-live="polite">
+        {messages.length===0&&<p className="v3-empty-chat">{ru?"Выбери вопрос или введи свой. VETO объяснит и выделит уровни на графике.":"Choose a question or enter one. VETO can explain and highlight chart evidence."}</p>}
+        {messages.map((item,index)=><div className="v3-turn" key={index}>
+          <div className="v3-user-question">{item.question}</div>
+          <div className="v3-answer"><strong>{item.answer.title}</strong>
+            {item.answer.lines.map((line,i)=><p key={i}>{line}</p>)}
+            {questionContextChanged(item.answer)&&<div className="v3-old-answer"><AlertTriangle size={12}/>{ru?"Ответ относится к прежнему срезу данных.":"Answer belongs to a previous chart snapshot."}</div>}
+            <small>{item.answer.evidence.symbol} · {item.answer.evidence.interval.toUpperCase()} · {item.answer.evidence.status}
+              {item.answer.evidence.closedAt && " · " + date(item.answer.evidence.closedAt,ru)}</small>
+          </div>
+        </div>)}
+      </div>
+      <form className="v3-composer" onSubmit={(event: FormEvent<HTMLFormElement>)=>{event.preventDefault();submit(input);}}>
+        <input aria-label={ru?"Вопрос о графике":"Question about the chart"} value={input}
+          onChange={(event)=>setInput(event.target.value)} maxLength={350}
+          placeholder={ru?"Спроси VETO о рынке…":"Ask VETO about this chart…"}/>
+        <button type="submit" disabled={!input.trim()} aria-label={ru?"Отправить":"Send"}><Send size={17}/></button>
+      </form>
+    </>}
+    {tab==="scenarios"&&<div className="v3-scenario-body">
+      <p>{ru ? "Условные сценарии. Без выдуманных вероятностей, целей и сигналов." :
+        "Conditional theses only. No fabricated probabilities or trade signals."}</p>
+      {!ready ? <div className="v3-absence">{ru?"Нет подтверждённых данных.":"Verified market data required."}</div> :
+        <>{([
+          { label: ru?"Верхняя граница":"Upper boundary", lvl:result.resistances[0]??null, kind:"up" },
+          { label: ru?"Нижняя граница":"Lower boundary", lvl:result.supports[0]??null, kind:"down" },
+        ] as const).map(({label,lvl,kind})=><div className="v3-scenario" key={kind}>
+          <div className="v3-scenario-header"><span>{kind==="up"?"↗":"↘"} {label}</span><strong>{fmt(lvl?.price??null)}</strong></div>
+          <p>{lvl ? (kind==="up"?(ru?"Закрытие выше уровня требует повторного подтверждения структуры. Не автоматическая покупка.":"Close above requires structure reconfirmation, not an automatic buy.") :
+            (ru?"Закрытие ниже требует повторной проверки. Не автоматическая продажа.":"Close below requires new evidence, not an automatic sell.")) :
+            (ru?"Недостаточно подтверждённых точек.":"Not enough confirmed pivots.")}</p>
+          {lvl&&<button type="button" onClick={()=>onSelectLevel(lvl)}>{ru?"Показать линию":"Highlight level"} <ArrowUpRight size={12}/></button>}
+        </div>)}
+          <div className="v3-scenario-note"><ShieldCheck size={16}/>{ru?"Вероятности станут доступны только после независимой проверки исходов.":"Outcome likelihoods require separately validated results."}</div>
+        </>}
+    </div>}
+    {tab==="memory"&&<div className="v3-memory-body">
+      <p>{ru ? "Локальные снимки только в этом браузере. Не серверный журнал прогнозов." :
+        "Local snapshots in this browser only. Not a server prediction ledger."}</p>
+      <button className="v3-save-snapshot" type="button" disabled={!ready||!storageReady} onClick={saveObservation}>
+        <Save size={15}/>{ru?"Сохранить наблюдение":"Save observation"}</button>
+      {!storageReady&&<div className="v3-absence">{ru?"Локальное хранилище недоступно.":"Local storage unavailable."}</div>}
+      {saved.length===0&&<div className="v3-absence">{ru?"Нет сохранённых снимков.":"No saved snapshots."}</div>}
+      {saved.map(item=><div className="v3-memory-item" key={item.id}>
+        <div><span>{item.symbol} · {item.interval.toUpperCase()} · {String(item.direction??"RANGE")}</span>
+          <strong>{fmt(item.lastPrice)}</strong>
+          <small>{date(item.lastClosedAt,ru)} · {ru?"Сохранено: ":"Saved: "}{date(item.capturedAt,ru)}</small></div>
+        <button type="button" onClick={()=>removeObservation(item.id)} aria-label={ru?"Удалить снимок":"Remove snapshot"}><X size={14}/></button>
+      </div>)}
+    </div>}
+    <div className="v2-rail-bottom"><ShieldCheck size={17}/><div>
+      <strong>EXPLAINABLE · NO HINDSIGHT CLAIMS</strong>
+      <p>{ru?"VETO не выдумывает рыночные данные. Решения остаются за пользователем." :
+        "VETO does not fabricate evidence or automate trade decisions."}</p>
+    </div></div>
+  </aside>;
+}
