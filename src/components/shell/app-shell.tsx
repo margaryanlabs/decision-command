@@ -24,7 +24,7 @@ import {
   SECONDARY_NAV,
   type NavItem,
 } from "@/components/shell/nav";
-import { TOOL_GROUPS, matchesWorkspacePath, resolveWorkspaceMode } from "@/domain/veto-workspace-taxonomy";
+import { TOOL_GROUPS, matchesWorkspacePath, resolveVetoSpace, resolveWorkspaceMode } from "@/domain/veto-workspace-taxonomy";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -39,6 +39,7 @@ import "./veto-command-agent-workflow.css";
 import "./veto-markets-eye-desk.css";
 import "./veto-capital-outcomes-desk.css";
 import "./veto-shell-final-polish.css";
+import "./veto-unified-noir.css";
 
 const TOOL_NAV = [...SECONDARY_NAV, ...ADVANCED_NAV];
 // Languages other than EN/RU currently fall back to English on many screens.
@@ -181,7 +182,7 @@ function SidebarBody({
             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground transition hover:bg-white/[.03] hover:text-foreground"
             aria-expanded={toolsOpen}
           >
-            <span>{locale === "ru" ? "Рабочие пространства" : "Workspaces"}</span>
+            <span>{locale === "ru" ? "Специализированные инструменты" : "Specialist tools"}</span>
             <ChevronDown
               className={cn("size-3.5 transition-transform", toolsOpen && "rotate-180")}
             />
@@ -314,9 +315,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const auth = useVetoShellSession();
   const authenticated = auth.authenticated;
   const homeTo = authenticated ? "/app" : "/markets";
-  // Four durable core destinations + an explicit full-workspace drawer.
-  // Paper Trading, Research, Analytics, God’s Eye and other deep tools remain
-  // reachable on small screens without silently demoting one to the fifth tab.
+  // Four quick destinations + a full drawer containing the six VETO spaces.
+  // Never squeeze six unreadable tabs into a 360px mobile viewport.
   const mobileTabs = authenticated ? PRIMARY_NAV.slice(0, 4) : PUBLIC_NAV;
   const mobileMoreActive = authenticated && !mobileTabs.some((tab) =>
     matchesWorkspacePath(pathname, tab.to),
@@ -364,6 +364,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       data-workspace-mode={mode}
       data-authenticated={authenticated ? "true" : "false"}
       data-sidebar={collapsed ? "collapsed" : "expanded"}
+      data-veto-space={resolveVetoSpace(pathname)}
     >
       <a className="veto-skip-link" href="#veto-main-content">
         {locale === "ru" ? "Перейти к содержимому" : "Skip to main content"}
@@ -575,7 +576,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav
           className={cn(
             "veto-mobile-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-white/[.08] bg-black/96 backdrop-blur-2xl lg:hidden",
-            authenticated ? "grid-cols-5" : "grid-cols-3",
+            authenticated ? "grid-cols-5" : "grid-cols-4",
           )}
           aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}
         >
