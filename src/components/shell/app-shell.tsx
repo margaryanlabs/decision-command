@@ -24,7 +24,7 @@ import {
   SECONDARY_NAV,
   type NavItem,
 } from "@/components/shell/nav";
-import { TOOL_GROUPS, matchesWorkspacePath, resolveVetoSpace, resolveWorkspaceMode } from "@/domain/veto-workspace-taxonomy";
+import { TOOL_GROUPS, matchesWorkspacePath, primaryVetoDestination, resolveVetoSpace, resolveWorkspaceMode } from "@/domain/veto-workspace-taxonomy";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { GroundedAssistant } from "@/components/ai/grounded-assistant";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -318,8 +318,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Four quick destinations + a full drawer containing the six VETO spaces.
   // Never squeeze six unreadable tabs into a 360px mobile viewport.
   const mobileTabs = authenticated ? PRIMARY_NAV.slice(0, 4) : PUBLIC_NAV;
+  const activePrimaryDestination = primaryVetoDestination(pathname);
   const mobileMoreActive = authenticated && !mobileTabs.some((tab) =>
-    matchesWorkspacePath(pathname, tab.to),
+    tab.to === activePrimaryDestination,
   );
   const { t, locale, setLocale } = useI18n();
   // Asset and private Eye detail routes inherit their parent desk labels.
@@ -581,8 +582,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label={locale === "ru" ? "Основная навигация" : "Primary navigation"}
         >
           {mobileTabs.map((tab) => {
-            const active =
-              matchesWorkspacePath(pathname, tab.to);
+            const active = tab.to === activePrimaryDestination;
             const label = t(tab.labelKey) || tab.fallback;
             return (
               <Link
