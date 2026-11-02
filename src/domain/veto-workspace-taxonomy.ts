@@ -90,6 +90,25 @@ export function resolveVetoSpace(pathname: string): VetoSpace {
   return "now";
 }
 
+/**
+ * Resolve the main visual destination of a deep link for navigation only.
+ * Unknown system/operator pages return null so the More drawer stays active.
+ * This does not authorize access or redirect users.
+ */
+export function primaryVetoDestination(pathname: string):
+  "/app" | "/markets" | "/eye" | "/research-terminal" | "/academy" | "/portfolio" | null {
+  if (matchesWorkspacePath(pathname, "/app")) return "/app";
+  if (matchesWorkspacePath(pathname, "/academy")) return "/academy";
+  if (matchesWorkspacePath(pathname, "/eye") || matchesWorkspacePath(pathname, "/gods-eye")) return "/eye";
+  if (["/markets", "/asset", "/terminal"].some((route) => matchesWorkspacePath(pathname, route))) return "/markets";
+  if (["/research-terminal", "/research-ops", "/alpha-factory", "/research-discovery",
+       "/research-prospective", "/frontier", "/history-lab", "/models", "/edge-lab"]
+       .some((route) => matchesWorkspacePath(pathname, route))) return "/research-terminal";
+  if (["/portfolio", "/profile", "/account", "/bots", "/paper-trading", "/risk", "/settings"]
+       .some((route) => matchesWorkspacePath(pathname, route))) return "/portfolio";
+  return null;
+}
+
 /** Exact path or descendant; avoids matching /risk when URL is /risk-check. */
 export function matchesWorkspacePath(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(route + "/");
