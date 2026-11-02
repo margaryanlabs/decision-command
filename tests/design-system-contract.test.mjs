@@ -869,7 +869,11 @@ test("Public VETO Eye is discoverable from public navigation and home, while pri
   assert.match(nav, /to: "\/eye", label: "VETO Eye"/);
   assert.match(sidebar, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/eye"/);
   const taxonomy = root("src/domain/veto-workspace-taxonomy.ts");
-  assert.match(taxonomy, /paths: \["\/explore", "\/eye", "\/fio"/);
+  // Eye is promoted to a first-level destination; specialist taxonomy must not duplicate it.
+  const primary = root("src/components/shell/nav.ts");
+  assert.match(primary, /labelKey: "godsEye", fallback: "VETO Eye", to: "\/eye"/);
+  assert.match(taxonomy, /paths: \["\/explore", "\/fio"/);
+  assert.doesNotMatch(taxonomy, /paths: \["\/explore", "\/eye"/);
   assert.match(shell, /TOOL_GROUPS\.find\(/);
   assert.match(shell, /matchesWorkspacePath\(toolPath, route\)/);
   assert.match(home, /to="\/eye"/);
