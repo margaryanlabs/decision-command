@@ -253,8 +253,12 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-now-masthead__link {
 }
 @media(max-width:600px) {
   .veto-client-shell .veto-workspace {padding-inline:12px;padding-top:14px}
-  .veto-client-shell .veto-now-masthead {align-items:start;flex-direction:column;gap:8px}
-  .veto-client-shell .veto-now-masthead__link {width:100%;justify-content:center}
+  /* The first real market verdict, not another hero button, owns the first fold. */
+  .veto-client-shell .veto-now-masthead {display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:start;gap:10px}
+  .veto-client-shell .veto-now-masthead__copy {margin-top:4px;line-height:1.45}
+  .veto-client-shell .veto-now-masthead__link {width:42px;height:42px;min-height:42px;padding:0;justify-content:center;white-space:normal}
+  .veto-client-shell .veto-now-masthead__link > span,
+  .veto-client-shell .veto-now-masthead__link > svg:last-child {display:none}
   .veto-client-shell .my-veto-command-v3 .decision-command-stage {gap:11px}
   .veto-client-shell .my-veto-command-v3 .my-veto-overview-bar {border-radius:10px}
   .veto-client-shell .veto-mobile-nav :is(a,button) {font-size:9px;letter-spacing:0}
