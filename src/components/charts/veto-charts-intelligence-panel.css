@@ -61,3 +61,43 @@
   .v3-intelligence.v3-drawer-open .v3-drawer-close{position:sticky;top:0;margin-left:auto;display:grid;place-items:center;border:0;background:#2d201d;color:#fff;width:38px;height:31px;z-index:4}
 }
 @media(max-width:640px){.v3-ask-chart{padding:0 8px;font-size:10px}}
+
+/* Market Radar V4 — compact source-driven intelligence; no signal badges. */
+.v3-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.v3-tabs button{min-width:0;font-size:9px;gap:3px;padding:7px 2px}
+.v3-radar{display:flex;flex-direction:column;gap:0}
+.v3-radar-intro{padding:17px 17px 15px;border-bottom:1px solid #343033;background:#141316}
+.v3-radar-status{display:flex;align-items:center;gap:10px}
+.v3-radar-status>svg{color:#ee8877;flex:none}
+.v3-radar-status>div{display:grid;gap:4px;flex:1}
+.v3-radar-status strong{font-size:12px;color:#f2e8e5}
+.v3-radar-status small{color:#9b8888;font-size:9px;letter-spacing:.09em}
+.v3-radar-status button{border:1px solid #514440;background:#2d2423;color:#d6aba0;border-radius:5px;width:32px;height:31px;display:grid;place-items:center;cursor:pointer}
+.v3-radar-status button:disabled{opacity:.4}
+.v3-radar-intro p{font-size:11px;line-height:1.7;color:#a8a0a0;margin:13px 0}
+.v3-radar-stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.v3-radar-stats span{border:1px solid #4d3531;background:#241a1a;padding:7px 9px;border-radius:5px;color:#b7a7a5;font-size:10px}
+.v3-radar-stats b{color:#f6cbc3;margin-left:4px}
+.v3-radar-list{display:grid;gap:0}
+.v3-radar-item{display:block;text-align:left;border:0;border-bottom:1px solid #333035;border-left:2px solid transparent;background:#111115;padding:15px 16px 13px;width:100%;color:#eae7e5;cursor:pointer}
+.v3-radar-item.active{border-left-color:#ff553d;background:#241916}
+.v3-radar-item:hover:not(:disabled){background:#241b1a}
+.v3-radar-item:disabled{cursor:default;opacity:.77}
+.v3-radar-market{display:flex;align-items:center;gap:8px;margin-bottom:11px;flex-wrap:wrap}
+.v3-radar-market-icon{height:27px;width:27px;display:grid;place-items:center;background:#302627;color:#f0bcb4;border:1px solid #674740;border-radius:50%;font-size:14px}
+.v3-radar-symbol{color:#f4eeeb;font-size:14px;font-weight:800}
+.v3-radar-symbol small{color:#8f898a;font-size:9px;font-weight:450;margin-left:3px}
+.v3-radar-bias{margin-left:auto;font-size:10px;color:#bbb4b1}
+.v3-radar-bias.up{color:#a7c7ba}.v3-radar-bias.down{color:#ef9b8d}
+.v3-radar-current{font-size:8px;color:#ff8875;letter-spacing:.1em}
+.v3-radar-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.v3-radar-line>strong{font-size:21px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.v3-radar-line>span{font-size:10px;color:#a39b9b}
+.v3-radar-line>.positive{color:#a8cbbc}.v3-radar-line>.negative{color:#ed958b}
+.v3-radar-level span:last-child,.v3-radar-distance span:last-child{font-family:ui-monospace,monospace;color:#e1d8d4}
+.v3-radar-end{display:flex;align-items:center;justify-content:space-between;margin-top:10px;color:#dba69b}
+.v3-radar-end small{color:#878486;font-size:9px}
+.v3-radar-unavailable{display:flex;gap:8px;align-items:center;color:#c2a5a0;font-size:11px;padding:6px 0}
+.v3-radar-foot{display:flex;gap:9px;align-items:flex-start;padding:15px;border-top:1px solid #3d3534;font-size:10px;line-height:1.75;color:#a9a1a1}
+.v3-radar-foot svg{flex:none;color:#e79383;margin-top:2px}
+@media(max-width:640px){.v3-tabs button{font-size:10px;min-height:46px}.v3-radar-list{grid-template-columns:1fr}.v3-radar-item{padding:15px 17px}}
