@@ -1,4 +1,4 @@
-import type { AutoChartDirection, AutoChartLevel, AutoChartResult, AutoChartStatus } from "./auto-chart-analysis";
+import type { AutoChartDirection, AutoChartLevel, AutoChartResult } from "./auto-chart-analysis";
 
 export type RadarStatus = "READY" | "STALE" | "INSUFFICIENT" | "SOURCE_ERROR" | "LOADING";
 export type RadarProximity = "NEAR" | "AWAY" | "UNKNOWN";
