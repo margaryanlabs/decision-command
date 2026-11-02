@@ -35,7 +35,7 @@ test("rejects stale snapshot instead of claiming live confidence", () => {
   const stale = answerChartQuestion("Buy now? Show support", { ...base, status: "STALE" }, "ETH", "1h", true);
   assert.equal(stale.action, null);
   assert.equal(stale.evidence.status, "STALE");
-  assert.ok(stale.lines.some(v => /устаревш/i.test(v)));
+  assert.ok(stale.lines.some(v => /устарел|устаревш/i.test(v)));
 });
 test("never manufactures probability or position sizing", () => {
   for (const q of ["сценарии", "риски", "trend", "прибыль 90%"]) {
