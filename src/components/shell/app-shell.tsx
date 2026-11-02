@@ -613,7 +613,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={tab.to}
                 to={tab.to}
                 aria-label={label}
-                aria-current={active ? "page" : undefined}
+                // A parent space can be visually active for /asset/BTC or /bots,
+                // but it is not literally the current URL for screen readers.
+                aria-current={matchesWorkspacePath(pathname, tab.to) ? "page" : undefined}
+                data-space-active={active ? "true" : undefined}
                 className={cn(
                   "relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] uppercase tracking-[.06em]",
                   active ? "text-primary" : "text-foreground/60",
