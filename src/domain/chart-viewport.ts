@@ -8,12 +8,13 @@ export function clampChartViewport(view: ChartViewport, rows: readonly Candle[])
   };
 }
 export function chartWindow(rows: readonly Candle[], view: ChartViewport) {
-  const count = clampChartViewport(view, rows).count;
+  const safeView = clampChartViewport(view, rows);
+  const count = safeView.count;
   let requested = rows.length - 1;
-  if (view.endTime != null) {
+  if (safeView.endTime != null) {
     requested = -1;
     for (let i = rows.length - 1; i >= 0; i--) {
-      if (rows[i]!.closeTime <= view.endTime) {
+      if (rows[i]!.closeTime <= safeView.endTime) {
         requested = i;
         break;
       }
@@ -60,13 +61,14 @@ export function chartCandleInspection(
   rows: readonly Candle[],
   visibleEnd: number,
   hoveredIndex: number | null,
+  visibleStart = 0,
 ): { candle: Candle | null; index: number; relativeVolume20: number | null } {
-  if (!rows.length) return { candle: null, index: -1, relativeVolume20: null };
-  const selected = hoveredIndex ?? visibleEnd;
-  const index = Math.max(
-    0,
-    Math.min(rows.length - 1, Number.isInteger(selected) ? selected : rows.length - 1),
-  );
+  if (!rows.length || !Number.isInteger(visibleEnd) || visibleEnd < 0)
+    return { candle: null, index: -1, relativeVolume20: null };
+  const last = Math.min(rows.length - 1, visibleEnd);
+  const first = Math.max(0, Math.min(last, visibleStart));
+  const selected = hoveredIndex ?? last;
+  const index = Math.max(first, Math.min(last, Number.isInteger(selected) ? selected : last));
   const candle = rows[index]!;
   const previous = rows.slice(Math.max(0, index - 20), index);
   const baseline =
