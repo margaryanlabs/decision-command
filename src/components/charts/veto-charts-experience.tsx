@@ -1091,10 +1091,32 @@ export function VetoChartsExperience() {
                       {ru ? "На подтверждении" : "At confirmation"}
                     </button>
                   </div>
+                  <div className="v10-event-study-metrics" aria-label={ru
+                    ? "Метрики исторического среза" : "Historical-slice metrics"}>
+                    <div>
+                      <span>{ru ? "Закрытие" : "Last close"}</span>
+                      <strong>{ready ? fmt(result.latestPrice) : "—"}</strong>
+                    </div>
+                    <div>
+                      <span>RSI 14</span>
+                      <strong>{ready ? fmt(result.rsi14) : "—"}</strong>
+                    </div>
+                    <div>
+                      <span>{ru ? "Уклон" : "Bias"}</span>
+                      <strong>{ready ? result.direction : "—"}</strong>
+                    </div>
+                    <div>
+                      <span>{ru ? "Выбранное событие" : "Selected event"}</span>
+                      <strong>{objects.some((o) => o.id === eventStudy.objectId)
+                        ? ru ? "Наблюдалось" : "Observed"
+                        : ru ? "Ещё не наблюдалось" : "Not yet observed"}</strong>
+                    </div>
+                  </div>
                   <small>{ru ? "Курсор: " : "Cursor: "}
                     {date(result.lastCloseTime, ru)}
-                    {" · "}{ready ? result.direction : result.status}
-                    {" · "}{ru ? "Данные только до курсора" : "Only data through cursor"}</small>
+                    {" · "}{ru
+                      ? "Метрики пересчитаны только по свечам до курсора"
+                      : "Metrics recomputed only from bars through this cursor"}</small>
                 </div>
               )}
               {timelineOpen && (
