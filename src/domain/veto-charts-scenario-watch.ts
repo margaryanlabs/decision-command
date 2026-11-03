@@ -60,6 +60,9 @@ export function advanceScenarioWatch(
     .filter(b =>
       Number.isFinite(b.openTime) && Number.isFinite(b.closeTime) &&
       b.closeTime > watch.lastEvaluatedAt && b.closeTime > watch.anchorCloseTime &&
+      // A watch created against an older cached candle cannot treat a bar
+      // closed before the user's actual creation click as future evidence.
+      b.closeTime > watch.createdAt &&
       Number.isFinite(b.close) && b.close > 0 &&
       b.high >= Math.max(b.open, b.close) && b.low <= Math.min(b.open, b.close)
     )
@@ -98,11 +101,26 @@ export function isScenarioWatch(value: unknown): value is ScenarioWatch {
     (v.status === "WATCHING" || v.status === "CONFIRMED" || v.status === "DATA_GAP") &&
     Number.isFinite(v.createdAt) && Number.isFinite(v.anchorCloseTime) &&
     Number.isFinite(v.lastEvaluatedAt) &&
+    (v.anchorCloseTime ?? 0) > 0 && (v.anchorCloseTime ?? 0) <= (v.createdAt ?? 0) &&
     (v.anchorCloseTime ?? 0) <= (v.lastEvaluatedAt ?? 0) &&
-    Number.isInteger(v.consecutiveCloses) && (v.consecutiveCloses ?? -1) >= 0 &&
-    Array.isArray(v.confirmingBars) && v.confirmingBars.length <= 2 &&
-    v.confirmingBars.every(t => Number.isFinite(t) && t > (v.anchorCloseTime ?? 0)) &&
-    (v.confirmedAt === null || Number.isFinite(v.confirmedAt));
+    Number.isInteger(v.consecutiveCloses) &&
+    (v.consecutiveCloses ?? -1) >= 0 &&
+    (v.consecutiveCloses ?? 3) <= (v.confirmationBars ?? 0) &&
+    Array.isArray(v.confirmingBars) &&
+    v.confirmingBars.length === v.consecutiveCloses &&
+    v.confirmingBars.every((t, i, series) =>
+      Number.isFinite(t) && t > (v.createdAt ?? 0) &&
+      t <= (v.lastEvaluatedAt ?? 0) &&
+      (i === 0 || t - series[i - 1]! === AUTO_CHART_INTERVALS[v.interval!])
+    ) &&
+    (v.status === "CONFIRMED"
+      ? v.confirmedAt === v.lastEvaluatedAt &&
+        v.consecutiveCloses === v.confirmationBars &&
+        v.confirmingBars.at(-1) === v.confirmedAt
+      : v.confirmedAt === null &&
+        (v.status !== "DATA_GAP" ||
+          (v.consecutiveCloses === 0 && v.confirmingBars.length === 0)) &&
+        (v.status !== "WATCHING" || v.consecutiveCloses < v.confirmationBars!));
 }
 
 /** Local watches are current user state, not evidence captured at a past replay cursor.
