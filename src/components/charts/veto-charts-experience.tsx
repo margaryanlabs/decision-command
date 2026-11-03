@@ -35,6 +35,7 @@ import {
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
 import { buildChartEventStudy, eventStudyPhase, type ChartEventStudy } from "@/domain/chart-event-study";
+import { compareChartEventStudy } from "@/domain/chart-event-comparison";
 import { analyzeChartStructure } from "@/domain/veto-charts-structure";
 import {
   buildChartIntelligence,
@@ -309,6 +310,16 @@ export function VetoChartsExperience() {
   const objects = useMemo(
     () => buildChartIntelligence(result, structure, symbol, interval, asOf),
     [result, structure, symbol, interval, asOf],
+  );
+  // The comparison is explicitly retrospective: each fixed checkpoint is
+  // analyzed from its own candle prefix, independent of the active cursor.
+  const comparison = useMemo(
+    () => eventStudy && replay
+      ? compareChartEventStudy(
+          eventStudy, replay.rows, replay.fetchedAt, symbol, interval,
+        )
+      : null,
+    [eventStudy, replay?.rows, replay?.fetchedAt, symbol, interval],
   );
   const selected = objects.find((o) => o.id === view.selectedId) ?? null;
   const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
@@ -1112,11 +1123,65 @@ export function VetoChartsExperience() {
                         : ru ? "Ещё не наблюдалось" : "Not yet observed"}</strong>
                     </div>
                   </div>
+                  {comparison ? (
+                    <section className="v10-event-comparison" data-comparison="READY"
+                      aria-label={ru ? "Сравнение двух исторических срезов" : "Two historical snapshots comparison"}>
+                      <div className="v10-event-comparison-heading">
+                        <strong>{ru ? "До / на подтверждении" : "Before / at confirmation"}</strong>
+                        <span>{ru
+                          ? "Два независимых расчёта по закрытым свечам. Правая колонка — данные, ставшие известными позже."
+                          : "Two independent closed-candle calculations. Right column became known later."}</span>
+                      </div>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th scope="col">{ru ? "Показатель" : "Measure"}</th>
+                            <th scope="col">{ru ? "До события" : "Before"}</th>
+                            <th scope="col">{ru ? "Подтверждение" : "Confirmation"}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr><th scope="row">{ru ? "Свеча UTC" : "Candle UTC"}</th>
+                            <td>{date(comparison.before.closeTime, ru)}</td>
+                            <td>{date(comparison.at.closeTime, ru)}</td></tr>
+                          <tr><th scope="row">{ru ? "Закрытие" : "Close"}</th>
+                            <td>{fmt(comparison.before.lastClose)}</td>
+                            <td>{fmt(comparison.at.lastClose)}</td></tr>
+                          <tr><th scope="row">RSI 14</th>
+                            <td>{fmt(comparison.before.rsi14)}</td>
+                            <td>{fmt(comparison.at.rsi14)}</td></tr>
+                          <tr><th scope="row">ATR 14</th>
+                            <td>{fmt(comparison.before.atr14)}</td>
+                            <td>{fmt(comparison.at.atr14)}</td></tr>
+                          <tr><th scope="row">{ru ? "Уклон" : "Bias"}</th>
+                            <td>{comparison.before.direction ?? "—"}</td>
+                            <td>{comparison.at.direction ?? "—"}</td></tr>
+                          <tr><th scope="row">{ru ? "Объектов BOS/SHIFT" : "BOS/SHIFT objects"}</th>
+                            <td>{comparison.before.structureEventCount}</td>
+                            <td>{comparison.at.structureEventCount}</td></tr>
+                          <tr><th scope="row">{ru ? "Выбранное событие" : "Selected event"}</th>
+                            <td>{ru ? "Не наблюдалось" : "Not observed"}</td>
+                            <td>{ru ? "Наблюдалось" : "Observed"}</td></tr>
+                        </tbody>
+                      </table>
+                      <p>{ru ? "Изменение закрытия в свече события: " : "Observed event-candle close change: "}
+                        <strong>{comparison.closeChange >= 0 ? "+" : ""}{fmt(comparison.closeChange)}
+                          {" · "}{comparison.closeChangePct >= 0 ? "+" : ""}
+                          {comparison.closeChangePct.toFixed(2)}%</strong>
+                        {" · "}{ru ? "не прогноз доходности" : "not a performance forecast"}</p>
+                    </section>
+                  ) : (
+                    <p className="v10-event-comparison-unavailable" data-comparison="UNAVAILABLE">
+                      {ru
+                        ? "Исторические срезы не удалось достоверно сопоставить. Сравнение скрыто, пока данные не будут проверены."
+                        : "The historical snapshots could not be matched reliably. Comparison is withheld until evidence agrees."}
+                    </p>
+                  )}
                   <small>{ru ? "Курсор: " : "Cursor: "}
                     {date(result.lastCloseTime, ru)}
                     {" · "}{ru
-                      ? "Метрики пересчитаны только по свечам до курсора"
-                      : "Metrics recomputed only from bars through this cursor"}</small>
+                      ? "Метрики графика — только до курсора; таблица — ретроспектива"
+                      : "Chart metrics use only the cursor prefix; table is retrospective"}</small>
                 </div>
               )}
               {timelineOpen && (
