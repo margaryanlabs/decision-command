@@ -27,8 +27,8 @@ export function isFreshScenarioWatchAnchor(
   createdAt: number,
 ): boolean {
   const span = AUTO_CHART_INTERVALS[interval];
-  return Number.isFinite(span) && Number.isFinite(anchorCloseTime) &&
-    Number.isFinite(createdAt) && anchorCloseTime > 0 &&
+  return Number.isFinite(span) && Number.isSafeInteger(anchorCloseTime) &&
+    Number.isSafeInteger(createdAt) && anchorCloseTime > 0 &&
     anchorCloseTime <= createdAt && createdAt < anchorCloseTime + span;
 }
 
