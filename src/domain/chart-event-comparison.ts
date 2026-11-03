@@ -1,0 +1,103 @@
+import type { Candle } from "../data/market/market-intelligence";
+import {
+  analyzeAutoChart,
+  type AutoChartInterval,
+  type AutoChartResult,
+} from "./auto-chart-analysis";
+import { buildChartReplayWindow } from "./auto-chart-replay";
+import { analyzeChartStructure } from "./veto-charts-structure";
+import { buildChartIntelligence } from "./chart-intelligence";
+import type { ChartEventStudy } from "./chart-event-study";
+
+export type ChartEventComparisonSnapshot = {
+  closeTime: number;
+  asOf: number;
+  barCount: number;
+  status: AutoChartResult["status"];
+  lastClose: number | null;
+  rsi14: number | null;
+  atr14: number | null;
+  direction: AutoChartResult["direction"];
+  supportCount: number;
+  resistanceCount: number;
+  structureEventCount: number;
+  selectedEventObserved: boolean;
+};
+
+export type ChartEventComparison = {
+  before: ChartEventComparisonSnapshot;
+  at: ChartEventComparisonSnapshot;
+  closeChange: number;
+  closeChangePct: number;
+  /** This compares retrospective observed snapshots, NEVER recorded predictions. */
+  retrospective: true;
+};
+
+/**
+ * Recompute two independent prefixes from actual closed candles. The after
+ * column is known only in hindsight; no future-derived object or indicator is
+ * passed to the before computation.
+ *
+ * Fail closed on missing or revised event evidence instead of silently
+ * attaching a selected historic label to incompatible market data.
+ */
+export function compareChartEventStudy(
+  study: ChartEventStudy,
+  observed: readonly Candle[],
+  fetchedAt: number,
+  symbol: string,
+  interval: AutoChartInterval,
+): ChartEventComparison | null {
+  if (!Number.isFinite(fetchedAt) || !symbol || !observed.length) return null;
+  const full = buildChartReplayWindow(observed, null, fetchedAt).candles;
+  const beforeIndex = full.findIndex((bar) => bar.closeTime === study.beforeCloseTime);
+  const eventIndex = full.findIndex((bar) => bar.closeTime === study.eventCloseTime);
+  if (beforeIndex < 64 || eventIndex !== beforeIndex + 1) return null;
+
+  const analyze = (index: number) => {
+    const slice = buildChartReplayWindow(full, index, fetchedAt);
+    const result = analyzeAutoChart(slice.candles, interval, slice.asOf);
+    if (result.status !== "READY" ||
+        result.lastCloseTime !== full[index]!.closeTime ||
+        result.latestPrice == null || result.latestPrice <= 0) return null;
+    const structure = analyzeChartStructure(result);
+    const asOf = result.lastCloseTime + 1;
+    const objects = buildChartIntelligence(result, structure, symbol, interval, asOf);
+    const snapshot: ChartEventComparisonSnapshot = {
+      closeTime: result.lastCloseTime,
+      asOf,
+      barCount: result.rows.length,
+      status: result.status,
+      lastClose: result.latestPrice,
+      rsi14: result.rsi14,
+      atr14: result.atr14,
+      direction: result.direction,
+      supportCount: result.supports.length,
+      resistanceCount: result.resistances.length,
+      structureEventCount: structure.events.length,
+      selectedEventObserved: objects.some((o) => o.id === study.objectId),
+    };
+    return { snapshot, objects };
+  };
+  const before = analyze(beforeIndex);
+  const at = analyze(eventIndex);
+  if (!before || !at ||
+      before.snapshot.selectedEventObserved ||
+      !at.snapshot.selectedEventObserved ||
+      at.snapshot.barCount !== before.snapshot.barCount + 1) return null;
+  const selected = at.objects.find((object) => object.id === study.objectId);
+  if (!selected || selected.kind !== "structure_event" ||
+      selected.price !== study.eventPrice ||
+      selected.anchors[0]?.price !== study.boundaryPrice ||
+      selected.confirmedAt !== study.eventCloseTime ||
+      selected.state !== (study.kind === "SHIFT_CANDIDATE" ? "CANDIDATE" : "CONFIRMED") ||
+      !selected.label.endsWith(study.direction)) return null;
+  const closeChange = at.snapshot.lastClose! - before.snapshot.lastClose!;
+  return {
+    before: before.snapshot,
+    at: at.snapshot,
+    closeChange,
+    closeChangePct: (closeChange / before.snapshot.lastClose!) * 100,
+    retrospective: true,
+  };
+}
