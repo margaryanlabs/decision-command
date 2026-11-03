@@ -102,3 +102,39 @@ export function chartEvidenceVisibleAt<T extends { confirmedAt: number }>(
     Number.isFinite(object.confirmedAt) && object.confirmedAt <= visibleLastCloseTime
   );
 }
+
+
+/**
+ * Clicking evidence already drawn inside the chart must not unexpectedly jump
+ * the chart to another point in history. Inspector navigation, by contrast,
+ * may deliberately reveal an object's observed anchor candles.
+ *
+ * Match exact close timestamps, not cached analysis indexes: the loaded
+ * history can have rolled forward since an object was first constructed.
+ */
+export function chartObjectFocusViewport(
+  rows: readonly Candle[],
+  current: ChartViewport,
+  anchorCloseTimes: readonly number[],
+  recenter: boolean,
+): ChartViewport {
+  if (!recenter || !rows.length || !anchorCloseTimes.length) return current;
+  const positions = anchorCloseTimes.map((time) =>
+    Number.isSafeInteger(time) ? rows.findIndex((bar) => bar.closeTime === time) : -1,
+  );
+  if (positions.some((position) => position < 0)) return current;
+  const first = Math.min(...positions);
+  const last = Math.max(...positions);
+  const count = Math.min(
+    Math.max(20, rows.length),
+    Math.max(
+      clampChartViewport(current, rows).count,
+      last - first + 12,
+    ),
+  );
+  const end = Math.min(rows.length - 1, last + 5);
+  return {
+    count,
+    endTime: end === rows.length - 1 ? null : rows[end]!.closeTime,
+  };
+}
