@@ -63,7 +63,7 @@ import {
   type DrawingPoint,
 } from "@/domain/chart-drawings";
 import { chartWindow, type ChartViewport } from "@/domain/chart-viewport";
-import { buildChartScenarios } from "@/domain/chart-scenarios";
+import { resolveChartScenarioSelection, type SelectedChartScenario } from "@/domain/chart-scenarios";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import {
@@ -136,7 +136,7 @@ export function VetoChartsExperience() {
     [focus, setFocus] = useState(false);
   const closePanel = useCallback(() => setPanelOpen(false), []);
   const [layout, setLayout] = useState("rail");
-  const [scenarioId, setScenarioId] = useState<string | null>(null);
+  const [selectedScenario, setSelectedScenario] = useState<SelectedChartScenario | null>(null);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
   useEffect(() => {
     if (!copyMessage) return;
@@ -319,7 +319,7 @@ export function VetoChartsExperience() {
     selectedObjectId: selected?.id ?? null,
   };
   const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
-  const scenario = buildChartScenarios(context).find((s) => s.id === scenarioId) ?? null;
+  const scenario = resolveChartScenarioSelection(context, selectedScenario);
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
   const loadedDrawingCloseTimes = new Set(result.rows.map((row) => row.closeTime));
@@ -378,7 +378,7 @@ export function VetoChartsExperience() {
     setIntervalValue(tf);
     setReplay(null);
     setPlaying(false);
-    setScenarioId(null);
+    setSelectedScenario(null);
     setSelectedDrawingId(null);
     setEditPrices([]);
     setDrawingTool("cursor");
@@ -413,7 +413,7 @@ export function VetoChartsExperience() {
     setReplay({ rows: [...rows], fetchedAt: replay?.fetchedAt ?? current.fetchedAt, index });
     // A conditional hypothesis belongs to its precise analysis snapshot.
     // Replay has a different causal cursor, so an old scenario must retire.
-    setScenarioId(null);
+    setSelectedScenario(null);
     setPlaying(false);
     setTimelineOpen(true);
     setView({ viewport: { ...view.viewport, endTime: null } });
@@ -1000,7 +1000,7 @@ export function VetoChartsExperience() {
                   onClick={() =>
                     replay
                       ? (setReplay(null),
-                        setScenarioId(null),
+                        setSelectedScenario(null),
                         setPlaying(false),
                         setView({
                           selectedId: null,
@@ -1114,7 +1114,7 @@ export function VetoChartsExperience() {
             }}
             onAskObject={() => openTab("ask")}
             onScenario={(s) => {
-              setScenarioId(s.id);
+              setSelectedScenario({ id: s.id, contextKey: s.contextKey });
               setView({
                 mode: "intelligence",
                 // Conditional hypotheses describe the analysis cursor, not an
