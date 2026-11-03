@@ -433,3 +433,24 @@ test("server tool boundary rejects unknown, hostile and unbounded LLM arguments"
     assert.equal(parseChartToolRequest(invalid), null);
   }
 });
+
+test("selected-object invalidation questions quote that object's own rule and anchor evidence", () => {
+  const c = context();
+  const line = c.objects.find((o) => o.kind === "trendline");
+  assert.ok(line);
+  c.selectedObjectId = line.id;
+  const reply = askChartEvidence("Что может опровергнуть эту линию?", c, true);
+  assert.equal(reply.tool, "get_object_evidence");
+  assert.deepEqual(reply.evidenceIds, [line.id]);
+  assert.ok(reply.evidence.some((message) => message.includes("закрытия")));
+  assert.equal(reply.action.objectId, line.id);
+});
+
+test("direct tool execution validates runtime requests and absent replay timestamps", () => {
+  const c = context();
+  assert.deepEqual(runChartTool({ name: "get_market_slice", extra: "x" }, c),
+    { status: "UNAVAILABLE", data: "INVALID_TOOL_REQUEST", evidenceIds: [] });
+  assert.equal(runChartTool({ name: "compare_states", barsBack: 1e8 }, c).status, "UNAVAILABLE");
+  assert.equal(runChartTool({ name: "open_replay", time: 123 }, c).status, "UNAVAILABLE");
+  assert.equal(runChartTool({ name: "open_replay", time: c.result.rows[50].closeTime }, c).status, "OK");
+});
