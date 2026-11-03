@@ -501,6 +501,30 @@ export function VetoChartsContextPanel({
                 <small>{selected.state}</small>
               </div>
               <p className="v10-note">{describeChartObject(selected, ru).conclusion}</p>
+              {selected.kind === "structure_event" && selected.anchors.length === 2 && (
+                <section className="v10-structure-proof" data-structure-proof={selected.state}
+                  aria-label={ru ? "Доказательство события структуры" : "Structure-event evidence"}>
+                  <div className="v10-structure-proof-step">
+                    <span>01 · {ru ? "ПОДТВЕРЖДЁННЫЙ SWING" : "CONFIRMED SWING"}</span>
+                    <strong>{fmt(selected.anchors[0]!.price)}</strong>
+                    <small>{ru ? "Опора известна с " : "Pivot known since "}
+                      {date(selected.anchors[0]!.confirmedAt, ru)}</small>
+                  </div>
+                  <div className="v10-structure-proof-step">
+                    <span>02 · {ru ? "ЗАКРЫТИЕ ЗА ГРАНИЦЕЙ" : "CLOSE BEYOND BOUNDARY"}</span>
+                    <strong>{fmt(selected.anchors[1]!.price)}</strong>
+                    <small>{date(selected.confirmedAt, ru)}</small>
+                  </div>
+                  <p>{selected.state === "CANDIDATE"
+                    ? ru
+                      ? "SHIFT? означает кандидата на изменение структуры, а не подтверждённый разворот."
+                      : "SHIFT? is a candidate structure change, not a confirmed reversal."
+                    : ru
+                      ? "BOS — наблюдаемое закрытие за ранее подтверждённым swing, а не прогноз продолжения."
+                      : "BOS is an observed close beyond a previously confirmed swing, not a continuation forecast."}
+                  </p>
+                </section>
+              )}
               <div className="v10-section-label">{ru ? "РЕАЛЬНЫЕ ОПОРЫ" : "OBSERVED ANCHORS"}</div>
               {selected.anchors.map((a, i) => (
                 <button
