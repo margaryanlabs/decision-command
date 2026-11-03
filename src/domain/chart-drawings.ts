@@ -16,6 +16,21 @@ export function drawingsForChartSlice(
   return replaying ? [] : [...drawings];
 }
 
+/** A horizontal price annotation remains meaningful after its original
+ * candle ages out of the bounded feed. Trendlines need both real time anchors
+ * in the loaded market slice; never fabricate coordinates for missing bars. */
+export function renderableManualDrawings(
+  drawings: readonly ManualChartDrawing[],
+  replaying: boolean,
+  loadedCloseTimes: ReadonlySet<number>,
+): ManualChartDrawing[] {
+  if (replaying) return [];
+  return drawings.filter((drawing) =>
+    drawing.kind === "horizontal" ||
+    drawing.points.every((point) => loadedCloseTimes.has(point.time))
+  );
+}
+
 export type DrawingHistory = {
   past: ManualChartDrawing[][];
   present: ManualChartDrawing[];
