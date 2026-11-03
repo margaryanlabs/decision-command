@@ -57,6 +57,23 @@ try{
    'last closed candle navigation preserves the user zoom');
  assert.equal(await p.locator('[data-viewport-provenance="current-snapshot"]').count(),0);
  await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();});
+ await check('crosshair follows latest pointer frame and clears on leave',async()=>{
+  const canvas=p.locator('.v10-chart');
+  await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+  const rect=await canvas.boundingBox();
+  await p.mouse.move(rect.x+rect.width*.2,rect.y+160);
+  for(const fraction of [.3,.45,.6,.75])
+    await p.mouse.move(rect.x+rect.width*fraction,rect.y+170,{steps:2});
+  await p.waitForFunction(() =>
+    document.querySelector('.v10-ohlcv > span:first-child')?.textContent?.includes('UTC'));
+  const observed=await p.locator('.v10-ohlcv > span:first-child').innerText();
+  assert.match(observed,/UTC/,'the latest hovered candle must provide time evidence');
+  await p.mouse.move(rect.x-20,rect.y-20);
+  await p.waitForFunction(() =>
+    document.querySelector('.v10-ohlcv > span:first-child')?.textContent?.trim()==='OHLCV');
+  assert.equal((await p.locator('.v10-ohlcv > span:first-child').innerText()).trim(),'OHLCV',
+    'a queued crosshair frame must not reappear after leaving the SVG');
+ });
  await check('desktop Ctrl-wheel zoom retains the candle under the mouse',async()=>{
   const canvas=p.locator('.v10-chart');
   await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
