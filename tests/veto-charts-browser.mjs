@@ -135,6 +135,10 @@ try{
    await pause(150);
    assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')),'{broken-json');
    assert.match(await h.page.locator('.v10-statusbar').innerText(),/Локальное сохранение недоступно/);
+   assert.equal(await h.page.getByRole('button',{name:'Ручной уровень',exact:true}).isEnabled(),false);
+   const original=await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10'));
+   await h.page.keyboard.press('Control+z');await pause(100);
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')),original);
   });
   await h.context.close();holder=null;
  }
@@ -230,12 +234,30 @@ try{
    const bounds=await h.page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
    assert.ok(bounds.scroll<=bounds.width+1,'drawings dropdown must stay inside phone screen: '+JSON.stringify(bounds));
    await h.page.getByRole('button',{name:'Редактировать old-trend'}).click();
+   assert.equal(await h.page.locator('.v10-user-drawings-menu').getAttribute('open'),null);
    assert.ok(await h.page.locator('.v10-drawing-editor').isVisible());
+   await h.page.locator('.v10-user-drawings-menu summary').click();
    await h.page.getByRole('button',{name:'Удалить old-trend'}).click();
    assert.equal(await h.page.locator('[data-drawing-row="old-trend"]').count(),0);
    assert.equal(await h.page.locator('[data-drawing-id="old-level"]').count(),1);
    const stored=JSON.parse(await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')));
    assert.deepEqual(stored.map(d=>d.id),['old-level']);
+  });
+  await h.context.close();holder=null;
+ }
+ // Duplicate IDs and excessive drawings per market must not silently
+ // replace the archive after hydration.
+ {
+  const h=await pageFor();holder=h;
+  const old={id:'same-id',origin:'USER',symbol:'BTC',interval:'4h',
+    kind:'horizontal',points:[{time:raw[50].T,price:+raw[50].c}]};
+  const duplicate=JSON.stringify([old,old]);
+  await h.page.evaluate(data=>localStorage.setItem('veto-charts-user-drawings-v10',data),duplicate);
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await check('duplicate stored drawing IDs preserve raw archive and block unsafe editor',async()=>{
+   await h.page.locator('.v10-chart').waitFor();await pause(120);
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')),duplicate);
+   assert.equal(await h.page.getByRole('button',{name:'Ручная трендовая',exact:true}).isEnabled(),false);
   });
   await h.context.close();holder=null;
  }
