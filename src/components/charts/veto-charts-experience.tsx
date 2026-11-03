@@ -50,11 +50,15 @@ import {
 import {
   commitDrawingHistory,
   emptyDrawingHistory,
+  flattenDrawingHistories,
+  restoreDrawingHistories,
+  updateMarketDrawingHistory,
   isManualChartDrawing,
   drawingsForChartSlice,
   redoDrawingHistory,
   undoDrawingHistory,
   type DrawingHistory,
+  type DrawingHistories,
   type DrawingPoint,
 } from "@/domain/chart-drawings";
 import type { ChartViewport } from "@/domain/chart-viewport";
@@ -140,13 +144,19 @@ export function VetoChartsExperience() {
   const dockTouch = useRef<string | null>(null);
   const dockGesture = useRef<{ name: string; x: number; y: number } | null>(null);
   const [drawingTool, setDrawingTool] = useState<"cursor" | "horizontal" | "trendline">("cursor");
-  const [history, setHistory] = useState<DrawingHistory>(emptyDrawingHistory);
+  const [histories, setHistories] = useState<DrawingHistories>({});
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null),
     [editPrices, setEditPrices] = useState<string[]>([]);
   const [storageReady, setStorageReady] = useState(false),
     [storageError, setStorageError] = useState(false);
   const key = symbol + ":" + interval,
-    view = views[key] ?? initialView(defaultCount);
+    view = views[key] ?? initialView(defaultCount),
+    history = histories[key] ?? emptyDrawingHistory();
+  const changeDrawingHistory = useCallback(
+    (update: (current: DrawingHistory) => DrawingHistory) =>
+      setHistories((current) => updateMarketDrawingHistory(current, key, update)),
+    [key],
+  );
   const setView = useCallback(
     (patch: Partial<View>) =>
       setViews((old) => ({
@@ -162,11 +172,7 @@ export function VetoChartsExperience() {
     try {
       if (!localStorage.getItem("veto-locale")) setLocale("ru");
       const stored: unknown = JSON.parse(localStorage.getItem(DRAWING_KEY) ?? "[]");
-      setHistory({
-        past: [],
-        present: Array.isArray(stored) ? stored.filter(isManualChartDrawing).slice(-100) : [],
-        future: [],
-      });
+      setHistories(restoreDrawingHistories(stored));
       const saved: unknown = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? "null");
       if (saved && typeof saved === "object") {
         const item = saved as { symbol?: unknown; interval?: unknown; views?: unknown };
@@ -221,12 +227,12 @@ export function VetoChartsExperience() {
   useEffect(() => {
     if (!storageReady) return;
     try {
-      localStorage.setItem(DRAWING_KEY, JSON.stringify(history.present));
+      localStorage.setItem(DRAWING_KEY, JSON.stringify(flattenDrawingHistories(histories)));
       localStorage.setItem(WORKSPACE_KEY, JSON.stringify({ symbol, interval, views }));
     } catch {
       setStorageError(true);
     }
-  }, [storageReady, history.present, symbol, interval, views]);
+  }, [storageReady, histories, symbol, interval, views]);
   useEffect(() => {
     let cancelled = false,
       busy = false;
@@ -305,7 +311,7 @@ export function VetoChartsExperience() {
   };
   const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
   const scenario = buildChartScenarios(context).find((s) => s.id === scenarioId) ?? null;
-  const drawings = history.present.filter((d) => d.symbol === symbol && d.interval === interval),
+  const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
   const ready = result.status === "READY",
     replayMax = (replay?.rows ?? closed).length - 1,
@@ -328,22 +334,24 @@ export function VetoChartsExperience() {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (
+        replaying ||
         !(event.ctrlKey || event.metaKey) ||
-        /INPUT|TEXTAREA/.test((event.target as HTMLElement)?.tagName)
+        /INPUT|TEXTAREA|SELECT/.test((event.target as HTMLElement)?.tagName) ||
+        (event.target as HTMLElement)?.isContentEditable
       )
         return;
       if (event.key.toLowerCase() === "z") {
         event.preventDefault();
-        setHistory((old) => (event.shiftKey ? redoDrawingHistory(old) : undoDrawingHistory(old)));
+        changeDrawingHistory((old) => (event.shiftKey ? redoDrawingHistory(old) : undoDrawingHistory(old)));
       }
       if (event.key.toLowerCase() === "y") {
         event.preventDefault();
-        setHistory(redoDrawingHistory);
+        changeDrawingHistory(redoDrawingHistory);
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [changeDrawingHistory, replaying]);
   const openTab = (next: ContextTab) => {
     setSpace("charts");
     setTab(next);
@@ -461,7 +469,7 @@ export function VetoChartsExperience() {
       kind,
       points,
     };
-    setHistory((old) => commitDrawingHistory(old, [...old.present, drawing].slice(-100)));
+    changeDrawingHistory((old) => commitDrawingHistory(old, [...old.present, drawing].slice(-100)));
     setDrawingTool("cursor");
     setSelectedDrawingId(drawing.id);
     setEditPrices(points.map((p) => String(p.price)));
@@ -676,16 +684,16 @@ export function VetoChartsExperience() {
                 <button
                   type="button"
                   aria-label="Undo"
-                  disabled={!history.past.length}
-                  onClick={() => setHistory(undoDrawingHistory)}
+                  disabled={!!replay || !history.past.length}
+                  onClick={() => changeDrawingHistory(undoDrawingHistory)}
                 >
                   <Undo2 size={15} />
                 </button>
                 <button
                   type="button"
                   aria-label="Redo"
-                  disabled={!history.future.length}
-                  onClick={() => setHistory(redoDrawingHistory)}
+                  disabled={!!replay || !history.future.length}
+                  onClick={() => changeDrawingHistory(redoDrawingHistory)}
                 >
                   <Redo2 size={15} />
                 </button>
@@ -763,7 +771,7 @@ export function VetoChartsExperience() {
                     prices.some((p) => !Number.isFinite(p) || p <= 0)
                   )
                     return;
-                  setHistory((old) =>
+                  changeDrawingHistory((old) =>
                     commitDrawingHistory(
                       old,
                       old.present.map((d) =>
@@ -798,7 +806,7 @@ export function VetoChartsExperience() {
                   type="button"
                   aria-label={ru ? "Удалить рисунок" : "Delete drawing"}
                   onClick={() => {
-                    setHistory((old) =>
+                    changeDrawingHistory((old) =>
                       commitDrawingHistory(
                         old,
                         old.present.filter((d) => d.id !== selectedDrawing.id),
