@@ -54,7 +54,8 @@ export type ChartContext = {
   replaying: boolean;
   selectedObjectId: string | null;
 };
-export const chartContextKey = (context: ChartContext) => {
+/** Market slice identity: independent of which evidence object is currently focused. */
+export const chartSliceKey = (context: ChartContext) => {
   // Client revision guard, not a signature: a corrected bar also makes old actions stale.
   let revision = 2166136261;
   for (const candle of context.result.rows) {
@@ -76,12 +77,13 @@ export const chartContextKey = (context: ChartContext) => {
     context.asOf,
     context.result.status,
     context.replaying ? "replay" : "observed",
-    // Questions and suggested UI actions are about the selected evidence object.
-    // Changing that selection must retire pending actions from the prior focus.
-    context.selectedObjectId ?? "no-selection",
     (revision >>> 0).toString(16),
   ].join(":");
 };
+
+/** Interaction context: pending Ask VETO actions must retire when focus changes. */
+export const chartContextKey = (context: ChartContext) =>
+  chartSliceKey(context) + ":focus:" + (context.selectedObjectId ?? "no-selection");
 export const legacyLevelRef = (level: AutoChartLevel) => level.kind + ":" + level.price;
 
 export const chartObjectLayer = (o: ChartIntelligenceObject): ChartLayer =>
