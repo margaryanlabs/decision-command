@@ -132,6 +132,7 @@ export function VetoChartsExperience() {
   );
   const [eventStudy, setEventStudy] = useState<ChartEventStudy | null>(null);
   const [playing, setPlaying] = useState(false),
+    [replaySpeed, setReplaySpeed] = useState<1 | 2 | 4>(1),
     [timelineOpen, setTimelineOpen] = useState(false);
   const [tab, setTab] = useState<ContextTab>("overview"),
     [space, setSpace] = useState<ChartSpace>("charts");
@@ -362,10 +363,10 @@ export function VetoChartsExperience() {
         setReplay((old) =>
           old ? { ...old, index: Math.min(old.rows.length - 1, old.index + 1) } : null,
         ),
-      900,
+      Math.round(900 / replaySpeed),
     );
     return () => window.clearInterval(timer);
-  }, [playing, replaying]);
+  }, [playing, replaying, replaySpeed]);
   useEffect(() => {
     if (replay && replay.index >= replay.rows.length - 1) setPlaying(false);
   }, [replay]);
@@ -404,6 +405,7 @@ export function VetoChartsExperience() {
     setReplay(null);
     setEventStudy(null);
     setPlaying(false);
+    setReplaySpeed(1);
     setSelectedScenario(null);
     setSelectedDrawingId(null);
     setEditPrices([]);
@@ -1299,6 +1301,16 @@ export function VetoChartsExperience() {
                     onClick={() => setPlaying(!playing)}
                   >
                     {playing ? <Pause size={15} /> : <Play size={15} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="v10-replay-speed"
+                    aria-label={ru ? "Скорость воспроизведения" : "Playback speed"}
+                    title={ru ? "Переключить скорость Time Machine" : "Cycle Time Machine playback speed"}
+                    disabled={!replay}
+                    onClick={() => setReplaySpeed((speed) => speed === 1 ? 2 : speed === 2 ? 4 : 1)}
+                  >
+                    {replaySpeed}×
                   </button>
                   <input
                     type="range"
