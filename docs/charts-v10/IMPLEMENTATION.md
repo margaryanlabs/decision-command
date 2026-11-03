@@ -151,3 +151,17 @@ A review of PR #703's alternative implementation informed targeted improvements 
 The assistant grounds a selected construction's invalidation question in its actual evidence, distinguishes confirmed BOS from provisional SHIFT? events, and cites only levels actually referenced by conditional scenarios. Crosshair hover is cleared on viewport movements to avoid stale visible-candle metadata.
 
 A targeted mobile test now checks child bounding boxes of latest-price metadata independently from document-level overflow. Browser evaluation remains pending on this head.
+
+
+## Drawing isolation, Shift semantics and chart integrity — follow-up
+
+This pass continues **canonical PR #704 only**; sibling #703, V9.1, main and production are untouched.
+
+- **Market-isolated drawing histories:** Undo/Redo no longer crosses symbols or timeframes. BTC/4H and ETH/4H have independent in-memory undo/redo stacks; existing local browser storage remains a compatible flat array. Hydration restores each market's drawings to its own timeline.
+- **Replay drawing lock:** Toolbar Undo/Redo and Ctrl/Cmd+Z/Y are inactive while historical user annotations are hidden. The Replay browser test now explicitly checks disabled controls and no local-storage mutation from keyboard Undo.
+- **Retention integrity:** up to 100 manual drawings per supported market/timeframe (15 pairs, up to 1,500 overall). Persistent serialization no longer silently drops drawings belonging to other markets when total count exceeds the former global 100-item limit. Existing browser data remains compatible; the browser is still the only persistence source.
+- **Contextual auto overlays:** both support *and* resistance are distinct evidence families in the four-object Intelligence budget, alongside trendlines and confirmed structural breaks. This is display salience, not scenario probability.
+- **SHIFT? honesty:** a structure-change candidate has `state: CANDIDATE` and reduced display-quality weight, never `CONFIRMED` reversal. Its observed close remains valid evidence. Ask VETO questions such as "Что означает SHIFT?" resolve selected or latest candidate evidence, with explicit limitations.
+- The user-facing plotted chart, selected Inspector evidence and deterministic source-backed Replay remain the canonical V10 architecture.
+
+Tests added for per-market history isolation and restore, cross-market storage persistence beyond 100 drawings, differentiated S/R selection, and candidate-vs-confirmed SHIFT interpretation. The current GitHub Actions run has not executed these tests. Do not deploy or merge based on historic test results.
