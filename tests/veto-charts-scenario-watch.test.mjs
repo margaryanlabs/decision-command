@@ -92,3 +92,49 @@ test("creation and storage validation reject invalid thresholds and forged recor
   assert.equal(isScenarioWatch({...watch,confirmingBars:[START-SPAN]}),false);
   assert.equal(isScenarioWatch({...watch,consecutiveCloses:-1}),false);
 });
+
+test("a watch never counts a candle already closed before the user's creation time", () => {
+  const delayedWatch = createScenarioWatch({
+    id: "stale-source-watch",
+    symbol: "BTC",
+    interval: "1h",
+    level: level("resistance"),
+    confirmationBars: 1,
+    // The source shows START as last close, but another bar has closed
+    // between that stale source and the user's actual click.
+    createdAt: START + SPAN + 100,
+    anchorCloseTime: START,
+  });
+  assert.ok(delayedWatch);
+  const old = advanceScenarioWatch(delayedWatch, [bar(1, 120)]);
+  assert.equal(old.status, "WATCHING");
+  assert.equal(old.confirmedAt, null);
+  assert.equal(old.lastEvaluatedAt, START);
+  // A later bar cannot bridge the unverified period back to stale anchor.
+  const later = advanceScenarioWatch(old, [bar(1, 120), bar(2, 122)]);
+  assert.equal(later.status, "DATA_GAP");
+  assert.equal(later.confirmedAt, null);
+});
+
+test("stored watch validation rejects forged confirmations and inconsistent chronology", () => {
+  const watch = make("resistance", 2);
+  const confirmed = advanceScenarioWatch(watch, [bar(1, 102), bar(2, 104)]);
+  const pending = advanceScenarioWatch(watch, [bar(1, 102)]);
+  const gap = advanceScenarioWatch(watch, [bar(3, 104)]);
+  assert.equal(isScenarioWatch(watch), true);
+  assert.equal(isScenarioWatch(pending), true);
+  assert.equal(isScenarioWatch(confirmed), true);
+  assert.equal(isScenarioWatch(gap), true);
+  assert.equal(isScenarioWatch({ ...watch, status: "CONFIRMED" }), false);
+  assert.equal(isScenarioWatch({ ...watch, confirmedAt: START + SPAN }), false);
+  assert.equal(isScenarioWatch({ ...confirmed, confirmedAt: null }), false);
+  assert.equal(isScenarioWatch({ ...confirmed, confirmingBars: [] }), false);
+  assert.equal(isScenarioWatch({ ...confirmed, confirmedAt: START + SPAN }), false);
+  assert.equal(isScenarioWatch({ ...pending, consecutiveCloses: 0 }), false);
+  assert.equal(isScenarioWatch({ ...gap, consecutiveCloses: 1 }), false);
+  assert.equal(isScenarioWatch({ ...watch, createdAt: START - 1 }), false);
+  assert.equal(isScenarioWatch({
+    ...confirmed,
+    confirmingBars: [confirmed.confirmingBars[1], confirmed.confirmingBars[0]],
+  }), false);
+});
