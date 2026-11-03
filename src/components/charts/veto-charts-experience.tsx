@@ -373,12 +373,16 @@ export function VetoChartsExperience() {
     setMoreOpen(false);
   };
   const chooseMarket = (s: SymbolName, tf: AutoChartInterval = interval) => {
+    if (s === symbol && tf === interval) return;
     setSymbol(s);
     setIntervalValue(tf);
     setReplay(null);
     setPlaying(false);
+    setScenarioId(null);
     setSelectedDrawingId(null);
+    setEditPrices([]);
     setDrawingTool("cursor");
+    if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
   };
   function inspect(id: string) {
     const object = objects.find((o) => o.id === id);
@@ -946,6 +950,7 @@ export function VetoChartsExperience() {
                 </div>
               )}
             <VetoChartsCanvas
+              key={key}
               result={result}
               objects={visible}
               selectedId={selected?.id ?? null}
