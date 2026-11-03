@@ -104,6 +104,31 @@ try {
     assert.deepEqual(pageErrors, []);
   });
 
+  await test("Time Machine playback speed cycles 1x/2x/4x without jumping candles", async () => {
+    const { page, pageErrors } = await openReview(1440);
+    const speed = page.getByRole("button", { name: "Скорость воспроизведения", exact: true });
+    assert.equal(await speed.isEnabled(), false, "speed is unavailable outside Replay");
+    await page.getByRole("button", { name: "Replay", exact: true }).click();
+    const chart = page.locator(".v10-chart");
+    const before = await chart.getAttribute("data-end");
+    const labels = ["1×", "2×", "4×", "1×"];
+    assert.equal((await speed.innerText()).trim(), labels[0]);
+    for (let i = 1; i < labels.length; i++) {
+      await speed.click();
+      assert.equal((await speed.innerText()).trim(), labels[i]);
+      assert.equal(await chart.getAttribute("data-end"), before,
+        "speed changes must not advance Replay until Play is pressed");
+    }
+    await speed.click(); // 2×
+    await speed.click(); // 4×
+    await page.getByRole("button", { name: "Play replay", exact: true }).click();
+    await page.waitForFunction((timestamp) =>
+      Number(document.querySelector(".v10-chart")?.getAttribute("data-end")) > Number(timestamp),
+      before, { timeout: 4_000 });
+    await page.getByRole("button", { name: "Pause replay", exact: true }).click();
+    assert.deepEqual(pageErrors, []);
+  });
+
   await test("retrospective BOS study keeps previous export prefix clean of future event", async () => {
     const { page, pageErrors } = await openReview(1440);
     await page.getByRole("tab", { name: "Структура", exact: true }).click();
