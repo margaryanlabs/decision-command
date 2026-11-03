@@ -449,6 +449,7 @@ export function VetoChartsExperience() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function createDrawing(kind: "horizontal" | "trendline", points: DrawingPoint[]) {
+    if (replay) return; // A drawing created now must never be attributed to a historical slice.
     const drawing = {
       id: crypto.randomUUID(),
       origin: "USER" as const,
@@ -661,7 +662,8 @@ export function VetoChartsExperience() {
                     key={tool}
                     aria-label={label}
                     title={label}
-                    aria-pressed={drawingTool === tool}
+                    aria-pressed={drawingTool === tool && !replay}
+                    disabled={!!replay && tool !== "cursor"}
                     onClick={() => setDrawingTool(tool)}
                   >
                     <Icon size={16} />
@@ -747,7 +749,7 @@ export function VetoChartsExperience() {
                   : `${visible.length} ${ru ? "объекта" : "objects"}`}
               </span>
             </div>
-            {selectedDrawing && (
+            {selectedDrawing && !replay && (
               <form
                 className="v10-drawing-editor"
                 onSubmit={(e) => {
@@ -817,8 +819,8 @@ export function VetoChartsExperience() {
               <div className={"v10-integrity-banner " + (replay ? "historical" : "")} role="status">
                 {replay
                   ? ru
-                    ? "Историческая реконструкция · будущие свечи исключены"
-                    : "Historical reconstruction · future bars excluded"
+                    ? "Историческая реконструкция · будущие свечи и ручные рисунки скрыты"
+                    : "Historical reconstruction · future bars and user drawings excluded"
                   : current.failed
                     ? ru
                       ? "Ошибка источника. Аналитические действия отключены."
@@ -845,7 +847,7 @@ export function VetoChartsExperience() {
               onViewport={onViewport}
               ema={view.mode !== "clean" && view.layers.includes("ema")}
               drawings={drawings}
-              drawingTool={drawingTool}
+              drawingTool={replay ? "cursor" : drawingTool}
               onCreateDrawing={createDrawing}
               selectedDrawingId={selectedDrawingId}
               onSelectDrawing={(id) => {
