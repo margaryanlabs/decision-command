@@ -118,18 +118,28 @@ export function runChartTool(request: ChartToolRequest, context: ChartContext): 
         evidenceIds: [],
       };
     }
-    case "find_bos":
+    case "find_bos": {
+      // A shift *candidate* is a different kind of evidence from a BOS.
+      const confirmedBos = context.objects.filter(
+        (o) => o.kind === "structure_event" && o.label.startsWith("BOS_"),
+      );
+      return {
+        status: confirmedBos.length ? "OK" : "UNAVAILABLE",
+        data: confirmedBos.length ? confirmedBos : "NO_CONFIRMED_BOS_IN_SLICE",
+        evidenceIds: confirmedBos.map((o) => o.id),
+      };
+    }
+    case "get_scenarios": {
+      const scenarios = buildChartScenarios(context);
       return {
         status: "OK",
-        data: context.objects.filter((o) => o.kind === "structure_event"),
-        evidenceIds: context.objects.filter((o) => o.kind === "structure_event").map((o) => o.id),
+        data: scenarios,
+        // Cite only the zones actually used in these conditional hypotheses.
+        evidenceIds: [...new Set(scenarios.map((s) => s.evidenceObjectId).filter(
+          (id): id is string => id !== null,
+        ))],
       };
-    case "get_scenarios":
-      return {
-        status: "OK",
-        data: buildChartScenarios(context),
-        evidenceIds: context.objects.filter((o) => o.kind.endsWith("zone")).map((o) => o.id),
-      };
+    }
     case "open_replay":
       if (safe.time != null && !context.result.rows.some((c) => c.closeTime === safe.time))
         return { status: "UNAVAILABLE", data: "REPLAY_TIME_NOT_IN_SLICE", evidenceIds: [] };
@@ -253,7 +263,7 @@ export function askChartEvidence(
         : context.objects.find((o) => o.kind === "trendline")
       : intent === "break"
         ? context.objects
-            .filter((o) => o.kind === "structure_event")
+            .filter((o) => o.kind === "structure_event" && o.label.startsWith("BOS_"))
             .sort((a, b) => b.confirmedAt - a.confirmedAt)[0]
         : intent === "support" || intent === "resistance"
           ? context.objects
@@ -279,6 +289,17 @@ export function askChartEvidence(
       action: { type: "highlight", objectId: candidate.id, contextKey },
     };
   }
+  if (intent === "break" && !candidate)
+    return {
+      ...base,
+      tool: "find_bos",
+      conclusion: ru
+        ? "В этом проверенном срезе нет подтверждённого BOS."
+        : "No confirmed BOS is available in this verified slice.",
+      evidence: [ru
+        ? "Кандидат SHIFT? не является подтверждённым BOS."
+        : "A SHIFT? candidate is not a confirmed BOS."],
+    };
   if (/таймфрейм|timeframe|multi.?time/iu.test(question))
     return {
       ...base,
