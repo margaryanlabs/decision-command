@@ -9,6 +9,7 @@ import {
   chartWindow,
   panChartViewport,
   zoomChartViewport,
+  chartEvidenceVisibleAt,
   type ChartViewport,
 } from "@/domain/chart-viewport";
 
@@ -90,7 +91,7 @@ export function VetoChartsCanvas({
   useEffect(() => {
     setDraft(null);
     setHover(null);
-  }, [drawingTool, result.lastCloseTime]);
+  }, [drawingTool, result.lastCloseTime, replaying]);
   // After pan/zoom, the previous absolute hover index no longer belongs to
   // the cursor's screen position. Fall back to the last visible candle until
   // a new pointer move supplies a fresh crosshair index.
@@ -148,6 +149,15 @@ export function VetoChartsCanvas({
     g?.start ?? 0,
   );
   const hovered = inspection.candle;
+  // The current snapshot can contain objects that did not yet exist at the
+  // candle visible after pan. Do not draw those objects back in time.
+  const visibleObjects = chartEvidenceVisibleAt(
+    objects,
+    g?.rows.at(-1)?.closeTime ?? null,
+  );
+  // Conditional scenarios are generated from the analysis snapshot as a whole.
+  // Do not project their conditions onto a panned earlier viewport.
+  const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
   const outsideAvailableRange =
     !waiting && !sourceFailed && result.rows.length > 0 &&
     viewport.endTime != null &&
@@ -311,7 +321,7 @@ export function VetoChartsCanvas({
           }
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
-          data-object-count={objects.length}
+          data-object-count={visibleObjects.length}
           onPointerDownCapture={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -415,7 +425,7 @@ export function VetoChartsCanvas({
                     .join(" ")}
                 />
               ))}
-            {objects.map((object) => {
+            {visibleObjects.map((object) => {
               const active = selectedId === object.id,
                 dim = selectedId != null && !active;
               const color =
@@ -653,20 +663,20 @@ export function VetoChartsCanvas({
             {draft && (
               <circle cx={g.x(g.atTime(draft.time))} cy={g.y(draft.price)} r="5" fill="#A8BAF6" />
             )}
-            {scenario?.trigger != null && (
-              <g pointerEvents="none" data-conditional-scenario={scenario.id}>
+            {visibleScenario?.trigger != null && (
+              <g pointerEvents="none" data-conditional-scenario={visibleScenario.id}>
                 <line
                   x1={g.left}
                   x2={g.right}
-                  y1={g.y(scenario.trigger)}
-                  y2={g.y(scenario.trigger)}
+                  y1={g.y(visibleScenario.trigger)}
+                  y2={g.y(visibleScenario.trigger)}
                   stroke="#B5A0EC"
                   strokeDasharray="8 5"
                   strokeWidth="1.6"
                 />
                 <rect
                   x={g.left + 6}
-                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(scenario.trigger) - 25))}
+                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25))}
                   width={Math.min(320, g.right - g.left - 12)}
                   height="22"
                   rx="3"
@@ -675,12 +685,12 @@ export function VetoChartsCanvas({
                 />
                 <text
                   x={g.left + 12}
-                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(scenario.trigger) - 25)) + 14}
+                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14}
                   fill="#D1BFF4"
                   fontSize="9"
                 >
-                  IF · 2 {ru ? "закрытия" : "closes"} {scenario.direction === "ABOVE" ? ">" : "<"}{" "}
-                  {f(scenario.trigger)} · {scenario.horizonBars} {ru ? "свечей" : "bars"}
+                  IF · 2 {ru ? "закрытия" : "closes"} {visibleScenario.direction === "ABOVE" ? ">" : "<"}{" "}
+                  {f(visibleScenario.trigger)} · {visibleScenario.horizonBars} {ru ? "свечей" : "bars"}
                 </text>
               </g>
             )}
