@@ -62,7 +62,7 @@ import {
   type DrawingHistories,
   type DrawingPoint,
 } from "@/domain/chart-drawings";
-import type { ChartViewport } from "@/domain/chart-viewport";
+import { chartWindow, type ChartViewport } from "@/domain/chart-viewport";
 import { buildChartScenarios } from "@/domain/chart-scenarios";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
@@ -424,6 +424,12 @@ export function VetoChartsExperience() {
       });
   }
   function evidencePayload() {
+    const displayed = chartWindow(result.rows, view.viewport);
+    const mode = replay
+      ? "POINT_IN_TIME_REPLAY"
+      : view.viewport.endTime != null && displayed.end < result.rows.length - 1
+        ? "PANNED_CURRENT_ANALYSIS"
+        : "CURRENT_SNAPSHOT";
     return {
       schema: "veto-charts/10.1",
       source: "Hyperliquid/candleSnapshot",
@@ -432,6 +438,15 @@ export function VetoChartsExperience() {
       priceType: "LAST_CLOSED_CANDLE",
       asOf,
       reconstruction: !!replay,
+      viewport: {
+        mode,
+        requestedEndTime: view.viewport.endTime,
+        firstVisibleCloseTime: displayed.rows[0]?.closeTime ?? null,
+        lastVisibleCloseTime: displayed.rows.at(-1)?.closeTime ?? null,
+        visibleBars: displayed.rows.length,
+        // The *analysis* of a panned snapshot still uses the full candle set.
+        analysisAsOf: asOf,
+      },
       objects,
       analysis: result,
       structure,
