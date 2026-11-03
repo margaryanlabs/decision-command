@@ -201,3 +201,16 @@ The existing split histories (separate BTC/ETH/SOL by 5m/15m/1h/4h/1d), replay r
 - The key is a local revision/consistency guard, not a cryptographic signature or observed forecast ledger.
 
 This protects the chart from accidentally combining evidence or manual annotations between BTC, ETH, SOL and distinct timeframes. PR #703, main, the earlier V9.1 deployment and production are unchanged.
+
+
+## Fail-closed Market Memory with lossless local recovery
+
+The browser-only Market Memory reader previously filtered invalid records from a JSON array and kept only 12 before allowing a later user save. That could overwrite unrelated/unknown entries during migrations. It has been replaced by the pure `src/domain/chart-memory.ts` archive guard:
+
+- All entries must conform to the local observation schema, including symbol/interval, exact UTC candle and save times, positive prices and zones, valid direction and `LOCAL_ONLY` provenance. The overall cap is 12 and IDs must be unique. An unknown field is not silently ignored.
+- A malformed or incompatible archive triggers a read-only recovery state; automatic save/delete cannot rewrite the original browser data.
+- A recovery button lets the user download the **unchanged raw localStorage string** as a text backup, including JSON that the current application cannot parse. The browser does not send the archive to an external server.
+- New saves use a single capture timestamp and a unique `crypto.randomUUID()` suffix to prevent same-millisecond duplicate IDs.
+- This is still client-side personal research, **not** an immutable, historical, signed or remotely backed database.
+
+Independent local verification (without Actions) was completed on an isolated copy of the pure new `chart-memory.ts` module: TypeScript strict `tsc --noEmit` succeeded and six dedicated Node tests passed. This does not validate the full React app. Browser checks have been committed for valid save/reload, corrupt archive preservation, and lossless raw backup but have **not** been executed.
