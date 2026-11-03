@@ -186,3 +186,30 @@ export function isScenarioWatchArchive(value: unknown, maxCount = 10): value is 
   }
   return true;
 }
+
+/** Re-check an already confirmed condition against currently loaded candles.
+ * A local confirmation is NOT immutable or server-signed. This audit only
+ * checks the original threshold outcome, not full historical byte equality. */
+export type WatchCurrentEvidenceAudit =
+  | "STILL_MEETS_THRESHOLD"
+  | "NO_LONGER_MEETS_THRESHOLD"
+  | "UNAVAILABLE";
+
+export function auditConfirmedScenarioWatch(
+  watch: ScenarioWatch,
+  closedBars: readonly Candle[],
+): WatchCurrentEvidenceAudit {
+  if (watch.status !== "CONFIRMED" ||
+      watch.confirmingBars.length !== watch.confirmationBars) return "UNAVAILABLE";
+  for (const closeTime of watch.confirmingBars) {
+    const matches = closedBars.filter(b => b.closeTime === closeTime);
+    if (matches.length !== 1 || !validWatchCandle(matches[0]!))
+      return "UNAVAILABLE";
+    const observed = matches[0]!;
+    const holds = watch.levelKind === "resistance"
+      ? observed.close > watch.threshold
+      : observed.close < watch.threshold;
+    if (!holds) return "NO_LONGER_MEETS_THRESHOLD";
+  }
+  return "STILL_MEETS_THRESHOLD";
+}
