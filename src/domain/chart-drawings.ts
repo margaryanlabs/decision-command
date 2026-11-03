@@ -49,23 +49,32 @@ export function redoDrawingHistory(history: DrawingHistory): DrawingHistory {
 /** Separate undo/redo timelines for each symbol + timeframe, with one legacy
  * browser-storage format containing all saved drawing objects. */
 export type DrawingHistories = Record<string, DrawingHistory>;
+export const MAX_DRAWINGS_PER_MARKET = 100;
+export const MAX_DRAWINGS_TOTAL = 15 * MAX_DRAWINGS_PER_MARKET;
 export const drawingHistoryKey = (symbol: string, interval: string) => symbol + ":" + interval;
 
 export function restoreDrawingHistories(input: unknown): DrawingHistories {
   const histories: DrawingHistories = {};
   if (!Array.isArray(input)) return histories;
   // Only validated shapes from the existing local-storage format are accepted.
-  for (const drawing of input.filter(isManualChartDrawing).slice(-100)) {
+  for (const drawing of input.filter(isManualChartDrawing).slice(-MAX_DRAWINGS_TOTAL)) {
     const key = drawingHistoryKey(drawing.symbol, drawing.interval);
     if (!histories[key]) histories[key] = emptyDrawingHistory();
-    histories[key]!.present.push(drawing);
+    const drawings = histories[key]!.present;
+    drawings.push(drawing);
+    if (drawings.length > MAX_DRAWINGS_PER_MARKET) drawings.shift();
   }
   return histories;
 }
 
 export function flattenDrawingHistories(histories: DrawingHistories): ManualChartDrawing[] {
   // Persist the previous array format for existing installations and rollbacks.
-  return Object.values(histories).flatMap((history) => history.present).slice(-100);
+  // Fifteen supported instrument/timeframe pairs, each capped at 100.
+  // Never drop drawings from another market merely because a different market
+  // was edited later or happened to be last in Object.values() order.
+  return Object.values(histories)
+    .flatMap((history) => history.present)
+    .slice(-MAX_DRAWINGS_TOTAL);
 }
 
 export function updateMarketDrawingHistory(
@@ -84,7 +93,7 @@ export function isManualChartDrawing(value: unknown): value is ManualChartDrawin
   return (
     d.origin === "USER" &&
     typeof d.id === "string" &&
-    d.id.length < 150 &&
+    d.id.length > 0 && d.id.length < 150 &&
     ["BTC", "ETH", "SOL"].includes(d.symbol ?? "") &&
     ["5m", "15m", "1h", "4h", "1d"].includes(d.interval ?? "") &&
     (d.kind === "horizontal" || d.kind === "trendline") &&
