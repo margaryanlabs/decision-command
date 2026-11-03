@@ -207,3 +207,19 @@ New current-head work adds `chart-memory.ts`, strict local observation archive v
 - Six representative standalone Node tests of that copied module: passed, 6/6.
 
 **Not executed:** the repository-wide V10 unit suite, Playwright browser suite, React/Nitro bundle or physical Android tests. The local verification applies only to the isolated pure module. Latest observed Actions workflows still failed before jobs due to `startup_failure`; that may be account billing/limits but the repo API result alone does not diagnose it. A bank card is **not required to continue writing and committing code**.
+
+## 2026-11-03 — current session: source integrity and watch archive hardening
+
+Five **new** regression test cases were committed after the last documented review head:
+
+- Locally restored Scenario Watches reject unknown fields, oversized IDs, fractional/stale creation clocks, out-of-grid evaluation times and confirming evidence not ending at the last evaluated bar.
+- A condition cannot be confirmed by a candle whose open-to-close duration is inconsistent with the selected interval, or whose trade count is fractional; audit of existing confirmations also rejects the malformed candle.
+- A corrupt saved viewport count (NaN or ±Infinity) normalizes to a bounded window instead of coercing array slicing into an empty range.
+- RVOL20 abstains when any of the twenty reference volumes, or the inspected volume, is negative or non-finite. It never averages an invalid row into a positive baseline.
+- Identical exchange candles are idempotent; conflicting valid OHLCV versions sharing an interval cause the analysis to abstain, rather than making a last-write-wins quote.
+
+Two assertions were also added to the existing watch-anchor test for fractional timestamps.
+
+**Test truth:** these cases are committed but **not executed on this head**. GitHub Actions still reports startup_failure before starting jobs (workflow run 41614196609 for commit 2e27e3fe; check newer heads separately). The previous 67 algorithm tests / 18 browser checks do not validate these changes. Full Vite/Nitro build, scoped Charts typecheck, auto-chart unit tests, scoped lint and Playwright must be rerun in an authorized environment before merge or any public V10 claim.
+
+**Preview reality:** existing Render V10 visual review hosts screenshots, not the working React interface. Creating the actual V10 Render Static Site from this private repository failed at repository authorization, before compilation. An attempted separate Vercel preview build returned HTTP 402 (resource_creation_blocked, overdue team balance). Do not present either as an interactive V10 deployment. No running service, production deployment, payment settings, database or secrets were changed here.
