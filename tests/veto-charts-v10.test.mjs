@@ -22,6 +22,7 @@ import {
   undoDrawingHistory,
   redoDrawingHistory,
   isManualChartDrawing,
+  isSupportedManualDrawingStore,
   drawingsForChartSlice,
   renderableManualDrawings,
   restoreDrawingHistories,
@@ -689,4 +690,20 @@ test("horizontal user levels survive rolling out of their anchor candle without 
     "unavailable trendlines remain stored and exportable as user annotations");
   assert.deepEqual(renderableManualDrawings(levels, false, new Set()).map(d => d.id),
     ["old-level"]);
+});
+
+test("drawing storage rejects duplicate IDs and per-market overflow without silent truncation", () => {
+  const make = (i, symbol = "BTC") => ({
+    id: "user-" + i, origin: "USER", symbol, interval: "4h", kind: "horizontal",
+    points: [{ time: bars[25].closeTime, price: 100 + i }],
+  });
+  const valid = [...Array.from({ length: 100 }, (_, i) => make(i)),
+    ...Array.from({ length: 100 }, (_, i) => make(i, "ETH"))];
+  assert.equal(isSupportedManualDrawingStore(valid), true);
+  assert.equal(isSupportedManualDrawingStore([...valid, make(100)]), false,
+    "one market cannot silently lose its 101st drawing");
+  assert.equal(isSupportedManualDrawingStore([make(1), make(1)]), false);
+  assert.equal(isSupportedManualDrawingStore([make(1), { ...make(2), kind: "bad" }]), false);
+  assert.equal(isSupportedManualDrawingStore({ drawings: valid }), false);
+  assert.deepEqual(restoreDrawingHistories(valid)["BTC:4h"].present.length, 100);
 });
