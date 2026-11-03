@@ -1941,3 +1941,65 @@ body:has(.v10-workspace) .veto-appearance-toggle {
     transition: none !important;
   }
 }
+
+/* Retrospective historical study is outside the price plot: it must never
+ * appear as a prediction or reveal future information to replay analytics. */
+.v10-event-study {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 20px;
+  border-top: 1px solid #3b3c55;
+  border-bottom: 1px solid #343a52;
+  background: linear-gradient(115deg, #1b202f, #121821);
+  padding: 11px 15px;
+}
+.v10-event-study-heading {
+  flex: 1 1 270px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.v10-event-study-heading strong {
+  font-size: 11px;
+  color: #d8d3f2;
+}
+.v10-event-study-heading span {
+  font-size: 10px;
+  color: #a7acc3;
+  line-height: 1.5;
+}
+.v10-event-study-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.v10-event-study-steps button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  min-height: 35px;
+  border: 1px solid #4a5268;
+  border-radius: 4px;
+  font-size: 10px;
+  color: #d0daea;
+}
+.v10-event-study-steps button[aria-pressed="true"] {
+  border-color: #9987bf;
+  background: #39314c;
+  color: #efe4ff;
+}
+.v10-event-study > small {
+  flex: 0 1 100%;
+  color: #8e9fb5;
+  font: 9px/1.5 ui-monospace, monospace;
+}
+@media (max-width: 900px) {
+  .v10-event-study { padding: 12px 10px; }
+  .v10-event-study-heading { flex-basis: 100%; }
+  .v10-event-study-steps { width: 100%; }
+  .v10-event-study-steps button { flex: 1; min-height: 40px; }
+}
