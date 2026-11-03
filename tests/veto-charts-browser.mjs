@@ -227,7 +227,7 @@ try{
     await compare.locator('summary').click();
     assert.equal(await compare.evaluate(node=>node.open),true);
     assert.equal(await compare.locator('thead th').count(),3);
-    assert.equal(await compare.locator('tbody tr').count(),9);
+    assert.equal(await compare.locator('tbody tr').count(),11);
     assert.match(await compare.innerText(),/записанные тогда прогнозы/);
     const fixedHistoricalComparison=await compare.innerText();
     assert.equal(await banner.getAttribute('data-event-study-phase'),'BEFORE');
@@ -249,6 +249,9 @@ try{
     assert.equal(comparisonPayload.recordedForecast,false);
     assert.equal(comparisonPayload.retrospective,true);
     assert.equal(comparisonPayload.serverSigned,false);
+    assert.ok(Number.isFinite(comparisonPayload.atConfirmation.volume));
+    assert.ok(Number.isFinite(comparisonPayload.atConfirmation.relativeVolume20));
+    assert.ok(comparisonPayload.eventImpulsePreAtr!=null);
     assert.equal(comparisonPayload.objectId,eventId);
     assert.equal(comparisonPayload.before.closeTime,historicalTime);
     assert.equal(comparisonPayload.before.selectedEventObserved,false);
