@@ -194,7 +194,17 @@ try{
        return rect.left>=Math.max(0,parent.left)-1 && rect.right<=Math.min(innerWidth,parent.right)+1;
      });
    });
-   assert.ok(priceBounds,'Last closed candle price or metadata clipped at '+width+'px');await h.page.screenshot({path:path.join(out,`desktop-${width}.png`),fullPage:true});});
+   assert.ok(priceBounds,'Last closed candle price or metadata clipped at '+width+'px');
+   const labels=await h.page.locator('[data-price-label-id]').evaluateAll(nodes=>nodes.map(node=>({
+     id:node.getAttribute('data-price-label-id'),
+     y:Number(node.getAttribute('data-price-label-y')),
+     realY:Number(node.getAttribute('data-real-price-y')),
+   })));
+   assert.ok(labels.every(label=>Number.isFinite(label.y) && Number.isFinite(label.realY)));
+   for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++)
+     assert.ok(Math.abs(labels[i].y-labels[j].y)>=19,
+       'S/R evidence label collision at '+width+'px');
+   await h.page.screenshot({path:path.join(out,`desktop-${width}.png`),fullPage:true});});
   if(width===390){
    await check('Android emulation pinch/pan and context sheet keyboard return',async()=>{
     const page=h.page,canvas=page.locator('.v10-chart'),box=await canvas.boundingBox(),cdp=await h.context.newCDPSession(page);const y=box.y+150,x=box.x+box.width*.45;const before=+(await canvas.getAttribute('data-bars'));
@@ -203,6 +213,34 @@ try{
     const preserved=await canvas.getAttribute('data-end');await page.locator('.v10-mobile-dock').getByRole('button',{name:'Анализ',exact:true}).tap();await page.locator('.v10-panel.is-open').waitFor();assert.equal(await page.locator('.v10-panel.is-open').count(),1);await page.screenshot({path:path.join(out,'mobile-analysis.png'),fullPage:true});
     await page.locator('.v10-mobile-dock').getByRole('button',{name:'VETO AI',exact:true}).tap();await page.getByRole('textbox',{name:'Вопрос о графике'}).focus();await page.locator('.v10-mobile-dock').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),false);await page.locator('.v10-panel-close').click();await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true);assert.equal(await canvas.getAttribute('data-end'),preserved);
     await page.screenshot({path:path.join(out,'mobile-390.png'),fullPage:true});
+   });
+   await check('Android pinch cannot turn remaining finger into an unintended pan',async()=>{
+    const page=h.page,canvas=page.locator('.v10-chart');
+    await page.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+    const box=await canvas.boundingBox(),x=box.x+box.width*.5,y=box.y+150;
+    const cdp=await h.context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+      {x:x-35,y,id:1},{x:x+35,y,id:2}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[
+      {x:x-60,y,id:1},{x:x+60,y,id:2}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[
+      {x:x-60,y,id:1}]});
+    const afterPinch=await canvas.getAttribute('data-end');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[
+      {x:x+45,y,id:1}]});
+    assert.equal(await canvas.getAttribute('data-end'),afterPinch,
+      'remaining touch after pinch must not pan historical candles');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await pause(120);
+    await page.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+    const start=Number(await canvas.getAttribute('data-end'));
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+      {x:x-30,y,id:1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[
+      {x:x+65,y,id:1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.ok(Number(await canvas.getAttribute('data-end'))<start,
+      'new independent one-finger pan must still work');
    });
    await check('mobile tap selects evidence inline without covering the chart',async()=>{
     const page=h.page,canvas=page.locator('.v10-chart');
