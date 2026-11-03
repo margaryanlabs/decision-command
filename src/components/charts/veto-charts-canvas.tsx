@@ -91,6 +91,12 @@ export function VetoChartsCanvas({
     setDraft(null);
     setHover(null);
   }, [drawingTool, result.lastCloseTime]);
+  // After pan/zoom, the previous absolute hover index no longer belongs to
+  // the cursor's screen position. Fall back to the last visible candle until
+  // a new pointer move supplies a fresh crosshair index.
+  useEffect(() => {
+    setHover(null);
+  }, [viewport.count, viewport.endTime]);
   const g = useMemo(() => {
     const window = chartWindow(result.rows, viewport);
     if (window.rows.length < 2) return null;
