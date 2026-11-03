@@ -133,6 +133,35 @@ try{
   assert.equal(await p.locator('[data-conditional-scenario]').count(),0,
     'a current-slice scenario must not silently reactivate after Replay');
  });
+ await check('same-closeTime OHLCV correction retires selected scenario without fake new candles',async()=>{
+  await p.getByRole('tab',{name:'Сценарии',exact:true}).click();
+  await p.getByRole('button',{name:'Показать условие на графике',exact:true}).first().click();
+  assert.equal(await p.locator('[data-conditional-scenario]').count(),1);
+  const oldContext=await p.locator('.v10-panel').getAttribute('data-context-key');
+  // Test fixture only: simulate a source correction to an ALREADY CLOSED bar
+  // while retaining exactly the same candle timestamp and market identity.
+  const corrected=raw.map((bar,i)=>i===raw.length-2
+    ? {...bar,v:String(Number(bar.v)+17)}
+    : bar);
+  const correctionHandler=async route=>{
+    const body=route.request().postDataJSON();
+    if(body.type==='candleSnapshot'&&body.req.coin==='BTC'&&body.req.interval==='4h')
+      await route.fulfill({contentType:'application/json',body:JSON.stringify(corrected)});
+    else await route.fulfill({status:503,body:'No verified alternate-market fixture'});
+  };
+  await p.route('https://api.hyperliquid.xyz/info',correctionHandler);
+  try{
+    await p.getByRole('button',{name:'Обновить источник',exact:true}).click();
+    await p.waitForFunction(old=>document.querySelector('.v10-panel')?.getAttribute('data-context-key')!==old,
+      oldContext,{timeout:12000});
+    assert.equal(await p.locator('[data-conditional-scenario]').count(),0,
+      'a selected conditional scenario cannot silently survive corrected OHLCV data');
+    assert.equal(+(await p.locator('.v10-chart').getAttribute('data-end')),raw.at(-2).T,
+      'a correction must not invent a new candle or new close timestamp');
+  }finally{
+    await p.unroute('https://api.hyperliquid.xyz/info',correctionHandler);
+  }
+ });
  await holder.context.close();holder=null;
  for(const width of [360,390,768,1440,1920]){
   const h=await pageFor(width,width<900?844:1080,'ready',width<900);holder=h;
