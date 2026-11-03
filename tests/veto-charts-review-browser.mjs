@@ -40,7 +40,7 @@ async function readyServer() {
   throw new Error("V10 review preview did not start: " + serverOutput.join("").slice(-2000));
 }
 
-async function openReview(width, route = "/") {
+async function openReview(width, route = "/", feedMode = "verified") {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
     isMobile: width < 700,
@@ -60,11 +60,22 @@ async function openReview(width, route = "/") {
     if (data?.type !== "candleSnapshot" ||
         data?.req?.coin !== "BTC" || data?.req?.interval !== "4h")
       return request.fulfill({ status: 503, body: "Only a captured BTC/4h source is available in QA" });
-    return request.fulfill({ contentType: "application/json", path: fixture });
+    const candles = feedMode === "conflicting-duplicate"
+      ? [...raw, { ...raw.at(-2), c: String(Number(raw.at(-2).c) * 1.01) }]
+      : raw;
+    return request.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(candles),
+    });
   });
   await page.goto(host + route, { waitUntil: "domcontentloaded" });
-  await page.locator(".v10-chart").waitFor({ timeout: 20_000 });
-  assert.match(await page.locator(".v10-feed-status").innerText(), /READY/);
+  if (feedMode === "verified") {
+    await page.locator(".v10-chart").waitFor({ timeout: 20_000 });
+    assert.match(await page.locator(".v10-feed-status").innerText(), /READY/);
+  } else {
+    await page.locator(".v10-integrity-banner").waitFor({ timeout: 20_000 });
+    assert.match(await page.locator(".v10-feed-status").innerText(), /INSUFFICIENT/);
+  }
   return { context, page, pageErrors };
 }
 
@@ -144,6 +155,14 @@ try {
     assert.equal(after.objects.some((item) => item.id === eventId), true);
     assert.equal(after.analysis.lastCloseTime, comparison.atConfirmation.closeTime);
     assert.equal(after.candles.length, before.candles.length + 1);
+    assert.deepEqual(pageErrors, []);
+  });
+
+  await test("contested exchange price cannot be rendered as a valid chart", async () => {
+    const { page, pageErrors } = await openReview(1440, "/", "conflicting-duplicate");
+    assert.match(await page.locator(".v10-integrity-banner").innerText(),
+      /60 непрерывных закрытых свечей/);
+    assert.equal(await page.locator(".v10-feed-status").innerText().then((x) => x.includes("READY")), false);
     assert.deepEqual(pageErrors, []);
   });
 
