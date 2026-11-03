@@ -51,6 +51,7 @@ import {
   commitDrawingHistory,
   emptyDrawingHistory,
   isManualChartDrawing,
+  drawingsForChartSlice,
   redoDrawingHistory,
   undoDrawingHistory,
   type DrawingHistory,
@@ -419,7 +420,9 @@ export function VetoChartsExperience() {
       analysis: result,
       structure,
       candles: result.rows,
-      manualObjects: drawings,
+      // User sketches drawn later are not evidence available at a replay cursor.
+      manualObjects: drawingsForChartSlice(drawings, !!replay),
+      manualObjectsVisibility: replay ? "EXCLUDED_FROM_REPLAY" : "USER_LOCAL_ANNOTATIONS",
       serverSigned: false,
     };
   }
