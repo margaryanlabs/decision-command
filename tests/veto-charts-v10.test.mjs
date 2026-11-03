@@ -12,7 +12,9 @@ import {
 } from "../src/domain/chart-intelligence.ts";
 import { buildChartScenarios } from "../src/domain/chart-scenarios.ts";
 import { scenarioWatchesForDisplay } from "../src/domain/veto-charts-scenario-watch.ts";
-import { runChartTool, askChartEvidence } from "../src/domain/chart-analyst-tools.ts";
+import {
+  runChartTool, askChartEvidence, parseChartToolRequest,
+} from "../src/domain/chart-analyst-tools.ts";
 import {
   emptyDrawingHistory,
   commitDrawingHistory,
@@ -405,4 +407,29 @@ test("changing the selected evidence object retires prior Ask VETO actions", () 
   c.selectedObjectId = second.id;
   assert.notEqual(chartContextKey(c), oldKey);
   assert.equal(isCurrentChartAction(action, c), false);
+});
+
+test("server tool boundary rejects unknown, hostile and unbounded LLM arguments", () => {
+  assert.deepEqual(parseChartToolRequest({ name: "get_structure" }), { name: "get_structure" });
+  assert.deepEqual(parseChartToolRequest({ name: "compare_states", barsBack: 24 }),
+    { name: "compare_states", barsBack: 24 });
+  assert.deepEqual(parseChartToolRequest({ name: "open_replay", time: bars[100].closeTime }),
+    { name: "open_replay", time: bars[100].closeTime });
+  for (const invalid of [
+    null, [], "find_bos", { name: "execute_trade" },
+    { name: "get_market_slice", unexpected: "secret" },
+    { name: "get_object_evidence", objectId: "" },
+    { name: "get_object_evidence", objectId: "x".repeat(201) },
+    { name: "compare_states", barsBack: -10 },
+    { name: "compare_states", barsBack: 1.5 },
+    { name: "compare_states", barsBack: Infinity },
+    { name: "compare_states", barsBack: 100000000 },
+    { name: "open_replay", time: NaN },
+    { name: "open_replay", time: "tomorrow" },
+    { name: "set_layer", layer: "eval" },
+    { name: "find_bos", url: "https://example.test" },
+    { name: "highlight_object", objectId: "ok", code: "eval" },
+  ]) {
+    assert.equal(parseChartToolRequest(invalid), null);
+  }
 });
