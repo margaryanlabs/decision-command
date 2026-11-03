@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
@@ -69,6 +69,27 @@ export function VetoChartsCanvas({
   const svg = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(1000);
   const [hover, setHover] = useState<{ index: number; price: number } | null>(null);
+  // Coalesce high-frequency pointer events into a single React render / frame.
+  // Pending hover must be cancelled when a chart snapshot or viewport changes.
+  const hoverFrame = useRef<number | null>(null);
+  const pendingHover = useRef<{ index: number; price: number } | null>(null);
+  const resetHover = useCallback(() => {
+    if (hoverFrame.current != null) window.cancelAnimationFrame(hoverFrame.current);
+    hoverFrame.current = null;
+    pendingHover.current = null;
+    setHover(null);
+  }, []);
+  const queueHover = useCallback((value: { index: number; price: number }) => {
+    pendingHover.current = value;
+    if (hoverFrame.current != null) return;
+    hoverFrame.current = window.requestAnimationFrame(() => {
+      hoverFrame.current = null;
+      setHover(pendingHover.current);
+    });
+  }, []);
+  useEffect(() => () => {
+    if (hoverFrame.current != null) window.cancelAnimationFrame(hoverFrame.current);
+  }, []);
   const [draft, setDraft] = useState<DrawingPoint | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const suppressClick = useRef(false);
@@ -96,14 +117,14 @@ export function VetoChartsCanvas({
   }, []);
   useEffect(() => {
     setDraft(null);
-    setHover(null);
-  }, [drawingTool, result.lastCloseTime, replaying]);
+    resetHover();
+  }, [drawingTool, result.lastCloseTime, replaying, resetHover]);
   // After pan/zoom, the previous absolute hover index no longer belongs to
   // the cursor's screen position. Fall back to the last visible candle until
   // a new pointer move supplies a fresh crosshair index.
   useEffect(() => {
-    setHover(null);
-  }, [viewport.count, viewport.endTime]);
+    resetHover();
+  }, [viewport.count, viewport.endTime, resetHover]);
   const g = useMemo(() => {
     const window = chartWindow(result.rows, viewport);
     if (window.rows.length < 2) return null;
@@ -268,7 +289,7 @@ export function VetoChartsCanvas({
     // Pen and mouse hover retain precise candle inspection.
     if (event.pointerType !== "touch" &&
         p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
-      setHover({ index: g.index(p.x), price: g.price(p.y) });
+      queueHover({ index: g.index(p.x), price: g.price(p.y) });
     const drag = gesture.current;
     if (!drag || !touches.current.has(event.pointerId)) return;
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -317,7 +338,7 @@ export function VetoChartsCanvas({
     touches.current.delete(event.pointerId);
     if (!touches.current.size) {
       gesture.current = null;
-      if (event.pointerType === "touch") setHover(null);
+      if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
     if (!g || !drag || drag.moved || drawingTool === "cursor") return;
     const p = position(event);
@@ -430,9 +451,10 @@ export function VetoChartsCanvas({
           onPointerCancel={() => {
             touches.current.clear();
             gesture.current = null;
+            resetHover();
           }}
           onPointerLeave={() => {
-            if (!gesture.current) setHover(null);
+            if (!gesture.current) resetHover();
           }}
           onKeyDown={(event) => {
             if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Escape"].includes(event.key))
