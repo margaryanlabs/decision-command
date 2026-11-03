@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import {
-  advanceScenarioWatch, createScenarioWatch, isScenarioWatch,
+  advanceScenarioWatch, createScenarioWatch, isScenarioWatch, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
@@ -32,6 +32,7 @@ export function VetoChartsScenarioWatch({
   const [storageFailed, setStorageFailed] = useState(false);
   const [levelKey, setLevelKey] = useState("");
   const [confirmations, setConfirmations] = useState<1 | 2>(2);
+  const [anchorWarning, setAnchorWarning] = useState(false);
 
   useEffect(() => {
     try {
@@ -72,17 +73,29 @@ export function VetoChartsScenarioWatch({
   const key = (level: AutoChartLevel) => level.kind + ":" + level.price;
   const currentLevel = options.find(l => key(l) === levelKey) ?? options[0] ?? null;
   const active = scenarioWatchesForDisplay(watches, symbol, interval, replaying);
+  // A refreshed candle or changed market clears a prior stale-anchor warning.
+  const warningApplies = anchorWarning &&
+    result.lastCloseTime != null &&
+    !isFreshScenarioWatchAnchor(interval, result.lastCloseTime, Date.now());
   const otherCount = replaying ? 0 : watches.length - active.length;
 
   function create() {
     if (!loaded || storageFailed || !ready || replaying ||
         !currentLevel || result.lastCloseTime == null || watches.length >= LIMIT) return;
+    const createdAt = Date.now();
+    if (!isFreshScenarioWatchAnchor(interval, result.lastCloseTime, createdAt)) {
+      setAnchorWarning(true);
+      return;
+    }
     const watch = createScenarioWatch({
-      id: symbol + "-" + interval + "-" + result.lastCloseTime + "-" + Date.now(),
+      id: symbol + "-" + interval + "-" + result.lastCloseTime + "-" + createdAt,
       symbol, interval, level: currentLevel, confirmationBars: confirmations,
-      createdAt: Date.now(), anchorCloseTime: result.lastCloseTime,
+      createdAt, anchorCloseTime: result.lastCloseTime,
     });
-    if (watch) setWatches(previous => [watch, ...previous].slice(0, LIMIT));
+    if (watch) {
+      setAnchorWarning(false);
+      setWatches(previous => [watch, ...previous].slice(0, LIMIT));
+    }
   }
   function remove(id: string) {
     setWatches(previous => previous.filter(w => w.id !== id));
@@ -123,6 +136,12 @@ export function VetoChartsScenarioWatch({
         {ru
           ? "Историческая реконструкция: текущие локальные наблюдения скрыты, создание и проверка отключены."
           : "Historical reconstruction: present-day local watches are hidden; creation and evaluation are disabled."}</small>}
+      {warningApplies && !replaying && <small className="v6-watch-caution" role="alert">
+        <ShieldAlert size={13}/>
+        {ru
+          ? "Последняя свеча слишком старая для начала наблюдения. Обновите рыночные данные."
+          : "The last closed candle is too old to start a watch. Refresh market data."}
+      </small>}
       {storageFailed && <small className="v6-watch-caution"><ShieldAlert size={13}/>
         {ru ? "Локальное хранилище недоступно." : "Local storage unavailable."}</small>}
     </div>
