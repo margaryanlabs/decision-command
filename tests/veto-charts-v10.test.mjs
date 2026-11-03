@@ -23,6 +23,9 @@ import {
   redoDrawingHistory,
   isManualChartDrawing,
   drawingsForChartSlice,
+  restoreDrawingHistories,
+  flattenDrawingHistories,
+  updateMarketDrawingHistory,
 } from "../src/domain/chart-drawings.ts";
 import {
   chartCandleInspection,
@@ -501,4 +504,32 @@ test("scenario evidence IDs include only zones actually used by conditions", () 
   assert.equal(result.status, "OK");
   const supported = result.data.map((s) => s.evidenceObjectId).filter(Boolean);
   assert.deepEqual(result.evidenceIds, [...new Set(supported)]);
+});
+
+test("manual drawing Undo/Redo is isolated by market and timeframe without losing legacy local storage", () => {
+  const btc = {
+    id: "btc-drawing",
+    origin: "USER", symbol: "BTC", interval: "4h", kind: "horizontal",
+    points: [{ time: bars[25].closeTime, price: 100 }],
+  };
+  const eth = {
+    ...btc, id: "eth-drawing", symbol: "ETH",
+  };
+  const keyBTC = "BTC:4h";
+  const keyETH = "ETH:4h";
+  const restored = restoreDrawingHistories([btc, eth, { kind: "fake" }]);
+  assert.deepEqual(restored[keyBTC].present, [btc]);
+  assert.deepEqual(restored[keyETH].present, [eth]);
+  const modified = updateMarketDrawingHistory(restored, keyBTC,
+    (history) => commitDrawingHistory(history, []));
+  assert.deepEqual(modified[keyETH].present, [eth]);
+  const undone = updateMarketDrawingHistory(modified, keyBTC, undoDrawingHistory);
+  assert.deepEqual(undone[keyBTC].present, [btc]);
+  assert.deepEqual(undone[keyETH].present, [eth]);
+  const redone = updateMarketDrawingHistory(undone, keyBTC, redoDrawingHistory);
+  assert.deepEqual(redone[keyBTC].present, []);
+  assert.deepEqual(redone[keyETH].present, [eth]);
+  assert.deepEqual(flattenDrawingHistories(redone), [eth]);
+  assert.equal(updateMarketDrawingHistory(restored, keyBTC, undoDrawingHistory), restored);
+  assert.deepEqual(restoreDrawingHistories("not an array"), {});
 });
