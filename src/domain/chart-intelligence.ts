@@ -76,6 +76,9 @@ export const chartContextKey = (context: ChartContext) => {
     context.asOf,
     context.result.status,
     context.replaying ? "replay" : "observed",
+    // Questions and suggested UI actions are about the selected evidence object.
+    // Changing that selection must retire pending actions from the prior focus.
+    context.selectedObjectId ?? "no-selection",
     (revision >>> 0).toString(16),
   ].join(":");
 };
@@ -96,7 +99,7 @@ export function chartObjectLabel(o: ChartIntelligenceObject, ru: boolean): strin
   if (o.kind === "support_zone") return "Зона поддержки";
   if (o.kind === "resistance_zone") return "Зона сопротивления";
   if (o.kind === "trendline")
-    return o.side === "support" ? "Трендовая опоры" : "Трендовая сопротивления";
+    return o.side === "support" ? "Трендовая линия поддержки" : "Трендовая линия сопротивления";
   if (o.kind === "fibonacci") return "Fibonacci · подтверждённый swing";
   return o.label;
 }
@@ -310,15 +313,35 @@ export function visibleChartObjects(
               ? "pivots"
               : "fibonacci",
     );
-  const candidates = objects.filter(enabled);
+  // Rank deterministically without mutating the canonical registry.
+  const candidates = objects.filter(enabled).sort(
+    (a, b) => b.priority.score - a.priority.score || a.id.localeCompare(b.id),
+  );
   if (mode === "forensic") return candidates;
+
+  // Contextual Intelligence: preserve the selected object, then choose the
+  // highest-ranked *different* layers before filling remaining places.
+  // Four near-identical pivots must not hide an available S/R zone or BOS.
+  const chosen: ChartIntelligenceObject[] = [];
+  const append = (o: ChartIntelligenceObject) => {
+    if (chosen.length < 4 && !chosen.some((item) => item.id === o.id)) chosen.push(o);
+  };
   const selected = candidates.find((o) => o.id === selectedId);
-  const ordered = [
-    ...(selected ? [selected] : []),
-    ...candidates.filter((o) => o.id !== selectedId),
-  ];
-  // Keep the automatic reading bounded, including when several layers are enabled.
-  return ordered.slice(0, 4);
+  if (selected) append(selected);
+
+  const represented = new Set(chosen.map(chartObjectLayer));
+  for (const candidate of candidates) {
+    if (chosen.length >= 4) break;
+    const layer = chartObjectLayer(candidate);
+    if (represented.has(layer)) continue;
+    append(candidate);
+    represented.add(layer);
+  }
+  for (const candidate of candidates) {
+    if (chosen.length >= 4) break;
+    append(candidate);
+  }
+  return chosen;
 }
 
 export type ChartUIAction =
