@@ -57,3 +57,13 @@ Four additional regression tests were committed:
 4. Present-day locally stored Scenario Watches remain hidden during Replay.
 
 **New-head verification:** Not yet executed. GitHub Actions reports `startup_failure` before starting jobs; the separate authenticated local test/build environment is unavailable in this chat. Re-run `npm run test:auto-charts`, `npm run typecheck:charts`, scoped ESLint, `npm run test:charts-browser`, and the Vite/Nitro build before merge or release. No claim of passing the new-head regression suite is made.
+
+## Additional scenario-watch follow-up (2026-11-03)
+
+Three further tests were committed in `tests/veto-charts-scenario-watch.test.mjs` after the initial four follow-up tests:
+
+- Delayed source must not count a candle that closed before watch creation (including older stored watches).
+- Restored local records with contradictory CONFIRMED flags, timestamps or missing confirmation evidence must be rejected.
+- Watch creation must reject a source anchor once the next candle could already have closed.
+
+Total **seven new regression tests after the original V10 review**; the historical 67/67 result does not cover them. They remain unexecuted at the current branch head because repository CI jobs are failing to start. Full build and browser tests have not been rerun at this head.
