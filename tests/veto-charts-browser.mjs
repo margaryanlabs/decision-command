@@ -109,6 +109,32 @@ try{
  }
  for(const mode of ['stale','insufficient','error']){const h=await pageFor(390,844,mode,true);holder=h;await check(`${mode} source abstains without synthetic objects`,async()=>{await h.page.locator('.v10-integrity-banner').waitFor();await pause(200);assert.equal(await h.page.locator('[data-object-id]').count(),0);assert.equal(await h.page.getByRole('button',{name:'Экспорт доказательств',exact:true}).isEnabled(),false);await h.page.screenshot({path:path.join(out,`mobile-${mode}.png`),fullPage:true});});await h.context.close();holder=null;}
  for(const layout of ['rail','dock','minimal']){const h=await pageFor();holder=h;await h.page.goto('http://127.0.0.1:4315/veto-charts?layout='+layout,{waitUntil:'domcontentloaded'});await h.page.locator('.v10-chart').waitFor();await h.page.screenshot({path:path.join(out,`variant-${layout}.png`),fullPage:true});await h.context.close();holder=null;}
+ // Corrupt local browser state must not be wiped by eager hydration effects.
+ {
+  const h=await pageFor();holder=h;
+  await h.page.evaluate(()=>localStorage.setItem('veto-charts-user-drawings-v10','{broken-json'));
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await check('malformed drawing storage is preserved for recovery rather than overwritten',async()=>{
+   await h.page.locator('.v10-chart').waitFor();
+   await pause(150);
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')),'{broken-json');
+   assert.match(await h.page.locator('.v10-statusbar').innerText(),/Локальное сохранение недоступно/);
+  });
+  await h.context.close();holder=null;
+ }
+ {
+  const h=await pageFor();holder=h;
+  await h.page.evaluate(()=>localStorage.setItem('veto-charts-scenario-watches-v1','{"not":"a list"}'));
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await h.page.locator('.v10-chart').waitFor();
+  await h.page.getByRole('tab',{name:'Сценарии',exact:true}).click();
+  await check('malformed watch storage is not overwritten or accepted as empty',async()=>{
+   await pause(150);
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-scenario-watches-v1')),'{"not":"a list"}');
+   assert.equal(await h.page.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);
+  });
+  await h.context.close();holder=null;
+ }
  assert.deepEqual(errors,[]);results.push({name:'no browser runtime errors',status:'PASS'});
 } catch(e){if(holder)await holder.page.screenshot({path:path.join(out,'qa-failure.png'),fullPage:true});process.exitCode=1;console.error(e.stack);}
 finally{fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({target:'built React/Nitro /veto-charts',source:'recorded real Hyperliquid BTC/4h fixture, clock pinned to capture; no product fallback',capturedAt,android:'Chromium Android emulation, not physical hardware',results,errors},null,2));await browser.close();server.kill();}
