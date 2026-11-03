@@ -47,3 +47,15 @@ GitHub Actions currently reports `startup_failure` on PR runs before any test jo
 Price labels must identify the last closed **Hyperliquid USD perpetual** candle, not an invented spot BTC/USDT tick. No invented LLM, push delivery, server outcome journal, scenario probability or order book. Historical reconstruction is not a server-recorded prior forecast. Scenario Watch confirmation is a local observed condition, **not proof of a profitable trade**.
 
 No changes to `main`, database, Research/Calibration, secrets, deployed apps or paid infrastructure were performed in this reconciliation.
+
+
+## Feature-level cross-review of PR #703 vs #704
+
+On inspection, the two V10 PRs solve largely the same product brief but are **independent competing implementations**, not byte-identical code and not parent/child patches.
+
+- #703: archived 63 passing Charts tests and 24 passing browser checks on its own review head. It keeps Scenario Watch **mounted** while its tab is hidden, allowing page-open/active-market observation as the user navigates the panel. Screenshots: `docs/veto-charts-v10/screenshots/`.
+- #704: archived 67 Charts tests and 18 browser checks on the original review head, separate canonical object IDs, Replay/assistant context guards and subsequent integrity fixes. Screenshots: `docs/charts-v10/`. Later follow-up commits are NOT covered by its original green QA report.
+- **Ported one demonstrated advantage from #703:** #704's context panel now keeps `VetoChartsScenarioWatch` mounted through Overview/Structure/Evidence/Ask VETO and other workspace tab transitions, hiding the visual controls while preserving its live client-side effect. The browser regression asserts the watch DOM survives tab changes without remaining visible.
+- This does **not** constitute a merge of #703. Neither codebase has a verified physical-device test or a connected LLM, and neither is ready to replace production.
+
+Decision rule: keep #704 as continuity branch, harvest **specific verified features only** after regression review; compare user-facing screenshots on the same market/viewport before asserting visual superiority. Do not rank quality by raw test counts (the suites differ).
