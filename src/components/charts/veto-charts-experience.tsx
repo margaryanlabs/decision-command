@@ -985,11 +985,16 @@ export function VetoChartsExperience() {
               </form>
             )}
             {(result.status !== "READY" || replay) && (
-              <div className={"v10-integrity-banner " + (replay ? "historical" : "")} role="status">
+              <div className={"v10-integrity-banner " + (replay ? "historical" : "")}
+                role="status" data-replay-integrity={replay ? result.status : undefined}>
                 {replay
-                  ? ru
-                    ? "Историческая реконструкция · будущие свечи и ручные рисунки скрыты"
-                    : "Historical reconstruction · future bars and user drawings excluded"
+                  ? result.status !== "READY"
+                    ? ru
+                      ? "Исторические данные неполные или недостоверные · расчёт заблокирован. Проверьте свечи и контрольную точку."
+                      : "Historical candles are incomplete or unverified · analysis withheld. Check source bars and cursor."
+                    : ru
+                      ? "Историческая реконструкция · будущие свечи и ручные рисунки скрыты"
+                      : "Historical reconstruction · future bars and user drawings excluded"
                   : current.failed
                     ? ru
                       ? "Ошибка источника. Аналитические действия отключены."
