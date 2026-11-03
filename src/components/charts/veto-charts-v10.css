@@ -1700,3 +1700,10 @@ body:has(.v10-workspace) .veto-appearance-toggle {
   color: #c4d6ed;
   max-width: calc(100% - 32px);
 }
+
+.v10-review-status {
+  color: #a7b2c2;
+  font: 600 9px/1.5 ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
