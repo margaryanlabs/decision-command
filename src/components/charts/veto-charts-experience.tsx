@@ -423,7 +423,14 @@ export function VetoChartsExperience() {
       time == null ? Math.max(59, rows.length - 49) : rows.findIndex((c) => c.closeTime === time);
     if (index < 0) return;
     if (!keepStudy) setEventStudy(null);
-    setReplay({ rows: [...rows], fetchedAt: replay?.fetchedAt ?? current.fetchedAt, index });
+    // Freeze the original candle series only ONCE. Switching event study
+    // checkpoints must reuse that frozen array: it must not recompute both
+    // retrospective snapshots or accidentally incorporate a later poll.
+    setReplay((old) => ({
+      rows: old?.rows ?? [...rows],
+      fetchedAt: old?.fetchedAt ?? current.fetchedAt,
+      index,
+    }));
     // A conditional hypothesis belongs to its precise analysis snapshot.
     // Replay has a different causal cursor, so an old scenario must retire.
     setSelectedScenario(null);
@@ -1162,7 +1169,9 @@ export function VetoChartsExperience() {
                       aria-label={ru ? "Сравнение двух исторических срезов" : "Two historical snapshots comparison"}>
                       <summary className="v10-event-comparison-heading">
                         <strong>{ru ? "Сравнить до / после" : "Compare before / after"}
-                          <span className="v10-event-comparison-status">
+                          <span className="v10-event-comparison-status"
+                            aria-label={ru ? "Изменение цены закрытия" : "Observed closing price change"}>
+                            Δ close {" "}
                             {comparison.closeChangePct >= 0 ? "+" : ""}
                             {comparison.closeChangePct.toFixed(2)}%
                           </span>
