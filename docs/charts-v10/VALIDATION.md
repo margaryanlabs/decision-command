@@ -183,3 +183,16 @@ The following code and regression test cases were added to canonical PR #704:
 4. Storage fail-closed browser cases: manual drawing creation disabled with corrupt JSON; Ctrl+Z does not silently change a broken archive; duplicate-ID archive preserved without overwrite; picker stays in the phone viewport.
 
 **Current-head verification remains blocked**: these test cases are in source but have not been executed; GitHub Actions jobs return `startup_failure` on both PR and main before test commands. No accessible Render V10 deployment exists (repository access denied on creation). Do not cite the initial 67/67 unit and 18/18 browser passes as covering these later commits. Physical Android touch testing and separate authentic production integration remain pending.
+
+
+## 2026-11-03 — market/timeframe isolation and selected scenario revision tests
+
+Additional regression coverage now committed to draft PR #704:
+
+- Pure test: a selected conditional scenario is preserved after changing **only** selected evidence focus; invalidated after a changed-candle-volume revision at the **same closeTime**, a market switch, or Replay.
+- Browser scenario: create an incomplete manual trendline on BTC/4h; switch BTC → ETH with a deliberately unavailable test feed; return to BTC. Assert no transferred draft, no stale selected scenario, no BTC drawing on ETH, and preserved BTC drawings/Scenario Watch after restoration.
+- Browser scenario: select a conditional scenario, enter Time Machine, return to current slice, and prove the old scenario was not silently restored.
+- Browser scenario: serve a controlled revised **test-only** BTC/4h response with unchanged close timestamps but modified closed-bar volume; verify the context revision changes, the selected scenario retires and no phantom candle appears.
+- The rendered pending manual anchor includes `data-draft-anchor` solely to make cross-market assertions observable.
+
+**Current-head verification is still pending**: these checks have been written to the repository, not executed by this assistant. GitHub Actions reports `startup_failure` before jobs; prior green 67/67 unit and 18/18 browser reports belong to an older V10 head. No new Render V10 deployment was created because the Render GitHub app could not access the private `decision-command` repository.
