@@ -67,6 +67,13 @@ try{
   assert.equal(historicalEvidence.reconstruction,true);
   assert.deepEqual(historicalEvidence.manualObjects,[]);
   assert.equal(historicalEvidence.manualObjectsVisibility,'EXCLUDED_FROM_REPLAY');
+  // Undo/Redo must be inactive when their drawings are hidden in Replay.
+  assert.equal(await p.getByRole('button',{name:'Undo',exact:true}).isEnabled(),false);
+  assert.equal(await p.getByRole('button',{name:'Redo',exact:true}).isEnabled(),false);
+  const storedBeforeReplayShortcut=await p.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10'));
+  await p.keyboard.press('Control+z');await pause(100);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')),
+    storedBeforeReplayShortcut,'Replay keyboard shortcuts must not modify hidden drawings');
   await p.getByRole('button',{name:'Market Memory',exact:true}).first().click();
   assert.equal(await p.getByRole('button',{name:'Сохранить наблюдение',exact:true}).isEnabled(),false);
   assert.match(await p.locator('.v10-memory').innerText(),/реконструкция прошлого/i);
