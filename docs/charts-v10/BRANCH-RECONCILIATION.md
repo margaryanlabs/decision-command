@@ -59,3 +59,21 @@ On inspection, the two V10 PRs solve largely the same product brief but are **in
 - This does **not** constitute a merge of #703. Neither codebase has a verified physical-device test or a connected LLM, and neither is ready to replace production.
 
 Decision rule: keep #704 as continuity branch, harvest **specific verified features only** after regression review; compare user-facing screenshots on the same market/viewport before asserting visual superiority. Do not rank quality by raw test counts (the suites differ).
+
+
+## Selective parity and safety pass — 2026-11-03
+
+The Work #703 sibling was reviewed at the level of actual React components, test scripts and server tool boundaries. Its useful isolated behaviour was carried into **#704 only**; no whole-branch merge, cherry-pick or deployment occurred.
+
+1. **Persistent local Watch:** keep the watcher mounted across Overview/Structure/Evidence/Ask tabs while the Charts page stays open. UI is hidden off-tab. The watcher is still not a background/remote service.
+2. **Runtime tool validation (from #703's design pattern):** parse strictly allowlisted tool names and bounded per-tool arguments before invoking market functions. Reject unknown, trading, extra-field and out-of-range requests. Recheck inside the tool executor.
+3. **Contextual display improvements:** select up to four automatic objects from distinct available layer categories before filling with high-ranked duplicates. User selection takes precedence. The ranking is not trading probability.
+4. **Separate two identities:** `chartSliceKey` is a deterministic market snapshot unaffected by user selection, while `chartContextKey` also encodes selected evidence to invalidate Ask VETO actions when focus changes. Scenario IDs remain stable on mere selection changes.
+5. **Explainable assistant:** selected-object invalidation questions return that object's own rules. `find_bos` excludes SHIFT? candidates from confirmed BOS. Scenario evidence references match only actually used scenario boundaries.
+6. **Runtime action safety:** unknown UI action type is rejected, even if it carries valid-looking layer fields.
+7. **Visual/interaction guards:** OHLCV hover resets after pan/zoom; mobile browser check now verifies price and metadata element bounds separately from document scroll overflow.
+8. **Language:** corrected Russian descriptions of support/resistance trendlines.
+
+The original #703 recorded **63 unit / 24 browser** checks; the original #704 recorded **67 unit / 18 browser** checks. These are not comparable test suites and neither historical report verifies the latest amended #704 head. Along with the seven prior follow-up regression tests, eight more V10 unit tests were added in this parity pass (fifteen post-review unit tests in total), plus two additions to existing browser scenarios. **All new-head tests remain pending execution.**
+
+Do not claim #704 is objectively visually superior: inspect same-data 360/390/1440 screenshots or render both React versions in the same verified test environment before selecting final styling. The decision to develop #704 is an architecture/continuity choice.
