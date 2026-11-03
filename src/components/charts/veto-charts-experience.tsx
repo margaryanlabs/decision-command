@@ -143,6 +143,7 @@ export function VetoChartsExperience() {
     const timer = window.setTimeout(() => setCopyMessage(null), 4000);
     return () => window.clearTimeout(timer);
   }, [copyMessage]);
+  const drawingsMenuRef = useRef<HTMLDetailsElement>(null);
   const dockTouch = useRef<string | null>(null);
   const dockGesture = useRef<{ name: string; x: number; y: number } | null>(null);
   const [drawingTool, setDrawingTool] = useState<"cursor" | "horizontal" | "trendline">("cursor");
@@ -733,7 +734,7 @@ export function VetoChartsExperience() {
                   <Redo2 size={15} />
                 </button>
               </div>
-              <details className="v10-user-drawings-menu">
+              <details className="v10-user-drawings-menu" ref={drawingsMenuRef}>
                 <summary>
                   <TrendingUp size={13} />
                   <span>{ru ? "Мои линии" : "My drawings"}</span>
@@ -755,6 +756,7 @@ export function VetoChartsExperience() {
                             setSelectedDrawingId(drawing.id);
                             setEditPrices(drawing.points.map((point) => String(point.price)));
                             setDrawingTool("cursor");
+                            if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
                           }}>
                           <span>{drawing.kind === "horizontal"
                             ? (ru ? "Уровень" : "Level")
