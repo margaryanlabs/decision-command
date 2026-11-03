@@ -57,6 +57,32 @@ try{
    'last closed candle navigation preserves the user zoom');
  assert.equal(await p.locator('[data-viewport-provenance="current-snapshot"]').count(),0);
  await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();});
+ await check('desktop Ctrl-wheel zoom retains the candle under the mouse',async()=>{
+  const canvas=p.locator('.v10-chart');
+  await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+  const beforeCount=Number(await canvas.getAttribute('data-bars'));
+  const beforeTime=Number(await canvas.getAttribute('data-end'));
+  const initialEnd=raw.findIndex(bar=>bar.T===beforeTime);
+  assert.ok(initialEnd>=0);
+  const rect=await canvas.boundingBox(),width=await canvas.evaluate(svg=>svg.viewBox.baseVal.width);
+  const clientX=rect.x+rect.width*.6;
+  const fraction=Math.max(0,Math.min(1,
+    ((clientX-rect.x)*width/rect.width-24)/(width-116)));
+  const focus=initialEnd-beforeCount+1+Math.floor(fraction*beforeCount);
+  await p.keyboard.down('Control');
+  try{
+   await p.mouse.move(clientX,rect.y+200);
+   await p.mouse.wheel(0,-400);
+  }finally{await p.keyboard.up('Control');}
+  const afterCount=Number(await canvas.getAttribute('data-bars'));
+  const afterEnd=raw.findIndex(bar=>bar.T===Number(await canvas.getAttribute('data-end')));
+  assert.ok(afterCount<beforeCount,'Ctrl-wheel should zoom the chart');
+  assert.ok(afterEnd>=0,'wheel must never render beyond observed history');
+  const mapped=(focus-(afterEnd-afterCount+1)+.5)/afterCount;
+  assert.ok(Math.abs(mapped-fraction)<=2/afterCount,
+    'time under mouse should stay in approximately the same screen position');
+  await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+ });
  await check('manual drawing create/edit/delete/undo/redo is separate',async()=>{
   await p.getByRole('button',{name:'Clean',exact:true}).click();await p.getByRole('button',{name:'Ручной уровень',exact:true}).click();await p.locator('.v10-chart').click({position:{x:300,y:180}});assert.equal(await p.locator('[data-drawing-id]').count(),1);
   await p.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),0);await p.getByRole('button',{name:'Redo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),1);
