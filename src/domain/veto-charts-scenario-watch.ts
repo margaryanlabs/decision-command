@@ -104,3 +104,14 @@ export function isScenarioWatch(value: unknown): value is ScenarioWatch {
     v.confirmingBars.every(t => Number.isFinite(t) && t > (v.anchorCloseTime ?? 0)) &&
     (v.confirmedAt === null || Number.isFinite(v.confirmedAt));
 }
+
+/** Local watches are current user state, not evidence captured at a past replay cursor.
+ * Never render them as historical observations, even if their anchor is old. */
+export function scenarioWatchesForDisplay(
+  watches: readonly ScenarioWatch[],
+  symbol: ScenarioWatch["symbol"],
+  interval: AutoChartInterval,
+  replaying: boolean,
+): ScenarioWatch[] {
+  return replaying ? [] : watches.filter(w => w.symbol === symbol && w.interval === interval);
+}
