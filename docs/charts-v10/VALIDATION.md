@@ -158,3 +158,16 @@ Browser assertions were added to verify:
 - Replay evidence JSON carries `POINT_IN_TIME_REPLAY` and a bounded historical end.
 
 **Status:** All are committed; no current-head unit, TypeScript, Vite/Nitro or Playwright rerun. GitHub Actions has yielded `startup_failure` with zero test jobs on both V10 and the original main workflow. Do not promote or merge on this basis.
+
+
+## 2026-11-03 — viewport overlay confirmation and Replay drawing state
+
+The V10 chart now applies a further historical-display guard beyond the existing provenance banner:
+
+- `chartEvidenceVisibleAt` filters automatic objects against the **last visible closed candle**. Any object whose `confirmedAt` falls after the panned viewport's final candle is not plotted back onto that earlier range. This makes the canvas safer but **does not make panning a true Replay**: eligible earlier objects may have been recalculated using the full present-day dataset, so the existing warning remains.
+- Current-snapshot conditional scenarios are not displayed over an older panned viewport; the existing scenario selection handler returns the viewport to its current analysis cursor so the conditional annotation is meaningful.
+- Switching into historical Replay clears an incomplete user-drawing draft, even when the last closed candle timestamp happens not to change.
+- A pure deterministic test was added for earlier/equal/later object confirmation times, including null and invalid viewport timestamps.
+- Browser tests now assert that every rendered auto object has `data-confirmed-at` no later than `data-end` and that conditional annotations disappear on historical pan and reappear after Reset.
+
+**Verification status:** code and tests committed to draft PR #704, but this current head has not passed a unit or browser rerun. GitHub Actions still stops at `startup_failure`, including on main. No new Render V10 service exists; its private GitHub repository was reported as unavailable by Render at provisioning time. Earlier V9.1 public preview is a separate unchanged static service in another repository.
