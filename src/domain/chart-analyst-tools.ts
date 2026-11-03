@@ -189,9 +189,13 @@ export function describeChartObject(object: ChartIntelligenceObject, ru: boolean
             ? "Коррекция измерена между двумя подтверждёнными разнонаправленными swing."
             : "Retracement measured between two confirmed alternating swings."
           : object.kind === "structure_event"
-            ? ru
-              ? "Закрытие за ранее подтверждённым swing; SHIFT? остаётся кандидатом."
-              : "A close beyond a previously confirmed swing; SHIFT? remains a candidate."
+            ? object.state === "CANDIDATE"
+              ? ru
+                ? "Обнаружено закрытие за подтверждённым swing против предыдущего направления. SHIFT? — только кандидат на смену структуры, не подтверждённый разворот."
+                : "Close observed beyond a confirmed swing against prior direction. SHIFT? is a structure-change candidate, not a confirmed reversal."
+              : ru
+                ? "BOS: наблюдаемое закрытие за ранее подтверждённым swing. Это не прогноз продолжения."
+                : "BOS: an observed close beyond a previously confirmed swing, not a continuation forecast."
             : ru
               ? "Локальный экстремум подтверждён тремя закрытыми свечами справа."
               : "A local pivot confirmed by three closed right-hand bars.";
