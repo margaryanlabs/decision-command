@@ -39,8 +39,10 @@ export function VetoChartsScenarioWatch({
       const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       // A non-array or unreadable store is a recovery case, never an empty
       // watch list that may silently overwrite the previous user's data.
-      if (!Array.isArray(parsed)) throw new Error("INVALID_SCENARIO_WATCH_STORE");
-      setWatches(parsed.filter(isScenarioWatch).slice(0, LIMIT));
+      if (!Array.isArray(parsed) || parsed.length > LIMIT ||
+          parsed.some((watch: unknown) => !isScenarioWatch(watch)))
+        throw new Error("INVALID_SCENARIO_WATCH_STORE");
+      setWatches(parsed);
     } catch { setStorageFailed(true); }
     setLoaded(true);
   }, []);
