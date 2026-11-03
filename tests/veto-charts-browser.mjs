@@ -67,6 +67,31 @@ try{
   await p.getByRole('button',{name:'Начать наблюдение',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1);assert.match(await p.locator('.v6-watch-item').innerText(),/НАБЛЮДЕНИЕ/);
   await p.getByRole('tab',{name:'Обзор',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1,'watch must stay mounted off-tab');assert.equal(await p.locator('.v6-watch-item').isVisible(),false,'off-tab watch UI must be hidden');await p.getByRole('tab',{name:'Сценарии',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1);
  });
+ await check('switching BTC to ETH and back resets drawing draft and old scenario without losing BTC data',async()=>{
+  const market=p.getByRole('group',{name:'Актив'});
+  const btc=market.getByRole('button',{name:'BTC',exact:true});
+  const eth=market.getByRole('button',{name:'ETH',exact:true});
+  await p.getByRole('button',{name:'Ручная трендовая',exact:true}).click();
+  await p.locator('.v10-chart').click({position:{x:320,y:210}});
+  assert.equal(await p.locator('[data-draft-anchor]').count(),1);
+  await eth.click();
+  assert.equal(await eth.getAttribute('aria-pressed'),'true');
+  await p.getByText('SOURCE ERROR',{exact:true}).waitFor();
+  assert.equal(await p.locator('[data-drawing-id]').count(),0,
+    'BTC drawings must not appear on the ETH workspace');
+  await btc.click();
+  await p.locator('.v10-chart').waitFor();
+  assert.equal(await btc.getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('[data-draft-anchor]').count(),0,
+    'first anchor of an incomplete trendline cannot leak back across markets');
+  assert.equal(await p.locator('[data-conditional-scenario]').count(),0,
+    'selected scenario must not survive a market change');
+  assert.equal(await p.locator('[data-drawing-id]').count(),2,
+    'BTC-specific stored drawings must remain intact after a failed ETH fetch');
+  assert.equal(await p.locator('.v6-watch-item').count(),1,
+    'local BTC Watch must remain available when BTC becomes active again');
+  assert.equal(await p.getByRole('button',{name:'Выбор / сдвиг',exact:true}).getAttribute('aria-pressed'),'true');
+ });
  await check('BOS inspector opens confirmation candle and excludes future event one bar before',async()=>{
   await p.getByRole('tab',{name:'Структура',exact:true}).click();await p.locator('[data-evidence-row=structure_event]').first().click();const eventId=await p.locator('[data-kind=structure_event][aria-pressed=true]').getAttribute('data-object-id');
   const download= p.waitForEvent('download');await p.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();const d=await download;const file=await d.path();const payload=JSON.parse(fs.readFileSync(file));const event=payload.objects.find(o=>o.id===eventId);assert.ok(event);
